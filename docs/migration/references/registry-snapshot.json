@@ -1,0 +1,84 @@
+{
+  "observed_on": "2026-11-26",
+  "purpose": "registry metadata only, not build-compatibility evidence",
+  "crates": [
+    {
+      "name": "tokio",
+      "max_stable_version": "1.54.1",
+      "repository": "https://github.com/tokio-rs/tokio",
+      "updated_at": "2026-10-21T21:05:43.950213Z"
+    },
+    {
+      "name": "rusqlite",
+      "max_stable_version": "0.43.0",
+      "repository": "https://github.com/rusqlite/rusqlite",
+      "updated_at": "2026-11-15T09:44:41.862693Z"
+    },
+    {
+      "name": "notify",
+      "max_stable_version": "9.0.0",
+      "repository": "https://github.com/notify-rs/notify.git",
+      "updated_at": "2026-11-21T02:54:11.044824Z"
+    },
+    {
+      "name": "serde",
+      "max_stable_version": "1.0.229",
+      "repository": "https://github.com/serde-rs/serde",
+      "updated_at": "2026-07-18T23:05:13.266456Z"
+    },
+    {
+      "name": "serde_json",
+      "max_stable_version": "1.0.154",
+      "repository": "https://github.com/serde-rs/json",
+      "updated_at": "2026-10-11T15:31:46.076577Z"
+    },
+    {
+      "name": "reqwest",
+      "max_stable_version": "0.13.5",
+      "repository": "https://github.com/seanmonstar/reqwest",
+      "updated_at": "2026-09-08T20:55:26.479356Z"
+    },
+    {
+      "name": "keyring",
+      "max_stable_version": "4.2.0",
+      "repository": "https://github.com/open-source-cooperative/keyring-rs",
+      "updated_at": "2026-08-29T23:48:56.175457Z"
+    },
+    {
+      "name": "zip",
+      "max_stable_version": "9.8.2",
+      "repository": "https://github.com/zip-rs/zip2",
+      "updated_at": "2026-11-23T09:01:50.335944Z"
+    },
+    {
+      "name": "tempfile",
+      "max_stable_version": "3.27.0",
+      "repository": "https://github.com/Stebalien/tempfile",
+      "updated_at": "2026-03-11T00:20:04.812840Z"
+    },
+    {
+      "name": "tracing",
+      "max_stable_version": "0.1.44",
+      "repository": "https://github.com/tokio-rs/tracing",
+      "updated_at": "2025-12-18T14:26:12.360139Z"
+    },
+    {
+      "name": "image",
+      "max_stable_version": "0.25.10",
+      "repository": "https://github.com/image-rs/image",
+      "updated_at": "2026-03-10T16:29:18.250581Z"
+    },
+    {
+      "name": "ssh2",
+      "max_stable_version": "0.9.7",
+      "repository": "https://github.com/rust-lang/ssh2-rs",
+      "updated_at": "2026-11-10T13:47:46.865373Z"
+    },
+    {
+      "name": "suppaftp",
+      "max_stable_version": "13.0.0",
+      "repository": "https://github.com/veeso/suppaftp",
+      "updated_at": "2026-11-17T13:04:57.540299Z"
+    }
+  ]
+}

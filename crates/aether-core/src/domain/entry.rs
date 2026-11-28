@@ -1,0 +1,135 @@
+use super::{AppError, EntryKey, Location, Result};
+use serde::{Deserialize, Serialize};
+use std::{
+    ffi::OsString,
+    fs::Metadata,
+    os::unix::fs::MetadataExt,
+    path::{Path, PathBuf},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Timestamp(pub i128);
+impl Timestamp {
+    pub fn from_system_time(time: SystemTime) -> Self {
+        Self(match time.duration_since(UNIX_EPOCH) {
+            Ok(d) => d.as_nanos() as i128,
+            Err(e) => -(e.duration().as_nanos() as i128),
+        })
+    }
+    pub fn milliseconds(self) -> i64 {
+        (self.0 / 1_000_000).clamp(i64::MIN as i128, i64::MAX as i128) as i64
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum FileKind {
+    File,
+    Directory,
+    Symlink,
+    Other,
+    RemoteUnknown,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObjectIdentity {
+    pub device: u64,
+    pub inode: u64,
+    pub kind: FileKind,
+    pub size_bytes: u64,
+    pub modified: Timestamp,
+    pub changed: Timestamp,
+    pub created: Option<Timestamp>,
+}
+impl ObjectIdentity {
+    pub fn from_metadata(meta: &Metadata) -> Self {
+        Self {
+            device: meta.dev(),
+            inode: meta.ino(),
+            kind: kind_from_metadata(meta),
+            size_bytes: meta.len(),
+            modified: Timestamp(meta.mtime() as i128 * 1_000_000_000 + meta.mtime_nsec() as i128),
+            changed: Timestamp(meta.ctime() as i128 * 1_000_000_000 + meta.ctime_nsec() as i128),
+            created: meta.created().ok().map(Timestamp::from_system_time),
+        }
+    }
+    pub fn same_object(&self, other: &Self) -> bool {
+        self.device == other.device && self.inode == other.inode && self.kind == other.kind
+    }
+    pub fn read(path: &Path) -> Result<Self> {
+        std::fs::symlink_metadata(path)
+            .map(|m| Self::from_metadata(&m))
+            .map_err(|e| AppError::from_io(&e, path))
+    }
+}
+pub fn kind_from_metadata(meta: &Metadata) -> FileKind {
+    if meta.file_type().is_symlink() {
+        FileKind::Symlink
+    } else if meta.is_dir() {
+        FileKind::Directory
+    } else if meta.is_file() {
+        FileKind::File
+    } else {
+        FileKind::Other
+    }
+}
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+pub struct EntryCapabilities {
+    pub open: bool,
+    pub preview: bool,
+    pub copy: bool,
+    pub move_item: bool,
+    pub rename: bool,
+    pub trash: bool,
+    pub read_children: bool,
+}
+#[derive(Clone, Debug)]
+pub struct FileEntry {
+    pub key: EntryKey,
+    pub path: PathBuf,
+    pub name: OsString,
+    pub display_name: String,
+    pub kind: FileKind,
+    pub is_dir: bool,
+    pub is_symlink: bool,
+    pub size_bytes: Option<u64>,
+    pub allocated_bytes: Option<u64>,
+    pub modified: Option<Timestamp>,
+    pub created: Option<Timestamp>,
+    pub added: Option<Timestamp>,
+    pub last_opened: Option<Timestamp>,
+    pub capabilities: EntryCapabilities,
+    pub identity: Option<ObjectIdentity>,
+}
+impl FileEntry {
+    pub fn from_path(path: &Path) -> Result<Self> {
+        let meta = std::fs::symlink_metadata(path).map_err(|e| AppError::from_io(&e, path))?;
+        let identity = ObjectIdentity::from_metadata(&meta);
+        let name = path.file_name().unwrap_or(path.as_os_str()).to_owned();
+        // Navigation follows a user-selected link; the identity always describes the link itself.
+        let is_dir = meta.is_dir() || (meta.file_type().is_symlink() && path.is_dir());
+        Ok(Self {
+            key: EntryKey(Location::Local(path.to_owned())),
+            path: path.to_owned(),
+            display_name: name.to_string_lossy().into_owned(),
+            name,
+            kind: identity.kind,
+            is_dir,
+            is_symlink: meta.file_type().is_symlink(),
+            size_bytes: (!is_dir).then_some(meta.len()),
+            allocated_bytes: (!is_dir).then_some(meta.blocks().saturating_mul(512)),
+            modified: Some(identity.modified),
+            created: identity.created,
+            added: None,
+            last_opened: None,
+            capabilities: EntryCapabilities {
+                open: true,
+                preview: !is_dir,
+                copy: true,
+                move_item: true,
+                rename: true,
+                trash: true,
+                read_children: is_dir,
+            },
+            identity: Some(identity),
+        })
+    }
+}

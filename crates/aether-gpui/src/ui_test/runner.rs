@@ -1,0 +1,713 @@
+use crate::{
+    app::{Dialog, Explorer},
+    state::{LoadState, Page, ViewMode},
+};
+use aether_platform_macos::AppPaths;
+use anyhow::{Context as _, Result, ensure};
+use gpui_kit::*;
+use serde_json::json;
+use std::{
+    path::{Path, PathBuf},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+
+mod operation_review;
+mod polish;
+mod tooltips;
+
+struct Started;
+impl Global for Started {}
+
+pub fn fixture(paths: &AppPaths) -> Result<PathBuf> {
+    ensure!(
+        std::env::var_os("AETHER_GPUI_DATA_DIR").is_some(),
+        "UI smoke requires an explicit isolated AETHER_GPUI_DATA_DIR"
+    );
+    let root = paths.data.join(format!(
+        "interaction-{}",
+        SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis()
+    ));
+    std::fs::create_dir_all(root.join("destination"))?;
+    std::fs::create_dir(root.join("move-target"))?;
+    std::fs::write(root.join("destination/child.txt"), "Miller focus fixture\n")?;
+    for (name, body) in [
+        ("alpha.txt", "alpha fixture\n"),
+        ("apricot.txt", "apricot fixture\n"),
+        ("beta.txt", "beta fixture\n"),
+    ] {
+        std::fs::write(root.join(name), body)?;
+    }
+    Ok(root)
+}
+
+pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBuf, cx: &mut App) {
+    if cx.try_global::<Started>().is_some() {
+        return;
+    }
+    cx.set_global(Started);
+    let root = entity
+        .read(cx)
+        .local_directory()
+        .expect("smoke local fixture");
+    cx.spawn(async move |cx| {
+        let started = Instant::now();
+        let mut completed = Vec::new();
+        let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
+            Ok("operation-review") => operation_review::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("close") => close_guard(handle, &entity, &mut completed, cx).await,
+            Ok("provider") => provider_selection(handle, &entity, &root, &mut completed, cx).await,
+            _ => run(handle, &entity, &root, &mut completed, cx).await,
+        };
+        let error = result.err().map(|error| format!("{error:#}"));
+        let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":"Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)", "completed":completed, "error":error});
+        if let Some(parent) = output.parent() { let _ = std::fs::create_dir_all(parent); }
+        let _ = std::fs::write(&output, serde_json::to_vec_pretty(&report).unwrap());
+        let _ = handle.update(cx, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            if let Ok(image) = window.render_to_image() { let _ = image.save(output.with_extension("png")); }
+        });
+        eprintln!("AETHER_UI_SMOKE {} {}", if error.is_none() { "PASS" } else { "FAIL" }, output.display());
+        if let Some(error) = error { eprintln!("AETHER_UI_SMOKE_ERROR {error}"); }
+        let _ = cx.update(|cx| { crate::views::native::cancel_window_work(cx); cx.quit(); });
+    }).detach();
+}
+
+fn inspect<T>(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+    read: impl FnOnce(&Explorer, &Window, &App) -> T,
+) -> Result<T> {
+    handle.update(cx, |_, window, cx| read(entity.read(cx), window, cx))
+}
+fn draw(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+    handle.update(cx, |_, window, cx| {
+        window.draw(cx).clear(cx);
+        // The headless runner has no platform frame loop. Deliver callbacks
+        // queued with `Window::on_next_frame` so modal focus matches native UI.
+        window.simulate_next_frame(cx);
+    })
+}
+fn key(handle: AnyWindowHandle, key: &'static str, cx: &mut AsyncApp) -> Result<()> {
+    let stroke = Keystroke::parse(key)?;
+    handle.update(cx, |_, window, cx| {
+        window.draw(cx).clear(cx);
+        window.dispatch_keystroke(stroke, cx);
+    })?;
+    draw(handle, cx)
+}
+fn text(handle: AnyWindowHandle, value: &str, cx: &mut AsyncApp) -> Result<()> {
+    let mut stroke = Keystroke::parse("a")?;
+    stroke.key_char = Some(value.to_owned());
+    handle.update(cx, |_, window, cx| {
+        window.draw(cx).clear(cx);
+        window.dispatch_keystroke(stroke, cx);
+    })?;
+    draw(handle, cx)
+}
+fn pointer(
+    handle: AnyWindowHandle,
+    position: Point<Pixels>,
+    modifiers: Modifiers,
+    clicks: usize,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    handle.update(cx, |_, window, cx| {
+        window.dispatch_event(
+            PlatformInput::MouseMove(MouseMoveEvent {
+                position,
+                modifiers,
+                pressed_button: None,
+            }),
+            cx,
+        );
+        window.dispatch_event(
+            PlatformInput::MouseDown(MouseDownEvent {
+                position,
+                button: MouseButton::Left,
+                modifiers,
+                click_count: clicks,
+                first_mouse: false,
+            }),
+            cx,
+        );
+        window.dispatch_event(
+            PlatformInput::MouseUp(MouseUpEvent {
+                position,
+                button: MouseButton::Left,
+                modifiers,
+                click_count: clicks,
+            }),
+            cx,
+        );
+    })?;
+    draw(handle, cx)
+}
+fn click(handle: AnyWindowHandle, id: impl Into<ElementId>, cx: &mut AsyncApp) -> Result<()> {
+    draw(handle, cx)?;
+    let id = id.into();
+    let bounds = super::BOUNDS
+        .with(|all| all.borrow().get(&(handle.window_id(), id.clone())).copied())
+        .with_context(|| format!("element {id} has no rendered bounds"))?;
+    let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
+    ensure!(
+        bounds.top() >= px(0.) && bounds.bottom() <= viewport.height,
+        "element {id} is outside viewport: {bounds:?}"
+    );
+    pointer(handle, bounds.center(), Modifiers::default(), 1, cx)
+}
+fn row(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    name: &str,
+    modifiers: Modifiers,
+    clicks: usize,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    draw(handle, cx)?;
+    let bounds = inspect(handle, entity, cx, |this, _, _| {
+        let key = this
+            .tab()
+            .pane()
+            .entries
+            .iter()
+            .find(|entry| entry.display_name == name)
+            .map(|entry| entry.key.clone())?;
+        this.pointer.rows.borrow().get(&key).copied()
+    })?
+    .with_context(|| format!("row {name} is not rendered"))?;
+    pointer(handle, bounds.center(), modifiers, clicks, cx)
+}
+async fn wait(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+    label: &str,
+    condition: impl Fn(&Explorer) -> bool,
+) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(6);
+    loop {
+        if inspect(handle, entity, cx, |this, _, _| condition(this))? {
+            draw(handle, cx)?;
+            return Ok(());
+        }
+        ensure!(
+            Instant::now() < deadline,
+            "timed out waiting for {label}; state={:?}",
+            inspect(handle, entity, cx, |this, _, _| (
+                this.error.clone(),
+                this.dialog_error.clone(),
+                this.tab().pane().loading.clone()
+            ))?
+        );
+        cx.background_executor()
+            .timer(Duration::from_millis(40))
+            .await;
+    }
+}
+async fn go(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    path: &Path,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    key(handle, "cmd-l", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, &path.to_string_lossy(), cx)?;
+    key(handle, "enter", cx)?;
+    wait(handle, entity, cx, "path navigation", |this| {
+        this.local_directory().as_deref() == Some(path)
+            && this.tab().pane().loading == LoadState::Ready
+            && !this.tab().pane().projected.indices.is_empty()
+    })
+    .await
+}
+async fn confirm(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "operation plan", |this| {
+        this.dialog == Some(Dialog::Transfer) && !this.dialog_busy && this.operation_plan.is_some()
+    })
+    .await?;
+    click(handle, "dialog-confirm", cx)?;
+    wait(handle, entity, cx, "operation completion", |this| {
+        this.dialog.is_none()
+            && this
+                .services
+                .tasks
+                .snapshot()
+                .iter()
+                .all(|task| task.state.is_terminal())
+    })
+    .await
+}
+
+async fn close_guard(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    key(handle, "cmd-shift-n", cx)?;
+    let (second, second_entity) = cx
+        .update(|cx| {
+            crate::views::native::Windows::default();
+            cx.global::<crate::views::native::Windows>()
+                .0
+                .last()
+                .cloned()
+        })
+        .context("second window was not registered")?;
+    let services = inspect(handle, entity, cx, |this, _, _| this.services.clone())?;
+    ensure!(services.tasks.register(
+        "ui-close-guard",
+        "UI close fixture",
+        aether_core::CancelToken::new()
+    ));
+    key(second, "cmd-w", cx)?;
+    let guarded = cx.update(|cx| {
+        cx.windows().len() == 2
+            && second_entity
+                .update(cx, |this, _| this.dialog == Some(Dialog::QuitConfirm))
+                .unwrap_or(false)
+    });
+    services.tasks.finish(
+        "ui-close-guard",
+        aether_core::OperationResult {
+            operation_id: "ui-close-guard".into(),
+            state: aether_core::TaskState::Cancelled,
+            effects: Vec::new(),
+            warnings: Vec::new(),
+        },
+    );
+    ensure!(guarded, "Cmd-W bypassed the active-task window close guard");
+    key(second, "escape", cx)?;
+    key(second, "cmd-w", cx)?;
+    ensure!(
+        cx.update(|cx| cx.windows().len()) == 1,
+        "idle window did not close"
+    );
+    completed.push("cmd-w-shares-native-active-task-close-guard");
+    Ok(())
+}
+
+async fn provider_selection(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "provider fixture", |this| {
+        this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    let provider = aether_core::ai::ProviderConfig::new(
+        "Unselected fixture",
+        aether_core::ai::ProviderKind::OpenAi,
+    );
+    let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
+    let mut settings = store.load_settings()?;
+    settings.set("aiProviders", serde_json::to_value(vec![provider])?)?;
+    settings.set("aiActiveProvider", json!(""))?;
+    store.save_settings(&settings, settings.revision)?;
+    handle.update(cx, |_, _, cx| {
+        entity.update(cx, |this, _| this.settings = settings)
+    })?;
+    go(handle, entity, root, cx).await?;
+    row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
+    key(handle, "cmd-shift-r", cx)?;
+    click(handle, "ai-instruction", cx)?;
+    text(handle, "Rename this fixture", cx)?;
+    click(handle, "dialog-confirm", cx)?;
+    wait(handle, entity, cx, "provider selection error", |this| {
+        !this.dialog_busy && this.dialog_error.is_some()
+    })
+    .await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .dialog_error
+            .as_deref()
+            .is_some_and(|error| {
+                error == "请先在设置中选择已启用的 AI 提供商"
+                    || error == "Choose an enabled AI provider in Settings first."
+            }))?,
+        "AI generation silently chose an unselected provider"
+    );
+    completed.push("ai-requires-explicit-enabled-provider-before-generation");
+    Ok(())
+}
+
+async fn run(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "initial directory", |this| {
+        this.tab().pane().loading == LoadState::Ready
+            && this.tab().pane().projected.indices.len() == 5
+    })
+    .await?;
+    key(handle, "cmd-3", cx)?;
+    row(handle, entity, "destination", Modifiers::default(), 1, cx)?;
+    wait(handle, entity, cx, "Miller child directory", |this| {
+        this.tab().panes.len() == 2
+            && this.tab().pane().loading == LoadState::Ready
+            && this.tab().pane().projected.keys.len() == 1
+    })
+    .await?;
+    eprintln!("AETHER_UI_REGRESSION selecting child with parent selection retained");
+    row(handle, entity, "child.txt", Modifiers::default(), 1, cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.tab().active_pane == 1
+                && this
+                    .tab()
+                    .panes
+                    .iter()
+                    .all(|pane| pane.selection.focused.is_some())
+                && this.selected()[0].display_name == "child.txt"
+        })?,
+        "Miller child selection did not preserve its parent focus state"
+    );
+    key(handle, "up", cx)?;
+    completed.push("miller-parent-child-focus-accessibility-regression");
+    eprintln!("AETHER_UI_REGRESSION Miller parent/child focus PASS");
+    key(handle, "cmd-1", cx)?;
+    go(handle, entity, root, cx).await?;
+    row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.selected().len() == 1
+            && this.selected()[0].display_name == "alpha.txt")?,
+        "pointer selection failed"
+    );
+    row(
+        handle,
+        entity,
+        "beta.txt",
+        Modifiers {
+            platform: true,
+            ..Default::default()
+        },
+        1,
+        cx,
+    )?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.selected().len() == 2)?,
+        "Command pointer multi-selection failed"
+    );
+    completed.push("pointer-selection-and-command-toggle");
+
+    key(handle, "escape", cx)?;
+    key(handle, "a", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .selected()
+            .first()
+            .is_some_and(|entry| entry.display_name == "alpha.txt"))?,
+        "typeahead did not select the first matching file"
+    );
+    key(handle, "a", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .selected()
+            .first()
+            .is_some_and(|entry| entry.display_name == "apricot.txt"))?,
+        "repeated typeahead did not cycle to the next matching file"
+    );
+    completed.push("repeated-typeahead-cycles-matching-files");
+
+    key(handle, "cmd-f", cx)?;
+    text(handle, "ap", cx)?;
+    wait(handle, entity, cx, "debounced search", |this| {
+        this.tab().pane().projected.indices.len() == 1
+    })
+    .await?;
+    click(handle, "clear-search", cx)?;
+    wait(
+        handle,
+        entity,
+        cx,
+        "clear button restores the file list",
+        |this| this.tab().query.is_empty() && this.tab().pane().projected.indices.len() == 5,
+    )
+    .await?;
+    completed.push("search-clear-button-restores-unfiltered-list");
+    ensure!(
+        inspect(handle, entity, cx, |this, window, cx| this
+            .search_input
+            .focus_handle(cx)
+            .is_focused(window))?,
+        "clear button disappeared with keyboard focus instead of returning it to search"
+    );
+    key(handle, "cmd-f", cx)?;
+    text(handle, "ap", cx)?;
+    wait(handle, entity, cx, "search after clear", |this| {
+        this.tab().pane().projected.indices.len() == 1
+    })
+    .await?;
+    key(handle, "cmd-a", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, cx| this
+            .search_input
+            .focus_handle(cx)
+            .is_focused(window)
+            && this.tab().pane().selection.selected.len() <= 2)?,
+        "search input lost keyboard scope"
+    );
+    key(handle, "backspace", cx)?;
+    wait(handle, entity, cx, "search clear", |this| {
+        this.tab().pane().projected.indices.len() == 5
+    })
+    .await?;
+    completed.push("search-debounce-and-text-editing-focus");
+
+    go(handle, entity, root, cx).await?;
+    row(handle, entity, "destination", Modifiers::default(), 2, cx)?;
+    wait(handle, entity, cx, "double-click navigation", |this| {
+        this.local_directory() == Some(root.join("destination"))
+    })
+    .await?;
+    key(handle, "cmd-[", cx)?;
+    wait(handle, entity, cx, "back navigation", |this| {
+        this.local_directory().as_deref() == Some(root)
+            && this.tab().pane().projected.indices.len() == 5
+    })
+    .await?;
+    completed.push("path-input-double-click-and-history-navigation");
+
+    key(handle, "escape", cx)?;
+    click(handle, "more-actions", cx)?;
+    key(handle, "home", cx)?; // Open this directory in a new tab.
+    key(handle, "down", cx)?; // Open this directory in a new window.
+    key(handle, "down", cx)?; // First item in the create group: New folder.
+    key(handle, "enter", cx)?;
+    let focused_when_opened = inspect(handle, entity, cx, |this, window, cx| {
+        this.form["name"]
+            .read(cx)
+            .focus_handle(cx)
+            .is_focused(window)
+    })?;
+    eprintln!("AETHER_UI_DIALOG name-focus immediately-after-open={focused_when_opened}");
+    if !focused_when_opened {
+        let deadline = Instant::now() + Duration::from_millis(500);
+        loop {
+            cx.background_executor()
+                .timer(Duration::from_millis(16))
+                .await;
+            draw(handle, cx)?;
+            if inspect(handle, entity, cx, |this, window, cx| {
+                this.dialog == Some(Dialog::NewFolder)
+                    && this.form["name"]
+                        .read(cx)
+                        .focus_handle(cx)
+                        .is_focused(window)
+            })? {
+                eprintln!("AETHER_UI_DIALOG name-focus acquired after modal render");
+                break;
+            }
+            ensure!(
+                Instant::now() < deadline,
+                "new-folder name field never received focus after render; initially focused={focused_when_opened}"
+            );
+        }
+    }
+    text(handle, "created-by-ui", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, cx| this.input("name", cx)
+            == "created-by-ui")?,
+        "dialog input did not accept typed text"
+    );
+    click(handle, "dialog-confirm", cx)?;
+    confirm(handle, entity, cx).await?;
+    ensure!(
+        root.join("created-by-ui").is_dir(),
+        "folder was not created"
+    );
+    completed.push("create-folder-preview-and-confirm");
+
+    go(handle, entity, root, cx).await?;
+    row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
+    key(handle, "cmd-c", cx)?;
+    key(handle, "cmd-l", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, &root.join("destination").to_string_lossy(), cx)?;
+    key(handle, "enter", cx)?;
+    wait(handle, entity, cx, "copy destination", |this| {
+        this.local_directory() == Some(root.join("destination"))
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    key(handle, "cmd-v", cx)?;
+    confirm(handle, entity, cx).await?;
+    ensure!(
+        std::fs::read(root.join("destination/alpha.txt"))?
+            == std::fs::read(root.join("alpha.txt"))?,
+        "copy bytes differ"
+    );
+    completed.push("native-clipboard-copy-preview-confirm");
+    key(handle, "cmd-v", cx)?;
+    wait(handle, entity, cx, "conflict plan", |this| {
+        this.dialog == Some(Dialog::Transfer) && !this.dialog_busy
+    })
+    .await?;
+    click(handle, "dialog-cancel", cx)?;
+    ensure!(
+        std::fs::read(root.join("destination/alpha.txt"))? == b"alpha fixture\n",
+        "cancel changed destination"
+    );
+    completed.push("conflict-cancel-preserves-destination");
+
+    go(handle, entity, root, cx).await?;
+    row(handle, entity, "beta.txt", Modifiers::default(), 1, cx)?;
+    key(handle, "cmd-x", cx)?;
+    key(handle, "cmd-l", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, &root.join("move-target").to_string_lossy(), cx)?;
+    key(handle, "enter", cx)?;
+    wait(handle, entity, cx, "move destination", |this| {
+        this.local_directory() == Some(root.join("move-target"))
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    key(handle, "cmd-v", cx)?;
+    confirm(handle, entity, cx).await?;
+    ensure!(
+        !root.join("beta.txt").exists() && root.join("move-target/beta.txt").is_file(),
+        "move did not complete"
+    );
+    completed.push("native-clipboard-cut-move-confirm");
+    click(handle, "history", cx)?;
+    wait(handle, entity, cx, "history load", |this| {
+        this.page == Page::History && !this.history_loading && !this.history_records.is_empty()
+    })
+    .await?;
+    click(handle, ("undo", 0usize), cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .services
+            .tasks
+            .snapshot()
+            .iter()
+            .any(|task| task.id.starts_with("undo:")))?,
+        "history undo bypassed the shared task registry"
+    );
+    wait(handle, entity, cx, "undo move", |this| {
+        root.join("beta.txt").exists()
+            && !root.join("move-target/beta.txt").exists()
+            && this
+                .services
+                .tasks
+                .snapshot()
+                .iter()
+                .all(|task| task.state.is_terminal())
+    })
+    .await?;
+    completed.push("history-pointer-undo-restores-source");
+
+    click(handle, "settings", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.page == Page::Settings)?,
+        "settings navigation failed"
+    );
+    completed.push("settings-footer-pointer-navigation");
+    go(handle, entity, root, cx).await?;
+    key(handle, "cmd-2", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+            == ViewMode::Grid)?,
+        "grid key failed"
+    );
+    row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
+    key(handle, "cmd-3", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+            == ViewMode::Columns)?,
+        "columns key failed"
+    );
+    row(handle, entity, "destination", Modifiers::default(), 1, cx)?;
+    wait(handle, entity, cx, "Miller column", |this| {
+        this.tab().panes.len() == 2
+    })
+    .await?;
+    completed.push("grid-and-miller-column-pointer-navigation");
+    key(handle, "cmd-1", cx)?;
+    go(handle, entity, root, cx).await?;
+    row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
+    key(handle, "cmd-shift-r", cx)?;
+    let inputs =
+        aether_core::ai::ApprovedInputs::capture(&[root.join("alpha.txt")], &[root.to_owned()])?;
+    let plan = aether_core::ai::parse_plan(
+        r#"{"schemaVersion":1,"summary":"UI AI fixture rename","operations":[{"type":"rename","id":"rename","source":"input:0","new_name":"ai-renamed.txt"}]}"#,
+        &inputs,
+    )?;
+    handle.update(cx, |_, _, cx| {
+        entity.update(cx, |this, cx| {
+            this.ai_plan = Some(plan);
+            cx.notify();
+        })
+    })?;
+    click(handle, "dialog-confirm", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .services
+            .tasks
+            .snapshot()
+            .iter()
+            .any(|task| task.id.starts_with("ai:")))?,
+        "AI confirmation bypassed the shared task registry"
+    );
+    wait(handle, entity, cx, "recorded AI completion", |this| {
+        this.dialog.is_none()
+            && root.join("ai-renamed.txt").exists()
+            && this
+                .services
+                .tasks
+                .snapshot()
+                .iter()
+                .all(|task| task.state.is_terminal())
+    })
+    .await?;
+    click(handle, "history", cx)?;
+    wait(handle, entity, cx, "AI history", |this| {
+        !this.history_loading
+            && this
+                .history_records
+                .iter()
+                .any(|record| record.source == "ai" && record.can_undo)
+    })
+    .await?;
+    let ai_record = inspect(handle, entity, cx, |this, _, _| {
+        this.history_records
+            .iter()
+            .position(|record| record.source == "ai")
+    })?
+    .context("AI history record is missing")?;
+    click(handle, ("undo", ai_record), cx)?;
+    wait(handle, entity, cx, "AI undo", |this| {
+        root.join("alpha.txt").exists()
+            && !root.join("ai-renamed.txt").exists()
+            && this
+                .services
+                .tasks
+                .snapshot()
+                .iter()
+                .all(|task| task.state.is_terminal())
+    })
+    .await?;
+    completed.push("ai-confirmation-shared-task-recorded-history-and-undo");
+    key(handle, "cmd-shift-n", cx)?;
+    wait(handle, entity, cx, "new window", |_| true).await?;
+    ensure!(
+        cx.update(|cx| cx.windows().len()) == 2,
+        "new window shortcut did not create a second window"
+    );
+    completed.push("new-window-keyboard-action");
+    Ok(())
+}

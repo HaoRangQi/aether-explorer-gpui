@@ -1,0 +1,4 @@
+run,cache_state,build_profile,entry_count,first_batch_ms,total_scan_ms
+1,warm-filesystem,release,10000,2.551,57.276
+2,warm-filesystem,release,10000,0.942,33.420
+3,warm-filesystem,release,10000,0.990,33.272

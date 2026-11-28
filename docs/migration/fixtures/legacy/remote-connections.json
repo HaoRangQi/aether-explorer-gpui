@@ -1,0 +1,32 @@
+{
+  "connections": [
+    {
+      "id": "fixture-sftp",
+      "name": "Fixture SFTP",
+      "protocol": "sftp",
+      "host": "files.example.invalid",
+      "port": 22,
+      "username": "fixture-user",
+      "basePath": "/",
+      "createdAt": 1795651200000,
+      "updatedAt": 1795651200000,
+      "authMethod": "password",
+      "hasPassword": true,
+      "hasPrivateKeyPassphrase": false
+    },
+    {
+      "id": "fixture-webdav",
+      "name": "Fixture WebDAV",
+      "protocol": "webdav-https",
+      "host": "webdav.example.invalid",
+      "port": 443,
+      "username": "fixture-user",
+      "basePath": "/dav/root",
+      "createdAt": 1795651200000,
+      "updatedAt": 1795651200000,
+      "authMethod": "password",
+      "hasPassword": false,
+      "hasPrivateKeyPassphrase": false
+    }
+  ]
+}

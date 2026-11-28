@@ -1,0 +1,71 @@
+# Aether Explorer GPUI
+
+原生 Rust 文件工作台，采用 GPUI Kit 与 Material Design 3。它在独立 Git 仓库中开发，使用自己的应用身份和数据，不覆盖上层的 Tauri 版本。
+
+当前工程正在完成迁移验收；实际测试记录位于 `docs/evidence/`，迁移规格位于 `docs/migration/`。
+
+## 运行
+
+需要 macOS、Apple Command Line Tools 和项目锁定的 Rust 工具链。首次运行会下载 Cargo.lock 中的依赖。
+
+```sh
+./scripts/run.sh
+./scripts/run.sh --open /path/to/folder
+```
+
+`rust-toolchain.toml` 固定 Rust 1.99.1。Kit 0.11.0、Material 0.3.0 与其 Fast 0.1.19 后端使用同一依赖图；不要另外加入 `gpui = "0.2"`。
+
+## 构建独立应用
+
+```sh
+./scripts/check.sh
+./scripts/build-app.sh
+# 同时重建应用并生成安装镜像：
+./scripts/make-dmg.sh
+```
+
+输出为 `dist/Aether Explorer GPUI.app` 和 `dist/Aether Explorer GPUI.dmg`。默认脚本使用本机架构和 ad-hoc 签名，适合本机开发验收。正式发行通过 `AETHER_SIGNING_IDENTITY` 提供自己的 Developer ID，并完成公证与目标系统验收；构建脚本不会读取或上传旧应用的签名凭据。
+
+运行、检查和打包脚本每次先清理上一轮 `target`；检查结束或应用包签名验证后再次清理编译缓存，只保留 `dist` 中的最新应用。开发配置关闭增量缓存。`run.sh` 构建开发应用包后启动包内程序；重建时完整替换旧 bundle 并删除旧 DMG，生成 DMG 时总是重新构建源码。需要安装镜像时只运行 `make-dmg.sh` 即可。
+
+显示名称：`Aether Explorer GPUI`。Bundle ID：`com.aether.explorer.gpui`。
+
+## 数据与测试隔离
+
+- 数据：`~/Library/Application Support/com.aether.explorer.gpui/aether.sqlite3`
+- 缓存：`~/Library/Caches/com.aether.explorer.gpui/`
+- 日志：`~/Library/Logs/Aether Explorer GPUI/`
+- 密钥：macOS Keychain 中的新服务 `com.aether.explorer.gpui`，不保存在设置 JSON。
+
+设置 `AETHER_GPUI_DATA_DIR=/path/to/temporary/profile` 可使用独立测试数据。旧应用配置只通过显式选择文件导入；导入不会改源文件，旧历史不可自动执行撤销，旧密钥需要在新应用重新填写。
+
+复制/移动遵循明确的冲突策略。跨磁盘移动会复制并保留源，界面报告实际结果；删除进入废纸篓。取消保留已提交的成功项，未提交临时产物由其任务清理。
+
+## 更新渠道
+
+应用接入 Sparkle 标准更新器。新产品没有默认的公共更新源。正式构建同时配置：
+
+```sh
+export AETHER_GPUI_FEED_URL='https://your-release-host.example/appcast.xml'
+export AETHER_GPUI_SPARKLE_PUBLIC_KEY='your-base64-Ed25519-public-key'
+export AETHER_BUILD_NUMBER='2'
+./scripts/build-app.sh
+```
+
+以上地址和公钥是格式示例，必须替换为自己实际管理的发布目标。未配置时界面如实显示更新渠道未配置。Sparkle 更新签名与 Apple 应用签名是不同凭据；官方工具在 `vendor/Sparkle/bin/`。不会复用旧 Tauri 更新地址。
+
+## 界面与开发验证
+
+Material 字体覆盖补丁的范围、上游版本和回归说明见 `vendor/gpui-kit-material/AETHER_PATCH.md`。全部第三方许可见 `THIRD_PARTY_NOTICES.md`。
+
+```sh
+cargo test --workspace --locked
+cargo build -p aether-gpui --features visual-test
+AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-test-profile \
+  target/debug/aether-gpui --open /path/to/synthetic-fixtures \
+  --capture /tmp/aether-gpui-list.png
+```
+
+`--capture` 由真实 GPUI 窗口渲染当前场景，不是静态网页截图。可追加 `--capture-mode grid|columns` 或 `--capture-page settings|history|storage`。该测试功能仅在 `visual-test` feature 中启用；系统 Finder、权限、输入法和安装包行为另需实际集成验收。
+
+本项目定位仍为 Finder 增强工作台，不接管默认文件管理器，也不增加云同步、订阅或插件市场。

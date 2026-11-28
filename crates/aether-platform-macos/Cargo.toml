@@ -1,0 +1,28 @@
+[package]
+name = "aether-platform-macos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aether-core = { path = "../aether-core" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+reqwest.workspace = true
+libc = "0.2"
+keyring = { version = "3.6.3", features = ["apple-native"] }
+trash = "5"
+notify = "8.2"
+tempfile.workspace = true
+url = "2"
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSArray", "NSBundle", "NSData", "NSDictionary", "NSPathUtilities", "NSString", "NSURL", "NSGeometry"] }
+objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSPasteboardItem", "NSWorkspace", "NSFontManager", "NSView", "NSOpenPanel", "NSSavePanel"] }
+objc2-core-graphics = "0.3"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[dev-dependencies]
+tempfile.workspace = true

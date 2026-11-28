@@ -1,0 +1,311 @@
+pub mod extensions;
+pub mod interaction;
+pub mod layout;
+pub mod projection;
+pub mod remotes;
+pub mod selection;
+pub(crate) mod tags;
+
+use aether_core::{CancelToken, CollectionId, EntryKey, FileEntry, Location, RequestKey};
+use selection::Selection;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+static NEXT_TAB: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ViewMode {
+    List,
+    Grid,
+    Columns,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Files,
+    Storage,
+    History,
+    Settings,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LoadState {
+    Loading,
+    Ready,
+    Partial(String),
+    Failed(String),
+}
+
+pub struct Pane {
+    pub id: u64,
+    pub location: Location,
+    pub generation: u64,
+    pub cancel: CancelToken,
+    pub entries: Arc<Vec<FileEntry>>,
+    pub projected: projection::Projection,
+    pub projection_metadata: projection::ProjectionMetadata,
+    pub selection: Selection<EntryKey>,
+    pub loading: LoadState,
+    pub scroll: gpui_kit::UniformListScrollHandle,
+    pub watcher_cancel: CancelToken,
+    pub watching: bool,
+    pub scroll_mode: ViewMode,
+    pub scroll_columns: usize,
+    pub scroll_pitch: f32,
+    pub pending_anchor: Option<ScrollAnchor>,
+}
+#[derive(Clone)]
+pub struct ScrollAnchor {
+    pub key: EntryKey,
+    pub offset: f32,
+}
+#[derive(Clone)]
+pub struct SavedPane {
+    selection: Selection<EntryKey>,
+    anchor: Option<ScrollAnchor>,
+}
+impl Pane {
+    pub fn new(id: u64, location: Location) -> Self {
+        Self {
+            id,
+            location,
+            generation: 0,
+            cancel: CancelToken::new(),
+            entries: Arc::new(Vec::new()),
+            projected: Default::default(),
+            projection_metadata: Default::default(),
+            selection: Default::default(),
+            loading: LoadState::Loading,
+            scroll: gpui_kit::UniformListScrollHandle::new(),
+            watcher_cancel: CancelToken::new(),
+            watching: false,
+            scroll_mode: ViewMode::List,
+            scroll_columns: 1,
+            scroll_pitch: 40.,
+            pending_anchor: None,
+        }
+    }
+    pub fn begin(&mut self, tab_id: u64) -> RequestKey {
+        self.cancel.cancel();
+        self.cancel = CancelToken::new();
+        self.generation += 1;
+        self.loading = LoadState::Loading;
+        RequestKey {
+            tab_id,
+            pane_id: self.id,
+            generation: self.generation,
+        }
+    }
+    pub fn selected_entries(&self) -> Vec<FileEntry> {
+        self.entries
+            .iter()
+            .filter(|entry| self.selection.selected.contains(&entry.key))
+            .cloned()
+            .collect()
+    }
+    pub fn scroll_anchor(&self) -> Option<ScrollAnchor> {
+        if let Some(anchor) = &self.pending_anchor {
+            return Some(anchor.clone());
+        }
+        let offset = -f32::from(self.scroll.0.borrow().base_handle.offset().y);
+        let row = (offset / self.scroll_pitch).floor().max(0.) as usize;
+        let key = if self.scroll_mode == ViewMode::Grid {
+            self.projected
+                .keys
+                .get(row * self.scroll_columns.max(1))?
+                .clone()
+        } else {
+            self.projected
+                .rows
+                .iter()
+                .skip(row)
+                .find_map(|row| match row {
+                    projection::Row::Entry(index) => Some(self.entries[*index].key.clone()),
+                    _ => None,
+                })?
+        };
+        Some(ScrollAnchor {
+            key,
+            offset: offset % self.scroll_pitch,
+        })
+    }
+    pub fn prepare_scroll(&mut self, mode: ViewMode, columns: usize, pitch: f32) {
+        let changed = self.scroll_mode != mode
+            || self.scroll_columns != columns
+            || self.scroll_pitch != pitch;
+        if changed && self.pending_anchor.is_none() {
+            self.pending_anchor = self.scroll_anchor().map(|mut anchor| {
+                anchor.offset = 0.;
+                anchor
+            });
+        }
+        self.scroll_mode = mode;
+        self.scroll_columns = columns;
+        self.scroll_pitch = pitch;
+        if let Some(anchor) = self.pending_anchor.as_ref() {
+            let row = if mode == ViewMode::Grid {
+                self.projected
+                    .keys
+                    .iter()
+                    .position(|key| key == &anchor.key)
+                    .map(|index| index / columns.max(1))
+            } else {
+                self.projected.rows.iter().position(|row| matches!(row, projection::Row::Entry(index) if self.entries[*index].key == anchor.key))
+            };
+            if let Some(row) = row {
+                self.scroll
+                    .0
+                    .borrow()
+                    .base_handle
+                    .set_offset(gpui_kit::point(
+                        gpui_kit::px(0.),
+                        gpui_kit::px(-(row as f32 * pitch + anchor.offset)),
+                    ));
+                self.pending_anchor = None;
+            }
+        } else if changed {
+            self.scroll
+                .0
+                .borrow()
+                .base_handle
+                .set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)));
+        }
+    }
+}
+impl Drop for Pane {
+    fn drop(&mut self) {
+        self.cancel.cancel();
+        self.watcher_cancel.cancel();
+    }
+}
+
+pub struct Tab {
+    pub id: u64,
+    pub panes: Vec<Pane>,
+    pub active_pane: usize,
+    pub mode: ViewMode,
+    pub query: String,
+    pub sort: projection::Sort,
+    pub group: projection::Group,
+    pub descending: bool,
+    pub history: Vec<Location>,
+    pub history_index: usize,
+    pub next_pane_id: u64,
+    pub saved_panes: std::collections::HashMap<Location, SavedPane>,
+    pub show_checkboxes: bool,
+    pub show_indices: bool,
+}
+impl Tab {
+    pub fn new(location: Location) -> Self {
+        let id = NEXT_TAB.fetch_add(1, Ordering::Relaxed);
+        Self {
+            id,
+            panes: vec![Pane::new(1, location.clone())],
+            active_pane: 0,
+            mode: ViewMode::List,
+            query: String::new(),
+            sort: projection::Sort::Name,
+            group: projection::Group::None,
+            descending: false,
+            history: vec![location],
+            history_index: 0,
+            next_pane_id: 2,
+            saved_panes: Default::default(),
+            show_checkboxes: false,
+            show_indices: false,
+        }
+    }
+    pub fn pane(&self) -> &Pane {
+        &self.panes[self.active_pane]
+    }
+    pub fn pane_mut(&mut self) -> &mut Pane {
+        &mut self.panes[self.active_pane]
+    }
+    pub fn title(&self) -> String {
+        location_title(&self.panes[0].location)
+    }
+    pub fn navigate(&mut self, location: Location, add_history: bool) {
+        let pane = self.pane();
+        self.saved_panes.insert(
+            pane.location.clone(),
+            SavedPane {
+                selection: pane.selection.clone(),
+                anchor: pane.scroll_anchor(),
+            },
+        );
+        if add_history && self.history[self.history_index] != location {
+            self.history.truncate(self.history_index + 1);
+            self.history.push(location.clone());
+            self.history_index += 1;
+        }
+        let generation = self.panes[0].generation;
+        self.panes = vec![Pane::new(1, location)];
+        self.panes[0].generation = generation;
+        if let Some(saved) = self.saved_panes.get(&self.panes[0].location) {
+            self.panes[0].selection = saved.selection.clone();
+            self.panes[0].pending_anchor = saved.anchor.clone();
+        }
+        self.active_pane = 0;
+    }
+    pub fn expand_column(&mut self, parent: usize, location: Location) -> usize {
+        self.panes.truncate(parent + 1);
+        let id = self.next_pane_id;
+        self.next_pane_id += 1;
+        self.panes.push(Pane::new(id, location));
+        self.active_pane = parent + 1;
+        self.active_pane
+    }
+    pub fn accepts(&self, key: RequestKey) -> bool {
+        self.id == key.tab_id
+            && self
+                .panes
+                .iter()
+                .any(|p| p.id == key.pane_id && p.generation == key.generation)
+    }
+}
+pub fn location_title(location: &Location) -> String {
+    match location {
+        Location::Local(path) => path
+            .file_name()
+            .map(|x| x.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "Macintosh HD".into()),
+        Location::Collection(CollectionId::Favorites) => "收藏".into(),
+        Location::Collection(CollectionId::Recent) => "最近使用".into(),
+        Location::Collection(CollectionId::Tag(tag)) => tags::TAG_COLORS
+            .iter()
+            .find(|color| color.id == tag.0)
+            .map_or_else(|| tag.0.clone(), |color| color.zh.to_owned()),
+        Location::Remote { path, .. } => path
+            .rsplit('/')
+            .find(|x| !x.is_empty())
+            .unwrap_or("/")
+            .to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod title_tests {
+    use super::*;
+    use aether_core::TagId;
+
+    #[test]
+    fn tag_locations_and_tabs_use_display_names_without_changing_custom_tags() {
+        for (id, title) in [
+            ("tag-red", "红色"),
+            ("tag-orange", "橙色"),
+            ("tag-yellow", "黄色"),
+            ("tag-green", "绿色"),
+            ("tag-blue", "蓝色"),
+            ("tag-purple", "紫色"),
+            ("tag-gray", "灰色"),
+            ("Project A", "Project A"),
+            ("旅行", "旅行"),
+            ("tag-red-custom", "tag-red-custom"),
+        ] {
+            let location = Location::Collection(CollectionId::Tag(TagId(id.into())));
+            assert_eq!(location_title(&location), title);
+            assert_eq!(Tab::new(location.clone()).title(), title);
+            assert_eq!(
+                location,
+                Location::Collection(CollectionId::Tag(TagId(id.into())))
+            );
+        }
+    }
+}

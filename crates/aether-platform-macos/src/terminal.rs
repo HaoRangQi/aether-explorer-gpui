@@ -1,0 +1,106 @@
+use aether_core::{AppError, AppErrorKind, Result};
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
+mod extension;
+pub use extension::*;
+
+#[derive(Clone, Debug, Default)]
+pub enum Terminal {
+    #[default]
+    System,
+    Iterm,
+    Warp,
+    Ghostty,
+    Alacritty,
+    Kitty,
+    WezTerm,
+    Custom {
+        executable: PathBuf,
+        arguments: Vec<String>,
+    },
+}
+
+/// Opens a terminal in a captured local directory; no path is shell source.
+pub fn open(directory: &Path, terminal: Terminal) -> Result<()> {
+    if !directory.is_absolute() || !directory.is_dir() {
+        return Err(AppError::new(
+            AppErrorKind::InvalidPath,
+            "Terminal requires a local directory",
+        ));
+    }
+    let mut command = match terminal {
+        Terminal::System | Terminal::Iterm | Terminal::Warp => {
+            let app = match terminal {
+                Terminal::Iterm => "iTerm",
+                Terminal::Warp => "Warp",
+                _ => "Terminal",
+            };
+            let mut c = Command::new("/usr/bin/open");
+            c.args(["-a", app, "--"]).arg(directory);
+            c
+        }
+        Terminal::Ghostty => {
+            let mut c = Command::new("/Applications/Ghostty.app/Contents/MacOS/ghostty");
+            c.arg("--working-directory").arg(directory);
+            c
+        }
+        Terminal::Alacritty => {
+            let mut c = Command::new("/Applications/Alacritty.app/Contents/MacOS/alacritty");
+            c.arg("--working-directory").arg(directory);
+            c
+        }
+        Terminal::Kitty => {
+            let mut c = Command::new("/Applications/kitty.app/Contents/MacOS/kitty");
+            c.arg("--directory").arg(directory);
+            c
+        }
+        Terminal::WezTerm => {
+            let mut c = Command::new("/Applications/WezTerm.app/Contents/MacOS/wezterm");
+            c.args(["start", "--cwd"]).arg(directory);
+            c
+        }
+        Terminal::Custom {
+            executable,
+            arguments,
+        } => {
+            if !executable.is_absolute() {
+                return Err(AppError::new(
+                    AppErrorKind::InvalidPath,
+                    "Custom terminal executable must be absolute",
+                ));
+            }
+            let mut c = Command::new(executable);
+            c.args(arguments);
+            c
+        }
+    };
+    command.current_dir(directory);
+    // Terminal applications are long-lived; successful spawn is dispatch, not
+    // proof the application has completed anything inside the terminal.
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| super::io_error(e, directory))?;
+    Ok(())
+}
+
+pub fn installed() -> Vec<(String, Terminal)> {
+    let mut result = vec![("Terminal".into(), Terminal::System)];
+    for (name, app, terminal) in [
+        ("iTerm", "iTerm.app", Terminal::Iterm),
+        ("Warp", "Warp.app", Terminal::Warp),
+        ("Ghostty", "Ghostty.app", Terminal::Ghostty),
+        ("Alacritty", "Alacritty.app", Terminal::Alacritty),
+        ("kitty", "kitty.app", Terminal::Kitty),
+        ("WezTerm", "WezTerm.app", Terminal::WezTerm),
+    ] {
+        if Path::new("/Applications").join(app).exists() {
+            result.push((name.into(), terminal));
+        }
+    }
+    result
+}

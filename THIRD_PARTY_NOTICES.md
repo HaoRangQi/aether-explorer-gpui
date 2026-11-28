@@ -1,0 +1,10 @@
+# Third-party notices
+
+This independent application reuses MIT-licensed Aether Explorer source and icon assets.
+
+- GPUI Kit 0.11.0: Apache-2.0; see the package license.
+- GPUI Fast 0.1.19: Apache-2.0.
+- gpui-kit-material 0.3.0: MIT AND Apache-2.0; source and notices are in `vendor/gpui-kit-material`.
+- Material Symbols: Apache-2.0, distributed through gpui-material-symbols.
+
+The exact dependency graph is recorded in Cargo.lock. Individual dependency license declarations remain authoritative. The local font override patch is documented next to its source.

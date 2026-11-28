@@ -1,0 +1,68 @@
+{
+  "sessions:index:v2": {
+    "version": 2,
+    "items": [
+      {
+        "id": "fixture-ai-only",
+        "timestamp": 1795651203000,
+        "instruction": "给 photo.jpg 加 fixture 前缀",
+        "summary": "Fixture AI rename",
+        "canRollback": true,
+        "opCount": 1,
+        "searchText": "给 photo.jpg 加 fixture 前缀 fixture ai rename"
+      },
+      {
+        "id": "fixture-ai-shared",
+        "timestamp": 1795651201000,
+        "instruction": "创建 foo 目录",
+        "summary": "较旧 ai-ops 记录，应由统一历史版本替代",
+        "canRollback": true,
+        "opCount": 1,
+        "searchText": "创建 foo 目录 较旧 ai-ops 记录，应由统一历史版本替代"
+      }
+    ]
+  },
+  "session:fixture-ai-only": {
+    "id": "fixture-ai-only",
+    "timestamp": 1795651203000,
+    "instruction": "给 photo.jpg 加 fixture 前缀",
+    "summary": "Fixture AI rename",
+    "ops": [
+      {
+        "op": {
+          "type": "rename",
+          "path": "/Users/fixture/Pictures/photo.jpg",
+          "newName": "fixture-photo.jpg"
+        },
+        "status": "ok",
+        "reverseOp": {
+          "type": "rename",
+          "path": "/Users/fixture/Pictures/fixture-photo.jpg",
+          "newName": "photo.jpg"
+        }
+      }
+    ],
+    "canRollback": true
+  },
+  "session:fixture-ai-shared": {
+    "id": "fixture-ai-shared",
+    "timestamp": 1795651201000,
+    "instruction": "创建 foo 目录",
+    "summary": "较旧 ai-ops 记录，应由统一历史版本替代",
+    "ops": [
+      {
+        "op": {
+          "type": "mkdir",
+          "parentDir": "/Users/fixture/Documents",
+          "name": "foo"
+        },
+        "status": "ok",
+        "reverseOp": {
+          "type": "trash",
+          "path": "/Users/fixture/Documents/foo"
+        }
+      }
+    ],
+    "canRollback": true
+  }
+}

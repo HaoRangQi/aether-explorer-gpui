@@ -1,0 +1,33 @@
+source,acceptance_group,target_directory,migration_rule,status
+src/__tests__/ai-ops-log.test.ts,CORE,crates/aether-core/tests/,保留输入/预期，按新domain类型与事务移植；不能复制Tauri mock当成功,not_ported
+src/__tests__/app-error.test.ts,CORE,crates/aether-core/tests/,保留输入/预期，按新domain类型与事务移植；不能复制Tauri mock当成功,not_ported
+src/__tests__/asset-url-cache.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/column-navigation.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/directory-signature.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/explorer-permission-auto-retry.test.tsx,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/explorer-view-utils.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/fda-evidence-validator.test.ts,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/file-icon.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/file-selection.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/full-disk-access.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/keyboard-shortcuts.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/macos-app-bundle-validator.test.ts,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/macos-permission-model-validator.test.ts,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/macos-permission-release-evidence-validator.test.ts,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/media-metadata.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/native-menu.test.ts,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/navigation-history.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/operation-history-undo.test.ts,CORE,crates/aether-core/tests/,保留输入/预期，按新domain类型与事务移植；不能复制Tauri mock当成功,not_ported
+src/__tests__/operation-history.test.ts,CORE,crates/aether-core/tests/,保留输入/预期，按新domain类型与事务移植；不能复制Tauri mock当成功,not_ported
+src/__tests__/operation-permission-error.test.ts,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/path-helpers.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/permission-ux.test.ts,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/remote-access-ui.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/remote-connections.test.ts,CORE,crates/aether-core/tests/,保留输入/预期，按新domain类型与事务移植；不能复制Tauri mock当成功,not_ported
+src/__tests__/settings.test.ts,CORE,crates/aether-core/tests/,保留输入/预期，按新domain类型与事务移植；不能复制Tauri mock当成功,not_ported
+src/__tests__/smoke.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/startup-diagnostics.test.ts,PLATFORM,crates/aether-platform-macos/tests/,提取状态/证据schema单测；权限与签名另做真实安装包验收,not_ported
+src/__tests__/url-guard.test.ts,CORE,crates/aether-core/tests/,保留输入/预期，按新domain类型与事务移植；不能复制Tauri mock当成功,not_ported
+src/__tests__/use-debounced-value.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src/__tests__/use-prefers-reduced-motion.test.ts,UI,crates/aether-gpui/tests/,纯规则变reducer单测，React hook/DOM部分改GPUI事件测试与人工流程,not_ported
+src-tauri/src/lib_tests.rs,CORE,crates/aether-core/tests/,保留输入/预期，按新domain类型与事务移植；不能复制Tauri mock当成功,not_ported

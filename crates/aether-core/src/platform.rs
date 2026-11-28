@@ -1,0 +1,82 @@
+use crate::Result;
+use std::{
+    ffi::OsStr,
+    fs::File,
+    path::{Path, PathBuf},
+};
+
+pub trait AtomicFs: Send + Sync {
+    type Dir: Send + Sync;
+    /// Clone the already-opened directory fd. A pathname is not a safe substitute.
+    fn clone_dir_file(&self, _directory: &Self::Dir) -> Result<File> {
+        Err(crate::AppError::new(
+            crate::AppErrorKind::Unsupported,
+            "Anchored directory descriptor access is unavailable",
+        ))
+    }
+    fn open_root(&self, path: &Path) -> Result<Self::Dir>;
+    fn open_child_no_follow(&self, parent: &Self::Dir, name: &OsStr) -> Result<Self::Dir>;
+    fn create_new_file(&self, parent: &Self::Dir, name: &OsStr) -> Result<File>;
+    fn create_new_dir(&self, parent: &Self::Dir, name: &OsStr) -> Result<Self::Dir>;
+    fn rename_no_replace(
+        &self,
+        source_parent: &Self::Dir,
+        source_name: &OsStr,
+        target_parent: &Self::Dir,
+        target_name: &OsStr,
+    ) -> Result<()>;
+    fn create_new_symlink(&self, _parent: &Self::Dir, _name: &OsStr, _target: &Path) -> Result<()> {
+        Err(crate::AppError::new(
+            crate::AppErrorKind::Unsupported,
+            "Symbolic-link creation is unavailable",
+        ))
+    }
+    fn copy_file_metadata(&self, source: &File, destination: &File) -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = source
+            .metadata()
+            .map_err(|e| crate::AppError::from_io(&e, Path::new("source")))?
+            .permissions()
+            .mode()
+            & 0o777;
+        destination
+            .set_permissions(std::fs::Permissions::from_mode(mode))
+            .map_err(|e| crate::AppError::from_io(&e, Path::new("destination")))
+    }
+    fn directory_path(&self, _directory: &Self::Dir) -> Result<PathBuf> {
+        Err(crate::AppError::new(
+            crate::AppErrorKind::Unsupported,
+            "Anchored directory paths are unavailable",
+        ))
+    }
+    fn identity_at(&self, parent: &Self::Dir, name: &OsStr) -> Result<crate::ObjectIdentity> {
+        crate::fs::anchored::AnchoredDir(self.clone_dir_file(parent)?).identity_at(name)
+    }
+    fn copy_directory_metadata(&self, _source: &File, _destination: &Self::Dir) -> Result<()> {
+        Err(crate::AppError::new(
+            crate::AppErrorKind::Unsupported,
+            "Anchored directory metadata copying is unavailable",
+        ))
+    }
+}
+#[derive(Clone, Debug)]
+pub struct TrashReceipt {
+    pub original: PathBuf,
+    pub restore_token: Option<String>,
+}
+pub trait TrashService: Send + Sync {
+    fn trash(&self, path: &Path) -> Result<TrashReceipt>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransferIntent {
+    Copy,
+    Cut,
+}
+#[derive(Clone, Debug)]
+pub struct ClipboardSnapshot {
+    pub paths: Vec<PathBuf>,
+    pub intent: TransferIntent,
+    pub change_count: i64,
+    pub internal_token: Option<String>,
+}

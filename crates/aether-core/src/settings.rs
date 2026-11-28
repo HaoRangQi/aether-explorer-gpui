@@ -1,0 +1,783 @@
+use crate::{AppError, AppErrorKind, Result};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+
+/// Public preferences use the established field names so every existing preference has one owner.
+/// Credentials are never part of this model; providers store only a SecretId reference.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Settings {
+    pub revision: u64,
+    pub values: Map<String, Value>,
+}
+
+const FIELDS: &[&str] = &[
+    "mode",
+    "accentColor",
+    "blurIntensity",
+    "transparency",
+    "enableMica",
+    "enableLiquidGlass",
+    "fontFamily",
+    "gridSize",
+    "gridWidth",
+    "gridHeight",
+    "gridGap",
+    "mediaGridWidth",
+    "mediaGridHeight",
+    "mediaGridLinked",
+    "columnWidth",
+    "columnHeight",
+    "showHiddenFiles",
+    "alternatingFileRows",
+    "showPreviewPanel",
+    "enableSpacePreview",
+    "enableDevTools",
+    "enableMultiWindow",
+    "useSystemContextMenu",
+    "wallpaperUrl",
+    "wallpaperBlur",
+    "enableGradient",
+    "listDensity",
+    "contextMenuExtensions",
+    "terminalApp",
+    "terminalArgs",
+    "terminalScripts",
+    "customTerminalCommand",
+    "defaultHomePath",
+    "crossWindowDropDefault",
+    "aiOpsHistoryRetentionDays",
+    "showFolderSizeInList",
+    "language",
+    "followSystemLanguage",
+    "languageOptions",
+    "customColorPalettes",
+    "colorIcon",
+    "colorSelectedFg",
+    "colorSelectedBg",
+    "colorHoverFg",
+    "colorHoverBg",
+    "colorPanelBg",
+    "colorTextPrimary",
+    "colorTextSecondary",
+    "colorBorder",
+    "colorDivider",
+    "colorShadow",
+    "colorActiveIconBg",
+    "colorTagSelected",
+    "colorSearchBg",
+    "colorAppBg",
+    "aiProviders",
+    "aiActiveProvider",
+    "windowBounds",
+    "maxHistorySessions",
+    "terminalCommandsEnabled",
+];
+const BOOLS: &[&str] = &[
+    "enableMica",
+    "enableLiquidGlass",
+    "mediaGridLinked",
+    "showHiddenFiles",
+    "alternatingFileRows",
+    "showPreviewPanel",
+    "enableSpacePreview",
+    "enableDevTools",
+    "enableMultiWindow",
+    "useSystemContextMenu",
+    "enableGradient",
+    "showFolderSizeInList",
+    "followSystemLanguage",
+    "terminalCommandsEnabled",
+];
+const RANGES: &[(&str, f64, f64)] = &[
+    ("blurIntensity", 0., 64.),
+    ("transparency", 0., 100.),
+    ("wallpaperBlur", 0., 100.),
+    ("gridSize", 100., 400.),
+    ("gridWidth", 100., 400.),
+    ("gridHeight", 100., 400.),
+    ("gridGap", 4., 64.),
+    ("mediaGridWidth", 100., 800.),
+    ("mediaGridHeight", 100., 800.),
+    ("columnWidth", 200., 600.),
+    ("columnHeight", 40., 120.),
+    ("aiOpsHistoryRetentionDays", 1., 90.),
+    ("maxHistorySessions", 1., 1000.),
+];
+impl Default for Settings {
+    fn default() -> Self {
+        let Value::Object(values) = json!({"mode":"auto","accentColor":"#78D7C1","blurIntensity":0,"transparency":100,
+            "enableMica":false,"enableLiquidGlass":false,"fontFamily":"system","gridSize":144,"gridWidth":144,"gridHeight":152,
+            "gridGap":12,"mediaGridWidth":144,"mediaGridHeight":152,"mediaGridLinked":true,"columnWidth":260,"columnHeight":44,
+            "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
+            "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
+            "contextMenuExtensions":[],"terminalApp":"Terminal","terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
+            "terminalCommandsEnabled":true,"defaultHomePath":"aether://favorites","crossWindowDropDefault":"copy",
+            "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"language":"zh",
+            "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
+        else {
+            unreachable!()
+        };
+        Self {
+            revision: 0,
+            values,
+        }
+    }
+}
+impl Settings {
+    /// Existing UTF-8 paths stay readable; file URLs retain arbitrary Unix bytes.
+    pub fn local_path_value(path: &std::path::Path) -> Result<Value> {
+        use std::os::unix::ffi::OsStrExt;
+        if !path.is_absolute() || path.as_os_str().as_bytes().contains(&0) {
+            return Err(invalid(
+                "A preference path must be absolute and contain no NUL",
+            ));
+        }
+        if let Some(text) = path.to_str() {
+            Ok(json!(text))
+        } else {
+            url::Url::from_file_path(path)
+                .map(|url| json!(url.as_str()))
+                .map_err(|_| invalid("Cannot encode local preference path"))
+        }
+    }
+    pub fn local_path(&self, key: &str) -> Option<std::path::PathBuf> {
+        preference_path(self.string(key))
+    }
+    pub fn window_bounds(&self) -> Option<(f32, f32, f32, f32)> {
+        let value = self.values.get("windowBounds")?;
+        Some((
+            value["x"].as_f64()? as f32,
+            value["y"].as_f64()? as f32,
+            value["width"].as_f64()? as f32,
+            value["height"].as_f64()? as f32,
+        ))
+    }
+    pub fn bool(&self, key: &str) -> bool {
+        self.values
+            .get(key)
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    }
+    pub fn string(&self, key: &str) -> &str {
+        self.values.get(key).and_then(Value::as_str).unwrap_or("")
+    }
+    pub fn number(&self, key: &str) -> f64 {
+        self.values.get(key).and_then(Value::as_f64).unwrap_or(0.)
+    }
+    pub fn set(&mut self, key: &str, value: Value) -> Result<()> {
+        let mut next = self.clone();
+        next.values.insert(key.into(), value);
+        next.validate()?;
+        *self = next;
+        Ok(())
+    }
+    pub fn validate(&self) -> Result<()> {
+        reject_secrets(&Value::Object(self.values.clone()))?;
+        for (key, value) in &self.values {
+            if !FIELDS.contains(&key.as_str()) {
+                return Err(invalid(format!("Unknown preference {key}")));
+            }
+            if BOOLS.contains(&key.as_str()) && !value.is_boolean() {
+                return Err(invalid(format!("{key} must be boolean")));
+            }
+            if let Some((_, min, max)) = RANGES.iter().find(|(field, _, _)| field == key)
+                && !value
+                    .as_f64()
+                    .is_some_and(|n| n.is_finite() && n.fract() == 0. && n >= *min && n <= *max)
+            {
+                return Err(invalid(format!("{key} must be between {min} and {max}")));
+            }
+            if (key.starts_with("color") || key == "accentColor")
+                && !value.is_null()
+                && !value.as_str().is_some_and(valid_color)
+            {
+                return Err(invalid(format!("{key} must be a hex color")));
+            }
+        }
+        for (key, allowed) in [
+            ("mode", &["light", "dark", "auto"][..]),
+            ("listDensity", &["relaxed", "normal", "compact", "ultra"]),
+            ("crossWindowDropDefault", &["copy", "move", "ask"]),
+        ] {
+            if !allowed.contains(&self.string(key)) {
+                return Err(invalid(format!("Invalid {key}")));
+            }
+        }
+        for key in [
+            "contextMenuExtensions",
+            "terminalScripts",
+            "languageOptions",
+            "customColorPalettes",
+            "aiProviders",
+        ] {
+            if !self.values.get(key).is_some_and(Value::is_array) {
+                return Err(invalid(format!("{key} must be an array")));
+            }
+        }
+        validate_nested(self)?;
+        Ok(())
+    }
+    pub fn from_legacy(value: &Value) -> Result<(Self, Vec<String>)> {
+        let object = value
+            .as_object()
+            .ok_or_else(|| invalid("Settings must be an object"))?;
+        let mut result = Self::default();
+        let mut warnings = Vec::new();
+        for (key, value) in object {
+            if is_secret_key(key) {
+                warnings.push(format!(
+                    "Ignored credential field {key}; enter it in the new app"
+                ));
+                continue;
+            }
+            if !FIELDS.contains(&key.as_str()) {
+                warnings.push(format!("Unsupported legacy preference {key}"));
+                continue;
+            }
+            let mut clean = value.clone();
+            strip_secrets(&mut clean, &mut warnings);
+            if let Some((_, min, max)) = RANGES.iter().find(|(field, _, _)| field == key)
+                && let Some(n) = clean.as_f64()
+                && (n < *min || n > *max)
+            {
+                warnings.push(format!("Clamped {key} to supported range"));
+                clean = json!(n.clamp(*min, *max));
+            }
+            result.values.insert(key.clone(), clean);
+        }
+        for key in ["gridWidth", "gridHeight"] {
+            if !object.contains_key(key)
+                && let Some(size) = result.values.get("gridSize").cloned()
+            {
+                result.values.insert(key.into(), size);
+            }
+        }
+        let wallpaper = result.string("wallpaperUrl").to_owned();
+        if wallpaper.starts_with("asset:")
+            || wallpaper.starts_with("http://asset.localhost/")
+            || wallpaper.starts_with("https://asset.localhost/")
+        {
+            match legacy_wallpaper_path(&wallpaper) {
+                Some(path) => {
+                    result.values.insert("wallpaperUrl".into(), json!(path));
+                    warnings.push("Converted legacy wallpaper asset URL to a local path".into());
+                }
+                None => {
+                    result.values.insert("wallpaperUrl".into(), json!(""));
+                    warnings.push(
+                        "Legacy wallpaper URL could not be resolved; reselect the image".into(),
+                    );
+                }
+            }
+        }
+        if result.string("fontFamily") == "system-ui, sans-serif" {
+            result.values.insert("fontFamily".into(), json!("system"));
+        }
+        for key in ["terminalScripts", "contextMenuExtensions"] {
+            if let Some(entries) = result.values.get_mut(key).and_then(Value::as_array_mut) {
+                for entry in entries {
+                    if key == "terminalScripts"
+                        && let Some(script) = entry.as_str()
+                    {
+                        *entry = json!({"script":script,"enabled":false});
+                    }
+                    if let Some(entry) = entry.as_object_mut() {
+                        let executable = key == "terminalScripts"
+                            || matches!(
+                                entry.get("actionType").and_then(Value::as_str),
+                                Some("shell" | "terminal")
+                            );
+                        if executable {
+                            entry.insert("enabled".into(), json!(false));
+                            entry.insert("pendingReview".into(), json!(true));
+                            if key == "contextMenuExtensions" {
+                                entry.insert("confirmExecution".into(), json!(true));
+                            }
+                        }
+                        // Imported metadata cannot claim the application's built-in authority.
+                        if key == "contextMenuExtensions" {
+                            entry.remove("isSystem");
+                        }
+                    }
+                }
+            }
+        }
+        if object.contains_key("terminalArgs")
+            || object.contains_key("customTerminalCommand")
+            || object.contains_key("terminalScripts")
+        {
+            result
+                .values
+                .insert("terminalCommandsEnabled".into(), json!(false));
+            warnings.push("Imported terminal commands require review before enabling".into());
+        }
+        if !object.contains_key("aiProviders")
+            && let Some(kind) = object.get("aiProvider").and_then(Value::as_str)
+        {
+            result.values.insert("aiProviders".into(),json!([{"id":"legacy-provider","name":"Imported provider","type":kind,"model":object.get("aiModel").and_then(Value::as_str).unwrap_or(""),"baseUrl":if kind == "ollama" { object.get("aiOllamaEndpoint").and_then(Value::as_str).unwrap_or("") } else { "" },"enabled":true}]));
+            result
+                .values
+                .insert("aiActiveProvider".into(), json!("legacy-provider"));
+        }
+        if result.string("defaultHomePath").trim().is_empty() {
+            result
+                .values
+                .insert("defaultHomePath".into(), json!("aether://favorites"));
+        }
+        if let Some(providers) = result
+            .values
+            .get_mut("aiProviders")
+            .and_then(Value::as_array_mut)
+        {
+            for provider in providers {
+                if let Some(provider) = provider.as_object_mut() {
+                    for key in ["secretId", "secret_id"] {
+                        if provider.remove(key).is_some() {
+                            warnings.push("Ignored imported credential reference; enter credentials in the new app".into());
+                        }
+                    }
+                    provider.insert("revision".into(), json!(0));
+                }
+            }
+        }
+        let active = result.string("aiActiveProvider").to_owned();
+        if !active.is_empty()
+            && !result
+                .values
+                .get("aiProviders")
+                .and_then(Value::as_array)
+                .is_some_and(|items| {
+                    items.iter().any(|p| {
+                        p.get("id").and_then(Value::as_str) == Some(&active)
+                            && p.get("enabled").and_then(Value::as_bool) == Some(true)
+                    })
+                })
+        {
+            result.values.insert("aiActiveProvider".into(), json!(""));
+            warnings.push("Active provider is unavailable; select a provider".into());
+        }
+        result.validate()?;
+        Ok((result, warnings))
+    }
+}
+
+fn preference_path(value: &str) -> Option<std::path::PathBuf> {
+    if value.contains('\0') {
+        return None;
+    }
+    let path = std::path::Path::new(value);
+    if path.is_absolute() {
+        return Some(path.to_owned());
+    }
+    let url = url::Url::parse(value).ok()?;
+    if url.scheme() != "file"
+        || url.host_str().is_some_and(|host| host != "localhost")
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return None;
+    }
+    url.to_file_path().ok().filter(|path| path.is_absolute())
+}
+fn invalid(detail: impl Into<String>) -> AppError {
+    AppError::new(AppErrorKind::InvalidPath, detail)
+}
+fn valid_color(value: &str) -> bool {
+    value.starts_with('#') && value.len() == 7 && value[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+fn is_secret_key(key: &str) -> bool {
+    matches!(
+        key.to_ascii_lowercase().replace('_', "").as_str(),
+        "apikey"
+            | "aiapikey"
+            | "password"
+            | "passphrase"
+            | "privatekeypassphrase"
+            | "accesstoken"
+            | "refreshtoken"
+    )
+}
+pub(crate) fn reject_secrets(value: &Value) -> Result<()> {
+    match value {
+        Value::Object(map) => {
+            for (key, value) in map {
+                if is_secret_key(key) {
+                    return Err(invalid("Credentials belong in SecretStore"));
+                }
+                reject_secrets(value)?;
+            }
+        }
+        Value::Array(values) => {
+            for value in values {
+                reject_secrets(value)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+pub(crate) fn strip_secrets(value: &mut Value, warnings: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => {
+            map.retain(|key, _| {
+                if is_secret_key(key) {
+                    warnings.push(format!("Ignored credential field {key}"));
+                    false
+                } else {
+                    true
+                }
+            });
+            for value in map.values_mut() {
+                strip_secrets(value, warnings);
+            }
+        }
+        Value::Array(values) => {
+            for value in values {
+                strip_secrets(value, warnings);
+            }
+        }
+        _ => {}
+    }
+}
+
+const COLOR_FIELDS: &[&str] = &[
+    "colorIcon",
+    "colorSelectedFg",
+    "colorSelectedBg",
+    "colorHoverFg",
+    "colorHoverBg",
+    "colorPanelBg",
+    "colorTextPrimary",
+    "colorTextSecondary",
+    "colorBorder",
+    "colorDivider",
+    "colorShadow",
+    "colorActiveIconBg",
+    "colorTagSelected",
+    "colorSearchBg",
+    "colorAppBg",
+];
+
+fn text<'a>(map: &'a Map<String, Value>, key: &str, max: usize, required: bool) -> Result<&'a str> {
+    match map.get(key) {
+        None if !required => Ok(""),
+        Some(Value::String(value))
+            if value.len() <= max
+                && !value.contains('\0')
+                && (!required || !value.trim().is_empty()) =>
+        {
+            Ok(value)
+        }
+        _ => Err(invalid(format!(
+            "{key} must be {}text of at most {max} bytes",
+            if required { "non-empty " } else { "" }
+        ))),
+    }
+}
+fn boolean(map: &Map<String, Value>, key: &str, required: bool) -> Result<()> {
+    match map.get(key) {
+        None if !required => Ok(()),
+        Some(Value::Bool(_)) => Ok(()),
+        _ => Err(invalid(format!("{key} must be boolean"))),
+    }
+}
+fn objects<'a>(
+    settings: &'a Settings,
+    key: &str,
+    max: usize,
+) -> Result<Vec<&'a Map<String, Value>>> {
+    let values = settings
+        .values
+        .get(key)
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid(format!("{key} must be an array")))?;
+    if values.len() > max {
+        return Err(invalid(format!("{key} exceeds {max} entries")));
+    }
+    values
+        .iter()
+        .map(|item| {
+            item.as_object()
+                .ok_or_else(|| invalid(format!("{key} entries must be objects")))
+        })
+        .collect()
+}
+fn unique(
+    map: &Map<String, Value>,
+    key: &str,
+    seen: &mut std::collections::HashSet<String>,
+) -> Result<()> {
+    let id = text(map, key, 256, true)?;
+    if !seen.insert(id.to_owned()) {
+        return Err(invalid(format!("Duplicate {key}")));
+    }
+    Ok(())
+}
+fn http_url(raw: &str) -> Result<()> {
+    if raw.is_empty() {
+        return Ok(());
+    }
+    let parsed = url::Url::parse(raw).map_err(|_| invalid("Invalid URL"))?;
+    if !matches!(parsed.scheme(), "http" | "https")
+        || parsed.host_str().is_none()
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return Err(invalid("URL must use HTTP(S) without embedded credentials"));
+    }
+    Ok(())
+}
+fn validate_nested(settings: &Settings) -> Result<()> {
+    if let Some(bounds) = settings
+        .values
+        .get("windowBounds")
+        .filter(|value| !value.is_null())
+    {
+        let x = bounds["x"].as_f64();
+        let y = bounds["y"].as_f64();
+        let width = bounds["width"].as_f64();
+        let height = bounds["height"].as_f64();
+        if bounds.as_object().is_none_or(|values| values.len() != 4)
+            || !x.is_some_and(|n| n.is_finite() && (-100000. ..=100000.).contains(&n))
+            || !y.is_some_and(|n| n.is_finite() && (-100000. ..=100000.).contains(&n))
+            || !width.is_some_and(|n| n.is_finite() && (900. ..=20000.).contains(&n))
+            || !height.is_some_and(|n| n.is_finite() && (600. ..=20000.).contains(&n))
+        {
+            return Err(invalid(
+                "windowBounds must contain finite x, y, width and height coordinates",
+            ));
+        }
+    }
+    for (key, max) in [
+        ("fontFamily", 256),
+        ("wallpaperUrl", 8192),
+        ("terminalApp", 8192),
+        ("terminalArgs", 65536),
+        ("customTerminalCommand", 65536),
+        ("defaultHomePath", 16384),
+        ("language", 64),
+        ("aiActiveProvider", 256),
+    ] {
+        text(
+            &settings.values,
+            key,
+            max,
+            matches!(key, "fontFamily" | "defaultHomePath" | "language"),
+        )?;
+    }
+    let wallpaper = settings.string("wallpaperUrl");
+    if !wallpaper.is_empty() && preference_path(wallpaper).is_none() {
+        http_url(wallpaper)?;
+    }
+    let home = settings.string("defaultHomePath");
+    if home.starts_with("file:") && preference_path(home).is_none() {
+        return Err(invalid("The home preference requires a local file URL"));
+    }
+    let mut seen = std::collections::HashSet::new();
+    for provider in objects(settings, "aiProviders", 64)? {
+        unique(provider, "id", &mut seen)?;
+        text(provider, "name", 120, true)?;
+        boolean(provider, "enabled", true)?;
+        if !matches!(
+            text(provider, "type", 20, true)?,
+            "claude" | "openai" | "ollama"
+        ) {
+            return Err(invalid("Unknown AI provider type"));
+        }
+        http_url(text(provider, "baseUrl", 8192, false)?)?;
+        text(provider, "model", 512, false)?;
+        if let Some(revision) = provider.get("revision")
+            && !revision.is_u64()
+        {
+            return Err(invalid("Provider revision must be a non-negative integer"));
+        }
+        if let Some(secret) = provider.get("secretId")
+            && !secret.is_null()
+            && !secret
+                .as_str()
+                .is_some_and(|s| s.starts_with("ai:") && s.len() <= 1024)
+        {
+            return Err(invalid("Invalid provider secret reference"));
+        }
+        let allowed = [
+            "id", "revision", "name", "type", "baseUrl", "model", "enabled", "secretId",
+        ];
+        if provider.keys().any(|key| !allowed.contains(&key.as_str())) {
+            return Err(invalid("Unknown provider field"));
+        }
+    }
+    let active = settings.string("aiActiveProvider");
+    if !active.is_empty()
+        && !settings.values["aiProviders"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["id"].as_str() == Some(active) && p["enabled"].as_bool() == Some(true))
+    {
+        return Err(invalid("The active provider must exist and be enabled"));
+    }
+    seen.clear();
+    for extension in objects(settings, "contextMenuExtensions", 128)? {
+        unique(extension, "id", &mut seen)?;
+        text(extension, "label", 120, true)?;
+        boolean(extension, "enabled", true)?;
+        for key in ["isSystem", "confirmExecution", "pendingReview"] {
+            boolean(extension, key, false)?;
+        }
+        let kind = text(extension, "actionType", 32, false)?;
+        if !matches!(
+            kind,
+            "" | "terminal"
+                | "shell"
+                | "url"
+                | "placeholder"
+                | "ai-assistant"
+                | "ai-history"
+                | "calculate-hash"
+        ) {
+            return Err(invalid("Unknown extension action type"));
+        }
+        for (key, max) in [
+            ("terminalApp", 256),
+            ("terminalArgs", 65536),
+            ("command", 65536),
+            ("urlTemplate", 8192),
+        ] {
+            text(extension, key, max, false)?;
+        }
+        if let Some(value) = extension.get("workingDirectory")
+            && !matches!(value.as_str(), Some("current" | "selection"))
+        {
+            return Err(invalid("Invalid extension working directory"));
+        }
+        if extension.get("pendingReview").and_then(Value::as_bool) == Some(true)
+            && extension.get("enabled").and_then(Value::as_bool) == Some(true)
+        {
+            return Err(invalid("Review imported extension before enabling it"));
+        }
+        if kind == "url" {
+            let template = text(extension, "urlTemplate", 8192, true)?;
+            let parsed = url::Url::parse(template).map_err(|_| invalid("Invalid extension URL"))?;
+            if !matches!(parsed.scheme(), "http" | "https" | "mailto")
+                || !parsed.username().is_empty()
+                || parsed.password().is_some()
+            {
+                return Err(invalid("Unsupported extension URL scheme or credentials"));
+            }
+        }
+    }
+    for script in objects(settings, "terminalScripts", 128)? {
+        text(script, "script", 65536, true)?;
+        boolean(script, "enabled", true)?;
+        boolean(script, "pendingReview", false)?;
+        if script.get("pendingReview").and_then(Value::as_bool) == Some(true)
+            && script["enabled"] == true
+        {
+            return Err(invalid("Review imported script before enabling it"));
+        }
+    }
+    seen.clear();
+    for palette in objects(settings, "customColorPalettes", 24)? {
+        unique(palette, "id", &mut seen)?;
+        text(palette, "name", 120, true)?;
+        if !valid_color(text(palette, "accentColor", 7, true)?) {
+            return Err(invalid("Invalid palette seed"));
+        }
+        let colors = palette
+            .get("colors")
+            .and_then(Value::as_object)
+            .ok_or_else(|| invalid("Palette colors must be an object"))?;
+        if colors.iter().any(|(key, value)| {
+            !COLOR_FIELDS.contains(&key.as_str()) || !value.as_str().is_some_and(valid_color)
+        }) {
+            return Err(invalid("Palette contains an unknown role or invalid color"));
+        }
+    }
+    seen.clear();
+    for language in objects(settings, "languageOptions", 64)? {
+        unique(language, "code", &mut seen)?;
+        text(language, "label", 120, true)?;
+        text(language, "nativeLabel", 120, true)?;
+        boolean(language, "enabled", true)?;
+        if !matches!(
+            text(language, "source", 20, true)?,
+            "built-in" | "imported" | "available"
+        ) {
+            return Err(invalid("Invalid language source"));
+        }
+        if !language
+            .get("completeness")
+            .and_then(Value::as_u64)
+            .is_some_and(|n| n <= 100)
+        {
+            return Err(invalid("Language completeness must be 0..100"));
+        }
+        if let Some(messages) = language.get("messages") {
+            let messages = messages
+                .as_object()
+                .ok_or_else(|| invalid("Language messages must be an object"))?;
+            if messages.len() > 10000 {
+                return Err(invalid("Language pack exceeds 10000 messages"));
+            }
+            let mut bytes = 0;
+            for (key, value) in messages {
+                let value = value
+                    .as_str()
+                    .ok_or_else(|| invalid("Language messages must be text"))?;
+                if key.len() > 16384
+                    || value.len() > 16384
+                    || key.contains('\0')
+                    || value.contains('\0')
+                {
+                    return Err(invalid(
+                        "Invalid language message or message exceeds 16 KiB",
+                    ));
+                }
+                bytes += key.len() + value.len();
+            }
+            if bytes > 2 * 1024 * 1024 {
+                return Err(invalid("Language pack exceeds 2 MiB"));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn legacy_wallpaper_path(raw: &str) -> Option<String> {
+    let url = url::Url::parse(raw).ok()?;
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return None;
+    }
+    let permitted = (url.scheme() == "asset" && url.host_str() == Some("localhost"))
+        || (matches!(url.scheme(), "http" | "https") && url.host_str() == Some("asset.localhost"));
+    if !permitted {
+        return None;
+    }
+    let encoded = url.path().strip_prefix('/').unwrap_or(url.path());
+    let mut bytes = Vec::with_capacity(encoded.len());
+    let raw = encoded.as_bytes();
+    let mut i = 0;
+    while i < raw.len() {
+        if raw[i] == b'%' {
+            let pair = raw.get(i + 1..i + 3)?;
+            let hex = std::str::from_utf8(pair).ok()?;
+            bytes.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            bytes.push(raw[i]);
+            i += 1;
+        }
+    }
+    let mut path = String::from_utf8(bytes).ok()?;
+    if !path.starts_with('/') {
+        path.insert(0, '/');
+    }
+    if path.contains('\0') || !std::path::Path::new(&path).is_absolute() {
+        return None;
+    }
+    Some(path)
+}

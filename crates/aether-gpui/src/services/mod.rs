@@ -1,0 +1,93 @@
+use aether_core::transfer::TransferManager;
+mod task_execution;
+use std::sync::Arc;
+use tokio::{
+    runtime::Runtime,
+    sync::{Semaphore, broadcast},
+};
+/// Process-wide execution resources; facts and task transitions remain owned by core.
+pub struct AppServices {
+    pub runtime: Runtime,
+    pub directory_slots: Arc<Semaphore>,
+    pub thumbnail_slots: Arc<Semaphore>,
+    pub operation_slots: Arc<Semaphore>,
+    pub tasks: Arc<TransferManager>,
+    pub task_events: broadcast::Sender<()>,
+    pub store: Arc<aether_core::Store>,
+    pub remote: Arc<aether_core::remote::RemoteService>,
+    pub ai: Arc<aether_core::ai::AiService>,
+    pub startup_settings: aether_core::Settings,
+    pub recovered_operations: usize,
+    pub thumbnails: aether_platform_macos::thumbnails::ThumbnailService,
+    pub watcher: aether_platform_macos::watcher::WatchService,
+}
+impl AppServices {
+    pub fn new(paths: &aether_platform_macos::AppPaths) -> anyhow::Result<Arc<Self>> {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(4)
+            .enable_all()
+            .build()?;
+        let paths = paths.clone();
+        // Complete startup on a worker before opening a window.
+        let (store, watcher, thumbnails, startup_settings, recovered_operations) = runtime
+            .block_on(runtime.spawn_blocking(move || -> anyhow::Result<_> {
+                paths.ensure()?;
+                let store = Arc::new(aether_core::Store::open(&paths.database)?);
+                let recovered = store.recover_interrupted_operations()?.len();
+                let settings = store.load_settings()?;
+                store.purge_history(
+                    settings.number("aiOpsHistoryRetentionDays") as u32,
+                    settings.number("maxHistorySessions") as usize,
+                )?;
+                Ok((
+                    store,
+                    aether_platform_macos::watcher::WatchService::new()?,
+                    aether_platform_macos::thumbnails::ThumbnailService::new(
+                        paths.cache.join("thumbnails"),
+                    )?,
+                    settings,
+                    recovered,
+                ))
+            }))??;
+        let secrets = Arc::new(aether_platform_macos::MacSecretStore);
+        let remote = Arc::new(aether_core::remote::RemoteService::new(
+            store.clone(),
+            secrets.clone(),
+        ));
+        let ai = Arc::new(aether_core::ai::AiService::new(store.clone(), secrets));
+        let (task_events, _) = broadcast::channel(32);
+        Ok(Arc::new(Self {
+            runtime,
+            startup_settings,
+            recovered_operations,
+            thumbnails,
+            store,
+            remote,
+            ai,
+            watcher,
+            directory_slots: Arc::new(Semaphore::new(4)),
+            thumbnail_slots: Arc::new(Semaphore::new(4)),
+            operation_slots: Arc::new(Semaphore::new(2)),
+            tasks: Arc::new(TransferManager::new()),
+            task_events,
+        }))
+    }
+}
+
+thread_local! {
+    static CLIPBOARD:std::rc::Rc<std::cell::RefCell<aether_platform_macos::clipboard::FileClipboard>>=std::rc::Rc::new(std::cell::RefCell::new({
+        #[cfg(feature = "visual-test")]
+        if std::env::args_os().any(|arg| arg == "--ui-smoke") {
+            aether_platform_macos::clipboard::FileClipboard::named(format!("com.aether.explorer.gpui.smoke.{}", std::process::id()))
+        } else { aether_platform_macos::clipboard::FileClipboard::new() }
+        #[cfg(not(feature = "visual-test"))]
+        aether_platform_macos::clipboard::FileClipboard::new()
+    }));
+}
+pub fn clipboard()
+-> std::rc::Rc<std::cell::RefCell<aether_platform_macos::clipboard::FileClipboard>> {
+    CLIPBOARD.with(Clone::clone)
+}
+
+pub struct SharedServices(pub Arc<AppServices>);
+impl gpui_kit::Global for SharedServices {}

@@ -1,0 +1,28 @@
+[package]
+name = "aether-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+rusqlite.workspace = true
+reqwest = { workspace = true, features = ["hickory-dns"] }
+base64 = "0.22"
+sha2 = "0.10"
+libc = "0.2"
+url = "2"
+percent-encoding = "2"
+quick-xml = "0.39"
+ssh2 = { version = "0.9.5", features = ["vendored-openssl"] }
+zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }
+hickory-resolver = "0.25"
+suppaftp = { version = "=13.0.0", default-features = false, features = ["no-log"] }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,587 @@
+use crate::{
+    app::{Explorer, location_display},
+    state::{
+        Page, ViewMode, location_title,
+        projection::{Group, Sort},
+    },
+    theme,
+    views::{file_actions::FileAction, icon},
+};
+use aether_core::{Location, operations::FileOperation};
+use aether_platform_macos::dialogs;
+use gpui_kit::{
+    component::{Sizable, Size, input::Input},
+    prelude::*,
+    *,
+};
+use gpui_kit_material::prelude::*;
+
+impl Explorer {
+    fn quick_create(&mut self, clicks: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.quick_create_generation += 1;
+        let generation = self.quick_create_generation;
+        let location = self.tab().pane().location.clone();
+        if clicks >= 2 {
+            if clicks == 2
+                && let Err(error) =
+                    crate::app::open_window(self.services.clone(), self.paths.clone(), location, cx)
+            {
+                self.error = Some(error.to_string());
+                cx.notify();
+            }
+            return;
+        }
+        // Match the original: a double click cancels the pending single-click tab.
+        let handle = window.window_handle();
+        cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(220))
+                .await;
+            let _ = handle.update(cx, |_, window, cx| {
+                let _ = this.update(cx, |this, cx| {
+                    if this.quick_create_generation == generation {
+                        this.new_tab(location, window, cx);
+                    }
+                });
+            });
+        })
+        .detach();
+    }
+
+    pub fn begin_path_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let value = location_display(&self.tab().pane().location);
+        self.path_input
+            .update(cx, |state, cx| state.set_value(value, window, cx));
+        self.path_editing = true;
+        self.path_input.focus_handle(cx).focus(window, cx);
+        cx.notify();
+    }
+
+    fn import_into_current(&mut self, folder: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(target_dir) = self.local_directory() else {
+            return;
+        };
+        let sources = if folder {
+            dialogs::choose_directory(Some(&target_dir)).map(|path| path.into_iter().collect())
+        } else {
+            dialogs::choose_files(true, &[])
+        };
+        match sources {
+            Ok(sources) if !sources.is_empty() => {
+                self.prepare(
+                    FileOperation::Copy {
+                        sources,
+                        target_dir,
+                    },
+                    window,
+                    cx,
+                );
+            }
+            Ok(_) => {}
+            Err(error) => {
+                self.error = Some(error.to_string());
+                cx.notify();
+            }
+        }
+    }
+
+    fn render_address(&self, cx: &mut Context<Self>) -> AnyElement {
+        let location = self.tab().pane().location.clone();
+        let mut crumbs = if let Location::Local(path) = &location {
+            path.ancestors()
+                .take(5)
+                .map(|path| path.to_owned())
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
+        crumbs.reverse();
+        div()
+            .id("address-bar")
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .h(px(40.))
+            .items_center()
+            .gap_1()
+            .px_2()
+            .rounded(px(12.))
+            .bg(theme::tokens().search)
+            .when(matches!(location, Location::Local(_)), |bar| {
+                bar.child(
+                    IconButton::new(
+                        "copy-current-path",
+                        icon("content_copy"),
+                        self.t("复制当前路径", "Copy current path"),
+                    )
+                    .button_size(ButtonSize::ExtraSmall)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        let path = location_display(&this.tab().pane().location);
+                        let result = this.native_clipboard.borrow_mut().write_text(&path);
+                        match result {
+                            Ok(()) => this.notice = Some(this.t("路径已复制", "Path copied")),
+                            Err(error) => this.error = Some(error.to_string()),
+                        }
+                        cx.notify();
+                    })),
+                )
+            })
+            .child(div().flex_1().min_w_0().overflow_hidden().map(|slot| {
+                if self.path_editing {
+                    slot.child(
+                        Input::new(&self.path_input)
+                            .aria_label(self.t("路径", "Path"))
+                            .appearance(false)
+                            .with_size(Size::XSmall)
+                            .p_0()
+                            .h(px(24.))
+                            .text_size(px(13.)),
+                    )
+                } else {
+                    slot.child(
+                        div()
+                            .id("breadcrumbs")
+                            .flex()
+                            .items_center()
+                            .gap_1()
+                            .min_w_0()
+                            .overflow_x_scroll()
+                            .when(crumbs.is_empty(), |row| {
+                                row.child(
+                                    div()
+                                        .px_2()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(location_title(&location)),
+                                )
+                            })
+                            .when(!crumbs.is_empty(), |row| {
+                                row.child(
+                                    IconButton::new(
+                                        "favorite-current-path",
+                                        icon("star"),
+                                        self.t(
+                                            "收藏或取消收藏当前目录",
+                                            "Toggle current folder favorite",
+                                        ),
+                                    )
+                                    .button_size(ButtonSize::ExtraSmall)
+                                    .on_click(cx.listener(
+                                        |this, _, _, cx| {
+                                            let location = this.tab().pane().location.clone();
+                                            let store = this.services.store.clone();
+                                            this.job(
+                                                move || {
+                                                    let enabled = !store
+                                                        .favorites()
+                                                        .map_err(|e| e.to_string())?
+                                                        .contains(&location);
+                                                    store
+                                                        .set_favorite(&location, enabled)
+                                                        .map_err(|e| e.to_string())?;
+                                                    Ok(enabled)
+                                                },
+                                                |this, result, _| match result {
+                                                    Ok(true) => {
+                                                        this.notice = Some(this.t(
+                                                            "已添加到收藏",
+                                                            "Added to Favorites",
+                                                        ))
+                                                    }
+                                                    Ok(false) => {
+                                                        this.notice = Some(this.t(
+                                                            "已从收藏移除",
+                                                            "Removed from Favorites",
+                                                        ))
+                                                    }
+                                                    Err(error) => this.error = Some(error),
+                                                },
+                                                cx,
+                                            );
+                                        },
+                                    )),
+                                )
+                                .child(
+                                    icon("folder")
+                                        .size(px(16.))
+                                        .color(theme::tokens().secondary),
+                                )
+                            })
+                            .children(crumbs.into_iter().enumerate().map(|(index, path)| {
+                                let label = path
+                                    .file_name()
+                                    .map(|name| name.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|| "Macintosh HD".into());
+                                div()
+                                    .flex()
+                                    .flex_shrink_0()
+                                    .items_center()
+                                    .gap_1()
+                                    .when(index > 0, |row| {
+                                        row.child(
+                                            icon("chevron_right")
+                                                .size(px(14.))
+                                                .color(theme::tokens().secondary),
+                                        )
+                                    })
+                                    .child(
+                                        MaterialButton::new(("breadcrumb", index))
+                                            .variant(ButtonVariant::Text)
+                                            .button_size(ButtonSize::ExtraSmall)
+                                            .max_w(px(170.))
+                                            .child(div().truncate().child(label))
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.navigate(
+                                                    Location::Local(path.clone()),
+                                                    window,
+                                                    cx,
+                                                )
+                                            })),
+                                    )
+                            })),
+                    )
+                }
+            }))
+            .child(
+                IconButton::new("edit-path", icon("edit"), self.t("编辑路径", "Edit path"))
+                    .button_size(ButtonSize::ExtraSmall)
+                    .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx))),
+            )
+            .into_any_element()
+    }
+
+    fn render_sort_menu(&self, cx: &mut Context<Self>) -> AnyElement {
+        let mut menu = MaterialMenu::new("sort-options").width(230.);
+        for (sort, label) in [
+            (Sort::Name, "名称"),
+            (Sort::Modified, "修改日期"),
+            (Sort::Size, "大小"),
+            (Sort::Kind, "类型"),
+            (Sort::Created, "创建日期"),
+            (Sort::Added, "添加日期"),
+            (Sort::LastOpened, "上次打开"),
+        ] {
+            menu = menu.item(
+                MaterialMenuItem::new(label)
+                    .selected(self.tab().sort == sort)
+                    .on_click(cx.listener(move |this, _, _, cx| this.cycle_sort(sort, cx))),
+            );
+        }
+        menu = menu.item(
+            MaterialMenuItem::new("降序排列")
+                .selected(self.tab().descending)
+                .divider(true)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.tab_mut().descending = !this.tab().descending;
+                    this.reproject(cx);
+                })),
+        );
+        for (group, label) in [
+            (Group::None, "不分组"),
+            (Group::Kind, "按类型分组"),
+            (Group::Size, "按大小分组"),
+            (Group::Name, "按名称分组"),
+            (Group::Modified, "按修改日期分组"),
+            (Group::Created, "按创建日期分组"),
+            (Group::Added, "按添加日期分组"),
+            (Group::LastOpened, "按上次打开分组"),
+            (Group::Application, "按应用程序分组"),
+            (Group::Tags, "按标签分组"),
+        ] {
+            menu = menu.item(
+                MaterialMenuItem::new(label)
+                    .selected(self.tab().group == group)
+                    .on_click(cx.listener(move |this, _, _, cx| this.set_group(group, cx))),
+            );
+        }
+        MenuPopup::new(
+            "sort-menu",
+            IconButton::new("sort", icon("layers"), "排序和分组")
+                .button_size(ButtonSize::ExtraSmall),
+            menu,
+        )
+        .open(self.sort_menu)
+        .on_open_change(cx.listener(|this, open, _, cx| {
+            this.sort_menu = *open;
+            cx.notify();
+        }))
+        .into_any_element()
+    }
+
+    fn render_toolbar_actions(&self, cx: &mut Context<Self>) -> AnyElement {
+        let mut import = MaterialMenu::new("import-options").width(200.);
+        for (folder, label, symbol) in [
+            (false, self.t("导入文件…", "Import files…"), "upload_file"),
+            (
+                true,
+                self.t("导入文件夹…", "Import folder…"),
+                "drive_folder_upload",
+            ),
+        ] {
+            import = import.item(MaterialMenuItem::new(label).leading(icon(symbol)).on_click(
+                cx.listener(move |this, _, window, cx| {
+                    this.import_into_current(folder, window, cx)
+                }),
+            ));
+        }
+        div()
+            .flex()
+            .flex_shrink_0()
+            .items_center()
+            .p_1()
+            .rounded(px(12.))
+            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+            .child(
+                IconButton::new(
+                    "toolbar-ai-assistant",
+                    icon("auto_awesome"),
+                    self.t("AI 文件助手", "AI assistant"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .disabled(!self.file_action_enabled(FileAction::AI))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.run_file_action(FileAction::AI, window, cx)
+                }))
+                .map(|element| crate::ui_test::probe("toolbar-ai-assistant", element)),
+            )
+            .child(
+                MenuPopup::new(
+                    "import-popup",
+                    IconButton::new(
+                        "import-files",
+                        icon("upload"),
+                        self.t("导入文件或文件夹", "Import files or folders"),
+                    )
+                    .button_size(ButtonSize::ExtraSmall)
+                    .disabled(self.local_directory().is_none()),
+                    import,
+                )
+                .open(self.import_menu)
+                .on_open_change(cx.listener(|this, open, _, cx| {
+                    this.import_menu = *open;
+                    cx.notify();
+                })),
+            )
+            .child(
+                IconButton::new(
+                    "transfer-manager",
+                    icon("open_in_new"),
+                    self.t("传输管理器与任务", "Transfer manager and tasks"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.page = Page::History;
+                    this.workspace_focus.focus(window, cx);
+                    this.refresh_history(cx);
+                    cx.notify();
+                })),
+            )
+            .child(
+                IconButton::new(
+                    "open-terminal",
+                    icon("terminal"),
+                    self.t("在终端中打开", "Open in Terminal"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .disabled(self.local_directory().is_none() && self.selected().is_empty())
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.run_file_action(FileAction::Terminal, window, cx)
+                }))
+                .map(|button| crate::ui_test::probe("open-terminal", button)),
+            )
+            .child(
+                IconButton::new("tag-files", icon("label"), self.t("设置标签", "Tag files"))
+                    .button_size(ButtonSize::ExtraSmall)
+                    .disabled(self.selected().is_empty())
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.run_file_action(FileAction::Tag, window, cx)
+                    }))
+                    .map(|button| crate::ui_test::probe("tag-files", button)),
+            )
+            .child(self.render_sort_menu(cx))
+            .child(
+                IconButton::new(
+                    "preview-toggle",
+                    icon("right_panel_open"),
+                    self.t("预览", "Preview"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .toggle(true)
+                .selected(self.show_preview)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.show_preview = !this.show_preview;
+                    this.load_preview(window, cx);
+                    cx.notify();
+                })),
+            )
+            .child(
+                IconButton::new(
+                    "hidden-toggle",
+                    icon("visibility"),
+                    self.t("显示隐藏文件", "Show hidden files"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .toggle(true)
+                .selected(self.settings.bool("showHiddenFiles"))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.run_file_action(FileAction::Hidden, window, cx)
+                })),
+            )
+            .child(
+                IconButton::new(
+                    "quick-new-tab",
+                    icon("add_to_queue"),
+                    self.t(
+                        "新建标签（双击新建窗口）",
+                        "New tab (double-click for a new window)",
+                    ),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
+                    this.quick_create(event.click_count(), window, cx);
+                })),
+            )
+            .child(
+                IconButton::new("refresh", icon("refresh"), self.t("刷新", "Refresh"))
+                    .button_size(ButtonSize::ExtraSmall)
+                    .on_click(cx.listener(|this, _, _, cx| this.load_active(cx))),
+            )
+            .child(self.operation_menu(cx))
+            .into_any_element()
+    }
+
+    pub fn render_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
+        let location = self.tab().pane().location.clone();
+        div()
+            .id("file-toolbar")
+            .flex()
+            .flex_col()
+            .flex_shrink_0()
+            .px_3()
+            .pt_2()
+            .pb_2()
+            .gap_2()
+            .child(
+                div()
+                    .id("navigation-row")
+                    .flex()
+                    .items_center()
+                    .h(px(40.))
+                    .gap_2()
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .child(
+                                IconButton::new("back", icon("arrow_back"), self.t("后退", "Back"))
+                                    .button_size(ButtonSize::ExtraSmall)
+                                    .disabled(self.tab().history_index == 0)
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.navigate_history(-1, window, cx)
+                                    })),
+                            )
+                            .child(
+                                IconButton::new(
+                                    "forward",
+                                    icon("arrow_forward"),
+                                    self.t("前进", "Forward"),
+                                )
+                                .button_size(ButtonSize::ExtraSmall)
+                                .disabled(self.tab().history_index + 1 >= self.tab().history.len())
+                                .on_click(cx.listener(
+                                    |this, _, window, cx| this.navigate_history(1, window, cx),
+                                )),
+                            ),
+                    )
+                    .child(self.render_address(cx))
+                    .child(
+                        div().w(px(224.)).flex_shrink_0().child(
+                            SearchField::new(&self.search_input)
+                                .id("directory-search")
+                                .leading(icon("search").size(px(20.)))
+                                .when(!self.tab().query.is_empty(), |field| {
+                                    field.trailing(
+                                        IconButton::new(
+                                            "clear-search",
+                                            icon("close"),
+                                            self.t("清空搜索", "Clear search"),
+                                        )
+                                        .button_size(ButtonSize::ExtraSmall)
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            this.search_input.update(cx, |state, cx| {
+                                                state.set_value("", window, cx)
+                                            });
+                                            // InputState::set_value does not emit Change.
+                                            this.tab_mut().query.clear();
+                                            this.search_input.focus_handle(cx).focus(window, cx);
+                                            this.schedule_search(cx);
+                                        }))
+                                        .map(|button| {
+                                            crate::ui_test::probe("clear-search", button)
+                                        }),
+                                    )
+                                })
+                                .field_style(SearchFieldStyle::Standard)
+                                .h(px(40.))
+                                .rounded(px(12.))
+                                .bg(theme::tokens().search),
+                        ),
+                    ),
+            )
+            .child(
+                div()
+                    .id("directory-actions-row")
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .h(px(40.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(17.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(location_title(&location)),
+                    )
+                    .child(self.render_toolbar_actions(cx))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_shrink_0()
+                            .items_center()
+                            .p_1()
+                            .rounded(px(12.))
+                            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                            .children(
+                                [
+                                    (ViewMode::List, "view_list", "列表"),
+                                    (ViewMode::Grid, "grid_view", "网格"),
+                                    (ViewMode::Columns, "view_column", "分栏"),
+                                ]
+                                .into_iter()
+                                .enumerate()
+                                .map(
+                                    |(index, (mode, symbol, label))| {
+                                        IconButton::new(("view", index), icon(symbol), label)
+                                            .button_size(ButtonSize::ExtraSmall)
+                                            .variant(if self.tab().mode == mode {
+                                                IconButtonVariant::Tonal
+                                            } else {
+                                                IconButtonVariant::Standard
+                                            })
+                                            .toggle(true)
+                                            .selected(self.tab().mode == mode)
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.set_view(mode, cx)
+                                            }))
+                                            .map(|button| {
+                                                crate::ui_test::probe(("view", index), button)
+                                            })
+                                    },
+                                ),
+                            ),
+                    ),
+            )
+            .into_any_element()
+    }
+}

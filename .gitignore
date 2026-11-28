@@ -1,0 +1,5 @@
+/target/
+/.local-profile/
+/.DS_Store
+/dist/
+*.log

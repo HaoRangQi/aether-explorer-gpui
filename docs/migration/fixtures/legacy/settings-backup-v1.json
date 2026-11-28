@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-26T00:00:00.000Z",
+  "appVersion": "0.5.0-adhoc.1",
+  "theme": {
+    "mode": "auto",
+    "accentColor": "#789262",
+    "blurIntensity": 32,
+    "transparency": 100,
+    "enableMica": true,
+    "enableLiquidGlass": false,
+    "fontFamily": "system-ui, sans-serif",
+    "defaultHomePath": "aether://favorites",
+    "showHiddenFiles": false,
+    "enableSpacePreview": true,
+    "crossWindowDropDefault": "copy",
+    "aiOpsHistoryRetentionDays": 7,
+    "terminalApp": "Terminal",
+    "terminalScripts": [
+      {
+        "script": "printf fixture",
+        "enabled": true
+      }
+    ],
+    "contextMenuExtensions": [
+      {
+        "id": "fixture-shell",
+        "label": "Fixture command",
+        "enabled": true,
+        "actionType": "shell",
+        "command": "printf fixture",
+        "workingDirectory": "current",
+        "confirmExecution": false
+      }
+    ],
+    "aiProviders": [
+      {
+        "id": "fixture-ollama",
+        "name": "Fixture Ollama",
+        "type": "ollama",
+        "baseUrl": "http://localhost:11434",
+        "model": "fixture-model",
+        "enabled": true
+      }
+    ],
+    "aiActiveProvider": "fixture-ollama"
+  },
+  "favorites": [
+    "/Users/fixture/Documents",
+    "/Users/fixture/Documents",
+    "aether-remote://fixture-sftp/docs"
+  ],
+  "fileTags": {
+    "/Users/fixture/Documents/report.txt": [
+      "work",
+      "work",
+      "review"
+    ],
+    "/Users/fixture/Documents": [
+      "work"
+    ]
+  },
+  "recentItems": [
+    "/Users/fixture/Documents/report.txt",
+    "/Users/fixture/Documents/report.txt"
+  ]
+}

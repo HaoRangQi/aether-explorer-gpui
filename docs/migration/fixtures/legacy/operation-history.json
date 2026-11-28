@@ -1,0 +1,99 @@
+{
+  "sessions:index:v1": {
+    "version": 1,
+    "items": [
+      {
+        "id": "fixture-ai-shared",
+        "timestamp": 1795651202000,
+        "source": "ai",
+        "category": "create-folder",
+        "status": "success",
+        "canUndo": true,
+        "title": "Fixture current history wins",
+        "summary": "统一历史中的 foo 创建记录",
+        "itemCount": 1,
+        "searchText": "fixture current history wins 统一历史中的 foo 创建记录"
+      },
+      {
+        "id": "fixture-manual-rename",
+        "timestamp": 1795651200000,
+        "source": "manual",
+        "category": "rename",
+        "status": "success",
+        "canUndo": true,
+        "title": "Fixture manual rename",
+        "summary": "report.txt → report-final.txt",
+        "itemCount": 1,
+        "searchText": "fixture manual rename report.txt → report-final.txt"
+      }
+    ]
+  },
+  "session:fixture-ai-shared": {
+    "id": "fixture-ai-shared",
+    "timestamp": 1795651202000,
+    "source": "ai",
+    "category": "create-folder",
+    "status": "success",
+    "canUndo": true,
+    "itemCount": 1,
+    "title": "Fixture current history wins",
+    "summary": "统一历史中的 foo 创建记录",
+    "effects": [
+      {
+        "op": {
+          "type": "mkdir",
+          "parentDir": "/Users/fixture/Documents",
+          "name": "foo"
+        },
+        "status": "ok",
+        "reverseOp": {
+          "type": "trash",
+          "path": "/Users/fixture/Documents/foo"
+        },
+        "note": "旧记录没有对象身份"
+      }
+    ],
+    "sourceMeta": {
+      "aiMeta": {
+        "model": "fixture-model",
+        "instruction": "创建 foo 目录",
+        "batchTotal": 1,
+        "batchSucceeded": 1,
+        "batchFailed": 0,
+        "batchSkipped": 0
+      }
+    }
+  },
+  "session:fixture-manual-rename": {
+    "id": "fixture-manual-rename",
+    "timestamp": 1795651200000,
+    "source": "manual",
+    "category": "rename",
+    "status": "success",
+    "canUndo": true,
+    "itemCount": 1,
+    "title": "Fixture manual rename",
+    "summary": "report.txt → report-final.txt",
+    "effects": [
+      {
+        "op": {
+          "type": "rename",
+          "path": "/Users/fixture/Documents/report.txt",
+          "newName": "report-final.txt"
+        },
+        "status": "ok",
+        "reverseOp": {
+          "type": "rename",
+          "path": "/Users/fixture/Documents/report-final.txt",
+          "newName": "report.txt"
+        }
+      }
+    ],
+    "sourceMeta": {
+      "manualMeta": {
+        "action": "rename",
+        "primaryPath": "/Users/fixture/Documents/report.txt"
+      }
+    }
+  }
+}

@@ -1,0 +1,171 @@
+id,feature,current_status,source,target_owner,migration_action,task_id,acceptance_id
+F001,桌面框架与开发入口,implemented,FEATURES.md;package.json;src-tauri/Cargo.toml,aether-gpui,以独立GPUI新工程替代Tauri入口；不改旧工程,U01,U01
+F002,Rust服务与命令注册,implemented,FEATURES.md;src-tauri/src/lib.rs,aether-core,抽取服务并去Tauri绑定；UI用类型化服务,U01,U01
+F003,macOS应用包与最低窗口环境,implemented,FEATURES.md;src-tauri/tauri.conf.json,aether-platform-macos,新bundle独立身份；包与版本由平台发布卡验收,U14,U14
+F004,应用图标与名称元数据,implemented,FEATURES.md;src-tauri/tauri.conf.json,aether-platform-macos,迁入新bundle资源与元数据,U14,U14
+F005,开发调试和热更新工具,implemented,FEATURES.md;package.json,aether-gpui,建立GPUI编译运行与ui_lab；不保留WebView运行时,U01,U01
+F006,无边框窗口与拖动区域,implemented,FEATURES.md;src/App.tsx;src/components/Sidebar.tsx,aether-gpui+aether-platform-macos,原生窗口chrome与主线程拖动,U03,U03
+F007,最小化最大化关闭按钮,implemented,FEATURES.md;src/components/Sidebar.tsx,aether-gpui+aether-platform-macos,保留原生窗口动作和正确焦点,U03,U03
+F008,窗口尺寸位置记忆,partial,FEATURES.md;src-tauri/tauri.conf.json;src-tauri/src/commands/window.rs,aether-gpui+aether-platform-macos,初始1200x800最小900x600并保存独立新窗口配置,U03,U03
+F009,毛玻璃透明度与模糊,partial,FEATURES.md;src/lib/settings.ts;src/components/settings/AppearanceSettings.tsx,aether-gpui+aether-platform-macos,新默认flat和blur0；保留可选材质和参数,U02,U02
+F010,原生Liquid Glass,partial,src/components/settings/useSettingsAppearance.ts;src-tauri/src/commands/window.rs,aether-platform-macos+aether-gpui,保留能力检测与应用结果；macOS26条件支持,U02,U02
+F011,浅色深色自动主题,implemented,FEATURES.md;src/lib/settings.ts;src/App.tsx,aether-gpui,单一Material Scheme并同步所有窗口,U02,U02
+F012,6种强调色和自定义HEX,implemented,FEATURES.md;src/constants.ts;src/components/settings/AppearanceSettings.tsx,aether-gpui,保留RRGGBB输入与预设并生成Scheme,U02,U02
+F013,8套精品调色盘,implemented,src/components/settings/AppearanceSettings.tsx,aether-gpui,迁入Default到Ruby共8套真实预设,U02,U02
+F014,8套中国色调色盘,implemented,src/components/settings/AppearanceSettings.tsx,aether-gpui,迁入胭脂黛蓝竹青缃叶霁青紫棠藕荷秋香,U02,U02
+F015,15项颜色细化覆盖,implemented,src/types.ts;src/lib/settings.ts;src/components/settings/AppearanceSettings.tsx,aether-gpui,逐键映射ThemeSnapshot并保留单项重置,U02,U02
+F016,自定义调色盘保存删除,implemented,src/lib/settings.ts;src/components/settings/AppearanceSettings.tsx,aether-core+aether-gpui,保留名称颜色和最多24套限制,U02,U02
+F017,壁纸URL与本地图片,implemented,FEATURES.md;src/components/settings/useSettingsAppearance.ts,aether-core+aether-platform-macos+aether-gpui,服务处理资源；保留URL校验选择清除和blur,U02,U02
+F018,字体枚举选择和实时预览,implemented,FEATURES.md;src/components/settings/useSettingsSystemResources.ts,aether-platform-macos+aether-gpui,平台枚举；U02补Material字体hook防主题桥接覆盖,U02,U02
+F019,中文英文切换,implemented,FEATURES.md;src/i18n/index.ts;src/i18n/locales/zh.ts;src/i18n/locales/en.ts,aether-gpui,迁移资源插值；默认中文且所有新文案双语,U13,U13
+F020,跟随系统语言,partial,src/components/settings/useSettingsAppearance.ts,aether-platform-macos+aether-gpui,保留独立开关与系统变更更新,U13,U13
+F021,第三方语言包注册和管理,partial,src/i18n/index.ts;src/components/settings/AppearanceSettings.tsx,aether-core+aether-gpui,保留数据资源注册与管理；不把空语言槽当完整翻译,U13,U13
+F022,日语韩语德语完整翻译,planned,src/components/settings/settings-view-constants.ts,aether-gpui,defer；当前仅语言槽位,,
+F023,真实本地目录读取,implemented,FEATURES.md;src/api/filesystem.ts;src-tauri/src/commands/fs.rs,aether-core+aether-gpui,批次目录服务加pane代次；UI不直接read_dir,U04,U04
+F024,文件元数据与权限信息,partial,FEATURES.md;src/api/filesystem.ts;src-tauri/src/models.rs,aether-core+aether-gpui,保留原始字节时间和可缺失字段；UI格式化,U09,U09
+F025,按扩展名分类文件类型,implemented,FEATURES.md;src/lib/file-icon.ts;src/types.ts,aether-core+aether-gpui,保留分类与图标；不宣传为内容MIME鉴定,U06,U06
+F026,双击进入和上级导航,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts,aether-gpui,统一Location导航与取消旧请求,U04,U04
+F027,后退前进导航历史,implemented,src/lib/navigation-history.ts;src/components/ExplorerView.tsx,aether-gpui,每Tab独立历史；保留位置与滚动锚点,U04,U04
+F028,面包屑点击路径编辑复制,implemented,FEATURES.md;src/components/explorer/ExplorerShell.tsx,aether-gpui+aether-platform-macos,领域Location为目标；文本只展示,U04,U04
+F029,显示隐藏文件,implemented,FEATURES.md;src/components/explorer/useExplorerDirectoryData.ts,aether-core+aether-gpui,保留设置和CmdShift.；目录查询代次更新,U04,U04
+F030,列表四列与三态排序,implemented,FEATURES.md;src/components/explorer/FileListView.tsx,aether-gpui,Kit DataTable和统一FileProjection,U06,U06
+F031,列表四档密度,implemented,FEATURES.md;src/components/explorer/useExplorerState.ts,aether-gpui,保留60/44/36/28内容高度；统一pitch,U06,U06
+F032,列表checkbox和序号列,implemented,src/components/explorer/FileListView.tsx;src/components/explorer/ExplorerShell.tsx,aether-gpui,保留显示开关并与selection一致,U06,U06
+F033,普通列表虚拟滚动,implemented,TODO.md;src/components/explorer/useExplorerState.ts,aether-gpui,现阈值80；新列表全规模使用有界容器,U06,U06
+F034,分组列表虚拟化,planned,TODO.md;src/components/explorer/FileListView.tsx,aether-gpui,migration_required；扁平组头和行统一虚拟化,U06,U06
+F035,自适应网格浏览,implemented,FEATURES.md;src/components/explorer/GridView.tsx,aether-gpui,按虚拟行构建；保留可预测键盘顺序,U07,U07
+F036,网格普通与媒体独立尺寸,implemented,src/components/explorer/FileItemRenderer.tsx;src/components/settings/AppearanceSettings.tsx,aether-gpui,保留宽高联动开关；不用旧文档2x2描述覆盖现行为,U07,U07
+F037,网格宽高间距参数,implemented,FEATURES.md;src/components/settings/AppearanceSettings.tsx,aether-gpui,保留宽高100到400和间距4到64,U07,U07
+F038,网格虚拟化,planned,TODO.md;src/components/explorer/GridView.tsx,aether-gpui,migration_required；FeedLayout不能充当虚拟化,U07,U07
+F039,Miller多级分栏浏览,implemented,FEATURES.md;src/components/explorer/ColumnView.tsx,aether-gpui,每列独立PaneState与虚拟列表,U08,U08
+F040,分栏宽高参数,implemented,FEATURES.md;src/components/settings/AppearanceSettings.tsx,aether-gpui,保留宽200到600和条目高40到120,U08,U08
+F041,Miller子列文件预览,known_bug,BUG.md;src/components/explorer/ColumnView.tsx;src/components/explorer/useExplorerInspector.ts,aether-gpui,按active pane选中身份绑定预览；三级回归,U08,U08
+F042,单选Cmd多选Shift范围,implemented,FEATURES.md;src/lib/file-selection.ts,aether-gpui,纯SelectionState reducer；身份不依赖展示索引,U05,U05
+F043,框选与Cmd追加,implemented,FEATURES.md;src/components/explorer/useExplorerSelection.ts,aether-gpui,按布局模型命中；支持虚拟视口外项目,U07,U07
+F044,文件与空白右键菜单,implemented,FEATURES.md;src/components/explorer/ContextMenu.tsx,aether-gpui,Material菜单和typed AppAction共用入口,U10,U10
+F045,系统右键菜单模式,implemented,FEATURES.md;src/components/explorer/system-context-menu.ts,aether-platform-macos+aether-gpui,与Material菜单使用同一动作可用性,U10,U10
+F046,打开方式子菜单背景,known_bug,BUG.md;src/components/explorer/ContextMenu.tsx,aether-gpui,一个overlay owner与Material菜单主题；去WebKit嵌套blur机制,U10,U10
+F047,同窗口拖到文件夹,implemented,FEATURES.md;src/components/explorer/useExplorerDragDrop.ts,aether-gpui+aether-core,统一ActionRequest与真实目标命中,U10,U10
+F048,CmdA全选当前层级,implemented,FEATURES.md;src/lib/keyboard-shortcuts.ts,aether-gpui,当前pane查询范围；分批未齐需明确已加载范围,U05,U05
+F049,名称大小类型时间排序,implemented,FEATURES.md;src/components/explorer/useExplorerState.ts,aether-gpui,使用原始值并稳定保持entry选择,U06,U06
+F050,源码已有九类分组,implemented,src/types.ts;src/components/explorer/useExplorerState.ts,aether-gpui,迁移name/kind/application/lastOpened/added/modified/created/size/tags,U06,U06
+F051,独立按扩展名分组,planned,FEATURES.md;src/types.ts,aether-gpui,defer；旧文档提及但源码无独立GroupBy项,,
+F052,当前目录文件名搜索,implemented,FEATURES.md;src/components/explorer/useExplorerState.ts,aether-gpui,保留150ms debounce与即时清空,U06,U06
+F053,键盘上下左右与首字定位,implemented,TODO.md;src/lib/keyboard-shortcuts.ts;src/components/explorer/useExplorerKeyboard.ts,aether-gpui,保留700ms typeahead与重复字母循环；IME优先,U05,U05
+F054,打开文件默认应用,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts,aether-platform-macos+aether-gpui,平台NSWorkspace服务；动作capability控制,U10,U10
+F055,打开方式选择其他应用和默认关联,implemented,src/components/explorer/useExplorerInspector.ts;src/api/filesystem.ts,aether-platform-macos+aether-gpui,保留应用选择和结果反馈,U09,U09
+F056,在Finder中显示,implemented,src/components/explorer/useExplorerFileOperations.ts,aether-platform-macos+aether-gpui,保留reveal动作；真实路径不使用截断标题,U10,U10
+F057,复制文件和目录,implemented,FEATURES.md;src/components/explorer/useExplorerTransferWorkflow.ts,aether-core+aether-gpui,统一TransferService保留符号链接自身,U10,U10
+F058,移动文件和目录,implemented,FEATURES.md;src/components/explorer/useExplorerTransferWorkflow.ts,aether-core+aether-gpui,统一TransferService；EXDEV为已复制源保留,U11,U11
+F059,内联或对话框重命名,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts,aether-core+aether-gpui,IME安全编辑；服务校验后用返回key更新,U10,U10
+F060,移至废纸篓,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts,aether-core+aether-platform-macos+aether-gpui,只调用Trash；没有永久删除替代路径,U10,U10
+F061,新建文件与新建文件夹,implemented,FEATURES.md;src/components/explorer/useExplorerCreateEntries.ts,aether-core+aether-gpui,原子新建和同名冲突错误；pane目标明确,U10,U10
+F062,复制POSIX路径,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts,aether-platform-macos+aether-gpui,保留多项换行；与文件URL剪贴板分开,U10,U10
+F063,复制文件名,implemented,src/components/explorer/useExplorerFileOperations.ts,aether-platform-macos+aether-gpui,保留真实文件名多项复制,U10,U10
+F064,制作副本旧标为制作替身,partial,FEATURES.md;src/api/filesystem.ts;src-tauri/src/commands/fs.rs,aether-core+aether-gpui,改名制作副本并保留复制行为；不冒充Finder alias,U10,U10
+F065,真正Finder alias文件,planned,FEATURES.md;src-tauri/src/commands/fs.rs,aether-platform-macos,defer；当前duplicate_as_alias是副本,,
+F066,ZIP压缩,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts,aether-core+aether-gpui,保留选择集合和冲突选择；计划执行统一,U10,U10
+F067,ZIP解压,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts,aether-core+aether-gpui,保留输出选择与安全解压错误呈现,U10,U10
+F068,tar.gz等更多归档格式,planned,FEATURES.md,aether-core,defer；当前状态仅ZIP实现,,
+F069,文件加密,excluded,FEATURES.md,aether-core,out_of_scope；旧项目明确本期不做,,
+F070,图片预览与尺寸,implemented,FEATURES.md;src/components/explorer/PreviewPanel.tsx,aether-platform-macos+aether-gpui,受限缩略图和真实尺寸；禁止原图全量解码做列表图,U09,U09
+F071,视频封面与时长,implemented,FEATURES.md;src/lib/media-metadata.ts;src/components/explorer/FileItemRenderer.tsx,aether-platform-macos+aether-gpui,后台生成静态封面；不为每tile创建播放器,U09,U09
+F072,PDF首页预览,implemented,FEATURES.md;src/components/explorer/PreviewPanel.tsx,aether-platform-macos+aether-gpui,平台缩略图服务加目标身份校验,U09,U09
+F073,系统Quick Look与开关,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts;src/lib/settings.ts,aether-platform-macos+aether-gpui,文件区空格与开关；IME和remote禁用规则,U09,U09
+F074,文件属性与目录大小统计,implemented,FEATURES.md;src/components/explorer/useExplorerInspector.ts,aether-core+aether-gpui,保留取消和错误；未知大小不写0B,U09,U09
+F075,本地颜色标签增删筛选,implemented,README.md;src/types.ts;src/components/explorer/useExplorerFileOperations.ts,aether-core+aether-gpui,SQLite本地标签；不写macOS xattr,U09,U09
+F076,写入macOS原生颜色标签,planned,README.md;FEATURES.md,aether-platform-macos,defer；当前明确只有本地设置标签,,
+F077,文本代码预览和敏感文件保护,implemented,TODO.md;src/components/ExplorerView.tsx;src/components/explorer/PreviewPanel.tsx,aether-core+aether-gpui,限制长度并区分Denied与空文件,U09,U09
+F078,文本语法高亮,partial,FEATURES.md;src/components/explorer/PreviewPanel.tsx,aether-gpui,普通文本预览已存在；高亮按实际文本组件验收不可只复用宣称,U09,U09
+F079,收藏文件和目录,implemented,FEATURES.md;src/components/explorer/useExplorerFileOperations.ts,aether-core+aether-gpui,Collection查询保留真实entry key,U04,U04
+F080,最近使用列表与清空,implemented,src/App.tsx;src/components/explorer/ExplorerShell.tsx,aether-core+aether-gpui,保留真实最近项目；清空只删记录,U04,U04
+F081,快速访问目录统计卡片,partial,TODO.md;src/constants.ts;src/components/explorer/ExplorerShell.tsx,aether-gpui,不迁移固定样例计数；真实快速访问继续defer,U04,U04
+F082,iCloud路径入口,partial,FEATURES.md;src/components/Sidebar.tsx,aether-core+aether-gpui,保留本地CloudDocs路径；不宣称云同步引擎,U04,U04
+F083,AirDrop入口,planned,README.md;FEATURES.md;src/components/ExplorerView.tsx,aether-platform-macos,defer；当前路径占位不算AirDrop能力,,
+F084,废纸篓目录访问,partial,FEATURES.md;src/components/Sidebar.tsx,aether-core+aether-gpui,保留Trash路径浏览；权限结果真实显示,U04,U04
+F085,废纸篓清空与原地恢复,planned,FEATURES.md,aether-platform-macos,defer；当前只有访问与移入废纸篓,,
+F086,网络挂载卷浏览,partial,FEATURES.md;src/components/Sidebar.tsx,aether-core+aether-gpui,保留Volumes本地入口；不新增挂载协议客户端,U04,U04
+F087,根卷总量已用可用显示,implemented,FEATURES.md;src/components/Sidebar.tsx;src/components/StorageView.tsx,aether-platform-macos+aether-gpui,保留紧凑容量显示和格式,U04,U04
+F088,外接卷发现容量与弹出,partial,README.md;src/components/Sidebar.tsx,aether-platform-macos+aether-gpui,已有6秒轮询与eject；迁为平台事件和可靠刷新,U04,U04
+F089,网盘和云同步客户端,excluded,FEATURES.md;TODO.md,aether-core,out_of_scope；旧项目明确暂缓,,
+F090,传输任务管理面板,implemented,FEATURES.md;src/components/TransferModal.tsx,aether-core+aether-gpui,面板订阅应用任务；关闭不取消,U11,U11
+F091,总体和独立传输进度,implemented,FEATURES.md;src/components/TransferModal.tsx,aether-core+aether-gpui,Material真实进度控件；未知总量不定进度,U11,U11
+F092,单个和全部取消传输,implemented,FEATURES.md;src/components/TransferModal.tsx,aether-core+aether-gpui,cancelling到终态；不提前显示已取消,U11,U11
+F093,冲突跳过替换保留两者,implemented,TODO.md;src/components/explorer/useExplorerTransferWorkflow.ts,aether-core+aether-gpui,统一计划和可见选择；最终效果指向真实目的地,U10,U10
+F094,同目录和同名跳过摘要,implemented,FEATURES.md;src/components/TransferModal.tsx,aether-core+aether-gpui,分开计数并持久可查看,U11,U11
+F095,跨卷移动复制且源保留,implemented,FEATURES.md;src/components/TransferModal.tsx,aether-core+aether-gpui,明确显示已复制源保留；不写移动成功,U11,U11
+F096,超过5000路径二次确认,implemented,TODO.md;src/components/explorer/explorer-constants.ts,aether-core+aether-gpui,所有写入口共用数量判断,U10,U10
+F097,传输完成系统通知,planned,README.md;FEATURES.md,aether-platform-macos,由平台任务决定新增范围；不能算现有实现,,
+F098,外观设置页面,implemented,FEATURES.md;src/components/settings/AppearanceSettings.tsx,aether-gpui,Material表单加主题owner；保留全字段,U13,U13
+F099,文件行为设置,implemented,FEATURES.md;src/components/settings/FileBehaviorSettings.tsx,aether-gpui,保留隐藏预览QuickLook目录大小与default home,U13,U13
+F100,默认目录选择重置与当前目录设为首页,implemented,src/components/settings/FileBehaviorSettings.tsx;src/components/explorer/useExplorerCreateEntries.ts,aether-core+aether-gpui,Location持久化；默认Favorites；不把虚拟目录当磁盘路径,U13,U13
+F101,Full Disk Access状态与引导,implemented,FEATURES.md;src/components/StartupPermissionPrompt.tsx;src/components/settings/PermissionsDiagnosticsSettings.tsx,aether-platform-macos+aether-gpui,保留启动和失败路径；证据不足不得声称已授权,U13,U13
+F102,权限返回后重试受保护路径,implemented,src/components/explorer/useExplorerDirectoryData.ts;src/lib/full-disk-access.ts,aether-platform-macos+aether-gpui,按当前pane代次重试；不触发旧目录回写,U04,U04
+F103,右键扩展管理导入导出,implemented,FEATURES.md;src/components/settings/ExtensionSettings.tsx;src/components/settings/useSettingsExtensions.ts,aether-core+aether-gpui,保留受限模板和确认语义；不是插件市场,U13,U13
+F104,终端应用枚举和偏好,implemented,FEATURES.md;src/components/settings/useSettingsSystemResources.ts;src/components/settings/FeaturesSettings.tsx,aether-platform-macos+aether-gpui,保留Terminal/iTerm等实际发现与选择,U13,U13
+F105,终端启动脚本执行,known_bug,BUG.md;src/components/settings/FeaturesSettings.tsx;src-tauri/src/commands/terminal.rs,aether-platform-macos+aether-gpui,区分校验拒绝与执行失败；终端出现不算脚本成功,U13,U13
+F106,自定义终端命令,implemented,src/components/settings/FeaturesSettings.tsx;src-tauri/src/commands/terminal.rs,aether-platform-macos+aether-gpui,保留参数校验和明确错误,U13,U13
+F107,设置持久化,implemented,FEATURES.md;src/lib/settings.ts;src/App.tsx,aether-core,新SQLite Store独立命名空间；UI只提交草稿,U13,U13
+F108,设置备份导入导出和重置,implemented,TODO.md;src/lib/settings.ts;src/components/settings/useSettingsBackup.ts,aether-core+aether-gpui,显式导入预览确认；导出脱敏；源旧配置只读,U13,U13
+F109,设置同步,excluded,FEATURES.md;TODO.md,aether-core,out_of_scope；不建立云同步,,
+F110,原生菜单栏,implemented,FEATURES.md;src/lib/native-menu.ts;src-tauri/src/native_menu.rs,aether-platform-macos+aether-gpui,同一AppAction路由且仅焦点窗口消费,U05,U05
+F111,全部已有快捷键与帮助页,implemented,TODO.md;src/lib/keyboard-shortcuts.ts;src/App.tsx,aether-gpui,保留绑定并由同一keymap生成帮助,U05,U05
+F112,Dock图标快捷菜单,planned,FEATURES.md,aether-platform-macos,defer；不算已迁移菜单能力,,
+F113,Finder或外部应用文件拖入,implemented,FEATURES.md;src/components/explorer/useExplorerDragDrop.ts,aether-platform-macos+aether-gpui,平台原生拖放转统一Transfer请求,U10,U10
+F114,拖出到Finder,partial,README.md;FEATURES.md;src/components/explorer/useExplorerDragDrop.ts,aether-platform-macos+aether-gpui,当前只有提示；新实现按Files Copy原生拖出实测,U10,U10
+F115,多窗口开关与独立标签,implemented,FEATURES.md;src/App.tsx,aether-gpui+aether-platform-macos,默认单窗口CmdN建标签；开启后新窗口,U03,U03
+F116,标签排序分离合并关闭保护,implemented,README.md;src/components/TopBar.tsx;src/App.tsx,aether-gpui+aether-platform-macos,转移ack后释放源；保护未提交草稿和任务退出,U03,U03
+F117,跨窗口复制移动默认偏好,implemented,src/types.ts;src/components/CrossWindowDropBanner.tsx,aether-gpui,保留copy/move/ask及修饰键,U10,U10
+F118,重叠窗口拖放置顶,known_bug,BUG.md;src/components/CrossWindowDropBanner.tsx,aether-platform-macos+aether-gpui,用原生拖放和窗口事件验收；不移植WebKit坐标广播,U10,U10
+F119,默认文件管理器接管,excluded,README.md;FEATURES.md;TODO.md,aether-platform-macos,out_of_scope；继续Finder增强定位,,
+F120,Touch Bar,excluded,FEATURES.md,aether-platform-macos,out_of_scope,,
+F121,界面动画和减少动态效果,implemented,TODO.md;src/lib/use-prefers-reduced-motion.ts;src/components/Loader.tsx,aether-gpui,Material motion并消费系统Reduce Motion,U02,U02
+F122,结构化错误显示,implemented,FEATURES.md;src/lib/app-error.ts;src-tauri/src/error.rs,aether-core+aether-gpui,保留稳定error code和恢复动作；不吞异常,U04,U04
+F123,目录加载状态,implemented,FEATURES.md;src/components/Loader.tsx;src/components/explorer/ExplorerShell.tsx,aether-gpui,真实Material进度；partial目录不可显示完整成功,U04,U04
+F124,空目录无结果收藏为空状态,partial,FEATURES.md;src/components/explorer/ExplorerShell.tsx,aether-gpui,已有区分文案；补明确重试创建或清过滤动作,U04,U04
+F125,完整键盘与屏幕阅读器无障碍,partial,FEATURES.md;src/lib/keyboard-shortcuts.ts;src/components/explorer/ContextMenu.tsx,aether-gpui,已有部分键盘；补focus/role/state与真实VoiceOver,U14,U14
+F126,本地panic日志与启动提示,implemented,TODO.md;src/lib/startup-diagnostics.ts;src-tauri/src/commands/diagnostics.rs,aether-core+aether-platform-macos+aether-gpui,保留本地诊断和启动提示；不新增远程崩溃外发,U13,U13
+F127,脱敏诊断复制日志配置目录最近崩溃,implemented,TODO.md;src/components/settings/useSettingsDiagnostics.ts,aether-platform-macos+aether-gpui,服务生成脱敏信息；UI仅显示和复制,U13,U13
+F128,缓存清理,implemented,src/components/settings/useSettingsCleanup.ts,aether-core+aether-gpui,仅清新应用可再生缓存；保留用户文件与设置,U13,U13
+F129,更新检查下载安装与重启入口,partial,src/components/settings/useSettingsUpdate.ts;src-tauri/tauri.conf.json,aether-platform-macos+aether-gpui,U13以固定UpdatePlatform fake验UI；I01接P11；I05验真实安装更新,U13,U13
+F130,GitHub DMG发行流程,partial,FEATURES.md;TODO.md;codex/06-release-runbook.md,aether-platform-macos,按新bundle构建签名验收；历史待办不代表已实测新发布,U14,U14
+F131,App Store分发,excluded,FEATURES.md;TODO.md,aether-platform-macos,out_of_scope；保持GitHub分发定位,,
+F132,SFTP只读目录浏览,implemented,src/types.ts;src-tauri/src/remote.rs;src/components/RemoteConnectionDialog.tsx,aether-core+aether-gpui,保留连接测试和浏览；无远程写,U15,U15
+F133,FTP只读目录浏览,implemented,src/lib/remote-connections.ts;src-tauri/src/remote.rs,aether-core+aether-gpui,保留FTP只读能力及错误,U15,U15
+F134,WebDAV HTTPS和HTTP只读浏览,implemented,src/lib/remote-connections.ts;src-tauri/src/remote.rs,aether-core+aether-gpui,保留两类协议；路径语义由remote owner处理,U15,U15
+F135,远程连接增改删测试,implemented,src/components/RemoteConnectionDialog.tsx;src/App.tsx,aether-core+aether-gpui,Material受控表单和草稿代次；删除连接不删远端文件,U15,U15
+F136,SFTP密码或私钥口令与Keychain,implemented,src/components/RemoteConnectionDialog.tsx;src-tauri/src/remote.rs,aether-platform-macos+aether-core+aether-gpui,secret三态；导出不含凭据；key path无正文预览,U15,U15
+F137,远程Miller列与本地筛选排序,implemented,src/components/explorer/useExplorerDirectoryData.ts;src/components/explorer/useExplorerState.ts,aether-core+aether-gpui,保留只读三视图和每列请求scope,U15,U15
+F138,远程文件写入下载内容预览,planned,src/components/explorer/useExplorerFileOperations.ts;src/components/ExplorerView.tsx,aether-core,defer；当前明确远程第一版仅浏览,,
+F139,SMB AFP NFS直连与第三方网盘,planned,src/components/RemoteConnectionDialog.tsx,aether-core,defer；未来协议徽标不等于实现,,
+F140,AI多provider配置测试和模型列表,implemented,src/components/settings/AiProviderSettings.tsx;src/components/settings/useSettingsAiProviders.ts;src/lib/ai-service.ts,aether-core+aether-gpui,保留Claude/OpenAI/Ollama和secret三态,U13,U13
+F141,AI计划生成预览和确认执行,implemented,src/components/AIRenamePanel.tsx;src/lib/ai-service.ts,aether-core+aether-gpui,业务迁core校验计划；UI不直接执行模型返回JSON,U12,U12
+F142,AI重命名建目录移动废纸篓压缩,implemented,src/lib/ai-service.ts;src/components/AIRenamePanel.tsx,aether-core+aether-gpui,保留五类真实操作并显示逐项结果,U12,U12
+F143,统一人工和AI操作历史,implemented,src/components/OperationHistoryPanel.tsx;src/lib/operation-history.ts,aether-core+aether-gpui,单一SQLite history入口；不迁旧重复执行面板,U12,U12
+F144,历史日期文件名来源筛选与真分页,implemented,src/components/OperationHistoryPanel.tsx;src/lib/operation-history.ts,aether-core+aether-gpui,保留10/20/50分页和本地日期边界,U12,U12
+F145,历史默认7天最长90天保留,implemented,README.md;src/lib/operation-history.ts;src/lib/settings.ts,aether-core+aether-gpui,保留可配置保留期和显式结果,U12,U12
+F146,操作撤销与部分失败显示,partial,src/lib/operation-history-undo.ts;src/components/OperationHistoryPanel.tsx,aether-core+aether-gpui,新effect身份校验后可撤销；旧导入历史只读,U12,U12
+F147,历史记录删除,implemented,src/components/OperationHistoryPanel.tsx,aether-core+aether-gpui,只删除记录；不删除源目标文件,U12,U12
+F148,AI风险分级范围限制和审计升级,planned,TODO.md,aether-core+aether-gpui,迁移采用已校验计划与明确范围；其他升级按core卡范围,U12,U12
+F149,复制剪切粘贴文件剪贴板,implemented,TODO.md;src/api/filesystem.ts;src/components/explorer/useExplorerFileOperations.ts,aether-platform-macos+aether-gpui,内部Cut与系统Copy区分；外部改剪贴板作废Cut,U10,U10
+F150,剪贴板内容粘贴为TXT,implemented,src/components/explorer/useExplorerCreateEntries.ts,aether-core+aether-platform-macos+aether-gpui,保留读取文本和安全新建txt；冲突处理统一,U10,U10
+F151,选择外部文件导入,implemented,src/components/explorer/useExplorerFileOperations.ts,aether-platform-macos+aether-core+aether-gpui,文件对话框选择后进入传输任务,U10,U10
+F152,文件哈希计算与复制结果,implemented,src/components/explorer/useExplorerFileOperations.ts;src/api/filesystem.ts,aether-core+aether-gpui,仅用户显式动作计算；不放入目录浏览热路径,U09,U09
+F153,应用图标读取缓存与批量更新,implemented,TODO.md;src/components/ExplorerView.tsx;src/lib/asset-url-cache.ts,aether-platform-macos+aether-gpui,有界图标服务与UI合并更新,U07,U07
+F154,外部文件变化自动刷新,implemented,TODO.md;src/components/explorer/useExplorerDirectoryData.ts,aether-platform-macos+aether-core+aether-gpui,旧2.5秒签名轮询改共享watcher失效后重scan,U04,U04
+F155,目录扫描取消与迟到结果丢弃,implemented,TODO.md;src/components/explorer/useExplorerDirectoryData.ts,aether-core+aether-gpui,每pane取消与generation；不只停止UI等待,U04,U04
+F156,超大目录分批返回,planned,TODO.md,aether-core+aether-gpui,migration_required；消费batch与incomplete状态,U06,U06
+F157,不活跃标签释放渲染树,planned,TODO.md;src/App.tsx,aether-gpui,migration_required；轻量state保留任务独立,U03,U03
+F158,命令面板CmdK,planned,TODO.md,aether-gpui,defer；不为迁移新增命令面板系统,,
+F159,暂存夹板Stack,planned,TODO.md,aether-core+aether-gpui,defer,,
+F160,智能文件夹保存搜索,planned,TODO.md,aether-core+aether-gpui,defer,,
+F161,双窗格目录比较和文件操作,planned,TODO.md,aether-gpui,defer；Miller列不等于双窗格功能,,
+F162,完整插件市场,excluded,TODO.md,aether-core+aether-gpui,out_of_scope；只迁受限扩展模板,,
+F163,商业订阅团队协作,excluded,TODO.md,aether-core+aether-gpui,out_of_scope；保持公益定位,,
+F164,开发工具开关,implemented,src/types.ts;src/components/settings/FeaturesSettings.tsx,aether-gpui,迁为GPUI诊断开发入口；不保留WebView devtools,U13,U13
+F165,默认主目录与显式新标签新窗口打开,implemented,src/components/explorer/useExplorerCreateEntries.ts;src/App.tsx,aether-gpui,保留路径目标与显式窗口动作；普通CmdN尊重多窗口设置,U03,U03
+F166,列表文件夹大小快速估算开关,implemented,src/lib/settings.ts;src/components/ExplorerView.tsx,aether-core+aether-gpui,可见行请求有界估算；未知和精确统计区分,U06,U06
+F167,属性面板内视频播放暂停seek静音,implemented,src/components/explorer/PreviewPanel.tsx,aether-platform-macos+aether-gpui,AVPlayerView保留播放能力；切换停播；图库仍静态,U09,U09
+F168,独立存储空间总览与刷新弹出,implemented,src/components/StorageView.tsx;src/App.tsx,aether-platform-macos+aether-gpui,保留真实卷容量与操作；不把样例分类写成分析结果,U04,U04
+F169,macOS状态栏菜单与点击显示窗口,implemented,src-tauri/src/native_menu.rs,aether-platform-macos+aether-gpui,保留显示新建刷新检查更新退出；与Dock待办区分,U03,U03
+F170,关于版本构建信息和问题反馈入口,implemented,src/components/settings/AboutSettings.tsx,aether-gpui,新应用元数据和配置反馈链接；不显示旧Tauri文案,U13,U13

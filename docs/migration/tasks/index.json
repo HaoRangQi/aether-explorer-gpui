@@ -1,0 +1,1283 @@
+{
+  "schema_version": 1,
+  "purpose": "implementation plan; no migration tasks have been executed",
+  "source_commit": "f59b1b5b836b52f37a72159c68c31f4481e65c93",
+  "target_project": "aether-explorer-gpui",
+  "legacy_policy": "read-only source, independent product, no in-place replacement",
+  "dependency_rule": "depends_on must be done; contracts may be read from 03 before implementation; integration evidence remains required",
+  "recommended_order": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "C01",
+    "S06",
+    "S07",
+    "C02",
+    "P01",
+    "C03",
+    "C04",
+    "C11",
+    "P06",
+    "P10",
+    "C05",
+    "C08",
+    "P04",
+    "P12",
+    "C06",
+    "C09",
+    "C15",
+    "P07",
+    "C07",
+    "C10",
+    "C12",
+    "P05",
+    "S05",
+    "C13",
+    "P02",
+    "P08",
+    "P09",
+    "P11",
+    "U01",
+    "C14",
+    "P03",
+    "U02",
+    "C16",
+    "U03",
+    "I03",
+    "U04",
+    "U05",
+    "U15",
+    "U06",
+    "U07",
+    "U08",
+    "V01",
+    "U09",
+    "U10",
+    "V02",
+    "U11",
+    "U12",
+    "V03",
+    "U13",
+    "V04",
+    "I02",
+    "U14",
+    "I01",
+    "I04",
+    "I05",
+    "I06"
+  ],
+  "tasks": [
+    {
+      "id": "S01",
+      "title": "记录来源并创建独立项目边界",
+      "document": "tasks/00-foundation.md",
+      "anchor_id": "S01",
+      "depends_on": [],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/S01.md",
+      "implementation_files": [
+        "**前置：** 阅读README、00、01、02、09。**文件：** 新项目 `docs/source-baseline.md`、`.gitignore`；不改旧项目。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "S02",
+      "title": "创建三个crate和统一工具链",
+      "document": "tasks/00-foundation.md",
+      "anchor_id": "S02",
+      "depends_on": [
+        "S01"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/S02.md",
+      "implementation_files": [
+        "**前置：** S01。**文件：** 根Cargo.toml、rust-toolchain.toml、三个Cargo.toml和最小lib/main。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "S03",
+      "title": "建立真实Material窗口并证明依赖组合",
+      "document": "tasks/00-foundation.md",
+      "anchor_id": "S03",
+      "depends_on": [
+        "S02"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/S03.md",
+      "implementation_files": [
+        "**前置：** S02。**文件：** `crates/aether-gpui/src/main.rs`、`crates/aether-gpui/src/app.rs`；`crates/aether-gpui/assets`；`docs/dependencies.md`。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "S04",
+      "title": "建立公共契约与测试目录",
+      "document": "tasks/00-foundation.md",
+      "anchor_id": "S04",
+      "depends_on": [
+        "S02"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/S04.md",
+      "implementation_files": [
+        "**前置：** S02。**文件：** 03规定的domain、platform.rs、secrets.rs声明由C01/C08实现；本卡建立fixture/test harness目录及依赖约定。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "C01",
+      "title": "建立 domain、错误与取消契约",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C01",
+      "depends_on": [
+        "S04"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C01.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/lib.rs`、`crates/aether-core/src/domain/{mod,location,entry,identity,error,operation,task}.rs`、`crates/aether-core/src/platform.rs`；`crates/aether-core/tests/c01_contracts.rs`、`crates/aether-core/tests/support/mod.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c01_contracts"
+      ]
+    },
+    {
+      "id": "S06",
+      "title": "本地检查与CI骨架",
+      "document": "tasks/00-foundation.md",
+      "anchor_id": "S06",
+      "depends_on": [
+        "S04"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/S06.md",
+      "implementation_files": [
+        "**前置：** S02、S04。**文件：** scripts/check.sh、.github/workflows/check.yml、docs/evidence/README.md。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "S07",
+      "title": "固定可复现性能数据和测量口径",
+      "document": "tasks/00-foundation.md",
+      "anchor_id": "S07",
+      "depends_on": [
+        "S04"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/S07.md",
+      "implementation_files": [
+        "**前置：** S04。**文件：** scripts/make-perf-fixtures.py、docs/performance-protocol.md、tests/fixtures/perf/manifest.json。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "C02",
+      "title": "本地目录扫描、批事件和目录签名",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C02",
+      "depends_on": [
+        "C01"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C02.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/fs/{mod,list,metadata}.rs`；`crates/aether-core/tests/c02_directory.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c02_directory"
+      ]
+    },
+    {
+      "id": "P01",
+      "title": "独立身份、主线程边界与原子文件原语",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P01",
+      "depends_on": [
+        "S02",
+        "C01"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P01.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/{Cargo.toml,src/lib.rs,src/main_thread.rs,src/identity.rs,src/atomic_fs.rs}`；`crates/aether-platform-macos/tests/p01_atomic_fs.rs`；`crates/aether-gpui/src/platform/{mod.rs,native_host.rs}`；`tests/fixtures/filesystem/platform/README.md`。C01 owner 修改 `crates/aether-core/src/platform.rs`，P01 不另造竞争契约。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-platform-macos --test p01_atomic_fs"
+      ]
+    },
+    {
+      "id": "C03",
+      "title": "详情、文本预览、目录大小与显式哈希",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C03",
+      "depends_on": [
+        "C01",
+        "C02"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C03.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/fs/{metadata,preview,size,hash,identity}.rs`；`crates/aether-core/tests/c03_metadata.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c03_metadata"
+      ]
+    },
+    {
+      "id": "C04",
+      "title": "原子创建、命名与安全提交",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C04",
+      "depends_on": [
+        "C01",
+        "P01"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C04.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/fs/{atomic,create,identity}.rs`；`crates/aether-core/tests/c04_atomic_create.rs`；`crates/aether-core/tests/support/atomic_fs.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c04_atomic_create"
+      ]
+    },
+    {
+      "id": "C11",
+      "title": "唯一SQLite Store、设置与集合",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C11",
+      "depends_on": [
+        "C01",
+        "P01"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C11.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/storage/{mod,schema,migrations}.rs`、`crates/aether-core/src/settings/{mod,model,normalize,repository}.rs`、`crates/aether-core/src/collections/{mod,repository}.rs`；`crates/aether-core/tests/c11_storage.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c11_storage"
+      ]
+    },
+    {
+      "id": "P06",
+      "title": "打开方式、dialogs、Trash、终端与系统资源",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P06",
+      "depends_on": [
+        "S03",
+        "P01"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P06.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/{workspace.rs,dialogs.rs,trash.rs,terminal.rs,paths.rs,volumes.rs,fonts.rs}`；`crates/aether-platform-macos/tests/p06_os_actions.rs`；`crates/aether-gpui/examples/platform_actions.rs`；可选AppleEvents功能说明 `docs/terminal-automation.md`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-platform-macos --test p06_os_actions",
+        "cargo run --locked -p aether-gpui --example platform_actions"
+      ]
+    },
+    {
+      "id": "P10",
+      "title": "双架构 bundle、Developer ID 与公证",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P10",
+      "depends_on": [
+        "S03",
+        "P01"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P10.md",
+      "implementation_files": [
+        "**精确目标文件：** `packaging/macos/{Info.plist.in,Entitlements.plist,release.toml,README.md}`；`scripts/macos/{build-universal.sh,bundle.sh,sign.sh,notarize.sh,verify-bundle.sh,make-distribution.sh}`；`.github/workflows/macos-build.yml`；`resources/AetherExplorerGPUI.icns`。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "C05",
+      "title": "复制、移动、冲突和事务产物清理",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C05",
+      "depends_on": [
+        "C01",
+        "C03",
+        "C04",
+        "P01"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C05.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/transfer/{mod,plan,copy,move_ops,transaction}.rs`；`crates/aether-core/tests/c05_transfer.rs`；`crates/aether-core/tests/support/fault_fs.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c05_transfer"
+      ]
+    },
+    {
+      "id": "C08",
+      "title": "公开远程配置与SecretStore",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C08",
+      "depends_on": [
+        "C01",
+        "C11"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C08.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/secrets.rs`、`crates/aether-core/src/remote/{mod,model,config,path}.rs`；`crates/aether-core/tests/c08_remote_config.rs`、`crates/aether-core/tests/support/secrets.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c08_remote_config"
+      ]
+    },
+    {
+      "id": "P04",
+      "title": "Quick Look、PDF 与视频的真实原生承载",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P04",
+      "depends_on": [
+        "S03",
+        "P01",
+        "C03"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P04.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/preview/{mod.rs,quick_look.rs,pdf.rs,video.rs,thumbnail.rs}`；`crates/aether-gpui/src/platform/native_host.rs`；`crates/aether-gpui/examples/platform_preview.rs`；`crates/aether-gpui/tests/p04_preview_lifecycle.rs`；`tests/fixtures/filesystem/media/manifest.json`。SDK bindings不覆盖delegate时，在同一平台crate新增 `native/preview_bridge.{h,m}` 与 `build.rs`，不新增UI框架。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-gpui --test p04_preview_lifecycle",
+        "cargo run --locked -p aether-gpui --example platform_preview -- tests/fixtures/filesystem/media"
+      ]
+    },
+    {
+      "id": "P12",
+      "title": "诊断导出与 CI 门禁接口",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P12",
+      "depends_on": [
+        "S06",
+        "P01",
+        "C11"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P12.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/diagnostics.rs`；`crates/aether-gpui/src/services/diagnostics_controller.rs`；`crates/aether-platform-macos/tests/p12_diagnostics.rs`；`crates/aether-gpui/examples/platform_diagnostics.rs`；`scripts/macos/{collect-release-evidence.sh,verify-release-evidence.sh}`；`packaging/macos/release-evidence.schema.json`；`.github/workflows/ci.yml`。I05/I06 owns最后的 `docs/evidence/platform-manual-cases.csv`、`release-candidate.json` 与正式release工作流整合。"
+      ],
+      "checks": [
+        "cargo clippy --locked --workspace --all-targets -- -D warnings",
+        "cargo test --locked -p aether-platform-macos --test p12_diagnostics",
+        "cargo run --locked -p aether-gpui --example platform_diagnostics"
+      ]
+    },
+    {
+      "id": "C06",
+      "title": "应用级任务登记表与可观察终态",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C06",
+      "depends_on": [
+        "C05",
+        "C11"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C06.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/transfer/registry.rs`、`crates/aether-core/src/domain/task.rs`（仅补任务字段）、`crates/aether-core/src/storage/schema.rs`（消费C11已有active_operations表，不重复改version）；`crates/aether-core/tests/c06_tasks.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c06_tasks"
+      ]
+    },
+    {
+      "id": "C09",
+      "title": "SFTP先验证主机再认证并复用受控会话",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C09",
+      "depends_on": [
+        "C08",
+        "C02"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C09.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/remote/{sftp,host_key,cache,limits}.rs`；`crates/aether-core/tests/c09_sftp.rs`、`crates/aether-core/tests/support/ssh_server.rs`；`tests/fixtures/remote/sftp/README.md`；`crates/aether-core/Cargo.toml`（仅新增固定test依赖，锁文件由基线owner串行更新）。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c09_sftp"
+      ]
+    },
+    {
+      "id": "C15",
+      "title": "统一历史、分页、保留期与真实effect存储",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C15",
+      "depends_on": [
+        "C01",
+        "C11",
+        "C05"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C15.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/history/{mod,model,repository}.rs`；`crates/aether-core/tests/c15_history.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c15_history"
+      ]
+    },
+    {
+      "id": "P07",
+      "title": "新应用的 TCC/FDA 与 Keychain",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P07",
+      "depends_on": [
+        "S03",
+        "P01",
+        "C08",
+        "C11"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P07.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/{permissions.rs,keychain.rs}`；`crates/aether-platform-macos/tests/p07_permissions.rs`、`p07_keychain.rs`；`crates/aether-gpui/examples/platform_permissions.rs`；`packaging/macos/Info.plist.in` 的用途文案由P10 owner整合。U13拥有用户文案与界面。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-platform-macos --test p07_permissions",
+        "cargo test --locked -p aether-platform-macos --test p07_keychain -- --ignored --test-threads=1",
+        "cargo run --locked -p aether-gpui --example platform_permissions"
+      ]
+    },
+    {
+      "id": "C07",
+      "title": "ZIP 计划、受约束解压与失败清理",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C07",
+      "depends_on": [
+        "C04",
+        "C05",
+        "C06",
+        "P01"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C07.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/archive/{mod,plan,compress,extract}.rs`；`crates/aether-core/tests/c07_archive.rs`；`crates/aether-core/tests/support/zip_fixture.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c07_archive"
+      ]
+    },
+    {
+      "id": "C10",
+      "title": "FTP/WebDAV只读浏览、预算和实际终止",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C10",
+      "depends_on": [
+        "C08",
+        "C09"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C10.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/remote/{ftp,webdav,limits,path}.rs`；`crates/aether-core/tests/c10_remote_protocols.rs`；`crates/aether-core/tests/support/{ftp_server,http_server}.rs`；`tests/fixtures/remote/webdav.xml`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c10_remote_protocols"
+      ]
+    },
+    {
+      "id": "C12",
+      "title": "旧数据只读导入与可重试提交",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C12",
+      "depends_on": [
+        "C11",
+        "C08",
+        "C15"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C12.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/import/{mod,legacy,plan,commit}.rs`；`crates/aether-core/tests/c12_import.rs`；`tests/fixtures/legacy/{settings-v3,settings-backup-v1,remote-connections,operation-history-v1,ai-ops-v2,ai-ops-array}.json`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c12_import"
+      ]
+    },
+    {
+      "id": "P05",
+      "title": "原生菜单、状态栏与多窗口系统生命周期",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P05",
+      "depends_on": [
+        "S03",
+        "P01",
+        "C06"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P05.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/{window.rs,status_item.rs}`；`crates/aether-gpui/src/actions/native_menu.rs`；`crates/aether-gpui/src/workspace/window_registry.rs`；`crates/aether-gpui/examples/platform_menu.rs`；`crates/aether-gpui/tests/p05_native_routing.rs`。U03仍拥有window_session/tab_session，不重建另一份窗口状态。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-gpui --test p05_native_routing",
+        "cargo run --locked -p aether-gpui --example platform_menu"
+      ]
+    },
+    {
+      "id": "S05",
+      "title": "实现共享任务桥与生命周期",
+      "document": "tasks/00-foundation.md",
+      "anchor_id": "S05",
+      "depends_on": [
+        "S03",
+        "C01",
+        "C06",
+        "C11"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/S05.md",
+      "implementation_files": [
+        "**前置：** S03、C01、C06、C11。**文件：** `crates/aether-gpui/src/services/runtime.rs`、`crates/aether-gpui/src/app.rs`、`crates/aether-gpui/src/services/mod.rs`；`crates/aether-gpui/tests/runtime_contract.rs`。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "C13",
+      "title": "AI Provider与受限响应解析",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C13",
+      "depends_on": [
+        "C08",
+        "C10"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C13.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/ai/{mod,provider,request,parse}.rs`；`crates/aether-core/tests/c13_ai_provider.rs`；`crates/aether-core/tests/support/http_server.rs`（复用C10）。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c13_ai_provider"
+      ]
+    },
+    {
+      "id": "P02",
+      "title": "与 Finder 互通的文件剪贴板",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P02",
+      "depends_on": [
+        "S03",
+        "S05",
+        "P01",
+        "C05",
+        "C06"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P02.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/clipboard.rs`；`crates/aether-platform-macos/tests/p02_clipboard.rs`；`crates/aether-gpui/src/services/clipboard_controller.rs`；`crates/aether-gpui/examples/platform_clipboard.rs`。UI U10 消费 controller，不保存第二份 Cut 状态。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-platform-macos --test p02_clipboard",
+        "cargo run --locked -p aether-gpui --example platform_clipboard"
+      ]
+    },
+    {
+      "id": "P08",
+      "title": "共享 FSEvents 监听替代目录轮询",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P08",
+      "depends_on": [
+        "S05",
+        "P01",
+        "C02",
+        "C06"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P08.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/watcher.rs`；`crates/aether-gpui/src/services/watch_controller.rs`；`crates/aether-platform-macos/tests/p08_watcher.rs`；`crates/aether-gpui/tests/p08_watch_subscriptions.rs`。固定notify版本与feature由依赖owner同步Cargo.lock。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-platform-macos --test p08_watcher",
+        "cargo test --locked -p aether-gpui --test p08_watch_subscriptions"
+      ]
+    },
+    {
+      "id": "P09",
+      "title": "原生玻璃、系统偏好与可访问性连接",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P09",
+      "depends_on": [
+        "P04",
+        "P05"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P09.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/{glass.rs,appearance.rs}`；`crates/aether-gpui/examples/platform_appearance.rs`；`crates/aether-gpui/tests/p09_native_accessibility.rs`；必要SDK原生桥 `crates/aether-platform-macos/native/glass_bridge.{h,m}`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-gpui --test p09_native_accessibility",
+        "cargo run --locked -p aether-gpui --example platform_appearance"
+      ]
+    },
+    {
+      "id": "P11",
+      "title": "独立 Sparkle 更新链与候选 N→N+1",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P11",
+      "depends_on": [
+        "P05",
+        "P07",
+        "P10"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P11.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/updater.rs`；`native/updater_bridge.{h,m}` 与 `build.rs`（在同一平台crate）；`packaging/macos/release.toml`、`Info.plist.in`；`scripts/macos/{fetch-sparkle.sh,generate-appcast.sh,verify-appcast.sh,publish-candidate.sh}`；`crates/aether-gpui/tests/p11_update_routing.rs`；U13 owns `settings/about_update.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-gpui --test p11_update_routing"
+      ]
+    },
+    {
+      "id": "U01",
+      "title": "真实 Material 控件与可控 UI 测试环境",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U01",
+      "depends_on": [
+        "S03",
+        "S05"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U01.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "C14",
+      "title": "AI计划绑定、确认与实际执行",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C14",
+      "depends_on": [
+        "C13",
+        "C04",
+        "C05",
+        "C07",
+        "C15"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C14.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/ai/{plan,execute}.rs`；`crates/aether-core/tests/c14_ai_plan.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c14_ai_plan"
+      ]
+    },
+    {
+      "id": "P03",
+      "title": "一次手势一次提交的拖入、拖出与跨窗口",
+      "document": "tasks/04-platform-release.md",
+      "anchor_id": "P03",
+      "depends_on": [
+        "P02",
+        "C05",
+        "C06"
+      ],
+      "status": "not_started",
+      "owner_role": "platform",
+      "evidence": "docs/evidence/P03.md",
+      "implementation_files": [
+        "**精确目标文件：** `crates/aether-platform-macos/src/drag.rs`；`crates/aether-gpui/src/services/drag_coordinator.rs`；`crates/aether-gpui/examples/platform_drag.rs`；`crates/aether-gpui/tests/p03_drag_coordinator.rs`；必要的固定 Fast 补丁仅在 `vendor/gpui-fast-macos/`，附 `UPSTREAM.md`、`PATCH.md` 并由依赖 owner 更新 lockfile。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-gpui --test p03_drag_coordinator",
+        "cargo run --locked -p aether-gpui --example platform_drag"
+      ]
+    },
+    {
+      "id": "U02",
+      "title": "单一主题、完整颜色覆盖、字体与玻璃默认",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U02",
+      "depends_on": [
+        "U01",
+        "C11",
+        "P09"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U02.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "C16",
+      "title": "基于对象身份的有限撤销",
+      "document": "tasks/02-core-data.md",
+      "anchor_id": "C16",
+      "depends_on": [
+        "C15",
+        "C04",
+        "C05",
+        "C07",
+        "C14",
+        "P06"
+      ],
+      "status": "not_started",
+      "owner_role": "core",
+      "evidence": "docs/evidence/C16.md",
+      "implementation_files": [
+        "**精确目标文件**：`crates/aether-core/src/history/undo.rs`、`crates/aether-core/src/fs/identity.rs`（仅补需要的现场校验）；`crates/aether-core/tests/c16_undo.rs`；`crates/aether-core/tests/support/trash.rs`。"
+      ],
+      "checks": [
+        "cargo test --locked -p aether-core --test c16_undo"
+      ]
+    },
+    {
+      "id": "U03",
+      "title": "多窗口、标签页、后台标签生命周期",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U03",
+      "depends_on": [
+        "U01",
+        "U02",
+        "P05",
+        "C06"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U03.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "I03",
+      "title": "安全与数据正确性回归",
+      "document": "tasks/05-integration.md",
+      "anchor_id": "I03",
+      "depends_on": [
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "P01",
+        "P06",
+        "P07"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/I03.md",
+      "implementation_files": [],
+      "checks": []
+    },
+    {
+      "id": "U04",
+      "title": "本地与集合 Location、侧栏和目录导航",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U04",
+      "depends_on": [
+        "U03",
+        "C02",
+        "C11",
+        "P06",
+        "P08"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U04.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "U05",
+      "title": "统一选择、动作上下文和快捷键分发",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U05",
+      "depends_on": [
+        "U04"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U05.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "U15",
+      "title": "只读远程连接、主机信任与三视图浏览",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U15",
+      "depends_on": [
+        "U04",
+        "C08",
+        "C09",
+        "C10",
+        "P07"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U15.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "U06",
+      "title": "普通/分组列表统一虚拟化",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U06",
+      "depends_on": [
+        "U05"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U06.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "U07",
+      "title": "虚拟网格、框选与有界媒体请求",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U07",
+      "depends_on": [
+        "U05",
+        "U06",
+        "P04"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U07.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "U08",
+      "title": "Miller Columns 的独立分支和预览目标",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U08",
+      "depends_on": [
+        "U04",
+        "U05",
+        "U06"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U08.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "V01",
+      "title": "Material + 本地目录端到端",
+      "document": "tasks/01-proof-of-concept.md",
+      "anchor_id": "V01",
+      "depends_on": [
+        "S03",
+        "S05",
+        "C01",
+        "C02",
+        "U01",
+        "U02",
+        "U06"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/V01.md",
+      "implementation_files": [
+        "**前置：** S03、S05、C01、C02、U01、U02、U06。**文件：** 新项目app的目录controller/list view、docs/evidence/V01.md。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "U09",
+      "title": "内容预览、元数据、标签、Quick Look",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U09",
+      "depends_on": [
+        "U05",
+        "U07",
+        "U08",
+        "P04",
+        "C03",
+        "C11",
+        "P06"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U09.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "U10",
+      "title": "文件操作、菜单、拖放共用一个动作入口",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U10",
+      "depends_on": [
+        "U05",
+        "U08",
+        "U09",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "P02",
+        "P03",
+        "P05",
+        "P06"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U10.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "V02",
+      "title": "三视图、中文重命名和预览",
+      "document": "tasks/01-proof-of-concept.md",
+      "anchor_id": "V02",
+      "depends_on": [
+        "V01",
+        "C04",
+        "U05",
+        "U07",
+        "U08",
+        "U09",
+        "P04"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/V02.md",
+      "implementation_files": [],
+      "checks": []
+    },
+    {
+      "id": "U11",
+      "title": "传输状态、取消与准确的结果摘要",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U11",
+      "depends_on": [
+        "U10",
+        "C06"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U11.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "U12",
+      "title": "AI 预览执行与统一历史",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U12",
+      "depends_on": [
+        "U10",
+        "U11",
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U12.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "V03",
+      "title": "Finder交互与文件操作真结果",
+      "document": "tasks/01-proof-of-concept.md",
+      "anchor_id": "V03",
+      "depends_on": [
+        "C04",
+        "C05",
+        "C06",
+        "P01",
+        "P02",
+        "P03",
+        "U10",
+        "U11"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/V03.md",
+      "implementation_files": [],
+      "checks": []
+    },
+    {
+      "id": "U13",
+      "title": "设置全量迁移、语言、诊断与更新界面",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U13",
+      "depends_on": [
+        "U02",
+        "U04",
+        "U10",
+        "U11",
+        "U12",
+        "U15",
+        "C11",
+        "C12",
+        "P07",
+        "P12"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U13.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "V04",
+      "title": "性能和依赖路线评审",
+      "document": "tasks/01-proof-of-concept.md",
+      "anchor_id": "V04",
+      "depends_on": [
+        "V01",
+        "V02",
+        "V03",
+        "S07"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/V04.md",
+      "implementation_files": [
+        "**前置：** V01、V02、V03、S07。**文件：** docs/evidence/V04.md、docs/performance-results.csv。"
+      ],
+      "checks": []
+    },
+    {
+      "id": "I02",
+      "title": "数据与新旧应用并存验收",
+      "document": "tasks/05-integration.md",
+      "anchor_id": "I02",
+      "depends_on": [
+        "C11",
+        "C12",
+        "C15",
+        "C16",
+        "P07",
+        "U13"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/I02.md",
+      "implementation_files": [],
+      "checks": []
+    },
+    {
+      "id": "U14",
+      "title": "桌面交互、VoiceOver、IME 与最终 UI 覆盖验收",
+      "document": "tasks/03-ui.md",
+      "anchor_id": "U14",
+      "depends_on": [
+        "U01",
+        "U02",
+        "U03",
+        "U04",
+        "U05",
+        "U06",
+        "U07",
+        "U08",
+        "U09",
+        "U10",
+        "U11",
+        "U12",
+        "U13",
+        "U15",
+        "S07"
+      ],
+      "status": "not_started",
+      "owner_role": "ui",
+      "evidence": "docs/evidence/U14.md",
+      "implementation_files": [
+        "**文件：**"
+      ],
+      "checks": []
+    },
+    {
+      "id": "I01",
+      "title": "全量功能与命令去向核对",
+      "document": "tasks/05-integration.md",
+      "anchor_id": "I01",
+      "depends_on": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "U01",
+        "U02",
+        "U03",
+        "U04",
+        "U05",
+        "U06",
+        "U07",
+        "U08",
+        "U09",
+        "U10",
+        "U11",
+        "U12",
+        "U13",
+        "U14",
+        "U15",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P11"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/I01.md",
+      "implementation_files": [],
+      "checks": []
+    },
+    {
+      "id": "I04",
+      "title": "UI、无障碍和性能成品验收",
+      "document": "tasks/05-integration.md",
+      "anchor_id": "I04",
+      "depends_on": [
+        "V04",
+        "U14",
+        "I01"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/I04.md",
+      "implementation_files": [],
+      "checks": []
+    },
+    {
+      "id": "I05",
+      "title": "独立发行候选",
+      "document": "tasks/05-integration.md",
+      "anchor_id": "I05",
+      "depends_on": [
+        "I02",
+        "I03",
+        "I04",
+        "P10",
+        "P11",
+        "P12"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/I05.md",
+      "implementation_files": [],
+      "checks": []
+    },
+    {
+      "id": "I06",
+      "title": "使用文档与任务闭环",
+      "document": "tasks/05-integration.md",
+      "anchor_id": "I06",
+      "depends_on": [
+        "I05"
+      ],
+      "status": "not_started",
+      "owner_role": "integrator",
+      "evidence": "docs/evidence/I06.md",
+      "implementation_files": [],
+      "checks": []
+    }
+  ]
+}

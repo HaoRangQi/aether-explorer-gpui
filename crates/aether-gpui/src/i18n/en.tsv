@@ -1,0 +1,338 @@
+名称	Name
+大小	Size
+类型	Type
+修改日期	Modified
+修改时间	Modified
+创建日期	Created
+创建时间	Created
+添加日期	Date added
+上次打开	Last opened
+常用位置	Places
+收藏	Favorites
+最近使用	Recents
+个人目录	Home
+桌面	Desktop
+下载	Downloads
+文稿	Documents
+图片	Images
+应用程序	Applications
+设备与连接	Devices & connections
+外置磁盘	External drives
+连接服务器	Connect to server
+存储空间	Storage
+AI 文件助手	AI file assistant
+操作历史	History
+设置	Settings
+新建文件夹	New folder
+新建文件	New file
+新建标签	New tab
+新建窗口	New window
+关闭标签	Close tab
+关闭预览	Close preview
+关闭	Close
+收起	Collapse
+刷新	Refresh
+后退	Back
+前进	Forward
+编辑路径	Edit path
+搜索当前目录	Search this folder
+输入路径，按回车前往	Enter a path, then press Return
+列表	List
+网格	Grid
+分栏	Columns
+排序和分组	Sort & group
+不分组	No grouping
+按名称分组	Group by name
+按类型分组	Group by kind
+按大小分组	Group by size
+按修改日期分组	Group by modified date
+按创建日期分组	Group by created date
+按添加日期分组	Group by date added
+按上次打开分组	Group by last opened
+按应用程序分组	Group by application
+按标签分组	Group by tag
+降序排列	Descending
+文件夹	Folder
+文件	File
+视频	Video
+音频	Audio
+PDF 文档	PDF document
+压缩文件	Archive
+未标记	Untagged
+未知大小	Unknown size
+未知日期	Unknown date
+小于 10 MB	Under 10 MB
+1 GB 以上	Over 1 GB
+本地优先，安心整理	Local first. Thoughtfully organized.
+没有匹配的文件	No matching files
+试试其他名称，或清空搜索	Try another name or clear the search
+这里还没有文件	This folder is empty
+拖入文件，或新建一个文件夹	Drop files here or create a folder
+在文件菜单中添加收藏，常用文件就能随手找到	Add favorites from the file menu to keep them close
+正在读取文件	Reading files
+稍候即可开始浏览	Your files will appear shortly
+无法打开这个位置	This location could not be opened
+重试	Retry
+打开	Open
+打开方式…	Open with…
+在 Finder 中显示	Show in Finder
+在终端中打开	Open in terminal
+复制	Copy
+剪切	Cut
+粘贴到此处	Paste here
+制作副本	Duplicate
+重命名	Rename
+移到废纸篓	Move to Trash
+压缩为 ZIP	Compress to ZIP
+解压缩	Extract
+解压缩到…	Extract to…
+添加到收藏	Add to favorites
+文件标签	File tags
+设置标签	Set tags
+标签，以逗号分隔	Tags, separated by commas
+文件信息	File information
+属性预览	Inspector
+预览	Preview
+选择文件以查看详情	Select a file to see its details
+占用空间	Size on disk
+路径	Path
+位置	Location
+标签	Tags
+无默认应用	No default application
+设为默认	Set as default
+文件操作	File operation
+确认文件操作	Confirm file operation
+请检查源文件、目标位置与冲突处理。	Review the sources, destination and conflict policy.
+此任务超过 5,000 项，确认后将逐项执行。	This task contains over 5,000 items. Confirm to proceed item by item.
+遇到同名文件	When a file already exists
+停止并提示	Stop and ask
+保留两者	Keep both
+替换	Replace
+跳过	Skip
+取消	Cancel
+继续	Continue
+确认执行	Confirm and run
+文件可在 Finder 的废纸篓中恢复。	Files can be restored from Trash in Finder.
+处理中	Processing
+进行中	Running
+正在取消	Cancelling
+已取消	Cancelled
+失败	Failed
+已创建	Created
+已复制	Copied
+已移动	Moved
+已重命名	Renamed
+已移到废纸篓	Moved to Trash
+已复制，源保留	Copied; source retained
+同目录，已跳过	Skipped: same folder
+冲突，已跳过	Skipped: name conflict
+任务已开始，可以继续浏览文件	Task started. You can keep browsing.
+已复制，选择目标文件夹后粘贴	Copied. Open a destination folder to paste.
+已剪切，选择目标文件夹后粘贴	Cut. Open a destination folder to move the files.
+剪贴板中没有文件	No files on the clipboard
+已添加到收藏	Added to favorites
+标签已保存	Tags saved
+还没有操作记录	No operations yet
+正在读取历史…	Loading history…
+全部	All
+手动	Manual
+时间范围	Date range
+7 天	7 days
+30 天	30 days
+90 天	90 days
+上一页	Previous
+下一页	Next
+详情	Details
+撤销	Undo
+删除记录	Delete record
+AI 提供商	AI providers
+添加 AI 提供商	Add AI provider
+添加提供商	Add provider
+删除提供商	Delete provider
+编辑	Edit
+使用中	Active
+API 地址	API endpoint
+模型	Model
+API Key（留空保留已有凭据）	API key (leave empty to keep the existing key)
+清除已保存的 API Key	Clear the saved API key
+获取模型	Fetch models
+测试连接	Test connection
+正在测试连接…	Testing connection…
+连接成功	Connected
+AI 提供商已保存	AI provider saved
+AI 文件整理	AI file organization
+先预览计划，再由你确认执行。	Preview the plan, then confirm before running it.
+想怎样整理文件？	How would you like to organize these files?
+例如：给选中的照片按日期重命名	For example: rename the selected photos by date
+生成操作计划	Generate plan
+选中的文件与整理指令将发送到你选择的提供商。	The selected file names and instructions will be sent to your provider.
+选中的文件与整理指令会发送到你配置的提供商。API Key 保存在 macOS 钥匙串。	Selected file names and instructions are sent to your provider. API keys stay in macOS Keychain.
+请先在设置中添加 AI 提供商	Add an AI provider in Settings first
+请先选择需要整理的本地文件	Select the local files you want to organize
+请描述想怎样整理文件	Describe how you want to organize the files
+连接	Connect
+连接名称	Connection name
+服务器地址	Server address
+端口	Port
+用户名	Username
+密码	Password
+起始目录	Start directory
+端口必须为 1–65535	Port must be between 1 and 65535
+以只读方式浏览远程目录，凭据保存在 macOS 钥匙串。	Browse remote folders in read-only mode. Credentials stay in macOS Keychain.
+信任并连接	Trust and connect
+连接配置不存在	Connection not found
+外观	Appearance
+颜色与外观	Color & appearance
+从一抹颜色开始，让整个工作台自然协调。	Choose a color and make the whole workspace feel like yours.
+鼠尾草	Sage
+天空	Sky
+紫藤	Wisteria
+玫瑰	Rose
+琥珀	Amber
+石墨	Graphite
+青瓷	Celadon
+海盐	Sea salt
+胭脂	Rouge
+秋香	Autumn
+黛蓝	Indigo
+杏仁	Almond
+藤萝	Violet
+松烟	Pine
+月白	Moonlight
+浅色	Light
+深色	Dark
+跟随系统	System
+自定义强调色 #RRGGBB	Custom accent #RRGGBB
+文字与密度	Typography & density
+字体名称（system 为系统字体）	Font family (system for the system font)
+查看已安装字体	Browse installed fonts
+宽松	Relaxed
+标准	Normal
+紧凑	Compact
+极致	Dense
+网格宽度 100–400	Grid width 100–400
+网格高度 100–400	Grid height 100–400
+网格间距 4–64	Grid spacing 4–64
+分栏宽度 200–600	Column width 200–600
+分栏条目高度 40–120	Column row height 40–120
+自定义工作台颜色	Custom workspace colors
+图标	Icons
+选中文字	Selected text
+选中背景	Selected background
+悬停文字	Hover text
+悬停背景	Hover background
+面板背景	Panel background
+主要文字	Primary text
+辅助文字	Secondary text
+边框	Borders
+分隔线	Dividers
+阴影	Shadows
+活动图标背景	Active icon background
+标签选中	Selected tags
+搜索框背景	Search background
+应用背景	App background
+语言	Language
+简体中文	Simplified Chinese
+文件行为	File behavior
+浏览习惯	Browsing
+交替高亮文件	Alternate row shading
+用轻微底色区分相邻文件行	Differentiate adjacent file rows with a subtle tint
+显示隐藏文件	Show hidden files
+包括以 . 开头的文件和文件夹	Include files and folders whose names start with a dot
+显示预览面板	Show inspector
+选中文件时查看元数据与内容	Show metadata and content when a file is selected
+估算文件夹大小	Estimate folder sizes
+仅在需要时估算可见文件夹	Estimate visible folders only when needed
+默认首页	Start location
+设置备份	Settings backup
+导入设置	Import settings
+导出设置	Export settings
+设置已导出，不包含凭据	Settings exported without credentials
+功能与快捷键	Features & shortcuts
+工作台功能	Workspace features
+快速查看	Quick Look
+空格打开系统预览	Press Space to open the system preview
+使用 macOS Quick Look 预览文件	Preview files with macOS Quick Look
+空格快速查看	Space for Quick Look
+多窗口	Multiple windows
+多窗口模式	Multiple-window mode
+同时管理不同文件夹	Manage different folders at the same time
+新建操作在独立窗口中打开	Open new locations in separate windows
+查看全部快捷键	View all shortcuts
+快捷键	Keyboard shortcuts
+列表 / 网格 / 分栏	List / Grid / Columns
+后退 / 前进	Back / Forward
+复制 / 剪切 / 粘贴	Copy / Cut / Paste
+扩展动作	Extension actions
+管理自己配置的右键动作。导入的命令需要审阅后启用。	Manage custom context-menu actions. Imported commands require review before enabling.
+尚未配置扩展动作	No custom actions yet
+终端应用	Terminal application
+终端参数	Terminal arguments
+自定义终端命令	Custom terminal command
+历史保留天数 1–90	History retention, 1–90 days
+权限与诊断	Permissions & diagnostics
+文件访问权限	File access
+macOS 会保护部分目录。仅在需要访问这些目录时授予完整磁盘访问权限。	macOS protects some folders. Grant Full Disk Access only when you need to access them.
+检查权限状态	Check permissions
+打开系统隐私设置	Open privacy settings
+诊断	Diagnostics
+打开日志目录	Open logs folder
+复制诊断信息	Copy diagnostics
+诊断信息已复制	Diagnostics copied
+关于与更新	About & updates
+一个自然、轻快的文件工作台。	A calm, responsive workspace for your files.
+软件更新	Software updates
+检查更新	Check for updates
+正在检查软件更新…	Checking for updates…
+此构建尚未配置更新渠道	This build has no update channel configured
+推出磁盘	Eject volume
+正在读取磁盘信息…	Reading disk information…
+请输入有效数字	Enter a valid number
+请输入绝对路径，或以 ~/ 开头的路径	Enter an absolute path or a path starting with ~/
+按回车保存	Press Return to save
+保持当前	Keep current
+将更新	Will update
+侧边栏	Sidebar
+选择首页文件夹	Choose home folder
+以收藏为首页	Use Favorites as home
+此设置需要 UTF-8 路径	This preference requires a UTF-8 path
+配色名称	Palette name
+保存当前配色	Save current palette
+请输入配色名称	Enter a palette name
+最多保存 24 套配色，请先删除一套。	You can save up to 24 palettes. Delete one to add another.
+重置细节颜色	Reset color overrides
+终端启动脚本	Terminal startup scripts
+启用终端自定义命令	Enable custom terminal commands
+打开终端时，先预览并确认将执行的命令。	Review and confirm commands before opening a terminal.
+启用的脚本按顺序执行。导入的脚本需检查内容后启用。	Enabled scripts run in order. Review imported scripts before enabling them.
+启用脚本	Enable script
+命令	Command
+审阅并启用	Review and enable
+保存	Save
+新脚本命令	New script command
+添加脚本	Add script
+请输入脚本命令	Enter a script command
+最多保存 128 条脚本	You can save up to 128 scripts
+选择脚本文件	Choose script file
+跟随系统语言	Follow system language
+系统中文使用简体中文，其余语言使用英文。	Use Simplified Chinese for Chinese system locales and English for other locales.
+启用语言	Enable language
+导入语言包	Import language pack
+导出翻译模板	Export translation template
+翻译模板已导出	Translation template exported
+语言包已导入，点击语言名称应用	Language pack imported. Select its name to apply.
+完整磁盘访问：已授权	Full Disk Access: granted
+完整磁盘访问：未授权	Full Disk Access: not granted
+完整磁盘访问：无法确定	Full Disk Access: unknown
+显示性能诊断	Show performance diagnostics
+在状态栏显示当前目录、任务和窗口诊断数据。	Show directory, task and window diagnostics in the status bar.
+清理缩略图缓存	Clear thumbnail cache
+缩略图缓存已清理	Thumbnail cache cleared
+版本	Version
+让工作台有你的色彩	Make this space yours
+选一抹喜欢的颜色，形态与光影随之呼应。	Choose a color you love. Shapes and surfaces follow.
+薄荷	Mint
+鸢尾	Iris
+樱粉	Blush
+晴空	Sky
+蜜桃	Peach

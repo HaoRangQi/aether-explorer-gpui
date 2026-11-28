@@ -1,0 +1,289 @@
+pub mod appearance;
+pub mod chrome;
+pub mod contextmenu;
+pub mod dialogs;
+pub mod expressive;
+pub mod extensions;
+pub mod file_actions;
+pub mod files;
+pub mod interaction;
+pub mod native;
+pub mod network;
+pub mod operations;
+pub mod preview;
+pub mod providers;
+mod scrollbars;
+pub mod settings;
+mod shortcut_rules;
+pub mod shortcuts;
+
+use crate::{
+    app::*,
+    state::{Page, ViewMode},
+    views::{
+        file_actions::FileAction,
+        shortcuts::{CopySelectedPaths, DuplicateFiles},
+    },
+};
+use aether_core::Location;
+use gpui_kit::{prelude::*, *};
+use gpui_kit_material::{
+    icons::{Icon, Symbol},
+    prelude::*,
+};
+pub fn icon(name: &str) -> Icon {
+    Icon::from(Symbol::named(name).unwrap_or_else(|| Symbol::named("description").unwrap()))
+}
+impl Render for Explorer {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.first_render {
+            self.first_render = false;
+            crate::app::startup_trace("first frame rendered");
+        }
+        self.update_window_effects(window, cx);
+        let content = match self.page {
+            Page::Files => self.render_files(window, cx),
+            Page::Settings => self.render_settings(window, cx),
+            Page::History => self.render_history(window, cx),
+            Page::Storage => self.render_storage(window, cx),
+        };
+        div()
+            .id("aether-workspace")
+            .key_context("Explorer")
+            .track_focus(&self.workspace_focus)
+            .size_full()
+            .flex()
+            .flex_col()
+            .bg(self.workspace_fill())
+            .text_color(color(ColorRole::ON_SURFACE))
+            .font_family(crate::theme::font_family(&self.settings))
+            .text_size(px(14.))
+            .on_action(cx.listener(|this, _: &NewTab, window, cx| this.new_default_tab(window, cx)))
+            .on_action(cx.listener(|this, _: &NewWindow, _, cx| {
+                if let Err(e) = crate::app::open_window(
+                    this.services.clone(),
+                    this.paths.clone(),
+                    this.tab().pane().location.clone(),
+                    cx,
+                ) {
+                    this.error = Some(e.to_string());
+                    cx.notify();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &Quit, _, cx| this.request_quit(cx)))
+            .on_action(cx.listener(|this, _: &Rename, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::Rename, window, cx);
+                }
+            }))
+            .on_action(
+                cx.listener(|this, _: &CloseTab, window, cx| this.request_close_tab(window, cx)),
+            )
+            .on_action(cx.listener(|this, _: &Refresh, window, cx| {
+                if this.navigation_shortcuts_allowed(window, cx) {
+                    this.load_active(cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &Back, window, cx| {
+                if this.navigation_shortcuts_allowed(window, cx) {
+                    this.navigate_history(-1, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &Forward, window, cx| {
+                if this.navigation_shortcuts_allowed(window, cx) {
+                    this.navigate_history(1, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &Parent, window, cx| {
+                if !this.navigation_shortcuts_allowed(window, cx) {
+                    return;
+                }
+                if let Some(parent) = this
+                    .local_directory()
+                    .and_then(|p| p.parent().map(|p| p.to_owned()))
+                {
+                    this.navigate(Location::Local(parent), window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &FocusPath, window, cx| {
+                if this.dialog.is_some() {
+                    return;
+                }
+                this.page = Page::Files;
+                this.begin_path_edit(window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &FocusSearch, window, cx| {
+                if this.dialog.is_some() {
+                    return;
+                }
+                this.page = Page::Files;
+                this.search_input.focus_handle(cx).focus(window, cx);
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &SelectAll, window, cx| {
+                if !this.file_shortcuts_allowed(window) {
+                    cx.propagate();
+                    return;
+                }
+                let pane = this.tab_mut().pane_mut();
+                pane.selection.all(&pane.projected.keys);
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &CopyFiles, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::Copy, window, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &CutFiles, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::Cut, window, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &PasteFiles, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::Paste, window, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &DuplicateFiles, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::Duplicate, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &CopySelectedPaths, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::CopyPaths, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &TrashFiles, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::Trash, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &OpenSelection, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::Open, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &QuickLook, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::QuickLook, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &ShowInfo, window, cx| {
+                if !this.file_shortcuts_allowed(window) {
+                    return;
+                }
+                this.show_preview = !this.show_preview;
+                this.load_preview(window, cx);
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &ListMode, window, cx| {
+                if this.navigation_shortcuts_allowed(window, cx) {
+                    this.set_view(ViewMode::List, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &GridMode, window, cx| {
+                if this.navigation_shortcuts_allowed(window, cx) {
+                    this.set_view(ViewMode::Grid, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &ColumnMode, window, cx| {
+                if this.navigation_shortcuts_allowed(window, cx) {
+                    this.set_view(ViewMode::Columns, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &ToggleHidden, window, cx| {
+                if !this.navigation_shortcuts_allowed(window, cx) {
+                    return;
+                }
+                this.set_setting(
+                    "showHiddenFiles",
+                    (!this.settings.bool("showHiddenFiles")).into(),
+                    cx,
+                )
+            }))
+            .on_action(cx.listener(|this, _: &ShowSettings, window, cx| {
+                if this.dialog.is_some() {
+                    return;
+                }
+                this.page = Page::Settings;
+                this.workspace_focus.focus(window, cx);
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &ShowAI, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::AI, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &ShowHelp, window, cx| {
+                if this.dialog.is_some() {
+                    return;
+                }
+                this.show_dialog(Dialog::Help, window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &Escape, window, cx| {
+                if this.dialog.is_some() {
+                    this.close_dialog(window, cx);
+                } else if this.path_editing {
+                    this.path_editing = false;
+                    this.workspace_focus.focus(window, cx);
+                    cx.notify();
+                } else if this.file_shortcuts_allowed(window) {
+                    this.tab_mut().pane_mut().selection.clear();
+                    cx.notify();
+                }
+            }))
+            .when_some(self.assets.wallpaper.clone(), |d, path| {
+                d.child(
+                    img(path)
+                        .absolute()
+                        .size_full()
+                        .object_fit(ObjectFit::Cover)
+                        .opacity(0.18),
+                )
+            })
+            .child(self.render_tabs(cx))
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_h_0()
+                    .px_3()
+                    .pb_3()
+                    .gap_3()
+                    .when(self.sidebar_visible, |d| d.child(self.render_sidebar(cx)))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .rounded(px(28.))
+                            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
+                            .when(self.page == Page::Files, |d| {
+                                d.child(self.render_toolbar(cx))
+                            })
+                            .child(content)
+                            .when_some(self.error.clone(), |d, error| {
+                                d.child(self.render_message(error, true, cx))
+                            })
+                            .when_some(self.notice.clone(), |d, notice| {
+                                d.child(self.render_message(notice, false, cx))
+                            })
+                            .when(self.page == Page::Files, |d| {
+                                d.child(self.render_status(cx))
+                            }),
+                    ),
+            )
+            .when(self.dialog.is_some(), |d| {
+                d.child(self.render_dialog(window, cx))
+            })
+    }
+}
