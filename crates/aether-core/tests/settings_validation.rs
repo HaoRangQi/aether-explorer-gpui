@@ -2,6 +2,70 @@ use aether_core::Settings;
 use serde_json::json;
 
 #[test]
+fn file_view_zoom_defaults_and_previous_settings_use_one_hundred_percent() {
+    let mut previous = Settings::default();
+    let (legacy, _) = Settings::from_legacy(&json!({"gridWidth": 220})).unwrap();
+    for key in ["listZoom", "gridZoom", "columnZoom"] {
+        assert_eq!(previous.number(key), 100.);
+        assert_eq!(legacy.number(key), 100.);
+        previous.values.remove(key);
+    }
+    let store = aether_core::Store::open_memory().unwrap();
+    store.save_settings(&previous, 0).unwrap();
+    let loaded = store.load_settings().unwrap();
+    for key in ["listZoom", "gridZoom", "columnZoom"] {
+        assert_eq!(loaded.number(key), 100.);
+    }
+}
+
+#[test]
+fn file_view_zoom_is_independent_persisted_and_validated_atomically() {
+    let mut settings = Settings::default();
+    for (key, value) in [("listZoom", 70), ("gridZoom", 130), ("columnZoom", 200)] {
+        settings.set(key, json!(value)).unwrap();
+        let before = serde_json::to_value(&settings).unwrap();
+        for invalid in [
+            json!(if key == "gridZoom" { 49 } else { 69 }),
+            json!(201),
+            json!(100.5),
+            json!("110"),
+            json!(null),
+        ] {
+            assert!(settings.set(key, invalid).is_err(), "{key}");
+            assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+        }
+    }
+    let store = aether_core::Store::open_memory().unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    let loaded = store.load_settings().unwrap();
+    assert_eq!(loaded.number("listZoom"), 70.);
+    assert_eq!(loaded.number("gridZoom"), 130.);
+    assert_eq!(loaded.number("columnZoom"), 200.);
+    assert_eq!(loaded.number("gridWidth"), 144.);
+    assert_eq!(loaded.number("columnHeight"), 44.);
+    assert_eq!(loaded.string("listDensity"), "normal");
+}
+
+#[test]
+fn file_view_grid_zoom_allows_a_smaller_minimum_without_widening_other_modes() {
+    let mut settings = Settings::default();
+    settings.set("gridZoom", json!(50)).unwrap();
+    assert!(settings.set("gridZoom", json!(49)).is_err());
+    for key in ["listZoom", "columnZoom"] {
+        assert!(settings.set(key, json!(69)).is_err(), "{key}");
+        settings.set(key, json!(70)).unwrap();
+    }
+
+    let (legacy, warnings) = Settings::from_legacy(&json!({"gridZoom": 50})).unwrap();
+    assert_eq!(legacy.number("gridZoom"), 50.);
+    assert!(warnings.is_empty());
+
+    let store = aether_core::Store::open_memory().unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    assert_eq!(store.load_settings().unwrap().number("gridZoom"), 50.);
+}
+
+#[test]
 fn alternating_file_rows_is_enabled_by_default_and_old_settings_keep_it_enabled() {
     let defaults = Settings::default();
     assert!(defaults.bool("alternatingFileRows"));

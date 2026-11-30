@@ -2,11 +2,7 @@ use crate::{
     app::{Dialog, Explorer},
     state::projection::{format_date, format_size, kind_label},
     theme,
-    views::{
-        file_actions::FileAction,
-        icon,
-        scrollbars::{self, SCROLL_AREA},
-    },
+    views::{file_actions::FileAction, icon, scrollbars},
 };
 use aether_core::{FileEntry, Location};
 use gpui_kit::{base::Scrollbar, prelude::*, *};
@@ -97,7 +93,6 @@ impl Explorer {
             .child(
                 div()
                     .relative()
-                    .group(SCROLL_AREA)
                     .flex_1()
                     .min_h_0()
                     .child(
@@ -110,6 +105,7 @@ impl Explorer {
                     )
                     .child(scrollbars::on_hover(
                         Scrollbar::vertical(&scroll).id("preview-scrollbar"),
+                        "preview-scroll-area",
                     )),
             )
             .into_any_element()

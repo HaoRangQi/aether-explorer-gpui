@@ -12,7 +12,7 @@ impl Explorer {
             width,
             card_width,
             card_height,
-            self.settings.number("gridGap") as f32,
+            self.settings.number("gridGap") as f32 * self.file_zoom_factor(),
         );
         let columns = metrics.columns;
         self.pointer.grid = metrics;
@@ -21,9 +21,9 @@ impl Explorer {
         let count = self.tab().pane().projected.indices.len().div_ceil(columns);
         let weak = cx.entity().downgrade();
         let scroll = self.tab().panes[pane_index].scroll.clone();
+        let scroll_area = format!("grid-scroll-area-{}", self.tab().panes[pane_index].id);
         div()
             .relative()
-            .group(SCROLL_AREA)
             .flex_1()
             .min_h_0()
             .flex()
@@ -76,6 +76,7 @@ impl Explorer {
                 Scrollbar::vertical(&scroll)
                     .id("grid-scrollbar")
                     .viewport_from_layout(),
+                scroll_area,
             ))
             .into_any_element()
     }
@@ -101,8 +102,9 @@ impl Explorer {
         let focused = pane_index == self.tab().active_pane
             && self.tab().panes[pane_index].selection.focused.as_ref() == Some(&entry.key);
         let height = self.grid_geometry().1;
+        let zoom = self.file_zoom_factor();
         let compact = height < 136.;
-        let icon_size = if compact { 26. } else { 40. };
+        let icon_size = ((if compact { 26. } else { 40. }) * zoom).max(18.);
         let panel = if self.settings.string("colorPanelBg").is_empty() {
             color(ColorRole::SURFACE_CONTAINER)
         } else {
@@ -146,11 +148,11 @@ impl Explorer {
             .flex_shrink_0()
             .h(px(height))
             .rounded(px(16.))
-            .p(px(if compact { 8. } else { 12. }))
+            .p(px(((if compact { 8. } else { 12. }) * zoom).max(6.)))
             .flex()
             .flex_col()
             .justify_between()
-            .gap_2()
+            .gap(px(8. * zoom))
             .cursor_pointer()
             .bg(if selected {
                 theme::tokens().selected_bg
@@ -210,7 +212,7 @@ impl Explorer {
             }))
             .child(
                 div()
-                    .size(px(if compact { 34. } else { 52. }))
+                    .size(px(((if compact { 34. } else { 52. }) * zoom).max(24.)))
                     .flex_shrink_0()
                     .rounded_full()
                     .bg(color(ColorRole::SURFACE_CONTAINER_HIGH))
@@ -225,20 +227,20 @@ impl Explorer {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .gap_1()
+                    .gap(px((4. * zoom).max(4.)))
                     .child(
                         div()
                             .w_full()
-                            .text_size(px(13.))
+                            .text_size(px((13. * zoom).max(13.)))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .line_height(px(17.))
+                            .line_height(px((17. * zoom).max(17.)))
                             .line_clamp(if compact { 1 } else { 2 })
                             .child(entry.display_name.clone()),
                     )
                     .child(
                         div()
-                            .text_size(px(10.))
-                            .line_height(px(12.))
+                            .text_size(px((10. * zoom).max(10.)))
+                            .line_height(px((12. * zoom).max(12.)))
                             .text_color(theme::tokens().secondary)
                             .overflow_hidden()
                             .text_ellipsis()
@@ -255,8 +257,8 @@ impl Explorer {
                     .when(!compact, |d| {
                         d.child(
                             div()
-                                .text_size(px(10.))
-                                .line_height(px(12.))
+                                .text_size(px((10. * zoom).max(10.)))
+                                .line_height(px((12. * zoom).max(12.)))
                                 .text_color(theme::tokens().secondary.opacity(0.8))
                                 .overflow_hidden()
                                 .text_ellipsis()

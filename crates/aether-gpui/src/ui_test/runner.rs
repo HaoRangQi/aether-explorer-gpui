@@ -11,9 +11,16 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+mod category_settings;
+mod native_pickers;
+mod notices;
+mod open_with;
 mod operation_review;
 mod polish;
+mod tab_windows;
+mod theme_sidebar;
 mod tooltips;
+mod zoom;
 
 struct Started;
 impl Global for Started {}
@@ -53,8 +60,19 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("theme-sidebar") => theme_sidebar::run(handle, &entity, &mut completed, cx).await,
+            Ok("theme-sidebar-reload") => theme_sidebar::reload(handle, &entity, &mut completed, cx).await,
+            Ok("open-with") => open_with::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("open-with-icons") => open_with::icons(handle, &entity, &root, &mut completed, cx).await,
+            Ok("open-with-placement") => open_with::placement(handle, &entity, &root, &mut completed, cx).await,
+            Ok("category-settings") => category_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("native-pickers") => native_pickers::run(handle, &entity, &mut completed, cx).await,
+            Ok("notices") => notices::run(handle, &entity, &mut completed, cx).await,
             Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
+            Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("zoom") => zoom::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("zoom-reload") => zoom::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-review") => operation_review::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("close") => close_guard(handle, &entity, &mut completed, cx).await,
             Ok("provider") => provider_selection(handle, &entity, &root, &mut completed, cx).await,
@@ -70,7 +88,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         });
         eprintln!("AETHER_UI_SMOKE {} {}", if error.is_none() { "PASS" } else { "FAIL" }, output.display());
         if let Some(error) = error { eprintln!("AETHER_UI_SMOKE_ERROR {error}"); }
-        let _ = cx.update(|cx| { crate::views::native::cancel_window_work(cx); cx.quit(); });
+        cx.update(|cx| { crate::views::native::cancel_window_work(cx); cx.quit(); });
     }).detach();
 }
 

@@ -22,7 +22,7 @@ fn items_paint_the_kit_roles_for_each_style() {
     assert_eq!(container_role(MenuStyle::Baseline), C::SURFACE_CONTAINER);
     assert_eq!(
         container_role(MenuStyle::Standard),
-        C::SURFACE_CONTAINER_LOW
+        C::SURFACE_CONTAINER_HIGH
     );
     assert_eq!(container_role(MenuStyle::Vibrant), C::TERTIARY_CONTAINER);
 }

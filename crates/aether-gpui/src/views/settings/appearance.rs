@@ -7,30 +7,43 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let mode = self
-            .settings_group("contrast", "显示模式", "Appearance mode")
+            .settings_group("contrast", "显示模式与材质", "Mode & material")
             .child(
-                div().flex().flex_wrap().gap_2().children(
-                    [("auto", "跟随系统"), ("light", "浅色"), ("dark", "深色")]
-                        .into_iter()
-                        .enumerate()
-                        .map(|(i, (value, label))| {
-                            MaterialButton::new(("appearance-mode", i))
-                                .variant(if self.settings.string("mode") == value {
-                                    ButtonVariant::Tonal
-                                } else {
-                                    ButtonVariant::Outlined
-                                })
-                                .icon(icon(match value {
-                                    "light" => "light_mode",
-                                    "dark" => "dark_mode",
-                                    _ => "brightness_auto",
-                                }))
-                                .child(tr(label))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.set_setting("mode", value.into(), cx)
-                                }))
-                        }),
-                ),
+                Self::settings_control()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(
+                        [("auto", "跟随系统"), ("light", "浅色"), ("dark", "深色")]
+                            .into_iter()
+                            .enumerate()
+                            .map(|(i, (value, label))| {
+                                let selected = self.settings.string("mode") == value;
+                                MaterialButton::new(("appearance-mode", i))
+                                    .variant(if selected {
+                                        ButtonVariant::Tonal
+                                    } else {
+                                        ButtonVariant::Text
+                                    })
+                                    .when(selected, |button| {
+                                        button
+                                            .bg(color(ColorRole::PRIMARY_CONTAINER))
+                                            .text_color(color(ColorRole::ON_PRIMARY_CONTAINER))
+                                    })
+                                    .icon(icon(match value {
+                                        "light" => "light_mode",
+                                        "dark" => "dark_mode",
+                                        _ => "brightness_auto",
+                                    }))
+                                    .child(tr(label))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.set_setting("mode", value.into(), cx)
+                                    }))
+                                    .map(|button| {
+                                        crate::ui_test::probe(("appearance-mode", i), button)
+                                    })
+                            }),
+                    ),
             )
             .child(self.setting_switch(
                 "enableLiquidGlass",
@@ -41,7 +54,8 @@ impl Explorer {
             .when_some(self.assets.native_reason.clone(), |d, reason| {
                 d.child(
                     div()
-                        .text_size(px(13.))
+                        .px_1()
+                        .text_size(px(12.))
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .child(reason),
                 )
@@ -52,25 +66,48 @@ impl Explorer {
                 window,
                 cx,
             )));
-
-        let colors =
-            self.settings_group("palette", "主题配色", "Theme colors")
-                .child(
-                    div()
-                        .text_size(px(13.))
-                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                        .child(self.t(
-                            "选择强调色，或应用一套完整配色。",
-                            "Choose an accent color or apply a coordinated palette.",
-                        )),
-                )
-                .child(div().flex().flex_wrap().gap_2().children(
+        let advanced = window.use_keyed_state("settings-advanced-colors", cx, |_, _| false);
+        let advanced_open = *advanced.read(cx);
+        let custom_colors = [
+            ("colorIcon", "图标"),
+            ("colorSelectedFg", "选中文字"),
+            ("colorSelectedBg", "选中背景"),
+            ("colorHoverFg", "悬停文字"),
+            ("colorHoverBg", "悬停背景"),
+            ("colorPanelBg", "面板背景"),
+            ("colorTextPrimary", "主要文字"),
+            ("colorTextSecondary", "辅助文字"),
+            ("colorBorder", "边框"),
+            ("colorDivider", "分隔线"),
+            ("colorShadow", "阴影"),
+            ("colorActiveIconBg", "活动图标背景"),
+            ("colorTagSelected", "标签选中"),
+            ("colorSearchBg", "搜索框背景"),
+            ("colorAppBg", "应用背景"),
+        ];
+        let overridden = custom_colors
+            .iter()
+            .filter(|(key, _)| self.settings.values.get(*key).is_some_and(Value::is_string))
+            .count();
+        let mut colors = self
+            .settings_group("palette", "主题配色", "Theme colors")
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t(
+                        "选择强调色，或应用一套完整配色。",
+                        "Choose an accent color or apply a coordinated palette.",
+                    )),
+            )
+            .child(
+                Self::settings_control().flex().flex_wrap().gap_1().children(
                     theme::SEEDS.iter().enumerate().map(|(i, (name, seed))| {
                         let seed = *seed;
                         MaterialButton::new(("seed", i))
                             .variant(ButtonVariant::Text)
-                            .w(px(64.))
-                            .h(px(76.))
+                            .w(px(62.))
+                            .h(px(70.))
                             .p_1()
                             .flex()
                             .flex_col()
@@ -78,7 +115,8 @@ impl Explorer {
                             .gap_1()
                             .text_color(color(ColorRole::ON_SURFACE))
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_setting("accentColor", format!("#{seed:06X}").into(), cx)
+                                this.set_setting("accentColor", format!("#{seed:06X}").into(), cx);
+                                this.forget_preference_inputs("accentColor");
                             }))
                             .aria_label(tr(name))
                             .child(crate::views::expressive::SeedSwatch::new(
@@ -87,49 +125,217 @@ impl Explorer {
                                 self.seed == seed,
                             ))
                             .child(div().text_size(px(12.)).child(tr(name)))
+                            .map(|button| crate::ui_test::probe(("seed", i), button))
                     }),
-                ))
-                .child(
+                ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_3()
+                    .items_center()
+                    .child(div().min_w(px(200.)).flex_1().child(self.setting_input(
+                        "accentColor",
+                        "自定义强调色 #RRGGBB",
+                        window,
+                        cx,
+                    )))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .child(div().size(px(24.)).rounded(px(12.)).bg(rgb(self.seed)))
+                            .child(
+                                div()
+                                    .text_size(px(13.))
+                                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                    .child(format!("#{:06X}", self.seed)),
+                            ),
+                    ),
+            )
+            .child(self.render_palette_settings(window, cx))
+            .child(
+                MaterialButton::new("settings-advanced-colors-toggle")
+                    .variant(ButtonVariant::Text)
+                    .w_full()
+                    .h_auto()
+                    .min_h(px(52.))
+                    .px_4()
+                    .py_3()
+                    .rounded(px(14.))
+                    .bg(color(ColorRole::SURFACE_CONTAINER))
+                    .text_color(color(ColorRole::ON_SURFACE))
+                    .justify_start()
+                    .gap_3()
+                    .icon(icon("tune").size(px(20.)).color(color(ColorRole::ON_SURFACE_VARIANT)))
+                    .child(
+                        div().min_w_0().flex_1().flex().flex_col().gap_1()
+                            .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(self.t("高级颜色", "Advanced colors")))
+                            .child(div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                .child(if overridden == 0 {
+                                    self.t("细调 15 个工作台颜色 · 当前跟随主题", "Fine-tune 15 workbench colors · Following theme")
+                                } else {
+                                    if self.language == Language::Chinese {
+                                        format!("细调 15 个工作台颜色 · 已自定义 {overridden} 项")
+                                    } else {
+                                        format!("Fine-tune 15 workbench colors · {overridden} customized")
+                                    }
+                                })),
+                    )
+                    .child(icon(if advanced_open { "expand_less" } else { "expand_more" }).size(px(20.)))
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        advanced.update(cx, |open, cx| {
+                            *open = !*open;
+                            cx.notify();
+                        });
+                        cx.notify();
+                    }))
+                    .map(|button| crate::ui_test::probe("settings-advanced-colors-toggle", button)),
+            );
+        if advanced_open {
+            let mut details = div().min_w_0().flex().flex_col().gap_3().child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t(
+                        "输入 #RRGGBB，留空恢复主题颜色。按 Enter 保存。",
+                        "Enter #RRGGBB, or leave blank to use the theme. Press Enter to save.",
+                    )),
+            );
+            let mut fields = div().flex().flex_wrap().gap_3();
+            for (key, label) in custom_colors {
+                fields = fields.child(
                     div()
-                        .flex()
-                        .flex_wrap()
-                        .gap_4()
-                        .items_center()
-                        .child(div().min_w(px(200.)).flex_1().child(self.setting_input(
-                            "accentColor",
-                            "自定义强调色 #RRGGBB",
-                            window,
-                            cx,
-                        )))
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap_3()
-                                .child(div().size(px(32.)).rounded_full().bg(rgb(self.seed)))
-                                .child(
-                                    div()
-                                        .flex()
-                                        .flex_col()
-                                        .gap_1()
-                                        .child(
-                                            div()
-                                                .text_size(px(12.))
-                                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                                .child(self.t("当前强调色", "Current accent")),
-                                        )
-                                        .child(
-                                            div()
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .child(format!("#{:06X}", self.seed)),
-                                        ),
-                                ),
-                        ),
-                )
-                .child(self.render_palette_settings(window, cx));
+                        .min_w(px(180.))
+                        .flex_1()
+                        .child(self.setting_input(key, label, window, cx)),
+                );
+            }
+            details = details.child(fields);
+            colors = colors.child(crate::ui_test::probe("settings-advanced-colors", details));
+        }
+        let layout = self.render_file_layout_settings(window, cx);
+        let typography = self.render_typography_settings(window, cx);
+        div()
+            .w_full()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap_5()
+            .child(crate::ui_test::probe("settings-card-mode", mode))
+            .child(crate::ui_test::probe("settings-card-colors", colors))
+            .child(layout)
+            .child(typography)
+            .child(self.render_appearance_extras(window, cx))
+            .into_any_element()
+    }
 
+    fn render_file_layout_settings(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut layout = self
+            .settings_group("grid_view", "文件视图与布局", "File views & layout")
+            .child(self.render_file_zoom_settings(cx))
+            .child(self.section_title("列表密度", "List density"))
+            .child(
+                Self::settings_control()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(
+                        [
+                            ("relaxed", "宽松"),
+                            ("normal", "标准"),
+                            ("compact", "紧凑"),
+                            ("ultra", "极致"),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, (value, label))| {
+                            let selected = self.settings.string("listDensity") == value;
+                            MaterialButton::new(("density", i))
+                                .variant(if selected {
+                                    ButtonVariant::Tonal
+                                } else {
+                                    ButtonVariant::Text
+                                })
+                                .when(selected, |button| {
+                                    button
+                                        .bg(color(ColorRole::PRIMARY_CONTAINER))
+                                        .text_color(color(ColorRole::ON_PRIMARY_CONTAINER))
+                                })
+                                .child(tr(label))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.set_setting("listDensity", value.into(), cx)
+                                }))
+                        }),
+                    ),
+            )
+            .child(self.section_title("基础尺寸", "Base dimensions"))
+            .child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t(
+                        "以下尺寸对应 100% 缩放。",
+                        "These dimensions apply at 100% zoom.",
+                    )),
+            );
+        let mut dimensions = div().flex().flex_wrap().gap_3();
+        for (key, label) in [
+            ("gridWidth", "网格宽度 100–400"),
+            ("gridHeight", "网格高度 100–400"),
+            ("gridGap", "网格间距 4–64"),
+            ("columnWidth", "分栏宽度 200–600"),
+            ("columnHeight", "分栏条目高度 40–120"),
+        ] {
+            dimensions = dimensions.child(
+                div()
+                    .min_w(px(180.))
+                    .flex_1()
+                    .child(self.setting_input(key, label, window, cx)),
+            );
+        }
+        layout = layout.child(dimensions).child(self.setting_switch(
+            "mediaGridLinked",
+            "媒体网格使用常规尺寸",
+            "关闭后为图片和视频使用独立的网格尺寸",
+            cx,
+        ));
+        if !self.settings.bool("mediaGridLinked") {
+            layout = layout.child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_3()
+                    .child(div().min_w(px(180.)).flex_1().child(self.setting_input(
+                        "mediaGridWidth",
+                        "媒体网格宽度 100–800",
+                        window,
+                        cx,
+                    )))
+                    .child(div().min_w(px(180.)).flex_1().child(self.setting_input(
+                        "mediaGridHeight",
+                        "媒体网格高度 100–800",
+                        window,
+                        cx,
+                    ))),
+            );
+        }
+        crate::ui_test::probe("settings-card-layout", layout)
+    }
+
+    fn render_typography_settings(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let mut typography = self
-            .settings_group("text_fields", "文字与密度", "Typography & density")
+            .settings_group("text_fields", "文字与语言", "Text & language")
             .child(
                 div()
                     .flex()
@@ -144,7 +350,7 @@ impl Explorer {
                     )))
                     .child(
                         MaterialButton::new("load-fonts")
-                            .variant(ButtonVariant::Outlined)
+                            .variant(ButtonVariant::Text)
                             .icon(icon("font_download"))
                             .child(tr("查看已安装字体"))
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -158,7 +364,7 @@ impl Explorer {
             );
         if !self.fonts.is_empty() {
             typography = typography.child(
-                div()
+                Self::settings_control()
                     .id("font-options")
                     .h(px(160.))
                     .overflow_y_scroll()
@@ -177,112 +383,87 @@ impl Explorer {
                     })),
             );
         }
-        typography = typography.child(
-            div().flex().flex_wrap().gap_2().children(
-                [
-                    ("relaxed", "宽松"),
-                    ("normal", "标准"),
-                    ("compact", "紧凑"),
-                    ("ultra", "极致"),
-                ]
-                .into_iter()
-                .enumerate()
-                .map(|(i, (value, label))| {
-                    MaterialButton::new(("density", i))
-                        .variant(if self.settings.string("listDensity") == value {
-                            ButtonVariant::Tonal
-                        } else {
-                            ButtonVariant::Outlined
-                        })
-                        .child(tr(label))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.set_setting("listDensity", value.into(), cx)
-                        }))
-                }),
-            ),
-        );
-        let mut dimensions = div().flex().flex_wrap().gap_4();
-        for (key, label) in [
-            ("gridWidth", "网格宽度 100–400"),
-            ("gridHeight", "网格高度 100–400"),
-            ("gridGap", "网格间距 4–64"),
-            ("columnWidth", "分栏宽度 200–600"),
-            ("columnHeight", "分栏条目高度 40–120"),
-        ] {
-            dimensions = dimensions.child(
-                div()
-                    .min_w(px(200.))
-                    .flex_1()
-                    .child(self.setting_input(key, label, window, cx)),
-            );
-        }
-        typography = typography.child(dimensions);
-
-        let mut details = div().flex().flex_wrap().gap_4();
-        for (key, label) in [
-            ("colorIcon", "图标"),
-            ("colorSelectedFg", "选中文字"),
-            ("colorSelectedBg", "选中背景"),
-            ("colorHoverFg", "悬停文字"),
-            ("colorHoverBg", "悬停背景"),
-            ("colorPanelBg", "面板背景"),
-            ("colorTextPrimary", "主要文字"),
-            ("colorTextSecondary", "辅助文字"),
-            ("colorBorder", "边框"),
-            ("colorDivider", "分隔线"),
-            ("colorShadow", "阴影"),
-            ("colorActiveIconBg", "活动图标背景"),
-            ("colorTagSelected", "标签选中"),
-            ("colorSearchBg", "搜索框背景"),
-            ("colorAppBg", "应用背景"),
-        ] {
-            details = details.child(
-                div()
-                    .min_w(px(200.))
-                    .flex_1()
-                    .child(self.setting_input(key, label, window, cx)),
-            );
-        }
-        let language = self
-            .settings_group("language", "语言", "Language")
+        typography = typography
+            .child(self.section_title("界面语言", "Interface language"))
             .child(
-                div().flex().flex_wrap().gap_2().children(
-                    [
-                        (Language::Chinese, "zh", "简体中文"),
-                        (Language::English, "en", "English"),
-                    ]
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, (language, value, label))| {
-                        MaterialButton::new(("language", i))
-                            .variant(if self.language == language {
-                                ButtonVariant::Tonal
-                            } else {
-                                ButtonVariant::Outlined
-                            })
-                            .child(tr(label))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_setting("followSystemLanguage", false.into(), cx);
-                                this.set_setting("language", value.into(), cx)
-                            }))
-                    }),
-                ),
+                Self::settings_control()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(
+                        [
+                            (Language::Chinese, "zh", "简体中文"),
+                            (Language::English, "en", "English"),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, (language, value, label))| {
+                            let selected = self.language == language;
+                            MaterialButton::new(("language", i))
+                                .variant(if selected {
+                                    ButtonVariant::Tonal
+                                } else {
+                                    ButtonVariant::Text
+                                })
+                                .when(selected, |button| {
+                                    button
+                                        .bg(color(ColorRole::PRIMARY_CONTAINER))
+                                        .text_color(color(ColorRole::ON_PRIMARY_CONTAINER))
+                                })
+                                .child(tr(label))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.set_setting("followSystemLanguage", false.into(), cx);
+                                    this.set_setting("language", value.into(), cx)
+                                }))
+                        }),
+                    ),
             )
             .child(self.render_language_settings(cx));
+        crate::ui_test::probe("settings-card-typography", typography)
+    }
 
-        div()
-            .flex()
-            .flex_col()
-            .gap_6()
-            .child(mode)
-            .child(colors)
-            .child(typography)
+    pub(super) fn render_file_interaction_settings(&self, cx: &mut Context<Self>) -> AnyElement {
+        self.settings_group("touch_app", "菜单与拖放", "Menus & drag and drop")
+            .child(self.setting_switch(
+                "useSystemContextMenu",
+                "使用系统右键菜单",
+                "右键时显示 macOS 原生菜单",
+                cx,
+            ))
+            .child(self.section_title("跨窗口拖放", "Drag between windows"))
             .child(
-                self.settings_group("tune", "自定义工作台颜色", "Workbench colors")
-                    .child(details),
+                Self::settings_control()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(
+                        [
+                            ("copy", "复制", "Copy"),
+                            ("move", "移动", "Move"),
+                            ("ask", "每次询问", "Ask each time"),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, (value, zh, en))| {
+                            let selected = self.settings.string("crossWindowDropDefault") == value;
+                            MaterialButton::new(("cross-window-drop", i))
+                                .variant(if selected {
+                                    ButtonVariant::Tonal
+                                } else {
+                                    ButtonVariant::Text
+                                })
+                                .when(selected, |button| {
+                                    button
+                                        .bg(color(ColorRole::PRIMARY_CONTAINER))
+                                        .text_color(color(ColorRole::ON_PRIMARY_CONTAINER))
+                                })
+                                .child(self.t(zh, en))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.set_setting("crossWindowDropDefault", value.into(), cx)
+                                }))
+                        }),
+                    ),
             )
-            .child(language)
-            .child(self.render_appearance_extras(window, cx))
-            .into_any_element()
+            .map(|card| crate::ui_test::probe("settings-card-interaction", card))
     }
 }

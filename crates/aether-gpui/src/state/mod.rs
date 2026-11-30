@@ -1,10 +1,13 @@
+pub mod categories;
 pub mod extensions;
 pub mod interaction;
 pub mod layout;
 pub mod projection;
 pub mod remotes;
 pub mod selection;
+pub(crate) mod tab_transfer;
 pub(crate) mod tags;
+pub(crate) mod view_zoom;
 
 use aether_core::{CancelToken, CollectionId, EntryKey, FileEntry, Location, RequestKey};
 use selection::Selection;
@@ -36,6 +39,7 @@ pub enum LoadState {
 pub struct Pane {
     pub id: u64,
     pub location: Location,
+    pub category_filter: Option<categories::Filter>,
     pub generation: u64,
     pub cancel: CancelToken,
     pub entries: Arc<Vec<FileEntry>>,
@@ -66,6 +70,7 @@ impl Pane {
         Self {
             id,
             location,
+            category_filter: None,
             generation: 0,
             cancel: CancelToken::new(),
             entries: Arc::new(Vec::new()),

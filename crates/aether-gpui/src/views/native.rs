@@ -6,7 +6,10 @@ use aether_platform_macos::{
 use gpui_kit::*;
 use std::{rc::Rc, sync::Arc, time::Duration};
 #[derive(Default)]
-pub struct Windows(pub Vec<(AnyWindowHandle, WeakEntity<Explorer>)>);
+pub(crate) struct Windows(
+    pub Vec<(AnyWindowHandle, WeakEntity<Explorer>)>,
+    pub Option<super::tabs::DragSession>,
+);
 impl Global for Windows {}
 pub fn active_tasks(services: &AppServices) -> bool {
     services
@@ -42,6 +45,8 @@ pub fn register_menus(cx: &mut App) {
         Menu::new(tr("文件")).items([
             MenuItem::action(tr("新建标签"), NewTab),
             MenuItem::action(tr("新建窗口"), NewWindow),
+            MenuItem::action(tr("将标签移到新窗口"), MoveTabToNewWindow),
+            MenuItem::action(tr("标签与窗口"), ShowTabWindowMenu),
             MenuItem::action(tr("打开"), OpenSelection),
             MenuItem::action(tr("重命名"), Rename),
             MenuItem::action(tr("关闭标签"), CloseTab),
@@ -156,6 +161,9 @@ pub fn register_window(handle: AnyWindowHandle, entity: &Entity<Explorer>, cx: &
     let _ = handle.update(cx, |_, window, cx| {
         window.on_window_should_close(cx, move |_, cx| {
             weak.update(cx, |this, cx| {
+                if this.tabs.is_empty() {
+                    return true;
+                }
                 if this.dialog.is_some() || this.settings_saving || active_tasks(&this.services) {
                     this.dialog = Some(Dialog::QuitConfirm);
                     cx.notify();
@@ -167,4 +175,42 @@ pub fn register_window(handle: AnyWindowHandle, entity: &Entity<Explorer>, cx: &
             .unwrap_or(true)
         })
     });
+}
+
+impl Explorer {
+    pub(crate) fn native_dialog<T: 'static>(
+        &self,
+        selection: impl std::future::Future<Output = aether_core::Result<T>> + 'static,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, aether_core::Result<T>, &mut Context<Self>) + 'static,
+    ) {
+        cx.spawn(async move |this, cx| {
+            let result = selection.await;
+            let _ = this.update(cx, |this, cx| {
+                done(this, result, cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn native_dialog_in<T: 'static>(
+        &self,
+        selection: impl std::future::Future<Output = aether_core::Result<T>> + 'static,
+        window: &Window,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, aether_core::Result<T>, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        let handle = window.window_handle();
+        cx.spawn(async move |this, cx| {
+            let result = selection.await;
+            let _ = handle.update(cx, |_, window, cx| {
+                let _ = this.update(cx, |this, cx| {
+                    done(this, result, window, cx);
+                    cx.notify();
+                });
+            });
+        })
+        .detach();
+    }
 }

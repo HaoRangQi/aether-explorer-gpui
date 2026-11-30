@@ -8,7 +8,8 @@ use gpui_kit_material::prelude::*;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
-    path::PathBuf,
+    path::{Path, PathBuf},
+    sync::Arc,
     time::Duration,
 };
 
@@ -22,6 +23,7 @@ pub struct ThumbnailKey {
 }
 #[derive(Default)]
 pub struct VisualAssets {
+    application_icons: HashMap<PathBuf, Option<Arc<Image>>>,
     thumbnails: HashMap<ThumbnailKey, Option<PathBuf>>,
     pending: HashSet<ThumbnailKey>,
     order: VecDeque<ThumbnailKey>,
@@ -35,8 +37,11 @@ pub struct VisualAssets {
     pub reduced_motion: bool,
     pub grid_columns: usize,
     pub preview_scroll: ScrollHandle,
+    pub dialog_scroll: ScrollHandle,
     pub preview_scroll_generation: u64,
     pub columns_scroll: ScrollHandle,
+    pub column_width_preview: Option<f32>,
+    pub(crate) column_resize: Option<super::files::ColumnResize>,
     pub table_scroll: ScrollHandle,
     pub preview_application: Option<(EntryKey, u64, String)>,
 }
@@ -44,10 +49,40 @@ impl Explorer {
     pub fn clear_visual_cache(&mut self, cx: &mut Context<Self>) {
         self.assets.generation += 1;
         self.assets.thumbnails.clear();
+        self.assets.application_icons.clear();
         self.assets.pending.clear();
         self.assets.order.clear();
         self.assets.preview_application = None;
         cx.notify();
+    }
+    pub(in crate::views) fn cache_application_icons(
+        &mut self,
+        applications: &[aether_platform_macos::workspace::OpenWithApplication],
+    ) {
+        for application in applications {
+            self.assets
+                .application_icons
+                .entry(application.path.clone())
+                .or_insert_with(|| {
+                    aether_platform_macos::workspace::application_icon(&application.path)
+                        .ok()
+                        .map(|png| Arc::new(Image::from_bytes(ImageFormat::Png, png)))
+                });
+        }
+    }
+
+    pub(in crate::views) fn application_icon(&self, path: &Path, size: f32) -> Option<AnyElement> {
+        self.assets
+            .application_icons
+            .get(path)?
+            .as_ref()
+            .map(|image| {
+                img(image.clone())
+                    .size(px(size))
+                    .flex_shrink_0()
+                    .object_fit(ObjectFit::Contain)
+                    .into_any_element()
+            })
     }
     pub fn thumbnail_element(
         &mut self,
@@ -284,6 +319,7 @@ impl Explorer {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .gap_2()
                     .child(
                         MaterialButton::new("choose-wallpaper")
@@ -291,31 +327,36 @@ impl Explorer {
                             .icon(icon("image"))
                             .child(self.t("选择壁纸", "Choose wallpaper"))
                             .on_click(cx.listener(|this, _, _, cx| {
-                                match aether_platform_macos::dialogs::choose_files(
-                                    false,
-                                    &["png", "jpg", "jpeg", "webp", "heic"],
-                                ) {
-                                    Ok(paths) => {
-                                        if let Some(path) = paths.first() {
-                                            match aether_core::Settings::local_path_value(path) {
-                                                Ok(value) => {
-                                                    this.set_setting("wallpaperUrl", value, cx);
-                                                    this.setting_inputs.remove("wallpaperUrl");
-                                                    this.setting_subscriptions
-                                                        .remove("wallpaperUrl");
-                                                }
-                                                Err(error) => {
-                                                    this.error = Some(error.to_string());
-                                                    cx.notify();
+                                this.native_dialog(
+                                    aether_platform_macos::dialogs::choose_files(
+                                        false,
+                                        &["png", "jpg", "jpeg", "webp", "heic"],
+                                    ),
+                                    cx,
+                                    move |this, result, cx| match result {
+                                        Ok(paths) => {
+                                            if let Some(path) = paths.first() {
+                                                match aether_core::Settings::local_path_value(path)
+                                                {
+                                                    Ok(value) => {
+                                                        this.set_setting("wallpaperUrl", value, cx);
+                                                        this.setting_inputs.remove("wallpaperUrl");
+                                                        this.setting_subscriptions
+                                                            .remove("wallpaperUrl");
+                                                    }
+                                                    Err(error) => {
+                                                        this.error = Some(error.to_string());
+                                                        cx.notify();
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
-                                    Err(error) => {
-                                        this.error = Some(error.to_string());
-                                        cx.notify();
-                                    }
-                                }
+                                        Err(error) => {
+                                            this.error = Some(error.to_string());
+                                            cx.notify();
+                                        }
+                                    },
+                                )
                             })),
                     )
                     .child(
@@ -329,65 +370,18 @@ impl Explorer {
                             })),
                     ),
             )
-            .child(self.setting_input("wallpaperBlur", "壁纸模糊 0–100", window, cx))
+            .child(div().max_w(px(320.)).child(self.setting_input(
+                "wallpaperBlur",
+                "壁纸模糊 0–100",
+                window,
+                cx,
+            )))
             .child(self.setting_switch(
                 "enableGradient",
                 "色彩氛围",
                 "在工作台背景加入柔和的主题色层次",
                 cx,
             ));
-        let media = self
-            .settings_group("touch_app", "媒体与交互", "Media & interaction")
-            .child(self.setting_switch(
-                "mediaGridLinked",
-                "媒体网格使用常规尺寸",
-                "关闭后为图片和视频使用独立的网格尺寸",
-                cx,
-            ))
-            .when(!self.settings.bool("mediaGridLinked"), |d| {
-                d.child(self.setting_input("mediaGridWidth", "媒体网格宽度 100–800", window, cx))
-                    .child(self.setting_input(
-                        "mediaGridHeight",
-                        "媒体网格高度 100–800",
-                        window,
-                        cx,
-                    ))
-            })
-            .child(self.setting_switch(
-                "useSystemContextMenu",
-                "使用系统右键菜单",
-                "右键时显示 macOS 原生菜单",
-                cx,
-            ))
-            .child(
-                div().flex().gap_2().children(
-                    [
-                        ("copy", "复制", "Copy"),
-                        ("move", "移动", "Move"),
-                        ("ask", "每次询问", "Ask each time"),
-                    ]
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, (value, zh, en))| {
-                        MaterialButton::new(("cross-window-drop", i))
-                            .variant(if self.settings.string("crossWindowDropDefault") == value {
-                                ButtonVariant::Tonal
-                            } else {
-                                ButtonVariant::Outlined
-                            })
-                            .child(self.t(zh, en))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_setting("crossWindowDropDefault", value.into(), cx)
-                            }))
-                    }),
-                ),
-            );
-        div()
-            .flex()
-            .flex_col()
-            .gap_6()
-            .child(background)
-            .child(media)
-            .into_any_element()
+        crate::ui_test::probe("settings-card-wallpaper", background)
     }
 }

@@ -173,7 +173,12 @@ impl Explorer {
                 "folder_open",
                 local,
             ),
-            (CopyPaths, self.t("复制路径", "Copy paths"), "link", has),
+            (
+                CopyPaths,
+                self.t("复制文件路径", "Copy file paths"),
+                "link",
+                has,
+            ),
             (
                 Hash,
                 self.t("计算 SHA-256", "Calculate SHA-256"),
@@ -328,22 +333,27 @@ impl Explorer {
             }
             Compress => self.show_dialog(Dialog::Compress, window, cx),
             Trash => self.show_dialog(Dialog::Trash, window, cx),
-            Extract => match dialogs::choose_directory(self.local_directory().as_deref()) {
-                Ok(Some(output_dir)) => {
-                    if let Some(entry) = self.selected().first() {
-                        self.prepare(
-                            FileOperation::Extract {
-                                archive: entry.path.clone(),
-                                output_dir,
-                            },
-                            window,
-                            cx,
-                        );
+            Extract => self.native_dialog_in(
+                dialogs::choose_directory(self.local_directory().as_deref()),
+                window,
+                cx,
+                move |this, result, window, cx| match result {
+                    Ok(Some(output_dir)) => {
+                        if let Some(entry) = this.selected().first() {
+                            this.prepare(
+                                FileOperation::Extract {
+                                    archive: entry.path.clone(),
+                                    output_dir,
+                                },
+                                window,
+                                cx,
+                            );
+                        }
                     }
-                }
-                Ok(None) => {}
-                Err(error) => self.error = Some(error.to_string()),
-            },
+                    Ok(None) => {}
+                    Err(error) => this.error = Some(error.to_string()),
+                },
+            ),
             Reveal => {
                 let paths = self
                     .selected()
@@ -361,11 +371,8 @@ impl Explorer {
                 );
             }
             OpenWith => {
-                if let Some(entry) = self.selected().first() {
-                    match workspace::open_with_options(&entry.path) {
-                        Ok(options) => self.open_with_applications = options,
-                        Err(error) => self.error = Some(error.to_string()),
-                    }
+                if let Err(error) = self.load_open_with_applications() {
+                    self.error = Some(error.to_string());
                 }
                 self.show_dialog(Dialog::OpenWith, window, cx);
             }
@@ -391,7 +398,7 @@ impl Explorer {
                 if let Err(error) = self.native_clipboard.borrow_mut().write_text(&text) {
                     self.error = Some(error.to_string())
                 } else {
-                    self.notice = Some(self.t("已复制到剪贴板", "Copied to clipboard"));
+                    self.show_notice(self.t("已复制到剪贴板", "Copied to clipboard"), cx);
                 }
             }
             Hash => self.calculate_selected_hash(cx),
@@ -424,11 +431,14 @@ impl Explorer {
             },
             |this, result, cx| match result {
                 Ok(enabled) => {
-                    this.notice = Some(if enabled {
-                        this.t("已添加到收藏", "Added to Favorites")
-                    } else {
-                        this.t("已从收藏移除", "Removed from Favorites")
-                    });
+                    this.show_notice(
+                        if enabled {
+                            this.t("已添加到收藏", "Added to Favorites")
+                        } else {
+                            this.t("已从收藏移除", "Removed from Favorites")
+                        },
+                        cx,
+                    );
                     if matches!(
                         this.tab().pane().location,
                         Location::Collection(CollectionId::Favorites)
@@ -495,7 +505,9 @@ impl Explorer {
         }
     }
     pub fn render_open_with(&self, cx: &mut Context<Self>) -> AnyElement {
-        div()
+        let content = div()
+            .w_full()
+            .min_w_0()
             .flex()
             .flex_col()
             .gap_3()
@@ -515,29 +527,69 @@ impl Explorer {
                     .map(|(i, application)| {
                         let open = application.path.clone();
                         let default = application.path.clone();
+                        let name = application.name.clone();
+                        let path = application.path.display().to_string();
                         div()
+                            .w_full()
+                            .min_w_0()
                             .flex()
+                            .flex_shrink_0()
                             .gap_2()
                             .items_center()
                             .child(
-                                div().flex_1().child(application.name.clone()).child(
-                                    div()
-                                        .text_size(px(11.))
-                                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                        .child(application.path.display().to_string()),
-                                ),
+                                self.application_icon(&application.path, 32.)
+                                    .map(|image| {
+                                        crate::ui_test::probe(("open-with-dialog-icon", i), image)
+                                            .into_any_element()
+                                    })
+                                    .unwrap_or_else(|| {
+                                        crate::views::icon("apps").size(px(32.)).into_any_element()
+                                    }),
                             )
                             .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .child(
+                                        div()
+                                            .w_full()
+                                            .min_w_0()
+                                            .truncate()
+                                            .font_weight(FontWeight::MEDIUM)
+                                            .child(name),
+                                    )
+                                    .child(crate::ui_test::probe(
+                                        ("open-with-path", i),
+                                        div()
+                                            .w_full()
+                                            .min_w_0()
+                                            .truncate()
+                                            .text_size(px(11.))
+                                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                            .child(path),
+                                    )),
+                            )
+                            .child(crate::ui_test::probe(
+                                ("open-with-open", i),
                                 MaterialButton::new(("open-with", i))
                                     .variant(ButtonVariant::Tonal)
+                                    .button_size(ButtonSize::Small)
+                                    .flex_shrink_0()
                                     .child(self.t("打开", "Open"))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.open_with_application(open.clone(), false, cx)
                                     })),
-                            )
-                            .child(
+                            ))
+                            .child(crate::ui_test::probe(
+                                ("open-with-default", i),
                                 MaterialButton::new(("default-with", i))
                                     .variant(ButtonVariant::Text)
+                                    .button_size(ButtonSize::Small)
+                                    .flex_shrink_0()
                                     .disabled(application.is_default)
                                     .child(if application.is_default {
                                         self.t("当前默认", "Current default")
@@ -547,25 +599,30 @@ impl Explorer {
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.open_with_application(default.clone(), true, cx)
                                     })),
-                            )
+                            ))
+                            .map(|row| crate::ui_test::probe(("open-with-row", i), row))
                     }),
             )
             .child(
                 MaterialButton::new("other-application")
                     .variant(ButtonVariant::Outlined)
                     .child(self.t("选择其他应用…", "Choose another app…"))
-                    .on_click(
-                        cx.listener(|this, _, _, cx| match dialogs::choose_application() {
-                            Ok(Some(app)) => this.open_with_application(app, false, cx),
-                            Ok(None) => {}
-                            Err(error) => {
-                                this.error = Some(error.to_string());
-                                cx.notify();
-                            }
-                        }),
-                    ),
-            )
-            .into_any_element()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.native_dialog(
+                            dialogs::choose_application(),
+                            cx,
+                            move |this, result, cx| match result {
+                                Ok(Some(app)) => this.open_with_application(app, false, cx),
+                                Ok(None) => {}
+                                Err(error) => {
+                                    this.error = Some(error.to_string());
+                                    cx.notify();
+                                }
+                            },
+                        )
+                    })),
+            );
+        crate::ui_test::probe("open-with-content", content).into_any_element()
     }
     fn open_with_application(
         &mut self,
@@ -587,22 +644,45 @@ impl Explorer {
                 Ok(()) => {
                     self.open_with_applications =
                         workspace::open_with_options(&paths[0]).unwrap_or_default();
-                    self.notice = Some(self.t("默认应用已更新", "Default application updated"));
+                    self.show_notice(self.t("默认应用已更新", "Default application updated"), cx);
                 }
                 Err(error) => self.error = Some(error.to_string()),
             }
             cx.notify();
         } else {
             self.dialog = None;
-            self.job(
-                move || workspace::open_with(&paths, &application).map_err(|e| e.to_string()),
-                |this, result, _| {
-                    if let Err(error) = result {
-                        this.error = Some(error)
-                    }
-                },
-                cx,
-            );
+            self.launch_with_application(paths, application, cx);
         }
+    }
+    pub(super) fn open_selected_with_application(
+        &mut self,
+        application: std::path::PathBuf,
+        cx: &mut Context<Self>,
+    ) {
+        if self.file_action_enabled(FileAction::OpenWith) {
+            let paths = self
+                .selected()
+                .iter()
+                .map(|entry| entry.path.clone())
+                .collect();
+            self.launch_with_application(paths, application, cx);
+        }
+    }
+
+    fn launch_with_application(
+        &mut self,
+        paths: Vec<std::path::PathBuf>,
+        application: std::path::PathBuf,
+        cx: &mut Context<Self>,
+    ) {
+        self.job(
+            move || workspace::open_with(&paths, &application).map_err(|e| e.to_string()),
+            |this, result, _| {
+                if let Err(error) = result {
+                    this.error = Some(error);
+                }
+            },
+            cx,
+        );
     }
 }

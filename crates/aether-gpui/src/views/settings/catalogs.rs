@@ -40,7 +40,7 @@ impl Explorer {
         input
     }
 
-    fn forget_preference_inputs(&mut self, prefix: &str) {
+    pub(super) fn forget_preference_inputs(&mut self, prefix: &str) {
         self.setting_inputs
             .retain(|key, _| !key.starts_with(prefix));
         self.setting_subscriptions
@@ -75,27 +75,31 @@ impl Explorer {
                     .icon(icon("folder_open"))
                     .child(tr("选择首页文件夹"))
                     .on_click(cx.listener(|this, _, _, cx| {
-                        match aether_platform_macos::dialogs::choose_directory(Some(
-                            &this.paths.home,
-                        )) {
-                            Ok(Some(path)) => {
-                                match aether_core::Settings::local_path_value(&path) {
-                                    Ok(value) => {
-                                        this.set_setting("defaultHomePath", value, cx);
-                                        this.forget_preference_inputs("defaultHomePath");
-                                    }
-                                    Err(error) => {
-                                        this.error = Some(error.to_string());
-                                        cx.notify();
+                        this.native_dialog(
+                            aether_platform_macos::dialogs::choose_directory(Some(
+                                &this.paths.home,
+                            )),
+                            cx,
+                            move |this, result, cx| match result {
+                                Ok(Some(path)) => {
+                                    match aether_core::Settings::local_path_value(&path) {
+                                        Ok(value) => {
+                                            this.set_setting("defaultHomePath", value, cx);
+                                            this.forget_preference_inputs("defaultHomePath");
+                                        }
+                                        Err(error) => {
+                                            this.error = Some(error.to_string());
+                                            cx.notify();
+                                        }
                                     }
                                 }
-                            }
-                            Ok(None) => {}
-                            Err(error) => {
-                                this.error = Some(error.to_string());
-                                cx.notify();
-                            }
-                        }
+                                Ok(None) => {}
+                                Err(error) => {
+                                    this.error = Some(error.to_string());
+                                    cx.notify();
+                                }
+                            },
+                        )
                     })),
             )
             .child(
@@ -174,28 +178,27 @@ impl Explorer {
                                         .button_size(ButtonSize::Small)
                                         .toggle(true)
                                         .selected(selected)
-                                        .w(px(176.))
-                                        .min_w(px(176.))
+                                        .w(px(156.))
+                                        .min_w(px(156.))
                                         .flex_grow(1.)
-                                        .h(px(80.))
+                                        .h(px(72.))
                                         .px_3()
                                         .py_2()
                                         .flex_col()
                                         .items_stretch()
                                         .justify_center()
                                         .gap_2()
-                                        .rounded(px(16.))
+                                        .rounded(px(12.))
                                         .bg(color(if selected {
-                                            ColorRole::SECONDARY_CONTAINER
+                                            ColorRole::PRIMARY_CONTAINER
                                         } else {
-                                            ColorRole::SURFACE_CONTAINER_LOW
+                                            ColorRole::SURFACE_CONTAINER
                                         }))
-                                        .border_1()
-                                        .border_color(color(if selected {
-                                            ColorRole::PRIMARY
-                                        } else {
-                                            ColorRole::OUTLINE_VARIANT
-                                        }))
+                                        .when(selected, |button| {
+                                            button
+                                                .border_1()
+                                                .border_color(color(ColorRole::PRIMARY))
+                                        })
                                         .child(div().flex().gap_1().children(colors.iter().map(
                                             |color| {
                                                 div()
@@ -306,6 +309,7 @@ impl Explorer {
                                         .w_full()
                                         .label(tr("配色名称"))
                                         .outlined()
+                                        .shape(TextFieldShape::Rounded)
                                         .density(TextFieldDensity::Compact),
                                 ),
                             )
@@ -324,8 +328,8 @@ impl Explorer {
                             .items_center()
                             .px_3()
                             .py_1()
-                            .rounded(px(12.))
-                            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                            .rounded(px(14.))
+                            .bg(color(ColorRole::SURFACE_CONTAINER))
                             .child(div().size(px(24.)).rounded_full().bg(rgb(seed)))
                             .child(
                                 MaterialButton::new(("apply-palette", index))
@@ -412,8 +416,9 @@ impl Explorer {
             );
             let pending = script["pendingReview"] == true;
             content = content.child(
-                div()
+                Self::settings_control()
                     .flex()
+                    .flex_wrap()
                     .gap_2()
                     .items_center()
                     .child(
@@ -432,9 +437,11 @@ impl Explorer {
                             })),
                     )
                     .child(
-                        div().flex_1().child(
+                        div().flex_1().min_w_0().child(
                             TextField::new(("script-command", index), &input)
+                                .w_full()
                                 .outlined()
+                                .shape(TextFieldShape::Rounded)
                                 .density(TextFieldDensity::Compact)
                                 .label(tr("命令")),
                         ),
@@ -490,12 +497,15 @@ impl Explorer {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_center()
                     .gap_2()
                     .child(
-                        div().flex_1().child(
+                        div().flex_1().min_w(px(200.)).child(
                             TextField::new("new-script-command", &draft)
+                                .w_full()
                                 .outlined()
+                                .shape(TextFieldShape::Rounded)
                                 .label(tr("新脚本命令"))
                                 .density(TextFieldDensity::Compact),
                         ),
@@ -538,44 +548,50 @@ impl Explorer {
                             .icon(icon("folder_open"))
                             .child(tr("选择脚本文件"))
                             .on_click(cx.listener(|this, _, window, cx| {
-                                match aether_platform_macos::dialogs::choose_files(
-                                    false,
-                                    &["sh", "bash", "zsh", "command", "py", "js"],
-                                ) {
-                                    Ok(files) => {
-                                        if let Some(path) = files.first() {
-                                            let Some(path_text) = path.to_str() else {
-                                                this.error = Some(tr("此设置需要 UTF-8 路径"));
-                                                cx.notify();
-                                                return;
-                                            };
-                                            let interpreter =
-                                                match path.extension().and_then(|s| s.to_str()) {
-                                                    Some("py") => "python3",
-                                                    Some("js") => "node",
-                                                    Some("bash") => "bash",
-                                                    _ => "zsh",
+                                this.native_dialog_in(
+                                    aether_platform_macos::dialogs::choose_files(
+                                        false,
+                                        &["sh", "bash", "zsh", "command", "py", "js"],
+                                    ),
+                                    window,
+                                    cx,
+                                    move |this, result, window, cx| match result {
+                                        Ok(files) => {
+                                            if let Some(path) = files.first() {
+                                                let Some(path_text) = path.to_str() else {
+                                                    this.error = Some(tr("此设置需要 UTF-8 路径"));
+                                                    cx.notify();
+                                                    return;
                                                 };
-                                            let command = format!(
-                                                "{interpreter} '{}'",
-                                                path_text.replace('\'', "'\\''")
-                                            );
-                                            if let Some(input) = this
-                                                .setting_inputs
-                                                .get("terminal-new-script")
-                                                .cloned()
-                                            {
-                                                input.update(cx, |input, cx| {
-                                                    input.set_value(command, window, cx)
-                                                });
+                                                let interpreter =
+                                                    match path.extension().and_then(|s| s.to_str())
+                                                    {
+                                                        Some("py") => "python3",
+                                                        Some("js") => "node",
+                                                        Some("bash") => "bash",
+                                                        _ => "zsh",
+                                                    };
+                                                let command = format!(
+                                                    "{interpreter} '{}'",
+                                                    path_text.replace('\'', "'\\''")
+                                                );
+                                                if let Some(input) = this
+                                                    .setting_inputs
+                                                    .get("terminal-new-script")
+                                                    .cloned()
+                                                {
+                                                    input.update(cx, |input, cx| {
+                                                        input.set_value(command, window, cx)
+                                                    });
+                                                }
                                             }
                                         }
-                                    }
-                                    Err(error) => {
-                                        this.error = Some(error.to_string());
-                                        cx.notify();
-                                    }
-                                }
+                                        Err(error) => {
+                                            this.error = Some(error.to_string());
+                                            cx.notify();
+                                        }
+                                    },
+                                )
                             })),
                     ),
             )
@@ -697,6 +713,7 @@ impl Explorer {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .gap_2()
                     .child(
                         MaterialButton::new("import-language")
@@ -709,24 +726,30 @@ impl Explorer {
                             .variant(ButtonVariant::Text)
                             .child(tr("导出翻译模板"))
                             .on_click(cx.listener(|this, _, _, cx| {
-                                match aether_platform_macos::dialogs::save_file(
-                                    None,
-                                    "Aether-language-template.json",
-                                ) {
-                                    Ok(Some(path)) => this.job(
-                                        move || write_json(&path, &crate::i18n::template()),
-                                        |this, result, _| match result {
-                                            Ok(()) => this.notice = Some(tr("翻译模板已导出")),
-                                            Err(error) => this.error = Some(error),
-                                        },
-                                        cx,
+                                this.native_dialog(
+                                    aether_platform_macos::dialogs::save_file(
+                                        None,
+                                        "Aether-language-template.json",
                                     ),
-                                    Ok(None) => {}
-                                    Err(error) => {
-                                        this.error = Some(error.to_string());
-                                        cx.notify();
-                                    }
-                                }
+                                    cx,
+                                    move |this, result, cx| match result {
+                                        Ok(Some(path)) => this.job(
+                                            move || write_json(&path, &crate::i18n::template()),
+                                            |this, result, cx| match result {
+                                                Ok(()) => {
+                                                    this.show_notice(tr("翻译模板已导出"), cx)
+                                                }
+                                                Err(error) => this.error = Some(error),
+                                            },
+                                            cx,
+                                        ),
+                                        Ok(None) => {}
+                                        Err(error) => {
+                                            this.error = Some(error.to_string());
+                                            cx.notify();
+                                        }
+                                    },
+                                )
                             })),
                     ),
             )
@@ -734,34 +757,38 @@ impl Explorer {
     }
 
     fn import_language_pack(&mut self, cx: &mut Context<Self>) {
-        match aether_platform_macos::dialogs::choose_files(false, &["json"]) {
-            Ok(files) => {
-                let Some(path) = files.into_iter().next() else {
-                    return;
-                };
-                self.job(
-                    move || read_language_pack(&path),
-                    |this, result, cx| match result {
-                        Ok(pack) => {
-                            let mut options = this.settings.values["languageOptions"]
-                                .as_array()
-                                .cloned()
-                                .unwrap_or_default();
-                            options.retain(|item| item["code"] != pack["code"]);
-                            options.push(pack);
-                            this.set_setting("languageOptions", json!(options), cx);
-                            this.notice = Some(tr("语言包已导入，点击语言名称应用"));
-                        }
-                        Err(error) => this.error = Some(error),
-                    },
-                    cx,
-                );
-            }
-            Err(error) => {
-                self.error = Some(error.to_string());
-                cx.notify();
-            }
-        }
+        self.native_dialog(
+            aether_platform_macos::dialogs::choose_files(false, &["json"]),
+            cx,
+            move |this, result, cx| match result {
+                Ok(files) => {
+                    let Some(path) = files.into_iter().next() else {
+                        return;
+                    };
+                    this.job(
+                        move || read_language_pack(&path),
+                        |this, result, cx| match result {
+                            Ok(pack) => {
+                                let mut options = this.settings.values["languageOptions"]
+                                    .as_array()
+                                    .cloned()
+                                    .unwrap_or_default();
+                                options.retain(|item| item["code"] != pack["code"]);
+                                options.push(pack);
+                                this.set_setting("languageOptions", json!(options), cx);
+                                this.show_notice(tr("语言包已导入，点击语言名称应用"), cx);
+                            }
+                            Err(error) => this.error = Some(error),
+                        },
+                        cx,
+                    );
+                }
+                Err(error) => {
+                    this.error = Some(error.to_string());
+                    cx.notify();
+                }
+            },
+        )
     }
 }
 

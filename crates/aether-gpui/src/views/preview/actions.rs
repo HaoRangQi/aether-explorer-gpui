@@ -40,29 +40,34 @@ impl Explorer {
                         {
                             return;
                         }
-                        match aether_platform_macos::dialogs::choose_directory(
-                            this.local_directory().as_deref(),
-                        ) {
-                            Ok(Some(target_dir)) => {
-                                this.conflict = ConflictStrategy::Abort;
-                                this.prepare(
-                                    FileOperation::Copy {
-                                        sources: entries
-                                            .into_iter()
-                                            .map(|entry| entry.path)
-                                            .collect(),
-                                        target_dir,
-                                    },
-                                    window,
-                                    cx,
-                                );
-                            }
-                            Ok(None) => {}
-                            Err(error) => {
-                                this.error = Some(error.to_string());
-                                cx.notify();
-                            }
-                        }
+                        this.native_dialog_in(
+                            aether_platform_macos::dialogs::choose_directory(
+                                this.local_directory().as_deref(),
+                            ),
+                            window,
+                            cx,
+                            move |this, result, window, cx| match result {
+                                Ok(Some(target_dir)) => {
+                                    this.conflict = ConflictStrategy::Abort;
+                                    this.prepare(
+                                        FileOperation::Copy {
+                                            sources: entries
+                                                .into_iter()
+                                                .map(|entry| entry.path)
+                                                .collect(),
+                                            target_dir,
+                                        },
+                                        window,
+                                        cx,
+                                    );
+                                }
+                                Ok(None) => {}
+                                Err(error) => {
+                                    this.error = Some(error.to_string());
+                                    cx.notify();
+                                }
+                            },
+                        )
                     })),
             )
             .child(

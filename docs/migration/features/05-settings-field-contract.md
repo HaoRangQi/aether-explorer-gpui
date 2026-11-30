@@ -19,6 +19,7 @@
 - **gridSize兼容：** 它只在缺少gridWidth/Height时作为旧输入补齐，不在新schema保留第二份同时可编辑的尺寸来源。
 - **普通/媒体尺寸：** 普通100–400，媒体独立100–800，gap4–64。linked=true时实际media尺寸派生普通尺寸；切false保留并激活独立值；切回true明确同步，不允许布局与设置显示两个不同值。
 - **列表密度：** ultra/compact/normal/relaxed基础高度28/36/44/60；gap单独定义为8。虚拟offset和实际行盒子使用同一个计算器，不能CSS/GPUI margin另加一份。
+- **GPUI文件视图缩放：** 新增 `listZoom`、`gridZoom`、`columnZoom`，各默认100，严格有限整数（list/column为70–200，grid为50–200），键盘/滚轮/设置按钮每档10。它们分别乘以当前实现的列表密度、网格/媒体尺寸和分栏宽高，不回写原基准字段。Settings和Store仍为唯一持久化路径，缺字段的旧DB继承100；这些新增原生偏好不计入上面的旧ThemeSettings 60字段清单。文件名最小13dp、行高最小28dp，布局与框选/虚拟滚动共享实际几何。设置→外观可分别调整和复位；`settings_validation::file_view_zoom_*` 与 `AETHER_UI_SCENARIO=zoom` 覆盖校验、真实交互和独立持久化。
 - **透明度与Mica：** 旧transparency/enableMica有持久化字段但未找到有效渲染consumer；不能写为已完整支持。新opacity若实现，限制在指定surface层，不能降低文字整体alpha；Mica只做legacy报告，不映射为LiquidGlass已应用。
 - **玻璃：** 新默认0 blur、LiquidGlass=false。旧导入偏好可保留，但平台applied=false必须显示原因。系统ReduceTransparency优先于装饰效果，持久偏好和当前生效状态分开。
 - **字体：** 使用系统真实family枚举，记录选择名，不把.ttc文件名作为family。缺失字体fallback可见；所有Material TextField、dialog、menu也必须覆盖，不能仅根div字体变化。

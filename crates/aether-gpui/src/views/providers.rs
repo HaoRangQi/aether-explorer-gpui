@@ -124,16 +124,16 @@ impl Explorer {
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 let service = this.services.ai.clone();
                                                 let provider = test.clone();
-                                                this.notice = Some("正在测试连接…".into());
+                                                this.show_notice("正在测试连接…".into(), cx);
                                                 this.job(
                                                     move || {
                                                         service
                                                             .test(&provider, &CancelToken::new())
                                                             .map_err(|e| e.to_string())
                                                     },
-                                                    |this, result, _| match result {
+                                                    |this, result, cx| match result {
                                                         Ok(()) => {
-                                                            this.notice = Some("连接成功".into())
+                                                            this.show_notice("连接成功".into(), cx)
                                                         }
                                                         Err(error) => this.error = Some(error),
                                                     },
@@ -154,12 +154,15 @@ impl Explorer {
                                                             .models(&provider, &CancelToken::new())
                                                             .map_err(|e| e.to_string())
                                                     },
-                                                    |this, result, _| match result {
+                                                    |this, result, cx| match result {
                                                         Ok(models) => {
-                                                            this.notice = Some(format!(
-                                                                "可用模型：{}",
-                                                                models.join("、")
-                                                            ));
+                                                            this.show_notice(
+                                                                format!(
+                                                                    "可用模型：{}",
+                                                                    models.join("、")
+                                                                ),
+                                                                cx,
+                                                            );
                                                             this.provider_models = models;
                                                         }
                                                         Err(error) => this.error = Some(error),

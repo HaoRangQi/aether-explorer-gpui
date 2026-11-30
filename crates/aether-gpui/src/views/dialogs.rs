@@ -3,7 +3,7 @@ use crate::{
     views::icon,
 };
 use aether_core::operations::FileOperation;
-use gpui_kit::{prelude::*, *};
+use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
 mod transfer;
 impl Explorer {
@@ -85,7 +85,7 @@ impl Explorer {
                 .child(
                     TextField::new("tag-input", &self.form["tag"])
                         .label(self.t("标签，以逗号分隔", "Tags, separated by commas"))
-                        .outlined(),
+                        .outlined().w_full(),
                 )
                 .into_any_element(),
             Dialog::Trash => div()
@@ -115,12 +115,16 @@ impl Explorer {
                 .gap_2()
                 .children(
                     [
-                        ("⌘N", "新建标签"),
+                        ("⌘N", "新建（遵循多窗口设置）"),
+                        ("⌘T", "新建标签"),
                         ("⌘⇧N", "新建窗口"),
+                        ("⌘⌥⇧N", "将标签移到新窗口"),
+                        ("⌘⌥T", "标签与窗口菜单"),
                         ("⌘W", "关闭标签"),
                         ("⌘L", "编辑路径"),
                         ("⌘F", "搜索当前目录"),
                         ("⌘1 / 2 / 3", "列表 / 网格 / 分栏"),
+                        ("+ / − · ⌘+滚轮", "缩放当前文件视图"),
                         ("⌘C / X / V", "复制 / 剪切 / 粘贴"),
                         ("⌘⌫", "移到废纸篓"),
                         ("Space", "快速查看"),
@@ -145,40 +149,42 @@ impl Explorer {
                 .flex()
                 .flex_col()
                 .gap_3()
-                .child(div().flex().gap_2().children([(aether_core::ai::ProviderKind::OpenAi,"OpenAI"),(aether_core::ai::ProviderKind::Claude,"Claude"),(aether_core::ai::ProviderKind::Ollama,"Ollama")].into_iter().enumerate().map(|(index,(kind,label))|MaterialButton::new(("provider-kind",index)).variant(if self.provider_kind==kind{ButtonVariant::Tonal}else{ButtonVariant::Outlined}).child(label).on_click(cx.listener(move|this,_,_,cx|{this.provider_kind=kind;cx.notify();})))))
+                .child(div().flex().flex_wrap().gap_2().children([(aether_core::ai::ProviderKind::OpenAi,"OpenAI"),(aether_core::ai::ProviderKind::Claude,"Claude"),(aether_core::ai::ProviderKind::Ollama,"Ollama")].into_iter().enumerate().map(|(index,(kind,label))|MaterialButton::new(("provider-kind",index)).variant(if self.provider_kind==kind{ButtonVariant::Tonal}else{ButtonVariant::Outlined}).child(label).on_click(cx.listener(move|this,_,_,cx|{this.provider_kind=kind;cx.notify();})))))
                 .child(
                     TextField::new("provider-name-field", &self.form["provider-name"])
                         .label("名称")
-                        .outlined(),
+                        .outlined().w_full(),
                 )
                 .child(
                     TextField::new("provider-url-field", &self.form["provider-url"])
                         .label("API 地址")
                         .placeholder("https://api.openai.com/v1")
-                        .outlined(),
+                        .outlined().w_full(),
                 )
                 .child(
                     TextField::new("provider-model-field", &self.form["provider-model"])
                         .label("模型")
-                        .outlined(),
+                        .outlined().w_full(),
                 )
                 .child(
                     TextField::new("provider-key-field", &self.form["provider-key"])
                         .label(if self.provider_editing.is_some(){"API Key（留空保留已有凭据）"}else{"API Key"})
-                        .outlined(),
+                        .outlined().w_full(),
                 )
                 .when(self.provider_editing.is_some(),|d|d.child(MaterialSwitch::new("clear-provider-secret","清除已保存的 API Key").show_label(true).checked(self.provider_clear_secret).on_change(cx.listener(|this,on:&bool,_,cx|{this.provider_clear_secret = *on;cx.notify();}))))
                 .into_any_element(),
             Dialog::BackupImport=>div().flex().flex_col().gap_3().when_some(self.import_plan.as_ref(),|d,plan|d.child(format!("设置：{}\n收藏：{}\n最近使用：{}\n标签：{}\n远程连接：{}\n历史记录：{}\n跳过无效项目：{}",if plan.report.settings_changed{"将更新"}else{"保持当前"},plan.report.favorites,plan.report.recents,plan.report.tags,plan.report.remote_connections,plan.report.history_sessions,plan.report.invalid_items)).children(plan.report.warnings.iter().map(|warning|div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(warning.clone())))).into_any_element(),
             _ => div().into_any_element(),
         };
+        let body_scroll = self.assets.dialog_scroll.clone();
         let content = div()
+            .relative()
+            .w_full()
+            .min_w_0()
             .flex()
             .flex_col()
             .gap_4()
-            .when(entry_dialog || dialog == Dialog::Transfer, |d| {
-                d.px(px(24.))
-            })
+            .px(px(24.))
             .child(content)
             .when_some(self.dialog_error.clone(), |d, error| {
                 d.child(
@@ -187,7 +193,11 @@ impl Explorer {
                         .text_color(color(ColorRole::ERROR))
                         .child(error),
                 )
-            });
+            })
+            .child(super::scrollbars::on_hover(
+                Scrollbar::vertical(&body_scroll).id("dialog-body-scrollbar"),
+                "dialog-body-scroll-area",
+            ));
         let weak = cx.entity().downgrade();
         MaterialDialog::new("operation-dialog")
             .headline(title)
@@ -212,7 +222,8 @@ impl Explorer {
             .on_dismiss(move |window, cx| {
                 let _ = weak.update(cx, |this, cx| this.close_dialog(window, cx));
             })
-            .content(content)
+            .track_body_scroll(&body_scroll)
+            .content(crate::ui_test::probe("dialog-content", content))
             .action(
                 MaterialButton::new("dialog-cancel")
                     .variant(ButtonVariant::Text)
@@ -357,7 +368,7 @@ impl Explorer {
                     },
                     |this, result, cx| match result {
                         Ok(()) => {
-                            this.notice = Some("标签已保存".into());
+                            this.show_notice("标签已保存".into(), cx);
                             this.dialog = None;
                             this.refresh_sidebar_tags(cx);
                             this.load_active(cx);
@@ -382,8 +393,10 @@ impl Explorer {
                             match result {
                                 Ok(report) => {
                                     this.dialog = None;
-                                    this.notice =
-                                        Some(format!("导入完成，{} 项警告", report.warnings.len()));
+                                    this.show_notice(
+                                        format!("导入完成，{} 项警告", report.warnings.len()),
+                                        cx,
+                                    );
                                     this.reload_settings(cx);
                                     this.refresh_sidebar_tags(cx);
                                     this.load_active(cx);
@@ -431,7 +444,8 @@ impl Explorer {
                         "How would you like to organize these files?",
                     ))
                     .placeholder("例如：给选中的照片按日期重命名")
-                    .outlined(),
+                    .outlined()
+                    .w_full(),
             )
             .child(
                 div()
@@ -474,13 +488,15 @@ impl Explorer {
             .child(
                 TextField::new("remote-name", &self.form["remote-name"])
                     .label("连接名称")
-                    .outlined(),
+                    .outlined()
+                    .w_full(),
             )
             .child(
                 TextField::new("remote-host", &self.form["host"])
                     .label("服务器地址")
                     .placeholder("sftp://example.com")
-                    .outlined(),
+                    .outlined()
+                    .w_full(),
             )
             .child(
                 div()
@@ -489,24 +505,30 @@ impl Explorer {
                     .child(
                         TextField::new("remote-port", &self.form["port"])
                             .label("端口")
-                            .outlined(),
+                            .outlined()
+                            .flex_1()
+                            .min_w_0(),
                     )
                     .child(
                         TextField::new("remote-user", &self.form["username"])
                             .label("用户名")
-                            .outlined(),
+                            .outlined()
+                            .flex_1()
+                            .min_w_0(),
                     ),
             )
             .child(
                 TextField::new("remote-password", &self.form["password"])
                     .label("密码")
-                    .outlined(),
+                    .outlined()
+                    .w_full(),
             )
             .child(
                 TextField::new("remote-path", &self.form["remote-path"])
                     .label("起始目录")
                     .placeholder("/")
-                    .outlined(),
+                    .outlined()
+                    .w_full(),
             )
             .child(
                 div()

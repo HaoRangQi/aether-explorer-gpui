@@ -1,7 +1,7 @@
 use aether_core::{AppError, AppErrorKind, Result};
 use objc2::{rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{NSFontManager, NSWorkspace};
-use objc2_foundation::{NSBundle, NSString, NSURL};
+use objc2_foundation::{NSBundle, NSPoint, NSRect, NSSize, NSString, NSURL};
 use std::{
     ffi::{CStr, CString, OsStr},
     os::unix::ffi::OsStrExt,
@@ -99,6 +99,10 @@ pub fn open_with(paths: &[PathBuf], application: &Path) -> Result<()> {
             "Choose an installed .app application",
         ));
     }
+    #[cfg(feature = "test-support")]
+    if testing::record_open_with(paths, application) {
+        return Ok(());
+    }
     let mut command = Command::new("/usr/bin/open");
     command.arg("-a").arg(application).arg("--").args(paths);
     run(command)
@@ -129,19 +133,37 @@ pub struct OpenWithApplication {
     pub is_default: bool,
 }
 
+/// Main-thread AppKit objects stay here; only a bounded PNG crosses to GPUI.
+pub fn application_icon(path: &Path) -> Result<Vec<u8>> {
+    super::main_thread()?;
+    let path = file_url(path)?.path().ok_or_else(|| {
+        AppError::new(
+            AppErrorKind::InvalidPath,
+            "Application path is not representable",
+        )
+    })?;
+    let icon = NSWorkspace::sharedWorkspace().iconForFile(&path);
+    let mut rect = NSRect::new(NSPoint::new(0., 0.), NSSize::new(64., 64.));
+    let image = unsafe { icon.CGImageForProposedRect_context_hints(&mut rect, None, None) }
+        .ok_or_else(|| {
+            AppError::new(AppErrorKind::Unsupported, "Application icon is unavailable")
+        })?;
+    super::thumbnails::encode_png(&image, 64).map(|(png, _, _)| png)
+}
+
 /// Call on the main thread. Uses LaunchServices' registered handlers rather
 /// than guessing applications from file extensions or scanning /Applications.
 pub fn open_with_options(path: &Path) -> Result<Vec<OpenWithApplication>> {
     super::main_thread()?;
     let workspace = NSWorkspace::sharedWorkspace();
     let url = file_url(path)?;
-    let default = workspace
-        .URLForApplicationToOpenURL(&url)
-        .and_then(|url| url_path(&url).ok());
+    let default_url = workspace.URLForApplicationToOpenURL(&url);
+    let default = default_url.as_ref().and_then(|url| url_path(url).ok());
     let urls = workspace.URLsForApplicationsToOpenURL(&url);
     let mut output = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    for url in urls {
+    // Include the exact default first, even if it is absent from the handler list.
+    for url in default_url.into_iter().chain(urls) {
         let path = url_path(&url)?;
         let bundle = NSBundle::bundleWithURL(&url);
         let bundle_id = bundle
@@ -238,4 +260,35 @@ pub fn preferred_languages() -> Result<Vec<String>> {
         .iter()
         .map(|language| language.to_string())
         .collect())
+}
+
+/// Capture launches at the operating-system boundary in isolated native UI tests.
+#[cfg(feature = "test-support")]
+pub mod testing {
+    use super::*;
+    type Launch = (Vec<PathBuf>, PathBuf);
+    static OPEN_WITH: std::sync::Mutex<Option<Vec<Launch>>> = std::sync::Mutex::new(None);
+
+    pub fn capture_open_with() {
+        *OPEN_WITH.lock().expect("open-with capture") = Some(Vec::new());
+    }
+    pub fn open_with_launches() -> Vec<Launch> {
+        OPEN_WITH
+            .lock()
+            .expect("open-with capture")
+            .clone()
+            .unwrap_or_default()
+    }
+    pub fn stop_open_with_capture() {
+        *OPEN_WITH.lock().expect("open-with capture") = None;
+    }
+    pub(super) fn record_open_with(paths: &[PathBuf], application: &Path) -> bool {
+        let mut capture = OPEN_WITH.lock().expect("open-with capture");
+        if let Some(launches) = capture.as_mut() {
+            launches.push((paths.to_vec(), application.to_owned()));
+            true
+        } else {
+            false
+        }
+    }
 }

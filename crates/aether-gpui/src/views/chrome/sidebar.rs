@@ -1,4 +1,5 @@
 //! Sidebar presentation and its async projection of the canonical Store tags.
+mod categories;
 mod model;
 mod storage;
 mod tags;
@@ -11,7 +12,7 @@ use crate::{
     theme,
     views::{
         expressive, icon,
-        scrollbars::{self, GUTTER, SCROLL_AREA},
+        scrollbars::{self, GUTTER},
     },
 };
 use aether_core::{CollectionId, Location, TagId};
@@ -21,10 +22,10 @@ use gpui_kit_material::{
     prelude::*,
 };
 
-#[derive(Default)]
 pub struct SidebarState {
     scroll: ScrollHandle,
-    collapsed: [bool; 5],
+    collapsed: [bool; 6],
+    category_expanded: [bool; 5],
     all_tags_open: bool,
     tags: Vec<String>,
     assignments: std::collections::HashMap<Location, Vec<String>>,
@@ -34,9 +35,40 @@ pub struct SidebarState {
     tags_generation: u64,
 }
 
+impl Default for SidebarState {
+    fn default() -> Self {
+        Self {
+            scroll: ScrollHandle::new(),
+            collapsed: [false, true, true, true, false, false],
+            category_expanded: [false; 5],
+            all_tags_open: false,
+            tags: Vec::new(),
+            assignments: Default::default(),
+            tags_updating: false,
+            tags_loading: false,
+            tags_error: None,
+            tags_generation: 0,
+        }
+    }
+}
+
+#[cfg(test)]
+mod defaults_tests {
+    use super::*;
+
+    #[::core::prelude::v1::test]
+    fn secondary_sections_start_collapsed() {
+        assert_eq!(
+            SidebarState::default().collapsed,
+            [false, true, true, true, false, false]
+        );
+    }
+}
+
 #[derive(Clone)]
 enum Destination {
     Location(Location),
+    Category(crate::state::categories::Filter),
     Storage,
     History,
     Remote,
@@ -86,12 +118,19 @@ impl SidebarRow {
     fn selected(&self, explorer: &Explorer) -> bool {
         match &self.destination {
             Destination::Location(location) => {
-                explorer.page == Page::Files && &explorer.tab().pane().location == location
+                explorer.page == Page::Files
+                    && explorer.tab().pane().category_filter.is_none()
+                    && &explorer.tab().pane().location == location
+            }
+            Destination::Category(filter) => {
+                explorer.page == Page::Files
+                    && explorer.tab().pane().category_filter == Some(*filter)
             }
             Destination::Storage => explorer.page == Page::Storage,
             Destination::History => explorer.page == Page::History,
             Destination::AllTags => {
                 explorer.page == Page::Files
+                    && explorer.tab().pane().category_filter.is_none()
                     && !explorer.sidebar.all_tags_open
                     && matches!(&explorer.tab().pane().location, Location::Collection(CollectionId::Tag(tag))
                     if !TAG_COLORS.iter().any(|color| color.id == tag.0))
@@ -279,6 +318,11 @@ impl Explorer {
                 rows: favorites,
             },
             SidebarGroup {
+                zh: "当前范围 · 类型",
+                en: "TYPES IN THIS LOCATION",
+                rows: self.category_sidebar_rows(),
+            },
+            SidebarGroup {
                 zh: "位置",
                 en: "LOCATIONS",
                 rows: locations,
@@ -309,6 +353,7 @@ impl Explorer {
     ) {
         match destination {
             Destination::Location(location) => self.navigate(location.clone(), window, cx),
+            Destination::Category(filter) => self.toggle_category_filter(Some(*filter), window, cx),
             Destination::Storage => {
                 self.page = Page::Storage;
                 self.workspace_focus.focus(window, cx);
@@ -336,6 +381,9 @@ impl Explorer {
         shared_pill: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if let Destination::Category(filter) = &row.destination {
+            return self.category_sidebar_item(*filter, cx);
+        }
         let selected = row.selected(self);
         let id = row.id.clone();
         let label = row.label.clone();
@@ -570,7 +618,7 @@ impl Explorer {
             .enumerate()
             .map(|(index, group)| SectionLayout {
                 expanded: !self.sidebar.collapsed[index],
-                rows: group.rows.len() + usize::from(index == 2 && show_tag_status),
+                rows: group.rows.len() + usize::from(index == 3 && show_tag_status),
             })
             .collect::<Vec<_>>();
         let selected_top = groups.iter().enumerate().find_map(|(section, group)| {
@@ -603,7 +651,7 @@ impl Explorer {
                         .into_iter()
                         .map(|row| div().mx_1().child(self.sidebar_item(row, true, cx))),
                 );
-                if section == 2 && show_tag_status {
+                if section == 3 && show_tag_status {
                     let message = if self.sidebar.tags_loading {
                         self.t("正在读取标签…", "Loading tags…")
                     } else if self.sidebar.tags_error.is_some() {
@@ -667,7 +715,6 @@ impl Explorer {
             .child(
                 div()
                     .relative()
-                    .group(SCROLL_AREA)
                     .flex_1()
                     .min_h_0()
                     .child(
@@ -681,6 +728,7 @@ impl Explorer {
                     )
                     .child(scrollbars::on_hover(
                         Scrollbar::vertical(&self.sidebar.scroll).id("sidebar-scrollbar"),
+                        "sidebar-locations-scroll-area",
                     )),
             )
             .child(self.render_sidebar_storage(cx))

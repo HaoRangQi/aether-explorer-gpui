@@ -3,27 +3,37 @@ use super::*;
 impl Explorer {
     pub(super) fn render_terminal_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         div().flex().flex_col().gap_2()
-            .child(self.section_title("终端应用", "Terminal application"))
             .child(div().flex().flex_wrap().gap_2().children(
                 aether_platform_macos::terminal::installed().into_iter().enumerate().map(|(index, (name, _))| {
                     let selected = self.settings.string("terminalApp") == name;
                     MaterialButton::new(("terminal-choice", index))
-                        .variant(if selected {ButtonVariant::Tonal} else {ButtonVariant::Outlined})
+                        .variant(if selected {ButtonVariant::Tonal} else {ButtonVariant::Text})
+                        .when(selected, |button| button.bg(color(ColorRole::PRIMARY_CONTAINER)).text_color(color(ColorRole::ON_PRIMARY_CONTAINER)))
                         .button_size(ButtonSize::Small).child(name.clone())
                         .on_click(cx.listener(move |this, _, _, cx| this.set_setting("terminalApp", name.clone().into(), cx)))
                 })))
+            .when_some(self.settings.local_path("terminalApp"), |d, path| {
+                let name = path.file_stem().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
+                d.child(div().id("selected-terminal-app").role(accesskit::Role::Group).aria_label(format!("{name} · {}", path.display())).w_full().min_w_0().flex().items_center().gap_3().p_3()
+                    .rounded(px(14.)).bg(color(ColorRole::PRIMARY_CONTAINER))
+                    .child(icon("check_circle").size(px(20.)).color(color(ColorRole::ON_PRIMARY_CONTAINER)))
+                    .child(div().flex_1().min_w_0().flex().flex_col().gap_1()
+                        .text_color(color(ColorRole::ON_PRIMARY_CONTAINER))
+                        .child(crate::ui_test::probe("terminal-current-app", div().truncate().font_weight(FontWeight::MEDIUM).child(name)))
+                        .child(div().truncate().text_size(px(12.)).child(path.display().to_string()))))
+            })
             .child(MaterialButton::new("terminal-choose-app").variant(ButtonVariant::Text)
                 .icon(icon("folder_open")).child(self.t("选择其他应用…", "Choose another application…"))
                 .on_click(cx.listener(|this, _, _, cx| {
-                    match aether_platform_macos::dialogs::choose_application() {
+                    this.native_dialog(aether_platform_macos::dialogs::choose_application(), cx, move |this, result, cx| match result {
                         Ok(Some(path)) => match aether_core::Settings::local_path_value(&path) {
                             Ok(value) => this.set_setting("terminalApp", value, cx),
                             Err(error) => { this.error = Some(error.to_string()); cx.notify(); }
                         },
                         Ok(None) => {},
                         Err(error) => { this.error = Some(error.to_string()); cx.notify(); }
-                    }
-                })))
+                    })
+                })).map(|element| crate::ui_test::probe("terminal-choose-app", element)))
             .when(self.settings.local_path("terminalApp").is_some(), |d| d.child(
                 div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t("自选应用仅打开目录；启动命令需要受支持的终端。", "Custom applications open folders only; startup commands require a supported terminal."))))
@@ -55,7 +65,7 @@ impl Explorer {
                         }, |this, result, cx| match result {
                             Ok(cleanup_error) => {
                                 this.reload_settings(cx);
-                                this.notice = Some(this.t("偏好设置已重置", "Preferences reset"));
+                                this.show_notice(this.t("偏好设置已重置", "Preferences reset"), cx);
                                 if let Some(error) = cleanup_error { this.error = Some(error); }
                             },
                             Err(error) => this.error = Some(error),

@@ -322,7 +322,12 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
     };
     match plan.action {
         Action::Application(app) => {
-            super::super::workspace::open_with(std::slice::from_ref(&plan.directory), &app)?
+            super::super::workspace::open_with(std::slice::from_ref(&plan.directory), &app)?;
+            // Opening a folder activates the app but may leave its window in the Dock.
+            // A separate reopen request lets the terminal restore its existing window.
+            let mut command = Command::new("/usr/bin/open");
+            command.arg("-a").arg(&app);
+            super::super::workspace::run(command)?;
         }
         Action::Url(url) => super::super::workspace::open_url(&url)?,
         Action::Shell(script) => {

@@ -123,52 +123,12 @@ pub fn init(seed: u32, dark: bool, font: Option<SharedString>, cx: &mut App) {
     theme::init_component_theme(palette(seed, dark), 1., cx);
     sync_tokens(&Settings::default(), cx);
 }
-/// Primary keeps the chosen hue. Rose and iris companions distinguish selection
-/// and supporting actions, with low-chroma neutral surfaces for reading files.
+/// Accents share one seed scheme; selection stays in the chosen hue family.
+/// Reading surfaces use that hue at low chroma, or neutral charcoal in dark mode.
 pub fn palette(seed: u32, dark: bool) -> Scheme {
     let hct = Hct::from_argb(0xff00_0000 | seed);
-    let companion =
-        |offset: f64| Hct::from_hct((hct.hue() + offset) % 360., 36., 78.).argb() & 0x00ff_ffff;
     let mut scheme = SeedScheme::new(seed).dark(dark).scheme();
-    let rose = SeedScheme::new(companion(150.)).dark(dark).scheme();
-    let iris = SeedScheme::new(companion(110.)).dark(dark).scheme();
-    for (target, source) in [
-        (ColorRole::SECONDARY, ColorRole::PRIMARY),
-        (ColorRole::ON_SECONDARY, ColorRole::ON_PRIMARY),
-        (ColorRole::SECONDARY_CONTAINER, ColorRole::PRIMARY_CONTAINER),
-        (
-            ColorRole::ON_SECONDARY_CONTAINER,
-            ColorRole::ON_PRIMARY_CONTAINER,
-        ),
-        (ColorRole::SECONDARY_FIXED, ColorRole::PRIMARY_FIXED),
-        (ColorRole::SECONDARY_FIXED_DIM, ColorRole::PRIMARY_FIXED_DIM),
-        (ColorRole::ON_SECONDARY_FIXED, ColorRole::ON_PRIMARY_FIXED),
-        (
-            ColorRole::ON_SECONDARY_FIXED_VARIANT,
-            ColorRole::ON_PRIMARY_FIXED_VARIANT,
-        ),
-    ] {
-        scheme = scheme.with_role(target, rose.get(source));
-    }
-    for (target, source) in [
-        (ColorRole::TERTIARY, ColorRole::PRIMARY),
-        (ColorRole::ON_TERTIARY, ColorRole::ON_PRIMARY),
-        (ColorRole::TERTIARY_CONTAINER, ColorRole::PRIMARY_CONTAINER),
-        (
-            ColorRole::ON_TERTIARY_CONTAINER,
-            ColorRole::ON_PRIMARY_CONTAINER,
-        ),
-        (ColorRole::TERTIARY_FIXED, ColorRole::PRIMARY_FIXED),
-        (ColorRole::TERTIARY_FIXED_DIM, ColorRole::PRIMARY_FIXED_DIM),
-        (ColorRole::ON_TERTIARY_FIXED, ColorRole::ON_PRIMARY_FIXED),
-        (
-            ColorRole::ON_TERTIARY_FIXED_VARIANT,
-            ColorRole::ON_PRIMARY_FIXED_VARIANT,
-        ),
-    ] {
-        scheme = scheme.with_role(target, iris.get(source));
-    }
-    let neutral = |tone| Color::argb(Hct::from_hct((hct.hue() + 110.) % 360., 5., tone).argb());
+    let neutral = |tone| Color::argb(Hct::from_hct(hct.hue(), 5., tone).argb());
     // Dark surfaces follow the user's charcoal reference rather than near-black HCT tones.
     for (role, light, dark_hex) in [
         (ColorRole::SURFACE, 98., 0x292927),
@@ -271,6 +231,23 @@ pub fn surface() -> Rgba {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn selection_tracks_the_chosen_theme_hue() {
+        for (_, seed) in SEEDS {
+            for dark in [false, true] {
+                let scheme = palette(*seed, dark);
+                let primary = Hct::from_argb(scheme.get(ColorRole::PRIMARY).to_argb()).hue();
+                let selected =
+                    Hct::from_argb(scheme.get(ColorRole::SECONDARY_CONTAINER).to_argb()).hue();
+                let difference = ((primary - selected + 180.).rem_euclid(360.) - 180.).abs();
+                assert!(
+                    difference < 20.,
+                    "selection detached from theme {seed:x} dark={dark}: hue difference {difference}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn built_in_palettes_keep_text_readable_in_both_modes() {
         for (_, seed) in SEEDS {

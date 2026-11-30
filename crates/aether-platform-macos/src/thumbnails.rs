@@ -474,7 +474,7 @@ fn generate(
     })
 }
 
-fn encode_png(image: &CGImage, max_size: u32) -> Result<(Vec<u8>, u32, u32)> {
+pub(crate) fn encode_png(image: &CGImage, max_size: u32) -> Result<(Vec<u8>, u32, u32)> {
     let (width, height) = (CGImage::width(Some(image)), CGImage::height(Some(image)));
     if width == 0 || height == 0 || width > 8192 || height > 8192 {
         return Err(limit("Native thumbnail dimensions exceed the image budget"));

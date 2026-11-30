@@ -1,9 +1,9 @@
 //! A native context menu projects the same action IDs used by GPUI controls.
 use aether_core::{AppError, AppErrorKind, Result};
 use objc2::{DefinedClass, MainThreadOnly, define_class, msg_send, rc::Retained, sel};
-use objc2_app_kit::{NSMenu, NSMenuItem, NSView};
-use objc2_foundation::{NSObject, NSObjectProtocol, NSString};
-use std::{cell::Cell, ffi::c_void};
+use objc2_app_kit::{NSMenu, NSMenuItem, NSView, NSWorkspace};
+use objc2_foundation::{NSCopying, NSObject, NSObjectProtocol, NSSize, NSString};
+use std::{cell::Cell, ffi::c_void, path::PathBuf};
 
 #[derive(Clone, Debug)]
 pub struct MenuEntry {
@@ -11,6 +11,7 @@ pub struct MenuEntry {
     /// An empty title creates a separator; its id is ignored.
     pub title: String,
     pub enabled: bool,
+    pub icon_path: Option<PathBuf>,
     pub children: Vec<MenuEntry>,
 }
 
@@ -50,6 +51,17 @@ fn build(entries: &[MenuEntry], target: &ContextMenuTarget) -> Result<Retained<N
         };
         item.setTag(entry.id as isize);
         item.setEnabled(entry.enabled);
+        if let Some(path) = &entry.icon_path {
+            let path = super::workspace::file_url(path)?.path().ok_or_else(|| {
+                AppError::new(
+                    AppErrorKind::InvalidPath,
+                    "Menu icon path is not representable",
+                )
+            })?;
+            let image = NSWorkspace::sharedWorkspace().iconForFile(&path).copy();
+            image.setSize(NSSize::new(16., 16.));
+            item.setImage(Some(&image));
+        }
         unsafe {
             item.setTarget(Some(target));
         }

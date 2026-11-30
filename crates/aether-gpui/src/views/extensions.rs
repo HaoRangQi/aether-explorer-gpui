@@ -117,11 +117,11 @@ impl Explorer {
     pub fn render_extension_editor(&self, cx: &mut Context<Self>) -> AnyElement {
         div().flex().flex_col().gap_3()
             .when(self.extension.pending_review,|d|d.child(div().text_color(color(ColorRole::TERTIARY)).child(self.t("请检查完整命令与目标。保存即表示已审阅此动作。", "Check the complete command and destination. Saving marks this action as reviewed."))))
-            .child(TextField::new("extension-label-field",&self.form["extension-label"]).label(self.t("菜单名称", "Menu label")).outlined())
+            .child(TextField::new("extension-label-field",&self.form["extension-label"]).label(self.t("菜单名称", "Menu label")).outlined().w_full())
             .child(div().flex().flex_wrap().gap_2().children([("terminal","终端","Terminal"),("shell","命令","Command"),("url","网页","Web URL"),("ai-assistant","AI 助手","AI assistant"),("ai-history","历史","History"),("calculate-hash","SHA-256","SHA-256")].into_iter().enumerate().map(|(i,(kind,zh,en))|MaterialButton::new(("extension-kind",i)).variant(if self.extension.kind==kind{ButtonVariant::Tonal}else{ButtonVariant::Outlined}).button_size(ButtonSize::Small).child(self.t(zh,en)).on_click(cx.listener(move|this,_,_,cx|{this.extension.kind=kind.into();cx.notify();})))))
-            .when(self.extension.kind=="terminal",|d|d.child(TextField::new("extension-terminal-field",&self.form["extension-terminal"]).label(self.t("终端应用", "Terminal application")).outlined()))
-            .when(matches!(self.extension.kind.as_str(),"shell"|"terminal"),|d|d.child(TextField::new("extension-command-field",&self.form["extension-command"]).label(self.t("命令模板", "Command template")).outlined()).child(div().text_size(px(12.)).child(self.t("变量：{path} {dir} {name} {currentPath}。变量自动转义，请勿再加引号。", "Variables: {path} {dir} {name} {currentPath}. Variables are escaped automatically; do not surround them with quotes."))))
-            .when(self.extension.kind=="url",|d|d.child(TextField::new("extension-url-field",&self.form["extension-url"]).label(self.t("网址模板", "URL template")).outlined()))
+            .when(self.extension.kind=="terminal",|d|d.child(TextField::new("extension-terminal-field",&self.form["extension-terminal"]).label(self.t("终端应用", "Terminal application")).outlined().w_full()))
+            .when(matches!(self.extension.kind.as_str(),"shell"|"terminal"),|d|d.child(TextField::new("extension-command-field",&self.form["extension-command"]).label(self.t("命令模板", "Command template")).outlined().w_full()).child(div().text_size(px(12.)).child(self.t("变量：{path} {dir} {name} {currentPath}。变量自动转义，请勿再加引号。", "Variables: {path} {dir} {name} {currentPath}. Variables are escaped automatically; do not surround them with quotes."))))
+            .when(self.extension.kind=="url",|d|d.child(TextField::new("extension-url-field",&self.form["extension-url"]).label(self.t("网址模板", "URL template")).outlined().w_full()))
             .child(MaterialSwitch::new("extension-cwd",self.t("以当前目录执行", "Use current folder")).show_label(true).checked(self.extension.current_directory).on_change(cx.listener(|this,on:&bool,_,cx|{this.extension.current_directory = *on;cx.notify();})))
             .child(MaterialSwitch::new("extension-confirm",self.t("执行前确认", "Confirm before running")).show_label(true).checked(self.extension.confirm).on_change(cx.listener(|this,on:&bool,_,cx|{this.extension.confirm = *on;cx.notify();})))
             .child(MaterialSwitch::new("extension-enabled-edit",self.t("启用动作", "Enable action")).show_label(true).checked(self.extension.enabled).on_change(cx.listener(|this,on:&bool,_,cx|{this.extension.enabled = *on;cx.notify();})))
@@ -172,88 +172,107 @@ impl Explorer {
         self.set_setting("contextMenuExtensions", Value::Array(actions), cx);
     }
     fn import_extensions(&mut self, cx: &mut Context<Self>) {
-        let path = match dialogs::choose_files(false, &["json"]) {
-            Ok(paths) => paths.into_iter().next(),
-            Err(e) => {
-                self.error = Some(e.to_string());
-                return;
-            }
-        };
-        let Some(path) = path else { return };
-        let current = self
-            .settings
-            .values
-            .get("contextMenuExtensions")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        self.job(
-            move || {
-                if std::fs::metadata(&path).map_err(|e| e.to_string())?.len() > 4 * 1024 * 1024 {
-                    return Err("Extension import exceeds 4 MiB".into());
-                }
-                let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-                import_actions(&current, &bytes)
-            },
-            |this, result, cx| match result {
-                Ok(actions) => {
-                    this.set_setting("contextMenuExtensions", Value::Array(actions), cx);
-                    this.notice = Some(this.t(
-                        "已导入，审阅后方可启用",
-                        "Imported. Review each action before enabling it.",
-                    ));
-                }
-                Err(e) => this.error = Some(e),
-            },
+        self.native_dialog(
+            dialogs::choose_files(false, &["json"]),
             cx,
+            move |this, result, cx| {
+                let path = match result {
+                    Ok(paths) => paths.into_iter().next(),
+                    Err(e) => {
+                        this.error = Some(e.to_string());
+                        return;
+                    }
+                };
+                let Some(path) = path else { return };
+                let current = this
+                    .settings
+                    .values
+                    .get("contextMenuExtensions")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                this.job(
+                    move || {
+                        if std::fs::metadata(&path).map_err(|e| e.to_string())?.len()
+                            > 4 * 1024 * 1024
+                        {
+                            return Err("Extension import exceeds 4 MiB".into());
+                        }
+                        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+                        import_actions(&current, &bytes)
+                    },
+                    |this, result, cx| match result {
+                        Ok(actions) => {
+                            this.set_setting("contextMenuExtensions", Value::Array(actions), cx);
+                            this.show_notice(
+                                this.t(
+                                    "已导入，审阅后方可启用",
+                                    "Imported. Review each action before enabling it.",
+                                ),
+                                cx,
+                            );
+                        }
+                        Err(e) => this.error = Some(e),
+                    },
+                    cx,
+                );
+            },
         );
     }
     fn export_extensions(&mut self, cx: &mut Context<Self>) {
-        let path = match dialogs::save_file(None, "Aether-extensions.json") {
-            Ok(path) => path,
-            Err(e) => {
-                self.error = Some(e.to_string());
-                return;
-            }
-        };
-        let Some(path) = path else { return };
-        let actions = self
-            .settings
-            .values
-            .get("contextMenuExtensions")
-            .cloned()
-            .unwrap_or_else(|| json!([]));
-        self.job(
-            move || {
-                let contents = serde_json::to_vec_pretty(&actions).map_err(|e| e.to_string())?;
-                let plan = aether_core::operations::prepare_operation(
-                    aether_core::operations::FileOperation::CreateFile {
-                        parent: path.parent().ok_or("Missing parent")?.into(),
-                        name: path.file_name().ok_or("Missing name")?.into(),
-                        contents,
-                    },
-                    aether_core::ConflictStrategy::Replace,
-                )
-                .map_err(|e| e.to_string())?
-                .confirm();
-                let result = aether_core::operations::execute_operation(
-                    &plan,
-                    &aether_platform_macos::MacAtomicFs,
-                    &aether_platform_macos::MacTrash,
-                    &Default::default(),
-                );
-                if result.state == aether_core::TaskState::Failed {
-                    return Err(format!("{:?}", result.effects));
-                }
-                Ok(())
-            },
-            |this, result, _| match result {
-                Ok(()) => {
-                    this.notice = Some(this.t("扩展配置已导出", "Extension configuration exported"))
-                }
-                Err(e) => this.error = Some(e),
-            },
+        self.native_dialog(
+            dialogs::save_file(None, "Aether-extensions.json"),
             cx,
+            move |this, result, cx| {
+                let path = match result {
+                    Ok(path) => path,
+                    Err(e) => {
+                        this.error = Some(e.to_string());
+                        return;
+                    }
+                };
+                let Some(path) = path else { return };
+                let actions = this
+                    .settings
+                    .values
+                    .get("contextMenuExtensions")
+                    .cloned()
+                    .unwrap_or_else(|| json!([]));
+                this.job(
+                    move || {
+                        let contents =
+                            serde_json::to_vec_pretty(&actions).map_err(|e| e.to_string())?;
+                        let plan = aether_core::operations::prepare_operation(
+                            aether_core::operations::FileOperation::CreateFile {
+                                parent: path.parent().ok_or("Missing parent")?.into(),
+                                name: path.file_name().ok_or("Missing name")?.into(),
+                                contents,
+                            },
+                            aether_core::ConflictStrategy::Replace,
+                        )
+                        .map_err(|e| e.to_string())?
+                        .confirm();
+                        let result = aether_core::operations::execute_operation(
+                            &plan,
+                            &aether_platform_macos::MacAtomicFs,
+                            &aether_platform_macos::MacTrash,
+                            &Default::default(),
+                        );
+                        if result.state == aether_core::TaskState::Failed {
+                            return Err(format!("{:?}", result.effects));
+                        }
+                        Ok(())
+                    },
+                    |this, result, cx| match result {
+                        Ok(()) => this.show_notice(
+                            this.t("扩展配置已导出", "Extension configuration exported"),
+                            cx,
+                        ),
+                        Err(e) => this.error = Some(e),
+                    },
+                    cx,
+                );
+            },
         );
     }
     pub fn invoke_extension(
@@ -310,7 +329,7 @@ impl Explorer {
             return;
         };
         self.dialog = None;
-        self.notice = Some(self.t("扩展动作已启动", "Extension action started"));
+        self.show_notice(self.t("扩展动作已启动", "Extension action started"), cx);
         self.job(
             move || {
                 let mut handle =
@@ -320,9 +339,9 @@ impl Explorer {
                 }
                 Ok(())
             },
-            |this, result, _| match result {
+            |this, result, cx| match result {
                 Ok(()) => {
-                    this.notice = Some(this.t("扩展动作已完成", "Extension action completed"))
+                    this.show_notice(this.t("扩展动作已完成", "Extension action completed"), cx)
                 }
                 Err(e) => this.error = Some(e),
             },
@@ -342,12 +361,12 @@ impl Explorer {
                 aether_core::fs::calculate_sha256(&entry.path, &Default::default())
                     .map_err(|e| e.to_string())
             },
-            |this, result, _| match result {
+            |this, result, cx| match result {
                 Ok(hash) => {
                     if let Err(e) = this.native_clipboard.borrow_mut().write_text(&hash) {
                         this.error = Some(e.to_string());
                     } else {
-                        this.notice = Some(format!("SHA-256: {hash}"));
+                        this.show_notice(format!("SHA-256: {hash}"), cx);
                     }
                 }
                 Err(e) => this.error = Some(e),

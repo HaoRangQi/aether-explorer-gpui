@@ -1,0 +1,25 @@
+# Agent Note: 普通提示使用紧凑浮层和统一三秒生命周期
+
+Status: implemented
+
+## Problem
+
+普通提示由约40处生产者直接写入`Option<String>`，没有统一截止时间。`views/mod.rs`在正文后插入整行横幅，占用952dp宽度并改变文件视口高度。用户要求缩为紧凑提示，3秒自动消失，并在X外显示参考图中的Wave·4dp倒计时。
+
+## Decision
+
+`views/chrome/notice.rs`是普通提示的唯一生命周期和渲染owner。所有生产者调用`show_notice`，每次创建新的单调时钟截止时间与动画序号；保存的GPUI Task在替换或关闭时取消，窗口销毁时一同释放。新提示即使文字相同也重新计时。到期移除由Task负责，进度绘制读取同一截止时间，隐藏或无动画帧时仍能关闭。
+
+浮层复用`gpui-base::Toast`的Alert语义，绝对定位于正文右下角，宽360dp、高64dp，长文本单行省略。小型关闭按钮放在48dp真实`CircularProgress::wavy()`的中心，使用4dp描边。Reduce Motion由库停止动态效果，计时不变。错误提示继续手动关闭，状态栏和文件布局保持原位置。删除旧普通横幅和`render_message`中的success分支，保留独立`render_error`。
+
+## Alternatives considered
+
+- 使用库的`ToastManager`和`ToastStack`：已有排队、暂停和进出场状态，但本需求只有一条替换式提示、严格从出现计时3秒；引入堆叠和过渡会增加无用状态。复用语义根组件和真实进度组件即可。
+- 仅依靠动画进度删除：代码短，但Reduce Motion或没有绘制帧时不保证到期执行；采用独立Task与同源时钟。
+- 在每个生产者各加timer：局部改动直接，但旧timer可能清除新消息，且持续复制生命周期规则；统一入口替换所有直接赋值。
+
+## Consequences
+
+增加一个约150行的瞬态反馈owner，所有生产者只迁移调用，未改变设置、数据库或业务任务语义。单条提示自动消失，完整操作结果仍由既有操作历史保留。错误不参与自动消失。基线`DESIGN.md`同步此行为；其它现有ADR未定义提示生命周期，无冲突或重复决定。
+
+验证覆盖宽度与无重排、X与圆环中心、实际进度值递减、3秒关闭、同文替换、手动关闭、窄窗口长文、Reduce Motion、无绘制帧下到期及持久错误保留。RED记录为`docs/evidence/notice-red.json`，最终结果及实际绘制截图由`notice-final.json`和`notice-final-captures/`保存。

@@ -1,3 +1,5 @@
+mod directory;
+
 use crate::{
     i18n::Language,
     services::AppServices,
@@ -7,7 +9,7 @@ use crate::{
     },
     theme,
 };
-use aether_core::{CancelToken, CollectionId, EntryKey, FileEntry, Location, RequestKey, Settings};
+use aether_core::{CollectionId, EntryKey, FileEntry, Location, RequestKey, Settings};
 use aether_platform_macos::{AppPaths, workspace};
 use gpui_kit::{
     base::input::{InputEvent, InputState},
@@ -21,8 +23,11 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Instant};
 actions!(
     aether,
     [
+        NewDefault,
         NewTab,
         NewWindow,
+        MoveTabToNewWindow,
+        ShowTabWindowMenu,
         CloseTab,
         Quit,
         Refresh,
@@ -92,7 +97,7 @@ pub struct Explorer {
     pub dialog: Option<Dialog>,
     pub dialog_error: Option<String>,
     pub dialog_busy: bool,
-    pub notice: Option<String>,
+    pub(crate) notice: crate::views::chrome::notice::NoticeState,
     pub error: Option<String>,
     pub show_preview: bool,
     pub preview_text: Option<String>,
@@ -100,6 +105,7 @@ pub struct Explorer {
     pub clipboard: Option<(Vec<PathBuf>, bool)>,
     pub sort_menu: bool,
     pub more_menu: bool,
+    pub open_with_menu: Option<crate::views::contextmenu::FileMenuOrigin>,
     pub import_menu: bool,
     pub quick_create_generation: u64,
     pub sidebar_visible: bool,
@@ -152,6 +158,7 @@ pub struct Explorer {
     pub extension: crate::views::extensions::ExtensionEditor,
     pub pointer: crate::views::interaction::PointerState,
     pub quit_when_idle: bool,
+    pub(crate) tab_ui: crate::views::tabs::TabUi,
 }
 impl Explorer {
     pub fn new(
@@ -240,7 +247,7 @@ impl Explorer {
             dialog: None,
             dialog_error: None,
             dialog_busy: false,
-            notice: None,
+            notice: Default::default(),
             error: None,
             show_preview: false,
             preview_text: None,
@@ -248,6 +255,7 @@ impl Explorer {
             clipboard: None,
             sort_menu: false,
             more_menu: false,
+            open_with_menu: None,
             import_menu: false,
             quick_create_generation: 0,
             sidebar_visible: true,
@@ -299,6 +307,7 @@ impl Explorer {
             extension: Default::default(),
             pointer: Default::default(),
             quit_when_idle: false,
+            tab_ui: Default::default(),
         };
         this.focus.focus(window, cx);
         this.subscriptions
@@ -360,9 +369,9 @@ impl Explorer {
                         .iter()
                         .filter(|e| e.outcome == aether_core::ItemOutcome::Failed)
                         .count();
-                    self.notice = Some(format!(
+                    self.show_notice(format!(
                         "操作结束：完成 {completed} 项，失败 {failed} 项。可在操作历史查看详情。"
-                    ));
+                    ), cx);
                     if !result.warnings.is_empty() {
                         self.error = Some(
                             result
@@ -440,15 +449,16 @@ impl Explorer {
                         Language::Chinese
                     };
                     this.show_preview = this.settings.bool("showPreviewPanel");
-                    this.seed = theme::parse_hex(this.settings.string("accentColor"))
-                        .unwrap_or(theme::DEFAULT_SEED);
                     this.apply_theme(cx);
                     this.load_wallpaper(cx);
                     if this.services.recovered_operations > 0 {
-                        this.notice = Some(format!(
-                            "{} interrupted operations require review in History",
-                            this.services.recovered_operations
-                        ));
+                        this.show_notice(
+                            format!(
+                                "{} interrupted operations require review in History",
+                                this.services.recovered_operations
+                            ),
+                            cx,
+                        );
                     }
                 }
                 Err(e) => this.error = Some(e),
@@ -478,6 +488,8 @@ impl Explorer {
         );
     }
     pub fn apply_theme(&mut self, cx: &mut Context<Self>) {
+        self.seed =
+            theme::parse_hex(self.settings.string("accentColor")).unwrap_or(theme::DEFAULT_SEED);
         self.language = crate::i18n::apply_settings(
             &self.settings,
             &workspace::preferred_languages()
@@ -520,15 +532,8 @@ impl Explorer {
             return;
         }
         match key {
-            "mode" | "fontFamily" => self.apply_theme(cx),
+            "mode" | "fontFamily" | "accentColor" => self.apply_theme(cx),
             key if key.starts_with("color") => self.apply_theme(cx),
-            "accentColor" => {
-                self.seed = gpui_kit_material::color::dynamic::SeedScheme::parse_hex(
-                    self.settings.string("accentColor"),
-                )
-                .unwrap_or(theme::DEFAULT_SEED);
-                self.apply_theme(cx);
-            }
             "language" | "languageOptions" | "followSystemLanguage" => self.apply_theme(cx),
             "enableLiquidGlass" | "enableMica" | "transparency" | "blurIntensity" => {
                 self.assets.native_revision = None;
@@ -629,430 +634,6 @@ impl Explorer {
         });
         self.load_active(cx);
     }
-    pub fn load_active(&mut self, cx: &mut Context<Self>) {
-        let index = self.tab().active_pane;
-        self.load_pane(index, cx);
-    }
-    pub fn load_pane(&mut self, pane_index: usize, cx: &mut Context<Self>) {
-        let tab = self.tab_mut();
-        let tab_id = tab.id;
-        let pane = &mut tab.panes[pane_index];
-        let request = pane.begin(tab_id);
-        let location = pane.location.clone();
-        let cancel = pane.cancel.clone();
-        pane.entries = Arc::new(Vec::new());
-        pane.projected = Default::default();
-        let hidden = self.settings.bool("showHiddenFiles");
-        let store = self.services.store.clone();
-        let remote_service = self.services.remote.clone();
-        let semaphore = self.services.directory_slots.clone();
-        let services = self.services.clone();
-        if let Location::Local(path) = &location {
-            self.ensure_watcher(pane_index, path.clone(), cx);
-            self.load_local_stream(path.clone(), hidden, request, cancel, cx);
-            return;
-        }
-        let task = services.runtime.spawn(async move {
-            let _permit = semaphore.acquire_owned().await.map_err(|e| e.to_string())?;
-            tokio::task::spawn_blocking(move || match location {
-                Location::Local(path) => aether_core::fs::list_directory(&path, hidden, &cancel)
-                    .map_err(|e| e.to_string()),
-                Location::Collection(collection) => {
-                    let locations = store
-                        .list_collection(&collection)
-                        .map_err(|e| e.to_string())?;
-                    let mut entries = Vec::new();
-                    for location in locations {
-                        cancel.check().map_err(|e| e.to_string())?;
-                        if let Location::Local(path) = location
-                            && let Ok(entry) = FileEntry::from_path(&path)
-                        {
-                            entries.push(entry);
-                        }
-                    }
-                    Ok(entries)
-                }
-                Location::Remote { connection, path } => {
-                    let remote = remote_service;
-                    let config = remote
-                        .connections()
-                        .map_err(|e| e.to_string())?
-                        .into_iter()
-                        .find(|c| c.id == connection.0)
-                        .ok_or("连接配置不存在".to_string())?;
-                    remote
-                        .list(&config, &path, hidden, &cancel)
-                        .map(|rows| {
-                            rows.into_iter()
-                                .map(|row| row.into_file_entry(&connection.0))
-                                .collect()
-                        })
-                        .map_err(|e| e.to_string())
-                }
-            })
-            .await
-            .map_err(|e| e.to_string())?
-        });
-        cx.spawn(async move |this, cx| {
-            let result = task.await.map_err(|e| e.to_string()).and_then(|x| x);
-            let _ = this.update(cx, |this, cx| this.receive_directory(request, result, cx));
-        })
-        .detach();
-        cx.notify();
-    }
-    fn ensure_watcher(&mut self, index: usize, path: PathBuf, cx: &mut Context<Self>) {
-        if self.tab().panes[index].watching {
-            return;
-        }
-        let tab_id = self.tab().id;
-        let pane = &mut self.tab_mut().panes[index];
-        pane.watching = true;
-        let pane_id = pane.id;
-        let cancel = pane.watcher_cancel.clone();
-        let watcher = self.services.watcher.clone();
-        let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
-        let watched_path = path.clone();
-        self.services.runtime.spawn_blocking(move || {
-            let subscription = match watcher.subscribe(&path) {
-                Ok(subscription) => subscription,
-                Err(error) => {
-                    let _ = sender.blocking_send(Some(error.to_string()));
-                    return;
-                }
-            };
-            while !cancel.is_cancelled() {
-                match subscription
-                    .receiver
-                    .recv_timeout(std::time::Duration::from_millis(250))
-                {
-                    Ok(event) => {
-                        let _ = sender.try_send(event.detail);
-                    }
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-                    Err(_) => break,
-                }
-            }
-        });
-        cx.spawn(async move |this, cx| {
-            while let Some(error) = receiver.recv().await {
-                if this
-                    .update(cx, |this, cx| {
-                        let Some(tab_index) = this.tabs.iter().position(|tab| tab.id == tab_id)
-                        else {
-                            return false;
-                        };
-                        let Some(pane_index) = this.tabs[tab_index].panes.iter().position(|pane| {
-                            pane.id == pane_id
-                                && pane.location == Location::Local(watched_path.clone())
-                        }) else {
-                            return false;
-                        };
-                        if let Some(error) = error {
-                            this.error = Some(error);
-                            cx.notify();
-                            return false;
-                        }
-                        if this.active_tab == tab_index {
-                            this.load_pane(pane_index, cx);
-                        }
-                        true
-                    })
-                    .ok()
-                    != Some(true)
-                {
-                    break;
-                }
-            }
-        })
-        .detach();
-    }
-    pub fn activate_tab(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
-        for pane in &mut self.tab_mut().panes {
-            pane.cancel.cancel();
-            pane.watcher_cancel.cancel();
-            pane.watching = false;
-        }
-        self.preview_attachment = None;
-        self.native_preview = None;
-        self.active_tab = index;
-        self.page = Page::Files;
-        let query = self.tab().query.clone();
-        self.search_input
-            .update(cx, |state, cx| state.set_value(query, window, cx));
-        for pane in &mut self.tab_mut().panes {
-            pane.watcher_cancel = CancelToken::new();
-        }
-        self.load_active(cx);
-        cx.notify();
-    }
-    fn load_local_stream(
-        &self,
-        path: PathBuf,
-        hidden: bool,
-        request: RequestKey,
-        cancel: aether_core::CancelToken,
-        cx: &mut Context<Self>,
-    ) {
-        let (sender, mut receiver) = tokio::sync::mpsc::channel(8);
-        let semaphore = self.services.directory_slots.clone();
-        self.services.runtime.spawn(async move {
-            let Ok(_permit) = semaphore.acquire_owned().await else {
-                return;
-            };
-            let _ = tokio::task::spawn_blocking(move || {
-                aether_core::fs::scan_local_directory(&path, hidden, request, &cancel, |event| {
-                    sender.blocking_send(event).is_ok()
-                })
-            })
-            .await;
-        });
-        cx.spawn(async move |this, cx| {
-            while let Some(event) = receiver.recv().await {
-                if this
-                    .update(cx, |this, cx| this.receive_directory_event(event, cx))
-                    .ok()
-                    != Some(true)
-                {
-                    break;
-                }
-            }
-        })
-        .detach();
-    }
-    fn receive_directory_event(
-        &mut self,
-        event: aether_core::DirectoryEvent,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        use aether_core::DirectoryEvent;
-        let request = match &event {
-            DirectoryEvent::Batch { request, .. }
-            | DirectoryEvent::Finished { request, .. }
-            | DirectoryEvent::Failed { request, .. } => *request,
-        };
-        let Some(tab) = self.tabs.iter_mut().find(|tab| tab.accepts(request)) else {
-            return false;
-        };
-        let pane = tab
-            .panes
-            .iter_mut()
-            .find(|pane| pane.id == request.pane_id)
-            .unwrap();
-        let mut project = false;
-        match event {
-            DirectoryEvent::Batch { entries, .. } => {
-                let start = pane.entries.len();
-                let query = tab.query.to_lowercase();
-                Arc::make_mut(&mut pane.entries).extend(entries);
-                for index in start..pane.entries.len() {
-                    let entry = &pane.entries[index];
-                    if entry.display_name.to_lowercase().contains(&query) {
-                        pane.projected
-                            .alternating_rows
-                            .push(pane.projected.indices.len() % 2 == 1);
-                        pane.projected.rows.push(projection::Row::Entry(index));
-                        pane.projected.indices.push(index);
-                        pane.projected.keys.push(entry.key.clone());
-                    }
-                }
-            }
-            DirectoryEvent::Finished { warnings, .. } => {
-                pane.loading = if warnings.is_empty() {
-                    LoadState::Ready
-                } else {
-                    LoadState::Partial(
-                        warnings
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect::<Vec<_>>()
-                            .join("；"),
-                    )
-                };
-                project = true;
-            }
-            DirectoryEvent::Failed { error, .. } => {
-                pane.loading = if pane.entries.is_empty() {
-                    LoadState::Failed(error.to_string())
-                } else {
-                    LoadState::Partial(error.to_string())
-                };
-                project = true;
-            }
-        }
-        if project {
-            self.reproject_key(request, cx);
-        }
-        cx.notify();
-        true
-    }
-    fn receive_directory(
-        &mut self,
-        request: RequestKey,
-        result: Result<Vec<FileEntry>, String>,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(tab) = self.tabs.iter_mut().find(|tab| tab.accepts(request)) else {
-            return;
-        };
-        let pane = tab
-            .panes
-            .iter_mut()
-            .find(|p| p.id == request.pane_id)
-            .unwrap();
-        match result {
-            Ok(entries) => {
-                pane.entries = Arc::new(entries);
-                pane.loading = LoadState::Ready;
-            }
-            Err(error) => pane.loading = LoadState::Failed(error),
-        }
-        self.reproject_key(request, cx);
-        cx.notify();
-    }
-    pub fn set_group(&mut self, group: projection::Group, cx: &mut Context<Self>) {
-        self.tab_mut().group = group;
-        self.sort_menu = false;
-        if group != projection::Group::Application {
-            self.reproject(cx);
-            return;
-        }
-        let tab = self.tab();
-        let pane = tab.pane();
-        let request = RequestKey {
-            tab_id: tab.id,
-            pane_id: pane.id,
-            generation: pane.generation,
-        };
-        let entries = pane.entries.clone();
-        cx.spawn(async move |this, cx| {
-            let mut names = std::collections::HashMap::new();
-            for chunk in entries.chunks(24) {
-                let chunk = chunk.to_vec();
-                let batch = this
-                    .update(cx, |this, _| {
-                        if !this.tabs.iter().any(|t| {
-                            t.accepts(request) && t.group == projection::Group::Application
-                        }) {
-                            return None;
-                        }
-                        Some(
-                            chunk
-                                .into_iter()
-                                .filter(|entry| {
-                                    !entry.is_dir && matches!(entry.key.0, Location::Local(_))
-                                })
-                                .map(|entry| {
-                                    let name = aether_platform_macos::workspace::open_with_options(
-                                        &entry.path,
-                                    )
-                                    .ok()
-                                    .and_then(|options| {
-                                        options.into_iter().find(|app| app.is_default)
-                                    })
-                                    .map(|app| app.name)
-                                    .unwrap_or_else(|| "无默认应用".into());
-                                    (entry.key, name)
-                                })
-                                .collect::<Vec<_>>(),
-                        )
-                    })
-                    .ok()
-                    .flatten();
-                let Some(batch) = batch else {
-                    return;
-                };
-                names.extend(batch);
-                cx.background_executor()
-                    .timer(std::time::Duration::from_millis(8))
-                    .await;
-            }
-            let _ = this.update(cx, |this, cx| {
-                if let Some(tab) = this
-                    .tabs
-                    .iter_mut()
-                    .find(|t| t.accepts(request) && t.group == projection::Group::Application)
-                {
-                    let pane = tab
-                        .panes
-                        .iter_mut()
-                        .find(|p| p.id == request.pane_id)
-                        .unwrap();
-                    pane.projection_metadata.applications = names;
-                    this.reproject_key(request, cx);
-                }
-            });
-        })
-        .detach();
-    }
-    pub fn cycle_sort(&mut self, sort: projection::Sort, cx: &mut Context<Self>) {
-        let tab = self.tab_mut();
-        if tab.sort == sort {
-            if tab.descending {
-                tab.sort = projection::Sort::Unsorted;
-                tab.descending = false;
-            } else {
-                tab.descending = true;
-            }
-        } else {
-            tab.sort = sort;
-            tab.descending = false;
-        }
-        self.sort_menu = false;
-        self.reproject(cx);
-    }
-    pub fn reproject(&mut self, cx: &mut Context<Self>) {
-        let tab = self.tab();
-        let pane = tab.pane();
-        self.reproject_key(
-            RequestKey {
-                tab_id: tab.id,
-                pane_id: pane.id,
-                generation: pane.generation,
-            },
-            cx,
-        );
-    }
-    fn reproject_key(&self, key: RequestKey, cx: &mut Context<Self>) {
-        let Some(tab) = self.tabs.iter().find(|t| t.accepts(key)) else {
-            return;
-        };
-        let pane = tab.panes.iter().find(|p| p.id == key.pane_id).unwrap();
-        let entries = pane.entries.clone();
-        let mut metadata = pane.projection_metadata.clone();
-        let store = self.services.store.clone();
-        let query = tab.query.clone();
-        let sort = tab.sort;
-        let group = tab.group;
-        let descending = tab.descending;
-        let query_copy = query.clone();
-        self.job(
-            move || {
-                if group == projection::Group::Tags {
-                    metadata.tags = store.tag_assignments().map_err(|e| e.to_string())?;
-                }
-                Ok(projection::project_entries_with_metadata(
-                    &entries, &query, sort, descending, group, &metadata,
-                ))
-            },
-            move |this, result, _| {
-                let Some(tab) = this.tabs.iter_mut().find(|t| {
-                    t.accepts(key)
-                        && t.query == query_copy
-                        && t.sort == sort
-                        && t.group == group
-                        && t.descending == descending
-                }) else {
-                    return;
-                };
-                if let Ok(projected) = result {
-                    let pane = tab.panes.iter_mut().find(|p| p.id == key.pane_id).unwrap();
-                    pane.selection.retain_visible(&projected.keys);
-                    pane.projected = projected;
-                }
-            },
-            cx,
-        );
-    }
     pub fn select_entry(
         &mut self,
         pane_index: usize,
@@ -1104,8 +685,10 @@ impl Explorer {
         }
     }
     pub fn new_tab(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
+        crate::state::tab_transfer::suspend(self.tab_mut());
         self.tabs.push(Tab::new(location));
         self.active_tab = self.tabs.len() - 1;
+        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
         self.page = Page::Files;
         self.search_input
             .update(cx, |s, cx| s.set_value("", window, cx));
@@ -1133,6 +716,7 @@ impl Explorer {
         cx.notify();
     }
     pub fn show_dialog(&mut self, dialog: Dialog, window: &mut Window, cx: &mut Context<Self>) {
+        self.assets.dialog_scroll.set_offset(Point::default());
         let selected = self.selected();
         let unavailable = match dialog {
             Dialog::Rename => {
@@ -1394,8 +978,10 @@ pub fn run() -> anyhow::Result<()> {
 }
 pub fn register_keymap(cx: &mut App) {
     cx.bind_keys([
-        KeyBinding::new("cmd-n", NewTab, Some("Explorer")),
+        KeyBinding::new("cmd-n", NewDefault, Some("Explorer")),
         KeyBinding::new("cmd-shift-n", NewWindow, Some("Explorer")),
+        KeyBinding::new("cmd-alt-shift-n", MoveTabToNewWindow, Some("Explorer")),
+        KeyBinding::new("cmd-alt-t", ShowTabWindowMenu, Some("Explorer")),
         KeyBinding::new("cmd-w", CloseTab, Some("Explorer")),
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-r", Refresh, Some("Explorer")),
@@ -1431,23 +1017,39 @@ pub fn open_window(
     location: Location,
     cx: &mut App,
 ) -> anyhow::Result<()> {
+    create_window(services, paths, location, None, true, cx).map(|_| ())
+}
+pub(crate) fn create_window(
+    services: Arc<AppServices>,
+    paths: AppPaths,
+    location: Location,
+    placement: Option<Bounds<Pixels>>,
+    show: bool,
+    cx: &mut App,
+) -> anyhow::Result<(AnyWindowHandle, Entity<Explorer>)> {
+    #[cfg(feature = "visual-test")]
+    if placement.is_some()
+        && crate::ui_test::is_running_smoke()
+        && crate::ui_test::FAIL_NEXT_TAB_WINDOW.with(|flag| flag.replace(false))
+    {
+        anyhow::bail!("Injected tab-window creation failure");
+    }
     let (handle, entity) = gpui_kit::open_window(
         WindowOptions {
             // macOS headless mode only changes Dock policy; hidden smoke windows
             // also keep real desktop pointer/key events out of synthetic input.
-            show: !crate::ui_test::is_running_smoke(),
-            focus: !crate::ui_test::is_running_smoke(),
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                None,
-                size(px(1200.), px(800.)),
-                cx,
-            ))),
+            show: show && !crate::ui_test::is_running_smoke(),
+            focus: show && !crate::ui_test::is_running_smoke(),
+            window_bounds: Some(WindowBounds::Windowed(
+                placement.unwrap_or_else(|| Bounds::centered(None, size(px(1200.), px(800.)), cx)),
+            )),
             window_min_size: Some(size(px(900.), px(600.))),
             titlebar: Some(TitlebarOptions {
                 title: Some("Aether Explorer".into()),
                 appears_transparent: true,
                 traffic_light_position: Some(point(px(12.), px(16.))),
             }),
+            app_owns_titlebar_drag: true,
             app_id: Some("com.aether.explorer.gpui".into()),
             ..Default::default()
         },
@@ -1462,6 +1064,7 @@ pub fn open_window(
     }
     #[cfg(feature = "visual-test")]
     if let Some(path) = argument_value("--capture") {
+        let entity = entity.clone();
         let capture_path = PathBuf::from(path);
         let page = argument_value("--capture-page");
         let mode = argument_value("--capture-mode");
@@ -1469,7 +1072,7 @@ pub fn open_window(
             cx.background_executor()
                 .timer(std::time::Duration::from_millis(900))
                 .await;
-            let _ = entity.update(cx, |this, cx| {
+            entity.update(cx, |this, cx| {
                 if let Some(page) = page {
                     this.page = match page.as_str() {
                         "settings" => Page::Settings,
@@ -1501,16 +1104,14 @@ pub fn open_window(
                 },
                 Ok(Err(error)) | Err(error) => eprintln!("AETHER_CAPTURE_ERROR {error}"),
             }
-            let _ = cx.update(|cx| {
+            cx.update(|cx| {
                 crate::views::native::cancel_window_work(cx);
                 cx.quit();
             });
         })
         .detach();
     }
-    #[cfg(not(feature = "visual-test"))]
-    let _ = (handle, entity);
-    Ok(())
+    Ok((handle, entity))
 }
 pub fn startup_trace(message: &str) {
     if std::env::var_os("AETHER_GPUI_TRACE").is_some() {

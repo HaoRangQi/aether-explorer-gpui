@@ -11,6 +11,7 @@ pub(super) async fn run(
         this.tab().pane().loading == LoadState::Ready
     })
     .await?;
+    click(handle, ("sidebar-section", 3usize), cx)?;
     click(handle, ("place", 2usize), cx)?;
     key(handle, "cmd-2", cx)?;
     ensure!(
@@ -154,6 +155,8 @@ pub(super) async fn run(
     );
     click(handle, "dialog-cancel", cx)?;
     completed.push("new-file-dialog-layout-and-input-focus");
+    open_with_layout(handle, entity, completed, cx).await?;
+    related_dialogs(handle, entity, completed, cx).await?;
 
     key(handle, "cmd-t", cx)?;
     ensure!(
@@ -194,6 +197,140 @@ pub(super) fn capture(handle: AnyWindowHandle, name: &str, cx: &mut AsyncApp) ->
         }
         Ok(())
     })??;
+    Ok(())
+}
+
+fn probed_bounds(handle: AnyWindowHandle, id: ElementId) -> Result<Bounds<Pixels>> {
+    super::super::BOUNDS
+        .with(|all| all.borrow().get(&(handle.window_id(), id)).copied())
+        .context("layout probe did not record bounds")
+}
+
+async fn open_with_layout(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    entity.update(cx, |this, cx| {
+        this.open_with_applications = (0..12)
+            .map(|index| aether_platform_macos::workspace::OpenWithApplication {
+                name: format!("Example media application {index:02} with a long display name"),
+                path: PathBuf::from(format!(
+                    "/Applications/Creative Tools/Example Media Suite {index:02}.app/Contents/MacOS/Example Media Suite {index:02}"
+                )),
+                bundle_id: Some(format!("test.example.media.{index:02}")),
+                is_default: index == 0,
+            })
+            .collect();
+        this.dialog = Some(Dialog::OpenWith);
+        cx.notify();
+    });
+    frames(handle, cx, 3).await?;
+    capture(handle, "open-with-long-path-standard", cx)?;
+    let content = probed_bounds(handle, ElementId::from("open-with-content"))?;
+    let row = probed_bounds(handle, ElementId::from(("open-with-row", 0usize)))?;
+    let path = probed_bounds(handle, ElementId::from(("open-with-path", 0usize)))?;
+    let open = probed_bounds(handle, ElementId::from(("open-with-open", 0usize)))?;
+    let default = probed_bounds(handle, ElementId::from(("open-with-default", 0usize)))?;
+    ensure!(
+        open.left() >= path.right()
+            && default.left() >= open.right()
+            && default.right() <= row.right(),
+        "Open With buttons overlap text or escape the row"
+    );
+    ensure!(
+        row.left() >= content.left()
+            && row.right() <= content.right()
+            && path.left() >= row.left()
+            && path.right() <= row.right(),
+        "Open With row or path escaped its content width"
+    );
+
+    handle.update(cx, |_, window, cx| {
+        window.resize(size(px(900.), px(600.)));
+        window.draw(cx).clear(cx);
+    })?;
+    frames(handle, cx, 3).await?;
+    capture(handle, "open-with-long-path-narrow", cx)?;
+    let content = probed_bounds(handle, ElementId::from("open-with-content"))?;
+    let row = probed_bounds(handle, ElementId::from(("open-with-row", 0usize)))?;
+    let path = probed_bounds(handle, ElementId::from(("open-with-path", 0usize)))?;
+    let open = probed_bounds(handle, ElementId::from(("open-with-open", 0usize)))?;
+    let default = probed_bounds(handle, ElementId::from(("open-with-default", 0usize)))?;
+    ensure!(
+        open.left() >= path.right()
+            && default.left() >= open.right()
+            && default.right() <= row.right(),
+        "Open With buttons overlap text or escape the row"
+    );
+    ensure!(
+        row.left() >= content.left()
+            && row.right() <= content.right()
+            && path.left() >= row.left()
+            && path.right() <= row.right(),
+        "narrow Open With row or path escaped its content width"
+    );
+    let scroll = inspect(handle, entity, cx, |this, _, _| {
+        this.assets.dialog_scroll.clone()
+    })?;
+    move_pointer(handle, scroll.bounds().center(), cx)?;
+    frames(handle, cx, 3).await?;
+    capture(handle, "open-with-narrow-region-hover", cx)?;
+    vertical_drag(handle, scroll.bounds(), cx)?;
+    frames(handle, cx, 3).await?;
+    let last = probed_bounds(handle, ElementId::from(("open-with-row", 11usize)))?;
+    ensure!(
+        scroll.offset().y < px(-100.)
+            && last.bottom() <= scroll.bounds().bottom()
+            && last.top() >= scroll.bounds().top(),
+        "Open With last application is unreachable"
+    );
+    capture(handle, "open-with-narrow-scrolled-bottom", cx)?;
+    click(handle, "dialog-cancel", cx)?;
+    handle.update(cx, |_, window, cx| {
+        window.resize(size(px(1200.), px(800.)));
+        window.draw(cx).clear(cx);
+    })?;
+    frames(handle, cx, 3).await?;
+    completed.push("open-with-long-path-layout-at-1200x800-and-900x600");
+    Ok(())
+}
+
+async fn related_dialogs(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    for (dialog, name) in [
+        (Dialog::Provider, "provider"),
+        (Dialog::Help, "help"),
+        (Dialog::Remote, "remote"),
+        (Dialog::AI, "ai"),
+        (Dialog::Extension, "extension"),
+    ] {
+        for (width, height, suffix) in [(1200., 800., "standard"), (900., 600., "narrow")] {
+            handle.update(cx, |_, window, cx| {
+                window.resize(size(px(width), px(height)));
+                entity.update(cx, |this, cx| this.show_dialog(dialog, window, cx));
+            })?;
+            frames(handle, cx, 3).await?;
+            let content = probed_bounds(handle, ElementId::from("dialog-content"))?;
+            let cancel = probed_bounds(handle, ElementId::from("dialog-cancel"))?;
+            ensure!(
+                content.left() >= px(0.)
+                    && content.right() <= px(width)
+                    && cancel.bottom() <= px(height),
+                "{name} dialog escapes the viewport at {width}x{height}"
+            );
+            capture(handle, &format!("{name}-dialog-{suffix}"), cx)?;
+            click(handle, "dialog-cancel", cx)?;
+        }
+    }
+    handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
+    frames(handle, cx, 3).await?;
+    completed.push("provider-help-remote-ai-extension-dialog-layout-standard-and-narrow");
     Ok(())
 }
 
@@ -378,6 +515,106 @@ fn vertical_drag(handle: AnyWindowHandle, bounds: Bounds<Pixels>, cx: &mut Async
     )
 }
 
+async fn resize_miller_column(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let scroll = inspect(handle, entity, cx, |this, _, _| {
+        this.assets.columns_scroll.clone()
+    })?;
+    scroll.set_offset(point(px(0.), px(0.)));
+    draw(handle, cx)?;
+    let (bounds, width, revision) = inspect(handle, entity, cx, |this, _, _| {
+        (
+            this.assets.columns_scroll.bounds(),
+            this.settings.number("columnWidth") as f32,
+            this.settings.revision,
+        )
+    })?;
+    let start = point(bounds.left() + px(width - 2.), bounds.center().y);
+    let target = start + point(px(60.), px(0.));
+    handle.update(cx, |_, window, cx| {
+        window.dispatch_event(
+            PlatformInput::MouseMove(MouseMoveEvent {
+                position: start,
+                modifiers: Modifiers::default(),
+                pressed_button: None,
+            }),
+            cx,
+        );
+    })?;
+    draw(handle, cx)?;
+    handle.update(cx, |_, window, cx| {
+        window.dispatch_event(
+            PlatformInput::MouseDown(MouseDownEvent {
+                position: start,
+                button: MouseButton::Left,
+                modifiers: Modifiers::default(),
+                click_count: 1,
+                first_mouse: false,
+            }),
+            cx,
+        );
+    })?;
+    draw(handle, cx)?;
+    handle.update(cx, |_, window, cx| {
+        window.dispatch_event(
+            PlatformInput::MouseMove(MouseMoveEvent {
+                position: target,
+                modifiers: Modifiers::default(),
+                pressed_button: Some(MouseButton::Left),
+            }),
+            cx,
+        );
+    })?;
+    draw(handle, cx)?;
+    let (preview, persisted, dirty, current_revision) =
+        inspect(handle, entity, cx, |this, _, _| {
+            (
+                this.assets.column_width_preview,
+                this.settings.number("columnWidth"),
+                this.settings_dirty,
+                this.settings.revision,
+            )
+        })?;
+    let expected = (width + 60.).clamp(200., 600.);
+    ensure!(
+        preview.is_some_and(|preview| (preview - expected).abs() < 1.),
+        "drag did not preview the Miller column width"
+    );
+    ensure!(
+        persisted == f64::from(width) && !dirty && current_revision == revision,
+        "Miller width was persisted before pointer release"
+    );
+    handle.update(cx, |_, window, cx| {
+        window.dispatch_event(
+            PlatformInput::MouseUp(MouseUpEvent {
+                position: target,
+                button: MouseButton::Left,
+                modifiers: Modifiers::default(),
+                click_count: 1,
+            }),
+            cx,
+        );
+    })?;
+    draw(handle, cx)?;
+    wait(handle, entity, cx, "Miller width saved", |this| {
+        (this.settings.number("columnWidth") as f32 - expected).abs() < 1.
+            && !this.settings_dirty
+            && !this.settings_saving
+    })
+    .await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.settings.revision)? == revision + 1,
+        "Miller width drag should commit one Settings revision"
+    );
+    capture(handle, "miller-column-resized", cx)?;
+    completed.push("miller-divider-preview-and-single-persist-on-release");
+    Ok(())
+}
+
 pub(super) fn move_pointer(
     handle: AnyWindowHandle,
     position: Point<Pixels>,
@@ -418,12 +655,26 @@ async fn scrolling(
             this.tab().pane().scroll.0.borrow().base_handle.bounds(),
         )
     })?;
+    if let Some(directory) = std::env::var_os("AETHER_UI_POLISH_CAPTURE_DIR") {
+        let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
+        std::fs::write(
+            PathBuf::from(directory).join("scrollbar-bounds.json"),
+            serde_json::to_vec_pretty(&json!({
+                "viewport": [f32::from(viewport.width), f32::from(viewport.height)],
+                "sidebar": [f32::from(before.0.left()), f32::from(before.0.top()), f32::from(before.0.right()), f32::from(before.0.bottom())],
+                "files": [f32::from(before.1.left()), f32::from(before.1.top()), f32::from(before.1.right()), f32::from(before.1.bottom())]
+            }))?,
+        )?;
+    }
     move_pointer(handle, point(px(900.), px(20.)), cx)?;
     frames(handle, cx, 2).await?;
     capture(handle, "scrollbars-idle", cx)?;
     move_pointer(handle, before.0.center(), cx)?;
     frames(handle, cx, 2).await?;
     capture(handle, "sidebar-hover", cx)?;
+    move_pointer(handle, before.1.center(), cx)?;
+    frames(handle, cx, 2).await?;
+    capture(handle, "file-viewport-hover", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
             (
@@ -615,6 +866,7 @@ async fn scrolling(
     );
     capture(handle, "miller-four-columns-scrolled", cx)?;
     completed.push("miller-four-column-expansion-and-horizontal-thumb-drag");
+    resize_miller_column(handle, entity, completed, cx).await?;
     let sidebar = inspect(handle, entity, cx, |this, _, _| {
         this.sidebar_scroll_for_test()
     })?;

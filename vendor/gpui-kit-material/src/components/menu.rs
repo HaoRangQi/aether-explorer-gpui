@@ -147,6 +147,7 @@ impl MenuDensity {
 
 type Handler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 type Notify = Rc<dyn Fn(&mut Window, &mut App)>;
+type ItemHover = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 type Select = Rc<dyn Fn(&usize, &mut Window, &mut App)>;
 type OpenChange = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 type OnClosed = Box<dyn FnOnce(&mut App)>;
@@ -166,6 +167,7 @@ pub struct MaterialMenuItem {
     divider: bool,
     preview: Option<InteractionPreview>,
     on_click: Option<Handler>,
+    on_hover: Option<Notify>,
 }
 
 impl MaterialMenuItem {
@@ -183,6 +185,7 @@ impl MaterialMenuItem {
             divider: false,
             preview: None,
             on_click: None,
+            on_hover: None,
         }
     }
     pub fn supporting_text(mut self, text: impl Into<SharedString>) -> Self {
@@ -360,7 +363,7 @@ pub(crate) fn item_paint(style: MenuStyle, selected: bool) -> ItemPaint {
 pub(crate) fn container_role(style: MenuStyle) -> ColorRole {
     match style {
         MenuStyle::Baseline => ColorRole::SURFACE_CONTAINER,
-        MenuStyle::Standard => ColorRole::SURFACE_CONTAINER_LOW,
+        MenuStyle::Standard => ColorRole::SURFACE_CONTAINER_HIGH,
         MenuStyle::Vibrant => ColorRole::TERTIARY_CONTAINER,
     }
 }
@@ -545,15 +548,18 @@ pub struct MaterialMenu {
     on_dismiss: Option<Notify>,
     on_activate: Option<Notify>,
     on_collapse: Option<Notify>,
+    on_item_hover: Option<ItemHover>,
     focus_item: Option<usize>,
 }
 
 impl MaterialMenu {
     /// Leave every item as it looks, with nothing to activate.
     fn make_inert(&mut self) {
+        self.on_item_hover = None;
         for group in &mut self.groups {
             for item in &mut group.items {
                 item.on_click = None;
+                item.on_hover = None;
             }
         }
     }
@@ -572,6 +578,7 @@ impl MaterialMenu {
             on_dismiss: None,
             on_activate: None,
             on_collapse: None,
+            on_item_hover: None,
             focus_item: None,
         }
     }
@@ -888,13 +895,21 @@ impl RenderOnce for MaterialMenu {
             .width
             .unwrap_or(if style.expressive() { 208. } else { 200. });
         let container = color(container_role(style));
+        let scrollbar_width = rem(8.).to_pixels(window.rem_size());
         let on_activate = self.on_activate.clone();
         let group_count = self.groups.len();
         let mut index = 0usize;
         let mut groups = Vec::with_capacity(group_count);
         for (group_ix, group) in self.groups.into_iter().enumerate() {
             let mut items = Vec::with_capacity(group.items.len());
-            for item in group.items {
+            for mut item in group.items {
+                let hovered_index = index;
+                item.on_hover = self.on_item_hover.as_ref().map(|hover| {
+                    let hover = hover.clone();
+                    Rc::new(move |window: &mut Window, cx: &mut App| {
+                        hover(hovered_index, window, cx);
+                    }) as Notify
+                });
                 let focus = handles.get(index).map(|handle| {
                     let keyboard = window.last_input_was_keyboard() && handle.is_focused(window);
                     (handle.clone(), keyboard)
@@ -1026,13 +1041,19 @@ impl RenderOnce for MaterialMenu {
                             .overflow_y_scroll()
                             .track_scroll(&scroll)
                             .child(
-                                group_spacing(div().flex().flex_col().w_full().pr(rem(20.)), style)
+                                group_spacing(div().flex().flex_col().w_full().pr(rem(8.)), style)
                                     .children(groups),
                             ),
                     )
                     .child(
                         gpui_base::Scrollbar::vertical(&scroll)
                             .id((self.id.clone(), "menu-scrollbar"))
+                            .styles(|style| {
+                                style
+                                    .track(|track| track.width(scrollbar_width))
+                                    .track_hover(|track| track.width(scrollbar_width))
+                                    .track_active(|track| track.width(scrollbar_width))
+                            })
                             .mode(gpui_base::ScrollbarMode::Always),
                     ),
             })
@@ -1206,6 +1227,16 @@ fn render_item(
             button = button.map(|b| b.bg(state::layer(under, layer, state::FOCUS)));
         }
     }
+    if let Some(hover) = item
+        .on_hover
+        .filter(|_| !disabled && item.preview.is_none())
+    {
+        button = button.on_hover(move |entered, window, cx| {
+            if *entered {
+                hover(window, cx);
+            }
+        });
+    }
     if let Some(handler) = item
         .on_click
         .filter(|_| !disabled && item.preview.is_none())
@@ -1311,7 +1342,9 @@ impl RenderOnce for Trigger {
 ///
 /// A cascading sub-menu ([`Self::submenu`]) opens beside the item that owns
 /// it, on the side away from the popup's anchor edge, with the same reveal
-/// motion. Right on a sub-menu item activates it (the caller opens the
+/// motion. Hovering the owner reports `true` through `on_submenu_change`;
+/// hovering a sibling reports `false`. Moving into the cascade keeps it open.
+/// Right on a sub-menu item activates it (the caller opens the
 /// sub-menu, which takes focus); Left or Escape inside the sub-menu reports
 /// `false` through [`Self::on_submenu_change`] and returns focus to the
 /// parent menu.
@@ -1402,7 +1435,7 @@ impl MenuPopup {
         self.submenu_open = open;
         self
     }
-    /// Left or Escape inside the open sub-menu reports `false`.
+    /// Owner hover reports `true`; sibling hover, Left or Escape report `false`.
     pub fn on_submenu_change(
         mut self,
         handler: impl Fn(&bool, &mut Window, &mut App) + 'static,
@@ -1528,6 +1561,7 @@ fn reveal_surface(
         })
         .collect();
     div()
+        .relative()
         .flex()
         .flex_col()
         .when(upward, |surface| surface.justify_end())
@@ -1538,6 +1572,14 @@ fn reveal_surface(
         .shadow(shadow)
         .opacity(fade)
         .child(menu)
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .rounded(rem(radius))
+                .border_1()
+                .border_color(color(ColorRole::OUTLINE_VARIANT)),
+        )
 }
 
 impl RenderOnce for MenuPopup {
@@ -1594,27 +1636,6 @@ impl RenderOnce for MenuPopup {
         let style = self.menu.style;
         let mut anchor = self.anchor;
         let side = matches!(anchor, Anchor::LeftCenter | Anchor::RightCenter);
-        // A sub-menu's column counts: below the trigger it reaches from its owner's
-        // top down, above it from its owner's bottom up.
-        let submenu_need = |menu: &MaterialMenu, above: bool| {
-            self.submenu.as_ref().map_or(0., |(index, submenu)| {
-                let first_row = if submenu.style.expressive() {
-                    EXPRESSIVE_INSET_Y
-                } else {
-                    BASELINE_PADDING
-                };
-                let height = menu.visible_height();
-                let inset = if above {
-                    height - menu.item_bottom(*index).unwrap_or(height)
-                } else {
-                    menu.item_top(*index).unwrap_or(0.)
-                };
-                (inset - first_row).max(0.) + submenu.visible_height()
-            })
-        };
-        // The room left for the sub-menu's column past its owner: the window's,
-        // or the chosen side's.
-        let mut side_room = room;
         // A menu too tall for its side of the trigger opens on the other side if it
         // fits there, and otherwise scrolls on the side with more room. Base would
         // only slide it back into the window, over its own trigger.
@@ -1624,7 +1645,7 @@ impl RenderOnce for MenuPopup {
             && let Some(bounds) = trigger_bounds.get()
         {
             let beside = room_beside(bounds, window);
-            side_room = if opens_upward(anchor) {
+            let side_room = if opens_upward(anchor) {
                 beside.0
             } else {
                 beside.1
@@ -1634,18 +1655,30 @@ impl RenderOnce for MenuPopup {
             let beside = room_beside(bounds, window);
             let asks_above = opens_upward(anchor);
             let height = self.menu.visible_height();
-            let need = |above: bool| height.max(submenu_need(&self.menu, above));
             let least = self.menu.item_bottom(0).unwrap_or(height).min(height);
-            if let Some(above) = popup_side(asks_above, (need(true), need(false)), beside, least) {
+            if let Some(above) = popup_side(asks_above, (height, height), beside, least) {
                 if above != asks_above {
                     anchor = vertically_flipped(anchor);
                 }
-                side_room = if above { beside.0 } else { beside.1 };
+                let side_room = if above { beside.0 } else { beside.1 };
                 self.menu = self.menu.fit(side_room);
             }
         }
         let height = self.menu.visible_height();
         let upward = opens_upward(anchor);
+        let shown = reveal.clamp(0., 1.);
+        let painted_height = height * shown;
+        let edge = design_px(popup_edge(window), window.rem_size());
+        let parent_top = trigger_bounds.get().map_or(edge, |bounds| {
+            let top = if side {
+                design_px(bounds.top(), window.rem_size())
+            } else if upward {
+                design_px(bounds.top(), window.rem_size()) - POPUP_GAP - painted_height
+            } else {
+                design_px(bounds.bottom(), window.rem_size()) + POPUP_GAP
+            };
+            top.clamp(edge, edge + (room - painted_height).max(0.))
+        });
         let change = self.on_open_change.clone();
         let close = self.on_open_change.clone();
         let close_on_activate = self.close_on_activate;
@@ -1676,33 +1709,48 @@ impl RenderOnce for MenuPopup {
         let submenu_top = submenu_index
             .and_then(|index| self.menu.item_top(index))
             .map(|top| top - scrolled_by);
-        let submenu_bottom = submenu_index
-            .and_then(|index| self.menu.item_bottom(index))
-            .map(|bottom| bottom - scrolled_by);
-        // A sub-menu's column starts from its owner, so it has what is left of the room past
-        // that: told the whole room, the column outgrows the window and Base's clamp, which
-        // can only pin an oversized box, leaves its end outside.
-        let column_inset = |style: MenuStyle| {
-            let first_row = if style.expressive() {
+        // A cascade uses the window, not the parent's opening direction. The
+        // union stays inside the popover so all submenu presses remain inside.
+        self.submenu = self.submenu.map(|(index, menu)| (index, menu.fit(room)));
+        let cascade_top = self.submenu.as_ref().map_or(0., |(_, submenu)| {
+            let first_row = if submenu.style.expressive() {
                 EXPRESSIVE_INSET_Y
             } else {
                 BASELINE_PADDING
             };
-            if upward {
-                (height - submenu_bottom.unwrap_or(height) - first_row).max(0.)
-            } else {
-                (submenu_top.unwrap_or(0.) - first_row).max(0.)
-            }
+            let top = parent_top + submenu_top.unwrap_or(0.) - first_row;
+            top.clamp(edge, edge + (room - submenu.visible_height()).max(0.)) - parent_top
+        });
+        let cascade_height = self
+            .submenu
+            .as_ref()
+            .map_or(0., |(_, menu)| menu.visible_height());
+        let above = (-cascade_top).max(0.);
+        let below = (cascade_top + cascade_height - painted_height).max(0.);
+        let popup_offset = if side {
+            POPUP_GAP
+        } else if upward {
+            POPUP_GAP - below
+        } else {
+            POPUP_GAP - above
         };
-        self.submenu = self.submenu.map(|(index, menu)| {
-            let room = (side_room - column_inset(menu.style)).max(0.);
-            (index, menu.fit(room))
-        });
-        // The reserved cascade column's height below the trigger.
-        let cascade_height = self.submenu.as_ref().map_or(0., |(_, submenu)| {
-            column_inset(submenu.style) + submenu.visible_height()
-        });
         let mut menu = self.menu;
+        if let Some(owner) = submenu_index.filter(|_| self.open) {
+            let change = self.on_submenu_change.clone();
+            let submenu_open = self.submenu_open;
+            let parent = focus.clone();
+            menu.on_item_hover = Some(Rc::new(move |index, window, cx| {
+                let open = index == owner;
+                // Several pointer events can arrive before the next render.
+                // Report the latest target; the caller owns the current open state.
+                if let Some(change) = change.as_ref() {
+                    if !open && submenu_open {
+                        parent.focus(window, cx);
+                    }
+                    change(&open, window, cx);
+                }
+            }));
+        }
         if let Some(index) = submenu_index
             && restore.replace(false)
         {
@@ -1723,9 +1771,9 @@ impl RenderOnce for MenuPopup {
                     }
                 }
             });
-        let shown = reveal.clamp(0., 1.);
         let surface = reveal_surface(menu, style, height, (shown, fade), upward)
             .debug_selector(|| "menu-popup-surface".into());
+        let surface = div().pt(rem(above)).pb(rem(below)).child(surface);
 
         // The cascading sub-menu, revealed on its own channels.
         let cascade = self.submenu.map(|(_, submenu)| {
@@ -1779,19 +1827,14 @@ impl RenderOnce for MenuPopup {
                         }
                     }
                 });
-            let inset = column_inset(sub_style);
             let visible = popup_visible(open, sub_reveal, sub_fade);
-            // The column is reserved while closed, so opening the sub-menu
-            // never moves the menu Kit anchored. Below the trigger the
-            // sub-menu's first item lines up with its owner and it extends
-            // down; above the trigger its last item lines up with the
-            // owner's bottom and it extends up, within the popup's box.
-            let column = div().flex_shrink_0().flex().flex_col();
-            let column = if upward {
-                column.h(rem(sub_height + inset)).pb(rem(inset))
-            } else {
-                column.h(rem(inset + sub_height)).pt(rem(inset))
-            };
+            let inset = cascade_top + above;
+            let column = div()
+                .flex_shrink_0()
+                .flex()
+                .flex_col()
+                .h(rem(inset + sub_height))
+                .pt(rem(inset));
             column.when(!visible, |cascade| cascade.invisible()).child(
                 reveal_surface(
                     submenu,
@@ -1806,22 +1849,16 @@ impl RenderOnce for MenuPopup {
         // Kit centers a side popup on the trigger; the margin moves the
         // menu's top to the trigger's top.
         let side_offset = if side {
-            ((height * shown).max(cascade_height) - trigger_size.get().1).max(0.)
+            (painted_height + above + below - trigger_size.get().1).max(0.) - 2. * above
         } else {
             0.
         };
         let content = div()
             .flex()
-            .map(|content| {
-                if upward {
-                    content.items_end()
-                } else {
-                    content.items_start()
-                }
-            })
+            .items_start()
             .gap(rem(CASCADE_GAP))
             .when(cascades_left(anchor), |content| content.flex_row_reverse())
-            .when(side_offset > 0., |content| content.mt(rem(side_offset)))
+            .when(side, |content| content.mt(rem(side_offset)))
             .child(surface)
             .children(cascade);
         let surface = std::cell::RefCell::new(Some(crate::scope::current_scope(content)));
@@ -1885,7 +1922,7 @@ impl RenderOnce for MenuPopup {
             .when(full_width, |popover| popover.w_full())
             .appearance(false)
             .anchor(anchor)
-            .offset(rem(POPUP_GAP).to_pixels(window.rem_size()))
+            .offset(rem(popup_offset).to_pixels(window.rem_size()))
             .track_focus(&focus)
             .open(visible)
             .on_open_change(move |next, window, cx| {
@@ -1965,6 +2002,9 @@ impl RenderOnce for MenuPopup {
 pub struct MaterialContextMenu {
     id: ElementId,
     menu: MenuBuilder,
+    submenu: Option<(usize, MenuBuilder)>,
+    submenu_open: bool,
+    on_submenu_change: Option<OpenChange>,
     trigger: Option<FocusHandle>,
     handle: Option<ContextMenuHandle>,
 }
@@ -1978,9 +2018,34 @@ impl MaterialContextMenu {
         Self {
             id: id.into(),
             menu: Box::new(menu),
+            submenu: None,
+            submenu_open: false,
+            on_submenu_change: None,
             trigger: None,
             handle: None,
         }
+    }
+
+    /// Pass through the same cascading menu supported by [`MenuPopup::submenu`].
+    /// The builder runs only while the context menu is mounted.
+    pub fn submenu(
+        mut self,
+        index: usize,
+        menu: impl Fn(&mut Window, &mut App) -> MaterialMenu + 'static,
+        open: bool,
+    ) -> Self {
+        self.submenu = Some((index, Box::new(menu)));
+        self.submenu_open = open;
+        self
+    }
+
+    /// Report collapse and parent dismissal, matching [`MenuPopup::on_submenu_change`].
+    pub fn on_submenu_change(
+        mut self,
+        handler: impl Fn(&bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_submenu_change = Some(Rc::new(handler));
+        self
     }
 
     /// The focus handle of the element the menu serves, usually its parent:
@@ -2308,6 +2373,10 @@ impl RenderOnce for MaterialContextMenu {
                         cx.notify();
                     })
                 });
+            if let Some((index, builder)) = self.submenu {
+                menu = menu.submenu(index, builder(window, cx), self.submenu_open);
+            }
+            menu.on_submenu_change = self.on_submenu_change;
             // The frame that finds it closed still draws it, so its popover
             // returns focus before it leaves the tree.
             if !entering {

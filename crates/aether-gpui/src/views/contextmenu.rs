@@ -1,4 +1,5 @@
 //! The Material and native menu project the same action catalogue and groups.
+mod open_with;
 use crate::{
     app::Explorer,
     views::{chrome::sidebar::TAG_COLORS, file_actions::FileAction, icon},
@@ -7,6 +8,12 @@ use aether_platform_macos::menu::MenuEntry;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileMenuOrigin {
+    Context,
+    Operations,
+}
 
 impl FileAction {
     fn shortcut(self) -> Option<&'static str> {
@@ -39,9 +46,11 @@ fn menu_groups(context: bool, selected: bool) -> Vec<&'static [FileAction]> {
         vec![
             &[Open, OpenWith, Rename, OpenInTab, OpenInWindow],
             &[Copy, Cut, Duplicate],
-            &[Extract, Compress, Terminal, Info, CopyNames, Favorite],
+            &[
+                Extract, Compress, Terminal, Info, CopyNames, CopyPaths, Favorite,
+            ],
             &[Tag],
-            &[QuickLook, Reveal, CopyPaths],
+            &[QuickLook, Reveal],
             &[Trash],
         ]
     };
@@ -57,6 +66,7 @@ fn separator() -> MenuEntry {
         id: 0,
         title: String::new(),
         enabled: false,
+        icon_path: None,
         children: Vec::new(),
     }
 }
@@ -99,14 +109,33 @@ impl Explorer {
                 } else {
                     mark
                 };
-                let mut item = MaterialMenuItem::new(label.clone())
-                    .leading(mark)
-                    .disabled(!enabled)
-                    .destructive(action == Trash)
-                    .selected(action == Hidden && self.settings.bool("showHiddenFiles"))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.run_file_action(action, window, cx)
-                    }));
+                let mut item = MaterialMenuItem::new(if action == OpenWith {
+                    self.t("打开方式", "Open with")
+                } else {
+                    label.clone()
+                })
+                .leading(crate::ui_test::probe(
+                    ("file-menu-action", action as usize),
+                    mark,
+                ))
+                .disabled(!enabled)
+                .destructive(action == Trash)
+                .selected(action == Hidden && self.settings.bool("showHiddenFiles"))
+                .submenu(action == OpenWith)
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if action == OpenWith {
+                        this.open_with_submenu(
+                            if context {
+                                FileMenuOrigin::Context
+                            } else {
+                                FileMenuOrigin::Operations
+                            },
+                            cx,
+                        );
+                    } else {
+                        this.run_file_action(action, window, cx);
+                    }
+                }));
                 if let Some(shortcut) = action.shortcut() {
                     item = item.trailing_text(shortcut);
                 }
@@ -158,6 +187,14 @@ impl Explorer {
     }
     pub fn native_context_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let actions = self.file_actions();
+        if self.file_action_enabled(FileAction::OpenWith) {
+            self.open_with_submenu(FileMenuOrigin::Context, cx);
+            self.open_with_menu = None;
+        }
+        let applications = open_with::entries(
+            &self.open_with_applications,
+            crate::i18n::current_language() == crate::i18n::Language::Chinese,
+        );
         let extensions = self
             .extension_actions()
             .into_iter()
@@ -180,10 +217,17 @@ impl Explorer {
                 }
                 entries.push(MenuEntry {
                     id: *action as i64,
-                    title: title.clone(),
+                    title: if *action == FileAction::OpenWith {
+                        self.t("打开方式", "Open with")
+                    } else {
+                        title.clone()
+                    },
                     enabled: *enabled,
+                    icon_path: None,
                     children: if *action == FileAction::Tag {
                         self.native_color_tags()
+                    } else if *action == FileAction::OpenWith {
+                        applications.clone()
                     } else {
                         Vec::new()
                     },
@@ -196,6 +240,7 @@ impl Explorer {
                 id: 1000 + i as i64,
                 title: action.label.clone(),
                 enabled: self.extension_menu_enabled(action),
+                icon_path: None,
                 children: Vec::new(),
             }));
         }
@@ -209,6 +254,7 @@ impl Explorer {
                 id: action as i64,
                 title: title.clone(),
                 enabled: *enabled,
+                icon_path: None,
                 children: Vec::new(),
             });
         }
@@ -224,7 +270,9 @@ impl Explorer {
         };
         match result {
             Ok(Some(id)) => {
-                if let Some((action, _, _, true)) = actions
+                if id >= 3000 {
+                    self.activate_open_with_entry(id, window, cx);
+                } else if let Some((action, _, _, true)) = actions
                     .into_iter()
                     .find(|(action, _, _, _)| *action as i64 == id)
                 {
@@ -337,6 +385,7 @@ impl Explorer {
                     }
                 ),
                 enabled: self.file_action_enabled(FileAction::Tag) && !self.tags_updating(),
+                icon_path: None,
                 children: Vec::new(),
             })
             .collect::<Vec<_>>();
@@ -345,6 +394,7 @@ impl Explorer {
             id: FileAction::Tag as i64,
             title: self.t("管理标签…", "Manage tags…"),
             enabled: self.file_action_enabled(FileAction::Tag),
+            icon_path: None,
             children: Vec::new(),
         });
         tags
@@ -362,6 +412,35 @@ impl Explorer {
             "ai-assistant" => self.file_action_enabled(FileAction::AI),
             "calculate-hash" => self.file_action_enabled(FileAction::Hash),
             _ => self.local_directory().is_some(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod grouping_tests {
+    use super::*;
+
+    #[::core::prelude::v1::test]
+    fn copy_paths_follows_copy_names_once_in_both_menus() {
+        for context in [true, false] {
+            let groups = menu_groups(context, true);
+            let group = groups
+                .iter()
+                .find(|group| group.contains(&FileAction::CopyNames))
+                .unwrap();
+            let names = group
+                .iter()
+                .position(|action| *action == FileAction::CopyNames)
+                .unwrap();
+            assert_eq!(group.get(names + 1), Some(&FileAction::CopyPaths));
+            assert_eq!(
+                groups
+                    .iter()
+                    .flat_map(|group| group.iter())
+                    .filter(|action| **action == FileAction::CopyPaths)
+                    .count(),
+                1
+            );
         }
     }
 }

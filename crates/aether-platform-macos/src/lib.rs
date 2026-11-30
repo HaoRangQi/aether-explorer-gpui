@@ -18,6 +18,7 @@ pub mod trash_service;
 pub mod updater;
 pub mod volumes;
 pub mod watcher;
+pub mod window_drag;
 pub mod workspace;
 
 pub use atomic_fs::MacAtomicFs;

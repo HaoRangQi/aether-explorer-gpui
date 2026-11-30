@@ -20,8 +20,30 @@ impl Explorer {
             self.build_operation_menu(cx),
         )
         .open(self.more_menu)
+        .when(
+            self.file_action_enabled(crate::views::file_actions::FileAction::OpenWith),
+            |popup| {
+                popup.submenu(
+                    1,
+                    self.build_open_with_menu(cx),
+                    self.open_with_menu
+                        == Some(crate::views::contextmenu::FileMenuOrigin::Operations),
+                )
+            },
+        )
+        .on_submenu_change(cx.listener(|this, open: &bool, _, cx| {
+            if *open {
+                this.open_with_submenu(crate::views::contextmenu::FileMenuOrigin::Operations, cx);
+            } else if this.open_with_menu
+                == Some(crate::views::contextmenu::FileMenuOrigin::Operations)
+            {
+                this.open_with_menu = None;
+                cx.notify();
+            }
+        }))
         .on_open_change(cx.listener(|this, open, _, cx| {
             this.more_menu = *open;
+            this.open_with_menu = None;
             if *open {
                 this.refresh_sidebar_tags(cx);
             }
@@ -40,20 +62,21 @@ impl Explorer {
         } else {
             aether_core::platform::TransferIntent::Copy
         };
-        match self
+        let result = self
             .native_clipboard
             .borrow_mut()
-            .write_files(&paths, intent)
-        {
+            .write_files(&paths, intent);
+        match result {
             Ok(_) => {
                 self.clipboard = Some((paths, cut));
-                self.notice = Some(
+                self.show_notice(
                     if cut {
                         "已剪切，选择目标文件夹后粘贴"
                     } else {
                         "已复制，选择目标文件夹后粘贴"
                     }
                     .into(),
+                    cx,
                 );
             }
             Err(error) => self.error = Some(error.to_string()),
@@ -87,7 +110,7 @@ impl Explorer {
                 self.prepare(operation, window, cx);
             }
             Ok(None) => {
-                self.notice = Some("剪贴板中没有文件".into());
+                self.show_notice("剪贴板中没有文件".into(), cx);
                 cx.notify();
             }
             Err(error) => {
@@ -112,8 +135,8 @@ impl Explorer {
                 }
                 Ok(())
             },
-            |this, result, _| match result {
-                Ok(()) => this.notice = Some("已添加到收藏".into()),
+            |this, result, cx| match result {
+                Ok(()) => this.show_notice("已添加到收藏".into(), cx),
                 Err(error) => this.error = Some(error),
             },
             cx,
@@ -246,7 +269,7 @@ impl Explorer {
             }
         });
         self.dialog_busy = false;
-        self.notice = Some("任务已开始，可以继续浏览文件".into());
+        self.show_notice("任务已开始，可以继续浏览文件".into(), cx);
         cx.notify();
     }
     pub fn quick_look(&mut self, cx: &mut Context<Self>) {
@@ -663,12 +686,12 @@ impl Explorer {
                                                 })
                                             },
                                         ) {
-                                            Ok(true) => {
-                                                this.notice =
-                                                    Some("正在撤销，可在任务列表查看进度".into())
-                                            }
+                                            Ok(true) => this.show_notice(
+                                                "正在撤销，可在任务列表查看进度".into(),
+                                                cx,
+                                            ),
                                             Ok(false) => {
-                                                this.notice = Some("此记录已在撤销中".into())
+                                                this.show_notice("此记录已在撤销中".into(), cx)
                                             }
                                             Err(error) => this.error = Some(error.to_string()),
                                         }

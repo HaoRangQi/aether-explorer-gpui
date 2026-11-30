@@ -48,7 +48,7 @@ impl Explorer {
                     Ok(provider) => {
                         this.ai_providers.push(provider);
                         this.dialog = None;
-                        this.notice = Some("AI 提供商已保存".into());
+                        this.show_notice("AI 提供商已保存".into(), cx);
                         this.bootstrap_providers(cx);
                         this.reload_settings(cx);
                     }
@@ -121,7 +121,7 @@ impl Explorer {
             match submit {
                 Ok(true) => {
                     self.dialog = None;
-                    self.notice = Some("AI 任务已开始，可在操作历史查看进度".into());
+                    self.show_notice("AI 任务已开始，可在操作历史查看进度".into(), cx);
                 }
                 Ok(false) => self.dialog_error = Some("已有相同的 AI 任务正在运行".into()),
                 Err(error) => self.dialog_error = Some(error.to_string()),

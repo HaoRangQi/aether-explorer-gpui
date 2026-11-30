@@ -16,6 +16,7 @@ mod scrollbars;
 pub mod settings;
 mod shortcut_rules;
 pub mod shortcuts;
+pub(crate) mod tabs;
 
 use crate::{
     app::*,
@@ -58,6 +59,7 @@ impl Render for Explorer {
             .text_color(color(ColorRole::ON_SURFACE))
             .font_family(crate::theme::font_family(&self.settings))
             .text_size(px(14.))
+            .on_action(cx.listener(|this, _: &NewDefault, window, cx| this.new_default(window, cx)))
             .on_action(cx.listener(|this, _: &NewTab, window, cx| this.new_default_tab(window, cx)))
             .on_action(cx.listener(|this, _: &NewWindow, _, cx| {
                 if let Err(e) = crate::app::open_window(
@@ -69,6 +71,14 @@ impl Render for Explorer {
                     this.error = Some(e.to_string());
                     cx.notify();
                 }
+            }))
+            .on_action(cx.listener(|this, _: &MoveTabToNewWindow, window, cx| {
+                if this.can_transfer_tabs() && this.tabs.len() > 1 {
+                    this.move_tab_to_new_window(this.tab().id, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &ShowTabWindowMenu, window, cx| {
+                this.tab_menu(this.tab().id, window, cx)
             }))
             .on_action(cx.listener(|this, _: &Quit, _, cx| this.request_quit(cx)))
             .on_action(cx.listener(|this, _: &Rename, window, cx| {
@@ -228,6 +238,10 @@ impl Render for Explorer {
                 this.show_dialog(Dialog::Help, window, cx)
             }))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
+                if cx.global::<crate::views::native::Windows>().1.is_some() {
+                    cx.defer(crate::views::tabs::cancel_drag);
+                    return;
+                }
                 if this.dialog.is_some() {
                     this.close_dialog(window, cx);
                 } else if this.path_editing {
@@ -248,7 +262,16 @@ impl Render for Explorer {
                         .opacity(0.18),
                 )
             })
-            .child(self.render_tabs(cx))
+            .child(self.tab_input_layer(cx))
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, _, cx| {
+                if event.keystroke.key == "escape"
+                    && cx.global::<crate::views::native::Windows>().1.is_some()
+                {
+                    cx.defer(crate::views::tabs::cancel_drag);
+                    cx.stop_propagation();
+                }
+            }))
+            .child(self.render_tabs(window, cx))
             .child(
                 div()
                     .flex()
@@ -257,7 +280,9 @@ impl Render for Explorer {
                     .px_3()
                     .pb_3()
                     .gap_3()
-                    .when(self.sidebar_visible, |d| d.child(self.render_sidebar(cx)))
+                    .when(self.sidebar_visible && self.page != Page::Settings, |d| {
+                        d.child(self.render_sidebar(cx))
+                    })
                     .child(
                         div()
                             .flex()
@@ -270,12 +295,18 @@ impl Render for Explorer {
                             .when(self.page == Page::Files, |d| {
                                 d.child(self.render_toolbar(cx))
                             })
-                            .child(content)
+                            .child(
+                                div()
+                                    .relative()
+                                    .flex()
+                                    .flex_col()
+                                    .flex_1()
+                                    .min_h_0()
+                                    .child(content)
+                                    .children(self.render_notice(cx)),
+                            )
                             .when_some(self.error.clone(), |d, error| {
-                                d.child(self.render_message(error, true, cx))
-                            })
-                            .when_some(self.notice.clone(), |d, notice| {
-                                d.child(self.render_message(notice, false, cx))
+                                d.child(self.render_error(error, cx))
                             })
                             .when(self.page == Page::Files, |d| {
                                 d.child(self.render_status(cx))

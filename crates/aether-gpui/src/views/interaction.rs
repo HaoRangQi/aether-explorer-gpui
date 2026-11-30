@@ -1,6 +1,6 @@
 use crate::{
     app::{Dialog, Explorer},
-    state::{Page, Tab},
+    state::Page,
     views::icon,
 };
 use aether_core::{
@@ -19,12 +19,6 @@ use std::{
 pub struct FileDrag {
     pub source: EntityId,
     pub entries: Vec<FileEntry>,
-}
-#[derive(Clone)]
-pub struct TabDrag {
-    pub source: WeakEntity<Explorer>,
-    pub id: u64,
-    pub title: String,
 }
 pub struct DragBadge(pub String);
 impl Render for DragBadge {
@@ -49,6 +43,7 @@ pub struct PointerState {
     pub pending_drop: Option<(Vec<PathBuf>, PathBuf)>,
     pub viewport: Rc<RefCell<Bounds<Pixels>>>,
     pub grid: crate::state::layout::GridMetrics,
+    pub zoom_scroll: crate::state::view_zoom::WheelZoom,
 }
 pub struct Marquee {
     pub start: Point<Pixels>,
@@ -148,48 +143,6 @@ impl Explorer {
                 window,
                 cx,
             );
-        }
-    }
-    pub fn receive_tab_drop(
-        &mut self,
-        drag: &TabDrag,
-        index: usize,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if drag.source.entity_id() == cx.entity_id() {
-            if let Some(old) = self.tabs.iter().position(|t| t.id == drag.id) {
-                let tab = self.tabs.remove(old);
-                let index = index.min(self.tabs.len());
-                self.tabs.insert(index, tab);
-                self.active_tab = index;
-                cx.notify();
-            }
-            return;
-        }
-        // The receiving window owns this callback. Acquire the live tab before
-        // releasing the source slot, so no timeout or stale index loses a tab.
-        let moved = drag
-            .source
-            .update(cx, |source, cx| {
-                let index = source.tabs.iter().position(|t| t.id == drag.id)?;
-                let tab = source.tabs.remove(index);
-                if source.tabs.is_empty() {
-                    source
-                        .tabs
-                        .push(Tab::new(Location::Collection(CollectionId::Favorites)));
-                }
-                source.active_tab = source.active_tab.min(source.tabs.len() - 1);
-                source.load_active(cx);
-                cx.notify();
-                Some(tab)
-            })
-            .ok()
-            .flatten();
-        if let Some(tab) = moved {
-            let index = index.min(self.tabs.len());
-            self.tabs.insert(index, tab);
-            self.activate_tab(index, window, cx);
         }
     }
     pub fn begin_marquee(
@@ -314,12 +267,28 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.focus.is_focused(window) || self.dialog.is_some() {
+        if self.page != Page::Files || !self.focus.is_focused(window) || self.dialog.is_some() {
             return;
         }
         let key = event.keystroke.key.as_str();
+        if key == "escape" && self.assets.column_resize.is_some() {
+            self.assets.column_resize = None;
+            self.assets.column_width_preview = None;
+            cx.notify();
+            cx.stop_propagation();
+            return;
+        }
         let modifiers = event.keystroke.modifiers;
-        if modifiers.platform || modifiers.control || modifiers.alt {
+        if modifiers.control || modifiers.alt || modifiers.function {
+            return;
+        }
+        if let Some(steps) = crate::state::view_zoom::key_step(key, modifiers.shift) {
+            self.pointer.zoom_scroll.reset();
+            self.step_view_zoom(self.tab().mode, steps, cx);
+            cx.stop_propagation();
+            return;
+        }
+        if modifiers.platform {
             return;
         }
         let pane = self.tab().pane();
@@ -388,15 +357,21 @@ impl Explorer {
             .unwrap_or(Location::Collection(CollectionId::Favorites))
     }
     pub fn new_default(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog.is_some() {
+            return;
+        }
         let location = self.default_location();
         if self.settings.bool("enableMultiWindow") {
             if let Err(e) =
                 crate::app::open_window(self.services.clone(), self.paths.clone(), location, cx)
             {
                 self.error = Some(e.to_string());
+                cx.notify();
             }
         } else {
+            self.path_editing = false;
             self.new_tab(location, window, cx);
+            self.focus.focus(window, cx);
         }
     }
     pub fn request_quit(&mut self, cx: &mut Context<Self>) {
@@ -416,10 +391,13 @@ impl Explorer {
         self.services.tasks.cancel_all();
         self.quit_when_idle = true;
         self.dialog = None;
-        self.notice = Some(self.t(
-            "正在停止任务，完成后退出…",
-            "Stopping tasks, then quitting…",
-        ));
+        self.show_notice(
+            self.t(
+                "正在停止任务，完成后退出…",
+                "Stopping tasks, then quitting…",
+            ),
+            cx,
+        );
         cx.notify();
     }
     pub fn clear_recent_entries(&mut self, cx: &mut Context<Self>) {

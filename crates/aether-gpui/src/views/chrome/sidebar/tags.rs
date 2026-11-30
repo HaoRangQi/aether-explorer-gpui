@@ -106,11 +106,14 @@ impl Explorer {
                 this.sidebar.tags_updating = false;
                 match result {
                     Ok(updates) => {
-                        this.notice = Some(format!(
-                            "{} {}",
-                            this.t("标签已更新：", "Tags updated:"),
-                            updates.len()
-                        ));
+                        this.show_notice(
+                            format!(
+                                "{} {}",
+                                this.t("标签已更新：", "Tags updated:"),
+                                updates.len()
+                            ),
+                            cx,
+                        );
                         for (location, tags) in updates {
                             this.sidebar.assignments.insert(location, tags);
                         }

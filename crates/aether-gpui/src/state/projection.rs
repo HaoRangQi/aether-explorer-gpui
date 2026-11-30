@@ -34,6 +34,7 @@ pub enum Row {
 }
 #[derive(Clone, Debug, Default)]
 pub struct Projection {
+    pub category_counts: super::categories::Counts,
     pub rows: Vec<Row>,
     pub alternating_rows: Vec<bool>,
     pub indices: Vec<usize>,
@@ -58,6 +59,7 @@ pub fn project_entries(
 }
 #[derive(Clone, Debug, Default)]
 pub struct ProjectionMetadata {
+    pub category_filter: Option<super::categories::Filter>,
     pub tags: std::collections::HashMap<aether_core::Location, Vec<String>>,
     pub applications: std::collections::HashMap<EntryKey, String>,
 }
@@ -74,6 +76,11 @@ pub fn project_entries_with_metadata(
         .iter()
         .enumerate()
         .filter(|(_, e)| e.display_name.to_lowercase().contains(&query))
+        .filter(|(_, e)| {
+            metadata
+                .category_filter
+                .is_none_or(|filter| filter.matches(e))
+        })
         .map(|(i, _)| i)
         .collect();
     if sort != Sort::Unsorted {
@@ -115,6 +122,7 @@ pub fn project_entries_with_metadata(
         rows.push(Row::Entry(*index));
     }
     Projection {
+        category_counts: super::categories::Counts::from_entries(entries),
         alternating_rows: alternating_rows(&rows),
         rows,
         indices,
@@ -136,40 +144,10 @@ fn alternating_rows(rows: &[Row]) -> Vec<bool> {
         .collect()
 }
 pub fn kind_label(entry: &FileEntry) -> String {
-    if entry.is_dir {
-        return "文件夹".into();
-    }
-    let ext = entry
-        .path
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("")
-        .to_lowercase();
-    match ext.as_str() {
-        "jpg" | "jpeg" | "png" | "gif" | "webp" | "heic" | "svg" => "图片".into(),
-        "mp4" | "mov" | "mkv" | "webm" => "视频".into(),
-        "mp3" | "wav" | "m4a" | "flac" => "音频".into(),
-        "pdf" => "PDF 文档".into(),
-        "zip" | "tar" | "gz" | "7z" => "压缩文件".into(),
-        "app" => "应用程序".into(),
-        "" => "文件".into(),
-        _ => format!("{} 文件", ext.to_uppercase()),
-    }
+    super::categories::classify(entry).info().label.zh.into()
 }
 pub fn icon_name(entry: &FileEntry) -> &'static str {
-    if entry.is_dir {
-        "folder"
-    } else {
-        match kind_label(entry).as_str() {
-            "图片" => "image",
-            "视频" => "movie",
-            "音频" => "music_note",
-            "PDF 文档" => "picture_as_pdf",
-            "压缩文件" => "folder_zip",
-            "应用程序" => "apps",
-            _ => "description",
-        }
-    }
+    super::categories::classify(entry).info().label.icon
 }
 pub fn format_size(size: Option<u64>) -> String {
     match size {

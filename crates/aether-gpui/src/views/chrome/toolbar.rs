@@ -61,28 +61,37 @@ impl Explorer {
         let Some(target_dir) = self.local_directory() else {
             return;
         };
-        let sources = if folder {
-            dialogs::choose_directory(Some(&target_dir)).map(|path| path.into_iter().collect())
-        } else {
-            dialogs::choose_files(true, &[])
-        };
-        match sources {
-            Ok(sources) if !sources.is_empty() => {
-                self.prepare(
-                    FileOperation::Copy {
-                        sources,
-                        target_dir,
-                    },
-                    window,
-                    cx,
-                );
-            }
-            Ok(_) => {}
-            Err(error) => {
-                self.error = Some(error.to_string());
-                cx.notify();
-            }
-        }
+        let initial = target_dir.clone();
+        self.native_dialog_in(
+            async move {
+                if folder {
+                    dialogs::choose_directory(Some(&initial))
+                        .await
+                        .map(|path| path.into_iter().collect())
+                } else {
+                    dialogs::choose_files(true, &[]).await
+                }
+            },
+            window,
+            cx,
+            move |this, sources, window, cx| match sources {
+                Ok(sources) if !sources.is_empty() => {
+                    this.prepare(
+                        FileOperation::Copy {
+                            sources,
+                            target_dir,
+                        },
+                        window,
+                        cx,
+                    );
+                }
+                Ok(_) => {}
+                Err(error) => {
+                    this.error = Some(error.to_string());
+                    cx.notify();
+                }
+            },
+        );
     }
 
     fn render_address(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -119,7 +128,7 @@ impl Explorer {
                         let path = location_display(&this.tab().pane().location);
                         let result = this.native_clipboard.borrow_mut().write_text(&path);
                         match result {
-                            Ok(()) => this.notice = Some(this.t("路径已复制", "Path copied")),
+                            Ok(()) => this.show_notice(this.t("路径已复制", "Path copied"), cx),
                             Err(error) => this.error = Some(error.to_string()),
                         }
                         cx.notify();
@@ -180,19 +189,21 @@ impl Explorer {
                                                         .map_err(|e| e.to_string())?;
                                                     Ok(enabled)
                                                 },
-                                                |this, result, _| match result {
-                                                    Ok(true) => {
-                                                        this.notice = Some(this.t(
+                                                |this, result, cx| match result {
+                                                    Ok(true) => this.show_notice(
+                                                        this.t(
                                                             "已添加到收藏",
                                                             "Added to Favorites",
-                                                        ))
-                                                    }
-                                                    Ok(false) => {
-                                                        this.notice = Some(this.t(
+                                                        ),
+                                                        cx,
+                                                    ),
+                                                    Ok(false) => this.show_notice(
+                                                        this.t(
                                                             "已从收藏移除",
                                                             "Removed from Favorites",
-                                                        ))
-                                                    }
+                                                        ),
+                                                        cx,
+                                                    ),
                                                     Err(error) => this.error = Some(error),
                                                 },
                                                 cx,

@@ -17,4 +17,4 @@ uuid.workspace = true
 raw-window-handle = "0.6"
 
 [features]
-visual-test = ["gpui-kit/test-support"]
+visual-test = ["gpui-kit/test-support", "aether-platform-macos/test-support"]

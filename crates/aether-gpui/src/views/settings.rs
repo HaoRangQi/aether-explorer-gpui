@@ -2,10 +2,7 @@ use crate::{
     app::{Dialog, Explorer},
     i18n::{Language, tr},
     theme,
-    views::{
-        icon,
-        scrollbars::{self, SCROLL_AREA},
-    },
+    views::{icon, scrollbars},
 };
 use gpui_kit::{
     base::input::{InputEvent, InputState},
@@ -18,6 +15,8 @@ mod appearance;
 mod catalogs;
 mod diagnostics;
 mod maintenance;
+mod presentation;
+mod zoom;
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let navigation_scroll = window
@@ -32,6 +31,13 @@ impl Explorer {
             )
             .read(cx)
             .clone();
+        #[cfg(feature = "visual-test")]
+        crate::ui_test::SETTINGS_SCROLLS.with(|all| {
+            all.borrow_mut().insert(
+                (window.window_handle().window_id(), self.settings_section),
+                content_scroll.clone(),
+            );
+        });
         let sections = [
             ("palette", "外观", "Appearance"),
             ("folder", "文件行为", "Files"),
@@ -41,7 +47,7 @@ impl Explorer {
             ("shield", "权限与诊断", "Privacy & diagnostics"),
             ("info", "关于与更新", "About"),
         ];
-        let mut body = div().flex().flex_col().gap_5();
+        let mut body = div().w_full().min_w_0().flex().flex_col().gap_5();
         match self.settings_section {
             0 => {
                 body = body.child(self.render_appearance_settings(window, cx));
@@ -84,9 +90,11 @@ impl Explorer {
                     browsing = browsing.child(self.setting_switch(key, label, description, cx));
                 }
                 let locations = self
-                    .settings_group("home", "首页与终端", "Home & terminal")
+                    .settings_group("home", "默认首页", "Default home")
                     .child(self.setting_input("defaultHomePath", "默认首页", window, cx))
-                    .child(self.render_home_settings(cx))
+                    .child(self.render_home_settings(cx));
+                let terminal = self
+                    .settings_group("terminal", "终端", "Terminal")
                     .child(self.render_terminal_picker(cx))
                     .child(self.setting_input("terminalArgs", "终端参数", window, cx))
                     .child(self.setting_input(
@@ -100,6 +108,7 @@ impl Explorer {
                     .child(
                         div()
                             .flex()
+                            .flex_wrap()
                             .gap_3()
                             .child(
                                 MaterialButton::new("export-settings")
@@ -122,9 +131,21 @@ impl Explorer {
                             ),
                     );
                 body = body
-                    .child(browsing)
-                    .child(locations)
-                    .child(backup.child(div().flex().child(self.render_reset_preferences(cx))));
+                    .child(crate::ui_test::probe("settings-card-browsing", browsing))
+                    .child(crate::ui_test::probe("settings-card-home", locations))
+                    .child(
+                        terminal.map(|card| crate::ui_test::probe("settings-card-terminal", card)),
+                    )
+                    .child(self.render_file_interaction_settings(cx))
+                    .child(crate::ui_test::probe(
+                        "settings-card-backup",
+                        backup.child(
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .child(self.render_reset_preferences(cx)),
+                        ),
+                    ));
             }
             2 => {
                 let features = self
@@ -159,14 +180,22 @@ impl Explorer {
                         cx,
                     ))
                     .child(self.render_script_settings(window, cx));
-                body = body.child(features).child(scripts);
+                body = body
+                    .child(crate::ui_test::probe("settings-card-features", features))
+                    .child(crate::ui_test::probe("settings-card-scripts", scripts));
             }
             3 => {
-                body = body.child(Self::settings_surface().child(self.render_extensions(cx)));
+                body = body.child(crate::ui_test::probe(
+                    "settings-card-extensions",
+                    Self::settings_surface().child(self.render_extensions(cx)),
+                ));
             }
             4 => {
                 body = body
-                    .child(Self::settings_surface().child(self.render_provider_settings(cx)))
+                    .child(crate::ui_test::probe(
+                        "settings-card-providers",
+                        Self::settings_surface().child(self.render_provider_settings(cx)),
+                    ))
                     .child(
                         self.settings_group("history", "AI 操作历史", "AI operation history")
                             .child(self.setting_input(
@@ -178,7 +207,10 @@ impl Explorer {
                     );
             }
             5 => {
-                body = body.child(Self::settings_surface().child(self.render_diagnostics(cx)));
+                body = body.child(crate::ui_test::probe(
+                    "settings-card-diagnostics",
+                    Self::settings_surface().child(self.render_diagnostics(cx)),
+                ));
             }
             _ => {
                 body = body
@@ -216,8 +248,8 @@ impl Explorer {
                             .child(tr("检查更新"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 match aether_platform_macos::updater::check_for_updates() {
-                                    Ok(true) => this.notice = Some(tr("正在检查软件更新…")),
-                                    Ok(false) => this.notice = Some(tr("此构建尚未配置更新渠道")),
+                                    Ok(true) => this.show_notice(tr("正在检查软件更新…"), cx),
+                                    Ok(false) => this.show_notice(tr("此构建尚未配置更新渠道"), cx),
                                     Err(error) => this.error = Some(error.to_string()),
                                 }
                                 cx.notify();
@@ -290,7 +322,7 @@ impl Explorer {
                         .px_3()
                         .pt_4()
                         .pb_2()
-                        .text_size(px(11.))
+                        .text_size(px(12.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .child(self.t(zh, en)),
@@ -298,7 +330,7 @@ impl Explorer {
             }
             let selected = index == self.settings_section;
             let ink = if selected {
-                theme::tokens().selected_fg
+                color(ColorRole::ON_PRIMARY_CONTAINER)
             } else {
                 color(ColorRole::ON_SURFACE_VARIANT)
             };
@@ -310,14 +342,19 @@ impl Explorer {
                         ButtonVariant::Text
                     })
                     .w_full()
-                    .h(px(48.))
+                    .min_w_0()
+                    .h(px(46.))
                     .flex_shrink_0()
                     .justify_start()
                     .px_3()
                     .gap_3()
                     .rounded(px(12.))
+                    .text_size(px(14.))
                     .text_color(ink)
-                    .icon(icon(symbol).color(ink))
+                    .when(selected, |button| {
+                        button.bg(color(ColorRole::PRIMARY_CONTAINER))
+                    })
+                    .icon(icon(symbol).size(px(20.)).color(ink))
                     .accessibility_label(self.t(zh, en))
                     .child(
                         div()
@@ -343,12 +380,13 @@ impl Explorer {
             );
         }
         let heading = div()
+            .min_w_0()
             .flex()
             .flex_col()
             .gap_2()
             .child(
                 div()
-                    .text_size(px(28.))
+                    .text_size(px(27.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(self.t(title_zh, title_en)),
             )
@@ -369,25 +407,39 @@ impl Explorer {
                     )),
             );
         div()
+            .id("settings-page")
             .flex_1()
+            .min_w_0()
             .min_h_0()
             .flex()
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
             .child(
                 div()
-                    .w(px(232.))
+                    .w(px(210.))
                     .flex_shrink_0()
                     .p_4()
                     .flex()
                     .flex_col()
-                    .bg(color(ColorRole::SURFACE_CONTAINER))
-                    .border_r_1()
-                    .border_color(color(ColorRole::OUTLINE_VARIANT))
+                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                    .child(
+                        MaterialButton::new("settings-back-to-files")
+                            .variant(ButtonVariant::Text)
+                            .w_full()
+                            .justify_start()
+                            .icon(icon("arrow_back").size(px(20.)))
+                            .child(self.t("返回文件", "Back to files"))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.page = crate::state::Page::Files;
+                                this.focus.focus(window, cx);
+                                cx.notify();
+                            }))
+                            .map(|button| crate::ui_test::probe("settings-back-to-files", button)),
+                    )
                     .child(
                         div()
                             .px_3()
                             .pt_4()
-                            .pb_5()
+                            .pb_2()
                             .text_size(px(22.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(self.t("设置", "Settings")),
@@ -395,22 +447,21 @@ impl Explorer {
                     .child(
                         div()
                             .relative()
-                            .group(SCROLL_AREA)
                             .flex_1()
                             .min_h_0()
                             .flex()
                             .flex_col()
-                            .child(navigation)
+                            .child(crate::ui_test::probe("settings-navigation", navigation))
                             .child(scrollbars::on_hover(
                                 gpui_kit::base::Scrollbar::vertical(&navigation_scroll)
                                     .id("settings-categories-scrollbar"),
+                                "settings-categories-scroll-area",
                             )),
                     ),
             )
             .child(
                 div()
                     .relative()
-                    .group(SCROLL_AREA)
                     .flex_1()
                     .min_w_0()
                     .min_h_0()
@@ -423,11 +474,13 @@ impl Explorer {
                             .min_h_0()
                             .overflow_y_scroll()
                             .track_scroll(&content_scroll)
-                            .p_6()
+                            .p_5()
+                            .pr_6()
                             .child(
                                 div().w_full().flex().flex_col().items_center().child(
                                     div()
                                         .w_full()
+                                        .min_w_0()
                                         .max_w(px(920.))
                                         .flex()
                                         .flex_col()
@@ -440,211 +493,89 @@ impl Explorer {
                     .child(scrollbars::on_hover(
                         gpui_kit::base::Scrollbar::vertical(&content_scroll)
                             .id("settings-content-scrollbar"),
+                        "settings-content-scroll-area",
                     )),
             )
-            .into_any_element()
-    }
-    fn settings_surface() -> Div {
-        div()
-            .w_full()
-            .flex_shrink_0()
-            .p_6()
-            .rounded(px(16.))
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
-            .border_1()
-            .border_color(color(ColorRole::OUTLINE_VARIANT))
-            .flex()
-            .flex_col()
-            .gap_4()
-    }
-    pub(super) fn settings_group(&self, symbol: &str, zh: &'static str, en: &'static str) -> Div {
-        Self::settings_surface().child(
-            div()
-                .flex()
-                .items_center()
-                .gap_3()
-                .child(icon(symbol).size(px(20.)).color(color(ColorRole::PRIMARY)))
-                .child(
-                    div()
-                        .text_size(px(17.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child(self.t(zh, en)),
-                ),
-        )
-    }
-    pub(crate) fn section_title(&self, zh: &'static str, en: &'static str) -> AnyElement {
-        div()
-            .pt_3()
-            .text_size(px(16.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(self.t(zh, en))
-            .into_any_element()
-    }
-    pub(crate) fn setting_switch(
-        &self,
-        key: &'static str,
-        label: &'static str,
-        description: &'static str,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        div()
-            .flex()
-            .items_center()
-            .gap_4()
-            .py_3()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(div().font_weight(FontWeight::MEDIUM).child(tr(label)))
-                    .child(
-                        div()
-                            .text_size(px(12.))
-                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .child(tr(description)),
-                    ),
-            )
-            .child(
-                MaterialSwitch::new(key, tr(label))
-                    .checked(self.settings.bool(key))
-                    .on_change(cx.listener(move |this, on: &bool, _, cx| {
-                        this.set_setting(key, (*on).into(), cx)
-                    }))
-                    .map(|element| crate::ui_test::probe(key, element)),
-            )
-            .into_any_element()
-    }
-    pub(crate) fn setting_input(
-        &mut self,
-        key: &'static str,
-        label: &'static str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        if !self.setting_inputs.contains_key(key) {
-            let value = self
-                .settings
-                .values
-                .get(key)
-                .map(|v| {
-                    v.as_str().map(str::to_owned).unwrap_or_else(|| {
-                        if v.is_null() {
-                            String::new()
-                        } else {
-                            v.to_string()
-                        }
-                    })
-                })
-                .unwrap_or_default();
-            let input = cx.new(|cx| {
-                let mut state = InputState::new(window, cx);
-                state.set_value(value, window, cx);
-                state
-            });
-            let subscription = cx.subscribe_in(&input, window, move |this, input, event, _, cx| {
-                if matches!(event, InputEvent::PressEnter { .. }) {
-                    let text = input.read(cx).value().to_string();
-                    let numeric = this.settings.values.get(key).is_some_and(Value::is_number);
-                    let value = if numeric {
-                        match text.parse::<f64>() {
-                            Ok(n) => Value::from(n),
-                            Err(_) => {
-                                this.error = Some(tr("请输入有效数字"));
-                                cx.notify();
-                                return;
-                            }
-                        }
-                    } else if key.starts_with("color") && text.is_empty() {
-                        Value::Null
-                    } else {
-                        Value::String(text)
-                    };
-                    this.set_setting(key, value, cx);
-                }
-            });
-            self.setting_subscriptions.insert(key.into(), subscription);
-            self.setting_inputs.insert(key.into(), input);
-        }
-        TextField::new(key, &self.setting_inputs[key])
-            .label(tr(label))
-            .density(TextFieldDensity::Compact)
-            .outlined()
-            .w_full()
-            .into_any_element()
+            .map(|page| crate::ui_test::probe("settings-page", page))
     }
     fn export_settings(&mut self, cx: &mut Context<Self>) {
-        match aether_platform_macos::dialogs::save_file(None, "Aether-settings.json") {
-            Ok(Some(path)) => {
-                let store = self.services.store.clone();
-                self.job(
-                    move || {
-                        let result = aether_core::import::write_export(
-                            &store,
-                            &path,
-                            &aether_platform_macos::MacAtomicFs,
-                            &aether_platform_macos::MacTrash,
-                            &aether_core::OperationContext::default(),
-                        )
-                        .map_err(|e| e.to_string())?;
-                        if result
-                            .effects
-                            .iter()
-                            .any(|effect| effect.outcome.succeeded())
-                        {
-                            Ok(())
-                        } else {
-                            Err(result
+        self.native_dialog(
+            aether_platform_macos::dialogs::save_file(None, "Aether-settings.json"),
+            cx,
+            move |this, result, cx| match result {
+                Ok(Some(path)) => {
+                    let store = this.services.store.clone();
+                    this.job(
+                        move || {
+                            let result = aether_core::import::write_export(
+                                &store,
+                                &path,
+                                &aether_platform_macos::MacAtomicFs,
+                                &aether_platform_macos::MacTrash,
+                                &aether_core::OperationContext::default(),
+                            )
+                            .map_err(|e| e.to_string())?;
+                            if result
                                 .effects
                                 .iter()
-                                .find_map(|e| e.error.as_ref().map(ToString::to_string))
-                                .unwrap_or_else(|| "Export did not complete".into()))
-                        }
-                    },
-                    |this, result, _| match result {
-                        Ok(()) => this.notice = Some(tr("设置已导出，不包含凭据")),
-                        Err(e) => this.error = Some(e),
-                    },
-                    cx,
-                );
-            }
-            Ok(None) => {}
-            Err(error) => {
-                self.error = Some(error.to_string());
-                cx.notify();
-            }
-        }
+                                .any(|effect| effect.outcome.succeeded())
+                            {
+                                Ok(())
+                            } else {
+                                Err(result
+                                    .effects
+                                    .iter()
+                                    .find_map(|e| e.error.as_ref().map(ToString::to_string))
+                                    .unwrap_or_else(|| "Export did not complete".into()))
+                            }
+                        },
+                        |this, result, cx| match result {
+                            Ok(()) => this.show_notice(tr("设置已导出，不包含凭据"), cx),
+                            Err(e) => this.error = Some(e),
+                        },
+                        cx,
+                    );
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    this.error = Some(error.to_string());
+                    cx.notify();
+                }
+            },
+        )
     }
     fn import_settings(&mut self, cx: &mut Context<Self>) {
-        match aether_platform_macos::dialogs::choose_files(true, &["json"]) {
-            Ok(paths) => {
-                if paths.is_empty() {
-                    return;
+        self.native_dialog(
+            aether_platform_macos::dialogs::choose_files(true, &["json"]),
+            cx,
+            move |this, result, cx| match result {
+                Ok(paths) => {
+                    if paths.is_empty() {
+                        return;
+                    }
+                    let store = this.services.store.clone();
+                    this.job(
+                        move || {
+                            aether_core::import::inspect_import(&store, &paths)
+                                .map_err(|e| e.to_string())
+                        },
+                        |this, result, _| match result {
+                            Ok(plan) => {
+                                this.import_plan = Some(plan);
+                                this.dialog = Some(Dialog::BackupImport);
+                                this.dialog_error = None;
+                                this.dialog_busy = false;
+                            }
+                            Err(error) => this.error = Some(error),
+                        },
+                        cx,
+                    );
                 }
-                let store = self.services.store.clone();
-                self.job(
-                    move || {
-                        aether_core::import::inspect_import(&store, &paths)
-                            .map_err(|e| e.to_string())
-                    },
-                    |this, result, _| match result {
-                        Ok(plan) => {
-                            this.import_plan = Some(plan);
-                            this.dialog = Some(Dialog::BackupImport);
-                            this.dialog_error = None;
-                            this.dialog_busy = false;
-                        }
-                        Err(error) => this.error = Some(error),
-                    },
-                    cx,
-                );
-            }
-            Err(error) => {
-                self.error = Some(error.to_string());
-                cx.notify();
-            }
-        }
+                Err(error) => {
+                    this.error = Some(error.to_string());
+                    cx.notify();
+                }
+            },
+        )
     }
 }

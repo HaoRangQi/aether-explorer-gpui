@@ -1,0 +1,119 @@
+use super::*;
+use crate::state::{Page, view_zoom};
+
+impl Explorer {
+    pub fn file_zoom_factor(&self) -> f32 {
+        self.settings.number(self.tab().mode.zoom_key()) as f32 / 100.
+    }
+
+    pub(crate) fn step_view_zoom(&mut self, mode: ViewMode, steps: i32, cx: &mut Context<Self>) {
+        let key = mode.zoom_key();
+        let current = self.settings.number(key) as i32;
+        let next = view_zoom::next_percent(mode, current, steps);
+        if next != current {
+            self.set_setting(key, next.into(), cx);
+        }
+    }
+
+    fn finish_column_resize(&mut self, cx: &mut Context<Self>) {
+        self.assets.column_resize = None;
+        let Some(width) = self.assets.column_width_preview.take() else {
+            return;
+        };
+        let width = width.round() as i32;
+        if f64::from(width) != self.settings.number("columnWidth") {
+            self.set_setting("columnWidth", width.into(), cx);
+        }
+        cx.notify();
+    }
+
+    fn handle_file_zoom_scroll(
+        &mut self,
+        event: &ScrollEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.page != Page::Files
+            || self.dialog.is_some()
+            || !event.modifiers.platform
+            || event.modifiers.control
+            || event.modifiers.alt
+            || event.source != ScrollSource::Pointer
+        {
+            self.pointer.zoom_scroll.reset();
+            return;
+        }
+        if event.touch_phase == TouchPhase::Started {
+            self.pointer.zoom_scroll.reset();
+        }
+        let delta = f32::from(event.delta.pixel_delta(px(40.)).y);
+        let mode = self.tab().mode;
+        let steps = self.pointer.zoom_scroll.consume(mode, delta);
+        self.step_view_zoom(mode, steps, cx);
+        if event.touch_phase == TouchPhase::Ended {
+            self.pointer.zoom_scroll.reset();
+        }
+        window.prevent_default();
+        cx.stop_propagation();
+    }
+
+    pub(super) fn file_viewport(&self, cx: &Context<Self>) -> impl IntoElement {
+        let viewport = self.pointer.viewport.clone();
+        let owner = cx.entity_id();
+        let weak = cx.entity().downgrade();
+        canvas(
+            move |bounds, window, cx| {
+                let resized = viewport.borrow().size != bounds.size;
+                *viewport.borrow_mut() = bounds;
+                if resized {
+                    cx.notify(owner);
+                }
+                window.insert_hitbox(bounds, HitboxBehavior::Normal)
+            },
+            move |_, hitbox, window, _| {
+                // Capture before nested scrollers consume Command+wheel; honor menu occlusion.
+                let scroll_owner = weak.clone();
+                window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
+                    if phase == DispatchPhase::Capture && hitbox.should_handle_scroll(window) {
+                        let _ = scroll_owner.update(cx, |this, cx| {
+                            this.handle_file_zoom_scroll(event, window, cx)
+                        });
+                    }
+                });
+                let resize = weak.clone();
+                window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+                    if phase != DispatchPhase::Capture {
+                        return;
+                    }
+                    let _ = resize.update(cx, |this, cx| {
+                        let Some(gesture) = this.assets.column_resize.as_ref() else {
+                            return;
+                        };
+                        if event.pressed_button == Some(MouseButton::Left) {
+                            this.assets.column_width_preview = Some(
+                                (gesture.width
+                                    + f32::from(event.position.x - gesture.start_x)
+                                        / gesture.scale)
+                                    .clamp(200., 600.),
+                            );
+                        } else {
+                            this.assets.column_resize = None;
+                            this.assets.column_width_preview = None;
+                        }
+                        window.prevent_default();
+                        cx.stop_propagation();
+                        cx.notify();
+                    });
+                });
+                let release = weak.clone();
+                window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+                    if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
+                        let _ = release.update(cx, |this, cx| this.finish_column_resize(cx));
+                    }
+                });
+            },
+        )
+        .absolute()
+        .size_full()
+    }
+}

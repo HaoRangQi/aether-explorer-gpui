@@ -2,6 +2,11 @@ use crate::{AppError, AppErrorKind, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
+pub const FILE_ZOOM_MIN: i32 = 70;
+pub const FILE_GRID_ZOOM_MIN: i32 = 50;
+pub const FILE_ZOOM_MAX: i32 = 200;
+pub const FILE_ZOOM_STEP: i32 = 10;
+
 /// Public preferences use the established field names so every existing preference has one owner.
 /// Credentials are never part of this model; providers store only a SecretId reference.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -18,6 +23,9 @@ const FIELDS: &[&str] = &[
     "enableMica",
     "enableLiquidGlass",
     "fontFamily",
+    "listZoom",
+    "gridZoom",
+    "columnZoom",
     "gridSize",
     "gridWidth",
     "gridHeight",
@@ -92,6 +100,9 @@ const RANGES: &[(&str, f64, f64)] = &[
     ("blurIntensity", 0., 64.),
     ("transparency", 0., 100.),
     ("wallpaperBlur", 0., 100.),
+    ("listZoom", FILE_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
+    ("gridZoom", FILE_GRID_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
+    ("columnZoom", FILE_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
     ("gridSize", 100., 400.),
     ("gridWidth", 100., 400.),
     ("gridHeight", 100., 400.),
@@ -106,7 +117,7 @@ const RANGES: &[(&str, f64, f64)] = &[
 impl Default for Settings {
     fn default() -> Self {
         let Value::Object(values) = json!({"mode":"auto","accentColor":"#78D7C1","blurIntensity":0,"transparency":100,
-            "enableMica":false,"enableLiquidGlass":false,"fontFamily":"system","gridSize":144,"gridWidth":144,"gridHeight":152,
+            "enableMica":false,"enableLiquidGlass":false,"fontFamily":"system","listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
             "gridGap":12,"mediaGridWidth":144,"mediaGridHeight":152,"mediaGridLinked":true,"columnWidth":260,"columnHeight":44,
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",

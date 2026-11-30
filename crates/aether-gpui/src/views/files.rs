@@ -8,28 +8,37 @@ use crate::{
     views::{
         icon,
         interaction::{DragBadge, FileDrag},
-        scrollbars::{self, GUTTER, SCROLL_AREA},
+        scrollbars::{self, GUTTER},
     },
 };
 use aether_core::FileEntry;
-use gpui_kit::base::Scrollbar;
+use gpui_kit::base::{HandleEdge, Scrollbar, resize_handle};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 mod grid;
+mod zoom;
 
 const MODIFIED_WIDTH: f32 = 224.;
 
+pub(crate) struct ColumnResize {
+    pub start_x: Pixels,
+    pub width: f32,
+    pub scale: f32,
+}
+
 impl Explorer {
     pub fn row_pitch(&self) -> f32 {
-        if self.tab().mode == ViewMode::Columns {
-            return self.settings.number("columnHeight") as f32;
-        }
-        match self.settings.string("listDensity") {
-            "relaxed" => 56.,
-            "compact" => 36.,
-            "ultra" => 28.,
-            _ => 40.,
-        }
+        let base = if self.tab().mode == ViewMode::Columns {
+            self.settings.number("columnHeight") as f32
+        } else {
+            match self.settings.string("listDensity") {
+                "relaxed" => 56.,
+                "compact" => 36.,
+                "ultra" => 28.,
+                _ => 40.,
+            }
+        };
+        (base * self.file_zoom_factor()).max(28.)
     }
     pub fn grid_geometry(&self) -> (f32, f32) {
         let media = !self.settings.bool("mediaGridLinked")
@@ -39,7 +48,7 @@ impl Explorer {
                     "图片" | "视频"
                 )
             });
-        if media {
+        let (width, height) = if media {
             (
                 self.settings.number("mediaGridWidth").max(100.) as f32,
                 self.settings.number("mediaGridHeight").max(100.) as f32,
@@ -49,18 +58,26 @@ impl Explorer {
                 self.settings.number("gridWidth").max(100.) as f32,
                 self.settings.number("gridHeight").max(100.) as f32,
             )
-        }
+        };
+        let zoom = self.file_zoom_factor();
+        (width * zoom, (height * zoom).max(84.))
     }
     pub fn render_files(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.pointer.rows.borrow_mut().clear();
         let mode = self.tab().mode;
+        let zoom = self.file_zoom_factor();
+        let columns_scroll_area = format!("miller-scroll-area-{}", self.tab().id);
+        let base_column_width = self
+            .assets
+            .column_width_preview
+            .unwrap_or(self.settings.number("columnWidth") as f32);
         let context_owner = cx.entity().downgrade();
+        let submenu_owner = context_owner.clone();
         let body = match mode {
             ViewMode::List => self.render_list(self.tab().active_pane, cx),
             ViewMode::Grid => self.render_grid(window, cx),
             ViewMode::Columns => div()
                 .relative()
-                .group(SCROLL_AREA)
                 .size_full()
                 .child(
                     div()
@@ -71,8 +88,30 @@ impl Explorer {
                         .pb(px(GUTTER))
                         .track_scroll(&self.assets.columns_scroll)
                         .children((0..self.tab().panes.len()).map(|index| {
+                            let resize_handle = resize_handle::<(), DragBadge>(
+                                ("miller-column-resize", index),
+                                Axis::Horizontal,
+                            )
+                            .inside(HandleEdge::Trailing)
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                                    this.assets.column_resize = Some(ColumnResize {
+                                        start_x: event.position.x,
+                                        width: base_column_width,
+                                        scale: zoom * (index + 1) as f32,
+                                    });
+                                    this.assets.column_width_preview = Some(base_column_width);
+                                    this.pointer.marquee = None;
+                                    this.focus.focus(window, cx);
+                                    window.prevent_default();
+                                    cx.stop_propagation();
+                                    cx.notify();
+                                }),
+                            );
                             div()
-                                .w(px(self.settings.number("columnWidth") as f32))
+                                .relative()
+                                .w(px(base_column_width * zoom))
                                 .h_full()
                                 .flex_shrink_0()
                                 .border_r_1()
@@ -81,25 +120,30 @@ impl Explorer {
                                 .flex_col()
                                 .child(
                                     div()
-                                        .h(px(36.))
+                                        .h(px((36. * zoom).max(28.)))
+                                        .flex_shrink_0()
                                         .px_3()
                                         .flex()
                                         .items_center()
-                                        .text_size(px(12.))
+                                        .text_size(px((12. * zoom).max(12.)))
                                         .font_weight(FontWeight::MEDIUM)
-                                        .child(crate::state::location_title(
-                                            &self.tab().panes[index].location,
+                                        .child(div().truncate().child(
+                                            crate::state::location_title(
+                                                &self.tab().panes[index].location,
+                                            ),
                                         )),
                                 )
                                 .child(self.render_list(index, cx))
+                                .child(resize_handle)
                         })),
                 )
                 .child(scrollbars::on_hover(
                     Scrollbar::horizontal(&self.assets.columns_scroll).id("columns-scrollbar"),
+                    columns_scroll_area,
                 ))
                 .into_any_element(),
         };
-        div()
+        let files = div()
             .flex()
             .flex_1()
             .min_h_0()
@@ -115,10 +159,49 @@ impl Explorer {
                                     .update(cx, |this, cx| this.build_context_menu(cx))
                                     .unwrap_or_else(|_| MaterialMenu::new("closed-context"))
                             })
-                            .trigger(&self.focus),
+                            .trigger(&self.focus)
+                            .when(
+                                self.file_action_enabled(
+                                    crate::views::file_actions::FileAction::OpenWith,
+                                ),
+                                |menu| {
+                                    menu.submenu(
+                                        1,
+                                        move |_, cx| {
+                                            submenu_owner
+                                                .update(cx, |this, cx| {
+                                                    this.build_open_with_menu(cx)
+                                                })
+                                                .unwrap_or_else(|_| {
+                                                    MaterialMenu::new("closed-open-with")
+                                                })
+                                        },
+                                        self.open_with_menu
+                                            == Some(
+                                                crate::views::contextmenu::FileMenuOrigin::Context,
+                                            ),
+                                    )
+                                },
+                            )
+                            .on_submenu_change(cx.listener(|this, open: &bool, _, cx| {
+                                if *open {
+                                    this.open_with_submenu(
+                                        crate::views::contextmenu::FileMenuOrigin::Context,
+                                        cx,
+                                    );
+                                } else if this.open_with_menu
+                                    == Some(crate::views::contextmenu::FileMenuOrigin::Context)
+                                {
+                                    this.open_with_menu = None;
+                                    cx.notify();
+                                }
+                            })),
                         )
                     })
                     .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                        if event.button == MouseButton::Right {
+                            this.open_with_menu = None;
+                        }
                         if event.button == MouseButton::Right
                             && !this
                                 .pointer
@@ -179,22 +262,7 @@ impl Explorer {
                     .flex_col()
                     .on_key_down(cx.listener(Self::handle_file_key_down))
                     .child(body)
-                    .child({
-                        let viewport = self.pointer.viewport.clone();
-                        let owner = cx.entity_id();
-                        canvas(
-                            move |bounds, _, cx| {
-                                let resized = viewport.borrow().size != bounds.size;
-                                *viewport.borrow_mut() = bounds;
-                                if resized {
-                                    cx.notify(owner);
-                                }
-                            },
-                            |_, _, _, _| {},
-                        )
-                        .absolute()
-                        .size_full()
-                    })
+                    .child(self.file_viewport(cx))
                     .when_some(self.pointer.marquee.as_ref(), |d, m| {
                         d.child(
                             div()
@@ -212,12 +280,21 @@ impl Explorer {
             .when(self.show_preview, |d| {
                 d.child(self.render_preview(window, cx))
             })
+            .into_any_element();
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .min_h_0()
+            .children(self.render_category_filter(cx))
+            .child(files)
             .into_any_element()
     }
     fn empty_state(&self, pane_index: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
         let pane = &self.tab().panes[pane_index];
         let (symbol, title, detail) = match &pane.loading {
-            LoadState::Loading if pane.entries.is_empty() => (
+            LoadState::Loading if pane.projected.indices.is_empty() => (
                 "progress_activity",
                 self.t("正在读取文件", "Loading files").to_string(),
                 self.t("稍候即可开始浏览", "Your files will appear here")
@@ -228,6 +305,11 @@ impl Explorer {
                 self.t("无法打开这个位置", "Cannot open this location")
                     .to_string(),
                 error.clone(),
+            ),
+            _ if pane.projected.indices.is_empty() && pane.category_filter.is_some() => (
+                "filter_alt_off",
+                self.t("此类型下没有匹配项", "No matches for this type"),
+                self.t("类型只筛选当前层；试试其他类型、清空搜索，或点击上方 × 清除类型。", "Types filter this level only. Try another type, clear the search, or remove the type filter above."),
             ),
             _ if pane.projected.indices.is_empty() && !self.tab().query.is_empty() => (
                 "search_off",
@@ -327,23 +409,32 @@ impl Explorer {
         let columns = self.tab().mode == ViewMode::Columns;
         let mode = self.tab().mode;
         let pitch = self.row_pitch();
+        let zoom = self.file_zoom_factor();
+        let metadata_zoom = zoom.max(1.);
+        let header_height = (34. * zoom).max(28.);
+        let list_scroll_area = format!(
+            "column-list-scroll-area-{}",
+            self.tab().panes[pane_index].id
+        );
         self.tab_mut().panes[pane_index].prepare_scroll(mode, 1, pitch);
         let table = div()
             .flex_1()
             .min_h_0()
             .flex()
             .flex_col()
-            .when(!columns, |d| d.w_full().h_full().min_w(px(640.)))
+            .when(!columns, |d| {
+                d.w_full().h_full().min_w(px(640. * metadata_zoom))
+            })
             .when(!columns, |d| {
                 d.child(
                     div()
-                        .h(px(34.))
+                        .h(px(header_height))
                         .flex_shrink_0()
-                        .px_5()
+                        .px(px(20. * zoom))
                         .flex()
                         .items_center()
-                        .gap_4()
-                        .text_size(px(11.))
+                        .gap(px(16. * zoom))
+                        .text_size(px(11. * metadata_zoom))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .border_b_1()
@@ -351,20 +442,20 @@ impl Explorer {
                         .child(div().flex_1().child(self.t("名称", "NAME")))
                         .child(
                             div()
-                                .w(px(MODIFIED_WIDTH))
+                                .w(px(MODIFIED_WIDTH * metadata_zoom))
                                 .flex_shrink_0()
                                 .child(self.t("修改日期", "MODIFIED")),
                         )
                         .child(
                             div()
-                                .w(px(70.))
+                                .w(px(70. * metadata_zoom))
                                 .flex_shrink_0()
                                 .text_right()
                                 .child(self.t("大小", "SIZE")),
                         )
                         .child(
                             div()
-                                .w(px(90.))
+                                .w(px(90. * metadata_zoom))
                                 .flex_shrink_0()
                                 .child(self.t("类型", "KIND")),
                         ),
@@ -373,7 +464,6 @@ impl Explorer {
             .child(
                 div()
                     .relative()
-                    .group(SCROLL_AREA)
                     .flex_1()
                     .min_h_0()
                     .flex()
@@ -397,15 +487,17 @@ impl Explorer {
                             Scrollbar::vertical(&self.tab().panes[pane_index].scroll)
                                 .id(("files-scrollbar", pane_index))
                                 .viewport_from_layout(),
+                            list_scroll_area,
                         ))
                     }),
             );
         if columns {
             return table.into_any_element();
         }
+        let table_scroll_area =
+            format!("file-table-scroll-area-{}", self.tab().panes[pane_index].id);
         div()
             .relative()
-            .group(SCROLL_AREA)
             .flex_1()
             .min_h_0()
             .child(
@@ -421,7 +513,7 @@ impl Explorer {
             .child(
                 div()
                     .absolute()
-                    .top(px(34.))
+                    .top(px(header_height))
                     .bottom(px(GUTTER))
                     .left_0()
                     .right_0()
@@ -429,12 +521,14 @@ impl Explorer {
                         Scrollbar::vertical(&self.tab().panes[pane_index].scroll)
                             .id("table-vertical-scrollbar")
                             .viewport_from_layout(),
+                        table_scroll_area.clone(),
                     )),
             )
             .child(scrollbars::on_hover(
                 Scrollbar::horizontal(&self.assets.table_scroll)
                     .id("table-horizontal-scrollbar")
                     .viewport_from_layout(),
+                table_scroll_area,
             ))
             .into_any_element()
     }
@@ -446,6 +540,8 @@ impl Explorer {
     ) -> AnyElement {
         let pane = &self.tab().panes[pane_index];
         let pitch = self.row_pitch();
+        let zoom = self.file_zoom_factor();
+        let metadata_zoom = zoom.max(1.);
         let Some(item) = pane.projected.rows.get(row) else {
             return div().h(px(pitch)).into_any_element();
         };
@@ -458,7 +554,7 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-                    .text_size(px(12.))
+                    .text_size(px(12. * metadata_zoom))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(title.clone())
                     .into_any_element();
@@ -521,15 +617,11 @@ impl Explorer {
                 .absolute()
                 .size_full(),
             )
-            .h(px(if columns {
-                self.settings.number("columnHeight") as f32
-            } else {
-                pitch
-            }))
-            .px_5()
+            .h(px(pitch))
+            .px(px(20. * zoom))
             .flex()
             .items_center()
-            .gap_4()
+            .gap(px(16. * zoom))
             .rounded(px(12.))
             .cursor_pointer()
             .border_1()
@@ -594,13 +686,25 @@ impl Explorer {
                 div()
                     .flex()
                     .items_center()
-                    .gap_3()
+                    .gap(px(12. * zoom))
                     .flex_1()
                     .min_w_0()
-                    .child(self.thumbnail_element(&entry, if pitch < 36. { 18. } else { 24. }, cx))
+                    .child(
+                        self.thumbnail_element(
+                            &entry,
+                            ((if !columns && self.settings.string("listDensity") == "ultra" {
+                                18.
+                            } else {
+                                24.
+                            }) * zoom)
+                                .max(16.),
+                            cx,
+                        ),
+                    )
                     .child(
                         div()
-                            .text_size(px(13.))
+                            .text_size(px((13. * zoom).max(13.)))
+                            .whitespace_nowrap()
                             .overflow_hidden()
                             .text_ellipsis()
                             .child(entry.display_name.clone()),
@@ -609,21 +713,21 @@ impl Explorer {
             .when(!columns, |d| {
                 d.child(
                     div()
-                        .w(px(MODIFIED_WIDTH))
+                        .w(px(MODIFIED_WIDTH * metadata_zoom))
                         .flex_shrink_0()
                         .flex()
                         .items_center()
-                        .gap_2()
-                        .text_size(px(11.))
-                        .line_height(px(13.))
+                        .gap(px(8. * metadata_zoom))
+                        .text_size(px(11. * metadata_zoom))
+                        .line_height(px(13. * metadata_zoom))
                         .text_color(theme::tokens().secondary)
                         .whitespace_nowrap()
                         .child(format_date(entry.modified))
                         .child(
                             div()
                                 .flex_shrink_0()
-                                .text_size(px(10.))
-                                .line_height(px(11.))
+                                .text_size(px(10. * metadata_zoom))
+                                .line_height(px(11. * metadata_zoom))
                                 .whitespace_nowrap()
                                 .text_color(theme::tokens().secondary.opacity(0.75))
                                 .child(format_relative_date(
@@ -635,17 +739,17 @@ impl Explorer {
                 )
                 .child(
                     div()
-                        .w(px(70.))
+                        .w(px(70. * metadata_zoom))
                         .flex_shrink_0()
-                        .text_size(px(12.))
+                        .text_size(px(12. * metadata_zoom))
                         .text_right()
                         .child(format_size(entry.size_bytes)),
                 )
                 .child(
                     div()
-                        .w(px(90.))
+                        .w(px(90. * metadata_zoom))
                         .flex_shrink_0()
-                        .text_size(px(12.))
+                        .text_size(px(12. * metadata_zoom))
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .overflow_hidden()
                         .text_ellipsis()
@@ -653,7 +757,7 @@ impl Explorer {
                 )
             })
             .when(columns && entry.is_dir, |d| {
-                d.child(icon("chevron_right").size(px(16.)))
+                d.child(icon("chevron_right").size(px(16. * zoom)))
             })
             .into_any_element()
     }
