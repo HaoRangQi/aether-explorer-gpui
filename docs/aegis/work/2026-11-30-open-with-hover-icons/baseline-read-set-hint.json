@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "DESIGN.md"
+  ],
+  "whyRelevant": "既有菜单级联约定",
+  "missingAuthority": []
+}

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 730,
+  "fixture": "/tmp/aether-view-zoom-green.dOH34d/interaction-1795849633042",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-plus-key-changes-persisted-zoom"
+  ],
+  "error": null
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root"
+  ],
+  "invariants": [],
+  "compatBoundary": "现有Popover、菜单动作、默认分组、用户设置不变",
+  "nonGoals": []
+}

@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 26710,
+  "fixture": "/tmp/aether-category-settings-final.YboRVr/interaction-1795968028021",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "parent-and-child-type-filters-use-real-counts-and-clear-hidden-selection",
+    "search-intersects-types-with-stable-counts-explanatory-empty-state-and-clear",
+    "inflight-type-projection-retries-current-snapshot-before-stream-finishes",
+    "refresh-updates-counts-with-filter-preserved-and-navigation-resets-it",
+    "grid-and-miller-keep-per-pane-filter-and-new-column-browses-normally",
+    "keyboard-reveals-offscreen-subtypes-in-expanded-narrow-sidebar",
+    "settings-single-navigation-and-layered-appearance-files-features-fit-light-dark-wide-narrow",
+    "advanced-colors-remain-accessible-and-back-to-files-preserves-session"
+  ],
+  "error": null
+}

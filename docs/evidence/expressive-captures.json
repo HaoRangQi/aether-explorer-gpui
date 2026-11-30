@@ -1,0 +1,20 @@
+[
+  {
+    "scene": "settings",
+    "exit": 0,
+    "seconds": 4.69,
+    "png": true
+  },
+  {
+    "scene": "grid",
+    "exit": 0,
+    "seconds": 5.546,
+    "png": true
+  },
+  {
+    "scene": "columns",
+    "exit": 0,
+    "seconds": 5.051,
+    "png": true
+  }
+]

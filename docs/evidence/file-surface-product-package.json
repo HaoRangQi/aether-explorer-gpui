@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-28T13:07:15.274286+08:00",
+  "build": "cargo +1.99.1 build -p aether-gpui --locked (no visual-test)",
+  "candidate": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - verified 20261128.app",
+  "signature": [
+    {
+      "command": [
+        "codesign",
+        "--force",
+        "--entitlements",
+        "packaging/macos/Entitlements.plist",
+        "--sign",
+        "-",
+        "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - verified 20261128.app"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - verified 20261128.app: replacing existing signature\n"
+    },
+    {
+      "command": [
+        "codesign",
+        "--verify",
+        "--deep",
+        "--strict",
+        "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - verified 20261128.app"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ]
+}

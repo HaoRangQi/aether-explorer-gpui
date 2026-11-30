@@ -1,0 +1,28 @@
+{
+  "version": "0.1.0",
+  "build": 3,
+  "normal_build": true,
+  "old_pid": 87954,
+  "graceful_exit": true,
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "old_bundle_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before categories settings 20261130-004240.app",
+  "profile_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-category-settings-20261130-004240.sqlite3",
+  "settings_revision_before": 63,
+  "preserved_settings": {
+    "terminalApp": "/Applications/Otty.app",
+    "listZoom": 70,
+    "gridZoom": 60,
+    "columnZoom": 70
+  },
+  "signing": "local ad-hoc; codesign --verify --deep --strict passed",
+  "live_ui_inspection": "Orca Accessibility permission denied; isolated native rendering inspected",
+  "launched_pid": 50904,
+  "process_alive": true,
+  "settings_revision_after": 63,
+  "all_settings_preserved": true,
+  "changed_setting_keys": [],
+  "zip": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261130-categories-settings-open-with.zip",
+  "zip_bytes": 63373247,
+  "zip_extracted_signature_verified": true,
+  "launch_delivery": "background"
+}

@@ -1,0 +1,20 @@
+{
+  "passed": false,
+  "elapsed_ms": 20803,
+  "fixture": "/tmp/aether-layout-20261129/interaction-1795959873383",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "view-shortcuts-work-after-sidebar-focus",
+    "refresh-and-view-shortcuts-from-sidebar-and-toolbar",
+    "first-down-shift-range-home-end-native-input",
+    "alternating-row-setting-default-toggle-and-persistence",
+    "toolbar-ai-assistant-opens-and-closes",
+    "new-file-dialog-layout-and-input-focus",
+    "open-with-long-path-layout-at-1200x800-and-900x600",
+    "cmd-t-cmd-w-tab-lifecycle",
+    "search-path-editing-does-not-trigger-file-commands",
+    "sidebar-spatial-intermediate-frames-retarget-settle-reduce-motion",
+    "scrollbar-hover-keeps-sidebar-and-file-geometry-fixed"
+  ],
+  "error": "polish accessibility regression requires GPUI_A11Y_ACTIVE=1"
+}

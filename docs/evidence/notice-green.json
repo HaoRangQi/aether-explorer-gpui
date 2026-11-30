@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "elapsed_ms": 2656,
+  "fixture": "/tmp/aether-notice-green.TsdxAW/interaction-1795964383839",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "compact-toast-does-not-reflow-files"
+  ],
+  "error": "countdown did not decrease: 0.54666024 -> 0.14636275"
+}

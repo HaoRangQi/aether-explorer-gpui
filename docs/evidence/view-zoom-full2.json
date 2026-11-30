@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "elapsed_ms": 11371,
+  "fixture": "/tmp/aether-view-zoom-full2.YIsBtx/interaction-1795849962717",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "grid-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "columns-keyboard-wheel-geometry-selection-anchor-and-bounds"
+  ],
+  "error": "zoom stole +/- from dialog input"
+}

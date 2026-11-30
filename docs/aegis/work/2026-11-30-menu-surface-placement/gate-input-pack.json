@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-11-30-menu-surface-placement/impact-statement-draft.json",
+  "compatPlan": "现有Popover、菜单动作、默认分组、用户设置不变",
+  "retirementPlan": "old-direction-coupling-removed",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-11-30-menu-surface-placement/evidence-bundle-draft-menu-verification.json",
+    "docs/aegis/work/2026-11-30-menu-surface-placement/evidence-bundle-draft-product-delivery.json"
+  ]
+}

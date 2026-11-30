@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 4825,
+  "fixture": "/tmp/aether-view-zoom-accept-final.llu1Ik/interaction-1795851008036",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "reset baseline failed for listZoom"
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-27-gpui-completion",
+  "taskIntentRef": "docs/aegis/work/2026-11-27-gpui-completion/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/migration/03-contracts.md",
+    "docs/migration/tasks/05-integration.md",
+    "docs/evidence/ui-feature-audit.md",
+    "DESIGN.md"
+  ],
+  "scopeStatus": "not-yet-verified",
+  "compatStatus": "not-yet-verified",
+  "retirementStatus": "not-yet-verified",
+  "newRiskSignals": [
+    "high"
+  ],
+  "decision": "needs-baseline-readback"
+}

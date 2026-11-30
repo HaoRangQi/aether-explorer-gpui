@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root"
+  ],
+  "invariants": [],
+  "compatBoundary": "默认首组、键盘点击启动、原生菜单、文件复制语义、现有设置",
+  "nonGoals": []
+}

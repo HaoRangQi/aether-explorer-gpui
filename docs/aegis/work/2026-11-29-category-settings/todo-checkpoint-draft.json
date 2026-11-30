@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-29-category-settings",
+  "currentTodo": "none",
+  "completedTodos": [
+    "分类设置和打开方式实现与修复",
+    "181测试/61native场景/fmt/Clippy/实际渲染截图",
+    "正常build3签名ZIP重启；47个设置全部保留"
+  ],
+  "activeSlice": "complete",
+  "evidenceRefs": [
+    "docs/evidence/category-settings-regression-summary.json",
+    "docs/evidence/category-settings-product-delivery.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "本切片完成；当前产品状态见docs/STATUS.md，不重复历史打包步骤",
+  "updatedAt": "2026-11-30"
+}

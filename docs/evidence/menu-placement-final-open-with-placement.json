@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 48105,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-menu-final-i7r6g3f6/interaction-1796038074135",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "cascade-uses-window-height-and-parent-stays-fixed-in-dark-and-light",
+    "cascade-keyboard-end-reveals-last-item-within-window",
+    "short-list-keeps-all-apps-and-management-clickable-without-scrolling"
+  ],
+  "error": null
+}

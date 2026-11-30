@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "theme-red",
+  "type": "native-report",
+  "source": "docs/evidence/theme-sidebar-red.json",
+  "summary": "真实浅深色点击能改paint，但重载settings后仍保留旧seed91CBF7",
+  "verifier": "root"
+}

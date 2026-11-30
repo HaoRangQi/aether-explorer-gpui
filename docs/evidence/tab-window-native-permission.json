@@ -1,0 +1,26 @@
+{
+  "id": "95a40690-60e3-4bb4-be64-a84b12719c9d",
+  "ok": true,
+  "result": {
+    "platform": "darwin",
+    "helperAppPath": "/Applications/Orca.app/Contents/Resources/Orca Computer Use.app",
+    "permissionId": "accessibility",
+    "openedSettings": true,
+    "launchedHelper": true,
+    "launchQueued": false,
+    "permissions": [
+      {
+        "id": "accessibility",
+        "status": "not-granted"
+      },
+      {
+        "id": "screenshots",
+        "status": "granted"
+      }
+    ],
+    "nextStep": "Grant Accessibility to Orca Computer Use, then retry get-app-state."
+  },
+  "_meta": {
+    "runtimeId": "2229a482-ac3e-4a12-9d19-bdf8103423c1"
+  }
+}

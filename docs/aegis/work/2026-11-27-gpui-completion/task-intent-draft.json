@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "保留既定首版功能，完成Material3 Expressive原生文件管理器并交付可启动app/DMG",
+  "goal": "保留既定首版功能，完成Material3 Expressive原生文件管理器并交付可启动app/DMG",
+  "successEvidence": [
+    "真实窗口与文件效果；针对性及workspace测试lint；外部模型review问题关闭；独立开发app/DMG实际启动"
+  ],
+  "stopCondition": "已验收交付；或真实外部依赖阻塞相关操作并留明确责任与继续条件",
+  "nonGoals": [
+    "公开发布、旧应用替换、远程写入、云同步"
+  ],
+  "scope": "仅独立子仓库实现、测试、平台、设置与打包；父Tauri项目只读",
+  "changeKinds": [
+    "implementation"
+  ],
+  "riskHints": [
+    "high"
+  ]
+}

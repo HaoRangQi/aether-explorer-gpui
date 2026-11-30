@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "menu-verification",
+  "type": "verification",
+  "source": "docs/evidence/menu-placement-verification.json",
+  "summary": "184工作区及50原生检查通过；上游独立测试缺口记录",
+  "verifier": "root"
+}

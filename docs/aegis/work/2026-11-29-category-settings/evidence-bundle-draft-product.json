@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "product",
+  "type": "local-delivery",
+  "source": "docs/evidence/category-settings-product-delivery.json",
+  "summary": "正常build3已启动；ZIP及解压签名通过；47个存储设置保持；安装窗口AX观察受权限限制",
+  "verifier": "root"
+}

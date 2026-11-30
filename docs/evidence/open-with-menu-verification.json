@@ -1,0 +1,61 @@
+{
+  "requirements": [
+    "hover-to-expand, preserve traversal, sibling collapse and last pointer target",
+    "real app icons in submenu and management dialog",
+    "copy file paths adjacent to copy names with existing shortcut and multi-selection semantics",
+    "8dp scrolling-menu right reservation"
+  ],
+  "workspace_tests": {
+    "passed": 184,
+    "failed": 0,
+    "ignored": 1,
+    "ignored_reason": "pre-existing unrelated native terminal fixture"
+  },
+  "native_reports": [
+    {
+      "path": "docs/evidence/open-with-hover-verified.json",
+      "passed": true,
+      "checks": 9
+    },
+    {
+      "path": "docs/evidence/open-with-icons-final.json",
+      "passed": true,
+      "checks": 4
+    },
+    {
+      "path": "docs/evidence/open-with-menu-regression-standard.json",
+      "passed": true,
+      "checks": 15
+    },
+    {
+      "path": "docs/evidence/open-with-menu-regression-polish.json",
+      "passed": true,
+      "checks": 19
+    }
+  ],
+  "native_checks": 47,
+  "clippy_warnings_denied": true,
+  "cargo_fmt_check": true,
+  "diff_check": {
+    "passed": true,
+    "excluded": "pre-existing CRLF warnings in docs/evidence/feature-coverage.csv"
+  },
+  "agent_note_tree_and_format": true,
+  "screenshots_inspected": [
+    "open-with-icons-green-captures/app-icons-submenu.png",
+    "open-with-icons-green-captures/app-icons-dialog.png",
+    "open-with-icons-final-captures/app-icons-cascade-dark-compact.png",
+    "open-with-hover-final-captures/copy-file-path-adjacent-and-tight-menu-edge.png",
+    "open-with-icons-final-captures/app-icons-dialog-dark-compact.png"
+  ],
+  "red_evidence": [
+    "open-with-hover-red.json",
+    "open-with-icons-red.json",
+    "open-with-rapid-red.json"
+  ],
+  "delivery": "docs/evidence/open-with-menu-product-delivery.json",
+  "normal_product_build": 5,
+  "settings_preserved": true,
+  "scope_limit": "Interactive visual QA used isolated native rendering; installed bundle executable/version/process verified without Accessibility inspection.",
+  "aegis_workspace_check": true
+}

@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 1275,
+  "fixture": "/tmp/aether-hover-red.PdSYdl/interaction-1796006854862",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "moving over Open With must reveal the submenu without clicking"
+}

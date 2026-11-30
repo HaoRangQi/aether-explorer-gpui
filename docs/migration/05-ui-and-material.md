@@ -24,7 +24,7 @@
 | 中文/英文真实资源存在；远程连接、历史等仍有硬编码文案 | 内建中英资源全覆盖，默认中文；保留语言包注册/管理语义，未实现语言不显示为已支持 | U13、U14 |
 | AI、历史和撤销含 TS 业务；当前历史面板是 `OperationHistoryPanel` | 业务迁入 core；UI 只有一个 AI 计划入口和一个统一操作历史入口，不复制旧 `AIOpsHistory` 第二套执行器 | U12 |
 
-依据：[README](../../../README.md)、[FEATURES](../../../FEATURES.md)、[TODO](../../../TODO.md)、[BUG](../../../BUG.md)、[列表状态](../../../src/components/explorer/useExplorerState.ts)、[目录加载](../../../src/components/explorer/useExplorerDirectoryData.ts)、[文件渲染](../../../src/components/explorer/FileItemRenderer.tsx)、[外观默认值](../../../src/lib/settings.ts)、[外观设置](../../../src/components/settings/AppearanceSettings.tsx)。
+依据：README（旧项目路径：`../../../README.md`）、FEATURES（旧项目路径：`../../../FEATURES.md`）、TODO（旧项目路径：`../../../TODO.md`）、BUG（旧项目路径：`../../../BUG.md`）、列表状态（旧项目路径：`../../../src/components/explorer/useExplorerState.ts`）、目录加载（旧项目路径：`../../../src/components/explorer/useExplorerDirectoryData.ts`）、文件渲染（旧项目路径：`../../../src/components/explorer/FileItemRenderer.tsx`）、外观默认值（旧项目路径：`../../../src/lib/settings.ts`）、外观设置（旧项目路径：`../../../src/components/settings/AppearanceSettings.tsx`）。
 
 ## 2. 固定组件来源，按职责使用
 
@@ -151,7 +151,7 @@ selection 至少携带 `selected_keys`、`anchor`、`focused_key`、`pane_id`。
 | 在 Miller 左列选另一目录 | 右侧旧分支取消并移除；新分支独立 selection；旧异步响应丢弃 |
 | 重命名后服务返回新身份 | 用服务结果更新 selection 和预览目标，不能把文件名当 ID 拼接 |
 
-快捷键保留：Cmd+N、Cmd+W、Cmd+Q、Cmd+C/X/V/A、Cmd+Delete、Cmd+I、Cmd+R、Cmd+1/2/3、Cmd+Shift+.、Cmd+[ / ]、Cmd+↑/↓、Cmd+Shift+R、空格、Enter、方向键、Escape、`?`。具体已有绑定见 [keyboard-shortcuts.ts](../../../src/lib/keyboard-shortcuts.ts)。普通 Backspace/Delete 在文件区执行旧有废纸篓语义，在输入框中只编辑文字；任何删除均为移至废纸篓。
+快捷键保留：Cmd+N、Cmd+W、Cmd+Q、Cmd+C/X/V/A、Cmd+Delete、Cmd+I、Cmd+R、Cmd+1/2/3、Cmd+Shift+.、Cmd+[ / ]、Cmd+↑/↓、Cmd+Shift+R、空格、Enter、方向键、Escape、`?`。具体已有绑定见 keyboard-shortcuts.ts（旧项目路径：`../../../src/lib/keyboard-shortcuts.ts`）。普通 Backspace/Delete 在文件区执行旧有废纸篓语义，在输入框中只编辑文字；任何删除均为移至废纸篓。
 
 事件优先级固定：系统/输入法处理 → 当前文本输入 → 顶层菜单或对话框 → 活跃文件 pane → 窗口级动作。IME marked text 活跃时，Enter/Space/Escape/方向键不得触发打开、Quick Look、关闭或移动选区。typeahead 只在文件区 focus 且无 composition 时处理，保留 700 ms 窗口和重复字母循环定位；搜索框使用 150 ms debounce，清空立即生效。
 

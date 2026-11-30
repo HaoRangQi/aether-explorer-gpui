@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "默认展开个人收藏、设备、远程访问，收起类型、位置、标签；主题切换作用于真实绘制颜色",
+  "goal": "默认展开个人收藏、设备、远程访问，收起类型、位置、标签；主题切换作用于真实绘制颜色",
+  "successEvidence": [],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [],
+  "scope": "SidebarState默认值、主题输入到Material绘制链、相关原生回归和应用更新",
+  "changeKinds": [
+    "bugfix"
+  ],
+  "riskHints": []
+}

@@ -1,0 +1,15 @@
+{
+  "screen_capture_allowed": true,
+  "windows": [
+    {
+      "bounds": {
+        "Height": 801,
+        "Width": 1200,
+        "X": 760,
+        "Y": 348
+      },
+      "id": 109965,
+      "title": "Aether Explorer"
+    }
+  ]
+}

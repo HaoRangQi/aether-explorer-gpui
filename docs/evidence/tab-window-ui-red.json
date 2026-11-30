@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 250,
+  "fixture": "/tmp/aether-tab-windows-red-profile/interaction-1795877197833",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "tear-off did not create one new window; got 1"
+}

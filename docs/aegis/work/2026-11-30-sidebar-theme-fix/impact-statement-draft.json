@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root"
+  ],
+  "invariants": [],
+  "compatBoundary": "保留用户设置及显式自定义颜色、保留未提交工作、保留既有主题过渡",
+  "nonGoals": []
+}

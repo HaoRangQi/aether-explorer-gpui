@@ -1,0 +1,8 @@
+{
+  "bundle": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - tab window acceptance.app",
+  "binary_features": [
+    "visual-test"
+  ],
+  "signature_verified": true,
+  "profile": "isolated for each acceptance scenario"
+}

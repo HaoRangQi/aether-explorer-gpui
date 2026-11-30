@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "elapsed_ms": 8518,
+  "fixture": "/tmp/aether-category-race-red.Ug21uV/interaction-1795967722175",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "parent-and-child-type-filters-use-real-counts-and-clear-hidden-selection",
+    "search-intersects-types-with-stable-counts-explanatory-empty-state-and-clear"
+  ],
+  "error": "timed out waiting for earlier matching files survive a streaming batch; state=(None, None, Loading)"
+}

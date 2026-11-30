@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "elapsed_ms": 2336,
+  "fixture": "/tmp/aether-tab-windows-flow-profile/interaction-1795877757193",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "tear-off preserves stable ID, search, history, selection, view mode and rebinds watcher",
+    "directory changes refresh the transferred tab",
+    "Escape cancels without creating or losing a tab"
+  ],
+  "error": "window not found"
+}

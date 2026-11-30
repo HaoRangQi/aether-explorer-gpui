@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "elapsed_ms": 6059,
+  "fixture": "/tmp/aether-tab-windows-flow4-profile/interaction-1795878431264",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "tear-off preserves stable ID, search, history, selection, view mode and rebinds watcher",
+    "directory changes refresh the transferred tab",
+    "Escape cancels without creating or losing a tab",
+    "cross-window drop inserts once and closes the empty source window",
+    "same-window reorder preserves active identity",
+    "titlebar drag merges every tab in order and preserves source active tab",
+    "modal destination rejects the drop without losing the source",
+    "Miller column chain survives transfer and rejects pre-transfer callbacks",
+    "transfer-close preserves running shared task ID and cancellation state",
+    "inactive merged column tab rebinds and updates both parent and child panes",
+    "keyboard tear-off preserves the visible list item and scroll anchor",
+    "destination closing before release cancels without implicit tear-off"
+  ],
+  "error": null
+}

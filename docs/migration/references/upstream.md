@@ -38,7 +38,7 @@ Fast0.1.19的拖放、剪贴板、NativeView、AccessKit、最低系统配置、
 2. 本手册明确采纳的新项目设计及用户要求（独立新项目、旧项目保留、Material库优先）。
 3. README、codex、baseline和规格的适用部分。
 4. 旧PERF_PLAN/TODO/FEATURES是历史线索，遇到当前源码反证应纠正。
-5. 原安全审计先经过[复审](../../../../security-audit/05-REVIEW.md)，不直接照搬所有原始严重性或修复。
+5. 原安全审计先经过复审（旧项目路径：`../../../../security-audit/05-REVIEW.md`），不直接照搬所有原始严重性或修复。
 
 数字来源：源码清单由旧src与src-tauri/src逐文件计数；78命令由generate_handler注册表提取；功能清单由README/FEATURES/TODO/BUG与当前入口交叉整理。它们是静态盘点，不是性能测量或完整系统验收。
 

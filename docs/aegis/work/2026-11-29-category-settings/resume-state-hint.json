@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-29-category-settings",
+  "lastCheckpointRef": "docs/aegis/work/2026-11-29-category-settings/todo-checkpoint-draft.json",
+  "resumeInstruction": "本切片已交付；先读docs/STATUS.md及本任务最终检查点，以当前代码与新反馈为准，不重复历史换包",
+  "knownPartialWork": [
+    "分类设置和打开方式实现与修复",
+    "181测试/61native场景/fmt/Clippy/实际渲染截图",
+    "正常build3签名ZIP重启；47个设置全部保留"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-11-29-category-settings/10-intent.md",
+    "docs/aegis/work/2026-11-29-category-settings/20-checkpoint.md",
+    "docs/aegis/work/2026-11-29-category-settings/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "安装后窗口已被自动AX检查（实际权限不可用）"
+  ]
+}

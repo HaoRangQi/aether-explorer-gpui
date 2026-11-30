@@ -1,0 +1,13 @@
+{
+  "passed": false,
+  "elapsed_ms": 6884,
+  "fixture": "/tmp/aether-tail-final-standard-20261128/interaction-1795803048794",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "miller-parent-child-focus-accessibility-regression",
+    "pointer-selection-and-command-toggle",
+    "repeated-typeahead-cycles-matching-files",
+    "search-clear-button-restores-unfiltered-list"
+  ],
+  "error": "timed out waiting for search after clear; state=(None, None, Ready)"
+}

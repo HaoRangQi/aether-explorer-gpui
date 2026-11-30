@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "open-with",
+  "type": "native-test",
+  "source": "docs/evidence/category-settings-delivery-open-with.json",
+  "summary": "默认分组、两个菜单入口、键盘、当前文件启动、管理入口及目录禁用6场景通过",
+  "verifier": "root"
+}

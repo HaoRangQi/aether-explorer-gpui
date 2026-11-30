@@ -2,7 +2,7 @@
 
 本页把 [功能清单](../inventories/features.csv) 的F057–F097细化到行为分支。全部新路径相对 `aether-explorer-gpui`；旧来源相对旧仓库，基线为 `f59b1b5b836b52f37a72159c68c31f4481e65c93`。本次仅文档，任何“用例/完成证据”均是后续实施验收要求，不是已运行结果。
 
-类型与服务入口采用 [03契约](../03-contracts.md)、[API清单](../references/api-contracts.md)，数据和事务采用 [04规范](../04-core-and-data.md)。C卡见 [核心任务](../tasks/02-core-data.md)，U卡见 [UI任务](../tasks/03-ui.md)，P卡见 [平台任务](../tasks/04-platform-release.md)。每项证据存新项目 `docs/evidence/features/Fxxx.md`，引用实际运行的C/U/P测试及实际渲染。已知安全问题只采用 [复审](../../../../security-audit/05-REVIEW.md) 已支持的结论；尚未动态复现的影响明确标为待验。
+类型与服务入口采用 [03契约](../03-contracts.md)、[API清单](../references/api-contracts.md)，数据和事务采用 [04规范](../04-core-and-data.md)。C卡见 [核心任务](../tasks/02-core-data.md)，U卡见 [UI任务](../tasks/03-ui.md)，P卡见 [平台任务](../tasks/04-platform-release.md)。每项证据存新项目 `docs/evidence/features/Fxxx.md`，引用实际运行的C/U/P测试及实际渲染。已知安全问题只采用 复审（旧项目路径：`../../../../security-audit/05-REVIEW.md`） 已支持的结论；尚未动态复现的影响明确标为待验。
 
 以下旧源码简称的完整路径固定如下；每项的行号和符号在这些文件中查找，不指新工程文件：
 

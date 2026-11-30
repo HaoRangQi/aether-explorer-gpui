@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-11-30-sidebar-theme-fix/impact-statement-draft.json",
+  "compatPlan": "保留用户设置及显式自定义颜色、保留未提交工作、保留既有主题过渡",
+  "retirementPlan": "删除150/110度重映射及重复seed解析，无新增fallback或owner",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-11-30-sidebar-theme-fix/evidence-bundle-draft-input-red.json",
+    "docs/aegis/work/2026-11-30-sidebar-theme-fix/evidence-bundle-draft-product-delivery.json",
+    "docs/aegis/work/2026-11-30-sidebar-theme-fix/evidence-bundle-draft-theme-red.json",
+    "docs/aegis/work/2026-11-30-sidebar-theme-fix/evidence-bundle-draft-verification.json"
+  ]
+}

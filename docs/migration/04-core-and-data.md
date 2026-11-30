@@ -54,7 +54,7 @@ crates/aether-core/src/
 | 撤销 | `operation-history-undo.ts:90`、`:184`；`operation-history.ts:750` | `history/undo.rs` | 读取真实 effect 与对象身份；不用请求路径构造反向操作 |
 | 设置与导入 | `settings.ts:158`、`:280`、`:301`、`:527`、`:565`；`App.tsx:105`、`:331`、`:382` | `settings/*`、`import/*` | 新 schema、独立目录、显式只读导入 |
 
-上述旧文件是事实来源，不能把安全排班文档当作已经修好的代码。已确认缺陷依据为 [复审](../../../security-audit/05-REVIEW.md) 及 [修复排班](../../../docs/aegis/plans/2026-11-25-security-remediation-schedule.md)。本章采用复审后的边界：手动跨目录文件管理、FDA、NAS、内网 WebDAV、Ollama 是合法功能，不额外加“只能当前目录”或“一律禁止私网”的限制。
+上述旧文件是事实来源，不能把安全排班文档当作已经修好的代码。已确认缺陷依据为 复审（旧项目路径：`../../../security-audit/05-REVIEW.md`） 及 修复排班（旧项目路径：`../../../docs/aegis/plans/2026-11-25-security-remediation-schedule.md`）。本章采用复审后的边界：手动跨目录文件管理、FDA、NAS、内网 WebDAV、Ollama 是合法功能，不额外加“只能当前目录”或“一律禁止私网”的限制。
 
 `commands.csv` 的 `source` 是旧命令定义行，顺序与注册表一致；`target_module` 是新项目相对路径，不代表该文件已经存在。`copy-adapt-core` 表示保留可用算法并按本章修正契约；`replace-core-service/rewrite-core-boundary` 表示新服务承接行为；`port/replace-platform` 表示交给平台能力；`replace-ui-service` 表示GPUI typed action消费；`omit-demo` 只用于无产品用途的greet。`open_devtools` 的 `replace-webview-specific-ui` 表示迁移诊断用途，旧浏览器控制台开关被报告为不适用。验收Cxx引用本页任务卡，PLATFORM/UI/BASELINE引用总验收组，不能凭CSV一行认为实际能力已完成。
 

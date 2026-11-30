@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "elapsed_ms": 3288,
+  "fixture": "/tmp/aether-hover-rapid.c9VqXx/interaction-1796007435257",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "pointer-hover-expands-crosses-cascade-and-sibling-hover-collapses-without-activation"
+  ],
+  "error": "rapid movement across the owner left a stale submenu open"
+}

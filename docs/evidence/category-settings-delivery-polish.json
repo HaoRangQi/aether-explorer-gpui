@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "elapsed_ms": 43341,
+  "fixture": "/tmp/aether-polish-delivery.QbS6Sa/interaction-1795970288202",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "view-shortcuts-work-after-sidebar-focus",
+    "refresh-and-view-shortcuts-from-sidebar-and-toolbar",
+    "first-down-shift-range-home-end-native-input",
+    "alternating-row-setting-default-toggle-and-persistence",
+    "toolbar-ai-assistant-opens-and-closes",
+    "new-file-dialog-layout-and-input-focus",
+    "open-with-long-path-layout-at-1200x800-and-900x600",
+    "provider-help-remote-ai-extension-dialog-layout-standard-and-narrow",
+    "cmd-t-cmd-w-tab-lifecycle",
+    "search-path-editing-does-not-trigger-file-commands",
+    "sidebar-spatial-intermediate-frames-retarget-settle-reduce-motion",
+    "scrollbar-hover-keeps-sidebar-and-file-geometry-fixed",
+    "inspector-ten-buttons-export-accessible-names",
+    "900x600-inspector-and-table-vertical-horizontal-thumb-drag",
+    "grid-scrollbar-thumb-drag",
+    "miller-four-column-expansion-and-horizontal-thumb-drag",
+    "miller-divider-preview-and-single-persist-on-release",
+    "sidebar-thumb-drag-and-tag-display-title-native-consumers",
+    "workspace-storage-footer-navigation"
+  ],
+  "error": null
+}

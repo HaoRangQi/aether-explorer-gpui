@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "docs/migration/03-contracts.md",
+    "docs/migration/tasks/05-integration.md",
+    "docs/evidence/ui-feature-audit.md",
+    "DESIGN.md"
+  ],
+  "whyRelevant": "Baseline read-set requires agent review.",
+  "missingAuthority": []
+}

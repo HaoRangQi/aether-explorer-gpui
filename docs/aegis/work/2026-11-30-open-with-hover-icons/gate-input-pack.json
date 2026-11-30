@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-11-30-open-with-hover-icons/impact-statement-draft.json",
+  "compatPlan": "默认首组、键盘点击启动、原生菜单、文件复制语义、现有设置",
+  "retirementPlan": "not-yet-verified",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-11-30-open-with-hover-icons/evidence-bundle-draft-product-delivery.json",
+    "docs/aegis/work/2026-11-30-open-with-hover-icons/evidence-bundle-draft-verification.json"
+  ]
+}

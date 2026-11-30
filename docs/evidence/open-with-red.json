@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 1733,
+  "fixture": "/tmp/aether-open-with-red.WEJgsa/interaction-1795969472046",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "Open With must cascade to registered apps instead of opening the management dialog"
+}

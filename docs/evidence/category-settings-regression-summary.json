@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "workspace_tests": 181,
+  "native_scenarios": 61,
+  "reports": [
+    {
+      "scenario": "open-with",
+      "completed": 6,
+      "report": "docs/evidence/category-settings-delivery-open-with.json"
+    },
+    {
+      "scenario": "category-settings",
+      "completed": 8,
+      "report": "docs/evidence/category-settings-delivery-category-settings.json"
+    },
+    {
+      "scenario": "standard",
+      "completed": 15,
+      "report": "docs/evidence/category-settings-delivery-standard.json"
+    },
+    {
+      "scenario": "polish",
+      "completed": 19,
+      "report": "docs/evidence/category-settings-delivery-polish.json"
+    },
+    {
+      "scenario": "zoom",
+      "completed": 7,
+      "report": "docs/evidence/category-settings-delivery-zoom.json"
+    },
+    {
+      "scenario": "notices",
+      "completed": 6,
+      "report": "docs/evidence/category-settings-delivery-notices.json"
+    }
+  ],
+  "clippy": "passed",
+  "format": "passed"
+}

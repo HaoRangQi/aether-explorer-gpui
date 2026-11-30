@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0",
+  "build": 4,
+  "normal_build": true,
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "old_bundle_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before sidebar theme 20261130-093542.app",
+  "profile_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-sidebar-theme-20261130-093542.sqlite3",
+  "prior_instance": "none running",
+  "launched_pids": [
+    77473
+  ],
+  "process_alive": true,
+  "signature_verified": true,
+  "settings_revision_before": 85,
+  "settings_revision_after": 85,
+  "changed_setting_keys": [],
+  "all_settings_preserved": true,
+  "preserved_settings": {
+    "accentColor": "#789262",
+    "mode": "auto",
+    "listZoom": 70,
+    "gridZoom": 60,
+    "columnZoom": 70,
+    "terminalApp": "/Applications/Otty.app"
+  },
+  "live_ui_inspection": "AX unavailable; isolated native captures inspected",
+  "zip": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261130-sidebar-theme-build4.zip",
+  "zip_bytes": 63363855,
+  "zip_extracted_signature_verified": true
+}

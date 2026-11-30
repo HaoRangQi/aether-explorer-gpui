@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 10314,
+  "fixture": "/tmp/aether-operation-review-green-20261128/interaction-1795843619762",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "new-file-review-hides-conflict-options-and-creates-file",
+    "invalid-name-error-does-not-imply-conflict",
+    "actual-conflict-offers-keep-both-and-preserves-original"
+  ],
+  "error": null
+}

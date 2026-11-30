@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "二级类型分类、分层设置与默认独立首行的打开方式子菜单，正常包交付",
+  "scope": "GPUI应用当前范围浏览、设置presentation、Material/AppKit文件菜单、本地打包重启",
+  "changeKinds": [
+    "feature",
+    "presentation"
+  ],
+  "riskHints": [
+    "流式投影快照",
+    "菜单关闭来源",
+    "profile保存"
+  ],
+  "nonGoals": [
+    "全盘索引",
+    "改写用户profile",
+    "远程推送",
+    "改动旧provider transcript"
+  ]
+}

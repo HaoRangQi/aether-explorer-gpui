@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 14916,
+  "fixture": "/tmp/aether-menu-placement-green.FSKgic/interaction-1796037938077",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "cascade-uses-window-height-and-parent-stays-fixed-in-dark-and-light",
+    "cascade-keyboard-end-reveals-last-item-within-window"
+  ],
+  "error": null
+}

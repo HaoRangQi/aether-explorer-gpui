@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "elapsed_ms": 7505,
+  "fixture": "/tmp/aether-polish-restarted-bundle-20261128/interaction-1795807125791",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "view-shortcuts-work-after-sidebar-focus",
+    "refresh-and-view-shortcuts-from-sidebar-and-toolbar",
+    "first-down-shift-range-home-end-native-input",
+    "cmd-t-cmd-w-tab-lifecycle",
+    "search-path-editing-does-not-trigger-file-commands",
+    "sidebar-spatial-intermediate-frames-retarget-settle-reduce-motion",
+    "inspector-ten-buttons-export-accessible-names",
+    "900x600-inspector-and-table-vertical-horizontal-thumb-drag",
+    "grid-scrollbar-thumb-drag",
+    "miller-four-column-expansion-and-horizontal-thumb-drag",
+    "sidebar-thumb-drag-and-tag-display-title-native-consumers"
+  ],
+  "error": null
+}

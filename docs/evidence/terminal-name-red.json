@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 683,
+  "fixture": "/tmp/aether-name-red-20261129/interaction-1795960365615",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "selected terminal app name is missing from Settings"
+}

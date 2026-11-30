@@ -1,0 +1,24 @@
+{
+  "pid" : 943,
+  "running" : true,
+  "windows" : [
+    {
+      "kCGWindowAlpha" : 1,
+      "kCGWindowBounds" : {
+        "Height" : 801,
+        "Width" : 1200,
+        "X" : 300,
+        "Y" : 179
+      },
+      "kCGWindowIsOnscreen" : true,
+      "kCGWindowLayer" : 0,
+      "kCGWindowMemoryUsage" : 2432,
+      "kCGWindowName" : "Aether Explorer",
+      "kCGWindowNumber" : 110386,
+      "kCGWindowOwnerName" : "Aether Explorer GPUI",
+      "kCGWindowOwnerPID" : 943,
+      "kCGWindowSharingState" : 1,
+      "kCGWindowStoreType" : 1
+    }
+  ]
+}

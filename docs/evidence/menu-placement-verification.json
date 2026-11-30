@@ -1,0 +1,52 @@
+{
+  "candidate": "menu-placement-build6",
+  "red": {
+    "passed": false,
+    "error": "dark: sixth application is laid out but clipped; clicking it did not activate the submenu"
+  },
+  "native": {
+    "open-with-placement": {
+      "passed": true,
+      "checks": 3,
+      "error": null
+    },
+    "open-with": {
+      "passed": true,
+      "checks": 9,
+      "error": null
+    },
+    "open-with-icons": {
+      "passed": true,
+      "checks": 4,
+      "error": null
+    },
+    "standard": {
+      "passed": true,
+      "checks": 15,
+      "error": null
+    },
+    "polish": {
+      "passed": true,
+      "checks": 19,
+      "error": null
+    }
+  },
+  "native_checks": 50,
+  "workspace_passed": 184,
+  "workspace_ignored": 1,
+  "clippy": true,
+  "fmt": true,
+  "scoped_diff_check": true,
+  "images_inspected": [
+    "cascade-top-dark-compact.png",
+    "cascade-top-dark-compact-short-list.png",
+    "cascade-top-light.png"
+  ],
+  "upstream_component_unit_tests": {
+    "passed": false,
+    "cause": "Vendored package is outside workspace; standalone --manifest-path build is blocked by 9 missing conformance fixtures and 2 existing theme test type errors. Native product checks cover application menu geometry, clipping, real activation, scrolling, hover, keyboard, icons and short lists."
+  },
+  "architecture_alignment": "Existing MenuPopup owns geometry and uses the existing single Popover; no new setting or schema. Removed owner-side cascade limit and arbitrary 480dp app cap.",
+  "complexity": "Localized render arithmetic replaces two coupled submenu extent calculations; no second popup or fallback. Existing large vendored file remains its canonical owner.",
+  "confidence": "B"
+}

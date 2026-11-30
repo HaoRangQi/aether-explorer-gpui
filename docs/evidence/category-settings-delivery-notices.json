@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 16304,
+  "fixture": "/tmp/aether-notices-delivery.9HO6i6/interaction-1795970357732",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "compact-toast-does-not-reflow-files",
+    "countdown-decreases-and-dismisses-at-three-seconds",
+    "identical-message-restarts-without-stale-timeout",
+    "close-button-dismisses-immediately-and-next-notice-works",
+    "narrow-long-message-stays-compact-above-error-and-status",
+    "reduced-motion-and-no-frames-still-expire-with-error-preserved"
+  ],
+  "error": null
+}

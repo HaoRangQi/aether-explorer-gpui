@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "docs/migration/03-contracts.md",
+    "docs/migration/tasks/05-integration.md",
+    "docs/evidence/ui-feature-audit.md",
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-11-27-gpui-completion/impact-statement-draft.json",
+  "compatPlan": "旧项目保留；独立bundle与数据；planned/excluded不扩展；EXDEV保留源",
+  "retirementPlan": "not-yet-verified",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-11-27-gpui-completion/evidence-bundle-draft-credential-lifecycle.json"
+  ]
+}

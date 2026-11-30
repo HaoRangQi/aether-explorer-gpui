@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "product-delivery",
+  "type": "delivery-report",
+  "source": "docs/evidence/theme-sidebar-product-delivery.json",
+  "summary": "正式build4签名、配置保留、启动及ZIP解包签名验证通过",
+  "verifier": "root"
+}

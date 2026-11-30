@@ -4,7 +4,7 @@
 
 下文 `core/`、`macos/`、`app/` 分别是新仓库 `crates/aether-core/`、`crates/aether-platform-macos/`、`crates/aether-gpui/` 的精确前缀；旧来源仍以 `src/`、`src-tauri/` 标识。测试命令在新仓库根运行，测试文件须由对应任务创建；新增本篇用例并入已有测试 owner，不逐功能另建一套框架。每项至少三个输入—结果用例分别记录，证据写入对应 `docs/evidence/Cxx.md`、`Uxx.md`、`Pxx.md` 的本功能小节。
 
-安全结论采用 [安全复审](../../../../security-audit/05-REVIEW.md)：静态控制流确认称“源码已证”，需要实机/协议夹具的结果标“待验”；没有独立缺陷时明确说明。用户显式跨目录操作、内网服务器、Ollama、终端高级命令是合法能力，不能用一个笼统目录沙盒或全面禁网代替具体边界。接口以 [03契约](../03-contracts.md)、[API契约](../references/api-contracts.md)、[04核心与数据](../04-core-and-data.md)、[06平台与发布](../06-platform-and-release.md) 为准。
+安全结论采用 安全复审（旧项目路径：`../../../../security-audit/05-REVIEW.md`）：静态控制流确认称“源码已证”，需要实机/协议夹具的结果标“待验”；没有独立缺陷时明确说明。用户显式跨目录操作、内网服务器、Ollama、终端高级命令是合法能力，不能用一个笼统目录沙盒或全面禁网代替具体边界。接口以 [03契约](../03-contracts.md)、[API契约](../references/api-contracts.md)、[04核心与数据](../04-core-and-data.md)、[06平台与发布](../06-platform-and-release.md) 为准。
 
 ## F098 · 外观设置页面
 

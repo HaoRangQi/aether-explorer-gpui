@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 41773,
+  "fixture": "/tmp/aether-theme-green.qR2gHG/interaction-1796002124158",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "seed-controls-update-material-paint-in-light-and-dark",
+    "file-list-tabs-and-workbench-selection-share-the-painted-theme",
+    "rapid-theme-switching-keeps-only-the-latest-target",
+    "explicit-color-overrides-survive-theme-switches",
+    "settings-reload-updates-seed-and-paint-together"
+  ],
+  "error": null
+}

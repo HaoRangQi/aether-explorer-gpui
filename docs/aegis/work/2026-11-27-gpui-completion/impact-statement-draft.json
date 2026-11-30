@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "文件动作仅作用于确认对象；实际结果记账；secret不落设置；真实界面消费者"
+  ],
+  "compatBoundary": "旧项目保留；独立bundle与数据；planned/excluded不扩展；EXDEV保留源",
+  "nonGoals": [
+    "公开发布、旧应用替换、远程写入、云同步"
+  ]
+}

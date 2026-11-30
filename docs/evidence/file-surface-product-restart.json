@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-28T13:09:18.693587+08:00",
+  "product": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - previous 20261128.app",
+  "pid": 5145,
+  "runtime_log": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/file-surface-product-runtime-direct.log",
+  "old_pid": 2787,
+  "old_process_exited": true,
+  "signature_exit": 0,
+  "profile": "existing default profile; no fixture override",
+  "launch": "direct product executable; LaunchServices first attempt -10810 recovered",
+  "health_checked_at": "2026-11-28T13:11:24.157311+08:00",
+  "process": "5145 02:06 /Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "runtime_log_bytes": 0,
+  "native_window": {
+    "id": 109413,
+    "title": "Aether Explorer",
+    "points": [
+      1200,
+      801
+    ],
+    "screenshot": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/file-surface-product-native.png"
+  },
+  "workspace_tests": {
+    "passed": 152,
+    "failed": 0
+  },
+  "standard_bundle_rerun": "15/15 PASS; initial search-clear focus assertion failed once with same environment",
+  "polish_bundle": "16/16 PASS",
+  "unverified": "native pointer/key automation lacks macOS Accessibility; hover screenshot does not yet establish visible scrollbar thumb"
+}

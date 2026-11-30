@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 6471,
+  "fixture": "/tmp/aether-menu-placement-red.ouXx8a/interaction-1796037829136",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "dark: sixth application is laid out but clipped; clicking it did not activate the submenu"
+}

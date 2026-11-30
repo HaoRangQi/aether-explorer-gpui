@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "PRODUCT.md",
+    "DESIGN.md",
+    "docs/aegis/plans/2026-11-29-category-settings.md"
+  ],
+  "whyRelevant": "浏览会话与Material呈现及本轮用户补充的权威边界",
+  "missingAuthority": []
+}

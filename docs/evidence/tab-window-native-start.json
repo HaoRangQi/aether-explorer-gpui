@@ -1,0 +1,17 @@
+{
+  "id": "9490ca39-ed55-4c2f-9c3c-402bcc8c8a4e",
+  "ok": false,
+  "error": {
+    "code": "permission_denied",
+    "message": "Accessibility permission is required for Orca Computer Use. Run `orca computer permissions` or open Settings > Computer Use, grant Accessibility to Orca Computer Use, then retry.",
+    "data": {
+      "nextSteps": [
+        "Run `orca computer permissions --json`, or `orca computer permissions --id accessibility --json` / `--id screenshots --json` when the message names one missing permission.",
+        "For remote or SSH targets, verify the command is running inside an active graphical desktop session."
+      ]
+    }
+  },
+  "_meta": {
+    "runtimeId": "2229a482-ac3e-4a12-9d19-bdf8103423c1"
+  }
+}

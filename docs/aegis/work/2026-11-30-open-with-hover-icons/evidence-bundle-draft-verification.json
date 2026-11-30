@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "verification",
+  "type": "verification",
+  "source": "docs/evidence/open-with-menu-verification.json",
+  "summary": "184测试、47原生检查、Clippy和截图；覆盖四项反馈及快速悬停RED/GREEN",
+  "verifier": "root"
+}

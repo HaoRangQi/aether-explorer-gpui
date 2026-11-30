@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 1557,
+  "fixture": "/tmp/aether-icons-red.u3eMQ9/interaction-1796006861547",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "Open With icon/row probe did not render"
+}

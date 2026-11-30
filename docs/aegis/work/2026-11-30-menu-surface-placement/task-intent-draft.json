@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "菜单可分辨且贴顶级联不缩成两行，交付build6",
+  "goal": "菜单可分辨且贴顶级联不缩成两行，交付build6",
+  "successEvidence": [
+    "贴顶长短列表原生点击与截图",
+    "50项原生检查、184项workspace测试、Clippy/fmt/diff",
+    "build6正常运行且47项设置保留"
+  ],
+  "stopCondition": "已满足本次菜单修复交付；等待用户反馈",
+  "nonGoals": [
+    "不改其他功能、用户设置或provider历史session"
+  ],
+  "scope": "共享Material菜单表面/级联几何与原生回归、正常产品交付",
+  "changeKinds": [
+    "bug-fix",
+    "visual"
+  ],
+  "riskHints": []
+}

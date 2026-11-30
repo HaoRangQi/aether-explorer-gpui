@@ -1,0 +1,16 @@
+{
+  "passed": false,
+  "elapsed_ms": 4417,
+  "fixture": "/tmp/aether-tab-windows-flow2-profile/interaction-1795877816850",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "tear-off preserves stable ID, search, history, selection, view mode and rebinds watcher",
+    "directory changes refresh the transferred tab",
+    "Escape cancels without creating or losing a tab",
+    "cross-window drop inserts once and closes the empty source window",
+    "same-window reorder preserves active identity",
+    "titlebar drag merges every tab in order and preserves source active tab",
+    "modal destination rejects the drop without losing the source"
+  ],
+  "error": "detached columns"
+}

@@ -1,0 +1,13 @@
+{
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "stage": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/.Aether-open-with-build5-20261130-110435.app",
+  "bundle_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before open with 20261130-110435.app",
+  "profile_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-open-with-20261130-110435.sqlite3",
+  "zip": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261130-open-with-build5.zip",
+  "build": 5,
+  "version": "0.1.0",
+  "normal_build": true,
+  "signature_verified": true,
+  "settings_revision_before": 90,
+  "settings_key_count_before": 47
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "scenario": "polish",
+    "exit": 0,
+    "passed": true,
+    "groups": 16,
+    "error": null,
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-tab-bundle-polish-yq1hef2y",
+    "GPUI_A11Y_ACTIVE": 1
+  },
+  {
+    "scenario": "zoom",
+    "exit": 0,
+    "passed": true,
+    "groups": 7,
+    "error": null,
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-tab-bundle-zoom-tjt1yra5",
+    "GPUI_A11Y_ACTIVE": 1
+  },
+  {
+    "scenario": "zoom-reload",
+    "exit": 0,
+    "passed": true,
+    "groups": 1,
+    "error": null,
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-tab-bundle-zoom-tjt1yra5",
+    "GPUI_A11Y_ACTIVE": 1
+  }
+]

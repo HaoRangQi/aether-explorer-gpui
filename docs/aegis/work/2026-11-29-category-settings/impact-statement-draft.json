@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "taxonomy/projection",
+    "sidebar/settings",
+    "menu/platform discovery"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "EntryKey稳定",
+    "Pane随Tab转移",
+    "原设置键与动作保留",
+    "默认关联仅显式设置时更改"
+  ],
+  "compatBoundary": "保留现有数据库、文件操作与其他未提交工作；新菜单沿用单本地文件边界",
+  "nonGoals": [
+    "全盘索引",
+    "改写用户profile",
+    "远程推送",
+    "改动旧provider transcript"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 1450,
+  "fixture": "/tmp/aether-notice-red.2EuVOA/interaction-1795964056678",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "notice still fills a layout row: Bounds { origin: Point { x: 237px, y: 702.5px }, size: Size { 952.5px × 58px } }"
+}

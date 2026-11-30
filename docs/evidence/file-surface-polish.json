@@ -1,0 +1,21 @@
+{
+  "passed": false,
+  "elapsed_ms": 15443,
+  "fixture": "/tmp/aether-file-surface-polish-20261128/interaction-1795840189022",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "view-shortcuts-work-after-sidebar-focus",
+    "refresh-and-view-shortcuts-from-sidebar-and-toolbar",
+    "first-down-shift-range-home-end-native-input",
+    "alternating-row-setting-default-toggle-and-persistence",
+    "toolbar-ai-assistant-opens-and-closes",
+    "new-file-dialog-layout-and-input-focus",
+    "cmd-t-cmd-w-tab-lifecycle",
+    "search-path-editing-does-not-trigger-file-commands",
+    "sidebar-spatial-intermediate-frames-retarget-settle-reduce-motion",
+    "scrollbar-hover-keeps-sidebar-and-file-geometry-fixed",
+    "inspector-ten-buttons-export-accessible-names",
+    "900x600-inspector-and-table-vertical-horizontal-thumb-drag"
+  ],
+  "error": "grid scrollbar thumb did not scroll; bounds=Bounds { origin: Point { x: 237px, y: 149px }, size: Size { 636.5px × 410.5px } }, offset=Point { x: 0px, y: -0px }"
+}

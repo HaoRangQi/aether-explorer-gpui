@@ -1,0 +1,18 @@
+{
+  "passed": false,
+  "elapsed_ms": 7897,
+  "fixture": "/tmp/aether-ui-undo-green.D19G5A/interaction-1795779945751",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "pointer-selection-and-command-toggle",
+    "search-debounce-and-text-editing-focus",
+    "path-input-double-click-and-history-navigation",
+    "create-folder-preview-and-confirm",
+    "native-clipboard-copy-preview-confirm",
+    "conflict-cancel-preserves-destination",
+    "native-clipboard-cut-move-confirm",
+    "history-pointer-undo-restores-source",
+    "settings-footer-pointer-navigation"
+  ],
+  "error": "timed out waiting for path navigation; state=(None, None, Ready)"
+}

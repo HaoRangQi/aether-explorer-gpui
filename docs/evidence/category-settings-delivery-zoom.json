@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 22381,
+  "fixture": "/tmp/aether-zoom-delivery.K2oGX2/interaction-1795970333498",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "grid-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "columns-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "miller-parent-and-child-column-widths-and-row-pitches-scale-together",
+    "search-and-dialog-typing-modal-and-sidebar-wheel-scope",
+    "three-setting-steppers-reset-and-independent-store-persistence",
+    "new-window-restores-three-independent-zoom-preferences"
+  ],
+  "error": null
+}

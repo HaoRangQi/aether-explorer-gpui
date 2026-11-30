@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "regression",
+  "type": "automated-regression",
+  "source": "docs/evidence/category-settings-regression-summary.json",
+  "summary": "181测试和61native场景通过，fmt/Clippy通过",
+  "verifier": "root"
+}

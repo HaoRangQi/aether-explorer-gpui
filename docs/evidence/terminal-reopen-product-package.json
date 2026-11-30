@@ -1,0 +1,12 @@
+{
+  "product": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "previous_app": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before terminal reopen 20261129-222340.app",
+  "database_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-terminal-reopen-20261129-222340.sqlite3",
+  "backup_completed_at": "2026-11-29T22:23:40.824192+08:00",
+  "build_command": "cargo build --locked -p aether-gpui",
+  "feature_visual_test": false,
+  "codesign_verify_exit": 0,
+  "built_at": "2026-11-29T22:25:41.117376+08:00",
+  "executable_size": 239671616,
+  "build_log": "/tmp/aether-terminal-product-build.log"
+}

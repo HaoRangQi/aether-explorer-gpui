@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 24574,
+  "fixture": "/tmp/aether-category-settings.tVf8Xd/interaction-1795967490431",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "parent-and-child-type-filters-use-real-counts-and-clear-hidden-selection",
+    "search-intersects-types-with-stable-counts-explanatory-empty-state-and-clear",
+    "refresh-updates-counts-with-filter-preserved-and-navigation-resets-it",
+    "grid-and-miller-keep-per-pane-filter-and-new-column-browses-normally",
+    "settings-single-navigation-and-layered-appearance-files-features-fit-light-dark-wide-narrow",
+    "advanced-colors-remain-accessible-and-back-to-files-preserves-session"
+  ],
+  "error": null
+}

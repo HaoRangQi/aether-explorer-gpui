@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "product-delivery",
+  "type": "delivery",
+  "source": "docs/evidence/open-with-menu-product-delivery.json",
+  "summary": "正常build5已签名、启动；ZIP解压签名校验；revision90全部设置保留",
+  "verifier": "root"
+}

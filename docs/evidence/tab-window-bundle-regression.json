@@ -1,0 +1,26 @@
+[
+  {
+    "scenario": "tab-windows",
+    "exit": 0,
+    "passed": true,
+    "groups": 20,
+    "error": null,
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-tab-bundle-tab-windows-2zshs4js"
+  },
+  {
+    "scenario": "standard",
+    "exit": 0,
+    "passed": true,
+    "groups": 15,
+    "error": null,
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-tab-bundle-standard-r59tlpfi"
+  },
+  {
+    "scenario": "polish",
+    "exit": 0,
+    "passed": false,
+    "groups": 10,
+    "error": "polish accessibility regression requires GPUI_A11Y_ACTIVE=1",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-tab-bundle-polish-ca3o7062"
+  }
+]

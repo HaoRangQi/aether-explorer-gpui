@@ -1,0 +1,13 @@
+{
+  "passed": false,
+  "elapsed_ms": 1542,
+  "fixture": "/tmp/aether-file-surface-standard-bundle-20261128/interaction-1795841852408",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "miller-parent-child-focus-accessibility-regression",
+    "pointer-selection-and-command-toggle",
+    "repeated-typeahead-cycles-matching-files",
+    "search-clear-button-restores-unfiltered-list"
+  ],
+  "error": "clear button disappeared with keyboard focus instead of returning it to search"
+}

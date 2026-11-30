@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-30-sidebar-theme-fix",
+  "lastCheckpointRef": "docs/aegis/work/2026-11-30-sidebar-theme-fix/todo-checkpoint-draft.json",
+  "resumeInstruction": "本切片已交付；先读docs/STATUS.md及本任务最终检查点，以当前代码与新反馈为准，不重复历史换包",
+  "knownPartialWork": [
+    "侧栏初态、统一主题配色及seed同步、输入刷新、全部验证、正式build4更新启动"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-11-30-sidebar-theme-fix/10-intent.md",
+    "docs/aegis/work/2026-11-30-sidebar-theme-fix/20-checkpoint.md",
+    "docs/aegis/work/2026-11-30-sidebar-theme-fix/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "不得声称实时AX窗口视觉检查已通过"
+  ]
+}

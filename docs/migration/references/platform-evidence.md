@@ -79,7 +79,7 @@ Apple API 依据：[NSPasteboard](https://developer.apple.com/documentation/appk
 
 权威权限规则是 `.ccg/spec/guides/index.md` 的 non-sandbox + 用户 FDA，而不是 `codex/12-macos-tcc-permissions.md` 中所有历史解释。该历史文档把 UsageDescription 与授权持久性直接绑定，证据不足；`Info.plist` 提供用途文案，稳定签名身份、系统版本、实际授权与安装路径共同参与运行结果。它建议的沙盒目录 entitlement 也与当前 guide 冲突。新项目不添加这些沙盒 entitlement、不自动 `tccutil reset`，不扫描用户敏感应用数据来猜 FDA。
 
-[安全复审](../../../../security-audit/05-REVIEW.md) 保留 non-sandbox、合法跨目录操作、本地媒体、Ollama、受限撤销和发布候选诊断；指出命令模板、临时脚本和文件覆盖的具体风险。迁移不能把误判的“任意本地文件访问即漏洞”变成全局 currentDir 沙盒，也不能把旧数据损坏路径照搬进新核心。
+安全复审（旧项目路径：`../../../../security-audit/05-REVIEW.md`） 保留 non-sandbox、合法跨目录操作、本地媒体、Ollama、受限撤销和发布候选诊断；指出命令模板、临时脚本和文件覆盖的具体风险。迁移不能把误判的“任意本地文件访问即漏洞”变成全局 currentDir 沙盒，也不能把旧数据损坏路径照搬进新核心。
 
 ## 3. Sparkle 是新的原生集成，不是 GPUI 内建 updater
 

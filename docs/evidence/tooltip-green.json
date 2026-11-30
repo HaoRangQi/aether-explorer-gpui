@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 790,
+  "fixture": "/tmp/aether-tooltip-green-20261128/interaction-1795843276251",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "open-terminal tooltip did not appear within 200 ms"
+}

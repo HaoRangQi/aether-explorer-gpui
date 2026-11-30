@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "verification",
+  "type": "regression-report",
+  "source": "docs/evidence/theme-sidebar-verification.json",
+  "summary": "183项测试与54项原生场景通过，已检查蓝绿主题和侧栏实际渲染",
+  "verifier": "root"
+}

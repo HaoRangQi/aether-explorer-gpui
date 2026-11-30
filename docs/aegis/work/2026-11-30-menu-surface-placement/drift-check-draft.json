@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-30-menu-surface-placement",
+  "taskIntentRef": "docs/aegis/work/2026-11-30-menu-surface-placement/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "scopeStatus": "aligned",
+  "compatStatus": "preserved",
+  "retirementStatus": "old-direction-coupling-removed",
+  "newRiskSignals": [
+    "vendor独立测试缺上游fixtures且有既有theme测试类型错误；应用原生回归全通过"
+  ],
+  "decision": "continue"
+}

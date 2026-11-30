@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "input-red",
+  "type": "native-report",
+  "source": "docs/evidence/theme-input-red.json",
+  "summary": "切换绿色seed后强调色输入仍显示旧值",
+  "verifier": "root"
+}

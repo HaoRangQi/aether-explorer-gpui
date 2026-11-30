@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 2698,
+  "fixture": "/tmp/aether-operation-review-red-20261128/interaction-1795843276251",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "nonexistent new file incorrectly shows name-conflict choices"
+}

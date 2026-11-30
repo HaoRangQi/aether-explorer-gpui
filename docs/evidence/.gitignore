@@ -1,0 +1,6 @@
+# Raw captures, AX dumps, logs and temporary probes stay local.
+# Reviewed reports and representative images are explicitly staged with git add -f.
+*
+!/.gitignore
+!/*.md
+!/*.csv

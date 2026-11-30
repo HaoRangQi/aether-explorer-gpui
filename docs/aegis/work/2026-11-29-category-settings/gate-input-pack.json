@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-11-29-category-settings/impact-statement-draft.json",
+  "compatPlan": "保留现有数据库、文件操作与其他未提交工作；新菜单沿用单本地文件边界",
+  "retirementPlan": "旧菜单直接弹管理改为级联；管理入口和预览仍保留原对话框",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-11-29-category-settings/evidence-bundle-draft-open-with.json",
+    "docs/aegis/work/2026-11-29-category-settings/evidence-bundle-draft-product.json",
+    "docs/aegis/work/2026-11-29-category-settings/evidence-bundle-draft-regression.json"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "打开方式悬停显示、App图标、复制路径及菜单紧凑留白",
+  "goal": "完成用户四张截图反馈",
+  "successEvidence": [
+    "原生鼠标场景、图标渲染截图、剪贴板内容、工作区回归、正式包启动"
+  ],
+  "stopCondition": "完成正式包并保留现有设置",
+  "nonGoals": [],
+  "scope": "打开方式与文件菜单",
+  "changeKinds": [
+    "bug-fix"
+  ],
+  "riskHints": [
+    "medium"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-29-category-settings",
+  "taskIntentRef": "docs/aegis/work/2026-11-29-category-settings/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "scopeStatus": "追加打开方式已纳入用户范围",
+  "compatStatus": "保留设置键、文件目标与启动/默认关联接口；未覆盖其他未提交工作",
+  "retirementStatus": "旧菜单直接弹管理改为级联；管理入口和预览仍保留原对话框",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

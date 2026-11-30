@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 2901,
+  "fixture": "/tmp/aether-theme-green.qR2gHG/interaction-1796002168049",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "saved-theme-restores-on-process-restart"
+  ],
+  "error": null
+}

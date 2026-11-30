@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 19794,
+  "fixture": "/tmp/aether-hover-verified.mjWWuQ/interaction-1796007628107",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "pointer-hover-expands-crosses-cascade-and-sibling-hover-collapses-without-activation",
+    "rapid-owner-to-sibling-movement-settles-on-the-last-pointer-target",
+    "default-is-first-and-isolated-from-compatible-apps-in-real-cascade",
+    "keyboard-left-returns-to-owner-and-right-reopens",
+    "default-application-activation-dispatches-the-current-file-and-closes-menus",
+    "right-click-cascade-opens-a-different-file-with-an-alternate-app",
+    "other-app-and-default-management-remain-available-for-the-current-selection",
+    "copy-file-path-adjacent-menu-and-shortcut-copy-absolute-single-and-multiple-paths",
+    "folders-keep-open-with-disabled"
+  ],
+  "error": null
+}

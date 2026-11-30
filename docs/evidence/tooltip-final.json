@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 8343,
+  "fixture": "/tmp/aether-tooltip-final-20261128/interaction-1795844875906",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "terminal-tooltip",
+    "disabled-tag-tooltip",
+    "menu-tooltip",
+    "press-dismisses-tooltip-and-opens-menu"
+  ],
+  "error": null
+}

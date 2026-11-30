@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 9264,
+  "fixture": "/tmp/aether-picker-final-20261129/interaction-1795959860452",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "terminal-picker-open-cancel-no-mutation-and-live-frames",
+    "terminal-picker-reopens-after-cancellation",
+    "directory-multiple-file-and-save-cancellation"
+  ],
+  "error": null
+}

@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-28T13:52:17.849372+08:00",
+  "product": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before tooltip review 20261128-135215.app",
+  "pid": 79187,
+  "build_command": [
+    "cargo",
+    "+1.99.1",
+    "build",
+    "-p",
+    "aether-gpui",
+    "--locked"
+  ],
+  "visual_test_feature": false,
+  "signature_exit": 0,
+  "profile": "existing default profile; no fixture override",
+  "runtime_log": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/tooltip-review-product-runtime-20261128-135215.log",
+  "previous_product_process": "no longer running before replacement",
+  "launch": "direct product executable",
+  "checks": {
+    "tooltip": "4/4 PASS",
+    "operation_review": "3/3 PASS",
+    "standard": "15/15 PASS",
+    "polish": "16/16 PASS",
+    "workspace_tests": "exit 0"
+  },
+  "process": "79187 00:31 /Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "health_checked_at": "2026-11-28T13:52:48.335869+08:00",
+  "runtime_log_bytes": 0,
+  "native_window": {
+    "bounds": {
+      "Height": 801,
+      "Width": 1200,
+      "X": 760,
+      "Y": 348
+    },
+    "id": 109965,
+    "title": "Aether Explorer",
+    "screenshot": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/tooltip-review-product-native.png"
+  },
+  "workspace_tests": {
+    "passed": 152,
+    "failed": 0
+  }
+}

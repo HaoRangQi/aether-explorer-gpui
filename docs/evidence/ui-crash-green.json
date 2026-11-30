@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "elapsed_ms": 3448,
+  "fixture": "/tmp/aether-ui-crash-green-20261127/interaction-1795784407972",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "miller-parent-child-focus-accessibility-regression",
+    "pointer-selection-and-command-toggle",
+    "search-debounce-and-text-editing-focus",
+    "path-input-double-click-and-history-navigation",
+    "create-folder-preview-and-confirm",
+    "native-clipboard-copy-preview-confirm",
+    "conflict-cancel-preserves-destination",
+    "native-clipboard-cut-move-confirm",
+    "history-pointer-undo-restores-source",
+    "settings-footer-pointer-navigation",
+    "grid-and-miller-column-pointer-navigation",
+    "new-window-keyboard-action"
+  ],
+  "error": null
+}

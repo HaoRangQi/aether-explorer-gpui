@@ -1,0 +1,49 @@
+{
+  "app": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "archive": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261129-compact-notice.zip",
+  "archive_bytes": 63303177,
+  "version": "0.1.0",
+  "build": "2",
+  "architecture": "arm64",
+  "normal_build_command": "cargo build -p aether-gpui --locked",
+  "visual_test_feature": false,
+  "archive_extracted_signature_verified_at": "2026-11-29T23:08:30.104639+08:00",
+  "signing": "ad-hoc, not notarized",
+  "previous_app": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before compact notice 20261129-230822.app",
+  "database_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-compact-notice-20261129-230822.sqlite3",
+  "settings_before_restart": {
+    "revision": 57,
+    "terminalApp": "/Applications/Otty.app",
+    "gridZoom": 60,
+    "listZoom": 70,
+    "columnZoom": 70
+  },
+  "old_states": [],
+  "pid": 87954,
+  "window_state": {
+    "windows": [
+      {
+        "id": 114737,
+        "onscreen": false
+      },
+      {
+        "id": 114727,
+        "onscreen": true
+      }
+    ],
+    "active": true,
+    "pid": 87954,
+    "hidden": false
+  },
+  "log": "/tmp/aether-compact-notice-product-20261129-230822.log",
+  "startup_log": "AETHER_STARTUP runtime initialized\nAETHER_STARTUP application callback entered\nAETHER_STARTUP first frame rendered\nAETHER_STARTUP native window created\nAETHER_STARTUP tab drag session started\nAETHER_STARTUP tab drag ended Released; target=false, invalid=false\n",
+  "launched_at": "2026-11-29T23:08:34.648015+08:00",
+  "settings_after_restart": {
+    "revision": 57,
+    "terminalApp": "/Applications/Otty.app",
+    "gridZoom": 60,
+    "listZoom": 70,
+    "columnZoom": 70
+  },
+  "screenshot": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/compact-notice-product-native.png"
+}

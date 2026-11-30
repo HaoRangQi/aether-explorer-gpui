@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "product-delivery",
+  "type": "delivery",
+  "source": "docs/evidence/menu-placement-product-delivery.json",
+  "summary": "build6已签名打包重启，47项设置保留",
+  "verifier": "root"
+}

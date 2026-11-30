@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 15493,
+  "fixture": "/tmp/aether-open-with-final.JDHI1D/interaction-1795969996909",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "default-is-first-and-isolated-from-compatible-apps-in-real-cascade",
+    "keyboard-left-returns-to-owner-and-right-reopens",
+    "default-application-activation-dispatches-the-current-file-and-closes-menus",
+    "right-click-cascade-opens-a-different-file-with-an-alternate-app",
+    "other-app-and-default-management-remain-available-for-the-current-selection"
+  ],
+  "error": null
+}

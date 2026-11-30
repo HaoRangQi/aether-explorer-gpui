@@ -1,0 +1,140 @@
+{
+  "passed": true,
+  "workspace_tests": {
+    "passed": 183,
+    "failed": 0,
+    "ignored": 1,
+    "ignored_reason": "unrelated isolated terminal fixture"
+  },
+  "native_scenarios": 54,
+  "native_reports": [
+    {
+      "path": "docs/evidence/theme-sidebar-green.json",
+      "passed": true,
+      "elapsed_ms": 41773,
+      "fixture": "/tmp/aether-theme-green.qR2gHG/interaction-1796002124158",
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+      "completed": [
+        "seed-controls-update-material-paint-in-light-and-dark",
+        "file-list-tabs-and-workbench-selection-share-the-painted-theme",
+        "rapid-theme-switching-keeps-only-the-latest-target",
+        "explicit-color-overrides-survive-theme-switches",
+        "settings-reload-updates-seed-and-paint-together"
+      ],
+      "error": null
+    },
+    {
+      "path": "docs/evidence/theme-sidebar-reload-green.json",
+      "passed": true,
+      "elapsed_ms": 2901,
+      "fixture": "/tmp/aether-theme-green.qR2gHG/interaction-1796002168049",
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+      "completed": [
+        "saved-theme-restores-on-process-restart"
+      ],
+      "error": null
+    },
+    {
+      "path": "docs/evidence/theme-sidebar-regression-category-settings.json",
+      "passed": true,
+      "elapsed_ms": 28900,
+      "fixture": "/tmp/aether-theme-regression.4vF4UP/interaction-1796002203311",
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+      "completed": [
+        "parent-and-child-type-filters-use-real-counts-and-clear-hidden-selection",
+        "search-intersects-types-with-stable-counts-explanatory-empty-state-and-clear",
+        "inflight-type-projection-retries-current-snapshot-before-stream-finishes",
+        "refresh-updates-counts-with-filter-preserved-and-navigation-resets-it",
+        "grid-and-miller-keep-per-pane-filter-and-new-column-browses-normally",
+        "keyboard-reveals-offscreen-subtypes-in-expanded-narrow-sidebar",
+        "settings-single-navigation-and-layered-appearance-files-features-fit-light-dark-wide-narrow",
+        "advanced-colors-remain-accessible-and-back-to-files-preserves-session"
+      ],
+      "error": null
+    },
+    {
+      "path": "docs/evidence/theme-sidebar-regression-polish.json",
+      "passed": true,
+      "elapsed_ms": 43850,
+      "fixture": "/tmp/aether-theme-regression.SRNKay/interaction-1796002233932",
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+      "completed": [
+        "view-shortcuts-work-after-sidebar-focus",
+        "refresh-and-view-shortcuts-from-sidebar-and-toolbar",
+        "first-down-shift-range-home-end-native-input",
+        "alternating-row-setting-default-toggle-and-persistence",
+        "toolbar-ai-assistant-opens-and-closes",
+        "new-file-dialog-layout-and-input-focus",
+        "open-with-long-path-layout-at-1200x800-and-900x600",
+        "provider-help-remote-ai-extension-dialog-layout-standard-and-narrow",
+        "cmd-t-cmd-w-tab-lifecycle",
+        "search-path-editing-does-not-trigger-file-commands",
+        "sidebar-spatial-intermediate-frames-retarget-settle-reduce-motion",
+        "scrollbar-hover-keeps-sidebar-and-file-geometry-fixed",
+        "inspector-ten-buttons-export-accessible-names",
+        "900x600-inspector-and-table-vertical-horizontal-thumb-drag",
+        "grid-scrollbar-thumb-drag",
+        "miller-four-column-expansion-and-horizontal-thumb-drag",
+        "miller-divider-preview-and-single-persist-on-release",
+        "sidebar-thumb-drag-and-tag-display-title-native-consumers",
+        "workspace-storage-footer-navigation"
+      ],
+      "error": null
+    },
+    {
+      "path": "docs/evidence/theme-sidebar-regression-open-with.json",
+      "passed": true,
+      "elapsed_ms": 11851,
+      "fixture": "/tmp/aether-theme-regression.ywTECg/interaction-1796002279953",
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+      "completed": [
+        "default-is-first-and-isolated-from-compatible-apps-in-real-cascade",
+        "keyboard-left-returns-to-owner-and-right-reopens",
+        "default-application-activation-dispatches-the-current-file-and-closes-menus",
+        "right-click-cascade-opens-a-different-file-with-an-alternate-app",
+        "other-app-and-default-management-remain-available-for-the-current-selection",
+        "folders-keep-open-with-disabled"
+      ],
+      "error": null
+    },
+    {
+      "path": "docs/evidence/theme-sidebar-regression-standard.json",
+      "passed": true,
+      "elapsed_ms": 5357,
+      "fixture": "/tmp/aether-theme-regression.kiieiB/interaction-1796002293901",
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+      "completed": [
+        "miller-parent-child-focus-accessibility-regression",
+        "pointer-selection-and-command-toggle",
+        "repeated-typeahead-cycles-matching-files",
+        "search-clear-button-restores-unfiltered-list",
+        "search-debounce-and-text-editing-focus",
+        "path-input-double-click-and-history-navigation",
+        "create-folder-preview-and-confirm",
+        "native-clipboard-copy-preview-confirm",
+        "conflict-cancel-preserves-destination",
+        "native-clipboard-cut-move-confirm",
+        "history-pointer-undo-restores-source",
+        "settings-footer-pointer-navigation",
+        "grid-and-miller-column-pointer-navigation",
+        "ai-confirmation-shared-task-recorded-history-and-undo",
+        "new-window-keyboard-action"
+      ],
+      "error": null
+    }
+  ],
+  "static_checks": {
+    "clippy": "passed",
+    "fmt": "passed",
+    "diff_check": "passed, excluding pre-existing feature-coverage.csv CRLF"
+  },
+  "visual_inspection": [
+    "sidebar-defaults.png",
+    "files-91cbf7-false.png",
+    "theme-789262-false.png",
+    "files-789262-true.png"
+  ],
+  "limitations": [
+    "No live installed-window Accessibility inspection: permission unavailable; inspected isolated native captures instead."
+  ]
+}

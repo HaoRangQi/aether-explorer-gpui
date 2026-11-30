@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 1773,
+  "fixture": "/tmp/aether-open-with-green.iq2mku/interaction-1795969672126",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "open-with-opens-a-cascading-application-menu"
+  ],
+  "error": null
+}

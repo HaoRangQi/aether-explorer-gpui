@@ -1,0 +1,29 @@
+{
+  "pid": 54356,
+  "app": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "log": "/tmp/aether-terminal-product-startup.log",
+  "profile": "existing default GPUI profile",
+  "launched_at": "2026-11-29T22:26:50.606185+08:00",
+  "verified_at": "2026-11-29T22:27:43.077008+08:00",
+  "window_state": {
+    "windows": [
+      {
+        "id": 114196,
+        "onscreen": true
+      }
+    ],
+    "active": false,
+    "pid": 54356,
+    "hidden": false
+  },
+  "startup_log": "AETHER_STARTUP runtime initialized\nAETHER_STARTUP application callback entered\nAETHER_STARTUP first frame rendered\nAETHER_STARTUP native window created\n",
+  "screenshot": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/terminal-reopen-product-native.png",
+  "codesign_verify_exit": 0,
+  "settings": {
+    "revision": 57,
+    "terminalApp": "/Applications/Otty.app",
+    "gridZoom": 60,
+    "listZoom": 70,
+    "columnZoom": 70
+  }
+}

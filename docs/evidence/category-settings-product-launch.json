@@ -1,0 +1,16 @@
+{
+  "id": "771bd34e-98a5-4310-8bc7-48680688d83a",
+  "ok": true,
+  "result": {
+    "launched": true,
+    "delivery": "background",
+    "app": {
+      "bundleId": "com.aether.explorer.gpui",
+      "pid": 50904,
+      "name": "Aether Explorer GPUI"
+    }
+  },
+  "_meta": {
+    "runtimeId": "2229a482-ac3e-4a12-9d19-bdf8103423c1"
+  }
+}

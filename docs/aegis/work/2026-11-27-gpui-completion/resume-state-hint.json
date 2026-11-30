@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-27-gpui-completion",
+  "lastCheckpointRef": "docs/aegis/work/2026-11-27-gpui-completion/todo-checkpoint-draft.json",
+  "resumeInstruction": "先读docs/STATUS.md与最终检查点；本地build 6已交付，整体迁移仍待逐项验收",
+  "knownPartialWork": [
+    "整体迁移覆盖、安全复核、真实系统输入及外部集成/发行验收仍待关闭"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-11-27-gpui-completion/10-intent.md",
+    "docs/aegis/work/2026-11-27-gpui-completion/20-checkpoint.md",
+    "docs/aegis/work/2026-11-27-gpui-completion/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "历史安全报告已覆盖当前代码",
+    "已交付UI等于产品整体完成",
+    "历史PID或临时操作授权仍有效"
+  ]
+}

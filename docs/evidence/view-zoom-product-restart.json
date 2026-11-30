@@ -1,0 +1,21 @@
+{
+  "product": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "previous_app": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before view zoom 20261128-153857.app",
+  "database_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-view-zoom-20261128-153857.sqlite3",
+  "previous_pid": 79187,
+  "pid": 943,
+  "profile": "existing default profile",
+  "visual_test": false,
+  "runtime_log": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/view-zoom-product-runtime-20261128-153857.log",
+  "started_at": "2026-11-28T15:38:57.818548",
+  "healthy": true,
+  "window_id": 110386,
+  "window_bounds": {
+    "Height": 801,
+    "Width": 1200,
+    "X": 300,
+    "Y": 179
+  },
+  "screenshot": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/view-zoom-product-native.png",
+  "runtime_log_bytes": 0
+}

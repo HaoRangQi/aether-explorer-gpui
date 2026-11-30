@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-30-menu-surface-placement",
+  "currentTodo": "none",
+  "completedTodos": [
+    "RED复现实际裁剪点击失败",
+    "共享菜单修复",
+    "原生/工作区验证",
+    "build6打包重启"
+  ],
+  "activeSlice": "complete",
+  "evidenceRefs": [
+    "docs/evidence/menu-placement-verification.json",
+    "docs/evidence/menu-placement-product-delivery.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "等待用户反馈",
+  "updatedAt": "2026-11-30"
+}

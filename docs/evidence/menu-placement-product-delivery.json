@@ -1,0 +1,35 @@
+{
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "bundle_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before menu placement 20261130-193557.app",
+  "profile_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-menu-placement-20261130-193557.sqlite3",
+  "zip": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261130-menu-placement-build6.zip",
+  "build": 6,
+  "version": "0.1.0",
+  "normal_build": true,
+  "signature_verified": true,
+  "prior_instances": [
+    {
+      "pid": 10478,
+      "finished": true,
+      "active": false
+    }
+  ],
+  "normal_termination_requested": true,
+  "old_process_exit_verified": true,
+  "running_instances": [
+    {
+      "pid": 10783,
+      "finished": true,
+      "active": true
+    }
+  ],
+  "settings_revision_before": 94,
+  "settings_revision_after": 94,
+  "settings_key_count": 47,
+  "changed_setting_keys": [],
+  "all_settings_preserved": true,
+  "zip_bytes": 63386955,
+  "zip_integrity_verified": true,
+  "zip_extracted_signature_verified": true,
+  "ui_inspection": "Same candidate passed isolated native interactions and screenshots. Installed process/executable/version verified; no installed-window Accessibility inspection."
+}

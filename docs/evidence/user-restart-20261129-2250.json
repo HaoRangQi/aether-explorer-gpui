@@ -1,0 +1,22 @@
+{
+  "requested_action": "restart existing normal GPUI product",
+  "previous_process": "already exited before this request",
+  "pid": 71110,
+  "app": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "profile": "existing default GPUI profile",
+  "restarted_at": "2026-11-29T22:51:35.954640+08:00",
+  "window_state": {
+    "windows": [
+      {
+        "id": 114394,
+        "onscreen": true
+      }
+    ],
+    "active": true,
+    "pid": 71110,
+    "hidden": false
+  },
+  "log": "/tmp/aether-user-restart-20261129-225134.log",
+  "startup_log": "AETHER_STARTUP runtime initialized\nAETHER_STARTUP application callback entered\nAETHER_STARTUP first frame rendered\nAETHER_STARTUP native window created\n",
+  "notice_feature": "compact notice not implemented or packaged yet"
+}

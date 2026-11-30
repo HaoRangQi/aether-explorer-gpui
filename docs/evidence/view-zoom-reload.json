@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 36,
+  "fixture": "/tmp/aether-view-zoom-final.G6wIGU/interaction-1795850136129",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "process-startup-restores-three-independent-zoom-preferences"
+  ],
+  "error": null
+}

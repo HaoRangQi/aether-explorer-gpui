@@ -1,0 +1,31 @@
+{
+  "status": "in_progress",
+  "date": "2026-11-27",
+  "root": "aether-explorer/aether-explorer-gpui",
+  "passed": [
+    "GPUI/Material compile and linked native executable",
+    "actual GPU-rendered Chinese local directory screenshot",
+    "font override1",
+    "nested settings7 + Store3",
+    "core57 baseline regression + active-undo retention regression and18related tests",
+    "10,000-file release scanner 3 warm-cache observations",
+    "official Sparkle2.9.6 framework signature"
+  ],
+  "active": [
+    "UI feature completion and real interactive runner",
+    "macOS thumbnails/native glass/system preferences",
+    "external independent security review (Opus)",
+    "root i18n integration, lint and packaging"
+  ],
+  "remaining_acceptance": [
+    "complete feature coverage",
+    "fresh interaction/capture exit pass",
+    "security review findings repaired",
+    "workspace clippy/test and release app/DMG"
+  ],
+  "authorization": "implement independent child repo; old app retained",
+  "candidate_process": 6930,
+  "recordType": "historical_snapshot",
+  "supersededBy": "docs/STATUS.md",
+  "historicalNote": "2026-11-27原始实施状态；PID、active、authorization及remaining_acceptance仅属于原时点，不作为当前任务指令或现状结论。"
+}

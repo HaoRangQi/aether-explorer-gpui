@@ -2,7 +2,7 @@
 
 原生 Rust 文件工作台，采用 GPUI Kit 与 Material Design 3。它在独立 Git 仓库中开发，使用自己的应用身份和数据，不覆盖上层的 Tauri 版本。
 
-当前工程正在完成迁移验收；实际测试记录位于 `docs/evidence/`，迁移规格位于 `docs/migration/`。
+当前已交付本地预览 **0.1.0 build 6**，整体迁移验收仍在进行。已交付能力、验证边界和剩余事项统一见[当前状态](docs/STATUS.md)；设计、迁移规格、决策与证据的阅读顺序见[文档入口](docs/README.md)。
 
 ## 运行
 
@@ -62,10 +62,11 @@ export AETHER_BUILD_NUMBER='2'
 
 ## 界面与开发验证
 
-Material 字体覆盖补丁的范围、上游版本和回归说明见 `vendor/gpui-kit-material/AETHER_PATCH.md`。全部第三方许可见 `THIRD_PARTY_NOTICES.md`。
+Material 字体及菜单补丁的范围、上游版本和回归说明见 `vendor/gpui-kit-material/AETHER_PATCH.md`。全部第三方许可见 `THIRD_PARTY_NOTICES.md`。
 
 ```sh
 cargo test --workspace --locked
+python3 scripts/check-docs.py
 cargo build -p aether-gpui --features visual-test
 AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-test-profile \
   target/debug/aether-gpui --open /path/to/synthetic-fixtures \

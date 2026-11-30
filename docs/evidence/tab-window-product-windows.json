@@ -1,0 +1,38 @@
+{
+  "applications" : [
+    {
+      "active" : true,
+      "bundle" : "\/Users\/macos\/Downloads\/Projects\/aether-explorer\/aether-explorer-gpui\/dist\/Aether Explorer GPUI.app",
+      "executable" : "\/Users\/macos\/Downloads\/Projects\/aether-explorer\/aether-explorer-gpui\/dist\/Aether Explorer GPUI.app\/Contents\/MacOS\/aether-gpui",
+      "pid" : 50796
+    }
+  ],
+  "windows" : [
+    {
+      "kCGWindowAlpha" : 1,
+      "kCGWindowBounds" : {
+        "Height" : 802,
+        "Width" : 1200,
+        "X" : 589,
+        "Y" : 121
+      },
+      "kCGWindowIsOnscreen" : true,
+      "kCGWindowLayer" : 0,
+      "kCGWindowNumber" : 111521,
+      "kCGWindowOwnerPID" : 50796
+    },
+    {
+      "kCGWindowAlpha" : 1,
+      "kCGWindowBounds" : {
+        "Height" : 801,
+        "Width" : 1200,
+        "X" : 300,
+        "Y" : 179
+      },
+      "kCGWindowIsOnscreen" : true,
+      "kCGWindowLayer" : 0,
+      "kCGWindowNumber" : 111513,
+      "kCGWindowOwnerPID" : 50796
+    }
+  ]
+}

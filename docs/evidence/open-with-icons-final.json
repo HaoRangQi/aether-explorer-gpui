@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 11534,
+  "fixture": "/tmp/aether-icons-final.LrF3GP/interaction-1796007356883",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "native-application-icons-are-distinct-bounded-pngs",
+    "compatible-app-menu-renders-real-application-image-slots",
+    "management-dialog-renders-app-icons-with-name-path-and-actions",
+    "900x600-dark-dialog-and-hover-cascade-fit-without-overlap"
+  ],
+  "error": null
+}

@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 14655,
+  "fixture": "/tmp/aether-polish-regression-ax-20261128/interaction-1795802855876",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "view-shortcuts-work-after-sidebar-focus",
+    "first-down-shift-range-home-end-native-input",
+    "cmd-t-cmd-w-tab-lifecycle",
+    "search-path-editing-does-not-trigger-file-commands",
+    "sidebar-spatial-intermediate-frames-retarget-settle-reduce-motion",
+    "900x600-inspector-and-table-vertical-horizontal-thumb-drag",
+    "grid-scrollbar-thumb-drag",
+    "miller-four-column-expansion-and-horizontal-thumb-drag",
+    "sidebar-thumb-drag-and-tag-display-title-native-consumers"
+  ],
+  "error": null
+}

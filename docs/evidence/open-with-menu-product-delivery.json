@@ -1,0 +1,25 @@
+{
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "bundle_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before open with 20261130-110435.app",
+  "profile_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-open-with-20261130-110435.sqlite3",
+  "zip": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261130-open-with-build5.zip",
+  "build": 5,
+  "version": "0.1.0",
+  "normal_build": true,
+  "signature_verified": true,
+  "settings_revision_before": 90,
+  "settings_key_count_before": 47,
+  "prior_instance": "77473: normal termination requested and exit verified",
+  "bundle_backup_created": true,
+  "launched_pids": [
+    10478
+  ],
+  "process_alive": true,
+  "settings_revision_after": 90,
+  "changed_setting_keys": [],
+  "all_settings_preserved": true,
+  "zip_bytes": 63387333,
+  "zip_integrity_verified": true,
+  "zip_extracted_signature_verified": true,
+  "live_ui_inspection": "Installed process/path verified; interaction and visual QA used isolated native rendering, no Accessibility inspection"
+}

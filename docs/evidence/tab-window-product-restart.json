@@ -1,0 +1,23 @@
+{
+  "product": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "previous_app": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before tab windows 20261128-235841.app",
+  "database_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-tab-windows-20261128-235841.sqlite3",
+  "previous_pid": null,
+  "profile": "existing default profile",
+  "visual_test": false,
+  "runtime_log": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/tab-window-product-runtime-20261128-235902.log",
+  "started_at": "2026-11-28T23:59:02.261656+08:00",
+  "launch_exit": 0,
+  "launch_error": "",
+  "healthy": true,
+  "pid": 50796,
+  "window_id": 111521,
+  "window_bounds": {
+    "Height": 802,
+    "Width": 1200,
+    "X": 589,
+    "Y": 121
+  },
+  "screenshot": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/docs/evidence/tab-window-product-native.png",
+  "runtime_log_bytes": 0
+}

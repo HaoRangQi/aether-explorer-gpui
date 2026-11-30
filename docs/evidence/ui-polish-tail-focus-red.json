@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 86,
+  "fixture": "/tmp/aether-polish-regression-red-20261128/interaction-1795802245487",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "view shortcut stopped working after sidebar button took focus"
+}

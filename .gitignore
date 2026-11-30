@@ -2,4 +2,5 @@
 /.local-profile/
 /.DS_Store
 /dist/
+/vendor/downloads/
 *.log

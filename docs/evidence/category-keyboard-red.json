@@ -1,0 +1,14 @@
+{
+  "passed": false,
+  "elapsed_ms": 5832,
+  "fixture": "/tmp/aether-category-keyboard-red.lq2TDn/interaction-1795967848205",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "parent-and-child-type-filters-use-real-counts-and-clear-hidden-selection",
+    "search-intersects-types-with-stable-counts-explanatory-empty-state-and-clear",
+    "inflight-type-projection-retries-current-snapshot-before-stream-finishes",
+    "refresh-updates-counts-with-filter-preserved-and-navigation-resets-it",
+    "grid-and-miller-keep-per-pane-filter-and-new-column-browses-normally"
+  ],
+  "error": "keyboard moved into an offscreen category without revealing it: Bounds { origin: Point { x: 28px, y: 949.5px }, size: Size { 179px × 36px } } / Bounds { origin: Point { x: 10.5px, y: 102px }, size: Size { 216px × 330.5px } }"
+}

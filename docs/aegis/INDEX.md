@@ -1,0 +1,104 @@
+# Aegis工作区索引
+
+每个路径只收录一次。记录属于有日期的方法与决策材料，当前状态见[STATUS](../STATUS.md)。
+
+| Date | Kind | Path | Title |
+| --- | --- | --- | --- |
+| 2026-11-27 | work | docs/aegis/work/2026-11-27-gpui-completion/10-intent.md | 完成独立GPUI文件工作台 intent |
+| 2026-11-27 | work | docs/aegis/work/2026-11-27-gpui-completion/20-checkpoint.md | 完成独立GPUI文件工作台 checkpoint |
+| 2026-11-27 | work | docs/aegis/work/2026-11-27-gpui-completion/90-evidence.md | 完成独立GPUI文件工作台 evidence |
+| 2026-11-27 | work | docs/aegis/work/2026-11-27-gpui-completion/99-reflection.md | 完成独立GPUI文件工作台 reflection |
+| 2026-11-27 | artifact | docs/aegis/work/2026-11-27-gpui-completion/baseline-read-set-hint.json | 完成独立GPUI文件工作台 baseline read-set hint |
+| 2026-11-27 | artifact | docs/aegis/work/2026-11-27-gpui-completion/drift-check-draft.json | 完成独立GPUI文件工作台 drift check draft |
+| 2026-11-27 | artifact | docs/aegis/work/2026-11-27-gpui-completion/evidence-bundle-draft-credential-lifecycle.json | 2026-11-27-gpui-completion evidence credential-lifecycle |
+| 2026-11-27 | artifact | docs/aegis/work/2026-11-27-gpui-completion/impact-statement-draft.json | 完成独立GPUI文件工作台 impact statement draft |
+| 2026-11-27 | artifact | docs/aegis/work/2026-11-27-gpui-completion/resume-state-hint.json | 2026-11-27-gpui-completion resume state hint |
+| 2026-11-27 | artifact | docs/aegis/work/2026-11-27-gpui-completion/task-intent-draft.json | 完成独立GPUI文件工作台 task intent draft |
+| 2026-11-27 | artifact | docs/aegis/work/2026-11-27-gpui-completion/todo-checkpoint-draft.json | 完成独立GPUI文件工作台 todo checkpoint draft |
+| 2026-11-28 | decision | docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md | 标签与窗口使用同一浏览会话转移 |
+| 2026-11-28 | decision | docs/aegis/adr/implemented/feature/2026-11-28-file-view-zoom.md | 文件视图独立缩放决定 |
+| 2026-11-28 | plan | docs/aegis/plans/2026-11-28-file-surface-polish.md | 文件列表、对话框与导航入口打磨 |
+| 2026-11-28 | plan | docs/aegis/plans/2026-11-28-file-view-zoom.md | 三模式缩放实现 |
+| 2026-11-28 | plan | docs/aegis/plans/2026-11-28-tab-window-drag.md | 标签页分离与窗口合并实施 |
+| 2026-11-28 | spec | docs/aegis/specs/2026-11-28-file-view-zoom-brief.md | 三模式独立缩放 |
+| 2026-11-28 | spec | docs/aegis/specs/2026-11-28-tab-window-drag-design.md | 标签页分离与窗口合并方案（已实施，原生待验） |
+| 2026-11-28 | work | docs/aegis/work/2026-11-28-file-view-zoom/10-intent.md | 三模式缩放意图 |
+| 2026-11-28 | work | docs/aegis/work/2026-11-28-file-view-zoom/20-checkpoint.md | 三模式缩放检查点 |
+| 2026-11-28 | work | docs/aegis/work/2026-11-28-file-view-zoom/90-evidence.md | 三模式缩放证据 |
+| 2026-11-28 | work | docs/aegis/work/2026-11-28-file-view-zoom/99-reflection.md | 三模式缩放复盘 |
+| 2026-11-28 | work | docs/aegis/work/2026-11-28-tab-window-drag/10-intent.md | 标签转移 10-intent.md |
+| 2026-11-28 | work | docs/aegis/work/2026-11-28-tab-window-drag/20-checkpoint.md | 标签转移 20-checkpoint.md |
+| 2026-11-28 | work | docs/aegis/work/2026-11-28-tab-window-drag/90-evidence.md | 标签转移 90-evidence.md |
+| 2026-11-28 | work | docs/aegis/work/2026-11-28-tab-window-drag/99-reflection.md | 标签转移收尾与原生验收边界 |
+| 2026-11-29 | decision | docs/aegis/adr/implemented/bug-fix/2026-11-29-native-picker-reentrancy.md | 原生选择框异步化，消除GPUI重入崩溃 |
+| 2026-11-29 | decision | docs/aegis/adr/implemented/bug-fix/2026-11-29-terminal-reopen.md | 终端打开目录后恢复最小化窗口 |
+| 2026-11-29 | decision | docs/aegis/adr/implemented/feature/2026-11-29-compact-notice.md | 普通提示的统一三秒生命周期 |
+| 2026-11-29 | plan | docs/aegis/plans/2026-11-29-compact-notice.md | 紧凑提示与三秒波浪倒计时 |
+| 2026-11-29 | artifact | docs/aegis/work/2026-11-29-category-settings/drift-check-draft.json | drift-check-draft |
+| 2026-11-29 | artifact | docs/aegis/work/2026-11-29-category-settings/todo-checkpoint-draft.json | todo-checkpoint-draft |
+| 2026-11-30 | decision | docs/aegis/adr/implemented/bug-fix/2026-11-30-sidebar-theme-coherence.md | 侧栏初态与主题一致性修复记录 |
+| 2026-11-30 | decision | docs/aegis/adr/implemented/feature/2026-11-29-category-settings.md | 当前范围类型筛选与独立设置页 |
+| 2026-11-30 | decision | docs/aegis/adr/implemented/feature/2026-11-30-open-with-submenu.md | 打开方式共享分组目录与来源级联状态 |
+| 2026-11-30 | decision | docs/aegis/adr/implemented/process/2026-11-30-documentation-evidence-governance.md | Agent Note: 当前状态与验证证据的维护边界 |
+| 2026-11-30 | plan | docs/aegis/plans/2026-11-29-category-settings.md | 分类设置与打开方式实施 |
+| 2026-11-30 | plan | docs/aegis/plans/2026-11-30-menu-surface-placement.md | 菜单表面与级联定位修复 |
+| 2026-11-30 | plan | docs/aegis/plans/2026-11-30-open-with-hover-icons.md | 打开方式悬停、App图标与菜单紧凑 |
+| 2026-11-30 | plan | docs/aegis/plans/2026-11-30-sidebar-theme-fix.md | 侧栏默认折叠与主题修复计划 |
+| 2026-11-30 | spec | docs/aegis/specs/2026-11-29-category-settings-brief.md | 分层类型与设置及打开方式需求 |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-27-gpui-completion/gate-input-pack.json | 2026-11-27-gpui-completion gate input pack |
+| 2026-11-30 | work | docs/aegis/work/2026-11-27-gpui-completion/proof-bundle.md | 2026-11-27-gpui-completion proof bundle |
+| 2026-11-30 | work | docs/aegis/work/2026-11-29-category-settings/10-intent.md | 分类设置 10-intent |
+| 2026-11-30 | work | docs/aegis/work/2026-11-29-category-settings/20-checkpoint.md | 分类设置 20-checkpoint |
+| 2026-11-30 | work | docs/aegis/work/2026-11-29-category-settings/90-evidence.md | 分类设置 90-evidence |
+| 2026-11-30 | work | docs/aegis/work/2026-11-29-category-settings/99-reflection.md | 分类设置与打开方式交付边界 |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-29-category-settings/baseline-read-set-hint.json | 分类设置 baseline-read-set-hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-29-category-settings/evidence-bundle-draft-open-with.json | 2026-11-29-category-settings evidence open-with |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-29-category-settings/evidence-bundle-draft-product.json | 2026-11-29-category-settings evidence product |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-29-category-settings/evidence-bundle-draft-regression.json | 2026-11-29-category-settings evidence regression |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-29-category-settings/gate-input-pack.json | 2026-11-29-category-settings gate input pack |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-29-category-settings/impact-statement-draft.json | 分类设置 impact-statement-draft |
+| 2026-11-30 | work | docs/aegis/work/2026-11-29-category-settings/proof-bundle.md | 2026-11-29-category-settings proof bundle |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-29-category-settings/resume-state-hint.json | 2026-11-29-category-settings resume state hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-29-category-settings/task-intent-draft.json | 分类设置 task-intent-draft |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-menu-surface-placement/10-intent.md | 菜单表面与级联窗口边界 intent |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-menu-surface-placement/20-checkpoint.md | 菜单表面与级联窗口边界 checkpoint |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-menu-surface-placement/90-evidence.md | 菜单表面与级联窗口边界 evidence |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-menu-surface-placement/99-reflection.md | 菜单表面与级联窗口边界 reflection |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-menu-surface-placement/baseline-read-set-hint.json | 菜单表面与级联窗口边界 baseline read-set hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-menu-surface-placement/drift-check-draft.json | 菜单表面与级联窗口边界 drift check draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-menu-surface-placement/evidence-bundle-draft-menu-verification.json | 2026-11-30-menu-surface-placement evidence menu-verification |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-menu-surface-placement/evidence-bundle-draft-product-delivery.json | 2026-11-30-menu-surface-placement evidence product-delivery |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-menu-surface-placement/gate-input-pack.json | 2026-11-30-menu-surface-placement gate input pack |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-menu-surface-placement/impact-statement-draft.json | 菜单表面与级联窗口边界 impact statement draft |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-menu-surface-placement/proof-bundle.md | 2026-11-30-menu-surface-placement proof bundle |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-menu-surface-placement/task-intent-draft.json | 菜单表面与级联窗口边界 task intent draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-menu-surface-placement/todo-checkpoint-draft.json | 菜单表面与级联窗口边界 todo checkpoint draft |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-open-with-hover-icons/10-intent.md | 打开方式悬停与应用图标 intent |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-open-with-hover-icons/20-checkpoint.md | 打开方式悬停与应用图标 checkpoint |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-open-with-hover-icons/90-evidence.md | 打开方式悬停与应用图标 evidence |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-open-with-hover-icons/99-reflection.md | 打开方式悬停与应用图标 reflection |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-open-with-hover-icons/baseline-read-set-hint.json | 打开方式悬停与应用图标 baseline read-set hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-open-with-hover-icons/drift-check-draft.json | 打开方式悬停与应用图标 drift check draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-open-with-hover-icons/evidence-bundle-draft-product-delivery.json | 2026-11-30-open-with-hover-icons evidence product-delivery |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-open-with-hover-icons/evidence-bundle-draft-verification.json | 2026-11-30-open-with-hover-icons evidence verification |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-open-with-hover-icons/gate-input-pack.json | 2026-11-30-open-with-hover-icons gate input pack |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-open-with-hover-icons/impact-statement-draft.json | 打开方式悬停与应用图标 impact statement draft |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-open-with-hover-icons/proof-bundle.md | 2026-11-30-open-with-hover-icons proof bundle |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-open-with-hover-icons/task-intent-draft.json | 打开方式悬停与应用图标 task intent draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-open-with-hover-icons/todo-checkpoint-draft.json | 打开方式悬停与应用图标 todo checkpoint draft |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-sidebar-theme-fix/10-intent.md | 侧栏默认折叠与主题换色修复 intent |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-sidebar-theme-fix/20-checkpoint.md | 侧栏默认折叠与主题换色修复 checkpoint |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-sidebar-theme-fix/90-evidence.md | 侧栏默认折叠与主题换色修复 evidence |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-sidebar-theme-fix/99-reflection.md | 侧栏默认折叠与主题换色修复 reflection |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/baseline-read-set-hint.json | 侧栏默认折叠与主题换色修复 baseline read-set hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/drift-check-draft.json | 侧栏默认折叠与主题换色修复 drift check draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/evidence-bundle-draft-input-red.json | 2026-11-30-sidebar-theme-fix evidence input-red |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/evidence-bundle-draft-product-delivery.json | 2026-11-30-sidebar-theme-fix evidence product-delivery |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/evidence-bundle-draft-theme-red.json | 2026-11-30-sidebar-theme-fix evidence theme-red |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/evidence-bundle-draft-verification.json | 2026-11-30-sidebar-theme-fix evidence verification |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/gate-input-pack.json | 2026-11-30-sidebar-theme-fix gate input pack |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/impact-statement-draft.json | 侧栏默认折叠与主题换色修复 impact statement draft |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-sidebar-theme-fix/proof-bundle.md | 2026-11-30-sidebar-theme-fix proof bundle |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/resume-state-hint.json | 2026-11-30-sidebar-theme-fix resume state hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/task-intent-draft.json | 侧栏默认折叠与主题换色修复 task intent draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/todo-checkpoint-draft.json | 侧栏默认折叠与主题换色修复 todo checkpoint draft |

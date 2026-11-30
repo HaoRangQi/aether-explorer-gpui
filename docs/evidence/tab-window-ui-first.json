@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 750,
+  "fixture": "/tmp/aether-tab-windows-green-profile/interaction-1795877585399",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "tab tear-off creates one native window"
+  ],
+  "error": null
+}

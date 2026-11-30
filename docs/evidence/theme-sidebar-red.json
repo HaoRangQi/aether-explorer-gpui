@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "elapsed_ms": 27946,
+  "fixture": "/tmp/aether-theme-reload-red.fLBp7s/interaction-1796001811321",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "seed-controls-update-material-paint-in-light-and-dark"
+  ],
+  "error": "reloading theme settings retained stale seed 91cbf7"
+}
