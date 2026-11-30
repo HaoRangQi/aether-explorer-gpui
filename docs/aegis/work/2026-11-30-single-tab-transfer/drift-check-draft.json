@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-30-single-tab-transfer",
+  "taskIntentRef": "docs/aegis/work/2026-11-30-single-tab-transfer/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/specs/2026-11-28-tab-window-drag-design.md"
+  ],
+  "scopeStatus": "aligned: 单页意图修复、回归、正常交付及授权文档/提交/推送",
+  "compatStatus": "保留整窗有效合并、普通落点、取消、模态保护和稳定ID/状态所有权；无存储改变",
+  "retirementStatus": "删除顶部整行整窗handler，标签槽单页与显式window_grip各归既有owner；无新生产fallback或adapter",
+  "newRiskSignals": [
+    "真实硬件鼠标/跨屏/全屏及整体迁移验收仍在STATUS保留；不阻止已授权的分支推送"
+  ],
+  "decision": "continue"
+}

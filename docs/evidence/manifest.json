@@ -1,14 +1,17 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-30",
-  "currentBuild": 7,
+  "asOf": "2026-12-01",
+  "currentBuild": 8,
   "currentReports": [
-    "window-landing-verification.json",
-    "window-landing-product-delivery.json",
-    "window-landing-final-targeted.json",
-    "window-landing-final-tabs.json",
-    "window-landing-final-standard.json",
-    "window-landing-final-polish.json"
+    "single-tab-verification.json",
+    "single-tab-product-delivery.json",
+    "single-tab-final-native.json",
+    "single-tab-final-native-repeat.json",
+    "single-tab-final-dispatch.json",
+    "single-tab-window-landing.json",
+    "single-tab-tab-windows.json",
+    "single-tab-final-standard.json",
+    "single-tab-final-polish.json"
   ],
   "assets": [
     "IMPLEMENTATION-STATE.json",
@@ -104,6 +107,18 @@
     "preview-alignment-state.json",
     "preview-alignment.md",
     "settings-alignment.md",
+    "single-tab-final-dispatch.json",
+    "single-tab-final-native-captures/single-tab-source-siblings.png",
+    "single-tab-final-native-captures/single-tab-target-inserted.png",
+    "single-tab-final-native-repeat.json",
+    "single-tab-final-native.json",
+    "single-tab-final-polish.json",
+    "single-tab-final-standard.json",
+    "single-tab-native-red.json",
+    "single-tab-product-delivery.json",
+    "single-tab-tab-windows.json",
+    "single-tab-verification.json",
+    "single-tab-window-landing.json",
     "smoke-paths.json",
     "tab-window-bundle-polish-final.json",
     "tab-window-bundle-polish.json",
@@ -227,6 +242,6 @@
     "zoom-floor-final.json",
     "zoom-floor-reload-final.json"
   ],
-  "implementationBaseCommit": "245cb19",
-  "implementationRef": "The commit containing this manifest and window-landing-build7 gesture fix"
+  "implementationBaseCommit": "c7f9f24",
+  "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix"
 }

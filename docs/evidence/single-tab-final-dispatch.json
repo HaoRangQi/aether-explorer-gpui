@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 15203,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-single-tab-final-dispatch-x7z079we/interaction-1796054619954",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "inactive-single-tab-transfers-between-two-multi-tab-windows",
+    "active-single-tab-transfers-back-without-merging-siblings",
+    "upper-tab-slot-grip-cannot-escalate-to-whole-window-merge",
+    "lower-tab-slot-grip-cannot-escalate-to-whole-window-merge",
+    "single-tab-transfer-with-overlapping-windows-and-hover-raise"
+  ],
+  "error": null
+}

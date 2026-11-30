@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-30-single-tab-transfer",
+  "lastCheckpointRef": "docs/aegis/work/2026-11-30-single-tab-transfer/todo-checkpoint-draft.json",
+  "resumeInstruction": "先检查Git提交和远端状态，勿重复打包或替换build8；本批最终验证见single-tab-verification.json，产品整体未完成",
+  "knownPartialWork": [
+    "AppKit RED确认上下留白误升级整窗；strip修复单页槽并删除整行兜底",
+    "71项交互检查与额外5项原生复验通过；184项工作区通过，Clippy与fmt通过",
+    "普通build8签名、ZIP、启动和47项设置保留验证完成；未重复替换运行包",
+    "ADR/spec/DESIGN/README/STATUS/F116/manifest与迁移检查点同步"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-11-30-single-tab-transfer/10-intent.md",
+    "docs/aegis/work/2026-11-30-single-tab-transfer/20-checkpoint.md",
+    "docs/aegis/work/2026-11-30-single-tab-transfer/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "真实硬件鼠标、跨屏和全屏已由AppKit投递代替验收",
+    "历史PID仍运行或本地交付等于公开发行"
+  ]
+}

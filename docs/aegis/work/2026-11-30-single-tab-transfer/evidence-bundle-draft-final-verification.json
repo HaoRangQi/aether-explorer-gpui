@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-verification",
+  "type": "verification",
+  "source": "docs/evidence/single-tab-verification.json",
+  "summary": "AppKit原生5、单页派发5、落点7、标签20、标准15、polish19共71；独立原生复验5另计；workspace184/0/1、Clippy及fmt通过。包含RED、渲染、复杂度和边界。",
+  "verifier": "隔离签名QA、Cargo日志、报告读回及实际渲染检查"
+}

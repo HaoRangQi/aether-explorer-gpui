@@ -72,6 +72,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("window-landing") => tab_windows::window_landing::run(handle, &entity, &mut completed, cx).await,
+            Ok("single-tab-transfer" | "single-tab-native") => tab_windows::single_tab_transfer::run(handle, &entity, &mut completed, cx).await,
             Ok("zoom") => zoom::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("zoom-reload") => zoom::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-review") => operation_review::run(handle, &entity, &root, &mut completed, cx).await,
@@ -80,7 +81,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             _ => run(handle, &entity, &root, &mut completed, cx).await,
         };
         let error = result.err().map(|error| format!("{error:#}"));
-        let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":"Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)", "completed":completed, "error":error});
+        let input = if std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("single-tab-native") { "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch" } else { "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)" };
+        let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":input, "completed":completed, "error":error});
         if let Some(parent) = output.parent() { let _ = std::fs::create_dir_all(parent); }
         let _ = std::fs::write(&output, serde_json::to_vec_pretty(&report).unwrap());
         let _ = handle.update(cx, |_, window, cx| {

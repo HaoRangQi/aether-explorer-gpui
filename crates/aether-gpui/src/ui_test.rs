@@ -3,7 +3,10 @@
 use gpui_kit::*;
 
 pub fn is_running_smoke() -> bool {
-    cfg!(feature = "visual-test") && std::env::args_os().any(|argument| argument == "--ui-smoke")
+    cfg!(feature = "visual-test")
+        && std::env::args_os().any(|argument| argument == "--ui-smoke")
+        // This scenario exercises the production AppKit tracking and hit-test path.
+        && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("single-tab-native")
 }
 
 pub fn probe(id: impl Into<ElementId>, element: impl IntoElement) -> AnyElement {

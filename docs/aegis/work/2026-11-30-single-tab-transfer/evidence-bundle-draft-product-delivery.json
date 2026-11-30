@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "product-delivery",
+  "type": "delivery",
+  "source": "docs/evidence/single-tab-product-delivery.json",
+  "summary": "正常0.1.0 build8签名及ZIP解包签名通过；启动完成采样；47项设置及revision94保持，SQLite备份quick_check=ok。",
+  "verifier": "签名与ZIP验证、启动路径/状态及设置前后采样"
+}

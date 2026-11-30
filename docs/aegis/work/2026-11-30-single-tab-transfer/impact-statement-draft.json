@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "GPUI标签命中与原生拖拽事件"
+  ],
+  "owners": [
+    "views/tabs"
+  ],
+  "invariants": [
+    "标签本体只移动稳定单页ID，品牌/空白区才整窗合并，无丢页/重复页"
+  ],
+  "compatBoundary": "保留现有整窗落点、Escape、模态保护、状态与任务所有权，不改存储格式",
+  "nonGoals": [
+    "无关UI改造、修改用户偏好；用户已追加授权修复后文档治理、提交与推送"
+  ]
+}

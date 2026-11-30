@@ -31,6 +31,17 @@ fn control(element: impl IntoElement, cx: &Context<Explorer>) -> impl IntoElemen
         )
         .child(element)
 }
+fn window_grip(element: Stateful<Div>, cx: &Context<Explorer>) -> impl IntoElement {
+    element.on_mouse_down(
+        MouseButton::Left,
+        cx.listener(|this, event: &MouseDownEvent, window, cx| {
+            let ids = this.tabs.iter().map(|tab| tab.id).collect();
+            this.press_tab(ids, true, event.position, window);
+            window.prevent_default();
+            cx.stop_propagation();
+        }),
+    )
+}
 impl Explorer {
     pub(crate) fn render_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.tab_ui
@@ -92,32 +103,8 @@ impl Explorer {
                 .flex()
                 .flex_shrink_0()
                 .items_center()
-                .gap_2()
-                .h(px(34.))
-                .min_w(px(120.))
-                .max_w(px(220.))
-                .pl_3()
-                .pr_1()
-                .rounded(px(12.))
+                .h_full()
                 .cursor_pointer()
-                .text_size(px(13.))
-                .opacity(if dragged.contains(&id) { 0.42 } else { 1. })
-                .font_weight(if selected {
-                    FontWeight::SEMIBOLD
-                } else {
-                    FontWeight::NORMAL
-                })
-                .bg(if selected {
-                    theme::tokens().selected_bg
-                } else {
-                    color(ColorRole::SURFACE_CONTAINER_LOW)
-                })
-                .text_color(if selected {
-                    theme::tokens().selected_fg
-                } else {
-                    theme::tokens().secondary
-                })
-                .hover(|s| s.bg(theme::tokens().hover_bg))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |this, event: &MouseDownEvent, window, cx| {
@@ -161,42 +148,75 @@ impl Explorer {
                     .absolute()
                     .size_full(),
                 )
-                .child(icon("folder").size(px(17.)))
                 .child(
                     div()
-                        .flex_1()
-                        .min_w_0()
-                        .overflow_hidden()
-                        .text_ellipsis()
-                        .child(title),
-                )
-                .child(
-                    div()
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            cx.listener(|this, _, _, cx| {
-                                this.tab_ui.pressed = None;
-                                cx.stop_propagation();
-                            }),
+                        .relative()
+                        .flex()
+                        .flex_shrink_0()
+                        .items_center()
+                        .gap_2()
+                        .h(px(34.))
+                        .min_w(px(120.))
+                        .max_w(px(220.))
+                        .pl_3()
+                        .pr_1()
+                        .rounded(px(12.))
+                        .cursor_pointer()
+                        .text_size(px(13.))
+                        .opacity(if dragged.contains(&id) { 0.42 } else { 1. })
+                        .font_weight(if selected {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::NORMAL
+                        })
+                        .bg(if selected {
+                            theme::tokens().selected_bg
+                        } else {
+                            color(ColorRole::SURFACE_CONTAINER_LOW)
+                        })
+                        .text_color(if selected {
+                            theme::tokens().selected_fg
+                        } else {
+                            theme::tokens().secondary
+                        })
+                        .hover(|s| s.bg(theme::tokens().hover_bg))
+                        .child(icon("folder").size(px(17.)))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .child(title),
                         )
                         .child(
-                            IconButton::new(
-                                ("close-tab", id),
-                                icon("close"),
-                                self.t("关闭标签", "Close tab"),
-                            )
-                            .button_size(ButtonSize::ExtraSmall)
-                            .on_click(cx.listener(
-                                move |this, _, window, cx| {
-                                    cx.stop_propagation();
-                                    if let Some(index) =
-                                        this.tabs.iter().position(|tab| tab.id == id)
-                                    {
-                                        this.active_tab = index;
-                                        this.request_close_tab(window, cx);
-                                    }
-                                },
-                            )),
+                            div()
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(|this, _, _, cx| {
+                                        this.tab_ui.pressed = None;
+                                        cx.stop_propagation();
+                                    }),
+                                )
+                                .child(
+                                    IconButton::new(
+                                        ("close-tab", id),
+                                        icon("close"),
+                                        self.t("关闭标签", "Close tab"),
+                                    )
+                                    .button_size(ButtonSize::ExtraSmall)
+                                    .on_click(cx.listener(
+                                        move |this, _, window, cx| {
+                                            cx.stop_propagation();
+                                            if let Some(index) =
+                                                this.tabs.iter().position(|tab| tab.id == id)
+                                            {
+                                                this.active_tab = index;
+                                                this.request_close_tab(window, cx);
+                                            }
+                                        },
+                                    )),
+                                ),
                         ),
                 );
             children.push(crate::ui_test::probe(("tab", index), item));
@@ -209,19 +229,7 @@ impl Explorer {
             .gap_2()
             .pl(px(86.))
             .pr_3()
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                    if event.position.x < px(86.) {
-                        return;
-                    }
-                    let ids = this.tabs.iter().map(|tab| tab.id).collect();
-                    this.press_tab(ids, true, event.position, window);
-                    window.prevent_default();
-                    cx.stop_propagation();
-                }),
-            )
-            .child(
+            .child(window_grip(
                 div()
                     .id("window-drag-handle")
                     .w(px(146.))
@@ -238,7 +246,8 @@ impl Explorer {
                             .text_size(px(17.))
                             .child("Aether"),
                     ),
-            )
+                cx,
+            ))
             .child(
                 div()
                     .id("tabs-strip-region")
@@ -276,14 +285,15 @@ impl Explorer {
                                 )),
                                 cx,
                             ))
-                            .child(
+                            .child(window_grip(
                                 div()
                                     .id("window-drag-blank")
                                     .flex_1()
                                     .min_w(px(24.))
                                     .h_full()
                                     .cursor(CursorStyle::OpenHand),
-                            ),
+                                cx,
+                            )),
                     ),
             )
             .child(control(

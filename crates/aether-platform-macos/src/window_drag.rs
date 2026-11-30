@@ -10,6 +10,9 @@ use objc2_app_kit::{
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use std::{cell::RefCell, ffi::c_void, ptr::NonNull, rc::Rc};
 
+#[cfg(feature = "test-support")]
+pub mod testing;
+
 /// A logical screen position measured from the primary screen's top-left.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ScreenPoint {

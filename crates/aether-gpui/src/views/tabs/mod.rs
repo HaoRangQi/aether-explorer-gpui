@@ -44,6 +44,29 @@ pub(crate) struct DragSession {
     target_lost: bool,
 }
 
+#[cfg(feature = "visual-test")]
+impl Explorer {
+    pub(crate) fn tab_drag_diagnostics(&self, cx: &App) -> String {
+        format!(
+            "pressed={:?}; session={:?}",
+            self.tab_ui
+                .pressed
+                .as_ref()
+                .map(|p| (&p.ids, p.whole_window)),
+            cx.global::<Windows>().1.as_ref().map(|s| (
+                &s.ids,
+                s.whole_window,
+                s.target
+                    .as_ref()
+                    .map(|(h, _, boundary)| (h.window_id(), *boundary)),
+                s.invalid,
+                s.target_lost,
+                s.position,
+            ))
+        )
+    }
+}
+
 pub(crate) fn ns_view(window: &Window) -> Option<*mut std::ffi::c_void> {
     match HasWindowHandle::window_handle(window).ok()?.as_raw() {
         RawWindowHandle::AppKit(handle) => Some(handle.ns_view.as_ptr()),

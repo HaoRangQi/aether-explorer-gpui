@@ -1,13 +1,13 @@
 # 完成独立GPUI文件工作台 - Checkpoint
 
-## 当前接续状态（2026-11-30）
+## 当前接续状态（2026-12-01）
 
 - Task ID: 2026-11-27-gpui-completion
 - Current todo: 整体迁移覆盖与安全、系统输入、外部集成及发行验收仍未关闭
 - Active slice: acceptance_pending
 - Blocked on: 相应外部端点、权限、显示环境及发行凭据按事项具备后验收
 - Next step: 先读[STATUS](../../../STATUS.md)和功能覆盖表，对照当前代码复核历史缺口。不要继续下文已完成的UI施工，也不要把历史安全行号当成当前结论。
-- 已交付切片：本地预览0.1.0 build 7，含build 6的UI切片及整窗非标签区落点修复，见[当前证据](../../../evidence/window-landing-verification.json)。本检查点不将产品整体标为完成。
+- 已交付切片：本地预览0.1.0 build 8，含既有UI、整窗非标签区落点修复及双多标签窗口的单页起拖边界修复，见[当前证据](../../../evidence/single-tab-verification.json)。本检查点不将产品整体标为完成。
 
 ## 历史过程（2026-11-27—30）
 

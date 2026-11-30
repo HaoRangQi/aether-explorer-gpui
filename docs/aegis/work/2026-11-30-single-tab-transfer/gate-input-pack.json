@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/specs/2026-11-28-tab-window-drag-design.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-11-30-single-tab-transfer/impact-statement-draft.json",
+  "compatPlan": "保留现有整窗落点、Escape、模态保护、状态与任务所有权，不改存储格式",
+  "retirementPlan": "删除顶部整行整窗handler，标签槽单页与显式window_grip各归既有owner；无新生产fallback或adapter",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-11-30-single-tab-transfer/evidence-bundle-draft-final-verification.json",
+    "docs/aegis/work/2026-11-30-single-tab-transfer/evidence-bundle-draft-product-delivery.json"
+  ]
+}

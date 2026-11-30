@@ -1,0 +1,126 @@
+{
+  "candidate": "single-tab-build8",
+  "date": "2026-12-01",
+  "implementation_base_commit": "c7f9f24",
+  "root_cause": "34dp标签视觉卡片的上下留白冒泡至48dp顶部整行handler，错误生产全部标签ID和whole_window=true；标签中心点原本支持单页转移。",
+  "red": {
+    "report": "single-tab-native-red.json",
+    "passed": false,
+    "completed_before_failure": 2,
+    "error": "dragging one tab moved its whole window at step 1"
+  },
+  "interaction": {
+    "single-tab-native": {
+      "report": "single-tab-final-native.json",
+      "passed": true,
+      "checks": 5,
+      "input": "AppKit app-local events"
+    },
+    "single-tab-transfer": {
+      "report": "single-tab-final-dispatch.json",
+      "passed": true,
+      "checks": 5,
+      "input": "GPUI dispatch"
+    },
+    "window-landing": {
+      "report": "single-tab-window-landing.json",
+      "passed": true,
+      "checks": 7,
+      "input": "GPUI dispatch"
+    },
+    "tab-windows": {
+      "report": "single-tab-tab-windows.json",
+      "passed": true,
+      "checks": 20,
+      "input": "GPUI dispatch"
+    },
+    "standard": {
+      "report": "single-tab-final-standard.json",
+      "passed": true,
+      "checks": 15,
+      "input": "GPUI dispatch"
+    },
+    "polish": {
+      "report": "single-tab-final-polish.json",
+      "passed": true,
+      "checks": 19,
+      "input": "GPUI dispatch"
+    }
+  },
+  "interaction_checks": 71,
+  "app_local_appkit_checks": 5,
+  "gpui_dispatch_checks": 66,
+  "independent_native_repeat": {
+    "report": "single-tab-final-native-repeat.json",
+    "passed": true,
+    "checks": 5,
+    "counted_in_unique_total": false
+  },
+  "workspace": {
+    "command": "cargo test --workspace --locked",
+    "exit_status": 0,
+    "passed": 184,
+    "failed": 0,
+    "ignored": 1,
+    "local_log": "/tmp/aether-single-tab-workspace-tests.log"
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
+    "exit_status": 0,
+    "local_log": "/tmp/aether-single-tab-clippy.log"
+  },
+  "format": {
+    "command": "cargo fmt --all -- --check",
+    "exit_status": 0,
+    "checked_at": "2026-12-01"
+  },
+  "normal_build": {
+    "command": "cargo build --locked -p aether-gpui",
+    "exit_status": 0,
+    "local_log": "/tmp/aether-single-tab-normal-build.log"
+  },
+  "product_delivery": "single-tab-product-delivery.json",
+  "images_inspected": [
+    "single-tab-final-native-captures/single-tab-source-siblings.png",
+    "single-tab-final-native-captures/single-tab-target-inserted.png"
+  ],
+  "test_execution_notes": [
+    "AppKit postEvent只投递到隔离QA进程自有窗口，经过生产DragTracker、poll和window_at_point；不投递系统全局输入，不使用AX或绕过权限。",
+    "原生测试驱动曾间歇性不转移：app-local事件不持有物理鼠标键，Down和首个Drag之间等待时，桌面hover可清除armed状态。最终驱动先确认源窗口active且起点可见，连续入队Down与首个8dp Drag。只调整测试驱动，未增加生产绕过；最终无trace原生和独立复验均5项通过。",
+    "已有工作区及交互结果在本次文档/提交收尾沿用；本次仅重跑格式和文档门禁，未重新构建、启动或替换已交付正常包。"
+  ],
+  "architecture_alignment": {
+    "result": "aligned",
+    "owner": "views/tabs/strip::render_tabs",
+    "change": "48dp单页槽承载命中/语义/几何，34dp内层保留原卡片视觉；品牌与明确空白抓手共用window_grip。Explorer/Tab、Windows、AppServices及平台几何职责不变。",
+    "retirement": "移除顶部整行整窗拖动handler；未在transfer截断ID，未改build7的gestures落点分类。",
+    "adr_backfill": "原地同步既有2026-11-28-tab-window-transfer ADR及spec、DESIGN、README与F116，无重复ADR。"
+  },
+  "complexity": {
+    "production_strip_lines_before": 431,
+    "production_strip_lines_after": 441,
+    "new_production_owners": 0,
+    "new_fallbacks": 0,
+    "new_adapters": 0,
+    "large_file_boundary": "tab_windows.rs从980到981行，仅新增子模块声明；323行单页回归独立文件，AppKit投递测试模块42行。",
+    "large_block": "既有render_tabs绘制块超过80行，保持同一owner，仅重组命中与34dp卡片的层级。",
+    "net_entropy": "stable",
+    "recommendation": "none; keep production input intent in the existing strip owner"
+  },
+  "uncovered": [
+    "真实硬件鼠标、跨屏缩放与全屏等系统输入未全部验收；AppKit自有窗口事件及派发不替代这些证据。",
+    "整体迁移、安全复核、外部集成与公开发行尚未完成。",
+    "上游Material独立lib测试既有9个缺失conformance素材和2个theme测试类型错误，本次未重跑。"
+  ],
+  "confidence": "B",
+  "documentation": {
+    "checked_at": "2026-12-01",
+    "unit_tests_passed": 12,
+    "unit_tests_command": "python3 -B -m unittest discover -s scripts -p 'test_check_docs.py'",
+    "links_evidence_index": true,
+    "links_command": "python3 scripts/check-docs.py",
+    "agent_notes_verified": 9,
+    "aegis_workspace": true,
+    "staged_whitespace_check": true
+  }
+}

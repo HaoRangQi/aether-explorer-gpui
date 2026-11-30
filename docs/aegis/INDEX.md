@@ -116,3 +116,18 @@
 | 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/evidence-bundle-draft-final-verification.json | 2026-11-30-window-drop-target evidence final-verification |
 | 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/gate-input-pack.json | 2026-11-30-window-drop-target gate input pack |
 | 2026-11-30 | work | docs/aegis/work/2026-11-30-window-drop-target/proof-bundle.md | 2026-11-30-window-drop-target proof bundle |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-single-tab-transfer/10-intent.md | 双多标签窗口间移动单页 intent |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-single-tab-transfer/20-checkpoint.md | 双多标签窗口间移动单页 checkpoint |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-single-tab-transfer/90-evidence.md | 双多标签窗口间移动单页 evidence |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-single-tab-transfer/99-reflection.md | 双多标签窗口间移动单页 reflection |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/task-intent-draft.json | 双多标签窗口间移动单页 task intent draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/baseline-read-set-hint.json | 双多标签窗口间移动单页 baseline read-set hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/impact-statement-draft.json | 双多标签窗口间移动单页 impact statement draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/todo-checkpoint-draft.json | 双多标签窗口间移动单页 todo checkpoint draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/drift-check-draft.json | 双多标签窗口间移动单页 drift check draft |
+| 2026-11-30 | plan | docs/aegis/plans/2026-11-30-single-tab-transfer.md | 双多标签窗口单页拖动修复计划 |
+| 2026-12-01 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/resume-state-hint.json | 2026-11-30-single-tab-transfer resume state hint |
+| 2026-12-01 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/evidence-bundle-draft-final-verification.json | 2026-11-30-single-tab-transfer evidence final-verification |
+| 2026-12-01 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/evidence-bundle-draft-product-delivery.json | 2026-11-30-single-tab-transfer evidence product-delivery |
+| 2026-12-01 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/gate-input-pack.json | 2026-11-30-single-tab-transfer gate input pack |
+| 2026-12-01 | work | docs/aegis/work/2026-11-30-single-tab-transfer/proof-bundle.md | 2026-11-30-single-tab-transfer proof bundle |

@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "elapsed_ms": 6123,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-single-tab-native-red-9jlsx4of/interaction-1796052403559",
+  "input": "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
+  "completed": [
+    "inactive-single-tab-transfers-between-two-multi-tab-windows",
+    "active-single-tab-transfers-back-without-merging-siblings"
+  ],
+  "error": "dragging one tab moved its whole window at step 1"
+}

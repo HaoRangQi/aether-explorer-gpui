@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 15371,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-single-tab-final-native-repeat-27_s65nq/interaction-1796054602097",
+  "input": "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
+  "completed": [
+    "inactive-single-tab-transfers-between-two-multi-tab-windows",
+    "active-single-tab-transfers-back-without-merging-siblings",
+    "upper-tab-slot-grip-cannot-escalate-to-whole-window-merge",
+    "lower-tab-slot-grip-cannot-escalate-to-whole-window-merge",
+    "single-tab-transfer-with-overlapping-windows-and-hover-raise"
+  ],
+  "error": null
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "两窗口各有多个标签时，拖某个标签只移动该页，源其余页与两窗位置保留",
+  "goal": "两窗口各有多个标签时，拖某个标签只移动该页，源其余页与两窗位置保留",
+  "successEvidence": [
+    "新增双多标签逐帧跨窗回归；精确记录起拖与移页结果；修复后原有整窗及落点回归通过；正常包构建签名运行"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "无关UI改造、修改用户偏好；用户已追加授权修复后文档治理、提交与推送"
+  ],
+  "scope": "标签起拖/命中/提交已有owner、对应原生回归及本地产品交付",
+  "changeKinds": [
+    "bug-fix"
+  ],
+  "riskHints": [
+    "原生输入与派发测试差异、窗口遮挡与起拖范围，禁止把单页操作提升为整窗"
+  ]
+}

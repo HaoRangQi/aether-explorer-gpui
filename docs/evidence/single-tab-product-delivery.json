@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-01T00:04:53.567920+08:00",
+  "version": "0.1.0",
+  "build": 8,
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "normal_build": true,
+  "signature_verified": true,
+  "bundle_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before single tab 20261201-000447.app",
+  "profile_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-single-tab-20261201-000447.sqlite3",
+  "profile_backup_quick_check": "ok",
+  "prior_instances": [],
+  "old_process_exit_verified": true,
+  "running_instances": [
+    {
+      "active": true,
+      "executable": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+      "finishedLaunching": true,
+      "pid": 22545,
+      "terminated": false
+    }
+  ],
+  "settings_revision_before": [
+    94
+  ],
+  "settings_revision_after": [
+    94
+  ],
+  "settings_key_count": 47,
+  "changed_setting_keys": [],
+  "all_settings_preserved": true,
+  "zip": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261130-single-tab-build8.zip",
+  "zip_bytes": 63387699,
+  "zip_integrity_verified": true,
+  "zip_extracted_signature_verified": true,
+  "ui_inspection": "Signed isolated QA passed 5 AppKit app-local event checks, an independent repeat, and 66 GPUI-dispatch checks; source/target render inspected. Normal bundle version, signature, executable and finished launch checked. Hardware mouse and multi-display/fullscreen acceptance remain pending."
+}
