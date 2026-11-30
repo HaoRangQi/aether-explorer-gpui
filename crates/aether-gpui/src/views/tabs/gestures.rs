@@ -285,7 +285,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
             .flatten()
     };
     let mut target = None;
-    let mut over_app = false;
+    let mut invalid_landing = false;
     for (handle, weak) in cx.global::<Windows>().0.clone().into_iter().rev() {
         if session.whole_window && weak.entity_id() == session.source.entity_id() {
             continue;
@@ -305,7 +305,8 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
                     px(event.position.x - g.content.x),
                     px(event.position.y - g.content.y),
                 );
-                if state.tab_ui.strip.borrow().contains(&local) && state.can_transfer_tabs() {
+                let over_strip = state.tab_ui.strip.borrow().contains(&local);
+                let boundary = if over_strip && state.can_transfer_tabs() {
                     let boundary = state
                         .tab_ui
                         .bounds
@@ -313,16 +314,18 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
                         .iter()
                         .filter(|(_, b)| local.x > b.center().x)
                         .count();
-                    Some(Some(boundary))
+                    Some(boundary)
                 } else {
-                    Some(None)
-                }
+                    None
+                };
+                Some((over_strip, boundary))
             })
             .ok()
             .flatten();
-        if let Some(hit) = hit {
-            over_app = true;
-            if let Some(boundary) = hit {
+        if let Some((over_strip, boundary)) = hit {
+            // Content rejects tab drops, but is an ordinary window-move landing.
+            invalid_landing = boundary.is_none() && (over_strip || !session.whole_window);
+            if let Some(boundary) = boundary {
                 target = Some((handle, weak, boundary));
             }
             break;
@@ -375,7 +378,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
         session.target_lost = false;
     }
     session.target = target;
-    session.invalid = over_app && session.target.is_none();
+    session.invalid = invalid_landing;
     if session.whole_window && event.phase == DragPhase::Moved {
         let frame = ScreenRect {
             x: session.origin.frame.x + event.position.x - session.start.x,

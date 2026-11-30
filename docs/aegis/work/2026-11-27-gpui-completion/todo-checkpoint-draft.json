@@ -3,13 +3,13 @@
   "taskId": "2026-11-27-gpui-completion",
   "currentTodo": "整体迁移覆盖与安全、系统输入、外部集成及发行验收",
   "completedTodos": [
-    "本地预览0.1.0 build 6及所属已交付UI切片；整体迁移尚未完成"
+    "本地预览0.1.0 build 7，含已有UI切片与整窗非标签区落点修复；整体迁移尚未完成"
   ],
   "activeSlice": "acceptance_pending",
   "evidenceRefs": [
     "docs/STATUS.md",
     "docs/evidence/feature-coverage.csv",
-    "docs/evidence/menu-placement-verification.json",
+    "docs/evidence/window-landing-verification.json",
     "docs/evidence/core-security-rereview.md"
   ],
   "blockedOn": "按验收事项需要当前代码复核、外部端点、系统权限/显示环境和发行凭据",

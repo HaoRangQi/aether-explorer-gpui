@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/specs/2026-11-28-tab-window-drag-design.md"
+  ],
+  "whyRelevant": "既有契约已限定标签栏合并；当前整窗复用了单标签无效落点语义",
+  "missingAuthority": []
+}

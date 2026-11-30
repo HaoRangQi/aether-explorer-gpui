@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/specs/2026-11-28-tab-window-drag-design.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-11-30-window-drop-target/impact-statement-draft.json",
+  "compatPlan": "不改原生monitor、文件拖放、设置或数据格式；单标签body拒收与Escape恢复保持",
+  "retirementPlan": "替换over_app无目标统一拒收；保留真正strip拒收和失败恢复，不新增owner/adapter/fallback",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-11-30-window-drop-target/evidence-bundle-draft-final-verification.json"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-30-window-drop-target",
+  "currentTodo": "无剩余产品改动；执行用户授权的本地提交",
+  "completedTodos": [
+    "未修复代码RED复现、唯一owner落点分类修复及7项定向原生回归",
+    "184项workspace测试、Clippy、格式和61项最终原生派发检查",
+    "正常build7签名ZIP、配置/旧包备份、安全替换启动并保留47项设置",
+    "同步README/STATUS、F116、既有ADR/spec、迁移检查点及精选证据清单",
+    "12项文档门禁单测、文档链接/证据清单、9篇Note、Aegis工作区与暂存空白检查通过"
+  ],
+  "activeSlice": "verified_commit",
+  "evidenceRefs": [
+    "docs/evidence/window-landing-verification.json",
+    "docs/evidence/window-landing-product-delivery.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "本地提交已校验的变更；提交后等待用户新指令，不推送",
+  "updatedAt": "2026-11-30"
+}

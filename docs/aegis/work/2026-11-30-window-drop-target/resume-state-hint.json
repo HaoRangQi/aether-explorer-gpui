@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-30-window-drop-target",
+  "lastCheckpointRef": "docs/aegis/work/2026-11-30-window-drop-target/todo-checkpoint-draft.json",
+  "resumeInstruction": "实现、build7交付与文档校验已完成；如本修复已在Git历史中则等待用户后续指令，否则完成本地提交。不重启已运行应用、不重复原生测试、不推送。",
+  "knownPartialWork": [
+    "真实鼠标、跨屏、遮挡与全屏系统输入仍待实机验收；整体迁移未完成"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-11-30-window-drop-target/10-intent.md",
+    "docs/aegis/work/2026-11-30-window-drop-target/20-checkpoint.md",
+    "docs/aegis/work/2026-11-30-window-drop-target/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "原生派发等于真实鼠标/跨屏/全屏验收；本修复等于整体迁移完成"
+  ]
+}

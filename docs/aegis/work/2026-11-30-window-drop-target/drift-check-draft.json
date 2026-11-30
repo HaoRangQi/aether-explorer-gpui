@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-11-30-window-drop-target",
+  "taskIntentRef": "docs/aegis/work/2026-11-30-window-drop-target/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/specs/2026-11-28-tab-window-drag-design.md"
+  ],
+  "scopeStatus": "仅既有落点owner及对应测试、文档和本地交付；用户另已授权本地提交",
+  "compatStatus": "保留单标签内容区拒收、Escape/失效恢复、模态保护及所有权；61项原生派发通过",
+  "retirementStatus": "替换over_app无目标统一拒收；保留真正strip拒收和失败恢复，不新增owner/adapter/fallback",
+  "newRiskSignals": [
+    "真实鼠标/跨屏/遮挡/全屏仍待实机验收；本次未绕过AX权限拒绝"
+  ],
+  "decision": "continue"
+}

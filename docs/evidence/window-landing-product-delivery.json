@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-30",
+  "version": "0.1.0",
+  "build": 7,
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "normal_build": true,
+  "signature_verified": true,
+  "bundle_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before window landing 20261130-204941.app",
+  "profile_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/profile-before-window-landing-20261130-204941.sqlite3",
+  "profile_backup_quick_check": "ok",
+  "prior_instances": [
+    {
+      "pid": 35492,
+      "terminationRequested": true
+    }
+  ],
+  "old_process_exit_verified": true,
+  "running_instances": [
+    {
+      "pid": 49453,
+      "finishedLaunching": true,
+      "terminated": false,
+      "active": false,
+      "executable": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui"
+    }
+  ],
+  "settings_revision_before": 94,
+  "settings_revision_after": 94,
+  "settings_key_count": 47,
+  "changed_setting_keys": [],
+  "all_settings_preserved": true,
+  "zip": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261130-window-landing-build7.zip",
+  "zip_bytes": 63364224,
+  "zip_integrity_verified": true,
+  "zip_extracted_signature_verified": true,
+  "ui_inspection": "Isolated signed QA bundle passed 61 native-dispatch checks and actual rendering. Installed normal app version, signature, executable and finished launch verified. Real mouse drag not automated; last Orca AX observation returned permission_denied despite granted status."
+}

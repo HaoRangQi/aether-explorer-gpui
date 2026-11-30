@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-verification",
+  "type": "verification-report",
+  "source": "docs/evidence/window-landing-verification.json",
+  "summary": "原代码RED回弹，修复后7定向+20标签+15标准+19界面原生派发通过；184项workspace、Clippy/格式、正常build7签名交付通过，真实系统输入边界保留",
+  "verifier": "codex"
+}

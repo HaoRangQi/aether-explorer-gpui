@@ -1,24 +1,25 @@
 # 验证证据
 
-本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 6**，实现提交`35eb7a5`；整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
+本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 7**，对应修复代码与本清单一同提交；整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
 
 ## 当前候选
 
 | 内容 | 报告 |
 | --- | --- |
-| 测试、原生检查、格式与Clippy汇总及上游限制 | [menu-placement-verification.json](menu-placement-verification.json) |
-| 正常产品、签名、ZIP、配置保留及安装窗观察边界 | [menu-placement-product-delivery.json](menu-placement-product-delivery.json) |
-| 菜单空间、贴顶展开与短列表 | [open-with-placement](menu-placement-final-open-with-placement.json) |
-| 悬停、键盘与复制路径 | [open-with](menu-placement-final-open-with.json) |
-| 真实应用图标与窄窗口 | [open-with-icons](menu-placement-final-open-with-icons.json) |
-| 标准流程与界面回归 | [standard](menu-placement-final-standard.json)、[polish](menu-placement-final-polish.json) |
+| 测试、原生检查、格式与Clippy汇总及验证边界 | [window-landing-verification.json](window-landing-verification.json) |
+| 正常产品、签名、ZIP、配置保留及启动状态 | [window-landing-product-delivery.json](window-landing-product-delivery.json) |
+| 未修复代码的回弹复现 | [window-landing-red.json](window-landing-red.json) |
+| 文件区、侧栏、标题品牌区落点，离开标签栏、取消与合并 | [window-landing](window-landing-final-targeted.json) |
+| 标签重排、拆窗、跨窗转移、模态拒收与所有权回归 | [tab-windows](window-landing-final-tabs.json) |
+| 标准流程与界面回归 | [standard](window-landing-final-standard.json)、[polish](window-landing-final-polish.json) |
 
-这些报告支持本批184项工作区测试与50项原生检查通过，不代表迁移清单的全部功能已验收。上游Material独立lib测试的缺失素材、类型错误，以及安装后正常窗口AX未检查的边界保留在汇总中。本轮文档治理没有重跑或改写这些原生结果。
+这些报告支持本批184项工作区测试与61项原生派发检查通过，不代表迁移清单的全部功能已验收。真实鼠标、跨屏与全屏等系统输入验收仍待补齐。上游Material独立lib测试的既有缺失素材和类型错误边界继续保留。build 6菜单候选的[汇总](menu-placement-verification.json)及所属原生结果保留为历史证据。
 
 ## 代表截图
 
 | 观察对象 | 保留的实际渲染 |
 | --- | --- |
+| build 7非标签区落点与真正标签栏合并 | [非标签区目标](window-landing-final-targeted-captures/non-strip-release-target.png)、[标签合并后](window-landing-final-targeted-captures/actual-strip-merged.png) |
 | build 6贴顶长列表，浅深色 | [深色紧凑](menu-placement-final-open-with-placement-captures/cascade-top-dark-compact.png)、[浅色](menu-placement-final-open-with-placement-captures/cascade-top-light.png) |
 | build 6贴顶短列表，管理入口完整可见 | [深色紧凑](menu-placement-final-open-with-placement-captures/cascade-top-dark-compact-short-list.png)、[浅色](menu-placement-final-open-with-placement-captures/cascade-top-light-short-list.png) |
 | build 6真实应用图标 | [窄窗口管理框](menu-placement-final-open-with-icons-captures/app-icons-dialog-dark-compact.png) |
@@ -29,7 +30,7 @@
 
 ## 保留规则
 
-[manifest.json](manifest.json)是Git入库清单：`currentReports`列出build 6最终报告，其余`assets`是历史报告、表格和选定图像。顶层紧凑JSON包含RED、诊断、中间GREEN及交付快照，保留它们用于追溯，不能把文件名含`final`或`passed`当成跨候选结论。`IMPLEMENTATION-STATE.json`明确为2026-11-27历史快照，当前入口已迁至STATUS。
+[manifest.json](manifest.json)是Git入库清单：`currentReports`列出build 7最终报告，其余`assets`是历史报告、表格和选定图像。顶层紧凑JSON包含RED、诊断、中间GREEN及交付快照，保留它们用于追溯，不能把文件名含`final`或`passed`当成跨候选结论。`IMPLEMENTATION-STATE.json`明确为2026-11-27历史快照，当前入口已迁至STATUS。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 

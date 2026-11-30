@@ -102,3 +102,17 @@
 | 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/resume-state-hint.json | 2026-11-30-sidebar-theme-fix resume state hint |
 | 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/task-intent-draft.json | 侧栏默认折叠与主题换色修复 task intent draft |
 | 2026-11-30 | artifact | docs/aegis/work/2026-11-30-sidebar-theme-fix/todo-checkpoint-draft.json | 侧栏默认折叠与主题换色修复 todo checkpoint draft |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-window-drop-target/10-intent.md | 整窗拖动非标签区落点修复 intent |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-window-drop-target/20-checkpoint.md | 整窗拖动非标签区落点修复 checkpoint |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-window-drop-target/90-evidence.md | 整窗拖动非标签区落点修复 evidence |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-window-drop-target/99-reflection.md | 整窗拖动非标签区落点修复 reflection |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/task-intent-draft.json | 整窗拖动非标签区落点修复 task intent draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/baseline-read-set-hint.json | 整窗拖动非标签区落点修复 baseline read-set hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/impact-statement-draft.json | 整窗拖动非标签区落点修复 impact statement draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/todo-checkpoint-draft.json | 整窗拖动非标签区落点修复 todo checkpoint draft |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/drift-check-draft.json | 整窗拖动非标签区落点修复 drift check draft |
+| 2026-11-30 | plan | docs/aegis/plans/2026-11-30-window-drop-target.md | 整窗非标签区松手不回弹修复计划 |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/resume-state-hint.json | 2026-11-30-window-drop-target resume state hint |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/evidence-bundle-draft-final-verification.json | 2026-11-30-window-drop-target evidence final-verification |
+| 2026-11-30 | artifact | docs/aegis/work/2026-11-30-window-drop-target/gate-input-pack.json | 2026-11-30-window-drop-target gate input pack |
+| 2026-11-30 | work | docs/aegis/work/2026-11-30-window-drop-target/proof-bundle.md | 2026-11-30-window-drop-target proof bundle |

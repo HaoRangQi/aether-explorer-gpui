@@ -71,6 +71,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("window-landing") => tab_windows::window_landing::run(handle, &entity, &mut completed, cx).await,
             Ok("zoom") => zoom::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("zoom-reload") => zoom::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-review") => operation_review::run(handle, &entity, &root, &mut completed, cx).await,

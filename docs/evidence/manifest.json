@@ -1,16 +1,14 @@
 {
   "schemaVersion": 1,
   "asOf": "2026-11-30",
-  "implementationCommit": "35eb7a5",
-  "currentBuild": 6,
+  "currentBuild": 7,
   "currentReports": [
-    "menu-placement-verification.json",
-    "menu-placement-product-delivery.json",
-    "menu-placement-final-open-with-placement.json",
-    "menu-placement-final-open-with.json",
-    "menu-placement-final-open-with-icons.json",
-    "menu-placement-final-standard.json",
-    "menu-placement-final-polish.json"
+    "window-landing-verification.json",
+    "window-landing-product-delivery.json",
+    "window-landing-final-targeted.json",
+    "window-landing-final-tabs.json",
+    "window-landing-final-standard.json",
+    "window-landing-final-polish.json"
   ],
   "assets": [
     "IMPLEMENTATION-STATE.json",
@@ -217,7 +215,18 @@
     "view-zoom-reload.json",
     "view-zoom-standard-final2.json",
     "view-zoom-standard.json",
+    "window-landing-final-polish.json",
+    "window-landing-final-standard.json",
+    "window-landing-final-tabs.json",
+    "window-landing-final-targeted-captures/actual-strip-merged.png",
+    "window-landing-final-targeted-captures/non-strip-release-target.png",
+    "window-landing-final-targeted.json",
+    "window-landing-product-delivery.json",
+    "window-landing-red.json",
+    "window-landing-verification.json",
     "zoom-floor-final.json",
     "zoom-floor-reload-final.json"
-  ]
+  ],
+  "implementationBaseCommit": "245cb19",
+  "implementationRef": "The commit containing this manifest and window-landing-build7 gesture fix"
 }

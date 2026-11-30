@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 3747,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-window-landing-targeted-p54w783k/interaction-1796042571023",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "file-area-release-keeps-window-position",
+    "sidebar-release-keeps-window-position",
+    "title-brand-release-keeps-window-position",
+    "tab-body-drop-still-rejects-without-tear-off",
+    "leaving-strip-for-body-cancels-merge-only-not-window-move",
+    "escape-still-restores-window-frame-and-tabs",
+    "only-actual-tab-strip-merges-the-whole-window"
+  ],
+  "error": null
+}

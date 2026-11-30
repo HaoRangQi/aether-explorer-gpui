@@ -1,0 +1,87 @@
+{
+  "candidate": "window-landing-build7",
+  "date": "2026-11-30",
+  "red": {
+    "report": "window-landing-red.json",
+    "passed": false,
+    "error": "non-strip whole-window release snapped back: file-area-release-keeps-window-position; moved=ScreenRect { x: 515.0, y: 366.0, width: 1000.0, height: 700.0 }, released=ScreenRect { x: 1100.0, y: 150.0, width: 1000.0, height: 700.0 }"
+  },
+  "native": {
+    "window-landing": {
+      "report": "window-landing-final-targeted.json",
+      "passed": true,
+      "checks": 7
+    },
+    "tab-windows": {
+      "report": "window-landing-final-tabs.json",
+      "passed": true,
+      "checks": 20
+    },
+    "standard": {
+      "report": "window-landing-final-standard.json",
+      "passed": true,
+      "checks": 15
+    },
+    "polish": {
+      "report": "window-landing-final-polish.json",
+      "passed": true,
+      "checks": 19
+    }
+  },
+  "native_checks": 61,
+  "workspace": {
+    "command": "cargo test --workspace --locked",
+    "exit_status": 0,
+    "passed": 184,
+    "failed": 0,
+    "ignored": 1,
+    "local_log": "/tmp/aether-window-landing-workspace-tests.log"
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
+    "exit_status": 0,
+    "local_log": "/tmp/aether-window-landing-clippy.log"
+  },
+  "format": {
+    "command": "cargo fmt --all -- --check",
+    "exit_status": 0
+  },
+  "normal_build": {
+    "command": "cargo build --locked -p aether-gpui",
+    "exit_status": 0,
+    "local_log": "/tmp/aether-window-landing-normal-build.log"
+  },
+  "product_delivery": "window-landing-product-delivery.json",
+  "images_inspected": [
+    "window-landing-final-targeted-captures/non-strip-release-target.png",
+    "window-landing-final-targeted-captures/actual-strip-merged.png"
+  ],
+  "test_execution_notes": [
+    "The bare debug binary stalled in the full tab-windows scenario with AppKit idle and no report. Only the isolated test process was stopped. The established signed QA bundle completed all final scenarios.",
+    "The polish scenario requires GPUI_A11Y_ACTIVE=1; the first invocation without it stopped at the inspector accessible-name check. The same signed QA binary passed all 19 checks with the required environment. No production workaround was added.",
+    "Native tests used explicit isolated AETHER_GPUI_DATA_DIR, GPUI_HEADLESS=1, AETHER_UI_SCENARIO and AETHER_UI_POLISH_CAPTURE_DIR; polish also set GPUI_A11Y_ACTIVE=1. Temporary tabs-regression trace lines were removed before the final QA build."
+  ],
+  "architecture_alignment": "Existing views/tabs/gestures::sample remains the sole landing classifier; only the actual strip receives a merge. Whole-window body landings remain moves; topmost blocking, single-tab rejection, Escape and failed-transfer restoration remain unchanged.",
+  "complexity": {
+    "production_file_lines": 463,
+    "production_diff_added": 12,
+    "production_diff_removed": 9,
+    "new_production_owners": 0,
+    "new_fallbacks": 0,
+    "large_file_boundary": "tab_windows.rs is 980 lines; this slice adds only a child module declaration and puts the 218-line targeted scenario in that child.",
+    "recommendation": "none; keep future landing behavior in the existing gesture owner"
+  },
+  "uncovered": [
+    "Real hardware mouse dragging, cross-display scaling, occlusion/hover raise and fullscreen targets still need system-input acceptance. The latest Orca AX observation returned permission_denied; it was not bypassed.",
+    "Whole-product migration, independent security closure, external integrations and public release acceptance remain open.",
+    "Vendored Material standalone lib tests retain their earlier boundary: 9 missing conformance fixtures and 2 existing theme-test type errors; they were not rerun for this localized gesture fix."
+  ],
+  "confidence": "B",
+  "documentation": {
+    "unit_tests_passed": 12,
+    "links_evidence_index": true,
+    "agent_notes_verified": 9,
+    "aegis_workspace": true,
+    "staged_whitespace_check": true
+  }
+}
