@@ -4,6 +4,10 @@
 
 当前已交付本地预览 **0.1.0 build 8**，整体迁移验收仍在进行。已交付能力、验证边界和剩余事项统一见[当前状态](docs/STATUS.md)；设计、迁移规格、决策与证据的阅读顺序见[文档入口](docs/README.md)。
 
+## 开发分支
+
+本仓库的GPUI开发、修复与验收统一在`gpui`分支进行。此前`feat/view-zoom`、`feat/tab-window-drag`和`feat/quick-transfer`的提交已全部纳入；历史报告中的分支名保留采样时含义。当前分支整合范围及远端同步状态见[当前状态](docs/STATUS.md#统一开发分支)。
+
 ## 运行
 
 需要 macOS、Apple Command Line Tools 和项目锁定的 Rust 工具链。首次运行会下载 Cargo.lock 中的依赖。
