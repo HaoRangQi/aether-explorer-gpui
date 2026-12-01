@@ -6,7 +6,7 @@
 
 ## 开发分支
 
-本仓库的GPUI开发、修复与验收统一在`gpui`分支进行。此前`feat/view-zoom`、`feat/tab-window-drag`和`feat/quick-transfer`的提交已全部纳入；历史报告中的分支名保留采样时含义。当前分支整合范围及远端同步状态见[当前状态](docs/STATUS.md#统一开发分支)。
+本仓库本地和远端均只保留`gpui`，GitHub默认分支也是`gpui`；开发、修复与验收统一在此继续。本地`gpui`跟踪`origin/gpui`。此前`main`、`feat/view-zoom`、`feat/tab-window-drag`和`feat/quick-transfer`的提交已全部纳入，旧分支已清理；历史报告中的分支名保留采样时含义。整合范围见[当前状态](docs/STATUS.md#统一开发分支)。
 
 ## 运行
 
