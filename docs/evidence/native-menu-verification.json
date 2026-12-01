@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-01",
+  "branch": "feat/quick-transfer",
+  "implementation_base_commit": "e644ffd",
+  "scope": "原生标签三点菜单与系统文件菜单异步追踪；与快捷传送第一阶段一并本地提交",
+  "candidate": {
+    "source": "menu-reentrancy-fix-after-quick-transfer",
+    "qa_application": "dist/Aether Explorer GPUI - menu fix QA.app",
+    "normal_build": true,
+    "product_package_created": false,
+    "installed": false,
+    "restarted": false,
+    "pushed": false
+  },
+  "root_cause": "同步NSMenu嵌套循环重入GPUI AppCell；直接在GPUI任务中追踪仍占用serial main dispatch queue",
+  "red": {
+    "local_log": "docs/evidence/native-menu-red.log",
+    "observed": "真实三点点击导致RefCell already borrowed、AppCell::borrow_mut及SIGABRT",
+    "raw_crash_report_committed": false
+  },
+  "repair": "menu.rs同步准备并retain原生对象；owned future通过一次性NSTimer在main run loop追踪，oneshot交付ID；两个消费者复用native_dialog_in",
+  "workspace": {
+    "command": "cargo test --workspace --locked",
+    "exit_status": 0,
+    "passed": 201,
+    "failed": 0,
+    "ignored": 1,
+    "local_log": "docs/evidence/native-menu-commit-workspace-tests.log"
+  },
+  "format": {
+    "command": "cargo fmt --all -- --check",
+    "exit_status": 0,
+    "local_log": "docs/evidence/native-menu-commit-fmt.log"
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
+    "exit_status": 0,
+    "local_log": "docs/evidence/native-menu-commit-clippy.log"
+  },
+  "normal_release": {
+    "command": "cargo build --release --locked -p aether-gpui",
+    "exit_status": 0,
+    "local_log": "docs/evidence/native-menu-product-build.log",
+    "source_changes_after_build": "test-support辅助与runner报告描述、文档；正常产品行为未再改动",
+    "executable": "target/release/aether-gpui"
+  },
+  "interaction": {
+    "final": {
+      "report": "native-menu-final.json",
+      "passed": true,
+      "checks": 8,
+      "error": null
+    },
+    "standard": {
+      "report": "native-menu-standard.json",
+      "passed": true,
+      "checks": 15,
+      "error": null
+    },
+    "tab-windows": {
+      "report": "native-menu-tab-windows.json",
+      "passed": true,
+      "checks": 20,
+      "error": null
+    },
+    "native-pickers": {
+      "report": "native-menu-native-pickers.json",
+      "passed": false,
+      "checks": 0,
+      "error": "native picker AX tree unavailable"
+    }
+  },
+  "passed_interaction_checks": 43,
+  "input_boundary": "所有三点按钮点击均为应用自有窗口AppKit事件；Escape取消；文件右键为GPUI事件；动作由真实NSMenuItem target派发，测试辅助结束追踪。不等同于物理鼠标实测。",
+  "evidence_corrections": [
+    "native-menu-final.json的input保留旧文案GPUI repeated clicks；实际最终scenario对所有三点点击均使用AppKit，源码报告文案已更正，未改写历史报告。",
+    "native-menu-final.png可能来自失败运行，未入库或用作最终渲染证明。"
+  ],
+  "native_picker_limitation": {
+    "failed_at": "首项检查前window.debug_a11y_tree_json()返回None",
+    "error": "native picker AX tree unavailable",
+    "picker_interaction_reached": false,
+    "cause_determined": false,
+    "product_assertions_weakened": false
+  },
+  "architecture_alignment": {
+    "result": "aligned",
+    "canonical_owner": "aether-platform-macos/menu.rs",
+    "dispatch_owner": "原窗口句柄与弱Explorer回调",
+    "baseline": "DESIGN.md",
+    "decision": "docs/aegis/adr/implemented/bug-fix/2026-12-01-native-menu-reentrancy.md",
+    "retired": [
+      "同步popup返回值消费者",
+      "直接在GPUI任务内同步追踪的试验"
+    ],
+    "new_fallbacks": 0,
+    "schema_changed": false
+  },
+  "complexity": {
+    "menu_lines": "109 -> 223",
+    "new_files_over_800": [],
+    "largest_new_production_file_in_batch": "views/transfer_target.rs 347行",
+    "existing_app_lines": "1146 -> 1130",
+    "operations_lines": "832 -> 769",
+    "governance": "monitor：快捷传送目标render约320行及任务终态消费块，未来增加独立交互时按职责拆分；菜单修复无新增调度owner或fallback"
+  },
+  "documentation": {
+    "commands": [
+      "python3 -B -m unittest discover -s scripts -p 'test_check_docs.py'",
+      "python3 scripts/check-docs.py",
+      "aegis-workspace.py bundle/check",
+      "Agent Note tree/format checks"
+    ],
+    "status": "passed",
+    "exit_status": 0,
+    "checker_unit_tests": 12,
+    "actual_git_index_checked": true,
+    "aegis_workspaces": [
+      "2026-12-01-native-menu-reentrancy",
+      "2026-12-01-quick-transfer"
+    ],
+    "agent_notes_verified": 11,
+    "archived_notes": 0,
+    "staged_diff_whitespace_check": true
+  },
+  "delivery_boundary": [
+    "正常build8和快捷传送build9候选都早于菜单修复，仍包含原缺陷。",
+    "未生成build10产品包、安装、重启或推送；本次仅源码与挑选证据提交。",
+    "原生选择框关联回归未通过；真实硬件鼠标、跨屏/全屏、菜单追踪时外部关闭owner未逐项实测。",
+    "快捷传送第二阶段历史搜索/安全重试与第三阶段暂存篮未实施。"
+  ],
+  "confidence": "B"
+}

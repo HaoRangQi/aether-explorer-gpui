@@ -5,7 +5,14 @@ use gpui_kit::{
     *,
 };
 use gpui_kit_material::prelude::*;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+#[derive(Clone)]
+pub(crate) enum NoticeAction {
+    ShowResult(Arc<aether_core::OperationResult>),
+    History,
+}
 
 const LIFETIME: Duration = Duration::from_secs(3);
 
@@ -20,6 +27,7 @@ pub(crate) struct Notice {
     pub(crate) message: String,
     pub(crate) deadline: Instant,
     serial: usize,
+    pub(crate) action: Option<NoticeAction>,
 }
 
 pub(crate) fn remaining(deadline: Instant, now: Instant) -> f32 {
@@ -34,6 +42,7 @@ impl Explorer {
             message,
             deadline,
             serial: self.notice.serial,
+            action: None,
         });
         // Replacing the owned task cancels the previous notice's timeout.
         self.notice.timer = Some(cx.spawn(async move |this, cx| {
@@ -87,6 +96,21 @@ impl Explorer {
                         .text_ellipsis()
                         .child(notice.message.clone()),
                 )
+                .when_some(notice.action.clone(), |toast, action| {
+                    let label = if matches!(action, NoticeAction::ShowResult(_)) {
+                        self.t("显示目标", "Show destination")
+                    } else {
+                        self.t("查看详情", "View details")
+                    };
+                    toast.child(probe(
+                        "notice-action",
+                        IconButton::new("notice-action", icon("folder_open"), label)
+                            .button_size(ButtonSize::ExtraSmall)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.activate_notice_action(action.clone(), window, cx)
+                            })),
+                    ))
+                })
                 .child(
                     div()
                         .relative()

@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 97,
+  "fixture": "/tmp/aether-quick-transfer-results-red/interaction-1796113409198",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "task refresh discarded source snapshot or scroll anchor"
+}

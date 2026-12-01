@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/adr/implemented/bug-fix/2026-11-29-native-picker-reentrancy.md"
+  ],
+  "whyRelevant": "保留现有菜单动作和Tab所有权，沿用native_dialog_in在无AppCell借用的任务中调用平台UI",
+  "missingAuthority": []
+}

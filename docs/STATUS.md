@@ -1,6 +1,6 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-01。已交付本地预览 **0.1.0 build 8**；本批在build 7基础上修复单标签起拖范围，对应代码与证据随本文件提交。产品整体迁移验收仍在进行。
+更新日期：2026-12-01。已交付本地预览仍为 **0.1.0 build 8**。本批源码包含第一阶段快捷传送及三点菜单闪退修复。快捷传送有独立签名的 **build 9候选包**；菜单修复已完成正常release构建与隔离QA回归，尚未封装新产品包或替换正常应用。产品整体迁移验收仍在进行。
 
 ## 已交付能力
 
@@ -13,7 +13,29 @@
 
 具体行为以[设计约定](../DESIGN.md)及[已实施决策](aegis/README.md)为准。
 
-## 最近一批验证
+## 三点菜单闪退修复
+
+build 8在GPUI更新内同步追踪NSMenu，嵌套事件循环重入AppCell并闪退。平台菜单现在由main run loop启动追踪，通过oneshot交付结果；标签三点菜单与系统文件菜单共用既有异步调用边界，保留原动作和转移提交逻辑。
+
+菜单专项8项、标准15项、标签窗口20项通过；工作区201项通过、1项既有忽略，最终fmt与全feature Clippy通过。正常release构建成功，隔离签名QA包用于交互验收。原生选择框关联场景在首项检查前因`native picker AX tree unavailable`失败，尚无本轮选择框交互通过证据；不能据此断定是权限或产品缺陷。详见[菜单验证记录](evidence/native-menu-verification.json)。
+
+正常build 8和build 9快捷传送候选均早于菜单修复，仍包含该缺陷；本次源码提交不表示已更新安装包、安装或重启应用。
+
+## 第一阶段快捷传送候选
+
+“复制到…”和“移动到…”共用菜单、目标选择与现有core执行链。支持最近成功目标、收藏、本窗口已打开目录、路径输入、异步系统选择与新建子目录；完成提示及历史详情在新标签定位真实输出。任务来源按TaskId隔离，最近目标由历史派生，schema保持v1。第二阶段历史搜索/安全重试与第三阶段暂存篮尚未实施。
+
+| 范围 | 候选结果 | 证据 |
+| --- | --- | --- |
+| 工作区与代码检查 | 201项通过、1项既有终端fixture忽略；fmt与全feature Clippy通过 | [汇总](evidence/quick-transfer-verification.json) |
+| 快捷传送专项 | 主流程10、结果6、归属及12项批传送5，共21项检查通过 | [主流程](evidence/quick-transfer-final-quick-transfer.json)、[结果](evidence/quick-transfer-final-quick-transfer-results.json)、[归属](evidence/quick-transfer-final-quick-transfer-ownership.json) |
+| 兼容回归 | 标准15、界面19、标签20、单页派发5、操作审阅3、提示6、AppKit单页5，共73项通过 | [汇总与限制](evidence/quick-transfer-verification.json) |
+| 正常候选包 | release正常feature、ad-hoc签名、ZIP完整性及解包签名、隔离启动通过；未安装 | [候选记录](evidence/quick-transfer-product-candidate.json) |
+| 实际渲染 | 900×600深色、1200×800浅色、历史待确认及结果选区已查看 | [代表截图](evidence/README.md) |
+
+本轮AppKit原生回归曾分别在首个落点及重叠落点失败；最终签名QA进程独占运行通过5项，尚不能将先前波动定因为某个代码缺陷。Notice首次带同步截图采样的报告在约3.5秒未读到中点进度，在去除定时段截图I/O后6项通过，未修改产品三秒生命周期。上述自动输入不代替真实硬件鼠标、跨屏、全屏或真实外接盘拔出/只读验收，候选使用隔离profile与合成fixture。
+
+## 已交付build 8的验证
 
 | 范围 | 已归档结果 | 证据 |
 | --- | --- | --- |

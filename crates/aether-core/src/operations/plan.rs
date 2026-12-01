@@ -75,6 +75,10 @@ impl OperationPlan {
     pub fn conflict_strategy(&self) -> ConflictStrategy {
         self.conflict
     }
+    /// Bind preparation to the directory represented by the selected UI candidate.
+    pub fn verify_target_directory(&self, path: &Path, expected: &ObjectIdentity) -> Result<()> {
+        self.validate_parent_identity(path, expected)
+    }
     pub(crate) fn validate_source_identity(
         &self,
         path: &Path,

@@ -201,7 +201,7 @@ pub(crate) async fn run(
     );
     ensure!(
         ids(target, &target_entity, cx)? == expected,
-        "destination must receive exactly the dragged tab at its boundary: {:?}",
+        "destination must receive exactly the dragged tab at its boundary: {:?}; {landing}",
         ids(target, &target_entity, cx)?
     );
     ensure!(
@@ -297,12 +297,15 @@ pub(crate) async fn run(
         .await;
     let mut destination = screen_tab(target, &target_entity, before_target[1], cx)?;
     destination.x -= 45.;
-    drag_one(source, entity, original, destination, 0., cx).await?;
+    let landing = drag_one(source, entity, original, destination, 0., cx).await?;
     ensure!(
         ids(source, entity, cx)? == before_source[1..]
             && ids(target, &target_entity, cx)? == target_with_one
             && windows(cx).len() == 2,
-        "overlapping windows must move only one tab after hover"
+        "overlapping windows must move only one tab after hover; source={:?}; target={:?}; windows={}; {landing}",
+        ids(source, entity, cx)?,
+        ids(target, &target_entity, cx)?,
+        windows(cx).len()
     );
     completed.push("single-tab-transfer-with-overlapping-windows-and-hover-raise");
     wait(source, entity, cx, "remaining overlap listing", |this| {

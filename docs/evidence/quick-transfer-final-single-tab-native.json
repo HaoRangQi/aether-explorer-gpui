@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 7107,
+  "fixture": "/tmp/aether-quick-transfer-final2-single-tab-native/interaction-1796121010183",
+  "input": "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
+  "completed": [],
+  "error": "destination must receive exactly the dragged tab at its boundary: [4, 5, 6]"
+}

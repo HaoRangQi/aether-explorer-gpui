@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-01T18:38:20.889248+08:00",
+  "candidate": "quick-transfer-build9",
+  "version": "0.1.0",
+  "build": 9,
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - quick transfer build9.app",
+  "normal_build": true,
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-quick-transfer-normal-launch-29rdl667/profile",
+  "build_command": "cargo build --release --locked -p aether-gpui",
+  "signature": "ad-hoc",
+  "signature_verified": true,
+  "zip": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether-Explorer-GPUI-macOS-arm64-20261201-quick-transfer-build9.zip",
+  "zip_bytes": 41183848,
+  "zip_integrity_verified": true,
+  "zip_extracted_signature_verified": true,
+  "isolated_launch": {
+    "bundleIdentifier": "com.aether.explorer.gpui",
+    "executable": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - quick transfer build9.app/Contents/MacOS/aether-gpui",
+    "finishedLaunching": true,
+    "pid": 64864,
+    "terminated": false
+  },
+  "isolated_process_exited": true,
+  "normal_build8_version": "8",
+  "normal_build8_replaced": false,
+  "production_profile_opened": false,
+  "installed": false,
+  "pushed": false
+}

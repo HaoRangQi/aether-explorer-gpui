@@ -2,7 +2,36 @@
 
 本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 8**，对应修复代码与本清单一同提交；整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
 
-## 当前候选
+## 原生菜单闪退修复源码
+
+本批包含三点标签菜单和系统文件菜单的异步追踪修复。正常release构建通过，隔离签名QA包完成菜单8项、标准15项、标签窗口20项检查；没有生成build 10产品包，也未替换或重启正常应用。正常build 8及早于修复的build 9候选仍包含菜单缺陷。
+
+| 内容 | 报告 |
+| --- | --- |
+| 根因、工作区201项、最终fmt/全feature Clippy、构建与验收边界 | [native-menu-verification.json](native-menu-verification.json) |
+| 真实AppKit三点点击、停留更新、取消、拆窗、子菜单迁移及系统文件菜单动作 | [native-menu-final.json](native-menu-final.json) |
+| 标准流程与标签窗口回归 | [standard](native-menu-standard.json)、[tab-windows](native-menu-tab-windows.json) |
+| 原生选择框关联回归：首项检查前AX树不可用，未通过 | [native-pickers](native-menu-native-pickers.json) |
+
+`native-menu-final.json`的输入描述保留了旧文案；实际回归代码对每次三点点击均投递AppKit事件，只有文件右键使用GPUI派发，汇总已注明。原始RED和构建日志留在本机；未将缺少最终采样依据的`native-menu-final.png`纳入清单。
+
+## 快捷传送build 9候选
+
+此候选完成第一阶段，未安装；正常build 8及用户profile保留。对应源码与后续菜单修复在`feat/quick-transfer`本批提交。第二阶段安全重试、第三阶段暂存篮未实施。
+
+| 内容 | 报告 |
+| --- | --- |
+| 201项工作区测试、94项交互检查及边界 | [quick-transfer-verification.json](quick-transfer-verification.json) |
+| 正常feature、签名、ZIP和隔离启动 | [quick-transfer-product-candidate.json](quick-transfer-product-candidate.json) |
+| 目标选择、预检、复制/移动/新建与键盘 | [主流程](quick-transfer-final-quick-transfer.json) |
+| 隐藏输出、Partial、撤销、并发刷新与身份 | [结果定位](quick-transfer-final-quick-transfer-results.json) |
+| 两窗口逆序任务、最终像素锚点、历史待确认、12项批传送 | [归属与批传送](quick-transfer-final-quick-transfer-ownership.json) |
+| 标准、界面、标签、操作审阅及提示 | [standard](quick-transfer-final-standard.json)、[polish](quick-transfer-final-polish.json)、[tab-windows](quick-transfer-final-tab-windows.json)、[operation-review](quick-transfer-final-operation-review.json)、[notices](quick-transfer-final-notices.json) |
+| 单页标签派发与最终AppKit输入 | [派发](quick-transfer-final-single-tab-transfer.json)、[签名QA](quick-transfer-native-diagnostic.json) |
+
+AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-native.json)和[签名运行](quick-transfer-final-single-tab-native-signed.json)，最终单独运行通过不说明此前波动根因已确定。Notice计时最终运行关闭定时段的同步PNG/AX保存，避免采样本身耗尽三秒；断言未放宽，产品计时未改。其余原始诊断留在本机，不将中间报告当最终结论。
+
+## 已交付build 8
 
 | 内容 | 报告 |
 | --- | --- |
@@ -20,6 +49,8 @@
 
 | 观察对象 | 保留的实际渲染 |
 | --- | --- |
+| build 9目标选择浅深色与完整操作按钮 | [浅色1200×800](quick-transfer-final-captures/quick-transfer-light.png)、[深色900×600](quick-transfer-final-captures/quick-transfer-dark-compact.png) |
+| build 9历史身份待确认与新标签结果 | [历史待确认](quick-transfer-final-captures/quick-transfer-legacy-confirmation.png)、[结果选区](quick-transfer-final-captures/quick-transfer-result-selected.png) |
 | build 8双多标签窗口仅移动一页 | [源保留其余页](single-tab-final-native-captures/single-tab-source-siblings.png)、[目标插入一页](single-tab-final-native-captures/single-tab-target-inserted.png) |
 | 历史build 7非标签区落点与真正标签栏合并 | [非标签区目标](window-landing-final-targeted-captures/non-strip-release-target.png)、[标签合并后](window-landing-final-targeted-captures/actual-strip-merged.png) |
 | build 6贴顶长列表，浅深色 | [深色紧凑](menu-placement-final-open-with-placement-captures/cascade-top-dark-compact.png)、[浅色](menu-placement-final-open-with-placement-captures/cascade-top-light.png) |
@@ -32,7 +63,7 @@
 
 ## 保留规则
 
-[manifest.json](manifest.json)是Git入库清单：`currentReports`列出build 8最终报告，其余`assets`是历史报告、表格和选定图像。顶层紧凑JSON包含RED、诊断、中间GREEN及交付快照，保留它们用于追溯，不能把文件名含`final`或`passed`当成跨候选结论。`IMPLEMENTATION-STATE.json`明确为2026-11-27历史快照，当前入口已迁至STATUS。
+[manifest.json](manifest.json)是Git入库清单：`currentBuild`为已交付build 8，`candidateBuild`为独立build 9；`currentReports`列出菜单源码验证、快捷传送候选报告及build 8交付快照，其余`assets`是历史报告、表格和选定图像。顶层紧凑JSON包含RED、诊断、中间GREEN及交付快照，保留它们用于追溯，不能把文件名含`final`或`passed`当成跨候选结论。`IMPLEMENTATION-STATE.json`明确为2026-11-27历史快照，当前入口已迁至STATUS。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 

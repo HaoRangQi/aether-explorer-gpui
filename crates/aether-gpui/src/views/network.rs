@@ -73,6 +73,7 @@ impl Explorer {
         if let Some(plan) = self.ai_plan.take() {
             let confirmed = plan.confirm();
             let task_id = format!("ai:{}", uuid::Uuid::new_v4());
+            let submitted_id = task_id.clone();
             let context_store = self.services.store.clone();
             let submit =
                 self.services
@@ -120,6 +121,13 @@ impl Explorer {
             self.dialog_busy = false;
             match submit {
                 Ok(true) => {
+                    self.submitted_file_tasks.insert(
+                        submitted_id,
+                        crate::state::transfer_target::SubmittedFileTask {
+                            clipboard: None,
+                            created_target: None,
+                        },
+                    );
                     self.dialog = None;
                     self.show_notice("AI 任务已开始，可在操作历史查看进度".into(), cx);
                 }

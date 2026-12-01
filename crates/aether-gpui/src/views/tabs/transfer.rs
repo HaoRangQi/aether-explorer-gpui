@@ -281,38 +281,43 @@ impl Explorer {
         let Some(view) = ns_view(window) else {
             return;
         };
-        let result = unsafe { aether_platform_macos::menu::popup_for_view(view, &entries) };
-        match result {
-            Ok(Some(1)) => self.move_tab_to_new_window(id, window, cx),
-            Ok(Some(action)) => {
-                let whole = action >= 1000;
-                let index = (action - if whole { 1000 } else { 100 }) as usize;
-                if let Some((target_window, target, _)) = destinations.get(index).cloned() {
-                    let ids = if whole {
-                        self.tabs.iter().map(|tab| tab.id).collect()
-                    } else {
-                        vec![id]
-                    };
-                    let source = cx.entity().downgrade();
-                    let source_window = Window::window_handle(window);
-                    cx.defer(move |cx| {
-                        commit(
-                            &source,
-                            source_window,
-                            &target,
-                            target_window,
-                            &ids,
-                            Insertion::At(usize::MAX),
-                            cx,
-                        );
-                    });
+        let selection = unsafe { aether_platform_macos::menu::popup_for_view(view, &entries) };
+        self.native_dialog_in(
+            selection,
+            window,
+            cx,
+            move |this, result, window, cx| match result {
+                Ok(Some(1)) => this.move_tab_to_new_window(id, window, cx),
+                Ok(Some(action)) => {
+                    let whole = action >= 1000;
+                    let index = (action - if whole { 1000 } else { 100 }) as usize;
+                    if let Some((target_window, target, _)) = destinations.get(index).cloned() {
+                        let ids = if whole {
+                            this.tabs.iter().map(|tab| tab.id).collect()
+                        } else {
+                            vec![id]
+                        };
+                        let source = cx.entity().downgrade();
+                        let source_window = Window::window_handle(window);
+                        cx.defer(move |cx| {
+                            commit(
+                                &source,
+                                source_window,
+                                &target,
+                                target_window,
+                                &ids,
+                                Insertion::At(usize::MAX),
+                                cx,
+                            );
+                        });
+                    }
                 }
-            }
-            Err(error) => {
-                self.error = Some(error.to_string());
-                cx.notify();
-            }
-            _ => {}
-        }
+                Err(error) => {
+                    this.error = Some(error.to_string());
+                    cx.notify();
+                }
+                _ => {}
+            },
+        );
     }
 }

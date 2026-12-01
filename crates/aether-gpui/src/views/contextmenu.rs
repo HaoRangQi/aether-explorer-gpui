@@ -45,7 +45,7 @@ fn menu_groups(context: bool, selected: bool) -> Vec<&'static [FileAction]> {
     } else {
         vec![
             &[Open, OpenWith, Rename, OpenInTab, OpenInWindow],
-            &[Copy, Cut, Duplicate],
+            &[Copy, Cut, CopyTo, MoveTo, Duplicate],
             &[
                 Extract, Compress, Terminal, Info, CopyNames, CopyPaths, Favorite,
             ],
@@ -258,7 +258,7 @@ impl Explorer {
                 children: Vec::new(),
             });
         }
-        let result = match HasWindowHandle::window_handle(window).map(|h| h.as_raw()) {
+        let selection = match HasWindowHandle::window_handle(window).map(|h| h.as_raw()) {
             Ok(RawWindowHandle::AppKit(handle)) => unsafe {
                 aether_platform_macos::menu::popup_for_view(handle.ns_view.as_ptr(), &entries)
             },
@@ -268,34 +268,36 @@ impl Explorer {
                 return;
             }
         };
-        match result {
-            Ok(Some(id)) => {
-                if id >= 3000 {
-                    self.activate_open_with_entry(id, window, cx);
-                } else if let Some((action, _, _, true)) = actions
-                    .into_iter()
-                    .find(|(action, _, _, _)| *action as i64 == id)
-                {
-                    self.run_file_action(action, window, cx);
-                } else if let Some(tag) = id
-                    .checked_sub(2000)
-                    .and_then(|index| TAG_COLORS.get(index as usize))
-                {
-                    if self.file_action_enabled(FileAction::Tag) && !self.tags_updating() {
-                        self.toggle_selected_tag(tag.id, cx);
+        self.native_dialog_in(selection, window, cx, move |this, result, window, cx| {
+            match result {
+                Ok(Some(id)) => {
+                    if id >= 3000 {
+                        this.activate_open_with_entry(id, window, cx);
+                    } else if let Some((action, _, _, true)) = actions
+                        .into_iter()
+                        .find(|(action, _, _, _)| *action as i64 == id)
+                    {
+                        this.run_file_action(action, window, cx);
+                    } else if let Some(tag) = id
+                        .checked_sub(2000)
+                        .and_then(|index| TAG_COLORS.get(index as usize))
+                    {
+                        if this.file_action_enabled(FileAction::Tag) && !this.tags_updating() {
+                            this.toggle_selected_tag(tag.id, cx);
+                        }
+                    } else if let Some(action) = id
+                        .checked_sub(1000)
+                        .and_then(|i| extensions.get(i as usize))
+                        && this.extension_menu_enabled(action)
+                    {
+                        this.invoke_extension(action.clone(), window, cx);
                     }
-                } else if let Some(action) = id
-                    .checked_sub(1000)
-                    .and_then(|i| extensions.get(i as usize))
-                    && self.extension_menu_enabled(action)
-                {
-                    self.invoke_extension(action.clone(), window, cx);
                 }
+                Ok(None) => {}
+                Err(error) => this.error = Some(error.to_string()),
             }
-            Ok(None) => {}
-            Err(error) => self.error = Some(error.to_string()),
-        }
-        cx.notify();
+            cx.notify();
+        });
     }
     fn render_context_tags(&self, cx: &mut Context<Self>) -> AnyElement {
         div()

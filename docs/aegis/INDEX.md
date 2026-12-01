@@ -131,3 +131,34 @@
 | 2026-12-01 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/evidence-bundle-draft-product-delivery.json | 2026-11-30-single-tab-transfer evidence product-delivery |
 | 2026-12-01 | artifact | docs/aegis/work/2026-11-30-single-tab-transfer/gate-input-pack.json | 2026-11-30-single-tab-transfer gate input pack |
 | 2026-12-01 | work | docs/aegis/work/2026-11-30-single-tab-transfer/proof-bundle.md | 2026-11-30-single-tab-transfer proof bundle |
+| 2026-12-01 | spec | docs/aegis/specs/2026-12-01-file-workflow-design.md | 日常文件整理分阶段方案（第一阶段实施，后两阶段待实施） |
+| 2026-12-01 | decision | docs/aegis/adr/implemented/architecture/2026-12-01-file-workflow-execution.md | 快捷传送执行链与历史派生目标（第一阶段实施） |
+| 2026-12-01 | plan | docs/aegis/plans/2026-12-01-quick-transfer.md | 第一轮快捷传送实施 |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-quick-transfer/10-intent.md | 快捷传送意图 |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-quick-transfer/20-checkpoint.md | 快捷传送检查点 |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-quick-transfer/90-evidence.md | 快捷传送证据 |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-quick-transfer/task-intent-draft.json | 快捷传送 task-intent-draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-quick-transfer/baseline-read-set-hint.json | 快捷传送 baseline-read-set-hint |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-quick-transfer/impact-statement-draft.json | 快捷传送 impact-statement-draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-quick-transfer/todo-checkpoint-draft.json | 快捷传送 todo-checkpoint-draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-quick-transfer/drift-check-draft.json | 快捷传送 drift-check-draft |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-quick-transfer/99-reflection.md | 快捷传送复盘 |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-quick-transfer/resume-state-hint.json | 2026-12-01-quick-transfer resume state hint |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-quick-transfer/evidence-bundle-draft-final-verification.json | 2026-12-01-quick-transfer evidence final-verification |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-quick-transfer/gate-input-pack.json | 2026-12-01-quick-transfer gate input pack |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-quick-transfer/proof-bundle.md | 2026-12-01-quick-transfer proof bundle |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-native-menu-reentrancy/10-intent.md | 原生菜单重入闪退修复 intent |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-native-menu-reentrancy/20-checkpoint.md | 原生菜单重入闪退修复 checkpoint |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-native-menu-reentrancy/90-evidence.md | 原生菜单重入闪退修复 evidence |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-native-menu-reentrancy/99-reflection.md | 原生菜单重入闪退修复 reflection |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/task-intent-draft.json | 原生菜单重入闪退修复 task intent draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/baseline-read-set-hint.json | 原生菜单重入闪退修复 baseline read-set hint |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/impact-statement-draft.json | 原生菜单重入闪退修复 impact statement draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/todo-checkpoint-draft.json | 原生菜单重入闪退修复 todo checkpoint draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/drift-check-draft.json | 原生菜单重入闪退修复 drift check draft |
+| 2026-12-01 | plan | docs/aegis/plans/2026-12-01-native-menu-reentrancy.md | 原生菜单重入闪退修复 |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/resume-state-hint.json | 2026-12-01-native-menu-reentrancy resume state hint |
+| 2026-12-01 | decision | docs/aegis/adr/implemented/bug-fix/2026-12-01-native-menu-reentrancy.md | 原生菜单run-loop追踪与异步动作交付 |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/evidence-bundle-draft-final-verification.json | 2026-12-01-native-menu-reentrancy evidence final-verification |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/gate-input-pack.json | 2026-12-01-native-menu-reentrancy gate input pack |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-native-menu-reentrancy/proof-bundle.md | 2026-12-01-native-menu-reentrancy proof bundle |

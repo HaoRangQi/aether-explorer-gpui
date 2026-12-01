@@ -1,9 +1,15 @@
 //! A native context menu projects the same action IDs used by GPUI controls.
 use aether_core::{AppError, AppErrorKind, Result};
-use objc2::{DefinedClass, MainThreadOnly, define_class, msg_send, rc::Retained, sel};
+use block2::RcBlock;
+use objc2::{DefinedClass, MainThreadOnly, Message, define_class, msg_send, rc::Retained, sel};
 use objc2_app_kit::{NSMenu, NSMenuItem, NSView, NSWorkspace};
-use objc2_foundation::{NSCopying, NSObject, NSObjectProtocol, NSSize, NSString};
-use std::{cell::Cell, ffi::c_void, path::PathBuf};
+use objc2_foundation::{NSCopying, NSObject, NSObjectProtocol, NSSize, NSString, NSTimer};
+use std::{
+    cell::{Cell, RefCell},
+    ffi::c_void,
+    future::Future,
+    path::PathBuf,
+};
 
 #[derive(Clone, Debug)]
 pub struct MenuEntry {
@@ -74,36 +80,144 @@ fn build(entries: &[MenuEntry], target: &ContextMenuTarget) -> Result<Retained<N
     Ok(menu)
 }
 
-/// Tracks a real NSMenu at the current pointer position and returns the selected
-/// action ID. Escape, clicking elsewhere, or an empty menu return None. Tracking
-/// is synchronous on the AppKit thread; dispatch the returned ID through the
-/// existing UI action handler only after this function returns.
+/// Prepares an owned NSMenu at the current pointer position. Poll the returned
+/// future on the main thread without holding UI state borrows: AppKit tracking
+/// runs a nested event loop. Escape, clicking elsewhere, or an empty menu return
+/// None. The view and its window stay retained until tracking ends.
 ///
 /// # Safety
 /// `ns_view` must be a live NSView attached to the calling window, obtained from
-/// its AppKit raw window handle. Call from the main thread and keep that window
-/// alive for the duration of native menu tracking.
-pub unsafe fn popup_for_view(ns_view: *mut c_void, entries: &[MenuEntry]) -> Result<Option<i64>> {
-    let marker = super::main_thread()?;
-    if entries.is_empty() {
-        return Ok(None);
+/// its AppKit raw window handle. Prepare and poll only on the main thread.
+pub unsafe fn popup_for_view(
+    ns_view: *mut c_void,
+    entries: &[MenuEntry],
+) -> impl Future<Output = Result<Option<i64>>> + use<> {
+    let prepared = (|| -> Result<_> {
+        let marker = super::main_thread()?;
+        if entries.is_empty() {
+            return Ok(None);
+        }
+        let view = unsafe { ns_view.cast::<NSView>().as_ref() }.ok_or_else(|| {
+            AppError::new(
+                AppErrorKind::InvalidPath,
+                "A live native view is required for a context menu",
+            )
+        })?;
+        let window = view.window().ok_or_else(|| {
+            AppError::new(
+                AppErrorKind::Busy,
+                "Context menu view is not attached to a window",
+            )
+        })?;
+        let allocated = ContextMenuTarget::alloc(marker).set_ivars(Cell::new(None));
+        let target: Retained<ContextMenuTarget> = unsafe { msg_send![super(allocated), init] };
+        let menu = build(entries, &target)?;
+        let position = view.convertPoint_fromView(window.mouseLocationOutsideOfEventStream(), None);
+        Ok(Some((view.retain(), window, target, menu, position)))
+    })();
+    async move {
+        let Some((view, _window, target, menu, position)) = prepared? else {
+            return Ok(None);
+        };
+        let (send, receive) = tokio::sync::oneshot::channel();
+        let send = RefCell::new(Some(send));
+        let track = RcBlock::new(move |_| {
+            let _keep_window_alive = &_window;
+            #[cfg(feature = "test-support")]
+            testing::ACTIVE.with(|active| *active.borrow_mut() = Some(menu.clone()));
+            menu.popUpMenuPositioningItem_atLocation_inView(None, position, Some(&view));
+            #[cfg(feature = "test-support")]
+            testing::ACTIVE.with(|active| active.borrow_mut().take());
+            if let Some(send) = send.borrow_mut().take() {
+                let _ = send.send(target.ivars().get());
+            }
+        });
+        // GPUI tasks run on the main dispatch queue; blocking that queue also
+        // starves its nested menu loop. Start tracking from the main run loop.
+        // The timer and its captured AppKit objects stay on that main run loop.
+        let _timer =
+            unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(0., false, &track) };
+        receive.await.map_err(|error| {
+            AppError::internal(format!("Native menu closed without a response: {error}"))
+        })
     }
-    let view = unsafe { ns_view.cast::<NSView>().as_ref() }.ok_or_else(|| {
-        AppError::new(
-            AppErrorKind::InvalidPath,
-            "A live native view is required for a context menu",
-        )
-    })?;
-    let window = view.window().ok_or_else(|| {
-        AppError::new(
-            AppErrorKind::Busy,
-            "Context menu view is not attached to a window",
-        )
-    })?;
-    let allocated = ContextMenuTarget::alloc(marker).set_ivars(Cell::new(None));
-    let target: Retained<ContextMenuTarget> = unsafe { msg_send![super(allocated), init] };
-    let menu = build(entries, &target)?;
-    let position = view.convertPoint_fromView(window.mouseLocationOutsideOfEventStream(), None);
-    menu.popUpMenuPositioningItem_atLocation_inView(None, position, Some(view));
-    Ok(target.ivars().get())
+}
+
+#[cfg(feature = "test-support")]
+pub mod testing {
+    use super::*;
+    use objc2_app_kit::{NSApplication, NSEvent, NSEventModifierFlags, NSEventType};
+    use objc2_foundation::NSPoint;
+
+    thread_local! {
+        pub(super) static ACTIVE: RefCell<Option<Retained<NSMenu>>> = const { RefCell::new(None) };
+    }
+
+    pub fn is_open() -> bool {
+        ACTIVE.with(|active| active.borrow().is_some())
+    }
+
+    pub fn entries() -> Vec<(i64, bool)> {
+        fn collect(menu: &NSMenu, parent_enabled: bool, entries: &mut Vec<(i64, bool)>) {
+            for index in 0..menu.numberOfItems() {
+                let item = menu.itemAtIndex(index).unwrap();
+                let enabled = parent_enabled && item.isEnabled();
+                entries.push((item.tag() as i64, enabled));
+                if let Some(submenu) = item.submenu() {
+                    collect(&submenu, enabled, entries);
+                }
+            }
+        }
+        let mut entries = vec![];
+        if let Some(menu) = ACTIVE.with(|active| active.borrow().clone()) {
+            collect(&menu, true, &mut entries);
+        }
+        entries
+    }
+
+    pub fn finish(action: Option<i64>) -> bool {
+        let Some(menu) = ACTIVE.with(|active| active.borrow().clone()) else {
+            return false;
+        };
+        fn select(menu: &NSMenu, id: i64) -> bool {
+            for index in 0..menu.numberOfItems() {
+                let Some(item) = menu.itemAtIndex(index) else {
+                    continue;
+                };
+                if !item.isEnabled() {
+                    continue;
+                }
+                if let Some(submenu) = item.submenu() {
+                    if select(&submenu, id) {
+                        return true;
+                    }
+                } else if item.tag() as i64 == id {
+                    menu.performActionForItemAtIndex(index);
+                    return true;
+                }
+            }
+            false
+        }
+        let selected = action.is_none_or(|id| select(&menu, id));
+        let app = NSApplication::sharedApplication(super::super::main_thread().unwrap());
+        if action.is_some() {
+            menu.cancelTrackingWithoutAnimation();
+            #[allow(deprecated)]
+            let wake = NSEvent::otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2(
+                NSEventType::ApplicationDefined, NSPoint::new(0., 0.), NSEventModifierFlags::empty(), 0.,
+                app.keyWindow().map_or(0, |window| window.windowNumber()), None, 0, 0, 0,
+            ).expect("app-local menu wake event");
+            app.postEvent_atStart(&wake, false);
+            return selected;
+        }
+        let escape = NSString::from_str("\u{1b}");
+        #[allow(deprecated)]
+        let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+            NSEventType::KeyDown, NSPoint::new(0., 0.), NSEventModifierFlags::empty(), 0.,
+            app.keyWindow().map_or(0, |window| window.windowNumber()), None,
+            &escape, &escape, false, 53,
+        ).expect("app-local Escape event");
+        app.postEvent_atStart(&event, false);
+        selected
+    }
 }

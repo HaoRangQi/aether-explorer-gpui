@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 12499,
+  "fixture": "/tmp/aether-quick-transfer-solo-single-tab-transfer/interaction-1796121589590",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "inactive-single-tab-transfers-between-two-multi-tab-windows",
+    "active-single-tab-transfers-back-without-merging-siblings",
+    "upper-tab-slot-grip-cannot-escalate-to-whole-window-merge",
+    "lower-tab-slot-grip-cannot-escalate-to-whole-window-merge",
+    "single-tab-transfer-with-overlapping-windows-and-hover-raise"
+  ],
+  "error": null
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-verification",
+  "type": "verification",
+  "source": "docs/evidence/quick-transfer-verification.json",
+  "summary": "201测试与94交互检查通过；build9正常包独立签名/ZIP/隔离启动；保留原生波动与未实测设备边界",
+  "verifier": "root直接运行/读回/看图；transfer_review独立只读代码与报告"
+}

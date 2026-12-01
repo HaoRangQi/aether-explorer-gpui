@@ -5,6 +5,7 @@ pub mod dialogs;
 pub mod expressive;
 pub mod extensions;
 pub mod file_actions;
+pub(crate) mod file_tasks;
 pub mod files;
 pub mod interaction;
 pub mod native;
@@ -17,6 +18,7 @@ pub mod settings;
 mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod tabs;
+pub(crate) mod transfer_target;
 
 use crate::{
     app::*,

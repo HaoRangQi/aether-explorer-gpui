@@ -20,6 +20,8 @@ Status: implemented
 
 ## Consequences
 
-增加一个约150行的瞬态反馈owner，所有生产者只迁移调用，未改变设置、数据库或业务任务语义。单条提示自动消失，完整操作结果仍由既有操作历史保留。错误不参与自动消失。基线`DESIGN.md`同步此行为；其它现有ADR未定义提示生命周期，无冲突或重复决定。
+增加一个聚焦的瞬态反馈owner，所有生产者只迁移调用，未改变设置、数据库或业务任务语义。单条提示自动消失，完整操作结果仍由既有操作历史保留。错误不参与自动消失。基线`DESIGN.md`同步此行为。
+
+2026-12-01的[快捷传送决定](../architecture/2026-12-01-file-workflow-execution.md)为Notice增加ShowResult/History类型化动作；沿用同一个截止时间和取消Task，没有新增计时owner。点击目标在新标签按输出身份定位，三秒到期后仍可在历史详情定位。
 
 验证覆盖宽度与无重排、X与圆环中心、实际进度值递减、3秒关闭、同文替换、手动关闭、窄窗口长文、Reduce Motion、无绘制帧下到期及持久错误保留。RED记录为`docs/evidence/notice-red.json`，最终结果及实际绘制截图由`notice-final.json`和`notice-final-captures/`保存。

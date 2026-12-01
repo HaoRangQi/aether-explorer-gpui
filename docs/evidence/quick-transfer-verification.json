@@ -1,0 +1,170 @@
+{
+  "date": "2026-12-01",
+  "candidate": "quick-transfer-build9",
+  "branch": "feat/quick-transfer",
+  "implementation_base_commit": "e644ffd",
+  "committed": false,
+  "scope": "第一阶段快捷传送、最近成功目标、任务归属与输出定位；第二三阶段未实施",
+  "workspace": {
+    "command": "cargo test --workspace --locked",
+    "exit_status": 0,
+    "passed": 201,
+    "failed": 0,
+    "ignored": 1,
+    "local_log": "/tmp/quick-transfer-tests-final.log"
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
+    "exit_status": 0,
+    "local_log": "/tmp/quick-transfer-clippy-all-final.log"
+  },
+  "format": {
+    "command": "cargo fmt --all -- --check",
+    "exit_status": 0
+  },
+  "interaction": {
+    "quick-transfer": {
+      "report": "quick-transfer-final-quick-transfer.json",
+      "passed": true,
+      "checks": 10,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "quick-transfer-results": {
+      "report": "quick-transfer-final-quick-transfer-results.json",
+      "passed": true,
+      "checks": 6,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "quick-transfer-ownership": {
+      "report": "quick-transfer-final-quick-transfer-ownership.json",
+      "passed": true,
+      "checks": 5,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "standard": {
+      "report": "quick-transfer-final-standard.json",
+      "passed": true,
+      "checks": 15,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "polish": {
+      "report": "quick-transfer-final-polish.json",
+      "passed": true,
+      "checks": 19,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "tab-windows": {
+      "report": "quick-transfer-final-tab-windows.json",
+      "passed": true,
+      "checks": 20,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "operation-review": {
+      "report": "quick-transfer-final-operation-review.json",
+      "passed": true,
+      "checks": 3,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "notices": {
+      "report": "quick-transfer-final-notices.json",
+      "passed": true,
+      "checks": 6,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "single-tab-transfer": {
+      "report": "quick-transfer-final-single-tab-transfer.json",
+      "passed": true,
+      "checks": 5,
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)"
+    },
+    "single-tab-native": {
+      "report": "quick-transfer-native-diagnostic.json",
+      "passed": true,
+      "checks": 5,
+      "input": "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch"
+    }
+  },
+  "interaction_checks": 94,
+  "regression_notes": [
+    "三项追加P2与两处证据缺口通过独立源码/报告复审；12项批传送另由root通过真实输入和逐项字节/选区核对。",
+    "AppKit前两次分别在首落点和重叠落点失败；保留两个报告。最终无其他QA启动操作同时运行、无截图I/O的签名QA通过5项；只读差量审查未找到本批生产代码进入该失败路径的差异，尚不推定波动根因已修复。",
+    "Notice首次带同步PNG/AX保存时约3.5秒报告中点进度缺失；最终不在计时断言内保存截图，原6项断言通过，未改动产品timer或放宽断言。",
+    "新增fixture曾因保留滚动而看不到beta行、刚开模态未交付下一帧而缺少路径按钮；仅调整测试准备/帧等待，最终5项通过。",
+    "实际截图等待预检完成后的按钮样式动画收敛；只影响采样，未增加产品输入兜底。"
+  ],
+  "failed_native_samples": [
+    "quick-transfer-final-single-tab-native.json",
+    "quick-transfer-final-single-tab-native-signed.json"
+  ],
+  "red_reports": [
+    "quick-transfer-review-red.json",
+    "quick-transfer-results-red.json",
+    "quick-transfer-concurrent-red.json",
+    "quick-transfer-ownership-red.json"
+  ],
+  "normal_build": {
+    "command": "cargo build --release --locked -p aether-gpui",
+    "exit_status": 0,
+    "local_log": "/tmp/quick-transfer-normal-build.log",
+    "product_record": "quick-transfer-product-candidate.json",
+    "installed": false
+  },
+  "images_inspected": [
+    "quick-transfer-final-captures/quick-transfer-light.png",
+    "quick-transfer-final-captures/quick-transfer-dark-compact.png",
+    "quick-transfer-final-captures/quick-transfer-legacy-confirmation.png",
+    "quick-transfer-final-captures/quick-transfer-result-selected.png"
+  ],
+  "architecture_alignment": {
+    "result": "aligned",
+    "decision": "docs/aegis/adr/implemented/architecture/2026-12-01-file-workflow-execution.md",
+    "source_of_truth": "core plans/history; AppServices/TransferManager task state; Explorer target draft; Pane result request; NoticeState timer",
+    "schema": 1,
+    "retired": [
+      "unscoped clipboard_snapshot completion consumption",
+      "Explorer result_reveals map",
+      "duplicate manual task registration/execution"
+    ],
+    "adr_backfill": "moved implemented first-stage proposal; future phases remain in design; DESIGN/STATUS and notice ADR synchronized"
+  },
+  "complexity": {
+    "existing_over_800": [
+      "app.rs 1146 -> 1130"
+    ],
+    "new_over_800": [],
+    "operations_lines": "832 -> 769",
+    "largest_new_production_file": {
+      "path": "crates/aether-gpui/src/views/transfer_target.rs",
+      "lines": 347
+    },
+    "large_blocks": "目标对话框render约320行；消费终态与候选加载超过80行，均保持单一职责owner",
+    "new_production_lines": {
+      "crates/aether-core/src/history/destinations.rs": 88,
+      "crates/aether-core/src/operations/transfer.rs": 46,
+      "crates/aether-gpui/src/state/transfer_target.rs": 153,
+      "crates/aether-gpui/src/views/transfer_target.rs": 347,
+      "crates/aether-gpui/src/views/dialogs/transfer_target.rs": 344,
+      "crates/aether-gpui/src/views/file_tasks.rs": 344
+    },
+    "net_entropy": "increased-with-justification",
+    "recommendation": "monitor：未来新增筛选/历史恢复时再按独立交互拆目标render；当前不扩充app或另建执行器"
+  },
+  "documentation": {
+    "status": "passed",
+    "candidate_set_check": true,
+    "actual_index_modified": false,
+    "command": "GIT_INDEX_FILE=<temporary candidate index> python3 scripts/check-docs.py",
+    "exit_status": 0,
+    "checker_unit_tests": 12,
+    "aegis_bundle_and_workspace_check": true,
+    "agent_note_tree_and_format_count": 10,
+    "archived_notes": 0,
+    "diff_whitespace_check": true
+  },
+  "uncovered": [
+    "真实硬件鼠标、跨屏/全屏、真实只读外接盘与物理拔出未实测",
+    "整体迁移、安全复核、外部端点、VoiceOver语音、Developer ID/公证与公开发行不属本批",
+    "上游Material独立lib测试既有缺失素材和theme类型错误，非工作区测试；本轮未重跑"
+  ],
+  "confidence": "B"
+}

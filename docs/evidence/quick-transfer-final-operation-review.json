@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 4899,
+  "fixture": "/tmp/aether-quick-transfer-final4-operation-review/interaction-1796121474756",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "new-file-review-hides-conflict-options-and-creates-file",
+    "invalid-name-error-does-not-imply-conflict",
+    "actual-conflict-offers-keep-both-and-preserves-original"
+  ],
+  "error": null
+}

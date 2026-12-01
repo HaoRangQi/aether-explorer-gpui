@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "core operations/history",
+    "GPUI target/file_tasks/Pane/notice"
+  ],
+  "owners": [
+    "core",
+    "AppServices/TransferManager",
+    "Explorer draft",
+    "Pane result request",
+    "NoticeState"
+  ],
+  "invariants": [
+    "schema v1",
+    "跨卷复制源保留",
+    "既有TaskState唯一owner"
+  ],
+  "compatBoundary": "保持旧动作ID、剪贴板/拖放/标签和三秒提示",
+  "nonGoals": [
+    "第二三阶段"
+  ]
+}

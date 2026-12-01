@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "点击右上角三点菜单可停留、取消和选择动作且不闪退",
+  "goal": "点击右上角三点菜单可停留、取消和选择动作且不闪退",
+  "successEvidence": [
+    "真实点击RED；菜单8、标准15、标签窗口20通过",
+    "最终workspace201通过/1既有忽略、fmt、全feature Clippy、release及文档检查",
+    "本地Git提交存在；不推送或更新应用"
+  ],
+  "stopCondition": "完成本地源码提交并说明选择框AX失败及安装包未更新的边界后停止。",
+  "nonGoals": [
+    "不推送、不自动安装或重启、不新增产品能力、不修改原provider会话"
+  ],
+  "scope": "原生菜单平台与两个消费者、隔离回归、正常构建；后续用户授权快捷传送与菜单修复一并本地提交",
+  "changeKinds": [
+    "bug-fix"
+  ],
+  "riskHints": [
+    "native-pickers AX树不可用，场景未通过；正常build8和build9候选仍含缺陷"
+  ]
+}

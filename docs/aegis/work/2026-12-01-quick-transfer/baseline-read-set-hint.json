@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "DESIGN.md",
+    "docs/STATUS.md",
+    "docs/aegis/specs/2026-12-01-file-workflow-design.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-01-file-workflow-execution.md"
+  ],
+  "whyRelevant": "当前产品约定及批准范围，直接源码核对owner",
+  "missingAuthority": []
+}

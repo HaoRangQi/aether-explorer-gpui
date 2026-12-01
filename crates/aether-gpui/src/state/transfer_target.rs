@@ -1,0 +1,153 @@
+use aether_core::{ObjectIdentity, OperationResult, RequestKey, platform::ClipboardSnapshot};
+use std::path::{Path, PathBuf};
+
+#[derive(Clone)]
+pub(crate) struct TargetCandidate {
+    pub path: PathBuf,
+    pub group: &'static str,
+    pub identity: Option<ObjectIdentity>,
+    pub historical_identity_missing: bool,
+}
+
+pub(crate) struct TransferDraft {
+    pub sources: Vec<(PathBuf, ObjectIdentity)>,
+    pub moving: bool,
+    pub candidates: Vec<TargetCandidate>,
+    pub target: Option<TargetCandidate>,
+    pub query: String,
+    pub highlighted: usize,
+    pub loading: bool,
+    pub creating: bool,
+    pub expanded: bool,
+}
+
+#[derive(Default)]
+pub(crate) struct TransferTargetState {
+    pub session: u64,
+    generation: u64,
+    pub draft: Option<TransferDraft>,
+}
+
+impl TransferTargetState {
+    pub fn begin(&mut self, sources: Vec<(PathBuf, ObjectIdentity)>, moving: bool) {
+        self.close();
+        self.draft = Some(TransferDraft {
+            sources,
+            moving,
+            candidates: Vec::new(),
+            target: None,
+            query: String::new(),
+            highlighted: 0,
+            loading: true,
+            creating: false,
+            expanded: false,
+        });
+    }
+
+    pub fn invalidate(&mut self) -> (u64, u64) {
+        self.generation = self.generation.wrapping_add(1);
+        (self.session, self.generation)
+    }
+
+    pub fn accepts(&self, ticket: (u64, u64)) -> bool {
+        self.draft.is_some() && ticket == (self.session, self.generation)
+    }
+
+    pub fn close(&mut self) {
+        self.session = self.session.wrapping_add(1);
+        self.generation = self.generation.wrapping_add(1);
+        self.draft = None;
+    }
+}
+
+impl TransferDraft {
+    pub fn filtered(&self) -> Vec<usize> {
+        let query = self.query.to_lowercase();
+        self.candidates
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| item.path.to_string_lossy().to_lowercase().contains(&query))
+            .map(|(index, _)| index)
+            .collect()
+    }
+}
+
+pub(crate) fn resolve_path(query: &str, home: &Path) -> Option<PathBuf> {
+    if query == "~" {
+        return Some(home.to_owned());
+    }
+    if let Some(rest) = query.strip_prefix("~/") {
+        return Some(home.join(rest));
+    }
+    let path = PathBuf::from(query);
+    path.is_absolute().then_some(path)
+}
+
+pub(crate) struct SubmittedFileTask {
+    pub clipboard: Option<ClipboardSnapshot>,
+    pub created_target: Option<(u64, PathBuf)>,
+}
+
+#[derive(Clone)]
+pub(crate) struct ResultReveal {
+    pub key: RequestKey,
+    pub result: OperationResult,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn late_preflight_cannot_survive_edit_close_or_reopen() {
+        let mut state = TransferTargetState::default();
+        state.begin(Vec::new(), false);
+        let first = state.invalidate();
+        assert!(state.accepts(first));
+        let second = state.invalidate();
+        assert!(!state.accepts(first));
+        assert!(state.accepts(second));
+        state.close();
+        assert!(!state.accepts(second));
+        state.begin(Vec::new(), true);
+        assert!(!state.accepts(second));
+    }
+
+    #[test]
+    fn directory_names_filter_candidates_but_only_explicit_paths_resolve() {
+        let home = Path::new("/Users/test");
+        assert_eq!(resolve_path("~/合同", home), Some(home.join("合同")));
+        assert_eq!(
+            resolve_path("/Volumes/Disk", home),
+            Some("/Volumes/Disk".into())
+        );
+        assert_eq!(resolve_path("合同", home), None);
+        assert_eq!(resolve_path("$(touch nope)", home), None);
+    }
+
+    #[test]
+    fn result_request_follows_refresh_but_not_navigation() {
+        use crate::state::Tab;
+        use aether_core::{Location, TaskState};
+        let mut tab = Tab::new(Location::Local("/source".into()));
+        let tab_id = tab.id;
+        let key = tab.pane_mut().begin(tab_id);
+        tab.pane_mut().result_reveal = Some(ResultReveal {
+            key,
+            result: OperationResult {
+                operation_id: "result".into(),
+                state: TaskState::Succeeded,
+                effects: Vec::new(),
+                warnings: Vec::new(),
+            },
+        });
+        let refreshed = tab.pane_mut().begin(tab_id);
+        assert_ne!(key.generation, refreshed.generation);
+        assert_eq!(tab.pane().result_reveal.as_ref().unwrap().key, refreshed);
+        tab.navigate(Location::Local("/elsewhere".into()), true);
+        assert!(tab.pane().result_reveal.is_none());
+        tab.navigate(Location::Local("/source".into()), true);
+        assert!(tab.pane().result_reveal.is_none());
+    }
+}

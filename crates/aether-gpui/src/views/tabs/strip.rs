@@ -297,13 +297,16 @@ impl Explorer {
                     ),
             )
             .child(control(
-                IconButton::new(
+                crate::ui_test::probe(
                     "tab-window-menu",
-                    icon("more_horiz"),
-                    self.t("标签与窗口", "Tabs and windows"),
-                )
-                .on_click(
-                    cx.listener(|this, _, window, cx| this.tab_menu(this.tab().id, window, cx)),
+                    IconButton::new(
+                        "tab-window-menu",
+                        icon("more_horiz"),
+                        self.t("标签与窗口", "Tabs and windows"),
+                    )
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.tab_menu(this.tab().id, window, cx)),
+                    ),
                 ),
                 cx,
             ))

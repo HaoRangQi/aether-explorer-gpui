@@ -12,11 +12,13 @@ use std::{
 };
 
 mod category_settings;
+mod native_menus;
 mod native_pickers;
 mod notices;
 mod open_with;
 mod operation_review;
 mod polish;
+mod quick_transfer;
 mod tab_windows;
 mod theme_sidebar;
 mod tooltips;
@@ -60,6 +62,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("native-menus") => native_menus::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-sidebar") => theme_sidebar::run(handle, &entity, &mut completed, cx).await,
             Ok("theme-sidebar-reload") => theme_sidebar::reload(handle, &entity, &mut completed, cx).await,
             Ok("open-with") => open_with::run(handle, &entity, &root, &mut completed, cx).await,
@@ -76,12 +79,19 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("zoom") => zoom::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("zoom-reload") => zoom::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-review") => operation_review::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("quick-transfer") => quick_transfer::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("quick-transfer-results") => quick_transfer::results(handle, &entity, &root, &mut completed, cx).await,
+            Ok("quick-transfer-ownership") => quick_transfer::ownership(handle, &entity, &root, &mut completed, cx).await,
             Ok("close") => close_guard(handle, &entity, &mut completed, cx).await,
             Ok("provider") => provider_selection(handle, &entity, &root, &mut completed, cx).await,
             _ => run(handle, &entity, &root, &mut completed, cx).await,
         };
         let error = result.err().map(|error| format!("{error:#}"));
-        let input = if std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("single-tab-native") { "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch" } else { "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)" };
+        let input = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
+            Ok("native-menus") => "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",
+            _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+        };
         let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":input, "completed":completed, "error":error});
         if let Some(parent) = output.parent() { let _ = std::fs::create_dir_all(parent); }
         let _ = std::fs::write(&output, serde_json::to_vec_pretty(&report).unwrap());

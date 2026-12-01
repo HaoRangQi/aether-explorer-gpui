@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "第一阶段快捷传送、最近成功目标与输出定位",
+  "goal": "留在源目录完成复制或移动并在新标签定位结果",
+  "successEvidence": [
+    "core与状态测试、原生runner主流程和并发回归",
+    "最终实际截图、正常候选包签名与文档校验"
+  ],
+  "stopCondition": "证据满足则done；外部缺口blocked；缺验证needs-verification；后两阶段scope-exceeded",
+  "nonGoals": [
+    "历史安全重试",
+    "持久暂存篮",
+    "自动提交推送或替换正常应用"
+  ],
+  "scope": "批准的第一阶段",
+  "changeKinds": [
+    "behavior",
+    "contract"
+  ],
+  "riskHints": [
+    "身份变化",
+    "迟到预检",
+    "任务归属"
+  ]
+}

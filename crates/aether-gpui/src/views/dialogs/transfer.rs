@@ -171,9 +171,9 @@ impl Explorer {
                                 .variant(if self.conflict == strategy { ButtonVariant::Tonal } else { ButtonVariant::Outlined })
                                 .button_size(ButtonSize::Small)
                                 .child(self.t(label, english))
-                                .on_click(cx.listener(move |this, _, window, cx| {
+                                .on_click(cx.listener(move |this, _, _, cx| {
                                     this.conflict = strategy;
-                                    if let Some(operation) = this.pending_operation.clone() { this.prepare(operation, window, cx); }
+                                    if let Some(operation) = this.pending_operation.clone() { this.prepare_with_clipboard(operation, this.clipboard_snapshot.clone(), cx); }
                                 }))
                                 .map(|button| crate::ui_test::probe(("conflict", index), button))
                         }))))

@@ -29,13 +29,14 @@ impl Explorer {
         let request = pane.begin(tab_id);
         let location = pane.location.clone();
         let cancel = pane.cancel.clone();
+        let reveal_hidden = pane.reveal_hidden;
         if preserve {
             pane.pending_anchor = pane.scroll_anchor();
         } else {
             pane.entries = Arc::new(Vec::new());
             pane.projected = Default::default();
         }
-        let hidden = self.settings.bool("showHiddenFiles");
+        let hidden = self.settings.bool("showHiddenFiles") || reveal_hidden;
         let store = self.services.store.clone();
         let remote_service = self.services.remote.clone();
         let semaphore = self.services.directory_slots.clone();
@@ -481,6 +482,7 @@ impl Explorer {
                         if replacing {
                             pane.loading = LoadState::Ready;
                         }
+                        this.apply_result_reveal(key, cx);
                     }
                     Err(error) if replacing => this.directory_failed(key, error),
                     Err(error) => this.error = Some(error),

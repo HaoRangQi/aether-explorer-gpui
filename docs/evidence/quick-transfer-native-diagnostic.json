@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 12954,
+  "fixture": "/tmp/aether-quick-transfer-native-diagnostic/interaction-1796121606786",
+  "input": "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
+  "completed": [
+    "inactive-single-tab-transfers-between-two-multi-tab-windows",
+    "active-single-tab-transfers-back-without-merging-siblings",
+    "upper-tab-slot-grip-cannot-escalate-to-whole-window-merge",
+    "lower-tab-slot-grip-cannot-escalate-to-whole-window-merge",
+    "single-tab-transfer-with-overlapping-windows-and-hover-raise"
+  ],
+  "error": null
+}

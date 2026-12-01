@@ -76,6 +76,7 @@ pub enum Dialog {
     QuitConfirm,
     DropChoice,
     OpenWith,
+    TransferTarget,
 }
 
 pub struct Explorer {
@@ -124,6 +125,10 @@ pub struct Explorer {
     pub operation_plan: Option<aether_core::operations::OperationPlan>,
     pub operation_conflict: bool,
     pub pending_operation: Option<aether_core::operations::FileOperation>,
+    pub(crate) operation_generation: u64,
+    pub(crate) transfer_target: crate::state::transfer_target::TransferTargetState,
+    pub(crate) submitted_file_tasks:
+        HashMap<String, crate::state::transfer_target::SubmittedFileTask>,
     pub conflict: aether_core::ConflictStrategy,
     pub volumes: Vec<aether_platform_macos::volumes::VolumeInfo>,
     pub storage_loading: bool,
@@ -190,6 +195,8 @@ impl Explorer {
             "extension-terminal",
             "extension-command",
             "extension-url",
+            "transfer-target",
+            "transfer-folder",
         ] {
             form.insert(
                 name,
@@ -198,7 +205,7 @@ impl Explorer {
                 }),
             );
         }
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             cx.subscribe_in(&path_input, window, |this, input, event, window, cx| {
                 if matches!(event, InputEvent::PressEnter { .. }) {
                     let text = input.read(cx).value().to_string();
@@ -228,6 +235,26 @@ impl Explorer {
                 }
             }),
         ];
+        subscriptions.push(cx.subscribe_in(
+            &form["transfer-target"],
+            window,
+            |this, input, event, _, cx| match event {
+                InputEvent::Change => {
+                    this.transfer_target_query(input.read(cx).value().to_string(), cx)
+                }
+                InputEvent::PressEnter { .. } => this.transfer_target_enter(cx),
+                _ => {}
+            },
+        ));
+        subscriptions.push(cx.subscribe_in(
+            &form["transfer-folder"],
+            window,
+            |this, _, event, _, cx| {
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.create_transfer_folder(cx);
+                }
+            },
+        ));
         let mut this = Self {
             services,
             paths,
@@ -274,6 +301,9 @@ impl Explorer {
             operation_plan: None,
             operation_conflict: false,
             pending_operation: None,
+            operation_generation: 0,
+            transfer_target: Default::default(),
+            submitted_file_tasks: HashMap::new(),
             conflict: aether_core::ConflictStrategy::Abort,
             volumes: Vec::new(),
             storage_loading: false,
@@ -338,67 +368,6 @@ impl Explorer {
         this.refresh_storage(cx);
         this.load_active(cx);
         this
-    }
-    pub fn consume_task_events(&mut self, cx: &mut Context<Self>) {
-        let mut refresh = false;
-        for task in self.services.tasks.snapshot() {
-            if task.state.is_terminal() && self.seen_terminal.insert(task.id.clone()) {
-                refresh = true;
-                if let Some(result) = task.result {
-                    if let Some(snapshot) = self.clipboard_snapshot.take() {
-                        let moved = result
-                            .effects
-                            .iter()
-                            .filter(|e| e.outcome == aether_core::ItemOutcome::Moved)
-                            .filter_map(|e| e.source.clone())
-                            .collect::<Vec<_>>();
-                        if !moved.is_empty() {
-                            let _ = self
-                                .native_clipboard
-                                .borrow_mut()
-                                .consume_moved(&snapshot, &moved);
-                        }
-                    }
-                    let completed = result
-                        .effects
-                        .iter()
-                        .filter(|e| e.outcome.succeeded())
-                        .count();
-                    let failed = result
-                        .effects
-                        .iter()
-                        .filter(|e| e.outcome == aether_core::ItemOutcome::Failed)
-                        .count();
-                    self.show_notice(format!(
-                        "操作结束：完成 {completed} 项，失败 {failed} 项。可在操作历史查看详情。"
-                    ), cx);
-                    if !result.warnings.is_empty() {
-                        self.error = Some(
-                            result
-                                .warnings
-                                .iter()
-                                .map(ToString::to_string)
-                                .collect::<Vec<_>>()
-                                .join("；"),
-                        );
-                    }
-                }
-            }
-        }
-        if self.quit_when_idle
-            && !crate::views::native::active_tasks(&self.services)
-            && !self.settings_saving
-        {
-            crate::views::native::cancel_window_work(cx);
-            cx.quit();
-            return;
-        }
-        if refresh {
-            self.load_active(cx);
-            if self.page == Page::History {
-                self.refresh_history(cx);
-            }
-        }
     }
     pub fn t(&self, zh: &'static str, en: &'static str) -> String {
         crate::i18n::text(zh, en)
@@ -685,8 +654,11 @@ impl Explorer {
         }
     }
     pub fn new_tab(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
+        self.insert_tab(Tab::new(location), window, cx);
+    }
+    pub(crate) fn insert_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
         crate::state::tab_transfer::suspend(self.tab_mut());
-        self.tabs.push(Tab::new(location));
+        self.tabs.push(tab);
         self.active_tab = self.tabs.len() - 1;
         self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
         self.page = Page::Files;
@@ -732,6 +704,7 @@ impl Explorer {
             return;
         }
         self.clipboard_snapshot = None;
+        self.operation_generation = self.operation_generation.wrapping_add(1);
         self.dialog_selection = selected;
         self.dialog_location = Some(self.tab().pane().location.clone());
         self.dialog = Some(dialog);
@@ -770,6 +743,7 @@ impl Explorer {
             Dialog::Tag => Some("tag"),
             Dialog::Remote => Some("remote-name"),
             Dialog::Provider => Some("provider-name"),
+            Dialog::TransferTarget => Some("transfer-target"),
             _ => None,
         };
         if let Some(field) = focus_field {
@@ -783,6 +757,12 @@ impl Explorer {
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Some(Dialog::TransferTarget) {
+            self.transfer_target.close();
+            self.operation_plan = None;
+            self.pending_operation = None;
+            self.dialog_busy = false;
+        }
         if self.dialog_busy {
             if self.dialog == Some(Dialog::AI) {
                 self.ai_cancel.cancel();
@@ -794,6 +774,10 @@ impl Explorer {
         }
         self.dialog = None;
         self.dialog_error = None;
+        self.clipboard_snapshot = None;
+        self.operation_plan = None;
+        self.pending_operation = None;
+        self.operation_generation = self.operation_generation.wrapping_add(1);
         self.focus.focus(window, cx);
         cx.notify();
     }

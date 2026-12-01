@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-verification",
+  "type": "source-and-regression",
+  "source": "docs/evidence/native-menu-verification.json",
+  "summary": "201工作区测试与43交互通过；fmt/全feature Clippy和release成功；picker AX失败、未更新产品包边界保留",
+  "verifier": "root：直接检查当前源码、小报告及最终命令exit 0"
+}

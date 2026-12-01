@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/bug-fix/2026-12-01-native-menu-reentrancy.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-01-native-menu-reentrancy/impact-statement-draft.json",
+  "compatPlan": "不改变菜单内容、稳定动作ID、转移提交、profile或数据库格式；同批保留并提交快捷传送第一阶段",
+  "retirementPlan": "同步消费者及占主队列追踪试验已移除，无新fallback",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-01-native-menu-reentrancy/evidence-bundle-draft-final-verification.json"
+  ]
+}

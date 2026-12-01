@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-native-menu-reentrancy",
+  "taskIntentRef": "docs/aegis/work/2026-12-01-native-menu-reentrancy/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/bug-fix/2026-12-01-native-menu-reentrancy.md"
+  ],
+  "scopeStatus": "菜单修复完成；用户后续明确授权本地源码提交，不推送或安装",
+  "compatStatus": "菜单ID、原动作与TaskId/Tab所有权、schema保持",
+  "retirementStatus": "同步消费者及占主队列追踪试验已移除，无新fallback",
+  "newRiskSignals": [
+    "native-pickers AX场景失败且原因未定；正常包未包含修复"
+  ],
+  "decision": "continue"
+}

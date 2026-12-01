@@ -7,6 +7,9 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+mod destinations;
+pub use destinations::RecentTransferDestination;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct HistorySession {
     pub id: String,

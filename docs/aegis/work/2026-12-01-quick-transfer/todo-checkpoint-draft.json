@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-quick-transfer",
+  "currentTodo": "第一阶段完成，与菜单修复一并本地提交",
+  "completedTodos": [
+    "用户后续完成提交已授权；候选和正常应用边界已同步，后两阶段不扩展"
+  ],
+  "activeSlice": "commit",
+  "evidenceRefs": [
+    "docs/evidence/quick-transfer-verification.json",
+    "docs/evidence/native-menu-verification.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "完成本批本地源码提交后等待下一指令；不推送或安装",
+  "updatedAt": "2026-12-01"
+}

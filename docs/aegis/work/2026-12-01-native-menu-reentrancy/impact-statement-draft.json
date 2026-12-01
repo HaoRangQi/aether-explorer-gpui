@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "平台菜单生命周期",
+    "标签与文件菜单UI消费者",
+    "隔离test-support及验收记录"
+  ],
+  "owners": [
+    "aether-platform-macos/menu"
+  ],
+  "invariants": [
+    "NSMenu追踪期间不得持有GPUI App或Explorer的可变借用",
+    "NSMenu追踪不占住GPUI使用的main dispatch queue执行帧"
+  ],
+  "compatBoundary": "不改变菜单内容、稳定动作ID、转移提交、profile或数据库格式；同批保留并提交快捷传送第一阶段",
+  "nonGoals": [
+    "不推送、不自动安装或重启、不新增产品能力、不修改原provider会话"
+  ]
+}

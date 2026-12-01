@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 7130,
+  "fixture": "/tmp/aether-quick-transfer-final4-quick-transfer-ownership/interaction-1796121462670",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "cancelled-paste-and-ordinary-preparation-release-old-clipboard-context",
+    "final-refresh-keeps-original-file-at-same-scroll-offset",
+    "two-windows-owned-tasks-complete-out-of-order-with-isolated-cut-token-and-results",
+    "legacy-recent-path-retains-explicit-confirmation-after-preflight",
+    "twelve-item-copy-preserves-source-selection-and-reveals-all-outputs"
+  ],
+  "error": null
+}

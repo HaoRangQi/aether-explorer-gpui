@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-native-menu-reentrancy",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-01-native-menu-reentrancy/todo-checkpoint-draft.json",
+  "resumeInstruction": "以实际GPUI工作树和Git记录为准；若本地提交已完成则停止，不重跑已有验收或扩展至发布",
+  "knownPartialWork": [
+    "RED和平台修复、两个消费者迁移；菜单8/标准15/标签20通过；201测试、fmt/Clippy与release成功；原生picker失败明确保留"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-01-native-menu-reentrancy/10-intent.md",
+    "docs/aegis/work/2026-12-01-native-menu-reentrancy/20-checkpoint.md",
+    "docs/aegis/work/2026-12-01-native-menu-reentrancy/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "build8和build9没有菜单修复；native-pickers AX场景未通过；build10未交付"
+  ]
+}

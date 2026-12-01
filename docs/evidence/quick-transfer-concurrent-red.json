@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "elapsed_ms": 6240,
+  "fixture": "/tmp/aether-quick-transfer-concurrent-red/interaction-1796114494544",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "completion-refresh-preserves-source-snapshot-and-scroll-anchor"
+  ],
+  "error": "timed out waiting for hidden output selected; state=(None, None, Ready)"
+}

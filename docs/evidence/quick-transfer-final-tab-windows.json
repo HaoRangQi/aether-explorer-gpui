@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "elapsed_ms": 40646,
+  "fixture": "/tmp/aether-quick-transfer-final2-tab-windows/interaction-1796120964819",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "tear-off preserves stable ID, search, history, selection, view mode and rebinds watcher",
+    "directory changes refresh the transferred tab",
+    "Escape cancels without creating or losing a tab",
+    "cross-window drop inserts once and closes the empty source window",
+    "same-window reorder preserves active identity",
+    "titlebar drag merges every tab in order and preserves source active tab",
+    "modal destination rejects the drop without losing the source",
+    "Miller column chain survives transfer and rejects pre-transfer callbacks",
+    "transfer-close preserves running shared task ID and cancellation state",
+    "inactive merged column tab rebinds and updates both parent and child panes",
+    "directory replacement and competing search/sort retain coherent entry/projection pairs",
+    "keyboard tear-off preserves the visible list item and scroll anchor",
+    "destination closing before release cancels without implicit tear-off",
+    "CmdN respects multi-window preference and modal draft protection",
+    "single-tab tear-off reuses the existing native window",
+    "whole-window Escape restores its starting frame and tabs",
+    "failed whole-window landing restores source frame and ownership",
+    "failed window creation leaves source tab ownership intact",
+    "keyboard transfer invalidates the old drag; repeated release cannot duplicate tabs",
+    "overflow auto-scroll and insertion render at 900x600 in dark/light and Reduce Motion"
+  ],
+  "error": null
+}

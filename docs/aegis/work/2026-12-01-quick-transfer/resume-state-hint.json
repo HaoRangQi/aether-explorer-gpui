@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-quick-transfer",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-01-quick-transfer/todo-checkpoint-draft.json",
+  "resumeInstruction": "先查Git记录；本批授权为本地提交，build9早于菜单修复，正常build8保留",
+  "knownPartialWork": [
+    "用户后续完成提交已授权；候选和正常应用边界已同步，后两阶段不扩展"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-01-quick-transfer/10-intent.md",
+    "docs/aegis/work/2026-12-01-quick-transfer/20-checkpoint.md",
+    "docs/aegis/work/2026-12-01-quick-transfer/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "build9不包含后续菜单修复；正常应用未更新，二三阶段未实施"
+  ]
+}

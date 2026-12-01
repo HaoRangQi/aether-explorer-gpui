@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-native-menu-reentrancy",
+  "currentTodo": "最终文档检查与本地提交",
+  "completedTodos": [
+    "RED和平台修复、两个消费者迁移；菜单8/标准15/标签20通过；201测试、fmt/Clippy与release成功；原生picker失败明确保留"
+  ],
+  "activeSlice": "commit",
+  "evidenceRefs": [
+    "docs/evidence/native-menu-verification.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "暂存经审阅源码和manifest选定证据，完成文档/Aegis/Note检查并提交；不推送或更新应用",
+  "updatedAt": "2026-12-01"
+}

@@ -39,6 +39,8 @@ pub enum FileAction {
     AI,
     History,
     Refresh,
+    CopyTo,
+    MoveTo,
 }
 impl Explorer {
     pub(super) fn file_actions(&self) -> Vec<(FileAction, String, &'static str, bool)> {
@@ -89,6 +91,18 @@ impl Explorer {
             ),
             (Copy, self.t("复制", "Copy"), "content_copy", copyable),
             (Cut, self.t("剪切", "Cut"), "content_cut", movable),
+            (
+                CopyTo,
+                self.t("复制到…", "Copy to…"),
+                "drive_file_move",
+                copyable,
+            ),
+            (
+                MoveTo,
+                self.t("移动到…", "Move to…"),
+                "drive_file_move",
+                movable,
+            ),
             (
                 Paste,
                 self.t("粘贴到此处", "Paste here"),
@@ -284,6 +298,7 @@ impl Explorer {
             Copy => self.copy_files(false, cx),
             Cut => self.copy_files(true, cx),
             Paste => self.paste_files(window, cx),
+            CopyTo | MoveTo => self.open_transfer_target(action == MoveTo, window, cx),
             Duplicate => {
                 if let Some(target_dir) = self
                     .selected()

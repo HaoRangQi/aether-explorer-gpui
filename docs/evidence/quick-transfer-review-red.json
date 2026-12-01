@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 1092,
+  "fixture": "/tmp/aether-quick-transfer-review-red2/interaction-1796113236426",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "Check path submitted a file operation instead of checking the destination"
+}

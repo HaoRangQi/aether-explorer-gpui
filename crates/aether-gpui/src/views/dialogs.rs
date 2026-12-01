@@ -6,6 +6,7 @@ use aether_core::operations::FileOperation;
 use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
 mod transfer;
+mod transfer_target;
 impl Explorer {
     pub fn render_dialog(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let Some(dialog) = self.dialog else {
@@ -24,6 +25,7 @@ impl Explorer {
             Dialog::Remote => self.t("连接服务器", "Connect to server"),
             Dialog::Help => self.t("快捷键", "Keyboard shortcuts"),
             Dialog::Transfer => self.transfer_labels().0,
+            Dialog::TransferTarget => self.transfer_target_title(false),
             Dialog::Provider => self.t("添加 AI 提供商", "Add AI provider"),
             Dialog::Tag => self.t("文件标签", "File tags"),
             Dialog::Compress => self.t("压缩为 ZIP", "Compress to ZIP"),
@@ -109,6 +111,7 @@ impl Explorer {
                 }))
                 .into_any_element(),
             Dialog::Transfer => self.transfer_content(cx),
+            Dialog::TransferTarget => self.render_transfer_target(cx),
             Dialog::Help => div()
                 .flex()
                 .flex_col()
@@ -213,6 +216,8 @@ impl Explorer {
                         ))
                 {
                     480.
+                } else if dialog == Dialog::TransferTarget {
+                    600.
                 } else {
                     560.
                 },
@@ -227,7 +232,11 @@ impl Explorer {
             .action(
                 MaterialButton::new("dialog-cancel")
                     .variant(ButtonVariant::Text)
-                    .disabled(self.dialog_busy && dialog != Dialog::AI)
+                    .disabled(
+                        self.dialog_busy
+                            && dialog != Dialog::AI
+                            && dialog != Dialog::TransferTarget,
+                    )
                     .child(self.t("取消", "Cancel"))
                     .on_click(cx.listener(|this, _, window, cx| this.close_dialog(window, cx)))
                     .map(|element| crate::ui_test::probe("dialog-cancel", element)),
@@ -242,7 +251,8 @@ impl Explorer {
                             .variant(ButtonVariant::Filled)
                             .disabled(
                                 self.dialog_busy
-                                    || (dialog == Dialog::Transfer
+                                    || ((dialog == Dialog::Transfer
+                                        || dialog == Dialog::TransferTarget)
                                         && self.operation_plan.is_none()),
                             )
                             .loading(self.dialog_busy, "处理中")
@@ -254,6 +264,8 @@ impl Explorer {
                                 }
                             } else if dialog == Dialog::Transfer {
                                 self.transfer_labels().1
+                            } else if dialog == Dialog::TransferTarget {
+                                self.transfer_target_title(true)
                             } else if dialog == Dialog::Remote {
                                 if self.remote_host_key.is_some() {
                                     self.t("信任并连接", "Trust and connect")
@@ -285,10 +297,12 @@ impl Explorer {
             Some(Dialog::Extension) => self.save_extension(cx),
             Some(Dialog::ExtensionRun) => self.execute_extension(cx),
             Some(Dialog::Transfer) => {
-                self.execute_plan(cx);
-                self.dialog = None;
-                self.focus.focus(window, cx);
+                if self.execute_plan(cx) {
+                    self.dialog = None;
+                    self.focus.focus(window, cx);
+                }
             }
+            Some(Dialog::TransferTarget) => self.submit_transfer_target(window, cx),
             Some(Dialog::NewFolder) => {
                 if let Some(aether_core::Location::Local(parent)) = self.dialog_location.clone() {
                     self.prepare(

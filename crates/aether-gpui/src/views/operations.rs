@@ -4,8 +4,8 @@ use crate::{
     views::icon,
 };
 use aether_core::{
-    CancelToken, OperationContext, TaskState,
-    operations::{FileOperation, execute_recorded_operation, prepare_operation},
+    TaskState,
+    operations::{FileOperation, prepare_operation},
 };
 use aether_platform_macos::{MacAtomicFs, MacTrash, volumes};
 use gpui_kit::{prelude::*, *};
@@ -83,7 +83,7 @@ impl Explorer {
         }
         cx.notify();
     }
-    pub fn paste_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn paste_files(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         let Some(target_dir) = self.local_directory() else {
             return;
         };
@@ -95,19 +95,18 @@ impl Explorer {
                     cx.notify();
                     return;
                 }
-                self.clipboard_snapshot = Some(snapshot.clone());
                 let operation = if snapshot.intent == aether_core::platform::TransferIntent::Cut {
                     FileOperation::Move {
-                        sources: snapshot.paths,
+                        sources: snapshot.paths.clone(),
                         target_dir,
                     }
                 } else {
                     FileOperation::Copy {
-                        sources: snapshot.paths,
+                        sources: snapshot.paths.clone(),
                         target_dir,
                     }
                 };
-                self.prepare(operation, window, cx);
+                self.prepare_with_clipboard(operation, Some(snapshot), cx);
             }
             Ok(None) => {
                 self.show_notice("剪贴板中没有文件".into(), cx);
@@ -143,6 +142,14 @@ impl Explorer {
         );
     }
     pub fn prepare(&mut self, operation: FileOperation, _: &mut Window, cx: &mut Context<Self>) {
+        self.prepare_with_clipboard(operation, None, cx);
+    }
+    pub(crate) fn prepare_with_clipboard(
+        &mut self,
+        operation: FileOperation,
+        clipboard: Option<aether_core::platform::ClipboardSnapshot>,
+        cx: &mut Context<Self>,
+    ) {
         if aether_platform_macos::updater::installation_pending() {
             self.error = Some(self.t(
                 "更新即将安装，请稍候",
@@ -151,6 +158,9 @@ impl Explorer {
             cx.notify();
             return;
         }
+        self.clipboard_snapshot = clipboard;
+        self.operation_generation = self.operation_generation.wrapping_add(1);
+        let generation = self.operation_generation;
         self.pending_operation = Some(operation.clone());
         self.operation_plan = None;
         self.operation_conflict = false;
@@ -161,7 +171,11 @@ impl Explorer {
         let strategy = self.conflict;
         self.job(
             move || Ok(prepare_operation(operation, strategy)),
-            |this, result, _| {
+            move |this, result, _| {
+                if this.dialog != Some(Dialog::Transfer) || this.operation_generation != generation
+                {
+                    return;
+                }
                 this.dialog_busy = false;
                 match result {
                     Ok(Ok(plan)) => this.operation_plan = Some(plan),
@@ -175,102 +189,19 @@ impl Explorer {
             cx,
         );
     }
-    pub fn execute_plan(&mut self, cx: &mut Context<Self>) {
+    pub fn execute_plan(&mut self, cx: &mut Context<Self>) -> bool {
         if let Some(snapshot) = &self.clipboard_snapshot
             && let Err(error) = self.native_clipboard.borrow().validate_snapshot(snapshot)
         {
             self.dialog_error = Some(error.to_string());
             cx.notify();
-            return;
+            return false;
         }
         let Some(plan) = self.operation_plan.take() else {
-            return;
+            return false;
         };
-        let confirmed = plan.confirm();
-        let id = confirmed.id().to_string();
-        let cancel = CancelToken::new();
-        if !self
-            .services
-            .tasks
-            .register(&id, "文件操作", cancel.clone())
-        {
-            return;
-        }
-        let services = self.services.clone();
-        let slots = services.operation_slots.clone();
-        let store = self.services.store.clone();
-        let days = self.settings.number("aiOpsHistoryRetentionDays") as u32;
-        let max = self.settings.number("maxHistorySessions") as usize;
-        services.runtime.spawn({
-            let services = services.clone();
-            async move {
-                let Ok(_permit) = slots.acquire_owned().await else {
-                    return;
-                };
-                if services.tasks.start(&id).is_err() {
-                    services.tasks.finish(
-                        &id,
-                        aether_core::OperationResult {
-                            operation_id: id.clone(),
-                            state: TaskState::Cancelled,
-                            effects: Vec::new(),
-                            warnings: Vec::new(),
-                        },
-                    );
-                    let _ = services.task_events.send(());
-                    return;
-                }
-                let _ = services.task_events.send(());
-                let task_services = services.clone();
-                let progress_id = id.clone();
-                let context = OperationContext {
-                    cancel,
-                    progress: Some(Arc::new(move |progress| {
-                        task_services.tasks.report(&progress_id, progress);
-                        let _ = task_services.task_events.send(());
-                    })),
-                };
-                let result = tokio::task::spawn_blocking(move || {
-                    let result = execute_recorded_operation(
-                        &store,
-                        &confirmed,
-                        &MacAtomicFs,
-                        &MacTrash,
-                        &context,
-                        "manual",
-                        "File operation",
-                    );
-                    let _ = store.purge_history(days, max);
-                    result
-                })
-                .await;
-                match result {
-                    Ok(Ok(result)) => services.tasks.finish(&id, result),
-                    Ok(Err(error)) => services.tasks.finish(
-                        &id,
-                        aether_core::OperationResult {
-                            operation_id: id.clone(),
-                            state: TaskState::Failed,
-                            effects: Vec::new(),
-                            warnings: vec![error],
-                        },
-                    ),
-                    Err(error) => services.tasks.finish(
-                        &id,
-                        aether_core::OperationResult {
-                            operation_id: id.clone(),
-                            state: TaskState::Failed,
-                            effects: Vec::new(),
-                            warnings: vec![aether_core::AppError::internal(error.to_string())],
-                        },
-                    ),
-                }
-                let _ = services.task_events.send(());
-            }
-        });
-        self.dialog_busy = false;
-        self.show_notice("任务已开始，可以继续浏览文件".into(), cx);
-        cx.notify();
+        let clipboard = self.clipboard_snapshot.take();
+        self.submit_recorded_plan(plan, clipboard, None, cx)
     }
     pub fn quick_look(&mut self, cx: &mut Context<Self>) {
         if !self.settings.bool("enableSpacePreview") {
@@ -663,7 +594,7 @@ impl Explorer {
                                         let task_id = format!("undo:{id}:{revision}");
                                         let result_id = task_id.clone();
                                         match this.services.submit_task(
-                                            task_id,
+                                            task_id.clone(),
                                             "撤销文件操作",
                                             move |context| {
                                                 let session = aether_core::history::undo_session(
@@ -686,10 +617,10 @@ impl Explorer {
                                                 })
                                             },
                                         ) {
-                                            Ok(true) => this.show_notice(
-                                                "正在撤销，可在任务列表查看进度".into(),
-                                                cx,
-                                            ),
+                                            Ok(true) => {
+                                                this.submitted_file_tasks.insert(task_id, crate::state::transfer_target::SubmittedFileTask { clipboard: None, created_target: None });
+                                                this.show_notice("正在撤销，可在任务列表查看进度".into(), cx);
+                                            }
                                             Ok(false) => {
                                                 this.show_notice("此记录已在撤销中".into(), cx)
                                             }
@@ -724,7 +655,9 @@ impl Explorer {
                             ),
                     )
                     .when(expanded, |d| {
-                        d.children(record.effects.into_iter().map(|effect| {
+                        d.children(record.effects.into_iter().enumerate().map(|(effect_index, effect)| {
+                            let output = effect.clone();
+                            let can_locate = super::file_tasks::locatable_output(&output);
                             div()
                                 .flex()
                                 .flex_col()
@@ -743,6 +676,12 @@ impl Explorer {
                                         .unwrap_or_default(),
                                     outcome_label(effect.outcome)
                                 ))
+                                .when(can_locate, |row| row.child(MaterialButton::new(SharedString::from(format!("history-locate-{index}-{effect_index}")))
+                                    .variant(ButtonVariant::Text).button_size(ButtonSize::Small).icon(icon("folder_open"))
+                                    .child(self.t("显示目标", "Show destination"))
+                                    .on_click(cx.listener(move |this, _, window, cx| this.reveal_operation_result(aether_core::OperationResult {
+                                        operation_id: output.operation_id.clone(), state: TaskState::Succeeded, effects: vec![output.clone()], warnings: Vec::new(),
+                                    }, window, cx)))))
                                 .when_some(effect.error.map(|e| e.to_string()), |d, error| {
                                     d.child(div().text_color(color(ColorRole::ERROR)).child(error))
                                 })
@@ -828,5 +767,3 @@ pub fn outcome_label(outcome: aether_core::ItemOutcome) -> &'static str {
         Cancelled => "已取消",
     }
 }
-
-use std::sync::Arc;

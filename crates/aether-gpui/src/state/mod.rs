@@ -7,6 +7,7 @@ pub mod remotes;
 pub mod selection;
 pub(crate) mod tab_transfer;
 pub(crate) mod tags;
+pub(crate) mod transfer_target;
 pub(crate) mod view_zoom;
 
 use aether_core::{CancelToken, CollectionId, EntryKey, FileEntry, Location, RequestKey};
@@ -54,6 +55,9 @@ pub struct Pane {
     pub scroll_columns: usize,
     pub scroll_pitch: f32,
     pub pending_anchor: Option<ScrollAnchor>,
+    // Result tabs can show hidden outputs until navigation creates a new pane.
+    pub reveal_hidden: bool,
+    pub(crate) result_reveal: Option<transfer_target::ResultReveal>,
 }
 #[derive(Clone)]
 pub struct ScrollAnchor {
@@ -85,6 +89,8 @@ impl Pane {
             scroll_columns: 1,
             scroll_pitch: 40.,
             pending_anchor: None,
+            reveal_hidden: false,
+            result_reveal: None,
         }
     }
     pub fn begin(&mut self, tab_id: u64) -> RequestKey {
@@ -92,11 +98,15 @@ impl Pane {
         self.cancel = CancelToken::new();
         self.generation += 1;
         self.loading = LoadState::Loading;
-        RequestKey {
+        let key = RequestKey {
             tab_id,
             pane_id: self.id,
             generation: self.generation,
+        };
+        if let Some(pending) = self.result_reveal.as_mut() {
+            pending.key = key;
         }
+        key
     }
     pub fn selected_entries(&self) -> Vec<FileEntry> {
         self.entries

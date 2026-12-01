@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/STATUS.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-01-file-workflow-execution.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-01-quick-transfer/impact-statement-draft.json",
+  "compatPlan": "保持旧动作ID、剪贴板/拖放/标签和三秒提示",
+  "retirementPlan": "已移除无差别clipboard消费、独立手动启动和Explorer定位map；没有并行执行器",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-01-quick-transfer/evidence-bundle-draft-final-verification.json"
+  ]
+}

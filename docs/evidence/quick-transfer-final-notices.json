@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 13307,
+  "fixture": "/tmp/aether-quick-transfer-solo-notices/interaction-1796121574520",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "compact-toast-does-not-reflow-files",
+    "countdown-decreases-and-dismisses-at-three-seconds",
+    "identical-message-restarts-without-stale-timeout",
+    "close-button-dismisses-immediately-and-next-notice-works",
+    "narrow-long-message-stays-compact-above-error-and-status",
+    "reduced-motion-and-no-frames-still-expire-with-error-preserved"
+  ],
+  "error": null
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-quick-transfer",
+  "taskIntentRef": "docs/aegis/work/2026-12-01-quick-transfer/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/STATUS.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-01-file-workflow-execution.md"
+  ],
+  "scopeStatus": "第一阶段内，后两阶段未实施",
+  "compatStatus": "schema v1、TaskId来源、剪贴板/标签/提示回归通过；物理设备输入未覆盖",
+  "retirementStatus": "已移除无差别clipboard消费、独立手动启动和Explorer定位map；没有并行执行器",
+  "newRiskSignals": [],
+  "decision": "continue"
+}
