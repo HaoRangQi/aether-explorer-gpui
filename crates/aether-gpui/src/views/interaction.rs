@@ -62,11 +62,10 @@ impl Marquee {
 }
 impl Explorer {
     pub fn drag_files(&self, entry: &FileEntry, cx: &Context<Self>) -> FileDrag {
-        let selected = self.selected();
         FileDrag {
             source: cx.entity_id(),
-            entries: if selected.iter().any(|e| e.key == entry.key) {
-                selected
+            entries: if self.tab().pane().selection.selected.contains(&entry.key) {
+                self.selected()
             } else {
                 vec![entry.clone()]
             }

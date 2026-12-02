@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-02-background-snapshots",
+  "taskIntentRef": "docs/aegis/work/2026-12-02-background-snapshots/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/evidence/directory-snapshots.md"
+  ],
+  "scopeStatus": "用户要求保存性能进度并暂停，先插队处理其他任务；整体性能未完成",
+  "compatStatus": "产品机制既有回归通过；新增journal默认关闭，owner报告visual-test兼容检查通过；原生journal待恢复后验收",
+  "retirementStatus": "整表COW及多条过期重试链已退休；本轮仅增加可选既有profiler诊断，无产品调度owner变化",
+  "newRiskSignals": [
+    "保留68–76ms首轮帧间隔、62.567ms前台唤醒缺口与旧严重长尾；新诊断未取得原生事件，不据窄编译关闭性能任务"
+  ],
+  "decision": "pause-for-user"
+}

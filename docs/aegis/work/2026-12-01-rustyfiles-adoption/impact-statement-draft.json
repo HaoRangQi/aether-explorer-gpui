@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "state/projection性能与研究文档；其余新增能力仅形成设计候选"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "目录优先、所有排序/分组/Unicode过滤/稳定顺序/原始非UTF8身份保持；无schema或文件执行契约变更"
+  ],
+  "compatBoundary": "保留Material体系、4/4/2后台并发、历史事实源与跨卷复制保留源；不照搬Windows默认接管/路径大小写",
+  "nonGoals": [
+    "不接管系统文件管理器、不改GPUI后端、不开启LAN服务、不自动发布/安装、不修改rustyfiles源仓库"
+  ]
+}

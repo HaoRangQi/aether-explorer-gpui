@@ -343,6 +343,16 @@ impl Explorer {
             .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
             .child(
                 IconButton::new(
+                    "quick-jump",
+                    icon("search").size(px(18.)),
+                    self.t("快速前往…", "Quick jump…"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .on_click(cx.listener(|this, _, window, cx| this.show_quick_jump(window, cx)))
+                .map(|element| crate::ui_test::probe("quick-jump", element)),
+            )
+            .child(
+                IconButton::new(
                     "toolbar-ai-assistant",
                     icon("auto_awesome"),
                     self.t("AI 文件助手", "AI assistant"),

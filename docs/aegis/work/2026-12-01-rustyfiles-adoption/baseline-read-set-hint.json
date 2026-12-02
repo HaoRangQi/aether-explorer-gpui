@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "PRODUCT.md",
+    "DESIGN.md",
+    "docs/STATUS.md",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-01-file-workflow-execution.md"
+  ],
+  "whyRelevant": "沿用Tab/Pane目录与投影、AppServices后台任务和core操作历史唯一owner。",
+  "missingAuthority": []
+}

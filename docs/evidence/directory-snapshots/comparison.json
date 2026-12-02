@@ -1,0 +1,404 @@
+{
+  "fixtures": "/tmp/aether-resume-baseline.bEHy9X/data/interaction-1796210151020.directories",
+  "sources": [
+    "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/baseline-summary.json",
+    "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-first/summary.json",
+    "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-repeat/summary.json"
+  ],
+  "rows": [
+    {
+      "version": "old-vector",
+      "run": "default",
+      "mode": "list",
+      "shared_append_count": 0,
+      "shared_append_max_prefix": null,
+      "shared_slice_distribution_ms": null,
+      "all_slice_distribution_ms": {
+        "p50": 0.011417,
+        "p95": 0.059042000000000004,
+        "p99": 0.330792,
+        "max": 1.745125
+      },
+      "frame_distribution_ms": {
+        "p50": 16.718415999999934,
+        "p95": 33.38270800000009,
+        "p99": 216.49512500000014,
+        "max": 216.49512500000014
+      },
+      "first_paint_ms": 53.912792,
+      "final_paint_ms": 1969.141542,
+      "input_due_to_focus_ms": 9.645667,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/default/report-measurements.json"
+    },
+    {
+      "version": "old-vector",
+      "run": "default",
+      "mode": "grid",
+      "shared_append_count": 0,
+      "shared_append_max_prefix": null,
+      "shared_slice_distribution_ms": null,
+      "all_slice_distribution_ms": {
+        "p50": 0.010416,
+        "p95": 0.019917,
+        "p99": 0.059667000000000005,
+        "max": 0.49816699999999997
+      },
+      "frame_distribution_ms": {
+        "p50": 33.338750000000005,
+        "p95": 33.37125000000003,
+        "p99": 33.38208300000001,
+        "max": 33.38208300000001
+      },
+      "first_paint_ms": 33.909542,
+      "final_paint_ms": 765.173458,
+      "input_due_to_focus_ms": 4.325291999999999,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/default/report-measurements.json"
+    },
+    {
+      "version": "old-vector",
+      "run": "stress",
+      "mode": "list",
+      "shared_append_count": 62,
+      "shared_append_max_prefix": 95296,
+      "shared_slice_distribution_ms": {
+        "count": 62,
+        "sum": 394.10571,
+        "p50": 5.709625,
+        "p95": 11.465959,
+        "p99": 19.171833,
+        "max": 19.171833
+      },
+      "all_slice_distribution_ms": {
+        "p50": 0.0125,
+        "p95": 0.24875,
+        "p99": 8.018374999999999,
+        "max": 19.171833
+      },
+      "frame_distribution_ms": {
+        "p50": 18.253625000000056,
+        "p95": 42.827458999999976,
+        "p99": 114.91345799999999,
+        "max": 114.91345799999999
+      },
+      "first_paint_ms": 27.011625000000002,
+      "final_paint_ms": 1808.508708,
+      "input_due_to_focus_ms": 9.8255,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/stress/report-measurements.json"
+    },
+    {
+      "version": "old-vector",
+      "run": "stress",
+      "mode": "grid",
+      "shared_append_count": 35,
+      "shared_append_max_prefix": 96768,
+      "shared_slice_distribution_ms": {
+        "count": 35,
+        "sum": 212.998462,
+        "p50": 5.433959000000001,
+        "p95": 10.838083,
+        "p99": 22.256959,
+        "max": 22.256959
+      },
+      "all_slice_distribution_ms": {
+        "p50": 0.012,
+        "p95": 0.055209,
+        "p99": 5.788749999999999,
+        "max": 22.256959
+      },
+      "frame_distribution_ms": {
+        "p50": 33.81870799999979,
+        "p95": 111.84333399999997,
+        "p99": 187.01570800000002,
+        "max": 187.01570800000002
+      },
+      "first_paint_ms": 16.138541999999998,
+      "final_paint_ms": 1215.236584,
+      "input_due_to_focus_ms": 170.328,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/stress/report-measurements.json"
+    },
+    {
+      "version": "chunked",
+      "run": "default",
+      "mode": "list",
+      "shared_append_count": 0,
+      "shared_append_max_prefix": null,
+      "shared_slice_distribution_ms": null,
+      "all_slice_distribution_ms": {
+        "p50": 0.011583999999999999,
+        "p95": 0.089875,
+        "p99": 0.444291,
+        "max": 1.156916
+      },
+      "frame_distribution_ms": {
+        "p50": 16.674916999999994,
+        "p95": 22.186249999999987,
+        "p99": 72.69091700000001,
+        "max": 72.69091700000001
+      },
+      "first_paint_ms": 20.602542,
+      "final_paint_ms": 1085.974375,
+      "input_due_to_focus_ms": 8.408834,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-first/default/report-measurements.json"
+    },
+    {
+      "version": "chunked",
+      "run": "default",
+      "mode": "grid",
+      "shared_append_count": 0,
+      "shared_append_max_prefix": null,
+      "shared_slice_distribution_ms": null,
+      "all_slice_distribution_ms": {
+        "p50": 0.011167,
+        "p95": 0.024958,
+        "p99": 0.189875,
+        "max": 1.111125
+      },
+      "frame_distribution_ms": {
+        "p50": 16.668792000000003,
+        "p95": 28.45412500000009,
+        "p99": 38.26241599999992,
+        "max": 38.26241599999992
+      },
+      "first_paint_ms": 27.241583,
+      "final_paint_ms": 547.0567910000001,
+      "input_due_to_focus_ms": 9.237166,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-first/default/report-measurements.json"
+    },
+    {
+      "version": "chunked",
+      "run": "stress",
+      "mode": "list",
+      "shared_append_count": 23,
+      "shared_append_max_prefix": 95488,
+      "shared_slice_distribution_ms": {
+        "count": 23,
+        "sum": 1.071333,
+        "p50": 0.026875,
+        "p95": 0.138708,
+        "p99": 0.326667,
+        "max": 0.326667
+      },
+      "all_slice_distribution_ms": {
+        "p50": 0.01275,
+        "p95": 0.059542,
+        "p99": 0.564625,
+        "max": 4.2055
+      },
+      "frame_distribution_ms": {
+        "p50": 16.878792000000033,
+        "p95": 30.58029099999999,
+        "p99": 38.758583,
+        "max": 38.758583
+      },
+      "first_paint_ms": 22.60475,
+      "final_paint_ms": 904.1174159999999,
+      "input_due_to_focus_ms": 24.843,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-first/stress/report-measurements.json"
+    },
+    {
+      "version": "chunked",
+      "run": "stress",
+      "mode": "grid",
+      "shared_append_count": 16,
+      "shared_append_max_prefix": 96256,
+      "shared_slice_distribution_ms": {
+        "count": 16,
+        "sum": 0.305166,
+        "p50": 0.018208,
+        "p95": 0.031292,
+        "p99": 0.031292,
+        "max": 0.031292
+      },
+      "all_slice_distribution_ms": {
+        "p50": 0.01025,
+        "p95": 0.025042,
+        "p99": 0.096042,
+        "max": 0.415375
+      },
+      "frame_distribution_ms": {
+        "p50": 16.665666999999985,
+        "p95": 16.829125000000033,
+        "p99": 17.332749999999976,
+        "max": 17.332749999999976
+      },
+      "first_paint_ms": 17.404415999999998,
+      "final_paint_ms": 432.825041,
+      "input_due_to_focus_ms": 5.587916,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-first/stress/report-measurements.json"
+    },
+    {
+      "version": "chunked",
+      "run": "stress-2",
+      "mode": "list",
+      "shared_append_count": 20,
+      "shared_append_max_prefix": 99968,
+      "shared_slice_distribution_ms": {
+        "count": 20,
+        "sum": 0.7284559999999999,
+        "p50": 0.027666,
+        "p95": 0.075958,
+        "p99": 0.118292,
+        "max": 0.118292
+      },
+      "all_slice_distribution_ms": {
+        "p50": 0.012875,
+        "p95": 0.063166,
+        "p99": 0.480167,
+        "max": 8.280041
+      },
+      "frame_distribution_ms": {
+        "p50": 34.98658399999999,
+        "p95": 59.82249999999999,
+        "p99": 75.11112500000002,
+        "max": 75.11112500000002
+      },
+      "first_paint_ms": 34.200709,
+      "final_paint_ms": 1075.066709,
+      "input_due_to_focus_ms": 8.722667,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-repeat/stress-2/report-measurements.json"
+    },
+    {
+      "version": "chunked",
+      "run": "stress-2",
+      "mode": "grid",
+      "shared_append_count": 19,
+      "shared_append_max_prefix": 93184,
+      "shared_slice_distribution_ms": {
+        "count": 19,
+        "sum": 0.598041,
+        "p50": 0.023125,
+        "p95": 0.059458,
+        "p99": 0.059458,
+        "max": 0.059458
+      },
+      "all_slice_distribution_ms": {
+        "p50": 0.009833,
+        "p95": 0.055459,
+        "p99": 0.670458,
+        "max": 21.221667
+      },
+      "frame_distribution_ms": {
+        "p50": 34.73554100000001,
+        "p95": 69.47599999999994,
+        "p99": 71.21504100000004,
+        "max": 71.21504100000004
+      },
+      "first_paint_ms": 87.946667,
+      "final_paint_ms": 1390.532708,
+      "input_due_to_focus_ms": 11.51325,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-repeat/stress-2/report-measurements.json"
+    },
+    {
+      "version": "chunked",
+      "run": "stress-3",
+      "mode": "list",
+      "shared_append_count": 19,
+      "shared_append_max_prefix": 97152,
+      "shared_slice_distribution_ms": {
+        "count": 19,
+        "sum": 5.41892,
+        "p50": 0.028249999999999997,
+        "p95": 2.459292,
+        "p99": 2.459292,
+        "max": 2.459292
+      },
+      "all_slice_distribution_ms": {
+        "p50": 0.013209,
+        "p95": 0.39787500000000003,
+        "p99": 1.186792,
+        "max": 5.3865
+      },
+      "frame_distribution_ms": {
+        "p50": 16.85495899999998,
+        "p95": 55.335042000000044,
+        "p99": 360.82045800000003,
+        "max": 360.82045800000003
+      },
+      "first_paint_ms": 20.915875,
+      "final_paint_ms": 1319.934167,
+      "input_due_to_focus_ms": 22.416334,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-repeat/stress-3/report-measurements.json"
+    },
+    {
+      "version": "chunked",
+      "run": "stress-3",
+      "mode": "grid",
+      "shared_append_count": 11,
+      "shared_append_max_prefix": 99392,
+      "shared_slice_distribution_ms": {
+        "count": 11,
+        "sum": 0.26350100000000004,
+        "p50": 0.023583,
+        "p95": 0.037042000000000005,
+        "p99": 0.037042000000000005,
+        "max": 0.037042000000000005
+      },
+      "all_slice_distribution_ms": {
+        "p50": 0.010209,
+        "p95": 0.026792,
+        "p99": 0.109083,
+        "max": 1.405208
+      },
+      "frame_distribution_ms": {
+        "p50": 33.344749999999976,
+        "p95": 35.213750000000005,
+        "p99": 35.213750000000005,
+        "max": 35.213750000000005
+      },
+      "first_paint_ms": 33.938792,
+      "final_paint_ms": 500.42408299999994,
+      "input_due_to_focus_ms": 3.9527499999999995,
+      "raw_measurements": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-repeat/stress-3/report-measurements.json"
+    }
+  ],
+  "regression_scenarios": [
+    {
+      "scenario": "tab-windows",
+      "passed": true,
+      "completed": [
+        "tear-off preserves stable ID, search, history, selection, view mode and rebinds watcher",
+        "directory changes refresh the transferred tab",
+        "continuous directory changes retain the active read and coalesce one trailing refresh",
+        "Escape cancels without creating or losing a tab",
+        "cross-window drop inserts once and closes the empty source window",
+        "same-window reorder preserves active identity",
+        "titlebar drag merges every tab in order and preserves source active tab",
+        "modal destination rejects the drop without losing the source",
+        "Miller column chain survives transfer and rejects pre-transfer callbacks",
+        "transfer-close preserves running shared task ID and cancellation state",
+        "inactive merged column tab rebinds and updates both parent and child panes",
+        "directory replacement and competing search/sort retain coherent entry/projection pairs",
+        "keyboard tear-off preserves the visible list item and scroll anchor",
+        "destination closing before release cancels without implicit tear-off",
+        "CmdN respects multi-window preference and modal draft protection",
+        "single-tab tear-off reuses the existing native window",
+        "whole-window Escape restores its starting frame and tabs",
+        "failed whole-window landing restores source frame and ownership",
+        "failed window creation leaves source tab ownership intact",
+        "keyboard transfer invalidates the old drag; repeated release cannot duplicate tabs",
+        "overflow auto-scroll and insertion render at 900x600 in dark/light and Reduce Motion"
+      ],
+      "report": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-first/tab-windows/report.json"
+    },
+    {
+      "scenario": "category-settings",
+      "passed": true,
+      "completed": [
+        "parent-and-child-type-filters-use-real-counts-and-clear-hidden-selection",
+        "search-intersects-types-with-stable-counts-explanatory-empty-state-and-clear",
+        "inflight-type-projection-retries-current-snapshot-before-stream-finishes",
+        "refresh-updates-counts-with-filter-preserved-and-navigation-resets-it",
+        "grid-and-miller-keep-per-pane-filter-and-new-column-browses-normally",
+        "keyboard-reveals-offscreen-subtypes-in-expanded-narrow-sidebar",
+        "settings-single-navigation-and-layered-appearance-files-features-fit-light-dark-wide-narrow",
+        "advanced-colors-remain-accessible-and-back-to-files-preserves-session"
+      ],
+      "report": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/chunked-first/category-settings/report.json"
+    }
+  ],
+  "caveats": [
+    "One earlier baseline stress and three candidate stress runs; the operating-system cache was not flushed and background system workload was not locked.",
+    "A shared_append_prefixes value is the length observed when an append has a shared snapshot. For the chunked candidate it does not count copied FileEntry objects.",
+    "The third candidate list run includes a 360.820458 ms frame interval from 797.164209 to 1157.984667 ms, after terminal delivery and before projection commit. The snapshot mechanism does not explain or eliminate all frame delays."
+  ]
+}

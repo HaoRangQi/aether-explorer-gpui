@@ -41,13 +41,7 @@ impl Explorer {
         (base * self.file_zoom_factor()).max(28.)
     }
     pub fn grid_geometry(&self) -> (f32, f32) {
-        let media = !self.settings.bool("mediaGridLinked")
-            && self.tab().pane().projected.indices.iter().any(|index| {
-                matches!(
-                    kind_label(&self.tab().pane().entries[*index]).as_str(),
-                    "图片" | "视频"
-                )
-            });
+        let media = !self.settings.bool("mediaGridLinked") && self.tab().pane().projected.has_media;
         let (width, height) = if media {
             (
                 self.settings.number("mediaGridWidth").max(100.) as f32,

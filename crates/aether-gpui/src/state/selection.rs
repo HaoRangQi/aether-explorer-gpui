@@ -49,6 +49,9 @@ impl<K: Eq + Hash + Clone> Selection<K> {
         self.focused = Some(key);
     }
     pub fn retain_visible(&mut self, order: &[K]) {
+        if self.selected.is_empty() && self.anchor.is_none() && self.focused.is_none() {
+            return;
+        }
         let visible: HashSet<&K> = order.iter().collect();
         self.selected.retain(|key| visible.contains(key));
         if self

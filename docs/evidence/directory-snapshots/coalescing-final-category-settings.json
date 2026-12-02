@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 5952,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/coalesced-final/category-settings/interaction-1796223081121",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "parent-and-child-type-filters-use-real-counts-and-clear-hidden-selection",
+    "search-intersects-types-with-stable-counts-explanatory-empty-state-and-clear",
+    "inflight-type-projection-retries-current-snapshot-before-stream-finishes",
+    "refresh-updates-counts-with-filter-preserved-and-navigation-resets-it",
+    "grid-and-miller-keep-per-pane-filter-and-new-column-browses-normally",
+    "keyboard-reveals-offscreen-subtypes-in-expanded-narrow-sidebar",
+    "settings-single-navigation-and-layered-appearance-files-features-fit-light-dark-wide-narrow",
+    "advanced-colors-remain-accessible-and-back-to-files-preserves-session"
+  ],
+  "error": null
+}

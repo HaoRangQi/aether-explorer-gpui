@@ -251,6 +251,65 @@ pub(super) async fn run(
     .await?;
     completed.push("directory changes refresh the transferred tab");
 
+    let (slow_request, active_read) = detached.update(cx, |_, _, cx| {
+        detached_entity.update(cx, |this, _| {
+            let tab_id = this.tab().id;
+            let request = this.tab_mut().pane_mut().begin(tab_id);
+            (request, this.tab().pane().cancel.clone())
+        })
+    })?;
+    let coalesced = detached.update(cx, |_, _, cx| {
+        detached_entity.update(cx, |this, cx| {
+            for _ in 0..8 {
+                this.request_watcher_refresh_for_test(0, cx);
+            }
+            let pane = this.tab().pane();
+            pane.generation == slow_request.generation && !active_read.is_cancelled()
+        })
+    })?;
+    ensure!(
+        coalesced,
+        "watcher invalidations cancelled or replaced the active directory read"
+    );
+    std::fs::write(root.join("late-during-refresh.txt"), "trailing refresh")?;
+    let generation_after_terminal = detached.update(cx, |_, _, cx| {
+        detached_entity.update(cx, |this, cx| {
+            this.directory_event_for_test(
+                aether_core::DirectoryEvent::Finished {
+                    request: slow_request,
+                    total: 0,
+                    warnings: Vec::new(),
+                },
+                cx,
+            );
+            this.tab().pane().generation
+        })
+    })?;
+    ensure!(
+        generation_after_terminal == slow_request.generation,
+        "watcher refresh superseded the completed read before its projection could commit"
+    );
+    wait(
+        detached,
+        &detached_entity,
+        cx,
+        "trailing refresh sees a change from the active read",
+        |this| {
+            this.tab().pane().generation == slow_request.generation + 1
+                && this.tab().pane().loading == LoadState::Ready
+                && this
+                    .tab()
+                    .pane()
+                    .entries
+                    .iter()
+                    .any(|entry| entry.display_name == "late-during-refresh.txt")
+        },
+    )
+    .await?;
+    completed.push(
+        "continuous directory changes retain the active read and coalesce one trailing refresh",
+    );
+
     place(
         detached,
         ScreenRect {
@@ -568,7 +627,7 @@ pub(super) async fn run(
                 .find(|e| e.display_name == "scroll-000.txt")
                 .unwrap()
                 .clone();
-            this.receive_directory(request, Ok(vec![entry]), cx);
+            this.receive_directory(request, Ok(vec![entry].into()), cx);
             // Compete with an old-list sort and a new search while replacement is pending.
             this.tab_mut().query = "scroll-000".into();
             this.reproject(cx);

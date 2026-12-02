@@ -1,0 +1,1340 @@
+{
+  "runs": [
+    {
+      "report": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/heartbeat-first/stress/report-measurements.json",
+      "measurements": [
+        {
+          "entries": 1000,
+          "mode": "list",
+          "scan_finished_ms": 3.621833,
+          "terminal_delivered_ms": 62.604333,
+          "projection_committed_ms": 70.061292,
+          "final_projection_paint_ms": 21951.964083,
+          "heartbeat_interval_ms": {
+            "p50": 9.825041999999485,
+            "p95": 15.039750000000822,
+            "p99": 22.566249999999854,
+            "max": 1031.1784169999992
+          },
+          "native_frame_interval_ms": {
+            "p50": 36.46779199999946,
+            "p95": 21916.389416,
+            "p99": 21916.389416,
+            "max": 21916.389416
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 21916.389416,
+            "start_ms": 1.6369170000000002,
+            "end_ms": 21918.026333,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 66.439459,
+            "heartbeat_count_inside": 1976,
+            "heartbeat_coverage_start_ms": 0.062375,
+            "heartbeat_coverage_end_ms": 21964.290292,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 1031.1784169999992,
+            "max_overlapping_heartbeat_start_ms": 20800.004625,
+            "max_overlapping_heartbeat_end_ms": 21831.183042
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 21916.389416,
+            "start_ms": 1.6369170000000002,
+            "end_ms": 21918.026333,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 66.439459,
+            "heartbeat_count_inside": 1976,
+            "heartbeat_coverage_start_ms": 0.062375,
+            "heartbeat_coverage_end_ms": 21964.290292,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 1031.1784169999992,
+            "max_overlapping_heartbeat_start_ms": 20800.004625,
+            "max_overlapping_heartbeat_end_ms": 21831.183042
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 4,
+            "heartbeat_coverage_start_ms": 0.062375,
+            "heartbeat_coverage_end_ms": 21964.290292,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 34.045791,
+            "max_overlapping_heartbeat_start_ms": 21.544542,
+            "max_overlapping_heartbeat_end_ms": 55.590333
+          },
+          "frame_gaps_over_50ms": [
+            {
+              "duration_ms": 21916.389416,
+              "start_ms": 1.6369170000000002,
+              "end_ms": 21918.026333,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": true,
+              "scan_to_commit_overlap_ms": 66.439459,
+              "heartbeat_count_inside": 1976,
+              "heartbeat_coverage_start_ms": 0.062375,
+              "heartbeat_coverage_end_ms": 21964.290292,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 1031.1784169999992,
+              "max_overlapping_heartbeat_start_ms": 20800.004625,
+              "max_overlapping_heartbeat_end_ms": 21831.183042
+            }
+          ]
+        },
+        {
+          "entries": 10000,
+          "mode": "list",
+          "scan_finished_ms": 322.202084,
+          "terminal_delivered_ms": 322.23120900000004,
+          "projection_committed_ms": 342.362625,
+          "final_projection_paint_ms": 368.25908400000003,
+          "heartbeat_interval_ms": {
+            "p50": 13.627625000000023,
+            "p95": 41.37979200000001,
+            "p99": 48.14375000000001,
+            "max": 48.14375000000001
+          },
+          "native_frame_interval_ms": {
+            "p50": 37.989333000000016,
+            "p95": 62.274666999999994,
+            "p99": 62.274666999999994,
+            "max": 62.274666999999994
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 62.274666999999994,
+            "start_ms": 117.378875,
+            "end_ms": 179.653542,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 0.180084,
+            "heartbeat_coverage_end_ms": 408.416375,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 48.14375000000001,
+            "max_overlapping_heartbeat_start_ms": 130.736042,
+            "max_overlapping_heartbeat_end_ms": 178.879792
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 50.02508300000005,
+            "start_ms": 312.640792,
+            "end_ms": 362.665875,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 20.160540999999967,
+            "heartbeat_count_inside": 4,
+            "heartbeat_coverage_start_ms": 0.180084,
+            "heartbeat_coverage_end_ms": 408.416375,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 14.477208000000019,
+            "max_overlapping_heartbeat_start_ms": 306.573917,
+            "max_overlapping_heartbeat_end_ms": 321.051125
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.180084,
+            "heartbeat_coverage_end_ms": 408.416375,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 13.627625000000023,
+            "max_overlapping_heartbeat_start_ms": 321.051125,
+            "max_overlapping_heartbeat_end_ms": 334.67875000000004
+          },
+          "frame_gaps_over_50ms": [
+            {
+              "duration_ms": 62.274666999999994,
+              "start_ms": 117.378875,
+              "end_ms": 179.653542,
+              "overlaps_scan_to_commit": false,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 0,
+              "heartbeat_count_inside": 2,
+              "heartbeat_coverage_start_ms": 0.180084,
+              "heartbeat_coverage_end_ms": 408.416375,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 48.14375000000001,
+              "max_overlapping_heartbeat_start_ms": 130.736042,
+              "max_overlapping_heartbeat_end_ms": 178.879792
+            },
+            {
+              "duration_ms": 58.71745799999999,
+              "start_ms": 58.661417,
+              "end_ms": 117.378875,
+              "overlaps_scan_to_commit": false,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 0,
+              "heartbeat_count_inside": 3,
+              "heartbeat_coverage_start_ms": 0.180084,
+              "heartbeat_coverage_end_ms": 408.416375,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 30.885958000000016,
+              "max_overlapping_heartbeat_start_ms": 76.18516699999999,
+              "max_overlapping_heartbeat_end_ms": 107.07112500000001
+            },
+            {
+              "duration_ms": 50.02508300000005,
+              "start_ms": 312.640792,
+              "end_ms": 362.665875,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": true,
+              "scan_to_commit_overlap_ms": 20.160540999999967,
+              "heartbeat_count_inside": 4,
+              "heartbeat_coverage_start_ms": 0.180084,
+              "heartbeat_coverage_end_ms": 408.416375,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 14.477208000000019,
+              "max_overlapping_heartbeat_start_ms": 306.573917,
+              "max_overlapping_heartbeat_end_ms": 321.051125
+            }
+          ]
+        },
+        {
+          "entries": 100000,
+          "mode": "list",
+          "scan_finished_ms": 916.250375,
+          "terminal_delivered_ms": 917.549083,
+          "projection_committed_ms": 1003.6015,
+          "final_projection_paint_ms": 1016.5845,
+          "heartbeat_interval_ms": {
+            "p50": 11.096292000000062,
+            "p95": 17.935833000000002,
+            "p99": 26.882584000000065,
+            "max": 26.882584000000065
+          },
+          "native_frame_interval_ms": {
+            "p50": 33.858916999999906,
+            "p95": 49.92387499999995,
+            "p99": 54.514708999999996,
+            "max": 54.514708999999996
+          },
+          "input_due_to_focus_ms": 10.305167,
+          "max_frame_gap": {
+            "duration_ms": 54.514708999999996,
+            "start_ms": 126.99370800000001,
+            "end_ms": 181.508417,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 0,
+            "heartbeat_coverage_start_ms": 271.699417,
+            "heartbeat_coverage_end_ms": 1036.602875,
+            "covered_by_heartbeat_series": false,
+            "max_overlapping_heartbeat_gap_ms": null,
+            "max_overlapping_heartbeat_start_ms": null,
+            "max_overlapping_heartbeat_end_ms": null
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 39.6155,
+            "start_ms": 942.48,
+            "end_ms": 982.0955,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 39.6155,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 271.699417,
+            "heartbeat_coverage_end_ms": 1036.602875,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 17.935833000000002,
+            "max_overlapping_heartbeat_start_ms": 969.04875,
+            "max_overlapping_heartbeat_end_ms": 986.984583
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 6,
+            "heartbeat_coverage_start_ms": 271.699417,
+            "heartbeat_coverage_end_ms": 1036.602875,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 17.935833000000002,
+            "max_overlapping_heartbeat_start_ms": 969.04875,
+            "max_overlapping_heartbeat_end_ms": 986.984583
+          },
+          "frame_gaps_over_50ms": [
+            {
+              "duration_ms": 54.514708999999996,
+              "start_ms": 126.99370800000001,
+              "end_ms": 181.508417,
+              "overlaps_scan_to_commit": false,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 0,
+              "heartbeat_count_inside": 0,
+              "heartbeat_coverage_start_ms": 271.699417,
+              "heartbeat_coverage_end_ms": 1036.602875,
+              "covered_by_heartbeat_series": false,
+              "max_overlapping_heartbeat_gap_ms": null,
+              "max_overlapping_heartbeat_start_ms": null,
+              "max_overlapping_heartbeat_end_ms": null
+            }
+          ]
+        },
+        {
+          "entries": 1000,
+          "mode": "grid",
+          "scan_finished_ms": 8.3785,
+          "terminal_delivered_ms": 8.497625,
+          "projection_committed_ms": 8.993541,
+          "final_projection_paint_ms": 51.347291000000006,
+          "heartbeat_interval_ms": {
+            "p50": 9.438167000000007,
+            "p95": 15.670499999999997,
+            "p99": 15.670499999999997,
+            "max": 15.670499999999997
+          },
+          "native_frame_interval_ms": {
+            "p50": 33.10574999999999,
+            "p95": 33.10574999999999,
+            "p99": 33.10574999999999,
+            "max": 33.10574999999999
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 33.10574999999999,
+            "start_ms": 41.657333,
+            "end_ms": 74.763083,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 3,
+            "heartbeat_coverage_start_ms": 2.396375,
+            "heartbeat_coverage_end_ms": 70.22645800000001,
+            "covered_by_heartbeat_series": false,
+            "max_overlapping_heartbeat_gap_ms": 15.033625,
+            "max_overlapping_heartbeat_start_ms": 37.379208,
+            "max_overlapping_heartbeat_end_ms": 52.412833
+          },
+          "max_scan_to_commit_frame_gap": null,
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 0,
+            "heartbeat_coverage_start_ms": 2.396375,
+            "heartbeat_coverage_end_ms": 70.22645800000001,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 9.3765,
+            "max_overlapping_heartbeat_start_ms": 2.396375,
+            "max_overlapping_heartbeat_end_ms": 11.772875
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 10000,
+          "mode": "grid",
+          "scan_finished_ms": 39.607917,
+          "terminal_delivered_ms": 39.639874999999996,
+          "projection_committed_ms": 49.897,
+          "final_projection_paint_ms": 66.785083,
+          "heartbeat_interval_ms": {
+            "p50": 10.025959,
+            "p95": 15.494791999999997,
+            "p99": 15.494791999999997,
+            "max": 15.494791999999997
+          },
+          "native_frame_interval_ms": {
+            "p50": 33.259,
+            "p95": 33.59141600000001,
+            "p99": 33.59141600000001,
+            "max": 33.59141600000001
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 33.59141600000001,
+            "start_ms": 61.119292,
+            "end_ms": 94.71070800000001,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 3,
+            "heartbeat_coverage_start_ms": 0.1835,
+            "heartbeat_coverage_end_ms": 98.75958299999999,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 10.11566599999999,
+            "max_overlapping_heartbeat_start_ms": 88.643917,
+            "max_overlapping_heartbeat_end_ms": 98.75958299999999
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 33.259,
+            "start_ms": 27.860291999999998,
+            "end_ms": 61.119292,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 10.289082999999998,
+            "heartbeat_count_inside": 3,
+            "heartbeat_coverage_start_ms": 0.1835,
+            "heartbeat_coverage_end_ms": 98.75958299999999,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 15.494791999999997,
+            "max_overlapping_heartbeat_start_ms": 20.5225,
+            "max_overlapping_heartbeat_end_ms": 36.017292
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.1835,
+            "heartbeat_coverage_end_ms": 98.75958299999999,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 13.719875000000002,
+            "max_overlapping_heartbeat_start_ms": 36.017292,
+            "max_overlapping_heartbeat_end_ms": 49.737167
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 100000,
+          "mode": "grid",
+          "scan_finished_ms": 629.876834,
+          "terminal_delivered_ms": 634.543542,
+          "projection_committed_ms": 731.8422919999999,
+          "final_projection_paint_ms": 768.3987089999999,
+          "heartbeat_interval_ms": {
+            "p50": 10.726374999999962,
+            "p95": 15.492625000000004,
+            "p99": 25.325084000000004,
+            "max": 25.325084000000004
+          },
+          "native_frame_interval_ms": {
+            "p50": 33.315708000000086,
+            "p95": 36.154291,
+            "p99": 36.98008399999998,
+            "max": 36.98008399999998
+          },
+          "input_due_to_focus_ms": 14.711875,
+          "max_frame_gap": {
+            "duration_ms": 36.98008399999998,
+            "start_ms": 464.255875,
+            "end_ms": 501.235959,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 150.56858400000002,
+            "heartbeat_coverage_end_ms": 793.073,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 25.325084000000004,
+            "max_overlapping_heartbeat_start_ms": 486.506,
+            "max_overlapping_heartbeat_end_ms": 511.831084
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 33.42916700000001,
+            "start_ms": 661.753917,
+            "end_ms": 695.183084,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 33.42916700000001,
+            "heartbeat_count_inside": 3,
+            "heartbeat_coverage_start_ms": 150.56858400000002,
+            "heartbeat_coverage_end_ms": 793.073,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 14.28104200000007,
+            "max_overlapping_heartbeat_start_ms": 685.440167,
+            "max_overlapping_heartbeat_end_ms": 699.721209
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 10,
+            "heartbeat_coverage_start_ms": 150.56858400000002,
+            "heartbeat_coverage_end_ms": 793.073,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 14.339958000000024,
+            "max_overlapping_heartbeat_start_ms": 620.036292,
+            "max_overlapping_heartbeat_end_ms": 634.37625
+          },
+          "frame_gaps_over_50ms": []
+        }
+      ]
+    },
+    {
+      "report": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/heartbeat-second/stress-2/report-measurements.json",
+      "measurements": [
+        {
+          "entries": 1000,
+          "mode": "list",
+          "scan_finished_ms": 6.6625,
+          "terminal_delivered_ms": 328.737709,
+          "projection_committed_ms": 333.50725,
+          "final_projection_paint_ms": 370.382042,
+          "heartbeat_interval_ms": {
+            "p50": 26.81325000000001,
+            "p95": 90.842958,
+            "p99": 90.842958,
+            "max": 90.842958
+          },
+          "native_frame_interval_ms": {
+            "p50": 59.62804199999999,
+            "p95": 158.65050000000002,
+            "p99": 158.65050000000002,
+            "max": 158.65050000000002
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 158.65050000000002,
+            "start_ms": 7.517292,
+            "end_ms": 166.16779200000002,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 158.65050000000002,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 0.110917,
+            "heartbeat_coverage_end_ms": 371.282709,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 90.842958,
+            "max_overlapping_heartbeat_start_ms": 107.469542,
+            "max_overlapping_heartbeat_end_ms": 198.3125
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 158.65050000000002,
+            "start_ms": 7.517292,
+            "end_ms": 166.16779200000002,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 158.65050000000002,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 0.110917,
+            "heartbeat_coverage_end_ms": 371.282709,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 90.842958,
+            "max_overlapping_heartbeat_start_ms": 107.469542,
+            "max_overlapping_heartbeat_end_ms": 198.3125
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 6,
+            "heartbeat_coverage_start_ms": 0.110917,
+            "heartbeat_coverage_end_ms": 371.282709,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 90.842958,
+            "max_overlapping_heartbeat_start_ms": 107.469542,
+            "max_overlapping_heartbeat_end_ms": 198.3125
+          },
+          "frame_gaps_over_50ms": [
+            {
+              "duration_ms": 158.65050000000002,
+              "start_ms": 7.517292,
+              "end_ms": 166.16779200000002,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 158.65050000000002,
+              "heartbeat_count_inside": 2,
+              "heartbeat_coverage_start_ms": 0.110917,
+              "heartbeat_coverage_end_ms": 371.282709,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 90.842958,
+              "max_overlapping_heartbeat_start_ms": 107.469542,
+              "max_overlapping_heartbeat_end_ms": 198.3125
+            },
+            {
+              "duration_ms": 103.25037499999996,
+              "start_ms": 225.795834,
+              "end_ms": 329.046209,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": true,
+              "scan_to_commit_overlap_ms": 103.25037499999996,
+              "heartbeat_count_inside": 2,
+              "heartbeat_coverage_start_ms": 0.110917,
+              "heartbeat_coverage_end_ms": 371.282709,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 86.58208300000007,
+              "max_overlapping_heartbeat_start_ms": 241.53533399999998,
+              "max_overlapping_heartbeat_end_ms": 328.11741700000005
+            },
+            {
+              "duration_ms": 59.62804199999999,
+              "start_ms": 166.16779200000002,
+              "end_ms": 225.795834,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 59.62804199999999,
+              "heartbeat_count_inside": 2,
+              "heartbeat_coverage_start_ms": 0.110917,
+              "heartbeat_coverage_end_ms": 371.282709,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 90.842958,
+              "max_overlapping_heartbeat_start_ms": 107.469542,
+              "max_overlapping_heartbeat_end_ms": 198.3125
+            }
+          ]
+        },
+        {
+          "entries": 10000,
+          "mode": "list",
+          "scan_finished_ms": 79.273708,
+          "terminal_delivered_ms": 79.34175,
+          "projection_committed_ms": 84.71525000000001,
+          "final_projection_paint_ms": 92.31775,
+          "heartbeat_interval_ms": {
+            "p50": 10.444333,
+            "p95": 21.368625,
+            "p99": 21.368625,
+            "max": 21.368625
+          },
+          "native_frame_interval_ms": {
+            "p50": 16.116,
+            "p95": 16.709833000000003,
+            "p99": 16.709833000000003,
+            "max": 16.709833000000003
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 16.709833000000003,
+            "start_ms": 89.29962499999999,
+            "end_ms": 106.009458,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 0.41225,
+            "heartbeat_coverage_end_ms": 102.193125,
+            "covered_by_heartbeat_series": false,
+            "max_overlapping_heartbeat_gap_ms": 12.152166000000008,
+            "max_overlapping_heartbeat_start_ms": 80.971667,
+            "max_overlapping_heartbeat_end_ms": 93.123833
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 16.612916999999996,
+            "start_ms": 72.686708,
+            "end_ms": 89.29962499999999,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 5.4415420000000125,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.41225,
+            "heartbeat_coverage_end_ms": 102.193125,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 12.152166000000008,
+            "max_overlapping_heartbeat_start_ms": 80.971667,
+            "max_overlapping_heartbeat_end_ms": 93.123833
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.41225,
+            "heartbeat_coverage_end_ms": 102.193125,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 12.152166000000008,
+            "max_overlapping_heartbeat_start_ms": 80.971667,
+            "max_overlapping_heartbeat_end_ms": 93.123833
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 100000,
+          "mode": "list",
+          "scan_finished_ms": 921.491458,
+          "terminal_delivered_ms": 930.009125,
+          "projection_committed_ms": 1026.540875,
+          "final_projection_paint_ms": 1035.699958,
+          "heartbeat_interval_ms": {
+            "p50": 12.14529099999993,
+            "p95": 24.13379199999997,
+            "p99": 36.49595799999997,
+            "max": 36.49595799999997
+          },
+          "native_frame_interval_ms": {
+            "p50": 16.751292000000035,
+            "p95": 48.915665999999874,
+            "p99": 76.15941600000001,
+            "max": 76.15941600000001
+          },
+          "input_due_to_focus_ms": 42.223875,
+          "max_frame_gap": {
+            "duration_ms": 76.15941600000001,
+            "start_ms": 50.171375,
+            "end_ms": 126.330791,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 0,
+            "heartbeat_coverage_start_ms": 256.05062499999997,
+            "heartbeat_coverage_end_ms": 1039.643125,
+            "covered_by_heartbeat_series": false,
+            "max_overlapping_heartbeat_gap_ms": null,
+            "max_overlapping_heartbeat_start_ms": null,
+            "max_overlapping_heartbeat_end_ms": null
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 18.165540999999962,
+            "start_ms": 917.471125,
+            "end_ms": 935.636666,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 14.145208000000025,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 256.05062499999997,
+            "heartbeat_coverage_end_ms": 1039.643125,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 14.552082999999925,
+            "max_overlapping_heartbeat_start_ms": 928.32025,
+            "max_overlapping_heartbeat_end_ms": 942.8723329999999
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 8,
+            "heartbeat_coverage_start_ms": 256.05062499999997,
+            "heartbeat_coverage_end_ms": 1039.643125,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 17.63945799999999,
+            "max_overlapping_heartbeat_start_ms": 979.2575,
+            "max_overlapping_heartbeat_end_ms": 996.896958
+          },
+          "frame_gaps_over_50ms": [
+            {
+              "duration_ms": 76.15941600000001,
+              "start_ms": 50.171375,
+              "end_ms": 126.330791,
+              "overlaps_scan_to_commit": false,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 0,
+              "heartbeat_count_inside": 0,
+              "heartbeat_coverage_start_ms": 256.05062499999997,
+              "heartbeat_coverage_end_ms": 1039.643125,
+              "covered_by_heartbeat_series": false,
+              "max_overlapping_heartbeat_gap_ms": null,
+              "max_overlapping_heartbeat_start_ms": null,
+              "max_overlapping_heartbeat_end_ms": null
+            },
+            {
+              "duration_ms": 52.287874999999985,
+              "start_ms": 416.223416,
+              "end_ms": 468.51129099999997,
+              "overlaps_scan_to_commit": false,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 0,
+              "heartbeat_count_inside": 5,
+              "heartbeat_coverage_start_ms": 256.05062499999997,
+              "heartbeat_coverage_end_ms": 1039.643125,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 14.648875000000032,
+              "max_overlapping_heartbeat_start_ms": 450.04024999999996,
+              "max_overlapping_heartbeat_end_ms": 464.689125
+            }
+          ]
+        },
+        {
+          "entries": 1000,
+          "mode": "grid",
+          "scan_finished_ms": 13.084874999999998,
+          "terminal_delivered_ms": 34.844041,
+          "projection_committed_ms": 36.201083000000004,
+          "final_projection_paint_ms": 50.155499999999996,
+          "heartbeat_interval_ms": {
+            "p50": 9.810083999999996,
+            "p95": 27.71125,
+            "p99": 27.71125,
+            "max": 27.71125
+          },
+          "native_frame_interval_ms": {
+            "p50": 15.539916000000005,
+            "p95": 16.891749999999995,
+            "p99": 16.891749999999995,
+            "max": 16.891749999999995
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 16.891749999999995,
+            "start_ms": 45.400791000000005,
+            "end_ms": 62.292541,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 1.7417500000000001,
+            "heartbeat_coverage_end_ms": 60.670625,
+            "covered_by_heartbeat_series": false,
+            "max_overlapping_heartbeat_gap_ms": 11.801583000000008,
+            "max_overlapping_heartbeat_start_ms": 39.058958,
+            "max_overlapping_heartbeat_end_ms": 50.860541000000005
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 15.539916000000005,
+            "start_ms": 29.860875,
+            "end_ms": 45.400791000000005,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 6.340208000000004,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 1.7417500000000001,
+            "heartbeat_coverage_end_ms": 60.670625,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 11.801583000000008,
+            "max_overlapping_heartbeat_start_ms": 39.058958,
+            "max_overlapping_heartbeat_end_ms": 50.860541000000005
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 1.7417500000000001,
+            "heartbeat_coverage_end_ms": 60.670625,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 27.71125,
+            "max_overlapping_heartbeat_start_ms": 1.7417500000000001,
+            "max_overlapping_heartbeat_end_ms": 29.453
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 10000,
+          "mode": "grid",
+          "scan_finished_ms": 43.57975,
+          "terminal_delivered_ms": 46.796708,
+          "projection_committed_ms": 51.023917000000004,
+          "final_projection_paint_ms": 62.184833000000005,
+          "heartbeat_interval_ms": {
+            "p50": 10.031042000000006,
+            "p95": 16.379375,
+            "p99": 16.379375,
+            "max": 16.379375
+          },
+          "native_frame_interval_ms": {
+            "p50": 16.635291,
+            "p95": 16.693542,
+            "p99": 16.693542,
+            "max": 16.693542
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 16.693542,
+            "start_ms": 58.845583,
+            "end_ms": 75.539125,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.290667,
+            "heartbeat_coverage_end_ms": 80.491208,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 13.526457999999991,
+            "max_overlapping_heartbeat_start_ms": 66.96475000000001,
+            "max_overlapping_heartbeat_end_ms": 80.491208
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 16.661749999999998,
+            "start_ms": 42.183833,
+            "end_ms": 58.845583,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 7.444167000000007,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 0.290667,
+            "heartbeat_coverage_end_ms": 80.491208,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 10.031042000000006,
+            "max_overlapping_heartbeat_start_ms": 56.933708,
+            "max_overlapping_heartbeat_end_ms": 66.96475000000001
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.290667,
+            "heartbeat_coverage_end_ms": 80.491208,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 9.325750000000006,
+            "max_overlapping_heartbeat_start_ms": 47.607957999999996,
+            "max_overlapping_heartbeat_end_ms": 56.933708
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 100000,
+          "mode": "grid",
+          "scan_finished_ms": 954.0894159999999,
+          "terminal_delivered_ms": 954.207625,
+          "projection_committed_ms": 1015.0144160000001,
+          "final_projection_paint_ms": 1032.372625,
+          "heartbeat_interval_ms": {
+            "p50": 11.935459000000009,
+            "p95": 39.80620899999997,
+            "p99": 72.46999999999997,
+            "max": 72.46999999999997
+          },
+          "native_frame_interval_ms": {
+            "p50": 16.635667000000012,
+            "p95": 27.722790999999916,
+            "p99": 62.890292000000045,
+            "max": 62.890292000000045
+          },
+          "input_due_to_focus_ms": 5.841458,
+          "max_frame_gap": {
+            "duration_ms": 62.890292000000045,
+            "start_ms": 384.553541,
+            "end_ms": 447.44383300000004,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 100.48662499999999,
+            "heartbeat_coverage_end_ms": 1048.244041,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 72.46999999999997,
+            "max_overlapping_heartbeat_start_ms": 371.97591600000004,
+            "max_overlapping_heartbeat_end_ms": 444.445916
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 16.7009579999999,
+            "start_ms": 961.3548750000001,
+            "end_ms": 978.055833,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 16.7009579999999,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 100.48662499999999,
+            "heartbeat_coverage_end_ms": 1048.244041,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 10.100208000000066,
+            "max_overlapping_heartbeat_start_ms": 967.420833,
+            "max_overlapping_heartbeat_end_ms": 977.5210410000001
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 6,
+            "heartbeat_coverage_start_ms": 100.48662499999999,
+            "heartbeat_coverage_end_ms": 1048.244041,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 10.463832999999909,
+            "max_overlapping_heartbeat_start_ms": 1004.625208,
+            "max_overlapping_heartbeat_end_ms": 1015.089041
+          },
+          "frame_gaps_over_50ms": [
+            {
+              "duration_ms": 62.890292000000045,
+              "start_ms": 384.553541,
+              "end_ms": 447.44383300000004,
+              "overlaps_scan_to_commit": false,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 0,
+              "heartbeat_count_inside": 1,
+              "heartbeat_coverage_start_ms": 100.48662499999999,
+              "heartbeat_coverage_end_ms": 1048.244041,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 72.46999999999997,
+              "max_overlapping_heartbeat_start_ms": 371.97591600000004,
+              "max_overlapping_heartbeat_end_ms": 444.445916
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "report": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/heartbeat-third/stress-3/report-measurements.json",
+      "measurements": [
+        {
+          "entries": 1000,
+          "mode": "list",
+          "scan_finished_ms": 4.051084,
+          "terminal_delivered_ms": 392.592167,
+          "projection_committed_ms": 465.99291700000003,
+          "final_projection_paint_ms": 486.674084,
+          "heartbeat_interval_ms": {
+            "p50": 42.34687500000001,
+            "p95": 83.388125,
+            "p99": 83.388125,
+            "max": 83.388125
+          },
+          "native_frame_interval_ms": {
+            "p50": 73.80908399999998,
+            "p95": 138.35616700000003,
+            "p99": 138.35616700000003,
+            "max": 138.35616700000003
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 138.35616700000003,
+            "start_ms": 164.30775,
+            "end_ms": 302.663917,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 138.35616700000003,
+            "heartbeat_count_inside": 3,
+            "heartbeat_coverage_start_ms": 0.067667,
+            "heartbeat_coverage_end_ms": 491.599459,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 66.93370799999997,
+            "max_overlapping_heartbeat_start_ms": 229.43991699999998,
+            "max_overlapping_heartbeat_end_ms": 296.37362499999995
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 138.35616700000003,
+            "start_ms": 164.30775,
+            "end_ms": 302.663917,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 138.35616700000003,
+            "heartbeat_count_inside": 3,
+            "heartbeat_coverage_start_ms": 0.067667,
+            "heartbeat_coverage_end_ms": 491.599459,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 66.93370799999997,
+            "max_overlapping_heartbeat_start_ms": 229.43991699999998,
+            "max_overlapping_heartbeat_end_ms": 296.37362499999995
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 10,
+            "heartbeat_coverage_start_ms": 0.067667,
+            "heartbeat_coverage_end_ms": 491.599459,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 83.388125,
+            "max_overlapping_heartbeat_start_ms": 309.222834,
+            "max_overlapping_heartbeat_end_ms": 392.610959
+          },
+          "frame_gaps_over_50ms": [
+            {
+              "duration_ms": 138.35616700000003,
+              "start_ms": 164.30775,
+              "end_ms": 302.663917,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 138.35616700000003,
+              "heartbeat_count_inside": 3,
+              "heartbeat_coverage_start_ms": 0.067667,
+              "heartbeat_coverage_end_ms": 491.599459,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 66.93370799999997,
+              "max_overlapping_heartbeat_start_ms": 229.43991699999998,
+              "max_overlapping_heartbeat_end_ms": 296.37362499999995
+            },
+            {
+              "duration_ms": 90.54345799999999,
+              "start_ms": 302.663917,
+              "end_ms": 393.207375,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": true,
+              "scan_to_commit_overlap_ms": 90.54345799999999,
+              "heartbeat_count_inside": 2,
+              "heartbeat_coverage_start_ms": 0.067667,
+              "heartbeat_coverage_end_ms": 491.599459,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 83.388125,
+              "max_overlapping_heartbeat_start_ms": 309.222834,
+              "max_overlapping_heartbeat_end_ms": 392.610959
+            },
+            {
+              "duration_ms": 73.80908399999998,
+              "start_ms": 393.207375,
+              "end_ms": 467.016459,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": true,
+              "scan_to_commit_overlap_ms": 72.78554200000002,
+              "heartbeat_count_inside": 1,
+              "heartbeat_coverage_start_ms": 0.067667,
+              "heartbeat_coverage_end_ms": 491.599459,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 73.33691600000003,
+              "max_overlapping_heartbeat_start_ms": 392.610959,
+              "max_overlapping_heartbeat_end_ms": 465.947875
+            },
+            {
+              "duration_ms": 51.359207999999995,
+              "start_ms": 112.948542,
+              "end_ms": 164.30775,
+              "overlaps_scan_to_commit": true,
+              "overlaps_terminal_to_commit": false,
+              "scan_to_commit_overlap_ms": 51.359207999999995,
+              "heartbeat_count_inside": 1,
+              "heartbeat_coverage_start_ms": 0.067667,
+              "heartbeat_coverage_end_ms": 491.599459,
+              "covered_by_heartbeat_series": true,
+              "max_overlapping_heartbeat_gap_ms": 60.51025000000001,
+              "max_overlapping_heartbeat_start_ms": 93.173667,
+              "max_overlapping_heartbeat_end_ms": 153.683917
+            }
+          ]
+        },
+        {
+          "entries": 10000,
+          "mode": "list",
+          "scan_finished_ms": 136.799083,
+          "terminal_delivered_ms": 146.069375,
+          "projection_committed_ms": 161.870041,
+          "final_projection_paint_ms": 173.91104099999998,
+          "heartbeat_interval_ms": {
+            "p50": 11.098042000000007,
+            "p95": 16.699707999999987,
+            "p99": 16.699707999999987,
+            "max": 16.699707999999987
+          },
+          "native_frame_interval_ms": {
+            "p50": 15.205667000000005,
+            "p95": 36.301165999999995,
+            "p99": 36.301165999999995,
+            "max": 36.301165999999995
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 36.301165999999995,
+            "start_ms": 36.23125,
+            "end_ms": 72.532416,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 4,
+            "heartbeat_coverage_start_ms": 0.238791,
+            "heartbeat_coverage_end_ms": 182.693041,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 11.722667000000008,
+            "max_overlapping_heartbeat_start_ms": 42.662333,
+            "max_overlapping_heartbeat_end_ms": 54.385000000000005
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 22.625541999999996,
+            "start_ms": 133.29904100000002,
+            "end_ms": 155.924583,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 19.125500000000017,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.238791,
+            "heartbeat_coverage_end_ms": 182.693041,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 16.699707999999987,
+            "max_overlapping_heartbeat_start_ms": 145.00133300000002,
+            "max_overlapping_heartbeat_end_ms": 161.701041
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 0.238791,
+            "heartbeat_coverage_end_ms": 182.693041,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 16.699707999999987,
+            "max_overlapping_heartbeat_start_ms": 145.00133300000002,
+            "max_overlapping_heartbeat_end_ms": 161.701041
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 100000,
+          "mode": "list",
+          "scan_finished_ms": 743.206375,
+          "terminal_delivered_ms": 743.462834,
+          "projection_committed_ms": 851.779667,
+          "final_projection_paint_ms": 858.929834,
+          "heartbeat_interval_ms": {
+            "p50": 12.470207999999957,
+            "p95": 23.947416999999973,
+            "p99": 46.773000000000025,
+            "max": 46.773000000000025
+          },
+          "native_frame_interval_ms": {
+            "p50": 16.663791999999972,
+            "p95": 29.298833000000002,
+            "p99": 45.088832999999966,
+            "max": 45.088832999999966
+          },
+          "input_due_to_focus_ms": 9.373584000000001,
+          "max_frame_gap": {
+            "duration_ms": 45.088832999999966,
+            "start_ms": 371.896834,
+            "end_ms": 416.985667,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 141.013917,
+            "heartbeat_coverage_end_ms": 859.921792,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 46.773000000000025,
+            "max_overlapping_heartbeat_start_ms": 370.16175,
+            "max_overlapping_heartbeat_end_ms": 416.93475
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 19.447667000000024,
+            "start_ms": 799.3195,
+            "end_ms": 818.767167,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 19.447667000000024,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 141.013917,
+            "heartbeat_coverage_end_ms": 859.921792,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 17.664292000000046,
+            "max_overlapping_heartbeat_start_ms": 791.212125,
+            "max_overlapping_heartbeat_end_ms": 808.8764170000001
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 9,
+            "heartbeat_coverage_start_ms": 141.013917,
+            "heartbeat_coverage_end_ms": 859.921792,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 21.88270799999998,
+            "max_overlapping_heartbeat_start_ms": 838.039084,
+            "max_overlapping_heartbeat_end_ms": 859.921792
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 1000,
+          "mode": "grid",
+          "scan_finished_ms": 9.156790999999998,
+          "terminal_delivered_ms": 49.781125,
+          "projection_committed_ms": 50.269833,
+          "final_projection_paint_ms": 62.365291000000006,
+          "heartbeat_interval_ms": {
+            "p50": 9.947417000000002,
+            "p95": 36.860458,
+            "p99": 36.860458,
+            "max": 36.860458
+          },
+          "native_frame_interval_ms": {
+            "p50": 16.698541,
+            "p95": 17.827499999999993,
+            "p99": 17.827499999999993,
+            "max": 17.827499999999993
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 17.827499999999993,
+            "start_ms": 40.385625000000005,
+            "end_ms": 58.213125,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 9.884207999999994,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 2.252708,
+            "heartbeat_coverage_end_ms": 71.989,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 13.930541999999996,
+            "max_overlapping_heartbeat_start_ms": 49.060583,
+            "max_overlapping_heartbeat_end_ms": 62.991125
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 17.827499999999993,
+            "start_ms": 40.385625000000005,
+            "end_ms": 58.213125,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 9.884207999999994,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 2.252708,
+            "heartbeat_coverage_end_ms": 71.989,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 13.930541999999996,
+            "max_overlapping_heartbeat_start_ms": 49.060583,
+            "max_overlapping_heartbeat_end_ms": 62.991125
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 2.252708,
+            "heartbeat_coverage_end_ms": 71.989,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 36.860458,
+            "max_overlapping_heartbeat_start_ms": 2.252708,
+            "max_overlapping_heartbeat_end_ms": 39.113166
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 10000,
+          "mode": "grid",
+          "scan_finished_ms": 38.788792,
+          "terminal_delivered_ms": 38.834667,
+          "projection_committed_ms": 42.745125,
+          "final_projection_paint_ms": 49.350249999999996,
+          "heartbeat_interval_ms": {
+            "p50": 12.190999999999999,
+            "p95": 14.697667000000003,
+            "p99": 14.697667000000003,
+            "max": 14.697667000000003
+          },
+          "native_frame_interval_ms": {
+            "p50": 16.668207999999993,
+            "p95": 16.677500000000006,
+            "p99": 16.677500000000006,
+            "max": 16.677500000000006
+          },
+          "input_due_to_focus_ms": null,
+          "max_frame_gap": {
+            "duration_ms": 16.677500000000006,
+            "start_ms": 29.413999999999998,
+            "end_ms": 46.0915,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 3.9563330000000008,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.185917,
+            "heartbeat_coverage_end_ms": 59.888708,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 14.697667000000003,
+            "max_overlapping_heartbeat_start_ms": 21.392708,
+            "max_overlapping_heartbeat_end_ms": 36.090375
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 16.677500000000006,
+            "start_ms": 29.413999999999998,
+            "end_ms": 46.0915,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 3.9563330000000008,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 0.185917,
+            "heartbeat_coverage_end_ms": 59.888708,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 14.697667000000003,
+            "max_overlapping_heartbeat_start_ms": 21.392708,
+            "max_overlapping_heartbeat_end_ms": 36.090375
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 0,
+            "heartbeat_coverage_start_ms": 0.185917,
+            "heartbeat_coverage_end_ms": 59.888708,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 13.941707999999998,
+            "max_overlapping_heartbeat_start_ms": 36.090375,
+            "max_overlapping_heartbeat_end_ms": 50.032083
+          },
+          "frame_gaps_over_50ms": []
+        },
+        {
+          "entries": 100000,
+          "mode": "grid",
+          "scan_finished_ms": 398.407458,
+          "terminal_delivered_ms": 399.135833,
+          "projection_committed_ms": 472.78999999999996,
+          "final_projection_paint_ms": 482.58641600000004,
+          "heartbeat_interval_ms": {
+            "p50": 9.710332999999991,
+            "p95": 14.481375000000014,
+            "p99": 21.960915999999997,
+            "max": 21.960915999999997
+          },
+          "native_frame_interval_ms": {
+            "p50": 16.665249999999993,
+            "p95": 19.364666999999997,
+            "p99": 21.04320800000005,
+            "max": 21.04320800000005
+          },
+          "input_due_to_focus_ms": 7.923082999999999,
+          "max_frame_gap": {
+            "duration_ms": 21.04320800000005,
+            "start_ms": 477.82325,
+            "end_ms": 498.866458,
+            "overlaps_scan_to_commit": false,
+            "overlaps_terminal_to_commit": false,
+            "scan_to_commit_overlap_ms": 0,
+            "heartbeat_count_inside": 1,
+            "heartbeat_coverage_start_ms": 102.69575,
+            "heartbeat_coverage_end_ms": 505.95391599999994,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 21.960915999999997,
+            "max_overlapping_heartbeat_start_ms": 475.586875,
+            "max_overlapping_heartbeat_end_ms": 497.547791
+          },
+          "max_scan_to_commit_frame_gap": {
+            "duration_ms": 17.38925000000006,
+            "start_ms": 444.51091599999995,
+            "end_ms": 461.900166,
+            "overlaps_scan_to_commit": true,
+            "overlaps_terminal_to_commit": true,
+            "scan_to_commit_overlap_ms": 17.38925000000006,
+            "heartbeat_count_inside": 2,
+            "heartbeat_coverage_start_ms": 102.69575,
+            "heartbeat_coverage_end_ms": 505.95391599999994,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 10.306292000000042,
+            "max_overlapping_heartbeat_start_ms": 437.698541,
+            "max_overlapping_heartbeat_end_ms": 448.004833
+          },
+          "scan_to_commit_heartbeat": {
+            "heartbeat_count_inside": 7,
+            "heartbeat_coverage_start_ms": 102.69575,
+            "heartbeat_coverage_end_ms": 505.95391599999994,
+            "covered_by_heartbeat_series": true,
+            "max_overlapping_heartbeat_gap_ms": 12.950666999999953,
+            "max_overlapping_heartbeat_start_ms": 401.954083,
+            "max_overlapping_heartbeat_end_ms": 414.90475
+          },
+          "frame_gaps_over_50ms": []
+        }
+      ]
+    }
+  ],
+  "interpretation_limits": [
+    "Heartbeat timing includes background timer resolution and foreground scheduling delay. It does not identify CPU work that delayed a wake.",
+    "The first timestamp anchors entry into the final-frame wait after input/reprojection injection. Earlier frame intervals have no heartbeat coverage.",
+    "These optional diagnostic wakes can alter scheduling; they cannot classify the earlier 360.820458 ms frame interval retroactively."
+  ]
+}

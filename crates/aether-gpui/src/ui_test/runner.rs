@@ -12,12 +12,14 @@ use std::{
 };
 
 mod category_settings;
+mod directory_responsiveness;
 mod native_menus;
 mod native_pickers;
 mod notices;
 mod open_with;
 mod operation_review;
 mod polish;
+mod quick_jump;
 mod quick_transfer;
 mod tab_windows;
 mod theme_sidebar;
@@ -69,9 +71,11 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("open-with-icons") => open_with::icons(handle, &entity, &root, &mut completed, cx).await,
             Ok("open-with-placement") => open_with::placement(handle, &entity, &root, &mut completed, cx).await,
             Ok("category-settings") => category_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("native-pickers") => native_pickers::run(handle, &entity, &mut completed, cx).await,
             Ok("notices") => notices::run(handle, &entity, &mut completed, cx).await,
             Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("quick-jump") => quick_jump::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("window-landing") => tab_windows::window_landing::run(handle, &entity, &mut completed, cx).await,
@@ -88,6 +92,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         let input = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("directory-responsiveness") => "Native macOS frame loop during directory navigation",
             Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
             Ok("native-menus") => "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",

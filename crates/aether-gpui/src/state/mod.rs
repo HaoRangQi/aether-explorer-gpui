@@ -1,8 +1,12 @@
 pub mod categories;
+pub mod directory_delivery;
+pub mod directory_entries;
+pub(crate) mod directory_projection;
 pub mod extensions;
 pub mod interaction;
 pub mod layout;
 pub mod projection;
+pub mod quick_jump;
 pub mod remotes;
 pub mod selection;
 pub(crate) mod tab_transfer;
@@ -43,9 +47,10 @@ pub struct Pane {
     pub category_filter: Option<categories::Filter>,
     pub generation: u64,
     pub cancel: CancelToken,
-    pub entries: Arc<Vec<FileEntry>>,
+    pub entries: Arc<directory_entries::DirectoryEntries>,
     pub projected: projection::Projection,
     pub projection_metadata: projection::ProjectionMetadata,
+    pub(crate) projection_queue: directory_projection::ProjectionQueue,
     pub selection: Selection<EntryKey>,
     pub loading: LoadState,
     pub scroll: gpui_kit::UniformListScrollHandle,
@@ -58,6 +63,8 @@ pub struct Pane {
     // Result tabs can show hidden outputs until navigation creates a new pane.
     pub reveal_hidden: bool,
     pub(crate) result_reveal: Option<transfer_target::ResultReveal>,
+    directory_read_active: bool,
+    watcher_refresh_pending: bool,
 }
 #[derive(Clone)]
 pub struct ScrollAnchor {
@@ -77,9 +84,10 @@ impl Pane {
             category_filter: None,
             generation: 0,
             cancel: CancelToken::new(),
-            entries: Arc::new(Vec::new()),
+            entries: Arc::default(),
             projected: Default::default(),
             projection_metadata: Default::default(),
+            projection_queue: Default::default(),
             selection: Default::default(),
             loading: LoadState::Loading,
             scroll: gpui_kit::UniformListScrollHandle::new(),
@@ -91,13 +99,18 @@ impl Pane {
             pending_anchor: None,
             reveal_hidden: false,
             result_reveal: None,
+            directory_read_active: false,
+            watcher_refresh_pending: false,
         }
     }
     pub fn begin(&mut self, tab_id: u64) -> RequestKey {
         self.cancel.cancel();
         self.cancel = CancelToken::new();
         self.generation += 1;
+        self.projection_queue.reset();
         self.loading = LoadState::Loading;
+        self.directory_read_active = true;
+        self.watcher_refresh_pending = false;
         let key = RequestKey {
             tab_id,
             pane_id: self.id,
@@ -108,7 +121,24 @@ impl Pane {
         }
         key
     }
+    /// Records a watcher invalidation without cancelling the current directory read.
+    /// Returns true when the caller should wait for that read to finish.
+    pub fn defer_watcher_refresh(&mut self) -> bool {
+        if !self.directory_read_active {
+            return false;
+        }
+        self.watcher_refresh_pending = true;
+        true
+    }
+    /// Marks the active read finished and returns whether one trailing refresh is required.
+    pub fn finish_directory_read(&mut self) -> bool {
+        self.directory_read_active = false;
+        std::mem::take(&mut self.watcher_refresh_pending)
+    }
     pub fn selected_entries(&self) -> Vec<FileEntry> {
+        if self.selection.selected.is_empty() {
+            return Vec::new();
+        }
         self.entries
             .iter()
             .filter(|entry| self.selection.selected.contains(&entry.key))
@@ -145,7 +175,7 @@ impl Pane {
         let changed = self.scroll_mode != mode
             || self.scroll_columns != columns
             || self.scroll_pitch != pitch;
-        if changed && self.pending_anchor.is_none() {
+        if changed && self.pending_anchor.is_none() && !self.directory_read_active {
             self.pending_anchor = self.scroll_anchor().map(|mut anchor| {
                 anchor.offset = 0.;
                 anchor
@@ -154,26 +184,9 @@ impl Pane {
         self.scroll_mode = mode;
         self.scroll_columns = columns;
         self.scroll_pitch = pitch;
-        if let Some(anchor) = self.pending_anchor.as_ref() {
-            let row = if mode == ViewMode::Grid {
-                self.projected
-                    .keys
-                    .iter()
-                    .position(|key| key == &anchor.key)
-                    .map(|index| index / columns.max(1))
-            } else {
-                self.projected.rows.iter().position(|row| matches!(row, projection::Row::Entry(index) if self.entries[*index].key == anchor.key))
-            };
-            if let Some(row) = row {
-                self.scroll
-                    .0
-                    .borrow()
-                    .base_handle
-                    .set_offset(gpui_kit::point(
-                        gpui_kit::px(0.),
-                        gpui_kit::px(-(row as f32 * pitch + anchor.offset)),
-                    ));
-                self.pending_anchor = None;
+        if self.pending_anchor.is_some() {
+            if !self.directory_read_active {
+                self.restore_scroll_anchor();
             }
         } else if changed {
             self.scroll
@@ -181,6 +194,32 @@ impl Pane {
                 .borrow()
                 .base_handle
                 .set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)));
+        }
+    }
+
+    pub(crate) fn restore_scroll_anchor(&mut self) {
+        // 只在稳定投影上定位，枚举序中的同一文件可能在完全不同的行。
+        let Some(anchor) = self.pending_anchor.take() else {
+            return;
+        };
+        let row = if self.scroll_mode == ViewMode::Grid {
+            self.projected
+                .keys
+                .iter()
+                .position(|key| key == &anchor.key)
+                .map(|index| index / self.scroll_columns.max(1))
+        } else {
+            self.projected.rows.iter().position(|row| matches!(row, projection::Row::Entry(index) if self.entries[*index].key == anchor.key))
+        };
+        if let Some(row) = row {
+            self.scroll
+                .0
+                .borrow()
+                .base_handle
+                .set_offset(gpui_kit::point(
+                    gpui_kit::px(0.),
+                    gpui_kit::px(-(row as f32 * self.scroll_pitch + anchor.offset)),
+                ));
         }
     }
 }

@@ -333,7 +333,10 @@ impl Filter {
 pub struct Counts([usize; 18]);
 impl Counts {
     pub fn add(&mut self, entry: &FileEntry) {
-        self.0[classify(entry) as usize] += 1;
+        self.add_kind(classify(entry));
+    }
+    pub fn add_kind(&mut self, kind: Kind) {
+        self.0[kind as usize] += 1;
     }
     pub fn count(&self, filter: Filter) -> usize {
         KINDS

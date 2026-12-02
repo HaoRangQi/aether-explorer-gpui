@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-snapshot-evidence",
+  "type": "native-and-regression",
+  "source": "docs/evidence/directory-snapshots.md",
+  "summary": "RED/GREEN、完整工作区、29项native、最终Clippy/fmt/release通过；三轮stress与heartbeat全部归档，残余长间隔未归因",
+  "verifier": "root与snapshot_baseline"
+}

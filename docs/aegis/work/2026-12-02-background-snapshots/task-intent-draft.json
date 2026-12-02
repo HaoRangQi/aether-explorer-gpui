@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "避免扫描中重排使主线程深克隆全部已加载条目，保留快照与投影配对并实测对照",
+  "goal": "避免扫描中重排使主线程深克隆全部已加载条目，保留快照与投影配对并实测对照",
+  "successEvidence": [],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [],
+  "scope": "DirectoryEntries存储、Pane/投影消费者与原生测量；只改当前develop，不提交推送或替换正常应用",
+  "changeKinds": [
+    "performance"
+  ],
+  "riskHints": [
+    "共享条目容器及迟到投影契约"
+  ]
+}

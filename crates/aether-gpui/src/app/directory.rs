@@ -1,5 +1,9 @@
 //! Directory listings and their projections commit as a coherent snapshot.
 use super::*;
+use crate::state::directory_entries::DirectoryEntries;
+use crate::state::directory_projection::{
+    ProjectionCompletion, ProjectionRequest, ProjectionSource,
+};
 
 impl Explorer {
     #[cfg(feature = "visual-test")]
@@ -9,6 +13,14 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         self.receive_directory_event(event, cx);
+    }
+    #[cfg(feature = "visual-test")]
+    pub(crate) fn request_watcher_refresh_for_test(
+        &mut self,
+        pane_index: usize,
+        cx: &mut Context<Self>,
+    ) {
+        self.request_watcher_refresh(pane_index, cx);
     }
     pub fn load_active(&mut self, cx: &mut Context<Self>) {
         let index = self.tab().active_pane;
@@ -33,7 +45,7 @@ impl Explorer {
         if preserve {
             pane.pending_anchor = pane.scroll_anchor();
         } else {
-            pane.entries = Arc::new(Vec::new());
+            pane.entries = Arc::default();
             pane.projected = Default::default();
         }
         let hidden = self.settings.bool("showHiddenFiles") || reveal_hidden;
@@ -42,6 +54,8 @@ impl Explorer {
         let semaphore = self.services.directory_slots.clone();
         let services = self.services.clone();
         if let Location::Local(path) = &location {
+            #[cfg(feature = "visual-test")]
+            crate::ui_test::responsiveness::bind(request, path);
             self.ensure_watcher(pane_index, path.clone(), cx);
             if !preserve {
                 self.load_local_stream(path.clone(), hidden, request, cancel, cx);
@@ -50,41 +64,46 @@ impl Explorer {
         }
         let task = services.runtime.spawn(async move {
             let _permit = semaphore.acquire_owned().await.map_err(|e| e.to_string())?;
-            tokio::task::spawn_blocking(move || match location {
-                Location::Local(path) => aether_core::fs::list_directory(&path, hidden, &cancel)
-                    .map_err(|e| e.to_string()),
-                Location::Collection(collection) => {
-                    let locations = store
-                        .list_collection(&collection)
-                        .map_err(|e| e.to_string())?;
-                    let mut entries = Vec::new();
-                    for location in locations {
-                        cancel.check().map_err(|e| e.to_string())?;
-                        if let Location::Local(path) = location
-                            && let Ok(entry) = FileEntry::from_path(&path)
-                        {
-                            entries.push(entry);
-                        }
+            tokio::task::spawn_blocking(move || {
+                let entries = match location {
+                    Location::Local(path) => {
+                        aether_core::fs::list_directory(&path, hidden, &cancel)
+                            .map_err(|e| e.to_string())
                     }
-                    Ok(entries)
-                }
-                Location::Remote { connection, path } => {
-                    let remote = remote_service;
-                    let config = remote
-                        .connections()
-                        .map_err(|e| e.to_string())?
-                        .into_iter()
-                        .find(|c| c.id == connection.0)
-                        .ok_or("连接配置不存在".to_string())?;
-                    remote
-                        .list(&config, &path, hidden, &cancel)
-                        .map(|rows| {
-                            rows.into_iter()
-                                .map(|row| row.into_file_entry(&connection.0))
-                                .collect()
-                        })
-                        .map_err(|e| e.to_string())
-                }
+                    Location::Collection(collection) => {
+                        let locations = store
+                            .list_collection(&collection)
+                            .map_err(|e| e.to_string())?;
+                        let mut entries = Vec::new();
+                        for location in locations {
+                            cancel.check().map_err(|e| e.to_string())?;
+                            if let Location::Local(path) = location
+                                && let Ok(entry) = FileEntry::from_path(&path)
+                            {
+                                entries.push(entry);
+                            }
+                        }
+                        Ok(entries)
+                    }
+                    Location::Remote { connection, path } => {
+                        let remote = remote_service;
+                        let config = remote
+                            .connections()
+                            .map_err(|e| e.to_string())?
+                            .into_iter()
+                            .find(|c| c.id == connection.0)
+                            .ok_or("连接配置不存在".to_string())?;
+                        remote
+                            .list(&config, &path, hidden, &cancel)
+                            .map(|rows| {
+                                rows.into_iter()
+                                    .map(|row| row.into_file_entry(&connection.0))
+                                    .collect()
+                            })
+                            .map_err(|e| e.to_string())
+                    }
+                };
+                entries.map(DirectoryEntries::from)
             })
             .await
             .map_err(|e| e.to_string())?
@@ -153,7 +172,7 @@ impl Explorer {
                             return false;
                         }
                         if this.active_tab == tab_index {
-                            this.load_pane_contents(pane_index, true, cx);
+                            this.request_watcher_refresh(pane_index, cx);
                         }
                         true
                     })
@@ -165,6 +184,28 @@ impl Explorer {
             }
         })
         .detach();
+    }
+    fn request_watcher_refresh(&mut self, pane_index: usize, cx: &mut Context<Self>) {
+        if self.tab_mut().panes[pane_index].defer_watcher_refresh() {
+            return;
+        }
+        self.load_pane_contents(pane_index, true, cx);
+    }
+    fn complete_directory_read(&mut self, request: RequestKey, cx: &mut Context<Self>) {
+        let Some(tab_index) = self.tabs.iter().position(|tab| tab.accepts(request)) else {
+            return;
+        };
+        let Some(pane_index) = self.tabs[tab_index]
+            .panes
+            .iter()
+            .position(|pane| pane.id == request.pane_id)
+        else {
+            return;
+        };
+        let follow_up = self.tabs[tab_index].panes[pane_index].finish_directory_read();
+        if follow_up && tab_index == self.active_tab {
+            self.load_pane_contents(pane_index, true, cx);
+        }
     }
     pub fn activate_tab(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         if index >= self.tabs.len() {
@@ -190,6 +231,10 @@ impl Explorer {
             };
             let _ = tokio::task::spawn_blocking(move || {
                 aether_core::fs::scan_local_directory(&path, hidden, request, &cancel, |event| {
+                    #[cfg(feature = "visual-test")]
+                    if matches!(event, aether_core::DirectoryEvent::Finished { .. }) {
+                        crate::ui_test::responsiveness::scan_finished(request);
+                    }
                     sender.blocking_send(event).is_ok()
                 })
             })
@@ -197,12 +242,19 @@ impl Explorer {
         });
         cx.spawn(async move |this, cx| {
             while let Some(event) = receiver.recv().await {
-                if this
-                    .update(cx, |this, cx| this.receive_directory_event(event, cx))
-                    .ok()
-                    != Some(true)
-                {
-                    break;
+                for event in crate::state::directory_delivery::split_event(event) {
+                    let is_batch = matches!(event, aether_core::DirectoryEvent::Batch { .. });
+                    if this
+                        .update(cx, |this, cx| this.receive_directory_event(event, cx))
+                        .ok()
+                        != Some(true)
+                    {
+                        return;
+                    }
+                    if is_batch {
+                        // 把下一片重新排入 GPUI 前台队列，让已就绪的输入和帧先运行。
+                        tokio::task::yield_now().await;
+                    }
                 }
             }
         })
@@ -214,33 +266,54 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> bool {
         use aether_core::DirectoryEvent;
+        #[cfg(feature = "visual-test")]
+        let delivery_started = std::time::Instant::now();
+        #[cfg(feature = "visual-test")]
+        let mut delivered_entries = 0;
         let request = match &event {
             DirectoryEvent::Batch { request, .. }
             | DirectoryEvent::Finished { request, .. }
             | DirectoryEvent::Failed { request, .. } => *request,
         };
-        let Some(tab) = self.tabs.iter_mut().find(|tab| tab.accepts(request)) else {
+        let Some(tab_index) = self.tabs.iter().position(|tab| tab.accepts(request)) else {
             return false;
         };
-        let pane = tab
+        let Some(pane_index) = self.tabs[tab_index]
             .panes
-            .iter_mut()
-            .find(|pane| pane.id == request.pane_id)
-            .unwrap();
-        let mut project = false;
-        match event {
+            .iter()
+            .position(|pane| pane.id == request.pane_id)
+        else {
+            return false;
+        };
+        let tab = &mut self.tabs[tab_index];
+        let pane = &mut tab.panes[pane_index];
+        let read_finished = match event {
             DirectoryEvent::Batch { entries, .. } => {
+                #[cfg(feature = "visual-test")]
+                {
+                    delivered_entries = entries.len();
+                }
                 let start = pane.entries.len();
                 let query = tab.query.to_lowercase();
+                #[cfg(feature = "visual-test")]
+                if Arc::strong_count(&pane.entries) > 1 {
+                    crate::ui_test::responsiveness::shared_append(request, start);
+                }
                 Arc::make_mut(&mut pane.entries).extend(entries);
                 for index in start..pane.entries.len() {
                     let entry = &pane.entries[index];
-                    pane.projected.category_counts.add(entry);
-                    if entry.display_name.to_lowercase().contains(&query)
+                    let kind = crate::state::categories::classify(entry);
+                    pane.projected.category_counts.add_kind(kind);
+                    if (query.is_empty() || entry.display_name.to_lowercase().contains(&query))
                         && pane
                             .category_filter
-                            .is_none_or(|filter| filter.matches(entry))
+                            .is_none_or(|filter| filter.matches_kind(kind))
                     {
+                        pane.projected.has_media |= matches!(
+                            kind,
+                            crate::state::categories::Kind::Images
+                                | crate::state::categories::Kind::Video
+                        );
                         pane.projected
                             .alternating_rows
                             .push(pane.projected.indices.len() % 2 == 1);
@@ -249,6 +322,7 @@ impl Explorer {
                         pane.projected.keys.push(entry.key.clone());
                     }
                 }
+                false
             }
             DirectoryEvent::Finished { warnings, .. } => {
                 pane.loading = if warnings.is_empty() {
@@ -262,7 +336,7 @@ impl Explorer {
                             .join("；"),
                     )
                 };
-                project = true;
+                true
             }
             DirectoryEvent::Failed { error, .. } => {
                 pane.loading = if pane.entries.is_empty() {
@@ -270,24 +344,38 @@ impl Explorer {
                 } else {
                     LoadState::Partial(error.to_string())
                 };
-                project = true;
+                true
             }
-        }
-        if project {
-            self.reproject_key(request, cx);
+        };
+        if read_finished {
+            self.request_projection(request, ProjectionSource::StreamEnd, cx);
         }
         cx.notify();
+        #[cfg(feature = "visual-test")]
+        crate::ui_test::responsiveness::record_directory_event(
+            request,
+            delivered_entries,
+            read_finished,
+            delivery_started.elapsed().as_secs_f64() * 1000.0,
+        );
         true
     }
     pub(crate) fn receive_directory(
         &mut self,
         request: RequestKey,
-        result: Result<Vec<FileEntry>, String>,
+        result: Result<DirectoryEntries, String>,
         cx: &mut Context<Self>,
     ) {
         match result {
-            Ok(entries) => self.project_pane(request, Some(Arc::new(entries)), cx),
-            Err(error) => self.directory_failed(request, error),
+            Ok(entries) => self.request_projection(
+                request,
+                ProjectionSource::Replacement(Arc::new(entries)),
+                cx,
+            ),
+            Err(error) => {
+                self.directory_failed(request, error);
+                self.complete_directory_read(request, cx);
+            }
         }
         cx.notify();
     }
@@ -324,8 +412,12 @@ impl Explorer {
         let entries = pane.entries.clone();
         cx.spawn(async move |this, cx| {
             let mut names = std::collections::HashMap::new();
-            for chunk in entries.chunks(24) {
-                let chunk = chunk.to_vec();
+            let mut entries = entries.iter();
+            loop {
+                let chunk = entries.by_ref().take(24).cloned().collect::<Vec<_>>();
+                if chunk.is_empty() {
+                    break;
+                }
                 let batch = this
                     .update(cx, |this, _| {
                         if !this.tabs.iter().any(|t| {
@@ -410,22 +502,40 @@ impl Explorer {
             cx,
         );
     }
-    pub(super) fn reproject_key(&self, key: RequestKey, cx: &mut Context<Self>) {
-        self.project_pane(key, None, cx);
+    pub(super) fn reproject_key(&mut self, key: RequestKey, cx: &mut Context<Self>) {
+        self.request_projection(key, ProjectionSource::ViewChange, cx);
     }
 
-    fn project_pane(
-        &self,
+    fn request_projection(
+        &mut self,
         key: RequestKey,
-        replacement: Option<Arc<Vec<FileEntry>>>,
+        source: ProjectionSource,
         cx: &mut Context<Self>,
     ) {
+        let Some(tab) = self.tabs.iter_mut().find(|tab| tab.accepts(key)) else {
+            return;
+        };
+        let pane = tab
+            .panes
+            .iter_mut()
+            .find(|pane| pane.id == key.pane_id)
+            .unwrap();
+        if let Some(request) = pane.projection_queue.request(source, &tab.query) {
+            self.project_pane(key, request, cx);
+        }
+    }
+
+    fn project_pane(&self, key: RequestKey, request: ProjectionRequest, cx: &mut Context<Self>) {
         let Some(tab) = self.tabs.iter().find(|t| t.accepts(key)) else {
             return;
         };
         let pane = tab.panes.iter().find(|p| p.id == key.pane_id).unwrap();
-        let replacing = replacement.is_some();
-        let entries = replacement.unwrap_or_else(|| pane.entries.clone());
+        let finishes_read = !matches!(request.source, ProjectionSource::ViewChange);
+        let replacing = matches!(request.source, ProjectionSource::Replacement(_));
+        let entries = match &request.source {
+            ProjectionSource::Replacement(entries) => entries.clone(),
+            _ => pane.entries.clone(),
+        };
         let input_entries = entries.clone();
         let mut metadata = pane.projection_metadata.clone();
         let category_filter = pane.category_filter;
@@ -441,7 +551,7 @@ impl Explorer {
                 if group == projection::Group::Tags {
                     metadata.tags = store.tag_assignments().map_err(|e| e.to_string())?;
                 }
-                let projected = projection::project_entries_with_metadata(
+                let projected = projection::project_directory_entries(
                     &entries, &query, sort, descending, group, &metadata,
                 );
                 Ok((projected, metadata))
@@ -450,27 +560,25 @@ impl Explorer {
                 let Some(tab) = this.tabs.iter_mut().find(|t| t.accepts(key)) else {
                     return;
                 };
-                if tab.query != query_copy
-                    || tab
-                        .panes
-                        .iter()
-                        .find(|pane| pane.id == key.pane_id)
-                        .unwrap()
-                        .category_filter
-                        != category_filter
-                    || tab.sort != sort
-                    || tab.group != group
-                    || tab.descending != descending
-                {
-                    if replacing {
-                        this.project_pane(key, Some(input_entries), cx);
-                    }
-                    return;
-                }
                 let pane = tab.panes.iter_mut().find(|p| p.id == key.pane_id).unwrap();
-                // A same-generation sort can finish after a replacement directory.
-                if !replacing && !Arc::ptr_eq(&pane.entries, &input_entries) {
-                    this.reproject_key(key, cx);
+                let matches_view = tab.query == query_copy
+                    && pane.category_filter == category_filter
+                    && tab.sort == sort
+                    && tab.group == group
+                    && tab.descending == descending;
+                let current =
+                    matches_view && (replacing || Arc::ptr_eq(&pane.entries, &input_entries));
+                // 普通查询仍由原有 debounce 请求；读取终态和同条件的新快照只续接一项。
+                let retry = !current && (finishes_read || matches_view);
+                match pane.projection_queue.complete(request, retry, &tab.query) {
+                    ProjectionCompletion::Next(next) => {
+                        this.project_pane(key, next, cx);
+                        return;
+                    }
+                    ProjectionCompletion::Obsolete => return,
+                    ProjectionCompletion::Finished => {}
+                }
+                if !current {
                     return;
                 }
                 match result {
@@ -479,6 +587,16 @@ impl Explorer {
                         pane.entries = input_entries;
                         pane.projected = projected;
                         pane.projection_metadata = metadata;
+                        if finishes_read {
+                            pane.restore_scroll_anchor();
+                        }
+                        #[cfg(feature = "visual-test")]
+                        if finishes_read {
+                            crate::ui_test::responsiveness::committed(
+                                key,
+                                pane.projected.indices.len(),
+                            );
+                        }
                         if replacing {
                             pane.loading = LoadState::Ready;
                         }
@@ -486,6 +604,10 @@ impl Explorer {
                     }
                     Err(error) if replacing => this.directory_failed(key, error),
                     Err(error) => this.error = Some(error),
+                }
+                // 尾刷可保留刚提交的成对快照。提前换代会使持续失效的目录一直丢弃排序结果。
+                if finishes_read {
+                    this.complete_directory_read(key, cx);
                 }
             },
             cx,

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-02-main-thread-responsiveness",
+  "taskIntentRef": "docs/aegis/work/2026-12-02-main-thread-responsiveness/task-intent-draft.json",
+  "baselineRefs": ["DESIGN.md", "docs/aegis/adr/implemented/architecture/2026-12-02-directory-delivery-and-paint.md"],
+  "scopeStatus": "本地目录切片、投影、可视区与实测已完成。",
+  "compatStatus": "排序、真实写入、尾随刷新、滚动锚点和跨窗回归通过。",
+  "retirementStatus": "已移除网格全量媒体扫描、空选区扫描及排序提交前的监听换代。",
+  "newRiskSignals": ["原生窗口有长帧。已测条件及样本数见目录响应性报告。"],
+  "decision": "continue"
+}

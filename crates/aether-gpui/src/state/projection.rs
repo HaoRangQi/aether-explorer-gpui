@@ -35,6 +35,7 @@ pub enum Row {
 #[derive(Clone, Debug, Default)]
 pub struct Projection {
     pub category_counts: super::categories::Counts,
+    pub has_media: bool,
     pub rows: Vec<Row>,
     pub alternating_rows: Vec<bool>,
     pub indices: Vec<usize>,
@@ -71,11 +72,61 @@ pub fn project_entries_with_metadata(
     group: Group,
     metadata: &ProjectionMetadata,
 ) -> Projection {
+    project_references(
+        &entries.iter().collect::<Vec<_>>(),
+        query,
+        sort,
+        descending,
+        group,
+        metadata,
+    )
+}
+
+/// 在后台任务中建立连续的引用索引，不复制快照内的文件条目。
+pub fn project_directory_entries(
+    entries: &super::directory_entries::DirectoryEntries,
+    query: &str,
+    sort: Sort,
+    descending: bool,
+    group: Group,
+    metadata: &ProjectionMetadata,
+) -> Projection {
+    project_references(
+        &entries.iter().collect::<Vec<_>>(),
+        query,
+        sort,
+        descending,
+        group,
+        metadata,
+    )
+}
+
+fn project_references(
+    entries: &[&FileEntry],
+    query: &str,
+    sort: Sort,
+    descending: bool,
+    group: Group,
+    metadata: &ProjectionMetadata,
+) -> Projection {
     let query = query.to_lowercase();
+    // Derived strings belong to this snapshot, not the O(n log n) comparator.
+    let names = (sort == Sort::Name).then(|| {
+        entries
+            .iter()
+            .map(|entry| entry.display_name.to_lowercase())
+            .collect::<Vec<_>>()
+    });
     let mut indices: Vec<_> = entries
         .iter()
         .enumerate()
-        .filter(|(_, e)| e.display_name.to_lowercase().contains(&query))
+        .filter(|(index, entry)| {
+            query.is_empty()
+                || match &names {
+                    Some(names) => names[*index].contains(&query),
+                    None => entry.display_name.to_lowercase().contains(&query),
+                }
+        })
         .filter(|(_, e)| {
             metadata
                 .category_filter
@@ -84,45 +135,59 @@ pub fn project_entries_with_metadata(
         .map(|(i, _)| i)
         .collect();
     if sort != Sort::Unsorted {
-        indices.sort_by(|a, b| {
-            let (a, b) = (&entries[*a], &entries[*b]);
-            let directories = b.is_dir.cmp(&a.is_dir);
+        let kinds = (sort == Sort::Kind).then(|| {
+            entries
+                .iter()
+                .map(|entry| super::categories::classify(entry).info().label.zh)
+                .collect::<Vec<_>>()
+        });
+        indices.sort_by(|&a, &b| {
+            let (left, right) = (entries[a], entries[b]);
+            let directories = right.is_dir.cmp(&left.is_dir);
             if directories != Ordering::Equal {
                 return directories;
             }
             let order = match sort {
                 Sort::Unsorted => Ordering::Equal,
-                Sort::Name => a
-                    .display_name
-                    .to_lowercase()
-                    .cmp(&b.display_name.to_lowercase()),
-                Sort::Modified => a.modified.cmp(&b.modified),
-                Sort::Created => a.created.cmp(&b.created),
-                Sort::Added => a.added.cmp(&b.added),
-                Sort::LastOpened => a.last_opened.cmp(&b.last_opened),
-                Sort::Size => a.size_bytes.cmp(&b.size_bytes),
-                Sort::Kind => kind_label(a).cmp(&kind_label(b)),
+                Sort::Name => names.as_ref().unwrap()[a].cmp(&names.as_ref().unwrap()[b]),
+                Sort::Modified => left.modified.cmp(&right.modified),
+                Sort::Created => left.created.cmp(&right.created),
+                Sort::Added => left.added.cmp(&right.added),
+                Sort::LastOpened => left.last_opened.cmp(&right.last_opened),
+                Sort::Size => left.size_bytes.cmp(&right.size_bytes),
+                Sort::Kind => kinds.as_ref().unwrap()[a].cmp(kinds.as_ref().unwrap()[b]),
             }
-            .then_with(|| a.name.cmp(&b.name));
+            .then_with(|| left.name.cmp(&right.name));
             if descending { order.reverse() } else { order }
         });
     }
     if group != Group::None {
-        indices.sort_by_key(|i| group_label(&entries[*i], group, metadata));
+        indices.sort_by_cached_key(|i| group_label(entries[*i], group, metadata));
     }
+    let has_media = indices.iter().any(|index| {
+        matches!(
+            super::categories::classify(entries[*index]),
+            super::categories::Kind::Images | super::categories::Kind::Video
+        )
+    });
     let keys = indices.iter().map(|i| entries[*i].key.clone()).collect();
     let mut rows = Vec::with_capacity(indices.len());
     let mut previous = None;
     for index in &indices {
-        let label = group_label(&entries[*index], group, metadata);
+        let label = group_label(entries[*index], group, metadata);
         if group != Group::None && previous.as_ref() != Some(&label) {
             rows.push(Row::Header(label.clone()));
             previous = Some(label);
         }
         rows.push(Row::Entry(*index));
     }
+    let mut category_counts = super::categories::Counts::default();
+    for entry in entries {
+        category_counts.add(entry);
+    }
     Projection {
-        category_counts: super::categories::Counts::from_entries(entries),
+        category_counts,
+        has_media,
         alternating_rows: alternating_rows(&rows),
         rows,
         indices,

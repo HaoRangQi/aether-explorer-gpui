@@ -59,6 +59,15 @@ impl Explorer {
 
     pub(super) fn file_viewport(&self, cx: &Context<Self>) -> impl IntoElement {
         let viewport = self.pointer.viewport.clone();
+        #[cfg(feature = "visual-test")]
+        let paint_probe = (
+            aether_core::RequestKey {
+                tab_id: self.tab().id,
+                pane_id: self.tab().pane().id,
+                generation: self.tab().pane().generation,
+            },
+            self.pointer.rows.clone(),
+        );
         let owner = cx.entity_id();
         let weak = cx.entity().downgrade();
         canvas(
@@ -70,7 +79,16 @@ impl Explorer {
                 }
                 window.insert_hitbox(bounds, HitboxBehavior::Normal)
             },
-            move |_, hitbox, window, _| {
+            move |_bounds, hitbox, window, _| {
+                #[cfg(feature = "visual-test")]
+                if paint_probe
+                    .1
+                    .borrow()
+                    .values()
+                    .any(|row| _bounds.intersects(row))
+                {
+                    crate::ui_test::responsiveness::painted(paint_probe.0);
+                }
                 // Capture before nested scrollers consume Command+wheel; honor menu occlusion.
                 let scroll_owner = weak.clone();
                 window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {

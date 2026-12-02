@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/STATUS.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-01-rustyfiles-adoption/impact-statement-draft.json",
+  "compatPlan": "保留Material体系、4/4/2后台并发、历史事实源与跨卷复制保留源；不照搬Windows默认接管/路径大小写",
+  "retirementPlan": "投影比较器重复构造和watcher读中取消路径已移除；旧Store/Windows/Tab事实源保留为唯一owner。",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-01-rustyfiles-adoption/evidence-bundle-draft-first-adoption.json"
+  ]
+}

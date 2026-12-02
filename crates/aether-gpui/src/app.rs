@@ -52,6 +52,7 @@ actions!(
         ShowSettings,
         ShowAI,
         ShowHelp,
+        ShowQuickJump,
         Escape
     ]
 );
@@ -77,6 +78,7 @@ pub enum Dialog {
     DropChoice,
     OpenWith,
     TransferTarget,
+    QuickJump,
 }
 
 pub struct Explorer {
@@ -93,6 +95,8 @@ pub struct Explorer {
     pub path_input: Entity<InputState>,
     pub path_editing: bool,
     pub search_input: Entity<InputState>,
+    pub quick_jump_input: Entity<InputState>,
+    pub(crate) quick_jump: crate::views::quick_jump::QuickJumpState,
     pub form: HashMap<&'static str, Entity<InputState>>,
     pub subscriptions: Vec<Subscription>,
     pub dialog: Option<Dialog>,
@@ -176,6 +180,8 @@ impl Explorer {
         let path_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("输入路径，按回车前往"));
         let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("搜索当前目录"));
+        let quick_jump_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("搜索已知目录和标签"));
         let mut form = HashMap::new();
         for name in [
             "name",
@@ -234,6 +240,21 @@ impl Explorer {
                     this.schedule_search(cx);
                 }
             }),
+            cx.subscribe_in(
+                &quick_jump_input,
+                window,
+                |this, input, event, window, cx| match event {
+                    InputEvent::Change => {
+                        this.quick_jump
+                            .set_query(input.read(cx).value().to_string());
+                        cx.notify();
+                    }
+                    InputEvent::PressEnter { .. } => {
+                        this.activate_quick_jump(window, cx);
+                    }
+                    _ => {}
+                },
+            ),
         ];
         subscriptions.push(cx.subscribe_in(
             &form["transfer-target"],
@@ -269,6 +290,8 @@ impl Explorer {
             path_input,
             path_editing: false,
             search_input,
+            quick_jump_input,
+            quick_jump: Default::default(),
             form,
             subscriptions,
             dialog: None,
@@ -399,7 +422,14 @@ impl Explorer {
         cx.spawn(async move |this, cx| {
             let result = task.await.map_err(|e| e.to_string()).and_then(|x| x);
             let _ = this.update(cx, |this, cx| {
+                #[cfg(feature = "visual-test")]
+                let job_started = std::time::Instant::now();
+                #[cfg(feature = "visual-test")]
+                let job_name = std::any::type_name_of_val(&done);
                 done(this, result, cx);
+                // 包含回调参数和捕获的析构，避免只计追加而遗漏旧投影释放。
+                #[cfg(feature = "visual-test")]
+                crate::ui_test::responsiveness::foreground_job(job_name, job_started);
                 cx.notify();
             });
         })
@@ -757,6 +787,9 @@ impl Explorer {
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Some(Dialog::QuickJump) {
+            self.quick_jump.close();
+        }
         if self.dialog == Some(Dialog::TransferTarget) {
             self.transfer_target.close();
             self.operation_plan = None;
@@ -974,6 +1007,7 @@ pub fn register_keymap(cx: &mut App) {
         KeyBinding::new("cmd-up", Parent, Some("Explorer")),
         KeyBinding::new("cmd-l", FocusPath, Some("Explorer")),
         KeyBinding::new("cmd-f", FocusSearch, Some("Explorer")),
+        KeyBinding::new("cmd-k", ShowQuickJump, Some("Explorer")),
         KeyBinding::new("cmd-a", SelectAll, Some("FilePane")),
         KeyBinding::new("cmd-c", CopyFiles, Some("FilePane")),
         KeyBinding::new("cmd-x", CutFiles, Some("FilePane")),

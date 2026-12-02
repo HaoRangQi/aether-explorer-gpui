@@ -8,7 +8,7 @@ use gpui_kit_material::prelude::*;
 mod transfer;
 mod transfer_target;
 impl Explorer {
-    pub fn render_dialog(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub fn render_dialog(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let Some(dialog) = self.dialog else {
             return div().into_any_element();
         };
@@ -36,8 +36,10 @@ impl Explorer {
             Dialog::OpenWith => self.t("打开方式", "Open with"),
             Dialog::DropChoice => self.t("复制还是移动？", "Copy or move?"),
             Dialog::QuitConfirm => self.t("退出 Aether Explorer", "Quit Aether Explorer"),
+            Dialog::QuickJump => self.t("快速前往", "Quick jump"),
         };
         let content = match dialog {
+            Dialog::QuickJump => self.render_quick_jump(window, cx),
             Dialog::OpenWith => self.render_open_with(cx),
             Dialog::DropChoice => div().flex().flex_col().gap_3().child(self.pointer.pending_drop.as_ref().map(|(sources,target)|format!("{} → {}",sources.len(),target.display())).unwrap_or_default()).child(MaterialButton::new("drop-copy").variant(ButtonVariant::Tonal).child(self.t("复制到此处", "Copy here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(false,window,cx)))).child(MaterialButton::new("drop-move").variant(ButtonVariant::Outlined).child(self.t("移动到此处", "Move here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(true,window,cx)))).into_any_element(),
             Dialog::Extension => self.render_extension_editor(cx),
@@ -134,6 +136,7 @@ impl Explorer {
                         ("⌘I", "属性预览"),
                         ("⌘⇧.", "显示隐藏文件"),
                         ("⌘⇧R", "AI 文件助手"),
+                        ("⌘K", "快速前往已知目录或标签"),
                         ("⌘[ / ]", "后退 / 前进"),
                     ]
                     .into_iter()
@@ -244,7 +247,8 @@ impl Explorer {
             .when(
                 dialog != Dialog::Help
                     && dialog != Dialog::DropChoice
-                    && dialog != Dialog::OpenWith,
+                    && dialog != Dialog::OpenWith
+                    && dialog != Dialog::QuickJump,
                 |d| {
                     d.action(
                         MaterialButton::new("dialog-confirm")

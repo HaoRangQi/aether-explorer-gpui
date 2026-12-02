@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-02",
+  "repositoryBranch": "develop",
+  "baseCommit": "0ee9bf0",
+  "candidate": "uncommitted working tree: projection key preparation, watcher refresh coalescing and Quick Jump",
+  "result": "research and three compatible adoption slices verified; path-local refresh, safe retry and persistent shelf remain separate candidates",
+  "research": {
+    "sourceRepository": "gelenmedya/rustyfiles",
+    "sourceCommit": "7bf2a7c2c9540b5ebe50f557f28370bca92f5b13",
+    "report": "docs/research/2026-12-01-rustyfiles.md",
+    "adoptionBrief": "docs/aegis/specs/2026-12-01-rustyfiles-adoption-brief.md",
+    "mechanismsReviewed": 23,
+    "guiEvidence": "README Windows list/grid images inspected; competitor GUI not run",
+    "upstreamCoreTests": {
+      "passed": 413,
+      "failed": 0,
+      "ignored": 57,
+      "environment": "read-only source copied into an isolated minimal workspace on macOS"
+    }
+  },
+  "checks": [
+    {
+      "command": "cargo test --workspace --locked",
+      "exitCode": 0,
+      "passed": 212,
+      "failed": 0,
+      "ignored": 2,
+      "ignoredReasons": [
+        "opt-in benchmark explicitly run in release",
+        "pre-existing native terminal fixture"
+      ],
+      "verifiedAgainOn": "2026-12-02"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
+      "exitCode": 0
+    },
+    {
+      "command": "cargo fmt --all --check",
+      "exitCode": 0
+    },
+    {
+      "command": "cargo build -p aether-gpui --features visual-test --locked",
+      "exitCode": 0
+    },
+    {
+      "command": "codesign --verify --deep --strict /tmp/Aether Projection QA 20261201.app",
+      "exitCode": 0
+    },
+    {
+      "command": "AETHER_GPUI_DATA_DIR=<isolated-profile> GPUI_A11Y_ACTIVE=1 <signed-QA>/Contents/MacOS/aether-gpui --ui-smoke <report>",
+      "exitCode": 0,
+      "checksPassed": 15,
+      "report": "rustyfiles-projection-native.json",
+      "screenshot": "rustyfiles-projection-native.png",
+      "screenshotReviewed": true
+    },
+    {
+      "command": "python3 -B -m unittest discover -s scripts -p test_check_docs.py",
+      "exitCode": 0,
+      "passed": 12
+    },
+    {
+      "command": "AGENT_NOTE_ROOT=docs/aegis/adr npx --no-install tsx <note-skill>/scripts/verify-agent-note-tree.ts",
+      "exitCode": 0,
+      "notes": 12
+    },
+    {
+      "command": "AGENT_NOTE_ROOT=docs/aegis/adr npx --no-install tsx <note-skill>/scripts/verify-agent-note-format.ts",
+      "exitCode": 0,
+      "notes": 12
+    },
+    {
+      "command": "AGENT_NOTE_ROOT=docs/aegis/adr npx --no-install tsx <note-skill>/scripts/verify-archived-agent-notes.ts",
+      "exitCode": 0,
+      "archives": 0
+    },
+    {
+      "command": "cargo test -p aether-gpui --test quick_jump --test ui_state --locked",
+      "exitCode": 0,
+      "passed": 16,
+      "failed": 0,
+      "verifiedAgainOn": "2026-12-02"
+    },
+    {
+      "command": "AETHER_GPUI_DATA_DIR=<isolated-profile> GPUI_HEADLESS=1 AETHER_UI_SCENARIO=quick-jump target/debug/aether-gpui --ui-smoke <report.json>",
+      "exitCode": 0,
+      "passed": 6,
+      "report": "rustyfiles-quick-jump.json",
+      "updatedOn": "2026-12-02"
+    },
+    {
+      "command": "python3 scripts/check-docs.py",
+      "exitCode": 0
+    }
+  ],
+  "performance": "rustyfiles-projection-benchmark.json",
+  "architectureAlignment": {
+    "result": "aligned",
+    "owners": "state/projection, app/directory, Pane, AppServices and core operations retained",
+    "publicApiChanges": false,
+    "schemaChanges": false,
+    "newServices": 0,
+    "newDependencies": 0,
+    "retirement": "repeated per-comparison String allocation removed; no dual comparator retained",
+    "temporaryMemory": "O(n) name/group keys per invocation"
+  },
+  "delivery": {
+    "sourceChanged": true,
+    "gitCommitCreated": false,
+    "pushed": false,
+    "normalAppReplaced": false,
+    "currentDeliveredBuild": 8,
+    "newWorkflowsImplemented": true,
+    "implementedWorkflows": [
+      "directory refresh coalescing",
+      "known-location Quick Jump"
+    ],
+    "remainingCandidates": [
+      "path-local directory updates",
+      "historical safe retry",
+      "persistent shelf"
+    ]
+  },
+  "limits": [
+    "synthetic projection timings include allocation instrumentation; no disk/startup/frame performance claim",
+    "refresh scenario controls Pane read lifecycle; no real large-directory latency claim",
+    "Quick Jump covers known locations only; no full-disk index",
+    "real hardware mouse, external disks and competitor Windows native behavior not covered"
+  ],
+  "adoptionSlices": {
+    "projectionAllocation": {
+      "implemented": true,
+      "evidence": "rustyfiles-projection-benchmark.json"
+    },
+    "directoryRefreshCoalescing": {
+      "implemented": true,
+      "evidence": "rustyfiles-refresh-native.json"
+    },
+    "quickJumpKnownLocations": {
+      "implemented": true,
+      "evidence": "rustyfiles-quick-jump.json"
+    }
+  }
+}

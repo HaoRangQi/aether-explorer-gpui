@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-02-background-snapshots",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-02-background-snapshots/todo-checkpoint-draft.json",
+  "resumeInstruction": "性能当前由用户明确暂停，不自动恢复；先接插队任务。用户另授权本次将当前GPUI进度提交并推送到backup/performance-checkpoint-20261202备份分支。恢复时以当前GPUI源码、本检查点及备份提交为准，旧provider及transcript只读，不恢复旧会话。不并入master/develop，不替换正常build8/profile",
+  "knownPartialWork": [
+    "分块快照、单运行投影合并与query debounce修复已验收；workspace234通过2既有忽略，default/stress与29项原生行为通过",
+    "50ms缺口内状态已分析：viewport已对齐、active/visible/occlusion正常、Metal未暂停；不能继续把resize或窗口隐藏当成原因",
+    "可选ui-profiler journal已实现；owner报告离线窄check/Clippy、2项helper测试及visual-test兼容check通过；未release/native"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-02-background-snapshots/10-intent.md",
+    "docs/aegis/work/2026-12-02-background-snapshots/20-checkpoint.md",
+    "docs/aegis/work/2026-12-02-background-snapshots/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "首1k仍有68–76ms帧间隔，100k捕获前62.567ms唤醒缺口；旧360.820ms帧间隔、21.916s帧缺席与1031.178ms唤醒异常未归因，帧缺席不等于同长连续阻塞",
+    "journal代码与窄检查完成不代表实际事件采集、lost完整性或长延迟已验收；恢复后需要独立release和原生采集",
+    "Cargo.lock仅新增本地已有hdrhistogram7.6.0及两条依赖边，无已有版本变化；诊断feature默认关闭，产品机制验收证据仍适用"
+  ]
+}

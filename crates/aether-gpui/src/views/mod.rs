@@ -13,6 +13,7 @@ pub mod network;
 pub mod operations;
 pub mod preview;
 pub mod providers;
+pub(crate) mod quick_jump;
 mod scrollbars;
 pub mod settings;
 mod shortcut_rules;
@@ -238,6 +239,9 @@ impl Render for Explorer {
                     return;
                 }
                 this.show_dialog(Dialog::Help, window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &ShowQuickJump, window, cx| {
+                this.show_quick_jump(window, cx);
             }))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
                 if cx.global::<crate::views::native::Windows>().1.is_some() {

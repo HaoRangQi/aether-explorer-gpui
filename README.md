@@ -6,7 +6,7 @@
 
 ## 开发分支
 
-本仓库本地和远端均只保留`gpui`，GitHub默认分支也是`gpui`；开发、修复与验收统一在此继续。本地`gpui`跟踪`origin/gpui`。此前`main`、`feat/view-zoom`、`feat/tab-window-drag`和`feat/quick-transfer`的提交已全部纳入，旧分支已清理；历史报告中的分支名保留采样时含义。整合范围见[当前状态](docs/STATUS.md#统一开发分支)。
+`master`是稳定主线与GitHub默认分支，`develop`是日常集成入口。小范围工作直接进`develop`；任务复杂度上升时，再从`develop`切出`feature/*`或`fix/*`，验收后合回`develop`，稳定发布时合回`master`。暂停任务可用独立`backup/*`分支保存进度。仓库状态见[当前状态](docs/STATUS.md#开发分支)。
 
 ## 运行
 

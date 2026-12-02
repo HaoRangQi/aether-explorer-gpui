@@ -1,6 +1,29 @@
 # 验证证据
 
-本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 8**，对应修复代码与本清单一同提交；整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
+本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 8**；源码工作区的后续改动尚未封装替换产品。整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
+
+## 本地大目录的窗口响应
+
+实测覆盖 900 × 600 原生窗口打开 1 千、1 万和 10 万项目录。分别记录首项绘制、完整排序绘制及加载期间 `⌘L` 获得焦点的时间，区分已有文件和刚批量创建文件两种条件。[测量、原始帧序列与复现步骤](directory-responsiveness.md)
+
+扫描中修改查询和排序的后续测量复现了共享条目向量的整表复制。64 项分块快照降低了共享追加开销，并保留过期结果校验；三轮压力数据同时保留尚未归因的长帧。[快照机制、同夹具对照与消费者回归](directory-snapshots.md)
+
+## Rustyfiles研究与投影源码改进
+
+[研究报告](../research/2026-12-01-rustyfiles.md)核实固定源码的23项机制与适用性。首批投影优化的[完整release数列](rustyfiles-projection-benchmark.json)保留旧实现、中间反例和最终结果；只有内存投影被计时，不包含磁盘、启动或绘制。[验证汇总](rustyfiles-research-verification.json)记录212项工作区测试、fmt/Clippy与[15项原生交互](rustyfiles-projection-native.json)。投影、刷新合并和快速跳转源码均留在`develop`未提交工作区；正常应用未替换。原生PNG为已查看的隔离采样，快速跳转的浅深色截图已随证据保留。
+
+## 读取期间的目录刷新合并
+
+[原生回归](rustyfiles-refresh-native.json)覆盖重复watcher失效、读中不取消、只安排一个尾刷及读中新增文件最终可见。受控慢读模拟的是Pane读取生命周期，不是人为延迟的10万目录I/O测试；报告不包含刷新时延或帧时间结论。使用单独隔离profile，正常build 8与用户数据未触碰。
+
+## 目录与标签快速跳转
+
+[专项证据](rustyfiles-quick-jump.json)覆盖`⌘K`/工具栏入口、收藏与最近位置合并、同名路径、离线收藏、过期最近目录、当前窗口和跨窗口精确标签激活、过滤、方向键、Enter、Escape以及`900×600`浅深色实际渲染。候选只来自已知位置，不建立全盘索引或第二份历史；截图是隔离 visual-test 构建，不代表正常 build 8 已安装或替换。
+
+| 主题 | 截图 |
+| --- | --- |
+| 浅色 900×600 | [quick-jump-light](rustyfiles-quick-jump-captures/quick-jump-light-900x600.png) |
+| 深色 900×600 | [quick-jump-dark](rustyfiles-quick-jump-captures/quick-jump-dark-900x600.png) |
 
 ## 原生菜单闪退修复源码
 

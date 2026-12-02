@@ -60,6 +60,7 @@ pub(crate) fn suspend(tab: &mut Tab) {
         pane.cancel.cancel();
         pane.watcher_cancel.cancel();
         pane.generation += 1;
+        pane.projection_queue.reset();
         pane.watching = false;
         pane.watcher_cancel = aether_core::CancelToken::new();
         pane.scroll = gpui_kit::UniformListScrollHandle::new();
