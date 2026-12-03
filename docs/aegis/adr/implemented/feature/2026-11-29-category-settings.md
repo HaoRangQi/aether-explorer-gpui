@@ -12,6 +12,10 @@ Status: implemented
 
 2026-12-03 表现层修订：外观和文件行为作为首轮 MD3 样例，主题预览置顶，普通开关采用 24dp 外轮廓的连续行，组标题移到表面之外，其他设置暂沿用原结构。预览只读活动 Pane 已加载投影和现有主题。分类过渡使用窗口局部 Material token 状态；连续改选沿用进度，只挂载当前表单。设置、输入草稿、持久化与文件状态仍归原 owner，不创建配置副本或第二套保存链。具体布局与动效约定同步至 `DESIGN.md`，验证入口见[首轮计划](../../../plans/2026-12-03-md3-settings.md)。
 
+同日控件修订替换常驻文本输入：13 项数值共用 `settings/numeric.rs` 的 MaterialSlider；`settings/colors.rs` 以 ColorPickerState 和 HSL 滑块承接强调色及 15 项覆盖；字体、首页和本地壁纸使用选择器。控件持有窗口局部交互值，拖动不写设置，Release 才调用原 `set_setting`，键盘与辅助技术使用同一提交事件。非交互状态按 Settings 同步，保留导入、重载、外部入口和原数值范围。历史清理继续由已有设置副作用触发，不随每次 MouseMove 执行。
+
+真正的文字内容通过 `Dialog::Preference` 编辑，`settings/text_edit.rs` 持有视图与提交验证，输入沿用现有 `form` 和 Dialog 生命周期。取消不写配置；配色默认给出可用名称，同名更新保留 ID；编辑既有禁用脚本保留禁用状态，待审核脚本经保存后启用。删除旧 `setting_inputs`／`setting_subscriptions` 与 Enter 保存 helper，避免新旧输入状态并存。设置底布统一 surface-container，连续行和分组使用 surface-container-lowest。当前检查与截图见[控件验收](../../../../evidence/settings-controls.md)。
+
 新窗口默认展开个人收藏、设备、远程访问，收起类型、位置、标签；手动展开继续保留在当前窗口。主题同步与默认初态的修复见[侧栏与主题一致性](../bug-fix/2026-11-30-sidebar-theme-coherence.md)。
 
 ## Alternatives considered

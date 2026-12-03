@@ -220,12 +220,10 @@ async fn theme_controls(
     let seed = theme::SEEDS[3].1;
     let expected = theme::palette(seed, true);
     ensure!(
-        inspect(handle, entity, cx, |this, _, cx| {
+        inspect(handle, entity, cx, |this, _, _| {
             this.seed == seed
                 && this.dark
-                && this.setting_inputs.get("accentColor").is_some_and(|input| {
-                    input.read(cx).value().as_ref() == this.settings.string("accentColor")
-                })
+                && theme::parse_hex(this.settings.string("accentColor")) == Some(seed)
                 && [
                     ColorRole::PRIMARY,
                     ColorRole::SECONDARY_CONTAINER,
@@ -234,69 +232,56 @@ async fn theme_controls(
                 .iter()
                 .all(|role| material::scheme().get(*role) == expected.get(*role))
         })?,
-        "rapid choices did not converge on the last seed, input and painted palette"
+        "rapid choices did not converge on the last seed, saved color and painted palette"
     );
     completed.push("rapid-seed-and-mode-choices-settle-on-the-last-saved-painted-theme");
 
-    category_settings::reveal_setting(handle, 0, "settings-input-accentColor", cx)?;
-    click(handle, "settings-input-accentColor", cx)?;
-    key(handle, "cmd-a", cx)?;
-    text(handle, "#6EAAA0", cx)?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.seed == seed)?,
-        "typing an accent applied it before Enter"
-    );
+    let accent = settings_controls::choose_color(handle, entity, "accentColor", 46, cx).await?;
     click(handle, ("settings-section", 1usize), cx)?;
     click(handle, ("settings-section", 0usize), cx)?;
-    category_settings::reveal_setting(handle, 0, "settings-input-accentColor", cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-color-accentColor", cx)?;
+    settings_controls::no_text_inputs(handle, cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, cx| {
-            this.setting_inputs
-                .get("accentColor")
-                .is_some_and(|input| input.read(cx).value().as_ref() == "#6EAAA0")
-        })?,
-        "switching settings sections discarded the unsaved input"
-    );
-    click(handle, "settings-input-accentColor", cx)?;
-    key(handle, "enter", cx)?;
-    saved(handle, entity, cx).await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.seed == 0x6eaaa0
+        inspect(handle, entity, cx, |this, _, _| Some(this.seed)
+            == theme::parse_hex(&accent)
             && this
                 .services
                 .store
                 .load_settings()
-                .is_ok_and(|saved| saved.string("accentColor") == "#6EAAA0"))?,
-        "Enter did not persist the custom accent"
+                .is_ok_and(|saved| saved.string("accentColor") == accent))?,
+        "color picker did not retain the saved accent across section navigation"
     );
-    completed.push("text-input-keeps-enter-save-semantics-and-survives-section-navigation");
+    completed.push("custom-accent-picker-saves-and-survives-section-navigation-without-hex-input");
 
     category_settings::reveal_setting(handle, 0, "settings-advanced-colors-toggle", cx)?;
     click(handle, "settings-advanced-colors-toggle", cx)?;
     polish::frames(handle, cx, 50).await?;
     category_settings::reveal_setting(handle, 0, "settings-advanced-colors-toggle", cx)?;
     polish::capture(handle, "md3-advanced-colors", cx)?;
-    category_settings::reveal_setting(handle, 0, "settings-input-colorSelectedBg", cx)?;
-    click(handle, "settings-input-colorSelectedBg", cx)?;
-    key(handle, "cmd-a", cx)?;
-    text(handle, "#234567", cx)?;
-    key(handle, "enter", cx)?;
-    saved(handle, entity, cx).await?;
+    let selected =
+        settings_controls::choose_color(handle, entity, "colorSelectedBg", 62, cx).await?;
     category_settings::reveal_setting(handle, 0, ("seed", 0usize), cx)?;
     click(handle, ("seed", 0usize), cx)?;
     polish::frames(handle, cx, 50).await?;
     ensure!(
         inspect(handle, entity, cx, |_, _, _| theme::tokens().selected_bg
-            == rgb(0x234567))?,
+            == rgb(theme::parse_hex(&selected).unwrap()))?,
         "theme selection discarded the custom selection color"
     );
     palette_library(handle, entity, completed, cx).await?;
-    category_settings::reveal_setting(handle, 0, "settings-input-colorSelectedBg", cx)?;
-    click(handle, "settings-input-colorSelectedBg", cx)?;
-    key(handle, "cmd-a", cx)?;
-    key(handle, "backspace", cx)?;
-    key(handle, "enter", cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-color-reset-colorSelectedBg", cx)?;
+    click(handle, "settings-color-reset-colorSelectedBg", cx)?;
     saved(handle, entity, cx).await?;
+    polish::frames(handle, cx, 50).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .string("colorSelectedBg")
+            .is_empty()
+            && theme::tokens().selected_bg
+                == material::color(ColorRole::SECONDARY_CONTAINER))?,
+        "Use theme did not clear the explicit selection override"
+    );
     category_settings::reveal_setting(handle, 0, "settings-advanced-colors-toggle", cx)?;
     click(handle, "settings-advanced-colors-toggle", cx)?;
     polish::frames(handle, cx, 50).await?;
@@ -320,7 +305,7 @@ async fn palette_library(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    let (original, seed, accent) = inspect(handle, entity, cx, |this, _, _| {
+    let (original, seed, accent, selected) = inspect(handle, entity, cx, |this, _, _| {
         (
             this.settings.values["customColorPalettes"]
                 .as_array()
@@ -328,6 +313,7 @@ async fn palette_library(
                 .unwrap_or_default(),
             this.seed,
             this.settings.string("accentColor").to_owned(),
+            this.settings.string("colorSelectedBg").to_owned(),
         )
     })?;
     let name = format!(
@@ -337,69 +323,77 @@ async fn palette_library(
     category_settings::reveal_setting(handle, 0, "settings-palette-library-toggle", cx)?;
     click(handle, "settings-palette-library-toggle", cx)?;
     polish::frames(handle, cx, 50).await?;
-    category_settings::reveal_setting(handle, 0, "palette-name", cx)?;
-    click(handle, "palette-name", cx)?;
+    category_settings::reveal_setting(handle, 0, "save-palette", cx)?;
+    click(handle, "save-palette", cx)?;
+    click(handle, "preference-value", cx)?;
     key(handle, "cmd-a", cx)?;
     text(handle, &name, cx)?;
+    click(handle, "dialog-cancel", cx)?;
+    settings_controls::no_text_inputs(handle, cx)?;
+    ensure!(
+        inspect(
+            handle,
+            entity,
+            cx,
+            |this, _, _| this.settings.values["customColorPalettes"].as_array() == Some(&original)
+        )?,
+        "cancelling a palette name created a palette"
+    );
     category_settings::reveal_setting(handle, 0, "settings-palette-library-toggle", cx)?;
     click(handle, "settings-palette-library-toggle", cx)?;
     super::super::BOUNDS.with(|all| {
         all.borrow_mut()
-            .remove(&(handle.window_id(), "palette-name".into()));
+            .remove(&(handle.window_id(), "save-palette".into()));
     });
     entity.update(cx, |_, cx| cx.notify());
     draw(handle, cx)?;
     ensure!(
-        bounds(handle, "palette-name").is_err(),
+        bounds(handle, "save-palette").is_err(),
         "palette library stayed mounted after closing"
     );
     click(handle, "settings-palette-library-toggle", cx)?;
     polish::frames(handle, cx, 50).await?;
-    category_settings::reveal_setting(handle, 0, "palette-name", cx)?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, cx| this
-            .setting_inputs
-            .get("palette-name")
-            .is_some_and(|input| input.read(cx).value().as_ref() == name))?,
-        "reopening the palette library discarded its unsaved name"
-    );
     category_settings::reveal_setting(handle, 0, "save-palette", cx)?;
     click(handle, "save-palette", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, cx| !this
+            .input("preference-value", cx)
+            .is_empty())?,
+        "palette dialog has no suggested name"
+    );
+    click(handle, "preference-value", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, &name, cx)?;
+    click(handle, "preference-save", cx)?;
     saved(handle, entity, cx).await?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, cx| {
+        inspect(handle, entity, cx, |this, _, _| {
             let palettes = &this.settings.values["customColorPalettes"];
             palettes.as_array().is_some_and(|palettes| {
                 palettes.len() == original.len() + 1
                     && palettes[0]["name"] == name
                     && palettes[0]["accentColor"] == accent
-                    && palettes[0]["colors"]["colorSelectedBg"] == "#234567"
+                    && palettes[0]["colors"]["colorSelectedBg"] == selected
             }) && this
                 .services
                 .store
                 .load_settings()
                 .is_ok_and(|saved| saved.values["customColorPalettes"] == *palettes)
-                && this
-                    .setting_inputs
-                    .get("palette-name")
-                    .is_some_and(|input| input.read(cx).value().is_empty())
+                && this.dialog.is_none()
         })?,
-        "saving a named palette did not persist its seed and override or clear its draft"
+        "saving a named palette did not persist its seed and override or close its editor"
     );
     category_settings::reveal_setting(handle, 0, "settings-palette-library-toggle", cx)?;
     polish::frames(handle, cx, 50).await?;
     polish::capture(handle, "md3-saved-palette", cx)?;
     category_settings::reveal_setting(handle, 0, ("seed", 4usize), cx)?;
     click(handle, ("seed", 4usize), cx)?;
-    category_settings::reveal_setting(handle, 0, "settings-input-colorSelectedBg", cx)?;
-    click(handle, "settings-input-colorSelectedBg", cx)?;
-    key(handle, "cmd-a", cx)?;
-    text(handle, "#456789", cx)?;
-    key(handle, "enter", cx)?;
-    saved(handle, entity, cx).await?;
+    let changed =
+        settings_controls::choose_color(handle, entity, "colorSelectedBg", 28, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.seed != seed
-            && this.settings.string("colorSelectedBg") == "#456789")?,
+            && changed != selected
+            && this.settings.string("colorSelectedBg") == changed)?,
         "palette application fixture did not change both the seed and override"
     );
     category_settings::reveal_setting(handle, 0, ("apply-palette", 0usize), cx)?;
@@ -410,11 +404,11 @@ async fn palette_library(
         inspect(handle, entity, cx, |this, _, _| {
             this.seed == seed
                 && this.settings.string("accentColor") == accent
-                && this.settings.string("colorSelectedBg") == "#234567"
-                && theme::tokens().selected_bg == rgb(0x234567)
+                && this.settings.string("colorSelectedBg") == selected
+                && theme::tokens().selected_bg == rgb(theme::parse_hex(&selected).unwrap())
                 && this.services.store.load_settings().is_ok_and(|saved| {
                     saved.string("accentColor") == accent
-                        && saved.string("colorSelectedBg") == "#234567"
+                        && saved.string("colorSelectedBg") == selected
                 })
         })?,
         "applying the saved palette did not restore its seed and explicit selection color"
@@ -434,7 +428,7 @@ async fn palette_library(
     category_settings::reveal_setting(handle, 0, "settings-palette-library-toggle", cx)?;
     click(handle, "settings-palette-library-toggle", cx)?;
     completed.push(
-        "palette-library-keeps-collapsed-drafts-and-saves-applies-deletes-seed-and-overrides",
+        "palette-library-cancels-explicit-name-editor-and-saves-applies-deletes-seed-and-overrides",
     );
     Ok(())
 }

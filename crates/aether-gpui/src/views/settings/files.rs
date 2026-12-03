@@ -50,14 +50,38 @@ impl Explorer {
             .settings_section("home", "默认首页", "Default home")
             .child(
                 Self::settings_surface()
-                    .child(self.setting_input("defaultHomePath", "默认首页", window, cx))
+                    .child(
+                        div()
+                            .id("settings-value-defaultHomePath")
+                            .role(accesskit::Role::Label)
+                            .aria_label(self.settings.string("defaultHomePath").to_owned())
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(15.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(
+                                if self.settings.string("defaultHomePath") == "aether://favorites" {
+                                    self.t("收藏", "Favorites")
+                                } else {
+                                    self.settings.string("defaultHomePath").to_owned()
+                                },
+                            )
+                            .map(|value| {
+                                crate::ui_test::probe("settings-value-defaultHomePath", value)
+                            }),
+                    )
                     .child(self.render_home_settings(cx)),
             );
         let terminal = self.settings_section("terminal", "终端", "Terminal").child(
             Self::settings_surface()
                 .child(self.render_terminal_picker(cx))
-                .child(self.setting_input("terminalArgs", "终端参数", window, cx))
-                .child(self.setting_input("customTerminalCommand", "自定义终端命令", window, cx)),
+                .child(self.setting_text_action("terminalArgs", "终端参数", window, cx))
+                .child(self.setting_text_action(
+                    "customTerminalCommand",
+                    "自定义终端命令",
+                    window,
+                    cx,
+                )),
         );
         let backup = self
             .settings_section("backup", "设置备份", "Settings backup")

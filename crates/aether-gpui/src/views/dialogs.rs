@@ -39,8 +39,10 @@ impl Explorer {
             Dialog::DropChoice => self.t("复制还是移动？", "Copy or move?"),
             Dialog::QuitConfirm => self.t("退出 Aether Explorer", "Quit Aether Explorer"),
             Dialog::QuickJump => self.t("快速前往", "Quick jump"),
+            Dialog::Preference(edit) => self.preference_title(edit),
         };
         let content = match dialog {
+            Dialog::Preference(edit) => self.render_preference_editor(edit, cx),
             Dialog::QuickJump => self.render_quick_jump(window, cx),
             Dialog::OpenWith => self.render_open_with(cx),
             Dialog::DropChoice => div().flex().flex_col().gap_3().child(self.pointer.pending_drop.as_ref().map(|(sources,target)|format!("{} → {}",sources.len(),target.display())).unwrap_or_default()).child(MaterialButton::new("drop-copy").variant(ButtonVariant::Tonal).child(self.t("复制到此处", "Copy here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(false,window,cx)))).child(MaterialButton::new("drop-move").variant(ButtonVariant::Outlined).child(self.t("移动到此处", "Move here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(true,window,cx)))).into_any_element(),
@@ -314,6 +316,8 @@ impl Explorer {
                                 } else {
                                     self.t("生成操作计划", "Generate plan")
                                 }
+                            } else if matches!(dialog, Dialog::Preference(_)) {
+                                self.t("保存", "Save")
                             } else if dialog == Dialog::Transfer {
                                 self.transfer_labels().1
                             } else if dialog == Dialog::TransferTarget {
@@ -330,7 +334,14 @@ impl Explorer {
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.submit_dialog(window, cx)),
                             )
-                            .map(|element| crate::ui_test::probe("dialog-confirm", element)),
+                            .map(|element| {
+                                let element = crate::ui_test::probe("dialog-confirm", element);
+                                if matches!(dialog, Dialog::Preference(_)) {
+                                    crate::ui_test::probe("preference-save", element)
+                                } else {
+                                    element
+                                }
+                            }),
                     )
                 },
             )
@@ -345,6 +356,7 @@ impl Explorer {
             .map(|e| e.path.clone())
             .collect::<Vec<_>>();
         match self.dialog {
+            Some(Dialog::Preference(edit)) => self.save_preference_edit(edit, window, cx),
             Some(Dialog::QuitConfirm) => self.cancel_tasks_then_quit(cx),
             Some(Dialog::Extension) => self.save_extension(cx),
             Some(Dialog::ExtensionRun) => self.execute_extension(cx),

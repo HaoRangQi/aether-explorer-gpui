@@ -84,6 +84,7 @@ pub enum Dialog {
     TransferTarget,
     FileTrays,
     QuickJump,
+    Preference(crate::views::settings::PreferenceEdit),
 }
 
 pub struct Explorer {
@@ -126,8 +127,6 @@ pub struct Explorer {
     pub list_scroll: UniformListScrollHandle,
     pub typeahead: String,
     pub typeahead_at: Instant,
-    pub setting_inputs: HashMap<String, Entity<InputState>>,
-    pub setting_subscriptions: HashMap<String, Subscription>,
     pub assets: crate::views::appearance::VisualAssets,
     pub search_generation: u64,
     pub fonts: Vec<String>,
@@ -211,6 +210,7 @@ impl Explorer {
             "transfer-target",
             "transfer-folder",
             "tray-name",
+            "preference-value",
         ] {
             form.insert(
                 name,
@@ -276,6 +276,17 @@ impl Explorer {
             },
         ));
         subscriptions.push(cx.subscribe_in(
+            &form["preference-value"],
+            window,
+            |this, _, event, window, cx| {
+                if matches!(event, InputEvent::PressEnter { .. })
+                    && matches!(this.dialog, Some(Dialog::Preference(_)))
+                {
+                    this.submit_dialog(window, cx);
+                }
+            },
+        ));
+        subscriptions.push(cx.subscribe_in(
             &form["transfer-folder"],
             window,
             |this, _, event, _, cx| {
@@ -324,8 +335,6 @@ impl Explorer {
             list_scroll: UniformListScrollHandle::new(),
             typeahead: String::new(),
             typeahead_at: Instant::now(),
-            setting_inputs: HashMap::new(),
-            setting_subscriptions: HashMap::new(),
             assets: Default::default(),
             search_generation: 0,
             fonts: Vec::new(),
@@ -511,8 +520,6 @@ impl Explorer {
             |this, result, cx| match result {
                 Ok(settings) => {
                     this.settings = settings;
-                    this.setting_inputs.clear();
-                    this.setting_subscriptions.clear();
                     this.language = if this.settings.string("language") == "en" {
                         Language::English
                     } else {
@@ -829,6 +836,7 @@ impl Explorer {
             Dialog::Provider => Some("provider-name"),
             Dialog::TransferTarget => Some("transfer-target"),
             Dialog::FileTrays => Some("tray-name"),
+            Dialog::Preference(_) => Some("preference-value"),
             _ => None,
         };
         if let Some(field) = focus_field {

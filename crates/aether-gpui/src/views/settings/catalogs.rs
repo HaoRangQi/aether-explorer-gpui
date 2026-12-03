@@ -2,7 +2,7 @@ use super::*;
 use serde_json::json;
 use std::{collections::HashMap, io::Read, path::Path};
 
-const COLOR_ROLES: &[&str] = &[
+pub(super) const COLOR_ROLES: &[&str] = &[
     "colorIcon",
     "colorSelectedFg",
     "colorSelectedBg",
@@ -21,32 +21,6 @@ const COLOR_ROLES: &[&str] = &[
 ];
 
 impl Explorer {
-    fn preference_draft(
-        &mut self,
-        key: &str,
-        initial: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Entity<InputState> {
-        if let Some(input) = self.setting_inputs.get(key) {
-            return input.clone();
-        }
-        let input = cx.new(|cx| {
-            let mut state = InputState::new(window, cx);
-            state.set_value(initial.to_owned(), window, cx);
-            state
-        });
-        self.setting_inputs.insert(key.to_owned(), input.clone());
-        input
-    }
-
-    pub(super) fn forget_preference_inputs(&mut self, prefix: &str) {
-        self.setting_inputs
-            .retain(|key, _| !key.starts_with(prefix));
-        self.setting_subscriptions
-            .retain(|key, _| !key.starts_with(prefix));
-    }
-
     /// Validate the complete change before any persistence or appearance effect.
     fn preference_batch(&mut self, updates: Vec<(&str, Value)>, cx: &mut Context<Self>) {
         let mut next = self.settings.clone();
@@ -85,7 +59,6 @@ impl Explorer {
                                     match aether_core::Settings::local_path_value(&path) {
                                         Ok(value) => {
                                             this.set_setting("defaultHomePath", value, cx);
-                                            this.forget_preference_inputs("defaultHomePath");
                                         }
                                         Err(error) => {
                                             this.error = Some(error.to_string());
@@ -100,7 +73,8 @@ impl Explorer {
                                 }
                             },
                         )
-                    })),
+                    }))
+                    .map(|button| crate::ui_test::probe("choose-default-home", button)),
             )
             .child(
                 MaterialButton::new("current-default-home")
@@ -112,7 +86,6 @@ impl Explorer {
                             match aether_core::Settings::local_path_value(&path) {
                                 Ok(value) => {
                                     this.set_setting("defaultHomePath", value, cx);
-                                    this.forget_preference_inputs("defaultHomePath");
                                 }
                                 Err(error) => {
                                     this.error = Some(error.to_string());
@@ -120,7 +93,8 @@ impl Explorer {
                                 }
                             }
                         }
-                    })),
+                    }))
+                    .map(|button| crate::ui_test::probe("current-default-home", button)),
             )
             .child(
                 MaterialButton::new("reset-default-home")
@@ -128,18 +102,17 @@ impl Explorer {
                     .child(tr("以收藏为首页"))
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.set_setting("defaultHomePath", "aether://favorites".into(), cx);
-                        this.forget_preference_inputs("defaultHomePath");
-                    })),
+                    }))
+                    .map(|button| crate::ui_test::probe("reset-default-home", button)),
             )
             .into_any_element()
     }
 
     pub(super) fn render_palette_settings(
         &mut self,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let name = self.preference_draft("palette-name", "", window, cx);
         let palettes = self.settings.values["customColorPalettes"]
             .as_array()
             .cloned()
@@ -225,7 +198,6 @@ impl Explorer {
                                             format!("#{seed:06X}").into(),
                                             cx,
                                         );
-                                        this.forget_preference_inputs("accentColor");
                                     }))
                                     .map(|button| {
                                         crate::ui_test::probe(("legacy-palette", index), button)
@@ -239,18 +211,7 @@ impl Explorer {
             .variant(ButtonVariant::Tonal)
             .child(tr("保存当前配色"))
             .on_click(cx.listener(|this, _, window, cx| {
-                let Some(input) = this.setting_inputs.get("palette-name").cloned() else { return; };
-                let name = input.read(cx).value().trim().to_string();
-                if name.is_empty() { this.error = Some(tr("请输入配色名称")); cx.notify(); return; }
-                let mut palettes = this.settings.values["customColorPalettes"].as_array().cloned().unwrap_or_default();
-                let existing_id = palettes.iter().find(|p| p["name"] == name).and_then(|p| p["id"].as_str()).map(str::to_owned);
-                let id = existing_id.unwrap_or_else(|| format!("palette-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos()));
-                let colors = COLOR_ROLES.iter().filter_map(|key| this.settings.values.get(*key).filter(|v| v.is_string()).map(|v| ((*key).to_string(), v.clone()))).collect::<serde_json::Map<_,_>>();
-                palettes.retain(|p| p["name"] != name);
-                palettes.insert(0, json!({"id":id,"name":name,"accentColor":this.settings.string("accentColor"),"colors":colors}));
-                if palettes.len() > 24 { this.error = Some(tr("最多保存 24 套配色，请先删除一套。")); cx.notify(); return; }
-                this.set_setting("customColorPalettes", json!(palettes), cx);
-                input.update(cx, |input,cx| input.set_value("", window, cx));
+                this.open_preference_edit(PreferenceEdit::Palette, window, cx);
             }));
         let reset_button = MaterialButton::new("reset-color-roles")
             .variant(ButtonVariant::Text)
@@ -262,7 +223,6 @@ impl Explorer {
             .on_click(cx.listener(|this, _, _, cx| {
                 let updates = COLOR_ROLES.iter().map(|key| (*key, Value::Null)).collect();
                 this.preference_batch(updates, cx);
-                this.forget_preference_inputs("color");
             }));
         content
             .child(
@@ -286,17 +246,6 @@ impl Explorer {
                             .flex_wrap()
                             .gap_2()
                             .items_center()
-                            .child(
-                                div().flex_1().min_w(px(176.)).child(
-                                    TextField::new("palette-name", &name)
-                                        .w_full()
-                                        .label(tr("配色名称"))
-                                        .outlined()
-                                        .shape(TextFieldShape::Rounded)
-                                        .density(TextFieldDensity::Compact)
-                                        .map(|field| crate::ui_test::probe("palette-name", field)),
-                                ),
-                            )
                             .child(crate::ui_test::probe("save-palette", save_button))
                             .child(reset_button),
                     )
@@ -344,8 +293,6 @@ impl Explorer {
                                         updates
                                             .push(("accentColor", palette["accentColor"].clone()));
                                         this.preference_batch(updates, cx);
-                                        this.forget_preference_inputs("color");
-                                        this.forget_preference_inputs("accentColor");
                                     }))
                                     .map(|button| {
                                         crate::ui_test::probe(("apply-palette", index), button)
@@ -383,34 +330,23 @@ impl Explorer {
 
     pub(super) fn render_script_settings(
         &mut self,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let scripts = self.settings.values["terminalScripts"]
             .as_array()
             .cloned()
             .unwrap_or_default();
-        let draft = self.preference_draft("terminal-new-script", "", window, cx);
-        let mut content = div().flex().flex_col().gap_3().child(
-            div()
-                .text_size(px(13.))
-                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(tr("启用的脚本按顺序执行。导入的脚本需检查内容后启用。")),
-        );
+        let mut rows = Self::settings_connected_rows();
         for (index, script) in scripts.iter().enumerate() {
-            let input = self.preference_draft(
-                &format!("terminal-script-{index}"),
-                script["script"].as_str().unwrap_or_default(),
-                window,
-                cx,
-            );
             let pending = script["pendingReview"] == true;
-            content = content.child(
+            let command = script["script"].as_str().unwrap_or_default().to_owned();
+            rows = rows.child(
                 Self::settings_control()
+                    .rounded(px(0.))
                     .flex()
-                    .flex_wrap()
-                    .gap_2()
                     .items_center()
+                    .gap_3()
                     .child(
                         MaterialSwitch::new(("script-enabled", index), tr("启用脚本"))
                             .checked(script["enabled"] == true)
@@ -427,48 +363,42 @@ impl Explorer {
                             })),
                     )
                     .child(
-                        div().flex_1().min_w_0().child(
-                            TextField::new(("script-command", index), &input)
-                                .w_full()
-                                .outlined()
-                                .shape(TextFieldShape::Rounded)
-                                .density(TextFieldDensity::Compact)
-                                .label(tr("命令")),
-                        ),
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(div().truncate().text_size(px(14.)).child(command))
+                            .when(pending, |view| {
+                                view.child(
+                                    div()
+                                        .text_size(px(12.))
+                                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                        .child(self.t("待审阅", "Needs review")),
+                                )
+                            }),
                     )
                     .child(
-                        MaterialButton::new(("script-save", index))
+                        MaterialButton::new(("script-edit", index))
                             .variant(ButtonVariant::Text)
                             .child(if pending {
                                 tr("审阅并启用")
                             } else {
-                                tr("保存")
+                                self.t("编辑", "Edit")
                             })
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                let Some(input) =
-                                    this.setting_inputs.get(&format!("terminal-script-{index}"))
-                                else {
-                                    return;
-                                };
-                                let command = input.read(cx).value().to_string();
-                                let mut scripts = this.settings.values["terminalScripts"]
-                                    .as_array()
-                                    .cloned()
-                                    .unwrap_or_default();
-                                if let Some(script) = scripts.get_mut(index) {
-                                    script["script"] = command.into();
-                                    if pending {
-                                        script["enabled"] = true.into();
-                                        script["pendingReview"] = false.into();
-                                    }
-                                }
-                                this.set_setting("terminalScripts", json!(scripts), cx);
-                            })),
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.open_preference_edit(
+                                    PreferenceEdit::Script(Some(index)),
+                                    window,
+                                    cx,
+                                )
+                            }))
+                            .map(|button| crate::ui_test::probe(("script-edit", index), button)),
                     )
                     .child(
-                        MaterialButton::new(("script-remove", index))
-                            .variant(ButtonVariant::Text)
-                            .child(tr("删除"))
+                        IconButton::new(("script-remove", index), icon("delete"), tr("删除"))
+                            .button_size(ButtonSize::Small)
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 let mut scripts = this.settings.values["terminalScripts"]
                                     .as_array()
@@ -478,63 +408,47 @@ impl Explorer {
                                     scripts.remove(index);
                                 }
                                 this.set_setting("terminalScripts", json!(scripts), cx);
-                                this.forget_preference_inputs("terminal-script-");
                             })),
                     ),
             );
         }
-        content
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(tr("启用的脚本按顺序执行。导入的脚本需检查内容后启用。")),
+            )
+            .when(scripts.is_empty(), |view| {
+                view.child(
+                    div()
+                        .py_4()
+                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                        .child(self.t("尚未添加启动脚本", "No startup scripts yet")),
+                )
+            })
+            .child(rows)
             .child(
                 div()
                     .flex()
                     .flex_wrap()
-                    .items_center()
                     .gap_2()
-                    .child(
-                        div().flex_1().min_w(px(200.)).child(
-                            TextField::new("new-script-command", &draft)
-                                .w_full()
-                                .outlined()
-                                .shape(TextFieldShape::Rounded)
-                                .label(tr("新脚本命令"))
-                                .density(TextFieldDensity::Compact),
-                        ),
-                    )
                     .child(
                         MaterialButton::new("script-add")
                             .variant(ButtonVariant::Tonal)
+                            .icon(icon("add"))
                             .child(tr("添加脚本"))
                             .on_click(cx.listener(|this, _, window, cx| {
-                                let Some(input) =
-                                    this.setting_inputs.get("terminal-new-script").cloned()
-                                else {
-                                    return;
-                                };
-                                let command = input.read(cx).value().to_string();
-                                if command.trim().is_empty() {
-                                    this.error = Some(tr("请输入脚本命令"));
-                                    cx.notify();
-                                    return;
-                                }
-                                let mut scripts = this.settings.values["terminalScripts"]
-                                    .as_array()
-                                    .cloned()
-                                    .unwrap_or_default();
-                                scripts.push(
-                                    json!({"script":command,"enabled":true,"pendingReview":false}),
-                                );
-                                if scripts.len() > 128 {
-                                    this.error = Some(tr("最多保存 128 条脚本"));
-                                    cx.notify();
-                                    return;
-                                }
-                                this.set_setting("terminalScripts", json!(scripts), cx);
-                                input.update(cx, |input, cx| input.set_value("", window, cx));
-                            })),
+                                this.open_preference_edit(PreferenceEdit::Script(None), window, cx)
+                            }))
+                            .map(|button| crate::ui_test::probe("script-add", button)),
                     )
                     .child(
                         MaterialButton::new("script-file")
-                            .variant(ButtonVariant::Outlined)
+                            .variant(ButtonVariant::Text)
                             .icon(icon("folder_open"))
                             .child(tr("选择脚本文件"))
                             .on_click(cx.listener(|this, _, window, cx| {
@@ -565,15 +479,17 @@ impl Explorer {
                                                     "{interpreter} '{}'",
                                                     path_text.replace('\'', "'\\''")
                                                 );
-                                                if let Some(input) = this
-                                                    .setting_inputs
-                                                    .get("terminal-new-script")
-                                                    .cloned()
-                                                {
-                                                    input.update(cx, |input, cx| {
+                                                this.open_preference_edit(
+                                                    PreferenceEdit::Script(None),
+                                                    window,
+                                                    cx,
+                                                );
+                                                this.form["preference-value"].update(
+                                                    cx,
+                                                    |input, cx| {
                                                         input.set_value(command, window, cx)
-                                                    });
-                                                }
+                                                    },
+                                                );
                                             }
                                         }
                                         Err(error) => {
@@ -581,8 +497,9 @@ impl Explorer {
                                             cx.notify();
                                         }
                                     },
-                                )
-                            })),
+                                );
+                            }))
+                            .map(|button| crate::ui_test::probe("script-file", button)),
                     ),
             )
             .into_any_element()

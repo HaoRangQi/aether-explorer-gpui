@@ -213,6 +213,17 @@ AI 文件整理	AI file organization
 紧凑	Compact
 极致	Dense
 网格宽度 100–400	Grid width 100–400
+网格宽度	Grid width
+网格高度	Grid height
+网格间距	Grid spacing
+分栏宽度	Column width
+分栏条目高度	Column item height
+媒体网格宽度	Media grid width
+媒体网格高度	Media grid height
+表面不透明度	Surface opacity
+壁纸模糊	Wallpaper blur
+历史保留天数	History retention
+脚本已不存在	This script no longer exists
 网格高度 100–400	Grid height 100–400
 网格间距 4–64	Grid spacing 4–64
 分栏宽度 200–600	Column width 200–600

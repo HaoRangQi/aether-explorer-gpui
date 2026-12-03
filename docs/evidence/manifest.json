@@ -47,7 +47,14 @@
     "theme-coherence-reload.json",
     "theme-coherence-settings.json",
     "theme-coherence-native-menus.json",
-    "menu-softening-native.json"
+    "menu-softening-native.json",
+    "settings-controls.md",
+    "settings-controls-native.json",
+    "settings-controls-md3.json",
+    "settings-controls-zoom.json",
+    "settings-controls-pickers.json",
+    "settings-controls-theme.json",
+    "settings-controls-reload.json"
   ],
   "assets": [
     "IMPLEMENTATION-STATE.json",
@@ -395,7 +402,20 @@
     "menu-softening-captures/theme-forest-light-context.png",
     "menu-softening-captures/theme-forest-dark-context.png",
     "menu-softening-captures/theme-ocean-dark-blank.png",
-    "menu-softening-captures/pink-preview-restarted.png"
+    "menu-softening-captures/pink-preview-restarted.png",
+    "settings-controls.md",
+    "settings-controls-native.json",
+    "settings-controls-md3.json",
+    "settings-controls-zoom.json",
+    "settings-controls-pickers.json",
+    "settings-controls-theme.json",
+    "settings-controls-reload.json",
+    "settings-controls-captures/settings-controls-dimensions-light-1200.png",
+    "settings-controls-captures/settings-controls-dimensions-dark-900.png",
+    "settings-controls-captures/settings-controls-colors-light-900.png",
+    "settings-controls-captures/settings-controls-colors-dark-900.png",
+    "settings-controls-captures/settings-controls-history-light-900.png",
+    "settings-controls-captures/pink-preview-restarted.png"
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",

@@ -8,7 +8,7 @@ impl Explorer {
             .min_w_0()
             .p_5()
             .rounded(px(24.))
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
             .flex()
             .flex_col()
             .gap_3()
@@ -20,7 +20,7 @@ impl Explorer {
             .px_4()
             .py_3()
             .rounded(px(14.))
-            .bg(color(ColorRole::SURFACE_CONTAINER))
+            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
     }
     pub(super) fn settings_section(&self, symbol: &str, zh: &'static str, en: &'static str) -> Div {
         div()
@@ -49,7 +49,7 @@ impl Explorer {
                     ),
             )
     }
-    pub(super) fn settings_connected_rows() -> Div {
+    pub(in crate::views) fn settings_connected_rows() -> Div {
         div()
             .w_full()
             .min_w_0()
@@ -158,69 +158,5 @@ impl Explorer {
                 ),
             )
             .map(|row| crate::ui_test::probe(format!("settings-row-{key}"), row))
-    }
-    pub(crate) fn setting_input(
-        &mut self,
-        key: &'static str,
-        label: &'static str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        if !self.setting_inputs.contains_key(key) {
-            let value = self
-                .settings
-                .values
-                .get(key)
-                .map(|v| {
-                    v.as_str().map(str::to_owned).unwrap_or_else(|| {
-                        if v.is_null() {
-                            String::new()
-                        } else {
-                            v.to_string()
-                        }
-                    })
-                })
-                .unwrap_or_default();
-            let input = cx.new(|cx| {
-                let mut state = InputState::new(window, cx);
-                state.set_value(value, window, cx);
-                state
-            });
-            let subscription = cx.subscribe_in(&input, window, move |this, input, event, _, cx| {
-                if matches!(event, InputEvent::PressEnter { .. }) {
-                    let text = input.read(cx).value().to_string();
-                    let numeric = this.settings.values.get(key).is_some_and(Value::is_number);
-                    let value = if numeric {
-                        match text.parse::<f64>() {
-                            Ok(n) => Value::from(n),
-                            Err(_) => {
-                                this.error = Some(tr("请输入有效数字"));
-                                cx.notify();
-                                return;
-                            }
-                        }
-                    } else if key.starts_with("color") && text.is_empty() {
-                        Value::Null
-                    } else {
-                        Value::String(text)
-                    };
-                    this.set_setting(key, value, cx);
-                }
-            });
-            self.setting_subscriptions.insert(key.into(), subscription);
-            self.setting_inputs.insert(key.into(), input);
-        }
-        TextField::new(key, &self.setting_inputs[key])
-            .label(tr(label))
-            .when(
-                matches!(key, "accentColor" | "defaultHomePath" | "terminalArgs"),
-                |field| field.supporting_text(self.t("按 Enter 保存", "Press Enter to save")),
-            )
-            .density(TextFieldDensity::Compact)
-            .outlined()
-            .shape(TextFieldShape::Rounded)
-            .min_w_0()
-            .w_full()
-            .map(|field| crate::ui_test::probe(format!("settings-input-{key}"), field))
     }
 }

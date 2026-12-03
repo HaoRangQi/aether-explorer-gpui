@@ -65,7 +65,6 @@ impl Explorer {
                             .gap_1()
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.set_setting("accentColor", format!("#{seed:06X}").into(), cx);
-                                this.forget_preference_inputs("accentColor");
                             }))
                             .aria_label(tr(name))
                             .child(crate::views::expressive::SeedSwatch::new(
@@ -78,32 +77,12 @@ impl Explorer {
                     }),
                 ),
             )
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_3()
-                    .items_center()
-                    .child(div().min_w(px(200.)).flex_1().child(self.setting_input(
-                        "accentColor",
-                        "自定义强调色 #RRGGBB",
-                        window,
-                        cx,
-                    )))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .child(div().size(px(24.)).rounded(px(12.)).bg(rgb(self.seed)))
-                            .child(
-                                div()
-                                    .text_size(px(13.))
-                                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                    .child(format!("#{:06X}", self.seed)),
-                            ),
-                    ),
-            )
+            .child(Self::settings_connected_rows().child(self.setting_color(
+                "accentColor",
+                "自定义强调色",
+                window,
+                cx,
+            )))
             .child(self.render_palette_library(window, cx))
             .child(
                 MaterialButton::new("settings-advanced-colors-toggle")
@@ -149,18 +128,13 @@ impl Explorer {
                     .text_size(px(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(
-                        "输入 #RRGGBB，留空恢复主题颜色。按 Enter 保存。",
-                        "Enter #RRGGBB, or leave blank to use the theme. Press Enter to save.",
+                        "点选颜色，用滑块调整。随时可以恢复为主题颜色。",
+                        "Choose a color and adjust its sliders. Restore the theme color at any time.",
                     )),
             );
-            let mut fields = div().flex().flex_wrap().gap_3();
+            let mut fields = Self::settings_connected_rows();
             for (key, label) in custom_colors {
-                fields = fields.child(
-                    div()
-                        .min_w(px(180.))
-                        .flex_1()
-                        .child(self.setting_input(key, label, window, cx)),
-                );
+                fields = fields.child(self.setting_color(key, label, window, cx));
             }
             details = details.child(fields);
             colors = colors.child(gpui_kit_material::motion::disclosure(
@@ -341,9 +315,9 @@ impl Explorer {
                         .child(reason),
                 )
             })
-            .child(div().max_w(px(320.)).child(self.setting_input(
+            .child(Self::settings_connected_rows().child(self.setting_slider(
                 "transparency",
-                "表面不透明度 0–100",
+                "表面不透明度",
                 window,
                 cx,
             )))
@@ -357,7 +331,7 @@ impl Explorer {
     ) -> AnyElement {
         let mut layout = self
             .appearance_section("grid_view", "文件视图与布局", "File views & layout")
-            .child(self.render_file_zoom_settings(cx))
+            .child(self.render_file_zoom_settings(window, cx))
             .child(self.section_title("列表密度", "List density"))
             .child(
                 Self::settings_control()
@@ -403,20 +377,15 @@ impl Explorer {
                         "These dimensions apply at 100% zoom.",
                     )),
             );
-        let mut dimensions = div().flex().flex_wrap().gap_3();
+        let mut dimensions = Self::settings_connected_rows();
         for (key, label) in [
-            ("gridWidth", "网格宽度 100–400"),
-            ("gridHeight", "网格高度 100–400"),
-            ("gridGap", "网格间距 4–64"),
-            ("columnWidth", "分栏宽度 200–600"),
-            ("columnHeight", "分栏条目高度 40–120"),
+            ("gridWidth", "网格宽度"),
+            ("gridHeight", "网格高度"),
+            ("gridGap", "网格间距"),
+            ("columnWidth", "分栏宽度"),
+            ("columnHeight", "分栏条目高度"),
         ] {
-            dimensions = dimensions.child(
-                div()
-                    .min_w(px(180.))
-                    .flex_1()
-                    .child(self.setting_input(key, label, window, cx)),
-            );
+            dimensions = dimensions.child(self.setting_slider(key, label, window, cx));
         }
         layout = layout.child(dimensions).child(self.setting_switch(
             "mediaGridLinked",
@@ -426,22 +395,9 @@ impl Explorer {
         ));
         if !self.settings.bool("mediaGridLinked") {
             layout = layout.child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_3()
-                    .child(div().min_w(px(180.)).flex_1().child(self.setting_input(
-                        "mediaGridWidth",
-                        "媒体网格宽度 100–800",
-                        window,
-                        cx,
-                    )))
-                    .child(div().min_w(px(180.)).flex_1().child(self.setting_input(
-                        "mediaGridHeight",
-                        "媒体网格高度 100–800",
-                        window,
-                        cx,
-                    ))),
+                Self::settings_connected_rows()
+                    .child(self.setting_slider("mediaGridWidth", "媒体网格宽度", window, cx))
+                    .child(self.setting_slider("mediaGridHeight", "媒体网格高度", window, cx)),
             );
         }
         crate::ui_test::probe("settings-card-layout", layout)
@@ -452,53 +408,130 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let fonts_open = window.use_keyed_state("settings-fonts-open", cx, |_, _| false);
+        let font_scroll = window
+            .use_keyed_state("settings-fonts-scroll", cx, |_, _| ScrollHandle::new())
+            .read(cx)
+            .clone();
+        let open = *fonts_open.read(cx);
+        let family = self.settings.string("fontFamily");
+        let system_font = matches!(family, "" | "system");
+        let current_font = if system_font {
+            self.t("系统字体", "System font")
+        } else {
+            family.to_owned()
+        };
         let mut typography = self
             .appearance_section("text_fields", "文字与语言", "Text & language")
             .child(
-                div()
+                Self::settings_control()
                     .flex()
                     .flex_wrap()
                     .items_center()
                     .gap_3()
-                    .child(div().min_w(px(200.)).flex_1().child(self.setting_input(
-                        "fontFamily",
-                        "字体名称（system 为系统字体）",
-                        window,
-                        cx,
-                    )))
+                    .child(
+                        div()
+                            .min_w(px(160.))
+                            .flex_1()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_size(px(15.))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .child(self.t("界面字体", "Interface font")),
+                            )
+                            .child(
+                                div()
+                                    .id("settings-font-current")
+                                    .role(accesskit::Role::Label)
+                                    .aria_label(current_font.clone())
+                                    .text_size(px(13.))
+                                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                    .truncate()
+                                    .child(current_font)
+                                    .map(|value| {
+                                        crate::ui_test::probe("settings-font-current", value)
+                                    }),
+                            ),
+                    )
                     .child(
                         MaterialButton::new("load-fonts")
-                            .variant(ButtonVariant::Text)
+                            .variant(ButtonVariant::Tonal)
                             .icon(icon("font_download"))
-                            .child(tr("查看已安装字体"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                match aether_platform_macos::workspace::fonts() {
-                                    Ok(fonts) => this.fonts = fonts,
-                                    Err(error) => this.error = Some(error.to_string()),
+                            .child(self.t("选择字体", "Choose font"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                if this.fonts.is_empty() {
+                                    match aether_platform_macos::workspace::fonts() {
+                                        Ok(fonts) => this.fonts = fonts,
+                                        Err(error) => {
+                                            this.error = Some(error.to_string());
+                                            cx.notify();
+                                            return;
+                                        }
+                                    }
                                 }
+                                fonts_open.update(cx, |open, cx| {
+                                    *open = !*open;
+                                    cx.notify();
+                                });
                                 cx.notify();
-                            })),
+                            }))
+                            .map(|button| crate::ui_test::probe("settings-font-choose", button)),
+                    )
+                    .child(
+                        MaterialButton::new("reset-font")
+                            .variant(ButtonVariant::Text)
+                            .disabled(system_font)
+                            .child(self.t("使用系统字体", "Use system font"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.set_setting("fontFamily", "system".into(), cx);
+                            }))
+                            .map(|button| crate::ui_test::probe("settings-font-reset", button)),
                     ),
             );
-        if !self.fonts.is_empty() {
+        if open && !self.fonts.is_empty() {
+            let options = div()
+                .id("font-options")
+                .w_full()
+                .h(px(240.))
+                .overflow_y_scroll()
+                .track_scroll(&font_scroll)
+                .pr(px(scrollbars::GUTTER))
+                .flex()
+                .flex_col()
+                .gap_1()
+                .children(self.fonts.iter().enumerate().map(|(i, font)| {
+                    let value = font.clone();
+                    let selected = self.settings.string("fontFamily") == font;
+                    MaterialButton::new(("font", i))
+                        .variant(ButtonVariant::Tonal)
+                        .tone(ButtonTone::Neutral)
+                        .shape(ButtonShape::Square)
+                        .toggle(true)
+                        .selected(selected)
+                        .flex_shrink_0()
+                        .w_full()
+                        .h(px(44.))
+                        .justify_start()
+                        .accessibility_label(value.clone())
+                        .child(div().flex_1().min_w_0().truncate().child(value.clone()))
+                        .when(selected, |button| button.child(icon("check").size(px(18.))))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.set_setting("fontFamily", value.clone().into(), cx);
+                        }))
+                        .map(|button| crate::ui_test::probe(("settings-font-option", i), button))
+                }));
             typography = typography.child(
                 Self::settings_control()
-                    .id("font-options")
-                    .h(px(160.))
-                    .overflow_y_scroll()
-                    .flex()
-                    .flex_wrap()
-                    .gap_1()
-                    .children(self.fonts.iter().take(200).enumerate().map(|(i, font)| {
-                        let value = font.clone();
-                        MaterialButton::new(("font", i))
-                            .variant(ButtonVariant::Text)
-                            .button_size(ButtonSize::Small)
-                            .child(value.clone())
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_setting("fontFamily", value.clone().into(), cx)
-                            }))
-                    })),
+                    .relative()
+                    .child(options)
+                    .child(scrollbars::on_hover(
+                        gpui_kit::base::Scrollbar::vertical(&font_scroll)
+                            .id("settings-fonts-scrollbar"),
+                        "settings-fonts-scroll-area",
+                    )),
             );
         }
         typography = typography

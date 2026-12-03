@@ -2,6 +2,10 @@
 
 本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 8**；源码工作区的后续改动尚未封装替换产品。整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
 
+## 设置控件与背景层次
+
+13 项数值设置改为滑块，颜色、字体和路径提供直接选择，文字内容通过明确编辑入口保存。底布、连续分组和当前值统一使用主题角色。[当前控件、36 项原生检查、实际截图与复验](settings-controls.md)覆盖拖动提交、键盘、历史清理、跨页重载及浅深宽窄；首轮手填控件的截图保留为历史记录。
+
 ## 主题与右键菜单一致性
 
 内置卡片展示实际主题角色，浅色底布与阅读面加强同色系层次，深色高层容器轻微染色；右键、操作与打开方式菜单统一选中、文字、图标和状态色。[实际色值、42 项原生检查、最终截图与复验](theme-coherence.md)记录本轮修正及候选边界。
@@ -82,6 +86,8 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 | 观察对象 | 保留的实际渲染 |
 | --- | --- |
+| 设置数值滑块与连续分组 | [浅色 1200×800](settings-controls-captures/settings-controls-dimensions-light-1200.png)、[深色 900×600](settings-controls-captures/settings-controls-dimensions-dark-900.png) |
+| 当前 HSL 拾色控件 | [浅色 900×600](settings-controls-captures/settings-controls-colors-light-900.png)、[深色 900×600](settings-controls-captures/settings-controls-colors-dark-900.png) |
 | MD3 外观页主题与真实文件预览 | [浅色 1200×800](md3-settings-captures/md3-light-appearance-1200.png)、[深色 1200×800](md3-settings-captures/md3-dark-appearance-1200.png) |
 | MD3 文件行为连续分组 | [浅色 1200×800](md3-settings-captures/md3-light-files-1200.png)、[深色 900×600](md3-settings-captures/md3-dark-files-900.png) |
 | build 9目标选择浅深色与完整操作按钮 | [浅色1200×800](quick-transfer-final-captures/quick-transfer-light.png)、[深色900×600](quick-transfer-final-captures/quick-transfer-dark-compact.png) |

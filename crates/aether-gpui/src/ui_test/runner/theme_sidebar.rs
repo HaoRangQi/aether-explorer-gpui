@@ -44,13 +44,18 @@ pub(super) async fn run(
                 "seed click did not reach Explorer: {state:x}/{seed:x}"
             );
             ensure!(
-                inspect(handle, entity, cx, |this, _, cx| {
-                    this.setting_inputs.get("accentColor").is_some_and(|input| {
-                        input.read(cx).value().as_ref() == this.settings.string("accentColor")
-                    })
+                inspect(handle, entity, cx, |this, _, _| {
+                    theme::parse_hex(this.settings.string("accentColor")) == Some(seed)
                 })?,
-                "accent input still displays the previous theme after selecting {seed:x}"
+                "accent picker retained the previous theme after selecting {seed:x}"
             );
+            category_settings::reveal_setting(handle, 0, "settings-color-accentColor", cx)?;
+            ensure!(
+                settings_controls::visible_value(handle, "settings-color-value-accentColor", cx)?
+                    == format!("#{seed:06X}"),
+                "accent picker still displays the previous theme after selecting {seed:x}"
+            );
+            category_settings::reveal_setting(handle, 0, ("seed", index), cx)?;
             polish::capture(handle, &format!("theme-{seed:x}-{dark}"), cx)?;
             for role in [
                 ColorRole::PRIMARY,

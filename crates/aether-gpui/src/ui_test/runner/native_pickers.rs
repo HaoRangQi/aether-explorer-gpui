@@ -87,6 +87,72 @@ pub(super) async fn run(
         polish::frames(handle, cx, 6).await?;
     }
     completed.push("terminal-picker-reopens-after-cancellation");
+    let before_home = inspect(handle, entity, cx, |this, _, _| this.settings.clone())?;
+    category_settings::reveal_setting(handle, 1, "choose-default-home", cx)?;
+    click(handle, "choose-default-home", cx)?;
+    polish::frames(handle, cx, 15).await?;
+    ensure!(
+        aether_platform_macos::dialogs::testing::is_open(),
+        "default home directory picker did not open"
+    );
+    aether_platform_macos::dialogs::testing::cancel();
+    polish::frames(handle, cx, 8).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.settings.values
+            == before_home.values)?,
+        "cancelling the default home picker changed settings"
+    );
+    category_settings::reveal_setting(handle, 1, "current-default-home", cx)?;
+    click(handle, "current-default-home", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .local_path("defaultHomePath")
+            == this.local_directory()
+            && this.services.store.load_settings().is_ok_and(|saved| saved
+                .local_path("defaultHomePath")
+                == this.local_directory()))?,
+        "Use current folder did not persist the default home path"
+    );
+    category_settings::reveal_setting(handle, 1, "settings-value-defaultHomePath", cx)?;
+    let current_home = inspect(handle, entity, cx, |this, _, _| {
+        this.settings.string("defaultHomePath").to_owned()
+    })?;
+    ensure!(
+        settings_controls::visible_value(handle, "settings-value-defaultHomePath", cx)?
+            == current_home,
+        "default home summary did not show the current directory"
+    );
+    settings_controls::no_text_inputs(handle, cx)?;
+    category_settings::reveal_setting(handle, 1, "reset-default-home", cx)?;
+    click(handle, "reset-default-home", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .string("defaultHomePath")
+            == "aether://favorites")?,
+        "default home reset did not return to favorites"
+    );
+    completed.push("default-home-native-picker-cancel-current-directory-and-favorites-reset");
+    click(handle, ("settings-section", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 0, "choose-wallpaper", cx)?;
+    let before_wallpaper = inspect(handle, entity, cx, |this, _, _| this.settings.clone())?;
+    click(handle, "choose-wallpaper", cx)?;
+    polish::frames(handle, cx, 15).await?;
+    ensure!(
+        aether_platform_macos::dialogs::testing::is_open(),
+        "wallpaper file picker did not open"
+    );
+    aether_platform_macos::dialogs::testing::cancel();
+    polish::frames(handle, cx, 8).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.settings.values
+            == before_wallpaper.values)?,
+        "cancelling the wallpaper file picker changed settings"
+    );
+    completed.push("wallpaper-native-file-picker-cancels-without-changing-settings");
     for kind in 0..3 {
         let done = std::rc::Rc::new(std::cell::Cell::new(false));
         let completed = done.clone();

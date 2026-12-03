@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 21908,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/settings-controls-20261203/zoom/profile/interaction-1796285478355",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "grid-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "columns-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "miller-parent-and-child-column-widths-and-row-pitches-scale-together",
+    "search-and-dialog-typing-modal-and-sidebar-wheel-scope",
+    "three-setting-sliders-keyboard-bounds-reset-and-independent-store-persistence",
+    "new-window-restores-three-independent-zoom-preferences"
+  ],
+  "error": null
+}

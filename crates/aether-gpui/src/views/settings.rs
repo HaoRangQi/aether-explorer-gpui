@@ -4,20 +4,20 @@ use crate::{
     theme,
     views::{icon, scrollbars},
 };
-use gpui_kit::{
-    base::input::{InputEvent, InputState},
-    prelude::*,
-    *,
-};
+use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 use serde_json::Value;
 mod appearance;
 mod catalogs;
+mod colors;
 mod diagnostics;
 mod files;
 mod maintenance;
 mod motion;
+mod numeric;
 mod presentation;
+mod text_edit;
+pub(crate) use text_edit::PreferenceEdit;
 mod theme_preview;
 mod zoom;
 impl Explorer {
@@ -109,12 +109,12 @@ impl Explorer {
                     ))
                     .child(
                         self.settings_group("history", "AI 操作历史", "AI operation history")
-                            .child(self.setting_input(
+                            .child(Self::settings_connected_rows().child(self.setting_slider(
                                 "aiOpsHistoryRetentionDays",
-                                "历史保留天数 1–90",
+                                "历史保留天数",
                                 window,
                                 cx,
-                            )),
+                            ))),
                     );
             }
             5 => {
@@ -300,15 +300,7 @@ impl Explorer {
                     .text_size(px(14.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(description_zh, description_en)),
-            )
-            .when(self.settings_section > 1, |heading| {
-                heading.child(
-                    div()
-                        .text_size(px(12.))
-                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                        .child(self.t("输入项按 Enter 保存", "Press Enter to save text fields")),
-                )
-            });
+            );
         let content = motion::category_content(
             self.settings_section,
             div()
@@ -329,7 +321,7 @@ impl Explorer {
             .min_w_0()
             .min_h_0()
             .flex()
-            .bg(theme::tokens().panel)
+            .bg(color(ColorRole::SURFACE_CONTAINER))
             .child(
                 div()
                     .w(px(210.))
@@ -337,7 +329,7 @@ impl Explorer {
                     .p_4()
                     .flex()
                     .flex_col()
-                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                    .bg(color(ColorRole::SURFACE_CONTAINER))
                     .child(
                         MaterialButton::new("settings-back-to-files")
                             .variant(ButtonVariant::Text)

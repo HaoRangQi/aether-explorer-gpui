@@ -1,0 +1,242 @@
+use super::*;
+use gpui_kit::base::slider::{SliderEvent, SliderState};
+
+#[derive(Clone, Copy)]
+struct NumericSetting {
+    min: f32,
+    max: f32,
+    step: f32,
+    default: f32,
+    unit: &'static str,
+}
+
+impl NumericSetting {
+    fn for_key(key: &str) -> Self {
+        let (min, max, step, default, unit) = match key {
+            "listZoom" | "columnZoom" => (70., 200., 10., 100., "%"),
+            "gridZoom" => (50., 200., 10., 100., "%"),
+            "gridWidth" => (100., 400., 1., 144., "px"),
+            "gridHeight" => (100., 400., 1., 152., "px"),
+            "gridGap" => (4., 64., 1., 12., "px"),
+            "columnWidth" => (200., 600., 1., 260., "px"),
+            "columnHeight" => (40., 120., 1., 44., "px"),
+            "mediaGridWidth" => (100., 800., 1., 144., "px"),
+            "mediaGridHeight" => (100., 800., 1., 152., "px"),
+            "transparency" => (0., 100., 1., 100., "%"),
+            "wallpaperBlur" => (0., 100., 1., 0., "%"),
+            "aiOpsHistoryRetentionDays" => (1., 90., 1., 7., "days"),
+            _ => unreachable!("No slider presentation for {key}"),
+        };
+        Self {
+            min,
+            max,
+            step,
+            default,
+            unit,
+        }
+    }
+
+    fn format(self, value: f32, chinese: bool) -> String {
+        match self.unit {
+            "%" => format!("{value:.0}%"),
+            "days" if chinese => format!("{value:.0} 天"),
+            "days" if value == 1. => "1 day".into(),
+            unit => format!("{value:.0} {unit}"),
+        }
+    }
+}
+
+struct NumericControl {
+    slider: Entity<SliderState>,
+    subscription: Option<Subscription>,
+    saved_value: f32,
+    dragging: bool,
+}
+
+impl Explorer {
+    pub(crate) fn setting_slider(
+        &mut self,
+        key: &'static str,
+        label: &'static str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let spec = NumericSetting::for_key(key);
+        let saved = self.settings.number(key) as f32;
+        let control = window.use_keyed_state(format!("settings-numeric-{key}"), cx, |_, cx| {
+            NumericControl {
+                slider: cx.new(|_| {
+                    SliderState::new()
+                        .min(spec.min)
+                        .max(spec.max)
+                        .step(spec.step)
+                        .default_value(saved)
+                }),
+                subscription: None,
+                saved_value: saved,
+                dragging: false,
+            }
+        });
+        let slider = control.read(cx).slider.clone();
+        if control.read(cx).subscription.is_none() {
+            let state = control.downgrade();
+            let subscription = cx.subscribe_in(&slider, window, move |this, _, event, _, cx| {
+                let Some(state) = state.upgrade() else {
+                    return;
+                };
+                match event {
+                    SliderEvent::Change(_) => state.update(cx, |state, _| state.dragging = true),
+                    SliderEvent::Release(value) => {
+                        let value = value.end().round() as i32;
+                        if this.settings.number(key) != f64::from(value) {
+                            this.set_setting(key, value.into(), cx);
+                        }
+                        state.update(cx, |state, _| {
+                            state.dragging = false;
+                            state.saved_value = this.settings.number(key) as f32;
+                        });
+                    }
+                }
+                cx.notify();
+            });
+            control.update(cx, |control, _| control.subscription = Some(subscription));
+        }
+        // 导入、重置和其他入口的改动跟随唯一 Settings；拖动草稿留在控件内。
+        if !control.read(cx).dragging && control.read(cx).saved_value != saved {
+            slider.update(cx, |slider, cx| slider.set_value(saved, window, cx));
+            control.update(cx, |control, _| control.saved_value = saved);
+        }
+        let value = slider.read(cx).value().end();
+        let chinese = self.language == Language::Chinese;
+        let reset_slider = slider.clone();
+        Self::settings_control()
+            .rounded(px(0.))
+            .px_5()
+            .py_4()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_size(px(15.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(tr(label)),
+                    )
+                    .child(crate::ui_test::probe(
+                        format!("settings-slider-value-{key}"),
+                        div()
+                            .id(format!("settings-slider-value-{key}"))
+                            .role(accesskit::Role::Label)
+                            .aria_label(spec.format(value, chinese))
+                            .text_size(px(18.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(color(ColorRole::PRIMARY))
+                            .child(spec.format(value, chinese)),
+                    ))
+                    .child(
+                        IconButton::new(
+                            format!("settings-slider-reset-{key}"),
+                            icon("restart_alt"),
+                            self.t("恢复默认", "Reset to default"),
+                        )
+                        .button_size(ButtonSize::Small)
+                        .disabled(value == spec.default)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            reset_slider.update(cx, |slider, cx| {
+                                slider.set_value(spec.default, window, cx)
+                            });
+                            control.update(cx, |state, _| {
+                                state.dragging = false;
+                                state.saved_value = spec.default;
+                            });
+                            this.set_setting(key, (spec.default as i32).into(), cx);
+                        }))
+                        .map(|button| {
+                            crate::ui_test::probe(format!("settings-slider-reset-{key}"), button)
+                        }),
+                    ),
+            )
+            .child(
+                MaterialSlider::new(&slider, tr(label))
+                    .id(format!("settings-slider-{key}"))
+                    .size(SliderSize::Small)
+                    .stops(spec.step > 1.)
+                    .format(move |value| spec.format(value, chinese).into())
+                    .map(|slider| crate::ui_test::probe(format!("settings-slider-{key}"), slider)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .text_size(px(12.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(spec.format(spec.min, chinese))
+                    .child(spec.format(spec.max, chinese)),
+            )
+            .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::NumericSetting;
+
+    #[test]
+    fn slider_limits_and_defaults_match_saved_preferences() {
+        let defaults = aether_core::Settings::default();
+        for key in [
+            "listZoom",
+            "gridZoom",
+            "columnZoom",
+            "gridWidth",
+            "gridHeight",
+            "gridGap",
+            "columnWidth",
+            "columnHeight",
+            "mediaGridWidth",
+            "mediaGridHeight",
+            "transparency",
+            "wallpaperBlur",
+            "aiOpsHistoryRetentionDays",
+        ] {
+            let spec = NumericSetting::for_key(key);
+            assert_eq!(defaults.number(key), spec.default as f64, "{key}");
+            for value in [spec.min, spec.max, spec.default] {
+                assert!(
+                    defaults.clone().set(key, (value as i32).into()).is_ok(),
+                    "{key}={value}"
+                );
+            }
+            for value in [spec.min - 1., spec.max + 1.] {
+                assert!(
+                    defaults.clone().set(key, (value as i32).into()).is_err(),
+                    "{key}={value}"
+                );
+            }
+            assert_eq!((spec.max - spec.min) % spec.step, 0.);
+        }
+    }
+
+    #[test]
+    fn numeric_values_display_their_units() {
+        assert_eq!(
+            NumericSetting::for_key("gridZoom").format(110., true),
+            "110%"
+        );
+        assert_eq!(
+            NumericSetting::for_key("gridGap").format(12., false),
+            "12 px"
+        );
+        let days = NumericSetting::for_key("aiOpsHistoryRetentionDays");
+        assert_eq!(days.format(7., true), "7 天");
+        assert_eq!(days.format(1., false), "1 day");
+        assert_eq!(days.format(7., false), "7 days");
+    }
+}

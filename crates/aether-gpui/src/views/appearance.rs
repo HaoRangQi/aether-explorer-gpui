@@ -332,9 +332,45 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let wallpaper = self.settings.string("wallpaperUrl");
+        let has_wallpaper = !wallpaper.is_empty();
+        let wallpaper_name = if has_wallpaper {
+            let path = self.settings.local_path("wallpaperUrl").unwrap_or_else(|| {
+                PathBuf::from(wallpaper.split(['?', '#']).next().unwrap_or(wallpaper))
+            });
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| wallpaper.to_owned())
+        } else {
+            self.t("尚未设置壁纸", "No wallpaper selected")
+        };
         let background = self
             .settings_group("wallpaper", "壁纸与背景", "Wallpaper & background")
-            .child(self.setting_input("wallpaperUrl", "壁纸路径或 HTTPS 地址", window, cx))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        icon("image")
+                            .size(px(24.))
+                            .color(color(ColorRole::ON_SURFACE_VARIANT)),
+                    )
+                    .child(
+                        div()
+                            .id("settings-wallpaper-current")
+                            .role(accesskit::Role::Label)
+                            .aria_label(wallpaper_name.clone())
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(15.))
+                            .child(wallpaper_name)
+                            .map(|value| {
+                                crate::ui_test::probe("settings-wallpaper-current", value)
+                            }),
+                    ),
+            )
             .child(
                 div()
                     .flex()
@@ -359,9 +395,6 @@ impl Explorer {
                                                 {
                                                     Ok(value) => {
                                                         this.set_setting("wallpaperUrl", value, cx);
-                                                        this.setting_inputs.remove("wallpaperUrl");
-                                                        this.setting_subscriptions
-                                                            .remove("wallpaperUrl");
                                                     }
                                                     Err(error) => {
                                                         this.error = Some(error.to_string());
@@ -376,22 +409,24 @@ impl Explorer {
                                         }
                                     },
                                 )
-                            })),
+                            }))
+                            .map(|button| crate::ui_test::probe("choose-wallpaper", button)),
                     )
                     .child(
                         MaterialButton::new("remove-wallpaper")
                             .variant(ButtonVariant::Text)
+                            .disabled(!has_wallpaper)
                             .child(self.t("移除壁纸", "Remove wallpaper"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.set_setting("wallpaperUrl", "".into(), cx);
-                                this.setting_inputs.remove("wallpaperUrl");
-                                this.setting_subscriptions.remove("wallpaperUrl");
-                            })),
+                            }))
+                            .map(|button| crate::ui_test::probe("remove-wallpaper", button)),
                     ),
             )
-            .child(div().max_w(px(320.)).child(self.setting_input(
+            .child(self.setting_text_action("wallpaperUrl", "壁纸路径或 HTTPS 地址", window, cx))
+            .child(Self::settings_connected_rows().child(self.setting_slider(
                 "wallpaperBlur",
-                "壁纸模糊 0–100",
+                "壁纸模糊",
                 window,
                 cx,
             )))

@@ -26,6 +26,7 @@ mod operation_review;
 mod polish;
 mod quick_jump;
 mod quick_transfer;
+mod settings_controls;
 mod tab_windows;
 mod theme_layout;
 mod theme_menus;
@@ -79,6 +80,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("open-with-placement") => open_with::placement(handle, &entity, &root, &mut completed, cx).await,
             Ok("category-settings") => category_settings::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("md3-settings") => md3_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-controls") => settings_controls::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence") => theme_menus::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence-layout") => theme_layout::run(handle, &entity, &mut completed, cx).await,
             Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
