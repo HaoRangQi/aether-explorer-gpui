@@ -73,7 +73,9 @@
     "ui-feedback-permanent-delete.json",
     "ui-feedback-native-pickers.json",
     "ui-feedback-quick-transfer.json",
-    "ui-feedback-operation-review.json"
+    "ui-feedback-operation-review.json",
+    "ui-font-scroll-green.json",
+    "ui-outline-green.json"
   ],
   "assets": [
     "IMPLEMENTATION-STATE.json",
@@ -467,7 +469,10 @@
     "ui-feedback-captures/permanent-delete-confirmation.png",
     "ui-feedback-captures/preview-portrait-dark-900.png",
     "ui-feedback-captures/preview-large-type-20-700.png",
-    "ui-feedback-captures/preview-restarted-home.png"
+    "ui-feedback-captures/preview-restarted-home.png",
+    "ui-font-scroll-red.json",
+    "ui-font-scroll-green.json",
+    "ui-outline-green.json"
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",

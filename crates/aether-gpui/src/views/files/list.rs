@@ -1,6 +1,7 @@
 use super::*;
 use crate::state::list_columns::{Column, ColumnResize};
-use gpui_kit::base::{Checkbox, CheckboxState, HandleEdge, resize_handle};
+use gpui_kit::base::{Checkbox, CheckboxState, HandleEdge, ResizeHandleState, resize_handle};
+use std::rc::Rc;
 
 impl Explorer {
     pub(super) fn render_list(&mut self, pane_index: usize, cx: &mut Context<Self>) -> AnyElement {
@@ -244,7 +245,7 @@ impl Explorer {
             .text_color(theme::tokens().text)
             .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
             .border_b_1()
-            .border_color(color(ColorRole::OUTLINE_VARIANT));
+            .border_color(color(ColorRole::OUTLINE_VARIANT).opacity(0.3));
         if self.settings.bool("listCheckboxes") {
             header = header.child(self.file_checkbox(
                 pane_index,
@@ -257,8 +258,10 @@ impl Explorer {
         if miller {
             return header.child(self.t("名称", "Name")).into_any_element();
         }
-        for column in Column::visible(&self.settings) {
+        let visible = Column::visible(&self.settings);
+        for (index, column) in visible.iter().copied().enumerate() {
             let width = self.list_column_width(column);
+            let last_column = index + 1 == visible.len();
             let (zh, en) = column.label();
             let sorted = column.sort() == Some(self.tab().browser_for(pane_index).sort);
             let resize = resize_handle::<(), DragBadge>(
@@ -266,6 +269,25 @@ impl Explorer {
                 Axis::Horizontal,
             )
             .inside(HandleEdge::Trailing)
+            .with_appearance(Rc::new(move |handle, _, _| {
+                let stroke = match handle.state() {
+                    ResizeHandleState::Pressed | ResizeHandleState::Dragging => {
+                        color(ColorRole::PRIMARY).opacity(0.45)
+                    }
+                    ResizeHandleState::Hovered => color(ColorRole::OUTLINE_VARIANT).opacity(0.55),
+                    // 末列后的余宽与该列连成一体，避免常态边线画出一列空白。
+                    ResizeHandleState::Idle if last_column => gpui_kit::rgba(0),
+                    ResizeHandleState::Idle => color(ColorRole::OUTLINE_VARIANT).opacity(0.25),
+                };
+                Some(
+                    div()
+                        .flex_none()
+                        .w(px(1.))
+                        .h_full()
+                        .bg(stroke)
+                        .into_any_element(),
+                )
+            }))
             .on_click(|_, _, cx| cx.stop_propagation())
             .on_mouse_down(
                 MouseButton::Left,

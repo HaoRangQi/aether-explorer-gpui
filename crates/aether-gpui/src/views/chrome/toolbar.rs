@@ -285,9 +285,11 @@ impl Explorer {
             .child(
                 IconButton::new("edit-path", icon("edit"), self.t("编辑路径", "Edit path"))
                     .button_size(ButtonSize::ExtraSmall)
+                    .shape(ButtonShape::Square)
+                    .width(IconButtonWidth::Wide)
                     .variant(IconButtonVariant::Outlined)
                     .border_1()
-                    .border_color(color(ColorRole::OUTLINE))
+                    .border_color(theme::tokens().icon.opacity(0.22))
                     .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx))),
             )
             .into_any_element()

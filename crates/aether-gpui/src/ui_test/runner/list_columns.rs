@@ -376,6 +376,55 @@ async fn resize_name(
     Ok(())
 }
 
+async fn resize_last_column(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    saved(handle, entity, cx).await?;
+    let (width, revision, sort, descending) = inspect(handle, entity, cx, |this, _, _| {
+        (
+            Column::Kind.width(&this.settings),
+            this.settings.revision,
+            this.tab().browser().sort,
+            this.tab().browser().descending,
+        )
+    })?;
+    let expected = width + 36.;
+    let start = bounds(handle, "list-resize-0-kind")?.center();
+    let target = start + point(px(36.), px(0.));
+    polish::move_pointer(handle, start, cx)?;
+    polish::capture(handle, "list-columns-last-divider-hover", cx)?;
+    drag_start(handle, start, target, cx)?;
+    ensure!(
+        (f32::from(bounds(handle, "list-heading-0-kind")?.size.width) - expected).abs() < 1.
+            && inspect(handle, entity, cx, |this, _, _| {
+                Column::Kind.width(&this.settings) == width && this.settings.revision == revision
+            })?,
+        "quiet last-column handle lost its drag preview or persisted before release"
+    );
+    drag_release(handle, target, cx)?;
+    saved(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.assets.list_column_resize.is_none()
+                && Column::Kind.width(&this.settings) == expected
+                && this.settings.revision == revision + 1
+                && this.tab().browser().sort == sort
+                && this.tab().browser().descending == descending
+                && this
+                    .services
+                    .store
+                    .load_settings()
+                    .is_ok_and(|stored| Column::Kind.width(&stored) == expected)
+        })?,
+        "last-column drag did not persist once or changed the list sort"
+    );
+    completed.push("quiet-last-column-divider-keeps-hover-drag-preview-and-persisted-width");
+    Ok(())
+}
+
 async fn setting_click(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> Result<()> {
     category_settings::reveal_setting(handle, 1, id.to_owned(), cx)?;
     click(handle, id.to_owned(), cx)?;
@@ -548,6 +597,7 @@ pub(super) async fn run(
     })
     .await?;
     checkboxes(handle, entity, root, completed, cx).await?;
+    resize_last_column(handle, entity, completed, cx).await?;
     resize_name(handle, entity, completed, cx).await?;
     column_settings(handle, entity, completed, cx).await?;
     resize_name(handle, entity, completed, cx).await?;
