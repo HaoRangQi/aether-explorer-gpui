@@ -14,8 +14,11 @@ use serde_json::Value;
 mod appearance;
 mod catalogs;
 mod diagnostics;
+mod files;
 mod maintenance;
+mod motion;
 mod presentation;
+mod theme_preview;
 mod zoom;
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -53,99 +56,7 @@ impl Explorer {
                 body = body.child(self.render_appearance_settings(window, cx));
             }
             1 => {
-                let mut browsing =
-                    self.settings_group("folder", "浏览习惯", "Browsing preferences");
-                for (key, label, description) in [
-                    (
-                        "alternatingFileRows",
-                        "交替高亮文件",
-                        "用轻微底色区分相邻文件行",
-                    ),
-                    (
-                        "showHiddenFiles",
-                        "显示隐藏文件",
-                        "包括以 . 开头的文件和文件夹",
-                    ),
-                    (
-                        "showPreviewPanel",
-                        "显示预览面板",
-                        "选中文件时查看元数据与内容",
-                    ),
-                    (
-                        "enableSpacePreview",
-                        "空格快速查看",
-                        "使用 macOS Quick Look 预览文件",
-                    ),
-                    (
-                        "showFolderSizeInList",
-                        "估算文件夹大小",
-                        "仅在需要时估算可见文件夹",
-                    ),
-                    (
-                        "enableMultiWindow",
-                        "多窗口模式",
-                        "新建操作在独立窗口中打开",
-                    ),
-                ] {
-                    browsing = browsing.child(self.setting_switch(key, label, description, cx));
-                }
-                let locations = self
-                    .settings_group("home", "默认首页", "Default home")
-                    .child(self.setting_input("defaultHomePath", "默认首页", window, cx))
-                    .child(self.render_home_settings(cx));
-                let terminal = self
-                    .settings_group("terminal", "终端", "Terminal")
-                    .child(self.render_terminal_picker(cx))
-                    .child(self.setting_input("terminalArgs", "终端参数", window, cx))
-                    .child(self.setting_input(
-                        "customTerminalCommand",
-                        "自定义终端命令",
-                        window,
-                        cx,
-                    ));
-                let backup = self
-                    .settings_group("backup", "设置备份", "Settings backup")
-                    .child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .gap_3()
-                            .child(
-                                MaterialButton::new("export-settings")
-                                    .variant(ButtonVariant::Tonal)
-                                    .icon(icon("download"))
-                                    .child(tr("导出设置"))
-                                    .disabled(self.settings_saving || self.settings_dirty)
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.export_settings(cx)),
-                                    ),
-                            )
-                            .child(
-                                MaterialButton::new("import-settings")
-                                    .variant(ButtonVariant::Outlined)
-                                    .icon(icon("upload"))
-                                    .child(tr("导入设置"))
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.import_settings(cx)),
-                                    ),
-                            ),
-                    );
-                body = body
-                    .child(crate::ui_test::probe("settings-card-browsing", browsing))
-                    .child(crate::ui_test::probe("settings-card-home", locations))
-                    .child(
-                        terminal.map(|card| crate::ui_test::probe("settings-card-terminal", card)),
-                    )
-                    .child(self.render_file_interaction_settings(cx))
-                    .child(crate::ui_test::probe(
-                        "settings-card-backup",
-                        backup.child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .child(self.render_reset_preferences(cx)),
-                        ),
-                    ));
+                body = body.child(self.render_file_settings(window, cx));
             }
             2 => {
                 let features = self
@@ -330,7 +241,7 @@ impl Explorer {
             }
             let selected = index == self.settings_section;
             let ink = if selected {
-                color(ColorRole::ON_PRIMARY_CONTAINER)
+                color(ColorRole::ON_SECONDARY_CONTAINER)
             } else {
                 color(ColorRole::ON_SURFACE_VARIANT)
             };
@@ -348,12 +259,9 @@ impl Explorer {
                     .justify_start()
                     .px_3()
                     .gap_3()
-                    .rounded(px(12.))
+                    .rounded(px(26.))
                     .text_size(px(14.))
                     .text_color(ink)
-                    .when(selected, |button| {
-                        button.bg(color(ColorRole::PRIMARY_CONTAINER))
-                    })
                     .icon(icon(symbol).size(px(20.)).color(ink))
                     .accessibility_label(self.t(zh, en))
                     .child(
@@ -369,9 +277,6 @@ impl Explorer {
                             })
                             .child(self.t(zh, en)),
                     )
-                    .when(selected, |button| {
-                        button.child(icon("chevron_right").size(px(16.)).color(ink))
-                    })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.settings_section = index;
                         cx.notify();
@@ -386,8 +291,8 @@ impl Explorer {
             .gap_2()
             .child(
                 div()
-                    .text_size(px(27.))
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_size(px(32.))
+                    .font_weight(FontWeight::MEDIUM)
                     .child(self.t(title_zh, title_en)),
             )
             .child(
@@ -396,16 +301,28 @@ impl Explorer {
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(description_zh, description_en)),
             )
-            .child(
-                div()
-                    .pt_1()
-                    .text_size(px(12.))
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(
-                        "更改即时生效 · 输入项按 Enter 保存",
-                        "Changes apply immediately · Press Enter to save text fields",
-                    )),
-            );
+            .when(self.settings_section > 1, |heading| {
+                heading.child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                        .child(self.t("输入项按 Enter 保存", "Press Enter to save text fields")),
+                )
+            });
+        let content = motion::category_content(
+            self.settings_section,
+            div()
+                .w_full()
+                .min_w_0()
+                .max_w(px(920.))
+                .flex()
+                .flex_col()
+                .gap_6()
+                .child(crate::ui_test::probe("settings-heading", heading))
+                .child(body),
+            window,
+            cx,
+        );
         div()
             .id("settings-page")
             .flex_1()
@@ -477,17 +394,12 @@ impl Explorer {
                             .p_5()
                             .pr_6()
                             .child(
-                                div().w_full().flex().flex_col().items_center().child(
-                                    div()
-                                        .w_full()
-                                        .min_w_0()
-                                        .max_w(px(920.))
-                                        .flex()
-                                        .flex_col()
-                                        .gap_6()
-                                        .child(heading)
-                                        .child(body),
-                                ),
+                                div()
+                                    .w_full()
+                                    .flex()
+                                    .flex_col()
+                                    .items_center()
+                                    .child(content),
                             ),
                     )
                     .child(scrollbars::on_hover(

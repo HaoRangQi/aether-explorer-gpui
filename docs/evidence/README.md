@@ -2,6 +2,10 @@
 
 本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 8**；源码工作区的后续改动尚未封装替换产品。整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
 
+## 首轮 MD3 设置页
+
+外观与文件行为已在合入功能交付的设计分支上实现：主题预览、浅深背景层次、连续分组与可打断分类动效。[实际截图、原生检查、动效样本与复验入口](md3-settings.md)覆盖两种窗口尺寸、配色保存、输入草稿、键盘和 Reduce Motion；工作台及其余设置的视觉轮次继续单列。
+
 ## 本地大目录的窗口响应
 
 实测覆盖 900 × 600 原生窗口打开 1 千、1 万和 10 万项目录。分别记录首项绘制、完整排序绘制及加载期间 `⌘L` 获得焦点的时间，区分已有文件和刚批量创建文件两种条件。[测量、原始帧序列与复现步骤](directory-responsiveness.md)
@@ -72,6 +76,8 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 | 观察对象 | 保留的实际渲染 |
 | --- | --- |
+| MD3 外观页主题与真实文件预览 | [浅色 1200×800](md3-settings-captures/md3-light-appearance-1200.png)、[深色 1200×800](md3-settings-captures/md3-dark-appearance-1200.png) |
+| MD3 文件行为连续分组 | [浅色 1200×800](md3-settings-captures/md3-light-files-1200.png)、[深色 900×600](md3-settings-captures/md3-dark-files-900.png) |
 | build 9目标选择浅深色与完整操作按钮 | [浅色1200×800](quick-transfer-final-captures/quick-transfer-light.png)、[深色900×600](quick-transfer-final-captures/quick-transfer-dark-compact.png) |
 | build 9历史身份待确认与新标签结果 | [历史待确认](quick-transfer-final-captures/quick-transfer-legacy-confirmation.png)、[结果选区](quick-transfer-final-captures/quick-transfer-result-selected.png) |
 | build 8双多标签窗口仅移动一页 | [源保留其余页](single-tab-final-native-captures/single-tab-source-siblings.png)、[目标插入一页](single-tab-final-native-captures/single-tab-target-inserted.png) |

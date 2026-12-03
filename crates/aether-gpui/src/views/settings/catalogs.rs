@@ -310,10 +310,11 @@ impl Explorer {
                                         .label(tr("配色名称"))
                                         .outlined()
                                         .shape(TextFieldShape::Rounded)
-                                        .density(TextFieldDensity::Compact),
+                                        .density(TextFieldDensity::Compact)
+                                        .map(|field| crate::ui_test::probe("palette-name", field)),
                                 ),
                             )
-                            .child(save_button)
+                            .child(crate::ui_test::probe("save-palette", save_button))
                             .child(reset_button),
                     )
                     .children(palettes.into_iter().enumerate().map(|(index, palette)| {
@@ -362,7 +363,10 @@ impl Explorer {
                                         this.preference_batch(updates, cx);
                                         this.forget_preference_inputs("color");
                                         this.forget_preference_inputs("accentColor");
-                                    })),
+                                    }))
+                                    .map(|button| {
+                                        crate::ui_test::probe(("apply-palette", index), button)
+                                    }),
                             )
                             .child(
                                 MaterialButton::new(("remove-palette", index))
@@ -384,7 +388,10 @@ impl Explorer {
                                             json!(palettes),
                                             cx,
                                         );
-                                    })),
+                                    }))
+                                    .map(|button| {
+                                        crate::ui_test::probe(("remove-palette", index), button)
+                                    }),
                             )
                     })),
             )

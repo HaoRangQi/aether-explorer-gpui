@@ -33,7 +33,12 @@
     "remaining-wrapup-native-menus.json",
     "remaining-wrapup-standard.json",
     "directory-journal-20261203.md",
-    "directory-cpu-20261203.json"
+    "directory-cpu-20261203.json",
+    "md3-settings.md",
+    "md3-settings-native.json",
+    "md3-settings-category-regression.json",
+    "md3-settings-dual-pane.json",
+    "md3-settings-polish.json"
   ],
   "assets": [
     "IMPLEMENTATION-STATE.json",
@@ -343,7 +348,21 @@
     "remaining-wrapup-native-menus.json",
     "remaining-wrapup-standard.json",
     "directory-journal-20261203.md",
-    "directory-cpu-20261203.json"
+    "directory-cpu-20261203.json",
+    "md3-settings.md",
+    "md3-settings-native.json",
+    "md3-settings-motion.json",
+    "md3-settings-category-regression.json",
+    "md3-settings-dual-pane.json",
+    "md3-settings-polish.json",
+    "md3-settings-captures/md3-light-appearance-1200.png",
+    "md3-settings-captures/md3-dark-appearance-1200.png",
+    "md3-settings-captures/md3-light-files-1200.png",
+    "md3-settings-captures/md3-dark-files-900.png",
+    "md3-settings-captures/md3-advanced-colors.png",
+    "md3-settings-captures/md3-saved-palette.png",
+    "md3-settings-captures/md3-settings-empty-preview.png",
+    "md3-settings-captures/md3-settings-in-flight.png"
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",

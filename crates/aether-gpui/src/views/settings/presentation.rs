@@ -22,6 +22,43 @@ impl Explorer {
             .rounded(px(14.))
             .bg(color(ColorRole::SURFACE_CONTAINER))
     }
+    pub(super) fn settings_section(&self, symbol: &str, zh: &'static str, en: &'static str) -> Div {
+        div()
+            .w_full()
+            .min_w_0()
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .px_1()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        icon(symbol)
+                            .size(px(22.))
+                            .color(color(ColorRole::ON_SURFACE_VARIANT)),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(18.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(self.t(zh, en)),
+                    ),
+            )
+    }
+    pub(super) fn settings_connected_rows() -> Div {
+        div()
+            .w_full()
+            .min_w_0()
+            .rounded(px(24.))
+            .overflow_hidden()
+            .flex()
+            .flex_col()
+            .gap(px(2.))
+    }
     pub(in crate::views) fn settings_group(
         &self,
         symbol: &str,
@@ -62,8 +99,32 @@ impl Explorer {
         description: &'static str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        Self::settings_control()
-            .flex()
+        self.setting_switch_on(Self::settings_control(), key, label, description, cx)
+    }
+    pub(super) fn connected_setting_switch(
+        &self,
+        key: &'static str,
+        label: &'static str,
+        description: &'static str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.setting_switch_on(
+            Self::settings_control().rounded(px(0.)).px_5().py_4(),
+            key,
+            label,
+            description,
+            cx,
+        )
+    }
+    fn setting_switch_on(
+        &self,
+        row: Div,
+        key: &'static str,
+        label: &'static str,
+        description: &'static str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        row.flex()
             .items_center()
             .gap_4()
             .child(
@@ -75,13 +136,13 @@ impl Explorer {
                     .gap_1()
                     .child(
                         div()
-                            .text_size(px(14.))
+                            .text_size(px(15.))
                             .font_weight(FontWeight::MEDIUM)
                             .child(tr(label)),
                     )
                     .child(
                         div()
-                            .text_size(px(12.))
+                            .text_size(px(13.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child(tr(description)),
                     ),
@@ -151,6 +212,10 @@ impl Explorer {
         }
         TextField::new(key, &self.setting_inputs[key])
             .label(tr(label))
+            .when(
+                matches!(key, "accentColor" | "defaultHomePath" | "terminalArgs"),
+                |field| field.supporting_text(self.t("按 Enter 保存", "Press Enter to save")),
+            )
             .density(TextFieldDensity::Compact)
             .outlined()
             .shape(TextFieldShape::Rounded)

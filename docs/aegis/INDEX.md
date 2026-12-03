@@ -250,3 +250,4 @@
 | 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/resume-state-hint.json | 2026-12-03-remaining-wrapup resume state hint |
 | 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-cpu-attribution.json | 2026-12-03-remaining-wrapup evidence cpu-attribution |
 | 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-final-native-regressions.json | 2026-12-03-remaining-wrapup evidence final-native-regressions |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-md3-settings.md | MD3 外观、文件行为与分类动效 |

@@ -16,6 +16,7 @@ mod closed_tabs;
 mod directory_responsiveness;
 mod dual_pane;
 mod file_trays;
+mod md3_settings;
 mod native_menus;
 mod native_pickers;
 mod native_share;
@@ -75,6 +76,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("open-with-icons") => open_with::icons(handle, &entity, &root, &mut completed, cx).await,
             Ok("open-with-placement") => open_with::placement(handle, &entity, &root, &mut completed, cx).await,
             Ok("category-settings") => category_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("md3-settings") => md3_settings::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("native-pickers") => native_pickers::run(handle, &entity, &mut completed, cx).await,
             Ok("native-share") => native_share::run(handle, &entity, &mut completed, cx).await,
