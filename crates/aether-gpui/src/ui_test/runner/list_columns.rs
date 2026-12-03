@@ -185,7 +185,7 @@ async fn checkboxes(
     .context("right list viewport missing")?;
     zoom::scroll(
         handle,
-        right.center(),
+        point(right.center().x, right.bottom() - px(5.)),
         ScrollDelta::Pixels(point(px(-240.), px(0.))),
         false,
         cx,
@@ -234,6 +234,160 @@ async fn checkboxes(
     go(handle, entity, root, cx).await?;
     key(handle, "cmd-shift-a", cx)?;
     completed.push("Miller-checkboxes-select-without-opening-and-keep-parent-column-state");
+    Ok(())
+}
+
+async fn wheel_axes(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let directory = root.join("wheel-axes");
+    std::fs::create_dir_all(&directory)?;
+    for index in 0..50 {
+        std::fs::write(
+            directory.join(format!("row-{index:02}.txt")),
+            b"scroll fixture\n",
+        )?;
+    }
+    go(handle, entity, &directory, cx).await?;
+    handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
+    click(handle, "dual-layout", cx)?;
+    wait(handle, entity, cx, "dual list wheel fixture", |this| {
+        this.tab().panes.len() == 2
+            && this
+                .tab()
+                .panes
+                .iter()
+                .all(|pane| pane.loading == LoadState::Ready)
+    })
+    .await?;
+    click(handle, ("dual-pane-header", 1usize), cx)?;
+    go(handle, entity, &directory, cx).await?;
+    polish::frames(handle, cx, 6).await?;
+    let (horizontal, vertical, viewport) = inspect(handle, entity, cx, |this, _, _| {
+        (
+            this.tab().browsers[1].table_scroll.clone(),
+            this.tab().panes[1].scroll.0.borrow().base_handle.clone(),
+            this.pointer.panes.borrow().get(&1).copied(),
+        )
+    })?;
+    let viewport = viewport.context("right wheel fixture viewport missing")?;
+    horizontal.set_offset(Point::default());
+    vertical.set_offset(Point::default());
+    draw(handle, cx)?;
+    ensure!(
+        vertical.max_offset().y > px(300.),
+        "wheel fixture does not overflow vertically"
+    );
+    let left_before = inspect(handle, entity, cx, |this, _, _| {
+        (
+            this.tab().browsers[0].table_scroll.offset(),
+            this.tab().panes[0].scroll_offset(),
+        )
+    })?;
+    for delta in [
+        ScrollDelta::Pixels(point(px(-90.), px(-120.))),
+        ScrollDelta::Lines(point(0., -3.)),
+    ] {
+        let before = vertical.offset();
+        zoom::scroll(handle, viewport.center(), delta, false, cx)?;
+        ensure!(
+            vertical.offset().y < before.y && horizontal.offset().x == px(0.),
+            "file content wheel must move only vertically: x={:?}, y={:?} -> {:?}",
+            horizontal.offset(),
+            before,
+            vertical.offset()
+        );
+    }
+    for delta in [
+        ScrollDelta::Pixels(point(px(-80.), px(0.))),
+        ScrollDelta::Lines(point(-3., 0.)),
+    ] {
+        let before = vertical.offset();
+        zoom::scroll(handle, viewport.center(), delta, false, cx)?;
+        ensure!(
+            vertical.offset() == before && horizontal.offset().x == px(0.),
+            "horizontal wheel over file content must not move either scroll axis"
+        );
+    }
+    for y in [-10000., -100., 10000., 100.] {
+        zoom::scroll(
+            handle,
+            viewport.center(),
+            ScrollDelta::Pixels(point(px(-80.), px(y))),
+            false,
+            cx,
+        )?;
+        ensure!(
+            horizontal.offset().x == px(0.),
+            "vertical boundary leaked into horizontal scrolling"
+        );
+    }
+    let track = point(viewport.center().x, viewport.bottom() - px(5.));
+    let y_before = vertical.offset();
+    for delta in [
+        ScrollDelta::Lines(point(0., -3.)),
+        ScrollDelta::Pixels(point(px(-80.), px(0.))),
+    ] {
+        let before = horizontal.offset();
+        zoom::scroll(handle, track, delta, false, cx)?;
+        ensure!(
+            horizontal.offset().x < before.x && vertical.offset() == y_before,
+            "bottom scrollbar wheel must move only horizontally"
+        );
+    }
+    zoom::scroll(
+        handle,
+        track,
+        ScrollDelta::Pixels(point(px(10000.), px(0.))),
+        false,
+        cx,
+    )?;
+    let table_bounds = horizontal.bounds();
+    let start = point(table_bounds.left() + px(20.), track.y);
+    let end = point(table_bounds.right() - px(1.), track.y);
+    let reset_offset = horizontal.offset();
+    polish::move_pointer(handle, start, cx)?;
+    polish::frames(handle, cx, 6).await?;
+    polish::capture(handle, "list-columns-scrollbar-before-drag", cx)?;
+    drag_start(handle, start, end, cx)?;
+    let dragging_offset = horizontal.offset();
+    polish::frames(handle, cx, 6).await?;
+    drag_release(handle, end, cx)?;
+    polish::frames(handle, cx, 3).await?;
+    ensure!(
+        (horizontal.offset().x + horizontal.max_offset().x).abs() < px(3.),
+        "bottom scrollbar drag lost its range: reset={reset_offset:?}, dragging={dragging_offset:?}, final={:?}, max={:?}, pane={viewport:?}, table={:?}, start={start:?}, end={end:?}, vertical={y_before:?} -> {:?}, vertical_bounds={:?}",
+        horizontal.offset(),
+        horizontal.max_offset(),
+        horizontal.bounds(),
+        vertical.offset(),
+        vertical.bounds()
+    );
+    ensure!(
+        vertical.offset() == y_before,
+        "bottom scrollbar drag moved the vertical list: {y_before:?} -> {:?}, pane={viewport:?}, table={:?}, start={start:?}, end={end:?}",
+        vertical.offset(),
+        horizontal.bounds()
+    );
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            (
+                this.tab().browsers[0].table_scroll.offset(),
+                this.tab().panes[0].scroll_offset(),
+            )
+        })? == left_before,
+        "right list wheel or scrollbar drag moved the opposite browser"
+    );
+    polish::capture(handle, "list-columns-dual-wheel-axis-isolation", cx)?;
+    click(handle, ("dual-pane-header", 0usize), cx)?;
+    click(handle, "dual-layout", cx)?;
+    go(handle, entity, root, cx).await?;
+    handle.update(cx, |_, window, _| window.resize(size(px(1400.), px(850.))))?;
+    completed.push("content-wheel-and-vertical-edges-never-pan-horizontal-bottom-track-wheel-and-drag-stay-isolated");
     Ok(())
 }
 
@@ -604,6 +758,7 @@ pub(super) async fn run(
     assert_columns(handle, entity, CUSTOM_COLUMNS, cx)?;
     favorites(handle, entity, completed, cx).await?;
     polish::capture(handle, "list-columns-custom-wide", cx)?;
+    wheel_axes(handle, entity, root, completed, cx).await?;
     entity.update(cx, |this, cx| this.reload_settings(cx));
     polish::frames(handle, cx, 12).await?;
     ensure!(

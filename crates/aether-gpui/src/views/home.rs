@@ -235,7 +235,9 @@ impl Explorer {
         }
     }
 
-    pub(crate) fn render_home(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub(crate) fn render_home(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let compact = window.viewport_size().height <= px(650.);
+        let tag_height = if compact { px(48.) } else { px(64.) };
         let busy = self.home.loading || self.home.busy;
         let selected = self.home.selected.len();
         let count = self.home.recents.len();
@@ -263,6 +265,7 @@ impl Explorer {
             .min_w_0()
             .p_5()
             .gap_4()
+            .when(compact, |page| page.p_4().gap_3())
             .child(
                 div()
                     .flex()
@@ -315,33 +318,22 @@ impl Explorer {
                 div()
                     .flex()
                     .flex_col()
+                    .flex_shrink_0()
                     .gap_2()
                     .child(heading(self.t("颜色标签", "Color tags")))
                     .child(
                         div()
-                            .id("home-tag-strip")
-                            .flex()
-                            .items_center()
-                            .gap_1()
-                            .overflow_x_scroll()
-                            .children(TAG_COLORS.iter().enumerate().map(|(index, tag)| {
-                                let location =
-                                    Location::Collection(CollectionId::Tag(TagId(tag.id.into())));
-                                MaterialButton::new(("home-tag", index))
-                                    .variant(ButtonVariant::Tonal)
-                                    .button_size(ButtonSize::Small)
-                                    .px_2()
-                                    .gap_1()
-                                    .flex_shrink_0()
-                                    .icon(icon("circle").color(rgb(tag.rgb)))
-                                    .child(self.t(tag.zh, tag.en))
-                                    .on_click(cx.listener(move |this, _, window, cx| {
-                                        this.navigate(location.clone(), window, cx)
-                                    }))
-                                    .map(|element| {
-                                        crate::ui_test::probe(("home-tag", index), element)
-                                    })
-                            })),
+                            .w_full()
+                            .min_w_0()
+                            .grid()
+                            .grid_cols(4)
+                            .gap_2()
+                            .children(
+                                TAG_COLORS
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(index, tag)| self.home_tag(index, tag, tag_height, cx)),
+                            ),
                     ),
             ))
             .child(crate::ui_test::probe(
@@ -404,6 +396,9 @@ impl Explorer {
                                             self.t("选择全部最近记录", "Select all recent records"),
                                         )
                                         .state(all_state)
+                                        .unselected_outline_color(
+                                            color(ColorRole::OUTLINE).opacity(0.72),
+                                        )
                                         .disabled(busy || count == 0)
                                         .on_change(cx.listener(|this, checked, _, cx| {
                                             if *checked == CheckboxState::Checked {
@@ -556,6 +551,50 @@ impl Explorer {
             .into_any_element()
     }
 
+    fn home_tag(
+        &self,
+        index: usize,
+        tag: &crate::state::tags::TagColor,
+        height: Pixels,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let location = Location::Collection(CollectionId::Tag(TagId(tag.id.into())));
+        let name = self.t(tag.zh, tag.en);
+        crate::ui_test::probe(
+            ("home-tag", index),
+            MaterialButton::new(("home-tag", index))
+                .variant(ButtonVariant::Tonal)
+                .shape(ButtonShape::Square)
+                .w_full()
+                .min_w_0()
+                .h(height)
+                .rounded(px(20.))
+                .px_3()
+                .gap_3()
+                .justify_start()
+                .accessibility_label(name.clone())
+                .child(
+                    div()
+                        .size(px(22.))
+                        .flex_shrink_0()
+                        .rounded_full()
+                        .bg(rgb(tag.rgb)),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .text_size(theme::text_size(15.))
+                        .font_weight(theme::font_weight(FontWeight::MEDIUM))
+                        .child(name),
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.navigate(location.clone(), window, cx)
+                })),
+        )
+        .into_any_element()
+    }
+
     fn home_drive(&self, index: usize, volume: &VolumeInfo, cx: &mut Context<Self>) -> AnyElement {
         let location = Location::Local(volume.path.clone());
         let eject = volume.clone();
@@ -675,6 +714,7 @@ impl Explorer {
                         format!("{} {name}", self.t("选择", "Select")),
                     )
                     .checked(checked)
+                    .unselected_outline_color(color(ColorRole::OUTLINE).opacity(0.72))
                     .disabled(self.home.loading || self.home.busy)
                     .on_change(cx.listener(move |this, value, _, cx| {
                         if *value == CheckboxState::Checked {

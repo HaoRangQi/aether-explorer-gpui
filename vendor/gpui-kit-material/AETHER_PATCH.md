@@ -8,6 +8,8 @@ Aether preserves the original app's system-font preference. The published Materi
 
 The font regression entry point is `CARGO_TARGET_DIR="$PWD/target" cargo test --manifest-path vendor/gpui-kit-material/Cargo.toml --test application_font` from the app root. Actual input/control fonts also require the app visual check.
 
+`MaterialCheckbox::unselected_outline_color` optionally overrides only the enabled, unchecked static outline. Home uses it for a quieter recent-record selector. Checked, mixed, hover, focus, error and disabled colors retain the component's existing state roles; consumers that omit the option keep their original appearance. The application's `home` native scenario covers selection and recent-record cleanup, with light/dark visual inspection.
+
 Remove this patch when upstream provides an equivalent font override hook and the application is migrated to it. Do not edit the global Cargo cache.
 
 ## Menus

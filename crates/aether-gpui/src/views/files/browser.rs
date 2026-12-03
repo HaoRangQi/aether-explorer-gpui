@@ -92,6 +92,7 @@ impl Explorer {
                     .border_color(color(ColorRole::OUTLINE_VARIANT))
                     .flex()
                     .flex_col()
+                    .on_scroll(|_, _, cx| cx.stop_propagation())
                     .child(crate::ui_test::probe(
                         format!("miller-title-{}", self.tab().panes[index].id),
                         div()
@@ -131,10 +132,9 @@ impl Explorer {
                     .track_scroll(&scroll)
                     .children(columns),
             ))
-            .child(scrollbars::on_hover(
-                Scrollbar::horizontal(&scroll)
-                    .id(("columns-scrollbar", browser))
-                    .viewport_from_layout(),
+            .child(scrollbars::horizontal_on_hover(
+                &scroll,
+                ("columns-scrollbar", browser),
                 format!("miller-scroll-area-{}-{browser}", self.tab().id),
             ))
             .into_any_element()

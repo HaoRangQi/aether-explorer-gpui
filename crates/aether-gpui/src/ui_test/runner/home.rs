@@ -91,13 +91,42 @@ pub(super) async fn run(
             "Home sections are not ordered tags, drives, recents"
         );
         let first = theme_menus::bounds(handle, ("home-tag", 0usize))?;
-        for index in 1..7usize {
-            let tag = theme_menus::bounds(handle, ("home-tag", index))?;
+        let second_row = theme_menus::bounds(handle, ("home-tag", 4usize))?;
+        ensure!(
+            second_row.top() >= first.bottom() + px(4.),
+            "color tags did not form two separate rows: first={first:?}, second={second_row:?}"
+        );
+        for row in [0..4usize, 4..7usize] {
+            let first_in_row = theme_menus::bounds(handle, ("home-tag", row.start))?;
+            let last_in_row = theme_menus::bounds(handle, ("home-tag", row.end - 1))?;
             ensure!(
-                (tag.top() - first.top()).abs() < px(1.) && tag.right() <= tags.right(),
-                "color tags wrapped or exceeded the visible row: {tag:?}, section={tags:?}"
+                (first_in_row.left() - tags.left()).abs() < px(1.)
+                    && last_in_row.right() <= tags.right() + px(1.),
+                "tag row escapes the section: first={first_in_row:?}, last={last_in_row:?}, section={tags:?}"
             );
+            let mut previous_right = tags.left();
+            for index in row {
+                let tag = theme_menus::bounds(handle, ("home-tag", index))?;
+                let aligned = theme_menus::bounds(handle, ("home-tag", index % 4))?;
+                ensure!(
+                    (tag.top() - first_in_row.top()).abs() < px(1.)
+                        && (tag.size.width - first.size.width).abs() < px(1.)
+                        && (tag.size.height - first.size.height).abs() < px(1.)
+                        && (tag.left() - aligned.left()).abs() < px(1.)
+                        && (tag.right() - aligned.right()).abs() < px(1.)
+                        && tag.left() >= previous_right
+                        && tag.bottom() <= tags.bottom()
+                        && tag.size.height >= px(48.),
+                    "color tag tiles must be equal size and aligned across rows: tile={tag:?}, first={first:?}, column={aligned:?}"
+                );
+                previous_right = tag.right();
+            }
         }
+        ensure!(
+            (theme_menus::bounds(handle, ("home-tag", 3usize))?.right() - tags.right()).abs()
+                < px(1.),
+            "four tag columns do not fill the available width"
+        );
         ensure!(
             theme_menus::bounds(handle, ("home-recent-row", 0usize))?
                 .size
@@ -128,7 +157,7 @@ pub(super) async fn run(
         polish::capture(handle, &format!("home-{mode}-{width:.0}"), cx)?;
     }
     completed.push(
-        "home-renders-one-row-of-seven-tags-then-drives-then-compact-recents-at-900-and-1200",
+        "home-renders-seven-equal-tag-tiles-in-four-aligned-columns-then-drives-and-recents-at-900-and-1200",
     );
 
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
@@ -137,7 +166,9 @@ pub(super) async fn run(
     let first_recent = theme_menus::bounds(handle, ("home-recent-row", 0usize))?;
     let clear = theme_menus::bounds(handle, "home-clear-recents")?;
     ensure!(
-        recents.top() < px(450.) && first_recent.top() < px(560.) && clear.bottom() < px(560.),
+        recents.top() < px(450.)
+            && first_recent.bottom() <= recents.bottom()
+            && clear.bottom() < px(560.),
         "compact Home hides recent records or their controls: section={recents:?}, first={first_recent:?}, clear={clear:?}"
     );
     polish::capture(handle, "home-dark-900x600", cx)?;

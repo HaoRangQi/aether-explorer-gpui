@@ -111,6 +111,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("quick-jump") => quick_jump::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("new-tab-button") => tab_windows::new_tab_button::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("closed-tabs") => closed_tabs::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("dual-pane") => dual_pane::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("file-trays") => file_trays::run(handle, &entity, &root, &mut completed, cx).await,

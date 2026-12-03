@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-03",
+  "asOf": "2026-12-04",
   "currentBuild": 8,
   "currentReports": [
     "native-menu-native-pickers.json",
@@ -75,7 +75,12 @@
     "ui-feedback-quick-transfer.json",
     "ui-feedback-operation-review.json",
     "ui-font-scroll-green.json",
-    "ui-outline-green.json"
+    "ui-outline-green.json",
+    "ui-home-tiles.json",
+    "ui-scroll-axes-list.json",
+    "ui-scroll-axes-miller.json",
+    "ui-new-tab-button.json",
+    "ui-home-scroll-build12.json"
   ],
   "assets": [
     "IMPLEMENTATION-STATE.json",
@@ -472,7 +477,15 @@
     "ui-feedback-captures/preview-restarted-home.png",
     "ui-font-scroll-red.json",
     "ui-font-scroll-green.json",
-    "ui-outline-green.json"
+    "ui-outline-green.json",
+    "ui-home-tiles.json",
+    "ui-scroll-axes-list.json",
+    "ui-scroll-axes-miller.json",
+    "ui-new-tab-button.json",
+    "ui-home-tiles-captures/home-light-900.png",
+    "ui-home-tiles-captures/home-dark-900x600.png",
+    "ui-home-tiles-captures/build12-started.png",
+    "ui-home-scroll-build12.json"
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",

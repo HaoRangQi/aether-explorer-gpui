@@ -3,6 +3,7 @@ use crate::views::tabs::ns_view;
 use aether_core::RequestKey;
 use aether_platform_macos::window_drag::{self as native, ScreenPoint, ScreenRect};
 
+pub(super) mod new_tab_button;
 pub(super) mod single_tab_transfer;
 pub(super) mod window_landing;
 

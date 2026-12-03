@@ -3,7 +3,7 @@ use crate::{
     theme,
     views::{icon, interaction::FileDrag},
 };
-use aether_core::{CollectionId, Location};
+use aether_core::Location;
 use gpui_kit_material::{
     motion::{self, MotionToken},
     prelude::*,
@@ -275,20 +275,37 @@ impl Explorer {
                             .track_scroll(&self.tab_ui.scroll)
                             .children(children)
                             .child(control(
-                                IconButton::new(
-                                    "new-tab",
-                                    icon("add"),
-                                    self.t("新建标签", "New tab"),
-                                )
-                                .on_click(cx.listener(
-                                    |this, _, window, cx| {
-                                        this.new_tab(
-                                            Location::Collection(CollectionId::Favorites),
-                                            window,
-                                            cx,
+                                div()
+                                    .relative()
+                                    .child(crate::ui_test::probe(
+                                        "new-tab",
+                                        IconButton::new(
+                                            "new-tab",
+                                            icon("add"),
+                                            self.t(
+                                                "新建标签（双击新建窗口）",
+                                                "New tab (double-click for a new window)",
+                                            ),
                                         )
-                                    },
-                                )),
+                                        .on_click(
+                                            cx.listener(|this, event: &ClickEvent, window, cx| {
+                                                this.click_new_tab(event, window, cx);
+                                            }),
+                                        ),
+                                    ))
+                                    // Material 按钮阻断父层命中；上方透明层只观察按下。
+                                    .child(
+                                        div()
+                                            .absolute()
+                                            .top_0()
+                                            .left_0()
+                                            .size_full()
+                                            .capture_any_mouse_down(cx.listener(
+                                                |this, event: &MouseDownEvent, _, _| {
+                                                    this.press_new_tab(event);
+                                                },
+                                            )),
+                                    ),
                                 cx,
                             ))
                             .child(window_grip(

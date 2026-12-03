@@ -36,6 +36,8 @@ impl Explorer {
             .min_h_0()
             .flex()
             .flex_col()
+            // 纵向列表先处理滚轮，再阻止外层横向容器复用同一事件。
+            .on_scroll(|_, _, cx| cx.stop_propagation())
             .when(!columns, |d| {
                 d.w(px(table_width)).min_w_full().h_full().flex_shrink_0()
             })
@@ -61,6 +63,10 @@ impl Explorer {
                         })
                         .flex_1()
                         .min_h_0()
+                        .map(|mut list| {
+                            list.style().restrict_scroll_to_axis = Some(true);
+                            list
+                        })
                         .track_scroll(&self.tab().panes[pane_index].scroll),
                     )
                     .when(columns, |d| {
@@ -108,12 +114,19 @@ impl Explorer {
                         table_scroll_area.clone(),
                     )),
             )
-            .child(scrollbars::on_hover(
-                Scrollbar::horizontal(&table_scroll)
-                    .id(("table-horizontal-scrollbar", pane_index))
-                    .viewport_from_layout(),
-                table_scroll_area,
-            ))
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .left_0()
+                    .right(px(GUTTER))
+                    .child(scrollbars::horizontal_on_hover(
+                        &table_scroll,
+                        ("table-horizontal-scrollbar", pane_index),
+                        table_scroll_area,
+                    )),
+            )
             .into_any_element()
     }
 

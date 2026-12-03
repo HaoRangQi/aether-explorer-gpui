@@ -168,6 +168,7 @@ pub struct MaterialCheckbox {
     required: bool,
     error: bool,
     disabled: bool,
+    unselected_outline: Option<Rgba>,
     preview: Option<InteractionPreview>,
     focus: Option<FocusHandle>,
     tab_stop: bool,
@@ -186,6 +187,7 @@ impl MaterialCheckbox {
             required: false,
             error: false,
             disabled: false,
+            unselected_outline: None,
             preview: None,
             focus: None,
             tab_stop: true,
@@ -226,6 +228,11 @@ impl MaterialCheckbox {
     }
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+    /// 仅覆盖未选中时的静态轮廓；悬停、焦点、错误和禁用状态保持原语义。
+    pub fn unselected_outline_color(mut self, color: Rgba) -> Self {
+        self.unselected_outline = Some(color);
         self
     }
     /// Render a static specimen in one forced interaction state. See
@@ -377,6 +384,8 @@ impl RenderOnce for MaterialCheckbox {
             || forced(InteractionPreview::Pressed);
         let outline = if active {
             paint.outline_active
+        } else if enabled && !self.error {
+            self.unselected_outline.unwrap_or(paint.outline)
         } else {
             paint.outline
         };

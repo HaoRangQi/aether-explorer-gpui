@@ -172,18 +172,49 @@ async fn drag_to_end(
         scroll.max_offset().x > px(300.),
         "Miller chain never exceeded its viewport"
     );
+    let before = scroll.offset();
     zoom::scroll(
         handle,
         viewport.center(),
-        ScrollDelta::Pixels(point(px(10000.), px(0.))),
+        ScrollDelta::Pixels(point(px(90.), px(120.))),
+        false,
+        cx,
+    )?;
+    ensure!(
+        scroll.offset() == before,
+        "scrolling Miller content leaked into the horizontal container"
+    );
+    let track = point(viewport.center().x, viewport.bottom() - px(5.));
+    zoom::scroll(
+        handle,
+        track,
+        ScrollDelta::Pixels(point(px(0.), px(10000.))),
         false,
         cx,
     )?;
     polish::frames(handle, cx, 4).await?;
     ensure!(
         scroll.offset().x.abs() < px(1.),
-        "Miller trackpad scroll did not reach its first column"
+        "Miller scrollbar wheel did not reach its first column"
     );
+    zoom::scroll(
+        handle,
+        track,
+        ScrollDelta::Pixels(point(px(-100.), px(0.))),
+        false,
+        cx,
+    )?;
+    ensure!(
+        scroll.offset().x < px(0.),
+        "Miller scrollbar ignored horizontal wheel"
+    );
+    zoom::scroll(
+        handle,
+        track,
+        ScrollDelta::Lines(point(0., 1000.)),
+        false,
+        cx,
+    )?;
     let start = point(viewport.left() + px(24.), viewport.bottom() - px(5.));
     let end = point(viewport.right() - px(24.), start.y);
     move_pointer(handle, start, cx).await?;
@@ -308,6 +339,7 @@ async fn miller(
     );
     polish::capture(handle, "miller-last-column-horizontal-scroll", cx)?;
     completed.push("Miller-keyboard-expansion-visible-scrollbar-drag-and-last-column-click");
+    completed.push("Miller-content-wheel-stays-vertical-and-bottom-track-accepts-both-wheel-axes");
     click(handle, "dual-layout", cx)?;
     wait(handle, entity, cx, "dual Miller viewports", |this| {
         this.tab().is_dual()

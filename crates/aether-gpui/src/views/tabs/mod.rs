@@ -9,6 +9,7 @@ use gpui_kit::{prelude::*, *};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{cell::RefCell, rc::Rc, time::Instant};
 
+mod create;
 mod gestures;
 mod strip;
 mod transfer;
@@ -23,6 +24,7 @@ pub(crate) struct TabUi {
     pub scroll: ScrollHandle,
     pressed: Option<Pressed>,
     suppress_click: bool,
+    new_tab_generation: u64,
     pub indicator: Option<usize>,
 }
 struct Pressed {
@@ -50,6 +52,10 @@ pub(crate) struct DragSession {
 
 #[cfg(feature = "visual-test")]
 impl Explorer {
+    pub(crate) fn new_tab_generation_for_test(&self) -> u64 {
+        self.tab_ui.new_tab_generation
+    }
+
     pub(crate) fn tab_drag_diagnostics(&self, cx: &App) -> String {
         format!(
             "pressed={:?}; session={:?}",

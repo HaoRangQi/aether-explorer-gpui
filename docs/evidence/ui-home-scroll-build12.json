@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-04T00:17:35.784053+08:00",
+  "sourceBranch": "design/ui-demo-review-20261202",
+  "implementationBaseCommit": "950c329c3abdad0f540a11d18b28196663d01ded",
+  "implementationRef": "The commit containing this report",
+  "application": "dist/Aether Explorer GPUI.app",
+  "version": "0.1.0",
+  "build": 12,
+  "profile": "dev",
+  "architecture": "arm64",
+  "features": "default; no visual-test",
+  "signature": "ad-hoc; codesign --verify --deep --strict passed",
+  "plist": "plutil -lint passed",
+  "backup": "dist/Aether Explorer GPUI - before UI build12.app",
+  "launch": {
+    "status": "running; actual packaged window visually inspected",
+    "startedAt": "2026-12-04T00:17:43+08:00",
+    "pid": 80966,
+    "windowId": 134988,
+    "size": "1200x800 content; 1200x801 system window bounds",
+    "page": "Favorites; existing startup preference",
+    "screenshot": "ui-home-tiles-captures/build12-started.png",
+    "stdoutBytes": 0,
+    "stderrBytes": 0,
+    "databaseSchema": 3,
+    "settingsRevision": 59,
+    "theme": "Aurora",
+    "accentColor": "#5EEAD4",
+    "mode": "light",
+    "fontFamily": "system",
+    "fontSize": 14,
+    "fontWeight": 400,
+    "language": "zh",
+    "defaultHomePath": "aether://favorites",
+    "gridZoom": 120,
+    "dataProfile": "md3-settings-20261203/preview-l3y00xez/profile"
+  },
+  "nativeReports": [
+    {"report": "ui-home-tiles.json", "passed": true, "checks": 6, "error": null},
+    {"report": "ui-scroll-axes-list.json", "passed": true, "checks": 10, "error": null},
+    {"report": "ui-scroll-axes-miller.json", "passed": true, "checks": 7, "error": null},
+    {"report": "ui-new-tab-button.json", "passed": true, "checks": 5, "error": null}
+  ],
+  "nativeChecksTotal": 28,
+  "checks": [
+    {"command": "cargo +1.99.1 build --locked --offline -p aether-gpui", "exitStatus": 0, "elapsedSeconds": 21.36},
+    {"command": "cargo +1.99.1 clippy --locked --offline -p aether-gpui --all-targets --features visual-test -- -D warnings", "exitStatus": 0, "elapsedSeconds": 13.30},
+    {"command": "cargo +1.99.1 fmt --all -- --check", "exitStatus": 0},
+    {"command": "rustfmt +1.99.1 --edition 2024 --check vendor/gpui-kit-material/src/components/checkbox.rs", "exitStatus": 0},
+    {"command": "git diff --check", "exitStatus": 0},
+    {"command": "git diff --cached --check", "exitStatus": 0},
+    {"command": "python3 scripts/check-docs.py", "exitStatus": 0}
+  ],
+  "verificationBoundary": {
+    "nativeReports": "Read back existing final-candidate reports and inspected aligned light/dark Home captures; valid scenarios were not rerun",
+    "packagedWindow": "Captured with separately authorized Screen Recording and visually inspected",
+    "packagedInteractions": "Not repeated; Orca window reads returned permission_denied for Accessibility while its permissions query reported granted",
+    "downloadsAccess": "Existing separate macOS Downloads permission follow-up remains unverified",
+    "confidence": "B"
+  },
+  "architectureAlignment": {
+    "baseline": "DESIGN.md",
+    "result": "aligned",
+    "owners": "Existing Home, ScrollHandle and NewWindow paths retained",
+    "adrAction": "skip; local UI behavior is recorded in DESIGN.md without new ownership or compatibility paths"
+  },
+  "complexityDelta": {
+    "largestNewProductModule": "views/tabs/create.rs: 46 lines",
+    "homeLines": "761 -> 801; same Home responsibility",
+    "newDependencies": 0,
+    "newFallbacks": 0,
+    "recommendation": "monitor Home module growth; no additional abstraction required for this change"
+  }
+}
