@@ -68,6 +68,12 @@ impl Explorer {
             Some(FileOperation::Trash { .. }) => {
                 ("移到废纸篓", "Move to Trash", "移到废纸篓", "Move to Trash")
             }
+            Some(FileOperation::Delete { .. }) => (
+                "永久删除？",
+                "Delete permanently?",
+                "永久删除",
+                "Delete permanently",
+            ),
             Some(FileOperation::Compress { .. }) => {
                 ("确认压缩", "Review compression", "压缩", "Compress")
             }

@@ -34,7 +34,7 @@ impl Explorer {
             .appearance_section("palette", "主题配色", "Theme colors")
             .child(
                 div()
-                    .text_size(px(13.))
+                    .text_size(crate::theme::text_size(13.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(
                         "选择一种颜色，看看整个工作台的变化。",
@@ -72,7 +72,7 @@ impl Explorer {
                                 seed,
                                 selected,
                             ))
-                            .child(div().text_size(px(12.)).child(tr(name)))
+                            .child(div().text_size(crate::theme::text_size(12.)).child(tr(name)))
                             .map(|button| crate::ui_test::probe(("seed", i), button))
                     }),
                 ),
@@ -100,8 +100,8 @@ impl Explorer {
                     .icon(icon("tune").size(px(20.)).color(color(ColorRole::ON_SURFACE_VARIANT)))
                     .child(
                         div().min_w_0().flex_1().flex().flex_col().gap_1()
-                            .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(self.t("高级颜色", "Advanced colors")))
-                            .child(div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                            .child(div().text_size(crate::theme::text_size(14.)).font_weight(crate::theme::font_weight(FontWeight::MEDIUM)).child(self.t("高级颜色", "Advanced colors")))
+                            .child(div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                 .child(if overridden == 0 {
                                     self.t("细调 15 个工作台颜色 · 当前跟随主题", "Fine-tune 15 workbench colors · Following theme")
                                 } else {
@@ -125,14 +125,14 @@ impl Explorer {
         if advanced_open {
             let mut details = div().min_w_0().flex().flex_col().gap_3().child(
                 div()
-                    .text_size(px(12.))
+                    .text_size(crate::theme::text_size(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(
                         "点选颜色，用滑块调整。随时可以恢复为主题颜色。",
                         "Choose a color and adjust its sliders. Restore the theme color at any time.",
                     )),
             );
-            let mut fields = Self::settings_connected_rows();
+            let mut fields = Self::settings_grid(window);
             for (key, label) in custom_colors {
                 fields = fields.child(self.setting_color(key, label, window, cx));
             }
@@ -150,7 +150,7 @@ impl Explorer {
             .min_w_0()
             .flex()
             .flex_col()
-            .gap_8()
+            .gap_5()
             .child(crate::ui_test::probe("settings-card-mode", mode))
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(layout)
@@ -161,23 +161,21 @@ impl Explorer {
     }
 
     fn appearance_section(&self, symbol: &str, zh: &'static str, en: &'static str) -> Div {
-        div()
-            .w_full()
-            .min_w_0()
-            .flex_shrink_0()
-            .flex()
-            .flex_col()
+        Self::settings_surface()
+            .p_4()
+            .rounded(px(22.))
             .gap_3()
             .child(
                 div()
                     .flex()
                     .items_center()
                     .gap_3()
-                    .child(icon(symbol).size(px(22.)).color(color(ColorRole::PRIMARY)))
+                    .pb_1()
+                    .child(icon(symbol).size(px(20.)).color(color(ColorRole::PRIMARY)))
                     .child(
                         div()
-                            .text_size(px(20.))
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_size(crate::theme::text_size(17.))
+                            .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                             .child(self.t(zh, en)),
                     ),
             )
@@ -187,12 +185,12 @@ impl Explorer {
         div()
             .w_full()
             .min_w_0()
-            .p_5()
-            .rounded(px(32.))
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+            .p_3()
+            .rounded(px(22.))
+            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
             .flex()
             .flex_col()
-            .gap_4()
+            .gap_3()
             .child(self.render_theme_preview())
             .child(
                 div().flex().gap_2().children(
@@ -209,7 +207,7 @@ impl Explorer {
                                 .selected(selected)
                                 .flex_1()
                                 .min_w_0()
-                                .h(px(46.))
+                                .h(px(40.))
                                 .px_3()
                                 .icon(icon(match value {
                                     "light" => "light_mode",
@@ -260,13 +258,13 @@ impl Explorer {
                         .gap_1()
                         .child(
                             div()
-                                .text_size(px(14.))
-                                .font_weight(FontWeight::MEDIUM)
+                                .text_size(crate::theme::text_size(14.))
+                                .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                                 .child(self.t("更多配色", "More palettes")),
                         )
                         .child(
                             div()
-                                .text_size(px(12.))
+                                .text_size(crate::theme::text_size(12.))
                                 .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                 .child(self.t(
                                     "经典、中国传统色与保存的配色",
@@ -310,7 +308,7 @@ impl Explorer {
                 view.child(
                     div()
                         .px_1()
-                        .text_size(px(12.))
+                        .text_size(crate::theme::text_size(12.))
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .child(reason),
                 )
@@ -370,14 +368,14 @@ impl Explorer {
             .child(self.section_title("基础尺寸", "Base dimensions"))
             .child(
                 div()
-                    .text_size(px(12.))
+                    .text_size(crate::theme::text_size(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(
                         "以下尺寸对应 100% 缩放。",
                         "These dimensions apply at 100% zoom.",
                     )),
             );
-        let mut dimensions = Self::settings_connected_rows();
+        let mut dimensions = Self::settings_grid(window);
         for (key, label) in [
             ("gridWidth", "网格宽度"),
             ("gridHeight", "网格高度"),
@@ -395,7 +393,7 @@ impl Explorer {
         ));
         if !self.settings.bool("mediaGridLinked") {
             layout = layout.child(
-                Self::settings_connected_rows()
+                Self::settings_grid(window)
                     .child(self.setting_slider("mediaGridWidth", "媒体网格宽度", window, cx))
                     .child(self.setting_slider("mediaGridHeight", "媒体网格高度", window, cx)),
             );
@@ -438,8 +436,8 @@ impl Explorer {
                             .gap_1()
                             .child(
                                 div()
-                                    .text_size(px(15.))
-                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_size(crate::theme::text_size(15.))
+                                    .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                                     .child(self.t("界面字体", "Interface font")),
                             )
                             .child(
@@ -447,7 +445,7 @@ impl Explorer {
                                     .id("settings-font-current")
                                     .role(accesskit::Role::Label)
                                     .aria_label(current_font.clone())
-                                    .text_size(px(13.))
+                                    .text_size(crate::theme::text_size(13.))
                                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                     .truncate()
                                     .child(current_font)
@@ -499,8 +497,8 @@ impl Explorer {
                 .overflow_y_scroll()
                 .track_scroll(&font_scroll)
                 .pr(px(scrollbars::GUTTER))
-                .flex()
-                .flex_col()
+                .grid()
+                .grid_cols(3)
                 .gap_1()
                 .children(self.fonts.iter().enumerate().map(|(i, font)| {
                     let value = font.clone();
@@ -513,7 +511,10 @@ impl Explorer {
                         .selected(selected)
                         .flex_shrink_0()
                         .w_full()
-                        .h(px(44.))
+                        // 行高覆盖 Material 的最小点击区域，避免相邻字体行命中重叠。
+                        .h(crate::theme::text_size(48.))
+                        .px_2()
+                        .font_family(font.clone())
                         .justify_start()
                         .accessibility_label(value.clone())
                         .child(div().flex_1().min_w_0().truncate().child(value.clone()))
@@ -535,6 +536,29 @@ impl Explorer {
             );
         }
         typography = typography
+            .child(
+                div()
+                    .w_full()
+                    .min_w_0()
+                    .grid()
+                    .grid_cols(2)
+                    .gap_2()
+                    .child(self.setting_slider("fontSize", "字体大小", window, cx))
+                    .child(self.setting_slider("fontWeight", "字体粗细", window, cx)),
+            )
+            .child(
+                Self::settings_control().child(
+                    div()
+                        .id("settings-font-preview")
+                        .text_size(px(self.settings.number("fontSize") as f32))
+                        .font_weight(FontWeight(self.settings.number("fontWeight") as f32))
+                        .child(self.t(
+                            "文件与文件夹 · 清晰阅读 Aa 0123",
+                            "Files and folders · Read comfortably Aa 0123",
+                        ))
+                        .map(|sample| crate::ui_test::probe("settings-font-preview", sample)),
+                ),
+            )
             .child(self.section_title("界面语言", "Interface language"))
             .child(
                 Self::settings_control()

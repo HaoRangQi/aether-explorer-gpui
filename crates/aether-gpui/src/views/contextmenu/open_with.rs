@@ -16,6 +16,7 @@ pub(super) fn entries(applications: &[OpenWithApplication], zh: bool) -> Vec<Men
             title: format!("{} ({})", app.name, if zh { "默认" } else { "default" }),
             enabled: true,
             icon_path: Some(app.path.clone()),
+            color_swatch: None,
             children: Vec::new(),
         });
         if applications.iter().any(|app| !app.is_default) {
@@ -32,6 +33,7 @@ pub(super) fn entries(applications: &[OpenWithApplication], zh: bool) -> Vec<Men
             title: app.name.clone(),
             enabled: true,
             icon_path: Some(app.path.clone()),
+            color_swatch: None,
             children: Vec::new(),
         });
     }
@@ -46,6 +48,7 @@ pub(super) fn entries(applications: &[OpenWithApplication], zh: bool) -> Vec<Men
             .into(),
             enabled: false,
             icon_path: None,
+            color_swatch: None,
             children: Vec::new(),
         });
     }
@@ -60,6 +63,7 @@ pub(super) fn entries(applications: &[OpenWithApplication], zh: bool) -> Vec<Men
         .into(),
         enabled: true,
         icon_path: None,
+        color_swatch: None,
         children: Vec::new(),
     });
     entries

@@ -1,5 +1,4 @@
 use super::*;
-use crate::state::categories::{Family, Filter, Kind};
 
 fn bounds(handle: AnyWindowHandle, id: impl Into<ElementId>) -> Option<Bounds<Pixels>> {
     super::super::BOUNDS.with(|all| all.borrow().get(&(handle.window_id(), id.into())).copied())
@@ -39,19 +38,6 @@ pub(super) fn reveal_setting(
     draw(handle, cx)
 }
 
-async fn ready(
-    handle: AnyWindowHandle,
-    entity: &Entity<Explorer>,
-    count: usize,
-    cx: &mut AsyncApp,
-) -> Result<()> {
-    wait(handle, entity, cx, "filtered projection", |this| {
-        this.tab().pane().loading == LoadState::Ready
-            && this.tab().pane().projected.indices.len() == count
-    })
-    .await
-}
-
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -59,197 +45,8 @@ pub(super) async fn run(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    wait(handle, entity, cx, "category fixture", |this| {
-        this.tab().pane().loading == LoadState::Ready
-    })
-    .await?;
-    let directory = root.join("types");
-    std::fs::create_dir_all(directory.join("Folder"))?;
-    std::fs::create_dir(directory.join("Aether.app"))?;
-    std::fs::write(directory.join("Folder/child.txt"), "child")?;
-    for name in [
-        "portrait.JPG",
-        "mockup.png",
-        "film.mov",
-        "sound.mp3",
-        "notes.txt",
-        "report.docx",
-        "budget.xlsx",
-        "slides.key",
-        "book.epub",
-        "read.pdf",
-        "art.psd",
-        "scene.glb",
-        "main.rs",
-        "font.woff2",
-        "database.sqlite3",
-        "archive.tar.gz",
-        "disk.dmg",
-        "unknown.opaque",
-    ] {
-        std::fs::write(directory.join(name), "category fixture")?;
-    }
-    go(handle, entity, &directory, cx).await?;
-    ready(handle, entity, 20, cx).await?;
-    let initial = inspect(handle, entity, cx, |this, _, _| {
-        this.tab().pane().projected.category_counts.clone()
-    })?;
-    ensure!(
-        initial.total() == 20 && initial.count(Filter::Family(Family::Media)) == 4,
-        "category scope counts are wrong: {initial:?}"
-    );
-    key(handle, "down", cx)?;
-    click(handle, ("sidebar-section", 1usize), cx)?;
-    reveal_sidebar(handle, entity, "family-media", cx)?;
-    click(handle, "family-media", cx)?;
-    ready(handle, entity, 4, cx).await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.selected().is_empty())?,
-        "type filter retained hidden operation targets"
-    );
-    click(handle, "expand-family-media", cx)?;
-    reveal_sidebar(handle, entity, "kind-images", cx)?;
-    click(handle, "kind-images", cx)?;
-    ready(handle, entity, 2, cx).await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .tab()
-            .pane()
-            .category_filter
-            == Some(Filter::Kind(Kind::Images)))?,
-        "expansion selected a different type"
-    );
-    polish::frames(handle, cx, 18).await?;
-    polish::capture(handle, "categories-images", cx)?;
-    completed.push("parent-and-child-type-filters-use-real-counts-and-clear-hidden-selection");
-
-    key(handle, "cmd-f", cx)?;
-    text(handle, "portrait", cx)?;
-    ready(handle, entity, 1, cx).await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .tab()
-            .pane()
-            .projected
-            .category_counts
-            == initial)?,
-        "badges shrank to their own active filter"
-    );
-    key(handle, "cmd-a", cx)?;
-    text(handle, "no-such-file", cx)?;
-    ready(handle, entity, 0, cx).await?;
-    polish::capture(handle, "categories-empty-search", cx)?;
-    key(handle, "cmd-a", cx)?;
-    key(handle, "backspace", cx)?;
-    ready(handle, entity, 2, cx).await?;
-    click(handle, "clear-category-filter", cx)?;
-    ready(handle, entity, 20, cx).await?;
-    completed.push("search-intersects-types-with-stable-counts-explanatory-empty-state-and-clear");
-
-    click(handle, "kind-images", cx)?;
-    ready(handle, entity, 2, cx).await?;
-    std::fs::write(directory.join("fresh.AVIF"), "fresh")?;
-    key(handle, "cmd-r", cx)?;
-    ready(handle, entity, 3, cx).await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .tab()
-            .pane()
-            .category_filter
-            == Some(Filter::Kind(Kind::Images)))?,
-        "refresh reset the type filter"
-    );
-    click(handle, "kind-images", cx)?;
-    ready(handle, entity, 21, cx).await?;
-    let request = handle.update(cx, |_, window, cx| {
-        entity.update(cx, |this, cx| {
-            let mut late = this
-                .tab()
-                .pane()
-                .entries
-                .iter()
-                .find(|entry| entry.display_name == "portrait.JPG")
-                .unwrap()
-                .clone();
-            late.path = directory.join("streamed.JPG");
-            late.name = "streamed.JPG".into();
-            late.display_name = "streamed.JPG".into();
-            late.key = aether_core::EntryKey(aether_core::Location::Local(late.path.clone()));
-            late.identity = None;
-            let tab_id = this.tab().id;
-            let request = this.tab_mut().pane_mut().begin(tab_id);
-            this.toggle_category_filter(Some(Filter::Kind(Kind::Images)), window, cx);
-            // Both events run before the old snapshot can commit on the main thread.
-            this.directory_event_for_test(
-                aether_core::DirectoryEvent::Batch {
-                    request,
-                    entries: vec![late],
-                },
-                cx,
-            );
-            request
-        })
-    })?;
-    wait(
-        handle,
-        entity,
-        cx,
-        "earlier matching files survive a streaming batch",
-        |this| {
-            this.tab().pane().loading == LoadState::Loading
-                && this.tab().pane().projected.indices.len() == 4
-        },
-    )
-    .await?;
-    entity.update(cx, |this, cx| {
-        this.directory_event_for_test(
-            aether_core::DirectoryEvent::Finished {
-                request,
-                total: 22,
-                warnings: vec![],
-            },
-            cx,
-        )
-    });
-    ready(handle, entity, 4, cx).await?;
-    entity.update(cx, |this, cx| this.load_active(cx));
-    ready(handle, entity, 3, cx).await?;
-    click(handle, "clear-category-filter", cx)?;
-    ready(handle, entity, 21, cx).await?;
-    completed.push("inflight-type-projection-retries-current-snapshot-before-stream-finishes");
-    go(handle, entity, &directory.join("Folder"), cx).await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .tab()
-            .pane()
-            .category_filter
-            .is_none())?,
-        "navigation inherited a filter"
-    );
-    completed.push("refresh-updates-counts-with-filter-preserved-and-navigation-resets-it");
-
-    go(handle, entity, &directory, cx).await?;
-    key(handle, "cmd-2", cx)?;
-    reveal_sidebar(handle, entity, "family-media", cx)?;
-    click(handle, "family-media", cx)?;
-    ready(handle, entity, 5, cx).await?;
-    polish::frames(handle, cx, 18).await?;
-    polish::capture(handle, "categories-grid", cx)?;
-    click(handle, "clear-category-filter", cx)?;
-    ready(handle, entity, 21, cx).await?;
-    key(handle, "cmd-3", cx)?;
-    reveal_sidebar(handle, entity, "family-other", cx)?;
-    click(handle, "family-other", cx)?;
-    ready(handle, entity, 2, cx).await?;
-    row(handle, entity, "Folder", Modifiers::default(), 2, cx)?;
-    ready(handle, entity, 1, cx).await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().panes.len() == 2
-            && this.tab().panes[0].category_filter.is_some()
-            && this.tab().pane().category_filter.is_none())?,
-        "Miller columns leaked a parent type filter into the child"
-    );
-    completed.push("grid-and-miller-keep-per-pane-filter-and-new-column-browses-normally");
+    global_types::run(handle, entity, root, completed, cx).await?;
+    let directory = root.join("global-types/first");
 
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
     for id in [
@@ -347,7 +144,7 @@ pub(super) async fn run(
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.page == Page::Files
             && this.local_directory().as_deref()
-                == Some(directory.join("Folder").as_path()))?,
+                == Some(directory.as_path()))?,
         "back-to-files lost the browsing session"
     );
     completed.push("advanced-colors-remain-accessible-and-back-to-files-preserves-session");

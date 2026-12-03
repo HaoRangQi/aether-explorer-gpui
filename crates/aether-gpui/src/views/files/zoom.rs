@@ -3,7 +3,11 @@ use crate::state::{Page, view_zoom};
 
 impl Explorer {
     pub fn file_zoom_factor(&self) -> f32 {
-        self.settings.number(self.tab().mode.zoom_key()) as f32 / 100.
+        self.file_zoom_factor_for(self.tab().active_pane())
+    }
+
+    pub(in crate::views) fn file_zoom_factor_for(&self, pane: usize) -> f32 {
+        self.settings.number(self.tab().mode_for(pane).zoom_key()) as f32 / 100.
     }
 
     pub(crate) fn step_view_zoom(&mut self, mode: ViewMode, steps: i32, cx: &mut Context<Self>) {
@@ -16,6 +20,21 @@ impl Explorer {
     }
 
     fn finish_column_resize(&mut self, cx: &mut Context<Self>) {
+        if let Some(resize) = self.assets.list_column_resize.take() {
+            let width = resize.preview_width.round() as i32;
+            if width as f32 != resize.column.width(&self.settings) {
+                let mut widths = self
+                    .settings
+                    .values
+                    .get("listColumnWidths")
+                    .and_then(serde_json::Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
+                widths.insert(resize.column.id().into(), width.into());
+                self.set_setting("listColumnWidths", widths.into(), cx);
+            }
+            cx.notify();
+        }
         self.assets.column_resize = None;
         let Some(width) = self.assets.column_width_preview.take() else {
             return;
@@ -47,7 +66,14 @@ impl Explorer {
             self.pointer.zoom_scroll.reset();
         }
         let delta = f32::from(event.delta.pixel_delta(px(40.)).y);
-        let mode = self.tab().mode;
+        let pane = self
+            .pointer
+            .panes
+            .borrow()
+            .iter()
+            .find_map(|(index, bounds)| bounds.contains(&event.position).then_some(*index))
+            .unwrap_or(self.tab().active_pane());
+        let mode = self.tab().mode_for(pane);
         let steps = self.pointer.zoom_scroll.consume(mode, delta);
         self.step_view_zoom(mode, steps, cx);
         if event.touch_phase == TouchPhase::Ended {
@@ -104,6 +130,17 @@ impl Explorer {
                         return;
                     }
                     let _ = resize.update(cx, |this, cx| {
+                        if let Some(gesture) = this.assets.list_column_resize.as_mut() {
+                            if event.pressed_button == Some(MouseButton::Left) {
+                                gesture.update(f32::from(event.position.x));
+                            } else {
+                                this.assets.list_column_resize = None;
+                            }
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            cx.notify();
+                            return;
+                        }
                         let Some(gesture) = this.assets.column_resize.as_ref() else {
                             return;
                         };

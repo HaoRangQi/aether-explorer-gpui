@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 21245,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round3/list-columns/profile/interaction-1796295940752",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-checkboxes-preserve-folder-navigation-and-share-tristate-selection-with-shortcuts",
+    "dual-list-checkboxes-and-horizontal-scroll-stay-with-their-browser",
+    "Miller-checkboxes-select-without-opening-and-keep-parent-column-state",
+    "column-divider-previews-without-saving-commits-once-and-Escape-restores-width",
+    "settings-show-hide-reorder-required-name-checkbox-toggle-and-reset-control-the-real-table",
+    "column-divider-previews-without-saving-commits-once-and-Escape-restores-width",
+    "toolbar-favorite-store-projection-and-action-label-update-and-reload-together",
+    "header-sort-and-fixed-name-width-survive-custom-columns-and-settings-reload"
+  ],
+  "error": null
+}

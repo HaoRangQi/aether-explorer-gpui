@@ -250,6 +250,7 @@ impl Explorer {
                         title,
                         enabled: available,
                         icon_path: None,
+                        color_swatch: None,
                         children: vec![],
                     }
                 })
@@ -284,6 +285,7 @@ impl Explorer {
                 title,
                 enabled: available,
                 icon_path: None,
+                color_swatch: None,
                 children: vec![],
             })
             .collect::<Vec<_>>();
@@ -293,6 +295,7 @@ impl Explorer {
                 title: self.t("移到新窗口", "Move to new window"),
                 enabled: available && self.tabs.len() > 1,
                 icon_path: None,
+                color_swatch: None,
                 children: vec![],
             },
             MenuEntry {
@@ -300,6 +303,7 @@ impl Explorer {
                 title: self.t("移到窗口…", "Move to window…"),
                 enabled: available && !destinations.is_empty(),
                 icon_path: None,
+                color_swatch: None,
                 children: children(100),
             },
             MenuEntry {
@@ -307,6 +311,7 @@ impl Explorer {
                 title: self.t("将此窗口并入…", "Merge this window into…"),
                 enabled: available && !destinations.is_empty(),
                 icon_path: None,
+                color_swatch: None,
                 children: children(1000),
             },
             MenuEntry {
@@ -314,6 +319,7 @@ impl Explorer {
                 title: self.t("重新打开关闭的标签", "Reopen closed tab"),
                 enabled: available && has_closed,
                 icon_path: None,
+                color_swatch: None,
                 children: vec![],
             },
             MenuEntry {
@@ -321,6 +327,7 @@ impl Explorer {
                 title: self.t("最近关闭的标签", "Recently closed tabs"),
                 enabled: available && has_closed,
                 icon_path: None,
+                color_swatch: None,
                 children: closed_children,
             },
         ];

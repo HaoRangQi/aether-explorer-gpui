@@ -10,10 +10,15 @@ use gpui_kit_material::prelude::*;
 
 mod actions;
 
+const PANEL_WIDTH: f32 = 336.;
+const CONTENT_WIDTH: f32 = PANEL_WIDTH - 1. - 24.;
+
 impl Explorer {
-    pub fn render_preview(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub fn render_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let selected = self.selected();
         let scroll = self.assets.preview_scroll.clone();
+        let previous_viewport_height = scroll.bounds().size.height;
+        let owner = cx.entity_id();
         if self.assets.preview_scroll_generation != self.preview_generation {
             scroll.set_offset(point(px(0.), px(0.)));
             self.assets.preview_scroll_generation = self.preview_generation;
@@ -29,31 +34,33 @@ impl Explorer {
                 .child(icon("touch_app").size(px(40.)))
                 .child(self.t("选择文件以查看详情", "Select a file to see its details"))
                 .into_any_element(),
-            [entry] => self.render_single_preview(entry, cx),
+            [entry] => self.render_single_preview(entry, window, cx),
             entries => div()
                 .flex()
                 .flex_col()
                 .gap_4()
                 .child(
                     div()
-                        .text_size(px(20.))
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_size(theme::text_size(20.))
+                        .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                         .child(format!(
                             "{} {}",
                             entries.len(),
                             self.t("项已选择", "items selected")
                         )),
                 )
-                .child(preview_detail(
+                .child(self.preview_detail(
+                    "total-size",
                     self.t("总大小", "Total size"),
                     format_size(Some(entries.iter().filter_map(|e| e.size_bytes).sum())),
+                    cx,
                 ))
                 .child(self.render_preview_actions(entries, cx))
                 .into_any_element(),
         };
         div()
             .id("preview-panel")
-            .w(px(336.))
+            .w(px(PANEL_WIDTH))
             .min_h_0()
             .flex_shrink_0()
             .border_l_1()
@@ -71,8 +78,8 @@ impl Explorer {
                     .justify_between()
                     .child(
                         div()
-                            .text_size(px(15.))
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_size(theme::text_size(15.))
+                            .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                             .child(self.t("文件信息", "File info")),
                     )
                     .child(
@@ -87,7 +94,8 @@ impl Explorer {
                             this.native_preview = None;
                             this.preview_generation += 1;
                             cx.notify();
-                        })),
+                        }))
+                        .map(|element| crate::ui_test::probe("close-preview", element)),
                     ),
             )
             .child(
@@ -101,17 +109,44 @@ impl Explorer {
                             .size_full()
                             .overflow_y_scroll()
                             .track_scroll(&scroll)
-                            .child(div().p_4().pt_1().flex().flex_col().gap_4().child(content)),
+                            .child(
+                                div()
+                                    .p(px(12.))
+                                    .pt(px(4.))
+                                    .flex()
+                                    .flex_col()
+                                    .gap_3()
+                                    .child(content),
+                            )
+                            .map(|element| crate::ui_test::probe("preview-scroll", element)),
+                    )
+                    .child(
+                        canvas(
+                            move |bounds, _, cx| {
+                                if (bounds.size.height - previous_viewport_height).abs() > px(0.5) {
+                                    cx.notify(owner);
+                                }
+                            },
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .size_full(),
                     )
                     .child(scrollbars::on_hover(
                         Scrollbar::vertical(&scroll).id("preview-scrollbar"),
                         "preview-scroll-area",
                     )),
             )
+            .map(|element| crate::ui_test::probe("preview-panel", element))
             .into_any_element()
     }
 
-    fn render_single_preview(&mut self, entry: &FileEntry, cx: &mut Context<Self>) -> AnyElement {
+    fn render_single_preview(
+        &mut self,
+        entry: &FileEntry,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let extension = entry
             .path
             .extension()
@@ -133,9 +168,66 @@ impl Explorer {
                 | "svg"
         );
         let hero = if image {
-            // A bounded 512-pixel thumbnail fills a real, non-shrinking preview area.
-            self.preview_hero(248.)
-                .child(self.thumbnail_element(entry, 248., cx))
+            let measured_height = f32::from(self.assets.preview_scroll.bounds().size.height);
+            let viewport_height = if measured_height > 0. {
+                measured_height
+            } else {
+                f32::from(window.viewport_size().height) * 0.5
+            };
+            // 以工具栏和信息标题之后的真实可用高度为准，为文件名及首条详情留白。
+            let maximum_height = (viewport_height - f32::from(theme::text_size(120.)))
+                .max(f32::from(theme::text_size(64.)))
+                .min(viewport_height)
+                .min(420.);
+            let image_height = self
+                .cached_thumbnail_dimensions(entry, CONTENT_WIDTH)
+                .map(|(width, height)| CONTENT_WIDTH * height as f32 / width.max(1) as f32)
+                .unwrap_or(208.);
+            let can_open = entry.capabilities.preview
+                && matches!(entry.key.0, Location::Local(_))
+                && self.settings.bool("enableSpacePreview");
+            // 图片按宽等比绘制；长图从顶部裁切，由完整预览查看其余内容。
+            self.preview_hero(image_height.min(maximum_height))
+                .id("preview-open-image")
+                .relative()
+                .items_start()
+                .child(self.thumbnail_element_sized(
+                    entry,
+                    CONTENT_WIDTH,
+                    image_height,
+                    ObjectFit::Cover,
+                    cx,
+                ))
+                .when(can_open, |element| {
+                    element
+                        .cursor_pointer()
+                        .on_click(cx.listener(|this, _, _, cx| this.quick_look(cx)))
+                        .child(
+                            div()
+                                .absolute()
+                                .right(px(8.))
+                                .bottom(theme::text_size(12.))
+                                .child(
+                                    MaterialButton::new("preview-full-image")
+                                        .variant(ButtonVariant::Tonal)
+                                        .button_size(ButtonSize::ExtraSmall)
+                                        .icon(icon("open_in_full"))
+                                        .accessibility_label(
+                                            self.t("打开完整预览", "Open full preview"),
+                                        )
+                                        .child(self.t("完整预览", "Full preview"))
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            cx.stop_propagation();
+                                            this.quick_look(cx);
+                                        }))
+                                        .map(|element| {
+                                            crate::ui_test::probe("preview-full-image", element)
+                                        }),
+                                ),
+                        )
+                })
+                .map(|element| crate::ui_test::probe("preview-open-image", element))
+                .map(|element| crate::ui_test::probe("preview-image", element))
                 .into_any_element()
         } else if let Some(attachment) = self
             .preview_attachment
@@ -151,8 +243,8 @@ impl Explorer {
                         .p_3()
                         .overflow_hidden()
                         .font_family("Menlo")
-                        .text_size(px(11.))
-                        .line_height(px(16.))
+                        .text_size(theme::text_size(11.))
+                        .line_height(theme::text_size(16.))
                         .line_clamp(14)
                         .child(text),
                 )
@@ -167,64 +259,121 @@ impl Explorer {
         div()
             .flex()
             .flex_col()
-            .gap_4()
+            .gap_3()
             .child(hero)
             .child(
                 div()
                     .flex()
-                    .flex_col()
-                    .gap_1()
+                    .items_start()
+                    .gap_2()
                     .child(
                         div()
-                            .text_size(px(18.))
-                            .line_height(px(24.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(entry.display_name.clone()),
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_size(theme::text_size(17.))
+                                    .line_height(theme::text_size(23.))
+                                    .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
+                                    .line_clamp(3)
+                                    .overflow_hidden()
+                                    .child(entry.display_name.clone()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(theme::text_size(12.))
+                                    .text_color(theme::tokens().secondary)
+                                    .child(kind_label(entry)),
+                            ),
                     )
-                    .child(
-                        div()
-                            .text_size(px(12.))
-                            .text_color(theme::tokens().secondary)
-                            .child(kind_label(entry)),
-                    ),
+                    .child(self.preview_copy_button(
+                        "name",
+                        self.t("名称", "Name"),
+                        Some(entry.display_name.clone()),
+                        cx,
+                    ))
+                    .map(|element| crate::ui_test::probe("preview-name", element)),
             )
             .child(
                 div()
                     .flex()
                     .flex_col()
-                    .gap_3()
-                    .child(
-                        div()
-                            .text_size(px(11.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(theme::tokens().secondary)
-                            .child(self.t("详情", "Details")),
-                    )
+                    .gap_1()
+                    .border_t_1()
+                    .border_color(theme::tokens().divider)
+                    .pt_2()
                     .children(
                         [
-                            (self.t("大小", "Size"), format_size(entry.size_bytes)),
                             (
+                                "size",
+                                self.t("大小", "Size"),
+                                format_size(entry.size_bytes),
+                            ),
+                            (
+                                "allocated",
                                 self.t("占用空间", "On disk"),
                                 format_size(entry.allocated_bytes),
                             ),
-                            (self.t("修改时间", "Modified"), format_date(entry.modified)),
-                            (self.t("创建时间", "Created"), format_date(entry.created)),
-                            (self.t("添加时间", "Added"), format_date(entry.added)),
                             (
+                                "modified",
+                                self.t("修改时间", "Modified"),
+                                format_date(entry.modified),
+                            ),
+                            (
+                                "created",
+                                self.t("创建时间", "Created"),
+                                format_date(entry.created),
+                            ),
+                            (
+                                "added",
+                                self.t("添加时间", "Added"),
+                                format_date(entry.added),
+                            ),
+                            (
+                                "opened",
                                 self.t("上次打开", "Last opened"),
                                 format_date(entry.last_opened),
                             ),
-                            (
-                                self.t("位置", "Where"),
-                                entry
-                                    .path
-                                    .parent()
-                                    .map(|p| p.display().to_string())
-                                    .unwrap_or_default(),
-                            ),
                         ]
                         .into_iter()
-                        .map(|(label, value)| preview_detail(label, value)),
+                        .map(|(field, label, value)| self.preview_detail(field, label, value, cx)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .child(
+                                        div()
+                                            .text_size(theme::text_size(12.))
+                                            .text_color(theme::tokens().secondary)
+                                            .child(self.t("路径", "Path")),
+                                    )
+                                    .child(self.preview_copy_button(
+                                        "path",
+                                        self.t("路径", "Path"),
+                                        Some(entry.path.display().to_string()),
+                                        cx,
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_size(theme::text_size(12.))
+                                    .line_height(theme::text_size(17.))
+                                    .line_clamp(3)
+                                    .overflow_hidden()
+                                    .child(entry.path.display().to_string()),
+                            )
+                            .map(|element| crate::ui_test::probe("preview-detail-path", element)),
                     )
                     .when_some(app_name, |d, name| {
                         d.child(
@@ -234,9 +383,9 @@ impl Explorer {
                                 .gap_2()
                                 .child(
                                     div()
-                                        .w(px(74.))
+                                        .w(theme::text_size(60.))
                                         .flex_shrink_0()
-                                        .text_size(px(12.))
+                                        .text_size(theme::text_size(12.))
                                         .text_color(theme::tokens().secondary)
                                         .child(self.t("打开方式", "Open with")),
                                 )
@@ -256,7 +405,8 @@ impl Explorer {
                                         })),
                                 ),
                         )
-                    }),
+                    })
+                    .map(|element| crate::ui_test::probe("preview-details", element)),
             )
             .child(self.render_preview_actions(std::slice::from_ref(entry), cx))
             .into_any_element()
@@ -268,12 +418,77 @@ impl Explorer {
             .min_h(px(height))
             .w_full()
             .flex_shrink_0()
-            .rounded(px(18.))
+            .rounded(px(12.))
             .overflow_hidden()
             .bg(color(ColorRole::SURFACE_CONTAINER))
             .flex()
             .items_center()
             .justify_center()
+    }
+
+    fn preview_copy_button(
+        &self,
+        field: &'static str,
+        label: String,
+        value: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let id = format!("preview-copy-{field}");
+        let available = value.is_some();
+        let value = value.unwrap_or_default();
+        let copied_message = self
+            .t("{field}已复制", "{field} copied")
+            .replace("{field}", &label);
+        let copied = self
+            .notice
+            .current
+            .as_ref()
+            .is_some_and(|notice| notice.message == copied_message);
+        IconButton::new(
+            id.clone(),
+            icon(if copied { "check" } else { "content_copy" }),
+            self.t("复制{field}", "Copy {field}")
+                .replace("{field}", &label),
+        )
+        .button_size(ButtonSize::ExtraSmall)
+        .flex_shrink_0()
+        .disabled(!available)
+        .on_click(cx.listener(move |this, _, _, cx| {
+            let result = this.native_clipboard.borrow_mut().write_text(&value);
+            match result {
+                Ok(()) => this.show_notice(copied_message.clone(), cx),
+                Err(error) => this.error = Some(error.to_string()),
+            }
+            cx.notify();
+        }))
+        .map(|element| crate::ui_test::probe(id, element))
+        .into_any_element()
+    }
+
+    fn preview_detail(
+        &self,
+        field: &'static str,
+        label: String,
+        value: String,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .text_size(theme::text_size(12.))
+            .line_height(theme::text_size(17.))
+            .child(
+                div()
+                    .w(theme::text_size(60.))
+                    .flex_shrink_0()
+                    .text_color(theme::tokens().secondary)
+                    .child(label.clone()),
+            )
+            .child(div().flex_1().min_w_0().line_clamp(2).child(value.clone()))
+            .child(self.preview_copy_button(field, label, (value != "—").then_some(value), cx))
+            .map(|element| crate::ui_test::probe(format!("preview-detail-{field}"), element))
+            .into_any_element()
     }
 
     fn preview_application_name(&mut self, entry: &FileEntry) -> String {
@@ -305,20 +520,4 @@ impl Explorer {
         }
         self.assets.preview_application.as_ref().unwrap().2.clone()
     }
-}
-
-fn preview_detail(label: String, value: String) -> Div {
-    div()
-        .flex()
-        .gap_2()
-        .text_size(px(12.))
-        .line_height(px(17.))
-        .child(
-            div()
-                .w(px(74.))
-                .flex_shrink_0()
-                .text_color(theme::tokens().secondary)
-                .child(label),
-        )
-        .child(div().flex_1().min_w_0().line_clamp(3).child(value))
 }

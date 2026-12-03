@@ -10,8 +10,9 @@ use serde_json::Value;
 mod appearance;
 mod catalogs;
 mod colors;
-mod diagnostics;
+pub(crate) mod diagnostics;
 mod files;
+mod list_columns;
 mod maintenance;
 mod motion;
 mod numeric;
@@ -50,7 +51,7 @@ impl Explorer {
             ("shield", "权限与诊断", "Privacy & diagnostics"),
             ("info", "关于与更新", "About"),
         ];
-        let mut body = div().w_full().min_w_0().flex().flex_col().gap_5();
+        let mut body = div().w_full().min_w_0().flex().flex_col().gap_4();
         match self.settings_section {
             0 => {
                 body = body.child(self.render_appearance_settings(window, cx));
@@ -134,8 +135,8 @@ impl Explorer {
                             .child(icon("orbit").size(px(64.)).color(color(ColorRole::PRIMARY)))
                             .child(
                                 div()
-                                    .text_size(px(34.))
-                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_size(crate::theme::text_size(34.))
+                                    .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                                     .child("Aether Explorer"),
                             )
                             .child(format!(
@@ -146,7 +147,7 @@ impl Explorer {
                             ))
                             .child(
                                 div()
-                                    .text_size(px(15.))
+                                    .text_size(crate::theme::text_size(15.))
                                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                     .child(tr("一个自然、轻快的文件工作台。")),
                             ),
@@ -168,7 +169,7 @@ impl Explorer {
                     )
                     .child(
                         div()
-                            .text_size(px(12.))
+                            .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child("Rust · GPUI · Material Design 3\nMIT License"),
                     );
@@ -216,7 +217,9 @@ impl Explorer {
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&navigation_scroll)
-            .pr_3()
+            .pl_2()
+            .pr(px(scrollbars::GUTTER))
+            .py_2()
             .flex()
             .flex_col()
             .gap_1();
@@ -233,8 +236,8 @@ impl Explorer {
                         .px_3()
                         .pt_4()
                         .pb_2()
-                        .text_size(px(12.))
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_size(crate::theme::text_size(12.))
+                        .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .child(self.t(zh, en)),
                 );
@@ -254,15 +257,23 @@ impl Explorer {
                     })
                     .w_full()
                     .min_w_0()
-                    .h(px(46.))
+                    .h(px(40.))
                     .flex_shrink_0()
                     .justify_start()
                     .px_3()
                     .gap_3()
                     .rounded(px(26.))
-                    .text_size(px(14.))
+                    .text_size(crate::theme::text_size(14.))
                     .text_color(ink)
-                    .icon(icon(symbol).size(px(20.)).color(ink))
+                    .child(crate::ui_test::probe(
+                        ("settings-nav-mark", index),
+                        crate::views::expressive::nav_mark(
+                            ("settings-nav-mark-shape", index),
+                            symbol,
+                            selected,
+                            ColorRole::PRIMARY,
+                        ),
+                    ))
                     .accessibility_label(self.t(zh, en))
                     .child(
                         div()
@@ -270,11 +281,11 @@ impl Explorer {
                             .min_w_0()
                             .truncate()
                             .text_color(ink)
-                            .font_weight(if selected {
+                            .font_weight(crate::theme::font_weight(if selected {
                                 FontWeight::SEMIBOLD
                             } else {
                                 FontWeight::NORMAL
-                            })
+                            }))
                             .child(self.t(zh, en)),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -284,6 +295,8 @@ impl Explorer {
                     .map(|element| crate::ui_test::probe(("settings-section", index), element)),
             );
         }
+        // 滚动内容末尾也保留阴影空间，避免最后一项贴住裁切边界。
+        navigation = navigation.child(div().h(px(8.)).flex_shrink_0());
         let heading = div()
             .min_w_0()
             .flex()
@@ -291,13 +304,13 @@ impl Explorer {
             .gap_2()
             .child(
                 div()
-                    .text_size(px(32.))
-                    .font_weight(FontWeight::MEDIUM)
+                    .text_size(crate::theme::text_size(32.))
+                    .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                     .child(self.t(title_zh, title_en)),
             )
             .child(
                 div()
-                    .text_size(px(14.))
+                    .text_size(crate::theme::text_size(14.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(description_zh, description_en)),
             );
@@ -306,10 +319,10 @@ impl Explorer {
             div()
                 .w_full()
                 .min_w_0()
-                .max_w(px(920.))
+                .max_w(px(1280.))
                 .flex()
                 .flex_col()
-                .gap_6()
+                .gap_4()
                 .child(crate::ui_test::probe("settings-heading", heading))
                 .child(body),
             window,
@@ -326,18 +339,23 @@ impl Explorer {
                 div()
                     .w(px(210.))
                     .flex_shrink_0()
-                    .p_4()
+                    .p_3()
                     .flex()
                     .flex_col()
                     .bg(color(ColorRole::SURFACE_CONTAINER))
                     .child(
                         MaterialButton::new("settings-back-to-files")
-                            .variant(ButtonVariant::Text)
+                            .variant(ButtonVariant::Filled)
                             .w_full()
+                            .h(px(40.))
                             .justify_start()
                             .icon(icon("arrow_back").size(px(20.)))
                             .child(self.t("返回文件", "Back to files"))
                             .on_click(cx.listener(|this, _, window, cx| {
+                                if this.tab().home {
+                                    this.show_home(window, cx);
+                                    return;
+                                }
                                 this.page = crate::state::Page::Files;
                                 this.focus.focus(window, cx);
                                 cx.notify();
@@ -349,8 +367,8 @@ impl Explorer {
                             .px_3()
                             .pt_4()
                             .pb_2()
-                            .text_size(px(22.))
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_size(crate::theme::text_size(22.))
+                            .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                             .child(self.t("设置", "Settings")),
                     )
                     .child(
@@ -383,8 +401,8 @@ impl Explorer {
                             .min_h_0()
                             .overflow_y_scroll()
                             .track_scroll(&content_scroll)
-                            .p_5()
-                            .pr_6()
+                            .p_4()
+                            .pr_5()
                             .child(
                                 div()
                                     .w_full()

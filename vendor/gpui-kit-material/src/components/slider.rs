@@ -865,7 +865,7 @@ impl RenderOnce for MaterialSlider {
                             let scale = TypeRole::LabelLarge.scale();
                             pill.text_size(scale.font_size)
                                 .line_height(scale.line_height)
-                                .font_weight(FontWeight(scale.font_weight as f32))
+                                .font_weight(scale.resolved_font_weight())
                         })
                         .whitespace_nowrap()
                         .opacity(bubble)

@@ -14,7 +14,7 @@ pub(super) async fn run(
     // 留一个原标签，后面从真实关闭入口验证完整双栏恢复。
     key(handle, "cmd-t", cx)?;
     go(handle, entity, root, cx).await?;
-    click(handle, ("view", 3usize), cx)?;
+    click(handle, "dual-layout", cx)?;
     wait(handle, entity, cx, "both dual panes ready", |this| {
         this.tab().panes.len() == 2
             && this
@@ -26,9 +26,9 @@ pub(super) async fn run(
     .await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.tab().panes.len())? == 2,
-        "the fourth view button did not open two independent panes"
+        "the separate layout toggle did not open two independent panes"
     );
-    completed.push("fourth view button opens dual panes");
+    completed.push("separate layout toggle opens dual panes");
     let left_history = inspect(handle, entity, cx, |this, _, _| {
         this.tab().browser_for(0).history.clone()
     })?;
@@ -38,7 +38,7 @@ pub(super) async fn run(
     row(handle, entity, "beta.txt", Modifiers::default(), 1, cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
-            this.tab().active_pane == 1
+            this.tab().active_pane() == 1
                 && this.tab().panes[0]
                     .selection
                     .selected
@@ -61,12 +61,14 @@ pub(super) async fn run(
 
     key(handle, "tab", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().active_pane == 0)?,
+        inspect(handle, entity, cx, |this, _, _| this.tab().active_pane()
+            == 0)?,
         "Tab did not focus the other pane"
     );
     key(handle, "shift-tab", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().active_pane == 1)?,
+        inspect(handle, entity, cx, |this, _, _| this.tab().active_pane()
+            == 1)?,
         "Shift-Tab did not return focus"
     );
     row(handle, entity, "destination", Modifiers::default(), 2, cx)?;
@@ -199,14 +201,14 @@ pub(super) async fn run(
     key(handle, "cmd-w", cx)?;
     key(handle, "cmd-shift-t", cx)?;
     wait(handle, entity, cx, "restored dual pane", |this| {
-        this.tab().mode == ViewMode::Dual
+        this.tab().is_dual()
             && this.tab().panes.len() == 2
             && this
                 .tab()
                 .panes
                 .iter()
                 .all(|pane| pane.loading == LoadState::Ready)
-            && this.tab().active_pane == 1
+            && this.tab().active_pane() == 1
             && this.tab().pane().selection.selected.iter().any(|key| {
                 key.0 == aether_core::Location::Local(root.join("destination/child.txt"))
             })
@@ -288,12 +290,12 @@ pub(super) async fn run(
         inspect(handle, entity, cx, |this, _, _| {
             this.tab().panes[0].scroll.0.borrow().base_handle.offset().y < px(-100.)
                 && this.tab().panes[1].scroll.0.borrow().base_handle.offset().y == before_right
-                && this.tab().active_pane == 1
+                && this.tab().active_pane() == 1
         })?,
         "scrolling the inactive pane changed the other pane or keyboard owner"
     );
     completed.push("each pane scrolls independently without stealing keyboard focus");
-    click(handle, ("view", 0usize), cx)?;
+    click(handle, "dual-layout", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.tab().panes.len() == 1
             && this.local_directory().as_deref()
@@ -302,12 +304,124 @@ pub(super) async fn run(
     );
     key(handle, "cmd-4", cx)?;
     wait(handle, entity, cx, "dual shortcut", |this| {
-        this.tab().mode == ViewMode::Dual
+        this.tab().is_dual()
             && this.tab().panes.len() == 2
             && this.tab().panes[1].loading == LoadState::Ready
     })
     .await?;
     completed.push("single mode keeps the active directory and Command-4 restores dual layout");
+    layout_modes(handle, entity, root, &scrolling, completed, cx).await?;
+    Ok(())
+}
+
+async fn layout_modes(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    scrolling: &Path,
+    completed: &mut Vec<&'static str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    click(handle, ("dual-pane-header", 0usize), cx)?;
+    go(handle, entity, root, cx).await?;
+    click(handle, ("dual-pane-header", 1usize), cx)?;
+    row(handle, entity, "child.txt", Modifiers::default(), 1, cx)?;
+    let selected = inspect(handle, entity, cx, |this, _, _| {
+        this.tab().pane().selection.selected.clone()
+    })?;
+    for (key_name, mode) in [
+        ("cmd-2", ViewMode::Grid),
+        ("cmd-3", ViewMode::Columns),
+        ("cmd-1", ViewMode::List),
+    ] {
+        key(handle, key_name, cx)?;
+        polish::frames(handle, cx, 3).await?;
+        ensure!(
+            inspect(handle, entity, cx, |this, _, _| {
+                this.tab().is_dual()
+                    && this.tab().mode() == mode
+                    && this.tab().browsers[0].mode == ViewMode::List
+                    && this.tab().pane().selection.selected == selected
+                    && this.tab().panes[this.tab().pane_for_browser(0)].location
+                        == aether_core::Location::Local(root.to_path_buf())
+            })?,
+            "{key_name} changed layout, opposite mode, directory or selection"
+        );
+    }
+    key(handle, "cmd-2", cx)?;
+    polish::frames(handle, cx, 3).await?;
+    polish::capture(handle, "dual-list-grid", cx)?;
+    let geometry = inspect(handle, entity, cx, |this, _, _| {
+        let pane = this.tab().pane();
+        let width = this
+            .pointer
+            .panes
+            .borrow()
+            .get(&this.tab().active_pane())
+            .unwrap()
+            .size
+            .width;
+        let grid = pane.grid_metrics;
+        (width, grid)
+    })?;
+    ensure!(
+        geometry.1.width * geometry.1.columns as f32
+            + geometry.1.gap * geometry.1.columns.saturating_sub(1) as f32
+            + geometry.1.inset * 2.
+            <= f32::from(geometry.0),
+        "grid uses the whole window width inside a dual pane"
+    );
+    completed.push("Command-1/2/3 changes only the active side; grid uses its own viewport");
+
+    key(handle, "cmd-3", cx)?;
+    go(handle, entity, root, cx).await?;
+    row(handle, entity, "destination", Modifiers::default(), 1, cx)?;
+    wait(handle, entity, cx, "right Miller expansion", |this| {
+        this.tab().pane_indices(1).len() == 2 && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    let right_id = inspect(handle, entity, cx, |this, _, _| this.tab().pane().id)?;
+    click(handle, ("dual-pane-header", 0usize), cx)?;
+    key(handle, "cmd-3", cx)?;
+    row(
+        handle,
+        entity,
+        "scroll-fixture",
+        Modifiers::default(),
+        1,
+        cx,
+    )?;
+    wait(handle, entity, cx, "left Miller expansion", |this| {
+        this.tab().pane_indices(0).len() == 2 && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.tab().pane_indices(1).len() == 2
+                && this.tab().panes[this.tab().pane_for_browser(1)].id == right_id
+                && this.local_directory().as_deref() == Some(scrolling)
+        })?,
+        "left Miller expansion truncated the right chain"
+    );
+    polish::capture(handle, "dual-miller-chains", cx)?;
+    click(handle, ("dual-pane-header", 1usize), cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.tab().pane().id
+            == right_id)?,
+        "switching sides forgot the right active Miller column"
+    );
+    click(handle, "dual-layout", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            !this.tab().is_dual()
+                && this.tab().mode() == ViewMode::Columns
+                && this.tab().panes.len() == 2
+                && this.tab().pane().id == right_id
+        })?,
+        "closing dual layout discarded the active Miller chain"
+    );
+    completed
+        .push("each side keeps a real Miller chain; closing dual layout keeps the active chain");
     Ok(())
 }
 

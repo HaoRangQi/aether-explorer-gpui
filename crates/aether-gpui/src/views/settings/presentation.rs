@@ -6,19 +6,19 @@ impl Explorer {
             .w_full()
             .flex_shrink_0()
             .min_w_0()
-            .p_5()
-            .rounded(px(24.))
+            .p_3()
+            .rounded(px(18.))
             .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
             .flex()
             .flex_col()
-            .gap_3()
+            .gap_2()
     }
     pub(crate) fn settings_control() -> Div {
         div()
             .w_full()
             .min_w_0()
-            .px_4()
-            .py_3()
+            .px_3()
+            .py_2()
             .rounded(px(14.))
             .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
     }
@@ -29,7 +29,7 @@ impl Explorer {
             .flex_shrink_0()
             .flex()
             .flex_col()
-            .gap_3()
+            .gap_2()
             .child(
                 div()
                     .px_1()
@@ -38,13 +38,13 @@ impl Explorer {
                     .gap_3()
                     .child(
                         icon(symbol)
-                            .size(px(22.))
+                            .size(px(20.))
                             .color(color(ColorRole::ON_SURFACE_VARIANT)),
                     )
                     .child(
                         div()
-                            .text_size(px(18.))
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_size(crate::theme::text_size(16.))
+                            .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                             .child(self.t(zh, en)),
                     ),
             )
@@ -53,11 +53,19 @@ impl Explorer {
         div()
             .w_full()
             .min_w_0()
-            .rounded(px(24.))
+            .rounded(px(18.))
             .overflow_hidden()
             .flex()
             .flex_col()
             .gap(px(2.))
+    }
+    pub(super) fn settings_grid(window: &Window) -> Div {
+        let columns = if window.viewport_size().width >= px(1120.) {
+            3
+        } else {
+            2
+        };
+        div().w_full().min_w_0().grid().grid_cols(columns).gap_2()
     }
     pub(in crate::views) fn settings_group(
         &self,
@@ -78,17 +86,17 @@ impl Explorer {
                 )
                 .child(
                     div()
-                        .text_size(px(16.))
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_size(crate::theme::text_size(16.))
+                        .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                         .child(self.t(zh, en)),
                 ),
         )
     }
     pub(crate) fn section_title(&self, zh: &'static str, en: &'static str) -> AnyElement {
         div()
-            .pt_3()
-            .text_size(px(16.))
-            .font_weight(FontWeight::SEMIBOLD)
+            .pt_1()
+            .text_size(crate::theme::text_size(16.))
+            .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
             .child(self.t(zh, en))
             .into_any_element()
     }
@@ -109,7 +117,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         self.setting_switch_on(
-            Self::settings_control().rounded(px(0.)).px_5().py_4(),
+            Self::settings_control().rounded(px(0.)).px_3().py_2(),
             key,
             label,
             description,
@@ -136,13 +144,13 @@ impl Explorer {
                     .gap_1()
                     .child(
                         div()
-                            .text_size(px(15.))
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_size(crate::theme::text_size(15.))
+                            .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                             .child(tr(label)),
                     )
                     .child(
                         div()
-                            .text_size(px(13.))
+                            .text_size(crate::theme::text_size(13.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child(tr(description)),
                     ),

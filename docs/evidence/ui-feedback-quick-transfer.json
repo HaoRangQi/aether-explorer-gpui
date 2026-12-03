@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "elapsed_ms": 13928,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round4/quick-transfer/profile/interaction-1796303321587",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "repeated-check-path-never-submits-files",
+    "path-enter-preflights-without-submitting",
+    "copy-to-keeps-source-location-and-bytes",
+    "show-destination-opens-new-tab-and-selects-actual-output",
+    "arrow-enter-chooses-highlighted-target-without-submitting-old-plan",
+    "recent-destination-and-keep-both-preserve-existing-file",
+    "move-to-moves-only-the-selected-source",
+    "create-target-then-cancel-keeps-folder-without-transferring",
+    "chooser-renders-in-both-themes-and-escape-discards-draft",
+    "unrelated-task-completion-keeps-pending-cut-snapshot"
+  ],
+  "error": null
+}

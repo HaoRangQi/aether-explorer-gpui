@@ -4,7 +4,11 @@
 //! scroll anchors). Directory snapshots, projections, tasks, watchers and
 //! native handles stay owned by the live tab and never enter this history.
 
-use super::{Pane, ScrollAnchor, Tab, ViewMode, categories::Filter, dual_pane::Browsing};
+use super::{
+    Pane, ScrollAnchor, Tab, ViewMode,
+    categories::Filter,
+    dual_pane::{Browser, Browsing},
+};
 use aether_core::{CollectionId, EntryKey, Location};
 use gpui_kit::Global;
 use std::{
@@ -27,20 +31,31 @@ pub struct ClosedAnchor {
 #[derive(Clone, Debug)]
 pub struct ClosedPane {
     pub location: Location,
-    pub browsing: Browsing,
+    pub browser_index: usize,
     pub selected: HashSet<EntryKey>,
     pub selection_anchor: Option<EntryKey>,
     pub focused: Option<EntryKey>,
     pub scroll_anchor: Option<ClosedAnchor>,
     pub category_filter: Option<Filter>,
+    pub(crate) category_scope: Option<super::categories::Scope>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ClosedBrowser {
+    pub mode: ViewMode,
+    pub browsing: Browsing,
+    pub active_pane: usize,
+    pub columns_offset: f32,
+    pub table_offset: f32,
 }
 
 #[derive(Clone, Debug)]
 pub struct ClosedTab {
     pub id: u64,
+    pub home: bool,
     pub panes: Vec<ClosedPane>,
-    pub active_pane: usize,
-    pub mode: ViewMode,
+    pub browsers: Vec<ClosedBrowser>,
+    pub active_browser: usize,
 }
 
 impl ClosedTab {
@@ -51,7 +66,7 @@ impl ClosedTab {
             .iter()
             .map(|pane| ClosedPane {
                 location: pane.location.clone(),
-                browsing: pane.browsing.clone(),
+                browser_index: pane.browser_index,
                 selected: pane.selection.selected.clone(),
                 selection_anchor: pane.selection.anchor.clone(),
                 focused: pane.selection.focused.clone(),
@@ -60,13 +75,26 @@ impl ClosedTab {
                     offset: anchor.offset,
                 }),
                 category_filter: pane.category_filter,
+                category_scope: pane.category_scope.clone(),
             })
             .collect();
         Self {
             id,
+            home: tab.home,
             panes,
-            active_pane: tab.active_pane,
-            mode: tab.mode,
+            browsers: tab
+                .browsers
+                .iter()
+                .enumerate()
+                .map(|(index, browser)| ClosedBrowser {
+                    mode: browser.mode,
+                    browsing: browser.browsing.clone(),
+                    active_pane: tab.pane_for_browser(index),
+                    columns_offset: f32::from(browser.columns_scroll.offset().x),
+                    table_offset: f32::from(browser.table_scroll.offset().x),
+                })
+                .collect(),
+            active_browser: tab.active_browser,
         }
     }
 
@@ -80,7 +108,7 @@ impl ClosedTab {
     pub fn restore(&self) -> Tab {
         let primary = self.location().clone();
         let mut tab = Tab::new(primary);
-        tab.mode = self.mode;
+        tab.home = self.home;
         let pane_count = self.panes.len().max(1);
         tab.panes = self
             .panes
@@ -88,14 +116,9 @@ impl ClosedTab {
             .enumerate()
             .map(|(index, saved)| {
                 let mut pane = Pane::new(index as u64 + 1, saved.location.clone());
-                pane.browsing = saved.browsing.clone();
-                if pane.browsing.history.is_empty() {
-                    pane.browsing.history.push(saved.location.clone());
-                }
-                pane.browsing.history_index = pane
-                    .browsing
-                    .history_index
-                    .min(pane.browsing.history.len() - 1);
+                pane.browser_index = saved
+                    .browser_index
+                    .min(self.browsers.len().saturating_sub(1));
                 pane.selection.selected = saved.selected.clone();
                 pane.selection.anchor = saved.selection_anchor.clone();
                 pane.selection.focused = saved.focused.clone();
@@ -104,13 +127,50 @@ impl ClosedTab {
                     offset: anchor.offset,
                 });
                 pane.category_filter = saved.category_filter;
+                pane.category_scope = saved.category_scope.clone();
                 pane
             })
             .collect();
         if tab.panes.is_empty() {
             tab.panes = vec![Pane::new(1, FALLBACK_LOCATION.clone())];
         }
-        tab.active_pane = self.active_pane.min(tab.panes.len() - 1);
+        if !self.browsers.is_empty() {
+            tab.browsers = self
+                .browsers
+                .iter()
+                .enumerate()
+                .map(|(index, saved)| {
+                    let active = saved.active_pane.min(tab.panes.len() - 1);
+                    let pane = if tab.panes[active].browser_index == index {
+                        &tab.panes[active]
+                    } else {
+                        tab.panes
+                            .iter()
+                            .find(|pane| pane.browser_index == index)
+                            .unwrap_or(&tab.panes[0])
+                    };
+                    let mut browser = Browser::new(pane.location.clone(), pane.id, saved.mode);
+                    browser.browsing = saved.browsing.clone();
+                    if browser.browsing.history.is_empty() {
+                        browser.browsing.history.push(pane.location.clone());
+                    }
+                    browser.browsing.history_index = browser
+                        .browsing
+                        .history_index
+                        .min(browser.browsing.history.len() - 1);
+                    browser.columns_scroll.set_offset(gpui_kit::point(
+                        gpui_kit::px(saved.columns_offset),
+                        gpui_kit::px(0.),
+                    ));
+                    browser.table_scroll.set_offset(gpui_kit::point(
+                        gpui_kit::px(saved.table_offset),
+                        gpui_kit::px(0.),
+                    ));
+                    browser
+                })
+                .collect();
+        }
+        tab.active_browser = self.active_browser.min(tab.browsers.len() - 1);
         tab.next_pane_id = pane_count as u64 + 1;
         tab
     }
@@ -223,9 +283,21 @@ mod tests {
         Tab::new(location(path))
     }
 
+    #[test]
+    fn home_survives_close_restore_and_navigation_replaces_it() {
+        let mut source = tab("/work");
+        source.home = true;
+        let mut restored = ClosedTab::capture(1, &source).restore();
+        assert!(restored.home);
+        assert_eq!(restored.title(), "首页");
+        restored.navigate(location("/work/project"), true);
+        assert!(!restored.home);
+        assert_eq!(restored.title(), "project");
+    }
+
     fn full_tab() -> Tab {
         let mut tab = tab("/work/project");
-        tab.mode = ViewMode::Columns;
+        tab.set_mode(ViewMode::Columns);
         tab.browser_mut().query = "report".into();
         tab.browser_mut().sort = Sort::Size;
         tab.browser_mut().group = Group::Kind;
@@ -237,7 +309,7 @@ mod tests {
         ];
         tab.browser_mut().history_index = 0;
         tab.expand_column(0, location("/work/project/src"));
-        tab.active_pane = 1;
+        tab.activate_pane(1);
 
         let root_key = key("/work/project/report.pdf");
         tab.panes[0].selection.selected.insert(root_key.clone());
@@ -365,7 +437,7 @@ mod tests {
         let snapshot = ClosedTab::capture(9, &source);
         let restored = snapshot.restore();
 
-        assert_eq!(restored.mode, ViewMode::Columns);
+        assert_eq!(restored.mode(), ViewMode::Columns);
         assert_eq!(restored.browser().query, "report");
         assert_eq!(restored.browser().sort, Sort::Size);
         assert_eq!(restored.browser().group, Group::Kind);
@@ -373,7 +445,7 @@ mod tests {
         assert_eq!(restored.browser().history, source.browser().history);
         assert_eq!(restored.browser().history_index, 0);
         assert_eq!(restored.panes.len(), 2);
-        assert_eq!(restored.active_pane, 1);
+        assert_eq!(restored.active_pane(), 1);
         assert_eq!(restored.panes[0].location, location("/work/project"));
         assert_eq!(restored.panes[1].location, location("/work/project/src"));
         for (restored_pane, source_pane) in restored.panes.iter().zip(&source.panes) {
@@ -419,11 +491,12 @@ mod tests {
     fn restore_clamps_malformed_snapshots_instead_of_guessing_locations() {
         let source = tab("/safe");
         let mut snapshot = ClosedTab::capture(11, &source);
-        snapshot.active_pane = 99;
-        snapshot.panes[0].browsing.history.clear();
-        snapshot.panes[0].browsing.history_index = 99;
+        snapshot.active_browser = 99;
+        snapshot.browsers[0].active_pane = 99;
+        snapshot.browsers[0].browsing.history.clear();
+        snapshot.browsers[0].browsing.history_index = 99;
         let restored = snapshot.restore();
-        assert_eq!(restored.active_pane, 0);
+        assert_eq!(restored.active_pane(), 0);
         assert_eq!(restored.browser().history, vec![location("/safe")]);
         assert_eq!(restored.browser().history_index, 0);
     }

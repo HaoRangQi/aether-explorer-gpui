@@ -3,6 +3,7 @@ use aether_core::{EntryKey, FileEntry, Location, Timestamp};
 use aether_platform_macos::appearance::{
     WindowAppearance as NativeAppearance, WindowEffects, WindowMaterial,
 };
+use aether_platform_macos::thumbnails::Thumbnail;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -14,6 +15,36 @@ use std::{
 };
 
 mod file_icons;
+
+fn media_extension(extension: &str) -> bool {
+    matches!(
+        extension,
+        "jpg"
+            | "jpeg"
+            | "png"
+            | "gif"
+            | "webp"
+            | "heic"
+            | "avif"
+            | "tif"
+            | "tiff"
+            | "bmp"
+            | "svg"
+            | "mp4"
+            | "mov"
+            | "m4v"
+            | "webm"
+    )
+}
+
+pub(in crate::views) fn media_thumbnail_supported(entry: &FileEntry) -> bool {
+    !entry.is_dir
+        && entry
+            .path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| media_extension(&extension.to_ascii_lowercase()))
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ThumbnailKey {
@@ -36,7 +67,7 @@ impl ThumbnailKey {
 #[derive(Default)]
 pub struct VisualAssets {
     application_icons: HashMap<PathBuf, Option<Arc<Image>>>,
-    thumbnails: HashMap<ThumbnailKey, Option<PathBuf>>,
+    thumbnails: HashMap<ThumbnailKey, Option<Thumbnail>>,
     pending: HashSet<ThumbnailKey>,
     order: VecDeque<ThumbnailKey>,
     generation: u64,
@@ -47,14 +78,12 @@ pub struct VisualAssets {
     pub native_applied: bool,
     pub native_reason: Option<String>,
     pub reduced_motion: bool,
-    pub grid_columns: usize,
     pub preview_scroll: ScrollHandle,
     pub dialog_scroll: ScrollHandle,
     pub preview_scroll_generation: u64,
-    pub columns_scroll: ScrollHandle,
     pub column_width_preview: Option<f32>,
     pub(crate) column_resize: Option<super::files::ColumnResize>,
-    pub table_scroll: ScrollHandle,
+    pub(crate) list_column_resize: Option<crate::state::list_columns::ColumnResize>,
     pub preview_application: Option<(EntryKey, u64, String)>,
 }
 impl Explorer {
@@ -102,36 +131,51 @@ impl Explorer {
         size: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.thumbnail_element_sized(entry, size, size, ObjectFit::Contain, cx)
+    }
+
+    pub(in crate::views) fn thumbnail_element_sized(
+        &mut self,
+        entry: &FileEntry,
+        width: f32,
+        height: f32,
+        fit: ObjectFit,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let size = width.max(height);
         let extension = entry
             .path
             .extension()
             .and_then(|v| v.to_str())
             .unwrap_or_default()
             .to_ascii_lowercase();
-        let media = matches!(
-            extension.as_str(),
-            "jpg"
-                | "jpeg"
-                | "png"
-                | "gif"
-                | "webp"
-                | "heic"
-                | "avif"
-                | "tif"
-                | "tiff"
-                | "bmp"
-                | "svg"
-                | "mp4"
-                | "mov"
-                | "m4v"
-                | "webm"
-        );
-        let file_icon = || file_icons::file_icon(entry, size.min(80.));
+        let media = media_extension(&extension);
+        let folder_color = self.folder_tag_color(entry);
+        let file_icon = || {
+            div()
+                .w(px(width))
+                .h(px(height))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(file_icons::file_icon(
+                    entry,
+                    width.min(height).min(80.),
+                    folder_color,
+                ))
+                .into_any_element()
+        };
         if (entry.is_dir && extension != "app") || (!media && extension != "app") {
             return file_icon();
         }
-        if let Some(image) = self.cached_thumbnail_element(entry, size) {
-            return image;
+        if let Some(image) = self.cached_thumbnail(entry, size) {
+            return img(image.path.clone())
+                .w(px(width))
+                .h(px(height))
+                .flex_shrink_0()
+                .object_fit(fit)
+                .into_any_element();
         }
         let key = ThumbnailKey::new(entry, size);
         let pixel_size = key.size;
@@ -159,10 +203,9 @@ impl Explorer {
                         return;
                     }
                     this.assets.pending.remove(&key);
-                    this.assets.thumbnails.insert(
-                        key.clone(),
-                        result.ok().and_then(Result::ok).map(|image| image.path),
-                    );
+                    this.assets
+                        .thumbnails
+                        .insert(key.clone(), result.ok().and_then(Result::ok));
                     this.assets.order.push_back(key);
                     while this.assets.order.len() > 256 {
                         if let Some(old) = this.assets.order.pop_front() {
@@ -182,19 +225,43 @@ impl Explorer {
         entry: &FileEntry,
         size: f32,
     ) -> Option<AnyElement> {
+        self.cached_thumbnail(entry, size).map(|image| {
+            img(image.path.clone())
+                .size(px(size))
+                .object_fit(ObjectFit::Contain)
+                .into_any_element()
+        })
+    }
+
+    pub(in crate::views) fn cached_thumbnail_dimensions(
+        &self,
+        entry: &FileEntry,
+        size: f32,
+    ) -> Option<(u32, u32)> {
+        self.cached_thumbnail(entry, size)
+            .map(|image| (image.width, image.height))
+    }
+
+    fn cached_thumbnail(&self, entry: &FileEntry, size: f32) -> Option<&Thumbnail> {
         self.assets
             .thumbnails
             .get(&ThumbnailKey::new(entry, size))?
             .as_ref()
-            .map(|path| {
-                img(path.clone())
-                    .size(px(size))
-                    .object_fit(ObjectFit::Contain)
-                    .into_any_element()
-            })
     }
     pub fn file_icon_element(&self, entry: &FileEntry, size: f32) -> AnyElement {
-        file_icons::file_icon(entry, size)
+        file_icons::file_icon(entry, size, self.folder_tag_color(entry))
+    }
+    pub(crate) fn folder_tag_color(&self, entry: &FileEntry) -> Option<u32> {
+        if !entry.is_dir
+            || entry
+                .path
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("app"))
+        {
+            return None;
+        }
+        file_icons::primary_folder_color(self.sidebar.tags_for(&entry.key.0))
     }
     pub fn load_wallpaper(&mut self, cx: &mut Context<Self>) {
         self.assets.wallpaper_generation += 1;

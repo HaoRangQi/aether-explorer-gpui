@@ -79,6 +79,20 @@ impl<K: Eq + Hash + Clone> Selection<K> {
         self.focused = order.first().cloned();
         self.anchor = order.first().cloned();
     }
+    pub fn invert(&mut self, order: &[K]) {
+        self.selected = order
+            .iter()
+            .filter(|key| !self.selected.contains(*key))
+            .cloned()
+            .collect();
+        self.retain_visible(order);
+        if self.focused.is_none() {
+            self.focused = order.first().cloned();
+        }
+        if self.anchor.is_none() {
+            self.anchor = self.focused.clone();
+        }
+    }
 }
 #[cfg(test)]
 mod tests {
@@ -103,5 +117,19 @@ mod tests {
         a.click("same.txt", &["same.txt"], false, false);
         assert!(b.selected.is_empty());
         assert_eq!(a.focused, Some("same.txt"));
+    }
+    #[test]
+    fn inversion_uses_visible_order_and_drops_hidden_targets() {
+        let mut selection = Selection::default();
+        selection.all(&["a", "hidden"]);
+        selection.invert(&["a", "b", "c"]);
+        assert_eq!(selection.selected, HashSet::from(["b", "c"]));
+        assert_eq!(selection.focused, Some("a"));
+        selection.invert(&["a", "b", "c"]);
+        assert_eq!(selection.selected, HashSet::from(["a"]));
+        selection.invert(&[]);
+        assert!(selection.selected.is_empty());
+        assert!(selection.focused.is_none());
+        assert!(selection.anchor.is_none());
     }
 }

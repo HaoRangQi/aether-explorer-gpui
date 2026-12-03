@@ -1564,7 +1564,7 @@ impl RenderOnce for MaterialButton {
                     .font_family(ty.resolved_font_family())
                     .text_size(ty.font_size)
                     .line_height(ty.line_height)
-                    .font_weight(FontWeight(ty.font_weight as f32))
+                    .font_weight(ty.resolved_font_weight())
                     .when(
                         variant == ButtonVariant::Outlined && palette.is_none(),
                         |b| b.border(rem(g.outline)).border_color(border),

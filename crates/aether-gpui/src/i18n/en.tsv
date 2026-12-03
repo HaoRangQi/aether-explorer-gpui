@@ -208,6 +208,8 @@ AI 文件整理	AI file organization
 文字与密度	Typography & density
 字体名称（system 为系统字体）	Font family (system for the system font)
 查看已安装字体	Browse installed fonts
+字体大小	Font size
+字体粗细	Font weight
 宽松	Relaxed
 标准	Normal
 紧凑	Compact
@@ -351,3 +353,10 @@ macOS 会保护部分目录。仅在需要访问这些目录时授予完整磁�
 蜜桃	Peach
 双栏	Dual pane
 对侧目录	Opposite pane
+全选	Select all
+取消选择	Deselect all
+反选	Invert selection
+显示勾选框	Show selection checkboxes
+用勾选框选择文件，表头可全选或取消选择。	Select files with checkboxes. Use the header to select or deselect all.
+允许永久删除	Allow permanent deletion
+在移到废纸篓下方显示永久删除；每次仍需确认，删除后无法恢复。	Show Delete permanently below Move to Trash. Each deletion requires confirmation and cannot be undone.

@@ -1092,6 +1092,7 @@ impl RenderOnce for MaterialMenu {
                     this.rounded(rem(BASELINE_RADIUS)).bg(container)
                 }
             })
+            .when(self.surface_color.is_some(), |this| this.bg(container))
             .when(self.elevated, |this| this.shadow(elevation::level(2)))
             .map(|this| match scrolling {
                 None => group_spacing(this, style).children(groups),
@@ -1118,6 +1119,21 @@ impl RenderOnce for MaterialMenu {
                                     .track(|track| track.width(scrollbar_width))
                                     .track_hover(|track| track.width(scrollbar_width))
                                     .track_active(|track| track.width(scrollbar_width))
+                                    .thumb(|thumb| {
+                                        thumb
+                                            .width(rem(3.).to_pixels(window.rem_size()))
+                                            .inset(rem(2.5).to_pixels(window.rem_size()))
+                                    })
+                                    .thumb_hover(|thumb| {
+                                        thumb
+                                            .width(rem(5.).to_pixels(window.rem_size()))
+                                            .inset(rem(1.5).to_pixels(window.rem_size()))
+                                    })
+                                    .thumb_active(|thumb| {
+                                        thumb
+                                            .width(rem(5.).to_pixels(window.rem_size()))
+                                            .inset(rem(1.5).to_pixels(window.rem_size()))
+                                    })
                             })
                             .mode(gpui_base::ScrollbarMode::Always),
                     ),
@@ -1359,6 +1375,10 @@ struct PopupState {
     restore: Rc<std::cell::Cell<bool>>,
     reveal: motion::TokenTransitionState<f32>,
     fade: motion::TokenTransitionState<f32>,
+    open: bool,
+    dismiss_on_blur: bool,
+    on_open_change: Option<OpenChange>,
+    _activation: Subscription,
 }
 
 /// Whether a popup still paints its surface: open, or closing until both
@@ -1448,6 +1468,7 @@ pub struct MenuPopup {
     /// across the trigger: for a point that stands for one edge of a larger
     /// trigger, where flipping would cover it.
     keep_side: bool,
+    dismiss_on_blur: bool,
 }
 
 impl MenuPopup {
@@ -1466,6 +1487,7 @@ impl MenuPopup {
             full_width: false,
             on_closed: None,
             keep_side: false,
+            dismiss_on_blur: false,
         }
     }
     /// Fill the parent's width, with the menu as wide as the trigger.
@@ -1502,6 +1524,11 @@ impl MenuPopup {
     }
     pub fn open(mut self, open: bool) -> Self {
         self.open = open;
+        self
+    }
+    /// 窗口失活时关闭菜单。默认关闭，保留嵌入式弹出层既有的焦点行为。
+    pub fn dismiss_on_blur(mut self, dismiss: bool) -> Self {
+        self.dismiss_on_blur = dismiss;
         self
     }
     pub fn on_open_change(
@@ -1645,15 +1672,37 @@ impl RenderOnce for MenuPopup {
         // would still lose its end there, so it scrolls instead.
         let room = window_room(window);
         self.menu = self.menu.fit(room);
-        let state =
-            window.use_keyed_state((self.id.clone(), "menu-popup"), cx, |_, cx| PopupState {
+        let state = window.use_keyed_state((self.id.clone(), "menu-popup"), cx, |window, cx| {
+            PopupState {
                 focus: cx.focus_handle(),
                 trigger_size: Default::default(),
                 trigger_bounds: Default::default(),
                 restore: Default::default(),
                 reveal: Default::default(),
                 fade: Default::default(),
-            });
+                open: false,
+                dismiss_on_blur: false,
+                on_open_change: None,
+                _activation: cx.observe_window_activation(
+                    window,
+                    |state: &mut PopupState, window, cx| {
+                        if state.open
+                            && state.dismiss_on_blur
+                            && !window.is_window_active()
+                            && let Some(change) = state.on_open_change.clone()
+                        {
+                            state.open = false;
+                            change(&false, window, cx);
+                        }
+                    },
+                ),
+            }
+        });
+        state.update(cx, |state, _| {
+            state.open = self.open;
+            state.dismiss_on_blur = self.dismiss_on_blur;
+            state.on_open_change = self.on_open_change.clone();
+        });
         let state = state.read(cx);
         let (focus, trigger_size, trigger_bounds, restore) = (
             state.focus.clone(),
@@ -1769,7 +1818,22 @@ impl RenderOnce for MenuPopup {
         // A cascade uses the window, not the parent's opening direction. The
         // union stays inside the popover so all submenu presses remain inside.
         self.submenu = self.submenu.map(|(index, menu)| (index, menu.fit(room)));
+        let cascade_open = self.open && self.submenu_open;
+        let (sub_reveal, sub_fade) = if self.submenu.is_some() {
+            open_motion(
+                &ElementId::from((self.id.clone(), "submenu")),
+                cascade_open,
+                window,
+                cx,
+            )
+        } else {
+            (0., 0.)
+        };
+        let cascade_visible = popup_visible(cascade_open, sub_reveal, sub_fade);
         let cascade_top = self.submenu.as_ref().map_or(0., |(_, submenu)| {
+            if !cascade_visible {
+                return 0.;
+            }
             let first_row = if submenu.style.expressive() {
                 EXPRESSIVE_INSET_Y
             } else {
@@ -1781,6 +1845,7 @@ impl RenderOnce for MenuPopup {
         let cascade_height = self
             .submenu
             .as_ref()
+            .filter(|_| cascade_visible)
             .map_or(0., |(_, menu)| menu.visible_height());
         let above = (-cascade_top).max(0.);
         let below = (cascade_top + cascade_height - painted_height).max(0.);
@@ -1833,10 +1898,8 @@ impl RenderOnce for MenuPopup {
         let surface = div().pt(rem(above)).pb(rem(below)).child(surface);
 
         // The cascading sub-menu, revealed on its own channels.
-        let cascade = self.submenu.map(|(_, submenu)| {
+        let cascade = self.submenu.and_then(|(_, submenu)| {
             let open = self.open && self.submenu_open;
-            let cascade_id = ElementId::from((self.id.clone(), "submenu"));
-            let (sub_reveal, sub_fade) = open_motion(&cascade_id, open, window, cx);
             let sub_focus = window
                 .use_keyed_state((self.id.clone(), "menu-submenu-focus"), cx, |_, cx| {
                     cx.focus_handle()
@@ -1854,6 +1917,9 @@ impl RenderOnce for MenuPopup {
                 sub_focus.focus(window, cx);
             }
             was_open.set(open);
+            if !cascade_visible {
+                return None;
+            }
             let sub_style = submenu.style;
             let sub_height = submenu.visible_height();
             let collapse: Notify = {
@@ -1884,7 +1950,6 @@ impl RenderOnce for MenuPopup {
                         }
                     }
                 });
-            let visible = popup_visible(open, sub_reveal, sub_fade);
             let inset = cascade_top + above;
             let column = div()
                 .flex_shrink_0()
@@ -1892,15 +1957,17 @@ impl RenderOnce for MenuPopup {
                 .flex_col()
                 .h(rem(inset + sub_height))
                 .pt(rem(inset));
-            column.when(!visible, |cascade| cascade.invisible()).child(
-                reveal_surface(
-                    submenu,
-                    sub_style,
-                    sub_height,
-                    (sub_reveal.clamp(0., 1.), sub_fade),
-                    false,
-                )
-                .debug_selector(|| "menu-popup-submenu".into()),
+            Some(
+                column.child(
+                    reveal_surface(
+                        submenu,
+                        sub_style,
+                        sub_height,
+                        (sub_reveal.clamp(0., 1.), sub_fade),
+                        false,
+                    )
+                    .debug_selector(|| "menu-popup-submenu".into()),
+                ),
             )
         });
         // Kit centers a side popup on the trigger; the margin moves the

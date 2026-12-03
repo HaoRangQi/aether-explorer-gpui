@@ -20,10 +20,21 @@
 //! secondary evidence. Applications can resolve [`TypefaceRole`] to any
 //! family.
 use gpui::{Rems, SharedString, rems};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 thread_local! {
     static APPLICATION_FONT: RefCell<Option<SharedString>> = const { RefCell::new(None) };
+    static APPLICATION_WEIGHT: Cell<f32> = const { Cell::new(400.) };
+}
+
+/// Set the application's regular weight, preserving the Material role hierarchy.
+pub fn set_font_weight(weight: f32) {
+    APPLICATION_WEIGHT.with(|current| current.set(weight.clamp(300., 700.)));
+}
+
+pub fn resolve_font_weight(base: gpui::FontWeight) -> gpui::FontWeight {
+    APPLICATION_WEIGHT
+        .with(|current| gpui::FontWeight((base.0 + current.get() - 400.).clamp(100., 900.)))
 }
 
 /// Override the sans family used by Material components on the UI thread.
@@ -34,7 +45,6 @@ pub fn set_font_family(family: Option<SharedString>) {
         *current.borrow_mut() = family.filter(|name| !name.trim().is_empty());
     });
 }
-
 
 /// The px size of 1rem at the 100% text scale.
 pub const BASE_PX: f32 = 14.;
@@ -127,10 +137,16 @@ pub struct TypeScale {
 }
 
 impl TypeScale {
+    pub fn resolved_font_weight(self) -> gpui::FontWeight {
+        resolve_font_weight(gpui::FontWeight(self.font_weight as f32))
+    }
     /// Resolve an application override while retaining constant reference metrics.
     pub fn resolved_font_family(self) -> SharedString {
         APPLICATION_FONT.with(|current| {
-            current.borrow().clone().unwrap_or_else(|| self.font_family.into())
+            current
+                .borrow()
+                .clone()
+                .unwrap_or_else(|| self.font_family.into())
         })
     }
 }

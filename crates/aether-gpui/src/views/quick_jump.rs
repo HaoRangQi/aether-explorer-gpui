@@ -151,13 +151,13 @@ fn saved_locations(favorites: Vec<Location>, recents: Vec<Location>) -> Vec<Save
 
 fn saved_source(favorite: bool, recent: bool, unavailable: bool) -> String {
     let mut source = match (favorite, recent) {
-        (true, true) => "收藏 · 最近使用".to_owned(),
-        (true, false) => "收藏".to_owned(),
-        (false, true) => "最近使用".to_owned(),
+        (true, true) => crate::i18n::text("收藏 · 最近使用", "Favorites · Recent"),
+        (true, false) => crate::i18n::text("收藏", "Favorites"),
+        (false, true) => crate::i18n::text("最近使用", "Recent"),
         (false, false) => String::new(),
     };
     if unavailable {
-        source.push_str(" · 当前不可达");
+        source.push_str(&crate::i18n::text(" · 当前不可达", " · Unavailable"));
     }
     source
 }
@@ -181,6 +181,13 @@ impl Explorer {
         self.dialog = Some(Dialog::QuickJump);
         self.dialog_error = None;
         self.more_menu = false;
+        let placeholder = self.t(
+            "搜索文件夹、标签与最近位置",
+            "Search folders, tags and recent locations",
+        );
+        self.quick_jump_input.update(cx, |input, cx| {
+            input.set_placeholder(placeholder, window, cx)
+        });
         self.open_with_menu = None;
         let generation = self.quick_jump.begin();
         let current_window = window.window_handle();
@@ -191,8 +198,16 @@ impl Explorer {
         for index in ordered_tabs {
             let tab = &self.tabs[index];
             let location = tab.pane().location.clone();
-            let source = format!("当前窗口 · 标签 {}", index + 1);
-            let detail = format!("标签 {} · {}", index + 1, location_display(&location));
+            let source = crate::i18n::text(
+                &format!("当前窗口 · 标签 {}", index + 1),
+                &format!("This window · Tab {}", index + 1),
+            );
+            let detail = format!(
+                "{} {} · {}",
+                self.t("标签", "Tab"),
+                index + 1,
+                location_display(&location)
+            );
             open_tabs.push(QuickJumpEntry {
                 text: QuickJumpSearchText::new(location_title(&location), detail, source),
                 location: location.clone(),
@@ -215,8 +230,16 @@ impl Explorer {
             let other = entity.read(cx);
             for (index, tab) in other.tabs.iter().enumerate() {
                 let location = tab.pane().location.clone();
-                let source = format!("窗口 {} · 标签 {}", window_number + 1, index + 1);
-                let detail = format!("标签 {} · {}", index + 1, location_display(&location));
+                let source = crate::i18n::text(
+                    &format!("窗口 {} · 标签 {}", window_number + 1, index + 1),
+                    &format!("Window {} · Tab {}", window_number + 1, index + 1),
+                );
+                let detail = format!(
+                    "{} {} · {}",
+                    self.t("标签", "Tab"),
+                    index + 1,
+                    location_display(&location)
+                );
                 open_tabs.push(QuickJumpEntry {
                     text: QuickJumpSearchText::new(location_title(&location), detail, source),
                     location: location.clone(),
@@ -415,10 +438,13 @@ impl Explorer {
                 SearchField::new(&self.quick_jump_input)
                     .id("quick-jump-input")
                     .leading(icon("search").size(px(18.)))
-                    .field_style(SearchFieldStyle::Standard)
-                    .h(px(40.))
+                    .field_style(SearchFieldStyle::Surface)
+                    .h(px(f32::from(theme::text_size(20.)) + 20.))
                     .rounded(px(12.))
-                    .bg(theme::tokens().search),
+                    .bg(theme::tokens().search)
+                    .border_1()
+                    .border_color(color(ColorRole::OUTLINE))
+                    .map(|field| crate::ui_test::probe("quick-jump-search-field", field)),
             );
         if self.quick_jump.loading {
             content = content.child(
@@ -451,7 +477,7 @@ impl Explorer {
             let source = entry.text.source.clone();
             div()
                 .id(("quick-jump-row", row))
-                .h(px(34.))
+                .h(px(f32::from(theme::text_size(26.)) + 10.))
                 .px_3()
                 .rounded(px(10.))
                 .flex()

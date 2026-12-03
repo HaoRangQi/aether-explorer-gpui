@@ -180,6 +180,7 @@ pub struct MaterialDialog {
     close_label: Option<SharedString>,
     full_screen: Option<FullScreen>,
     modal: Option<bool>,
+    initial_focus: Option<FocusHandle>,
     contained: bool,
     dismiss_on_scrim: bool,
     dismiss_on_escape: bool,
@@ -219,6 +220,7 @@ impl MaterialDialog {
             close_label: None,
             full_screen: None,
             modal: None,
+            initial_focus: None,
             contained: false,
             dismiss_on_scrim: true,
             dismiss_on_escape: true,
@@ -351,6 +353,12 @@ impl MaterialDialog {
         self.modal = Some(open);
         self
     }
+    /// Focus this child after the modal is first painted. Later renders keep
+    /// the person's current focus, and closing returns focus to the trigger.
+    pub fn initial_focus(mut self, focus: &FocusHandle) -> Self {
+        self.initial_focus = Some(focus.clone());
+        self
+    }
     /// Present the modal dialog over its positioned parent's bounds instead
     /// of the whole window.
     pub fn contained(mut self, contained: bool) -> Self {
@@ -450,7 +458,7 @@ fn typed<E: Styled>(element: E, role: TypeRole) -> E {
         .font_family(scale.resolved_font_family())
         .text_size(scale.font_size)
         .line_height(scale.line_height)
-        .font_weight(FontWeight(scale.font_weight as f32))
+        .font_weight(scale.resolved_font_weight())
 }
 
 /// The open/close presentation of a modal surface at spatial progress
@@ -520,6 +528,17 @@ pub(crate) fn modal_focus(
     window: &mut Window,
     cx: &mut App,
 ) -> FocusHandle {
+    modal_focus_with_initial(id, open, take_focus, None, window, cx)
+}
+
+fn modal_focus_with_initial(
+    id: &ElementId,
+    open: bool,
+    take_focus: bool,
+    initial_focus: Option<&FocusHandle>,
+    window: &mut Window,
+    cx: &mut App,
+) -> FocusHandle {
     let state = window.use_keyed_state((id.clone(), "modal-focus"), cx, |_, cx| {
         // Leaving the tree open releases the hold as closing does.
         cx.on_release(|state: &mut ModalFocus, cx| {
@@ -542,7 +561,9 @@ pub(crate) fn modal_focus(
             state._hold = Some(super::focus::ModalHold::new(window));
         });
         if take_focus {
-            let target = state.read(cx).focus.clone();
+            let target = initial_focus
+                .cloned()
+                .unwrap_or_else(|| state.read(cx).focus.clone());
             // The host's focus handle is attached during this frame's paint.
             window.defer(cx, move |window, cx| target.focus(window, cx));
         }
@@ -999,7 +1020,8 @@ impl RenderOnce for MaterialDialog {
         let id = self.id.clone();
         let container = self.contained.then(|| container_state(&id, window, cx));
         let frame = overlay_frame(&id, open, window, cx);
-        let focus = modal_focus(&id, open, true, window, cx);
+        let focus =
+            modal_focus_with_initial(&id, open, true, self.initial_focus.as_ref(), window, cx);
         if frame.settled_closed(open) {
             return with_container_probe(container, div().into_any_element());
         }
@@ -1146,6 +1168,7 @@ mod tests {
 
     struct Harness {
         open: bool,
+        initial_focus: bool,
         dismissals: Rc<Cell<usize>>,
         actions: Rc<Cell<usize>>,
         trigger: FocusHandle,
@@ -1171,6 +1194,9 @@ mod tests {
                                 .on_click(move |_, _, _| actions.set(actions.get() + 1)),
                         )
                         .modal(self.open)
+                        .when(self.initial_focus, |dialog| {
+                            dialog.initial_focus(&self.action)
+                        })
                         .on_dismiss({
                             let this = cx.entity().downgrade();
                             move |_, cx| {
@@ -1217,6 +1243,7 @@ mod tests {
             let (dismissals, actions) = (dismissals.clone(), actions.clone());
             move |_, cx| Harness {
                 open: false,
+                initial_focus: false,
                 dismissals,
                 actions,
                 trigger: cx.focus_handle(),
@@ -1264,6 +1291,56 @@ mod tests {
     }
 
     #[gpui::test]
+    fn initial_child_focus_is_applied_once_and_restores_the_trigger(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_base::init(cx);
+            cx.set_reduce_motion(true);
+        });
+        let (view, cx) = cx.add_window_view(|_, cx| Harness {
+            open: false,
+            initial_focus: true,
+            dismissals: Rc::new(Cell::new(0)),
+            actions: Rc::new(Cell::new(0)),
+            trigger: cx.focus_handle(),
+            action: cx.focus_handle(),
+        });
+        draw(cx);
+        cx.update(|window, cx| view.read(cx).trigger.clone().focus(window, cx));
+        view.update(cx, |view, cx| {
+            view.open = true;
+            cx.notify();
+        });
+        draw(cx);
+        draw(cx);
+        cx.update(|window, cx| {
+            assert!(
+                view.read(cx).action.is_focused(window),
+                "初始焦点必须进入指定子控件"
+            );
+            window.blur(cx);
+        });
+        draw(cx);
+        cx.update(|window, cx| {
+            assert!(
+                !view.read(cx).action.is_focused(window),
+                "后续渲染不能重复抢占焦点"
+            );
+        });
+        view.update(cx, |view, cx| {
+            view.open = false;
+            cx.notify();
+        });
+        draw(cx);
+        draw(cx);
+        cx.update(|window, cx| {
+            assert!(
+                view.read(cx).trigger.is_focused(window),
+                "关闭后恢复触发者焦点"
+            );
+        });
+    }
+
+    #[gpui::test]
     fn a_press_inside_the_dialog_does_not_dismiss_it(cx: &mut TestAppContext) {
         cx.update(|cx| {
             gpui_base::init(cx);
@@ -1275,6 +1352,7 @@ mod tests {
             let (dismissals, actions) = (dismissals.clone(), actions.clone());
             move |_, cx| Harness {
                 open: true,
+                initial_focus: false,
                 dismissals,
                 actions,
                 trigger: cx.focus_handle(),

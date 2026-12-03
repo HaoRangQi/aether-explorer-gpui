@@ -10,6 +10,8 @@ use std::{
 };
 
 mod migrations;
+mod recents;
+pub use recents::RecentLocation;
 
 pub struct Store {
     connection: Mutex<Connection>,

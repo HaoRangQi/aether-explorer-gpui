@@ -653,7 +653,7 @@ fn label_width(text: &SharedString, window: &Window) -> f32 {
     let scale = TypeRole::BodySmall.scale();
     let mut style = window.text_style();
     style.font_family = scale.font_family.into();
-    style.font_weight = FontWeight(scale.font_weight as f32);
+    style.font_weight = scale.resolved_font_weight();
     let rem = window.rem_size();
     let size = rem * scale.font_size.0;
     let run = style.to_run(text.len());

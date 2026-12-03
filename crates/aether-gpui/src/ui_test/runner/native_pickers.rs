@@ -132,10 +132,10 @@ pub(super) async fn run(
         inspect(handle, entity, cx, |this, _, _| this
             .settings
             .string("defaultHomePath")
-            == "aether://favorites")?,
-        "default home reset did not return to favorites"
+            == "aether://home")?,
+        "default home reset did not return to the home dashboard"
     );
-    completed.push("default-home-native-picker-cancel-current-directory-and-favorites-reset");
+    completed.push("default-home-native-picker-cancel-current-directory-and-dashboard-reset");
     click(handle, ("settings-section", 0usize), cx)?;
     category_settings::reveal_setting(handle, 0, "choose-wallpaper", cx)?;
     let before_wallpaper = inspect(handle, entity, cx, |this, _, _| this.settings.clone())?;

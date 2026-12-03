@@ -39,7 +39,11 @@ impl Explorer {
         }
         self.path_editing = false;
         self.new_tab(self.default_location(), window, cx);
-        self.focus.focus(window, cx);
+        if self.settings.string("defaultHomePath") == "aether://home" {
+            self.show_home(window, cx);
+        } else {
+            self.focus.focus(window, cx);
+        }
     }
 
     pub fn request_close_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {

@@ -110,7 +110,12 @@ impl Explorer {
                     .update(cx, |picker, cx| picker.set_value(value, window, cx));
             });
         }
-        let open = picker.read(cx).is_open();
+        let expanded =
+            window.use_keyed_state("settings-active-color", cx, |_, _| None::<&'static str>);
+        let open = *expanded.read(cx) == Some(key);
+        if picker.read(cx).is_open() != open {
+            picker.update(cx, |picker, cx| picker.set_open(open, cx));
+        }
         let displayed = picker
             .read(cx)
             .displayed_color()
@@ -122,11 +127,9 @@ impl Explorer {
         } else {
             tr(label)
         };
-        let trigger = picker.clone();
         let mut row = Self::settings_control()
-            .rounded(px(0.))
-            .px_4()
-            .py_2()
+            .px_2()
+            .py_1()
             .flex()
             .flex_col()
             .gap_2()
@@ -141,16 +144,16 @@ impl Explorer {
                             .tone(ButtonTone::Neutral)
                             .flex_1()
                             .min_w_0()
-                            .min_h(px(56.))
+                            .min_h(px(48.))
                             .h_auto()
                             .px_1()
                             .py_2()
                             .justify_start()
-                            .gap_3()
+                            .gap_2()
                             .accessibility_label(format!("{label} · {hex}"))
                             .child(
                                 div()
-                                    .size(px(36.))
+                                    .size(px(26.))
                                     .flex_shrink_0()
                                     .rounded_full()
                                     .border_1()
@@ -163,14 +166,19 @@ impl Explorer {
                                     .min_w_0()
                                     .flex()
                                     .flex_col()
-                                    .gap_1()
-                                    .child(div().text_size(px(15.)).child(label))
+                                    .gap(px(2.))
+                                    .child(
+                                        div()
+                                            .text_size(crate::theme::text_size(14.))
+                                            .truncate()
+                                            .child(label),
+                                    )
                                     .child(
                                         div()
                                             .id(format!("settings-color-value-{key}"))
                                             .role(accesskit::Role::Label)
                                             .aria_label(hex.clone())
-                                            .text_size(px(12.))
+                                            .text_size(crate::theme::text_size(12.))
                                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                             .child(hex)
                                             .map(|value| {
@@ -186,7 +194,14 @@ impl Explorer {
                                     .size(px(20.)),
                             )
                             .on_click(cx.listener(move |_, _, _, cx| {
-                                trigger.update(cx, |picker, cx| picker.toggle_open(cx));
+                                expanded.update(cx, |active, cx| {
+                                    *active = if *active == Some(key) {
+                                        None
+                                    } else {
+                                        Some(key)
+                                    };
+                                    cx.notify();
+                                });
                                 cx.notify();
                             }))
                             .map(|button| {
@@ -195,20 +210,19 @@ impl Explorer {
                     )
                     .when(key != "accentColor", |row| {
                         row.child(
-                            MaterialButton::new(format!("settings-color-reset-{key}"))
-                                .variant(ButtonVariant::Text)
-                                .button_size(ButtonSize::Small)
-                                .disabled(!customized)
-                                .child(self.t("跟随主题", "Use theme"))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.set_setting(key, Value::Null, cx);
-                                }))
-                                .map(|button| {
-                                    crate::ui_test::probe(
-                                        format!("settings-color-reset-{key}"),
-                                        button,
-                                    )
-                                }),
+                            IconButton::new(
+                                format!("settings-color-reset-{key}"),
+                                icon("restart_alt"),
+                                self.t("跟随主题", "Use theme"),
+                            )
+                            .button_size(ButtonSize::Small)
+                            .disabled(!customized)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.set_setting(key, Value::Null, cx);
+                            }))
+                            .map(|button| {
+                                crate::ui_test::probe(format!("settings-color-reset-{key}"), button)
+                            }),
                         )
                     }),
             );
@@ -238,7 +252,7 @@ impl Explorer {
                             div()
                                 .flex()
                                 .justify_between()
-                                .text_size(px(13.))
+                                .text_size(crate::theme::text_size(13.))
                                 .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                 .child(label.clone())
                                 .child(format_value(slider.read(cx).value().start())),

@@ -26,6 +26,7 @@ pub enum Group {
     LastOpened,
     Application,
     Tags,
+    Directory,
 }
 #[derive(Clone, Debug)]
 pub enum Row {
@@ -61,6 +62,7 @@ pub fn project_entries(
 #[derive(Clone, Debug, Default)]
 pub struct ProjectionMetadata {
     pub category_filter: Option<super::categories::Filter>,
+    pub directory_groups: bool,
     pub tags: std::collections::HashMap<aether_core::Location, Vec<String>>,
     pub applications: std::collections::HashMap<EntryKey, String>,
 }
@@ -110,6 +112,11 @@ fn project_references(
     metadata: &ProjectionMetadata,
 ) -> Projection {
     let query = query.to_lowercase();
+    let group = if metadata.directory_groups {
+        Group::Directory
+    } else {
+        group
+    };
     // Derived strings belong to this snapshot, not the O(n log n) comparator.
     let names = (sort == Sort::Name).then(|| {
         entries
@@ -225,6 +232,12 @@ pub fn format_size(size: Option<u64>) -> String {
 }
 fn group_label(entry: &FileEntry, group: Group, metadata: &ProjectionMetadata) -> String {
     match group {
+        Group::Directory => entry
+            .path
+            .parent()
+            .unwrap_or(std::path::Path::new("/"))
+            .to_string_lossy()
+            .into_owned(),
         Group::None => String::new(),
         Group::Name => entry
             .display_name

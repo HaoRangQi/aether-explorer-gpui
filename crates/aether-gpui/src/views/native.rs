@@ -32,6 +32,7 @@ pub fn cancel_window_work(cx: &mut App) {
                 }
             }
             this.ai_cancel.cancel();
+            this.deletion_cancel.cancel();
         });
     }
 }
@@ -59,6 +60,8 @@ pub fn register_menus(cx: &mut App) {
             MenuItem::action(tr("剪切"), CutFiles),
             MenuItem::action(tr("粘贴到此处"), PasteFiles),
             MenuItem::action(tr("全选"), SelectAll),
+            MenuItem::action(tr("取消选择"), DeselectAll),
+            MenuItem::action(tr("反选"), InvertSelection),
         ]),
         Menu::new(tr("显示")).items([
             MenuItem::action(tr("列表"), ListMode),
@@ -123,23 +126,17 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
                                         cx.activate(true);
                                     });
                                 } else {
-                                    let _ = crate::app::open_window(
+                                    let _ = crate::app::open_default_window(
                                         services.clone(),
                                         paths.clone(),
-                                        aether_core::Location::Collection(
-                                            aether_core::CollectionId::Favorites,
-                                        ),
                                         cx,
                                     );
                                 }
                             }
                             StatusAction::NewWindow => {
-                                let _ = crate::app::open_window(
+                                let _ = crate::app::open_default_window(
                                     services.clone(),
                                     paths.clone(),
-                                    aether_core::Location::Collection(
-                                        aether_core::CollectionId::Favorites,
-                                    ),
                                     cx,
                                 );
                             }

@@ -34,6 +34,9 @@ pub enum FileOperation {
     Trash {
         sources: Vec<PathBuf>,
     },
+    Delete {
+        sources: Vec<PathBuf>,
+    },
     Compress {
         sources: Vec<PathBuf>,
         output: PathBuf,
@@ -59,6 +62,7 @@ pub struct OperationPlan {
     pub(crate) conflict: ConflictStrategy,
     pub(crate) items: Vec<PlanItem>,
     pub(crate) compression_sources: HashMap<PathBuf, ObjectIdentity>,
+    pub(crate) deletion_trees: HashMap<PathBuf, super::delete::DeleteTree>,
     parent_identities: HashMap<PathBuf, ObjectIdentity>,
 }
 #[derive(Clone, Debug)]
@@ -141,6 +145,7 @@ impl FileOperation {
             Self::CreateFile { .. } => ActionKind::CreateFile,
             Self::CreateDirectory { .. } => ActionKind::CreateDirectory,
             Self::Trash { .. } => ActionKind::Trash,
+            Self::Delete { .. } => ActionKind::Delete,
             Self::Compress { .. } => ActionKind::Compress,
             Self::Extract { .. } => ActionKind::Extract,
         }
@@ -153,6 +158,11 @@ pub fn prepare_operation(
     let mut items = Vec::new();
     let mut compression_sources = HashMap::new();
     match &mut operation {
+        FileOperation::Delete { .. } => {
+            return Err(invalid(
+                "Permanent deletion requires prepare_permanent_delete and a confirmed inventory",
+            ));
+        }
         FileOperation::Copy {
             sources,
             target_dir,
@@ -280,6 +290,7 @@ pub fn prepare_operation(
         conflict,
         items,
         compression_sources,
+        deletion_trees: HashMap::new(),
         parent_identities,
     })
 }

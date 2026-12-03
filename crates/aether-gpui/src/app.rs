@@ -1,3 +1,4 @@
+mod categories;
 mod directory;
 
 use crate::{
@@ -39,6 +40,8 @@ actions!(
         FocusPath,
         FocusSearch,
         SelectAll,
+        DeselectAll,
+        InvertSelection,
         CopyFiles,
         CutFiles,
         PasteFiles,
@@ -84,6 +87,8 @@ pub enum Dialog {
     TransferTarget,
     FileTrays,
     QuickJump,
+    EjectVolume,
+    PermanentDelete,
     Preference(crate::views::settings::PreferenceEdit),
 }
 
@@ -93,9 +98,11 @@ pub struct Explorer {
     pub tabs: Vec<Tab>,
     pub active_tab: usize,
     pub page: Page,
+    pub(crate) home: crate::views::home::HomeState,
     pub language: Language,
     pub settings: Settings,
     pub settings_section: usize,
+    pub(crate) file_access: crate::views::settings::diagnostics::FileAccessState,
     pub focus: FocusHandle,
     pub workspace_focus: FocusHandle,
     pub path_input: Entity<InputState>,
@@ -118,7 +125,6 @@ pub struct Explorer {
     pub sort_menu: bool,
     pub more_menu: bool,
     pub open_with_menu: Option<crate::views::contextmenu::FileMenuOrigin>,
-    pub import_menu: bool,
     pub quick_create_generation: u64,
     pub sidebar_visible: bool,
     pub sidebar: crate::views::chrome::sidebar::SidebarState,
@@ -142,6 +148,8 @@ pub struct Explorer {
     pub conflict: aether_core::ConflictStrategy,
     pub volumes: Vec<aether_platform_macos::volumes::VolumeInfo>,
     pub storage_loading: bool,
+    pub(crate) pending_volume_eject: Option<aether_platform_macos::volumes::VolumeInfo>,
+    pub(crate) deletion_cancel: aether_core::CancelToken,
     pub native_preview: Option<aether_platform_macos::preview::NativePreview>,
     pub preview_attachment: Option<NativeView>,
     pub quick_look_session: Option<aether_platform_macos::preview::QuickLookSession>,
@@ -154,6 +162,8 @@ pub struct Explorer {
     pub history_query: aether_core::history::HistoryQuery,
     pub history_loading: bool,
     pub history_expanded: Option<String>,
+    pub history_total: usize,
+    pub(crate) history_generation: u64,
     pub import_plan: Option<aether_core::import::ImportPlan>,
     pub seen_terminal: std::collections::HashSet<String>,
     pub import_warnings: Vec<String>,
@@ -211,6 +221,7 @@ impl Explorer {
             "transfer-folder",
             "tray-name",
             "preference-value",
+            "history-search",
         ] {
             form.insert(
                 name,
@@ -301,9 +312,11 @@ impl Explorer {
             tabs: vec![Tab::new(location)],
             active_tab: 0,
             page: Page::Files,
+            home: Default::default(),
             language: Language::Chinese,
             settings: Settings::default(),
             settings_section: 0,
+            file_access: Default::default(),
             focus: cx.focus_handle(),
             workspace_focus: cx.focus_handle(),
             path_input,
@@ -326,7 +339,6 @@ impl Explorer {
             sort_menu: false,
             more_menu: false,
             open_with_menu: None,
-            import_menu: false,
             quick_create_generation: 0,
             sidebar_visible: true,
             sidebar: Default::default(),
@@ -349,6 +361,8 @@ impl Explorer {
             conflict: aether_core::ConflictStrategy::Abort,
             volumes: Vec::new(),
             storage_loading: false,
+            pending_volume_eject: None,
+            deletion_cancel: aether_core::CancelToken::new(),
             native_preview: None,
             preview_attachment: None,
             quick_look_session: None,
@@ -360,6 +374,8 @@ impl Explorer {
             history_query: Default::default(),
             history_loading: false,
             history_expanded: None,
+            history_total: 0,
+            history_generation: 0,
             import_plan: None,
             seen_terminal: Default::default(),
             import_warnings: Vec::new(),
@@ -392,7 +408,15 @@ impl Explorer {
                 }
             },
         ));
+        let dialog_history_subscriptions = this.dialog_history_subscriptions(window, cx);
+        this.subscriptions.extend(dialog_history_subscriptions);
         this.focus.focus(window, cx);
+        this.subscriptions
+            .push(cx.observe_window_activation(window, |this, window, cx| {
+                if window.is_window_active() {
+                    this.resume_file_access_check(cx);
+                }
+            }));
         this.subscriptions
             .push(cx.observe_window_appearance(window, |this, _, cx| {
                 if this.settings.string("mode") == "auto" {
@@ -577,7 +601,9 @@ impl Explorer {
             return;
         }
         match key {
-            "mode" | "fontFamily" | "accentColor" => self.apply_theme(cx),
+            "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" => {
+                self.apply_theme(cx)
+            }
             key if key.starts_with("color") => self.apply_theme(cx),
             "language" | "languageOptions" | "followSystemLanguage" => self.apply_theme(cx),
             "enableLiquidGlass" | "enableMica" | "transparency" | "blurIntensity" => {
@@ -591,7 +617,7 @@ impl Explorer {
                     self.preview_generation += 1;
                 }
             }
-            "showHiddenFiles" if self.tab().mode == ViewMode::Dual => {
+            "showHiddenFiles" if self.tab().is_dual() => {
                 for index in 0..self.tab().panes.len() {
                     self.load_pane(index, cx);
                 }
@@ -706,7 +732,7 @@ impl Explorer {
     ) {
         self.activate_file_pane(pane_index, window, cx);
         if entry.is_dir {
-            if self.tab().mode == ViewMode::Columns {
+            if self.tab().mode() == ViewMode::Columns {
                 let tab = self.tab_mut();
                 tab.expand_column(pane_index, entry.key.0);
                 self.load_active(cx);
@@ -728,7 +754,7 @@ impl Explorer {
     }
     pub fn open_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(entry) = self.selected().into_iter().next() {
-            self.activate_entry(self.tab().active_pane, entry, window, cx);
+            self.activate_entry(self.tab().active_pane(), entry, window, cx);
         }
     }
     pub fn new_tab(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
@@ -772,7 +798,13 @@ impl Explorer {
         cx.global_mut::<ClosedTabs>().record(&self.paths.data, tab);
     }
     pub fn set_view(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
-        if let Some(pane) = self.tab_mut().set_mode(mode) {
+        self.tab_mut().set_mode(mode);
+        self.pointer.marquee = None;
+        cx.notify();
+    }
+    pub fn toggle_dual(&mut self, cx: &mut Context<Self>) {
+        let dual = !self.tab().is_dual();
+        if let Some(pane) = self.tab_mut().set_dual(dual) {
             self.load_pane(pane, cx);
         }
         self.pointer.marquee = None;
@@ -828,28 +860,13 @@ impl Explorer {
         } else {
             self.form["name"].update(cx, |s, cx| s.set_value("", window, cx));
         }
-        let focus_field = match dialog {
-            Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => Some("name"),
-            Dialog::AI => Some("instruction"),
-            Dialog::Tag => Some("tag"),
-            Dialog::Remote => Some("remote-name"),
-            Dialog::Provider => Some("provider-name"),
-            Dialog::TransferTarget => Some("transfer-target"),
-            Dialog::FileTrays => Some("tray-name"),
-            Dialog::Preference(_) => Some("preference-value"),
-            _ => None,
-        };
-        if let Some(field) = focus_field {
-            cx.on_next_frame(window, move |this, window, cx| {
-                if this.dialog == Some(dialog) {
-                    let handle = this.form[field].focus_handle(cx).clone();
-                    window.defer(cx, move |window, cx| handle.focus(window, cx));
-                }
-            });
-        }
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Some(Dialog::PermanentDelete) {
+            self.deletion_cancel.cancel();
+            self.dialog_busy = false;
+        }
         if self.dialog == Some(Dialog::FileTrays) && !self.dialog_busy {
             self.file_trays.close();
         }
@@ -872,6 +889,7 @@ impl Explorer {
             }
         }
         self.dialog = None;
+        self.pending_volume_eject = None;
         self.dialog_error = None;
         self.clipboard_snapshot = None;
         self.operation_plan = None;
@@ -978,8 +996,14 @@ impl Explorer {
         else {
             return;
         };
-        let row = if self.tab().mode == ViewMode::Grid {
-            index / self.assets.grid_columns.max(1)
+        if pane.uses_grouped_grid() {
+            if let Some(position) = pane.grid_layout.as_ref().unwrap().positions.get(index) {
+                pane.grouped_grid_scroll.scroll_to_reveal_item(position.row);
+            }
+            return;
+        }
+        let row = if self.tab().mode() == ViewMode::Grid {
+            index / self.tab().pane().scroll_columns.max(1)
         } else {
             pane.projected.rows.iter().position(|row| matches!(row, projection::Row::Entry(entry) if &pane.entries[*entry].key == key)).unwrap_or(index)
         };
@@ -1020,7 +1044,12 @@ pub fn run() -> anyhow::Result<()> {
     if argument_value("--ui-smoke").is_some() {
         explicit = Some(crate::ui_test::runner::fixture(&paths)?);
     }
+    let start_home = explicit.is_none()
+        && services.startup_settings.string("defaultHomePath") == "aether://home";
     let location = explicit.map(Location::Local).unwrap_or_else(|| {
+        if start_home {
+            return Location::Local(paths.home.clone());
+        }
         services
             .startup_settings
             .local_path("defaultHomePath")
@@ -1049,7 +1078,12 @@ pub fn run() -> anyhow::Result<()> {
                     cx.quit();
                 }
             });
-            if let Err(error) = open_window(services, paths, location, cx) {
+            let result = if start_home {
+                open_home_window(services, paths, location, cx)
+            } else {
+                open_window(services, paths, location, cx)
+            };
+            if let Err(error) = result {
                 eprintln!("{error}");
                 cx.quit();
             }
@@ -1076,6 +1110,8 @@ pub fn register_keymap(cx: &mut App) {
         KeyBinding::new("cmd-f", FocusSearch, Some("Explorer")),
         KeyBinding::new("cmd-k", ShowQuickJump, Some("Explorer")),
         KeyBinding::new("cmd-a", SelectAll, Some("FilePane")),
+        KeyBinding::new("cmd-shift-a", DeselectAll, Some("FilePane")),
+        KeyBinding::new("cmd-alt-a", InvertSelection, Some("FilePane")),
         KeyBinding::new("cmd-c", CopyFiles, Some("FilePane")),
         KeyBinding::new("cmd-x", CutFiles, Some("FilePane")),
         KeyBinding::new("cmd-v", PasteFiles, Some("FilePane")),
@@ -1106,6 +1142,35 @@ pub fn open_window(
     cx: &mut App,
 ) -> anyhow::Result<()> {
     create_window(services, paths, location, None, true, cx).map(|_| ())
+}
+pub(crate) fn open_home_window(
+    services: Arc<AppServices>,
+    paths: AppPaths,
+    location: Location,
+    cx: &mut App,
+) -> anyhow::Result<()> {
+    let (handle, entity) = create_window(services, paths, location, None, true, cx)?;
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| this.show_home(window, cx))
+    })?;
+    Ok(())
+}
+pub(crate) fn open_default_window(
+    services: Arc<AppServices>,
+    paths: AppPaths,
+    cx: &mut App,
+) -> anyhow::Result<()> {
+    let settings = services.store.load_settings()?;
+    if settings.string("defaultHomePath") == "aether://home" {
+        let location = Location::Local(paths.home.clone());
+        open_home_window(services, paths, location, cx)
+    } else {
+        let location = settings
+            .local_path("defaultHomePath")
+            .map(Location::Local)
+            .unwrap_or(Location::Collection(CollectionId::Favorites));
+        open_window(services, paths, location, cx)
+    }
 }
 pub(crate) fn create_window(
     services: Arc<AppServices>,
@@ -1163,6 +1228,7 @@ pub(crate) fn create_window(
             entity.update(cx, |this, cx| {
                 if let Some(page) = page {
                     this.page = match page.as_str() {
+                        "home" => Page::Home,
                         "settings" => Page::Settings,
                         "history" => Page::History,
                         "storage" => Page::Storage,
@@ -1170,13 +1236,16 @@ pub(crate) fn create_window(
                     };
                 }
                 if let Some(mode) = mode {
-                    let mode = match mode.as_str() {
-                        "grid" => ViewMode::Grid,
-                        "columns" => ViewMode::Columns,
-                        "dual" => ViewMode::Dual,
-                        _ => ViewMode::List,
-                    };
-                    this.set_view(mode, cx);
+                    if mode == "dual" {
+                        this.toggle_dual(cx);
+                    } else {
+                        let mode = match mode.as_str() {
+                            "grid" => ViewMode::Grid,
+                            "columns" => ViewMode::Columns,
+                            _ => ViewMode::List,
+                        };
+                        this.set_view(mode, cx);
+                    }
                 }
                 cx.notify();
             });
@@ -1231,6 +1300,7 @@ impl Drop for Explorer {
         }
         self.ai_cancel.cancel();
         self.preview_attachment = None;
+        self.deletion_cancel.cancel();
         self.native_preview = None;
     }
 }

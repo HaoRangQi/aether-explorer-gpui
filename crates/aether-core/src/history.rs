@@ -31,6 +31,8 @@ pub struct HistorySession {
 pub struct HistoryQuery {
     pub search: String,
     pub source: Option<String>,
+    pub status: Option<String>,
+    pub category: Option<String>,
     pub from_ms: Option<i64>,
     pub to_ms: Option<i64>,
     pub offset: usize,
@@ -41,6 +43,8 @@ impl Default for HistoryQuery {
         Self {
             search: String::new(),
             source: None,
+            status: None,
+            category: None,
             from_ms: None,
             to_ms: None,
             offset: 0,
@@ -48,6 +52,21 @@ impl Default for HistoryQuery {
         }
     }
 }
+
+#[derive(Clone, Debug)]
+pub struct HistoryPage {
+    pub records: Vec<HistorySession>,
+    pub total: usize,
+    pub offset: usize,
+}
+
+const HISTORY_FILTER: &str = "(?1='' OR instr(lower(search_text),lower(?1))>0)
+    AND (?2 IS NULL OR source=?2)
+    AND (?3 IS NULL OR timestamp_ms>=?3)
+    AND (?4 IS NULL OR timestamp_ms<=?4)
+    AND (?5 IS NULL OR status=?5)
+    AND (?6 IS NULL OR category=?6)";
+
 impl Store {
     pub fn append_history(
         &self,
@@ -125,10 +144,33 @@ impl Store {
         Ok(session)
     }
     pub fn history(&self, query: &HistoryQuery) -> Result<Vec<HistorySession>> {
-        self.with_connection(|c| {
-            let mut statement=c.prepare("SELECT id FROM operation_sessions WHERE (?1='' OR instr(lower(search_text),lower(?1))>0) AND (?2 IS NULL OR source=?2) AND (?3 IS NULL OR timestamp_ms>=?3) AND (?4 IS NULL OR timestamp_ms<=?4) ORDER BY timestamp_ms DESC,id LIMIT ?5 OFFSET ?6")?;
-            let ids=statement.query_map(params![query.search,query.source,query.from_ms,query.to_ms,query.limit.clamp(1,100) as i64,query.offset as i64],|r|r.get::<_,String>(0))?.collect::<std::result::Result<Vec<_>,_>>()?;
-            ids.into_iter().map(|id|load_history(c,&id)?.ok_or_else(||AppError::new(AppErrorKind::NotFound,"History record disappeared"))).collect()
+        self.with_connection(|connection| history_rows(connection, query, query.offset))
+    }
+
+    /// 同一次读取返回筛选后的总数和当前页；删除末页记录后回到有效页。
+    pub fn history_page(&self, query: &HistoryQuery) -> Result<HistoryPage> {
+        self.with_connection(|connection| {
+            let transaction = connection.unchecked_transaction()?;
+            let total: i64 = transaction.query_row(
+                &format!("SELECT COUNT(*) FROM operation_sessions WHERE {HISTORY_FILTER}"),
+                params![
+                    query.search,
+                    query.source,
+                    query.from_ms,
+                    query.to_ms,
+                    query.status,
+                    query.category
+                ],
+                |row| row.get(0),
+            )?;
+            let total = total as usize;
+            let limit = query.limit.clamp(1, 100);
+            let offset = query.offset.min(total.saturating_sub(1) / limit * limit);
+            Ok(HistoryPage {
+                records: history_rows(&transaction, query, offset)?,
+                total,
+                offset,
+            })
         })
     }
     pub fn history_session(&self, id: &str) -> Result<Option<HistorySession>> {
@@ -184,6 +226,39 @@ impl Store {
         })
     }
 }
+
+fn history_rows(
+    connection: &rusqlite::Connection,
+    query: &HistoryQuery,
+    offset: usize,
+) -> Result<Vec<HistorySession>> {
+    let mut statement = connection.prepare(&format!(
+        "SELECT id FROM operation_sessions WHERE {HISTORY_FILTER}
+         ORDER BY timestamp_ms DESC,id LIMIT ?7 OFFSET ?8"
+    ))?;
+    let ids = statement
+        .query_map(
+            params![
+                query.search,
+                query.source,
+                query.from_ms,
+                query.to_ms,
+                query.status,
+                query.category,
+                query.limit.clamp(1, 100) as i64,
+                offset as i64
+            ],
+            |row| row.get::<_, String>(0),
+        )?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    ids.into_iter()
+        .map(|id| {
+            load_history(connection, &id)?
+                .ok_or_else(|| AppError::new(AppErrorKind::NotFound, "History record disappeared"))
+        })
+        .collect()
+}
+
 fn load_history(c: &rusqlite::Connection, id: &str) -> Result<Option<HistorySession>> {
     let row: Option<String> = c
         .query_row(
@@ -218,18 +293,22 @@ pub(crate) fn insert_history(tx: &Transaction<'_>, session: &HistorySession) -> 
         session
             .effects
             .iter()
-            .flat_map(|effect| [effect.source.as_ref(), effect.actual_destination.as_ref()])
+            .flat_map(|effect| [
+                effect.source.as_ref(),
+                effect.actual_destination.as_ref(),
+                effect.requested_destination.as_ref()
+            ])
             .flatten()
             .map(|p| p.display().to_string())
             .collect::<Vec<_>>()
             .join(" ")
     );
-    let inserted=tx.execute("INSERT OR IGNORE INTO operation_sessions(id,timestamp_ms,source,category,status,origin,can_undo,search_text,payload_json) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",params![session.id,session.timestamp_ms,session.source,session.category,session.status,session.origin,payload.can_undo,search,serde_json::to_string(&payload)?])?;
+    let inserted=tx.execute("INSERT INTO operation_sessions(id,timestamp_ms,source,category,status,origin,can_undo,search_text,payload_json) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9) ON CONFLICT(id) DO NOTHING",params![session.id,session.timestamp_ms,session.source,session.category,session.status,session.origin,payload.can_undo,search,serde_json::to_string(&payload)?])?;
     if inserted == 0 {
         return Ok(());
     }
     for (ordinal, effect) in session.effects.iter().enumerate() {
-        tx.execute("INSERT OR IGNORE INTO operation_effects(session_id,ordinal,status,undo_state,payload_json) VALUES(?1,?2,?3,?4,?5)",params![session.id,ordinal as i64,effect.outcome.aggregate(),effect.undo_state.as_str(),serde_json::to_string(effect)?])?;
+        tx.execute("INSERT INTO operation_effects(session_id,ordinal,status,undo_state,payload_json) VALUES(?1,?2,?3,?4,?5)",params![session.id,ordinal as i64,effect.outcome.aggregate(),effect.undo_state.as_str(),serde_json::to_string(effect)?])?;
     }
     Ok(())
 }
@@ -247,6 +326,7 @@ fn category(action: ActionKind) -> &'static str {
         ActionKind::CreateFile => "create-file",
         ActionKind::CreateDirectory => "create-folder",
         ActionKind::Trash => "trash",
+        ActionKind::Delete => "delete",
         ActionKind::Compress => "compress",
         ActionKind::Extract => "decompress",
     }

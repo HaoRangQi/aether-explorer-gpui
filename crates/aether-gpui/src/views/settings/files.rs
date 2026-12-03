@@ -57,10 +57,14 @@ impl Explorer {
                             .aria_label(self.settings.string("defaultHomePath").to_owned())
                             .min_w_0()
                             .truncate()
-                            .text_size(px(15.))
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_size(theme::text_size(15.))
+                            .font_weight(theme::font_weight(FontWeight::MEDIUM))
                             .child(
-                                if self.settings.string("defaultHomePath") == "aether://favorites" {
+                                if self.settings.string("defaultHomePath") == "aether://home" {
+                                    self.t("用户首页", "Home dashboard")
+                                } else if self.settings.string("defaultHomePath")
+                                    == "aether://favorites"
+                                {
                                     self.t("收藏", "Favorites")
                                 } else {
                                     self.settings.string("defaultHomePath").to_owned()
@@ -124,7 +128,7 @@ impl Explorer {
             .min_w_0()
             .flex()
             .flex_col()
-            .gap_6()
+            .gap_4()
             .child(crate::ui_test::probe(
                 "settings-card-browsing",
                 self.settings_section("folder", "浏览习惯", "Browsing preferences")
@@ -136,8 +140,18 @@ impl Explorer {
                     .child(preview),
             ))
             .child(crate::ui_test::probe("settings-card-home", locations))
+            .child(self.render_list_column_settings(cx))
             .child(crate::ui_test::probe("settings-card-terminal", terminal))
             .child(self.render_file_interaction_settings(cx))
+            .child(
+                self.settings_section("delete_forever", "删除保护", "Deletion safeguards")
+                    .child(self.setting_switch(
+                        "enablePermanentDelete",
+                        "允许永久删除",
+                        "在移到废纸篓下方显示永久删除；每次仍需确认，删除后无法恢复。",
+                        cx,
+                    )),
+            )
             .child(crate::ui_test::probe("settings-card-backup", backup))
             .into_any_element()
     }

@@ -1,6 +1,7 @@
 use crate::{
     app::{Explorer, location_display},
-    state::{ViewMode, transfer_target::TargetCandidate},
+    state::transfer_target::TargetCandidate,
+    theme,
     views::icon,
 };
 use aether_core::Location;
@@ -10,7 +11,7 @@ use std::path::PathBuf;
 
 impl Explorer {
     pub(super) fn activate_drop_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.tab().mode == ViewMode::Dual {
+        if self.tab().is_dual() {
             let index = self
                 .pointer
                 .panes
@@ -31,15 +32,15 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if index >= self.tab().panes.len() || index == self.tab().active_pane {
+        if index >= self.tab().panes.len() || index == self.tab().active_pane() {
             return;
         }
-        if self.tab().mode == ViewMode::Dual {
+        if self.tab().panes[index].browser_index != self.tab().active_browser {
             // 离开时提交尚在 debounce 中的查询，避免换栏丢掉这次搜索。
             self.reproject(cx);
             self.search_generation += 1;
         }
-        self.tab_mut().active_pane = index;
+        self.tab_mut().activate_pane(index);
         self.pointer.marquee = None;
         self.path_editing = false;
         let query = self.tab().browser().query.clone();
@@ -58,11 +59,11 @@ impl Explorer {
     }
 
     fn opposite_directory(&self, index: usize, moving: bool) -> Option<PathBuf> {
-        if self.tab().mode != ViewMode::Dual || self.dialog.is_some() {
+        if !self.tab().is_dual() || self.dialog.is_some() {
             return None;
         }
         let pane = self.tab().panes.get(index)?;
-        let other = self.tab().panes.get(1usize.checked_sub(index)?)?;
+        let other = &self.tab().panes[self.tab().pane_for_browser(1 - pane.browser_index)];
         let Location::Local(target) = &other.location else {
             return None;
         };
@@ -106,33 +107,33 @@ impl Explorer {
 
     pub(super) fn render_dual_panes(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let sides = (0..2)
-            .map(|index| {
-                let active = self.tab().active_pane == index;
+            .map(|side_index| {
+                let index = self.tab().pane_for_browser(side_index);
+                let active = self.tab().active_browser == side_index;
                 let pane = &self.tab().panes[index];
                 let path = location_display(&pane.location);
                 let title = crate::state::location_title(&pane.location);
                 let count = pane.projected.indices.len();
                 let selected = pane.selection.selected.len();
-                let bounds = self.pointer.panes.clone();
                 let copy_enabled = self.opposite_directory(index, false).is_some();
                 let move_enabled = self.opposite_directory(index, true).is_some();
-                let side = if index == 0 {
+                let side = if side_index == 0 {
                     self.t("左栏", "Left pane")
                 } else {
                     self.t("右栏", "Right pane")
                 };
-                let copy_label = if index == 0 {
+                let copy_label = if side_index == 0 {
                     self.t("复制到右栏", "Copy to right pane")
                 } else {
                     self.t("复制到左栏", "Copy to left pane")
                 };
-                let move_label = if index == 0 {
+                let move_label = if side_index == 0 {
                     self.t("移动到右栏", "Move to right pane")
                 } else {
                     self.t("移动到左栏", "Move to left pane")
                 };
                 let panel = div()
-                    .id(("dual-side", index))
+                    .id(("dual-side", side_index))
                     .relative()
                     .flex()
                     .flex_col()
@@ -147,18 +148,8 @@ impl Explorer {
                     } else {
                         ColorRole::OUTLINE_VARIANT
                     }))
-                    .child(
-                        canvas(
-                            move |area, _, _| {
-                                bounds.borrow_mut().insert(index, area);
-                            },
-                            |_, _, _, _| {},
-                        )
-                        .absolute()
-                        .size_full(),
-                    )
                     .child(crate::ui_test::probe(
-                        ("dual-pane-header", index),
+                        ("dual-pane-header", side_index),
                         div()
                             .flex()
                             .flex_col()
@@ -186,14 +177,19 @@ impl Explorer {
                             )
                             .child(
                                 div()
-                                    .text_size(px(12.))
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_size(theme::text_size(12.))
+                                    .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                                     .truncate()
                                     .child(format!("{side} · {title}")),
                             )
-                            .child(div().text_size(px(12.)).truncate().child(path)),
+                            .child(
+                                div()
+                                    .text_size(theme::text_size(12.))
+                                    .truncate()
+                                    .child(path),
+                            ),
                     ))
-                    .child(self.render_list(index, cx))
+                    .child(self.render_browser(side_index, cx))
                     .child(
                         div()
                             .flex()
@@ -209,7 +205,7 @@ impl Explorer {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(px(12.))
+                                    .text_size(theme::text_size(12.))
                                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                     .child(if selected == 0 {
                                         format!("{} {}", count, self.t("项", "items"))
@@ -228,9 +224,9 @@ impl Explorer {
                                     .flex()
                                     .items_center()
                                     .child(crate::ui_test::probe(
-                                        ("dual-copy", index),
+                                        ("dual-copy", side_index),
                                         IconButton::new(
-                                            ("dual-copy", index),
+                                            ("dual-copy", side_index),
                                             icon("content_copy"),
                                             copy_label,
                                         )
@@ -243,9 +239,9 @@ impl Explorer {
                                         ),
                                     ))
                                     .child(crate::ui_test::probe(
-                                        ("dual-move", index),
+                                        ("dual-move", side_index),
                                         IconButton::new(
-                                            ("dual-move", index),
+                                            ("dual-move", side_index),
                                             icon("drive_file_move"),
                                             move_label,
                                         )
@@ -259,7 +255,7 @@ impl Explorer {
                                     )),
                             ),
                     );
-                crate::ui_test::probe(("dual-pane", index), panel)
+                crate::ui_test::probe(("dual-pane", side_index), panel)
             })
             .collect::<Vec<_>>();
         div()

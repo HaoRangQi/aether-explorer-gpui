@@ -5,7 +5,7 @@ use gpui_kit::{
     *,
 };
 
-pub(super) const GUTTER: f32 = 16.;
+pub(super) const GUTTER: f32 = 10.;
 
 pub(super) fn on_hover(scrollbar: Scrollbar, area: impl Into<SharedString>) -> AnyElement {
     let area = area.into();
@@ -26,9 +26,11 @@ pub(super) fn on_hover(scrollbar: Scrollbar, area: impl Into<SharedString>) -> A
                         .styles(|styles| {
                             styles
                                 .track(|track| track.width(px(GUTTER)))
-                                .thumb(|thumb| thumb.width(px(8.)).inset(px(4.)))
-                                .thumb_hover(|thumb| thumb.width(px(10.)).inset(px(3.)))
-                                .thumb_active(|thumb| thumb.width(px(10.)).inset(px(3.)))
+                                .track_hover(|track| track.width(px(GUTTER)))
+                                .track_active(|track| track.width(px(GUTTER)))
+                                .thumb(|thumb| thumb.width(px(4.)).inset(px(3.)))
+                                .thumb_hover(|thumb| thumb.width(px(6.)).inset(px(2.)))
+                                .thumb_active(|thumb| thumb.width(px(6.)).inset(px(2.)))
                         })
                         .mode(ScrollbarMode::Always),
                 ),

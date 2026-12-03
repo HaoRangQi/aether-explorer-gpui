@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 156824,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round2/theme-coherence/profile/interaction-1796294665632",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "forest-light-card-preview-and-menus-match",
+    "ocean-light-card-preview-and-menus-match",
+    "forest-dark-card-preview-and-menus-match",
+    "ocean-dark-card-preview-and-menus-match",
+    "forest-and-ocean-cards-paint-the-real-light-and-dark-theme-before-and-after-click",
+    "context-cascade-hover-selected-and-disabled-menu-pixels-use-the-current-semantic-roles",
+    "right-click-selection-blank-area-escape-focus-and-enabled-action-contracts-remain-intact",
+    "themed-menus-still-open-tags-file-trays-and-open-with-management"
+  ],
+  "error": null
+}

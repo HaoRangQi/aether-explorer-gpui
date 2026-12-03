@@ -91,14 +91,14 @@ async fn run_settings(
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
             this.page == Page::Files
-                && this.tab().mode == ViewMode::Grid
+                && this.tab().mode() == ViewMode::Grid
                 && this.local_directory().as_deref() == Some(directory.as_path())
         })?,
         "settings navigation changed the browsing directory or view"
     );
-    click(handle, ("view", 3usize), cx)?;
+    click(handle, "dual-layout", cx)?;
     wait(handle, entity, cx, "dual pane after settings", |this| {
-        this.tab().mode == ViewMode::Dual
+        this.tab().is_dual()
             && this.tab().panes.len() == 2
             && this
                 .tab()
@@ -114,9 +114,9 @@ async fn run_settings(
                 .iter()
                 .all(|pane| pane.location == aether_core::Location::Local(directory.clone()))
         })?,
-        "the fourth view entry lost the current directory"
+        "the layout toggle lost the current directory"
     );
-    completed.push("returning-from-settings-preserves-directory-view-and-fourth-dual-pane-entry");
+    completed.push("returning-from-settings-preserves-directory-view-and-dual-layout-toggle");
     Ok(())
 }
 

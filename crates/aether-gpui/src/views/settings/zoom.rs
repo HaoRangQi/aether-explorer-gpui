@@ -6,7 +6,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut controls = Self::settings_connected_rows();
+        let mut controls = Self::settings_grid(window);
         for (key, label) in [
             ("listZoom", "列表"),
             ("gridZoom", "网格"),

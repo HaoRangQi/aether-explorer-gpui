@@ -23,6 +23,8 @@ const FIELDS: &[&str] = &[
     "enableMica",
     "enableLiquidGlass",
     "fontFamily",
+    "fontSize",
+    "fontWeight",
     "listZoom",
     "gridZoom",
     "columnZoom",
@@ -42,10 +44,14 @@ const FIELDS: &[&str] = &[
     "enableDevTools",
     "enableMultiWindow",
     "useSystemContextMenu",
+    "enablePermanentDelete",
     "wallpaperUrl",
     "wallpaperBlur",
     "enableGradient",
     "listDensity",
+    "listColumns",
+    "listColumnWidths",
+    "listCheckboxes",
     "contextMenuExtensions",
     "terminalApp",
     "terminalArgs",
@@ -86,17 +92,21 @@ const BOOLS: &[&str] = &[
     "mediaGridLinked",
     "showHiddenFiles",
     "alternatingFileRows",
+    "listCheckboxes",
     "showPreviewPanel",
     "enableSpacePreview",
     "enableDevTools",
     "enableMultiWindow",
     "useSystemContextMenu",
+    "enablePermanentDelete",
     "enableGradient",
     "showFolderSizeInList",
     "followSystemLanguage",
     "terminalCommandsEnabled",
 ];
 const RANGES: &[(&str, f64, f64)] = &[
+    ("fontSize", 12., 20.),
+    ("fontWeight", 300., 700.),
     ("blurIntensity", 0., 64.),
     ("transparency", 0., 100.),
     ("wallpaperBlur", 0., 100.),
@@ -117,12 +127,13 @@ const RANGES: &[(&str, f64, f64)] = &[
 impl Default for Settings {
     fn default() -> Self {
         let Value::Object(values) = json!({"mode":"auto","accentColor":"#78D7C1","blurIntensity":0,"transparency":100,
-            "enableMica":false,"enableLiquidGlass":false,"fontFamily":"system","listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
+            "enableMica":false,"enableLiquidGlass":false,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
             "gridGap":12,"mediaGridWidth":144,"mediaGridHeight":152,"mediaGridLinked":true,"columnWidth":260,"columnHeight":44,
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
+            "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180},"listCheckboxes":true,"enablePermanentDelete":false,
             "contextMenuExtensions":[],"terminalApp":"Terminal","terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
-            "terminalCommandsEnabled":true,"defaultHomePath":"aether://favorites","crossWindowDropDefault":"copy",
+            "terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
             "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"language":"zh",
             "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
         else {
@@ -225,6 +236,7 @@ impl Settings {
                 return Err(invalid(format!("{key} must be an array")));
             }
         }
+        validate_list_columns(self)?;
         validate_nested(self)?;
         Ok(())
     }
@@ -333,7 +345,7 @@ impl Settings {
         if result.string("defaultHomePath").trim().is_empty() {
             result
                 .values
-                .insert("defaultHomePath".into(), json!("aether://favorites"));
+                .insert("defaultHomePath".into(), json!("aether://home"));
         }
         if let Some(providers) = result
             .values
@@ -370,6 +382,52 @@ impl Settings {
         result.validate()?;
         Ok((result, warnings))
     }
+}
+
+fn validate_list_columns(settings: &Settings) -> Result<()> {
+    const COLUMNS: &[&str] = &[
+        "name",
+        "modified",
+        "size",
+        "kind",
+        "created",
+        "extension",
+        "directory",
+        "tags",
+    ];
+    if let Some(value) = settings.values.get("listColumns") {
+        let columns = value
+            .as_array()
+            .ok_or_else(|| invalid("listColumns must be an array"))?;
+        let mut seen = std::collections::HashSet::new();
+        for column in columns {
+            let id = column
+                .as_str()
+                .ok_or_else(|| invalid("List column must be a string"))?;
+            if !COLUMNS.contains(&id) || !seen.insert(id) {
+                return Err(invalid("List columns must be known and unique"));
+            }
+        }
+        if !seen.contains("name") {
+            return Err(invalid("The name column is required"));
+        }
+    }
+    if let Some(value) = settings.values.get("listColumnWidths") {
+        let widths = value
+            .as_object()
+            .ok_or_else(|| invalid("listColumnWidths must be an object"))?;
+        for (id, width) in widths {
+            let minimum = if id == "name" { 160. } else { 80. };
+            if !COLUMNS.contains(&id.as_str())
+                || !width.as_f64().is_some_and(|value| {
+                    value.is_finite() && value.fract() == 0. && (minimum..=800.).contains(&value)
+                })
+            {
+                return Err(invalid("Invalid list column width"));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn preference_path(value: &str) -> Option<std::path::PathBuf> {

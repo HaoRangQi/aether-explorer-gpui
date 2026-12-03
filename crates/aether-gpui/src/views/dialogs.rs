@@ -3,12 +3,82 @@ use crate::{
     views::icon,
 };
 use aether_core::operations::FileOperation;
-use gpui_kit::{base::Scrollbar, prelude::*, *};
+use gpui_kit::{
+    base::{Scrollbar, input::InputEvent},
+    prelude::*,
+    *,
+};
 use gpui_kit_material::prelude::*;
 mod file_trays;
+mod name_operation;
 mod transfer;
 mod transfer_target;
 impl Explorer {
+    pub(crate) fn dialog_history_subscriptions(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<Subscription> {
+        let mut subscriptions = Vec::new();
+        for field in [
+            "name",
+            "tag",
+            "provider-name",
+            "provider-url",
+            "provider-model",
+            "provider-key",
+            "remote-name",
+            "host",
+            "port",
+            "username",
+            "password",
+            "remote-path",
+        ] {
+            subscriptions.push(cx.subscribe_in(
+                &self.form[field],
+                window,
+                move |this, _, event, window, cx| {
+                    let accepts = match this.dialog {
+                        Some(
+                            Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress,
+                        ) => field == "name",
+                        Some(Dialog::Tag) => field == "tag",
+                        Some(Dialog::Provider) => field.starts_with("provider-"),
+                        Some(Dialog::Remote) => matches!(
+                            field,
+                            "remote-name"
+                                | "host"
+                                | "port"
+                                | "username"
+                                | "password"
+                                | "remote-path"
+                        ),
+                        _ => false,
+                    };
+                    if accepts && matches!(event, InputEvent::PressEnter { .. }) {
+                        this.submit_dialog(window, cx);
+                    }
+                },
+            ));
+        }
+        subscriptions.push(cx.subscribe_in(
+            &self.form["history-search"],
+            window,
+            |this, input, event, _, cx| {
+                if matches!(event, InputEvent::Change) && this.page == crate::state::Page::History {
+                    let search = input.read(cx).value().to_string();
+                    if this.history_query.search != search {
+                        this.history_query.search = search;
+                        this.history_query.offset = 0;
+                        this.history_expanded = None;
+                        this.refresh_history(cx);
+                    }
+                }
+            },
+        ));
+        subscriptions
+    }
+
     pub fn render_dialog(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let Some(dialog) = self.dialog else {
             return div().into_any_element();
@@ -22,6 +92,8 @@ impl Explorer {
             Dialog::NewFile => self.t("新建文件", "New file"),
             Dialog::Rename => self.t("重命名", "Rename"),
             Dialog::Trash => self.t("移到废纸篓", "Move to Trash"),
+            Dialog::PermanentDelete => self.t("永久删除？", "Delete permanently?"),
+            Dialog::EjectVolume => self.t("弹出磁盘？", "Eject volume?"),
             Dialog::AI => self.t("AI 文件助手", "AI file assistant"),
             Dialog::Remote => self.t("连接服务器", "Connect to server"),
             Dialog::Help => self.t("快捷键", "Keyboard shortcuts"),
@@ -43,6 +115,8 @@ impl Explorer {
         };
         let content = match dialog {
             Dialog::Preference(edit) => self.render_preference_editor(edit, cx),
+            Dialog::PermanentDelete => self.render_permanent_delete(cx),
+            Dialog::EjectVolume => self.render_volume_eject(),
             Dialog::QuickJump => self.render_quick_jump(window, cx),
             Dialog::OpenWith => self.render_open_with(cx),
             Dialog::DropChoice => div().flex().flex_col().gap_3().child(self.pointer.pending_drop.as_ref().map(|(sources,target)|format!("{} → {}",sources.len(),target.display())).unwrap_or_default()).child(MaterialButton::new("drop-copy").variant(ButtonVariant::Tonal).child(self.t("复制到此处", "Copy here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(false,window,cx)))).child(MaterialButton::new("drop-move").variant(ButtonVariant::Outlined).child(self.t("移动到此处", "Move here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(true,window,cx)))).into_any_element(),
@@ -56,6 +130,7 @@ impl Explorer {
                 .child(
                     TextField::new("entry-name", &self.form["name"])
                         .label(self.t("名称", "Name"))
+                        .disabled(self.dialog_busy)
                         .outlined()
                         .w_full()
                         .map(|element| crate::ui_test::probe("entry-name", element)),
@@ -93,6 +168,7 @@ impl Explorer {
                 .child(
                     TextField::new("tag-input", &self.form["tag"])
                         .label(self.t("标签，以逗号分隔", "Tags, separated by commas"))
+                        .disabled(self.dialog_busy)
                         .outlined().w_full(),
                 )
                 .into_any_element(),
@@ -202,7 +278,8 @@ impl Explorer {
                     div()
                         .text_size(px(13.))
                         .text_color(color(ColorRole::ERROR))
-                        .child(error),
+                        .child(error)
+                        .map(|element| crate::ui_test::probe("dialog-error", element)),
                 )
             })
             .child(super::scrollbars::on_hover(
@@ -210,6 +287,17 @@ impl Explorer {
                 "dialog-body-scroll-area",
             ));
         let weak = cx.entity().downgrade();
+        let initial_field = match dialog {
+            Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => Some("name"),
+            Dialog::AI => Some("instruction"),
+            Dialog::Tag => Some("tag"),
+            Dialog::Remote => Some("remote-name"),
+            Dialog::Provider => Some("provider-name"),
+            Dialog::TransferTarget => Some("transfer-target"),
+            Dialog::FileTrays => Some("tray-name"),
+            Dialog::Preference(_) => Some("preference-value"),
+            _ => None,
+        };
         MaterialDialog::new("operation-dialog")
             .headline(title)
             .width(
@@ -231,6 +319,9 @@ impl Explorer {
                 },
             )
             .modal(true)
+            .when_some(initial_field, |dialog, field| {
+                dialog.initial_focus(&self.form[field].focus_handle(cx))
+            })
             .dismiss_on_scrim(false)
             .on_dismiss(move |window, cx| {
                 let _ = weak.update(cx, |this, cx| this.close_dialog(window, cx));
@@ -243,6 +334,7 @@ impl Explorer {
                     .disabled(
                         self.dialog_busy
                             && dialog != Dialog::AI
+                            && dialog != Dialog::PermanentDelete
                             && dialog != Dialog::TransferTarget,
                     )
                     .child(self.t("取消", "Cancel"))
@@ -303,8 +395,15 @@ impl Explorer {
                     d.action(
                         MaterialButton::new("dialog-confirm")
                             .variant(ButtonVariant::Filled)
+                            .when(dialog == Dialog::PermanentDelete, |button| {
+                                button.tone(ButtonTone::Danger)
+                            })
                             .disabled(
                                 self.dialog_busy
+                                    || (dialog == Dialog::PermanentDelete
+                                        && !self.permanent_delete_ready())
+                                    || (dialog == Dialog::EjectVolume
+                                        && self.pending_volume_eject.is_none())
                                     || ((dialog == Dialog::Transfer
                                         || dialog == Dialog::TransferTarget)
                                         && self.operation_plan.is_none()),
@@ -328,6 +427,16 @@ impl Explorer {
                                 } else {
                                     self.t("连接", "Connect")
                                 }
+                            } else if dialog == Dialog::Rename {
+                                self.t("重命名", "Rename")
+                            } else if dialog == Dialog::PermanentDelete {
+                                self.t("永久删除", "Delete permanently")
+                            } else if dialog == Dialog::EjectVolume {
+                                self.t("弹出", "Eject")
+                            } else if matches!(dialog, Dialog::NewFolder | Dialog::NewFile) {
+                                self.t("新建", "Create")
+                            } else if dialog == Dialog::Tag {
+                                self.t("保存", "Save")
                             } else {
                                 self.t("继续", "Continue")
                             })
@@ -348,6 +457,9 @@ impl Explorer {
             .into_any_element()
     }
     pub fn submit_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog_busy {
+            return;
+        }
         let name = self.input("name", cx);
         let sources = self
             .dialog_selection
@@ -357,6 +469,8 @@ impl Explorer {
             .collect::<Vec<_>>();
         match self.dialog {
             Some(Dialog::Preference(edit)) => self.save_preference_edit(edit, window, cx),
+            Some(Dialog::PermanentDelete) => self.confirm_permanent_delete(window, cx),
+            Some(Dialog::EjectVolume) => self.confirm_volume_eject(window, cx),
             Some(Dialog::QuitConfirm) => self.cancel_tasks_then_quit(cx),
             Some(Dialog::Extension) => self.save_extension(cx),
             Some(Dialog::ExtensionRun) => self.execute_extension(cx),
@@ -381,7 +495,7 @@ impl Explorer {
             }
             Some(Dialog::NewFile) => {
                 if let Some(aether_core::Location::Local(parent)) = self.dialog_location.clone() {
-                    self.prepare(
+                    self.submit_name_operation(
                         FileOperation::CreateFile {
                             parent,
                             name: name.into(),
@@ -394,7 +508,7 @@ impl Explorer {
             }
             Some(Dialog::Rename) => {
                 if let Some(source) = sources.first() {
-                    self.prepare(
+                    self.submit_name_operation(
                         FileOperation::Rename {
                             source: source.clone(),
                             new_name: name.into(),
@@ -430,11 +544,13 @@ impl Explorer {
                     .filter(|t| !t.is_empty())
                     .collect::<Vec<_>>();
                 let locations = self
-                    .selected()
+                    .dialog_selection
                     .iter()
                     .map(|e| e.key.0.clone())
                     .collect::<Vec<_>>();
                 let store = self.services.store.clone();
+                self.dialog_busy = true;
+                self.dialog_error = None;
                 self.job(
                     move || {
                         for location in locations {
@@ -444,14 +560,17 @@ impl Explorer {
                         }
                         Ok(())
                     },
-                    |this, result, cx| match result {
-                        Ok(()) => {
-                            this.show_notice("标签已保存".into(), cx);
-                            this.dialog = None;
-                            this.refresh_sidebar_tags(cx);
-                            this.load_active(cx);
+                    |this, result, cx| {
+                        this.dialog_busy = false;
+                        match result {
+                            Ok(()) => {
+                                this.show_notice(this.t("标签已保存", "Tags saved"), cx);
+                                this.dialog = None;
+                                this.refresh_sidebar_tags(cx);
+                                this.load_active(cx);
+                            }
+                            Err(error) => this.dialog_error = Some(error),
                         }
-                        Err(error) => this.dialog_error = Some(error),
                     },
                     cx,
                 );

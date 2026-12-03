@@ -1127,6 +1127,7 @@ struct CascadeHarness {
     open: bool,
     anchor: Anchor,
     close_on_activate: bool,
+    dismiss_on_blur: bool,
     submenu: bool,
     picked: Rc<RefCell<Vec<&'static str>>>,
 }
@@ -1162,6 +1163,7 @@ impl Render for CascadeHarness {
             .open(self.open)
             .anchor(self.anchor)
             .close_on_activate(self.close_on_activate)
+            .dismiss_on_blur(self.dismiss_on_blur)
             .submenu(1, submenu, self.submenu)
             .on_submenu_change(cx.listener(|this, open: &bool, _, cx| {
                 this.submenu = *open;
@@ -1191,6 +1193,7 @@ fn cascade(
         open: true,
         anchor,
         close_on_activate: true,
+        dismiss_on_blur: false,
         submenu: false,
         picked: Rc::default(),
     })
@@ -1259,6 +1262,58 @@ fn a_submenu_cascades_beside_its_item_by_keyboard(cx: &mut TestAppContext) {
             !view.read(cx).open,
             "picking from a sub-menu closes the menu"
         );
+    });
+}
+
+#[gpui::test]
+fn a_closed_submenu_does_not_reserve_an_invisible_click_target(cx: &mut TestAppContext) {
+    let (view, cx) = cascade(cx, Anchor::TopLeft);
+    settle(cx);
+    let surface = cx.debug_bounds("menu-popup-surface").unwrap();
+    cx.simulate_click(
+        point(surface.right() + px(20.), surface.top() + px(20.)),
+        Modifiers::default(),
+    );
+    settle(cx);
+    cx.update(|_, cx| assert!(!view.read(cx).open, "已收起的级联列不属于菜单命中区域"));
+}
+
+#[test]
+fn window_blur_dismissal_is_opt_in() {
+    let popup = MenuPopup::new("popup", div(), MaterialMenu::new("menu"));
+    assert!(!popup.dismiss_on_blur);
+    assert!(popup.dismiss_on_blur(true).dismiss_on_blur);
+}
+
+#[gpui::test]
+fn window_deactivation_closes_an_opted_in_popup_and_its_submenu(cx: &mut TestAppContext) {
+    let (view, cx) = cascade(cx, Anchor::TopLeft);
+    cx.update(|window, _| window.activate_window());
+    view.update(cx, |view, cx| {
+        view.dismiss_on_blur = true;
+        view.submenu = true;
+        cx.notify();
+    });
+    settle(cx);
+    cx.deactivate_window();
+    settle(cx);
+    cx.update(|window, cx| {
+        assert!(!window.is_window_active());
+        assert!(!view.read(cx).open, "失活必须同步关闭菜单所有者状态");
+        assert!(!view.read(cx).submenu, "失活必须同步关闭级联菜单");
+    });
+}
+
+#[gpui::test]
+fn window_deactivation_preserves_a_popup_without_blur_dismissal(cx: &mut TestAppContext) {
+    let (view, cx) = cascade(cx, Anchor::TopLeft);
+    cx.update(|window, _| window.activate_window());
+    settle(cx);
+    cx.deactivate_window();
+    settle(cx);
+    cx.update(|window, cx| {
+        assert!(!window.is_window_active());
+        assert!(view.read(cx).open, "未启用失活关闭的菜单保持原有行为");
     });
 }
 

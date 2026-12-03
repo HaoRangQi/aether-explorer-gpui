@@ -185,7 +185,7 @@ pub(super) async fn run(
             this.tab().browser().query.clone(),
             this.tab().browser().history.clone(),
             this.tab().pane().selection.selected.clone(),
-            this.tab().mode,
+            this.tab().mode(),
             this.tab().pane().generation,
         )
     })?;
@@ -210,7 +210,7 @@ pub(super) async fn run(
             this.tab().browser().query.clone(),
             this.tab().browser().history.clone(),
             this.tab().pane().selection.selected.clone(),
-            this.tab().mode,
+            this.tab().mode(),
             this.tab().pane().generation,
             this.tab().pane().watching,
         )
@@ -512,7 +512,7 @@ pub(super) async fn run(
         .context("detached columns")?;
     ensure!(
         column_entity.read_with(cx, |this, _| this.tab().panes.len() == 2
-            && this.tab().mode == ViewMode::Columns
+            && this.tab().mode() == ViewMode::Columns
             && !this.tab().accepts(old_key)),
         "column chain or stale generation guard was lost"
     );

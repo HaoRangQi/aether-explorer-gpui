@@ -679,10 +679,12 @@ async fn captures(
                 (4, "history", "aiOpsHistoryRetentionDays"),
             ] {
                 click(handle, ("settings-section", section), cx)?;
+                // 分类切换会改变内容坐标；先等待实际布局，再定位要验收的滑块本身。
+                polish::frames(handle, cx, 20).await?;
                 category_settings::reveal_setting(
                     handle,
                     section,
-                    format!("settings-slider-value-{setting}"),
+                    format!("settings-slider-{setting}"),
                     cx,
                 )?;
                 polish::frames(handle, cx, 20).await?;

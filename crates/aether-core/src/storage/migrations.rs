@@ -12,10 +12,10 @@ use std::{
 pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Result<()> {
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
     let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version > 2 {
+    if version > 3 {
         return Err(AppError::new(
             AppErrorKind::Unsupported,
-            format!("Database schema {version} is newer than supported schema 2"),
+            format!("Database schema {version} is newer than supported schema 3"),
         ));
     }
     let fresh = version == 0;
@@ -33,19 +33,34 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         }
         connection.execute_batch(include_str!("schema-v1.sql"))?;
     }
-    if version < 2 {
+    if version < 3 {
+        // 重建父表时不能级联清除 effects；提交前检查完整的外键关系。
+        connection.pragma_update(None, "foreign_keys", false)?;
         // SQLite 写锁同时阻止不参与 Store 迁移锁的旧版进程写入。
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let locked_version: u32 =
             transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
         match locked_version {
-            1 => {
+            1 | 2 => {
                 if !fresh && let Some(path) = path {
-                    backup_v1(path)?;
+                    backup_schema(path, locked_version)?;
                 }
-                transaction.execute_batch(include_str!("schema-v2.sql"))?;
+                if locked_version == 1 {
+                    transaction.execute_batch(include_str!("schema-v2.sql"))?;
+                }
+                transaction.execute_batch(include_str!("schema-v3.sql"))?;
+                let invalid: i64 = transaction.query_row(
+                    "SELECT count(*) FROM pragma_foreign_key_check",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if invalid != 0 {
+                    return Err(AppError::internal(
+                        "Database migration found invalid foreign keys",
+                    ));
+                }
             }
-            2 => {}
+            3 => {}
             _ => {
                 return Err(AppError::new(
                     AppErrorKind::Unsupported,
@@ -60,9 +75,12 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
     Ok(())
 }
 
-fn backup_v1(path: &Path) -> Result<()> {
+fn backup_schema(path: &Path, version: u32) -> Result<()> {
     let mut name = path.as_os_str().to_os_string();
-    name.push(format!(".v1-backup-{}.sqlite3", uuid::Uuid::new_v4()));
+    name.push(format!(
+        ".v{version}-backup-{}.sqlite3",
+        uuid::Uuid::new_v4()
+    ));
     let backup = std::path::PathBuf::from(name);
     let file = File::options()
         .write(true)

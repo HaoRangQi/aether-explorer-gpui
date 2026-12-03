@@ -1,5 +1,5 @@
 use aether_core::Settings;
-use gpui_kit::{App, Rgba, SharedString, Window, WindowAppearance, px};
+use gpui_kit::{App, FontWeight, Pixels, Rgba, SharedString, Window, WindowAppearance, px};
 pub use gpui_kit_material::theme::color;
 use gpui_kit_material::{
     color::{
@@ -53,6 +53,7 @@ pub struct WorkbenchTokens {
 thread_local! {
     static TOKENS:RefCell<Option<WorkbenchTokens>>=const{RefCell::new(None)};
     static THEME_GENERATION:Cell<u64>=const{Cell::new(0)};
+    static TEXT_SCALE:Cell<f32>=const{Cell::new(1.)};
     static PRESET_SCHEMES:RefCell<[Option<Scheme>; PALETTES.len() * 2]>=const{RefCell::new([None; PALETTES.len() * 2])};
 }
 pub fn tokens() -> WorkbenchTokens {
@@ -63,6 +64,15 @@ pub fn font_family(settings: &Settings) -> SharedString {
         "" | "system" => ".AppleSystemUIFont".into(),
         family => family.to_owned().into(),
     }
+}
+pub fn text_size(base: f32) -> Pixels {
+    TEXT_SCALE.with(|scale| px(base * scale.get()))
+}
+pub fn font_weight(base: FontWeight) -> FontWeight {
+    gpui_kit_material::tokens::typography::resolve_font_weight(base)
+}
+fn text_scale(settings: &Settings) -> f32 {
+    settings.number("fontSize").clamp(12., 20.) as f32 / 14.
 }
 pub const PALETTES: &[(&str, u32)] = &[
     ("Default", 0x007aff),
@@ -212,6 +222,8 @@ fn with_overrides(mut scheme: Scheme, settings: &Settings) -> Scheme {
 
 pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Settings, cx: &mut App) {
     gpui_kit_material::tokens::typography::set_font_family(font);
+    gpui_kit_material::tokens::typography::set_font_weight(settings.number("fontWeight") as f32);
+    TEXT_SCALE.with(|scale| scale.set(text_scale(settings)));
     let scheme = with_overrides(palette(seed, dark), settings);
     let generation = THEME_GENERATION.with(|value| {
         let next = value.get().wrapping_add(1);
@@ -220,7 +232,7 @@ pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Setti
     });
     let settings = settings.clone();
     if cx.windows().is_empty() {
-        theme::init_component_theme(scheme, 1., cx);
+        theme::init_component_theme(scheme, text_scale(&settings), cx);
         sync_tokens(&settings, cx);
     } else {
         // The Component bridge changes globals, so advance outside Render.
@@ -239,7 +251,7 @@ fn advance(scheme: Scheme, settings: Settings, generation: u64, window: &mut Win
     if THEME_GENERATION.with(Cell::get) != generation {
         return;
     }
-    let running = theme::advance_component_theme(scheme, 1., window, cx);
+    let running = theme::advance_component_theme(scheme, text_scale(&settings), window, cx);
     sync_tokens(&settings, cx);
     if running {
         window.on_next_frame(move |window, cx| advance(scheme, settings, generation, window, cx));
@@ -251,7 +263,7 @@ fn sync_tokens(settings: &Settings, cx: &mut App) {
     TOKENS.with(|v| *v.borrow_mut() = Some(tokens));
     let kit = gpui_kit::component::Theme::global_mut(cx);
     kit.font_family = font_family(settings);
-    kit.font_size = px(14.);
+    kit.font_size = text_size(14.);
     kit.list_active = tokens.selected_bg.into();
     kit.list_hover = tokens.hover_bg.into();
     kit.table_active = tokens.selected_bg.into();
@@ -284,15 +296,8 @@ fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, dark: bool) -> MenuColors 
     } else {
         ColorRole::SURFACE_CONTAINER_LOW
     });
-    // 大面积菜单只保留少量主题色偏；不改变全局表面或每帧重算 HCT。
-    let gray = base.r * 0.2126 + base.g * 0.7152 + base.b * 0.0722;
-    let neutral = Rgba {
-        r: gray,
-        g: gray,
-        b: gray,
-        a: base.a,
-    };
-    let surface = theme::blend(neutral, base, 0.20);
+    // 直接消费主题的低彩度表面角色，保留色相与层次，不再额外去色。
+    let surface = base;
     MenuColors {
         surface,
         selected: gpui_kit_material::tokens::state::layer(
@@ -309,7 +314,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn menu_surfaces_are_muted_while_states_and_text_remain_distinct() {
+    fn menu_surfaces_follow_theme_with_readable_states() {
         use gpui_kit_material::tokens::state;
         let as_color = |c: Rgba| Color {
             r: c.r,
@@ -326,12 +331,20 @@ mod tests {
                 let selected = as_color(menu.selected);
                 let chroma = Hct::from_argb(surface.to_argb()).chroma();
                 assert!(
-                    chroma <= 6.,
+                    chroma <= 16.,
                     "{seed:x} dark={dark}: menu surface chroma {chroma}"
                 );
                 assert!(
-                    Hct::from_argb(selected.to_argb()).chroma() <= 16.,
+                    Hct::from_argb(selected.to_argb()).chroma() <= 24.,
                     "{seed:x} dark={dark}: selected row is too saturated"
+                );
+                assert_eq!(
+                    menu.surface,
+                    role(if dark {
+                        ColorRole::SURFACE_CONTAINER_HIGH
+                    } else {
+                        ColorRole::SURFACE_CONTAINER_LOW
+                    })
                 );
                 let tone = |c: Color| Hct::from_argb(c.to_argb()).tone();
                 let difference = (tone(surface) - tone(selected)).abs();

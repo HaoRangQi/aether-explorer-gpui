@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 4422,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round5/global-types/profile/interaction-1796303856867",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "global-grid-keeps-short-directory-headers-card-navigation-marquee-and-zoom-anchor",
+    "type-entry-starts-at-root-expands-family-and-finds-matching-files-outside-current-directory",
+    "matching-files-preserve-real-paths-and-are-grouped-by-full-parent-directory",
+    "subtype-and-name-query-compose-without-changing-global-scan-counts",
+    "refresh-keeps-root-scope-and-clear-restores-original-directory",
+    "stop-and-navigation-cancel-old-scan-with-generation-protection"
+  ],
+  "error": null
+}

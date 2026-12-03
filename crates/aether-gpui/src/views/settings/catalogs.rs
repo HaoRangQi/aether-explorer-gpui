@@ -99,11 +99,19 @@ impl Explorer {
             .child(
                 MaterialButton::new("reset-default-home")
                     .variant(ButtonVariant::Text)
-                    .child(tr("以收藏为首页"))
+                    .child(self.t("使用用户首页", "Use home dashboard"))
                     .on_click(cx.listener(|this, _, _, cx| {
-                        this.set_setting("defaultHomePath", "aether://favorites".into(), cx);
+                        this.set_setting("defaultHomePath", "aether://home".into(), cx);
                     }))
                     .map(|button| crate::ui_test::probe("reset-default-home", button)),
+            )
+            .child(
+                MaterialButton::new("favorites-default-home")
+                    .variant(ButtonVariant::Text)
+                    .child(tr("以收藏为首页"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.set_setting("defaultHomePath", "aether://favorites".into(), cx)
+                    })),
             )
             .into_any_element()
     }

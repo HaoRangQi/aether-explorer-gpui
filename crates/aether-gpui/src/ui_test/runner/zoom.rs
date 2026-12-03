@@ -59,7 +59,7 @@ pub(super) fn scroll(
 
 fn offset(handle: AnyWindowHandle, entity: &Entity<Explorer>, cx: &mut AsyncApp) -> Result<Pixels> {
     inspect(handle, entity, cx, |this, _, _| {
-        this.tab().pane().scroll.0.borrow().base_handle.offset().y
+        this.tab().pane().scroll_offset().y
     })
 }
 
@@ -72,7 +72,7 @@ async fn mode_inputs(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     key(handle, mode_key, cx)?;
-    let mode = inspect(handle, entity, cx, |this, _, _| this.tab().mode)?;
+    let mode = inspect(handle, entity, cx, |this, _, _| this.tab().mode())?;
     key(handle, "home", cx)?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     let before = entry_bounds(handle, entity, "alpha.txt", cx)?;
@@ -100,14 +100,7 @@ async fn mode_inputs(
         "Command+- did not zoom {setting}"
     );
     let position = inspect(handle, entity, cx, |this, _, _| {
-        this.tab()
-            .pane()
-            .scroll
-            .0
-            .borrow()
-            .base_handle
-            .bounds()
-            .center()
+        this.tab().pane().scroll_viewport().center()
     })?;
     let before_scroll = offset(handle, entity, cx)?;
     scroll(

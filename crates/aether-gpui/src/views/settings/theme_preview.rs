@@ -19,7 +19,7 @@ impl Explorer {
                     .items_center()
                     .justify_between()
                     .gap_2()
-                    .text_size(px(12.))
+                    .text_size(crate::theme::text_size(12.))
                     .child(
                         div()
                             .text_color(tokens.secondary)
@@ -61,7 +61,7 @@ impl Explorer {
                             .px_2()
                             .flex()
                             .items_center()
-                            .text_size(px(12.))
+                            .text_size(crate::theme::text_size(12.))
                             .text_color(tokens.text)
                             .child(self.t("内容", "Content")),
                     )
@@ -72,7 +72,7 @@ impl Explorer {
                             .rounded(px(7.))
                             .bg(tokens.selected_bg)
                             .text_color(tokens.selected_fg)
-                            .text_size(px(12.))
+                            .text_size(crate::theme::text_size(12.))
                             .flex()
                             .items_center()
                             .gap_2()
@@ -158,13 +158,13 @@ impl Explorer {
                             .min_w_0()
                             .flex_1()
                             .truncate()
-                            .text_size(px(13.))
+                            .text_size(crate::theme::text_size(13.))
                             .child(entry.display_name.clone()),
                     )
                     .child(
                         div()
                             .flex_shrink_0()
-                            .text_size(px(12.))
+                            .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child(tr(&projection::kind_label(&entry))),
                     )
@@ -182,7 +182,7 @@ impl Explorer {
                     .gap_2()
                     .text_color(tokens.secondary)
                     .child(icon("folder_open").size(px(26.)).color(tokens.icon))
-                    .child(div().text_size(px(13.)).child(self.t(
+                    .child(div().text_size(crate::theme::text_size(13.)).child(self.t(
                         "当前位置没有可显示的文件",
                         "No files to show in this location",
                     )))
@@ -218,8 +218,8 @@ impl Explorer {
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(px(13.))
-                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_size(crate::theme::text_size(13.))
+                                    .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                                     .text_color(tokens.text)
                                     .child(location),
                             )
@@ -230,7 +230,7 @@ impl Explorer {
                                     .rounded_full()
                                     .bg(tokens.selected_bg)
                                     .text_color(tokens.selected_fg)
-                                    .text_size(px(11.))
+                                    .text_size(crate::theme::text_size(11.))
                                     .child(self.t("选中效果", "Selection")),
                             ),
                     )
@@ -252,19 +252,19 @@ impl Explorer {
                     .gap_2()
                     .child(
                         div()
-                            .text_size(px(12.))
+                            .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child(self.t("当前配色", "Current palette")),
                     )
                     .child(
                         div()
-                            .text_size(px(30.))
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_size(crate::theme::text_size(30.))
+                            .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                             .child(name),
                     )
                     .child(
                         div()
-                            .text_size(px(12.))
+                            .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child(format!("#{:06X}", self.seed)),
                     )

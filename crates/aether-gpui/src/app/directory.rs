@@ -23,7 +23,7 @@ impl Explorer {
         self.request_watcher_refresh(pane_index, cx);
     }
     pub fn load_active(&mut self, cx: &mut Context<Self>) {
-        let index = self.tab().active_pane;
+        let index = self.tab().active_pane();
         self.load_pane(index, cx);
     }
     pub fn load_pane(&mut self, pane_index: usize, cx: &mut Context<Self>) {
@@ -35,10 +35,28 @@ impl Explorer {
         preserve: bool,
         cx: &mut Context<Self>,
     ) {
+        if self.tab().panes[pane_index].category_scope.is_some() {
+            if preserve && !matches!(self.tab().panes[pane_index].loading, LoadState::Loading) {
+                let tab = self.tab();
+                let pane = &tab.panes[pane_index];
+                self.reproject_key(
+                    RequestKey {
+                        tab_id: tab.id,
+                        pane_id: pane.id,
+                        generation: pane.generation,
+                    },
+                    cx,
+                );
+                return;
+            }
+            self.load_category_scope(pane_index, cx);
+            return;
+        }
         let tab = self.tab_mut();
         let tab_id = tab.id;
         let pane = &mut tab.panes[pane_index];
         let request = pane.begin(tab_id);
+        pane.access_denied = false;
         let location = pane.location.clone();
         let cancel = pane.cancel.clone();
         let reveal_hidden = pane.reveal_hidden;
@@ -46,7 +64,7 @@ impl Explorer {
             pane.pending_anchor = pane.scroll_anchor();
         } else {
             pane.entries = Arc::default();
-            pane.projected = Default::default();
+            pane.set_projection(Default::default());
         }
         let hidden = self.settings.bool("showHiddenFiles") || reveal_hidden;
         let store = self.services.store.clone();
@@ -63,20 +81,20 @@ impl Explorer {
             }
         }
         let task = services.runtime.spawn(async move {
-            let _permit = semaphore.acquire_owned().await.map_err(|e| e.to_string())?;
+            let _permit = semaphore
+                .acquire_owned()
+                .await
+                .map_err(|error| aether_core::AppError::internal(error.to_string()))?;
             tokio::task::spawn_blocking(move || {
                 let entries = match location {
                     Location::Local(path) => {
                         aether_core::fs::list_directory(&path, hidden, &cancel)
-                            .map_err(|e| e.to_string())
                     }
                     Location::Collection(collection) => {
-                        let locations = store
-                            .list_collection(&collection)
-                            .map_err(|e| e.to_string())?;
+                        let locations = store.list_collection(&collection)?;
                         let mut entries = Vec::new();
                         for location in locations {
-                            cancel.check().map_err(|e| e.to_string())?;
+                            cancel.check()?;
                             if let Location::Local(path) = location
                                 && let Ok(entry) = FileEntry::from_path(&path)
                             {
@@ -88,28 +106,32 @@ impl Explorer {
                     Location::Remote { connection, path } => {
                         let remote = remote_service;
                         let config = remote
-                            .connections()
-                            .map_err(|e| e.to_string())?
+                            .connections()?
                             .into_iter()
                             .find(|c| c.id == connection.0)
-                            .ok_or("连接配置不存在".to_string())?;
-                        remote
-                            .list(&config, &path, hidden, &cancel)
-                            .map(|rows| {
-                                rows.into_iter()
-                                    .map(|row| row.into_file_entry(&connection.0))
-                                    .collect()
-                            })
-                            .map_err(|e| e.to_string())
+                            .ok_or_else(|| {
+                                aether_core::AppError::new(
+                                    aether_core::AppErrorKind::NotFound,
+                                    "Connection configuration was not found",
+                                )
+                            })?;
+                        remote.list(&config, &path, hidden, &cancel).map(|rows| {
+                            rows.into_iter()
+                                .map(|row| row.into_file_entry(&connection.0))
+                                .collect()
+                        })
                     }
                 };
                 entries.map(DirectoryEntries::from)
             })
             .await
-            .map_err(|e| e.to_string())?
+            .map_err(|error| aether_core::AppError::internal(error.to_string()))?
         });
         cx.spawn(async move |this, cx| {
-            let result = task.await.map_err(|e| e.to_string()).and_then(|x| x);
+            let result = task
+                .await
+                .map_err(|error| aether_core::AppError::internal(error.to_string()))
+                .and_then(|result| result);
             let _ = this.update(cx, |this, cx| this.receive_directory(request, result, cx));
         })
         .detach();
@@ -339,6 +361,7 @@ impl Explorer {
                 true
             }
             DirectoryEvent::Failed { error, .. } => {
+                pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
                 pane.loading = if pane.entries.is_empty() {
                     LoadState::Failed(error.to_string())
                 } else {
@@ -363,7 +386,7 @@ impl Explorer {
     pub(crate) fn receive_directory(
         &mut self,
         request: RequestKey,
-        result: Result<DirectoryEntries, String>,
+        result: aether_core::Result<DirectoryEntries>,
         cx: &mut Context<Self>,
     ) {
         match result {
@@ -373,7 +396,15 @@ impl Explorer {
                 cx,
             ),
             Err(error) => {
-                self.directory_failed(request, error);
+                if let Some(pane) = self
+                    .tabs
+                    .iter_mut()
+                    .find(|tab| tab.accepts(request))
+                    .and_then(|tab| tab.panes.iter_mut().find(|pane| pane.id == request.pane_id))
+                {
+                    pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
+                }
+                self.directory_failed(request, error.to_string());
                 self.complete_directory_read(request, cx);
             }
         }
@@ -516,7 +547,7 @@ impl Explorer {
         self.request_projection(key, ProjectionSource::ViewChange, cx);
     }
 
-    fn request_projection(
+    pub(super) fn request_projection(
         &mut self,
         key: RequestKey,
         source: ProjectionSource,
@@ -553,6 +584,7 @@ impl Explorer {
         let mut metadata = pane.projection_metadata.clone();
         let category_filter = pane.category_filter;
         metadata.category_filter = category_filter;
+        metadata.directory_groups = pane.category_scope.is_some();
         let store = self.services.store.clone();
         let query = browser.query.clone();
         let sort = browser.sort;
@@ -604,7 +636,7 @@ impl Explorer {
                     Ok((projected, metadata)) => {
                         pane.selection.retain_visible(&projected.keys);
                         pane.entries = input_entries;
-                        pane.projected = projected;
+                        pane.set_projection(projected);
                         pane.projection_metadata = metadata;
                         if finishes_read {
                             pane.restore_scroll_anchor();

@@ -54,7 +54,15 @@ fn execute_inner<A: AtomicFs>(
 ) -> OperationResult {
     let plan = &confirmed.plan;
     let mut effects = Vec::with_capacity(plan.items.len());
-    let mut journal_error: Option<AppError> = None;
+    let deletion_check = if matches!(plan.operation, FileOperation::Delete { .. }) {
+        super::delete::validate_plan(plan, atomic, context)
+    } else {
+        Ok(super::delete::DeletionState::default())
+    };
+    let (mut deletion_state, mut journal_error) = match deletion_check {
+        Ok(state) => (state, None),
+        Err(error) => (super::delete::DeletionState::default(), Some(error)),
+    };
     let mut warnings = Vec::new();
     let mut completed_bytes = 0u64;
     for (ordinal, item) in plan.items.iter().enumerate() {
@@ -85,10 +93,18 @@ fn execute_inner<A: AtomicFs>(
         let result = if let Some(error) = &journal_error {
             Err(error.clone())
         } else {
-            context
-                .cancel
-                .check()
-                .and_then(|_| execute_item(plan, item, atomic, trash, context, &mut effect, store))
+            context.cancel.check().and_then(|_| {
+                execute_item(
+                    plan,
+                    item,
+                    atomic,
+                    trash,
+                    context,
+                    &mut effect,
+                    store,
+                    &mut deletion_state,
+                )
+            })
         };
         if let Err(error) = result {
             effect.outcome = if error.kind == AppErrorKind::Cancelled {
@@ -101,6 +117,8 @@ fn execute_inner<A: AtomicFs>(
         if effect.outcome.succeeded() {
             effect.undo = if effect.overwritten {
                 UndoEligibility::Unavailable("The operation replaced an existing item".into())
+            } else if effect.action == ActionKind::Delete {
+                UndoEligibility::Unavailable("Permanently deleted items cannot be restored".into())
             } else if effect.action == ActionKind::Trash {
                 UndoEligibility::Unavailable(
                     "The trash service does not provide a verified restoration identifier".into(),
@@ -154,7 +172,13 @@ fn execute_inner<A: AtomicFs>(
     let succeeded = effects.iter().any(|e| e.outcome.succeeded());
     let failed = effects.iter().any(|e| e.outcome == ItemOutcome::Failed);
     let cancelled = effects.iter().any(|e| e.outcome == ItemOutcome::Cancelled);
-    let state = if failed && succeeded {
+    let partially_deleted = effects.iter().any(|effect| {
+        effect
+            .error
+            .as_ref()
+            .is_some_and(|error| error.code == "PartiallyDeleted")
+    });
+    let state = if partially_deleted || failed && succeeded {
         TaskState::Partial
     } else if failed {
         TaskState::Failed
@@ -185,6 +209,7 @@ fn execute_item<A: AtomicFs>(
     context: &OperationContext,
     effect: &mut OperationEffect,
     store: Option<&Store>,
+    deletion_state: &mut super::delete::DeletionState,
 ) -> Result<()> {
     let operation = &plan.operation;
     let strategy = plan.conflict;
@@ -202,9 +227,15 @@ fn execute_item<A: AtomicFs>(
         .transpose()?;
     if let (Some(parent), Some(source), Some(expected)) =
         (&source_parent, &item.source, &item.source_identity)
-        && atomic.identity_at(parent, source.file_name().expect("source name"))? != *expected
     {
-        return Err(changed(source));
+        let expected = if matches!(operation, FileOperation::Delete { .. }) {
+            deletion_state.expected(expected)
+        } else {
+            expected
+        };
+        if atomic.identity_at(parent, source.file_name().expect("source name"))? != *expected {
+            return Err(changed(source));
+        }
     }
     if matches!(operation, FileOperation::Trash { .. }) {
         let source = item.source.as_ref().expect("trash source");
@@ -217,6 +248,21 @@ fn execute_item<A: AtomicFs>(
             trash,
         )?;
         effect.outcome = ItemOutcome::Trashed;
+        effect.source_retained = false;
+        return Ok(());
+    }
+    if matches!(operation, FileOperation::Delete { .. }) {
+        let source = item.source.as_ref().expect("delete source");
+        super::delete::delete_verified(
+            plan,
+            source,
+            source_parent.as_ref().expect("source parent"),
+            atomic,
+            context,
+            store,
+            deletion_state,
+        )?;
+        effect.outcome = ItemOutcome::Deleted;
         effect.source_retained = false;
         return Ok(());
     }
@@ -523,7 +569,7 @@ fn execute_item<A: AtomicFs>(
         }
     }
 }
-fn open_confirmed_parent<A: AtomicFs>(
+pub(super) fn open_confirmed_parent<A: AtomicFs>(
     plan: &OperationPlan,
     atomic: &A,
     path: &Path,

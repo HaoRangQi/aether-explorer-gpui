@@ -90,8 +90,13 @@ impl Explorer {
                 break;
             };
             let id = tab.id;
-            let title = tab.title();
-            let selected = self.active_tab == index && self.page == Page::Files;
+            let title = if tab.home {
+                self.t("首页", "Home")
+            } else {
+                tab.title()
+            };
+            let selected =
+                self.active_tab == index && matches!(self.page, Page::Files | Page::Home);
             let target_location = tab.pane().location.clone();
             let bounds = self.tab_ui.bounds.clone();
             let item = div()
@@ -180,7 +185,7 @@ impl Explorer {
                             theme::tokens().secondary
                         })
                         .hover(|s| s.bg(theme::tokens().hover_bg))
-                        .child(icon("folder").size(px(17.)))
+                        .child(icon(if tab.home { "home" } else { "folder" }).size(px(17.)))
                         .child(
                             div()
                                 .flex_1()
@@ -314,13 +319,23 @@ impl Explorer {
             .child(control(
                 IconButton::new(
                     "toggle-sidebar",
-                    icon("dock_to_left"),
-                    self.t("侧边栏", "Sidebar"),
+                    icon(if self.sidebar_visible {
+                        "left_panel_close"
+                    } else {
+                        "left_panel_open"
+                    }),
+                    if self.sidebar_visible {
+                        self.t("收起侧边栏", "Collapse sidebar")
+                    } else {
+                        self.t("展开侧边栏", "Expand sidebar")
+                    },
                 )
+                .selected(self.sidebar_visible)
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.sidebar_visible = !this.sidebar_visible;
                     cx.notify();
-                })),
+                }))
+                .map(|button| crate::ui_test::probe("toggle-sidebar", button)),
                 cx,
             ))
             .into_any_element()

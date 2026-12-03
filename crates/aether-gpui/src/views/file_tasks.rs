@@ -49,13 +49,30 @@ impl Explorer {
         let tray_events = self.services.tray_events.clone();
         let title = match plan.operation() {
             aether_core::operations::FileOperation::Copy { sources, .. } => {
-                format!("复制 {} 项", sources.len())
+                format!("{} {}", self.t("复制", "Copy"), sources.len())
             }
             aether_core::operations::FileOperation::Move { sources, .. } => {
-                format!("移动 {} 项", sources.len())
+                format!("{} {}", self.t("移动", "Move"), sources.len())
             }
-            aether_core::operations::FileOperation::CreateDirectory { .. } => "新建文件夹".into(),
-            _ => "文件操作".into(),
+            aether_core::operations::FileOperation::Rename { .. } => self.t("重命名", "Rename"),
+            aether_core::operations::FileOperation::CreateFile { .. } => {
+                self.t("新建文件", "Create file")
+            }
+            aether_core::operations::FileOperation::CreateDirectory { .. } => {
+                self.t("新建文件夹", "Create folder")
+            }
+            aether_core::operations::FileOperation::Trash { sources } => format!(
+                "{} {}",
+                self.t("移到废纸篓", "Move to Trash"),
+                sources.len()
+            ),
+            aether_core::operations::FileOperation::Delete { sources } => format!(
+                "{} {}",
+                self.t("永久删除", "Delete permanently"),
+                sources.len()
+            ),
+            aether_core::operations::FileOperation::Compress { .. } => self.t("压缩", "Compress"),
+            aether_core::operations::FileOperation::Extract { .. } => self.t("解压缩", "Extract"),
         };
         let confirmed = plan.confirm();
         let id = confirmed.id().to_owned();
@@ -217,7 +234,7 @@ impl Explorer {
                     .effects
                     .iter()
                     .any(|effect| effect.outcome == ItemOutcome::CopiedCrossDevice);
-                let message = if self.language == crate::i18n::Language::English {
+                let mut message = if self.language == crate::i18n::Language::English {
                     format!(
                         "Done {succeeded} · skipped {skipped} · failed {failed} · cancelled {cancelled}{}",
                         if retained { " · sources kept" } else { "" }
@@ -228,6 +245,17 @@ impl Explorer {
                         if retained { " · 跨卷源保留" } else { "" }
                     )
                 };
+                if result.effects.iter().any(|effect| {
+                    effect
+                        .error
+                        .as_ref()
+                        .is_some_and(|error| error.code == "PartiallyDeleted")
+                }) {
+                    message.push_str(&self.t(
+                        " · 部分已删除，剩余项目保留",
+                        " · Partially deleted; remaining items kept",
+                    ));
+                }
                 self.show_notice(message, cx);
                 let action = if result.effects.iter().any(locatable_output) {
                     NoticeAction::ShowResult(Arc::new(result.clone()))
@@ -258,7 +286,7 @@ impl Explorer {
             return;
         }
         if refresh {
-            self.load_pane_contents(self.tab().active_pane, true, cx);
+            self.load_pane_contents(self.tab().active_pane(), true, cx);
             if self.page == Page::History {
                 self.refresh_history(cx);
             }

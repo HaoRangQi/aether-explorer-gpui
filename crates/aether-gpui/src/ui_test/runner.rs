@@ -13,20 +13,30 @@ use std::{
 
 mod category_settings;
 mod closed_tabs;
+mod dialog_history;
 mod directory_responsiveness;
 mod dual_pane;
 mod file_trays;
+mod global_types;
+mod grid_media;
+mod grouped_grid;
+mod home;
+mod list_columns;
 mod md3_settings;
+mod native_experience;
 mod native_menus;
 mod native_pickers;
 mod native_share;
 mod notices;
 mod open_with;
 mod operation_review;
+mod permanent_delete;
 mod polish;
+mod preview;
 mod quick_jump;
 mod quick_transfer;
 mod settings_controls;
+mod settings_density;
 mod tab_windows;
 mod theme_layout;
 mod theme_menus;
@@ -73,14 +83,24 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
             Ok("native-menus") => native_menus::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("native-experience") => native_experience::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("dialog-history") => dialog_history::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("permanent-delete") => permanent_delete::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("home") => home::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("grid-media") => grid_media::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("preview") => preview::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("list-columns") => list_columns::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("list-columns-reload") => list_columns::reload(handle, &entity, &mut completed, cx).await,
             Ok("theme-sidebar") => theme_sidebar::run(handle, &entity, &mut completed, cx).await,
             Ok("theme-sidebar-reload") => theme_sidebar::reload(handle, &entity, &mut completed, cx).await,
             Ok("open-with") => open_with::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("open-with-icons") => open_with::icons(handle, &entity, &root, &mut completed, cx).await,
             Ok("open-with-placement") => open_with::placement(handle, &entity, &root, &mut completed, cx).await,
             Ok("category-settings") => category_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("global-types") => global_types::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("md3-settings") => md3_settings::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("settings-controls") => settings_controls::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-density") => settings_density::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence") => theme_menus::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence-layout") => theme_layout::run(handle, &entity, &mut completed, cx).await,
             Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
@@ -424,7 +444,7 @@ async fn run(
     row(handle, entity, "child.txt", Modifiers::default(), 1, cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
-            this.tab().active_pane == 1
+            this.tab().active_pane() == 1
                 && this
                     .tab()
                     .panes
@@ -680,14 +700,14 @@ async fn run(
     go(handle, entity, root, cx).await?;
     key(handle, "cmd-2", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode()
             == ViewMode::Grid)?,
         "grid key failed"
     );
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     key(handle, "cmd-3", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode()
             == ViewMode::Columns)?,
         "columns key failed"
     );

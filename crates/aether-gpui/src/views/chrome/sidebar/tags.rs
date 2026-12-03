@@ -8,12 +8,14 @@ use std::collections::HashMap;
 struct TagSnapshot {
     tags: Vec<String>,
     assignments: HashMap<Location, Vec<String>>,
+    favorites: std::collections::HashSet<Location>,
 }
 
 impl SidebarState {
     fn receive_tags(&mut self, snapshot: TagSnapshot) {
         self.tags = snapshot.tags;
         self.assignments = snapshot.assignments;
+        self.favorites = snapshot.favorites;
     }
 }
 
@@ -30,6 +32,11 @@ impl Explorer {
                 Ok(TagSnapshot {
                     tags: store.all_tags().map_err(|error| error.to_string())?,
                     assignments: store.tag_assignments().map_err(|error| error.to_string())?,
+                    favorites: store
+                        .favorites()
+                        .map_err(|error| error.to_string())?
+                        .into_iter()
+                        .collect(),
                 })
             },
             move |this, result, _| {

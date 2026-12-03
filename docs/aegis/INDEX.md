@@ -37,7 +37,7 @@
 | 2026-11-29 | artifact | docs/aegis/work/2026-11-29-category-settings/drift-check-draft.json | drift-check-draft |
 | 2026-11-29 | artifact | docs/aegis/work/2026-11-29-category-settings/todo-checkpoint-draft.json | todo-checkpoint-draft |
 | 2026-11-30 | decision | docs/aegis/adr/implemented/bug-fix/2026-11-30-sidebar-theme-coherence.md | 侧栏初态与主题一致性修复记录 |
-| 2026-11-30 | decision | docs/aegis/adr/implemented/feature/2026-11-29-category-settings.md | 当前范围类型筛选与独立设置页 |
+| 2026-11-30 | decision | docs/aegis/adr/implemented/feature/2026-11-29-category-settings.md | 根范围类型查找与独立设置页 |
 | 2026-11-30 | decision | docs/aegis/adr/implemented/feature/2026-11-30-open-with-submenu.md | 打开方式共享分组目录与来源级联状态 |
 | 2026-11-30 | decision | docs/aegis/adr/implemented/process/2026-11-30-documentation-evidence-governance.md | Agent Note: 当前状态与验证证据的维护边界 |
 | 2026-11-30 | plan | docs/aegis/plans/2026-11-29-category-settings.md | 分类设置与打开方式实施 |
@@ -218,7 +218,8 @@
 | 2026-12-03 | work | docs/aegis/work/2026-12-03-recently-closed-tabs/90-evidence.md | 最近关闭标签原生验收 |
 | 2026-12-03 | plan | docs/aegis/plans/2026-12-03-native-share.md | macOS 原生共享 |
 | 2026-12-03 | plan | docs/aegis/plans/2026-12-03-dual-pane.md | 双栏文件工作台 |
-| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-dual-pane.md | 第四模式双栏与按 Pane 持有浏览条件 |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-dual-pane.md | 独立双栏布局与每侧展示模式 |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-permanent-delete-history.md | 永久删除的确认范围与 schema v3 历史 |
 | 2026-12-03 | plan | docs/aegis/plans/2026-12-03-file-trays.md | 多个文件暂存区 |
 | 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/resume-state-hint.json | 2026-12-03-file-trays resume state hint |
 | 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-file-trays.md | 多个文件暂存区 2026-12-03-file-trays |

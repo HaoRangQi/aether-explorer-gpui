@@ -15,7 +15,7 @@ pub(super) async fn run(
     click(handle, ("place", 2usize), cx)?;
     key(handle, "cmd-2", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode()
             == ViewMode::Grid)?,
         "view shortcut stopped working after sidebar button took focus"
     );
@@ -35,7 +35,7 @@ pub(super) async fn run(
     click(handle, ("view", 0usize), cx)?;
     key(handle, "cmd-3", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode()
             == ViewMode::Columns)?,
         "view shortcut stopped after toolbar focus"
     );
@@ -522,13 +522,17 @@ async fn resize_miller_column(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     let scroll = inspect(handle, entity, cx, |this, _, _| {
-        this.assets.columns_scroll.clone()
+        this.tab().browsers[this.tab().active_browser]
+            .columns_scroll
+            .clone()
     })?;
     scroll.set_offset(point(px(0.), px(0.)));
     draw(handle, cx)?;
     let (bounds, width, revision) = inspect(handle, entity, cx, |this, _, _| {
         (
-            this.assets.columns_scroll.bounds(),
+            this.tab().browsers[this.tab().active_browser]
+                .columns_scroll
+                .bounds(),
             this.settings.number("columnWidth") as f32,
             this.settings.revision,
         )
@@ -776,8 +780,8 @@ async fn scrolling(
         cx,
     )?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .assets
+        inspect(handle, entity, cx, |this, _, _| this.tab().browsers
+            [this.tab().active_browser]
             .table_scroll
             .offset()
             .x
@@ -847,7 +851,9 @@ async fn scrolling(
         .await?;
     }
     let bounds = inspect(handle, entity, cx, |this, _, _| {
-        this.assets.columns_scroll.bounds()
+        this.tab().browsers[this.tab().active_browser]
+            .columns_scroll
+            .bounds()
     })?;
     drag(
         handle,
@@ -856,8 +862,8 @@ async fn scrolling(
         cx,
     )?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .assets
+        inspect(handle, entity, cx, |this, _, _| this.tab().browsers
+            [this.tab().active_browser]
             .columns_scroll
             .offset()
             .x

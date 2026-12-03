@@ -1,5 +1,14 @@
-//! A single, content-free taxonomy for the loaded browsing scope.
+//! 分类字典同时服务普通目录与全局类型结果。
+pub(crate) mod scan;
 use aether_core::FileEntry;
+
+#[derive(Clone, Debug)]
+pub(crate) struct Scope {
+    pub return_location: aether_core::Location,
+    pub root: std::path::PathBuf,
+    pub stats: scan::Stats,
+    pub stopped: bool,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Family {

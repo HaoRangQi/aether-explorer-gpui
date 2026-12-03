@@ -109,11 +109,15 @@ impl Explorer {
         let query = self.tab().browser().query.clone();
         self.search_input
             .update(cx, |input, cx| input.set_value(query, window, cx));
+        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
+        if self.tab().home {
+            self.show_home(window, cx);
+            return;
+        }
         // Every column needs a fresh subscription; existing rows stay visible until replacement.
         for index in 0..self.tab().panes.len() {
             self.load_pane_contents(index, true, cx);
         }
-        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
         self.load_preview(window, cx);
         self.focus.focus(window, cx);
         cx.notify();

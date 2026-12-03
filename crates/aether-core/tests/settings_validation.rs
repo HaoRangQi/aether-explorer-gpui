@@ -2,6 +2,104 @@ use aether_core::Settings;
 use serde_json::json;
 
 #[test]
+fn list_columns_order_widths_and_checkboxes_round_trip_and_migrate() {
+    let store = aether_core::Store::open_memory().unwrap();
+    let mut previous = Settings::default();
+    for key in ["listColumns", "listColumnWidths", "listCheckboxes"] {
+        previous.values.remove(key);
+    }
+    store.save_settings(&previous, 0).unwrap();
+    let mut settings = store.load_settings().unwrap();
+    assert_eq!(
+        settings.values["listColumns"],
+        json!(["name", "modified", "size", "kind"])
+    );
+    assert!(settings.bool("listCheckboxes"));
+    settings
+        .set(
+            "listColumns",
+            json!(["created", "name", "directory", "tags"]),
+        )
+        .unwrap();
+    settings
+        .set(
+            "listColumnWidths",
+            json!({"name":360,"created":280,"directory":400,"tags":180}),
+        )
+        .unwrap();
+    settings.set("listCheckboxes", json!(false)).unwrap();
+    store.save_settings(&settings, settings.revision).unwrap();
+    let loaded = store.load_settings().unwrap();
+    for key in ["listColumns", "listColumnWidths", "listCheckboxes"] {
+        assert_eq!(loaded.values[key], settings.values[key]);
+    }
+    assert_eq!(
+        Settings::from_legacy(&json!({})).unwrap().0.values["listColumns"],
+        Settings::default().values["listColumns"]
+    );
+}
+
+#[test]
+fn list_column_settings_reject_unknown_duplicate_hidden_name_and_invalid_width_atomically() {
+    let mut settings = Settings::default();
+    for (key, bad) in [
+        ("listColumns", json!([])),
+        ("listColumns", json!(["size"])),
+        ("listColumns", json!(["name", "name"])),
+        ("listColumns", json!(["name", "owner"])),
+        ("listColumns", json!(["name", 1])),
+        ("listColumnWidths", json!({"name":159})),
+        ("listColumnWidths", json!({"size":79})),
+        ("listColumnWidths", json!({"size":801})),
+        ("listColumnWidths", json!({"name":280.5})),
+        ("listColumnWidths", json!({"name":"280"})),
+        ("listColumnWidths", json!({"unknown":100})),
+        ("listCheckboxes", json!("yes")),
+    ] {
+        let before = settings.values.clone();
+        assert!(settings.set(key, bad).is_err(), "{key}");
+        assert_eq!(settings.values, before);
+    }
+}
+
+#[test]
+fn typography_preferences_migrate_persist_and_reject_invalid_numbers_atomically() {
+    let mut previous = Settings::default();
+    previous.values.remove("fontSize");
+    previous.values.remove("fontWeight");
+    let store = aether_core::Store::open_memory().unwrap();
+    store.save_settings(&previous, 0).unwrap();
+    let mut settings = store.load_settings().unwrap();
+    assert_eq!(settings.number("fontSize"), 14.);
+    assert_eq!(settings.number("fontWeight"), 400.);
+    for (key, value, invalid) in [("fontSize", 18, 21), ("fontWeight", 600, 701)] {
+        settings.set(key, json!(value)).unwrap();
+        for bad in [
+            json!(invalid),
+            json!(0),
+            json!(14.5),
+            json!("400"),
+            json!(null),
+        ] {
+            let before = settings.values.clone();
+            assert!(settings.set(key, bad).is_err());
+            assert_eq!(settings.values, before);
+        }
+    }
+    store.save_settings(&settings, settings.revision).unwrap();
+    let loaded = store.load_settings().unwrap();
+    assert_eq!(loaded.number("fontSize"), 18.);
+    assert_eq!(loaded.number("fontWeight"), 600.);
+    assert_eq!(
+        Settings::from_legacy(&json!({}))
+            .unwrap()
+            .0
+            .number("fontSize"),
+        14.
+    );
+}
+
+#[test]
 fn file_view_zoom_defaults_and_previous_settings_use_one_hundred_percent() {
     let mut previous = Settings::default();
     let (legacy, _) = Settings::from_legacy(&json!({"gridWidth": 220})).unwrap();

@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-03",
+  "branch": "design/ui-demo-review-20261202",
+  "implementation_base_commit": "20de526",
+  "status": "complete",
+  "scope": "37 项累计文件工作台、设置、主题、预览与安全操作反馈",
+  "tests": {
+    "core_and_platform": {
+      "passed": true,
+      "source": "本轮已完成的 core 与 macOS platform 全套测试；保留既有原生终端 fixture 的忽略标记"
+    },
+    "application_visual_test_lib": {
+      "passed": true,
+      "checks": 109,
+      "source": "最终预览间距调整前的同候选应用单元测试"
+    },
+    "permanent_delete": {
+      "passed": true,
+      "checks": 12,
+      "source": "Clippy 结构整理后重新运行：permanent_delete 7 项及 permanent_delete_review 5 项全部通过"
+    },
+    "schema_v3_migration": {
+      "passed": true,
+      "checks": 3,
+      "source": "delete_history_migration：真实历史写入、WAL 一致性备份与迁移失败回滚"
+    }
+  },
+  "native": {
+    "accepted_reports": 17,
+    "accepted_checks": 118,
+    "rounds": {
+      "round2": ["theme-coherence"],
+      "round3": ["dual-pane", "list-columns", "quick-jump"],
+      "round4": ["dialog-history", "permanent-delete", "list-columns-reload", "native-pickers", "quick-transfer", "operation-review"],
+      "round5": ["home", "settings-density", "grid-media", "global-types", "settings-controls"],
+      "round8": ["preview"],
+      "round9": ["native-experience"]
+    },
+    "pending": [],
+    "input": "GPUI MouseDown/MouseUp 和原生 IME 键盘派发；失焦场景要求真实 AppKit 活动窗口变化",
+    "source_root": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203"
+  },
+  "checks": {
+    "visual_build": "passed",
+    "clippy": "passed: --all-targets --all-features -- -D warnings",
+    "default_all_targets": "passed",
+    "workspace_format": "passed",
+    "modified_vendor_format": "passed: 24 Rust files",
+    "diff_whitespace": "passed",
+    "documentation": "passed: links, retained evidence and Aegis index; checker unit tests 12/12"
+  },
+  "preview_restart": {
+    "status": "passed",
+    "profile": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/md3-settings-20261203/preview-l3y00xez/profile",
+    "previous_pid": 84924,
+    "pid": 47614,
+    "window_id": 134041,
+    "window_size": "1200x800",
+    "started_at_local": "2026-12-03T22:02:29+08:00",
+    "schema_before": 2,
+    "revision_before": 54,
+    "mode_before": "light",
+    "accent_before": "#6EAAA0",
+    "default_home_before": "aether://favorites",
+    "schema_after": 3,
+    "revision_after": 54,
+    "mode_after": "light",
+    "accent_after": "#6EAAA0",
+    "default_home_after": "aether://favorites",
+    "font_defaults": {"fontSize": 14, "fontWeight": 400},
+    "permanent_delete_default": false,
+    "migration_backup": "aether.sqlite3.v2-backup-69f5f565-7c6a-45b2-995f-73a2b8bed408.sqlite3",
+    "backup_schema": 2,
+    "backup_revision": 54,
+    "backup_integrity": "ok",
+    "backup_mode": "0600",
+    "visible_page": "home, opened using the sidebar after preserved favorites startup",
+    "screenshot": "ui-feedback-captures/preview-restarted-home.png",
+    "visual_review": "accepted: Forest theme, one-row tags, drive cards, compact recent rows and cleanup controls visible",
+    "runtime_log": "empty",
+    "installed_application_replaced": false
+  },
+  "open_items": [],
+  "verification_limits": [
+    "vendor 独立 lib 测试存在既有缺失 conformance 素材及 theme 类型错误；组件由应用消费者编译与原生交互验证",
+    "vendor 独立 fmt 还受既有 application_font.rs 格式差异和缺失 gpui-pre-web/src/ime_edit.rs 路径影响；本任务修改的 vendor 源定向检查",
+    "文件操作只使用隔离 fixture；弹出磁盘走平台 capture，不卸载用户磁盘；未替换正常安装包"
+  ]
+}

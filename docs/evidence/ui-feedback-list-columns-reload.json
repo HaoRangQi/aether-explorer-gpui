@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 2710,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round3/list-columns/profile/interaction-1796297443144",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "process-startup-restores-column-order-visibility-width-and-checkbox-preference"
+  ],
+  "error": null
+}

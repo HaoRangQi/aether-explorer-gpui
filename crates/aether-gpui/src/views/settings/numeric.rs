@@ -25,6 +25,8 @@ impl NumericSetting {
             "transparency" => (0., 100., 1., 100., "%"),
             "wallpaperBlur" => (0., 100., 1., 0., "%"),
             "aiOpsHistoryRetentionDays" => (1., 90., 1., 7., "days"),
+            "fontSize" => (12., 20., 1., 14., "px"),
+            "fontWeight" => (300., 700., 100., 400., "weight"),
             _ => unreachable!("No slider presentation for {key}"),
         };
         Self {
@@ -38,6 +40,44 @@ impl NumericSetting {
 
     fn format(self, value: f32, chinese: bool) -> String {
         match self.unit {
+            "weight" => match value as i32 {
+                300 => {
+                    if chinese {
+                        "细体"
+                    } else {
+                        "Light"
+                    }
+                }
+                400 => {
+                    if chinese {
+                        "常规"
+                    } else {
+                        "Regular"
+                    }
+                }
+                500 => {
+                    if chinese {
+                        "中等"
+                    } else {
+                        "Medium"
+                    }
+                }
+                600 => {
+                    if chinese {
+                        "半粗"
+                    } else {
+                        "Semibold"
+                    }
+                }
+                _ => {
+                    if chinese {
+                        "粗体"
+                    } else {
+                        "Bold"
+                    }
+                }
+            }
+            .into(),
             "%" => format!("{value:.0}%"),
             "days" if chinese => format!("{value:.0} 天"),
             "days" if value == 1. => "1 day".into(),
@@ -110,23 +150,22 @@ impl Explorer {
         let chinese = self.language == Language::Chinese;
         let reset_slider = slider.clone();
         Self::settings_control()
-            .rounded(px(0.))
-            .px_5()
-            .py_4()
+            .px_3()
+            .py_2()
             .flex()
             .flex_col()
-            .gap_2()
+            .gap_1()
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap_3()
+                    .gap_2()
                     .child(
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_size(px(15.))
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_size(crate::theme::text_size(14.))
+                            .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                             .child(tr(label)),
                     )
                     .child(crate::ui_test::probe(
@@ -135,8 +174,8 @@ impl Explorer {
                             .id(format!("settings-slider-value-{key}"))
                             .role(accesskit::Role::Label)
                             .aria_label(spec.format(value, chinese))
-                            .text_size(px(18.))
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_size(crate::theme::text_size(14.))
+                            .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                             .text_color(color(ColorRole::PRIMARY))
                             .child(spec.format(value, chinese)),
                     ))
@@ -166,7 +205,7 @@ impl Explorer {
             .child(
                 MaterialSlider::new(&slider, tr(label))
                     .id(format!("settings-slider-{key}"))
-                    .size(SliderSize::Small)
+                    .size(SliderSize::XSmall)
                     .stops(spec.step > 1.)
                     .format(move |value| spec.format(value, chinese).into())
                     .map(|slider| crate::ui_test::probe(format!("settings-slider-{key}"), slider)),
@@ -175,7 +214,7 @@ impl Explorer {
                 div()
                     .flex()
                     .justify_between()
-                    .text_size(px(12.))
+                    .text_size(crate::theme::text_size(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(spec.format(spec.min, chinese))
                     .child(spec.format(spec.max, chinese)),
@@ -205,6 +244,8 @@ mod tests {
             "transparency",
             "wallpaperBlur",
             "aiOpsHistoryRetentionDays",
+            "fontSize",
+            "fontWeight",
         ] {
             let spec = NumericSetting::for_key(key);
             assert_eq!(defaults.number(key), spec.default as f64, "{key}");

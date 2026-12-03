@@ -57,7 +57,12 @@ impl Explorer {
         cx.notify();
     }
 
-    fn import_into_current(&mut self, folder: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn import_into_current(
+        &mut self,
+        folder: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(target_dir) = self.local_directory() else {
             return;
         };
@@ -105,6 +110,7 @@ impl Explorer {
             Vec::new()
         };
         crumbs.reverse();
+        let favorite = self.sidebar.is_favorite(&location);
         div()
             .id("address-bar")
             .flex()
@@ -144,7 +150,7 @@ impl Explorer {
                             .with_size(Size::XSmall)
                             .p_0()
                             .h(px(24.))
-                            .text_size(px(13.)),
+                            .text_size(theme::text_size(13.)),
                     )
                 } else {
                     slot.child(
@@ -159,7 +165,7 @@ impl Explorer {
                                 row.child(
                                     div()
                                         .px_2()
-                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                                         .child(location_title(&location)),
                                 )
                             })
@@ -167,29 +173,49 @@ impl Explorer {
                                 row.child(
                                     IconButton::new(
                                         "favorite-current-path",
-                                        icon("star"),
-                                        self.t(
-                                            "收藏或取消收藏当前目录",
-                                            "Toggle current folder favorite",
+                                        gpui_kit_material::icons::Icon::from(
+                                            gpui_kit_material::icons::Symbol::named("star")
+                                                .unwrap()
+                                                .icon()
+                                                .style(gpui_kit_material::icons::Style::Rounded)
+                                                .filled(favorite),
+                                        )
+                                        .color(
+                                            if favorite {
+                                                color(ColorRole::PRIMARY)
+                                            } else {
+                                                theme::tokens().secondary
+                                            },
                                         ),
+                                        if favorite {
+                                            self.t(
+                                                "取消收藏当前目录",
+                                                "Remove current folder from Favorites",
+                                            )
+                                        } else {
+                                            self.t(
+                                                "收藏当前目录",
+                                                "Add current folder to Favorites",
+                                            )
+                                        },
                                     )
                                     .button_size(ButtonSize::ExtraSmall)
-                                    .on_click(cx.listener(
-                                        |this, _, _, cx| {
-                                            let location = this.tab().pane().location.clone();
-                                            let store = this.services.store.clone();
-                                            this.job(
-                                                move || {
-                                                    let enabled = !store
-                                                        .favorites()
-                                                        .map_err(|e| e.to_string())?
-                                                        .contains(&location);
-                                                    store
-                                                        .set_favorite(&location, enabled)
-                                                        .map_err(|e| e.to_string())?;
-                                                    Ok(enabled)
-                                                },
-                                                |this, result, cx| match result {
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        let location = this.tab().pane().location.clone();
+                                        let store = this.services.store.clone();
+                                        this.job(
+                                            move || {
+                                                let enabled = !store
+                                                    .favorites()
+                                                    .map_err(|e| e.to_string())?
+                                                    .contains(&location);
+                                                store
+                                                    .set_favorite(&location, enabled)
+                                                    .map_err(|e| e.to_string())?;
+                                                Ok(enabled)
+                                            },
+                                            |this, result, cx| {
+                                                match result {
                                                     Ok(true) => this.show_notice(
                                                         this.t(
                                                             "已添加到收藏",
@@ -205,11 +231,15 @@ impl Explorer {
                                                         cx,
                                                     ),
                                                     Err(error) => this.error = Some(error),
-                                                },
-                                                cx,
-                                            );
-                                        },
-                                    )),
+                                                };
+                                                this.refresh_sidebar_tags(cx);
+                                            },
+                                            cx,
+                                        );
+                                    }))
+                                    .map(|button| {
+                                        crate::ui_test::probe("favorite-current-path", button)
+                                    }),
                                 )
                                 .child(
                                     icon("folder")
@@ -255,6 +285,9 @@ impl Explorer {
             .child(
                 IconButton::new("edit-path", icon("edit"), self.t("编辑路径", "Edit path"))
                     .button_size(ButtonSize::ExtraSmall)
+                    .variant(IconButtonVariant::Outlined)
+                    .border_1()
+                    .border_color(color(ColorRole::OUTLINE))
                     .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx))),
             )
             .into_any_element()
@@ -307,7 +340,8 @@ impl Explorer {
         MenuPopup::new(
             "sort-menu",
             IconButton::new("sort", icon("layers"), "排序和分组")
-                .button_size(ButtonSize::ExtraSmall),
+                .button_size(ButtonSize::ExtraSmall)
+                .map(|button| crate::ui_test::probe("sort", button)),
             menu,
         )
         .open(self.sort_menu)
@@ -318,27 +352,20 @@ impl Explorer {
         .into_any_element()
     }
 
-    fn render_toolbar_actions(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mut import = MaterialMenu::new("import-options").width(200.);
-        for (folder, label, symbol) in [
-            (false, self.t("导入文件…", "Import files…"), "upload_file"),
-            (
-                true,
-                self.t("导入文件夹…", "Import folder…"),
-                "drive_folder_upload",
-            ),
-        ] {
-            import = import.item(MaterialMenuItem::new(label).leading(icon(symbol)).on_click(
-                cx.listener(move |this, _, window, cx| {
-                    this.import_into_current(folder, window, cx)
-                }),
-            ));
-        }
+    fn render_toolbar_actions(&self, wrapped: bool, cx: &mut Context<Self>) -> AnyElement {
         div()
             .flex()
             .flex_shrink_0()
             .items_center()
             .p_1()
+            .when(wrapped, |actions| {
+                actions
+                    .w_full()
+                    .min_w_0()
+                    .flex_wrap()
+                    .gap_y(theme::text_size(16.))
+                    .py(theme::text_size(8.))
+            })
             .rounded(px(12.))
             .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
             .child(
@@ -363,24 +390,6 @@ impl Explorer {
                     this.run_file_action(FileAction::AI, window, cx)
                 }))
                 .map(|element| crate::ui_test::probe("toolbar-ai-assistant", element)),
-            )
-            .child(
-                MenuPopup::new(
-                    "import-popup",
-                    IconButton::new(
-                        "import-files",
-                        icon("upload"),
-                        self.t("导入文件或文件夹", "Import files or folders"),
-                    )
-                    .button_size(ButtonSize::ExtraSmall)
-                    .disabled(self.local_directory().is_none()),
-                    import,
-                )
-                .open(self.import_menu)
-                .on_open_change(cx.listener(|this, open, _, cx| {
-                    this.import_menu = *open;
-                    cx.notify();
-                })),
             )
             .child(
                 IconButton::new(
@@ -420,7 +429,8 @@ impl Explorer {
                     this.workspace_focus.focus(window, cx);
                     this.refresh_history(cx);
                     cx.notify();
-                })),
+                }))
+                .map(|button| crate::ui_test::probe("transfer-manager", button)),
             )
             .child(
                 IconButton::new(
@@ -458,7 +468,8 @@ impl Explorer {
                     this.show_preview = !this.show_preview;
                     this.load_preview(window, cx);
                     cx.notify();
-                })),
+                }))
+                .map(|button| crate::ui_test::probe("preview-toggle", button)),
             )
             .child(
                 IconButton::new(
@@ -471,7 +482,8 @@ impl Explorer {
                 .selected(self.settings.bool("showHiddenFiles"))
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.run_file_action(FileAction::Hidden, window, cx)
-                })),
+                }))
+                .map(|button| crate::ui_test::probe("hidden-toggle", button)),
             )
             .child(
                 IconButton::new(
@@ -485,19 +497,31 @@ impl Explorer {
                 .button_size(ButtonSize::ExtraSmall)
                 .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
                     this.quick_create(event.click_count(), window, cx);
-                })),
+                }))
+                .map(|button| crate::ui_test::probe("quick-new-tab", button)),
             )
             .child(
                 IconButton::new("refresh", icon("refresh"), self.t("刷新", "Refresh"))
                     .button_size(ButtonSize::ExtraSmall)
-                    .on_click(cx.listener(|this, _, _, cx| this.load_active(cx))),
+                    .on_click(cx.listener(|this, _, _, cx| this.load_active(cx)))
+                    .map(|button| crate::ui_test::probe("refresh", button)),
             )
             .child(self.operation_menu(cx))
             .into_any_element()
     }
 
-    pub fn render_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub fn render_toolbar(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let location = self.tab().pane().location.clone();
+        let scale = f32::from(theme::text_size(14.)) / 14.;
+        let available = f32::from(window.viewport_size().width)
+            - if self.sidebar_visible {
+                216. + 12. * scale
+            } else {
+                0.
+            }
+            - 48. * scale;
+        // 常用动作与视图切换各自保留完整命中区；空间不足时按组换行。
+        let wrapped = available < 780. * scale;
         div()
             .id("file-toolbar")
             .flex()
@@ -512,7 +536,7 @@ impl Explorer {
                     .id("navigation-row")
                     .flex()
                     .items_center()
-                    .h(px(40.))
+                    .h(px(48. * scale))
                     .gap_2()
                     .child(
                         div()
@@ -583,17 +607,19 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .gap_3()
-                    .h(px(40.))
+                    .min_h(px(48. * scale))
                     .child(
                         div()
                             .flex_1()
                             .min_w_0()
                             .truncate()
-                            .text_size(px(17.))
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_size(theme::text_size(17.))
+                            .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                             .child(location_title(&location)),
                     )
-                    .child(self.render_toolbar_actions(cx))
+                    .when(!wrapped, |row| {
+                        row.child(self.render_toolbar_actions(false, cx))
+                    })
                     .child(
                         div()
                             .flex()
@@ -607,7 +633,6 @@ impl Explorer {
                                     (ViewMode::List, "view_list", "列表"),
                                     (ViewMode::Grid, "grid_view", "网格"),
                                     (ViewMode::Columns, "view_column", "分栏"),
-                                    (ViewMode::Dual, "vertical_split", "双栏"),
                                 ]
                                 .into_iter()
                                 .enumerate()
@@ -615,13 +640,13 @@ impl Explorer {
                                     |(index, (mode, symbol, label))| {
                                         IconButton::new(("view", index), icon(symbol), label)
                                             .button_size(ButtonSize::ExtraSmall)
-                                            .variant(if self.tab().mode == mode {
+                                            .variant(if self.tab().mode() == mode {
                                                 IconButtonVariant::Tonal
                                             } else {
                                                 IconButtonVariant::Standard
                                             })
                                             .toggle(true)
-                                            .selected(self.tab().mode == mode)
+                                            .selected(self.tab().mode() == mode)
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 this.set_view(mode, cx)
                                             }))
@@ -631,8 +656,35 @@ impl Explorer {
                                     },
                                 ),
                             ),
+                    )
+                    .child(
+                        div()
+                            .h(px(24.))
+                            .w(px(1.))
+                            .bg(color(ColorRole::OUTLINE_VARIANT)),
+                    )
+                    .child(
+                        IconButton::new(
+                            "dual-layout",
+                            icon("vertical_split"),
+                            self.t("双栏布局", "Dual pane layout"),
+                        )
+                        .button_size(ButtonSize::ExtraSmall)
+                        .variant(if self.tab().is_dual() {
+                            IconButtonVariant::Tonal
+                        } else {
+                            IconButtonVariant::Standard
+                        })
+                        .toggle(true)
+                        .selected(self.tab().is_dual())
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_dual(cx)))
+                        .map(|button| crate::ui_test::probe("dual-layout", button)),
                     ),
             )
+            .when(wrapped, |toolbar| {
+                toolbar.child(self.render_toolbar_actions(true, cx))
+            })
+            .map(|toolbar| crate::ui_test::probe("file-toolbar", toolbar))
             .into_any_element()
     }
 }

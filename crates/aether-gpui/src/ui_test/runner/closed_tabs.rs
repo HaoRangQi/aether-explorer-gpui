@@ -156,10 +156,10 @@ pub(super) async fn run(
     let before = inspect(target_handle, &target_entity, cx, |this, _, _| {
         (
             this.tab().id,
-            this.tab().mode,
+            this.tab().mode(),
             this.tab().browser().query.clone(),
             this.tab().panes.len(),
-            this.tab().active_pane,
+            this.tab().active_pane(),
             this.tab()
                 .panes
                 .iter()
@@ -228,10 +228,10 @@ pub(super) async fn run(
     let restored = inspect(target_handle, &target_entity, cx, |this, _, _| {
         (
             this.tab().id,
-            this.tab().mode,
+            this.tab().mode(),
             this.tab().browser().query.clone(),
             this.tab().panes.len(),
-            this.tab().active_pane,
+            this.tab().active_pane(),
             this.tab()
                 .panes
                 .iter()
@@ -290,10 +290,10 @@ pub(super) async fn run(
     .await?;
     let shortcut = inspect(target_handle, &target_entity, cx, |this, _, _| {
         (
-            this.tab().mode,
+            this.tab().mode(),
             this.tab().browser().query.clone(),
             this.tab().panes.len(),
-            this.tab().active_pane,
+            this.tab().active_pane(),
             this.tab()
                 .panes
                 .iter()

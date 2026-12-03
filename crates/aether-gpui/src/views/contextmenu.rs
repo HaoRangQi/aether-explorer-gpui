@@ -30,6 +30,9 @@ impl FileAction {
             Self::Trash => "⌘⌫",
             Self::AI => "⌘⇧R",
             Self::Refresh => "⌘R",
+            Self::SelectAll => "⌘A",
+            Self::DeselectAll => "⌘⇧A",
+            Self::InvertSelection => "⌘⌥A",
             _ => return None,
         })
     }
@@ -51,13 +54,14 @@ fn menu_groups(context: bool, selected: bool) -> Vec<&'static [FileAction]> {
             ],
             &[Tag],
             &[QuickLook, Reveal, Share],
-            &[Trash],
+            &[Trash, PermanentDelete],
         ]
     };
     if !context {
         groups.insert(2, &[NewFolder, NewFile, Paste]);
         groups.push(&[Hash, Hidden, Refresh]);
     }
+    groups.insert(1, &[SelectAll, DeselectAll, InvertSelection]);
     groups
 }
 
@@ -67,6 +71,7 @@ fn separator() -> MenuEntry {
         title: String::new(),
         enabled: false,
         icon_path: None,
+        color_swatch: None,
         children: Vec::new(),
     }
 }
@@ -97,6 +102,9 @@ impl Explorer {
         let mut menu = themed_menu("file-actions").width(256.).max_height(640.);
         for group in groups {
             let mut section = MenuGroup::new();
+            if group.first() == Some(&SelectAll) {
+                section = section.label(self.t("选择", "Selection"));
+            }
             for action in group {
                 let Some((action, label, symbol, enabled)) = actions
                     .iter()
@@ -119,7 +127,7 @@ impl Explorer {
                     icon(symbol),
                 ))
                 .disabled(!enabled)
-                .destructive(action == Trash)
+                .destructive(matches!(action, Trash | PermanentDelete))
                 .selected(action == Hidden && self.settings.bool("showHiddenFiles"))
                 .submenu(action == OpenWith)
                 .on_click(cx.listener(move |this, _, window, cx| {
@@ -145,6 +153,26 @@ impl Explorer {
                 section = section.custom_row(self.render_context_tags(cx), 68.);
             }
             menu = menu.group(section);
+        }
+        if !context {
+            let enabled = self.local_directory().is_some() && self.dialog.is_none();
+            let mut imports = MenuGroup::new();
+            for (folder, zh, en, symbol) in [
+                (false, "导入文件…", "Import files…", "note_add"),
+                (true, "导入文件夹…", "Import folder…", "create_new_folder"),
+            ] {
+                imports = imports.item(
+                    MaterialMenuItem::new(self.t(zh, en))
+                        .leading(icon(symbol))
+                        .disabled(!enabled)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.more_menu = false;
+                            this.open_with_menu = None;
+                            this.import_into_current(folder, window, cx);
+                        })),
+                );
+            }
+            menu = menu.group(imports);
         }
         let extensions = self
             .extension_actions()
@@ -224,6 +252,7 @@ impl Explorer {
                     },
                     enabled: *enabled,
                     icon_path: None,
+                    color_swatch: None,
                     children: if *action == FileAction::Tag {
                         self.native_color_tags()
                     } else if *action == FileAction::OpenWith {
@@ -241,6 +270,7 @@ impl Explorer {
                 title: action.label.clone(),
                 enabled: self.extension_menu_enabled(action),
                 icon_path: None,
+                color_swatch: None,
                 children: Vec::new(),
             }));
         }
@@ -255,6 +285,7 @@ impl Explorer {
                 title: title.clone(),
                 enabled: *enabled,
                 icon_path: None,
+                color_swatch: None,
                 children: Vec::new(),
             });
         }
@@ -388,6 +419,7 @@ impl Explorer {
                 ),
                 enabled: self.file_action_enabled(FileAction::Tag) && !self.tags_updating(),
                 icon_path: None,
+                color_swatch: Some(tag.rgb),
                 children: Vec::new(),
             })
             .collect::<Vec<_>>();
@@ -397,6 +429,7 @@ impl Explorer {
             title: self.t("管理标签…", "Manage tags…"),
             enabled: self.file_action_enabled(FileAction::Tag),
             icon_path: None,
+            color_swatch: None,
             children: Vec::new(),
         });
         tags

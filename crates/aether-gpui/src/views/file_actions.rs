@@ -43,6 +43,10 @@ pub enum FileAction {
     MoveTo,
     Share,
     AddToTray,
+    SelectAll,
+    DeselectAll,
+    InvertSelection,
+    PermanentDelete,
 }
 impl Explorer {
     pub(super) fn file_actions(&self) -> Vec<(FileAction, String, &'static str, bool)> {
@@ -61,6 +65,24 @@ impl Explorer {
         let single = selected.len() == 1;
         let can_open_context = self.context_open_location().is_some();
         vec![
+            (
+                SelectAll,
+                self.t("全选", "Select all"),
+                "select_all",
+                !self.tab().pane().projected.keys.is_empty(),
+            ),
+            (
+                DeselectAll,
+                self.t("取消选择", "Deselect all"),
+                "deselect",
+                has,
+            ),
+            (
+                InvertSelection,
+                self.t("反选", "Invert selection"),
+                "flip_to_back",
+                !self.tab().pane().projected.keys.is_empty(),
+            ),
             (
                 Open,
                 self.t("打开", "Open"),
@@ -229,6 +251,12 @@ impl Explorer {
                 trashable,
             ),
             (
+                PermanentDelete,
+                self.t("永久删除…", "Delete permanently…"),
+                "delete_forever",
+                trashable && selected.iter().all(|entry| entry.identity.is_some()),
+            ),
+            (
                 AI,
                 self.t("AI 文件助手", "AI file assistant"),
                 "auto_awesome",
@@ -241,6 +269,11 @@ impl Explorer {
                 true,
             ),
         ]
+        .into_iter()
+        .filter(|(action, _, _, _)| {
+            *action != PermanentDelete || self.settings.bool("enablePermanentDelete")
+        })
+        .collect()
     }
 
     /// The original menu opens folders themselves and files' containing folder.
@@ -292,6 +325,17 @@ impl Explorer {
         self.more_menu = false;
         use FileAction::*;
         match action {
+            SelectAll | DeselectAll | InvertSelection => {
+                let pane = self.tab_mut().pane_mut();
+                match action {
+                    SelectAll => pane.selection.all(&pane.projected.keys),
+                    DeselectAll => pane.selection.clear(),
+                    InvertSelection => pane.selection.invert(&pane.projected.keys),
+                    _ => unreachable!(),
+                }
+                self.focus.focus(window, cx);
+                self.load_preview(window, cx);
+            }
             AddToTray => self.open_file_trays(true, window, cx),
             Open => self.open_selected(window, cx),
             OpenInTab | OpenInWindow => {
@@ -355,7 +399,10 @@ impl Explorer {
                         Ok(())
                     },
                     |this, result, cx| match result {
-                        Ok(()) => this.load_active(cx),
+                        Ok(()) => {
+                            this.refresh_sidebar_tags(cx);
+                            this.load_active(cx);
+                        }
                         Err(error) => this.error = Some(error),
                     },
                     cx,
@@ -366,6 +413,7 @@ impl Explorer {
             }
             Compress => self.show_dialog(Dialog::Compress, window, cx),
             Trash => self.show_dialog(Dialog::Trash, window, cx),
+            PermanentDelete => self.begin_permanent_delete(window, cx),
             Extract => self.native_dialog_in(
                 dialogs::choose_directory(self.local_directory().as_deref()),
                 window,
@@ -464,6 +512,7 @@ impl Explorer {
             },
             |this, result, cx| match result {
                 Ok(enabled) => {
+                    this.refresh_sidebar_tags(cx);
                     this.show_notice(
                         if enabled {
                             this.t("已添加到收藏", "Added to Favorites")

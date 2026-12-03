@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 23622,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round8/preview/profile/interaction-1796306012223",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "preview-landscape-and-portrait-fill-panel-width-with-bounded-natural-top-crop-at-wide-narrow-light-dark",
+    "preview-image-and-full-preview-button-open-the-complete-native-quick-look",
+    "preview-name-path-size-and-available-dates-copy-full-values-with-accessible-controls-and-feedback",
+    "preview-details-remain-compact-and-copy-controls-work-after-real-scrolling",
+    "preview-global-font-size-and-weight-keep-scaled-text-and-path-copy-usable",
+    "preview-close-remains-operable-after-scrolling-details"
+  ],
+  "error": null
+}

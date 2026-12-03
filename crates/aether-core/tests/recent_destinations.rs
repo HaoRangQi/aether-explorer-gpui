@@ -353,7 +353,7 @@ fn deletion_falls_back_to_an_older_contribution_then_removes_the_destination() {
 }
 
 #[test]
-fn retention_removes_old_transfer_destinations_and_keeps_schema_v2() {
+fn retention_removes_old_transfer_destinations_without_changing_schema() {
     let fixture = Fixture::new();
     fixture.copy_to(Path::new("/expired"), 1);
     fixture.copy_to(Path::new("/current"), aether_core::storage::now_ms());
@@ -366,7 +366,7 @@ fn retention_removes_old_transfer_destinations_and_keeps_schema_v2() {
         .database
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 2);
+    assert_eq!(version, 3);
 }
 
 #[test]
