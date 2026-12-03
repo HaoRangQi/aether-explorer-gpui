@@ -273,16 +273,16 @@ impl Explorer {
         ] {
             menu = menu.item(
                 MaterialMenuItem::new(label)
-                    .selected(self.tab().sort == sort)
+                    .selected(self.tab().browser().sort == sort)
                     .on_click(cx.listener(move |this, _, _, cx| this.cycle_sort(sort, cx))),
             );
         }
         menu = menu.item(
             MaterialMenuItem::new("降序排列")
-                .selected(self.tab().descending)
+                .selected(self.tab().browser().descending)
                 .divider(true)
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.tab_mut().descending = !this.tab().descending;
+                    this.tab_mut().browser_mut().descending = !this.tab().browser().descending;
                     this.reproject(cx);
                 })),
         );
@@ -300,7 +300,7 @@ impl Explorer {
         ] {
             menu = menu.item(
                 MaterialMenuItem::new(label)
-                    .selected(self.tab().group == group)
+                    .selected(self.tab().browser().group == group)
                     .on_click(cx.listener(move |this, _, _, cx| this.set_group(group, cx))),
             );
         }
@@ -381,6 +381,32 @@ impl Explorer {
                     this.import_menu = *open;
                     cx.notify();
                 })),
+            )
+            .child(
+                IconButton::new(
+                    "file-trays",
+                    icon("inventory_2"),
+                    self.t("暂存区", "File trays"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .disabled(self.dialog.is_some())
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.open_file_trays(false, window, cx);
+                }))
+                .map(|element| crate::ui_test::probe("file-trays", element)),
+            )
+            .child(
+                IconButton::new(
+                    "share-files",
+                    icon("ios_share"),
+                    self.t("共享所选文件", "Share selected files"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .disabled(!self.file_action_enabled(FileAction::Share))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.run_file_action(FileAction::Share, window, cx)
+                }))
+                .map(|element| crate::ui_test::probe("share-files", element)),
             )
             .child(
                 IconButton::new(
@@ -495,7 +521,7 @@ impl Explorer {
                             .child(
                                 IconButton::new("back", icon("arrow_back"), self.t("后退", "Back"))
                                     .button_size(ButtonSize::ExtraSmall)
-                                    .disabled(self.tab().history_index == 0)
+                                    .disabled(self.tab().browser().history_index == 0)
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         this.navigate_history(-1, window, cx)
                                     })),
@@ -507,7 +533,10 @@ impl Explorer {
                                     self.t("前进", "Forward"),
                                 )
                                 .button_size(ButtonSize::ExtraSmall)
-                                .disabled(self.tab().history_index + 1 >= self.tab().history.len())
+                                .disabled(
+                                    self.tab().browser().history_index + 1
+                                        >= self.tab().browser().history.len(),
+                                )
                                 .on_click(cx.listener(
                                     |this, _, window, cx| this.navigate_history(1, window, cx),
                                 )),
@@ -519,7 +548,7 @@ impl Explorer {
                             SearchField::new(&self.search_input)
                                 .id("directory-search")
                                 .leading(icon("search").size(px(20.)))
-                                .when(!self.tab().query.is_empty(), |field| {
+                                .when(!self.tab().browser().query.is_empty(), |field| {
                                     field.trailing(
                                         IconButton::new(
                                             "clear-search",
@@ -532,7 +561,7 @@ impl Explorer {
                                                 state.set_value("", window, cx)
                                             });
                                             // InputState::set_value does not emit Change.
-                                            this.tab_mut().query.clear();
+                                            this.tab_mut().browser_mut().query.clear();
                                             this.search_input.focus_handle(cx).focus(window, cx);
                                             this.schedule_search(cx);
                                         }))
@@ -578,6 +607,7 @@ impl Explorer {
                                     (ViewMode::List, "view_list", "列表"),
                                     (ViewMode::Grid, "grid_view", "网格"),
                                     (ViewMode::Columns, "view_column", "分栏"),
+                                    (ViewMode::Dual, "vertical_split", "双栏"),
                                 ]
                                 .into_iter()
                                 .enumerate()

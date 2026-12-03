@@ -13,6 +13,7 @@ pub struct AppServices {
     pub operation_slots: Arc<Semaphore>,
     pub tasks: Arc<TransferManager>,
     pub task_events: broadcast::Sender<()>,
+    pub tray_events: broadcast::Sender<()>,
     pub store: Arc<aether_core::Store>,
     pub remote: Arc<aether_core::remote::RemoteService>,
     pub ai: Arc<aether_core::ai::AiService>,
@@ -56,6 +57,7 @@ impl AppServices {
         ));
         let ai = Arc::new(aether_core::ai::AiService::new(store.clone(), secrets));
         let (task_events, _) = broadcast::channel(32);
+        let (tray_events, _) = broadcast::channel(16);
         Ok(Arc::new(Self {
             runtime,
             startup_settings,
@@ -70,6 +72,7 @@ impl AppServices {
             operation_slots: Arc::new(Semaphore::new(2)),
             tasks: Arc::new(TransferManager::new()),
             task_events,
+            tray_events,
         }))
     }
 }

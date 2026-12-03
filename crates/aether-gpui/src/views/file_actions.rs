@@ -41,6 +41,8 @@ pub enum FileAction {
     Refresh,
     CopyTo,
     MoveTo,
+    Share,
+    AddToTray,
 }
 impl Explorer {
     pub(super) fn file_actions(&self) -> Vec<(FileAction, String, &'static str, bool)> {
@@ -91,6 +93,12 @@ impl Explorer {
             ),
             (Copy, self.t("复制", "Copy"), "content_copy", copyable),
             (Cut, self.t("剪切", "Cut"), "content_cut", movable),
+            (
+                AddToTray,
+                self.t("加入暂存区…", "Add to file tray…"),
+                "inventory_2",
+                copyable,
+            ),
             (
                 CopyTo,
                 self.t("复制到…", "Copy to…"),
@@ -188,6 +196,14 @@ impl Explorer {
                 local,
             ),
             (
+                Share,
+                self.t("共享…", "Share…"),
+                "ios_share",
+                local
+                    && !self.share_pending
+                    && selected.iter().all(|entry| entry.identity.is_some()),
+            ),
+            (
                 CopyPaths,
                 self.t("复制文件路径", "Copy file paths"),
                 "link",
@@ -276,6 +292,7 @@ impl Explorer {
         self.more_menu = false;
         use FileAction::*;
         match action {
+            AddToTray => self.open_file_trays(true, window, cx),
             Open => self.open_selected(window, cx),
             OpenInTab | OpenInWindow => {
                 let Some(location) = self.context_open_location() else {
@@ -291,6 +308,7 @@ impl Explorer {
                 }
             }
             QuickLook => self.quick_look(cx),
+            Share => self.share_selected(window, cx),
             AI => self.show_dialog(Dialog::AI, window, cx),
             History => self.open_history(cx),
             Refresh => self.load_active(cx),

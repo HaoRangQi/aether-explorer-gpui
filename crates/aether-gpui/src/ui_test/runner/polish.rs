@@ -359,7 +359,7 @@ async fn input_scope(
         entity,
         cx,
         "cleared search restores all entries",
-        |this| this.tab().query.is_empty() && this.tab().pane().projected.keys.len() == 5,
+        |this| this.tab().browser().query.is_empty() && this.tab().pane().projected.keys.len() == 5,
     )
     .await?;
     key(handle, "cmd-l", cx)?;

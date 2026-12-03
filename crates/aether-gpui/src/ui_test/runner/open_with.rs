@@ -251,7 +251,12 @@ async fn right_click_file(
     );
     let bounds = inspect(handle, entity, cx, |this, _, _| {
         let entry = this.selected().pop().unwrap();
-        this.pointer.rows.borrow().get(&entry.key).copied().unwrap()
+        this.pointer
+            .rows
+            .borrow()
+            .get(&(this.tab().pane().id, entry.key.clone()))
+            .copied()
+            .unwrap()
     })?;
     handle.update(cx, |_, window, cx| {
         for down in [true, false] {

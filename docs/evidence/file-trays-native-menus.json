@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 21775,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-native/native-menus/interaction-1796262575407",
+  "input": "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",
+  "completed": [
+    "AppKit-ellipsis-click-remains-live-past-status-poll-and-Escape-cancels",
+    "ellipsis-menu-reopens-three-times",
+    "native-menu-moves-selected-tab-to-new-window",
+    "single-tab-menu-keeps-new-window-disabled-and-destination-submenus-enabled",
+    "destination-submenu-moves-one-tab-and-retains-siblings",
+    "native-file-menu-remains-live-and-cancels",
+    "system-context-right-click-dispatches-original-file-action",
+    "merge-submenu-transfers-all-tabs-and-closes-empty-owner"
+  ],
+  "error": null
+}

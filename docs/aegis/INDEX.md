@@ -214,3 +214,39 @@
 | 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-coalescing-before.json | 2026-12-02-background-snapshots evidence coalescing-before |
 | 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-coalescing-final.json | 2026-12-02-background-snapshots evidence coalescing-final |
 | 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-journal-pause-handoff.json | 2026-12-02-background-snapshots evidence journal-pause-handoff |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-recently-closed-tabs.md | 最近关闭的标签与 49 条记录上限 |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-recently-closed-tabs/90-evidence.md | 最近关闭标签原生验收 |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-native-share.md | macOS 原生共享 |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-dual-pane.md | 双栏文件工作台 |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-dual-pane.md | 第四模式双栏与按 Pane 持有浏览条件 |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-file-trays.md | 多个文件暂存区 |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/resume-state-hint.json | 2026-12-03-file-trays resume state hint |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-file-trays.md | 多个文件暂存区 2026-12-03-file-trays |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/10-intent.md | 多个文件暂存区 10-intent |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/20-checkpoint.md | 多个文件暂存区 20-checkpoint |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/90-evidence.md | 多个文件暂存区 90-evidence |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/99-reflection.md | 多个文件暂存区 99-reflection |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/baseline-read-set-hint.json | 多个文件暂存区 baseline-read-set-hint |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/drift-check-draft.json | 多个文件暂存区 drift-check-draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/impact-statement-draft.json | 多个文件暂存区 impact-statement-draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/task-intent-draft.json | 多个文件暂存区 task-intent-draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/todo-checkpoint-draft.json | 多个文件暂存区 todo-checkpoint-draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/evidence-bundle-draft-final.json | 2026-12-03-file-trays evidence final |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/gate-input-pack.json | 2026-12-03-file-trays gate input pack |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/proof-bundle.md | 2026-12-03-file-trays proof bundle |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/10-intent.md | 原生分享与性能收尾 intent |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/20-checkpoint.md | 原生分享与性能收尾 checkpoint |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/90-evidence.md | 原生分享与性能收尾 evidence |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/99-reflection.md | 原生分享与性能收尾 reflection |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/task-intent-draft.json | 原生分享与性能收尾 task intent draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/baseline-read-set-hint.json | 原生分享与性能收尾 baseline read-set hint |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/impact-statement-draft.json | 原生分享与性能收尾 impact statement draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/todo-checkpoint-draft.json | 原生分享与性能收尾 todo checkpoint draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/drift-check-draft.json | 原生分享与性能收尾 drift check draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-native-share.json | 2026-12-03-remaining-wrapup evidence native-share |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-workspace.json | 2026-12-03-remaining-wrapup evidence workspace |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/gate-input-pack.json | 2026-12-03-remaining-wrapup gate input pack |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/proof-bundle.md | 2026-12-03-remaining-wrapup proof bundle |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/resume-state-hint.json | 2026-12-03-remaining-wrapup resume state hint |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-cpu-attribution.json | 2026-12-03-remaining-wrapup evidence cpu-attribution |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-final-native-regressions.json | 2026-12-03-remaining-wrapup evidence final-native-regressions |

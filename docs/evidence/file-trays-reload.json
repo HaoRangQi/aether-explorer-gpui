@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 5814,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-render/file-trays/interaction-1796262992236",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "application restart preserves exact tray identities, names and references",
+    "removing the last reference preserves the file and keyboard dismissal",
+    "clear requires confirmation and preserves original file",
+    "delete removes only the selected tray",
+    "windows share tray changes and stale deletion cannot target a neighboring tray"
+  ],
+  "error": null
+}

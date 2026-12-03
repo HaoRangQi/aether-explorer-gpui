@@ -5,6 +5,7 @@ use crate::{
 use aether_core::operations::FileOperation;
 use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
+mod file_trays;
 mod transfer;
 mod transfer_target;
 impl Explorer {
@@ -26,6 +27,7 @@ impl Explorer {
             Dialog::Help => self.t("快捷键", "Keyboard shortcuts"),
             Dialog::Transfer => self.transfer_labels().0,
             Dialog::TransferTarget => self.transfer_target_title(false),
+            Dialog::FileTrays => self.t("暂存区", "File trays"),
             Dialog::Provider => self.t("添加 AI 提供商", "Add AI provider"),
             Dialog::Tag => self.t("文件标签", "File tags"),
             Dialog::Compress => self.t("压缩为 ZIP", "Compress to ZIP"),
@@ -114,6 +116,7 @@ impl Explorer {
                 .into_any_element(),
             Dialog::Transfer => self.transfer_content(cx),
             Dialog::TransferTarget => self.render_transfer_target(cx),
+            Dialog::FileTrays => self.render_file_trays(cx),
             Dialog::Help => div()
                 .flex()
                 .flex_col()
@@ -219,7 +222,7 @@ impl Explorer {
                         ))
                 {
                     480.
-                } else if dialog == Dialog::TransferTarget {
+                } else if dialog == Dialog::TransferTarget || dialog == Dialog::FileTrays {
                     600.
                 } else {
                     560.
@@ -245,10 +248,55 @@ impl Explorer {
                     .map(|element| crate::ui_test::probe("dialog-cancel", element)),
             )
             .when(
+                dialog == Dialog::FileTrays && self.file_trays.collecting.is_some(),
+                |d| {
+                    d.action(crate::ui_test::probe(
+                        "tray-add-selection",
+                        MaterialButton::new("tray-add-selection")
+                            .variant(ButtonVariant::Filled)
+                            .disabled(
+                                self.dialog_busy
+                                    || self.file_trays.loading
+                                    || self.file_trays.focused.is_none(),
+                            )
+                            .child(self.t("加入此区", "Add to this tray"))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.add_selection_to_tray(window, cx)
+                            })),
+                    ))
+                },
+            )
+            .when(
+                dialog == Dialog::FileTrays && self.file_trays.collecting.is_none(),
+                |d| {
+                    d.action(crate::ui_test::probe(
+                        "tray-copy",
+                        MaterialButton::new("tray-copy")
+                            .variant(ButtonVariant::Tonal)
+                            .disabled(self.dialog_busy || !self.file_trays.can_transfer())
+                            .child(self.t("复制到此处", "Copy here"))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.start_file_tray_transfer(false, window, cx)
+                            })),
+                    ))
+                    .action(crate::ui_test::probe(
+                        "tray-move",
+                        MaterialButton::new("tray-move")
+                            .variant(ButtonVariant::Filled)
+                            .disabled(self.dialog_busy || !self.file_trays.can_transfer())
+                            .child(self.t("移动到此处", "Move here"))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.start_file_tray_transfer(true, window, cx)
+                            })),
+                    ))
+                },
+            )
+            .when(
                 dialog != Dialog::Help
                     && dialog != Dialog::DropChoice
                     && dialog != Dialog::OpenWith
-                    && dialog != Dialog::QuickJump,
+                    && dialog != Dialog::QuickJump
+                    && dialog != Dialog::FileTrays,
                 |d| {
                     d.action(
                         MaterialButton::new("dialog-confirm")

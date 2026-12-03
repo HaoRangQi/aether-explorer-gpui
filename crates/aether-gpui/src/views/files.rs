@@ -58,6 +58,7 @@ impl Explorer {
     }
     pub fn render_files(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.pointer.rows.borrow_mut().clear();
+        self.pointer.panes.borrow_mut().clear();
         let mode = self.tab().mode;
         let zoom = self.file_zoom_factor();
         let columns_scroll_area = format!("miller-scroll-area-{}", self.tab().id);
@@ -70,6 +71,7 @@ impl Explorer {
         let body = match mode {
             ViewMode::List => self.render_list(self.tab().active_pane, cx),
             ViewMode::Grid => self.render_grid(window, cx),
+            ViewMode::Dual => self.render_dual_panes(cx),
             ViewMode::Columns => div()
                 .relative()
                 .size_full()
@@ -192,24 +194,36 @@ impl Explorer {
                             })),
                         )
                     })
-                    .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                        if event.button == MouseButton::Right {
-                            this.open_with_menu = None;
-                        }
-                        if event.button == MouseButton::Right
-                            && !this
-                                .pointer
-                                .rows
-                                .borrow()
-                                .values()
-                                .any(|bounds| bounds.contains(&event.position))
-                        {
-                            // Clear before the Material context-menu trigger consumes the bubble event.
-                            this.tab_mut().pane_mut().selection.clear();
-                            this.refresh_sidebar_tags(cx);
-                            cx.notify();
-                        }
-                    }))
+                    .capture_any_mouse_down(cx.listener(
+                        |this, event: &MouseDownEvent, window, cx| {
+                            if this.tab().mode == ViewMode::Dual {
+                                let index = this.pointer.panes.borrow().iter().find_map(
+                                    |(index, bounds)| {
+                                        bounds.contains(&event.position).then_some(*index)
+                                    },
+                                );
+                                if let Some(index) = index {
+                                    this.activate_file_pane(index, window, cx);
+                                }
+                            }
+                            if event.button == MouseButton::Right {
+                                this.open_with_menu = None;
+                            }
+                            if event.button == MouseButton::Right
+                                && !this
+                                    .pointer
+                                    .rows
+                                    .borrow()
+                                    .values()
+                                    .any(|bounds| bounds.contains(&event.position))
+                            {
+                                // Clear before the Material context-menu trigger consumes the bubble event.
+                                this.tab_mut().pane_mut().selection.clear();
+                                this.refresh_sidebar_tags(cx);
+                                cx.notify();
+                            }
+                        },
+                    ))
                     .on_mouse_down(
                         MouseButton::Right,
                         cx.listener(|this, _, window, cx| {
@@ -220,6 +234,7 @@ impl Explorer {
                         }),
                     )
                     .on_drop(cx.listener(|this, paths: &ExternalPaths, window, cx| {
+                        this.activate_drop_pane(window, cx);
                         if let Some(target_dir) = this.local_directory() {
                             this.conflict = aether_core::ConflictStrategy::Abort;
                             this.prepare(
@@ -233,6 +248,7 @@ impl Explorer {
                         }
                     }))
                     .on_drop(cx.listener(|this, drag: &FileDrag, window, cx| {
+                        this.activate_drop_pane(window, cx);
                         this.receive_file_drop(drag, None, window, cx)
                     }))
                     .on_mouse_down(MouseButton::Left, cx.listener(Self::begin_marquee))
@@ -248,6 +264,9 @@ impl Explorer {
                     .role(accesskit::Role::ListBox)
                     .aria_label(self.t("文件列表", "Files"))
                     .key_context("FilePane")
+                    .when(mode == ViewMode::Dual, |d| {
+                        d.key_context("FilePane DualPane")
+                    })
                     .track_focus(&self.focus)
                     .flex_1()
                     .min_w_0()
@@ -255,6 +274,15 @@ impl Explorer {
                     .flex()
                     .flex_col()
                     .on_key_down(cx.listener(Self::handle_file_key_down))
+                    .on_action(
+                        cx.listener(|this, _: &crate::app::FocusOtherPane, window, cx| {
+                            if this.tab().mode == ViewMode::Dual
+                                && this.file_shortcuts_allowed(window)
+                            {
+                                this.activate_file_pane(1 - this.tab().active_pane, window, cx);
+                            }
+                        }),
+                    )
                     .child(body)
                     .child(self.file_viewport(cx))
                     .when_some(self.pointer.marquee.as_ref(), |d, m| {
@@ -305,7 +333,7 @@ impl Explorer {
                 self.t("此类型下没有匹配项", "No matches for this type"),
                 self.t("类型只筛选当前层；试试其他类型、清空搜索，或点击上方 × 清除类型。", "Types filter this level only. Try another type, clear the search, or remove the type filter above."),
             ),
-            _ if pane.projected.indices.is_empty() && !self.tab().query.is_empty() => (
+            _ if pane.projected.indices.is_empty() && !self.tab().browser_for(pane_index).query.is_empty() => (
                 "search_off",
                 self.t("没有匹配的文件", "No matching files").to_string(),
                 self.t(
@@ -394,13 +422,13 @@ impl Explorer {
                 .into_any_element(),
         )
     }
-    fn render_list(&mut self, pane_index: usize, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_list(&mut self, pane_index: usize, cx: &mut Context<Self>) -> AnyElement {
         if let Some(empty) = self.empty_state(pane_index, cx) {
             return empty;
         }
         let rows = self.tab().panes[pane_index].projected.rows.len();
         let weak = cx.entity().downgrade();
-        let columns = self.tab().mode == ViewMode::Columns;
+        let columns = matches!(self.tab().mode, ViewMode::Columns | ViewMode::Dual);
         let mode = self.tab().mode;
         let pitch = self.row_pitch();
         let zoom = self.file_zoom_factor();
@@ -571,11 +599,12 @@ impl Explorer {
         let key = entry.key.clone();
         let right_key = key.clone();
         let activation = entry.clone();
-        let columns = self.tab().mode == ViewMode::Columns;
-        let drag = self.drag_files(&entry, cx);
+        let columns = matches!(self.tab().mode, ViewMode::Columns | ViewMode::Dual);
+        let miller = self.tab().mode == ViewMode::Columns;
+        let drag = self.drag_files(pane_index, &entry, cx);
         let target = entry.is_dir.then(|| entry.path.clone());
         let rows = self.pointer.rows.clone();
-        let row_key = entry.key.clone();
+        let row_key = (pane.id, entry.key.clone());
         div()
             .id(SharedString::from(format!(
                 "file-row-{}-{}",
@@ -598,6 +627,7 @@ impl Explorer {
             })
             .when_some(target, |d, target| {
                 d.on_drop(cx.listener(move |this, drag: &FileDrag, window, cx| {
+                    this.activate_file_pane(pane_index, window, cx);
                     this.receive_file_drop(drag, Some(target.clone()), window, cx)
                 }))
             })
@@ -643,6 +673,7 @@ impl Explorer {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, _: &MouseDownEvent, window, cx| {
+                    this.activate_file_pane(pane_index, window, cx);
                     if !this.tab().panes[pane_index]
                         .selection
                         .selected
@@ -672,7 +703,7 @@ impl Explorer {
                 }),
             )
             .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
-                if event.click_count() == 2 || (columns && activation.is_dir) {
+                if event.click_count() == 2 || (miller && activation.is_dir) {
                     this.activate_entry(pane_index, activation.clone(), window, cx);
                 }
             }))

@@ -10,6 +10,10 @@ use std::{
 };
 
 pub(crate) fn file_url(path: &Path) -> Result<Retained<NSURL>> {
+    file_url_with_directory(path, path.is_dir())
+}
+
+pub(crate) fn file_url_with_directory(path: &Path, is_directory: bool) -> Result<Retained<NSURL>> {
     if !path.is_absolute() {
         return Err(AppError::new(
             AppErrorKind::InvalidPath,
@@ -21,7 +25,7 @@ pub(crate) fn file_url(path: &Path) -> Result<Retained<NSURL>> {
     Ok(unsafe {
         NSURL::fileURLWithFileSystemRepresentation_isDirectory_relativeToURL(
             std::ptr::NonNull::new(bytes.as_ptr().cast_mut()).expect("CString is nonnull"),
-            path.is_dir(),
+            is_directory,
             None,
         )
     })

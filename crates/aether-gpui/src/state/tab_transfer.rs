@@ -122,7 +122,7 @@ mod tests {
     fn tab_transfer_all_keeps_active_page_and_leaves_no_placeholder() {
         let mut source = tabs();
         let original = ids(&source);
-        source[1].query = "preserved".into();
+        source[1].browser_mut().query = "preserved".into();
         source[1].mode = ViewMode::Columns;
         source[1].expand_column(0, Location::Collection(CollectionId::Recent));
         let mut active = 1;
@@ -131,7 +131,7 @@ mod tests {
         let mut target = Vec::new();
         insert(&mut target, &mut active, batch, 0);
         assert_eq!(target[active].id, original[1]);
-        assert_eq!(target[active].query, "preserved");
+        assert_eq!(target[active].browser().query, "preserved");
         assert_eq!(target[active].mode, ViewMode::Columns);
         assert_eq!(target[active].panes.len(), 2);
     }

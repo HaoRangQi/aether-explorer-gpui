@@ -12,9 +12,13 @@ use std::{
 };
 
 mod category_settings;
+mod closed_tabs;
 mod directory_responsiveness;
+mod dual_pane;
+mod file_trays;
 mod native_menus;
 mod native_pickers;
+mod native_share;
 mod notices;
 mod open_with;
 mod operation_review;
@@ -73,11 +77,16 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("category-settings") => category_settings::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("native-pickers") => native_pickers::run(handle, &entity, &mut completed, cx).await,
+            Ok("native-share") => native_share::run(handle, &entity, &mut completed, cx).await,
             Ok("notices") => notices::run(handle, &entity, &mut completed, cx).await,
             Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("quick-jump") => quick_jump::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("closed-tabs") => closed_tabs::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("dual-pane") => dual_pane::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("file-trays") => file_trays::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("file-trays-reload") => file_trays::reload(handle, &entity, &mut completed, cx).await,
             Ok("window-landing") => tab_windows::window_landing::run(handle, &entity, &mut completed, cx).await,
             Ok("single-tab-transfer" | "single-tab-native") => tab_windows::single_tab_transfer::run(handle, &entity, &mut completed, cx).await,
             Ok("zoom") => zoom::run(handle, &entity, &root, &mut completed, cx).await,
@@ -95,6 +104,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("directory-responsiveness") => "Native macOS frame loop during directory navigation",
             Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
             Ok("native-menus") => "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",
+            Ok("native-share") => "GPUI selection setup; AppKit postEvent toolbar clicks; real NSMenu item target dispatch; external native Escape cancels all three NSSharingServicePicker popovers; completion comes from the production delegate",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
         };
         let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":input, "completed":completed, "error":error});
@@ -211,7 +221,11 @@ fn row(
             .iter()
             .find(|entry| entry.display_name == name)
             .map(|entry| entry.key.clone())?;
-        this.pointer.rows.borrow().get(&key).copied()
+        this.pointer
+            .rows
+            .borrow()
+            .get(&(this.tab().pane().id, key))
+            .copied()
     })?
     .with_context(|| format!("row {name} is not rendered"))?;
     pointer(handle, bounds.center(), modifiers, clicks, cx)
@@ -471,7 +485,9 @@ async fn run(
         entity,
         cx,
         "clear button restores the file list",
-        |this| this.tab().query.is_empty() && this.tab().pane().projected.indices.len() == 5,
+        |this| {
+            this.tab().browser().query.is_empty() && this.tab().pane().projected.indices.len() == 5
+        },
     )
     .await?;
     completed.push("search-clear-button-restores-unfiltered-list");

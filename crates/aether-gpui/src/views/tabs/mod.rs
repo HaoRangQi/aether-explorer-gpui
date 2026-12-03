@@ -1,5 +1,9 @@
 //! Browser sessions move between windows; native handles never become tab state.
-use crate::{app::Explorer, state::Page, views::native::Windows};
+use crate::{
+    app::Explorer,
+    state::{Page, closed_tabs::ClosedTabs, tab_transfer},
+    views::native::Windows,
+};
 use aether_platform_macos::window_drag::{self as native, ScreenPoint, ScreenRect};
 use gpui_kit::{prelude::*, *};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -102,7 +106,7 @@ impl Explorer {
         self.native_preview = None;
         self.quick_look_session = None;
         self.preview_text = None;
-        let query = self.tab().query.clone();
+        let query = self.tab().browser().query.clone();
         self.search_input
             .update(cx, |input, cx| input.set_value(query, window, cx));
         // Every column needs a fresh subscription; existing rows stay visible until replacement.
@@ -113,5 +117,38 @@ impl Explorer {
         self.load_preview(window, cx);
         self.focus.focus(window, cx);
         cx.notify();
+    }
+
+    /// Reopen one lightweight record in this window. The restored tab gets a
+    /// fresh identity; late callbacks belonging to the closed tab are rejected.
+    pub(crate) fn reopen_closed_tab(
+        &mut self,
+        id: Option<u64>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.reopen_closed_tab_allowed() {
+            return;
+        }
+        let profile = self.paths.data.clone();
+        if cx.try_global::<ClosedTabs>().is_none() {
+            cx.set_global(ClosedTabs::default());
+        }
+        let Some(record) = cx.global_mut::<ClosedTabs>().take(&profile, id) else {
+            return;
+        };
+        let tab = record.restore();
+        if !self.tabs.is_empty() {
+            tab_transfer::suspend(self.tab_mut());
+        }
+        self.path_editing = false;
+        self.tabs.push(tab);
+        self.active_tab = self.tabs.len() - 1;
+        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
+        self.resume_tab(window, cx);
+    }
+
+    fn reopen_closed_tab_allowed(&self) -> bool {
+        self.dialog.is_none() && !self.path_editing && !self.settings_saving && !self.settings_dirty
     }
 }

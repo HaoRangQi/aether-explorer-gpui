@@ -4,7 +4,7 @@ use aether_core::settings::{FILE_GRID_ZOOM_MIN, FILE_ZOOM_MAX, FILE_ZOOM_MIN, FI
 impl ViewMode {
     pub fn zoom_key(self) -> &'static str {
         match self {
-            Self::List => "listZoom",
+            Self::List | Self::Dual => "listZoom",
             Self::Grid => "gridZoom",
             Self::Columns => "columnZoom",
         }
@@ -13,7 +13,7 @@ impl ViewMode {
     pub fn minimum_zoom_percent(self) -> i32 {
         match self {
             Self::Grid => FILE_GRID_ZOOM_MIN,
-            Self::List | Self::Columns => FILE_ZOOM_MIN,
+            Self::List | Self::Columns | Self::Dual => FILE_ZOOM_MIN,
         }
     }
 }

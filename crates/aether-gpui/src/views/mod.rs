@@ -2,10 +2,12 @@ pub mod appearance;
 pub mod chrome;
 pub mod contextmenu;
 pub mod dialogs;
+mod dual_pane;
 pub mod expressive;
 pub mod extensions;
 pub mod file_actions;
 pub(crate) mod file_tasks;
+pub(crate) mod file_trays;
 pub mod files;
 pub mod interaction;
 pub mod native;
@@ -16,6 +18,7 @@ pub mod providers;
 pub(crate) mod quick_jump;
 mod scrollbars;
 pub mod settings;
+mod share;
 mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod tabs;
@@ -40,6 +43,8 @@ pub fn icon(name: &str) -> Icon {
 }
 impl Render for Explorer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(feature = "ui-profiler")]
+        let _phase = crate::ui_test::phase_timing::Phase::begin("render");
         if self.first_render {
             self.first_render = false;
             crate::app::startup_trace("first frame rendered");
@@ -51,7 +56,7 @@ impl Render for Explorer {
             Page::History => self.render_history(window, cx),
             Page::Storage => self.render_storage(window, cx),
         };
-        div()
+        let root = div()
             .id("aether-workspace")
             .key_context("Explorer")
             .track_focus(&self.workspace_focus)
@@ -92,6 +97,9 @@ impl Render for Explorer {
             .on_action(
                 cx.listener(|this, _: &CloseTab, window, cx| this.request_close_tab(window, cx)),
             )
+            .on_action(cx.listener(|this, _: &ReopenClosedTab, window, cx| {
+                this.reopen_closed_tab(None, window, cx);
+            }))
             .on_action(cx.listener(|this, _: &Refresh, window, cx| {
                 if this.navigation_shortcuts_allowed(window, cx) {
                     this.load_active(cx);
@@ -211,6 +219,11 @@ impl Render for Explorer {
                     this.set_view(ViewMode::Columns, cx);
                 }
             }))
+            .on_action(cx.listener(|this, _: &DualMode, window, cx| {
+                if this.navigation_shortcuts_allowed(window, cx) {
+                    this.set_view(ViewMode::Dual, cx);
+                }
+            }))
             .on_action(cx.listener(|this, _: &ToggleHidden, window, cx| {
                 if !this.navigation_shortcuts_allowed(window, cx) {
                     return;
@@ -321,6 +334,9 @@ impl Render for Explorer {
             )
             .when(self.dialog.is_some(), |d| {
                 d.child(self.render_dialog(window, cx))
-            })
+            });
+        #[cfg(feature = "ui-profiler")]
+        let root = crate::ui_test::phase_timing::probe(root);
+        root
     }
 }

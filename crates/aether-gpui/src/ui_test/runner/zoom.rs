@@ -21,12 +21,16 @@ fn entry_bounds(
             .entries
             .iter()
             .find(|entry| entry.display_name == name)?;
-        this.pointer.rows.borrow().get(&entry.key).copied()
+        this.pointer
+            .rows
+            .borrow()
+            .get(&(this.tab().pane().id, entry.key.clone()))
+            .copied()
     })?
     .with_context(|| format!("{name} has no rendered bounds"))
 }
 
-fn scroll(
+pub(super) fn scroll(
     handle: AnyWindowHandle,
     position: Point<Pixels>,
     delta: ScrollDelta,
@@ -174,7 +178,7 @@ async fn mode_inputs(
             .pointer
             .rows
             .borrow()
-            .contains_key(&anchor))?,
+            .contains_key(&(this.tab().pane().id, anchor.clone())))?,
         "zoom lost the first visible entry in {setting}"
     );
     ensure!(
@@ -296,7 +300,7 @@ async fn input_scope(
     key(handle, "cmd-a", cx)?;
     key(handle, "backspace", cx)?;
     wait(handle, entity, cx, "clear zoom search", |this| {
-        this.tab().query.is_empty()
+        this.tab().browser().query.is_empty()
     })
     .await?;
     go(handle, entity, root, cx).await?;

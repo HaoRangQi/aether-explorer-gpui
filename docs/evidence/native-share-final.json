@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 29244,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/remaining-wrapup-20261203/native-share-final/profile/interaction-1796266054883",
+  "input": "GPUI selection setup; AppKit postEvent toolbar clicks; real NSMenu item target dispatch; external native Escape cancels all three NSSharingServicePicker popovers; completion comes from the production delegate",
+  "completed": [
+    "empty selection disables Share",
+    "toolbar presents the system services for both exact file URLs and stays live",
+    "cancelling and reopening preserves both files and releases the previous picker",
+    "native file menu uses the same system picker and frozen selection"
+  ],
+  "error": null
+}

@@ -50,6 +50,7 @@ pub fn register_menus(cx: &mut App) {
             MenuItem::action(tr("打开"), OpenSelection),
             MenuItem::action(tr("重命名"), Rename),
             MenuItem::action(tr("关闭标签"), CloseTab),
+            MenuItem::action(tr("重新打开关闭的标签"), ReopenClosedTab),
             MenuItem::separator(),
             MenuItem::action(tr("移到废纸篓"), TrashFiles),
         ]),
@@ -63,6 +64,7 @@ pub fn register_menus(cx: &mut App) {
             MenuItem::action(tr("列表"), ListMode),
             MenuItem::action(tr("网格"), GridMode),
             MenuItem::action(tr("分栏"), ColumnMode),
+            MenuItem::action(tr("双栏"), DualMode),
             MenuItem::action(tr("刷新"), Refresh),
             MenuItem::action(tr("文件信息"), ShowInfo),
             MenuItem::action(tr("显示隐藏文件"), ToggleHidden),
@@ -81,6 +83,7 @@ pub fn register_menus(cx: &mut App) {
 }
 pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
     cx.set_global(Windows::default());
+    cx.set_global(crate::state::closed_tabs::ClosedTabs::default());
     register_menus(cx);
     let guard = services.clone();
     let _ = aether_platform_macos::updater::set_installation_guard(Rc::new(move || {

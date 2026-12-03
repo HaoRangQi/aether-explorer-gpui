@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final",
+  "type": "native-and-regression",
+  "source": "docs/evidence/file-trays-verification.json",
+  "summary": "277工作区通过/2既有忽略、60原生通过、22迁移与集合专项；真实重启/双窗/窄宽画面已验收",
+  "verifier": "root 実行测试与原生检查；独立静态复核"
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-03-file-trays",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-03-file-trays/todo-checkpoint-draft.json",
+  "resumeInstruction": "本任务不再重复实现；若后续整合，以本分支源码和最终证据为基准",
+  "knownPartialWork": [
+    "Store和迁移22专项，工作区277PASS/2既有ignored",
+    "最终独立binary原生暂存7+同profile重启5，消费者48，合计60PASS",
+    "Clippy/默认feature/fmt/diff通过；窄宽截图已目视；ADR和DESIGN/STATUS/README同步"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-03-file-trays/10-intent.md",
+    "docs/aegis/work/2026-12-03-file-trays/20-checkpoint.md",
+    "docs/aegis/work/2026-12-03-file-trays/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "正常安装包和日常profile未改；性能和原生分享未因此完成"
+  ]
+}

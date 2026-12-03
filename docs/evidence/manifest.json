@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-02",
+  "asOf": "2026-12-03",
   "currentBuild": 8,
   "currentReports": [
     "native-menu-native-pickers.json",
@@ -27,7 +27,13 @@
     "rustyfiles-refresh-native.json",
     "rustyfiles-quick-jump.json",
     "directory-responsiveness.md",
-    "directory-snapshots.md"
+    "directory-snapshots.md",
+    "file-trays-verification.json",
+    "native-share-final.json",
+    "remaining-wrapup-native-menus.json",
+    "remaining-wrapup-standard.json",
+    "directory-journal-20261203.md",
+    "directory-cpu-20261203.json"
   ],
   "assets": [
     "IMPLEMENTATION-STATE.json",
@@ -322,7 +328,22 @@
     "directory-snapshots/frame-state-100ms.json",
     "directory-snapshots/frame-state-50ms.json",
     "directory-snapshots/coalescing-final-analysis.json",
-    "directory-snapshots/frame-state-50ms-analysis.json"
+    "directory-snapshots/frame-state-50ms-analysis.json",
+    "file-trays-verification.json",
+    "file-trays-native.json",
+    "file-trays-reload.json",
+    "file-trays-standard.json",
+    "file-trays-quick-transfer.json",
+    "file-trays-dual-pane.json",
+    "file-trays-closed-tabs.json",
+    "file-trays-native-menus.json",
+    "file-trays-narrow.png",
+    "file-trays-wide.png",
+    "native-share-final.json",
+    "remaining-wrapup-native-menus.json",
+    "remaining-wrapup-standard.json",
+    "directory-journal-20261203.md",
+    "directory-cpu-20261203.json"
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",

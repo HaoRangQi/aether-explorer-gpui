@@ -58,13 +58,7 @@ impl Explorer {
             }
             CloseRequest::CloseTab => {
                 self.path_editing = false;
-                if self.tabs.len() == 1 {
-                    self.close_tab(window, cx);
-                } else {
-                    self.tabs.remove(self.active_tab);
-                    self.active_tab = self.active_tab.min(self.tabs.len() - 1);
-                    self.activate_tab(self.active_tab, window, cx);
-                }
+                self.close_tab(window, cx);
             }
         }
     }

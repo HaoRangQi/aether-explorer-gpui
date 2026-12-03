@@ -11,8 +11,11 @@ pub mod metadata;
 pub mod paths;
 pub mod permissions;
 pub mod preview;
+pub mod share;
 pub mod status_item;
 pub mod terminal;
+#[cfg(feature = "test-support")]
+pub mod test_timing;
 pub mod thumbnails;
 pub mod trash_service;
 pub mod updater;

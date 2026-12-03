@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "DESIGN.md",
+    "docs/aegis/plans/2026-12-03-native-share.md",
+    "docs/aegis/adr/implemented/bug-fix/2026-12-01-native-menu-reentrancy.md",
+    "docs/evidence/directory-journal-20261203.md"
+  ],
+  "whyRelevant": "Baseline read-set requires agent review.",
+  "missingAuthority": []
+}

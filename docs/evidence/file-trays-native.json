@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 18095,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-render/file-trays/interaction-1796262965644",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "toolbar opens named file trays",
+    "three directories collected into two trays; duplicates and same names preserved correctly",
+    "named tray rename preserves references",
+    "multi-tray copy freezes five sources and cancellation changes no files",
+    "confirmed Keep both copies all five files and keeps six tray references",
+    "same-path replacement blocks the whole selection without rebinding",
+    "active dual-pane move uses recorded effects; skipped source stays; copied source references clean precisely"
+  ],
+  "error": null
+}

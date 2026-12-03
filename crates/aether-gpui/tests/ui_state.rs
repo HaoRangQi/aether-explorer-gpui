@@ -334,9 +334,9 @@ fn non_utf8_filename_identity_is_never_reconstructed_from_display() {
 fn tabs_hold_independent_queries_and_collection_identity() {
     let mut a = Tab::new(Location::Collection(CollectionId::Favorites));
     let b = Tab::new(Location::Collection(CollectionId::Favorites));
-    a.query = "report".into();
+    a.browser_mut().query = "report".into();
     assert_ne!(a.id, b.id);
-    assert!(b.query.is_empty());
+    assert!(b.browser().query.is_empty());
     assert!(matches!(
         b.pane().location,
         Location::Collection(CollectionId::Favorites)

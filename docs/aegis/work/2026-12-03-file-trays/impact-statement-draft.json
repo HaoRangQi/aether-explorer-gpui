@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["storage", "core file trays", "GPUI", "shared file tasks"],
+  "owners": ["Store 持久化引用", "窗口持有 UI 快照", "现有预检和共享任务执行文件操作"],
+  "invariants": ["加入/移出/清空/删区不碰原件", "复制保留引用", "移动只按本次已记录成功 effect 清理", "换对象整批阻断", "同对象当前版本供预检、确认后仍严格校验"],
+  "compatBoundary": "schema v1 先一致性备份再事务迁移到 v2；普通快捷传送/剪贴板入口保留；正常 profile 和应用包不变",
+  "nonGoals": ["替换执行器", "安装发布", "远程或云同步"]
+}

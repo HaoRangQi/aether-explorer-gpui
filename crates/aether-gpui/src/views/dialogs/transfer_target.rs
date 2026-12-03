@@ -278,7 +278,9 @@ impl Explorer {
                     ),
             );
         }
-        if self.operation_conflict
+        // 保留已出现的策略选择，重预检时不能移除当前键盘焦点所在的按钮。
+        if draft.conflicts_seen
+            || self.operation_conflict
             || self.operation_plan.as_ref().is_some_and(|plan| {
                 plan.items().iter().any(|item| {
                     item.destination_identity.is_some() && item.source != item.destination

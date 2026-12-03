@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "native-share",
+  "type": "native-ui",
+  "source": "docs/evidence/native-share-final.json",
+  "summary": "原生分享4项通过：真实外部Escape取消3次，生产delegate完成，精确文件URL与菜单复用通过；截图已目视。",
+  "verifier": "codex:原始报告读回及cua-driver观察"
+}

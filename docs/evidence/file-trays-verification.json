@@ -1,0 +1,86 @@
+{
+  "asOf": "2026-12-03",
+  "scope": "Multiple persistent local file trays; source candidate only",
+  "branch": "feat/remaining-delivery-20261203",
+  "baseline": "0a4e039a82cf26b1e328cfaa9c3d82a1f7253144",
+  "workspaceTests": {
+    "passed": 277,
+    "failed": 0,
+    "ignored": 2,
+    "log": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-workspace-test.log"
+  },
+  "native": {
+    "passed": true,
+    "checks": 60,
+    "reports": [
+      {
+        "report": "file-trays-native.json",
+        "passed": true,
+        "checks": 7,
+        "source": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-render/file-trays/report.json"
+      },
+      {
+        "report": "file-trays-reload.json",
+        "passed": true,
+        "checks": 5,
+        "source": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-reload/report.json"
+      },
+      {
+        "report": "file-trays-standard.json",
+        "passed": true,
+        "checks": 15,
+        "source": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-native/standard/report.json"
+      },
+      {
+        "report": "file-trays-quick-transfer.json",
+        "passed": true,
+        "checks": 10,
+        "source": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-native/quick-transfer/report.json"
+      },
+      {
+        "report": "file-trays-dual-pane.json",
+        "passed": true,
+        "checks": 10,
+        "source": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-native/dual-pane/report.json"
+      },
+      {
+        "report": "file-trays-closed-tabs.json",
+        "passed": true,
+        "checks": 5,
+        "source": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-native/closed-tabs/report.json"
+      },
+      {
+        "report": "file-trays-native-menus.json",
+        "passed": true,
+        "checks": 8,
+        "source": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-native/native-menus/report.json"
+      }
+    ],
+    "inputBoundary": "GPUI dispatch; native menus use AppKit self-window events. No physical multi-volume fault test."
+  },
+  "codeChecks": {
+    "clippyAllTargets": "passed -D warnings; ui-profiler",
+    "productionAllTargets": "passed without extra feature",
+    "format": "passed",
+    "diffWhitespace": "passed",
+    "build": "passed ui-profiler; final standalone binary tested",
+    "docsCandidate": "passed identical link/evidence/index checks over tracked plus current Aegis/candidate assets; no staging",
+    "docsGitTrackedOnly": "fails on unstaged new documents/assets; preserved log"
+  },
+  "buildLog": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-build.log",
+  "binary": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/aether-gpui-file-trays",
+  "review": "Independent core and GPUI static review; focus candidate reproduced and fixed with native coverage",
+  "migration": "v1->v2; consistent WAL-inclusive backup; rollback/failure/concurrent-opener tests",
+  "notPerformed": [
+    "install",
+    "publish",
+    "daily profile migration",
+    "physical external-volume disconnect",
+    "VoiceOver speech",
+    "coverage percentage"
+  ],
+  "screenshots": [
+    "file-trays-narrow.png",
+    "file-trays-wide.png"
+  ]
+}

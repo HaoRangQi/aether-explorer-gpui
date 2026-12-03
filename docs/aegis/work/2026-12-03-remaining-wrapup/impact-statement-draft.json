@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "platform-macos",
+    "gpui"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "不在GPUI借用或主dispatch执行帧内阻塞原生追踪；性能修复必须有同期因果证据"
+  ],
+  "compatBoundary": "保留现有未提交功能；仅隔离profile和唯一gpui-build；不安装或提交推送",
+  "nonGoals": [
+    "UI-demo",
+    "安装发布"
+  ]
+}

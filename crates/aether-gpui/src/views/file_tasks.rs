@@ -30,6 +30,23 @@ impl Explorer {
         created_target: Option<(u64, PathBuf)>,
         cx: &mut Context<Self>,
     ) -> bool {
+        self.submit_recorded_plan_with_trays(plan, clipboard, created_target, Vec::new(), cx)
+    }
+
+    pub(crate) fn submit_recorded_plan_with_trays(
+        &mut self,
+        plan: OperationPlan,
+        clipboard: Option<ClipboardSnapshot>,
+        created_target: Option<(u64, PathBuf)>,
+        tray_items: Vec<aether_core::file_trays::FileTrayItem>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let moving_trays = !tray_items.is_empty()
+            && matches!(
+                plan.operation(),
+                aether_core::operations::FileOperation::Move { .. }
+            );
+        let tray_events = self.services.tray_events.clone();
         let title = match plan.operation() {
             aether_core::operations::FileOperation::Copy { sources, .. } => {
                 format!("复制 {} 项", sources.len())
@@ -49,7 +66,7 @@ impl Explorer {
         match self
             .services
             .submit_task(id.clone(), title, move |context| {
-                let result = execute_recorded_operation(
+                let mut result = execute_recorded_operation(
                     &store,
                     &confirmed,
                     &MacAtomicFs,
@@ -58,6 +75,17 @@ impl Explorer {
                     "manual",
                     &history_title,
                 );
+                if moving_trays {
+                    if let Ok(result) = result.as_mut() {
+                        let operation = result.operation_id.clone();
+                        if let Err(error) = store.reconcile_file_tray_move(&operation, &tray_items) {
+                            result.warnings.push(aether_core::AppError::internal(format!(
+                                "文件已处理，但暂存引用清理失败；请检查操作历史后手动移出 / Tray cleanup failed: {error}"
+                            )));
+                        }
+                    }
+                    let _ = tray_events.send(());
+                }
                 let _ = store.purge_history(days, max);
                 result
             }) {

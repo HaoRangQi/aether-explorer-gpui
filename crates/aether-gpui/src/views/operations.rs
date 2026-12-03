@@ -201,7 +201,16 @@ impl Explorer {
             return false;
         };
         let clipboard = self.clipboard_snapshot.take();
-        self.submit_recorded_plan(plan, clipboard, None, cx)
+        let tray_items = if self.dialog == Some(Dialog::TransferTarget) {
+            self.transfer_target
+                .draft
+                .as_ref()
+                .map(|draft| draft.tray_items.clone())
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        self.submit_recorded_plan_with_trays(plan, clipboard, None, tray_items, cx)
     }
     pub fn quick_look(&mut self, cx: &mut Context<Self>) {
         if !self.settings.bool("enableSpacePreview") {

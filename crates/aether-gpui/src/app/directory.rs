@@ -286,6 +286,7 @@ impl Explorer {
             return false;
         };
         let tab = &mut self.tabs[tab_index];
+        let query = tab.browser_for(pane_index).query.to_lowercase();
         let pane = &mut tab.panes[pane_index];
         let read_finished = match event {
             DirectoryEvent::Batch { entries, .. } => {
@@ -294,7 +295,6 @@ impl Explorer {
                     delivered_entries = entries.len();
                 }
                 let start = pane.entries.len();
-                let query = tab.query.to_lowercase();
                 #[cfg(feature = "visual-test")]
                 if Arc::strong_count(&pane.entries) > 1 {
                     crate::ui_test::responsiveness::shared_append(request, start);
@@ -396,7 +396,7 @@ impl Explorer {
         };
     }
     pub fn set_group(&mut self, group: projection::Group, cx: &mut Context<Self>) {
-        self.tab_mut().group = group;
+        self.tab_mut().browser_mut().group = group;
         self.sort_menu = false;
         if group != projection::Group::Application {
             self.reproject(cx);
@@ -421,7 +421,13 @@ impl Explorer {
                 let batch = this
                     .update(cx, |this, _| {
                         if !this.tabs.iter().any(|t| {
-                            t.accepts(request) && t.group == projection::Group::Application
+                            t.accepts(request)
+                                && t.panes
+                                    .iter()
+                                    .position(|p| p.id == request.pane_id)
+                                    .is_some_and(|index| {
+                                        t.browser_for(index).group == projection::Group::Application
+                                    })
                         }) {
                             return None;
                         }
@@ -457,11 +463,15 @@ impl Explorer {
                     .await;
             }
             let _ = this.update(cx, |this, cx| {
-                if let Some(tab) = this
-                    .tabs
-                    .iter_mut()
-                    .find(|t| t.accepts(request) && t.group == projection::Group::Application)
-                {
+                if let Some(tab) = this.tabs.iter_mut().find(|t| {
+                    t.accepts(request)
+                        && t.panes
+                            .iter()
+                            .position(|p| p.id == request.pane_id)
+                            .is_some_and(|index| {
+                                t.browser_for(index).group == projection::Group::Application
+                            })
+                }) {
                     let pane = tab
                         .panes
                         .iter_mut()
@@ -475,7 +485,7 @@ impl Explorer {
         .detach();
     }
     pub fn cycle_sort(&mut self, sort: projection::Sort, cx: &mut Context<Self>) {
-        let tab = self.tab_mut();
+        let tab = self.tab_mut().browser_mut();
         if tab.sort == sort {
             if tab.descending {
                 tab.sort = projection::Sort::Unsorted;
@@ -515,12 +525,13 @@ impl Explorer {
         let Some(tab) = self.tabs.iter_mut().find(|tab| tab.accepts(key)) else {
             return;
         };
-        let pane = tab
+        let index = tab
             .panes
-            .iter_mut()
-            .find(|pane| pane.id == key.pane_id)
+            .iter()
+            .position(|pane| pane.id == key.pane_id)
             .unwrap();
-        if let Some(request) = pane.projection_queue.request(source, &tab.query) {
+        let query = tab.browser_for(index).query.clone();
+        if let Some(request) = tab.panes[index].projection_queue.request(source, &query) {
             self.project_pane(key, request, cx);
         }
     }
@@ -529,7 +540,9 @@ impl Explorer {
         let Some(tab) = self.tabs.iter().find(|t| t.accepts(key)) else {
             return;
         };
-        let pane = tab.panes.iter().find(|p| p.id == key.pane_id).unwrap();
+        let index = tab.panes.iter().position(|p| p.id == key.pane_id).unwrap();
+        let pane = &tab.panes[index];
+        let browser = tab.browser_for(index);
         let finishes_read = !matches!(request.source, ProjectionSource::ViewChange);
         let replacing = matches!(request.source, ProjectionSource::Replacement(_));
         let entries = match &request.source {
@@ -541,10 +554,10 @@ impl Explorer {
         let category_filter = pane.category_filter;
         metadata.category_filter = category_filter;
         let store = self.services.store.clone();
-        let query = tab.query.clone();
-        let sort = tab.sort;
-        let group = tab.group;
-        let descending = tab.descending;
+        let query = browser.query.clone();
+        let sort = browser.sort;
+        let group = browser.group;
+        let descending = browser.descending;
         let query_copy = query.clone();
         self.job(
             move || {
@@ -560,17 +573,23 @@ impl Explorer {
                 let Some(tab) = this.tabs.iter_mut().find(|t| t.accepts(key)) else {
                     return;
                 };
-                let pane = tab.panes.iter_mut().find(|p| p.id == key.pane_id).unwrap();
-                let matches_view = tab.query == query_copy
-                    && pane.category_filter == category_filter
-                    && tab.sort == sort
-                    && tab.group == group
-                    && tab.descending == descending;
+                let index = tab.panes.iter().position(|p| p.id == key.pane_id).unwrap();
+                let browser = tab.browser_for(index);
+                let current_query = browser.query.clone();
+                let matches_options = current_query == query_copy
+                    && browser.sort == sort
+                    && browser.group == group
+                    && browser.descending == descending;
+                let pane = &mut tab.panes[index];
+                let matches_view = matches_options && pane.category_filter == category_filter;
                 let current =
                     matches_view && (replacing || Arc::ptr_eq(&pane.entries, &input_entries));
                 // 普通查询仍由原有 debounce 请求；读取终态和同条件的新快照只续接一项。
                 let retry = !current && (finishes_read || matches_view);
-                match pane.projection_queue.complete(request, retry, &tab.query) {
+                match pane
+                    .projection_queue
+                    .complete(request, retry, &current_query)
+                {
                     ProjectionCompletion::Next(next) => {
                         this.project_pane(key, next, cx);
                         return;

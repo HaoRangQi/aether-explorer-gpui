@@ -68,7 +68,7 @@ fn tab_center(
     })?
     .context("tab is not rendered")
 }
-fn windows(cx: &mut AsyncApp) -> Vec<(AnyWindowHandle, Entity<Explorer>)> {
+pub(super) fn windows(cx: &mut AsyncApp) -> Vec<(AnyWindowHandle, Entity<Explorer>)> {
     cx.update(|cx| {
         cx.global::<crate::views::native::Windows>()
             .0
@@ -182,8 +182,8 @@ pub(super) async fn run(
         .await;
     let before = inspect(handle, entity, cx, |this, _, _| {
         (
-            this.tab().query.clone(),
-            this.tab().history.clone(),
+            this.tab().browser().query.clone(),
+            this.tab().browser().history.clone(),
             this.tab().pane().selection.selected.clone(),
             this.tab().mode,
             this.tab().pane().generation,
@@ -207,8 +207,8 @@ pub(super) async fn run(
     let after = inspect(detached, &detached_entity, cx, |this, _, _| {
         (
             this.tab().id,
-            this.tab().query.clone(),
-            this.tab().history.clone(),
+            this.tab().browser().query.clone(),
+            this.tab().browser().history.clone(),
             this.tab().pane().selection.selected.clone(),
             this.tab().mode,
             this.tab().pane().generation,
@@ -629,7 +629,7 @@ pub(super) async fn run(
                 .clone();
             this.receive_directory(request, Ok(vec![entry].into()), cx);
             // Compete with an old-list sort and a new search while replacement is pending.
-            this.tab_mut().query = "scroll-000".into();
+            this.tab_mut().browser_mut().query = "scroll-000".into();
             this.reproject(cx);
             let pane = this.tab().pane();
             pane.projected
@@ -659,7 +659,7 @@ pub(super) async fn run(
     .await?;
     guarded.update(cx, |_, _, cx| {
         guarded_entity.update(cx, |this, cx| {
-            this.tab_mut().query.clear();
+            this.tab_mut().browser_mut().query.clear();
             this.load_pane_contents(0, true, cx);
         })
     })?;
