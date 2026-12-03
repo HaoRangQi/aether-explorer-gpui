@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-03-remaining-wrapup",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-03-remaining-wrapup/todo-checkpoint-draft.json",
+  "resumeInstruction": "先读 90-evidence.md；所有构建和原生会话已结束，gpui-build 已清理。主机恢复正常负载后直接复用 ../remaining-wrapup-20261203/aether-gpui-cpu-release，串行执行同夹具普通/压力复验；不重复已通过的分享和工作区验收，不安装发布。",
+  "knownPartialWork": [
+    "原生分享最终4项通过与真实Escape取消重开",
+    "工作区279通过、2既有忽略；Clippy、默认feature与fmt通过",
+    "最终原生菜单8/8、标准交互15/15；菜单测试源窗时序修复已回归",
+    "4轮24场景功能通过、journal无丢失；同期CPU/线程观察支持调度竞争，低负载延迟验收仍开放",
+    "独立debug/release已保留，7.91GiB构建缓存已清理"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-03-remaining-wrapup/10-intent.md",
+    "docs/aegis/work/2026-12-03-remaining-wrapup/20-checkpoint.md",
+    "docs/aegis/work/2026-12-03-remaining-wrapup/todo-checkpoint-draft.json",
+    "docs/aegis/work/2026-12-03-remaining-wrapup/90-evidence.md"
+  ],
+  "unsafeToAssume": [
+    "旧长间隔无同期证据，不因新轮次未重现而宣称已归因；当前机器高负载与swap须随测量记录",
+    "当前功能通过不等于低负载延迟通过；性能未暂停也未完成",
+    "Git tracked-only文档检查已在用户授权本地提交后通过；本地提交不表示已推送、合并或更新正常安装包"
+  ]
+}

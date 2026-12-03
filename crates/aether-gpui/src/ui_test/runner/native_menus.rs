@@ -31,7 +31,7 @@ fn button(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     Ok(())
 }
 
-async fn interact(
+pub(super) async fn interact(
     handle: AnyWindowHandle,
     action: Option<i64>,
     cx: &mut AsyncApp,
@@ -75,8 +75,15 @@ async fn interact(
                     .timer(Duration::from_millis(20))
                     .await;
             }
-            if handle.update(cx, |_, _, _| ()).is_ok() {
-                polish::frames(handle, cx, 4).await?;
+            for _ in 0..4 {
+                cx.background_executor()
+                    .timer(Duration::from_millis(16))
+                    .await;
+                // 合并动作可以在让出执行权时关闭源窗；每次等待后再检查。
+                if handle.update(cx, |_, _, _| ()).is_err() {
+                    break;
+                }
+                draw(handle, cx)?;
             }
             ensure!(!menu::is_open(), "native menu remained after dismissal");
             return Ok(entries.borrow().clone());
@@ -196,7 +203,7 @@ pub(super) async fn run(
         this.pointer
             .rows
             .borrow()
-            .get(&selected.key)
+            .get(&(this.tab().pane().id, selected.key))
             .copied()
             .unwrap()
     })?;

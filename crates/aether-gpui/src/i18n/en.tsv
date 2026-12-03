@@ -28,6 +28,8 @@ AI 文件助手	AI file assistant
 新建标签	New tab
 新建窗口	New window
 关闭标签	Close tab
+重新打开关闭的标签	Reopen closed tab
+最近关闭的标签	Recently closed tabs
 关闭预览	Close preview
 关闭	Close
 收起	Collapse
@@ -336,3 +338,5 @@ macOS 会保护部分目录。仅在需要访问这些目录时授予完整磁�
 樱粉	Blush
 晴空	Sky
 蜜桃	Peach
+双栏	Dual pane
+对侧目录	Opposite pane

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "cpu-attribution",
+  "type": "native-performance",
+  "source": "docs/evidence/directory-cpu-20261203.json",
+  "summary": "4轮24场景功能通过、journal无丢失；阶段wall远大于主线程CPU，414同期内核CPU对照通过，支持系统调度竞争；低负载延迟验收仍开放。",
+  "verifier": "codex:原始measurement、libproc及host记录对齐计算"
+}

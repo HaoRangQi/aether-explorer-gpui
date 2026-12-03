@@ -6,7 +6,7 @@ pub fn is_running_smoke() -> bool {
     cfg!(feature = "visual-test")
         && std::env::args_os().any(|argument| argument == "--ui-smoke")
         // This scenario exercises the production AppKit tracking and hit-test path.
-        && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "directory-responsiveness"))
+        && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "directory-responsiveness" | "closed-tabs" | "native-share"))
 }
 
 pub fn probe(id: impl Into<ElementId>, element: impl IntoElement) -> AnyElement {
@@ -94,3 +94,6 @@ pub mod runner;
 
 #[cfg(feature = "visual-test")]
 pub(crate) mod responsiveness;
+
+#[cfg(feature = "ui-profiler")]
+pub(crate) mod phase_timing;

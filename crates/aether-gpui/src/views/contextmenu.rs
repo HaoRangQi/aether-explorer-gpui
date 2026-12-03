@@ -45,12 +45,12 @@ fn menu_groups(context: bool, selected: bool) -> Vec<&'static [FileAction]> {
     } else {
         vec![
             &[Open, OpenWith, Rename, OpenInTab, OpenInWindow],
-            &[Copy, Cut, CopyTo, MoveTo, Duplicate],
+            &[Copy, Cut, CopyTo, MoveTo, Duplicate, AddToTray],
             &[
                 Extract, Compress, Terminal, Info, CopyNames, CopyPaths, Favorite,
             ],
             &[Tag],
-            &[QuickLook, Reveal],
+            &[QuickLook, Reveal, Share],
             &[Trash],
         ]
     };

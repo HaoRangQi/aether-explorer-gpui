@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 9637,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-native/closed-tabs/interaction-1796262562841",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "transfer is silent and the empty closed-tab menu is disabled",
+    "real close-button probe records exactly one tab",
+    "native submenu restores path, query, Miller columns, active column and selection focus once",
+    "closing again records again and Cmd-Shift-T restores the newest state",
+    "closing the last tab is recorded and Cmd-Shift-T recovers it in a new window"
+  ],
+  "error": null
+}

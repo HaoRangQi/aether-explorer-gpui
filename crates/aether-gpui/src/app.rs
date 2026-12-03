@@ -5,6 +5,7 @@ use crate::{
     services::AppServices,
     state::{
         LoadState, Page, Tab, ViewMode,
+        closed_tabs::ClosedTabs,
         projection::{self},
     },
     theme,
@@ -29,6 +30,7 @@ actions!(
         MoveTabToNewWindow,
         ShowTabWindowMenu,
         CloseTab,
+        ReopenClosedTab,
         Quit,
         Refresh,
         Back,
@@ -48,6 +50,8 @@ actions!(
         ListMode,
         GridMode,
         ColumnMode,
+        DualMode,
+        FocusOtherPane,
         ToggleHidden,
         ShowSettings,
         ShowAI,
@@ -78,6 +82,7 @@ pub enum Dialog {
     DropChoice,
     OpenWith,
     TransferTarget,
+    FileTrays,
     QuickJump,
 }
 
@@ -108,6 +113,7 @@ pub struct Explorer {
     pub preview_text: Option<String>,
     pub preview_generation: u64,
     pub clipboard: Option<(Vec<PathBuf>, bool)>,
+    pub(crate) share_pending: bool,
     pub sort_menu: bool,
     pub more_menu: bool,
     pub open_with_menu: Option<crate::views::contextmenu::FileMenuOrigin>,
@@ -131,6 +137,7 @@ pub struct Explorer {
     pub pending_operation: Option<aether_core::operations::FileOperation>,
     pub(crate) operation_generation: u64,
     pub(crate) transfer_target: crate::state::transfer_target::TransferTargetState,
+    pub(crate) file_trays: crate::state::file_trays::FileTraysState,
     pub(crate) submitted_file_tasks:
         HashMap<String, crate::state::transfer_target::SubmittedFileTask>,
     pub conflict: aether_core::ConflictStrategy,
@@ -203,6 +210,7 @@ impl Explorer {
             "extension-url",
             "transfer-target",
             "transfer-folder",
+            "tray-name",
         ] {
             form.insert(
                 name,
@@ -236,7 +244,7 @@ impl Explorer {
             }),
             cx.subscribe_in(&search_input, window, |this, input, event, _, cx| {
                 if matches!(event, InputEvent::Change) {
-                    this.tab_mut().query = input.read(cx).value().to_string();
+                    this.tab_mut().browser_mut().query = input.read(cx).value().to_string();
                     this.schedule_search(cx);
                 }
             }),
@@ -303,6 +311,7 @@ impl Explorer {
             preview_text: None,
             preview_generation: 0,
             clipboard: None,
+            share_pending: false,
             sort_menu: false,
             more_menu: false,
             open_with_menu: None,
@@ -326,6 +335,7 @@ impl Explorer {
             pending_operation: None,
             operation_generation: 0,
             transfer_target: Default::default(),
+            file_trays: Default::default(),
             submitted_file_tasks: HashMap::new(),
             conflict: aether_core::ConflictStrategy::Abort,
             volumes: Vec::new(),
@@ -362,6 +372,17 @@ impl Explorer {
             quit_when_idle: false,
             tab_ui: Default::default(),
         };
+        this.subscriptions.push(cx.subscribe_in(
+            &this.form["tray-name"],
+            window,
+            |this, _, event, window, cx| {
+                if this.dialog == Some(Dialog::FileTrays)
+                    && matches!(event, InputEvent::PressEnter { .. })
+                {
+                    this.save_file_tray_name(window, cx);
+                }
+            },
+        ));
         this.focus.focus(window, cx);
         this.subscriptions
             .push(cx.observe_window_appearance(window, |this, _, cx| {
@@ -385,6 +406,24 @@ impl Explorer {
         })
         .detach();
         this.bootstrap(cx);
+        let mut tray_events = this.services.tray_events.subscribe();
+        cx.spawn(async move |this, cx| {
+            while let Ok(()) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) =
+                tray_events.recv().await
+            {
+                if this
+                    .update(cx, |this, cx| {
+                        if this.dialog == Some(Dialog::FileTrays) {
+                            this.refresh_file_trays(cx);
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
         this.bootstrap_providers(cx);
         this.bootstrap_connections(cx);
         this.refresh_sidebar_tags(cx);
@@ -545,6 +584,11 @@ impl Explorer {
                     self.preview_generation += 1;
                 }
             }
+            "showHiddenFiles" if self.tab().mode == ViewMode::Dual => {
+                for index in 0..self.tab().panes.len() {
+                    self.load_pane(index, cx);
+                }
+            }
             "showHiddenFiles" => self.load_active(cx),
             "wallpaperUrl" | "wallpaperBlur" => self.load_wallpaper(cx),
             "aiOpsHistoryRetentionDays" | "maxHistorySessions" => {
@@ -607,12 +651,7 @@ impl Explorer {
         if matches!(location, Location::Local(_)) {
             self.remember_recent(location.clone(), cx);
         }
-        let tab = self.tab_mut();
-        if tab.history[tab.history_index] != location {
-            tab.history.truncate(tab.history_index + 1);
-            tab.history.push(location.clone());
-            tab.history_index += 1;
-        }
+        self.tab_mut().browser_mut().record(location.clone());
         self.path_input.update(cx, |state, cx| {
             state.set_value(location_display(&location), window, cx)
         });
@@ -621,12 +660,13 @@ impl Explorer {
     }
     pub fn navigate_history(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
         let tab = self.tab_mut();
-        let index = tab.history_index as isize + delta;
-        if index < 0 || index >= tab.history.len() as isize {
+        let browser = tab.browser_mut();
+        let index = browser.history_index as isize + delta;
+        if index < 0 || index >= browser.history.len() as isize {
             return;
         }
-        tab.history_index = index as usize;
-        let location = tab.history[tab.history_index].clone();
+        browser.history_index = index as usize;
+        let location = browser.history[browser.history_index].clone();
         tab.navigate(location.clone(), false);
         self.path_input.update(cx, |state, cx| {
             state.set_value(location_display(&location), window, cx)
@@ -642,7 +682,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.tab_mut().active_pane = pane_index;
+        self.activate_file_pane(pane_index, window, cx);
         let pane = self.tab_mut().pane_mut();
         pane.selection
             .click(key, &pane.projected.keys, command, shift);
@@ -657,6 +697,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.activate_file_pane(pane_index, window, cx);
         if entry.is_dir {
             if self.tab().mode == ViewMode::Columns {
                 let tab = self.tab_mut();
@@ -701,20 +742,33 @@ impl Explorer {
             self.close_dialog(window, cx);
             return;
         }
+        self.path_editing = false;
+        self.record_closed_tab(cx);
         if self.tabs.len() == 1 {
             window.remove_window();
         } else {
             self.tabs.remove(self.active_tab);
             self.active_tab = self.active_tab.min(self.tabs.len() - 1);
-            cx.notify();
+            self.activate_tab(self.active_tab, window, cx);
         }
     }
-    pub fn set_view(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
-        self.tab_mut().mode = mode;
-        if mode != ViewMode::Columns {
-            self.tab_mut().panes.truncate(1);
-            self.tab_mut().active_pane = 0;
+
+    /// The single history owner for user-initiated closes. Transfers and
+    /// window teardown never reach this method.
+    fn record_closed_tab(&mut self, cx: &mut Context<Self>) {
+        let Some(tab) = self.tabs.get(self.active_tab) else {
+            return;
+        };
+        if cx.try_global::<ClosedTabs>().is_none() {
+            cx.set_global(ClosedTabs::default());
         }
+        cx.global_mut::<ClosedTabs>().record(&self.paths.data, tab);
+    }
+    pub fn set_view(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        if let Some(pane) = self.tab_mut().set_mode(mode) {
+            self.load_pane(pane, cx);
+        }
+        self.pointer.marquee = None;
         cx.notify();
     }
     pub fn show_dialog(&mut self, dialog: Dialog, window: &mut Window, cx: &mut Context<Self>) {
@@ -774,6 +828,7 @@ impl Explorer {
             Dialog::Remote => Some("remote-name"),
             Dialog::Provider => Some("provider-name"),
             Dialog::TransferTarget => Some("transfer-target"),
+            Dialog::FileTrays => Some("tray-name"),
             _ => None,
         };
         if let Some(field) = focus_field {
@@ -787,6 +842,9 @@ impl Explorer {
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Some(Dialog::FileTrays) && !self.dialog_busy {
+            self.file_trays.close();
+        }
         if self.dialog == Some(Dialog::QuickJump) {
             self.quick_jump.close();
         }
@@ -1000,6 +1058,7 @@ pub fn register_keymap(cx: &mut App) {
         KeyBinding::new("cmd-alt-shift-n", MoveTabToNewWindow, Some("Explorer")),
         KeyBinding::new("cmd-alt-t", ShowTabWindowMenu, Some("Explorer")),
         KeyBinding::new("cmd-w", CloseTab, Some("Explorer")),
+        KeyBinding::new("cmd-shift-t", ReopenClosedTab, Some("Explorer")),
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-r", Refresh, Some("Explorer")),
         KeyBinding::new("cmd-[", Back, Some("Explorer")),
@@ -1021,6 +1080,9 @@ pub fn register_keymap(cx: &mut App) {
         KeyBinding::new("cmd-1", ListMode, Some("Explorer")),
         KeyBinding::new("cmd-2", GridMode, Some("Explorer")),
         KeyBinding::new("cmd-3", ColumnMode, Some("Explorer")),
+        KeyBinding::new("cmd-4", DualMode, Some("Explorer")),
+        KeyBinding::new("tab", FocusOtherPane, Some("FilePane && DualPane")),
+        KeyBinding::new("shift-tab", FocusOtherPane, Some("FilePane && DualPane")),
         KeyBinding::new("cmd-shift-.", ToggleHidden, Some("Explorer")),
         KeyBinding::new("cmd-,", ShowSettings, Some("Explorer")),
         KeyBinding::new("cmd-shift-r", ShowAI, Some("FilePane")),
@@ -1100,11 +1162,13 @@ pub(crate) fn create_window(
                     };
                 }
                 if let Some(mode) = mode {
-                    this.tab_mut().mode = match mode.as_str() {
+                    let mode = match mode.as_str() {
                         "grid" => ViewMode::Grid,
                         "columns" => ViewMode::Columns,
+                        "dual" => ViewMode::Dual,
                         _ => ViewMode::List,
                     };
+                    this.set_view(mode, cx);
                 }
                 cx.notify();
             });

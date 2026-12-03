@@ -52,6 +52,24 @@ pub(super) async fn run(
         );
         Ok(())
     })??;
+    let settle_resize = std::env::var("AETHER_UI_DIRECTORY_SETTLED_VIEWPORT").as_deref() == Ok("1");
+    if settle_resize {
+        let (send, receive) = oneshot::channel();
+        handle.update(cx, |_, window, _| {
+            window.on_next_frame(move |window, _| {
+                let _ = send.send(window.viewport_size());
+            });
+        })?;
+        let viewport = tokio::select! {
+            value = receive => value.context("resize frame callback dropped")?,
+            _ = cx.background_executor().timer(Duration::from_secs(5)) =>
+                anyhow::bail!("no native callback after resizing the fixture window"),
+        };
+        ensure!(
+            viewport == size(px(900.), px(600.)),
+            "native callback still used the pre-resize viewport: {viewport:?}"
+        );
+    }
 
     // 显式给定已有夹具时只读取，便于在同一批文件上对照调度策略。
     let existing = std::env::var_os("AETHER_UI_DIRECTORY_FIXTURES").map(PathBuf::from);
@@ -98,12 +116,13 @@ pub(super) async fn run(
             || journal_enabled,
         "heartbeat_timing": "When enabled, record the foreground task after navigation, each existing 1 ms input/stress polling iteration, entry into the final-frame wait, and subsequent 8 ms timer wakes. No redraw or extra input is requested. Intervals include timer and foreground scheduling delay.",
         "journal_enabled": journal_enabled,
+        "resize_settled_before_navigation": settle_resize,
         "journal_timing": "Optional GPUI foreground journal. Begin tracing and collecting before each navigation, yield the foreground task once after the final frame, then drain entries and restore the previous trace setting. Times are signed milliseconds from the same navigation Instant; all View events and journal discontinuities are retained.",
         "frame_state_enabled": std::env::var("AETHER_UI_DIRECTORY_FRAME_STATE").as_deref() == Ok("1"),
         "frame_state_timing": "Optional read-only App::debug_state snapshots after navigation, when a callback has been absent for at least 50 ms, on recovery, and at completion. Capture cost is recorded separately; reading state may affect scheduling.",
         "cache_conditions": cache_conditions,
         "timing": "Milliseconds from navigation. Scan end includes bounded channel backpressure. Final paint is the first paint with the full sorted snapshot, including a snapshot retained during watcher refresh. It is measured at the GPUI file viewport with intersecting row bounds. Native on_next_frame ticks run through the first tick after that paint. The initial wait is separate.",
-        "input": "At 100k, Cmd-L is due 80 ms after navigation. The runner dispatches through the window and checks editor focus during the read.",
+        "input": "At 100k, the first accepted nonempty slice makes Cmd-L eligible. The runner dispatches through the window during the read and checks editor focus. The dispatch and focus timestamps share the navigation clock.",
         "measurements": samples
     });
     let output = std::env::args_os()
@@ -145,14 +164,18 @@ async fn measure(
     let mut frame_state = frame_state_enabled.then(FrameStateProbe::default);
     #[cfg(feature = "ui-profiler")]
     let journal = journal_enabled.then(|| journal::Capture::begin(handle.window_id().as_u64(), cx));
+    #[cfg(feature = "ui-profiler")]
+    if std::env::var("AETHER_UI_DIRECTORY_CPU").as_deref() == Ok("1") {
+        super::super::phase_timing::begin();
+    }
     let (complete, result) = oneshot::channel();
     let (started, original_sort, original_descending, navigation_unix_ms) =
         handle.update(cx, |_, window, cx| {
             entity.update(cx, |this, cx| -> Result<_> {
                 this.set_view(mode, cx);
                 this.focus.focus(window, cx);
-                let original_sort = this.tab().sort;
-                let original_descending = this.tab().descending;
+                let original_sort = this.tab().browser().sort;
+                let original_descending = this.tab().browser().descending;
                 let navigation_unix_ms = if heartbeat_enabled {
                     Some(
                         SystemTime::now()
@@ -192,36 +215,49 @@ async fn measure(
     if let Some(probe) = &mut frame_state {
         probe.capture(handle, started, "navigation", cx)?;
     }
-    let mut input_ack_ms = None;
-    let input_due = (count == 100_000).then(|| started + Duration::from_millis(80));
+    let mut input = None;
+    let input_required = count == 100_000;
     let mut reproject_injected = false;
-    while input_ack_ms.is_none() && input_due.is_some() || reproject_stress && !reproject_injected {
+    while input_required && input.is_none() || reproject_stress && !reproject_injected {
+        ensure!(
+            started.elapsed() < Duration::from_secs(120),
+            "{mode:?}/{count}: timed out waiting for an active read: {}",
+            responsiveness::milestones()
+        );
         if heartbeat_enabled {
             heartbeat_elapsed_ms.push(started.elapsed().as_secs_f64() * 1000.);
         }
         if let Some(probe) = &mut frame_state {
             probe.observe(handle, started, cx)?;
         }
-        if input_ack_ms.is_none()
-            && let Some(due) = input_due
-            && Instant::now() >= due
+        if input_required
+            && input.is_none()
+            && let Some(ready_ms) = responsiveness::first_batch_ms()
         {
             let stroke = Keystroke::parse("cmd-l")?;
-            handle.update(cx, |_, window, cx| -> Result<()> {
+            let (dispatched_ms, entries) = handle.update(cx, |_, window, cx| -> Result<_> {
                 let pane = entity.read(cx).tab().pane();
+                let entries = pane.entries.len();
                 ensure!(
-                    pane.loading == LoadState::Loading && !pane.entries.is_empty(),
-                    "input missed the streaming read"
+                    pane.loading == LoadState::Loading && (1..count).contains(&entries),
+                    "{mode:?}/{count}: input missed the streaming read (state {:?}, {entries} delivered, first slice at {ready_ms:.3} ms)",
+                    pane.loading
                 );
+                let dispatched_ms = started.elapsed().as_secs_f64() * 1000.;
                 window.dispatch_keystroke(stroke, cx);
-                Ok(())
+                Ok((dispatched_ms, entries))
             })??;
             ensure!(
                 inspect(handle, entity, cx, |this, window, cx| this.path_editing
                     && this.path_input.focus_handle(cx).is_focused(window))?,
                 "Cmd-L did not focus the path editor"
             );
-            input_ack_ms = Some(due.elapsed().as_secs_f64() * 1000.);
+            input = Some((
+                ready_ms,
+                dispatched_ms,
+                started.elapsed().as_secs_f64() * 1000.,
+                entries,
+            ));
         }
 
         if reproject_stress && !reproject_injected {
@@ -254,11 +290,11 @@ async fn measure(
                         responsiveness::reproject_injected(request, entries);
 
                         // 直接重算以保留 native frame 采样，同时避免测试输入改变 UI 焦点。
-                        this.tab_mut().query = "item-".into();
+                        this.tab_mut().browser_mut().query = "item-".into();
                         this.reproject(cx);
                         this.cycle_sort(Sort::Size, cx);
-                        this.tab_mut().sort = original_sort;
-                        this.tab_mut().descending = original_descending;
+                        this.tab_mut().browser_mut().sort = original_sort;
+                        this.tab_mut().browser_mut().descending = original_descending;
                         this.reproject(cx);
                         Ok(())
                     })?;
@@ -272,14 +308,14 @@ async fn measure(
             }
         }
 
-        if input_ack_ms.is_none() || reproject_stress && !reproject_injected {
+        if input_required && input.is_none() || reproject_stress && !reproject_injected {
             cx.background_executor()
                 .timer(Duration::from_millis(1))
                 .await;
         }
     }
 
-    let (frames, s) = if heartbeat_enabled {
+    let frames = if heartbeat_enabled {
         let mut result = result;
         let timeout = cx.background_executor().timer(Duration::from_secs(120));
         tokio::pin!(timeout);
@@ -305,6 +341,11 @@ async fn measure(
                 anyhow::bail!("{mode:?}/{count}: {}", responsiveness::milestones()),
         }
     };
+    let s = responsiveness::finish();
+    #[cfg(feature = "ui-profiler")]
+    let root_phases = super::super::phase_timing::finish(started);
+    #[cfg(not(feature = "ui-profiler"))]
+    let root_phases = serde_json::Value::Null;
     if let Some(probe) = &mut frame_state {
         probe.capture(handle, started, "completed", cx)?;
     }
@@ -360,7 +401,7 @@ async fn measure(
             this.pointer
                 .rows
                 .borrow()
-                .get(first)
+                .get(&(this.tab().pane().id, first.clone()))
                 .is_some_and(|row| this.pointer.viewport.borrow().intersects(row))
         })?,
         "{mode:?}/{count}: top of the sorted directory is outside the viewport"
@@ -371,7 +412,11 @@ async fn measure(
         "first_batch_ms": s.first_batch_ms, "first_nonempty_paint_ms": s.first_paint_ms,
         "scan_finished_ms": s.scan_finished_ms, "terminal_delivered_ms": s.delivered_ms,
         "projection_committed_ms": s.committed_ms, "final_projection_paint_ms": s.final_paint_ms, "trailing_refreshes": s.refreshes,
-        "input_due_to_focus_ms": input_ack_ms, "largest_batch_entries": s.largest_batch,
+        "input_due_to_focus_ms": input.map(|(ready, _, focused, _)| focused - ready),
+        "input_dispatch_to_focus_ms": input.map(|(_, dispatched, focused, _)| focused - dispatched),
+        "input_dispatched_ms": input.map(|(_, dispatched, _, _)| dispatched),
+        "input_delivered_entries": input.map(|(_, _, _, entries)| entries),
+        "largest_batch_entries": s.largest_batch,
         "reproject_injected_entries": s.reproject_injected_entries,
         "reproject_injection_count": s.reproject_injected_entries.len(),
         "shared_append_prefixes": s.shared_append_prefixes,
@@ -384,6 +429,7 @@ async fn measure(
         "heartbeat_interval_ms": distribution(&heartbeat_intervals),
         "frame_states": frame_state.map(|probe| probe.snapshots),
         "foreground_journal": foreground_journal,
+        "root_phases": root_phases,
         "foreground_jobs": s.foreground_jobs.iter().map(|job| json!({
             "name": job.name, "started_ms": job.started_ms, "duration_ms": job.duration_ms,
         })).collect::<Vec<_>>(),
@@ -395,10 +441,12 @@ fn sample_next_frame(
     window: &mut Window,
     started: Instant,
     mut frames: Vec<f64>,
-    complete: oneshot::Sender<(Vec<f64>, responsiveness::Sample)>,
+    complete: oneshot::Sender<Vec<f64>>,
     last_callback_ms: Option<Rc<Cell<f64>>>,
 ) {
     window.on_next_frame(move |window, _| {
+        #[cfg(feature = "ui-profiler")]
+        let _phase = super::super::phase_timing::Phase::begin("frame_callback");
         if complete.is_closed() {
             return;
         }
@@ -408,7 +456,7 @@ fn sample_next_frame(
             last.set(now);
         }
         if frames.len() >= 2 && responsiveness::final_paint_ms().is_some() {
-            let _ = complete.send((frames, responsiveness::finish()));
+            let _ = complete.send(frames);
         } else {
             sample_next_frame(window, started, frames, complete, last_callback_ms);
         }

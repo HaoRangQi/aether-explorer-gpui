@@ -143,6 +143,10 @@ pub(super) fn final_paint_ms() -> Option<f64> {
     PROBE.lock().unwrap().as_ref()?.sample.final_paint_ms
 }
 
+pub(super) fn first_batch_ms() -> Option<f64> {
+    PROBE.lock().unwrap().as_ref()?.sample.first_batch_ms
+}
+
 pub(super) fn milestones() -> String {
     let guard = PROBE.lock().unwrap();
     let p = guard.as_ref().unwrap();

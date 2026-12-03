@@ -1,5 +1,5 @@
 use super::*;
-use crate::state::tab_transfer;
+use crate::state::{closed_tabs, closed_tabs::ClosedTabs, tab_transfer};
 use aether_platform_macos::menu::MenuEntry;
 
 pub(super) enum Insertion {
@@ -255,6 +255,38 @@ impl Explorer {
                 })
                 .collect::<Vec<_>>()
         };
+        let closed = cx
+            .try_global::<ClosedTabs>()
+            .map(|closed| {
+                closed
+                    .records(&self.paths.data)
+                    .iter()
+                    .filter_map(|record| {
+                        let action = closed_tabs::menu_action(record.id)?;
+                        let location = record.location();
+                        Some((
+                            action,
+                            format!(
+                                "{} — {}",
+                                crate::state::location_title(location),
+                                crate::app::location_display(location)
+                            ),
+                        ))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let has_closed = !closed.is_empty();
+        let closed_children = closed
+            .into_iter()
+            .map(|(id, title)| MenuEntry {
+                id,
+                title,
+                enabled: available,
+                icon_path: None,
+                children: vec![],
+            })
+            .collect::<Vec<_>>();
         let entries = vec![
             MenuEntry {
                 id: 1,
@@ -277,6 +309,20 @@ impl Explorer {
                 icon_path: None,
                 children: children(1000),
             },
+            MenuEntry {
+                id: 4,
+                title: self.t("重新打开关闭的标签", "Reopen closed tab"),
+                enabled: available && has_closed,
+                icon_path: None,
+                children: vec![],
+            },
+            MenuEntry {
+                id: 5,
+                title: self.t("最近关闭的标签", "Recently closed tabs"),
+                enabled: available && has_closed,
+                icon_path: None,
+                children: closed_children,
+            },
         ];
         let Some(view) = ns_view(window) else {
             return;
@@ -288,7 +334,12 @@ impl Explorer {
             cx,
             move |this, result, window, cx| match result {
                 Ok(Some(1)) => this.move_tab_to_new_window(id, window, cx),
+                Ok(Some(4)) => this.reopen_closed_tab(None, window, cx),
                 Ok(Some(action)) => {
+                    if let Some(record) = closed_tabs::parse_menu_action(action) {
+                        this.reopen_closed_tab(Some(record), window, cx);
+                        return;
+                    }
                     let whole = action >= 1000;
                     let index = (action - if whole { 1000 } else { 100 }) as usize;
                     if let Some((target_window, target, _)) = destinations.get(index).cloned() {

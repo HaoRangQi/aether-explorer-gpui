@@ -292,7 +292,7 @@ impl Explorer {
     pub fn schedule_search(&mut self, cx: &mut Context<Self>) {
         self.search_generation += 1;
         let generation = self.search_generation;
-        if self.tab().query.is_empty() {
+        if self.tab().browser().query.is_empty() {
             self.reproject(cx);
             return;
         }

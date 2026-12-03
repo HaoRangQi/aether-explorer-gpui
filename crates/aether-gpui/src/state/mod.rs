@@ -1,8 +1,11 @@
 pub mod categories;
+pub mod closed_tabs;
 pub mod directory_delivery;
 pub mod directory_entries;
 pub(crate) mod directory_projection;
+pub mod dual_pane;
 pub mod extensions;
+pub(crate) mod file_trays;
 pub mod interaction;
 pub mod layout;
 pub mod projection;
@@ -25,6 +28,7 @@ pub enum ViewMode {
     List,
     Grid,
     Columns,
+    Dual,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
@@ -44,6 +48,7 @@ pub enum LoadState {
 pub struct Pane {
     pub id: u64,
     pub location: Location,
+    pub browsing: dual_pane::Browsing,
     pub category_filter: Option<categories::Filter>,
     pub generation: u64,
     pub cancel: CancelToken,
@@ -66,12 +71,12 @@ pub struct Pane {
     directory_read_active: bool,
     watcher_refresh_pending: bool,
 }
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct ScrollAnchor {
     pub key: EntryKey,
     pub offset: f32,
 }
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct SavedPane {
     selection: Selection<EntryKey>,
     anchor: Option<ScrollAnchor>,
@@ -80,6 +85,7 @@ impl Pane {
     pub fn new(id: u64, location: Location) -> Self {
         Self {
             id,
+            browsing: dual_pane::Browsing::new(location.clone()),
             location,
             category_filter: None,
             generation: 0,
@@ -235,14 +241,7 @@ pub struct Tab {
     pub panes: Vec<Pane>,
     pub active_pane: usize,
     pub mode: ViewMode,
-    pub query: String,
-    pub sort: projection::Sort,
-    pub group: projection::Group,
-    pub descending: bool,
-    pub history: Vec<Location>,
-    pub history_index: usize,
     pub next_pane_id: u64,
-    pub saved_panes: std::collections::HashMap<Location, SavedPane>,
     pub show_checkboxes: bool,
     pub show_indices: bool,
 }
@@ -254,14 +253,7 @@ impl Tab {
             panes: vec![Pane::new(1, location.clone())],
             active_pane: 0,
             mode: ViewMode::List,
-            query: String::new(),
-            sort: projection::Sort::Name,
-            group: projection::Group::None,
-            descending: false,
-            history: vec![location],
-            history_index: 0,
             next_pane_id: 2,
-            saved_panes: Default::default(),
             show_checkboxes: false,
             show_indices: false,
         }
@@ -273,30 +265,49 @@ impl Tab {
         &mut self.panes[self.active_pane]
     }
     pub fn title(&self) -> String {
-        location_title(&self.panes[0].location)
+        location_title(
+            &self.panes[if self.mode == ViewMode::Dual {
+                self.active_pane
+            } else {
+                0
+            }]
+            .location,
+        )
     }
     pub fn navigate(&mut self, location: Location, add_history: bool) {
         let pane = self.pane();
-        self.saved_panes.insert(
-            pane.location.clone(),
-            SavedPane {
-                selection: pane.selection.clone(),
-                anchor: pane.scroll_anchor(),
-            },
+        let saved_location = pane.location.clone();
+        let saved = SavedPane {
+            selection: pane.selection.clone(),
+            anchor: pane.scroll_anchor(),
+        };
+        let browser = self.browser_mut();
+        browser.saved_panes.insert(saved_location, saved);
+        if add_history {
+            browser.record(location.clone());
+        }
+        let index = if self.mode == ViewMode::Dual {
+            self.active_pane
+        } else {
+            0
+        };
+        let browsing = std::mem::replace(
+            &mut self.panes[index].browsing,
+            dual_pane::Browsing::new(location.clone()),
         );
-        if add_history && self.history[self.history_index] != location {
-            self.history.truncate(self.history_index + 1);
-            self.history.push(location.clone());
-            self.history_index += 1;
+        let mut pane = Pane::new(self.panes[index].id, location);
+        pane.generation = self.panes[index].generation;
+        if let Some(saved) = browsing.saved_panes.get(&pane.location) {
+            pane.selection = saved.selection.clone();
+            pane.pending_anchor = saved.anchor.clone();
         }
-        let generation = self.panes[0].generation;
-        self.panes = vec![Pane::new(1, location)];
-        self.panes[0].generation = generation;
-        if let Some(saved) = self.saved_panes.get(&self.panes[0].location) {
-            self.panes[0].selection = saved.selection.clone();
-            self.panes[0].pending_anchor = saved.anchor.clone();
+        pane.browsing = browsing;
+        if self.mode == ViewMode::Dual {
+            self.panes[index] = pane;
+        } else {
+            self.panes = vec![pane];
+            self.active_pane = 0;
         }
-        self.active_pane = 0;
     }
     pub fn expand_column(&mut self, parent: usize, location: Location) -> usize {
         self.panes.truncate(parent + 1);

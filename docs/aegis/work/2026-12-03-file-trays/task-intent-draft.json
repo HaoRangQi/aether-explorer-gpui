@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "多个文件暂存区推进到完成",
+  "goal": "跨目录收集到多个命名暂存区，持久化并合批复制或移动",
+  "successEvidence": ["迁移及失败回滚回归", "真实多区复制/移动/取消/冲突/身份检查", "同 profile 重启", "窄宽渲染及原有消费者回归"],
+  "stopCondition": "全部验收通过可交付；缺证据保持 needs-verification，越界则停止扩展",
+  "nonGoals": ["安装或发布", "日常数据库迁移", "UI-demo 改版", "远程暂存", "新文件执行器"],
+  "scope": "aether-core Store 与 schema v2；GPUI 暂存区状态、面板、共享预检和任务接线",
+  "changeKinds": ["feature", "schema-migration"],
+  "riskHints": ["持久化兼容", "源身份失效", "部分执行后的精确引用清理", "异步焦点生命周期"]
+}

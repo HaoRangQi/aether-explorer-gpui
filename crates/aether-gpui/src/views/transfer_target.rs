@@ -37,6 +37,16 @@ impl Explorer {
         if sources.is_empty() || sources.len() != selected.len() {
             return;
         }
+        self.begin_transfer_target(sources, moving, window, cx);
+    }
+
+    pub(crate) fn begin_transfer_target(
+        &mut self,
+        sources: Vec<(std::path::PathBuf, ObjectIdentity)>,
+        moving: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.show_dialog(Dialog::TransferTarget, window, cx);
         self.transfer_target.begin(sources, moving);
         self.conflict = ConflictStrategy::Abort;
@@ -120,6 +130,7 @@ impl Explorer {
             draft.query = query;
             draft.highlighted = 0;
             draft.target = None;
+            draft.conflicts_seen = false;
             self.transfer_target.invalidate();
             self.operation_plan = None;
             self.pending_operation = None;
@@ -176,8 +187,16 @@ impl Explorer {
         if draft.creating {
             return;
         }
+        if draft
+            .target
+            .as_ref()
+            .is_none_or(|previous| previous.path != candidate.path)
+        {
+            draft.conflicts_seen = false;
+        }
         draft.target = Some(candidate.clone());
         let sources = draft.sources.clone();
+        let tray_items = draft.tray_items.clone();
         let moving = draft.moving;
         let ticket = self.transfer_target.invalidate();
         self.operation_plan = None;
@@ -188,6 +207,12 @@ impl Explorer {
         let conflict = self.conflict;
         self.job(
             move || {
+                let sources = if tray_items.is_empty() {
+                    sources
+                } else {
+                    aether_core::file_trays::transfer_sources(&tray_items)
+                        .map_err(|error| error.to_string())?
+                };
                 let identity = directory_identity(&candidate.path).map_err(|e| e.to_string())?;
                 if candidate
                     .identity
@@ -220,11 +245,20 @@ impl Explorer {
                         }
                         match result {
                             Ok(plan) => {
+                                if let Some(draft) = this.transfer_target.draft.as_mut() {
+                                    draft.conflicts_seen |= plan.items().iter().any(|item| {
+                                        item.destination_identity.is_some()
+                                            && item.source != item.destination
+                                    });
+                                }
                                 this.pending_operation = Some(plan.operation().clone());
                                 this.operation_plan = Some(plan);
                             }
                             Err(error) => {
                                 this.operation_conflict = error.kind == AppErrorKind::Conflict;
+                                if let Some(draft) = this.transfer_target.draft.as_mut() {
+                                    draft.conflicts_seen |= this.operation_conflict;
+                                }
                                 this.dialog_error = Some(error.to_string());
                             }
                         }

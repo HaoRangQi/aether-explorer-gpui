@@ -198,7 +198,8 @@ impl Explorer {
                                         cx.stop_propagation();
                                     }),
                                 )
-                                .child(
+                                .child(crate::ui_test::probe(
+                                    ("close-tab", id),
                                     IconButton::new(
                                         ("close-tab", id),
                                         icon("close"),
@@ -216,7 +217,7 @@ impl Explorer {
                                             }
                                         },
                                     )),
-                                ),
+                                )),
                         ),
                 );
             children.push(crate::ui_test::probe(("tab", index), item));

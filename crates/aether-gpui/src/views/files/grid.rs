@@ -95,10 +95,10 @@ impl Explorer {
         let key = entry.key.clone();
         let right_key = key.clone();
         let activate = entry.clone();
-        let drag = self.drag_files(&entry, cx);
+        let drag = self.drag_files(pane_index, &entry, cx);
         let target = entry.is_dir.then(|| entry.path.clone());
         let rows = self.pointer.rows.clone();
-        let row_key = entry.key.clone();
+        let row_key = (self.tab().panes[pane_index].id, entry.key.clone());
         let focused = pane_index == self.tab().active_pane
             && self.tab().panes[pane_index].selection.focused.as_ref() == Some(&entry.key);
         let height = self.grid_geometry().1;

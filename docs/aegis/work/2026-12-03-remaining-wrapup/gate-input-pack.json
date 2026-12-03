@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/plans/2026-12-03-native-share.md",
+    "docs/evidence/directory-journal-20261203.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-03-remaining-wrapup/impact-statement-draft.json",
+  "compatPlan": "保留现有未提交功能；仅隔离profile和唯一gpui-build；不安装或提交推送",
+  "retirementPlan": "测试内picker.close已删除；临时取消实验已撤回；诊断仅显式feature/env启用；已保留独立binary并清理唯一gpui-build缓存",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-cpu-attribution.json",
+    "docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-final-native-regressions.json",
+    "docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-native-share.json",
+    "docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-workspace.json"
+  ]
+}

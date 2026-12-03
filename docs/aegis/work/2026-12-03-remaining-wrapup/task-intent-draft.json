@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "完成剩余原生分享生命周期与性能诊断修复验收",
+  "goal": "完成剩余原生分享生命周期与性能诊断修复验收",
+  "successEvidence": [
+    "原生分享精确文件URL、真实取消重开、菜单和窗口活性通过",
+    "同夹具普通与压力性能场景的同期CPU与执行证据；可归因产品问题完成owner修复与回归",
+    "代码检查、文档和待办同步，保留binary与证据，清理本轮构建缓存"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "UI-demo",
+    "安装发布"
+  ],
+  "scope": "独立交付worktree中的share桥接/原生验收、目录性能证据及必要owner修复",
+  "changeKinds": [
+    "bugfix"
+  ],
+  "riskHints": [
+    "系统picker生命周期、异步主线程、性能测量归因"
+  ]
+}

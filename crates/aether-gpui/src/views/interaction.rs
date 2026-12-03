@@ -36,9 +36,12 @@ impl Render for DragBadge {
             .child(self.0.clone())
     }
 }
+type RowBounds = Rc<RefCell<HashMap<(u64, EntryKey), Bounds<Pixels>>>>;
+
 #[derive(Default)]
 pub struct PointerState {
-    pub rows: Rc<RefCell<HashMap<EntryKey, Bounds<Pixels>>>>,
+    pub rows: RowBounds,
+    pub panes: Rc<RefCell<HashMap<usize, Bounds<Pixels>>>>,
     pub marquee: Option<Marquee>,
     pub pending_drop: Option<(Vec<PathBuf>, PathBuf)>,
     pub viewport: Rc<RefCell<Bounds<Pixels>>>,
@@ -61,11 +64,12 @@ impl Marquee {
     }
 }
 impl Explorer {
-    pub fn drag_files(&self, entry: &FileEntry, cx: &Context<Self>) -> FileDrag {
+    pub fn drag_files(&self, pane_index: usize, entry: &FileEntry, cx: &Context<Self>) -> FileDrag {
+        let pane = &self.tab().panes[pane_index];
         FileDrag {
             source: cx.entity_id(),
-            entries: if self.tab().pane().selection.selected.contains(&entry.key) {
-                self.selected()
+            entries: if pane.selection.selected.contains(&entry.key) {
+                pane.selected_entries()
             } else {
                 vec![entry.clone()]
             }
@@ -154,19 +158,23 @@ impl Explorer {
             return;
         }
         let pane = self
-            .tab()
+            .pointer
             .panes
+            .borrow()
             .iter()
-            .position(|pane| {
-                pane.scroll
-                    .0
-                    .borrow()
-                    .base_handle
-                    .bounds()
-                    .contains(&event.position)
+            .find_map(|(index, bounds)| bounds.contains(&event.position).then_some(*index))
+            .or_else(|| {
+                self.tab().panes.iter().position(|pane| {
+                    pane.scroll
+                        .0
+                        .borrow()
+                        .base_handle
+                        .bounds()
+                        .contains(&event.position)
+                })
             })
             .unwrap_or(self.tab().active_pane);
-        self.tab_mut().active_pane = pane;
+        self.activate_file_pane(pane, window, cx);
         let scroll = self.tab().pane().scroll.0.borrow();
         let content_start =
             event.position - scroll.base_handle.bounds().origin - scroll.base_handle.offset();

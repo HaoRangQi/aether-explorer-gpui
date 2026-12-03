@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-03-remaining-wrapup",
+  "currentTodo": "主机正常负载后的普通/压力延迟验收；整体性能仍需验证",
+  "completedTodos": [
+    "原生分享最终4项通过与真实Escape取消重开",
+    "工作区279通过、2既有忽略；Clippy、默认feature与fmt通过",
+    "最终原生菜单8项、标准交互15项通过",
+    "同夹具4轮24场景功能通过、journal无丢失；同期CPU与线程归因完成当前切片",
+    "两份独立binary保留并验证，7.91GiB构建缓存清理",
+    "最终文档、Aegis与共享待办同步",
+    "用户授权本地提交后显式暂存本批文件，正式tracked-only文档检查通过"
+  ],
+  "activeSlice": "directory-responsiveness",
+  "evidenceRefs": [
+    "docs/evidence/native-share-final.json",
+    "../remaining-wrapup-20261203/workspace-tests-final.log",
+    "docs/evidence/remaining-wrapup-native-menus.json",
+    "docs/evidence/remaining-wrapup-standard.json",
+    "docs/evidence/directory-cpu-20261203.json",
+    "../remaining-wrapup-20261203/cleanup.json",
+    "../remaining-wrapup-20261203/final-checks.json",
+    "../remaining-wrapup-20261203/commit-checks.json"
+  ],
+  "blockedOn": "主机高负载及约21GiB swap，不具备可信的低负载验收条件",
+  "nextStep": "主机正常负载后复用独立release，同夹具串行普通/压力对照；按同期输入、callback、heartbeat和CPU证据决定后续归因，不重复已完成的构建与分享验收",
+  "updatedAt": "2026-12-03"
+}

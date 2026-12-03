@@ -9,6 +9,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod migrations;
+
 pub struct Store {
     connection: Mutex<Connection>,
     pub(crate) undo_locks: Mutex<std::collections::HashSet<String>>,
@@ -68,30 +70,28 @@ impl Store {
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(e) => return Err(AppError::from_io(&e, path)),
         }
-        Self::from_connection(Connection::open(path)?)
+        // 独立锁文件避免与 SQLite 自身的数据库字节锁冲突，也不能在解锁后删除。
+        let mut lock_path = path.as_os_str().to_os_string();
+        lock_path.push(".migration.lock");
+        let lock_path = std::path::PathBuf::from(lock_path);
+        let migration_lock = std::fs::File::options()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .mode(0o600)
+            .open(&lock_path)
+            .map_err(|error| AppError::from_io(&error, &lock_path))?;
+        migration_lock
+            .lock()
+            .map_err(|error| AppError::from_io(&error, &lock_path))?;
+        Self::from_connection(Connection::open(path)?, Some(path))
     }
     pub fn open_memory() -> Result<Self> {
-        Self::from_connection(Connection::open_in_memory()?)
+        Self::from_connection(Connection::open_in_memory()?, None)
     }
-    fn from_connection(connection: Connection) -> Result<Self> {
-        connection.busy_timeout(std::time::Duration::from_secs(5))?;
-        let version: u32 = connection.pragma_query_value(None, "user_version", |r| r.get(0))?;
-        if version > 1 {
-            return Err(AppError::new(
-                AppErrorKind::Unsupported,
-                format!("Database schema {version} is newer than supported schema 1"),
-            ));
-        }
-        if version == 0 {
-            let tables:i64=connection.query_row("SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",[],|r|r.get(0))?;
-            if tables > 0 {
-                return Err(AppError::new(
-                    AppErrorKind::Unsupported,
-                    "Database is not an empty Aether GPUI store",
-                ));
-            }
-            connection.execute_batch(include_str!("schema-v1.sql"))?;
-        }
+    fn from_connection(mut connection: Connection, path: Option<&Path>) -> Result<Self> {
+        migrations::initialize(&mut connection, path)?;
         connection.execute_batch(
             "PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;",
         )?;
