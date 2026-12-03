@@ -1,6 +1,7 @@
 use super::*;
 use crate::views::file_actions::FileAction;
 use aether_platform_macos::workspace;
+use gpui_kit::test::TestQueryExt as _;
 
 fn option_bounds(handle: AnyWindowHandle, id: usize) -> Result<Bounds<Pixels>> {
     super::super::BOUNDS
@@ -506,9 +507,30 @@ pub(super) async fn run(
 
     right_click_file(handle, entity, "alpha.txt", cx).await?;
     key(handle, "home", cx)?;
-    for _ in 0..12 {
+    let menu = ElementId::from("file-actions");
+    let count = handle.update(cx, |_, window, _| {
+        window
+            .find_all_by_role(Role::MenuItem)
+            .iter()
+            .filter(|item| item.path().contains(&menu))
+            .count()
+    })?;
+    let mut paths_focused = false;
+    for _ in 0..count {
+        let paths = probe_bounds(handle, ("file-menu-action", FileAction::CopyPaths as usize))?;
+        paths_focused = handle.update(cx, |_, window, _| {
+            window.find_all_by_role(Role::MenuItem).iter().any(|item| {
+                item.path().contains(&menu)
+                    && item.bounds().contains(&paths.center())
+                    && item.focused() == Some(true)
+            })
+        })?;
+        if paths_focused {
+            break;
+        }
         key(handle, "down", cx)?;
     }
+    ensure!(paths_focused, "keyboard navigation did not reach CopyPaths");
     polish::frames(handle, cx, 12).await?;
     let names = probe_bounds(handle, ("file-menu-action", FileAction::CopyNames as usize))?;
     let paths = probe_bounds(handle, ("file-menu-action", FileAction::CopyPaths as usize))?;

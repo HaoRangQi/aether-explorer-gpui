@@ -310,7 +310,7 @@ impl Render for Explorer {
                             .min_w_0()
                             .overflow_hidden()
                             .rounded(px(28.))
-                            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
+                            .bg(crate::theme::tokens().panel)
                             .when(self.page == Page::Files, |d| {
                                 d.child(self.render_toolbar(cx))
                             })

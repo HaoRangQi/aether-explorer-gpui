@@ -359,6 +359,38 @@ pub(crate) fn item_paint(style: MenuStyle, selected: bool) -> ItemPaint {
     }
 }
 
+fn resolved_item_paint(
+    style: MenuStyle,
+    item: &MaterialMenuItem,
+    selected_roles: Option<(ColorRole, ColorRole)>,
+) -> ItemPaint {
+    let mut paint = item_paint(style, item.selected);
+    if item.selected
+        && let Some((container, content)) = selected_roles
+    {
+        let ink = color(content);
+        paint = ItemPaint {
+            container: Some(color(container)),
+            label: ink,
+            supporting: ink,
+            icon: ink,
+            trailing: ink,
+            layer: ink,
+        };
+    }
+    // 危险动作始终优先使用 error 语义，不受普通选中配色影响。
+    if item.destructive {
+        let ink = color(ColorRole::ERROR);
+        paint.label = ink;
+        paint.supporting = ink;
+        paint.icon = ink;
+        paint.trailing = ink;
+        paint.layer = ink;
+        paint.container = item.selected.then(|| color(ColorRole::ERROR_CONTAINER));
+    }
+    paint
+}
+
 /// The menu container's color.
 pub(crate) fn container_role(style: MenuStyle) -> ColorRole {
     match style {
@@ -538,6 +570,7 @@ fn room_beside(trigger: Bounds<Pixels>, window: &Window) -> (f32, f32) {
 pub struct MaterialMenu {
     id: ElementId,
     style: MenuStyle,
+    selected_roles: Option<(ColorRole, ColorRole)>,
     density: MenuDensity,
     groups: Vec<MenuGroup>,
     width: Option<f32>,
@@ -568,6 +601,7 @@ impl MaterialMenu {
         Self {
             id: id.into(),
             style: MenuStyle::Standard,
+            selected_roles: None,
             density: MenuDensity::Default,
             groups: Vec::new(),
             width: None,
@@ -584,6 +618,12 @@ impl MaterialMenu {
     }
     pub fn style(mut self, style: MenuStyle) -> Self {
         self.style = style;
+        self
+    }
+    /// 为普通选中项指定成对的容器与内容角色；默认沿用菜单样式。
+    /// 同时作用于文字、图标和交互状态层，危险动作仍使用 error 角色。
+    pub fn selected_roles(mut self, container: ColorRole, content: ColorRole) -> Self {
+        self.selected_roles = Some((container, content));
         self
     }
     /// Item density: the kit's baseline densities, and half those steps for
@@ -920,6 +960,7 @@ impl RenderOnce for MaterialMenu {
                     ("material-menu-item", index),
                     item,
                     style,
+                    self.selected_roles,
                     density,
                     focus,
                     on_activate.clone(),
@@ -1105,6 +1146,7 @@ fn render_item(
     id: impl Into<ElementId>,
     item: MaterialMenuItem,
     style: MenuStyle,
+    selected_roles: Option<(ColorRole, ColorRole)>,
     density: MenuDensity,
     // And whether it has focus by keyboard.
     focus: Option<(FocusHandle, bool)>,
@@ -1112,16 +1154,7 @@ fn render_item(
     rem_size: Pixels,
 ) -> AnyElement {
     let expressive = style.expressive();
-    let mut paint = item_paint(style, item.selected);
-    if item.destructive {
-        let ink = color(ColorRole::ERROR);
-        paint.label = ink;
-        paint.supporting = ink;
-        paint.icon = ink;
-        paint.trailing = ink;
-        paint.layer = ink;
-        paint.container = item.selected.then(|| color(ColorRole::ERROR_CONTAINER));
-    }
+    let paint = resolved_item_paint(style, &item, selected_roles);
     let disabled = item.disabled;
     let fade = |c: Rgba| {
         if disabled {

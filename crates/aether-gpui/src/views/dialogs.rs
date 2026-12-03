@@ -608,6 +608,7 @@ impl Explorer {
                         .p_4()
                         .rounded(px(12.))
                         .bg(color(ColorRole::TERTIARY_CONTAINER))
+                        .text_color(color(ColorRole::ON_TERTIARY_CONTAINER))
                         .child(format!(
                             "服务器 SSH 指纹\n{}\n{}\n请与服务器管理员提供的指纹核对。",
                             key.algorithm, key.fingerprint

@@ -209,7 +209,7 @@ impl Explorer {
             )
     }
 
-    fn render_appearance_mode(&self, cx: &mut Context<Self>) -> Div {
+    fn render_appearance_mode(&mut self, cx: &mut Context<Self>) -> Div {
         div()
             .w_full()
             .min_w_0()

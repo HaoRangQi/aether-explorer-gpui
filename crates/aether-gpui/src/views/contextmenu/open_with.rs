@@ -95,6 +95,11 @@ impl Explorer {
 
     pub(in crate::views) fn build_open_with_menu(&self, cx: &mut Context<Self>) -> MaterialMenu {
         let mut menu = MaterialMenu::new("open-with-menu")
+            .style(MenuStyle::Standard)
+            .selected_roles(
+                ColorRole::SECONDARY_CONTAINER,
+                ColorRole::ON_SECONDARY_CONTAINER,
+            )
             .width(280.)
             .density(MenuDensity::Dense);
         let mut group = MenuGroup::new();

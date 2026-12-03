@@ -329,7 +329,7 @@ impl Explorer {
             .min_w_0()
             .min_h_0()
             .flex()
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
+            .bg(theme::tokens().panel)
             .child(
                 div()
                     .w(px(210.))

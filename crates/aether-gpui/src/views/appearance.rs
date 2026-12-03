@@ -21,6 +21,18 @@ pub struct ThumbnailKey {
     revision: Option<(u64, u64, u64, Timestamp, Timestamp)>,
     size: u32,
 }
+impl ThumbnailKey {
+    fn new(entry: &FileEntry, size: f32) -> Self {
+        Self {
+            entry: entry.key.clone(),
+            revision: entry
+                .identity
+                .as_ref()
+                .map(|i| (i.device, i.inode, i.size_bytes, i.modified, i.changed)),
+            size: if size > 128. { 512 } else { 256 },
+        }
+    }
+}
 #[derive(Default)]
 pub struct VisualAssets {
     application_icons: HashMap<PathBuf, Option<Arc<Image>>>,
@@ -118,21 +130,11 @@ impl Explorer {
         if (entry.is_dir && extension != "app") || (!media && extension != "app") {
             return file_icon();
         }
-        let pixel_size = if size > 128. { 512 } else { 256 };
-        let key = ThumbnailKey {
-            entry: entry.key.clone(),
-            revision: entry
-                .identity
-                .as_ref()
-                .map(|i| (i.device, i.inode, i.size_bytes, i.modified, i.changed)),
-            size: pixel_size,
-        };
-        if let Some(Some(path)) = self.assets.thumbnails.get(&key) {
-            return img(path.clone())
-                .size(px(size))
-                .object_fit(ObjectFit::Contain)
-                .into_any_element();
+        if let Some(image) = self.cached_thumbnail_element(entry, size) {
+            return image;
         }
+        let key = ThumbnailKey::new(entry, size);
+        let pixel_size = key.size;
         if matches!(entry.key.0, Location::Local(_))
             && !self.assets.thumbnails.contains_key(&key)
             && self.assets.pending.len() < 24
@@ -173,6 +175,23 @@ impl Explorer {
             .detach();
         }
         file_icon()
+    }
+    /// 设置预览只复用已有缩略图，不发起源文件读取或生成任务。
+    pub(in crate::views) fn cached_thumbnail_element(
+        &self,
+        entry: &FileEntry,
+        size: f32,
+    ) -> Option<AnyElement> {
+        self.assets
+            .thumbnails
+            .get(&ThumbnailKey::new(entry, size))?
+            .as_ref()
+            .map(|path| {
+                img(path.clone())
+                    .size(px(size))
+                    .object_fit(ObjectFit::Contain)
+                    .into_any_element()
+            })
     }
     pub fn file_icon_element(&self, entry: &FileEntry, size: f32) -> AnyElement {
         file_icons::file_icon(entry, size)
@@ -282,7 +301,7 @@ impl Explorer {
         if self.settings.bool("enableGradient") {
             linear_gradient(
                 135.,
-                linear_color_stop(color(ColorRole::SURFACE_CONTAINER).opacity(base.a), 0.),
+                linear_color_stop(color(ColorRole::SURFACE_CONTAINER_LOW).opacity(base.a), 0.),
                 linear_color_stop(base, 1.),
             )
         } else {

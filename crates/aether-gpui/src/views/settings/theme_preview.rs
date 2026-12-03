@@ -1,7 +1,92 @@
 use super::*;
-use crate::state::{location_title, projection};
+use crate::state::{location_title, projection, projection::Row};
 
 impl Explorer {
+    pub(super) fn render_palette_preview(&self, index: usize, seed: u32) -> AnyElement {
+        let tokens = theme::preview_tokens(seed, self.dark, &self.settings);
+        div()
+            .w_full()
+            .min_w_0()
+            .p_2()
+            .rounded(px(14.))
+            .bg(tokens.app)
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_2()
+                    .text_size(px(12.))
+                    .child(
+                        div()
+                            .text_color(tokens.secondary)
+                            .child(self.t("背景", "Background")),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_1()
+                            .text_color(tokens.icon)
+                            .child(
+                                div()
+                                    .size(px(10.))
+                                    .rounded_full()
+                                    .bg(tokens.icon)
+                                    .map(|mark| {
+                                        crate::ui_test::probe(
+                                            ("palette-preview-accent", index),
+                                            mark,
+                                        )
+                                    }),
+                            )
+                            .child(self.t("强调", "Accent")),
+                    ),
+            )
+            .child(
+                div()
+                    .min_w_0()
+                    .p_1()
+                    .rounded(px(10.))
+                    .bg(tokens.panel)
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .child(
+                        div()
+                            .h(px(28.))
+                            .px_2()
+                            .flex()
+                            .items_center()
+                            .text_size(px(12.))
+                            .text_color(tokens.text)
+                            .child(self.t("内容", "Content")),
+                    )
+                    .child(
+                        div()
+                            .h(px(28.))
+                            .px_2()
+                            .rounded(px(7.))
+                            .bg(tokens.selected_bg)
+                            .text_color(tokens.selected_fg)
+                            .text_size(px(12.))
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .child(icon("check").size(px(14.)).color(tokens.selected_fg))
+                            .child(self.t("选中", "Selected"))
+                            .map(|row| {
+                                crate::ui_test::probe(("palette-preview-selected", index), row)
+                            }),
+                    )
+                    .map(|panel| crate::ui_test::probe(("palette-preview-panel", index), panel)),
+            )
+            .map(|preview| crate::ui_test::probe(("palette-preview-app", index), preview))
+    }
+
     pub(super) fn render_theme_preview(&self) -> AnyElement {
         let tokens = theme::tokens();
         let pane = self.tab().pane();
@@ -10,68 +95,83 @@ impl Explorer {
             .find(|(_, seed)| *seed == self.seed)
             .map(|(name, _)| tr(name))
             .or_else(|| {
-                theme::LEGACY_PALETTES
+                theme::PALETTES
                     .iter()
-                    .find(|(_, colors)| colors[0] == self.seed)
+                    .find(|(_, seed)| *seed == self.seed)
                     .map(|(name, _)| tr(name))
             })
             .unwrap_or_else(|| self.t("自定义", "Custom"));
-        let mut files = div().w_full().min_w_0().flex().flex_col().gap_1();
-        for (index, entry) in pane
+        let location = tr(&location_title(&pane.location));
+        let entries = pane
             .projected
-            .indices
+            .rows
             .iter()
-            .take(3)
-            .filter_map(|index| pane.entries.get(*index))
             .enumerate()
-        {
-            let selected = pane.selection.selected.contains(&entry.key);
-            files =
-                files.child(
-                    div()
-                        .h(px(34.))
-                        .min_w_0()
-                        .px_3()
-                        .rounded(px(10.))
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .text_color(if selected {
-                            tokens.selected_fg
-                        } else {
-                            tokens.text
-                        })
-                        .when(selected, |row| row.bg(tokens.selected_bg))
-                        .child(icon(projection::icon_name(entry)).size(px(18.)).color(
-                            if selected {
-                                tokens.selected_fg
-                            } else {
-                                tokens.icon
-                            },
-                        ))
-                        .child(
-                            div()
-                                .min_w_0()
-                                .flex_1()
-                                .truncate()
-                                .text_size(px(13.))
-                                .child(entry.display_name.clone()),
-                        )
-                        .child(
-                            div()
-                                .flex_shrink_0()
-                                .text_size(px(12.))
-                                .text_color(if selected {
-                                    tokens.selected_fg
-                                } else {
-                                    tokens.secondary
-                                })
-                                .child(tr(&projection::kind_label(entry))),
-                        )
-                        .map(|row| crate::ui_test::probe(("settings-preview-file", index), row)),
-                );
+            .filter_map(|(row, item)| match item {
+                Row::Entry(index) => pane.entries.get(*index).map(|entry| {
+                    (
+                        entry.clone(),
+                        pane.selection.selected.contains(&entry.key),
+                        self.settings.bool("alternatingFileRows")
+                            && pane
+                                .projected
+                                .alternating_rows
+                                .get(row)
+                                .copied()
+                                .unwrap_or(false),
+                    )
+                }),
+                Row::Header(_) => None,
+            })
+            .take(3)
+            .collect::<Vec<_>>();
+        let empty = entries.is_empty();
+        let mut files = div().w_full().min_w_0().flex().flex_col().gap_1();
+        for (index, (entry, selected, alternate)) in entries.into_iter().enumerate() {
+            files = files.child(
+                div()
+                    .h(px(34.))
+                    .min_w_0()
+                    .px_3()
+                    .rounded(px(10.))
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .text_color(if selected {
+                        tokens.selected_fg
+                    } else {
+                        tokens.text
+                    })
+                    .bg(if selected {
+                        tokens.selected_bg
+                    } else if alternate {
+                        color(ColorRole::SURFACE_CONTAINER_LOW)
+                    } else {
+                        tokens.panel
+                    })
+                    .child(
+                        self.cached_thumbnail_element(&entry, 18.)
+                            .unwrap_or_else(|| self.file_icon_element(&entry, 18.)),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .truncate()
+                            .text_size(px(13.))
+                            .child(entry.display_name.clone()),
+                    )
+                    .child(
+                        div()
+                            .flex_shrink_0()
+                            .text_size(px(12.))
+                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                            .child(tr(&projection::kind_label(&entry))),
+                    )
+                    .map(|row| crate::ui_test::probe(("settings-preview-file", index), row)),
+            );
         }
-        if pane.projected.indices.is_empty() {
+        if empty {
             files = files.child(
                 div()
                     .h(px(106.))
@@ -121,7 +221,7 @@ impl Explorer {
                                     .text_size(px(13.))
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(tokens.text)
-                                    .child(tr(&location_title(&pane.location))),
+                                    .child(location),
                             )
                             .child(
                                 div()

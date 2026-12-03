@@ -251,3 +251,8 @@
 | 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-cpu-attribution.json | 2026-12-03-remaining-wrapup evidence cpu-attribution |
 | 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-final-native-regressions.json | 2026-12-03-remaining-wrapup evidence final-native-regressions |
 | 2026-12-03 | plan | docs/aegis/plans/2026-12-03-md3-settings.md | MD3 外观、文件行为与分类动效 |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-theme-coherence.md | 真实配色预览、主题表面与右键菜单 |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/10-intent.md | 主题一致性 intent |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/20-checkpoint.md | 主题一致性 checkpoint |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/90-evidence.md | 主题一致性验收 |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/99-reflection.md | 真实预览与视觉验收经验 |

@@ -145,7 +145,15 @@ impl Explorer {
             .cloned()
             .unwrap_or_default();
         let active_seed = self.seed;
-        let mut content = div().flex().flex_col().gap_5();
+        let mut content = div().flex().flex_col().gap_5().child(
+            div()
+                .text_size(px(12.))
+                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                .child(self.t(
+                    "预览使用当前显示模式，并保留已自定义的细节颜色。",
+                    "Previews use the current display mode and keep your color overrides.",
+                )),
+        );
         for (start, title, english_title) in [
             (0, "经典配色", "Classic palettes"),
             (8, "中国传统色", "Traditional Chinese colors"),
@@ -162,94 +170,69 @@ impl Explorer {
                             .text_color(color(ColorRole::ON_SURFACE))
                             .child(self.t(title, english_title)),
                     )
-                    .child(
-                        div().flex().flex_wrap().gap_3().children(
-                            theme::LEGACY_PALETTES
-                                .iter()
-                                .enumerate()
-                                .skip(start)
-                                .take(8)
-                                .map(|(index, (name, colors))| {
-                                    let seed = colors[0];
-                                    let selected = active_seed == seed;
-                                    MaterialButton::new(("legacy-palette", index))
-                                        .accessibility_label(tr(name))
-                                        .variant(ButtonVariant::Tonal)
-                                        .button_size(ButtonSize::Small)
-                                        .toggle(true)
-                                        .selected(selected)
-                                        .w(px(156.))
-                                        .min_w(px(156.))
-                                        .flex_grow(1.)
-                                        .h(px(72.))
-                                        .px_3()
-                                        .py_2()
-                                        .flex_col()
-                                        .items_stretch()
-                                        .justify_center()
-                                        .gap_2()
-                                        .rounded(px(12.))
-                                        .bg(color(if selected {
-                                            ColorRole::PRIMARY_CONTAINER
-                                        } else {
-                                            ColorRole::SURFACE_CONTAINER
-                                        }))
-                                        .when(selected, |button| {
-                                            button
-                                                .border_1()
-                                                .border_color(color(ColorRole::PRIMARY))
-                                        })
-                                        .child(div().flex().gap_1().children(colors.iter().map(
-                                            |color| {
+                    .child(div().flex().flex_wrap().gap_3().children(
+                        theme::PALETTES.iter().enumerate().skip(start).take(8).map(
+                            |(index, (name, seed))| {
+                                let seed = *seed;
+                                let selected = active_seed == seed;
+                                MaterialButton::new(("legacy-palette", index))
+                                    .accessibility_label(tr(name))
+                                    .variant(if selected {
+                                        ButtonVariant::Tonal
+                                    } else {
+                                        ButtonVariant::Text
+                                    })
+                                    .tone(ButtonTone::Neutral)
+                                    .shape(ButtonShape::Square)
+                                    .button_size(ButtonSize::Medium)
+                                    .toggle(true)
+                                    .selected(selected)
+                                    .w(px(180.))
+                                    .min_w(px(180.))
+                                    .flex_grow(1.)
+                                    .h_auto()
+                                    .p_3()
+                                    .flex_col()
+                                    .items_stretch()
+                                    .justify_center()
+                                    .gap_2()
+                                    .child(self.render_palette_preview(index, seed))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap_2()
+                                            .child(
                                                 div()
                                                     .flex_1()
-                                                    .h(px(20.))
-                                                    .rounded(px(5.))
-                                                    .bg(rgb(*color))
-                                            },
-                                        )))
-                                        .child(
-                                            div()
-                                                .flex()
-                                                .items_center()
-                                                .gap_2()
-                                                .child(
-                                                    div()
-                                                        .flex_1()
-                                                        .min_w_0()
-                                                        .truncate()
-                                                        .text_size(px(13.))
-                                                        .font_weight(FontWeight::MEDIUM)
-                                                        .text_color(color(ColorRole::ON_SURFACE))
-                                                        .child(tr(name)),
+                                                    .min_w_0()
+                                                    .truncate()
+                                                    .text_size(px(13.))
+                                                    .font_weight(FontWeight::MEDIUM)
+                                                    .child(tr(name)),
+                                            )
+                                            .when(selected, |row| {
+                                                row.child(
+                                                    icon("check")
+                                                        .size(px(16.))
+                                                        .color(color(ColorRole::ON_SECONDARY)),
                                                 )
-                                                .child(
-                                                    div()
-                                                        .text_size(px(11.))
-                                                        .text_color(color(
-                                                            ColorRole::ON_SURFACE_VARIANT,
-                                                        ))
-                                                        .child(format!("#{seed:06X}")),
-                                                )
-                                                .when(selected, |row| {
-                                                    row.child(
-                                                        icon("check")
-                                                            .size(px(16.))
-                                                            .color(color(ColorRole::PRIMARY)),
-                                                    )
-                                                }),
-                                        )
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            this.set_setting(
-                                                "accentColor",
-                                                format!("#{seed:06X}").into(),
-                                                cx,
-                                            );
-                                            this.forget_preference_inputs("accentColor");
-                                        }))
-                                }),
+                                            }),
+                                    )
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.set_setting(
+                                            "accentColor",
+                                            format!("#{seed:06X}").into(),
+                                            cx,
+                                        );
+                                        this.forget_preference_inputs("accentColor");
+                                    }))
+                                    .map(|button| {
+                                        crate::ui_test::probe(("legacy-palette", index), button)
+                                    })
+                            },
                         ),
-                    ),
+                    )),
             );
         }
         let save_button = MaterialButton::new("save-palette")

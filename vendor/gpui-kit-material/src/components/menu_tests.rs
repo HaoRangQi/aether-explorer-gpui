@@ -28,6 +28,46 @@ fn items_paint_the_kit_roles_for_each_style() {
 }
 
 #[test]
+fn caller_selected_roles_keep_defaults_and_destructive_priority() {
+    use ColorRole as C;
+    let plain = MaterialMenu::new("plain");
+    let themed = MaterialMenu::new("themed")
+        .selected_roles(C::SECONDARY_CONTAINER, C::ON_SECONDARY_CONTAINER);
+    let selected = MaterialMenuItem::new("Selected").selected(true);
+    assert_eq!(
+        resolved_item_paint(plain.style, &selected, plain.selected_roles),
+        item_paint(MenuStyle::Standard, true),
+        "未指定覆盖时，已有 Standard 调用方保持原始角色"
+    );
+    assert_eq!(
+        resolved_item_paint(
+            themed.style,
+            &MaterialMenuItem::new("Normal"),
+            themed.selected_roles
+        ),
+        item_paint(MenuStyle::Standard, false),
+        "覆盖只影响选中项"
+    );
+    let paint = resolved_item_paint(themed.style, &selected, themed.selected_roles);
+    assert_eq!(paint.container, Some(color(C::SECONDARY_CONTAINER)));
+    for ink in [
+        paint.label,
+        paint.supporting,
+        paint.icon,
+        paint.trailing,
+        paint.layer,
+    ] {
+        assert_eq!(ink, color(C::ON_SECONDARY_CONTAINER));
+    }
+    let dangerous = selected.destructive(true);
+    let paint = resolved_item_paint(themed.style, &dangerous, themed.selected_roles);
+    assert_eq!(paint.container, Some(color(C::ERROR_CONTAINER)));
+    assert_eq!(paint.label, color(C::ERROR));
+    assert_eq!(paint.icon, color(C::ERROR));
+    assert_eq!(paint.layer, color(C::ERROR));
+}
+
+#[test]
 fn item_and_menu_heights_follow_the_kit() {
     let d = MenuDensity::Default;
     assert_eq!(item_height(MenuStyle::Standard, d, false, false), 48.);

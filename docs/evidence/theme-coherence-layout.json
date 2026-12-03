@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 24435,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/theme-coherence-20261203/layout-1/profile/interaction-1796276169069",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "english-light-900x600-palettes-fit-and-gradient-changes-real-background-pixels",
+    "english-dark-900x600-palettes-fit-and-gradient-changes-real-background-pixels"
+  ],
+  "error": null
+}

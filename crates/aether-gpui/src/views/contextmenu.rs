@@ -86,6 +86,11 @@ impl Explorer {
         let groups = menu_groups(context, selected);
         let actions = self.file_actions();
         let mut menu = MaterialMenu::new("file-actions")
+            .style(MenuStyle::Standard)
+            .selected_roles(
+                ColorRole::SECONDARY_CONTAINER,
+                ColorRole::ON_SECONDARY_CONTAINER,
+            )
             .width(256.)
             .density(MenuDensity::Dense)
             .max_height(640.);
@@ -103,12 +108,6 @@ impl Explorer {
                     continue;
                 }
                 let action = *action;
-                let mark = icon(symbol);
-                let mark = if action == Trash {
-                    mark.color(color(ColorRole::ERROR))
-                } else {
-                    mark
-                };
                 let mut item = MaterialMenuItem::new(if action == OpenWith {
                     self.t("打开方式", "Open with")
                 } else {
@@ -116,7 +115,7 @@ impl Explorer {
                 })
                 .leading(crate::ui_test::probe(
                     ("file-menu-action", action as usize),
-                    mark,
+                    icon(symbol),
                 ))
                 .disabled(!enabled)
                 .destructive(action == Trash)
