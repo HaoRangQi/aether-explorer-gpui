@@ -31,6 +31,7 @@ thread_local! {
     pub(crate) static SIDEBAR_MOTION: std::cell::RefCell<Vec<(f32, f32)>> = const { std::cell::RefCell::new(Vec::new()) };
     pub(crate) static FAIL_NEXT_TAB_WINDOW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     pub(crate) static SETTINGS_SCROLLS: std::cell::RefCell<std::collections::HashMap<(WindowId, usize), ScrollHandle>> = Default::default();
+    pub(crate) static FONT_SCROLLS: std::cell::RefCell<std::collections::HashMap<WindowId, ScrollHandle>> = Default::default();
     pub(crate) static SETTINGS_MOTION: std::cell::RefCell<std::collections::HashMap<WindowId, (usize, f32, f32, bool)>> = Default::default();
 }
 

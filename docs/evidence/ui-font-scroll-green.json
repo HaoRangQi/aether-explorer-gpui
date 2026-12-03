@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 70034,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/font-scroll-green/settings-density/profile/interaction-1796307702264",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "font-size-and-weight-keyboard-ranges-steps-clamping-save-and-reset",
+    "all-seven-settings-sections-retain-the-shared-navigation-mark",
+    "selected-hover-navigation-keeps-six-pixel-shadow-clearance-wide-and-narrow",
+    "fifteen-colors-use-three-wide-two-narrow-columns-and-fonts-always-use-three",
+    "font-wheel-trackpad-and-scroll-edges-stay-in-chooser-outside-scrolls-page",
+    "light-dark-1200-900-captures-cover-compact-colors-font-selection-and-dimensions",
+    "size-and-weight-update-material-preview-file-rows-and-reset-rendered-geometry",
+    "size20-weight700-remains-usable-in-light-dark-wide-narrow-settings"
+  ],
+  "error": null
+}

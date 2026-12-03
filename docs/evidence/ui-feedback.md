@@ -90,6 +90,8 @@ round7 的原生激活失败来自 Mac 锁屏；系统解锁后 round9 完整通
 
 ## 隔离预览已重启
 
+以下为 37 项反馈完成时的重启记录；其后字体滚轮修复见文末补充。
+
 2026-12-03 22:02:29（Asia/Shanghai），原隔离预览已更新为本轮二进制，PID `47614`、窗口 `134041`，1200×800。重启前核对旧 PID `84924` 的命令与已打开数据库，只停止该预览；正常安装应用继续运行。
 
 沿用原 `md3-settings-20261203/preview-l3y00xez/profile`：设置 revision 仍为 54，浅色 Forest 强调色 `#6EAAA0`、中文、系统字体、网格 120% 和收藏启动偏好保留。启动后通过侧栏打开首页，实际查看标签一行、驱动器、最近使用与清理入口，启动日志为空。schema 从 2 升到 3，自动生成 `aether.sqlite3.v2-backup-69f5f565-7c6a-45b2-995f-73a2b8bed408.sqlite3`；备份 schema 2、revision 54、权限 0600，`integrity_check` 为 `ok`。恢复步骤沿用永久删除 ADR。
@@ -108,3 +110,11 @@ env GPUI_A11Y_ACTIVE=1 AETHER_GPUI_DATA_DIR='<isolated-profile>' \
 ```
 
 `list-columns-reload` 复用 `list-columns` 的 profile，验证真实进程重启后的配置。文件操作场景仅使用隔离夹具；卷弹出由平台 capture 路线验证命令，不卸载用户磁盘。
+
+## 字体列表滚轮修复补充（2026-12-03）
+
+build 10 的字体列表漏接嵌套滚动隔离：同一个滚轮事件先移动字体列表，再继续移动外层设置页。[修复前原生回归](ui-font-scroll-red.json)记录一次向下 96 px 后，内层从 0 变为 −96 px，外层同时从 −2147 变为 −2243 px。
+
+字体列表现复用组件库既有 `contain_scroll`，由原生滚动处理更新内层后阻止传播。列表顶部和底部也保持隔离；鼠标移到列表外仍可正常滚动设置页。
+
+[修复后原生回归](ui-font-scroll-green.json)完成 8 项检查，`passed: true`、`error: null`。新增检查在浅色／深色、1200×800／900×600 下分别验证像素滚动、行滚动、上滚、顶部／底部边界、实际字体按钮位移及外层独立滚动；原有字体选择、保存、复位、字号／字重和导航检查继续通过。浅色宽窗和深色窄窗的实际字体画面已查看。应用 all-targets／visual-test Clippy（`-D warnings`）、工作区格式和差异空白检查通过。

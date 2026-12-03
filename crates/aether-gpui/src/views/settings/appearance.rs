@@ -490,12 +490,17 @@ impl Explorer {
                     ),
             );
         if open && !self.fonts.is_empty() {
+            #[cfg(feature = "visual-test")]
+            crate::ui_test::FONT_SCROLLS.with(|all| {
+                all.borrow_mut()
+                    .insert(window.window_handle().window_id(), font_scroll.clone());
+            });
             let options = div()
                 .id("font-options")
                 .w_full()
                 .h(px(240.))
                 .overflow_y_scroll()
-                .track_scroll(&font_scroll)
+                .map(|view| gpui_kit_material::components::contain_scroll(view, &font_scroll))
                 .pr(px(scrollbars::GUTTER))
                 .grid()
                 .grid_cols(3)

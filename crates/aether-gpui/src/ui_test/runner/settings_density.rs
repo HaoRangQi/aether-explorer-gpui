@@ -217,6 +217,96 @@ async fn grid_geometry(
     })
 }
 
+async fn font_scroll_containment(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let fonts = super::super::FONT_SCROLLS
+        .with(|all| all.borrow().get(&handle.window_id()).cloned())
+        .context("font chooser did not register its scroll handle")?;
+    let page = super::super::SETTINGS_SCROLLS
+        .with(|all| all.borrow().get(&(handle.window_id(), 0)).cloned())
+        .context("appearance page did not register its scroll handle")?;
+    ensure!(
+        fonts.max_offset().y > px(240.),
+        "font fixture must overflow"
+    );
+    fonts.set_offset(Point::default());
+    draw(handle, cx)?;
+    let first = ElementId::from(("settings-font-option", 0usize));
+    let before = stable_bounds(handle, entity, std::slice::from_ref(&first), cx).await?[0];
+    let page_before = page.offset();
+    for (name, delta, expected) in [
+        (
+            "trackpad down",
+            ScrollDelta::Pixels(point(px(0.), px(-96.))),
+            -1,
+        ),
+        ("wheel down", ScrollDelta::Lines(point(0., -2.)), -1),
+        (
+            "trackpad up",
+            ScrollDelta::Pixels(point(px(0.), px(48.))),
+            1,
+        ),
+        (
+            "to bottom",
+            ScrollDelta::Pixels(point(px(0.), -fonts.max_offset().y)),
+            -1,
+        ),
+        ("at bottom", ScrollDelta::Lines(point(0., -3.)), 0),
+        (
+            "to top",
+            ScrollDelta::Pixels(point(px(0.), fonts.max_offset().y)),
+            1,
+        ),
+        ("at top", ScrollDelta::Lines(point(0., 3.)), 0),
+    ] {
+        let font_before = fonts.offset();
+        zoom::scroll(handle, fonts.bounds().center(), delta, false, cx)?;
+        polish::frames(handle, cx, 3).await?;
+        let moved = fonts.offset().y - font_before.y;
+        ensure!(
+            page.offset() == page_before
+                && match expected {
+                    -1 => moved < px(0.),
+                    1 => moved > px(0.),
+                    _ => moved == px(0.),
+                },
+            "font scroll {name}: inner {font_before:?} -> {:?}, outer {page_before:?} -> {:?}, inner_max={:?}",
+            fonts.offset(),
+            page.offset(),
+            fonts.max_offset()
+        );
+        if name == "trackpad down" {
+            let after = stable_bounds(handle, entity, std::slice::from_ref(&first), cx).await?[0];
+            ensure!(
+                (after.top() - before.top() - moved).abs() < px(1.),
+                "font offset changed without moving the painted choices: {before:?} -> {after:?}, delta={moved:?}"
+            );
+        }
+    }
+    let outside = point(page.bounds().right() - px(16.), fonts.bounds().center().y);
+    ensure!(
+        !fonts.bounds().contains(&outside),
+        "outer scroll target is inside fonts"
+    );
+    zoom::scroll(
+        handle,
+        outside,
+        ScrollDelta::Pixels(point(px(0.), px(48.))),
+        false,
+        cx,
+    )?;
+    polish::frames(handle, cx, 3).await?;
+    ensure!(
+        page.offset().y > page_before.y && fonts.offset() == Point::default(),
+        "scrolling outside font choices must move only the settings page"
+    );
+    category_settings::reveal_setting(handle, 0, first, cx)?;
+    Ok(())
+}
+
 async fn font_choices(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -242,6 +332,7 @@ async fn font_choices(
         cx,
     )
     .await?;
+    font_scroll_containment(handle, entity, cx).await?;
     click(handle, ("settings-font-option", 0usize), cx)?;
     saved(handle, entity, cx).await?;
     let selected = inspect(handle, entity, cx, |this, _, _| {
@@ -328,6 +419,7 @@ async fn layout_captures(
         }
     }
     completed.push("fifteen-colors-use-three-wide-two-narrow-columns-and-fonts-always-use-three");
+    completed.push("font-wheel-trackpad-and-scroll-edges-stay-in-chooser-outside-scrolls-page");
     completed
         .push("light-dark-1200-900-captures-cover-compact-colors-font-selection-and-dimensions");
     Ok(())
