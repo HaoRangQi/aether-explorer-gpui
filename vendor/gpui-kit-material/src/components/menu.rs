@@ -359,18 +359,27 @@ pub(crate) fn item_paint(style: MenuStyle, selected: bool) -> ItemPaint {
     }
 }
 
+#[derive(Clone, Copy)]
+enum MenuSelection {
+    Roles(ColorRole, ColorRole),
+    Colors(Rgba, Rgba),
+}
+
 fn resolved_item_paint(
     style: MenuStyle,
     item: &MaterialMenuItem,
-    selected_roles: Option<(ColorRole, ColorRole)>,
+    selection: Option<MenuSelection>,
 ) -> ItemPaint {
     let mut paint = item_paint(style, item.selected);
     if item.selected
-        && let Some((container, content)) = selected_roles
+        && let Some(selection) = selection
     {
-        let ink = color(content);
+        let (container, ink) = match selection {
+            MenuSelection::Roles(container, content) => (color(container), color(content)),
+            MenuSelection::Colors(container, content) => (container, content),
+        };
         paint = ItemPaint {
-            container: Some(color(container)),
+            container: Some(container),
             label: ink,
             supporting: ink,
             icon: ink,
@@ -570,7 +579,8 @@ fn room_beside(trigger: Bounds<Pixels>, window: &Window) -> (f32, f32) {
 pub struct MaterialMenu {
     id: ElementId,
     style: MenuStyle,
-    selected_roles: Option<(ColorRole, ColorRole)>,
+    surface_color: Option<Rgba>,
+    selection: Option<MenuSelection>,
     density: MenuDensity,
     groups: Vec<MenuGroup>,
     width: Option<f32>,
@@ -601,7 +611,8 @@ impl MaterialMenu {
         Self {
             id: id.into(),
             style: MenuStyle::Standard,
-            selected_roles: None,
+            surface_color: None,
+            selection: None,
             density: MenuDensity::Default,
             groups: Vec::new(),
             width: None,
@@ -623,7 +634,18 @@ impl MaterialMenu {
     /// 为普通选中项指定成对的容器与内容角色；默认沿用菜单样式。
     /// 同时作用于文字、图标和交互状态层，危险动作仍使用 error 角色。
     pub fn selected_roles(mut self, container: ColorRole, content: ColorRole) -> Self {
-        self.selected_roles = Some((container, content));
+        self.selection = Some(MenuSelection::Roles(container, content));
+        self
+    }
+    /// 为菜单所有分组与滚动区域指定统一表面色，默认沿用样式角色。
+    pub fn surface_color(mut self, surface: Rgba) -> Self {
+        self.surface_color = Some(surface);
+        self
+    }
+    /// 指定已解析的选中底色与前景；和 selected_roles 以最后一次调用为准。
+    /// 危险动作仍优先使用 error 角色。
+    pub fn selected_colors(mut self, container: Rgba, content: Rgba) -> Self {
+        self.selection = Some(MenuSelection::Colors(container, content));
         self
     }
     /// Item density: the kit's baseline densities, and half those steps for
@@ -934,7 +956,9 @@ impl RenderOnce for MaterialMenu {
         let width = self
             .width
             .unwrap_or(if style.expressive() { 208. } else { 200. });
-        let container = color(container_role(style));
+        let container = self
+            .surface_color
+            .unwrap_or_else(|| color(container_role(style)));
         let scrollbar_width = rem(8.).to_pixels(window.rem_size());
         let on_activate = self.on_activate.clone();
         let group_count = self.groups.len();
@@ -960,7 +984,7 @@ impl RenderOnce for MaterialMenu {
                     ("material-menu-item", index),
                     item,
                     style,
-                    self.selected_roles,
+                    self.selection,
                     density,
                     focus,
                     on_activate.clone(),
@@ -1146,7 +1170,7 @@ fn render_item(
     id: impl Into<ElementId>,
     item: MaterialMenuItem,
     style: MenuStyle,
-    selected_roles: Option<(ColorRole, ColorRole)>,
+    selection: Option<MenuSelection>,
     density: MenuDensity,
     // And whether it has focus by keyboard.
     focus: Option<(FocusHandle, bool)>,
@@ -1154,7 +1178,7 @@ fn render_item(
     rem_size: Pixels,
 ) -> AnyElement {
     let expressive = style.expressive();
-    let paint = resolved_item_paint(style, &item, selected_roles);
+    let paint = resolved_item_paint(style, &item, selection);
     let disabled = item.disabled;
     let fade = |c: Rgba| {
         if disabled {

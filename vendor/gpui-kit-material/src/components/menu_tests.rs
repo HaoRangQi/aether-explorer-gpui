@@ -35,7 +35,7 @@ fn caller_selected_roles_keep_defaults_and_destructive_priority() {
         .selected_roles(C::SECONDARY_CONTAINER, C::ON_SECONDARY_CONTAINER);
     let selected = MaterialMenuItem::new("Selected").selected(true);
     assert_eq!(
-        resolved_item_paint(plain.style, &selected, plain.selected_roles),
+        resolved_item_paint(plain.style, &selected, plain.selection),
         item_paint(MenuStyle::Standard, true),
         "未指定覆盖时，已有 Standard 调用方保持原始角色"
     );
@@ -43,12 +43,12 @@ fn caller_selected_roles_keep_defaults_and_destructive_priority() {
         resolved_item_paint(
             themed.style,
             &MaterialMenuItem::new("Normal"),
-            themed.selected_roles
+            themed.selection
         ),
         item_paint(MenuStyle::Standard, false),
         "覆盖只影响选中项"
     );
-    let paint = resolved_item_paint(themed.style, &selected, themed.selected_roles);
+    let paint = resolved_item_paint(themed.style, &selected, themed.selection);
     assert_eq!(paint.container, Some(color(C::SECONDARY_CONTAINER)));
     for ink in [
         paint.label,
@@ -60,11 +60,50 @@ fn caller_selected_roles_keep_defaults_and_destructive_priority() {
         assert_eq!(ink, color(C::ON_SECONDARY_CONTAINER));
     }
     let dangerous = selected.destructive(true);
-    let paint = resolved_item_paint(themed.style, &dangerous, themed.selected_roles);
+    let paint = resolved_item_paint(themed.style, &dangerous, themed.selection);
     assert_eq!(paint.container, Some(color(C::ERROR_CONTAINER)));
     assert_eq!(paint.label, color(C::ERROR));
     assert_eq!(paint.icon, color(C::ERROR));
     assert_eq!(paint.layer, color(C::ERROR));
+}
+
+#[test]
+fn resolved_colors_keep_caller_order_and_dangerous_priority() {
+    use ColorRole as C;
+    let surface = rgb(0xf5f8f5);
+    let container = rgb(0xe0e8e0);
+    let ink = rgb(0x202820);
+    let menu = MaterialMenu::new("muted")
+        .selected_roles(C::SECONDARY_CONTAINER, C::ON_SECONDARY_CONTAINER)
+        .surface_color(surface)
+        .selected_colors(container, ink);
+    assert_eq!(menu.surface_color, Some(surface));
+    let selected = MaterialMenuItem::new("Selected").selected(true);
+    let paint = resolved_item_paint(menu.style, &selected, menu.selection);
+    assert_eq!(paint.container, Some(container));
+    for color in [
+        paint.label,
+        paint.supporting,
+        paint.icon,
+        paint.trailing,
+        paint.layer,
+    ] {
+        assert_eq!(color, ink);
+    }
+    assert_eq!(
+        resolved_item_paint(menu.style, &MaterialMenuItem::new("Normal"), menu.selection),
+        item_paint(menu.style, false)
+    );
+    let dangerous = MaterialMenuItem::new("Delete")
+        .selected(true)
+        .destructive(true);
+    let paint = resolved_item_paint(menu.style, &dangerous, menu.selection);
+    assert_eq!(paint.container, Some(color(C::ERROR_CONTAINER)));
+    assert_eq!(paint.label, color(C::ERROR));
+    let menu = menu.selected_roles(C::PRIMARY_CONTAINER, C::ON_PRIMARY_CONTAINER);
+    let paint = resolved_item_paint(menu.style, &selected, menu.selection);
+    assert_eq!(paint.container, Some(color(C::PRIMARY_CONTAINER)));
+    assert_eq!(paint.label, color(C::ON_PRIMARY_CONTAINER));
 }
 
 #[test]

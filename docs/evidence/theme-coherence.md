@@ -2,6 +2,8 @@
 
 2026-12-03，`design/ui-demo-review-20261202`，基线 `c45e652`。用户选择 Forest 后发现卡片和实际用色脱节，并要求一并修正右键菜单。本轮继续在该设计分支实施；正常安装包不随源码检查更新。
 
+以下主体保留 `a12a5e1` 的原始验收；用户后续提出菜单颜色太浓，最新菜单配色见文末“菜单柔化回访”，旧菜单截图和色值属于调整前的候选。
+
 ## 改动与实际颜色
 
 旧 16 张卡片只把第一色保存为 seed，另外三色只作装饰。现在卡片展示当前模式和自定义覆盖下实际生成的背景、内容、选中与强调色；候选预览和运行主题共用 Scheme 覆盖及 WorkbenchTokens 解析。原有名称、seed、20 个独立颜色入口和保存格式保留。
@@ -82,3 +84,19 @@ python3 scripts/check-docs.py
 ## 预览交付
 
 2026-12-03 已使用原独立预览 profile 启动最终候选，保存的 Forest seed `#4ADE80`、中文与 Material 菜单偏好保持。恢复 GKD-XA 目录后，实际截图确认背景层次，并以原生右键打开文件菜单。交付时进程为 `25382`、窗口为 `130611`；这些标识仅表示交付时点。原进程当时已无窗口，经正常终止请求退出后才复用 profile。用户日常安装包未替换。
+
+## 菜单柔化回访
+
+2026-12-03，基线 `a12a5e1`。用户反馈“右键菜单颜色太浓了，辣眼睛”。只调整菜单局部：浅色取 surface-container-low、深色取 surface-container-high，再保留 20% RGB 色偏；勾选背景改为 secondary 的 12% 状态层，前景统一 on-surface。普通 hover 仍是 8% on-surface，危险项与禁用语义保持。theme::menu_colors 从当前 paint 派生，没有修改全局背景、主题保存或文件选区。
+
+MaterialMenu 新增可选 surface_color/selected_colors，已有 selected_roles 继续有效，最后一次选择配色调用生效；库默认不变。文件右键、操作菜单与打开方式共用 themed_menu，保证长菜单滚动面、短菜单分组和级联使用同一底色。
+
+新增回归在旧配色下实际失败；最终 36 种内置配色 × 浅深模式验证底色 HCT chroma ≤ 6、选中 chroma ≤ 16、选中与底色 tone 差 3–12，正文、辅助文字、危险项、选中与 hover 文字对比度均至少 4.5:1。主题 7 项和整个 aether-gpui lib 90 项通过，visual-test 构建、应用全 target／feature Clippy 与应用及 vendor 格式检查通过。
+
+[本轮原生专项](menu-softening-native.json) 8/8 通过，耗时 165 秒，`passed=true`、`error=null`。Forest／Ocean 的浅深色菜单实际像素、hover、勾选、禁用危险项、打开方式级联、Escape／焦点、标签与暂存区入口均通过。实际查看了两种主题的浅深截图以及子菜单、禁用项和勾选项；精选 [Forest 浅色](menu-softening-captures/theme-forest-light-context.png)、[Forest 深色](menu-softening-captures/theme-forest-dark-context.png)、[Ocean 深色勾选](menu-softening-captures/theme-ocean-dark-blank.png)。
+
+复验命令沿用上文环境和唯一 Cargo target，单元范围为 `cargo +1.99.1 test --locked --offline -p aether-gpui --lib --features visual-test`，原生场景为 `theme-coherence`。本轮原始产物位于相邻 `menu-softening-20261203/native/`。vendor lib 既有缺失素材与类型错误未改变，本轮未重复运行该失败入口；新 builder 单元源码已补齐，实际颜色与交互由应用原生专项覆盖。
+
+维护上新增 1 个纯配色 helper 与 1 个共享菜单 builder，移除两处重复样式；菜单颜色角色与实际色值用单个枚举表达优先级。未新增数据、I/O、焦点或动画 owner。theme 模块仍小于 800 行；vendor 只扩展既有绘制入口，无需另设菜单框架。
+
+已正常退出旧预览并沿用同 profile 重启，保存的樱粉 `#E8B2CD`、中文与 Material 菜单偏好保持，打开 GKD-XA 目录。实际查看[重启后的樱粉右键菜单](menu-softening-captures/pink-preview-restarted.png)，留在窗口供用户体验；交付时 PID `87589`、窗口 `130874`。正常安装包未替换。

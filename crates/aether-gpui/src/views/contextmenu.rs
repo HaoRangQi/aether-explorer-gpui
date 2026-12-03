@@ -71,6 +71,15 @@ fn separator() -> MenuEntry {
     }
 }
 
+fn themed_menu(id: &'static str) -> MaterialMenu {
+    let colors = crate::theme::menu_colors();
+    MaterialMenu::new(id)
+        .style(MenuStyle::Standard)
+        .surface_color(colors.surface)
+        .selected_colors(colors.selected, colors.on_selected)
+        .density(MenuDensity::Dense)
+}
+
 impl Explorer {
     pub fn build_operation_menu(&self, cx: &mut Context<Self>) -> MaterialMenu {
         self.build_file_menu(false, cx)
@@ -85,15 +94,7 @@ impl Explorer {
         let selected = !self.selected().is_empty();
         let groups = menu_groups(context, selected);
         let actions = self.file_actions();
-        let mut menu = MaterialMenu::new("file-actions")
-            .style(MenuStyle::Standard)
-            .selected_roles(
-                ColorRole::SECONDARY_CONTAINER,
-                ColorRole::ON_SECONDARY_CONTAINER,
-            )
-            .width(256.)
-            .density(MenuDensity::Dense)
-            .max_height(640.);
+        let mut menu = themed_menu("file-actions").width(256.).max_height(640.);
         for group in groups {
             let mut section = MenuGroup::new();
             for action in group {

@@ -94,14 +94,7 @@ impl Explorer {
     }
 
     pub(in crate::views) fn build_open_with_menu(&self, cx: &mut Context<Self>) -> MaterialMenu {
-        let mut menu = MaterialMenu::new("open-with-menu")
-            .style(MenuStyle::Standard)
-            .selected_roles(
-                ColorRole::SECONDARY_CONTAINER,
-                ColorRole::ON_SECONDARY_CONTAINER,
-            )
-            .width(280.)
-            .density(MenuDensity::Dense);
+        let mut menu = themed_menu("open-with-menu").width(280.);
         let mut group = MenuGroup::new();
         let catalogue = entries(
             &self.open_with_applications,

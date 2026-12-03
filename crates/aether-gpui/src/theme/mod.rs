@@ -267,9 +267,103 @@ pub fn surface() -> Rgba {
     tokens().app
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct MenuColors {
+    pub surface: Rgba,
+    pub selected: Rgba,
+    pub on_selected: Rgba,
+}
+
+pub fn menu_colors() -> MenuColors {
+    menu_colors_with(color, theme::is_dark())
+}
+
+fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, dark: bool) -> MenuColors {
+    let base = role(if dark {
+        ColorRole::SURFACE_CONTAINER_HIGH
+    } else {
+        ColorRole::SURFACE_CONTAINER_LOW
+    });
+    // 大面积菜单只保留少量主题色偏；不改变全局表面或每帧重算 HCT。
+    let gray = base.r * 0.2126 + base.g * 0.7152 + base.b * 0.0722;
+    let neutral = Rgba {
+        r: gray,
+        g: gray,
+        b: gray,
+        a: base.a,
+    };
+    let surface = theme::blend(neutral, base, 0.20);
+    MenuColors {
+        surface,
+        selected: gpui_kit_material::tokens::state::layer(
+            surface,
+            role(ColorRole::SECONDARY),
+            0.12,
+        ),
+        on_selected: role(ColorRole::ON_SURFACE),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn menu_surfaces_are_muted_while_states_and_text_remain_distinct() {
+        use gpui_kit_material::tokens::state;
+        let as_color = |c: Rgba| Color {
+            r: c.r,
+            g: c.g,
+            b: c.b,
+            a: c.a,
+        };
+        for (_, seed) in SEEDS.iter().chain(PALETTES) {
+            for dark in [false, true] {
+                let scheme = palette(*seed, dark);
+                let role = |role| theme::rgba(scheme.get(role));
+                let menu = menu_colors_with(role, dark);
+                let surface = as_color(menu.surface);
+                let selected = as_color(menu.selected);
+                let chroma = Hct::from_argb(surface.to_argb()).chroma();
+                assert!(
+                    chroma <= 6.,
+                    "{seed:x} dark={dark}: menu surface chroma {chroma}"
+                );
+                assert!(
+                    Hct::from_argb(selected.to_argb()).chroma() <= 16.,
+                    "{seed:x} dark={dark}: selected row is too saturated"
+                );
+                let tone = |c: Color| Hct::from_argb(c.to_argb()).tone();
+                let difference = (tone(surface) - tone(selected)).abs();
+                assert!(
+                    (3.0..=12.0).contains(&difference),
+                    "{seed:x} dark={dark}: selected tone difference {difference}"
+                );
+                let hover = as_color(state::hovered(menu.surface, role(ColorRole::ON_SURFACE)));
+                assert!((tone(surface) - tone(hover)).abs() >= 3.);
+                for (ink, background) in [
+                    (role(ColorRole::ON_SURFACE), surface),
+                    (role(ColorRole::ON_SURFACE_VARIANT), surface),
+                    (role(ColorRole::ERROR), surface),
+                    (menu.on_selected, selected),
+                    (role(ColorRole::ON_SURFACE), hover),
+                ] {
+                    assert!(
+                        as_color(ink).contrast(background) >= 4.5,
+                        "{seed:x} dark={dark}: menu text contrast"
+                    );
+                }
+            }
+        }
+        for dark in [false, true] {
+            let surface = |seed| {
+                let scheme = palette(seed, dark);
+                menu_colors_with(|role| theme::rgba(scheme.get(role)), dark).surface
+            };
+            assert_ne!(surface(0x4ade80), surface(0x38bdf8));
+            assert_ne!(surface(0x4ade80), surface(0xe8b2cd));
+        }
+    }
 
     #[test]
     fn forest_keeps_its_color_in_accents_and_reading_surfaces() {

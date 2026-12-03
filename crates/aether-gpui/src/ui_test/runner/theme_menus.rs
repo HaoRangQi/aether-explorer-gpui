@@ -94,7 +94,7 @@ fn row_paint(
 fn disabled_trash_ink(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     let mark = bounds(handle, ("file-menu-action", FileAction::Trash as usize))?;
     let expected = state::layer(
-        color(ColorRole::SURFACE_CONTAINER_HIGH),
+        theme::menu_colors().surface,
         color(ColorRole::ERROR),
         state::DISABLED_CONTENT,
     );
@@ -435,7 +435,7 @@ pub(super) async fn run(
         row_paint(
             handle,
             &normal,
-            color(ColorRole::SURFACE_CONTAINER_HIGH),
+            theme::menu_colors().surface,
             "context menu surface",
             cx,
         )?;
@@ -444,10 +444,7 @@ pub(super) async fn run(
         row_paint(
             handle,
             &hovered,
-            state::hovered(
-                color(ColorRole::SURFACE_CONTAINER_HIGH),
-                color(ColorRole::ON_SURFACE),
-            ),
+            state::hovered(theme::menu_colors().surface, color(ColorRole::ON_SURFACE)),
             "context menu hover",
             cx,
         )?;
@@ -465,7 +462,7 @@ pub(super) async fn run(
         row_paint(
             handle,
             &submenu[0],
-            color(ColorRole::SURFACE_CONTAINER_HIGH),
+            theme::menu_colors().surface,
             "Open With surface",
             cx,
         )?;
@@ -501,7 +498,7 @@ pub(super) async fn run(
             cx,
         )?;
         saved(handle, entity, cx).await?;
-        // 每次从菜单切换一次，随后验证选中状态使用 Standard 的容器角色。
+        // 每次从菜单切换一次，随后验证选中状态使用柔和的主题状态层。
         if !inspect(handle, entity, cx, |this, _, _| {
             this.settings.bool("showHiddenFiles")
         })? {
@@ -521,7 +518,7 @@ pub(super) async fn run(
         row_paint(
             handle,
             &action_row(handle, FileAction::Hidden, cx)?,
-            color(ColorRole::SECONDARY_CONTAINER),
+            theme::menu_colors().selected,
             "selected menu item",
             cx,
         )?;
@@ -559,7 +556,7 @@ pub(super) async fn run(
         row_paint(
             handle,
             &disabled,
-            color(ColorRole::SURFACE_CONTAINER_HIGH),
+            theme::menu_colors().surface,
             "disabled menu item",
             cx,
         )?;

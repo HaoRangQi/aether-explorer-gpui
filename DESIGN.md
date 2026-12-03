@@ -60,7 +60,7 @@ Miller分栏边界提供可拖动的9dp命中带，拖动实时预览共同列�
 
 打开方式悬停父行直接展开，移入子菜单保持，移到其他同级行收起且不激活该行；同帧快速移动按最后目标收敛。子菜单和管理弹窗分别以20dp、32dp显示同一真实App图标；平台主线程读取NSWorkspace图像并输出最多64px PNG，目录加载时缓存，绘制只消费缓存。系统菜单同步使用同一应用路径显示图标。复制文件路径位于复制文件名下一行，保留⌘⇧C、多选换行与原动作ID；滚动菜单右侧轨道和内容预留统一为8dp，快捷键/子菜单箭头不再被额外20dp推离边缘。
 
-应用内右键、文件操作及打开方式子菜单统一使用 Standard 样式，以 surface-container-high 表面、outline-variant 细边缘和现有阴影与文件内容分层。Aether 经 MaterialMenu 的可选 selected_roles 指定 secondary-container/on-secondary-container，使勾选项与文件选区同色系；库未指定覆盖时保持原有默认。文字、图标、快捷键和状态层使用成对角色，危险动作仍优先使用 error；禁用内容统一为 38% 强调度。默认仍使用 Material 菜单，显式启用 macOS 系统菜单的偏好继续有效。级联子菜单独立按窗口可用高度限高，优先首行对齐父项，遇上下边界整体移位；不继承父菜单向上展开的高度限制，也不另设 480dp 上限。短列表完整显示，只有长于窗口的内容滚动。共享 MenuPopup 保持父菜单位置及覆盖整个级联的 Popover 点击区域，调用方不另写定位逻辑。
+应用内右键、文件操作及打开方式子菜单统一使用 Standard 样式。2026-12-03 按用户“颜色太浓”的反馈，菜单局部降低染色：浅色基于 surface-container-low，深色基于 surface-container-high，各保留 20% RGB 色偏；outline-variant 细边缘和现有阴影继续区分浮层。勾选项使用 secondary 的 12% 状态层与 on-surface 前景，保留同色系提示，普通 hover 沿用 8% on-surface。theme::menu_colors 从当前 paint 计算，无新增配置或颜色状态；两个菜单入口共用 themed_menu。MaterialMenu 的可选 surface_color/selected_colors 接收解析结果；已有 selected_roles 和默认样式保留，最后调用的选中配色生效。文字、图标、快捷键和状态层使用同一前景，危险动作仍优先使用 error；禁用内容统一为 38% 强调度。默认仍使用 Material 菜单，显式启用 macOS 系统菜单的偏好继续有效。级联子菜单独立按窗口可用高度限高，优先首行对齐父项，遇上下边界整体移位；不继承父菜单向上展开的高度限制，也不另设 480dp 上限。短列表完整显示，只有长于窗口的内容滚动。共享 MenuPopup 保持父菜单位置及覆盖整个级联的 Popover 点击区域，调用方不另写定位逻辑。
 
 系统NSMenu由平台准备并持有view/window/菜单对象，在main run loop追踪，oneshot异步交付动作；追踪期间既不持有GPUI状态借用，也不占住main dispatch queue。三点标签菜单与文件系统菜单共用此生命周期，关闭后才经原窗口和实体派发原动作，失效窗口不接收迟到结果。
 

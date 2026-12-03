@@ -46,7 +46,8 @@
     "theme-coherence-sidebar.json",
     "theme-coherence-reload.json",
     "theme-coherence-settings.json",
-    "theme-coherence-native-menus.json"
+    "theme-coherence-native-menus.json",
+    "menu-softening-native.json"
   ],
   "assets": [
     "IMPLEMENTATION-STATE.json",
@@ -389,7 +390,12 @@
     "theme-coherence-captures/theme-en-light-900-palettes-4.png",
     "theme-coherence-captures/theme-en-dark-900-palettes-12.png",
     "theme-coherence-captures/theme-en-light-900-gradient.png",
-    "theme-coherence-captures/theme-en-dark-900-gradient.png"
+    "theme-coherence-captures/theme-en-dark-900-gradient.png",
+    "menu-softening-native.json",
+    "menu-softening-captures/theme-forest-light-context.png",
+    "menu-softening-captures/theme-forest-dark-context.png",
+    "menu-softening-captures/theme-ocean-dark-blank.png",
+    "menu-softening-captures/pink-preview-restarted.png"
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",
