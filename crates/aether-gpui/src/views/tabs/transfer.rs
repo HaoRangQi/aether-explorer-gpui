@@ -171,7 +171,7 @@ pub(crate) fn detach(
             Ok(created) => created,
             Err(error) => {
                 let _ = source.update(cx, |this, cx| {
-                    this.error = Some(error.to_string());
+                    this.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                 });
                 return None;
@@ -235,7 +235,12 @@ impl Explorer {
                 Some((
                     *handle,
                     weak.clone(),
-                    format!("{} · {} 个标签", other.tab().title(), other.tabs.len()),
+                    format!(
+                        "{} · {}",
+                        other.tab().title(),
+                        self.t("{count} 个标签", "{count} tabs")
+                            .replace("{count}", &other.tabs.len().to_string())
+                    ),
                 ))
             })
             .collect();
@@ -380,7 +385,7 @@ impl Explorer {
                     }
                 }
                 Err(error) => {
-                    this.error = Some(error.to_string());
+                    this.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                 }
                 _ => {}

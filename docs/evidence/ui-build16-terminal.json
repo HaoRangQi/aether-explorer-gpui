@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 35204,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/terminal-isolated-final/profile/interaction-1796366061565",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "terminal-script-add-creates-an-inline-row-and-saves-input",
+    "each-row-picker-opens-cancels-and-saves-quoted-file-command",
+    "startup-runs-without-confirmation-and-respects-row-order-and-enabled-state",
+    "global-disable-delete-edit-and-single-document-export-preserve-row-state",
+    "terminal-errors-use-chinese-and-english-without-raw-error-prefixes"
+  ],
+  "error": null
+}

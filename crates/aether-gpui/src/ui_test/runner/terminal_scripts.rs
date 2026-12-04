@@ -117,13 +117,13 @@ pub(super) async fn run(
         "cancelling picker changed script rows"
     );
     let file = root.join("startup's file.sh");
-    std::fs::write(&file, "printf 'file\\n' >> script-output.txt\n")?;
+    std::fs::write(&file, "#!/bin/zsh\nprintf 'file\\n' >> script-output.txt\n")?;
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700))?;
     aether_platform_macos::dialogs::testing::select_files_on_next_open(vec![file.clone()]);
     click(handle, ("script-file", 2usize), cx)?;
     wait(handle, entity, cx, "selected script file saved", |this| {
-        this.settings.values["terminalScripts"][2]["script"]
-            .as_str()
-            .is_some_and(|s| s.starts_with("sh '"))
+        this.settings.values["terminalScripts"][2]["scriptPath"] == json!(file)
     })
     .await?;
     settings_controls::saved(handle, entity, cx).await?;
@@ -157,32 +157,18 @@ pub(super) async fn run(
     aether_platform_macos::terminal::testing::execute_command_files_without_terminal_app();
     click(handle, "open-terminal", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.dialog
-            == Some(Dialog::ExtensionRun))?,
-        "startup commands did not require confirmation"
+        inspect(handle, entity, cx, |this, _, _| this.dialog.is_none())?,
+        "configured startup commands still require confirmation"
     );
-    let preview = inspect(handle, entity, cx, |this, _, _| {
-        this.extension.plan.as_ref().unwrap().preview()
-    })?;
-    ensure!(
-        preview.find("first").unwrap() < preview.find("startup").unwrap()
-            && !preview.contains("disabled")
-            && !preview.contains("last"),
-        "enabled rows were not previewed in order: {preview}"
-    );
-    click(handle, "dialog-cancel", cx)?;
-    ensure!(
-        !root.join("script-output.txt").exists(),
-        "cancelled terminal plan executed"
-    );
-    click(handle, "open-terminal", cx)?;
-    click(handle, "dialog-confirm", cx)?;
     wait(
         handle,
         entity,
         cx,
         "real startup command file execution",
-        |_| root.join("script-output.txt").exists(),
+        |_| {
+            std::fs::read_to_string(root.join("script-output.txt"))
+                .is_ok_and(|output| output == "first\nfile\n")
+        },
     )
     .await?;
     polish::frames(handle, cx, 12).await?;
@@ -190,9 +176,7 @@ pub(super) async fn run(
         std::fs::read_to_string(root.join("script-output.txt"))? == "first\nfile\n",
         "commands were not executed in order or disabled/blank row ran"
     );
-    completed.push(
-        "confirmation-cancel-and-real-command-file-execution-respect-row-order-and-enabled-state",
-    );
+    completed.push("startup-runs-without-confirmation-and-respects-row-order-and-enabled-state");
 
     entity.update(cx, |this, cx| {
         this.set_setting("terminalCommandsEnabled", json!(false), cx)
@@ -227,10 +211,7 @@ pub(super) async fn run(
                 .len()
                 == 3
                 && this.settings.values["terminalScripts"][0]["enabled"] == false
-                && this.settings.values["terminalScripts"][1]["script"]
-                    .as_str()
-                    .unwrap()
-                    .starts_with("sh '")
+                && this.settings.values["terminalScripts"][1]["scriptPath"] == json!(file)
         )?,
         "deletion redirected editing or changed adjacent rows"
     );
@@ -241,6 +222,47 @@ pub(super) async fn run(
         "single configuration export omitted script rows"
     );
     completed.push("global-disable-delete-edit-and-single-document-export-preserve-row-state");
+    click(handle, "settings-back-to-files", cx)?;
+    let previous_terminal = inspect(handle, entity, cx, |this, _, _| {
+        this.settings.string("terminalApp").to_owned()
+    })?;
+    let unsupported = root.join("Unsupported.app");
+    std::fs::create_dir(&unsupported)?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("terminalApp", json!(unsupported), cx)
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    for (language, expected) in [
+        ("zh", "所选应用不支持启动命令。"),
+        (
+            "en",
+            "The selected application does not support startup commands.",
+        ),
+    ] {
+        entity.update(cx, |this, cx| {
+            this.error = None;
+            this.set_setting("language", json!(language), cx);
+        });
+        settings_controls::saved(handle, entity, cx).await?;
+        click(handle, "open-terminal", cx)?;
+        polish::frames(handle, cx, 12).await?;
+        let error = inspect(handle, entity, cx, |this, _, _| {
+            this.error.clone().unwrap_or_default()
+        })?;
+        ensure!(
+            error.starts_with(expected) && !error.contains("InvalidPath:"),
+            "terminal error bypassed {language} localization: {error}"
+        );
+        polish::capture(handle, &format!("terminal-error-{language}"), cx)?;
+    }
+    entity.update(cx, |this, cx| {
+        this.error = None;
+        this.set_setting("terminalApp", json!(previous_terminal), cx);
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    entity.update(cx, |this, cx| this.set_setting("language", json!("zh"), cx));
+    settings_controls::saved(handle, entity, cx).await?;
+    completed.push("terminal-errors-use-chinese-and-english-without-raw-error-prefixes");
     Ok(())
 }
 

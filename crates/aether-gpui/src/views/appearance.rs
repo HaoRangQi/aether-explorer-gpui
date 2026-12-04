@@ -278,14 +278,14 @@ impl Explorer {
             move || {
                 let retained = store
                     .settings_wallpaper(&source)
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 let source = retained
                     .as_ref()
                     .map(|path| path.to_string_lossy().into_owned())
                     .unwrap_or(source);
                 thumbnails
                     .wallpaper(&source, blur)
-                    .map_err(|e| e.to_string())
+                    .map_err(crate::i18n::UiError::from)
             },
             move |this, result, _| {
                 if this.assets.wallpaper_generation != generation {
@@ -323,7 +323,7 @@ impl Explorer {
                     match unsafe { WindowEffects::from_view(handle.ns_view.as_ptr()) } {
                         Ok(effects) => self.assets.effects = Some(effects),
                         Err(error) => {
-                            self.assets.native_reason = Some(error.to_string());
+                            self.assets.native_reason = Some(crate::i18n::display_error(error));
                             return;
                         }
                     }
@@ -350,14 +350,14 @@ impl Explorer {
         {
             Ok(status) => {
                 self.assets.native_applied = status.applied;
-                self.assets.native_reason = status.reason;
+                self.assets.native_reason = status.reason.as_ref().map(crate::i18n::app_error);
                 window.set_background_appearance(if status.applied {
                     WindowBackgroundAppearance::Transparent
                 } else {
                     WindowBackgroundAppearance::Opaque
                 });
             }
-            Err(error) => self.assets.native_reason = Some(error.to_string()),
+            Err(error) => self.assets.native_reason = Some(crate::i18n::display_error(error)),
         }
         self.assets.native_revision = Some(revision);
     }
@@ -472,14 +472,15 @@ impl Explorer {
                                                         this.set_setting("wallpaperUrl", value, cx);
                                                     }
                                                     Err(error) => {
-                                                        this.error = Some(error.to_string());
+                                                        this.error =
+                                                            Some(crate::i18n::display_error(error));
                                                         cx.notify();
                                                     }
                                                 }
                                             }
                                         }
                                         Err(error) => {
-                                            this.error = Some(error.to_string());
+                                            this.error = Some(crate::i18n::display_error(error));
                                             cx.notify();
                                         }
                                     },

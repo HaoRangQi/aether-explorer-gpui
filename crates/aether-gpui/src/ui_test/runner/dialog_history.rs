@@ -160,12 +160,12 @@ async fn dialogs(
     open_dialog(handle, entity, Dialog::NewFolder, cx).await?;
     replace_input(handle, entity, "name", "enter-created-folder", cx)?;
     key(handle, "enter", cx)?;
-    confirm(handle, entity, cx).await?;
+    completed_operation(handle, entity, cx).await?;
     ensure!(
         root.join("enter-created-folder").is_dir(),
-        "Enter did not submit the new-folder review"
+        "Enter did not create the new folder"
     );
-    completed.push("new-folder-enter-shares-the-primary-button-review-path");
+    completed.push("new-folder-enter-runs-directly-without-second-review");
     completed_operation(handle, entity, cx).await?;
     let before_create = store.history_page(&HistoryQuery::default())?.total;
     open_dialog(handle, entity, Dialog::NewFile, cx).await?;
@@ -506,6 +506,7 @@ async fn eject(
         available_bytes: 500_000,
         read_only: false,
         is_root: false,
+        is_external: true,
         can_eject: true,
         mount_source: "/dev/aether-eject-fixture".into(),
         mount_identity: Some(ObjectIdentity::read(root)?),
@@ -514,6 +515,7 @@ async fn eject(
     recovery.name = "Recovery".into();
     recovery.path = "/Volumes/Recovery".into();
     recovery.can_eject = false;
+    recovery.is_external = false;
     volumes::testing::start_capture(vec![external.clone()]);
     let _capture = EjectCapture;
     entity.update(cx, |this, cx| {

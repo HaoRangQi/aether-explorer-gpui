@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 326,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/terminal-isolated-final/profile/interaction-1796366150570",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "script-commands-disabled-state-order-and-blank-draft-survive-process-restart"
+  ],
+  "error": null
+}

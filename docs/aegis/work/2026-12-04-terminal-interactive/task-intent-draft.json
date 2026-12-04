@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "修复终端交互与Otty、本地化及追加UI；完成粘贴冲突、撤销、模型单选与单段波浪；落实空白菜单、AI记录、首页与真实外置卷反馈；研究Finder服务复用",
+  "goal": "日常操作少一步确认、状态清晰；交付同profile的build18并提交推送",
+  "successEvidence": ["真实PTY和Terminal/Otty验证命令显示及持续交互", "终端及重启、UI、名称历史、AI和standard原生回归", "三视图和系统空白菜单、外置卷分类与入口、首页和AI记录浅深宽窄画面", "默认构建、Clippy、格式、文档、签名启动、设置保留及远程HEAD读回"],
+  "stopCondition": "完成上述交付证据后结束；外部阻塞按受影响项记录",
+  "nonGoals": ["不实现Finder服务桥接", "不替换正常安装包或操作用户既有终端会话", "不新增Trash恢复系统"],
+  "scope": "终端、脚本、本地化、AI文本域和模型、设置记录、选区和文件操作、菜单目标、排序、首页、外置卷分类与导航、Finder研究、原生验收、build18及提交推送",
+  "changeKinds": [
+    "bugfix"
+  ],
+  "riskHints": ["保持最新用户profile；测试仅使用隔离文件和新窗口"]
+}

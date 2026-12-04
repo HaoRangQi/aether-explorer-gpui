@@ -418,7 +418,7 @@ impl Render for DragPreview {
                 div()
                     .text_size(px(10.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(format!("{} 项 · 拖入标签栏合并 / 松手新建窗口", self.count)),
+                    .child(crate::i18n::text("{count} 项 · 拖入标签栏合并 / 松手新建窗口", "{count} items · Drop on the tab bar to merge / Release to open a window").replace("{count}", &self.count.to_string())),
             )
     }
 }

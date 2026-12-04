@@ -17,29 +17,32 @@ impl Explorer {
             .child(icon("error"))
             .child(div().flex_1().child(message))
             .child(
-                IconButton::new("dismiss-error", icon("close"), "关闭").on_click(cx.listener(
-                    move |this, _, _, cx| {
+                IconButton::new("dismiss-error", icon("close"), self.t("关闭", "Close")).on_click(
+                    cx.listener(move |this, _, _, cx| {
                         this.error = None;
                         cx.notify();
-                    },
-                )),
+                    }),
+                ),
             )
             .into_any_element()
     }
     pub fn render_status(&self, _: &mut Context<Self>) -> AnyElement {
         let pane = self.tab().pane();
         let text = format!(
-            "{} 项{}{}",
-            pane.projected.indices.len(),
+            "{}{}{}",
+            self.t("{count} 项", "{count} items")
+                .replace("{count}", &pane.projected.indices.len().to_string()),
             if pane.selection.selected.is_empty() {
                 String::new()
             } else {
-                format!(" · 已选择 {} 项", pane.selection.selected.len())
+                self.t(" · 已选择 {count} 项", " · {count} selected")
+                    .replace("{count}", &pane.selection.selected.len().to_string())
             },
             match &pane.loading {
-                crate::state::LoadState::Loading => " · 正在读取",
-                crate::state::LoadState::Partial(_) => " · 部分内容不可用",
-                _ => "",
+                crate::state::LoadState::Loading => self.t(" · 正在读取", " · Loading"),
+                crate::state::LoadState::Partial(_) =>
+                    self.t(" · 部分内容不可用", " · Some items unavailable"),
+                _ => String::new(),
             }
         );
         let running = self
@@ -68,7 +71,10 @@ impl Explorer {
                         .gap_2()
                         .items_center()
                         .child(icon("sync").size(px(14.)))
-                        .child(format!("{running} 个任务进行中")),
+                        .child(
+                            self.t("{count} 个任务进行中", "{count} tasks running")
+                                .replace("{count}", &running.to_string()),
+                        ),
                 )
             })
             .into_any_element()

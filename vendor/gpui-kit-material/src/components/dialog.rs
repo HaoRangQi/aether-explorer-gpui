@@ -874,7 +874,7 @@ impl MaterialDialog {
                 self.container.unwrap_or(ColorRole::SURFACE_CONTAINER_HIGH),
             ))
             .shadow(elevation::level3())
-            .child(text);
+            .when(has_header, |surface| surface.child(text));
         match middle {
             Some(body) if dividers => {
                 surface = surface

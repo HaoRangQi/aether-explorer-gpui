@@ -345,14 +345,21 @@ impl Explorer {
                         }))
                 })
                 .child(div().min_w_0().truncate().child(self.t(zh, en)))
-                .when(sorted, |cell| {
+                .when(column.sort().is_some(), |cell| {
                     cell.child(
-                        icon(if self.tab().browser_for(pane_index).descending {
+                        icon(if !sorted {
+                            "unfold_more"
+                        } else if self.tab().browser_for(pane_index).descending {
                             "arrow_downward"
                         } else {
                             "arrow_upward"
                         })
-                        .size(px(14.)),
+                        .size(px(14.))
+                        .color(if sorted {
+                            color(ColorRole::PRIMARY)
+                        } else {
+                            color(ColorRole::ON_SURFACE_VARIANT)
+                        }),
                     )
                 })
                 .child(resize);
@@ -509,6 +516,8 @@ impl Explorer {
                 MouseButton::Right,
                 cx.listener(move |this, _: &MouseDownEvent, window, cx| {
                     this.activate_file_pane(pane_index, window, cx);
+                    this.pointer.context_target =
+                        crate::views::file_actions::FileActionTarget::Selection;
                     if !this.tab().panes[pane_index]
                         .selection
                         .selected

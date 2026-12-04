@@ -35,6 +35,7 @@ pub enum Page {
     Home,
     Files,
     Storage,
+    ExternalVolumes,
     History,
     Settings,
 }

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 5792,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/quick-transfer-ownership-build17/profile/interaction-1796372220493",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "cancelled-paste-and-ordinary-preparation-release-old-clipboard-context",
+    "final-refresh-keeps-original-file-at-same-scroll-offset",
+    "two-windows-owned-tasks-complete-out-of-order-with-isolated-cut-token-and-results",
+    "legacy-recent-path-retains-explicit-confirmation-after-preflight",
+    "twelve-item-copy-preserves-source-selection-and-reveals-all-outputs"
+  ],
+  "error": null
+}

@@ -53,7 +53,7 @@ impl Explorer {
                     AppErrorKind::Unsupported => this.t("所选内容含挂载卷或特殊文件，无法在这里永久删除。", "The selection includes a mounted volume or special file that cannot be permanently deleted here."),
                     AppErrorKind::ResourceLimit => this.t("所选内容超过 100,000 项或 128 层，请分批选择。", "The selection exceeds 100,000 items or 128 levels. Select a smaller group."),
                     AppErrorKind::InvalidPath => this.t("不能删除根目录；选择文件夹时，请勿同时选择其中的子项。", "Roots cannot be deleted. Select a folder without also selecting its descendants."),
-                    _ => error.to_string(),
+                    _ => crate::i18n::app_error(&error),
                 }),
                 Err(error) => this.dialog_error = Some(error),
             }

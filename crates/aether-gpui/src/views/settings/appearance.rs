@@ -464,7 +464,7 @@ impl Explorer {
                                     match aether_platform_macos::workspace::fonts() {
                                         Ok(fonts) => this.fonts = fonts,
                                         Err(error) => {
-                                            this.error = Some(error.to_string());
+                                            this.error = Some(crate::i18n::display_error(error));
                                             cx.notify();
                                             return;
                                         }

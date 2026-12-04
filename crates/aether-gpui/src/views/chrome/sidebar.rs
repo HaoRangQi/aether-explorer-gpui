@@ -110,6 +110,7 @@ enum Destination {
     Location(Location),
     Category(crate::state::categories::Filter),
     Storage,
+    ExternalVolumes,
     History,
     Remote,
     AllTags,
@@ -168,6 +169,7 @@ impl SidebarRow {
                     && explorer.tab().pane().category_filter == Some(*filter)
             }
             Destination::Storage => explorer.page == Page::Storage,
+            Destination::ExternalVolumes => explorer.page == Page::ExternalVolumes,
             Destination::History => explorer.page == Page::History,
             Destination::AllTags => {
                 explorer.page == Page::Files
@@ -332,11 +334,11 @@ impl Explorer {
                 "Macintosh HD".into(),
                 Location::Local("/".into()),
             ),
-            SidebarRow::place(
+            SidebarRow::action(
                 "volumes",
                 "usb",
                 self.t("外置磁盘", "External volumes"),
-                Location::Local("/Volumes".into()),
+                Destination::ExternalVolumes,
             ),
         ];
         let mut remote = vec![SidebarRow::action(
@@ -402,8 +404,12 @@ impl Explorer {
             Destination::Home => self.show_home(window, cx),
             Destination::Location(location) => self.navigate(location.clone(), window, cx),
             Destination::Category(filter) => self.toggle_category_filter(Some(*filter), window, cx),
-            Destination::Storage => {
-                self.page = Page::Storage;
+            Destination::Storage | Destination::ExternalVolumes => {
+                self.page = if matches!(destination, Destination::ExternalVolumes) {
+                    Page::ExternalVolumes
+                } else {
+                    Page::Storage
+                };
                 self.workspace_focus.focus(window, cx);
                 self.refresh_storage(cx);
             }

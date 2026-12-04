@@ -99,9 +99,11 @@ impl Explorer {
                             })
                             .trigger(&self.focus)
                             .when(
-                                self.file_action_enabled(
-                                    crate::views::file_actions::FileAction::OpenWith,
-                                ),
+                                self.pointer.context_target
+                                    == crate::views::file_actions::FileActionTarget::Selection
+                                    && self.file_action_enabled(
+                                        crate::views::file_actions::FileAction::OpenWith,
+                                    ),
                                 |menu| {
                                     menu.submenu(
                                         1,
@@ -150,18 +152,8 @@ impl Explorer {
                             }
                             if event.button == MouseButton::Right {
                                 this.open_with_menu = None;
-                            }
-                            if event.button == MouseButton::Right
-                                && !this
-                                    .pointer
-                                    .rows
-                                    .borrow()
-                                    .values()
-                                    .any(|bounds| bounds.contains(&event.position))
-                            {
-                                // Clear before the Material context-menu trigger consumes the bubble event.
-                                this.tab_mut().pane_mut().selection.clear();
-                                this.refresh_sidebar_tags(cx);
+                                this.pointer.context_target =
+                                    crate::views::file_actions::FileActionTarget::Directory;
                                 cx.notify();
                             }
                         },

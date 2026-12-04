@@ -42,7 +42,7 @@ fn checkbox_state(
     Ok(())
 }
 
-fn check_id(
+pub(super) fn check_id(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     pane_index: usize,

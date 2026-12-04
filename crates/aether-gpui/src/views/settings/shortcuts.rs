@@ -46,7 +46,7 @@ impl Explorer {
                 self.set_setting("shortcutOverrides", value, cx);
             }
             Err(error) => {
-                self.shortcut_error = Some(error.to_string());
+                self.shortcut_error = Some(crate::i18n::display_error(error));
                 cx.notify();
             }
         }

@@ -447,6 +447,8 @@ impl Explorer {
                 MouseButton::Right,
                 cx.listener(move |this, _: &MouseDownEvent, window, cx| {
                     this.activate_file_pane(pane_index, window, cx);
+                    this.pointer.context_target =
+                        crate::views::file_actions::FileActionTarget::Selection;
                     if !this.tab().panes[pane_index]
                         .selection
                         .selected

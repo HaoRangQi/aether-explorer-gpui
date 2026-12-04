@@ -12,6 +12,9 @@ pub enum Sort {
     Created,
     Added,
     LastOpened,
+    Extension,
+    Directory,
+    Tags,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Group {
@@ -142,6 +145,29 @@ fn project_references(
         .map(|(i, _)| i)
         .collect();
     if sort != Sort::Unsorted {
+        let text_keys = matches!(sort, Sort::Extension | Sort::Directory | Sort::Tags).then(|| {
+            entries
+                .iter()
+                .map(|entry| match sort {
+                    Sort::Extension => entry
+                        .path
+                        .extension()
+                        .map(|value| value.to_string_lossy().to_lowercase())
+                        .unwrap_or_default(),
+                    Sort::Directory => entry
+                        .path
+                        .parent()
+                        .map(|value| value.to_string_lossy().to_lowercase())
+                        .unwrap_or_default(),
+                    Sort::Tags => {
+                        let mut tags = metadata.tags.get(&entry.key.0).cloned().unwrap_or_default();
+                        tags.sort();
+                        tags.join("\0").to_lowercase()
+                    }
+                    _ => unreachable!(),
+                })
+                .collect::<Vec<_>>()
+        });
         let kinds = (sort == Sort::Kind).then(|| {
             entries
                 .iter()
@@ -163,6 +189,9 @@ fn project_references(
                 Sort::LastOpened => left.last_opened.cmp(&right.last_opened),
                 Sort::Size => left.size_bytes.cmp(&right.size_bytes),
                 Sort::Kind => kinds.as_ref().unwrap()[a].cmp(kinds.as_ref().unwrap()[b]),
+                Sort::Extension | Sort::Directory | Sort::Tags => {
+                    text_keys.as_ref().unwrap()[a].cmp(&text_keys.as_ref().unwrap()[b])
+                }
             }
             .then_with(|| left.name.cmp(&right.name));
             if descending { order.reverse() } else { order }

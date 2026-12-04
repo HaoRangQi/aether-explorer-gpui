@@ -55,10 +55,10 @@ impl HomeState {
     }
 }
 
-fn load_recents(store: &aether_core::Store) -> Result<Vec<HomeRecent>, String> {
+fn load_recents(store: &aether_core::Store) -> Result<Vec<HomeRecent>, crate::i18n::UiError> {
     store
         .recent_entries()
-        .map_err(|error| error.to_string())
+        .map_err(crate::i18n::UiError::from)
         .map(|records| {
             records
                 .into_iter()
@@ -182,12 +182,12 @@ impl Explorer {
         self.job(
             move || {
                 let count = if all {
-                    store.clear_recents().map_err(|error| error.to_string())?;
+                    store.clear_recents().map_err(crate::i18n::UiError::from)?;
                     0
                 } else {
                     store
                         .remove_recents(&locations)
-                        .map_err(|error| error.to_string())?
+                        .map_err(crate::i18n::UiError::from)?
                 };
                 Ok((count, load_recents(&store)?))
             },
@@ -225,7 +225,7 @@ impl Explorer {
                 self.navigate(location, window, cx);
             } else {
                 self.job(
-                    move || workspace::open(&entry.path).map_err(|error| error.to_string()),
+                    move || workspace::open(&entry.path).map_err(crate::i18n::UiError::from),
                     move |this, result, cx| match result {
                         Ok(()) => this.remember_recent(location, cx),
                         Err(error) => this.error = Some(error),
@@ -579,6 +579,13 @@ impl Explorer {
                         .child(
                             MaterialButton::new(("home-drive-open", index))
                                 .variant(ButtonVariant::Tonal)
+                                .tone(ButtonTone::Neutral)
+                                .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST).opacity(0.3))
+                                .hover(|style| {
+                                    style
+                                        .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST)
+                                            .opacity(0.6))
+                                })
                                 .button_size(ButtonSize::Small)
                                 .flex_1()
                                 .min_w_0()
@@ -718,7 +725,7 @@ impl Explorer {
                                 .min_w_0()
                                 .flex()
                                 .items_center()
-                                .gap_3()
+                                .gap(px(32.))
                                 .child(
                                     div()
                                         .min_w_0()

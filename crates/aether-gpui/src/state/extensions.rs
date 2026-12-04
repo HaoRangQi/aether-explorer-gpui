@@ -14,11 +14,11 @@ pub fn new_action_id() -> String {
         NEXT.fetch_add(1, Ordering::Relaxed)
     )
 }
-pub fn import_actions(current: &[Value], bytes: &[u8]) -> Result<Vec<Value>, String> {
+pub fn import_actions(current: &[Value], bytes: &[u8]) -> Result<Vec<Value>, crate::i18n::UiError> {
     if bytes.len() > 4 * 1024 * 1024 {
-        return Err("Extension import exceeds 4 MiB".into());
+        return Err("扩展配置不能超过 4 MiB。".into());
     }
-    let source: Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    let source: Value = serde_json::from_slice(bytes).map_err(crate::i18n::UiError::from)?;
     let incoming = source
         .as_array()
         .or_else(|| {
@@ -26,13 +26,13 @@ pub fn import_actions(current: &[Value], bytes: &[u8]) -> Result<Vec<Value>, Str
                 .get("contextMenuExtensions")
                 .and_then(Value::as_array)
         })
-        .ok_or("Expected an array of extension actions")?;
+        .ok_or("扩展配置必须是动作数组。")?;
     let mut actions = current.to_vec();
     for value in incoming {
         let mut action = value
             .as_object()
             .cloned()
-            .ok_or("Extension must be an object")?;
+            .ok_or("每个扩展动作必须是对象。")?;
         action.insert("id".into(), new_action_id().into());
         action.insert("enabled".into(), false.into());
         action.insert("pendingReview".into(), true.into());
@@ -42,7 +42,7 @@ pub fn import_actions(current: &[Value], bytes: &[u8]) -> Result<Vec<Value>, Str
     let mut settings = aether_core::Settings::default();
     settings
         .set("contextMenuExtensions", Value::Array(actions.clone()))
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::i18n::UiError::from)?;
     Ok(actions)
 }
 

@@ -71,7 +71,7 @@ impl Explorer {
             move || {
                 let mut candidates = store
                     .recent_transfer_destinations(8)
-                    .map_err(|e| e.to_string())?
+                    .map_err(crate::i18n::UiError::from)?
                     .into_iter()
                     .map(|item| TargetCandidate {
                         path: item.path,
@@ -80,7 +80,7 @@ impl Explorer {
                         group: "最近目标",
                     })
                     .collect::<Vec<_>>();
-                for location in store.favorites().map_err(|e| e.to_string())? {
+                for location in store.favorites().map_err(crate::i18n::UiError::from)? {
                     if let Location::Local(path) = location
                         && std::fs::metadata(&path).is_ok_and(|metadata| metadata.is_dir())
                     {
@@ -211,9 +211,10 @@ impl Explorer {
                     sources
                 } else {
                     aether_core::file_trays::transfer_sources(&tray_items)
-                        .map_err(|error| error.to_string())?
+                        .map_err(crate::i18n::UiError::from)?
                 };
-                let identity = directory_identity(&candidate.path).map_err(|e| e.to_string())?;
+                let identity =
+                    directory_identity(&candidate.path).map_err(crate::i18n::UiError::from)?;
                 if candidate
                     .identity
                     .as_ref()
@@ -259,7 +260,7 @@ impl Explorer {
                                 if let Some(draft) = this.transfer_target.draft.as_mut() {
                                     draft.conflicts_seen |= this.operation_conflict;
                                 }
-                                this.dialog_error = Some(error.to_string());
+                                this.dialog_error = Some(crate::i18n::display_error(error));
                             }
                         }
                     }
@@ -300,7 +301,7 @@ impl Explorer {
                         cx,
                     ),
                     Ok(None) => {}
-                    Err(error) => this.dialog_error = Some(error.to_string()),
+                    Err(error) => this.dialog_error = Some(crate::i18n::display_error(error)),
                 }
             },
         );
@@ -309,7 +310,7 @@ impl Explorer {
     pub(crate) fn create_transfer_folder(&mut self, cx: &mut Context<Self>) {
         let name = self.input("transfer-folder", cx);
         if let Err(error) = aether_core::validate_child_name(std::ffi::OsStr::new(&name)) {
-            self.dialog_error = Some(error.to_string());
+            self.dialog_error = Some(crate::i18n::display_error(error));
             cx.notify();
             return;
         }
@@ -342,9 +343,9 @@ impl Explorer {
                     },
                     ConflictStrategy::Abort,
                 )
-                .map_err(|e| e.to_string())?;
+                .map_err(crate::i18n::UiError::from)?;
                 plan.verify_target_directory(&parent.path, parent.identity.as_ref().unwrap())
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 Ok((plan, parent.path.join(name)))
             },
             move |this, result, cx| {

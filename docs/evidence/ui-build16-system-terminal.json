@@ -1,0 +1,11 @@
+{
+  "application": "Terminal",
+  "commands": "PROMPT='aether-ready> '\nls -la\n./startup-demo.sh;\nprintf '%s\\n' \"$$\" > shell.pid\nfalse",
+  "directory": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/terminal-system-clean-20261204",
+  "launchHandleFinished": true,
+  "passed": true,
+  "scriptOutput": "ready",
+  "shellAliveAfterFailure": true,
+  "shellPid": 52786,
+  "visualCheck": "capture the newly created window separately"
+}

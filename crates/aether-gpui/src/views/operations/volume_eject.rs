@@ -66,7 +66,7 @@ impl Explorer {
                                 "此磁盘不能安全弹出，请取消并刷新存储列表。",
                                 "This volume cannot be safely ejected. Cancel and refresh Storage.",
                             ),
-                            _ => error.to_string(),
+                            _ => crate::i18n::app_error(&error),
                         });
                     }
                     Err(error) => this.dialog_error = Some(error),

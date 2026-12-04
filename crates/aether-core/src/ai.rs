@@ -1,5 +1,6 @@
 //! Model output is a proposal. Selection-bound plans and a separate explicit
 //! confirmation authorize the same core operations used by manual actions.
+pub mod magpie;
 mod plan;
 mod provider;
 mod settings;
@@ -25,14 +26,15 @@ impl AiService {
     }
     pub fn providers(&self) -> Result<Vec<ProviderConfig>> {
         let settings = self.store.load_settings()?;
-        serde_json::from_value(
+        let mut providers: Vec<ProviderConfig> = serde_json::from_value(
             settings
                 .values
                 .get("aiProviders")
                 .cloned()
                 .unwrap_or(json!([])),
-        )
-        .map_err(Into::into)
+        )?;
+        providers.sort_by_key(|provider| provider.kind != ProviderKind::Ollama);
+        Ok(providers)
     }
     pub fn save_provider(
         &self,
@@ -216,6 +218,19 @@ impl AiService {
     pub fn models(&self, provider: &ProviderConfig, cancel: &CancelToken) -> Result<Vec<String>> {
         self.validate_credential_binding(provider)?;
         provider::models(provider, self.secrets.as_ref(), cancel)
+    }
+    /// 草稿刷新不写入配置或钥匙串；保留凭据时必须验证服务身份。
+    pub fn draft_models(
+        &self,
+        provider: &ProviderConfig,
+        change: SecretChange,
+        cancel: &CancelToken,
+    ) -> Result<Vec<String>> {
+        match change {
+            SecretChange::Keep => self.models(provider, cancel),
+            SecretChange::Clear => provider::models_with_key(provider, None, cancel),
+            SecretChange::Set(key) => provider::models_with_key(provider, Some(&key), cancel),
+        }
     }
     pub fn test(&self, provider: &ProviderConfig, cancel: &CancelToken) -> Result<()> {
         self.models(provider, cancel).map(|_| ())

@@ -154,7 +154,7 @@ impl Explorer {
             let subscription = match watcher.subscribe(&path) {
                 Ok(subscription) => subscription,
                 Err(error) => {
-                    let _ = sender.blocking_send(Some(error.to_string()));
+                    let _ = sender.blocking_send(Some(error));
                     return;
                 }
             };
@@ -164,7 +164,7 @@ impl Explorer {
                     .recv_timeout(std::time::Duration::from_millis(250))
                 {
                     Ok(event) => {
-                        let _ = sender.try_send(event.detail);
+                        let _ = sender.try_send(event.detail.map(aether_core::AppError::internal));
                     }
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
                     Err(_) => break,
@@ -189,7 +189,7 @@ impl Explorer {
                             return false;
                         };
                         if let Some(error) = error {
-                            this.error = Some(error);
+                            this.error = Some(crate::i18n::app_error(&error));
                             cx.notify();
                             return false;
                         }
@@ -353,7 +353,7 @@ impl Explorer {
                     LoadState::Partial(
                         warnings
                             .iter()
-                            .map(ToString::to_string)
+                            .map(crate::i18n::app_error)
                             .collect::<Vec<_>>()
                             .join("；"),
                     )
@@ -363,9 +363,9 @@ impl Explorer {
             DirectoryEvent::Failed { error, .. } => {
                 pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
                 pane.loading = if pane.entries.is_empty() {
-                    LoadState::Failed(error.to_string())
+                    LoadState::Failed(crate::i18n::app_error(&error))
                 } else {
-                    LoadState::Partial(error.to_string())
+                    LoadState::Partial(crate::i18n::app_error(&error))
                 };
                 true
             }
@@ -404,7 +404,7 @@ impl Explorer {
                 {
                     pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
                 }
-                self.directory_failed(request, error.to_string());
+                self.directory_failed(request, crate::i18n::app_error(&error));
                 self.complete_directory_read(request, cx);
             }
         }
@@ -593,8 +593,10 @@ impl Explorer {
         let query_copy = query.clone();
         self.job(
             move || {
-                if group == projection::Group::Tags {
-                    metadata.tags = store.tag_assignments().map_err(|e| e.to_string())?;
+                if group == projection::Group::Tags || sort == projection::Sort::Tags {
+                    metadata.tags = store
+                        .tag_assignments()
+                        .map_err(crate::i18n::UiError::from)?;
                 }
                 let projected = projection::project_directory_entries(
                     &entries, &query, sort, descending, group, &metadata,

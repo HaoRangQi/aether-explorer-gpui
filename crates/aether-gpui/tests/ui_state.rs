@@ -33,6 +33,44 @@ fn entry(name: &str, size: Option<u64>, directory: bool) -> FileEntry {
         identity: None,
     }
 }
+
+#[test]
+fn optional_text_columns_sort_real_values_in_both_directions() {
+    use aether_gpui::state::projection::{ProjectionMetadata, project_entries_with_metadata};
+    let entries = [
+        entry("folder", None, true),
+        entry("b/B.TXT", Some(2), false),
+        entry("c/a.jpg", Some(1), false),
+        entry("a/no-extension", Some(3), false),
+    ];
+    let metadata = ProjectionMetadata {
+        tags: [
+            (entries[1].key.0.clone(), vec!["Zulu".into()]),
+            (entries[2].key.0.clone(), vec!["Alpha".into()]),
+        ]
+        .into_iter()
+        .collect(),
+        ..Default::default()
+    };
+    for (sort, ascending) in [
+        (Sort::Extension, vec![0, 3, 2, 1]),
+        (Sort::Directory, vec![0, 3, 1, 2]),
+        (Sort::Tags, vec![0, 3, 2, 1]),
+    ] {
+        assert_eq!(
+            project_entries_with_metadata(&entries, "", sort, false, Group::None, &metadata)
+                .indices,
+            ascending
+        );
+        let descending = std::iter::once(0)
+            .chain(ascending[1..].iter().rev().copied())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            project_entries_with_metadata(&entries, "", sort, true, Group::None, &metadata).indices,
+            descending
+        );
+    }
+}
 #[test]
 fn late_directory_response_never_matches_a_new_location() {
     let mut tab = Tab::new(Location::Local("/first".into()));

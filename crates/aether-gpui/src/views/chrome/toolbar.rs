@@ -26,7 +26,7 @@ impl Explorer {
                 && let Err(error) =
                     crate::app::open_window(self.services.clone(), self.paths.clone(), location, cx)
             {
-                self.error = Some(error.to_string());
+                self.error = Some(crate::i18n::display_error(error));
                 cx.notify();
             }
             return;
@@ -92,7 +92,7 @@ impl Explorer {
                 }
                 Ok(_) => {}
                 Err(error) => {
-                    this.error = Some(error.to_string());
+                    this.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                 }
             },
@@ -135,7 +135,7 @@ impl Explorer {
                         let result = this.native_clipboard.borrow_mut().write_text(&path);
                         match result {
                             Ok(()) => this.show_notice(this.t("路径已复制", "Path copied"), cx),
-                            Err(error) => this.error = Some(error.to_string()),
+                            Err(error) => this.error = Some(crate::i18n::display_error(error)),
                         }
                         cx.notify();
                     })),
@@ -207,11 +207,11 @@ impl Explorer {
                                             move || {
                                                 let enabled = !store
                                                     .favorites()
-                                                    .map_err(|e| e.to_string())?
+                                                    .map_err(crate::i18n::UiError::from)?
                                                     .contains(&location);
                                                 store
                                                     .set_favorite(&location, enabled)
-                                                    .map_err(|e| e.to_string())?;
+                                                    .map_err(crate::i18n::UiError::from)?;
                                                 Ok(enabled)
                                             },
                                             |this, result, cx| {
@@ -305,6 +305,9 @@ impl Explorer {
             (Sort::Created, "创建日期"),
             (Sort::Added, "添加日期"),
             (Sort::LastOpened, "上次打开"),
+            (Sort::Extension, "扩展名"),
+            (Sort::Directory, "所在目录"),
+            (Sort::Tags, "标签"),
         ] {
             menu = menu.item(
                 MaterialMenuItem::new(label)
@@ -341,9 +344,13 @@ impl Explorer {
         }
         MenuPopup::new(
             "sort-menu",
-            IconButton::new("sort", icon("layers"), "排序和分组")
-                .button_size(ButtonSize::ExtraSmall)
-                .map(|button| crate::ui_test::probe("sort", button)),
+            IconButton::new(
+                "sort",
+                icon("layers"),
+                self.t("排序和分组", "Sort and group"),
+            )
+            .button_size(ButtonSize::ExtraSmall)
+            .map(|button| crate::ui_test::probe("sort", button)),
             menu,
         )
         .open(self.sort_menu)
@@ -464,6 +471,11 @@ impl Explorer {
                     self.t("预览", "Preview"),
                 )
                 .button_size(ButtonSize::ExtraSmall)
+                .variant(if self.show_preview {
+                    IconButtonVariant::Tonal
+                } else {
+                    IconButtonVariant::Standard
+                })
                 .toggle(true)
                 .selected(self.show_preview)
                 .on_click(cx.listener(|this, _, window, cx| {
@@ -480,6 +492,11 @@ impl Explorer {
                     self.t("显示隐藏文件", "Show hidden files"),
                 )
                 .button_size(ButtonSize::ExtraSmall)
+                .variant(if self.settings.bool("showHiddenFiles") {
+                    IconButtonVariant::Tonal
+                } else {
+                    IconButtonVariant::Standard
+                })
                 .toggle(true)
                 .selected(self.settings.bool("showHiddenFiles"))
                 .on_click(cx.listener(|this, _, window, cx| {

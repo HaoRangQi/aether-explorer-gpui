@@ -28,7 +28,7 @@ pub struct AppearanceStatus {
     pub requested: bool,
     pub supported: bool,
     pub applied: bool,
-    pub reason: Option<String>,
+    pub reason: Option<AppError>,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct SystemAppearance {
@@ -127,7 +127,13 @@ impl WindowEffects {
                 requested,
                 supported: false,
                 applied: false,
-                reason: Some("Liquid Glass requires macOS 26 or later".into()),
+                reason: Some(
+                    AppError::new(
+                        AppErrorKind::Unsupported,
+                        "Liquid Glass requires macOS 26 or later",
+                    )
+                    .with_code("appearance.os_version"),
+                ),
             });
         };
         if system_appearance()?.reduce_transparency {
@@ -136,7 +142,11 @@ impl WindowEffects {
                 supported: true,
                 applied: false,
                 reason: Some(
-                    "Reduce Transparency is enabled in macOS Accessibility settings".into(),
+                    AppError::new(
+                        AppErrorKind::Unsupported,
+                        "Reduce Transparency is enabled in macOS Accessibility settings",
+                    )
+                    .with_code("appearance.reduce_transparency"),
                 ),
             });
         }
@@ -146,7 +156,13 @@ impl WindowEffects {
                 requested,
                 supported: true,
                 applied: false,
-                reason: Some("The window content view is not attached yet".into()),
+                reason: Some(
+                    AppError::new(
+                        AppErrorKind::Busy,
+                        "The window content view is not attached yet",
+                    )
+                    .with_code("appearance.not_attached"),
+                ),
             });
         };
         let frame: NSRect = unsafe { msg_send![&*self.content, frame] };
@@ -181,7 +197,10 @@ impl WindowEffects {
             requested,
             supported: true,
             applied,
-            reason: (!applied).then(|| "Native window material could not attach".into()),
+            reason: (!applied).then(|| {
+                AppError::internal("Native window material could not attach")
+                    .with_code("appearance.attach_failed")
+            }),
         })
     }
 

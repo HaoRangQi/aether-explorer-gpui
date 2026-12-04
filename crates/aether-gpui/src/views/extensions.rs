@@ -148,7 +148,7 @@ impl Explorer {
                 self.set_setting("contextMenuExtensions", Value::Array(actions), cx);
                 self.dialog = None;
             }
-            Err(error) => self.dialog_error = Some(error.to_string()),
+            Err(error) => self.dialog_error = Some(crate::i18n::display_error(error)),
         }
         cx.notify();
     }
@@ -179,7 +179,7 @@ impl Explorer {
                 let path = match result {
                     Ok(paths) => paths.into_iter().next(),
                     Err(e) => {
-                        this.error = Some(e.to_string());
+                        this.error = Some(crate::i18n::display_error(e));
                         return;
                     }
                 };
@@ -193,12 +193,14 @@ impl Explorer {
                     .unwrap_or_default();
                 this.job(
                     move || {
-                        if std::fs::metadata(&path).map_err(|e| e.to_string())?.len()
+                        if std::fs::metadata(&path)
+                            .map_err(crate::i18n::UiError::from)?
+                            .len()
                             > 4 * 1024 * 1024
                         {
-                            return Err("Extension import exceeds 4 MiB".into());
+                            return Err("扩展配置不能超过 4 MiB。".into());
                         }
-                        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+                        let bytes = std::fs::read(path).map_err(crate::i18n::UiError::from)?;
                         import_actions(&current, &bytes)
                     },
                     |this, result, cx| match result {
@@ -227,7 +229,7 @@ impl Explorer {
                 let path = match result {
                     Ok(path) => path,
                     Err(e) => {
-                        this.error = Some(e.to_string());
+                        this.error = Some(crate::i18n::display_error(e));
                         return;
                     }
                 };
@@ -240,17 +242,17 @@ impl Explorer {
                     .unwrap_or_else(|| json!([]));
                 this.job(
                     move || {
-                        let contents =
-                            serde_json::to_vec_pretty(&actions).map_err(|e| e.to_string())?;
+                        let contents = serde_json::to_vec_pretty(&actions)
+                            .map_err(crate::i18n::UiError::from)?;
                         let plan = aether_core::operations::prepare_operation(
                             aether_core::operations::FileOperation::CreateFile {
-                                parent: path.parent().ok_or("Missing parent")?.into(),
-                                name: path.file_name().ok_or("Missing name")?.into(),
+                                parent: path.parent().ok_or("请选择保存目录。")?.into(),
+                                name: path.file_name().ok_or("请输入文件名。")?.into(),
                                 contents,
                             },
                             aether_core::ConflictStrategy::Replace,
                         )
-                        .map_err(|e| e.to_string())?
+                        .map_err(crate::i18n::UiError::from)?
                         .confirm();
                         let result = aether_core::operations::execute_operation(
                             &plan,
@@ -259,7 +261,12 @@ impl Explorer {
                             &Default::default(),
                         );
                         if result.state == aether_core::TaskState::Failed {
-                            return Err(format!("{:?}", result.effects));
+                            return Err(result
+                                .effects
+                                .into_iter()
+                                .find_map(|effect| effect.error)
+                                .map(crate::i18n::UiError::from)
+                                .unwrap_or_else(|| "导出未完成，请重试。".into()));
                         }
                         Ok(())
                     },
@@ -307,11 +314,14 @@ impl Explorer {
         let confirm = action.confirm_execution;
         self.job(
             move || {
-                terminal::prepare_extension(&action, selection.as_deref(), &current)
-                    .map_err(|e| e.to_string())
+                Ok(terminal::prepare_extension(
+                    &action,
+                    selection.as_deref(),
+                    &current,
+                ))
             },
             move |this, result, cx| match result {
-                Ok(plan) => {
+                Ok(Ok(plan)) => {
                     this.extension.plan = Some(plan);
                     if confirm {
                         this.dialog = Some(Dialog::ExtensionRun);
@@ -319,7 +329,12 @@ impl Explorer {
                         this.execute_extension(cx);
                     }
                 }
-                Err(e) => this.error = Some(e),
+                Ok(Err(error)) => this.error = Some(crate::i18n::terminal_error(&error)),
+                Err(_) => {
+                    this.error = Some(crate::i18n::tr(
+                        "终端或扩展动作未能执行，请检查所选应用和命令。",
+                    ))
+                }
             },
             cx,
         );
@@ -329,21 +344,35 @@ impl Explorer {
             return;
         };
         self.dialog = None;
-        self.show_notice(self.t("扩展动作已启动", "Extension action started"), cx);
+        let is_terminal = plan.is_terminal();
+        if !is_terminal {
+            self.show_notice(self.t("扩展动作已启动", "Extension action started"), cx);
+        }
         self.job(
             move || {
-                let mut handle =
-                    terminal::execute_confirmed(plan.confirm()).map_err(|e| e.to_string())?;
-                while !handle.is_finished().map_err(|e| e.to_string())? {
-                    std::thread::sleep(std::time::Duration::from_millis(250));
-                }
-                Ok(())
+                Ok((|| -> aether_core::Result<()> {
+                    let mut handle = terminal::execute_confirmed(plan.confirm())?;
+                    while !handle.is_finished()? {
+                        std::thread::sleep(std::time::Duration::from_millis(250));
+                    }
+                    Ok(())
+                })())
             },
-            |this, result, cx| match result {
-                Ok(()) => {
-                    this.show_notice(this.t("扩展动作已完成", "Extension action completed"), cx)
+            move |this, result, cx| match result {
+                Ok(Ok(())) => {
+                    let message = if is_terminal {
+                        crate::i18n::tr("终端已打开")
+                    } else {
+                        this.t("扩展动作已完成", "Extension action completed")
+                    };
+                    this.show_notice(message, cx)
                 }
-                Err(e) => this.error = Some(e),
+                Ok(Err(error)) => this.error = Some(crate::i18n::terminal_error(&error)),
+                Err(_) => {
+                    this.error = Some(crate::i18n::tr(
+                        "终端或扩展动作未能执行，请检查所选应用和命令。",
+                    ))
+                }
             },
             cx,
         );
@@ -359,12 +388,12 @@ impl Explorer {
         self.job(
             move || {
                 aether_core::fs::calculate_sha256(&entry.path, &Default::default())
-                    .map_err(|e| e.to_string())
+                    .map_err(crate::i18n::UiError::from)
             },
             |this, result, cx| match result {
                 Ok(hash) => {
                     if let Err(e) = this.native_clipboard.borrow_mut().write_text(&hash) {
-                        this.error = Some(e.to_string());
+                        this.error = Some(crate::i18n::display_error(e));
                     } else {
                         this.show_notice(format!("SHA-256: {hash}"), cx);
                     }

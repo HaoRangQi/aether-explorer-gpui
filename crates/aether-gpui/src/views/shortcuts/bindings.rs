@@ -20,7 +20,7 @@ pub(super) fn register(cx: &mut App) {
     apply(&Settings::default(), cx).expect("valid built-in application shortcuts");
 }
 
-pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), String> {
+pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), crate::i18n::UiError> {
     let Some(state) = cx.try_global::<KeymapState>() else {
         return Ok(());
     };
@@ -35,17 +35,18 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), String> {
         } else {
             Some(std::rc::Rc::new(
                 KeyBindingContextPredicate::parse(command.context)
-                    .map_err(|error| error.to_string())?,
+                    .map_err(crate::i18n::UiError::from)?,
             ))
         };
         for raw in command.keys(settings) {
-            let key = normalize(&raw).map_err(|error| error.to_string())?;
+            let key = normalize(&raw).map_err(crate::i18n::UiError::from)?;
             let action = cx
                 .build_action(command.action, None)
-                .map_err(|error| error.to_string())?;
+                .map_err(|_| crate::i18n::UiError::from("快捷键配置无效，请恢复默认快捷键。"))?;
             bindings.push(
-                KeyBinding::load(&key, action, context.clone(), false, None, cx)
-                    .map_err(|error| error.to_string())?,
+                KeyBinding::load(&key, action, context.clone(), false, None, cx).map_err(|_| {
+                    crate::i18n::UiError::from("快捷键配置无效，请恢复默认快捷键。")
+                })?,
             );
         }
     }

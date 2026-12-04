@@ -217,3 +217,111 @@ AI 助手默认文件／选区，可切“软件设置”。只接受主题、�
 先精确核实 build 14 的 PID 91428、可执行路径与打开数据库，再只停止该应用。schema 3→4 前创建的 v3 备份 `integrity_check=ok`，备份中的原设置 payload 和 revision 与升级前完全一致；升级后同样保持 revision 74、Otty、浅色、中文、系统字体 14／400、网格 120% 与收藏启动偏好。未回写早先快照。
 
 build 14 保留为 `dist/Aether Explorer GPUI - before UI build15.app`；最终入口修复前的 build 15 另保留在 `dist/Aether Explorer GPUI - before final UI build15.app`。旧版本恢复需将 v3 备份放入独立 profile，并用 `AETHER_GPUI_DATA_DIR` 指向该恢复目录；不能让旧二进制打开 schema 4。精确本地包、profile、备份路径和校验结果见[机器记录](ui-settings-build15.json)。正常安装包、其他应用和全部旧开发包保留。
+
+## 终端交互与操作效率修正（2026-12-04）
+
+配置终端直接执行全部启用行，简单命令以 `;` 和换行组合成一个命令串，只打开一个窗口。Otty 按所选 bundle 的身份识别，使用该安装内的 CLI；系统 Terminal 的交互 zsh 显示用户命令、保存历史，普通非零退出后仍保留输入、变量和工作目录。选文件行显示转义后的 `./所选脚本`；不限制后缀、不猜解释器、不验证执行权限，手工改命令会清除文件绑定。真实执行夹具为带 shebang 和执行权限的 `startup-demo.sh`。
+
+中文终端错误经结构化 code 映射，并覆盖英文和导入语言包；扩展预览的工作目录等标签同样本地化。AI 标题缩为 18px，长路径单行省略，输入改为真正的文本域：默认 3 行、Enter 换行、拖动至 3–12 行。取消动作统一 tonal 胶囊。
+
+空白右键保留已选文件；粘贴根据系统文件剪贴板启停，禁用时颜色变浅且点击无操作。列表全部 8 列均支持升降序，并显示排序状态。新建与压缩提供可编辑默认名称，单文件压缩默认 `原文件名.zip`，重名自动递增；提交名称后直接预检执行，错误留在原输入框。废纸篓直接执行并记录共享任务和历史；MacTrash 没有可靠恢复 token，应用内如实显示不可撤销，恢复仍由 Finder 处理。
+
+| 最终原生报告 | 项数 | 验证内容 |
+| --- | --- | --- |
+| [终端入口](ui-build16-terminal.json)及[进程重启](ui-build16-terminal-reload.json) | 5＋1 | 添加、编辑、选取真实脚本、顺序、禁用、导出、无确认、本地化与持久化 |
+| [追加 UI](ui-build16-followups.json) | 10 | 空白右键与 AI 选区、三行文本域及拖动、文件剪贴板灰态、默认与自定义压缩、名称边界、直接 Trash、全部 8 列升降序、预览与隐藏文件按钮的选中状态 |
+| [名称与历史](ui-build16-dialog-history.json) | 13 | 重命名／新建直接执行、冲突保留、标签、历史筛选分页、弹卷身份复查 |
+| [AI 设置](ui-build16-ai-settings.json) | 5 | 本地 HTTP fixture 经生产链验证差异、输入失效、两窗同步、备份导出、按字段撤回及断网壁纸恢复 |
+| [完整流程](ui-build16-standard.json) | 15 | 文件选择、搜索、导航、新建、剪贴板复制移动、冲突取消、真实历史撤回、AI 文件计划和新窗口 |
+
+共 49 项原生检查。输入为 GPUI 窗口事件和原生按键；文件操作使用隔离文件，AI 使用本地服务，完整流程的撤回对象是复制／移动与 AI 文件操作。真实 [Terminal](ui-build16-system-terminal.json) 和 [Otty](ui-build16-otty.json) 另经生产派发入口打开新窗口、执行真实脚本，确认失败后的 shell 进程仍存活。平台 PTY 回归还发送了第二条命令，验证变量和目录保留、别名加载及真实用户目录中的 Terminal 会话历史。Otty 现有 pane 的输入 IPC 被用户禁用，测试未修改该配置；新窗口以 `--command` 派发并只读截图。
+
+已实际查看[三行输入](ui-build16-captures/ai-three-line-input.png)、[拖动放大](ui-build16-captures/ai-expanded-input.png)、[深色窄窗](ui-build16-captures/ai-dark-900x600.png)、[粘贴禁用](ui-build16-captures/paste-disabled.png)／[启用](ui-build16-captures/paste-enabled.png)、[排序标记](ui-build16-captures/sortable-column-headings.png)、[压缩默认名](ui-build16-captures/archive-default-name.png)、[中文提示](ui-build16-captures/terminal-error-zh.png)、[真实 Terminal](ui-build16-captures/system-terminal.png)和[真实 Otty](ui-build16-captures/otty.png)。
+
+最后追加的两个工具栏按钮沿用 List 的 Tonal 胶囊：开启预览侧栏或显示隐藏文件时呈现选中底色，关闭恢复 Standard。原生检查覆盖真实隐藏文件显隐及侧栏 X 关闭后的状态同步；[浅色关闭](ui-build16-captures/toolbar-toggles-off-light.png)、[开启](ui-build16-captures/toolbar-toggles-on-light.png)、[恢复](ui-build16-captures/toolbar-toggles-restored-light.png)和[深色关闭](ui-build16-captures/toolbar-toggles-off-dark.png)、[开启](ui-build16-captures/toolbar-toggles-on-dark.png)、[恢复](ui-build16-captures/toolbar-toggles-restored-dark.png)六张实际画面均已查看。
+
+真实验证暴露并修复两项平台问题：Terminal 的系统 rc 在临时 ZDOTDIR 创建会话目录，造成历史路径错误与清理报错；现在恢复真实目录后按正常顺序加载系统／用户 rc。Otty 新窗口实际启动耗时 3.75 秒，超过 CLI 默认 3 秒而误报超时；现使用 15 秒应答时间，只有未启动 code 3 才启动应用后有限重试，不对已派发超时重开窗口。
+
+最后回归另纠正两处测试前提：原生脚本 fixture 加载本机 shell 配置，第二条输出比 6 秒期限晚约 0.4 秒，实际两行结果正确；测试改用夹具 ZDOTDIR，生产用户 rc 路径由上述真实终端和 PTY 验证。标准流程按旧固定菜单序号点成“全选”，现复用按菜单项身份定位并检查键盘焦点的既有 helper，随后 15 项通过。失败报告保留在 scratch 的 `terminal-final` 和 `standard-build16-final`，没有将它们计入通过数。
+
+Finder 复用仅完成[可行性研究](../finder-services-feasibility.md)：系统 Services 可以由 AppKit 动态筛选，推荐增加当前选区文件 URL 的 responder 桥接；Finder Sync 专属菜单没有供任意文件管理器全部托管的公开合同，本轮未实现或调用服务。
+
+架构与当前 `DESIGN.md` 及[设置定制决定](../aegis/adr/implemented/feature/2026-12-04-settings-customization.md)对齐：Settings 继续唯一持久配置，命令组合和终端生命周期归平台，文件操作复用现有预检、共享任务和历史。删除非交互启动与日常终端／Trash 的多余确认；保留普通扩展显式确认、导入审阅和永久删除的独立确认。
+
+复杂度：`settings.rs` 861→867 行，仅增加原有脚本字段校验；`app.rs` 1290→1289 行；测试调度 `runner.rs` 808→816 行。平台原 `extension.rs` 638→704 行，交互启动、Otty 和命令组合分别归独立模块，未建立第二个执行 owner。较长 UI renderer 继续复用已有组件；新增逻辑集中在当前职责，后续扩展测试场景时再拆分调度。vendor 独立套件仍有既有缺失素材／类型错误，本轮依赖应用消费者检查和真实弹层验收，未声称其独立套件通过。
+
+## 粘贴冲突、撤销、模型与单段波浪（2026-12-04，build 17）
+
+普通粘贴、复制／移动和拖放在预检后直接提交任务；同名时显示“文件名已存在”，提供同时保留、跳过、替换和取消，点击处理方式后立即执行。Enter 保留选择窗口。新操作重新检查冲突，不沿用上次替换；同目录复制禁用替换自身。弹窗期间源或目标对象被外部替换会停止执行，失败返回后恢复文件工作区焦点。
+
+`⌘Z` 从 Store 查询最近可撤销的原生记录，复用原有 revision、身份校验和历史撤销任务；不受历史面板筛选／分页影响。路径等文本输入继续使用文字撤销。替换、永久删除和没有恢复 token 的 MacTrash 不提供应用内撤销。
+
+Ollama 在新增类型和已配置列表优先，新建默认选中，执行仍要求明确选择提供商。模型刷新读取草稿，单选下拉支持搜索、空态和错误；草稿不提前写 Settings 或 Keychain，更改服务身份、凭据或关闭弹窗使旧请求失效。Magpie 推荐入口核验本机网关后实际读取模型列表，无推理请求。
+
+AI 等待只有一个连续波浪，从左侧可见波形缓慢增长，8 秒后满宽循环；未知进度辅助功能语义保留。Reduce Motion 固定半宽。结构化错误在 UI 线程按当前语言／导入包转换，保留原文件名、路径和模型正文；导入 API 的原诊断字符串合同继续有效。
+
+| 最终原生报告 | 项数 | 验证内容 |
+| --- | --- | --- |
+| [粘贴与撤销](ui-build17-paste-undo.json) | 9 | 普通直执、文字焦点、复制／移动撤销、四选项、策略不继承、同目录和外部替换保护 |
+| [标准流程](ui-build17-standard.json) | 15 | 原生剪贴板、名称输入、文件结果、历史撤回、AI 文件计划与新窗口 |
+| [跨窗口文件操作](ui-build17-file-windows.json) | 6 | 两窗冲突取消、剪切与拖放直执、真实字节和 watcher |
+| [快捷传送](ui-build17-quick-transfer.json)、[结果定位](ui-build17-quick-transfer-results.json)、[所有权](ui-build17-quick-transfer-ownership.json) | 10＋6＋5 | 显式目标选择、结果身份、剪切上下文、并发任务与来源位置保持 |
+| [名称与历史](ui-build17-dialog-history.json) | 13 | 新建／重命名、局部错误恢复、历史筛选分页、弹卷身份 |
+| [追加 UI](ui-build17-followups.json) | 10 | 三行文本域／拖动、选区、粘贴灰态、压缩名称、Trash、8 列排序与工具栏开关 |
+| [AI 设置](ui-build17-ai-settings.json) | 5 | HTTP fixture、差异审阅、两窗、备份、冲突撤回与离线壁纸 |
+| [布局与交互](ui-build17-polish.json) | 19 | 原生键盘焦点、1200×800／900×600 弹窗、滚动条、Miller、Reduce Motion 与可访问名称 |
+| [模型选择](ui-build17-provider-models.json) | 4 | Ollama 顺序、刷新去重、真实搜索单选、保存编辑、空态／错误和过期请求 |
+| [Magpie](ui-build17-provider-magpie.json) | 1 | 真实本机网关发现与模型读取 |
+| [冲突本地化](ui-build17-localization.json) | 1 | 同一真实冲突的中英文标题及取消不改原文件 |
+| [波浪](ui-build17-ai-wave.json) | 2 | 0／4／7.4／8.4 秒像素采样的单段增长循环与减少动态效果 |
+
+共 14 份报告、106 项，全部 `passed: true`、`error: null`。实际查看[同名处理](ui-build17-captures/paste-name-conflict.png)、[搜索单选](ui-build17-captures/provider-model-search.png)、[深色保存后编辑](ui-build17-captures/provider-saved-model-dark.png)和[窄窗提供商](ui-build17-captures/provider-dialog-narrow.png)。波浪的[起点](ui-build17-captures/ai-wave-start.png)、[中段](ui-build17-captures/ai-wave-middle.png)、[接近满宽](ui-build17-captures/ai-wave-near-full.png)、[下一轮](ui-build17-captures/ai-wave-next-cycle.png)及[静态模式](ui-build17-captures/ai-wave-reduced-motion.png)保留为夹具证据。跨窗输入仍为应用内事件，不包含系统 NSDraggingSession 或硬件鼠标路径。
+
+此前 `paste-undo-final` 通过外部替换保护后暴露失败返回焦点未恢复，已在预检完成分支恢复焦点；本次 9 项完整通过。曾误用默认 features 二进制导致 smoke 超时，没有把该轮当作生产失败或通过。最终先等待 visual build 退出 0，再保存独立候选，后续默认构建不会覆盖它。`polish-build17` 的旧菜单固定序号已改为既有 `activate_action` 按动作定位，并在新默认名称上明确全选输入；补齐该场景要求的 `GPUI_A11Y_ACTIVE=1` 后 19 项通过。失败轮次保留在 scratch。
+
+工作区测试和 all-targets／visual-test Clippy（`-D warnings`）通过。工作区 3 项忽略分别为投影 microbenchmark、显式真实终端和重开终端测试；真实 Terminal／Otty 与 PTY 证据见上一节。末次 GPUI lib 116 项通过，默认 features 构建及格式通过；未测覆盖率百分比。vendor 独立套件的既有问题沿用上一节边界。
+
+## build 17 开发包与启动首页
+
+`dist/Aether Explorer GPUI.app` 为 0.1.0 build 17、arm64、默认 features、ad-hoc；`codesign --verify --deep --strict`、`plutil -lint` 通过。应用 PID 25197、窗口 138758、1200×801 已启动并实看：首页、八磁贴、真实驱动器和最近记录正常，stdout／stderr 为 0 字节。真实 profile 画面只保存在本地，版本库保留上方隔离夹具截图。
+
+启动读取既有 `defaultHomePath`，源码默认本来就是 `aether://home`。按此次用户要求通过 Store CAS 将当前预览的收藏启动页改为首页，revision 109→110，完整 values 读回与“原配置仅此一项变化”一致；打包启动后 revision 和 payload 再次完全一致。Otty、浅色、中文、系统字体 14／400 和网格 120% 保留。维护用临时 example 已删除。
+
+第一次打包在交换应用前的 SQLite WAL 只读检查停止，build 16 未被移动；确认数据库可写且 query-only 查询正常后，脚本改用 `mode=rw` 初始化 WAL sidecar 并立即开启 `query_only`，未执行数据写入。原 staging 保存在 scratch，再次打包成功。build 16 留在 `dist/Aether Explorer GPUI - before UI build17.app`；回退时仅停止当前开发应用、保留 build 17、恢复 build 16，并指向相同 schema 4 profile，不恢复旧设置快照。详见[机器记录](ui-build17-package.json)。
+
+## 外置磁盘、首页、AI 记录与空白菜单（2026-12-04，build 18）
+
+侧栏“外置磁盘”改用独立设备页面，复用现有存储渲染、卷列表与后台刷新。平台用 NSURL 的 internal／root／local／browsable 属性、挂载位置、快照标志和 DiskArbitration 设备协议判断 `is_external`；系统／不可浏览恢复卷、快照、网络和磁盘映像不列为外置盘，未知属性不猜测。可弹出性保持独立，非可弹出的外置卷仍可打开；显示名称不参与分类，测试允许名为 Recovery 的真实外置设备。首页及存储总览保留原卷列表。
+
+本机只读系统探测确认 `/` 为内部系统卷、`/Volumes/Recovery` 为内部且不可浏览，当前没有真实外置盘。平台单测覆盖分类、未知属性、映像和原生协议读取；原生场景注入内置／恢复／快照和外置夹具，验证过滤、浅深空态、真实目录打开及刷新恢复系统列表，没有挂载测试磁盘或执行真实弹盘。
+
+AI 设置记录使用不可压缩条目，16dp 内边距和条目间距，标题／状态、时间 revision、字段前后值与操作区分组。状态消费原撤回关系，长值单行省略，完整历史及导出保持。文件、软件设置、设置记录只有当前内容入口使用 Tonal 与选中语义。首页驱动器名称使用轻淡中性底，最近名称与路径相隔 32dp，仍保持单行和截断。
+
+空白右键保留勾选并显示空白菜单，文件右键显示文件菜单；两种菜单按 Directory／Selection 命中目标派发，Material 与系统菜单共用。空白处的新标签、新窗口和终端使用当前目录，“取消选择”依据真实选区启用；原快捷键仍作用于选区。
+
+| 本轮有效原生报告 | 项数 | 验证内容 |
+| --- | --- | --- |
+| [AI 设置](ui-build18-ai-settings.json) | 6 | 三入口唯一高亮、多记录分组／操作区、浅深宽窄、撤回导出及壁纸 |
+| [首页](ui-build18-home.json) | 9 | 名称与路径间距、四列磁贴、最近记录操作及卷打开 |
+| [外置磁盘](ui-build18-storage.json) | 4 | 真实侧栏入口、过滤／空态、夹具打开、刷新和原总览 |
+| [终端](ui-build18-terminal.json) | 5 | 脚本行、顺序启停、无确认派发、JSON 与中英文错误 |
+| [名称与历史](ui-build18-dialog-history.json) | 13 | 直接操作、错误恢复、历史筛选分页与弹卷身份复查 |
+| [标准流程](ui-build18-standard.json) | 15 | 剪贴板、文件结果、撤回、AI 文件操作与新窗口 |
+| [追加 UI](ui-build18-followups.json) | 13 | 三视图菜单目标、保留勾选／取消选择、新标签目录、系统菜单及前轮 UI |
+| [主题菜单](ui-build18-theme-coherence.json) | 8 | 两组浅深主题、级联／禁用像素、空白菜单、Escape 焦点和既有入口 |
+
+共 8 份最终报告、73 项全部通过，`error: null`。独立[菜单专项](ui-build18-context-targets.json) 2 项也通过，与追加 UI 中两项重复，未计入 73 项。前轮 build 17 的 106 项保留为原候选证据，本轮只重验受影响范围。
+
+已实看首页[浅色宽窗](ui-build18-captures/home-light-1200.png)、[浅色窄窗](ui-build18-captures/home-light-900.png)、[深色窄窗](ui-build18-captures/home-dark-900.png)和[900×600](ui-build18-captures/home-dark-900x600.png)；AI 记录[浅色多条](ui-build18-captures/ai-history-records-light-1200.png)和[深色滚动](ui-build18-captures/ai-history-records-scrolled-dark.png)分组清楚。外置页的[空态](ui-build18-captures/external-empty-light.png)、[深色空态](ui-build18-captures/external-empty-dark.png)、[浅色夹具](ui-build18-captures/external-device-light.png)、[深色夹具](ui-build18-captures/external-device-dark.png)均正常；List／Grid／Miller 的[空白菜单](ui-build18-captures/blank-menu-checked-cmd2.png)保留选区且动作正确。
+
+测试过程曾因旧场景名 `theme-menus` 回落到标准流程，现按实际内容归档为 standard；正确的 `theme-coherence` 已单独通过 8 项。最初外置测试只查交互快照，遗漏已有 AX Group，改读完整 AX 树后验证正确列表。三视图夹具需先明确清空同路径恢复的选区；Grid 在关闭浮层后立即重开得到空菜单，等待关闭动画后完整通过，没有把这些无效轮次计为通过或扩大为生产修复。
+
+`cargo +1.99.1 test -p aether-platform-macos -p aether-gpui --lib --locked --offline`：平台 33 项、GPUI 117 项通过。`cargo +1.99.1 clippy --workspace --all-targets --features aether-gpui/visual-test --locked --offline -- -D warnings`、`cargo +1.99.1 fmt --all -- --check` 和默认 features 构建通过。测试等待调整不改变生产候选；visual 可执行文件冻结后才进行默认构建。覆盖率百分比未测，真实外置盘插拔和弹出仍未覆盖。
+
+## build 18 开发包与恢复
+
+默认 features 的 0.1.0 build 18、arm64、ad-hoc 包已写入 `dist/Aether Explorer GPUI.app`。签名、plist 校验通过。打包前核对 build 17 的 PID 25197 和打开的 profile，再仅停止该进程；停止后读取最终设置并沿同一 profile 启动。新 PID 7729、窗口 139169，schema 4、revision 110 与完整 payload 均保持，stdout／stderr 为 0 字节。
+
+默认包窗口已捕获，但 macOS 当前锁屏／屏幕休眠，`cua-driver` 明确返回 `screen_locked`，窗口图像仍为带加载提示的初始帧，未发送输入。已请求用户解锁，加载完成后的默认包实看待完成；上方隔离原生候选的功能与画面证据有效。
+
+build 17 保存为 `dist/Aether Explorer GPUI - before UI build18.app`；回退只交换应用包并使用同一 schema 4 profile，保留当前偏好，不恢复旧配置快照。真实 profile 截图留在本地。详见[包与启动记录](ui-build18-package.json)。

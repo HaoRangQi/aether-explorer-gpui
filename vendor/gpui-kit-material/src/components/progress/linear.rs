@@ -101,6 +101,7 @@ pub struct LinearProgress {
     stop_indicator: bool,
     buffer: Option<f32>,
     playback: Option<RepeatAnimationPlayback>,
+    growth_period: Option<Duration>,
 }
 
 /// Disabled indicators: on-surface at 38%, the track at 10%.
@@ -140,6 +141,7 @@ impl LinearProgress {
             stop_indicator: true,
             buffer: None,
             playback: None,
+            growth_period: None,
         }
     }
 
@@ -206,6 +208,15 @@ impl LinearProgress {
         self.playback = Some(playback);
         self
     }
+
+    /// 单段等待动画：从起点向满宽增长，周期由调用方指定。
+    /// 仍为未知进度，不向辅助功能报告虚构的完成百分比。
+    pub fn growing_wave(mut self, period: Duration) -> Self {
+        self.value = None;
+        self.shape = ProgressShape::Wavy;
+        self.growth_period = Some(period.max(Duration::from_secs(1)));
+        self
+    }
 }
 
 /// Everything one painted frame needs.
@@ -238,6 +249,7 @@ pub(super) fn clip_pieces(pieces: Vec<(f32, f32)>, end: f32) -> Vec<(f32, f32)> 
 #[derive(Clone, Copy, Debug)]
 enum Active {
     Measured(f32),
+    Growing(f32),
     Lines([(f32, f32); 2]),
 }
 
@@ -272,6 +284,9 @@ fn paint_bar(bounds: Bounds<Pixels>, active: Active, paint: BarPaint, window: &m
     let t = paint.thickness;
     let intervals: Vec<(f32, f32)> = match active {
         Active::Measured(amount) => vec![(0., width * amount)],
+        Active::Growing(amount) => {
+            vec![(0., (width * amount).max(paint.wavelength + t).min(width))]
+        }
         Active::Lines(lines) => lines
             .iter()
             .map(|&(tail, head)| (width * tail, width * head))
@@ -420,6 +435,27 @@ impl RenderOnce for LinearProgress {
                 )
             }
             None => {
+                if let Some(period) = self.growth_period {
+                    paint.amplitude = WAVE_AMPLITUDE;
+                    paint.wavelength = DETERMINATE_WAVELENGTH;
+                    if cx.reduce_motion() {
+                        return root.child(bar_canvas(Active::Growing(0.5), paint));
+                    }
+                    return root.child(
+                        div()
+                            .size_full()
+                            .repeat_when_visible(id, period, move |slot, t| {
+                                slot.child(bar_canvas(
+                                    Active::Growing(t),
+                                    BarPaint {
+                                        phase: t * 2.,
+                                        ..paint
+                                    },
+                                ))
+                            })
+                            .playback(playback),
+                    );
+                }
                 if wavy {
                     paint.amplitude = WAVE_AMPLITUDE;
                     paint.wavelength = INDETERMINATE_WAVELENGTH;

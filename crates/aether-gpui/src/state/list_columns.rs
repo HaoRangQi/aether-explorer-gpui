@@ -78,7 +78,9 @@ impl Column {
             Self::Size => Some(Sort::Size),
             Self::Kind => Some(Sort::Kind),
             Self::Created => Some(Sort::Created),
-            Self::Extension | Self::Directory | Self::Tags => None,
+            Self::Extension => Some(Sort::Extension),
+            Self::Directory => Some(Sort::Directory),
+            Self::Tags => Some(Sort::Tags),
         }
     }
 
@@ -140,7 +142,12 @@ mod tests {
             vec![Column::Size, Column::Name, Column::Tags]
         );
         assert_eq!(Column::Created.sort(), Some(Sort::Created));
-        assert_eq!(Column::Directory.sort(), None);
+        assert_eq!(Column::Directory.sort(), Some(Sort::Directory));
+        assert!(
+            Column::ALL
+                .into_iter()
+                .all(|column| column.sort().is_some())
+        );
         assert!(
             Column::ALL
                 .into_iter()

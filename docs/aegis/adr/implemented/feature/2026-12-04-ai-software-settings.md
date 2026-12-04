@@ -20,7 +20,15 @@ Status: implemented
 
 生成只准备计划。输入变化、切换作用域、关闭或取消会使旧计划失效。确认绑定精确差异；确认前再次核对 revision 和字段旧值，过期计划要求重新生成。空变更不产生记录。
 
-### 持久化、备份与回退
+### 提供商与等待状态
+
+Ollama 在类型选择和配置列表固定首位，新建默认选中；稳定分组排序不修改 Settings 存储顺序或已明确选中的执行提供商。第三方模型推荐 Magpie，按当前公开合同从 `~/.config/magpie/settings.json` 读取可选端口（默认 3425，支持 XDG_CONFIG_HOME），核验 `/api/hello` 的 `name=magpie` 后使用 `/v1`。本机回环请求使用非秘密应用标签，未读取网关私钥。
+
+模型字段为可搜索的单选下拉。刷新走现有 AI 请求客户端、协议解析、取消、超时和响应大小限制；草稿不写 Settings 或 Keychain，沿用旧凭据前校验服务绑定。更改类型、地址、密钥、清除凭据及关闭弹窗使旧请求失效；保存仍走唯一提供商保存入口。模型空列表、无匹配和请求失败各自反馈。
+
+AI 等待动画复用 `LinearProgress` 的可选单段增长模式，8 秒循环、起点保留一个可见波长；无真实完成度时继续报告未知进度，Reduce Motion 固定半宽。原生 `provider-models`、`provider-magpie`、`ai-wave` 验证实际菜单和绘制，模型网络失败及凭据绑定另由 core fixture 验证。
+
+### 事务保存与回退
 
 schema 4 新增 `settings_changes` 和 `settings_wallpapers`。`Store::apply_settings_plan` 原子写入设置、变更前公开快照、差异、时间、前后 revision、计划 ID 和撤回关系；失败整体回滚。相同计划重复确认只返回已提交状态，不重复增加 revision 或记录。快照移除 secret 引用，Keychain 凭据生命周期保持原有所有权。
 
@@ -31,6 +39,8 @@ schema 4 新增 `settings_changes` 和 `settings_wallpapers`。`Store::apply_set
 “导出变更前配置”通过既有原生保存面板和原子文件操作写出 `aether-gpui` JSON bundle。取消不写文件，导出失败不影响已经提交的内部快照。恢复整份 JSON 仍走独立的导入预览／确认，单次撤回不回滚整个数据库。
 
 设置记录在 profile 内保留，界面读取最近 100 条；文件操作历史的保留天数不清理它们。本轮没有实现设置日志自动清理或全量历史分页。
+
+记录以不可压缩的独立条目展示，16dp 内边距和条目间距；标题／状态、时间与 revision、字段前后值、操作区分别分组。状态直接读取原记录的 `undone_by`／`undo_of`，长值显示省略号，记录和导出保留完整值。文件、软件设置、设置记录三个入口的 Tonal 与 `aria_selected` 跟随现有 scope／history 状态，任何时刻只有当前内容入口选中，不增设另一份选择状态。
 
 ### 壁纸资源与多窗口
 
@@ -53,6 +63,8 @@ schema 4 新增 `settings_changes` 和 `settings_wallpapers`。`Store::apply_set
 ## Verification
 
 核心 `ai_settings` 7 项覆盖字段限制、预览／取消、原子日志失败、重复确认、冲突、无关后续偏好、壁纸引用、v3 迁移备份与 secret 引用脱敏。原生 `ai-settings` 覆盖本地 HTTP 提供商真实请求、作用域／输入失效、两窗口主题与字体同步、草稿阻止、过期计划拒绝、真实 JSON 导出、图片错误、取消清理和断网撤回；`ai-settings-reload` 使用同 profile 的独立进程检查恢复。证据见[本轮验收](../../../../evidence/ui-feedback.md)。
+
+build 18 的同场景扩展至 6 项，新增三个入口唯一高亮、两条记录不压缩重叠、操作区可达与浅深宽窄布局断言；撤回、导出和壁纸回归继续通过。
 
 ## Baseline sync
 

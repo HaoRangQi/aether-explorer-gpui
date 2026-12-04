@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 13018,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/provider-models-final/profile/interaction-1796370929637",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "ollama-first-refresh-deduplicates-and-search-selects-one-model",
+    "single-model-persists-and-edit-restores-it",
+    "empty-list-and-invalid-response-have-visible-localized-feedback",
+    "changed-service-clears-selection-and-closed-request-cannot-overwrite-new-draft"
+  ],
+  "error": null
+}

@@ -38,7 +38,7 @@ impl Explorer {
                     Ok(selection) => selection,
                     Err(error) => {
                         this.share_pending = false;
-                        this.error = Some(error.to_string());
+                        this.error = Some(crate::i18n::display_error(error));
                         return;
                     }
                 };
@@ -57,7 +57,7 @@ impl Explorer {
                 this.native_dialog_in(popup, window, cx, |this, result, _, _| {
                     this.share_pending = false;
                     if let Err(error) = result {
-                        this.error = Some(error.to_string());
+                        this.error = Some(crate::i18n::display_error(error));
                     }
                 });
             },

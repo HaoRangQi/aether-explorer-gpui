@@ -259,6 +259,7 @@ pub fn prepare_operation(
                         AppErrorKind::Conflict,
                         "Destination already exists",
                     )
+                    .with_code("operation.destination_exists")
                     .at(destination));
                 }
             }

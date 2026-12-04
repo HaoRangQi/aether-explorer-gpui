@@ -1,5 +1,6 @@
 use crate::{
     app::{Dialog, Explorer},
+    i18n::tr,
     views::icon,
 };
 use aether_core::operations::FileOperation;
@@ -14,6 +15,43 @@ mod name_operation;
 mod transfer;
 mod transfer_target;
 impl Explorer {
+    fn render_import_summary(&self) -> AnyElement {
+        let Some(plan) = &self.import_plan else {
+            return div().into_any_element();
+        };
+        let report = &plan.report;
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .children(
+                [
+                    (
+                        "设置",
+                        tr(if report.settings_changed {
+                            "将更新"
+                        } else {
+                            "保持当前"
+                        }),
+                    ),
+                    ("收藏", report.favorites.to_string()),
+                    ("最近使用", report.recents.to_string()),
+                    ("标签", report.tags.to_string()),
+                    ("远程连接", report.remote_connections.to_string()),
+                    ("历史记录", report.history_sessions.to_string()),
+                    ("跳过无效项目", report.invalid_items.to_string()),
+                ]
+                .into_iter()
+                .map(|(label, value)| div().child(format!("{}: {value}", tr(label)))),
+            )
+            .children(report.warning_details.iter().map(|warning| {
+                div()
+                    .text_size(px(12.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(crate::i18n::app_error(warning))
+            }))
+            .into_any_element()
+    }
     pub(crate) fn dialog_history_subscriptions(
         &self,
         window: &mut Window,
@@ -21,7 +59,7 @@ impl Explorer {
     ) -> Vec<Subscription> {
         let mut subscriptions = Vec::new();
         subscriptions.push(cx.subscribe_in(
-            &self.form["instruction"],
+            &self.ai_instruction,
             window,
             |this, _, event, _, cx| {
                 if matches!(event, InputEvent::Change)
@@ -38,7 +76,6 @@ impl Explorer {
             "tag",
             "provider-name",
             "provider-url",
-            "provider-model",
             "provider-key",
             "remote-name",
             "host",
@@ -51,6 +88,12 @@ impl Explorer {
                 &self.form[field],
                 window,
                 move |this, _, event, window, cx| {
+                    if this.dialog == Some(Dialog::Provider)
+                        && matches!(field, "provider-url" | "provider-key")
+                        && matches!(event, InputEvent::Change)
+                    {
+                        this.provider_input_changed(cx);
+                    }
                     let accepts = match this.dialog {
                         Some(
                             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress,
@@ -74,6 +117,15 @@ impl Explorer {
                 },
             ));
         }
+        subscriptions.push(cx.subscribe_in(
+            &self.form["provider-model-search"],
+            window,
+            |this, _, event, _, cx| {
+                if this.dialog == Some(Dialog::Provider) && matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            },
+        ));
         subscriptions.push(cx.subscribe_in(
             &self.form["history-search"],
             window,
@@ -104,7 +156,6 @@ impl Explorer {
             Dialog::NewFolder => self.t("新建文件夹", "New folder"),
             Dialog::NewFile => self.t("新建文件", "New file"),
             Dialog::Rename => self.t("重命名", "Rename"),
-            Dialog::Trash => self.t("移到废纸篓", "Move to Trash"),
             Dialog::PermanentDelete => self.t("永久删除？", "Delete permanently?"),
             Dialog::EjectVolume => self.t("弹出磁盘？", "Eject volume?"),
             Dialog::AI => self.t("AI 助手", "AI assistant"),
@@ -112,7 +163,13 @@ impl Explorer {
             Dialog::Transfer => self.transfer_labels().0,
             Dialog::TransferTarget => self.transfer_target_title(false),
             Dialog::FileTrays => self.t("暂存区", "File trays"),
-            Dialog::Provider => self.t("添加 AI 提供商", "Add AI provider"),
+            Dialog::Provider => {
+                if self.provider_editing.is_some() {
+                    self.t("编辑 AI 提供商", "Edit AI provider")
+                } else {
+                    self.t("添加 AI 提供商", "Add AI provider")
+                }
+            }
             Dialog::Tag => self.t("文件标签", "File tags"),
             Dialog::Compress => self.t("压缩为 ZIP", "Compress to ZIP"),
             Dialog::Extract => self.t("解压缩", "Extract archive"),
@@ -146,7 +203,7 @@ impl Explorer {
                 ))
                 .into_any_element(),
             Dialog::Extension => self.render_extension_editor(cx),
-            Dialog::ExtensionRun => div().text_size(px(13.)).child(self.extension.plan.as_ref().map(|p|p.preview()).unwrap_or_default()).into_any_element(),
+            Dialog::ExtensionRun => div().text_size(px(13.)).child(self.extension.plan.as_ref().map(|p|p.preview_with_labels(&tr("工作目录"), &tr("所选项目"), &tr("打开目录"))).unwrap_or_default()).into_any_element(),
             Dialog::QuitConfirm => div().child(self.t("仍有文件任务或未保存的草稿。等待完成后退出，或取消任务后退出。", "File tasks or unsaved drafts are still active. Wait for completion, or cancel tasks before quitting.")).into_any_element(),
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => div()
                 .flex()
@@ -197,60 +254,13 @@ impl Explorer {
                         .outlined().w_full(),
                 )
                 .into_any_element(),
-            Dialog::Trash => div()
-                .flex()
-                .flex_col()
-                .gap_3()
-                .child(format!("将 {} 个项目移到废纸篓？", self.selected().len()))
-                .child(
-                    div()
-                        .text_size(px(13.))
-                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                        .child("文件可在 Finder 的废纸篓中恢复。"),
-                )
-                .children(self.selected().iter().take(8).map(|e| {
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .child(icon("description"))
-                        .child(e.display_name.clone())
-                }))
-                .into_any_element(),
             Dialog::Transfer => self.transfer_content(cx),
             Dialog::TransferTarget => self.render_transfer_target(cx),
             Dialog::FileTrays => self.render_file_trays(cx),
             Dialog::AI => self.render_ai_content(cx),
             Dialog::Remote => self.remote_content(cx),
-            Dialog::Provider => div()
-                .flex()
-                .flex_col()
-                .gap_3()
-                .child(div().flex().flex_wrap().gap_2().children([(aether_core::ai::ProviderKind::OpenAi,"OpenAI"),(aether_core::ai::ProviderKind::Claude,"Claude"),(aether_core::ai::ProviderKind::Ollama,"Ollama")].into_iter().enumerate().map(|(index,(kind,label))|MaterialButton::new(("provider-kind",index)).variant(if self.provider_kind==kind{ButtonVariant::Tonal}else{ButtonVariant::Outlined}).child(label).on_click(cx.listener(move|this,_,_,cx|{this.provider_kind=kind;cx.notify();})))))
-                .child(
-                    TextField::new("provider-name-field", &self.form["provider-name"])
-                        .label("名称")
-                        .outlined().w_full(),
-                )
-                .child(
-                    TextField::new("provider-url-field", &self.form["provider-url"])
-                        .label("API 地址")
-                        .placeholder("https://api.openai.com/v1")
-                        .outlined().w_full(),
-                )
-                .child(
-                    TextField::new("provider-model-field", &self.form["provider-model"])
-                        .label("模型")
-                        .outlined().w_full(),
-                )
-                .child(
-                    TextField::new("provider-key-field", &self.form["provider-key"])
-                        .label(if self.provider_editing.is_some(){"API Key（留空保留已有凭据）"}else{"API Key"})
-                        .outlined().w_full(),
-                )
-                .when(self.provider_editing.is_some(),|d|d.child(MaterialSwitch::new("clear-provider-secret","清除已保存的 API Key").show_label(true).checked(self.provider_clear_secret).on_change(cx.listener(|this,on:&bool,_,cx|{this.provider_clear_secret = *on;cx.notify();}))))
-                .into_any_element(),
-            Dialog::BackupImport=>div().flex().flex_col().gap_3().when_some(self.import_plan.as_ref(),|d,plan|d.child(format!("设置：{}\n收藏：{}\n最近使用：{}\n标签：{}\n远程连接：{}\n历史记录：{}\n跳过无效项目：{}",if plan.report.settings_changed{"将更新"}else{"保持当前"},plan.report.favorites,plan.report.recents,plan.report.tags,plan.report.remote_connections,plan.report.history_sessions,plan.report.invalid_items)).children(plan.report.warnings.iter().map(|warning|div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(warning.clone())))).into_any_element(),
+            Dialog::Provider => self.render_provider_content(cx),
+            Dialog::BackupImport => self.render_import_summary(),
             _ => div().into_any_element(),
         };
         let body_scroll = self.assets.dialog_scroll.clone();
@@ -279,7 +289,6 @@ impl Explorer {
         let weak = cx.entity().downgrade();
         let initial_field = match dialog {
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => Some("name"),
-            Dialog::AI => Some("instruction"),
             Dialog::Tag => Some("tag"),
             Dialog::Remote => Some("remote-name"),
             Dialog::Provider => Some("provider-name"),
@@ -289,7 +298,8 @@ impl Explorer {
             _ => None,
         };
         MaterialDialog::new("operation-dialog")
-            .headline(title)
+            .label(title.clone())
+            .when(dialog != Dialog::AI, |dialog| dialog.headline(title))
             .width(
                 if entry_dialog
                     || (dialog == Dialog::Transfer
@@ -312,6 +322,9 @@ impl Explorer {
             .when_some(initial_field, |dialog, field| {
                 dialog.initial_focus(&self.form[field].focus_handle(cx))
             })
+            .when(dialog == Dialog::AI, |dialog| {
+                dialog.initial_focus(&self.ai_instruction.focus_handle(cx))
+            })
             .dismiss_on_scrim(false)
             .on_dismiss(move |window, cx| {
                 let _ = weak.update(cx, |this, cx| this.close_dialog(window, cx));
@@ -320,7 +333,7 @@ impl Explorer {
             .content(crate::ui_test::probe("dialog-content", content))
             .action(
                 MaterialButton::new("dialog-cancel")
-                    .variant(ButtonVariant::Text)
+                    .variant(ButtonVariant::Tonal)
                     .disabled(
                         self.dialog_busy
                             && dialog != Dialog::AI
@@ -384,6 +397,12 @@ impl Explorer {
                     && dialog != Dialog::OpenWith
                     && dialog != Dialog::QuickJump
                     && dialog != Dialog::FileTrays
+                    && !(dialog == Dialog::Transfer
+                        && self.operation_conflict
+                        && matches!(
+                            self.pending_operation,
+                            Some(FileOperation::Copy { .. } | FileOperation::Move { .. })
+                        ))
                     && !(dialog == Dialog::AI && self.ai_settings.history),
                 |d| {
                     d.action(
@@ -402,7 +421,7 @@ impl Explorer {
                                         || dialog == Dialog::TransferTarget)
                                         && self.operation_plan.is_none()),
                             )
-                            .loading(self.dialog_busy, "处理中")
+                            .loading(self.dialog_busy, tr("处理中"))
                             .child(if dialog == Dialog::AI {
                                 if self.ai_has_plan() {
                                     self.t("确认执行", "Confirm")
@@ -423,13 +442,15 @@ impl Explorer {
                                 }
                             } else if dialog == Dialog::Rename {
                                 self.t("重命名", "Rename")
+                            } else if dialog == Dialog::Compress {
+                                self.t("压缩", "Compress")
                             } else if dialog == Dialog::PermanentDelete {
                                 self.t("永久删除", "Delete permanently")
                             } else if dialog == Dialog::EjectVolume {
                                 self.t("弹出", "Eject")
                             } else if matches!(dialog, Dialog::NewFolder | Dialog::NewFile) {
                                 self.t("新建", "Create")
-                            } else if dialog == Dialog::Tag {
+                            } else if dialog == Dialog::Tag || dialog == Dialog::Provider {
                                 self.t("保存", "Save")
                             } else {
                                 self.t("继续", "Continue")
@@ -469,6 +490,14 @@ impl Explorer {
             Some(Dialog::Extension) => self.save_extension(cx),
             Some(Dialog::ExtensionRun) => self.execute_extension(cx),
             Some(Dialog::Transfer) => {
+                if self.operation_conflict
+                    && matches!(
+                        self.pending_operation,
+                        Some(FileOperation::Copy { .. } | FileOperation::Move { .. })
+                    )
+                {
+                    return;
+                }
                 if self.execute_plan(cx) {
                     self.dialog = None;
                     self.focus.focus(window, cx);
@@ -477,7 +506,7 @@ impl Explorer {
             Some(Dialog::TransferTarget) => self.submit_transfer_target(window, cx),
             Some(Dialog::NewFolder) => {
                 if let Some(aether_core::Location::Local(parent)) = self.dialog_location.clone() {
-                    self.prepare(
+                    self.submit_name_operation(
                         FileOperation::CreateDirectory {
                             parent,
                             name: name.into(),
@@ -512,15 +541,24 @@ impl Explorer {
                     );
                 }
             }
-            Some(Dialog::Trash) => self.prepare(FileOperation::Trash { sources }, window, cx),
             Some(Dialog::Compress) => {
+                if aether_core::validate_child_name(std::ffi::OsStr::new(&name)).is_err()
+                    || name.trim().is_empty()
+                {
+                    self.dialog_error = Some(self.t(
+                        "请输入有效名称，不能留空或包含路径分隔符。",
+                        "Enter a valid name without path separators.",
+                    ));
+                    cx.notify();
+                    return;
+                }
                 if let Some(aether_core::Location::Local(parent)) = self.dialog_location.clone() {
                     let name = if name.ends_with(".zip") {
                         name
                     } else {
                         format!("{name}.zip")
                     };
-                    self.prepare(
+                    self.submit_name_operation(
                         FileOperation::Compress {
                             sources,
                             output: parent.join(name),
@@ -550,7 +588,7 @@ impl Explorer {
                         for location in locations {
                             store
                                 .assign_tags(&location, &tags)
-                                .map_err(|e| e.to_string())?;
+                                .map_err(crate::i18n::UiError::from)?;
                         }
                         Ok(())
                     },
@@ -577,7 +615,7 @@ impl Explorer {
                     self.job(
                         move || {
                             aether_core::import::commit_import(&store, confirmed)
-                                .map_err(|e| e.to_string())
+                                .map_err(crate::i18n::UiError::from)
                         },
                         |this, result, cx| {
                             this.dialog_busy = false;
@@ -585,7 +623,8 @@ impl Explorer {
                                 Ok(report) => {
                                     this.dialog = None;
                                     this.show_notice(
-                                        format!("导入完成，{} 项警告", report.warnings.len()),
+                                        tr("导入完成，{count} 项提示")
+                                            .replace("{count}", &report.warnings.len().to_string()),
                                         cx,
                                     );
                                     this.reload_settings(cx);
@@ -612,13 +651,13 @@ impl Explorer {
             .gap_3()
             .child(
                 TextField::new("remote-name", &self.form["remote-name"])
-                    .label("连接名称")
+                    .label(crate::i18n::tr("连接名称"))
                     .outlined()
                     .w_full(),
             )
             .child(
                 TextField::new("remote-host", &self.form["host"])
-                    .label("服务器地址")
+                    .label(crate::i18n::tr("服务器地址"))
                     .placeholder("sftp://example.com")
                     .outlined()
                     .w_full(),
@@ -629,14 +668,14 @@ impl Explorer {
                     .gap_3()
                     .child(
                         TextField::new("remote-port", &self.form["port"])
-                            .label("端口")
+                            .label(crate::i18n::tr("端口"))
                             .outlined()
                             .flex_1()
                             .min_w_0(),
                     )
                     .child(
                         TextField::new("remote-user", &self.form["username"])
-                            .label("用户名")
+                            .label(crate::i18n::tr("用户名"))
                             .outlined()
                             .flex_1()
                             .min_w_0(),
@@ -644,13 +683,13 @@ impl Explorer {
             )
             .child(
                 TextField::new("remote-password", &self.form["password"])
-                    .label("密码")
+                    .label(crate::i18n::tr("密码"))
                     .outlined()
                     .w_full(),
             )
             .child(
                 TextField::new("remote-path", &self.form["remote-path"])
-                    .label("起始目录")
+                    .label(crate::i18n::tr("起始目录"))
                     .placeholder("/")
                     .outlined()
                     .w_full(),
@@ -659,7 +698,9 @@ impl Explorer {
                 div()
                     .text_size(px(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child("以只读方式浏览远程目录，凭据保存在 macOS 钥匙串。"),
+                    .child(crate::i18n::tr(
+                        "以只读方式浏览远程目录，凭据保存在 macOS 钥匙串。",
+                    )),
             )
             .when_some(self.remote_host_key.as_ref(), |d, key| {
                 d.child(

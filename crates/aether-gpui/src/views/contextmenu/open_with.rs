@@ -92,7 +92,7 @@ impl Explorer {
             Ok(()) => {
                 self.open_with_menu = Some(origin);
             }
-            Err(error) => self.error = Some(error.to_string()),
+            Err(error) => self.error = Some(crate::i18n::display_error(error)),
         }
         cx.notify();
     }

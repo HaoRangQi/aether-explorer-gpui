@@ -32,7 +32,7 @@ pub(super) fn prepare(
     thumbnails: &ThumbnailService,
     data: &Path,
     cancel: &CancelToken,
-) -> Result<PreparedSettings, String> {
+) -> Result<PreparedSettings, crate::i18n::UiError> {
     let mut prepared = PreparedSettings {
         plan,
         assets: Vec::new(),
@@ -50,40 +50,39 @@ pub(super) fn prepare(
             let Some(source) = value.as_str().filter(|source| !source.is_empty()) else {
                 continue;
             };
-            cancel.check().map_err(|e| e.to_string())?;
+            cancel.check().map_err(crate::i18n::UiError::from)?;
             let saved = store
                 .settings_wallpaper(source)
-                .map_err(|e| e.to_string())?;
+                .map_err(crate::i18n::UiError::from)?;
             let path = if let Some(path) = saved {
                 if !path.is_file() {
-                    return Err(
-                        "Saved wallpaper is missing; restore the profile asset before continuing"
-                            .into(),
-                    );
+                    return Err("已保存的壁纸文件丢失，请先恢复配置目录中的壁纸。".into());
                 }
                 path
             } else {
-                let image = thumbnails.wallpaper(source, 0).map_err(|e| e.to_string())?;
-                cancel.check().map_err(|e| e.to_string())?;
+                let image = thumbnails
+                    .wallpaper(source, 0)
+                    .map_err(crate::i18n::UiError::from)?;
+                cancel.check().map_err(crate::i18n::UiError::from)?;
                 let directory = data.join("settings-wallpapers");
-                fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+                fs::create_dir_all(&directory).map_err(crate::i18n::UiError::from)?;
                 let path = directory.join(format!("{}.png", uuid::Uuid::new_v4()));
                 let mut output = fs::OpenOptions::new()
                     .create_new(true)
                     .write(true)
                     .mode(0o600)
                     .open(&path)
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 prepared.owned.push(path.clone());
-                let mut input = fs::File::open(image.path).map_err(|e| e.to_string())?;
-                std::io::copy(&mut input, &mut output).map_err(|e| e.to_string())?;
+                let mut input = fs::File::open(image.path).map_err(crate::i18n::UiError::from)?;
+                std::io::copy(&mut input, &mut output).map_err(crate::i18n::UiError::from)?;
                 output
                     .flush()
                     .and_then(|_| output.sync_all())
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 fs::File::open(&directory)
                     .and_then(|directory| directory.sync_all())
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 prepared.assets.push((source.to_owned(), path.clone()));
                 path
             };
@@ -92,6 +91,6 @@ pub(super) fn prepare(
             }
         }
     }
-    cancel.check().map_err(|e| e.to_string())?;
+    cancel.check().map_err(crate::i18n::UiError::from)?;
     Ok(prepared)
 }

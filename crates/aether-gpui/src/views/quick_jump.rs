@@ -268,8 +268,8 @@ impl Explorer {
         let store = self.services.store.clone();
         self.job(
             move || {
-                let favorites = store.favorites().map_err(|error| error.to_string())?;
-                let recents = store.recents().map_err(|error| error.to_string())?;
+                let favorites = store.favorites().map_err(crate::i18n::UiError::from)?;
+                let recents = store.recents().map_err(crate::i18n::UiError::from)?;
                 Ok(saved_locations(favorites, recents))
             },
             move |this, result, cx| {

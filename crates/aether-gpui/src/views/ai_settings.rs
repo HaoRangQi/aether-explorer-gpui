@@ -5,6 +5,7 @@ use gpui_kit::*;
 use std::{collections::HashSet, path::PathBuf};
 mod assets;
 mod content;
+mod instruction;
 
 #[derive(Default)]
 pub(crate) struct AiSettingsUi {
@@ -15,6 +16,8 @@ pub(crate) struct AiSettingsUi {
     pub committing: bool,
     pub drafts: HashSet<&'static str>,
     pub pending: Option<Settings>,
+    pub input_rows: usize,
+    pub input_resize: Option<(Pixels, usize)>,
 }
 
 impl Explorer {
@@ -104,7 +107,7 @@ impl Explorer {
             self.ai_settings.committing = true;
             self.dialog_error = None;
             self.job(move || {
-                let saved = store.apply_settings_plan(&confirmed,&prepared.assets).map_err(|e| e.to_string())?;
+                let saved = store.apply_settings_plan(&confirmed,&prepared.assets).map_err(crate::i18n::UiError::from)?;
                 prepared.retain();
                 Ok(saved)
             }, |this,result,cx| {
@@ -142,15 +145,15 @@ impl Explorer {
         let data = self.paths.data.clone();
         self.job(
             move || {
-                let settings = store.load_settings().map_err(|e| e.to_string())?;
-                let providers = service.providers().map_err(|e| e.to_string())?;
+                let settings = store.load_settings().map_err(crate::i18n::UiError::from)?;
+                let providers = service.providers().map_err(crate::i18n::UiError::from)?;
                 let provider = providers
                     .iter()
                     .find(|p| p.enabled && p.id == settings.string("aiActiveProvider"))
                     .ok_or("请先在设置中选择已启用的 AI 提供商")?;
                 let plan = service
                     .generate_settings(provider, &settings, &instruction, &cancel)
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 assets::prepare(plan, &store, &thumbnails, &data, &cancel)
             },
             move |this, result, _| {
@@ -170,7 +173,11 @@ impl Explorer {
     pub(crate) fn refresh_settings_changes(&mut self, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.settings_changes(100).map_err(|e| e.to_string()),
+            move || {
+                store
+                    .settings_changes(100)
+                    .map_err(crate::i18n::UiError::from)
+            },
             |this, result, _| match result {
                 Ok(records) => this.ai_settings.records = records,
                 Err(error) => this.dialog_error = Some(error),
@@ -192,7 +199,7 @@ impl Explorer {
             move || {
                 let plan = store
                     .preview_settings_undo(&id)
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 assets::prepare(plan, &store, &thumbnails, &data, &cancel)
             },
             move |this, result, _| {
@@ -274,15 +281,11 @@ impl Explorer {
                             let contents = serde_json::to_vec_pretty(
                                 &store
                                     .settings_change_backup(&id)
-                                    .map_err(|e| e.to_string())?,
+                                    .map_err(crate::i18n::UiError::from)?,
                             )
-                            .map_err(|e| e.to_string())?;
-                            let parent =
-                                path.parent().ok_or("Backup needs a directory")?.to_owned();
-                            let name = path
-                                .file_name()
-                                .ok_or("Backup needs a filename")?
-                                .to_owned();
+                            .map_err(crate::i18n::UiError::from)?;
+                            let parent = path.parent().ok_or("请选择备份保存目录。")?.to_owned();
+                            let name = path.file_name().ok_or("请输入备份文件名。")?.to_owned();
                             let plan = aether_core::operations::prepare_operation(
                                 aether_core::operations::FileOperation::CreateFile {
                                     parent,
@@ -291,7 +294,7 @@ impl Explorer {
                                 },
                                 aether_core::ConflictStrategy::Replace,
                             )
-                            .map_err(|e| e.to_string())?
+                            .map_err(crate::i18n::UiError::from)?
                             .confirm();
                             let result = aether_core::operations::execute_operation(
                                 &plan,
@@ -306,7 +309,7 @@ impl Explorer {
                             {
                                 Ok(())
                             } else {
-                                Err("Settings backup export did not complete".into())
+                                Err("设置备份未能导出，请重试。".into())
                             }
                         },
                         |this, result, cx| match result {
@@ -320,7 +323,7 @@ impl Explorer {
                     );
                 }
                 Ok(None) => {}
-                Err(error) => this.dialog_error = Some(error.to_string()),
+                Err(error) => this.dialog_error = Some(crate::i18n::display_error(error)),
             },
         );
     }

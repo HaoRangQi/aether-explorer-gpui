@@ -146,7 +146,7 @@ async fn move_pointer(
     polish::frames(handle, cx, 20).await
 }
 
-async fn right_click(
+pub(super) async fn right_click(
     handle: AnyWindowHandle,
     position: Point<Pixels>,
     cx: &mut AsyncApp,
@@ -244,7 +244,7 @@ pub(super) async fn saved(
     polish::frames(handle, cx, 50).await
 }
 
-async fn activate_action(
+pub(super) async fn activate_action(
     handle: AnyWindowHandle,
     action: FileAction,
     cx: &mut AsyncApp,
@@ -486,8 +486,11 @@ pub(super) async fn run(
         })??;
         right_click(handle, blank, cx).await?;
         ensure!(
-            inspect(handle, entity, cx, |this, _, _| this.selected().is_empty())?,
-            "blank menu kept the file selection"
+            inspect(handle, entity, cx, |this, _, _| {
+                let selected = this.selected();
+                selected.len() == 1 && selected[0].display_name == "alpha.txt"
+            })?,
+            "blank menu cleared the file selection"
         );
         let hidden = action_row(handle, FileAction::Hidden, cx)?;
         pointer(
@@ -524,6 +527,11 @@ pub(super) async fn run(
         )?;
         polish::capture(handle, &format!("theme-{name}-blank"), cx)?;
         close_menu(handle, entity, true, cx).await?;
+        handle.update(cx, |_, window, cx| {
+            entity.update(cx, |this, cx| {
+                this.run_file_action(FileAction::DeselectAll, window, cx)
+            });
+        })?;
         click(handle, "more-actions", cx)?;
         polish::frames(handle, cx, 30).await?;
         for action in [

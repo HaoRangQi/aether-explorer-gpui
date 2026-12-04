@@ -14,7 +14,7 @@ use crate::{
 use aether_core::{CollectionId, EntryKey, FileEntry, Location, RequestKey, Settings};
 use aether_platform_macos::{AppPaths, workspace};
 use gpui_kit::{
-    base::input::{InputEvent, InputState},
+    base::input::{InputEvent, InputState, TextareaState},
     prelude::*,
     *,
 };
@@ -45,6 +45,7 @@ actions!(
         CopyFiles,
         CutFiles,
         PasteFiles,
+        UndoFileOperation,
         TrashFiles,
         OpenSelection,
         QuickLook,
@@ -69,7 +70,6 @@ pub enum Dialog {
     NewFolder,
     NewFile,
     Rename,
-    Trash,
     AI,
     Remote,
     Transfer,
@@ -140,6 +140,7 @@ pub struct Explorer {
     pub operation_conflict: bool,
     pub pending_operation: Option<aether_core::operations::FileOperation>,
     pub(crate) operation_generation: u64,
+    pub(crate) undo_pending: bool,
     pub(crate) transfer_target: crate::state::transfer_target::TransferTargetState,
     pub(crate) file_trays: crate::state::file_trays::FileTraysState,
     pub(crate) submitted_file_tasks:
@@ -155,6 +156,7 @@ pub struct Explorer {
     pub native_clipboard:
         std::rc::Rc<std::cell::RefCell<aether_platform_macos::clipboard::FileClipboard>>,
     pub clipboard_snapshot: Option<aether_core::platform::ClipboardSnapshot>,
+    pub ai_instruction: Entity<TextareaState>,
     pub dialog_selection: Vec<FileEntry>,
     pub dialog_location: Option<Location>,
     pub history_records: Vec<aether_core::history::HistorySession>,
@@ -177,7 +179,7 @@ pub struct Explorer {
     pub provider_editing: Option<aether_core::ai::ProviderConfig>,
     pub provider_kind: aether_core::ai::ProviderKind,
     pub provider_clear_secret: bool,
-    pub provider_models: Vec<String>,
+    pub(crate) provider_picker: crate::views::providers::ModelPicker,
     pub ai_cancel: aether_core::CancelToken,
     pub ai_generation: u64,
     pub remote_host_key: Option<aether_core::remote::HostKey>,
@@ -195,15 +197,18 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let path_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("输入路径，按回车前往"));
-        let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("搜索当前目录"));
-        let quick_jump_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("搜索已知目录和标签"));
+        let path_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(crate::i18n::tr("输入路径，按回车前往"))
+        });
+        let search_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::tr("搜索当前目录")));
+        let quick_jump_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(crate::i18n::tr("搜索已知目录和标签"))
+        });
+        let ai_instruction = cx.new(|cx| TextareaState::new(window, cx).rows(3).soft_wrap(true));
         let mut form = HashMap::new();
         for name in [
             "name",
-            "instruction",
             "host",
             "port",
             "username",
@@ -212,7 +217,7 @@ impl Explorer {
             "remote-path",
             "provider-name",
             "provider-url",
-            "provider-model",
+            "provider-model-search",
             "provider-key",
             "tag",
             "extension-label",
@@ -247,7 +252,7 @@ impl Explorer {
                         this.navigate(Location::Local(path), window, cx);
                         this.focus.focus(window, cx);
                     } else {
-                        this.error = Some("请输入绝对路径，或以 ~/ 开头的路径".into());
+                        this.error = Some(crate::i18n::tr("请输入绝对路径，或以 ~/ 开头的路径"));
                         cx.notify();
                     }
                 } else if matches!(event, InputEvent::Blur) && this.path_editing {
@@ -357,6 +362,7 @@ impl Explorer {
             operation_conflict: false,
             pending_operation: None,
             operation_generation: 0,
+            undo_pending: false,
             transfer_target: Default::default(),
             file_trays: Default::default(),
             submitted_file_tasks: HashMap::new(),
@@ -370,6 +376,7 @@ impl Explorer {
             quick_look_session: None,
             native_clipboard: crate::services::clipboard(),
             clipboard_snapshot: None,
+            ai_instruction,
             dialog_selection: Vec::new(),
             dialog_location: None,
             history_records: Vec::new(),
@@ -390,9 +397,9 @@ impl Explorer {
             ai_settings: Default::default(),
             ai_providers: Vec::new(),
             provider_editing: None,
-            provider_kind: aether_core::ai::ProviderKind::OpenAi,
+            provider_kind: aether_core::ai::ProviderKind::Ollama,
             provider_clear_secret: false,
-            provider_models: Vec::new(),
+            provider_picker: Default::default(),
             ai_cancel: aether_core::CancelToken::new(),
             ai_generation: 0,
             remote_host_key: None,
@@ -491,20 +498,25 @@ impl Explorer {
     }
     pub fn job<T: Send + 'static>(
         &self,
-        work: impl FnOnce() -> Result<T, String> + Send + 'static,
+        work: impl FnOnce() -> Result<T, crate::i18n::UiError> + Send + 'static,
         done: impl FnOnce(&mut Self, Result<T, String>, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
         let runtime = self.services.clone();
         let task = runtime.runtime.spawn_blocking(work);
         cx.spawn(async move |this, cx| {
-            let result = task.await.map_err(|e| e.to_string()).and_then(|x| x);
+            let result = task
+                .await
+                .map_err(|error| {
+                    crate::i18n::UiError::from(aether_core::AppError::internal(error.to_string()))
+                })
+                .and_then(|result| result);
             let _ = this.update(cx, |this, cx| {
                 #[cfg(feature = "visual-test")]
                 let job_started = std::time::Instant::now();
                 #[cfg(feature = "visual-test")]
                 let job_name = std::any::type_name_of_val(&done);
-                done(this, result, cx);
+                done(this, result.map_err(crate::i18n::display_error), cx);
                 // 包含回调参数和捕获的析构，避免只计追加而遗漏旧投影释放。
                 #[cfg(feature = "visual-test")]
                 crate::ui_test::responsiveness::foreground_job(job_name, job_started);
@@ -516,11 +528,11 @@ impl Explorer {
     fn bootstrap(&self, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.load_settings().map_err(|e| e.to_string()),
+            move || store.load_settings().map_err(crate::i18n::UiError::from),
             |this, result, cx| match result {
                 Ok(settings) => {
                     if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
-                        this.error = Some(error);
+                        this.error = Some(crate::i18n::display_error(error));
                     }
                     this.settings = settings;
                     this.language = if this.settings.string("language") == "en" {
@@ -533,10 +545,11 @@ impl Explorer {
                     this.load_wallpaper(cx);
                     if this.services.recovered_operations > 0 {
                         this.show_notice(
-                            format!(
-                                "{} interrupted operations require review in History",
-                                this.services.recovered_operations
-                            ),
+                            crate::i18n::tr("有 {count} 项中断的操作，请在历史记录中查看。")
+                                .replace(
+                                    "{count}",
+                                    &this.services.recovered_operations.to_string(),
+                                ),
                             cx,
                         );
                     }
@@ -549,11 +562,11 @@ impl Explorer {
     pub fn reload_settings(&mut self, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.load_settings().map_err(|e| e.to_string()),
+            move || store.load_settings().map_err(crate::i18n::UiError::from),
             |this, result, cx| match result {
                 Ok(settings) => {
                     if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
-                        this.error = Some(error);
+                        this.error = Some(crate::i18n::display_error(error));
                     }
                     this.settings = settings;
                     this.language = if this.settings.string("language") == "en" {
@@ -579,7 +592,7 @@ impl Explorer {
                 .unwrap_or_else(|| "en".into()),
         )
         .unwrap_or_else(|error| {
-            self.error = Some(error);
+            self.error = Some(crate::i18n::display_error(error));
             crate::i18n::current_language()
         });
         crate::views::native::register_menus(cx);
@@ -611,7 +624,7 @@ impl Explorer {
             return;
         }
         if let Err(error) = self.settings.set(key, value) {
-            self.error = Some(error.to_string());
+            self.error = Some(crate::i18n::display_error(error));
             cx.notify();
             return;
         }
@@ -644,7 +657,11 @@ impl Explorer {
                 let days = self.settings.number("aiOpsHistoryRetentionDays") as u32;
                 let max = self.settings.number("maxHistorySessions") as usize;
                 self.job(
-                    move || store.purge_history(days, max).map_err(|e| e.to_string()),
+                    move || {
+                        store
+                            .purge_history(days, max)
+                            .map_err(crate::i18n::UiError::from)
+                    },
                     |this, result, _| {
                         if let Err(e) = result {
                             this.error = Some(e)
@@ -672,14 +689,14 @@ impl Explorer {
             move || {
                 store
                     .save_settings(&settings, revision)
-                    .map_err(|e| e.to_string())
+                    .map_err(crate::i18n::UiError::from)
             },
             |this, result, cx| {
                 this.settings_saving = false;
                 match result {
                     Ok(saved) => {
                         if let Err(error) = crate::views::shortcuts::apply_settings(&saved, cx) {
-                            this.error = Some(error);
+                            this.error = Some(crate::i18n::display_error(error));
                         }
                         this.settings.revision = saved.revision;
                         this.flush_settings(cx);
@@ -761,7 +778,7 @@ impl Explorer {
             let location = entry.key.0.clone();
             let path = entry.path;
             self.job(
-                move || workspace::open(&path).map_err(|e| e.to_string()),
+                move || workspace::open(&path).map_err(crate::i18n::UiError::from),
                 move |this, result, cx| match result {
                     Ok(()) => this.remember_recent(location, cx),
                     Err(error) => this.error = Some(error),
@@ -835,7 +852,6 @@ impl Explorer {
             Dialog::Rename => {
                 selected.len() != 1 || selected.iter().any(|e| !e.capabilities.rename)
             }
-            Dialog::Trash => selected.is_empty() || selected.iter().any(|e| !e.capabilities.trash),
             Dialog::Compress => {
                 selected.is_empty() || selected.iter().any(|e| !e.capabilities.copy)
             }
@@ -851,17 +867,19 @@ impl Explorer {
         self.dialog = Some(dialog);
         if dialog == Dialog::AI {
             self.invalidate_ai();
+            self.ai_settings.input_resize = None;
             self.ai_settings.scope = false;
             self.ai_settings.history = false;
         }
         if dialog == Dialog::Provider {
             self.provider_editing = None;
+            self.provider_kind = aether_core::ai::ProviderKind::Ollama;
             self.provider_clear_secret = false;
-            self.provider_models.clear();
+            self.provider_picker.reset();
             for key in [
                 "provider-name",
                 "provider-url",
-                "provider-model",
+                "provider-model-search",
                 "provider-key",
             ] {
                 self.form[key].update(cx, |input, cx| input.set_value("", window, cx));
@@ -869,14 +887,8 @@ impl Explorer {
         }
         self.dialog_error = None;
         self.dialog_busy = false;
-        if dialog == Dialog::Rename {
-            if let Some(entry) = self.selected().first() {
-                let name = entry.display_name.clone();
-                self.form["name"].update(cx, |s, cx| s.set_value(name, window, cx));
-            }
-        } else {
-            self.form["name"].update(cx, |s, cx| s.set_value("", window, cx));
-        }
+        let name = self.operation_default_name(dialog);
+        self.form["name"].update(cx, |s, cx| s.set_value(name, window, cx));
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -889,6 +901,9 @@ impl Explorer {
         }
         if self.dialog == Some(Dialog::QuickJump) {
             self.quick_jump.close();
+        }
+        if self.dialog == Some(Dialog::Provider) && !self.dialog_busy {
+            self.provider_picker.invalidate();
         }
         if self.dialog == Some(Dialog::TransferTarget) {
             self.transfer_target.close();
@@ -910,6 +925,7 @@ impl Explorer {
         }
         if self.dialog == Some(Dialog::AI) {
             self.invalidate_ai();
+            self.ai_settings.input_resize = None;
         }
         self.dialog = None;
         self.pending_volume_eject = None;
@@ -922,6 +938,9 @@ impl Explorer {
         cx.notify();
     }
     pub fn input(&self, name: &'static str, cx: &App) -> String {
+        if name == "instruction" {
+            return self.ai_instruction.read(cx).value().to_string();
+        }
         self.form[name].read(cx).value().to_string()
     }
     pub fn load_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -968,11 +987,13 @@ impl Explorer {
                                 self.preview_attachment = Some(attachment);
                                 self.native_preview = Some(preview);
                             }
-                            Err(error) => self.preview_text = Some(error.to_string()),
+                            Err(error) => {
+                                self.preview_text = Some(crate::i18n::display_error(error))
+                            }
                         }
                     }
                 }
-                Err(error) => self.preview_text = Some(error.to_string()),
+                Err(error) => self.preview_text = Some(crate::i18n::display_error(error)),
             }
         }
         if [
@@ -985,19 +1006,22 @@ impl Explorer {
             self.job(
                 move || {
                     aether_core::fs::read_text_preview(&path, &aether_core::CancelToken::new())
-                        .map(|p| {
-                            if p.truncated {
-                                format!("{}\n\n… 预览已截断", p.text)
-                            } else {
-                                p.text
-                            }
-                        })
-                        .map_err(|e| e.to_string())
+                        .map_err(crate::i18n::UiError::from)
                 },
                 move |this, result, _| {
                     if this.preview_generation == generation {
                         this.preview_text = Some(match result {
-                            Ok(text) => text,
+                            Ok(preview) => {
+                                if preview.truncated {
+                                    format!(
+                                        "{}\n\n{}",
+                                        preview.text,
+                                        this.t("… 预览已截断", "… Preview truncated")
+                                    )
+                                } else {
+                                    preview.text
+                                }
+                            }
                             Err(error) => error,
                         });
                     }

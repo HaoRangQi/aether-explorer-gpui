@@ -26,7 +26,7 @@ impl Explorer {
                 );
             }
             Err(error) => {
-                self.error = Some(error.to_string());
+                self.error = Some(crate::i18n::display_error(error));
                 cx.notify();
             }
         }
@@ -74,13 +74,13 @@ impl Explorer {
                     this.native_dialog(aether_platform_macos::dialogs::choose_application(), cx, move |this, result, cx| match result {
                         Ok(Some(path)) => match aether_core::Settings::local_path_value(&path) {
                             Ok(value) => this.select_terminal_option(value.as_str().expect("encoded local path"), false, cx),
-                            Err(error) => { this.error = Some(error.to_string()); cx.notify(); }
+                            Err(error) => { this.error = Some(crate::i18n::display_error(error)); cx.notify(); }
                         },
                         Ok(None) => {},
-                        Err(error) => { this.error = Some(error.to_string()); cx.notify(); }
+                        Err(error) => { this.error = Some(crate::i18n::display_error(error)); cx.notify(); }
                     })
                 })).map(|element| crate::ui_test::probe("terminal-choose-app", element)))
-            .when(self.settings.local_path("terminalApp").is_some(), |d| d.child(
+            .when(self.settings.local_path("terminalApp").is_some_and(|path| !aether_platform_macos::terminal::is_otty_application(&path)), |d| d.child(
                 div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t("自选应用仅打开目录；启动命令需要受支持的终端。", "Custom applications open folders only; startup commands require a supported terminal."))))
             .into_any_element()
@@ -106,13 +106,13 @@ impl Explorer {
                         let ai = this.services.ai.clone();
                         let revision = this.settings.revision;
                         this.job(move || {
-                            store.save_settings(&aether_core::Settings::default(), revision).map_err(|error| error.to_string())?;
-                            Ok(ai.cleanup_credentials().err().map(|error| error.to_string()))
+                            store.save_settings(&aether_core::Settings::default(), revision).map_err(crate::i18n::UiError::from)?;
+                            Ok(ai.cleanup_credentials().err())
                         }, |this, result, cx| match result {
                             Ok(cleanup_error) => {
                                 this.reload_settings(cx);
                                 this.show_notice(this.t("偏好设置已重置", "Preferences reset"), cx);
-                                if let Some(error) = cleanup_error { this.error = Some(error); }
+                                if let Some(error) = cleanup_error { this.error = Some(crate::i18n::app_error(&error)); }
                             },
                             Err(error) => this.error = Some(error),
                         }, cx);

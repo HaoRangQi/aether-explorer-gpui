@@ -26,6 +26,12 @@ Scrollbars use a transparent track, 35% outline ink at rest and 60% foreground-v
 
 Retire individual menu changes when equivalent upstream behavior is adopted and these native scenarios still pass. Keep upstream provenance and notices intact; do not replace this vendored source by editing Cargo's global cache.
 
-## Dialog focus
+## Progress
+
+`LinearProgress::growing_wave(Duration)` adds an opt-in single wave anchored at the left, growing to full width and repeating. Aether's AI waiting indicator uses eight seconds per cycle. The initial segment contains one visible wavelength, accessibility still reports indeterminate activity, and Reduce Motion holds a static half-width wave. Existing measured and two-segment callers retain their behavior. The `ai-wave` native scenario samples actual pixels at the start, middle, near-full width, and next cycle. Retire this option when upstream offers equivalent single-segment growth and the consumer passes that scenario.
+
+## Dialog spacing and focus
+
+Dialogs without a toolkit headline no longer reserve an empty 24dp header. This lets Aether provide the compact AI title inside its scrolling body. The dialog still has an explicit accessibility label, and action placement and focus behavior remain shared. Light 1200×800 and dark 900×600 native AI captures cover this path. Remove the conditional when upstream adopts equivalent header spacing.
 
 `MaterialDialog::initial_focus` focuses a nominated child after the first open frame. Subsequent renders retain the person's focus, and closing restores the trigger. Aether uses this for single-line name dialogs so Enter reaches the field's submission handler. The `dialog-history`, `settings-controls`, `native-pickers` and `operation-review` native scenarios verify the consumers. The standalone vendor test suite also has an existing missing `gpui-pre-web/src/ime_edit.rs` path; targeted source formatting and consumer checks remain the usable verification route.

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-04-terminal-interactive",
+  "taskIntentRef": "docs/aegis/work/2026-12-04-terminal-interactive/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "scopeStatus": "按追加要求修复外置卷、菜单命中、AI记录与首页；仍属已授权build18交付",
+  "compatStatus": "Store、卷列表、任务与历史owner保持；未改schema或已存AI记录",
+  "retirementStatus": "移除外置入口直接浏览/Volumes和从选区猜测菜单；保留storage容量查询及可弹出性原合同",
+  "newRiskSignals": [
+    "macOS锁屏/屏幕休眠阻止默认包最终加载画面检查，已请求用户解锁；隔离原生候选73项通过"
+  ],
+  "decision": "needs-verification"
+}

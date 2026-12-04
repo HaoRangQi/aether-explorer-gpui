@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-04-terminal-interactive/impact-statement-draft.json",
+  "compatPlan": "旧terminalScripts.script和Shell扩展行为保留；配置终端、Trash和名称新建/压缩直接执行；保留永久删除等既有独立确认，不改schema或用户脚本文件",
+  "retirementPlan": "移除外置入口直接浏览/Volumes和从选区猜测菜单；保留storage容量查询及可弹出性原合同",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-build18-native-ui.json",
+    "docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-native-ui.json",
+    "docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-real-terminal.json"
+  ]
+}

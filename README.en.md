@@ -75,6 +75,7 @@ Open a specific directory:
 | `⌘⇧N` | New window |
 | `⌘⇧T` | Restore a closed tab |
 | `⌘K` | Quick jump |
+| `⌘Z` | Undo the latest reversible file operation, or undo text inside an input |
 | `⌘L` | Edit the current location |
 | `⌘1` / `⌘2` / `⌘3` | List / Grid / Miller columns |
 | `⌘4` | Toggle dual panes |
@@ -85,15 +86,25 @@ Open a specific directory:
 
 With the file area focused, use `+` / `-` to zoom the current view, or use `⌘` + scroll. Each view saves its own zoom level. Adjust or reset it in Settings → Appearance. `⌘N` follows the multi-window preference.
 
-In Settings → Features & shortcuts, click a shortcut pill to record a combination. Restore one shortcut with its row button, or restore all defaults. Checked terminal script rows run in order and blank rows are skipped. Opening a terminal first presents the commands for confirmation. Imported scripts require review before enabling.
+In Settings → Features & shortcuts, click a shortcut pill to record a combination. Restore one shortcut with its row button, or restore all defaults. Checked startup rows are combined into one terminal launch, with semicolons between simple commands and blank rows skipped. Commands are displayed and run directly in the selected terminal, leaving an interactive prompt afterward. Custom Otty installations are supported. Script selection accepts any extension; scripts in the working directory appear as `./script-name`, and the terminal handles execution errors. Imported scripts require review before enabling.
+
+Right-clicking empty space preserves selected files and shows folder actions such as New, Paste, and Refresh. Right-click a file for file actions. All eight list columns support ascending and descending header sorting. Paste is gray and disabled when the clipboard has no files. Preview and Show hidden files use a filled selected pill while enabled. Create and archive dialogs offer editable default names; a single-file archive defaults to `filename.zip` and runs when the name is submitted. Move to Trash runs directly and records its result; restore trashed files in Finder.
+
+External volumes in the sidebar lists mounted external drives using macOS device metadata, with Open and Refresh actions and an empty state when no drives are connected. System and recovery volumes, local snapshots, network mounts, and disk images are excluded. Storage retains the capacity overview for all volumes.
+
+Copy, cut-and-paste, and drag-and-drop run directly after checking the files. Name conflicts show the source and destination with Keep both, Skip, Replace, and Cancel choices; a choice applies only to that operation. `⌘Z` undoes copies, creation, renames, and reversible moves after checking object identity. Overwritten contents and permanently deleted files cannot be recovered with Undo; restore trashed files in Finder.
 
 ## Change app settings with AI
 
 Configure and explicitly select a provider in Settings → AI providers, then open the AI assistant from the toolbar. The default Files scope uses your current selection, or the visible items in the current directory when nothing is selected.
 
+Ollama stays first and is selected for new providers. Connect to Magpie gateway is the recommended entry for third-party models. Refresh the service's model list, search the dropdown, and select one model. Refreshing a draft does not save configuration; changing the service address clears the model selection.
+
 Switch to App settings and enter a request such as “Use dark mode, size 16, and bolder text.” Review the old → new values before confirming. Supported fields are theme mode, font size from 12–20px, font weight from 300–700, and HTTP(S) wallpaper image URLs. Editing the instruction or switching scope invalidates the previous plan.
 
-Open Settings history in the assistant or operation history, or Settings history & undo under AI providers. Export the previous configuration or undo one change. Undo restores only the affected fields and preserves unrelated later preferences; it reports a conflict if an affected field has changed again.
+The input starts at three rows, accepts Enter for newlines, and resizes using its lower-right handle. While waiting, one wave grows slowly from the left in an eight-second loop. It indicates activity; Reduce Motion holds it still.
+
+Open Settings history in the assistant or operation history, or Settings history & undo under AI providers. Each record separates its status, timestamp, revisions, aligned before/after values, and actions. The selected tab follows the displayed content. Export the previous configuration or undo one change. Undo restores only the affected fields and preserves unrelated later preferences; it reports a conflict if an affected field has changed again.
 
 ## Build an application bundle
 

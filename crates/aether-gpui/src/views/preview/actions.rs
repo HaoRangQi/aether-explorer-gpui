@@ -63,7 +63,7 @@ impl Explorer {
                                 }
                                 Ok(None) => {}
                                 Err(error) => {
-                                    this.error = Some(error.to_string());
+                                    this.error = Some(crate::i18n::display_error(error));
                                     cx.notify();
                                 }
                             },

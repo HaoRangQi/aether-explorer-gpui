@@ -272,3 +272,20 @@
 | 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/gate-input-pack.json | 2026-12-04-settings-finish gate input pack |
 | 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/proof-bundle.md | 2026-12-04-settings-finish proof bundle |
 | 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/evidence-bundle-draft-settings-final-validation.json | 2026-12-04-settings-finish evidence settings-final-validation |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/10-intent.md | 终端启动与交互会话修复 intent |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/20-checkpoint.md | 终端启动与交互会话修复 checkpoint |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/90-evidence.md | 终端启动与交互会话修复 evidence |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/99-reflection.md | 终端启动与交互会话修复 reflection |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/task-intent-draft.json | 终端启动与交互会话修复 task intent draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/baseline-read-set-hint.json | 终端启动与交互会话修复 baseline read-set hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/impact-statement-draft.json | 终端启动与交互会话修复 impact statement draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/todo-checkpoint-draft.json | 终端启动与交互会话修复 todo checkpoint draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/drift-check-draft.json | 终端启动与交互会话修复 drift check draft |
+| 2026-12-04 | plan | docs/aegis/plans/2026-12-04-terminal-interactive.md | Otty 与终端交互会话修复 |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/resume-state-hint.json | 2026-12-04-terminal-interactive resume state hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-native-ui.json | 2026-12-04-terminal-interactive evidence native-ui |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-real-terminal.json | 2026-12-04-terminal-interactive evidence real-terminal |
+| 2026-12-04 | decision | docs/aegis/adr/implemented/feature/2026-12-04-file-operation-interactions.md | 文件操作直接执行、同名选择与历史撤销 |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-build18-native-ui.json | 2026-12-04-terminal-interactive evidence build18-native-ui |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/gate-input-pack.json | 2026-12-04-terminal-interactive gate input pack |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/proof-bundle.md | 2026-12-04-terminal-interactive proof bundle |

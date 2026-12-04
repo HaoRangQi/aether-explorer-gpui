@@ -236,13 +236,13 @@ pub(super) async fn run(
             ensure!(
                 row.right() <= recents.right()
                     && name.left() >= open.left()
-                    && name.right() < path.left()
+                    && path.left() - name.right() >= px(31.)
                     && (name.center().y - path.center().y).abs() < px(1.)
                     && path.size.width > px(0.)
                     && path.right() <= open.right()
                     && open.right() <= time.left()
                     && time.right() <= row.right(),
-                "recent long path overflowed its row: row={row:?}, open={open:?}, time={time:?}, section={recents:?}"
+                "recent name and path lost their 32dp separation or overflowed: row={row:?}, name={name:?}, path={path:?}, open={open:?}, time={time:?}, section={recents:?}"
             );
         }
         if inspect(handle, entity, cx, |this, _, _| !this.volumes.is_empty())? {

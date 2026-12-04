@@ -28,7 +28,7 @@ impl Explorer {
             next.values.insert((*key).into(), value.clone());
         }
         if let Err(error) = next.validate() {
-            self.error = Some(error.to_string());
+            self.error = Some(crate::i18n::display_error(error));
             cx.notify();
             return;
         }
@@ -61,14 +61,14 @@ impl Explorer {
                                             this.set_setting("defaultHomePath", value, cx);
                                         }
                                         Err(error) => {
-                                            this.error = Some(error.to_string());
+                                            this.error = Some(crate::i18n::display_error(error));
                                             cx.notify();
                                         }
                                     }
                                 }
                                 Ok(None) => {}
                                 Err(error) => {
-                                    this.error = Some(error.to_string());
+                                    this.error = Some(crate::i18n::display_error(error));
                                     cx.notify();
                                 }
                             },
@@ -88,7 +88,7 @@ impl Explorer {
                                     this.set_setting("defaultHomePath", value, cx);
                                 }
                                 Err(error) => {
-                                    this.error = Some(error.to_string());
+                                    this.error = Some(crate::i18n::display_error(error));
                                     cx.notify();
                                 }
                             }
@@ -483,7 +483,7 @@ impl Explorer {
                                         ),
                                         Ok(None) => {}
                                         Err(error) => {
-                                            this.error = Some(error.to_string());
+                                            this.error = Some(crate::i18n::display_error(error));
                                             cx.notify();
                                         }
                                     },
@@ -522,7 +522,7 @@ impl Explorer {
                     );
                 }
                 Err(error) => {
-                    this.error = Some(error.to_string());
+                    this.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                 }
             },
@@ -530,49 +530,49 @@ impl Explorer {
     }
 }
 
-fn read_language_pack(path: &Path) -> Result<Value, String> {
-    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+fn read_language_pack(path: &Path) -> Result<Value, crate::i18n::UiError> {
+    let file = std::fs::File::open(path).map_err(crate::i18n::UiError::from)?;
     let mut bytes = Vec::new();
     file.take(2 * 1024 * 1024 + 1)
         .read_to_end(&mut bytes)
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::i18n::UiError::from)?;
     if bytes.len() > 2 * 1024 * 1024 {
-        return Err("Language pack exceeds 2 MiB".into());
+        return Err("语言包不能超过 2 MiB。".into());
     }
-    let value: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-    let code = value["code"].as_str().ok_or("Missing language code")?;
+    let value: Value = serde_json::from_slice(&bytes).map_err(crate::i18n::UiError::from)?;
+    let code = value["code"].as_str().ok_or("语言包缺少语言代码。")?;
     if code.is_empty()
         || code.len() > 32
         || !code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
         || matches!(code, "zh" | "en")
     {
-        return Err("Use a language code other than the built-in zh/en".into());
+        return Err("请使用有效且不同于内置 zh/en 的语言代码。".into());
     }
     let messages: HashMap<String, String> =
-        serde_json::from_value(value["messages"].clone()).map_err(|e| e.to_string())?;
+        serde_json::from_value(value["messages"].clone()).map_err(crate::i18n::UiError::from)?;
     crate::i18n::validate_pack(&messages)?;
     let pack = json!({"code":code,"label":value["label"],"nativeLabel":value["nativeLabel"],"source":"imported","enabled":true,
         "completeness":messages.len()*100/crate::i18n::message_count().max(1),"messages":messages});
     aether_core::Settings::default()
         .set("languageOptions", json!([pack.clone()]))
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::i18n::UiError::from)?;
     Ok(pack)
 }
 
-fn write_json(path: &Path, value: &Value) -> Result<(), String> {
+fn write_json(path: &Path, value: &Value) -> Result<(), crate::i18n::UiError> {
     use aether_core::{
         ConflictStrategy, OperationContext,
         operations::{FileOperation, execute_operation, prepare_operation},
     };
     let plan = prepare_operation(
         FileOperation::CreateFile {
-            parent: path.parent().ok_or("Missing parent directory")?.into(),
-            name: path.file_name().ok_or("Missing file name")?.into(),
-            contents: serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?,
+            parent: path.parent().ok_or("请选择保存目录。")?.into(),
+            name: path.file_name().ok_or("请输入文件名。")?.into(),
+            contents: serde_json::to_vec_pretty(value).map_err(crate::i18n::UiError::from)?,
         },
         ConflictStrategy::Replace,
     )
-    .map_err(|e| e.to_string())?
+    .map_err(crate::i18n::UiError::from)?
     .confirm();
     let result = execute_operation(
         &plan,
@@ -586,7 +586,7 @@ fn write_json(path: &Path, value: &Value) -> Result<(), String> {
         Err(result
             .effects
             .iter()
-            .find_map(|e| e.error.as_ref().map(ToString::to_string))
-            .unwrap_or_else(|| "Export did not complete".into()))
+            .find_map(|e| e.error.clone().map(crate::i18n::UiError::from))
+            .unwrap_or_else(|| "导出未完成，请重试。".into()))
     }
 }

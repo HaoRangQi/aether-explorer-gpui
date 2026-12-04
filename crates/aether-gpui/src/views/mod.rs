@@ -59,7 +59,7 @@ impl Render for Explorer {
             Page::Files => self.render_files(window, cx),
             Page::Settings => self.render_settings(window, cx),
             Page::History => self.render_history(window, cx),
-            Page::Storage => self.render_storage(window, cx),
+            Page::Storage | Page::ExternalVolumes => self.render_storage(window, cx),
         };
         let root = div()
             .id("aether-workspace")
@@ -82,7 +82,7 @@ impl Render for Explorer {
                     this.tab().pane().location.clone(),
                     cx,
                 ) {
-                    this.error = Some(e.to_string());
+                    this.error = Some(crate::i18n::display_error(e));
                     cx.notify();
                 }
             }))
@@ -187,6 +187,13 @@ impl Render for Explorer {
             .on_action(cx.listener(|this, _: &PasteFiles, window, cx| {
                 if this.file_shortcuts_allowed(window) {
                     this.run_file_action(FileAction::Paste, window, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &UndoFileOperation, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.undo_latest_file_operation(cx);
                 } else {
                     cx.propagate();
                 }

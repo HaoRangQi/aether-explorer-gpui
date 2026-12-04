@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 13019,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/ai-wave-green1/profile/interaction-1796370721073",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "single-wave-grows-from-visible-zero-to-full-over-eight-seconds-and-loops",
+    "reduced-motion-keeps-one-static-half-width-wave"
+  ],
+  "error": null
+}

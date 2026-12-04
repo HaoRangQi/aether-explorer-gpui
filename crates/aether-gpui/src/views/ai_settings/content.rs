@@ -43,6 +43,39 @@ fn difference(diff: &aether_core::ai::SettingsDiff) -> AnyElement {
         .into_any_element()
 }
 
+fn history_difference(diff: &aether_core::ai::SettingsDiff) -> AnyElement {
+    let cell = |text: String| {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .text_ellipsis()
+            .whitespace_nowrap()
+            .child(text)
+    };
+    div()
+        .flex()
+        .items_center()
+        .gap_3()
+        .py_1()
+        .text_size(px(13.))
+        .child(
+            div()
+                .w(px(72.))
+                .flex_none()
+                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                .child(label(&diff.key)),
+        )
+        .child(cell(value(&diff.before)).text_color(color(ColorRole::ON_SURFACE_VARIANT)))
+        .child(
+            icon("arrow_forward")
+                .size(px(16.))
+                .color(color(ColorRole::ON_SURFACE_VARIANT)),
+        )
+        .child(cell(value(&diff.after)).font_weight(FontWeight::MEDIUM))
+        .into_any_element()
+}
+
 impl Explorer {
     pub(crate) fn render_ai_content(&self, cx: &mut Context<Self>) -> AnyElement {
         let settings = self.ai_settings.scope;
@@ -65,11 +98,12 @@ impl Explorer {
                     crate::ui_test::probe(
                         id,
                         MaterialButton::new(id)
-                            .variant(if settings == selected {
+                            .variant(if !history && settings == selected {
                                 ButtonVariant::Tonal
                             } else {
                                 ButtonVariant::Text
                             })
+                            .aria_selected(!history && settings == selected)
                             .button_size(ButtonSize::Small)
                             .child(label)
                             .disabled(self.ai_settings.committing)
@@ -84,7 +118,12 @@ impl Explorer {
                 row.child(crate::ui_test::probe(
                     "ai-settings-history",
                     MaterialButton::new("ai-settings-history")
-                        .variant(ButtonVariant::Text)
+                        .variant(if history {
+                            ButtonVariant::Tonal
+                        } else {
+                            ButtonVariant::Text
+                        })
+                        .aria_selected(history)
                         .button_size(ButtonSize::Small)
                         .child(self.t("设置记录", "Settings history"))
                         .disabled(self.ai_settings.committing)
@@ -96,7 +135,19 @@ impl Explorer {
                         })),
                 ))
             });
-        let mut content = div().flex().flex_col().gap_3().child(scope);
+        let mut content = div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(crate::ui_test::probe(
+                "ai-dialog-title",
+                div()
+                    .pt_2()
+                    .text_size(px(18.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(self.t("AI 助手", "AI assistant")),
+            ))
+            .child(scope);
         if history {
             return content
                 .child(self.render_settings_change_history(cx))
@@ -106,12 +157,7 @@ impl Explorer {
             self.t("可调整主题、字号、字重和壁纸。仅向所选提供商发送这些偏好的当前值和你的要求。", "Change theme, font size, weight and wallpaper. Only these preferences and your request are sent to the selected provider.")
         } else {
             format!(
-                "{} · {} {} · {}",
-                crate::app::location_display(
-                    self.dialog_location
-                        .as_ref()
-                        .unwrap_or(&self.tab().pane().location)
-                ),
+                "{} {} · {}",
                 self.ai_file_sources().len(),
                 self.t("项", "items"),
                 if self.dialog_selection.is_empty() {
@@ -123,11 +169,15 @@ impl Explorer {
         };
         content = content
             .when(self.dialog_busy, |d| {
-                d.child(super::super::expressive::wave_progress(
-                    "ai-thinking",
-                    self.t("正在准备计划", "Preparing your plan"),
-                    None,
-                ))
+                d.child(
+                    super::super::expressive::wave_progress(
+                        "ai-thinking",
+                        self.t("正在准备计划", "Preparing your plan"),
+                        None,
+                    )
+                    .growing_wave(std::time::Duration::from_secs(8))
+                    .map(|element| crate::ui_test::probe("ai-thinking", element)),
+                )
             })
             .child(
                 div()
@@ -135,34 +185,25 @@ impl Explorer {
                     .rounded(px(16.))
                     .bg(color(ColorRole::SECONDARY_CONTAINER))
                     .text_size(px(13.))
-                    .child(scope_text),
+                    .child(scope_text)
+                    .when(!settings, |d| {
+                        d.child(
+                            div()
+                                .w_full()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .whitespace_nowrap()
+                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                .child(crate::app::location_display(
+                                    self.dialog_location
+                                        .as_ref()
+                                        .unwrap_or(&self.tab().pane().location),
+                                )),
+                        )
+                    }),
             )
-            .child(crate::ui_test::probe(
-                "ai-instruction",
-                TextField::new("ai-instruction", &self.form["instruction"])
-                    .label(if settings {
-                        self.t("想调整什么？", "What would you like to change?")
-                    } else {
-                        self.t(
-                            "想怎样整理文件？",
-                            "How would you like to organize these files?",
-                        )
-                    })
-                    .placeholder(if settings {
-                        self.t(
-                            "例如：改成深色，字体加粗",
-                            "For example: use dark mode and bolder text",
-                        )
-                    } else {
-                        self.t(
-                            "例如：给选中的照片按日期重命名",
-                            "For example: rename selected photos by date",
-                        )
-                    })
-                    .outlined()
-                    .w_full()
-                    .disabled(self.ai_settings.committing),
-            ))
+            .child(self.render_ai_instruction(cx))
             .child(
                 div()
                     .text_size(px(13.))
@@ -229,10 +270,12 @@ impl Explorer {
         div()
             .id("ai-settings-history-list")
             .max_h(px(350.))
+            .min_h_0()
+            .w_full()
             .overflow_y_scroll()
             .flex()
             .flex_col()
-            .gap_3()
+            .gap(px(16.))
             .when(self.ai_settings.records.is_empty(), |d| {
                 d.child(self.t("尚无设置变更记录。", "No settings changes yet."))
             })
@@ -252,71 +295,110 @@ impl Explorer {
                                         .to_string()
                                 })
                                 .unwrap_or_default();
-                        div()
-                            .p_3()
-                            .rounded(px(16.))
-                            .bg(color(ColorRole::SURFACE_CONTAINER_HIGH))
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .child(record.summary.clone()),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(12.))
-                                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                    .child(format!(
-                                        "{timestamp} · r{} → r{}{}",
-                                        record.before_revision,
-                                        record.after_revision,
-                                        if record.undone_by.is_some() {
-                                            self.t(" · 已撤回", " · Undone")
-                                        } else {
-                                            String::new()
-                                        }
-                                    )),
-                            )
-                            .children(record.changes.iter().map(difference))
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap_2()
-                                    .child(crate::ui_test::probe(
-                                        ("ai-settings-undo", index),
-                                        MaterialButton::new(("ai-settings-undo", index))
-                                            .variant(ButtonVariant::Tonal)
-                                            .button_size(ButtonSize::Small)
-                                            .icon(icon("undo"))
-                                            .child(self.t("撤回…", "Undo…"))
-                                            .disabled(
-                                                self.dialog_busy
-                                                    || record.undone_by.is_some()
-                                                    || record.undo_of.is_some(),
-                                            )
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.preview_settings_undo(undo.clone(), cx)
-                                            })),
-                                    ))
-                                    .child(crate::ui_test::probe(
-                                        ("ai-settings-backup", index),
-                                        MaterialButton::new(("ai-settings-backup", index))
-                                            .variant(ButtonVariant::Text)
-                                            .button_size(ButtonSize::Small)
-                                            .child(
-                                                self.t(
+                        let status = if record.undone_by.is_some() {
+                            self.t("已撤回", "Undone")
+                        } else if record.undo_of.is_some() {
+                            self.t("已恢复", "Restored")
+                        } else {
+                            self.t("已应用", "Applied")
+                        };
+                        crate::ui_test::probe(
+                            ("ai-settings-record", index),
+                            div()
+                                .flex_shrink_0()
+                                .min_w_0()
+                                .p(px(16.))
+                                .rounded(px(16.))
+                                .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                                .border_1()
+                                .border_color(color(ColorRole::OUTLINE_VARIANT))
+                                .flex()
+                                .flex_col()
+                                .gap_3()
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_start()
+                                        .gap_3()
+                                        .child(
+                                            div()
+                                                .flex_1()
+                                                .min_w_0()
+                                                .text_size(px(15.))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .child(record.summary.clone()),
+                                        )
+                                        .child(
+                                            div()
+                                                .flex_none()
+                                                .px_2()
+                                                .py_1()
+                                                .rounded_full()
+                                                .text_size(px(12.))
+                                                .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST))
+                                                .child(status),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(12.))
+                                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                        .child(format!(
+                                            "{timestamp} · r{} → r{}",
+                                            record.before_revision, record.after_revision,
+                                        )),
+                                )
+                                .child(crate::ui_test::probe(
+                                    ("ai-settings-changes", index),
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap_1()
+                                        .py_2()
+                                        .border_t_1()
+                                        .border_b_1()
+                                        .border_color(color(ColorRole::OUTLINE_VARIANT))
+                                        .children(record.changes.iter().map(history_difference)),
+                                ))
+                                .child(crate::ui_test::probe(
+                                    ("ai-settings-actions", index),
+                                    div()
+                                        .flex()
+                                        .flex_wrap()
+                                        .items_center()
+                                        .gap_2()
+                                        .child(crate::ui_test::probe(
+                                            ("ai-settings-undo", index),
+                                            MaterialButton::new(("ai-settings-undo", index))
+                                                .variant(ButtonVariant::Tonal)
+                                                .button_size(ButtonSize::Small)
+                                                .icon(icon("undo"))
+                                                .child(self.t("撤回…", "Undo…"))
+                                                .disabled(
+                                                    self.dialog_busy
+                                                        || record.undone_by.is_some()
+                                                        || record.undo_of.is_some(),
+                                                )
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    this.preview_settings_undo(undo.clone(), cx)
+                                                })),
+                                        ))
+                                        .child(crate::ui_test::probe(
+                                            ("ai-settings-backup", index),
+                                            MaterialButton::new(("ai-settings-backup", index))
+                                                .variant(ButtonVariant::Text)
+                                                .button_size(ButtonSize::Small)
+                                                .child(self.t(
                                                     "导出变更前配置",
                                                     "Export previous settings",
-                                                ),
-                                            )
-                                            .disabled(self.dialog_busy)
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.export_settings_change(export.clone(), cx)
-                                            })),
-                                    )),
-                            )
+                                                ))
+                                                .disabled(self.dialog_busy)
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    this.export_settings_change(export.clone(), cx)
+                                                })),
+                                        )),
+                                )),
+                        )
                     }),
             )
             .into_any_element()

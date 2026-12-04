@@ -59,6 +59,9 @@ impl Explorer {
                             return;
                         }
                         script["script"] = command.clone().into();
+                        if let Some(row) = script.as_object_mut() {
+                            row.remove("scriptPath");
+                        }
                         this.set_setting("terminalScripts", json!(scripts), cx);
                         if this.settings.values["terminalScripts"][index]["script"] == command {
                             state.update(cx, |state, _| state.saved = command);
@@ -186,10 +189,7 @@ impl Explorer {
     fn choose_script_file(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let expected = self.settings.values["terminalScripts"].clone();
         self.native_dialog_in(
-            aether_platform_macos::dialogs::choose_files(
-                false,
-                &["sh", "bash", "zsh", "command", "py", "js"],
-            ),
+            aether_platform_macos::dialogs::choose_files(false, &[]),
             window,
             cx,
             move |this, result, _, cx| {
@@ -208,13 +208,16 @@ impl Explorer {
                                 Ok(command) => {
                                     let mut scripts = expected.clone();
                                     scripts[index]["script"] = command.into();
+                                    scripts[index]["scriptPath"] =
+                                        aether_core::Settings::local_path_value(path)
+                                            .expect("native picker returns an absolute path");
                                     this.set_setting("terminalScripts", scripts, cx);
                                 }
                                 Err(error) => this.error = Some(tr(error)),
                             }
                         }
                     }
-                    Err(error) => this.error = Some(error.to_string()),
+                    Err(error) => this.error = Some(crate::i18n::display_error(error)),
                 }
                 cx.notify();
             },
@@ -223,17 +226,9 @@ impl Explorer {
 }
 
 fn script_file_command(path: &Path) -> Result<String, &'static str> {
-    let path_text = path.to_str().ok_or("此设置需要 UTF-8 路径")?;
-    let interpreter = match path.extension().and_then(|extension| extension.to_str()) {
-        Some("py") => "python3",
-        Some("js") => "node",
-        Some("bash") => "bash",
-        Some("sh") => "sh",
-        _ => "zsh",
-    };
-    Ok(format!(
-        "{interpreter} '{}'",
-        path_text.replace('\'', "'\\''")
+    path.to_str().ok_or("此设置需要 UTF-8 路径")?;
+    Ok(aether_platform_macos::terminal::script_file_command(
+        path, None,
     ))
 }
 
@@ -243,19 +238,29 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn chosen_script_preserves_path_and_selects_its_interpreter() {
-        for (extension, interpreter) in [
-            ("sh", "sh"),
-            ("bash", "bash"),
-            ("zsh", "zsh"),
-            ("command", "zsh"),
-            ("py", "python3"),
-            ("js", "node"),
-        ] {
+    fn chosen_executable_script_runs_itself_instead_of_forcing_sh() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("aether-script-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&root).unwrap();
+        let path = root.join("startup.sh");
+        std::fs::write(&path, "#!/bin/zsh\nprintf ready\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let command = script_file_command(&path).unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(
+            !command.starts_with("sh "),
+            "selected executable was rewritten as {command}"
+        );
+        assert!(command.contains(path.to_str().unwrap()));
+    }
+
+    #[test]
+    fn chosen_script_preserves_path_without_guessing_an_interpreter() {
+        for extension in ["sh", "bash", "zsh", "command", "py", "js", "txt"] {
             let path = format!("/tmp/a b'c.{extension}");
             assert_eq!(
                 script_file_command(Path::new(&path)).unwrap(),
-                format!("{interpreter} '/tmp/a b'\\''c.{extension}'")
+                format!("'/tmp/a b'\\''c.{extension}'")
             );
         }
         use std::os::unix::ffi::OsStrExt;

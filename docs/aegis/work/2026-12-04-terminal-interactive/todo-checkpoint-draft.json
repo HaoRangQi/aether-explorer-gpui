@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-04-terminal-interactive",
+  "currentTodo": "保存已验收代码和等待默认窗口最终实看",
+  "completedTodos": [
+    "8组73项原生、平台33与GPUI117项、Clippy/fmt/default构建和包签名通过；同schema4/revision110完整设置保持"
+  ],
+  "activeSlice": "build18默认包已启动，报告与文档归档；系统锁屏阻止最终加载画面检查",
+  "evidenceRefs": [
+    "docs/evidence/ui-build18-package.json",
+    "docs/evidence/ui-feedback.md"
+  ],
+  "blockedOn": null,
+  "nextStep": "定向stage并检查docs和Aegis，提交推送；用户解锁后核对PID7729窗口139169加载完成画面并更新记录",
+  "updatedAt": "2026-12-04"
+}

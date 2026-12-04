@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 5910,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/localization-green/profile/interaction-1796370863660",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "real-copy-conflict-follows-current-language-and-keeps-original-file"
+  ],
+  "error": null
+}

@@ -135,37 +135,40 @@ pub(super) async fn run(
         cx,
     )?;
     key(source, "cmd-x", cx)?;
+    std::fs::write(root.join("destination/beta.txt"), "existing target\n")?;
     key(target, "cmd-v", cx)?;
     wait(
         target,
         &target_entity,
         cx,
-        "cross-window move preview",
+        "cross-window move conflict",
         |this| {
-            this.dialog == Some(Dialog::Transfer)
-                && !this.dialog_busy
-                && this.operation_plan.is_some()
+            this.dialog == Some(Dialog::Transfer) && !this.dialog_busy && this.operation_conflict
         },
     )
     .await?;
     ensure!(
-        root.join("beta.txt").is_file() && !root.join("destination/beta.txt").exists(),
-        "cross-window cut/paste moved files before confirmation"
+        root.join("beta.txt").is_file()
+            && std::fs::read_to_string(root.join("destination/beta.txt"))? == "existing target\n",
+        "cross-window cut/paste changed a conflicted target before a choice"
     );
     key(target, "escape", cx)?;
     ensure!(
-        root.join("beta.txt").is_file() && !root.join("destination/beta.txt").exists(),
+        root.join("beta.txt").is_file()
+            && std::fs::read_to_string(root.join("destination/beta.txt"))? == "existing target\n",
         "cancelling cross-window cut/paste changed files"
     );
-    completed.push("cross-window-cut-paste-preview-and-cancel-preserve-both-directories");
+    completed.push("cross-window-cut-paste-conflict-cancel-preserves-both-directories");
+    std::fs::remove_file(root.join("destination/beta.txt"))?;
     key(target, "cmd-v", cx)?;
-    confirm(target, &target_entity, cx).await?;
+    direct_complete(target, &target_entity, cx).await?;
     ensure!(
         !root.join("beta.txt").exists()
             && std::fs::read(root.join("destination/beta.txt"))? == b"beta fixture\n",
         "cross-window cut/paste did not move the exact source bytes"
     );
-    completed.push("cross-window-cut-paste-confirm-removes-source-and-preserves-destination-bytes");
+    completed
+        .push("cross-window-cut-paste-directly-removes-source-and-preserves-destination-bytes");
 
     target_entity.update(cx, |this, _| {
         this.settings
@@ -188,30 +191,14 @@ pub(super) async fn run(
         "alpha.txt",
         cx,
     )?;
-    wait(
-        target,
-        &target_entity,
-        cx,
-        "cross-window drag move preview",
-        |this| {
-            this.dialog == Some(Dialog::Transfer)
-                && !this.dialog_busy
-                && this.operation_plan.is_some()
-        },
-    )
-    .await?;
-    ensure!(
-        root.join("alpha.txt").is_file() && !root.join("destination/alpha.txt").exists(),
-        "cross-window file drag bypassed confirmation"
-    );
-    polish::capture(target, "cross-window-file-move-preview", cx)?;
-    confirm(target, &target_entity, cx).await?;
+    direct_complete(target, &target_entity, cx).await?;
+    polish::capture(target, "cross-window-file-move-result", cx)?;
     ensure!(
         !root.join("alpha.txt").exists()
             && std::fs::read(root.join("destination/alpha.txt"))? == b"alpha fixture\n",
         "cross-window application file drag copied instead of moving or changed bytes"
     );
-    completed.push("cross-window-application-file-drag-honors-move-preference-and-confirmation");
+    completed.push("cross-window-application-file-drag-honors-move-preference-directly");
 
     target_entity.update(cx, |this, _| {
         this.settings
@@ -265,13 +252,14 @@ pub(super) async fn run(
     )
     .await?;
     click(target, "drop-move", cx)?;
-    confirm(target, &target_entity, cx).await?;
+    direct_complete(target, &target_entity, cx).await?;
     ensure!(
         !root.join("apricot.txt").exists()
             && std::fs::read(root.join("destination/apricot.txt"))? == b"apricot fixture\n",
         "cross-window drop choice did not move the requested file"
     );
-    completed.push("cross-window-application-file-drag-ask-move-uses-the-confirmed-task");
+    completed
+        .push("cross-window-application-file-drag-ask-move-submits-without-second-confirmation");
     wait(
         source,
         source_entity,

@@ -39,7 +39,7 @@ impl Explorer {
         self.notice.serial = self.notice.serial.wrapping_add(1);
         let deadline = Instant::now() + LIFETIME;
         self.notice.current = Some(Notice {
-            message,
+            message: crate::i18n::tr(&message),
             deadline,
             serial: self.notice.serial,
             action: None,

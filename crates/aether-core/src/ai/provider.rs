@@ -166,6 +166,17 @@ fn send(
     body: Option<&Value>,
     cancel: &CancelToken,
 ) -> Result<Value> {
+    let secret = credential(provider, secrets)?;
+    send_with_key(provider, secret.as_ref(), models, body, cancel)
+}
+
+fn send_with_key(
+    provider: &ProviderConfig,
+    secret: Option<&SecretString>,
+    models: bool,
+    body: Option<&Value>,
+    cancel: &CancelToken,
+) -> Result<Value> {
     provider.validate()?;
     if !provider.enabled {
         return Err(AppError::new(
@@ -174,7 +185,13 @@ fn send(
         ));
     }
     cancel.check()?;
-    let secret = credential(provider, secrets)?;
+    if secret.is_none() && provider.kind != ProviderKind::Ollama {
+        return Err(AppError::new(
+            AppErrorKind::Authentication,
+            "Enter this provider's API key",
+        )
+        .with_code("ai.key_required"));
+    }
     let mut url = provider.endpoint(models)?;
     let origin = url.origin();
     let started = Instant::now();
@@ -196,7 +213,7 @@ fn send(
         } else {
             client.get(url.clone())
         };
-        let mut response = authorize(request.timeout(remaining), provider.kind, secret.as_ref())?
+        let mut response = authorize(request.timeout(remaining), provider.kind, secret)?
             .send()
             .map_err(|_| network("AI request failed or timed out"))?;
         cancel.check()?;
@@ -260,8 +277,21 @@ pub(super) fn models(
     cancel: &CancelToken,
 ) -> Result<Vec<String>> {
     let value = send(provider, secrets, true, None, cancel)?;
+    parse_models(provider.kind, value)
+}
+
+pub(super) fn models_with_key(
+    provider: &ProviderConfig,
+    key: Option<&SecretString>,
+    cancel: &CancelToken,
+) -> Result<Vec<String>> {
+    let value = send_with_key(provider, key, true, None, cancel)?;
+    parse_models(provider.kind, value)
+}
+
+fn parse_models(kind: ProviderKind, value: Value) -> Result<Vec<String>> {
     let items = value
-        .get(if provider.kind == ProviderKind::Ollama {
+        .get(if kind == ProviderKind::Ollama {
             "models"
         } else {
             "data"
@@ -274,7 +304,7 @@ pub(super) fn models(
             "Provider returned too many models",
         ));
     }
-    let field = if provider.kind == ProviderKind::Ollama {
+    let field = if kind == ProviderKind::Ollama {
         "name"
     } else {
         "id"

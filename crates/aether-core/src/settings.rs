@@ -247,6 +247,13 @@ impl Settings {
         Ok(())
     }
     pub fn from_legacy(value: &Value) -> Result<(Self, Vec<String>)> {
+        let (settings, warnings) = Self::from_legacy_with_warnings(value)?;
+        Ok((
+            settings,
+            warnings.into_iter().map(|warning| warning.detail).collect(),
+        ))
+    }
+    pub fn from_legacy_with_warnings(value: &Value) -> Result<(Self, Vec<AppError>)> {
         let object = value
             .as_object()
             .ok_or_else(|| invalid("Settings must be an object"))?;
@@ -254,13 +261,17 @@ impl Settings {
         let mut warnings = Vec::new();
         for (key, value) in object {
             if is_secret_key(key) {
-                warnings.push(format!(
-                    "Ignored credential field {key}; enter it in the new app"
+                warnings.push(import_warning(
+                    "settings.credential_ignored",
+                    format!("Ignored credential field {key}; enter it in the new app"),
                 ));
                 continue;
             }
             if !FIELDS.contains(&key.as_str()) {
-                warnings.push(format!("Unsupported legacy preference {key}"));
+                warnings.push(import_warning(
+                    "settings.unsupported",
+                    format!("Unsupported legacy preference {key}"),
+                ));
                 continue;
             }
             let mut clean = value.clone();
@@ -269,7 +280,10 @@ impl Settings {
                 && let Some(n) = clean.as_f64()
                 && (n < *min || n > *max)
             {
-                warnings.push(format!("Clamped {key} to supported range"));
+                warnings.push(import_warning(
+                    "settings.clamped",
+                    format!("Clamped {key} to supported range"),
+                ));
                 clean = json!(n.clamp(*min, *max));
             }
             result.values.insert(key.clone(), clean);
@@ -289,13 +303,17 @@ impl Settings {
             match legacy_wallpaper_path(&wallpaper) {
                 Some(path) => {
                     result.values.insert("wallpaperUrl".into(), json!(path));
-                    warnings.push("Converted legacy wallpaper asset URL to a local path".into());
+                    warnings.push(import_warning(
+                        "settings.wallpaper_converted",
+                        "Converted legacy wallpaper asset URL to a local path",
+                    ));
                 }
                 None => {
                     result.values.insert("wallpaperUrl".into(), json!(""));
-                    warnings.push(
-                        "Legacy wallpaper URL could not be resolved; reselect the image".into(),
-                    );
+                    warnings.push(import_warning(
+                        "settings.wallpaper_missing",
+                        "Legacy wallpaper URL could not be resolved; reselect the image",
+                    ));
                 }
             }
         }
@@ -338,7 +356,10 @@ impl Settings {
             result
                 .values
                 .insert("terminalCommandsEnabled".into(), json!(false));
-            warnings.push("Imported terminal commands require review before enabling".into());
+            warnings.push(import_warning(
+                "settings.commands_review",
+                "Imported terminal commands require review before enabling",
+            ));
         }
         if !object.contains_key("aiProviders")
             && let Some(kind) = object.get("aiProvider").and_then(Value::as_str)
@@ -362,7 +383,7 @@ impl Settings {
                 if let Some(provider) = provider.as_object_mut() {
                     for key in ["secretId", "secret_id"] {
                         if provider.remove(key).is_some() {
-                            warnings.push("Ignored imported credential reference; enter credentials in the new app".into());
+                            warnings.push(import_warning("settings.credential_ignored", "Ignored imported credential reference; enter credentials in the new app"));
                         }
                     }
                     provider.insert("revision".into(), json!(0));
@@ -383,7 +404,10 @@ impl Settings {
                 })
         {
             result.values.insert("aiActiveProvider".into(), json!(""));
-            warnings.push("Active provider is unavailable; select a provider".into());
+            warnings.push(import_warning(
+                "settings.provider_missing",
+                "Active provider is unavailable; select a provider",
+            ));
         }
         result.validate()?;
         Ok((result, warnings))
@@ -491,12 +515,18 @@ pub(crate) fn reject_secrets(value: &Value) -> Result<()> {
     }
     Ok(())
 }
-pub(crate) fn strip_secrets(value: &mut Value, warnings: &mut Vec<String>) {
+fn import_warning(code: &str, detail: impl Into<String>) -> AppError {
+    AppError::new(AppErrorKind::InvalidPath, detail).with_code(code)
+}
+pub(crate) fn strip_secrets(value: &mut Value, warnings: &mut Vec<AppError>) {
     match value {
         Value::Object(map) => {
             map.retain(|key, _| {
                 if is_secret_key(key) {
-                    warnings.push(format!("Ignored credential field {key}"));
+                    warnings.push(import_warning(
+                        "settings.credential_ignored",
+                        format!("Ignored credential field {key}"),
+                    ));
                     false
                 } else {
                     true
@@ -746,6 +776,12 @@ fn validate_nested(settings: &Settings) -> Result<()> {
             return Err(invalid("Script command must be text"));
         }
         text(script, "script", 65536, false)?;
+        if script.contains_key("scriptPath") {
+            let path = text(script, "scriptPath", 8192, true)?;
+            if preference_path(path).is_none() {
+                return Err(invalid("Script file must use an absolute local path"));
+            }
+        }
         boolean(script, "enabled", true)?;
         boolean(script, "pendingReview", false)?;
         if script.get("pendingReview").and_then(Value::as_bool) == Some(true)

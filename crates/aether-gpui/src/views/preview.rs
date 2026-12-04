@@ -457,7 +457,7 @@ impl Explorer {
             let result = this.native_clipboard.borrow_mut().write_text(&value);
             match result {
                 Ok(()) => this.show_notice(copied_message.clone(), cx),
-                Err(error) => this.error = Some(error.to_string()),
+                Err(error) => this.error = Some(crate::i18n::display_error(error)),
             }
             cx.notify();
         }))

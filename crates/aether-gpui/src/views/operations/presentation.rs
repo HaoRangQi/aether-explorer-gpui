@@ -77,6 +77,9 @@ pub(super) fn undo_reason(reason: &str, language: Language) -> &str {
             "请到 Finder 废纸篓中恢复"
         }
         "The committed object identity is unavailable" => "无法确认操作后的项目身份",
+        "Legacy history has no verified object identities or actual destinations" => {
+            "旧版历史没有可验证的对象身份和实际目标"
+        }
         "The output inventory exceeds 2000 items" => "输出项目超过 2000 项",
         "A previous undo was interrupted; inspect the recorded pending item before proceeding" => {
             "上次撤销已中断，请先检查记录中的待处理项目"

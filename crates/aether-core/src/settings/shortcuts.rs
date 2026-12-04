@@ -160,6 +160,14 @@ pub const SHORTCUTS: &[Shortcut] = &[
         ["cmd-v"]
     ),
     command!(
+        undo,
+        UndoFileOperation,
+        "撤销文件操作",
+        "Undo file operation",
+        "Explorer",
+        ["cmd-z"]
+    ),
+    command!(
         duplicate,
         DuplicateFiles,
         "创建副本",

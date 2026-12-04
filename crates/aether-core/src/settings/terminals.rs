@@ -25,6 +25,12 @@ pub fn label(value: &str) -> String {
         .unwrap_or_else(|| value.to_owned())
 }
 
+pub fn script_path(row: &Value) -> Option<std::path::PathBuf> {
+    row.get("scriptPath")
+        .and_then(Value::as_str)
+        .and_then(preference_path)
+}
+
 impl Settings {
     pub fn terminal_options(&self, installed: &[String]) -> Vec<String> {
         let mut options = self.values["terminalOptions"]
@@ -117,6 +123,7 @@ pub(super) fn validate(settings: &Settings) -> Result<()> {
             "Alacritty",
             "kitty",
             "WezTerm",
+            "Otty",
         ]
         .contains(&value)
             && !preference_path(value)

@@ -68,7 +68,7 @@ impl Explorer {
             PrivacySettingsTarget::FilesAndFolders
         };
         self.job(
-            move || permissions::open_privacy_settings(target).map_err(|error| error.to_string()),
+            move || permissions::open_privacy_settings(target).map_err(crate::i18n::UiError::from),
             |this, result, _| {
                 if let Err(error) = result {
                     this.file_access.awaiting_return = false;
@@ -97,7 +97,7 @@ impl Explorer {
                         this.check_file_access(Some(path), cx);
                     }
                     Ok(None) => {}
-                    Err(error) => this.error = Some(error.to_string()),
+                    Err(error) => this.error = Some(crate::i18n::display_error(error)),
                 }
                 if this.page == crate::state::Page::Files && this.dialog.is_none() {
                     this.focus.focus(window, cx);
@@ -231,18 +231,18 @@ impl Explorer {
             .child(MaterialButton::new("open-logs").variant(ButtonVariant::Text).icon(icon("folder_open")).child(tr("打开日志目录"))
                 .on_click(cx.listener(|this, _, _, cx| {
                     let path = this.paths.logs.clone();
-                    this.job(move || aether_platform_macos::workspace::open(&path).map_err(|e| e.to_string()), |this, result, _| if let Err(error) = result { this.error = Some(error) }, cx);
+                    this.job(move || aether_platform_macos::workspace::open(&path).map_err(crate::i18n::UiError::from), |this, result, _| if let Err(error) = result { this.error = Some(error) }, cx);
                 })))
             .child(MaterialButton::new("copy-diagnostics").variant(ButtonVariant::Text).icon(icon("content_copy")).child(tr("复制诊断信息"))
                 .on_click(cx.listener(|this, _, _, cx| {
                     let text = format!("Aether Explorer GPUI {}\nOS: macOS\nArch: {}\nGPUI Kit: 0.11.0\nMaterial: 0.3.0\nDatabase schema: 3\nSettings schema: 1\nTasks: {}\nWindows: {}\nMode: {}\nLocale: {}", env!("CARGO_PKG_VERSION"), std::env::consts::ARCH, this.services.tasks.snapshot().len(), cx.windows().len(), this.settings.string("mode"), this.settings.string("language"));
-                    if let Err(error) = this.native_clipboard.borrow_mut().write_text(&text) { this.error = Some(error.to_string()) } else { this.show_notice(tr("诊断信息已复制"), cx) }
+                    if let Err(error) = this.native_clipboard.borrow_mut().write_text(&text) { this.error = Some(crate::i18n::display_error(error)) } else { this.show_notice(tr("诊断信息已复制"), cx) }
                     cx.notify();
                 })))
             .child(MaterialButton::new("clear-thumbnails").variant(ButtonVariant::Outlined).icon(icon("cleaning_services")).child(tr("清理缩略图缓存"))
                 .on_click(cx.listener(|this, _, _, cx| {
                     let thumbnails = this.services.thumbnails.clone();
-                    this.job(move || thumbnails.clear_cache().map_err(|e| e.to_string()), |this, result, cx| match result {
+                    this.job(move || thumbnails.clear_cache().map_err(crate::i18n::UiError::from), |this, result, cx| match result {
                         Ok(_) => { this.show_notice(tr("缩略图缓存已清理"), cx); this.clear_visual_cache(cx); }
                         Err(error) => this.error = Some(error),
                     }, cx);

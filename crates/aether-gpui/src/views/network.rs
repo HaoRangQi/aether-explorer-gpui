@@ -1,7 +1,7 @@
 use crate::app::{Dialog, Explorer};
 use aether_core::{
     CancelToken, ConnectionId, Location, OperationResult, TaskState,
-    ai::{ApprovedInputs, ProviderConfig},
+    ai::ApprovedInputs,
     remote::{RemoteConnection, RemoteProtocol},
     secrets::{SecretChange, SecretString},
 };
@@ -10,43 +10,32 @@ use gpui_kit::*;
 
 impl Explorer {
     pub fn save_provider(&mut self, cx: &mut Context<Self>) {
-        let name = self.input("provider-name", cx);
-        let url = self.input("provider-url", cx);
-        let model = self.input("provider-model", cx);
-        let key = self.input("provider-key", cx);
-        let mut provider = self
-            .provider_editing
-            .clone()
-            .unwrap_or_else(|| ProviderConfig::new(name.clone(), self.provider_kind));
-        provider.name = name;
-        provider.kind = self.provider_kind;
-        let clear = self.provider_clear_secret;
-        if !url.is_empty() {
-            provider.base_url = url;
+        let provider = self.provider_draft(cx);
+        if provider.model.is_empty() {
+            self.dialog_error = Some(crate::i18n::tr("请先选择一个模型。"));
+            cx.notify();
+            return;
         }
-        provider.model = model;
+        let change = self.provider_secret_change(cx);
         let service = self.services.ai.clone();
         self.dialog_busy = true;
         self.job(
             move || {
                 service
-                    .save_provider(
-                        provider,
-                        if clear {
-                            SecretChange::Clear
-                        } else if key.is_empty() {
-                            SecretChange::Keep
-                        } else {
-                            SecretChange::Set(SecretString::new(key))
-                        },
-                    )
-                    .map_err(|e| e.to_string())
+                    .save_provider(provider, change)
+                    .map_err(crate::i18n::UiError::from)
             },
             |this, result, cx| {
                 this.dialog_busy = false;
                 match result {
                     Ok(provider) => {
+                        this.ai_providers
+                            .retain(|existing| existing.id != provider.id);
                         this.ai_providers.push(provider);
+                        this.ai_providers.sort_by_key(|provider| {
+                            provider.kind != aether_core::ai::ProviderKind::Ollama
+                        });
+                        this.provider_picker.invalidate();
                         this.dialog = None;
                         this.show_notice("AI 提供商已保存".into(), cx);
                         this.bootstrap_providers(cx);
@@ -61,7 +50,7 @@ impl Explorer {
     pub fn bootstrap_providers(&self, cx: &mut Context<Self>) {
         let service = self.services.ai.clone();
         self.job(
-            move || service.providers().map_err(|e| e.to_string()),
+            move || service.providers().map_err(crate::i18n::UiError::from),
             |this, result, _| match result {
                 Ok(providers) => this.ai_providers = providers,
                 Err(e) => this.error = Some(e),
@@ -135,8 +124,10 @@ impl Explorer {
                     self.dialog = None;
                     self.show_notice("AI 任务已开始，可在操作历史查看进度".into(), cx);
                 }
-                Ok(false) => self.dialog_error = Some("已有相同的 AI 任务正在运行".into()),
-                Err(error) => self.dialog_error = Some(error.to_string()),
+                Ok(false) => {
+                    self.dialog_error = Some(crate::i18n::tr("已有相同的 AI 任务正在运行"))
+                }
+                Err(error) => self.dialog_error = Some(crate::i18n::display_error(error)),
             }
             cx.notify();
             return;
@@ -153,7 +144,7 @@ impl Explorer {
         let targets = self.local_directory().into_iter().collect::<Vec<_>>();
         let instruction = self.input("instruction", cx);
         if instruction.trim().is_empty() {
-            self.dialog_error = Some("请描述想怎样整理文件".into());
+            self.dialog_error = Some(crate::i18n::tr("请描述想怎样整理文件"));
             cx.notify();
             return;
         }
@@ -166,16 +157,16 @@ impl Explorer {
         self.dialog_error = None;
         self.job(
             move || {
-                let providers = service.providers().map_err(|e| e.to_string())?;
+                let providers = service.providers().map_err(crate::i18n::UiError::from)?;
                 let provider = providers
                     .iter()
                     .find(|p| p.id == active && p.enabled)
                     .ok_or("请先在设置中选择已启用的 AI 提供商".to_string())?;
-                let inputs =
-                    ApprovedInputs::capture(&sources, &targets).map_err(|e| e.to_string())?;
+                let inputs = ApprovedInputs::capture(&sources, &targets)
+                    .map_err(crate::i18n::UiError::from)?;
                 service
                     .generate(provider, &inputs, &instruction, &cancel)
-                    .map_err(|e| e.to_string())
+                    .map_err(crate::i18n::UiError::from)
             },
             move |this, result, _| {
                 if this.ai_generation != generation {
@@ -215,7 +206,7 @@ impl Explorer {
             match port.parse() {
                 Ok(port) => config.port = port,
                 Err(_) => {
-                    self.dialog_error = Some("端口必须为 1–65535".into());
+                    self.dialog_error = Some(crate::i18n::tr("端口必须为 1–65535"));
                     cx.notify();
                     return;
                 }
@@ -235,12 +226,14 @@ impl Explorer {
             move || {
                 if config.protocol == RemoteProtocol::Sftp {
                     if let Some(key) = trust {
-                        service.accept_host_key(&key).map_err(|e| e.to_string())?;
+                        service
+                            .accept_host_key(&key)
+                            .map_err(crate::i18n::UiError::from)?;
                     } else {
                         return service
                             .detect_host_key(&config, &CancelToken::new())
                             .map(|key| (None, Some(key)))
-                            .map_err(|e| e.to_string());
+                            .map_err(crate::i18n::UiError::from);
                     }
                 }
                 let config = service
@@ -252,10 +245,10 @@ impl Explorer {
                             SecretChange::Set(SecretString::new(password))
                         },
                     )
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 service
                     .test(&config, &CancelToken::new())
-                    .map_err(|e| e.to_string())?;
+                    .map_err(crate::i18n::UiError::from)?;
                 Ok((Some(config), None))
             },
             |this, result, cx| {

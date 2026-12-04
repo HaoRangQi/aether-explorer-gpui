@@ -81,7 +81,7 @@ impl Explorer {
                     .child(self.setting_switch(
                         "terminalCommandsEnabled",
                         "启用终端自定义命令",
-                        "打开终端时，先预览并确认将执行的命令。",
+                        "打开终端后自动执行已启用的命令，完成后可继续输入。",
                         cx,
                     ))
                     .child(self.render_script_settings(window, cx));
@@ -159,7 +159,9 @@ impl Explorer {
                                 match aether_platform_macos::updater::check_for_updates() {
                                     Ok(true) => this.show_notice(tr("正在检查软件更新…"), cx),
                                     Ok(false) => this.show_notice(tr("此构建尚未配置更新渠道"), cx),
-                                    Err(error) => this.error = Some(error.to_string()),
+                                    Err(error) => {
+                                        this.error = Some(crate::i18n::display_error(error))
+                                    }
                                 }
                                 cx.notify();
                             })),
@@ -433,7 +435,7 @@ impl Explorer {
                                 &aether_platform_macos::MacTrash,
                                 &aether_core::OperationContext::default(),
                             )
-                            .map_err(|e| e.to_string())?;
+                            .map_err(crate::i18n::UiError::from)?;
                             if result
                                 .effects
                                 .iter()
@@ -444,8 +446,8 @@ impl Explorer {
                                 Err(result
                                     .effects
                                     .iter()
-                                    .find_map(|e| e.error.as_ref().map(ToString::to_string))
-                                    .unwrap_or_else(|| "Export did not complete".into()))
+                                    .find_map(|e| e.error.clone().map(crate::i18n::UiError::from))
+                                    .unwrap_or_else(|| "导出未完成，请重试。".into()))
                             }
                         },
                         |this, result, cx| match result {
@@ -457,7 +459,7 @@ impl Explorer {
                 }
                 Ok(None) => {}
                 Err(error) => {
-                    this.error = Some(error.to_string());
+                    this.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                 }
             },
@@ -476,7 +478,7 @@ impl Explorer {
                     this.job(
                         move || {
                             aether_core::import::inspect_import(&store, &paths)
-                                .map_err(|e| e.to_string())
+                                .map_err(crate::i18n::UiError::from)
                         },
                         |this, result, _| match result {
                             Ok(plan) => {
@@ -491,7 +493,7 @@ impl Explorer {
                     );
                 }
                 Err(error) => {
-                    this.error = Some(error.to_string());
+                    this.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                 }
             },

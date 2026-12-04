@@ -4,7 +4,12 @@ use std::{
     process::Command,
 };
 mod extension;
+mod interactive;
+mod otty;
+mod startup;
 pub use extension::*;
+pub use otty::is_otty_application;
+pub use startup::{script_file_command, startup_commands};
 
 #[derive(Clone, Debug, Default)]
 pub enum Terminal {
@@ -16,6 +21,7 @@ pub enum Terminal {
     Alacritty,
     Kitty,
     WezTerm,
+    Otty(PathBuf),
     Custom {
         executable: PathBuf,
         arguments: Vec<String>,
@@ -75,6 +81,7 @@ pub fn open(directory: &Path, terminal: Terminal) -> Result<()> {
             c.args(arguments);
             c
         }
+        Terminal::Otty(app) => return otty::open(&app, directory, None),
     };
     command.current_dir(directory);
     // Terminal applications are long-lived; successful spawn is dispatch, not
@@ -97,6 +104,11 @@ pub fn installed() -> Vec<(String, Terminal)> {
         ("Alacritty", "Alacritty.app", Terminal::Alacritty),
         ("kitty", "kitty.app", Terminal::Kitty),
         ("WezTerm", "WezTerm.app", Terminal::WezTerm),
+        (
+            "Otty",
+            "Otty.app",
+            Terminal::Otty("/Applications/Otty.app".into()),
+        ),
     ] {
         if Path::new("/Applications").join(app).exists() {
             result.push((name.into(), terminal));

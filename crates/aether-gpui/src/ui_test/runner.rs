@@ -12,6 +12,7 @@ use std::{
 };
 
 mod ai_settings;
+mod ai_wave;
 mod category_settings;
 mod closed_tabs;
 mod dialog_history;
@@ -25,6 +26,7 @@ mod grid_media;
 mod grouped_grid;
 mod home;
 mod list_columns;
+mod localization;
 mod md3_settings;
 mod native_experience;
 mod native_menus;
@@ -33,20 +35,24 @@ mod native_share;
 mod notices;
 mod open_with;
 mod operation_review;
+mod paste_undo;
 mod permanent_delete;
 mod polish;
 mod preview;
+mod provider_models;
 mod quick_jump;
 mod quick_transfer;
 mod settings_controls;
 mod settings_customization;
 mod settings_density;
+mod storage;
 mod tab_windows;
 mod terminal_scripts;
 mod theme_layout;
 mod theme_menus;
 mod theme_sidebar;
 mod tooltips;
+mod ui_followups;
 mod zoom;
 
 struct Started;
@@ -87,6 +93,15 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,
+            Ok("storage") => storage::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("paste-undo") => paste_undo::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("provider-models") => provider_models::run(handle, &entity, &mut completed, cx).await,
+            Ok("ai-wave") => ai_wave::run(handle, &entity, &mut completed, cx).await,
+            Ok("provider-magpie") => provider_models::magpie(handle, &entity, &mut completed, cx).await,
+            Ok("localization") => localization::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("provider-priority") => localization::providers(handle, &entity, &mut completed, cx).await,
+            Ok("ui-followups") => ui_followups::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("native-menus") => native_menus::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("native-experience") => native_experience::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("dialog-history") => dialog_history::run(handle, &entity, &root, &mut completed, cx).await,
@@ -339,6 +354,24 @@ async fn confirm(
     .await
 }
 
+async fn direct_complete(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "direct operation completion", |this| {
+        !this.dialog_busy
+            && this.dialog.is_none()
+            && this
+                .services
+                .tasks
+                .snapshot()
+                .iter()
+                .all(|task| task.state.is_terminal())
+    })
+    .await
+}
+
 async fn close_guard(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -579,10 +612,12 @@ async fn run(
 
     key(handle, "escape", cx)?;
     click(handle, "more-actions", cx)?;
-    key(handle, "home", cx)?; // Open this directory in a new tab.
-    key(handle, "down", cx)?; // Open this directory in a new window.
-    key(handle, "down", cx)?; // First item in the create group: New folder.
-    key(handle, "enter", cx)?;
+    theme_menus::activate_action(
+        handle,
+        crate::views::file_actions::FileAction::NewFolder,
+        cx,
+    )
+    .await?;
     let focused_when_opened = inspect(handle, entity, cx, |this, window, cx| {
         this.form["name"]
             .read(cx)
@@ -613,6 +648,7 @@ async fn run(
             );
         }
     }
+    key(handle, "cmd-a", cx)?;
     text(handle, "created-by-ui", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, cx| this.input("name", cx)
@@ -620,12 +656,15 @@ async fn run(
         "dialog input did not accept typed text"
     );
     click(handle, "dialog-confirm", cx)?;
-    confirm(handle, entity, cx).await?;
+    wait(handle, entity, cx, "new-folder direct completion", |this| {
+        this.dialog.is_none() && root.join("created-by-ui").is_dir()
+    })
+    .await?;
     ensure!(
         root.join("created-by-ui").is_dir(),
         "folder was not created"
     );
-    completed.push("create-folder-preview-and-confirm");
+    completed.push("create-folder-directly-after-name");
 
     go(handle, entity, root, cx).await?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
@@ -640,13 +679,13 @@ async fn run(
     })
     .await?;
     key(handle, "cmd-v", cx)?;
-    confirm(handle, entity, cx).await?;
+    direct_complete(handle, entity, cx).await?;
     ensure!(
         std::fs::read(root.join("destination/alpha.txt"))?
             == std::fs::read(root.join("alpha.txt"))?,
         "copy bytes differ"
     );
-    completed.push("native-clipboard-copy-preview-confirm");
+    completed.push("native-clipboard-copy-executes-directly");
     key(handle, "cmd-v", cx)?;
     wait(handle, entity, cx, "conflict plan", |this| {
         this.dialog == Some(Dialog::Transfer) && !this.dialog_busy
@@ -672,12 +711,12 @@ async fn run(
     })
     .await?;
     key(handle, "cmd-v", cx)?;
-    confirm(handle, entity, cx).await?;
+    direct_complete(handle, entity, cx).await?;
     ensure!(
         !root.join("beta.txt").exists() && root.join("move-target/beta.txt").is_file(),
         "move did not complete"
     );
-    completed.push("native-clipboard-cut-move-confirm");
+    completed.push("native-clipboard-cut-move-executes-directly");
     click(handle, "history", cx)?;
     wait(handle, entity, cx, "history load", |this| {
         this.page == Page::History && !this.history_loading && !this.history_records.is_empty()

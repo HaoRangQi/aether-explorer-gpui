@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 22205,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/context-targets-build18-final3/profile/interaction-1796376009220",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-grid-and-miller-use-hit-target-for-menu-and-current-directory-for-background-open",
+    "native-blank-menu-keeps-directory-actions-and-executes-deselect-with-selection"
+  ],
+  "error": null
+}

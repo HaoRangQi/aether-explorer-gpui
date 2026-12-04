@@ -134,11 +134,8 @@ pub(super) async fn run(
 
     key(handle, "escape", cx)?;
     click(handle, "more-actions", cx)?;
-    key(handle, "home", cx)?;
-    for _ in 0..3 {
-        key(handle, "down", cx)?;
-    }
-    key(handle, "enter", cx)?;
+    theme_menus::activate_action(handle, crate::views::file_actions::FileAction::NewFile, cx)
+        .await?;
     frames(handle, cx, 3).await?;
     ensure!(
         inspect(handle, entity, cx, |this, window, cx| this.dialog
@@ -147,6 +144,7 @@ pub(super) async fn run(
         "new-file dialog did not open with input focus"
     );
     capture(handle, "new-file-dialog", cx)?;
+    key(handle, "cmd-a", cx)?;
     text(handle, "layout-fixture.txt", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, cx| this.input("name", cx)

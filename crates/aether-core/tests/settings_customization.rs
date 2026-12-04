@@ -2,6 +2,41 @@ use aether_core::{Settings, Store};
 use serde_json::json;
 
 #[test]
+fn terminal_script_file_binding_requires_an_absolute_local_path() {
+    for path in ["relative.sh", "https://example.com/script.sh", ""] {
+        assert!(
+            Settings::default()
+                .set(
+                    "terminalScripts",
+                    json!([
+                        {"script":"./script.sh", "scriptPath":path, "enabled":true}
+                    ])
+                )
+                .is_err(),
+            "accepted invalid script binding {path}"
+        );
+    }
+    let mut settings = Settings::default();
+    settings
+        .set("terminalOptions", json!(["Terminal", "Otty"]))
+        .unwrap();
+    settings
+        .set(
+            "terminalScripts",
+            json!([
+                {"script":"./script.sh", "scriptPath":"/tmp/script.sh", "enabled":true}
+            ]),
+        )
+        .unwrap();
+    let store = Store::open_memory().unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    assert_eq!(
+        store.load_settings().unwrap().values["terminalScripts"],
+        settings.values["terminalScripts"]
+    );
+}
+
+#[test]
 fn terminal_script_rows_allow_blank_drafts_and_preserve_review_rules() {
     let mut settings = Settings::default();
     settings

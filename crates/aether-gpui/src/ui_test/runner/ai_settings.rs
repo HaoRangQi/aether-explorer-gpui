@@ -1,4 +1,5 @@
 use super::*;
+use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
 use std::{
     io::{Read, Write},
     net::TcpListener,
@@ -8,12 +9,12 @@ use std::{
     },
 };
 
-struct Server {
-    address: String,
+pub(super) struct Server {
+    pub(super) address: String,
     stop: Arc<AtomicBool>,
     reply: Arc<Mutex<String>>,
     requests: Arc<Mutex<Vec<serde_json::Value>>>,
-    image: Arc<Mutex<Vec<u8>>>,
+    pub(super) image: Arc<Mutex<Vec<u8>>>,
     image_type: Arc<Mutex<String>>,
 }
 impl Drop for Server {
@@ -22,7 +23,7 @@ impl Drop for Server {
     }
 }
 impl Server {
-    fn start() -> Result<Self> {
+    pub(super) fn start() -> Result<Self> {
         let listener = TcpListener::bind("127.0.0.1:0")?;
         listener.set_nonblocking(true)?;
         let server = Self {
@@ -117,6 +118,30 @@ async fn generate(
     .await
 }
 
+fn active_scope(handle: AnyWindowHandle, active: &str, cx: &mut AsyncApp) -> Result<()> {
+    handle.update(cx, |_, window, cx| -> Result<()> {
+        window.render_frame(cx);
+        let buttons = window.find_all_by_role(Role::Button);
+        for id in ["ai-scope-files", "ai-scope-settings", "ai-settings-history"] {
+            if let Some(button) = buttons
+                .iter()
+                .find(|button| button.path().contains(&ElementId::from(id)))
+            {
+                ensure!(
+                    button.selected() == Some(id == active),
+                    "{id}: selection does not follow {active}: {button:?}"
+                );
+            } else {
+                ensure!(
+                    id == "ai-settings-history" && active == "ai-scope-files",
+                    "missing AI tab {id}"
+                );
+            }
+        }
+        Ok(())
+    })?
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -132,6 +157,12 @@ pub(super) async fn run(
             == Some(Dialog::AI))?,
         "AI app settings cannot be opened from empty Favorites"
     );
+    click(handle, "ai-scope-settings", cx)?;
+    active_scope(handle, "ai-scope-settings", cx)?;
+    click(handle, "ai-settings-history", cx)?;
+    active_scope(handle, "ai-settings-history", cx)?;
+    click(handle, "ai-scope-files", cx)?;
+    active_scope(handle, "ai-scope-files", cx)?;
     click(handle, "ai-scope-settings", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.ai_settings.scope)?,
@@ -253,6 +284,7 @@ pub(super) async fn run(
         "confirmation did not record exactly once"
     );
     polish::frames(handle, cx, 12).await?;
+    active_scope(handle, "ai-settings-history", cx)?;
     polish::capture(handle, "ai-settings-history-dark", cx)?;
     let backup = root.join("settings-before.json");
     click(handle, ("ai-settings-backup", 0usize), cx)?;
@@ -326,8 +358,65 @@ pub(super) async fn run(
     );
     completed.push("stale-preview-conflicts-and-confirmed-field-undo-preserves-later-font-size");
     second.update(cx, |_, window, _| window.remove_window())?;
+    history_layout(handle, entity, completed, cx).await?;
     click(handle, "dialog-cancel", cx)?;
     wallpaper(handle, entity, &server, &store, root, completed, cx).await?;
+    Ok(())
+}
+
+async fn history_layout(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    for (mode, width, height) in [("light", 1200., 800.), ("dark", 900., 600.)] {
+        entity.update(cx, |this, cx| this.set_setting("mode", json!(mode), cx));
+        settings_controls::saved(handle, entity, cx).await?;
+        handle.update(cx, |_, window, _| {
+            window.resize(size(px(width), px(height)))
+        })?;
+        polish::frames(handle, cx, 18).await?;
+        active_scope(handle, "ai-settings-history", cx)?;
+        let first = theme_menus::bounds(handle, ("ai-settings-record", 0usize))?;
+        let second = theme_menus::bounds(handle, ("ai-settings-record", 1usize))?;
+        let changes = theme_menus::bounds(handle, ("ai-settings-changes", 0usize))?;
+        let actions = theme_menus::bounds(handle, ("ai-settings-actions", 0usize))?;
+        ensure!(
+            second.top() - first.bottom() >= px(15.),
+            "history records overlap or lack separation: {first:?}, {second:?}"
+        );
+        ensure!(
+            changes.bottom() + px(8.) <= actions.top()
+                && actions.bottom() <= first.bottom() - px(14.),
+            "history actions overlap content or escape their record: {changes:?}, {actions:?}, {first:?}"
+        );
+        ensure!(
+            first.left() >= px(0.) && first.right() <= px(width),
+            "history record clips at {width}×{height}"
+        );
+        polish::capture(handle, &format!("ai-history-records-{mode}-{width:.0}"), cx)?;
+        zoom::scroll(
+            handle,
+            point(first.center().x, actions.center().y),
+            ScrollDelta::Pixels(point(px(0.), px(-300.))),
+            false,
+            cx,
+        )?;
+        polish::frames(handle, cx, 10).await?;
+        polish::capture(handle, &format!("ai-history-records-scrolled-{mode}"), cx)?;
+    }
+    click(handle, "ai-scope-settings", cx)?;
+    active_scope(handle, "ai-scope-settings", cx)?;
+    click(handle, "ai-settings-history", cx)?;
+    active_scope(handle, "ai-settings-history", cx)?;
+    click(handle, "ai-scope-files", cx)?;
+    active_scope(handle, "ai-scope-files", cx)?;
+    entity.update(cx, |this, cx| this.set_setting("mode", json!("light"), cx));
+    settings_controls::saved(handle, entity, cx).await?;
+    handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
+    polish::frames(handle, cx, 10).await?;
+    completed.push("multiple-settings-records-have-separated-changes-actions-and-one-active-tab-in-light-dark-wide-narrow-layouts");
     Ok(())
 }
 

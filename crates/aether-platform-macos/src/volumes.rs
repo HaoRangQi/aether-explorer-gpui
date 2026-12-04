@@ -1,8 +1,10 @@
 use aether_core::{AppError, AppErrorKind, ObjectIdentity, Result};
 use objc2_foundation::{
-    NSArray, NSNumber, NSURLResourceKey, NSURLVolumeIsEjectableKey, NSURLVolumeIsInternalKey,
-    NSURLVolumeIsRemovableKey, NSURLVolumeIsRootFileSystemKey,
+    NSArray, NSNumber, NSURLResourceKey, NSURLVolumeIsBrowsableKey, NSURLVolumeIsEjectableKey,
+    NSURLVolumeIsInternalKey, NSURLVolumeIsLocalKey, NSURLVolumeIsRemovableKey,
+    NSURLVolumeIsRootFileSystemKey,
 };
+mod device;
 use std::{
     ffi::{CStr, CString, OsStr},
     os::unix::ffi::OsStrExt,
@@ -19,6 +21,7 @@ pub struct VolumeInfo {
     pub available_bytes: u64,
     pub read_only: bool,
     pub is_root: bool,
+    pub is_external: bool,
     pub can_eject: bool,
     pub mount_source: String,
     pub mount_identity: Option<ObjectIdentity>,
@@ -46,6 +49,7 @@ fn from_stat(stat: &libc::statfs) -> VolumeInfo {
         available_bytes: stat.f_bavail.saturating_mul(stat.f_bsize as u64),
         read_only: stat.f_flags & libc::MNT_RDONLY as u32 != 0,
         is_root,
+        is_external: false,
         can_eject: false,
         mount_source: unsafe { CStr::from_ptr(stat.f_mntfromname.as_ptr()) }
             .to_string_lossy()
@@ -65,8 +69,24 @@ pub fn list() -> Result<Vec<VolumeInfo>> {
     }
     let mut output: Vec<_> = unsafe { std::slice::from_raw_parts(pointer, count as usize) }
         .iter()
-        .map(from_stat)
-        .filter(|v| v.is_root || v.path.starts_with("/Volumes"))
+        .filter_map(|stat| {
+            let mut volume = from_stat(stat);
+            if !volume.is_root && !volume.path.starts_with("/Volumes") {
+                return None;
+            }
+            let flags = resource_flags(&volume.path);
+            let protocol = (flags.internal == Some(false))
+                .then(|| device::protocol(&volume.path))
+                .flatten();
+            volume.is_external = is_external(
+                &volume,
+                flags,
+                protocol.as_deref(),
+                stat.f_flags & libc::MNT_SNAPSHOT as u32 != 0,
+            );
+            volume.can_eject = can_eject(&volume, flags);
+            Some(volume)
+        })
         .collect();
     // The writable Data mount reports the system volume group's usable space.
     if let Ok(data) = storage(Path::new("/System/Volumes/Data"))
@@ -77,9 +97,6 @@ pub fn list() -> Result<Vec<VolumeInfo>> {
         root.read_only = false;
     }
     output.sort_by(|a, b| b.is_root.cmp(&a.is_root).then_with(|| a.name.cmp(&b.name)));
-    for volume in &mut output {
-        volume.can_eject = can_eject(volume, resource_flags(&volume.path));
-    }
     Ok(output)
 }
 pub fn storage(path: &Path) -> Result<VolumeInfo> {
@@ -123,6 +140,8 @@ struct VolumeFlags {
     root: Option<bool>,
     ejectable: Option<bool>,
     removable: Option<bool>,
+    local: Option<bool>,
+    browsable: Option<bool>,
 }
 
 fn resource_flags(path: &Path) -> VolumeFlags {
@@ -135,6 +154,8 @@ fn resource_flags(path: &Path) -> VolumeFlags {
             NSURLVolumeIsRootFileSystemKey,
             NSURLVolumeIsEjectableKey,
             NSURLVolumeIsRemovableKey,
+            NSURLVolumeIsLocalKey,
+            NSURLVolumeIsBrowsableKey,
         ]
     };
     let Ok(values) = url.resourceValuesForKeys_error(&NSArray::from_slice(&keys)) else {
@@ -150,7 +171,27 @@ fn resource_flags(path: &Path) -> VolumeFlags {
         root: flag(keys[1]),
         ejectable: flag(keys[2]),
         removable: flag(keys[3]),
+        local: flag(keys[4]),
+        browsable: flag(keys[5]),
     }
+}
+
+fn is_external(
+    volume: &VolumeInfo,
+    flags: VolumeFlags,
+    protocol: Option<&str>,
+    snapshot: bool,
+) -> bool {
+    !volume.is_root
+        && !snapshot
+        && volume.path.parent() == Some(Path::new("/Volumes"))
+        && flags.internal == Some(false)
+        && flags.root == Some(false)
+        && flags.local == Some(true)
+        && flags.browsable == Some(true)
+        && protocol.is_some_and(|value| {
+            !value.is_empty() && !matches!(value, "Disk Image" | "Virtual Interface")
+        })
 }
 
 fn can_eject(volume: &VolumeInfo, flags: VolumeFlags) -> bool {
@@ -249,6 +290,7 @@ mod tests {
             available_bytes: 512,
             read_only: false,
             is_root: false,
+            is_external: true,
             can_eject: true,
             mount_source: "/dev/disk-test".into(),
             mount_identity: Some(ObjectIdentity::read(Path::new("/")).unwrap()),
@@ -262,6 +304,7 @@ mod tests {
             root: Some(false),
             ejectable: Some(true),
             removable: Some(false),
+            ..Default::default()
         };
         let mut item = volume("Recovery");
         assert!(can_eject(&item, flags));
@@ -285,6 +328,68 @@ mod tests {
         item.is_root = false;
         item.path = "/System/Volumes/Recovery".into();
         assert!(!can_eject(&item, flags));
+    }
+
+    #[test]
+    fn external_classification_requires_physical_external_browsable_volume() {
+        let flags = VolumeFlags {
+            internal: Some(false),
+            root: Some(false),
+            local: Some(true),
+            browsable: Some(true),
+            ..Default::default()
+        };
+        let mut item = volume("Recovery");
+        item.can_eject = false;
+        for protocol in ["USB", "Thunderbolt", "PCI-Express", "FireWire"] {
+            assert!(
+                is_external(&item, flags, Some(protocol), false),
+                "{protocol}"
+            );
+        }
+        for changed in [
+            VolumeFlags {
+                internal: Some(true),
+                ..flags
+            },
+            VolumeFlags {
+                internal: None,
+                ..flags
+            },
+            VolumeFlags {
+                root: Some(true),
+                ..flags
+            },
+            VolumeFlags {
+                local: Some(false),
+                ..flags
+            },
+            VolumeFlags {
+                local: None,
+                ..flags
+            },
+            VolumeFlags {
+                browsable: Some(false),
+                ..flags
+            },
+            VolumeFlags::default(),
+        ] {
+            assert!(!is_external(&item, changed, Some("USB"), false));
+        }
+        for protocol in [
+            None,
+            Some(""),
+            Some("Disk Image"),
+            Some("Virtual Interface"),
+        ] {
+            assert!(!is_external(&item, flags, protocol, false));
+        }
+        assert!(!is_external(&item, flags, Some("USB"), true));
+        item.path = "/Volumes/Backup/snapshot".into();
+        assert!(!is_external(&item, flags, Some("USB"), false));
+        item.path = "/".into();
+        item.is_root = true;
+        assert!(!is_external(&item, flags, Some("USB"), false));
     }
 
     #[test]

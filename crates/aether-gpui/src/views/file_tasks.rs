@@ -98,7 +98,7 @@ impl Explorer {
                         if let Err(error) = store.reconcile_file_tray_move(&operation, &tray_items) {
                             result.warnings.push(aether_core::AppError::internal(format!(
                                 "文件已处理，但暂存引用清理失败；请检查操作历史后手动移出 / Tray cleanup failed: {error}"
-                            )));
+                            )).with_code("tray.cleanup_failed"));
                         }
                     }
                     let _ = tray_events.send(());
@@ -138,7 +138,7 @@ impl Explorer {
                 if let Some(draft) = self.transfer_target.draft.as_mut() {
                     draft.creating = false;
                 }
-                self.dialog_error = Some(error.to_string());
+                self.dialog_error = Some(crate::i18n::display_error(error));
                 cx.notify();
                 false
             }
@@ -172,7 +172,7 @@ impl Explorer {
                         .borrow_mut()
                         .consume_moved(&snapshot, &moved)
                 {
-                    self.error = Some(error.to_string());
+                    self.error = Some(crate::i18n::display_error(error));
                 }
             }
             if let Some((session, path)) = context.created_target {
@@ -204,7 +204,7 @@ impl Explorer {
                                 .effects
                                 .iter()
                                 .find_map(|effect| effect.error.as_ref())
-                                .map(ToString::to_string)
+                                .map(crate::i18n::app_error)
                                 .unwrap_or_else(|| "文件夹未创建，请检查任务详情。".into()),
                         );
                     }
@@ -271,7 +271,7 @@ impl Explorer {
                     result
                         .warnings
                         .iter()
-                        .map(ToString::to_string)
+                        .map(crate::i18n::app_error)
                         .collect::<Vec<_>>()
                         .join("；"),
                 );

@@ -118,7 +118,7 @@ impl Explorer {
             move || {
                 store
                     .history_page(&query)
-                    .map_err(|error| error.to_string())
+                    .map_err(crate::i18n::UiError::from)
             },
             move |this, result, _| {
                 if this.history_generation != generation {
@@ -286,7 +286,7 @@ impl Explorer {
                     )
                     .child(
                         MaterialButton::new(("cancel-task", index))
-                            .variant(ButtonVariant::Text)
+                            .variant(ButtonVariant::Tonal)
                             .button_size(ButtonSize::Small)
                             .disabled(task.state == TaskState::Cancelling)
                             .child(self.t("取消", "Cancel"))
@@ -578,7 +578,7 @@ impl Explorer {
                     .child(IconButton::new(("undo", index), icon("undo"), self.t("撤销", "Undo")).button_size(ButtonSize::ExtraSmall).disabled(!record.can_undo).on_click(cx.listener(move |this, _, _, cx| this.undo_history(undo_id.clone(), revision, cx))).map(|element| crate::ui_test::probe(("undo", index), element)))
                     .child(IconButton::new(("delete-history", index), icon("delete"), self.t("删除记录", "Delete record")).button_size(ButtonSize::ExtraSmall).on_click(cx.listener(move |this, _, _, cx| {
                         let store = this.services.store.clone(); let id = delete_id.clone();
-                        this.job(move || store.delete_history(&id).map_err(|error| error.to_string()), |this, result, cx| match result { Ok(()) => this.refresh_history(cx), Err(error) => this.error = Some(error) }, cx);
+                        this.job(move || store.delete_history(&id).map_err(crate::i18n::UiError::from), |this, result, cx| match result { Ok(()) => this.refresh_history(cx), Err(error) => this.error = Some(error) }, cx);
                     })).map(|element| crate::ui_test::probe(("delete-history", index), element)))))
             .when(expanded, |body| body.child(div().flex().flex_col().gap_2().pl_5().pb_2().children(record.effects.iter().enumerate().map(|(effect_index, effect)| {
                 let output = effect.clone();
@@ -586,11 +586,48 @@ impl Explorer {
                     .child(div().truncate().child(effect_path(effect, true)))
                     .child(div().flex().items_center().gap_2().child(outcome_label(effect.outcome, self.language))
                         .when(super::super::file_tasks::locatable_output(effect), |row| row.child(MaterialButton::new(SharedString::from(format!("history-locate-{index}-{effect_index}"))).variant(ButtonVariant::Text).button_size(ButtonSize::Small).icon(icon("folder_open")).child(self.t("显示目标", "Show destination")).on_click(cx.listener(move |this, _, window, cx| this.reveal_operation_result(aether_core::OperationResult { operation_id: output.operation_id.clone(), state: TaskState::Succeeded, effects: vec![output.clone()], warnings: Vec::new() }, window, cx))))))
-                    .when_some(effect.error.as_ref(), |row, error| row.child(div().text_color(color(ColorRole::ERROR)).child(error.detail.clone())))
+                    .when_some(effect.error.as_ref(), |row, error| row.child(div().text_color(color(ColorRole::ERROR)).child(crate::i18n::app_error(error))))
                     .when_some(match &effect.undo { aether_core::UndoEligibility::Unavailable(reason) => Some(reason), _ => None }, |row, reason| row.child(div().text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(format!("{}{}", self.t("无法撤销：", "Undo unavailable: "), undo_reason(reason, self.language)))))
                     .into_any_element()
             })))))
             .into_any_element()
+    }
+
+    pub(crate) fn undo_latest_file_operation(&mut self, cx: &mut Context<Self>) {
+        if self.undo_pending {
+            return;
+        }
+        if crate::views::native::active_tasks(&self.services) || self.dialog_busy {
+            self.show_notice(
+                self.t(
+                    "文件操作正在进行，请完成后再撤销。",
+                    "Wait for the current file operation to finish before undoing.",
+                ),
+                cx,
+            );
+            return;
+        }
+        self.undo_pending = true;
+        let store = self.services.store.clone();
+        self.job(
+            move || {
+                store
+                    .latest_undoable_history()
+                    .map_err(crate::i18n::UiError::from)
+            },
+            |this, result, cx| {
+                this.undo_pending = false;
+                match result {
+                    Ok(Some(record)) => this.undo_history(record.id, record.revision, cx),
+                    Ok(None) => this.show_notice(
+                        this.t("没有可撤销的文件操作", "No file operation to undo"),
+                        cx,
+                    ),
+                    Err(error) => this.error = Some(error),
+                }
+            },
+            cx,
+        );
     }
 
     fn undo_history(&mut self, id: String, revision: u64, cx: &mut Context<Self>) {
@@ -644,7 +681,7 @@ impl Explorer {
                 ),
                 cx,
             ),
-            Err(error) => self.error = Some(error.to_string()),
+            Err(error) => self.error = Some(crate::i18n::display_error(error)),
         }
         cx.notify();
     }

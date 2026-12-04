@@ -176,6 +176,24 @@ impl Store {
     pub fn history_session(&self, id: &str) -> Result<Option<HistorySession>> {
         self.with_connection(|c| load_history(c, id))
     }
+
+    /// 文件快捷键使用完整历史，与历史面板的搜索和分页无关。
+    pub fn latest_undoable_history(&self) -> Result<Option<HistorySession>> {
+        self.with_connection(|connection| {
+            let id: Option<String> = connection
+                .query_row(
+                    "SELECT id FROM operation_sessions WHERE origin='Native' AND can_undo=1
+                 ORDER BY timestamp_ms DESC,rowid DESC LIMIT 1",
+                    [],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            match id {
+                Some(id) => load_history(connection, &id),
+                None => Ok(None),
+            }
+        })
+    }
     pub fn delete_history(&self, id: &str) -> Result<()> {
         // Keep this guard through the SQL transaction so an undo cannot begin
         // between the active-session check and deleting its checkpoint rows.

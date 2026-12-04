@@ -41,6 +41,7 @@ type RowBounds = Rc<RefCell<HashMap<(u64, EntryKey), Bounds<Pixels>>>>;
 #[derive(Default)]
 pub struct PointerState {
     pub rows: RowBounds,
+    pub context_target: crate::views::file_actions::FileActionTarget,
     pub panes: Rc<RefCell<HashMap<usize, Bounds<Pixels>>>>,
     pub marquee: Option<Marquee>,
     pub pending_drop: Option<(Vec<PathBuf>, PathBuf)>,
@@ -387,7 +388,7 @@ impl Explorer {
                 crate::app::open_window
             };
             if let Err(e) = open(self.services.clone(), self.paths.clone(), location, cx) {
-                self.error = Some(e.to_string());
+                self.error = Some(crate::i18n::display_error(e));
                 cx.notify();
             }
         } else {
@@ -429,7 +430,7 @@ impl Explorer {
     pub fn clear_recent_entries(&mut self, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.clear_recents().map_err(|e| e.to_string()),
+            move || store.clear_recents().map_err(crate::i18n::UiError::from),
             |this, result, cx| match result {
                 Ok(()) => {
                     if this.page == Page::Home {
@@ -446,7 +447,11 @@ impl Explorer {
     pub fn remember_recent(&self, location: Location, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.record_recent(&location).map_err(|e| e.to_string()),
+            move || {
+                store
+                    .record_recent(&location)
+                    .map_err(crate::i18n::UiError::from)
+            },
             |this, result, cx| {
                 if let Err(e) = result {
                     this.error = Some(e)

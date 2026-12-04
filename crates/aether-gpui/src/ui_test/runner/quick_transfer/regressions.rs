@@ -56,10 +56,14 @@ pub(super) async fn run(
         entity,
         cx,
         "ordinary plan after stale paste",
-        |this| !this.dialog_busy && this.operation_plan.is_some(),
+        |this| {
+            !this.dialog_busy
+                && this.dialog.is_none()
+                && root.join("destination/alpha.txt").exists()
+        },
     )
     .await?;
-    click(handle, "dialog-cancel", cx)?;
+    ensure!(std::fs::read_to_string(root.join("destination/alpha.txt"))? == "alpha fixture\n");
     completed.push("cancelled-paste-and-ordinary-preparation-release-old-clipboard-context");
 
     // Verify the eventual viewport after a sorted row is inserted before the anchor.

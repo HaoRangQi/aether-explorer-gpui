@@ -6,8 +6,12 @@ use aether_core::{Location, ObjectIdentity, Store, file_trays::FileTray};
 use gpui_kit::*;
 use std::collections::{HashMap, HashSet};
 
-fn read_trays(store: &Store) -> Result<(Vec<FileTray>, HashMap<String, String>), String> {
-    let trays = store.list_file_trays().map_err(|error| error.to_string())?;
+fn read_trays(
+    store: &Store,
+) -> Result<(Vec<FileTray>, HashMap<String, aether_core::AppError>), crate::i18n::UiError> {
+    let trays = store
+        .list_file_trays()
+        .map_err(crate::i18n::UiError::from)?;
     let mut issues = HashMap::new();
     // 文件系统检查在数据库快照读取之后进行，不持有 Store 锁。
     for item in trays.iter().flat_map(|tray| &tray.items) {
@@ -28,7 +32,7 @@ fn read_trays(store: &Store) -> Result<(Vec<FileTray>, HashMap<String, String>),
             )),
         };
         if let Err(error) = result {
-            issues.insert(item.id.clone(), error.to_string());
+            issues.insert(item.id.clone(), error);
         }
     }
     Ok((trays, issues))
@@ -88,7 +92,13 @@ impl Explorer {
                 }
                 this.file_trays.loading = false;
                 match result {
-                    Ok((trays, issues)) => this.file_trays.accept(trays, issues),
+                    Ok((trays, issues)) => this.file_trays.accept(
+                        trays,
+                        issues
+                            .into_iter()
+                            .map(|(id, error)| (id, crate::i18n::app_error(&error)))
+                            .collect(),
+                    ),
                     Err(error) => this.dialog_error = Some(error),
                 }
             },
@@ -112,7 +122,7 @@ impl Explorer {
         let handle = window.window_handle();
         self.job(
             move || {
-                let focused = change(&store).map_err(|error| error.to_string())?;
+                let focused = change(&store).map_err(crate::i18n::UiError::from)?;
                 let _ = events.send(());
                 Ok(focused)
             },

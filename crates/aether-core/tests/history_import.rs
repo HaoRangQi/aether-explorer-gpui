@@ -3,6 +3,49 @@ use aether_core::{history::*, import::*, operations::*, *};
 use support::*;
 
 #[test]
+fn shortcut_undo_finds_latest_available_record_and_advances_after_undo() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::open_memory().unwrap();
+    let trash = TestTrash::new();
+    assert!(store.latest_undoable_history().unwrap().is_none());
+    let mut ids = Vec::new();
+    for name in ["first", "second"] {
+        let plan = prepare_operation(
+            FileOperation::CreateFile {
+                parent: root.path().into(),
+                name: name.into(),
+                contents: name.as_bytes().to_vec(),
+            },
+            ConflictStrategy::Abort,
+        )
+        .unwrap()
+        .confirm();
+        let result = execute_operation(&plan, &TestAtomic, &trash, &Default::default());
+        ids.push(
+            store
+                .append_history(&result, "manual", "Create file")
+                .unwrap()
+                .id,
+        );
+    }
+    let record = store.latest_undoable_history().unwrap().unwrap();
+    assert_eq!(record.id, ids[1]);
+    undo_session(
+        &store,
+        &record.id,
+        record.revision,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+    )
+    .unwrap();
+    assert!(!root.path().join("second").exists());
+    assert_eq!(store.latest_undoable_history().unwrap().unwrap().id, ids[0]);
+    store.delete_history(&ids[0]).unwrap();
+    assert!(store.latest_undoable_history().unwrap().is_none());
+}
+
+#[test]
 fn undo_refuses_replaced_inode_and_only_trashes_actual_keep_both_output() {
     let root = tempfile::tempdir().unwrap();
     let store = Store::open_memory().unwrap();

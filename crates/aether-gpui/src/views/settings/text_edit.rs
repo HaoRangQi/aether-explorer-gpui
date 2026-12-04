@@ -161,7 +161,7 @@ impl Explorer {
             }
         };
         if let Err(error) = self.settings.clone().set(key, value.clone()) {
-            self.dialog_error = Some(error.to_string());
+            self.dialog_error = Some(crate::i18n::display_error(error));
             cx.notify();
             return;
         }
@@ -232,6 +232,11 @@ fn script_update(
         let Some(script) = scripts.get_mut(index) else {
             return Err("脚本已不存在");
         };
+        if script["script"] != command
+            && let Some(row) = script.as_object_mut()
+        {
+            row.remove("scriptPath");
+        }
         script["script"] = command.into();
         if script["pendingReview"] == true {
             script["enabled"] = true.into();
@@ -271,12 +276,13 @@ mod tests {
         settings.values.insert(
             "terminalScripts".into(),
             json!([
-                {"script":"pwd","enabled":false,"pendingReview":false},
+                {"script":"pwd","scriptPath":"/tmp/selected.sh","enabled":false,"pendingReview":false},
                 {"script":"ls","enabled":false,"pendingReview":true}
             ]),
         );
         let (_, value) = script_update(&settings, Some(0), "ls -l").unwrap();
         assert_eq!(value[0]["enabled"], false);
+        assert!(value[0].get("scriptPath").is_none());
         let (_, value) = script_update(&settings, Some(1), "pwd").unwrap();
         assert_eq!(value[1]["enabled"], true);
         assert_eq!(value[1]["pendingReview"], false);
