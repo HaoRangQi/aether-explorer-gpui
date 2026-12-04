@@ -15,8 +15,11 @@ use aether_platform_macos::{MacAtomicFs, MacTrash};
 use gpui_kit::{prelude::*, *};
 use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
+pub(crate) mod summary;
+
 pub(crate) fn locatable_output(effect: &OperationEffect) -> bool {
     effect.outcome.succeeded()
+        && effect.outcome != ItemOutcome::Trashed
         && effect.undo_state != UndoState::Succeeded
         && effect.destination_after.is_some()
         && effect.actual_destination.is_some()
@@ -30,15 +33,49 @@ impl Explorer {
         created_target: Option<(u64, PathBuf)>,
         cx: &mut Context<Self>,
     ) -> bool {
+        self.submit_recorded_plan_with_trays(plan, clipboard, created_target, Vec::new(), cx)
+    }
+
+    pub(crate) fn submit_recorded_plan_with_trays(
+        &mut self,
+        plan: OperationPlan,
+        clipboard: Option<ClipboardSnapshot>,
+        created_target: Option<(u64, PathBuf)>,
+        tray_items: Vec<aether_core::file_trays::FileTrayItem>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let moving_trays = !tray_items.is_empty()
+            && matches!(
+                plan.operation(),
+                aether_core::operations::FileOperation::Move { .. }
+            );
+        let tray_events = self.services.tray_events.clone();
         let title = match plan.operation() {
             aether_core::operations::FileOperation::Copy { sources, .. } => {
-                format!("复制 {} 项", sources.len())
+                format!("{} {}", self.t("复制", "Copy"), sources.len())
             }
             aether_core::operations::FileOperation::Move { sources, .. } => {
-                format!("移动 {} 项", sources.len())
+                format!("{} {}", self.t("移动", "Move"), sources.len())
             }
-            aether_core::operations::FileOperation::CreateDirectory { .. } => "新建文件夹".into(),
-            _ => "文件操作".into(),
+            aether_core::operations::FileOperation::Rename { .. } => self.t("重命名", "Rename"),
+            aether_core::operations::FileOperation::CreateFile { .. } => {
+                self.t("新建文件", "Create file")
+            }
+            aether_core::operations::FileOperation::CreateDirectory { .. } => {
+                self.t("新建文件夹", "Create folder")
+            }
+            aether_core::operations::FileOperation::Trash { sources } => format!(
+                "{} {}",
+                self.t("移到废纸篓", "Move to Trash"),
+                sources.len()
+            ),
+            aether_core::operations::FileOperation::Delete { sources } => format!(
+                "{} {}",
+                self.t("永久删除", "Delete permanently"),
+                sources.len()
+            ),
+            aether_core::operations::FileOperation::Compress { .. } => self.t("压缩", "Compress"),
+            aether_core::operations::FileOperation::Extract { .. } => self.t("解压缩", "Extract"),
         };
         let confirmed = plan.confirm();
         let id = confirmed.id().to_owned();
@@ -49,7 +86,7 @@ impl Explorer {
         match self
             .services
             .submit_task(id.clone(), title, move |context| {
-                let result = execute_recorded_operation(
+                let mut result = execute_recorded_operation(
                     &store,
                     &confirmed,
                     &MacAtomicFs,
@@ -58,6 +95,17 @@ impl Explorer {
                     "manual",
                     &history_title,
                 );
+                if moving_trays {
+                    if let Ok(result) = result.as_mut() {
+                        let operation = result.operation_id.clone();
+                        if let Err(error) = store.reconcile_file_tray_move(&operation, &tray_items) {
+                            result.warnings.push(aether_core::AppError::internal(format!(
+                                "文件已处理，但暂存引用清理失败；请检查操作历史后手动移出 / Tray cleanup failed: {error}"
+                            )).with_code("tray.cleanup_failed"));
+                        }
+                    }
+                    let _ = tray_events.send(());
+                }
                 let _ = store.purge_history(days, max);
                 result
             }) {
@@ -67,6 +115,7 @@ impl Explorer {
                     SubmittedFileTask {
                         clipboard,
                         created_target,
+                        ..Default::default()
                     },
                 );
                 if self.dialog != Some(Dialog::TransferTarget)
@@ -93,7 +142,7 @@ impl Explorer {
                 if let Some(draft) = self.transfer_target.draft.as_mut() {
                     draft.creating = false;
                 }
-                self.dialog_error = Some(error.to_string());
+                self.dialog_error = Some(crate::i18n::display_error(error));
                 cx.notify();
                 false
             }
@@ -127,7 +176,7 @@ impl Explorer {
                         .borrow_mut()
                         .consume_moved(&snapshot, &moved)
                 {
-                    self.error = Some(error.to_string());
+                    self.error = Some(crate::i18n::display_error(error));
                 }
             }
             if let Some((session, path)) = context.created_target {
@@ -159,63 +208,63 @@ impl Explorer {
                                 .effects
                                 .iter()
                                 .find_map(|effect| effect.error.as_ref())
-                                .map(ToString::to_string)
+                                .map(crate::i18n::app_error)
                                 .unwrap_or_else(|| "文件夹未创建，请检查任务详情。".into()),
                         );
                     }
                 }
             } else {
-                let succeeded = result
-                    .effects
-                    .iter()
-                    .filter(|effect| effect.outcome.succeeded())
-                    .count();
-                let skipped = result
-                    .effects
-                    .iter()
-                    .filter(|effect| effect.outcome.skipped())
-                    .count();
-                let failed = result
-                    .effects
-                    .iter()
-                    .filter(|effect| effect.outcome == ItemOutcome::Failed)
-                    .count();
-                let cancelled = result
-                    .effects
-                    .iter()
-                    .filter(|effect| effect.outcome == ItemOutcome::Cancelled)
-                    .count();
+                let counts = summary::ResultSummary::new(&result.effects, context.kind);
                 let retained = result
                     .effects
                     .iter()
                     .any(|effect| effect.outcome == ItemOutcome::CopiedCrossDevice);
-                let message = if self.language == crate::i18n::Language::English {
-                    format!(
-                        "Done {succeeded} · skipped {skipped} · failed {failed} · cancelled {cancelled}{}",
-                        if retained { " · sources kept" } else { "" }
-                    )
-                } else {
-                    format!(
-                        "完成 {succeeded} · 跳过 {skipped} · 失败 {failed} · 取消 {cancelled}{}",
-                        if retained { " · 跨卷源保留" } else { "" }
-                    )
-                };
+                let mut message = counts.message(self.language, context.kind, false);
+                if retained {
+                    message.push_str(&self.t(" · 跨卷源保留", " · sources kept"));
+                }
+                if result.effects.iter().any(|effect| {
+                    effect
+                        .error
+                        .as_ref()
+                        .is_some_and(|error| error.code == "PartiallyDeleted")
+                }) {
+                    message.push_str(&self.t(
+                        " · 部分已删除，剩余项目保留",
+                        " · Partially deleted; remaining items kept",
+                    ));
+                }
                 self.show_notice(message, cx);
-                let action = if result.effects.iter().any(locatable_output) {
+                let action = if counts.failed == 0 && result.effects.iter().any(locatable_output) {
                     NoticeAction::ShowResult(Arc::new(result.clone()))
                 } else {
                     NoticeAction::History
                 };
                 if let Some(notice) = self.notice.current.as_mut() {
                     notice.action = Some(action);
+                    if counts.failed > 0 {
+                        let reason = summary::errors(&result, context.kind)
+                            .first()
+                            .map(|error| crate::i18n::app_error(error));
+                        notice.failure = Some(format!(
+                            "{}{}",
+                            counts.failure(self.language),
+                            reason
+                                .map(|reason| format!(
+                                    "：{}",
+                                    reason.lines().next().unwrap_or(&reason)
+                                ))
+                                .unwrap_or_default()
+                        ));
+                    }
                 }
             }
-            if !result.warnings.is_empty() {
+            let errors = summary::errors(&result, context.kind);
+            if !errors.is_empty() {
                 self.error = Some(
-                    result
-                        .warnings
+                    errors
                         .iter()
-                        .map(ToString::to_string)
+                        .map(|error| crate::i18n::app_error(error))
                         .collect::<Vec<_>>()
                         .join("；"),
                 );
@@ -230,7 +279,7 @@ impl Explorer {
             return;
         }
         if refresh {
-            self.load_pane_contents(self.tab().active_pane, true, cx);
+            self.load_pane_contents(self.tab().active_pane(), true, cx);
             if self.page == Page::History {
                 self.refresh_history(cx);
             }

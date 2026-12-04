@@ -338,10 +338,10 @@ component_role_projection! {
     caret => PRIMARY,
     selection => PRIMARY @ crate::tokens::state::TEXT_SELECTION,
     // Every Base `Scrollbar` paints from these, and no reference defines them: the
-    // thumb is a control's outline, stronger under the pointer, on no track.
+    // 滚动提示使用低对比轮廓色，悬停时增强，轨道不着色。
     scrollbar => SURFACE @ 0.,
-    scrollbar_thumb => OUTLINE,
-    scrollbar_thumb_hover => ON_SURFACE_VARIANT,
+    scrollbar_thumb => OUTLINE @ 0.35,
+    scrollbar_thumb_hover => ON_SURFACE_VARIANT @ 0.60,
     // What `TextView` paints that the roles above do not name.
     link => PRIMARY,
     table_head => SURFACE_CONTAINER,
@@ -460,8 +460,8 @@ mod tests {
         );
         // Scrollbars and links follow the palette too, on no track of their own.
         let outline: Hsla = rgba(painted.get(ColorRole::OUTLINE)).into();
-        assert_eq!(theme.colors.scrollbar_thumb, outline);
-        assert_eq!(theme.tokens.scrollbar_thumb.color, outline);
+        assert_eq!(theme.colors.scrollbar_thumb, outline.opacity(0.35));
+        assert_eq!(theme.tokens.scrollbar_thumb.color, outline.opacity(0.35));
         assert_eq!(theme.colors.scrollbar.a, 0.);
         assert_eq!(theme.colors.link, primary);
         assert_eq!(theme.tokens.selection.color, theme.colors.selection);

@@ -245,7 +245,10 @@ impl ThumbnailService {
         if let Some(cached) = cached(&output, 2048, ThumbnailKind::Wallpaper) {
             return Ok(cached);
         }
-        let (mut bytes, width, height, _) = generate(&path, 2048, permit.clone())?;
+        let (mut bytes, width, height, kind) = generate(&path, 2048, permit.clone())?;
+        if kind == ThumbnailKind::Icon {
+            return Err(invalid("Wallpaper could not be decoded as an image"));
+        }
         if blur > 0 {
             let image = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
                 .map_err(|_| invalid("Generated wallpaper PNG could not be decoded"))?

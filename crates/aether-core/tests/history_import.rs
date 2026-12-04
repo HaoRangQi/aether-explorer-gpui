@@ -3,6 +3,220 @@ use aether_core::{history::*, import::*, operations::*, *};
 use support::*;
 
 #[test]
+fn shortcut_undo_does_not_cross_a_non_restorable_operation() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::open_memory().unwrap();
+    let trash = TestTrash::new();
+    let create = prepare_operation(
+        FileOperation::CreateFile {
+            parent: root.path().into(),
+            name: "earlier.txt".into(),
+            contents: b"keep".to_vec(),
+        },
+        ConflictStrategy::Abort,
+    )
+    .unwrap()
+    .confirm();
+    execute_recorded_operation(
+        &store,
+        &create,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+        "manual",
+        "Create",
+    )
+    .unwrap();
+    let source = root.path().join("legacy-trash.txt");
+    std::fs::write(&source, b"legacy").unwrap();
+    let plan = prepare_operation(
+        FileOperation::Trash {
+            sources: vec![source],
+        },
+        ConflictStrategy::Abort,
+    )
+    .unwrap()
+    .confirm();
+    let mut result = execute_operation(&plan, &TestAtomic, &trash, &Default::default());
+    result.effects[0].undo = UndoEligibility::Unavailable(
+        "The trash service does not provide a verified restoration identifier".into(),
+    );
+    result.effects[0].undo_state = UndoState::Unavailable;
+    let record = store
+        .append_history(&result, "manual", "Legacy Trash")
+        .unwrap();
+    let latest = store.latest_file_operation_for_undo().unwrap().unwrap();
+    assert_eq!(
+        latest.id, record.id,
+        "shortcut must explain the latest operation instead of undoing an older one"
+    );
+    assert!(!latest.can_undo);
+    assert_eq!(
+        std::fs::read(root.path().join("earlier.txt")).unwrap(),
+        b"keep"
+    );
+}
+
+#[test]
+fn trash_undo_restores_real_contents_and_refuses_original_path_conflicts() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::open_memory().unwrap();
+    let trash = TestTrash::new();
+    let source = root.path().join("deleted.txt");
+    std::fs::write(&source, b"restore these bytes").unwrap();
+    let plan = prepare_operation(
+        FileOperation::Trash {
+            sources: vec![source.clone()],
+        },
+        ConflictStrategy::Abort,
+    )
+    .unwrap()
+    .confirm();
+    let result = execute_recorded_operation(
+        &store,
+        &plan,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+        "manual",
+        "Trash",
+    )
+    .unwrap();
+    assert_eq!(result.state, TaskState::Succeeded);
+    assert!(!source.exists());
+    let record = store
+        .history_session(&result.operation_id)
+        .unwrap()
+        .unwrap();
+    assert!(
+        record.can_undo,
+        "Trash receipt must enable verified restore: {record:?}"
+    );
+    let actual = record.effects[0].actual_destination.clone().unwrap();
+    assert_eq!(std::fs::read(&actual).unwrap(), b"restore these bytes");
+    std::fs::write(&source, b"new occupant").unwrap();
+    let failed = undo_session(
+        &store,
+        &record.id,
+        record.revision,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(failed.status, "undo_failed");
+    assert_eq!(std::fs::read(&source).unwrap(), b"new occupant");
+    assert_eq!(std::fs::read(&actual).unwrap(), b"restore these bytes");
+    std::fs::remove_file(&source).unwrap();
+    let restored = undo_session(
+        &store,
+        &failed.id,
+        failed.revision,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(restored.status, "undone", "{restored:?}");
+    assert_eq!(std::fs::read(&source).unwrap(), b"restore these bytes");
+    assert!(!actual.exists());
+}
+
+#[test]
+fn trash_undo_refuses_a_replaced_receipt_item() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::open_memory().unwrap();
+    let trash = TestTrash::new();
+    let source = root.path().join("deleted.txt");
+    std::fs::write(&source, b"original bytes").unwrap();
+    let plan = prepare_operation(
+        FileOperation::Trash {
+            sources: vec![source.clone()],
+        },
+        ConflictStrategy::Abort,
+    )
+    .unwrap()
+    .confirm();
+    let result = execute_recorded_operation(
+        &store,
+        &plan,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+        "manual",
+        "Trash",
+    )
+    .unwrap();
+    assert_eq!(result.state, TaskState::Succeeded);
+    let record = store
+        .history_session(&result.operation_id)
+        .unwrap()
+        .unwrap();
+    let receipt = record.effects[0].actual_destination.clone().unwrap();
+    let preserved = root.path().join("preserved-original.txt");
+    std::fs::rename(&receipt, &preserved).unwrap();
+    std::fs::write(&receipt, b"foreign occupant").unwrap();
+
+    let failed = undo_session(
+        &store,
+        &record.id,
+        record.revision,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(failed.status, "undo_failed");
+    assert_eq!(failed.effects[0].undo_state, UndoState::Failed);
+    assert!(!source.exists());
+    assert_eq!(std::fs::read(&receipt).unwrap(), b"foreign occupant");
+    assert_eq!(std::fs::read(&preserved).unwrap(), b"original bytes");
+}
+
+#[test]
+fn shortcut_undo_finds_latest_available_record_and_advances_after_undo() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::open_memory().unwrap();
+    let trash = TestTrash::new();
+    assert!(store.latest_undoable_history().unwrap().is_none());
+    let mut ids = Vec::new();
+    for name in ["first", "second"] {
+        let plan = prepare_operation(
+            FileOperation::CreateFile {
+                parent: root.path().into(),
+                name: name.into(),
+                contents: name.as_bytes().to_vec(),
+            },
+            ConflictStrategy::Abort,
+        )
+        .unwrap()
+        .confirm();
+        let result = execute_operation(&plan, &TestAtomic, &trash, &Default::default());
+        ids.push(
+            store
+                .append_history(&result, "manual", "Create file")
+                .unwrap()
+                .id,
+        );
+    }
+    let record = store.latest_undoable_history().unwrap().unwrap();
+    assert_eq!(record.id, ids[1]);
+    undo_session(
+        &store,
+        &record.id,
+        record.revision,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+    )
+    .unwrap();
+    assert!(!root.path().join("second").exists());
+    assert_eq!(store.latest_undoable_history().unwrap().unwrap().id, ids[0]);
+    store.delete_history(&ids[0]).unwrap();
+    assert!(store.latest_undoable_history().unwrap().is_none());
+}
+
+#[test]
 fn undo_refuses_replaced_inode_and_only_trashes_actual_keep_both_output() {
     let root = tempfile::tempdir().unwrap();
     let store = Store::open_memory().unwrap();

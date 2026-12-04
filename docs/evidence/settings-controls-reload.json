@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 2734,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/settings-controls-20261203/theme/profile/interaction-1796289234149",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "saved-theme-restores-on-process-restart"
+  ],
+  "error": null
+}

@@ -15,7 +15,7 @@ pub(super) async fn run(
     click(handle, ("place", 2usize), cx)?;
     key(handle, "cmd-2", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode()
             == ViewMode::Grid)?,
         "view shortcut stopped working after sidebar button took focus"
     );
@@ -35,7 +35,7 @@ pub(super) async fn run(
     click(handle, ("view", 0usize), cx)?;
     key(handle, "cmd-3", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode()
             == ViewMode::Columns)?,
         "view shortcut stopped after toolbar focus"
     );
@@ -134,11 +134,8 @@ pub(super) async fn run(
 
     key(handle, "escape", cx)?;
     click(handle, "more-actions", cx)?;
-    key(handle, "home", cx)?;
-    for _ in 0..3 {
-        key(handle, "down", cx)?;
-    }
-    key(handle, "enter", cx)?;
+    theme_menus::activate_action(handle, crate::views::file_actions::FileAction::NewFile, cx)
+        .await?;
     frames(handle, cx, 3).await?;
     ensure!(
         inspect(handle, entity, cx, |this, window, cx| this.dialog
@@ -147,6 +144,7 @@ pub(super) async fn run(
         "new-file dialog did not open with input focus"
     );
     capture(handle, "new-file-dialog", cx)?;
+    key(handle, "cmd-a", cx)?;
     text(handle, "layout-fixture.txt", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, cx| this.input("name", cx)
@@ -305,7 +303,6 @@ async fn related_dialogs(
 ) -> Result<()> {
     for (dialog, name) in [
         (Dialog::Provider, "provider"),
-        (Dialog::Help, "help"),
         (Dialog::Remote, "remote"),
         (Dialog::AI, "ai"),
         (Dialog::Extension, "extension"),
@@ -359,7 +356,7 @@ async fn input_scope(
         entity,
         cx,
         "cleared search restores all entries",
-        |this| this.tab().query.is_empty() && this.tab().pane().projected.keys.len() == 5,
+        |this| this.tab().browser().query.is_empty() && this.tab().pane().projected.keys.len() == 5,
     )
     .await?;
     key(handle, "cmd-l", cx)?;
@@ -522,13 +519,17 @@ async fn resize_miller_column(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     let scroll = inspect(handle, entity, cx, |this, _, _| {
-        this.assets.columns_scroll.clone()
+        this.tab().browsers[this.tab().active_browser]
+            .columns_scroll
+            .clone()
     })?;
     scroll.set_offset(point(px(0.), px(0.)));
     draw(handle, cx)?;
     let (bounds, width, revision) = inspect(handle, entity, cx, |this, _, _| {
         (
-            this.assets.columns_scroll.bounds(),
+            this.tab().browsers[this.tab().active_browser]
+                .columns_scroll
+                .bounds(),
             this.settings.number("columnWidth") as f32,
             this.settings.revision,
         )
@@ -776,8 +777,8 @@ async fn scrolling(
         cx,
     )?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .assets
+        inspect(handle, entity, cx, |this, _, _| this.tab().browsers
+            [this.tab().active_browser]
             .table_scroll
             .offset()
             .x
@@ -847,7 +848,9 @@ async fn scrolling(
         .await?;
     }
     let bounds = inspect(handle, entity, cx, |this, _, _| {
-        this.assets.columns_scroll.bounds()
+        this.tab().browsers[this.tab().active_browser]
+            .columns_scroll
+            .bounds()
     })?;
     drag(
         handle,
@@ -856,8 +859,8 @@ async fn scrolling(
         cx,
     )?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .assets
+        inspect(handle, entity, cx, |this, _, _| this.tab().browsers
+            [this.tab().active_browser]
             .columns_scroll
             .offset()
             .x

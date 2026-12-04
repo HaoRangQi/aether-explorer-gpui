@@ -50,6 +50,12 @@ fn path_summary(label: String, path: &Path, symbol: &str) -> Div {
 
 impl Explorer {
     pub(super) fn transfer_labels(&self) -> (String, String) {
+        if self.operation_conflict {
+            return (
+                self.t("文件名已存在", "File name already exists"),
+                self.t("继续", "Continue"),
+            );
+        }
         let (title, title_en, action, action_en) = match self.pending_operation {
             Some(FileOperation::CreateFile { .. }) => {
                 ("确认新建文件", "Create file", "新建文件", "Create file")
@@ -68,6 +74,12 @@ impl Explorer {
             Some(FileOperation::Trash { .. }) => {
                 ("移到废纸篓", "Move to Trash", "移到废纸篓", "Move to Trash")
             }
+            Some(FileOperation::Delete { .. }) => (
+                "永久删除？",
+                "Delete permanently?",
+                "永久删除",
+                "Delete permanently",
+            ),
             Some(FileOperation::Compress { .. }) => {
                 ("确认压缩", "Review compression", "压缩", "Compress")
             }
@@ -87,6 +99,10 @@ impl Explorer {
     pub(super) fn transfer_content(&self, cx: &mut Context<Self>) -> AnyElement {
         let plan = self.operation_plan.as_ref();
         let extracting = matches!(self.pending_operation, Some(FileOperation::Extract { .. }));
+        let direct = matches!(
+            self.pending_operation,
+            Some(FileOperation::Copy { .. } | FileOperation::Move { .. })
+        );
         let has_conflict = self.operation_conflict
             || plan.is_some_and(|plan| {
                 !extracting
@@ -163,20 +179,23 @@ impl Explorer {
                         .aria_label(self.t("同名项目处理", "Name conflict handling")).flex().flex_wrap().gap_2()
                         .children([
                             (ConflictStrategy::Abort, "停止并提示", "Stop and notify"),
-                            (ConflictStrategy::KeepBoth, "保留两者", "Keep both"),
+                            (ConflictStrategy::KeepBoth, "同时保留", "Keep both"),
                             (ConflictStrategy::Skip, "跳过", "Skip"),
                             (ConflictStrategy::Replace, "替换", "Replace"),
-                        ].into_iter().enumerate().map(|(index, (strategy, label, english))| {
+                        ].into_iter().enumerate().filter(|(_, (strategy, _, _))| !direct || *strategy != ConflictStrategy::Abort).map(|(index, (strategy, label, english))| {
                             MaterialButton::new(("conflict", index))
                                 .variant(if self.conflict == strategy { ButtonVariant::Tonal } else { ButtonVariant::Outlined })
                                 .button_size(ButtonSize::Small)
+                                .disabled(self.dialog_busy || (strategy == ConflictStrategy::Replace && self.transfer_replaces_source()))
                                 .child(self.t(label, english))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.conflict = strategy;
-                                    if let Some(operation) = this.pending_operation.clone() { this.prepare_with_clipboard(operation, this.clipboard_snapshot.clone(), cx); }
-                                }))
+                                .on_click(cx.listener(move |this, _, window, cx| this.resolve_transfer_conflict(strategy, window, cx)))
                                 .map(|button| crate::ui_test::probe(("conflict", index), button))
-                        }))))
+                        })))
+                    .when(direct, |d| d.child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(if self.transfer_replaces_source() {
+                        self.t("不能用文件替换自身，请选择同时保留或跳过。", "A file cannot replace itself. Choose Keep both or Skip.")
+                    } else {
+                        self.t("选择将应用于本次所有同名项目。替换会覆盖已有内容，无法撤销。", "Your choice applies to all name conflicts in this operation. Replacing overwrites existing contents and cannot be undone.")
+                    }))))
             })
             .into_any_element()
     }

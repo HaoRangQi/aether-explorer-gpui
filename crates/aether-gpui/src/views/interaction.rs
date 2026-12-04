@@ -14,6 +14,7 @@ use std::{
     path::PathBuf,
     rc::Rc,
 };
+mod directory_open;
 
 #[derive(Clone)]
 pub struct FileDrag {
@@ -36,13 +37,17 @@ impl Render for DragBadge {
             .child(self.0.clone())
     }
 }
+type RowBounds = Rc<RefCell<HashMap<(u64, EntryKey), Bounds<Pixels>>>>;
+
 #[derive(Default)]
 pub struct PointerState {
-    pub rows: Rc<RefCell<HashMap<EntryKey, Bounds<Pixels>>>>,
+    directory_click_generation: u64,
+    pub rows: RowBounds,
+    pub context_target: crate::views::file_actions::FileActionTarget,
+    pub panes: Rc<RefCell<HashMap<usize, Bounds<Pixels>>>>,
     pub marquee: Option<Marquee>,
     pub pending_drop: Option<(Vec<PathBuf>, PathBuf)>,
     pub viewport: Rc<RefCell<Bounds<Pixels>>>,
-    pub grid: crate::state::layout::GridMetrics,
     pub zoom_scroll: crate::state::view_zoom::WheelZoom,
 }
 pub struct Marquee {
@@ -61,12 +66,12 @@ impl Marquee {
     }
 }
 impl Explorer {
-    pub fn drag_files(&self, entry: &FileEntry, cx: &Context<Self>) -> FileDrag {
-        let selected = self.selected();
+    pub fn drag_files(&self, pane_index: usize, entry: &FileEntry, cx: &Context<Self>) -> FileDrag {
+        let pane = &self.tab().panes[pane_index];
         FileDrag {
             source: cx.entity_id(),
-            entries: if selected.iter().any(|e| e.key == entry.key) {
-                selected
+            entries: if pane.selection.selected.contains(&entry.key) {
+                pane.selected_entries()
             } else {
                 vec![entry.clone()]
             }
@@ -155,23 +160,21 @@ impl Explorer {
             return;
         }
         let pane = self
-            .tab()
+            .pointer
             .panes
+            .borrow()
             .iter()
-            .position(|pane| {
-                pane.scroll
-                    .0
-                    .borrow()
-                    .base_handle
-                    .bounds()
-                    .contains(&event.position)
+            .find_map(|(index, bounds)| bounds.contains(&event.position).then_some(*index))
+            .or_else(|| {
+                self.tab()
+                    .panes
+                    .iter()
+                    .position(|pane| pane.scroll_viewport().contains(&event.position))
             })
-            .unwrap_or(self.tab().active_pane);
-        self.tab_mut().active_pane = pane;
-        let scroll = self.tab().pane().scroll.0.borrow();
-        let content_start =
-            event.position - scroll.base_handle.bounds().origin - scroll.base_handle.offset();
-        drop(scroll);
+            .unwrap_or(self.tab().active_pane());
+        self.activate_file_pane(pane, window, cx);
+        let state = self.tab().pane();
+        let content_start = event.position - state.scroll_viewport().origin - state.scroll_offset();
         let base = if event.modifiers.platform || event.modifiers.shift {
             self.tab().pane().selection.selected.clone()
         } else {
@@ -200,32 +203,35 @@ impl Explorer {
         let mut selected = marquee.base.clone();
         let pane = marquee.pane;
         let state = &self.tab().panes[pane];
-        let scroll = state.scroll.0.borrow();
-        let viewport = scroll.base_handle.bounds();
-        let mut offset = scroll.base_handle.offset();
+        let viewport = state.scroll_viewport();
+        let mut offset = state.scroll_offset();
         if event.position.y > viewport.bottom() - px(20.) {
             offset.y -= px(24.);
         }
         if event.position.y < viewport.top() + px(20.) {
             offset.y += px(24.);
         }
-        offset.y = offset.y.min(px(0.)).max(-scroll.base_handle.max_offset().y);
-        scroll.base_handle.set_offset(offset);
+        state.set_scroll_offset(offset);
+        let offset = state.scroll_offset();
         let end = event.position - viewport.origin - offset;
         let bounds = Bounds::from_corners(
             point(content_start.x.min(end.x), content_start.y.min(end.y)),
             point(content_start.x.max(end.x), content_start.y.max(end.y)),
         );
-        if self.tab().mode == crate::state::ViewMode::Grid {
-            let metrics = self.pointer.grid;
+        if self.tab().mode_for(pane) == crate::state::ViewMode::Grid {
+            let metrics = state.grid_metrics;
             let columns = metrics.columns.max(1);
             let (width, height, gap) = (metrics.width, metrics.height, metrics.gap);
             for (index, key) in state.projected.keys.iter().enumerate() {
+                let (column, top) = state.grid_layout.as_ref().map_or_else(
+                    || (index % columns, (index / columns) as f32 * metrics.pitch()),
+                    |layout| {
+                        let position = layout.positions[index];
+                        (position.column, layout.tops[position.row])
+                    },
+                );
                 let row = Bounds::new(
-                    point(
-                        px(metrics.inset + (index % columns) as f32 * (width + gap)),
-                        px((index / columns) as f32 * (height + gap)),
-                    ),
+                    point(px(metrics.inset + column as f32 * (width + gap)), px(top)),
                     size(px(width), px(height)),
                 );
                 if bounds.intersects(&row) {
@@ -233,7 +239,7 @@ impl Explorer {
                 }
             }
         } else {
-            let pitch = self.row_pitch();
+            let pitch = self.row_pitch_for(pane);
             for (index, item) in state.projected.rows.iter().enumerate() {
                 let crate::state::projection::Row::Entry(entry) = item else {
                     continue;
@@ -247,7 +253,6 @@ impl Explorer {
                 }
             }
         }
-        drop(scroll);
         if let Some(pane) = self.tab_mut().panes.get_mut(pane) {
             pane.selection.selected = selected;
         }
@@ -258,6 +263,16 @@ impl Explorer {
             self.load_preview(window, cx);
             cx.notify();
         }
+    }
+    pub(crate) fn cancel_file_resize(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.assets.column_resize.is_none() && self.assets.list_column_resize.is_none() {
+            return false;
+        }
+        self.assets.column_resize = None;
+        self.assets.column_width_preview = None;
+        self.assets.list_column_resize = None;
+        cx.notify();
+        true
     }
     /// This is the file-pane key handler. The input widgets have their own
     /// focus handles, so typing/editing can never enter this selection path.
@@ -271,10 +286,7 @@ impl Explorer {
             return;
         }
         let key = event.keystroke.key.as_str();
-        if key == "escape" && self.assets.column_resize.is_some() {
-            self.assets.column_resize = None;
-            self.assets.column_width_preview = None;
-            cx.notify();
+        if key == "escape" && self.cancel_file_resize(cx) {
             cx.stop_propagation();
             return;
         }
@@ -284,7 +296,7 @@ impl Explorer {
         }
         if let Some(steps) = crate::state::view_zoom::key_step(key, modifiers.shift) {
             self.pointer.zoom_scroll.reset();
-            self.step_view_zoom(self.tab().mode, steps, cx);
+            self.step_view_zoom(self.tab().mode(), steps, cx);
             cx.stop_propagation();
             return;
         }
@@ -300,17 +312,24 @@ impl Explorer {
         });
         let index = match key {
             "up" | "left" | "down" | "right" | "home" | "end" => {
-                let columns = if self.tab().mode == crate::state::ViewMode::Grid {
-                    self.assets.grid_columns.max(1)
+                if pane.uses_grouped_grid() {
+                    pane.grid_layout
+                        .as_ref()
+                        .unwrap()
+                        .navigation_index(current, key)
                 } else {
-                    1
-                };
-                crate::views::shortcut_rules::navigation_index(
-                    current,
-                    pane.projected.keys.len(),
-                    columns,
-                    key,
-                )
+                    let columns = if self.tab().mode() == crate::state::ViewMode::Grid {
+                        pane.scroll_columns.max(1)
+                    } else {
+                        1
+                    };
+                    crate::views::shortcut_rules::navigation_index(
+                        current,
+                        pane.projected.keys.len(),
+                        columns,
+                        key,
+                    )
+                }
             }
             _ if key.chars().count() == 1 && key.chars().all(char::is_alphanumeric) => {
                 let cycling =
@@ -351,6 +370,9 @@ impl Explorer {
         cx.stop_propagation();
     }
     pub fn default_location(&self) -> Location {
+        if self.settings.string("defaultHomePath") == "aether://home" {
+            return Location::Local(self.paths.home.clone());
+        }
         self.settings
             .local_path("defaultHomePath")
             .map(Location::Local)
@@ -362,16 +384,23 @@ impl Explorer {
         }
         let location = self.default_location();
         if self.settings.bool("enableMultiWindow") {
-            if let Err(e) =
-                crate::app::open_window(self.services.clone(), self.paths.clone(), location, cx)
-            {
-                self.error = Some(e.to_string());
+            let open = if self.settings.string("defaultHomePath") == "aether://home" {
+                crate::app::open_home_window
+            } else {
+                crate::app::open_window
+            };
+            if let Err(e) = open(self.services.clone(), self.paths.clone(), location, cx) {
+                self.error = Some(crate::i18n::display_error(e));
                 cx.notify();
             }
         } else {
             self.path_editing = false;
             self.new_tab(location, window, cx);
-            self.focus.focus(window, cx);
+            if self.settings.string("defaultHomePath") == "aether://home" {
+                self.show_home(window, cx);
+            } else {
+                self.focus.focus(window, cx);
+            }
         }
     }
     pub fn request_quit(&mut self, cx: &mut Context<Self>) {
@@ -403,9 +432,15 @@ impl Explorer {
     pub fn clear_recent_entries(&mut self, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.clear_recents().map_err(|e| e.to_string()),
+            move || store.clear_recents().map_err(crate::i18n::UiError::from),
             |this, result, cx| match result {
-                Ok(()) => this.load_active(cx),
+                Ok(()) => {
+                    if this.page == Page::Home {
+                        this.refresh_home_recents(cx);
+                    } else {
+                        this.load_active(cx);
+                    }
+                }
                 Err(e) => this.error = Some(e),
             },
             cx,
@@ -414,10 +449,16 @@ impl Explorer {
     pub fn remember_recent(&self, location: Location, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.record_recent(&location).map_err(|e| e.to_string()),
-            |this, result, _| {
+            move || {
+                store
+                    .record_recent(&location)
+                    .map_err(crate::i18n::UiError::from)
+            },
+            |this, result, cx| {
                 if let Err(e) = result {
                     this.error = Some(e)
+                } else if this.page == Page::Home {
+                    this.refresh_home_recents(cx);
                 }
             },
             cx,

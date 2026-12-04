@@ -4,16 +4,11 @@ use crate::{app::*, state::Page, views::shortcut_rules};
 use gpui_kit::{prelude::*, *};
 
 actions!(aether, [DuplicateFiles, CopySelectedPaths]);
+mod bindings;
+pub(crate) use bindings::apply as apply_settings;
 
 pub fn register(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("cmd-t", NewTab, Some("Explorer")),
-        KeyBinding::new("cmd-down", OpenSelection, Some("FilePane")),
-        KeyBinding::new("delete", TrashFiles, Some("FilePane")),
-        KeyBinding::new("cmd-d", DuplicateFiles, Some("FilePane")),
-        KeyBinding::new("cmd-shift-c", CopySelectedPaths, Some("FilePane")),
-        KeyBinding::new("f5", Refresh, Some("Explorer")),
-    ]);
+    bindings::register(cx);
 }
 
 impl Explorer {
@@ -39,7 +34,11 @@ impl Explorer {
         }
         self.path_editing = false;
         self.new_tab(self.default_location(), window, cx);
-        self.focus.focus(window, cx);
+        if self.settings.string("defaultHomePath") == "aether://home" {
+            self.show_home(window, cx);
+        } else {
+            self.focus.focus(window, cx);
+        }
     }
 
     pub fn request_close_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -58,13 +57,7 @@ impl Explorer {
             }
             CloseRequest::CloseTab => {
                 self.path_editing = false;
-                if self.tabs.len() == 1 {
-                    self.close_tab(window, cx);
-                } else {
-                    self.tabs.remove(self.active_tab);
-                    self.active_tab = self.active_tab.min(self.tabs.len() - 1);
-                    self.activate_tab(self.active_tab, window, cx);
-                }
+                self.close_tab(window, cx);
             }
         }
     }

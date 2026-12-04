@@ -1,12 +1,16 @@
 use crate::app::{Dialog, Explorer};
 use aether_core::{CollectionId, ConflictStrategy, Location, operations::FileOperation};
-use aether_platform_macos::{
-    dialogs,
-    terminal::{self, ExtensionAction},
-    workspace,
-};
+use aether_platform_macos::{dialogs, workspace};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
+mod terminal;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FileActionTarget {
+    Selection,
+    #[default]
+    Directory,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(i64)]
@@ -41,9 +45,22 @@ pub enum FileAction {
     Refresh,
     CopyTo,
     MoveTo,
+    Share,
+    AddToTray,
+    SelectAll,
+    DeselectAll,
+    InvertSelection,
+    PermanentDelete,
 }
 impl Explorer {
     pub(super) fn file_actions(&self) -> Vec<(FileAction, String, &'static str, bool)> {
+        self.file_actions_for(FileActionTarget::Selection)
+    }
+
+    pub(super) fn file_actions_for(
+        &self,
+        target: FileActionTarget,
+    ) -> Vec<(FileAction, String, &'static str, bool)> {
         use FileAction::*;
         let selected = self.selected();
         let has = !selected.is_empty();
@@ -57,8 +74,26 @@ impl Explorer {
         let trashable = local && selected.iter().all(|e| e.capabilities.trash);
         let directory = self.local_directory().is_some();
         let single = selected.len() == 1;
-        let can_open_context = self.context_open_location().is_some();
+        let can_open_context = self.context_open_location(target).is_some();
         vec![
+            (
+                SelectAll,
+                self.t("全选", "Select all"),
+                "select_all",
+                !self.tab().pane().projected.keys.is_empty(),
+            ),
+            (
+                DeselectAll,
+                self.t("取消选择", "Deselect all"),
+                "deselect",
+                has,
+            ),
+            (
+                InvertSelection,
+                self.t("反选", "Invert selection"),
+                "flip_to_back",
+                !self.tab().pane().projected.keys.is_empty(),
+            ),
             (
                 Open,
                 self.t("打开", "Open"),
@@ -92,6 +127,12 @@ impl Explorer {
             (Copy, self.t("复制", "Copy"), "content_copy", copyable),
             (Cut, self.t("剪切", "Cut"), "content_cut", movable),
             (
+                AddToTray,
+                self.t("加入暂存区…", "Add to file tray…"),
+                "inventory_2",
+                copyable,
+            ),
+            (
                 CopyTo,
                 self.t("复制到…", "Copy to…"),
                 "drive_file_move",
@@ -107,7 +148,12 @@ impl Explorer {
                 Paste,
                 self.t("粘贴到此处", "Paste here"),
                 "content_paste",
-                directory,
+                directory
+                    && self
+                        .native_clipboard
+                        .borrow_mut()
+                        .read_files()
+                        .is_ok_and(|files| files.is_some()),
             ),
             (
                 Duplicate,
@@ -148,7 +194,7 @@ impl Explorer {
                 Terminal,
                 self.t("在终端中打开", "Open in Terminal"),
                 "terminal",
-                directory || local,
+                directory || (target == FileActionTarget::Selection && local),
             ),
             (Info, self.t("查看简介", "Get info"), "info", has),
             (
@@ -188,6 +234,14 @@ impl Explorer {
                 local,
             ),
             (
+                Share,
+                self.t("共享…", "Share…"),
+                "ios_share",
+                local
+                    && !self.share_pending
+                    && selected.iter().all(|entry| entry.identity.is_some()),
+            ),
+            (
                 CopyPaths,
                 self.t("复制文件路径", "Copy file paths"),
                 "link",
@@ -213,11 +267,12 @@ impl Explorer {
                 trashable,
             ),
             (
-                AI,
-                self.t("AI 文件助手", "AI file assistant"),
-                "auto_awesome",
-                directory || local,
+                PermanentDelete,
+                self.t("永久删除…", "Delete permanently…"),
+                "delete_forever",
+                trashable && selected.iter().all(|entry| entry.identity.is_some()),
             ),
+            (AI, self.t("AI 助手", "AI assistant"), "auto_awesome", true),
             (
                 History,
                 self.t("操作历史", "Operation history"),
@@ -225,10 +280,18 @@ impl Explorer {
                 true,
             ),
         ]
+        .into_iter()
+        .filter(|(action, _, _, _)| {
+            *action != PermanentDelete || self.settings.bool("enablePermanentDelete")
+        })
+        .collect()
     }
 
     /// The original menu opens folders themselves and files' containing folder.
-    fn context_open_location(&self) -> Option<Location> {
+    fn context_open_location(&self, target: FileActionTarget) -> Option<Location> {
+        if target == FileActionTarget::Directory {
+            return Some(self.tab().pane().location.clone());
+        }
         let selected = self.selected();
         let Some(entry) = selected.first() else {
             return Some(self.tab().pane().location.clone());
@@ -270,15 +333,42 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.file_action_enabled(action) {
+        self.run_file_action_for(action, FileActionTarget::Selection, window, cx);
+    }
+
+    pub(super) fn run_file_action_for(
+        &mut self,
+        action: FileAction,
+        target: FileActionTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.dialog.is_some()
+            || !self
+                .file_actions_for(target)
+                .iter()
+                .any(|(candidate, _, _, enabled)| *candidate == action && *enabled)
+        {
             return;
         }
         self.more_menu = false;
         use FileAction::*;
         match action {
+            SelectAll | DeselectAll | InvertSelection => {
+                let pane = self.tab_mut().pane_mut();
+                match action {
+                    SelectAll => pane.selection.all(&pane.projected.keys),
+                    DeselectAll => pane.selection.clear(),
+                    InvertSelection => pane.selection.invert(&pane.projected.keys),
+                    _ => unreachable!(),
+                }
+                self.focus.focus(window, cx);
+                self.load_preview(window, cx);
+            }
+            AddToTray => self.open_file_trays(true, window, cx),
             Open => self.open_selected(window, cx),
             OpenInTab | OpenInWindow => {
-                let Some(location) = self.context_open_location() else {
+                let Some(location) = self.context_open_location(target) else {
                     return;
                 };
                 if action == OpenInTab {
@@ -287,10 +377,11 @@ impl Explorer {
                 } else if let Err(error) =
                     crate::app::open_window(self.services.clone(), self.paths.clone(), location, cx)
                 {
-                    self.error = Some(error.to_string());
+                    self.error = Some(crate::i18n::display_error(error));
                 }
             }
             QuickLook => self.quick_look(cx),
+            Share => self.share_selected(window, cx),
             AI => self.show_dialog(Dialog::AI, window, cx),
             History => self.open_history(cx),
             Refresh => self.load_active(cx),
@@ -306,12 +397,13 @@ impl Explorer {
                     .and_then(|e| e.path.parent())
                     .map(|p| p.to_owned())
                 {
-                    self.conflict = ConflictStrategy::KeepBoth;
-                    self.prepare(
+                    self.prepare_transfer_operation(
                         FileOperation::Copy {
                             sources: self.selected().into_iter().map(|e| e.path).collect(),
                             target_dir,
                         },
+                        None,
+                        ConflictStrategy::KeepBoth,
                         window,
                         cx,
                     );
@@ -332,12 +424,15 @@ impl Explorer {
                         for location in locations {
                             store
                                 .set_favorite(&location, false)
-                                .map_err(|e| e.to_string())?;
+                                .map_err(crate::i18n::UiError::from)?;
                         }
                         Ok(())
                     },
                     |this, result, cx| match result {
-                        Ok(()) => this.load_active(cx),
+                        Ok(()) => {
+                            this.refresh_sidebar_tags(cx);
+                            this.load_active(cx);
+                        }
                         Err(error) => this.error = Some(error),
                     },
                     cx,
@@ -347,7 +442,8 @@ impl Explorer {
                 self.show_dialog(Dialog::Tag, window, cx);
             }
             Compress => self.show_dialog(Dialog::Compress, window, cx),
-            Trash => self.show_dialog(Dialog::Trash, window, cx),
+            Trash => self.trash_selected(window, cx),
+            PermanentDelete => self.begin_permanent_delete(window, cx),
             Extract => self.native_dialog_in(
                 dialogs::choose_directory(self.local_directory().as_deref()),
                 window,
@@ -366,7 +462,7 @@ impl Explorer {
                         }
                     }
                     Ok(None) => {}
-                    Err(error) => this.error = Some(error.to_string()),
+                    Err(error) => this.error = Some(crate::i18n::display_error(error)),
                 },
             ),
             Reveal => {
@@ -376,7 +472,7 @@ impl Explorer {
                     .map(|e| e.path)
                     .collect::<Vec<_>>();
                 self.job(
-                    move || workspace::reveal(&paths).map_err(|e| e.to_string()),
+                    move || workspace::reveal(&paths).map_err(crate::i18n::UiError::from),
                     |this, result, _| {
                         if let Err(error) = result {
                             this.error = Some(error)
@@ -387,11 +483,11 @@ impl Explorer {
             }
             OpenWith => {
                 if let Err(error) = self.load_open_with_applications() {
-                    self.error = Some(error.to_string());
+                    self.error = Some(crate::i18n::display_error(error));
                 }
                 self.show_dialog(Dialog::OpenWith, window, cx);
             }
-            Terminal => self.open_configured_terminal(window, cx),
+            Terminal => self.open_configured_terminal(target, cx),
             Hidden => self.set_setting(
                 "showHiddenFiles",
                 (!self.settings.bool("showHiddenFiles")).into(),
@@ -411,7 +507,7 @@ impl Explorer {
                     .collect::<Vec<_>>()
                     .join("\n");
                 if let Err(error) = self.native_clipboard.borrow_mut().write_text(&text) {
-                    self.error = Some(error.to_string())
+                    self.error = Some(crate::i18n::display_error(error))
                 } else {
                     self.show_notice(self.t("已复制到剪贴板", "Copied to clipboard"), cx);
                 }
@@ -433,19 +529,20 @@ impl Explorer {
         let store = self.services.store.clone();
         self.job(
             move || {
-                let favorites = store.favorites().map_err(|error| error.to_string())?;
+                let favorites = store.favorites().map_err(crate::i18n::UiError::from)?;
                 let enabled = !locations
                     .iter()
                     .all(|location| favorites.contains(location));
                 for location in locations {
                     store
                         .set_favorite(&location, enabled)
-                        .map_err(|error| error.to_string())?;
+                        .map_err(crate::i18n::UiError::from)?;
                 }
                 Ok(enabled)
             },
             |this, result, cx| match result {
                 Ok(enabled) => {
+                    this.refresh_sidebar_tags(cx);
                     this.show_notice(
                         if enabled {
                             this.t("已添加到收藏", "Added to Favorites")
@@ -465,59 +562,6 @@ impl Explorer {
             },
             cx,
         );
-    }
-    fn open_configured_terminal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let current = self.local_directory().or_else(|| {
-            self.selected()
-                .first()
-                .and_then(|e| e.path.parent())
-                .map(|p| p.to_owned())
-        });
-        let Some(current) = current else {
-            return;
-        };
-        let mut lines = Vec::new();
-        if self.settings.bool("terminalCommandsEnabled") {
-            for key in ["customTerminalCommand", "terminalArgs"] {
-                let line = self.settings.string(key);
-                if !line.trim().is_empty() {
-                    lines.push(line.to_owned());
-                }
-            }
-            if let Some(scripts) = self.settings.values["terminalScripts"].as_array() {
-                lines.extend(
-                    scripts
-                        .iter()
-                        .filter(|s| s["enabled"] == true && s["pendingReview"] != true)
-                        .filter_map(|s| s["script"].as_str().map(str::to_owned)),
-                );
-            }
-        }
-        let action = ExtensionAction {
-            id: "terminal-open".into(),
-            label: self.t("在终端中打开", "Open in Terminal"),
-            enabled: true,
-            action_type: "terminal".into(),
-            terminal_app: self.settings.string("terminalApp").into(),
-            terminal_args: lines.join("\n"),
-            command: String::new(),
-            url_template: String::new(),
-            working_directory: "selection".into(),
-            confirm_execution: !lines.is_empty(),
-            pending_review: false,
-        };
-        let selection = self.selected().first().map(|e| e.path.clone());
-        match terminal::prepare_extension(&action, selection.as_deref(), &current) {
-            Ok(plan) => {
-                self.extension.plan = Some(plan);
-                if action.confirm_execution {
-                    self.show_dialog(Dialog::ExtensionRun, window, cx);
-                } else {
-                    self.execute_extension(cx);
-                }
-            }
-            Err(error) => self.error = Some(error.to_string()),
-        }
     }
     pub fn render_open_with(&self, cx: &mut Context<Self>) -> AnyElement {
         let content = div()
@@ -630,7 +674,7 @@ impl Explorer {
                                 Ok(Some(app)) => this.open_with_application(app, false, cx),
                                 Ok(None) => {}
                                 Err(error) => {
-                                    this.error = Some(error.to_string());
+                                    this.error = Some(crate::i18n::display_error(error));
                                     cx.notify();
                                 }
                             },
@@ -661,7 +705,7 @@ impl Explorer {
                         workspace::open_with_options(&paths[0]).unwrap_or_default();
                     self.show_notice(self.t("默认应用已更新", "Default application updated"), cx);
                 }
-                Err(error) => self.error = Some(error.to_string()),
+                Err(error) => self.error = Some(crate::i18n::display_error(error)),
             }
             cx.notify();
         } else {
@@ -691,11 +735,17 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         self.job(
-            move || workspace::open_with(&paths, &application).map_err(|e| e.to_string()),
-            |this, result, _| {
-                if let Err(error) = result {
-                    this.error = Some(error);
+            move || {
+                workspace::open_with(&paths, &application).map_err(crate::i18n::UiError::from)?;
+                Ok(paths)
+            },
+            |this, result, cx| match result {
+                Ok(paths) => {
+                    for path in paths {
+                        this.remember_recent(Location::Local(path), cx);
+                    }
                 }
+                Err(error) => this.error = Some(error),
             },
             cx,
         );

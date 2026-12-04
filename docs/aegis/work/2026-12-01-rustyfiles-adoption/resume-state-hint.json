@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-rustyfiles-adoption",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-01-rustyfiles-adoption/todo-checkpoint-draft.json",
+  "resumeInstruction": "读取原研究/规格及本检查点，核对develop工作树；三项采纳实现与专项证据已完成，先运行最终workspace/Clippy/fmt/docs门禁，再复核diff。",
+  "knownPartialWork": [
+    "核实23项源码机制/许可及Aether差距",
+    "兼容投影优化：确定性预算RED/GREEN、release全样本、206测试、Clippy/fmt、15原生检查",
+    "读取期间watcher失效合并：Pane状态和原生标签窗口回归",
+    "Quick Jump：收藏/最近/跨窗口tab候选与900x600浅深色原生场景"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-01-rustyfiles-adoption/10-intent.md",
+    "docs/aegis/work/2026-12-01-rustyfiles-adoption/20-checkpoint.md",
+    "docs/aegis/work/2026-12-01-rustyfiles-adoption/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "23条研究候选均已产品实现；安全重试、持久暂存篮和路径级局部刷新仍未实现",
+    "isolated visual-test binary equals normal build 8; normal app package remains untouched",
+    "竞品Windows性能数字代表Aether或macOS行为"
+  ]
+}

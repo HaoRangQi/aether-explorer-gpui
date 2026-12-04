@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 8923,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/home-tiles-followup/new-tab-verified/profile/interaction-1796313117451",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "top-plus-single-click-creates-one-default-home-tab-after-system-interval",
+    "top-plus-single-click-honors-custom-default-directory",
+    "top-plus-enter-space-and-cmd-t-create-one-default-tab-immediately",
+    "top-plus-double-click-creates-one-current-location-window-without-stray-tab-or-triple-duplicate",
+    "top-plus-second-press-cancels-first-click-even-when-held-past-the-system-interval"
+  ],
+  "error": null
+}

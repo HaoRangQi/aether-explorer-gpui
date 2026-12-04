@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-02-directory-delivery-and-paint.md",
+    "docs/evidence/directory-responsiveness.md"
+  ],
+  "whyRelevant": "Baseline read-set requires agent review.",
+  "missingAuthority": []
+}

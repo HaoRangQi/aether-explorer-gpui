@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root owns storage/consumer implementation; snapshot_baseline owns native evidence"
+  ],
+  "invariants": [
+    "RequestKey与外层Arc身份仍共同拒绝过期结果；索引保留原始枚举序"
+  ],
+  "compatBoundary": "保持排序筛选分组、选择、滚动、watcher、部分失败与跨窗语义",
+  "nonGoals": []
+}

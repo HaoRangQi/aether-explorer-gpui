@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "elapsed_ms": 21838,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/file-trays-final-native/dual-pane/interaction-1796262537080",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "fourth view button opens dual panes",
+    "same-path panes keep separate geometry and selection",
+    "keyboard pane switching and independent navigation histories",
+    "search follows focus and inactive completion keeps its target pane",
+    "cross-pane copy uses preflight and confirmation; cancellation is inert",
+    "cross-pane move and conflicts reuse recorded tasks and update both panes",
+    "closing and reopening restores both panes and their active side",
+    "900x600 and 1200x800 panes fit without overlap",
+    "each pane scrolls independently without stealing keyboard focus",
+    "single mode keeps the active directory and Command-4 restores dual layout"
+  ],
+  "error": null
+}

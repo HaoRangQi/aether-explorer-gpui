@@ -19,6 +19,7 @@ pub enum ActionKind {
     Trash,
     Compress,
     Extract,
+    Delete,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ItemOutcome {
@@ -32,6 +33,7 @@ pub enum ItemOutcome {
     SkippedConflict,
     Failed,
     Cancelled,
+    Deleted,
 }
 impl ItemOutcome {
     pub fn succeeded(self) -> bool {
@@ -43,6 +45,7 @@ impl ItemOutcome {
                 | Self::Renamed
                 | Self::Created
                 | Self::Trashed
+                | Self::Deleted
         )
     }
     pub fn skipped(self) -> bool {

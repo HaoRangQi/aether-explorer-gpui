@@ -1,8 +1,11 @@
 mod copy;
+mod delete;
 pub(crate) mod execute;
+mod extract;
 mod plan;
 pub(crate) mod staging;
 mod transfer;
+pub use delete::{DeletionSummary, prepare_permanent_delete};
 pub use execute::{execute_operation, execute_recorded_operation};
 pub use plan::*;
 pub use transfer::prepare_transfer;

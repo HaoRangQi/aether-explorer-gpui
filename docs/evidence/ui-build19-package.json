@@ -1,0 +1,42 @@
+{
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "version": "0.1.0",
+  "build": 19,
+  "pid": 23940,
+  "window": 139994,
+  "previous_pid": 7729,
+  "profile": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/md3-settings-20261203/preview-l3y00xez/profile",
+  "features": "default; no visual-test",
+  "architecture": "arm64",
+  "signature": "ad-hoc; codesign --verify --deep --strict passed",
+  "plist": "plutil -lint passed",
+  "backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before UI build19.app",
+  "schema_before": 4,
+  "schema_after": 4,
+  "settings_revision": 112,
+  "settings_preserved": true,
+  "settings_at_launch": {
+    "mode": "light",
+    "fontFamily": "system",
+    "fontSize": 14,
+    "fontWeight": 400,
+    "language": "zh",
+    "terminalApp": "/Applications/Otty.app",
+    "defaultHomePath": "aether://home",
+    "gridZoom": 120
+  },
+  "stdout_bytes": 0,
+  "stderr_bytes": 143,
+  "log_note": "stderr contains a macOS TSM caps-lock diagnostic; no application error observed",
+  "launch": "exact executable and original profile checked after startup; Home loaded and native menu opened/cancelled",
+  "visual_verified": true,
+  "screenshot": "/tmp/aether-review19-package/loaded.png",
+  "native_menu_screenshot": "/tmp/aether-review19-package/native-menu-popup.png",
+  "bounds": {
+    "Width": 1200,
+    "Height": 801
+  },
+  "startup_check": "initial fixed 3-second lsof check ran before database startup; later exact process/profile readback passed without restart",
+  "smb_validation": "address, saved reconnection and multiple mounted shares validated using isolated fixtures; real NAS authentication/network compatibility not tested",
+  "recovery": "Stop only the build19 PID listed in package.json after executable/profile checks. Preserve the build19 bundle, move the before UI build19 bundle back to the main application path, and launch its Contents/MacOS/aether-gpui with AETHER_GPUI_DATA_DIR=/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/md3-settings-20261203/preview-l3y00xez/profile. Keep the latest schema4 profile; do not restore old settings snapshots."
+}

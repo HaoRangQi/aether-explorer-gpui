@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "elapsed_ms": 36996,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/ui-followups-toggle-final/profile/interaction-1796367107170",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "blank-context-click-preserves-selection-and-ai-file-scope",
+    "ai-input-starts-with-three-lines-and-enter-inserts-newline",
+    "ai-input-drag-expands-shrinks-and-releases",
+    "file-paste-enabled-state-follows-real-clipboard-content",
+    "archive-default-name-submits-directly-without-second-confirmation",
+    "archive-custom-name-validation-and-conflict-preserve-existing-output",
+    "trash-runs-directly-and-keeps-unselected-files",
+    "direct-trash-records-success-and-honors-platform-restoration-capability",
+    "all-eight-visible-and-optional-column-headers-sort-in-both-directions",
+    "toolbar-preview-and-hidden-toggles-show-active-state-and-follow-panel-close"
+  ],
+  "error": null
+}

@@ -4,18 +4,25 @@ use crate::{
     theme,
     views::{icon, scrollbars},
 };
-use gpui_kit::{
-    base::input::{InputEvent, InputState},
-    prelude::*,
-    *,
-};
+use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 use serde_json::Value;
 mod appearance;
 mod catalogs;
-mod diagnostics;
+mod colors;
+pub(crate) mod diagnostics;
+mod files;
+mod guide;
+mod list_columns;
 mod maintenance;
+mod motion;
+mod numeric;
 mod presentation;
+mod scripts;
+mod shortcuts;
+mod text_edit;
+pub(crate) use text_edit::PreferenceEdit;
+mod theme_preview;
 mod zoom;
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -46,106 +53,15 @@ impl Explorer {
             ("auto_awesome", "AI 提供商", "AI providers"),
             ("shield", "权限与诊断", "Privacy & diagnostics"),
             ("info", "关于与更新", "About"),
+            ("menu_book", "操作指南", "Operation guide"),
         ];
-        let mut body = div().w_full().min_w_0().flex().flex_col().gap_5();
+        let mut body = div().w_full().min_w_0().flex().flex_col().gap_4();
         match self.settings_section {
             0 => {
                 body = body.child(self.render_appearance_settings(window, cx));
             }
             1 => {
-                let mut browsing =
-                    self.settings_group("folder", "浏览习惯", "Browsing preferences");
-                for (key, label, description) in [
-                    (
-                        "alternatingFileRows",
-                        "交替高亮文件",
-                        "用轻微底色区分相邻文件行",
-                    ),
-                    (
-                        "showHiddenFiles",
-                        "显示隐藏文件",
-                        "包括以 . 开头的文件和文件夹",
-                    ),
-                    (
-                        "showPreviewPanel",
-                        "显示预览面板",
-                        "选中文件时查看元数据与内容",
-                    ),
-                    (
-                        "enableSpacePreview",
-                        "空格快速查看",
-                        "使用 macOS Quick Look 预览文件",
-                    ),
-                    (
-                        "showFolderSizeInList",
-                        "估算文件夹大小",
-                        "仅在需要时估算可见文件夹",
-                    ),
-                    (
-                        "enableMultiWindow",
-                        "多窗口模式",
-                        "新建操作在独立窗口中打开",
-                    ),
-                ] {
-                    browsing = browsing.child(self.setting_switch(key, label, description, cx));
-                }
-                let locations = self
-                    .settings_group("home", "默认首页", "Default home")
-                    .child(self.setting_input("defaultHomePath", "默认首页", window, cx))
-                    .child(self.render_home_settings(cx));
-                let terminal = self
-                    .settings_group("terminal", "终端", "Terminal")
-                    .child(self.render_terminal_picker(cx))
-                    .child(self.setting_input("terminalArgs", "终端参数", window, cx))
-                    .child(self.setting_input(
-                        "customTerminalCommand",
-                        "自定义终端命令",
-                        window,
-                        cx,
-                    ));
-                let backup = self
-                    .settings_group("backup", "设置备份", "Settings backup")
-                    .child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .gap_3()
-                            .child(
-                                MaterialButton::new("export-settings")
-                                    .variant(ButtonVariant::Tonal)
-                                    .icon(icon("download"))
-                                    .child(tr("导出设置"))
-                                    .disabled(self.settings_saving || self.settings_dirty)
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.export_settings(cx)),
-                                    ),
-                            )
-                            .child(
-                                MaterialButton::new("import-settings")
-                                    .variant(ButtonVariant::Outlined)
-                                    .icon(icon("upload"))
-                                    .child(tr("导入设置"))
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.import_settings(cx)),
-                                    ),
-                            ),
-                    );
-                body = body
-                    .child(crate::ui_test::probe("settings-card-browsing", browsing))
-                    .child(crate::ui_test::probe("settings-card-home", locations))
-                    .child(
-                        terminal.map(|card| crate::ui_test::probe("settings-card-terminal", card)),
-                    )
-                    .child(self.render_file_interaction_settings(cx))
-                    .child(crate::ui_test::probe(
-                        "settings-card-backup",
-                        backup.child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .child(self.render_reset_preferences(cx)),
-                        ),
-                    ));
+                body = body.child(self.render_file_settings(window, cx));
             }
             2 => {
                 let features = self
@@ -161,27 +77,19 @@ impl Explorer {
                         "多窗口",
                         "同时管理不同文件夹",
                         cx,
-                    ))
-                    .child(
-                        MaterialButton::new("shortcut-help")
-                            .variant(ButtonVariant::Tonal)
-                            .icon(icon("keyboard"))
-                            .child(tr("查看全部快捷键"))
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.show_dialog(Dialog::Help, window, cx)
-                            })),
-                    );
+                    ));
                 let scripts = self
                     .settings_group("terminal", "终端启动脚本", "Terminal startup scripts")
                     .child(self.setting_switch(
                         "terminalCommandsEnabled",
                         "启用终端自定义命令",
-                        "打开终端时，先预览并确认将执行的命令。",
+                        "打开终端后自动执行已启用的命令，完成后可继续输入。",
                         cx,
                     ))
                     .child(self.render_script_settings(window, cx));
                 body = body
                     .child(crate::ui_test::probe("settings-card-features", features))
+                    .child(self.render_shortcut_settings(window, cx))
                     .child(crate::ui_test::probe("settings-card-scripts", scripts));
             }
             3 => {
@@ -197,13 +105,16 @@ impl Explorer {
                         Self::settings_surface().child(self.render_provider_settings(cx)),
                     ))
                     .child(
-                        self.settings_group("history", "AI 操作历史", "AI operation history")
-                            .child(self.setting_input(
+                        self.settings_group("history", "AI 文件操作历史", "AI file operation history")
+                            .child(Self::settings_connected_rows().child(self.setting_slider(
                                 "aiOpsHistoryRetentionDays",
-                                "历史保留天数 1–90",
+                                "历史保留天数",
                                 window,
                                 cx,
-                            )),
+                            ))),
+                    )
+                    .child(MaterialButton::new("settings-ai-history").variant(ButtonVariant::Tonal).icon(icon("history")).child(self.t("设置记录与回退", "Settings history and undo")).on_click(cx.listener(|this,_,window,cx| this.open_settings_history(window,cx))))
+                    .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("设置变更和备份保存在此 profile 中，不受文件历史保留天数影响。", "Settings changes and backups stay in this profile, independently of file history retention."))
                     );
             }
             5 => {
@@ -211,6 +122,9 @@ impl Explorer {
                     "settings-card-diagnostics",
                     Self::settings_surface().child(self.render_diagnostics(cx)),
                 ));
+            }
+            7 => {
+                body = body.child(self.render_operation_guide(window, cx));
             }
             _ => {
                 body = body
@@ -223,8 +137,8 @@ impl Explorer {
                             .child(icon("orbit").size(px(64.)).color(color(ColorRole::PRIMARY)))
                             .child(
                                 div()
-                                    .text_size(px(34.))
-                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_size(crate::theme::text_size(34.))
+                                    .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                                     .child("Aether Explorer"),
                             )
                             .child(format!(
@@ -235,7 +149,7 @@ impl Explorer {
                             ))
                             .child(
                                 div()
-                                    .text_size(px(15.))
+                                    .text_size(crate::theme::text_size(15.))
                                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                     .child(tr("一个自然、轻快的文件工作台。")),
                             ),
@@ -250,20 +164,22 @@ impl Explorer {
                                 match aether_platform_macos::updater::check_for_updates() {
                                     Ok(true) => this.show_notice(tr("正在检查软件更新…"), cx),
                                     Ok(false) => this.show_notice(tr("此构建尚未配置更新渠道"), cx),
-                                    Err(error) => this.error = Some(error.to_string()),
+                                    Err(error) => {
+                                        this.error = Some(crate::i18n::display_error(error))
+                                    }
                                 }
                                 cx.notify();
                             })),
                     )
                     .child(
                         div()
-                            .text_size(px(12.))
+                            .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child("Rust · GPUI · Material Design 3\nMIT License"),
                     );
             }
         }
-        if self.settings_section > 5 {
+        if self.settings_section == 6 {
             body = Self::settings_surface().child(body);
         }
         let descriptions = [
@@ -295,6 +211,10 @@ impl Explorer {
                 "查看版本与软件更新。",
                 "Version information and software updates.",
             ),
+            (
+                "从日常浏览到批量整理，按主题查看操作方法与当前快捷键。",
+                "Browse everyday actions, workflows and your current shortcuts by topic.",
+            ),
         ];
         let active = self.settings_section.min(sections.len() - 1);
         let (_, title_zh, title_en) = sections[active];
@@ -305,7 +225,9 @@ impl Explorer {
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&navigation_scroll)
-            .pr_3()
+            .pl_2()
+            .pr(px(scrollbars::GUTTER))
+            .py_2()
             .flex()
             .flex_col()
             .gap_1();
@@ -322,15 +244,15 @@ impl Explorer {
                         .px_3()
                         .pt_4()
                         .pb_2()
-                        .text_size(px(12.))
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_size(crate::theme::text_size(12.))
+                        .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .child(self.t(zh, en)),
                 );
             }
             let selected = index == self.settings_section;
             let ink = if selected {
-                color(ColorRole::ON_PRIMARY_CONTAINER)
+                color(ColorRole::ON_SECONDARY_CONTAINER)
             } else {
                 color(ColorRole::ON_SURFACE_VARIANT)
             };
@@ -343,18 +265,23 @@ impl Explorer {
                     })
                     .w_full()
                     .min_w_0()
-                    .h(px(46.))
+                    .h(px(40.))
                     .flex_shrink_0()
                     .justify_start()
                     .px_3()
                     .gap_3()
-                    .rounded(px(12.))
-                    .text_size(px(14.))
+                    .rounded(px(26.))
+                    .text_size(crate::theme::text_size(14.))
                     .text_color(ink)
-                    .when(selected, |button| {
-                        button.bg(color(ColorRole::PRIMARY_CONTAINER))
-                    })
-                    .icon(icon(symbol).size(px(20.)).color(ink))
+                    .child(crate::ui_test::probe(
+                        ("settings-nav-mark", index),
+                        crate::views::expressive::nav_mark(
+                            ("settings-nav-mark-shape", index),
+                            symbol,
+                            selected,
+                            ColorRole::PRIMARY,
+                        ),
+                    ))
                     .accessibility_label(self.t(zh, en))
                     .child(
                         div()
@@ -362,16 +289,13 @@ impl Explorer {
                             .min_w_0()
                             .truncate()
                             .text_color(ink)
-                            .font_weight(if selected {
+                            .font_weight(crate::theme::font_weight(if selected {
                                 FontWeight::SEMIBOLD
                             } else {
                                 FontWeight::NORMAL
-                            })
+                            }))
                             .child(self.t(zh, en)),
                     )
-                    .when(selected, |button| {
-                        button.child(icon("chevron_right").size(px(16.)).color(ink))
-                    })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.settings_section = index;
                         cx.notify();
@@ -379,6 +303,8 @@ impl Explorer {
                     .map(|element| crate::ui_test::probe(("settings-section", index), element)),
             );
         }
+        // 滚动内容末尾也保留阴影空间，避免最后一项贴住裁切边界。
+        navigation = navigation.child(div().h(px(8.)).flex_shrink_0());
         let heading = div()
             .min_w_0()
             .flex()
@@ -386,49 +312,58 @@ impl Explorer {
             .gap_2()
             .child(
                 div()
-                    .text_size(px(27.))
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_size(crate::theme::text_size(32.))
+                    .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
                     .child(self.t(title_zh, title_en)),
             )
             .child(
                 div()
-                    .text_size(px(14.))
+                    .text_size(crate::theme::text_size(14.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(description_zh, description_en)),
-            )
-            .child(
-                div()
-                    .pt_1()
-                    .text_size(px(12.))
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(
-                        "更改即时生效 · 输入项按 Enter 保存",
-                        "Changes apply immediately · Press Enter to save text fields",
-                    )),
             );
+        let content = motion::category_content(
+            self.settings_section,
+            div()
+                .w_full()
+                .min_w_0()
+                .max_w(px(1280.))
+                .flex()
+                .flex_col()
+                .gap_4()
+                .child(crate::ui_test::probe("settings-heading", heading))
+                .child(body),
+            window,
+            cx,
+        );
         div()
             .id("settings-page")
             .flex_1()
             .min_w_0()
             .min_h_0()
             .flex()
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
+            .bg(color(ColorRole::SURFACE_CONTAINER))
             .child(
                 div()
                     .w(px(210.))
                     .flex_shrink_0()
-                    .p_4()
+                    .p_3()
                     .flex()
                     .flex_col()
-                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                    .bg(color(ColorRole::SURFACE_CONTAINER))
                     .child(
                         MaterialButton::new("settings-back-to-files")
-                            .variant(ButtonVariant::Text)
+                            .variant(ButtonVariant::Filled)
                             .w_full()
+                            .h(px(40.))
                             .justify_start()
                             .icon(icon("arrow_back").size(px(20.)))
                             .child(self.t("返回文件", "Back to files"))
                             .on_click(cx.listener(|this, _, window, cx| {
+                                if this.tab().home {
+                                    this.show_home(window, cx);
+                                    return;
+                                }
                                 this.page = crate::state::Page::Files;
                                 this.focus.focus(window, cx);
                                 cx.notify();
@@ -440,8 +375,8 @@ impl Explorer {
                             .px_3()
                             .pt_4()
                             .pb_2()
-                            .text_size(px(22.))
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_size(crate::theme::text_size(22.))
+                            .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                             .child(self.t("设置", "Settings")),
                     )
                     .child(
@@ -474,20 +409,15 @@ impl Explorer {
                             .min_h_0()
                             .overflow_y_scroll()
                             .track_scroll(&content_scroll)
-                            .p_5()
-                            .pr_6()
+                            .p_4()
+                            .pr_5()
                             .child(
-                                div().w_full().flex().flex_col().items_center().child(
-                                    div()
-                                        .w_full()
-                                        .min_w_0()
-                                        .max_w(px(920.))
-                                        .flex()
-                                        .flex_col()
-                                        .gap_6()
-                                        .child(heading)
-                                        .child(body),
-                                ),
+                                div()
+                                    .w_full()
+                                    .flex()
+                                    .flex_col()
+                                    .items_center()
+                                    .child(content),
                             ),
                     )
                     .child(scrollbars::on_hover(
@@ -514,7 +444,7 @@ impl Explorer {
                                 &aether_platform_macos::MacTrash,
                                 &aether_core::OperationContext::default(),
                             )
-                            .map_err(|e| e.to_string())?;
+                            .map_err(crate::i18n::UiError::from)?;
                             if result
                                 .effects
                                 .iter()
@@ -525,8 +455,8 @@ impl Explorer {
                                 Err(result
                                     .effects
                                     .iter()
-                                    .find_map(|e| e.error.as_ref().map(ToString::to_string))
-                                    .unwrap_or_else(|| "Export did not complete".into()))
+                                    .find_map(|e| e.error.clone().map(crate::i18n::UiError::from))
+                                    .unwrap_or_else(|| "导出未完成，请重试。".into()))
                             }
                         },
                         |this, result, cx| match result {
@@ -538,7 +468,7 @@ impl Explorer {
                 }
                 Ok(None) => {}
                 Err(error) => {
-                    this.error = Some(error.to_string());
+                    this.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                 }
             },
@@ -557,7 +487,7 @@ impl Explorer {
                     this.job(
                         move || {
                             aether_core::import::inspect_import(&store, &paths)
-                                .map_err(|e| e.to_string())
+                                .map_err(crate::i18n::UiError::from)
                         },
                         |this, result, _| match result {
                             Ok(plan) => {
@@ -572,7 +502,7 @@ impl Explorer {
                     );
                 }
                 Err(error) => {
-                    this.error = Some(error.to_string());
+                    this.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                 }
             },

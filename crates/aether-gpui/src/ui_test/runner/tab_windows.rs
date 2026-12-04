@@ -3,6 +3,7 @@ use crate::views::tabs::ns_view;
 use aether_core::RequestKey;
 use aether_platform_macos::window_drag::{self as native, ScreenPoint, ScreenRect};
 
+pub(super) mod new_tab_button;
 pub(super) mod single_tab_transfer;
 pub(super) mod window_landing;
 
@@ -68,7 +69,7 @@ fn tab_center(
     })?
     .context("tab is not rendered")
 }
-fn windows(cx: &mut AsyncApp) -> Vec<(AnyWindowHandle, Entity<Explorer>)> {
+pub(super) fn windows(cx: &mut AsyncApp) -> Vec<(AnyWindowHandle, Entity<Explorer>)> {
     cx.update(|cx| {
         cx.global::<crate::views::native::Windows>()
             .0
@@ -182,10 +183,10 @@ pub(super) async fn run(
         .await;
     let before = inspect(handle, entity, cx, |this, _, _| {
         (
-            this.tab().query.clone(),
-            this.tab().history.clone(),
+            this.tab().browser().query.clone(),
+            this.tab().browser().history.clone(),
             this.tab().pane().selection.selected.clone(),
-            this.tab().mode,
+            this.tab().mode(),
             this.tab().pane().generation,
         )
     })?;
@@ -207,10 +208,10 @@ pub(super) async fn run(
     let after = inspect(detached, &detached_entity, cx, |this, _, _| {
         (
             this.tab().id,
-            this.tab().query.clone(),
-            this.tab().history.clone(),
+            this.tab().browser().query.clone(),
+            this.tab().browser().history.clone(),
             this.tab().pane().selection.selected.clone(),
-            this.tab().mode,
+            this.tab().mode(),
             this.tab().pane().generation,
             this.tab().pane().watching,
         )
@@ -250,6 +251,65 @@ pub(super) async fn run(
     )
     .await?;
     completed.push("directory changes refresh the transferred tab");
+
+    let (slow_request, active_read) = detached.update(cx, |_, _, cx| {
+        detached_entity.update(cx, |this, _| {
+            let tab_id = this.tab().id;
+            let request = this.tab_mut().pane_mut().begin(tab_id);
+            (request, this.tab().pane().cancel.clone())
+        })
+    })?;
+    let coalesced = detached.update(cx, |_, _, cx| {
+        detached_entity.update(cx, |this, cx| {
+            for _ in 0..8 {
+                this.request_watcher_refresh_for_test(0, cx);
+            }
+            let pane = this.tab().pane();
+            pane.generation == slow_request.generation && !active_read.is_cancelled()
+        })
+    })?;
+    ensure!(
+        coalesced,
+        "watcher invalidations cancelled or replaced the active directory read"
+    );
+    std::fs::write(root.join("late-during-refresh.txt"), "trailing refresh")?;
+    let generation_after_terminal = detached.update(cx, |_, _, cx| {
+        detached_entity.update(cx, |this, cx| {
+            this.directory_event_for_test(
+                aether_core::DirectoryEvent::Finished {
+                    request: slow_request,
+                    total: 0,
+                    warnings: Vec::new(),
+                },
+                cx,
+            );
+            this.tab().pane().generation
+        })
+    })?;
+    ensure!(
+        generation_after_terminal == slow_request.generation,
+        "watcher refresh superseded the completed read before its projection could commit"
+    );
+    wait(
+        detached,
+        &detached_entity,
+        cx,
+        "trailing refresh sees a change from the active read",
+        |this| {
+            this.tab().pane().generation == slow_request.generation + 1
+                && this.tab().pane().loading == LoadState::Ready
+                && this
+                    .tab()
+                    .pane()
+                    .entries
+                    .iter()
+                    .any(|entry| entry.display_name == "late-during-refresh.txt")
+        },
+    )
+    .await?;
+    completed.push(
+        "continuous directory changes retain the active read and coalesce one trailing refresh",
+    );
 
     place(
         detached,
@@ -453,7 +513,7 @@ pub(super) async fn run(
         .context("detached columns")?;
     ensure!(
         column_entity.read_with(cx, |this, _| this.tab().panes.len() == 2
-            && this.tab().mode == ViewMode::Columns
+            && this.tab().mode() == ViewMode::Columns
             && !this.tab().accepts(old_key)),
         "column chain or stale generation guard was lost"
     );
@@ -568,9 +628,9 @@ pub(super) async fn run(
                 .find(|e| e.display_name == "scroll-000.txt")
                 .unwrap()
                 .clone();
-            this.receive_directory(request, Ok(vec![entry]), cx);
+            this.receive_directory(request, Ok(vec![entry].into()), cx);
             // Compete with an old-list sort and a new search while replacement is pending.
-            this.tab_mut().query = "scroll-000".into();
+            this.tab_mut().browser_mut().query = "scroll-000".into();
             this.reproject(cx);
             let pane = this.tab().pane();
             pane.projected
@@ -600,7 +660,7 @@ pub(super) async fn run(
     .await?;
     guarded.update(cx, |_, _, cx| {
         guarded_entity.update(cx, |this, cx| {
-            this.tab_mut().query.clear();
+            this.tab_mut().browser_mut().query.clear();
             this.load_pane_contents(0, true, cx);
         })
     })?;

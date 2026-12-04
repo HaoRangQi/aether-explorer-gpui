@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 482,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/shortcuts-columns/profile/interaction-1796358779916",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "terminal-choice-history-and-runtime-keymap-survive-a-real-process-restart"
+  ],
+  "error": null
+}

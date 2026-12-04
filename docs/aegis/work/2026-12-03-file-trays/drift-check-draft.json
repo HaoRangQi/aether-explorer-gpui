@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-03-file-trays",
+  "taskIntentRef": "docs/aegis/work/2026-12-03-file-trays/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-03-file-trays.md"
+  ],
+  "scopeStatus": "已满足多个文件暂存区，不扩展其他任务",
+  "compatStatus": "既有执行器/剪贴板消费者回归通过；迁移具备旧版恢复路径",
+  "retirementStatus": "Store唯一持久事实，无新增兼容执行器；旧版本检查误用已移除",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

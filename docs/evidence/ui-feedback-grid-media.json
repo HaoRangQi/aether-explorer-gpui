@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 18832,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round5/grid-media/profile/interaction-1796303836191",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "all-visible-landscape-portrait-and-square-images-fill-the-card-before-selection",
+    "large-image-cards-preserve-theme-checkboxes-keyboard-range-and-zoom-focus",
+    "large-images-remain-visible-in-dual-and-directory-grouped-grids",
+    "Miller-keyboard-expansion-visible-scrollbar-drag-and-last-column-click",
+    "Miller-horizontal-scrollbar-keeps-dual-browser-offsets-independent",
+    "narrow-default-and-large-type-toolbars-keep-all-actions-visible-and-view-dual-preview-quick-jump-menus-operable"
+  ],
+  "error": null
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "workspace",
+  "type": "tests",
+  "source": "../remaining-wrapup-20261203/workspace-tests-final.log",
+  "summary": "cargo +1.99.1 test --workspace --locked --offline --features aether-gpui/ui-profiler 退出0；34套279通过、0失败、2既有忽略。",
+  "verifier": "codex:命令完成及日志计数"
+}

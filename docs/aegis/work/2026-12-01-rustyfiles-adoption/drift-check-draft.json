@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-rustyfiles-adoption",
+  "taskIntentRef": "docs/aegis/work/2026-12-01-rustyfiles-adoption/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/STATUS.md"
+  ],
+  "scopeStatus": "研究、投影优化、刷新合并和Quick Jump均保持原授权范围；剩余流程未偷偷扩展。",
+  "compatStatus": "排序/筛选/分组/原始身份、目录快照和Tab/Window执行链保持；Quick Jump不新增schema、索引或执行器。",
+  "retirementStatus": "投影比较器重复构造和watcher读中取消路径已移除；旧Store/Windows/Tab事实源保留为唯一owner。",
+  "newRiskSignals": [
+    "Quick Jump只覆盖已知位置；真实目录扫描/帧间隔仍未测量；局部刷新、历史安全重试和持久暂存篮不在本批。"
+  ],
+  "decision": "continue"
+}

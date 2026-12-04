@@ -28,6 +28,8 @@ pub(crate) struct Notice {
     pub(crate) deadline: Instant,
     serial: usize,
     pub(crate) action: Option<NoticeAction>,
+    paused_remaining: Option<Duration>,
+    pub(crate) failure: Option<String>,
 }
 
 pub(crate) fn remaining(deadline: Instant, now: Instant) -> f32 {
@@ -39,18 +41,57 @@ impl Explorer {
         self.notice.serial = self.notice.serial.wrapping_add(1);
         let deadline = Instant::now() + LIFETIME;
         self.notice.current = Some(Notice {
-            message,
+            message: crate::i18n::tr(&message),
             deadline,
             serial: self.notice.serial,
             action: None,
+            paused_remaining: None,
+            failure: None,
         });
-        // Replacing the owned task cancels the previous notice's timeout.
+        self.arm_notice_timer(cx);
+        cx.notify();
+    }
+
+    fn arm_notice_timer(&mut self, cx: &mut Context<Self>) {
+        self.notice.timer = None;
+        let Some(notice) = self
+            .notice
+            .current
+            .as_ref()
+            .filter(|notice| notice.paused_remaining.is_none())
+        else {
+            return;
+        };
+        let (deadline, serial) = (notice.deadline, notice.serial);
         self.notice.timer = Some(cx.spawn(async move |this, cx| {
             cx.background_executor()
                 .timer(deadline.saturating_duration_since(Instant::now()))
                 .await;
-            let _ = this.update(cx, |this, cx| this.dismiss_notice(cx));
+            let _ = this.update(cx, |this, cx| {
+                if this.notice.current.as_ref().is_some_and(|notice| {
+                    notice.serial == serial && notice.paused_remaining.is_none()
+                }) {
+                    this.dismiss_notice(cx);
+                }
+            });
         }));
+    }
+
+    fn hover_notice_close(&mut self, hovered: bool, cx: &mut Context<Self>) {
+        let Some(notice) = self.notice.current.as_mut() else {
+            return;
+        };
+        if hovered {
+            notice
+                .paused_remaining
+                .get_or_insert_with(|| notice.deadline.saturating_duration_since(Instant::now()));
+            self.notice.timer = None;
+        } else if let Some(remaining) = notice.paused_remaining.take() {
+            notice.deadline = Instant::now() + remaining;
+            self.notice.serial = self.notice.serial.wrapping_add(1);
+            notice.serial = self.notice.serial;
+            self.arm_notice_timer(cx);
+        }
         cx.notify();
     }
 
@@ -63,6 +104,7 @@ impl Explorer {
     pub(crate) fn render_notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let notice = self.notice.current.as_ref()?;
         let (deadline, serial) = (notice.deadline, notice.serial);
+        let paused_remaining = notice.paused_remaining;
         let label = self.t("提示将在 3 秒后关闭", "Notification closes after 3 seconds");
         let close = self.t("关闭提示", "Dismiss notification");
         Some(probe(
@@ -85,16 +127,33 @@ impl Explorer {
                 .shadow_sm()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(
-                    icon("check_circle")
-                        .size(px(20.))
-                        .color(color(ColorRole::PRIMARY)),
+                    icon(if notice.failure.is_some() {
+                        "error"
+                    } else {
+                        "check_circle"
+                    })
+                    .size(px(20.))
+                    .color(color(if notice.failure.is_some() {
+                        ColorRole::ERROR
+                    } else {
+                        ColorRole::PRIMARY
+                    })),
                 )
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
-                        .text_ellipsis()
-                        .child(notice.message.clone()),
+                        .flex()
+                        .flex_col()
+                        .child(div().text_ellipsis().child(notice.message.clone()))
+                        .when_some(notice.failure.as_ref(), |body, failure| {
+                            body.child(
+                                div()
+                                    .text_ellipsis()
+                                    .text_color(color(ColorRole::ERROR))
+                                    .child(failure.clone()),
+                            )
+                        }),
                 )
                 .when_some(notice.action.clone(), |toast, action| {
                     let label = if matches!(action, NoticeAction::ShowResult(_)) {
@@ -113,6 +172,7 @@ impl Explorer {
                 })
                 .child(
                     div()
+                        .id("notice-close-area")
                         .relative()
                         .size(px(48.))
                         .flex_shrink_0()
@@ -123,7 +183,15 @@ impl Explorer {
                                 slot.child(probe(
                                     "notice-progress",
                                     CircularProgress::new(("notice-ring", serial), label.clone())
-                                        .value(Some(remaining(deadline, Instant::now())))
+                                        .value(Some(
+                                            paused_remaining
+                                                .map(|remaining| {
+                                                    remaining.as_secs_f32() / LIFETIME.as_secs_f32()
+                                                })
+                                                .unwrap_or_else(|| {
+                                                    remaining(deadline, Instant::now())
+                                                }),
+                                        ))
                                         .wavy()
                                         .thickness(px(4.))
                                         .size(48.),
@@ -139,11 +207,20 @@ impl Explorer {
                                 .justify_center()
                                 .child(probe(
                                     "dismiss-notice",
-                                    IconButton::new("dismiss-notice", icon("close"), close)
-                                        .button_size(ButtonSize::ExtraSmall)
-                                        .on_click(
-                                            cx.listener(|this, _, _, cx| this.dismiss_notice(cx)),
-                                        ),
+                                    MaterialButton::from(
+                                        IconButton::new(
+                                            ("dismiss-notice", serial),
+                                            icon("close"),
+                                            close,
+                                        )
+                                        .button_size(ButtonSize::ExtraSmall),
+                                    )
+                                    .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                                        this.hover_notice_close(*hovered, cx)
+                                    }))
+                                    .on_click(
+                                        cx.listener(|this, _, _, cx| this.dismiss_notice(cx)),
+                                    ),
                                 )),
                         ),
                 ),

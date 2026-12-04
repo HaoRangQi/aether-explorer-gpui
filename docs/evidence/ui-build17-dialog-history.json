@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "elapsed_ms": 55005,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/dialog-history-build17/profile/interaction-1796372228551",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "rename-enter-runs-directly-once-with-preflight-task-and-history",
+    "rename-button-shares-enter-path-without-second-review",
+    "rename-invalid-name-and-conflict-stay-local-preserve-data-and-recover",
+    "new-folder-enter-runs-directly-without-second-review",
+    "new-file-enter-runs-directly-once-with-preflight-task-and-history",
+    "new-file-button-shares-enter-path-without-second-review",
+    "new-file-invalid-name-and-existing-file-or-folder-stay-local-and-recover",
+    "tag-enter-saves-captured-selection-with-busy-guard",
+    "history-search-source-status-type-and-time-filters-combine",
+    "history-empty-clear-and-user-filenames-preserve-readable-localized-results",
+    "history-pagination-and-page-size-stay-at-bottom-in-wide-and-narrow-themes",
+    "system-volume-has-no-eject-and-confirmation-cancel-never-dispatches",
+    "eject-confirmation-captures-one-dispatch-and-rejects-replaced-mount"
+  ],
+  "error": null
+}

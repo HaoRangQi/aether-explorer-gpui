@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-04-terminal-interactive",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-04-terminal-interactive/todo-checkpoint-draft.json",
+  "resumeInstruction": "本切片已完成并以e5098e6推送；2026-12-04解锁后的默认包实看已关闭原依赖。按用户新反馈及docs/STATUS.md继续。",
+  "knownPartialWork": [],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-04-terminal-interactive/10-intent.md",
+    "docs/aegis/work/2026-12-04-terminal-interactive/20-checkpoint.md",
+    "docs/aegis/work/2026-12-04-terminal-interactive/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "PID7729/window139169及revision110仅属于build18验收时点，不作为当前进程操作依据。",
+    "真实外置盘未连接，夹具设备证据不当作真实插拔/弹出。"
+  ]
+}

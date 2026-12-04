@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 432,
+  "fixture": "/tmp/aether-review19-final/quick-transfer-results/profile/interaction-1796394839613",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "completion-refresh-preserves-source-snapshot-and-scroll-anchor",
+    "hidden-output-reveal-is-local-to-new-result-tab",
+    "concurrent-terminal-refresh-keeps-pending-result-reveal",
+    "partial-snapshot-selects-verified-output",
+    "successful-undo-has-history-action-and-no-output-reveal",
+    "same-path-replacement-is-not-selected"
+  ],
+  "error": null
+}

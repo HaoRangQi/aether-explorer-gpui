@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-04-settings-finish",
+  "currentTodo": "已完成，交付记录归档",
+  "completedTodos": ["两列快捷键与复制标签", "逐行脚本与统一配置", "AI差异、事务备份和回退", "首页与最近记录及双语README", "52项原生及核心/平台验证", "Clippy和格式", "默认features构建及build15签名包启动验收", "文档链接、证据清单、Aegis结构和暂存diff检查", "交付提交c32925b已推送至design/ui-demo-review-20261202"],
+  "activeSlice": "build15交付完成，已归档",
+  "evidenceRefs": ["docs/evidence/ui-feedback.md", "docs/evidence/ui-ai-settings.json", "docs/aegis/work/2026-12-04-settings-finish/90-evidence.md"],
+  "blockedOn": null,
+  "nextStep": "按用户后续反馈继续；当前开发包及剩余验收见docs/STATUS.md",
+  "updatedAt": "2026-12-04"
+}

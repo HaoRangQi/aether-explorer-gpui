@@ -1,4 +1,10 @@
-use aether_core::{AppError, AppErrorKind, Result};
+use aether_core::{AppError, AppErrorKind, ObjectIdentity, Result};
+use objc2_foundation::{
+    NSArray, NSNumber, NSURLResourceKey, NSURLVolumeIsBrowsableKey, NSURLVolumeIsEjectableKey,
+    NSURLVolumeIsInternalKey, NSURLVolumeIsLocalKey, NSURLVolumeIsRemovableKey,
+    NSURLVolumeIsRootFileSystemKey,
+};
+mod device;
 use std::{
     ffi::{CStr, CString, OsStr},
     os::unix::ffi::OsStrExt,
@@ -15,12 +21,17 @@ pub struct VolumeInfo {
     pub available_bytes: u64,
     pub read_only: bool,
     pub is_root: bool,
+    pub is_external: bool,
+    pub can_eject: bool,
+    pub mount_source: String,
+    pub mount_identity: Option<ObjectIdentity>,
 }
 
 fn from_stat(stat: &libc::statfs) -> VolumeInfo {
     let bytes = unsafe { CStr::from_ptr(stat.f_mntonname.as_ptr()) }.to_bytes();
     let path = PathBuf::from(OsStr::from_bytes(bytes));
     let is_root = path == Path::new("/");
+    let mount_identity = ObjectIdentity::read(&path).ok();
     VolumeInfo {
         name: if is_root {
             "Macintosh HD".into()
@@ -38,6 +49,12 @@ fn from_stat(stat: &libc::statfs) -> VolumeInfo {
         available_bytes: stat.f_bavail.saturating_mul(stat.f_bsize as u64),
         read_only: stat.f_flags & libc::MNT_RDONLY as u32 != 0,
         is_root,
+        is_external: false,
+        can_eject: false,
+        mount_source: unsafe { CStr::from_ptr(stat.f_mntfromname.as_ptr()) }
+            .to_string_lossy()
+            .into_owned(),
+        mount_identity,
     }
 }
 
@@ -52,8 +69,24 @@ pub fn list() -> Result<Vec<VolumeInfo>> {
     }
     let mut output: Vec<_> = unsafe { std::slice::from_raw_parts(pointer, count as usize) }
         .iter()
-        .map(from_stat)
-        .filter(|v| v.is_root || v.path.starts_with("/Volumes"))
+        .filter_map(|stat| {
+            let mut volume = from_stat(stat);
+            if !volume.is_root && !volume.path.starts_with("/Volumes") {
+                return None;
+            }
+            let flags = resource_flags(&volume.path);
+            let protocol = (flags.internal == Some(false))
+                .then(|| device::protocol(&volume.path))
+                .flatten();
+            volume.is_external = is_external(
+                &volume,
+                flags,
+                protocol.as_deref(),
+                stat.f_flags & libc::MNT_SNAPSHOT as u32 != 0,
+            );
+            volume.can_eject = can_eject(&volume, flags);
+            Some(volume)
+        })
         .collect();
     // The writable Data mount reports the system volume group's usable space.
     if let Ok(data) = storage(Path::new("/System/Volumes/Data"))
@@ -76,16 +109,320 @@ pub fn storage(path: &Path) -> Result<VolumeInfo> {
     Ok(from_stat(&unsafe { stat.assume_init() }))
 }
 pub fn eject(path: &Path) -> Result<()> {
-    if !path.starts_with("/Volumes")
-        || path == Path::new("/Volumes")
-        || !list()?.iter().any(|v| v.path == path && !v.is_root)
-    {
-        return Err(AppError::new(
-            AppErrorKind::InvalidPath,
-            "Select a mounted external volume",
-        ));
+    let volume = list()?
+        .into_iter()
+        .find(|volume| volume.path == path)
+        .ok_or_else(|| {
+            AppError::new(
+                AppErrorKind::InvalidPath,
+                "Select a mounted external volume",
+            )
+        })?;
+    eject_confirmed(&volume)
+}
+
+/// 弹出前复查确认框中展示的挂载对象，避免同路径换盘后操作错误的卷。
+pub fn eject_confirmed(expected: &VolumeInfo) -> Result<()> {
+    #[cfg(feature = "test-support")]
+    if let Some(result) = testing::capture(expected) {
+        return result;
     }
+    let current = list()?;
+    validate_eject(expected, &current)?;
     let mut command = Command::new("/usr/sbin/diskutil");
-    command.arg("eject").arg(path);
+    command.arg("eject").arg(&expected.path);
     super::workspace::run(command)
+}
+
+#[derive(Clone, Copy, Default)]
+struct VolumeFlags {
+    internal: Option<bool>,
+    root: Option<bool>,
+    ejectable: Option<bool>,
+    removable: Option<bool>,
+    local: Option<bool>,
+    browsable: Option<bool>,
+}
+
+fn resource_flags(path: &Path) -> VolumeFlags {
+    let Ok(url) = super::workspace::file_url_with_directory(path, true) else {
+        return VolumeFlags::default();
+    };
+    let keys = unsafe {
+        [
+            NSURLVolumeIsInternalKey,
+            NSURLVolumeIsRootFileSystemKey,
+            NSURLVolumeIsEjectableKey,
+            NSURLVolumeIsRemovableKey,
+            NSURLVolumeIsLocalKey,
+            NSURLVolumeIsBrowsableKey,
+        ]
+    };
+    let Ok(values) = url.resourceValuesForKeys_error(&NSArray::from_slice(&keys)) else {
+        return VolumeFlags::default();
+    };
+    let flag = |key: &NSURLResourceKey| {
+        values
+            .objectForKey(key)
+            .and_then(|value| value.downcast_ref::<NSNumber>().map(NSNumber::boolValue))
+    };
+    VolumeFlags {
+        internal: flag(keys[0]),
+        root: flag(keys[1]),
+        ejectable: flag(keys[2]),
+        removable: flag(keys[3]),
+        local: flag(keys[4]),
+        browsable: flag(keys[5]),
+    }
+}
+
+fn is_external(
+    volume: &VolumeInfo,
+    flags: VolumeFlags,
+    protocol: Option<&str>,
+    snapshot: bool,
+) -> bool {
+    !volume.is_root
+        && !snapshot
+        && volume.path.parent() == Some(Path::new("/Volumes"))
+        && flags.internal == Some(false)
+        && flags.root == Some(false)
+        && flags.local == Some(true)
+        && flags.browsable == Some(true)
+        && protocol.is_some_and(|value| {
+            !value.is_empty() && !matches!(value, "Disk Image" | "Virtual Interface")
+        })
+}
+
+fn can_eject(volume: &VolumeInfo, flags: VolumeFlags) -> bool {
+    !volume.is_root
+        && volume.path.starts_with("/Volumes")
+        && volume.path != Path::new("/Volumes")
+        && volume.mount_identity.is_some()
+        && flags.internal == Some(false)
+        && flags.root == Some(false)
+        && (flags.ejectable == Some(true) || flags.removable == Some(true))
+}
+
+fn validate_eject(expected: &VolumeInfo, current: &[VolumeInfo]) -> Result<()> {
+    if !expected.can_eject
+        || expected.is_root
+        || !expected.path.starts_with("/Volumes")
+        || expected.path == Path::new("/Volumes")
+    {
+        return Err(
+            AppError::new(AppErrorKind::InvalidPath, "This volume cannot be ejected")
+                .at(&expected.path),
+        );
+    }
+    let unchanged = current.iter().any(|volume| {
+        volume.path == expected.path
+            && volume.can_eject
+            && !volume.is_root
+            && volume.mount_source == expected.mount_source
+            && volume
+                .mount_identity
+                .as_ref()
+                .zip(expected.mount_identity.as_ref())
+                .is_some_and(|(actual, expected)| {
+                    actual.same_object(expected) && actual.created == expected.created
+                })
+    });
+    if unchanged {
+        Ok(())
+    } else {
+        Err(AppError::new(
+            AppErrorKind::SourceChanged,
+            "The mounted volume changed. Refresh and select it again.",
+        )
+        .at(&expected.path))
+    }
+}
+
+#[cfg(feature = "test-support")]
+pub mod testing {
+    use super::*;
+    use std::sync::Mutex;
+
+    struct Capture {
+        current: Vec<VolumeInfo>,
+        paths: Vec<PathBuf>,
+    }
+    static CAPTURED: Mutex<Option<Capture>> = Mutex::new(None);
+
+    pub fn start_capture(current: Vec<VolumeInfo>) {
+        *CAPTURED.lock().unwrap() = Some(Capture {
+            current,
+            paths: Vec::new(),
+        });
+    }
+
+    pub fn finish_capture() -> Vec<PathBuf> {
+        CAPTURED
+            .lock()
+            .unwrap()
+            .take()
+            .map(|capture| capture.paths)
+            .unwrap_or_default()
+    }
+
+    pub(super) fn capture(expected: &VolumeInfo) -> Option<Result<()>> {
+        let mut captured = CAPTURED.lock().unwrap();
+        let capture = captured.as_mut()?;
+        let result = validate_eject(expected, &capture.current);
+        if result.is_ok() {
+            capture.paths.push(expected.path.clone());
+        }
+        Some(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn volume(name: &str) -> VolumeInfo {
+        VolumeInfo {
+            name: name.into(),
+            path: PathBuf::from("/Volumes").join(name),
+            filesystem: "apfs".into(),
+            total_bytes: 1024,
+            available_bytes: 512,
+            read_only: false,
+            is_root: false,
+            is_external: true,
+            can_eject: true,
+            mount_source: "/dev/disk-test".into(),
+            mount_identity: Some(ObjectIdentity::read(Path::new("/")).unwrap()),
+        }
+    }
+
+    #[test]
+    fn eligibility_uses_volume_metadata_and_never_the_display_name() {
+        let flags = VolumeFlags {
+            internal: Some(false),
+            root: Some(false),
+            ejectable: Some(true),
+            removable: Some(false),
+            ..Default::default()
+        };
+        let mut item = volume("Recovery");
+        assert!(can_eject(&item, flags));
+        assert!(!can_eject(
+            &item,
+            VolumeFlags {
+                internal: Some(true),
+                ..flags
+            }
+        ));
+        assert!(!can_eject(
+            &item,
+            VolumeFlags {
+                root: Some(true),
+                ..flags
+            }
+        ));
+        assert!(!can_eject(&item, VolumeFlags::default()));
+        item.is_root = true;
+        assert!(!can_eject(&item, flags));
+        item.is_root = false;
+        item.path = "/System/Volumes/Recovery".into();
+        assert!(!can_eject(&item, flags));
+    }
+
+    #[test]
+    fn external_classification_requires_physical_external_browsable_volume() {
+        let flags = VolumeFlags {
+            internal: Some(false),
+            root: Some(false),
+            local: Some(true),
+            browsable: Some(true),
+            ..Default::default()
+        };
+        let mut item = volume("Recovery");
+        item.can_eject = false;
+        for protocol in ["USB", "Thunderbolt", "PCI-Express", "FireWire"] {
+            assert!(
+                is_external(&item, flags, Some(protocol), false),
+                "{protocol}"
+            );
+        }
+        for changed in [
+            VolumeFlags {
+                internal: Some(true),
+                ..flags
+            },
+            VolumeFlags {
+                internal: None,
+                ..flags
+            },
+            VolumeFlags {
+                root: Some(true),
+                ..flags
+            },
+            VolumeFlags {
+                local: Some(false),
+                ..flags
+            },
+            VolumeFlags {
+                local: None,
+                ..flags
+            },
+            VolumeFlags {
+                browsable: Some(false),
+                ..flags
+            },
+            VolumeFlags::default(),
+        ] {
+            assert!(!is_external(&item, changed, Some("USB"), false));
+        }
+        for protocol in [
+            None,
+            Some(""),
+            Some("Disk Image"),
+            Some("Virtual Interface"),
+        ] {
+            assert!(!is_external(&item, flags, protocol, false));
+        }
+        assert!(!is_external(&item, flags, Some("USB"), true));
+        item.path = "/Volumes/Backup/snapshot".into();
+        assert!(!is_external(&item, flags, Some("USB"), false));
+        item.path = "/".into();
+        item.is_root = true;
+        assert!(!is_external(&item, flags, Some("USB"), false));
+    }
+
+    #[test]
+    fn eject_rechecks_mount_source_identity_and_eligibility() {
+        let expected = volume("External");
+        assert!(validate_eject(&expected, std::slice::from_ref(&expected)).is_ok());
+        let mut changed = expected.clone();
+        changed.mount_source = "/dev/disk-other".into();
+        assert_eq!(
+            validate_eject(&expected, &[changed]).unwrap_err().kind,
+            AppErrorKind::SourceChanged
+        );
+        let mut changed = expected.clone();
+        changed.mount_identity.as_mut().unwrap().inode += 1;
+        assert_eq!(
+            validate_eject(&expected, &[changed]).unwrap_err().kind,
+            AppErrorKind::SourceChanged
+        );
+        let mut changed = expected.clone();
+        changed.can_eject = false;
+        assert_eq!(
+            validate_eject(&expected, &[changed]).unwrap_err().kind,
+            AppErrorKind::SourceChanged
+        );
+        assert_eq!(
+            validate_eject(&expected, &[]).unwrap_err().kind,
+            AppErrorKind::SourceChanged
+        );
+        let mut forbidden = expected;
+        forbidden.is_root = true;
+        assert_eq!(
+            validate_eject(&forbidden, &[]).unwrap_err().kind,
+            AppErrorKind::InvalidPath
+        );
+    }
 }

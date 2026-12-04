@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "native-ui",
+  "type": "native-ui",
+  "source": "docs/evidence/ui-feedback.md",
+  "summary": "8组52项原生通过，通知/菜单Trash撤销/SMB隔离挂载/删除确认/预览/粘贴/结果/两种菜单，真实画面已实看。",
+  "verifier": "root"
+}

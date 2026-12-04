@@ -18,3 +18,4 @@ raw-window-handle = "0.6"
 
 [features]
 visual-test = ["gpui-kit/test-support", "aether-platform-macos/test-support"]
+ui-profiler = ["visual-test", "gpui-kit/profiler"]

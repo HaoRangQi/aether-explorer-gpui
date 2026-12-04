@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "native-ui",
+  "type": "native-interaction",
+  "source": "docs/evidence/ui-feedback.md",
+  "summary": "终端及重启 6 项、追加 UI 10 项、名称历史 13 项、AI 设置 5 项、standard 15 项，共 49 项原生通过；包含工具栏两个开关的浅深画面、隐藏文件显隐和侧栏关闭状态同步。",
+  "verifier": "GPUI native runner and observed captures"
+}

@@ -405,7 +405,7 @@ fn label_width(label: &SharedString, role: TypeRole, window: &Window) -> f32 {
     let run = TextRun {
         len: label.len(),
         font: Font {
-            weight: FontWeight(scale.font_weight as f32),
+            weight: scale.resolved_font_weight(),
             ..font(scale.font_family)
         },
         color: Hsla::default(),

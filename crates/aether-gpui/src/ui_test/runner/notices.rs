@@ -121,6 +121,38 @@ pub(super) async fn run(
     .await?;
     completed.push("identical-message-restarts-without-stale-timeout");
 
+    publish(entity, "悬停暂停，移开继续", cx);
+    pause(handle, cx, Duration::from_millis(700)).await?;
+    polish::move_pointer(handle, bounds(handle, "dismiss-notice")?.center(), cx)?;
+    polish::frames(handle, cx, 3).await?;
+    let paused = rendered_progress(handle, cx)?;
+    pause(handle, cx, Duration::from_millis(3300)).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .notice
+            .current
+            .is_some())?,
+        "hovering X did not pause dismissal"
+    );
+    ensure!(
+        (rendered_progress(handle, cx)? - paused).abs() < 2.,
+        "hovering X did not freeze the ring"
+    );
+    polish::capture(handle, "notice-hover-paused", cx)?;
+    let resumed = Instant::now();
+    polish::move_pointer(handle, point(px(900.), px(20.)), cx)?;
+    wait(handle, entity, cx, "resumed notice expiry", |this| {
+        this.notice.current.is_none()
+    })
+    .await?;
+    ensure!(
+        resumed.elapsed() > Duration::from_millis(1800)
+            && resumed.elapsed() < Duration::from_millis(2700),
+        "resume did not use remaining time: {:?}",
+        resumed.elapsed()
+    );
+    completed.push("close-hover-pauses-countdown-and-resumes-remaining-time");
+
     publish(entity, "手动关闭", cx);
     polish::frames(handle, cx, 2).await?;
     click(handle, "dismiss-notice", cx)?;
@@ -136,6 +168,18 @@ pub(super) async fn run(
         fraction(handle, entity, cx)? > 0.95,
         "notice did not restart after manual close"
     );
+    polish::frames(handle, cx, 3).await?;
+    let paused = rendered_progress(handle, cx)?;
+    pause(handle, cx, Duration::from_millis(3100)).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .notice
+            .current
+            .is_some())?
+            && (rendered_progress(handle, cx)? - paused).abs() < 2.,
+        "a replacement under the stationary pointer did not stay paused"
+    );
+    polish::move_pointer(handle, point(px(900.), px(20.)), cx)?;
     completed.push("close-button-dismisses-immediately-and-next-notice-works");
 
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
@@ -165,6 +209,7 @@ pub(super) async fn run(
     completed.push("narrow-long-message-stays-compact-above-error-and-status");
 
     cx.update(|cx| cx.set_reduce_motion(true));
+    polish::move_pointer(handle, point(px(700.), px(20.)), cx)?;
     publish(entity, "减少动态效果时仍保留三秒", cx);
     pause(handle, cx, Duration::from_millis(350)).await?;
     ensure!(

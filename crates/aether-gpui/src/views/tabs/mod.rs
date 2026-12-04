@@ -1,10 +1,15 @@
 //! Browser sessions move between windows; native handles never become tab state.
-use crate::{app::Explorer, state::Page, views::native::Windows};
+use crate::{
+    app::Explorer,
+    state::{Page, closed_tabs::ClosedTabs, tab_transfer},
+    views::native::Windows,
+};
 use aether_platform_macos::window_drag::{self as native, ScreenPoint, ScreenRect};
 use gpui_kit::{prelude::*, *};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{cell::RefCell, rc::Rc, time::Instant};
 
+mod create;
 mod gestures;
 mod strip;
 mod transfer;
@@ -19,6 +24,7 @@ pub(crate) struct TabUi {
     pub scroll: ScrollHandle,
     pressed: Option<Pressed>,
     suppress_click: bool,
+    new_tab_generation: u64,
     pub indicator: Option<usize>,
 }
 struct Pressed {
@@ -46,6 +52,10 @@ pub(crate) struct DragSession {
 
 #[cfg(feature = "visual-test")]
 impl Explorer {
+    pub(crate) fn new_tab_generation_for_test(&self) -> u64 {
+        self.tab_ui.new_tab_generation
+    }
+
     pub(crate) fn tab_drag_diagnostics(&self, cx: &App) -> String {
         format!(
             "pressed={:?}; session={:?}",
@@ -102,16 +112,53 @@ impl Explorer {
         self.native_preview = None;
         self.quick_look_session = None;
         self.preview_text = None;
-        let query = self.tab().query.clone();
+        let query = self.tab().browser().query.clone();
         self.search_input
             .update(cx, |input, cx| input.set_value(query, window, cx));
+        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
+        if self.tab().home {
+            self.show_home(window, cx);
+            return;
+        }
         // Every column needs a fresh subscription; existing rows stay visible until replacement.
         for index in 0..self.tab().panes.len() {
             self.load_pane_contents(index, true, cx);
         }
-        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
         self.load_preview(window, cx);
         self.focus.focus(window, cx);
         cx.notify();
+    }
+
+    /// Reopen one lightweight record in this window. The restored tab gets a
+    /// fresh identity; late callbacks belonging to the closed tab are rejected.
+    pub(crate) fn reopen_closed_tab(
+        &mut self,
+        id: Option<u64>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.reopen_closed_tab_allowed() {
+            return;
+        }
+        let profile = self.paths.data.clone();
+        if cx.try_global::<ClosedTabs>().is_none() {
+            cx.set_global(ClosedTabs::default());
+        }
+        let Some(record) = cx.global_mut::<ClosedTabs>().take(&profile, id) else {
+            return;
+        };
+        let tab = record.restore();
+        if !self.tabs.is_empty() {
+            tab_transfer::suspend(self.tab_mut());
+        }
+        self.path_editing = false;
+        self.tabs.push(tab);
+        self.active_tab = self.tabs.len() - 1;
+        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
+        self.resume_tab(window, cx);
+    }
+
+    fn reopen_closed_tab_allowed(&self) -> bool {
+        self.dialog.is_none() && !self.path_editing && !self.settings_saving && !self.settings_dirty
     }
 }

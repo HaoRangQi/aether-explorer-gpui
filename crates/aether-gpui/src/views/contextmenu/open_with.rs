@@ -16,6 +16,7 @@ pub(super) fn entries(applications: &[OpenWithApplication], zh: bool) -> Vec<Men
             title: format!("{} ({})", app.name, if zh { "默认" } else { "default" }),
             enabled: true,
             icon_path: Some(app.path.clone()),
+            color_swatch: None,
             children: Vec::new(),
         });
         if applications.iter().any(|app| !app.is_default) {
@@ -32,6 +33,7 @@ pub(super) fn entries(applications: &[OpenWithApplication], zh: bool) -> Vec<Men
             title: app.name.clone(),
             enabled: true,
             icon_path: Some(app.path.clone()),
+            color_swatch: None,
             children: Vec::new(),
         });
     }
@@ -46,6 +48,7 @@ pub(super) fn entries(applications: &[OpenWithApplication], zh: bool) -> Vec<Men
             .into(),
             enabled: false,
             icon_path: None,
+            color_swatch: None,
             children: Vec::new(),
         });
     }
@@ -60,6 +63,7 @@ pub(super) fn entries(applications: &[OpenWithApplication], zh: bool) -> Vec<Men
         .into(),
         enabled: true,
         icon_path: None,
+        color_swatch: None,
         children: Vec::new(),
     });
     entries
@@ -88,15 +92,13 @@ impl Explorer {
             Ok(()) => {
                 self.open_with_menu = Some(origin);
             }
-            Err(error) => self.error = Some(error.to_string()),
+            Err(error) => self.error = Some(crate::i18n::display_error(error)),
         }
         cx.notify();
     }
 
     pub(in crate::views) fn build_open_with_menu(&self, cx: &mut Context<Self>) -> MaterialMenu {
-        let mut menu = MaterialMenu::new("open-with-menu")
-            .width(280.)
-            .density(MenuDensity::Dense);
+        let mut menu = themed_menu("open-with-menu").width(280.);
         let mut group = MenuGroup::new();
         let catalogue = entries(
             &self.open_with_applications,

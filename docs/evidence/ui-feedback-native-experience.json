@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 72412,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round9/native-experience/profile/interaction-1796306365431",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "operation-menu-click-beside-visible-surface-closes-hidden-cascade-bounds",
+    "operation-menu-Escape-and-file-action-close",
+    "operation-menu-native-window-deactivation-closes",
+    "AppKit-seven-color-tags-have-real-nontemplate-images",
+    "real-tag-add-multicolor-remove-clear-updates-list-grid-Miller-icons-and-cache",
+    "typed-permission-denial-shows-local-help-cancel-preserves-path-and-retry-reloads",
+    "preserved-directory-refresh-retains-typed-permission-help-and-recovers",
+    "permission-recovery-keeps-path-shortcut-input-focus-and-enter-navigation",
+    "permission-picker-cancels-folder-access-distinct-from-FDA-settings-and-return-recheck"
+  ],
+  "error": null
+}

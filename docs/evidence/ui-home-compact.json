@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 18739,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/home/profile/interaction-1796315839094",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "home-renders-seven-compact-equal-tag-tiles-in-four-aligned-columns-at-900-and-1200",
+    "home-checkbox-remove-affects-selected-recent-records-only-and-keeps-files-tags-favorites",
+    "home-clear-recents-clears-records-and-shows-empty-state-with-files-preserved",
+    "home-select-all-recent-directory-and-color-tag-actions-work",
+    "home-drive-opens-the-corresponding-mounted-location",
+    "home-default-tab-switch-close-restore-and-address-shortcut-keep-page-state"
+  ],
+  "error": null
+}

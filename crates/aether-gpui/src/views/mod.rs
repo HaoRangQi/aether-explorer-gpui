@@ -1,20 +1,27 @@
+pub(crate) mod ai_settings;
 pub mod appearance;
 pub mod chrome;
 pub mod contextmenu;
 pub mod dialogs;
+mod dual_pane;
 pub mod expressive;
 pub mod extensions;
 pub mod file_actions;
 pub(crate) mod file_tasks;
+pub(crate) mod file_trays;
 pub mod files;
+pub(crate) mod home;
 pub mod interaction;
 pub mod native;
 pub mod network;
 pub mod operations;
+pub(crate) mod permanent_delete;
 pub mod preview;
 pub mod providers;
+pub(crate) mod quick_jump;
 mod scrollbars;
 pub mod settings;
+mod share;
 mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod tabs;
@@ -39,18 +46,22 @@ pub fn icon(name: &str) -> Icon {
 }
 impl Render for Explorer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(feature = "ui-profiler")]
+        let _phase = crate::ui_test::phase_timing::Phase::begin("render");
         if self.first_render {
             self.first_render = false;
             crate::app::startup_trace("first frame rendered");
         }
         self.update_window_effects(window, cx);
+        window.set_rem_size(crate::theme::text_size(14.));
         let content = match self.page {
+            Page::Home => self.render_home(window, cx),
             Page::Files => self.render_files(window, cx),
             Page::Settings => self.render_settings(window, cx),
             Page::History => self.render_history(window, cx),
-            Page::Storage => self.render_storage(window, cx),
+            Page::Storage | Page::ExternalVolumes => self.render_storage(window, cx),
         };
-        div()
+        let root = div()
             .id("aether-workspace")
             .key_context("Explorer")
             .track_focus(&self.workspace_focus)
@@ -60,7 +71,8 @@ impl Render for Explorer {
             .bg(self.workspace_fill())
             .text_color(color(ColorRole::ON_SURFACE))
             .font_family(crate::theme::font_family(&self.settings))
-            .text_size(px(14.))
+            .text_size(crate::theme::text_size(14.))
+            .font_weight(crate::theme::font_weight(FontWeight::NORMAL))
             .on_action(cx.listener(|this, _: &NewDefault, window, cx| this.new_default(window, cx)))
             .on_action(cx.listener(|this, _: &NewTab, window, cx| this.new_default_tab(window, cx)))
             .on_action(cx.listener(|this, _: &NewWindow, _, cx| {
@@ -70,7 +82,7 @@ impl Render for Explorer {
                     this.tab().pane().location.clone(),
                     cx,
                 ) {
-                    this.error = Some(e.to_string());
+                    this.error = Some(crate::i18n::display_error(e));
                     cx.notify();
                 }
             }))
@@ -91,6 +103,9 @@ impl Render for Explorer {
             .on_action(
                 cx.listener(|this, _: &CloseTab, window, cx| this.request_close_tab(window, cx)),
             )
+            .on_action(cx.listener(|this, _: &ReopenClosedTab, window, cx| {
+                this.reopen_closed_tab(None, window, cx);
+            }))
             .on_action(cx.listener(|this, _: &Refresh, window, cx| {
                 if this.navigation_shortcuts_allowed(window, cx) {
                     this.load_active(cx);
@@ -121,6 +136,7 @@ impl Render for Explorer {
                 if this.dialog.is_some() {
                     return;
                 }
+                this.tab_mut().home = false;
                 this.page = Page::Files;
                 this.begin_path_edit(window, cx);
             }))
@@ -128,6 +144,7 @@ impl Render for Explorer {
                 if this.dialog.is_some() {
                     return;
                 }
+                this.tab_mut().home = false;
                 this.page = Page::Files;
                 this.search_input.focus_handle(cx).focus(window, cx);
                 cx.notify();
@@ -137,9 +154,21 @@ impl Render for Explorer {
                     cx.propagate();
                     return;
                 }
-                let pane = this.tab_mut().pane_mut();
-                pane.selection.all(&pane.projected.keys);
-                cx.notify();
+                this.run_file_action(FileAction::SelectAll, window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &DeselectAll, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::DeselectAll, window, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &InvertSelection, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.run_file_action(FileAction::InvertSelection, window, cx);
+                } else {
+                    cx.propagate();
+                }
             }))
             .on_action(cx.listener(|this, _: &CopyFiles, window, cx| {
                 if this.file_shortcuts_allowed(window) {
@@ -158,6 +187,13 @@ impl Render for Explorer {
             .on_action(cx.listener(|this, _: &PasteFiles, window, cx| {
                 if this.file_shortcuts_allowed(window) {
                     this.run_file_action(FileAction::Paste, window, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &UndoFileOperation, window, cx| {
+                if this.file_shortcuts_allowed(window) {
+                    this.undo_latest_file_operation(cx);
                 } else {
                     cx.propagate();
                 }
@@ -210,6 +246,11 @@ impl Render for Explorer {
                     this.set_view(ViewMode::Columns, cx);
                 }
             }))
+            .on_action(cx.listener(|this, _: &DualMode, window, cx| {
+                if this.navigation_shortcuts_allowed(window, cx) {
+                    this.toggle_dual(cx);
+                }
+            }))
             .on_action(cx.listener(|this, _: &ToggleHidden, window, cx| {
                 if !this.navigation_shortcuts_allowed(window, cx) {
                     return;
@@ -237,11 +278,17 @@ impl Render for Explorer {
                 if this.dialog.is_some() {
                     return;
                 }
-                this.show_dialog(Dialog::Help, window, cx)
+                this.show_shortcut_settings(window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &ShowQuickJump, window, cx| {
+                this.show_quick_jump(window, cx);
             }))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
                 if cx.global::<crate::views::native::Windows>().1.is_some() {
                     cx.defer(crate::views::tabs::cancel_drag);
+                    return;
+                }
+                if this.cancel_file_resize(cx) {
                     return;
                 }
                 if this.dialog.is_some() {
@@ -293,9 +340,9 @@ impl Render for Explorer {
                             .min_w_0()
                             .overflow_hidden()
                             .rounded(px(28.))
-                            .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
+                            .bg(crate::theme::tokens().panel)
                             .when(self.page == Page::Files, |d| {
-                                d.child(self.render_toolbar(cx))
+                                d.child(self.render_toolbar(window, cx))
                             })
                             .child(
                                 div()
@@ -317,6 +364,9 @@ impl Render for Explorer {
             )
             .when(self.dialog.is_some(), |d| {
                 d.child(self.render_dialog(window, cx))
-            })
+            });
+        #[cfg(feature = "ui-profiler")]
+        let root = crate::ui_test::phase_timing::probe(root);
+        root
     }
 }

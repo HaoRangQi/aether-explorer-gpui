@@ -1,0 +1,844 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-01",
+  "candidate": "gpui working tree, projection.rs changes over 0ee9bf0",
+  "source": {
+    "repository": "gelenmedya/rustyfiles",
+    "commit": "7bf2a7c2c9540b5ebe50f557f28370bca92f5b13",
+    "license": "MIT, Copyright (c) 2026 Özer Güzel (gelenmedya)",
+    "adoption": "inspired independent implementation; no rf-core source embedded"
+  },
+  "machine": {
+    "os": "27.0.1",
+    "architecture": "arm64",
+    "cpu": "Apple M1 Pro",
+    "physicalCores": 8,
+    "memoryBytes": 34359738368,
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "method": {
+    "command": "cargo test --release -p aether-gpui --test projection_performance --locked -- --ignored --nocapture --test-threads=1",
+    "warmupsPerScenario": 1,
+    "measuredRuns": 5,
+    "statistic": "median milliseconds",
+    "entries": [
+      1000,
+      10000,
+      100000
+    ],
+    "fixture": "tests/projection_performance.rs: fixed LCG shuffle; ASCII/Chinese/accented/Turkish/Greek labels, mixed types/directories and 37 modified dates",
+    "allocationCounter": "thread-local alloc/alloc_zeroed/realloc count around projection call; System allocator; identical instrumentation in both candidates",
+    "includes": [
+      "query/filter/sort/group/row/key/category projection construction"
+    ],
+    "excludes": [
+      "fixture construction",
+      "directory scan/stat",
+      "startup",
+      "thumbnail generation",
+      "rendering",
+      "frame timing",
+      "projection drop after timer"
+    ],
+    "limitation": "synthetic in-memory microbenchmark; single machine, fixed scenario order; allocation instrumentation affects absolute timings; no application or competitor speed claim",
+    "temporaryMemoryTradeoff": "Name sort holds O(n) lowercase keys for one projection; group cached keys also use temporary O(n) memory; no persistent cache"
+  },
+  "red": {
+    "command": "cargo test -p aether-gpui --test projection_performance --locked -- --nocapture",
+    "entries": 4096,
+    "budget": 82176,
+    "oldAllocationCounts": {
+      "Name/None": 129577,
+      "Kind/None": 218306,
+      "Name/Modified": 369803
+    },
+    "exitCode": 101,
+    "reason": "all three scenarios exceed deterministic allocation budget"
+  },
+  "intermediateCounterevidence": {
+    "finding": "retaining lowercase names for non-Name filtered sorts added memory with no reuse",
+    "sizeFiltered100k": {
+      "entries": 100000,
+      "sort": "Size",
+      "group": "None",
+      "query": "report",
+      "median_ms": 44.518542000000004,
+      "samples_ms": [
+        47.893958,
+        43.747458,
+        44.518542000000004,
+        45.136165999999996,
+        41.352667000000004
+      ],
+      "allocations": [
+        233354,
+        233354,
+        233354,
+        233354,
+        233354
+      ]
+    },
+    "response": "retain lowercase vector only for Name sort; non-Name filtering uses existing transient Unicode lowercase conversion",
+    "resolvedByFinalSamples": true
+  },
+  "comparisons": [
+    {
+      "entries": 1000,
+      "sort": "Name",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 1000,
+        "sort": "Name",
+        "group": "None",
+        "query": "",
+        "median_ms": 1.459083,
+        "samples_ms": [
+          1.485875,
+          1.4595420000000001,
+          1.4575420000000001,
+          1.459083,
+          1.45675
+        ],
+        "allocations": [
+          26326,
+          26326,
+          26326,
+          26326,
+          26326
+        ]
+      },
+      "after": {
+        "entries": 1000,
+        "sort": "Name",
+        "group": "None",
+        "query": "",
+        "median_ms": 0.279,
+        "samples_ms": [
+          0.6935,
+          0.3035,
+          0.279,
+          0.274667,
+          0.269167
+        ],
+        "allocations": [
+          3181,
+          3181,
+          3181,
+          3181,
+          3181
+        ]
+      },
+      "speedup": 5.2296881720430095,
+      "allocation_reduction_fraction": 0.8791688824736003
+    },
+    {
+      "entries": 1000,
+      "sort": "Kind",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 1000,
+        "sort": "Kind",
+        "group": "None",
+        "query": "",
+        "median_ms": 2.018625,
+        "samples_ms": [
+          2.018625,
+          2.0083330000000004,
+          2.0083330000000004,
+          2.626375,
+          2.6763749999999997
+        ],
+        "allocations": [
+          43784,
+          43784,
+          43784,
+          43784,
+          43784
+        ]
+      },
+      "after": {
+        "entries": 1000,
+        "sort": "Kind",
+        "group": "None",
+        "query": "",
+        "median_ms": 0.325042,
+        "samples_ms": [
+          0.352208,
+          0.325042,
+          0.368458,
+          0.315625,
+          0.309042
+        ],
+        "allocations": [
+          3014,
+          3014,
+          3014,
+          3014,
+          3014
+        ]
+      },
+      "speedup": 6.210351277681038,
+      "allocation_reduction_fraction": 0.931162068335465
+    },
+    {
+      "entries": 1000,
+      "sort": "Name",
+      "group": "Modified",
+      "query": "",
+      "before": {
+        "entries": 1000,
+        "sort": "Name",
+        "group": "Modified",
+        "query": "",
+        "median_ms": 6.615167,
+        "samples_ms": [
+          7.113916,
+          7.263916,
+          6.572541,
+          6.392834,
+          6.615167
+        ],
+        "allocations": [
+          95461,
+          95461,
+          95461,
+          95461,
+          95461
+        ]
+      },
+      "after": {
+        "entries": 1000,
+        "sort": "Name",
+        "group": "Modified",
+        "query": "",
+        "median_ms": 0.846958,
+        "samples_ms": [
+          0.846958,
+          0.8317920000000001,
+          0.828375,
+          1.032458,
+          0.937166
+        ],
+        "allocations": [
+          11220,
+          11220,
+          11220,
+          11220,
+          11220
+        ]
+      },
+      "speedup": 7.810501819452676,
+      "allocation_reduction_fraction": 0.8824650904557882
+    },
+    {
+      "entries": 1000,
+      "sort": "Unsorted",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 1000,
+        "sort": "Unsorted",
+        "group": "None",
+        "query": "",
+        "median_ms": 0.190416,
+        "samples_ms": [
+          0.190416,
+          0.18100000000000002,
+          0.18087499999999998,
+          0.34400000000000003,
+          0.21020899999999998
+        ],
+        "allocations": [
+          3179,
+          3179,
+          3179,
+          3179,
+          3179
+        ]
+      },
+      "after": {
+        "entries": 1000,
+        "sort": "Unsorted",
+        "group": "None",
+        "query": "",
+        "median_ms": 0.120375,
+        "samples_ms": [
+          0.11524999999999999,
+          0.12275,
+          0.171916,
+          0.120375,
+          0.111709
+        ],
+        "allocations": [
+          2012,
+          2012,
+          2012,
+          2012,
+          2012
+        ]
+      },
+      "speedup": 1.5818566978193147,
+      "allocation_reduction_fraction": 0.36709657124882034
+    },
+    {
+      "entries": 1000,
+      "sort": "Size",
+      "group": "None",
+      "query": "report",
+      "before": {
+        "entries": 1000,
+        "sort": "Size",
+        "group": "None",
+        "query": "report",
+        "median_ms": 0.19487500000000002,
+        "samples_ms": [
+          0.19487500000000002,
+          0.180125,
+          0.18520799999999998,
+          0.242416,
+          0.275417
+        ],
+        "allocations": [
+          2345,
+          2345,
+          2345,
+          2345,
+          2345
+        ]
+      },
+      "after": {
+        "entries": 1000,
+        "sort": "Size",
+        "group": "None",
+        "query": "report",
+        "median_ms": 0.186083,
+        "samples_ms": [
+          0.18954200000000002,
+          0.1865,
+          0.186083,
+          0.183167,
+          0.181666
+        ],
+        "allocations": [
+          2345,
+          2345,
+          2345,
+          2345,
+          2345
+        ]
+      },
+      "speedup": 1.04724773353826,
+      "allocation_reduction_fraction": 0.0
+    },
+    {
+      "entries": 10000,
+      "sort": "Name",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 10000,
+        "sort": "Name",
+        "group": "None",
+        "query": "",
+        "median_ms": 20.713541,
+        "samples_ms": [
+          21.912666,
+          20.56175,
+          21.970667,
+          20.713541,
+          20.676917
+        ],
+        "allocations": [
+          351094,
+          351094,
+          351094,
+          351094,
+          351094
+        ]
+      },
+      "after": {
+        "entries": 10000,
+        "sort": "Name",
+        "group": "None",
+        "query": "",
+        "median_ms": 4.308417,
+        "samples_ms": [
+          4.338583,
+          4.013583000000001,
+          4.124708,
+          4.308417,
+          5.056666
+        ],
+        "allocations": [
+          31685,
+          31685,
+          31685,
+          31685,
+          31685
+        ]
+      },
+      "speedup": 4.8076917809952,
+      "allocation_reduction_fraction": 0.9097535133041293
+    },
+    {
+      "entries": 10000,
+      "sort": "Kind",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 10000,
+        "sort": "Kind",
+        "group": "None",
+        "query": "",
+        "median_ms": 29.519334,
+        "samples_ms": [
+          30.011917,
+          29.153833,
+          28.243000000000002,
+          30.530167,
+          29.519334
+        ],
+        "allocations": [
+          582788,
+          582788,
+          582788,
+          582788,
+          582788
+        ]
+      },
+      "after": {
+        "entries": 10000,
+        "sort": "Kind",
+        "group": "None",
+        "query": "",
+        "median_ms": 4.63075,
+        "samples_ms": [
+          4.63075,
+          5.0577499999999995,
+          3.948416,
+          4.7225,
+          4.403667
+        ],
+        "allocations": [
+          30018,
+          30018,
+          30018,
+          30018,
+          30018
+        ]
+      },
+      "speedup": 6.374633482697187,
+      "allocation_reduction_fraction": 0.948492419198748
+    },
+    {
+      "entries": 10000,
+      "sort": "Name",
+      "group": "Modified",
+      "query": "",
+      "before": {
+        "entries": 10000,
+        "sort": "Name",
+        "group": "Modified",
+        "query": "",
+        "median_ms": 63.697416000000004,
+        "samples_ms": [
+          63.579791,
+          63.697416000000004,
+          68.788583,
+          68.40358400000001,
+          62.519833
+        ],
+        "allocations": [
+          938269,
+          938269,
+          938269,
+          938269,
+          938269
+        ]
+      },
+      "after": {
+        "entries": 10000,
+        "sort": "Name",
+        "group": "Modified",
+        "query": "",
+        "median_ms": 11.260584,
+        "samples_ms": [
+          12.789208,
+          11.260584,
+          11.200083,
+          12.005208,
+          11.215625
+        ],
+        "allocations": [
+          111724,
+          111724,
+          111724,
+          111724,
+          111724
+        ]
+      },
+      "speedup": 5.65667073750349,
+      "allocation_reduction_fraction": 0.8809254062534305
+    },
+    {
+      "entries": 10000,
+      "sort": "Unsorted",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 10000,
+        "sort": "Unsorted",
+        "group": "None",
+        "query": "",
+        "median_ms": 1.860333,
+        "samples_ms": [
+          2.072375,
+          1.863375,
+          1.860333,
+          1.8435000000000001,
+          1.786333
+        ],
+        "allocations": [
+          31683,
+          31683,
+          31683,
+          31683,
+          31683
+        ]
+      },
+      "after": {
+        "entries": 10000,
+        "sort": "Unsorted",
+        "group": "None",
+        "query": "",
+        "median_ms": 1.2345,
+        "samples_ms": [
+          1.093166,
+          1.136417,
+          1.2345,
+          1.594375,
+          1.439292
+        ],
+        "allocations": [
+          20016,
+          20016,
+          20016,
+          20016,
+          20016
+        ]
+      },
+      "speedup": 1.5069526123936818,
+      "allocation_reduction_fraction": 0.3682416437837326
+    },
+    {
+      "entries": 10000,
+      "sort": "Size",
+      "group": "None",
+      "query": "report",
+      "before": {
+        "entries": 10000,
+        "sort": "Size",
+        "group": "None",
+        "query": "report",
+        "median_ms": 1.823292,
+        "samples_ms": [
+          1.831542,
+          1.823292,
+          1.8146250000000002,
+          1.8216249999999998,
+          1.939042
+        ],
+        "allocations": [
+          23349,
+          23349,
+          23349,
+          23349,
+          23349
+        ]
+      },
+      "after": {
+        "entries": 10000,
+        "sort": "Size",
+        "group": "None",
+        "query": "report",
+        "median_ms": 2.056792,
+        "samples_ms": [
+          1.855542,
+          1.864875,
+          2.320167,
+          2.296209,
+          2.056792
+        ],
+        "allocations": [
+          23349,
+          23349,
+          23349,
+          23349,
+          23349
+        ]
+      },
+      "speedup": 0.8864736930131971,
+      "allocation_reduction_fraction": 0.0
+    },
+    {
+      "entries": 100000,
+      "sort": "Name",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 100000,
+        "sort": "Name",
+        "group": "None",
+        "query": "",
+        "median_ms": 332.98650000000004,
+        "samples_ms": [
+          342.257833,
+          332.20766699999996,
+          344.13424999999995,
+          332.98650000000004,
+          323.588084
+        ],
+        "allocations": [
+          4318792,
+          4318792,
+          4318792,
+          4318792,
+          4318792
+        ]
+      },
+      "after": {
+        "entries": 100000,
+        "sort": "Name",
+        "group": "None",
+        "query": "",
+        "median_ms": 67.320334,
+        "samples_ms": [
+          67.914667,
+          66.469791,
+          66.416708,
+          67.320334,
+          68.779333
+        ],
+        "allocations": [
+          316688,
+          316688,
+          316688,
+          316688,
+          316688
+        ]
+      },
+      "speedup": 4.946298988950352,
+      "allocation_reduction_fraction": 0.9266720879357006
+    },
+    {
+      "entries": 100000,
+      "sort": "Kind",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 100000,
+        "sort": "Kind",
+        "group": "None",
+        "query": "",
+        "median_ms": 455.479042,
+        "samples_ms": [
+          437.42512500000004,
+          455.479042,
+          451.646041,
+          470.970084,
+          469.52495799999997
+        ],
+        "allocations": [
+          7201579,
+          7201579,
+          7201579,
+          7201579,
+          7201579
+        ]
+      },
+      "after": {
+        "entries": 100000,
+        "sort": "Kind",
+        "group": "None",
+        "query": "",
+        "median_ms": 73.18229099999999,
+        "samples_ms": [
+          70.331167,
+          73.18229099999999,
+          72.25429199999999,
+          80.786542,
+          81.27270899999999
+        ],
+        "allocations": [
+          300021,
+          300021,
+          300021,
+          300021,
+          300021
+        ]
+      },
+      "speedup": 6.22389700808902,
+      "allocation_reduction_fraction": 0.9583395530341332
+    },
+    {
+      "entries": 100000,
+      "sort": "Name",
+      "group": "Modified",
+      "query": "",
+      "before": {
+        "entries": 100000,
+        "sort": "Name",
+        "group": "Modified",
+        "query": "",
+        "median_ms": 745.590375,
+        "samples_ms": [
+          750.8435420000001,
+          741.380583,
+          744.6795000000001,
+          745.590375,
+          804.481625
+        ],
+        "allocations": [
+          9943983,
+          9943983,
+          9943983,
+          9943983,
+          9943983
+        ]
+      },
+      "after": {
+        "entries": 100000,
+        "sort": "Name",
+        "group": "Modified",
+        "query": "",
+        "median_ms": 154.05029100000002,
+        "samples_ms": [
+          167.43745800000002,
+          153.624875,
+          149.799084,
+          156.252791,
+          154.05029100000002
+        ],
+        "allocations": [
+          1116727,
+          1116727,
+          1116727,
+          1116727,
+          1116727
+        ]
+      },
+      "speedup": 4.8399153949017855,
+      "allocation_reduction_fraction": 0.8876982191140109
+    },
+    {
+      "entries": 100000,
+      "sort": "Unsorted",
+      "group": "None",
+      "query": "",
+      "before": {
+        "entries": 100000,
+        "sort": "Unsorted",
+        "group": "None",
+        "query": "",
+        "median_ms": 45.266458,
+        "samples_ms": [
+          43.620209,
+          45.266458,
+          41.775290999999996,
+          45.838208,
+          45.493916000000006
+        ],
+        "allocations": [
+          316686,
+          316686,
+          316686,
+          316686,
+          316686
+        ]
+      },
+      "after": {
+        "entries": 100000,
+        "sort": "Unsorted",
+        "group": "None",
+        "query": "",
+        "median_ms": 25.514584,
+        "samples_ms": [
+          25.514584,
+          26.688916,
+          24.600125000000002,
+          23.957541999999997,
+          26.890416000000002
+        ],
+        "allocations": [
+          200019,
+          200019,
+          200019,
+          200019,
+          200019
+        ]
+      },
+      "speedup": 1.774140546441988,
+      "allocation_reduction_fraction": 0.36839961349728123
+    },
+    {
+      "entries": 100000,
+      "sort": "Size",
+      "group": "None",
+      "query": "report",
+      "before": {
+        "entries": 100000,
+        "sort": "Size",
+        "group": "None",
+        "query": "report",
+        "median_ms": 39.071166,
+        "samples_ms": [
+          38.476749999999996,
+          39.071166,
+          40.251291,
+          39.591208,
+          38.516666
+        ],
+        "allocations": [
+          233353,
+          233353,
+          233353,
+          233353,
+          233353
+        ]
+      },
+      "after": {
+        "entries": 100000,
+        "sort": "Size",
+        "group": "None",
+        "query": "report",
+        "median_ms": 38.035125,
+        "samples_ms": [
+          39.865834,
+          40.019625000000005,
+          37.863375,
+          37.977084,
+          38.035125
+        ],
+        "allocations": [
+          233353,
+          233353,
+          233353,
+          233353,
+          233353
+        ]
+      },
+      "speedup": 1.0272390586333027,
+      "allocation_reduction_fraction": 0.0
+    }
+  ],
+  "upstreamCoreCheck": {
+    "command": "cargo test --manifest-path /tmp/rustyfiles-core-study-20261201/Cargo.toml -p rf-core --lib",
+    "setup": "unmodified copy of crates/rf-core and LICENSE; minimal workspace metadata reproduces its inherited dependency declarations, excluding Windows members",
+    "passed": 413,
+    "failed": 0,
+    "ignored": 57,
+    "scope": "platform-independent core tests only; no Windows native, GUI, archive, nearby or GPUI fork validation"
+  }
+}

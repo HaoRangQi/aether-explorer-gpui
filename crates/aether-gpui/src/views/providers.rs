@@ -5,6 +5,8 @@ use crate::{
 use aether_core::{CancelToken, ai::ProviderConfig};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
+mod editor;
+pub(crate) use editor::ModelPicker;
 impl Explorer {
     pub fn render_provider_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         div()
@@ -89,9 +91,9 @@ impl Explorer {
                                             )
                                             .child(
                                                 if self.settings.string("aiActiveProvider") == id {
-                                                    "使用中"
+                                                    crate::i18n::tr("使用中")
                                                 } else {
-                                                    "设为默认"
+                                                    crate::i18n::tr("设为默认")
                                                 },
                                             )
                                             .on_click(cx.listener(move |this, _, _, cx| {
@@ -112,7 +114,7 @@ impl Explorer {
                                         MaterialButton::new(("edit-provider", index))
                                             .variant(ButtonVariant::Text)
                                             .icon(icon("edit"))
-                                            .child("编辑")
+                                            .child(crate::i18n::tr("编辑"))
                                             .on_click(cx.listener(move |this, _, window, cx| {
                                                 this.edit_provider(edit.clone(), window, cx)
                                             })),
@@ -120,7 +122,7 @@ impl Explorer {
                                     .child(
                                         MaterialButton::new(("test-provider", index))
                                             .variant(ButtonVariant::Text)
-                                            .child("测试连接")
+                                            .child(crate::i18n::tr("测试连接"))
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 let service = this.services.ai.clone();
                                                 let provider = test.clone();
@@ -129,7 +131,7 @@ impl Explorer {
                                                     move || {
                                                         service
                                                             .test(&provider, &CancelToken::new())
-                                                            .map_err(|e| e.to_string())
+                                                            .map_err(crate::i18n::UiError::from)
                                                     },
                                                     |this, result, cx| match result {
                                                         Ok(()) => {
@@ -144,38 +146,17 @@ impl Explorer {
                                     .child(
                                         MaterialButton::new(("models-provider", index))
                                             .variant(ButtonVariant::Text)
-                                            .child("获取模型")
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                let service = this.services.ai.clone();
-                                                let provider = models.clone();
-                                                this.job(
-                                                    move || {
-                                                        service
-                                                            .models(&provider, &CancelToken::new())
-                                                            .map_err(|e| e.to_string())
-                                                    },
-                                                    |this, result, cx| match result {
-                                                        Ok(models) => {
-                                                            this.show_notice(
-                                                                format!(
-                                                                    "可用模型：{}",
-                                                                    models.join("、")
-                                                                ),
-                                                                cx,
-                                                            );
-                                                            this.provider_models = models;
-                                                        }
-                                                        Err(error) => this.error = Some(error),
-                                                    },
-                                                    cx,
-                                                );
+                                            .child(crate::i18n::tr("选择模型"))
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.edit_provider(models.clone(), window, cx);
+                                                this.refresh_provider_models(cx);
                                             })),
                                     )
                                     .child(
                                         IconButton::new(
                                             ("delete-provider", index),
                                             icon("delete"),
-                                            "删除提供商",
+                                            crate::i18n::tr("删除提供商"),
                                         )
                                         .on_click(
                                             cx.listener(move |this, _, _, cx| {
@@ -185,7 +166,7 @@ impl Explorer {
                                                     move || {
                                                         service
                                                             .delete_provider(&id)
-                                                            .map_err(|e| e.to_string())
+                                                            .map_err(crate::i18n::UiError::from)
                                                     },
                                                     |this, result, cx| match result {
                                                         Ok(()) => {
@@ -213,21 +194,22 @@ impl Explorer {
     ) {
         self.show_dialog(Dialog::Provider, window, cx);
         self.provider_kind = provider.kind;
+        self.provider_picker.selected = provider.model.clone();
         for (key, value) in [
             ("provider-name", provider.name.clone()),
             ("provider-url", provider.base_url.clone()),
-            ("provider-model", provider.model.clone()),
             ("provider-key", String::new()),
         ] {
             self.form[key].update(cx, |input, cx| input.set_value(value, window, cx));
         }
         self.provider_editing = Some(provider);
+        self.remember_provider_identity(cx);
         cx.notify();
     }
     pub fn bootstrap_connections(&self, cx: &mut Context<Self>) {
         let service = self.services.remote.clone();
         self.job(
-            move || service.connections().map_err(|e| e.to_string()),
+            move || service.connections().map_err(crate::i18n::UiError::from),
             |this, result, _| match result {
                 Ok(connections) => this.remote_connections = connections,
                 Err(error) => this.error = Some(error),

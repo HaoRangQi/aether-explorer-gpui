@@ -1,0 +1,218 @@
+<p align="center">
+  <a href="README.md">简体中文</a> · <strong>English</strong>
+</p>
+
+<p align="center">
+  <img src="packaging/macos/icon.png" width="88" height="88" alt="Aether Explorer icon">
+</p>
+
+<h1 align="center">Aether Explorer GPUI</h1>
+
+<p align="center">
+  A native file workbench for macOS.<br>
+  Browse, organize, and work with files through tabs, dual panes, and media previews.
+</p>
+
+<p align="center">
+  <a href="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml"><img src="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml/badge.svg" alt="Build and checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-167C6B" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="https://github.com/HaoRangQi/aether-explorer-gpui/issues">Report an issue</a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/home-dark.png">
+  <img src="docs/assets/readme/home-light.png" alt="Aether Explorer Home with color tags, drives, and recent items" width="100%">
+</picture>
+
+Built with Rust, GPUI Kit, and Material Design 3, Aether Explorer is for people who browse directories, organize files, and preview media every day. Dynamic color, light and dark themes, and adjustable density run throughout the workbench, keeping files, selections, and operation results in focus.
+
+The project is currently a development preview. See [project status](docs/STATUS.md) for available features, development builds, and validation progress. This repository contains the GPUI version, with its own application identity and data directory.
+
+## Features
+
+- **Multiple views and independent dual panes.** Switch between a list, image grid, and Miller columns. Each pane keeps its directory, selection, search, history, and scroll position. Choose, reorder, and resize eight available list columns.
+- **Tabs and multiple windows.** Duplicate a tab from its context menu to keep its location and view with independent navigation. Reorder tabs, detach or merge windows, and restore closed tabs. Click the top “+” for a tab, or double-click it for a window.
+- **Start from familiar places.** Eight compact Home tiles show seven color tags and All tags, followed by drives and single-line recent items. Successfully opened files join the recent list. Use `⌘K` to jump to favorites, recent locations, or open tabs.
+- **Media previews and macOS integration.** See image and video thumbnails directly in the grid, inspect and copy file details, preview a selection with Quick Look, open the system share sheet, or open a directory in your terminal.
+- **File organization workflows.** Copy, move, rename, create, and archive with conflict handling and an operation history. Named file trays keep local file references so you can collect items and transfer them together.
+- **Adjustable appearance.** Material Design 3 dynamic color, light and dark themes, fonts and weights, and independent zoom for each file view. Both Chinese and English interfaces are available.
+- **Custom shortcuts and terminals.** Record shortcuts, check conflicts, and restore defaults in two columns on wide windows or one on narrow windows. Keep or remove custom terminal choices and edit, select, enable, or delete startup scripts row by row.
+- **Optional remote access and AI.** Connect SMB shares through macOS and browse them in the app, or browse SFTP, FTP, and WebDAV directories in read-only mode. AI can propose file operations or changes to theme, font size, weight, and wallpaper. Review and confirm each plan; settings changes are backed up and can be undone.
+
+File management uses local data by default. Removing tray references or recent records keeps the original files. Permanent deletion is off by default and requires a separate confirmation when enabled. Cross-volume “move” currently copies files and keeps the source; the result states what happened.
+
+## Quick start
+
+You need macOS, [Xcode Command Line Tools](https://developer.apple.com/xcode/resources/), and [rustup](https://rustup.rs/). The repository pins Rust 1.99.1 in `rust-toolchain.toml`. Documentation checks need Python 3. Current development validation runs on Apple silicon Macs.
+
+Build the current development preview:
+
+```sh
+git clone --branch design/ui-demo-review-20261202 https://github.com/HaoRangQi/aether-explorer-gpui.git
+cd aether-explorer-gpui
+./scripts/run.sh
+```
+
+Open a specific directory:
+
+```sh
+./scripts/run.sh --open /path/to/folder
+```
+
+`run.sh` builds and launches a development application bundle. By default, builds target the host architecture and use an ad-hoc signature for local development. Distribution also requires a Developer ID signature, notarization, and validation on the target systems.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `⌘T` | New tab |
+| `⌘⇧N` | New window |
+| `⌘⇧T` | Restore a closed tab |
+| `⌘K` | Quick jump |
+| `⌘Z` | Undo the latest file operation, explain if unavailable, or undo text inside an input |
+| `⌘L` | Edit the current location |
+| `⌘1` / `⌘2` / `⌘3` | List / Grid / Miller columns |
+| `⌘4` | Toggle dual panes |
+| `Tab` / `⇧Tab` | Switch the active pane while the file area is focused |
+| `Space` | Quick Look for the selected file |
+| `⌘⇧.` | Toggle hidden files |
+| `⌘,` | Open settings |
+
+With the file area focused, use `+` / `-` to zoom the current view, or use `⌘` + scroll. Each view saves its own zoom level. Adjust or reset it in Settings → Appearance. `⌘N` follows the multi-window preference.
+
+`⌘`-click a folder to open it in a new tab, or `⌘`-double-click to open it in a new window. Single clicks wait for the system double-click interval; double clicks do not also create a tab. This works in List, Grid, Columns, sidebar folders and Home drives/recent folders. Use checkboxes or Shift-click to select folders; `⌘`-click still toggles file selection.
+
+Settings → Operation guide covers browsing, tabs and windows, views and search, file operations, undo and deletion, dual panes, trays, previews, networking, terminals, AI, backups and permissions in 14 expandable topics. Current shortcuts reads your actual bindings and links to shortcut customization. File menus place copy and transfer actions after the opening group, with selection commands near the bottom and no Selection heading.
+
+In Settings → Features & shortcuts, click a shortcut pill to record a combination. Restore one shortcut with its row button, or restore all defaults. Checked startup rows are combined into one terminal launch, with semicolons between simple commands and blank rows skipped. Commands are displayed and run directly in the selected terminal, leaving an interactive prompt afterward. Custom Otty installations are supported. Script selection accepts any extension; scripts in the working directory appear as `./script-name`, and the terminal handles execution errors. Imported scripts require review before enabling.
+
+Right-clicking empty space preserves selected files and shows folder actions such as New, Paste, and Refresh. Right-click a file for file actions. Material and macOS menus use a more compact size. All eight list columns support ascending and descending header sorting. Date sorting mixes files and folders; unknown sizes shown as `—` stay last in either direction. Paste is gray and disabled when the clipboard has no files. Preview and Show hidden files use a filled selected pill while enabled. Create and archive dialogs offer editable default names; a single-file archive defaults to `filename.zip` and runs when the name is submitted. Extraction supports Keep both, Skip, and Replace. Operation notices put successful results first and failures with their reason last in red. Hovering the close button pauses dismissal and progress; leaving resumes the remaining time.
+
+External volumes in the sidebar lists mounted external drives using macOS device metadata, with Open and Refresh actions and an empty state when no drives are connected. System and recovery volumes, local snapshots, network mounts, and disk images are excluded. Storage retains the capacity overview for all volumes.
+
+Copy, cut-and-paste, and drag-and-drop run directly after checking the files. Name conflicts show the source and destination with Keep both, Skip, Replace, and Cancel choices; a choice applies only to that operation. Move to Trash runs directly; permanent deletion requires a separate confirmation every time. `⌘Z` undoes copies, creation, renames, reversible moves, and Trash operations with a system restoration receipt. Restoration checks object identity and preserves both items if the original path is occupied. An irreversible latest operation reports why instead of undoing an older operation. Overwritten contents, permanent deletion, and older Trash records without a restoration receipt cannot be undone in the app.
+
+Under Remote access, choose Connect to server and enter `smb://server` or `smb://server/share`. macOS handles authentication, Keychain, and share selection. Multiple shares open in separate tabs and use the app's local browsing and file operations after mounting. Saved connections contain the address and username; the system manages passwords. Click a saved connection to mount it again. Isolated mount tests have passed; authentication and network compatibility with a real NAS still need validation.
+
+## Change app settings with AI
+
+Configure and explicitly select a provider in Settings → AI providers, then open the AI assistant from the toolbar. The default Files scope uses your current selection, or the visible items in the current directory when nothing is selected.
+
+Ollama stays first and is selected for new providers. Connect to Magpie gateway is the recommended entry for third-party models. Refresh the service's model list, search the dropdown, and select one model. Refreshing a draft does not save configuration; changing the service address clears the model selection.
+
+Switch to App settings and enter a request such as “Use dark mode, size 16, and bolder text.” Review the old → new values before confirming. Supported fields are theme mode, font size from 12–20px, font weight from 300–700, and HTTP(S) wallpaper image URLs. Editing the instruction or switching scope invalidates the previous plan.
+
+The input starts at three rows, accepts Enter for newlines, and resizes using its lower-right handle. While waiting, one wave grows slowly from the left in an eight-second loop. It indicates activity; Reduce Motion holds it still.
+
+Open Settings history in the assistant or operation history, or Settings history & undo under AI providers. Each record separates its status, timestamp, revisions, aligned before/after values, and actions. The selected tab follows the displayed content. Export the previous configuration or undo one change. Undo restores only the affected fields and preserves unrelated later preferences; it reports a conflict if an affected field has changed again.
+
+## Build an application bundle
+
+```sh
+# Run checks
+./scripts/check.sh
+
+# Build a release application bundle
+./scripts/build-app.sh
+
+# Rebuild and create a DMG
+./scripts/make-dmg.sh
+```
+
+Outputs are `dist/Aether Explorer GPUI.app` and `dist/Aether Explorer GPUI.dmg`. Use `build-app.sh --debug` for a development bundle. The scripts clean build caches and replace the current bundle in `dist`; `make-dmg.sh` always rebuilds from source.
+
+The application name is `Aether Explorer GPUI`, and its bundle ID is `com.aether.explorer.gpui`.
+
+## Data and isolated profiles
+
+| Data | Location |
+| --- | --- |
+| Application database | `~/Library/Application Support/com.aether.explorer.gpui/aether.sqlite3` |
+| Cache | `~/Library/Caches/com.aether.explorer.gpui/` |
+| Logs | `~/Library/Logs/Aether Explorer GPUI/` |
+| Credentials | macOS Keychain, service `com.aether.explorer.gpui` |
+
+Set `AETHER_GPUI_DATA_DIR` to use a separate profile:
+
+```sh
+AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-preview ./scripts/run.sh
+```
+
+Preferences live in one Settings document in the database. Terminal history, script rows, and shortcut overrides travel in the same JSON import and export. Explicitly choose older settings to import them; the source is preserved and credentials must be entered again. Settings JSON excludes file trays and wallpaper images. A complete offline backup needs the database and the profile's `settings-wallpapers/` directory, which retains images used by AI changes and undo.
+
+The current database uses schema 4 and creates a consistent backup before upgrading an older database. Settings records and internal snapshots remain in the profile, with the latest 100 shown in the interface; file-history retention does not remove them. See [AI settings and recovery](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md) for migration and older-version recovery.
+
+Remote connections and AI services are optional. When enabled, requests go to the services you configure. Secrets are stored in Keychain rather than settings JSON.
+
+## Development and contributions
+
+Report bugs and suggest improvements in [Issues](https://github.com/HaoRangQi/aether-explorer-gpui/issues), or send a Pull Request. For UI issues, include a screenshot, window size, and theme. For file operations, include reproduction steps and the expected result, with private paths and credentials removed.
+
+The workspace has three crates:
+
+```text
+crates/
+├── aether-core              # Files, storage, tasks, and domain rules
+├── aether-platform-macos    # AppKit, Keychain, and system integration
+└── aether-gpui              # UI, state, and native interaction checks
+```
+
+`master` is the stable branch and `develop` is the integration branch. Use `feature/*` or `fix/*` for larger changes. The current UI preview is on the design branch used in the quick-start command. See the [design conventions](DESIGN.md) and [documentation index](docs/README.md) for implementation guidance.
+
+Common checks:
+
+```sh
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo fmt --all -- --check
+python3 scripts/check-docs.py
+```
+
+<details>
+<summary>Capture the native interface</summary>
+
+```sh
+cargo build --locked -p aether-gpui --features visual-test
+AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-capture \
+  target/debug/aether-gpui --capture /tmp/aether-home.png --capture-page home
+```
+
+You can also pass `--open /path/to/fixtures`, with `--capture-mode grid|columns` or `--capture-page settings|history|storage`. These entry points require the `visual-test` feature. System permissions, input methods, and packaged application behavior have their own integration checks.
+
+</details>
+
+## Update channels
+
+The application integrates the [Sparkle](https://sparkle-project.org/) updater. A public update feed is not configured yet. To maintain your own release channel, set both the feed and the Ed25519 public key:
+
+```sh
+export AETHER_GPUI_FEED_URL='https://your-release-host.example/appcast.xml'
+export AETHER_GPUI_SPARKLE_PUBLIC_KEY='your-base64-Ed25519-public-key'
+export AETHER_BUILD_NUMBER='2'
+export AETHER_SIGNING_IDENTITY='Developer ID Application: Your Name (TEAMID)'
+./scripts/build-app.sh
+```
+
+Replace these examples with your release configuration. Sparkle update signatures and Apple application signatures are managed separately. Signing tools are in `vendor/Sparkle/bin/`.
+
+## Documentation
+
+- [Delivery and validation status](docs/STATUS.md)
+- [Documentation index](docs/README.md)
+- [Product scope](PRODUCT.md) and [interface design](DESIGN.md)
+- [Architecture decisions and implementation records](docs/aegis/README.md)
+- [Native interaction and verification evidence](docs/evidence/README.md)
+
+The detailed project documentation is currently written in Chinese.
+
+## License and acknowledgments
+
+Licensed under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party component and asset licenses.
+
+Thanks to [GPUI Kit](https://crates.io/crates/gpui-kit), [GPUI Kit Material](https://crates.io/crates/gpui-kit-material), and [Sparkle](https://sparkle-project.org/) for the underlying tools. File workflow research also drew on [Rustyfiles](https://github.com/gelenmedya/rustyfiles); the [research notes](docs/research/2026-12-01-rustyfiles.md) describe the choices made for Aether.

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "date": "2026-12-02",
+  "feature": "Quick Jump known-location palette",
+  "source": {
+    "repository": "gelenmedya/rustyfiles",
+    "commit": "7bf2a7c2c9540b5ebe50f557f28370bca92f5b13",
+    "adoption": "independent implementation using Aether Store, Windows and Tab owners"
+  },
+  "implementation": {
+    "shortcut": "cmd-k",
+    "toolbarEntry": true,
+    "candidateSources": [
+      "favorites",
+      "up_to_500_recents",
+      "all_registered_window_tabs"
+    ],
+    "persistentSchemaChanges": false,
+    "newDependencies": false,
+    "fullDiskIndex": false,
+    "exactTabActivation": true,
+    "directoryDeduplication": "lossless Location::stable_key",
+    "offlineFavorite": "retained and reports unavailable",
+    "staleRecent": "omitted after directory check",
+    "staleOpenTab": "resolved by tab_id at activation and rejected if closed",
+    "visibleRows": {
+      "windowHeightAtMost": 620,
+      "limit": 5,
+      "otherwise": 8
+    }
+  },
+  "nativeScenario": {
+    "command": "AETHER_GPUI_DATA_DIR=<isolated-profile> GPUI_HEADLESS=1 AETHER_UI_SCENARIO=quick-jump target/debug/aether-gpui --ui-smoke <report.json>",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "quick-jump-opens-with-current-window-tabs-and-focuses-input",
+      "quick-jump-filters-by-path-and-activates-exact-tab",
+      "quick-jump-retains-unavailable-favorites-and-omits-stale-recents",
+      "quick-jump-escape-closes-without-navigation",
+      "quick-jump-activates-exact-tab-in-another-window",
+      "quick-jump-activates-a-saved-folder-through-existing-navigation",
+      "900x600 light rendering inspected",
+      "900x600 dark rendering inspected"
+    ],
+    "report": "/tmp/aether-quick-jump-acceptance.7fejzV/report.json",
+    "isolatedProfile": true,
+    "normalApplicationTouched": false,
+    "elapsed_ms": 4565
+  },
+  "unitTests": {
+    "commands": [
+      "cargo test -p aether-gpui --lib quick_jump --locked",
+      "cargo test -p aether-gpui --test quick_jump --test ui_state --locked"
+    ],
+    "coverage": [
+      "case-folded matching across title/detail/source",
+      "same-name paths remain distinct",
+      "wrapped selection and empty-result safety",
+      "favorite/recent deduplication and unavailable favorite retention"
+    ],
+    "results": {
+      "quick_jump": {
+        "passed": 3,
+        "failed": 0
+      },
+      "ui_state": {
+        "passed": 13,
+        "failed": 0
+      },
+      "quick_jump_lib": {
+        "passed": 1,
+        "failed": 0
+      }
+    }
+  },
+  "limitations": [
+    "known locations only; no full-disk search or new index",
+    "remote candidates are not added from a second connection registry",
+    "screenshots document the isolated visual-test build, not the normal build 8 package"
+  ],
+  "captures": [
+    "rustyfiles-quick-jump-captures/quick-jump-light-900x600.png",
+    "rustyfiles-quick-jump-captures/quick-jump-dark-900x600.png"
+  ]
+}

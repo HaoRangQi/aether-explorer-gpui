@@ -343,7 +343,7 @@ pub fn large_badge(id: impl Into<ElementId>, label: impl Into<SharedString>) -> 
         .text_color(color(BADGE_LABEL))
         .text_size(scale.font_size)
         .line_height(scale.line_height)
-        .font_weight(FontWeight(scale.font_weight as f32))
+        .font_weight(scale.resolved_font_weight())
         .whitespace_nowrap()
 }
 
@@ -368,7 +368,7 @@ pub fn media_label(id: impl Into<ElementId>, label: impl Into<SharedString>) -> 
         .text_color(color(MEDIA_LABEL_TEXT))
         .text_size(scale.font_size)
         .line_height(scale.line_height)
-        .font_weight(FontWeight(scale.font_weight as f32))
+        .font_weight(scale.resolved_font_weight())
         .whitespace_nowrap()
 }
 

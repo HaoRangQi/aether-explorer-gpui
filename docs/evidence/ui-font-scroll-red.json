@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "elapsed_ms": 28774,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/font-scroll-red/settings-density/profile/interaction-1796307593175",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "font-size-and-weight-keyboard-ranges-steps-clamping-save-and-reset",
+    "all-seven-settings-sections-retain-the-shared-navigation-mark",
+    "selected-hover-navigation-keeps-six-pixel-shadow-clearance-wide-and-narrow"
+  ],
+  "error": "font scroll trackpad down: inner Point { x: 0px, y: 0px } -> Point { x: 0px, y: -96px }, outer Point { x: 0px, y: -2147px } -> Point { x: 0px, y: -2243px }, inner_max=Point { x: 0px, y: 4031px }"
+}

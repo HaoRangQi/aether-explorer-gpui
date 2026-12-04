@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 6549,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round4/permanent-delete/profile/interaction-1796297166235",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "permanent-delete-hidden-and-inert-by-default-explicit-setting-persists",
+    "dedicated-confirmation-requires-deliberate-action-cancel-and-enter-preserve-file",
+    "confirmed-permanent-delete-uses-recorded-task-refresh-and-unavailable-undo"
+  ],
+  "error": null
+}

@@ -1,9 +1,12 @@
 //! A native context menu projects the same action IDs used by GPUI controls.
 use aether_core::{AppError, AppErrorKind, Result};
 use block2::RcBlock;
-use objc2::{DefinedClass, MainThreadOnly, Message, define_class, msg_send, rc::Retained, sel};
-use objc2_app_kit::{NSMenu, NSMenuItem, NSView, NSWorkspace};
-use objc2_foundation::{NSCopying, NSObject, NSObjectProtocol, NSSize, NSString, NSTimer};
+use image::ImageEncoder;
+use objc2::{
+    AnyThread, DefinedClass, MainThreadOnly, Message, define_class, msg_send, rc::Retained, sel,
+};
+use objc2_app_kit::{NSFont, NSImage, NSMenu, NSMenuItem, NSView, NSWorkspace};
+use objc2_foundation::{NSCopying, NSData, NSObject, NSObjectProtocol, NSSize, NSString, NSTimer};
 use std::{
     cell::{Cell, RefCell},
     ffi::c_void,
@@ -18,6 +21,8 @@ pub struct MenuEntry {
     pub title: String,
     pub enabled: bool,
     pub icon_path: Option<PathBuf>,
+    /// 标签的 sRGB 色点，优先于 icon_path。
+    pub color_swatch: Option<u32>,
     pub children: Vec<MenuEntry>,
 }
 
@@ -41,6 +46,9 @@ fn build(entries: &[MenuEntry], target: &ContextMenuTarget) -> Result<Retained<N
     let marker = super::main_thread()?;
     let menu = NSMenu::initWithTitle(NSMenu::alloc(marker), &NSString::new());
     menu.setAutoenablesItems(false);
+    unsafe {
+        menu.setFont(Some(&NSFont::menuFontOfSize(12.)));
+    }
     menu.setAllowsContextMenuPlugIns(false);
     for entry in entries {
         if entry.title.is_empty() {
@@ -57,7 +65,10 @@ fn build(entries: &[MenuEntry], target: &ContextMenuTarget) -> Result<Retained<N
         };
         item.setTag(entry.id as isize);
         item.setEnabled(entry.enabled);
-        if let Some(path) = &entry.icon_path {
+        if let Some(rgb) = entry.color_swatch {
+            let image = swatch_image(rgb)?;
+            item.setImage(Some(&image));
+        } else if let Some(path) = &entry.icon_path {
             let path = super::workspace::file_url(path)?.path().ok_or_else(|| {
                 AppError::new(
                     AppErrorKind::InvalidPath,
@@ -65,7 +76,7 @@ fn build(entries: &[MenuEntry], target: &ContextMenuTarget) -> Result<Retained<N
                 )
             })?;
             let image = NSWorkspace::sharedWorkspace().iconForFile(&path).copy();
-            image.setSize(NSSize::new(16., 16.));
+            image.setSize(NSSize::new(14., 14.));
             item.setImage(Some(&image));
         }
         unsafe {
@@ -78,6 +89,32 @@ fn build(entries: &[MenuEntry], target: &ContextMenuTarget) -> Result<Retained<N
         menu.addItem(&item);
     }
     Ok(menu)
+}
+
+fn swatch_pixels(rgb: u32) -> Vec<u8> {
+    let mut pixels = vec![0; 32 * 32 * 4];
+    let channels = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8];
+    for y in 0..32 {
+        for x in 0..32 {
+            let distance = ((x as f32 + 0.5 - 16.).powi(2) + (y as f32 + 0.5 - 16.).powi(2)).sqrt();
+            let offset = (y * 32 + x) * 4;
+            pixels[offset..offset + 3].copy_from_slice(&channels);
+            pixels[offset + 3] = ((11.5 - distance).clamp(0., 1.) * 255.).round() as u8;
+        }
+    }
+    pixels
+}
+
+fn swatch_image(rgb: u32) -> Result<Retained<NSImage>> {
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(&swatch_pixels(rgb), 32, 32, image::ExtendedColorType::Rgba8)
+        .map_err(|error| AppError::internal(format!("Unable to draw menu color: {error}")))?;
+    let image = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(&png))
+        .ok_or_else(|| AppError::internal("Unable to decode menu color"))?;
+    image.setSize(NSSize::new(14., 14.));
+    image.setTemplate(false);
+    Ok(image)
 }
 
 /// Prepares an owned NSMenu at the current pointer position. Poll the returned
@@ -175,6 +212,30 @@ pub mod testing {
         entries
     }
 
+    pub fn images() -> Vec<(i64, bool, bool)> {
+        fn collect(menu: &NSMenu, images: &mut Vec<(i64, bool, bool)>) {
+            for index in 0..menu.numberOfItems() {
+                let Some(item) = menu.itemAtIndex(index) else {
+                    continue;
+                };
+                let image = item.image();
+                images.push((
+                    item.tag() as i64,
+                    image.is_some(),
+                    image.is_some_and(|image| image.isTemplate()),
+                ));
+                if let Some(submenu) = item.submenu() {
+                    collect(&submenu, images);
+                }
+            }
+        }
+        let mut images = vec![];
+        if let Some(menu) = ACTIVE.with(|active| active.borrow().clone()) {
+            collect(&menu, &mut images);
+        }
+        images
+    }
+
     pub fn finish(action: Option<i64>) -> bool {
         let Some(menu) = ACTIVE.with(|active| active.borrow().clone()) else {
             return false;
@@ -219,5 +280,24 @@ pub mod testing {
         ).expect("app-local Escape event");
         app.postEvent_atStart(&event, false);
         selected
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn color_swatch_uses_the_tag_rgb_and_transparent_rounded_edges() {
+        let pixels = super::swatch_pixels(0xff5f56);
+        assert_eq!(pixels.len(), 32 * 32 * 4);
+        let center = (16 * 32 + 16) * 4;
+        assert_eq!(&pixels[center..center + 4], &[0xff, 0x5f, 0x56, 255]);
+        assert_eq!(pixels[3], 0);
+        assert!(
+            pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|pixel| pixel[3] > 0 && pixel[3] < 255)
+        );
     }
 }

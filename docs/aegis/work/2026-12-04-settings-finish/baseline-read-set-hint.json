@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "DESIGN.md",
+    "docs/aegis/plans/2026-12-04-settings-finish.md",
+    "docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md",
+    "docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md"
+  ],
+  "whyRelevant": "当前入口、Settings唯一来源、revision/迁移/壁纸恢复与用户追加范围已读回并同步。",
+  "missingAuthority": []
+}

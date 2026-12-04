@@ -1,6 +1,7 @@
 //! Read-only remote browsing. Configurations contain secret references only.
 mod ftp;
 mod sftp;
+mod smb;
 mod webdav;
 
 use crate::{
@@ -25,6 +26,7 @@ pub enum RemoteProtocol {
     Ftp,
     WebDavHttps,
     WebDavHttp,
+    Smb,
 }
 impl RemoteProtocol {
     pub fn default_port(self) -> u16 {
@@ -33,6 +35,7 @@ impl RemoteProtocol {
             Self::Ftp => 21,
             Self::WebDavHttps => 443,
             Self::WebDavHttp => 80,
+            Self::Smb => 445,
         }
     }
 }
@@ -299,6 +302,7 @@ impl RemoteService {
             }
         }
         let mut entries = match connection.protocol {
+            RemoteProtocol::Smb => return Err(smb::system_mount_required()),
             RemoteProtocol::Sftp => sftp::list(
                 self,
                 connection,
@@ -355,6 +359,7 @@ impl RemoteService {
         let credential = RequestCredential::Draft(change);
         // A draft must never reuse a session authenticated with another secret.
         match connection.protocol {
+            RemoteProtocol::Smb => return Err(smb::system_mount_required()),
             RemoteProtocol::Sftp => {
                 sftp::list(self, connection, &path, &deadline, &mut None, credential)
             }

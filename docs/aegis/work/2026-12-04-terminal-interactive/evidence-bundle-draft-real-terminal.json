@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "real-terminal",
+  "type": "platform-runtime",
+  "source": "docs/evidence/ui-build16-otty.json",
+  "summary": "Otty和系统Terminal经生产入口执行startup-demo.sh，命令可见且false后shell存活；PTY验证后续输入、变量、cwd、别名及历史路径。平台31项、GPUI113项、ui_state18项、核心配置7项通过。",
+  "verifier": "cargo tests, opt-in real terminals and captured windows"
+}

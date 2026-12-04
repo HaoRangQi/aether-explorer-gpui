@@ -31,7 +31,7 @@ fn button(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     Ok(())
 }
 
-async fn interact(
+pub(super) async fn interact(
     handle: AnyWindowHandle,
     action: Option<i64>,
     cx: &mut AsyncApp,
@@ -57,6 +57,12 @@ async fn interact(
         });
         *snapshot.borrow_mut() = menu::entries();
         let selected = menu::finish(action);
+        if !live.as_ref().is_ok_and(|open| *open) || !selected {
+            eprintln!(
+                "native menu probe: live={live:?}, selected={selected}, action={action:?}, entries={:?}",
+                snapshot.borrow()
+            );
+        }
         result.set(Some(live.is_ok_and(|open| open) && selected));
     })
     .detach();
@@ -75,8 +81,15 @@ async fn interact(
                     .timer(Duration::from_millis(20))
                     .await;
             }
-            if handle.update(cx, |_, _, _| ()).is_ok() {
-                polish::frames(handle, cx, 4).await?;
+            for _ in 0..4 {
+                cx.background_executor()
+                    .timer(Duration::from_millis(16))
+                    .await;
+                // 合并动作可以在让出执行权时关闭源窗；每次等待后再检查。
+                if handle.update(cx, |_, _, _| ()).is_err() {
+                    break;
+                }
+                draw(handle, cx)?;
             }
             ensure!(!menu::is_open(), "native menu remained after dismissal");
             return Ok(entries.borrow().clone());
@@ -118,8 +131,10 @@ pub(super) async fn run(
         "cancelling changed tabs: {before:?} -> {after:?}"
     );
     completed.push("AppKit-ellipsis-click-remains-live-past-status-poll-and-Escape-cancels");
-    for _ in 0..3 {
-        interact(handle, None, cx, |cx| button(handle, cx)).await?;
+    for attempt in 1..=3 {
+        interact(handle, None, cx, |cx| button(handle, cx))
+            .await
+            .with_context(|| format!("ellipsis reopen {attempt}"))?;
         ensure!(
             inspect(handle, entity, cx, |this, _, _| this
                 .tabs
@@ -196,11 +211,11 @@ pub(super) async fn run(
         this.pointer
             .rows
             .borrow()
-            .get(&selected.key)
+            .get(&(this.tab().pane().id, selected.key))
             .copied()
             .unwrap()
     })?;
-    interact(
+    let entries = interact(
         handle,
         Some(crate::views::file_actions::FileAction::Info as i64),
         cx,
@@ -230,6 +245,21 @@ pub(super) async fn run(
         },
     )
     .await?;
+    use crate::views::file_actions::FileAction;
+    let positions = [
+        FileAction::Copy,
+        FileAction::Cut,
+        FileAction::CopyTo,
+        FileAction::MoveTo,
+        FileAction::Duplicate,
+        FileAction::AddToTray,
+        FileAction::SelectAll,
+    ]
+    .map(|action| entries.iter().position(|(id, _)| *id == action as i64));
+    ensure!(
+        positions.iter().all(Option::is_some) && positions.windows(2).all(|pair| pair[0] < pair[1]),
+        "native menu lost the prioritized transfer order: {entries:?}"
+    );
     wait(handle, entity, cx, "native file action dispatch", |this| {
         this.show_preview
             && this

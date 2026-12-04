@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-native-regressions",
+  "type": "native-ui",
+  "source": "docs/evidence/remaining-wrapup-native-menus.json",
+  "summary": "菜单助手源窗关闭时序先失败后修复；最终菜单8/8、标准交互15/15，两个报告passed=true且error=null。系统分享4/4已独立验收。",
+  "verifier": "codex:最终执行会话退出0，逐份报告读回"
+}

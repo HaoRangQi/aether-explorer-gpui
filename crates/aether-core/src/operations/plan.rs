@@ -34,6 +34,9 @@ pub enum FileOperation {
     Trash {
         sources: Vec<PathBuf>,
     },
+    Delete {
+        sources: Vec<PathBuf>,
+    },
     Compress {
         sources: Vec<PathBuf>,
         output: PathBuf,
@@ -59,6 +62,8 @@ pub struct OperationPlan {
     pub(crate) conflict: ConflictStrategy,
     pub(crate) items: Vec<PlanItem>,
     pub(crate) compression_sources: HashMap<PathBuf, ObjectIdentity>,
+    pub(crate) extraction_destinations: HashMap<PathBuf, Option<ObjectIdentity>>,
+    pub(crate) deletion_trees: HashMap<PathBuf, super::delete::DeleteTree>,
     parent_identities: HashMap<PathBuf, ObjectIdentity>,
 }
 #[derive(Clone, Debug)]
@@ -141,6 +146,7 @@ impl FileOperation {
             Self::CreateFile { .. } => ActionKind::CreateFile,
             Self::CreateDirectory { .. } => ActionKind::CreateDirectory,
             Self::Trash { .. } => ActionKind::Trash,
+            Self::Delete { .. } => ActionKind::Delete,
             Self::Compress { .. } => ActionKind::Compress,
             Self::Extract { .. } => ActionKind::Extract,
         }
@@ -152,7 +158,13 @@ pub fn prepare_operation(
 ) -> Result<OperationPlan> {
     let mut items = Vec::new();
     let mut compression_sources = HashMap::new();
+    let mut extraction_destinations = HashMap::new();
     match &mut operation {
+        FileOperation::Delete { .. } => {
+            return Err(invalid(
+                "Permanent deletion requires prepare_permanent_delete and a confirmed inventory",
+            ));
+        }
         FileOperation::Copy {
             sources,
             target_dir,
@@ -226,6 +238,16 @@ pub fn prepare_operation(
         } => {
             require_directory(output_dir)?;
             items.push(item(Some(archive.clone()), Some(output_dir.clone()))?);
+            for entry in crate::archive::list_zip(archive, Default::default())? {
+                let name = PathBuf::from(entry.name.split('/').next().expect("validated entry"));
+                let path = output_dir.join(&name);
+                if let std::collections::hash_map::Entry::Vacant(entry) =
+                    extraction_destinations.entry(name)
+                {
+                    let snapshot = item(None, Some(path.clone()))?;
+                    entry.insert(snapshot.destination_identity);
+                }
+            }
         }
     }
     if items.is_empty() {
@@ -249,6 +271,7 @@ pub fn prepare_operation(
                         AppErrorKind::Conflict,
                         "Destination already exists",
                     )
+                    .with_code("operation.destination_exists")
                     .at(destination));
                 }
             }
@@ -280,6 +303,8 @@ pub fn prepare_operation(
         conflict,
         items,
         compression_sources,
+        extraction_destinations,
+        deletion_trees: HashMap::new(),
         parent_identities,
     })
 }

@@ -8,10 +8,15 @@ use objc2_app_kit::{
     NSEvent, NSEventMask, NSEventType, NSScreen, NSView, NSWindow, NSWindowStyleMask,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
-use std::{cell::RefCell, ffi::c_void, ptr::NonNull, rc::Rc};
+use std::{cell::RefCell, ffi::c_void, ptr::NonNull, rc::Rc, time::Duration};
 
 #[cfg(feature = "test-support")]
 pub mod testing;
+
+/// 采用系统的双击时限，避免提前提交用户仍可完成的双击首击。
+pub fn double_click_interval() -> Duration {
+    Duration::from_secs_f64(NSEvent::doubleClickInterval())
+}
 
 /// A logical screen position measured from the primary screen's top-left.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

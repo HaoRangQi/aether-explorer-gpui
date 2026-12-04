@@ -169,7 +169,7 @@ impl RenderOnce for Avatar {
                     let type_scale = TypeRole::TitleMedium.scale();
                     div()
                         .font_family(type_scale.resolved_font_family())
-                        .font_weight(FontWeight(type_scale.font_weight as f32))
+                        .font_weight(type_scale.resolved_font_weight())
                         .text_size(rem(16. * scale))
                         .line_height(rem(24. * scale))
                         .text_color(ink)

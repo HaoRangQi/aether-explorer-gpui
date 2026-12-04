@@ -32,6 +32,36 @@ impl AnchoredDir {
     pub fn identity_at(&self, name: &OsStr) -> Result<ObjectIdentity> {
         stat_at(&self.0, name).map(|stat| stat_identity(&stat))
     }
+    /// 从系统返回的精确回执捕获单个项目，不打开或列举整个废纸篓。
+    pub fn capture_receipt(
+        &self,
+        path: &Path,
+        expected: &ObjectIdentity,
+        recovery: &Path,
+    ) -> Result<ObjectIdentity> {
+        if !path.is_absolute() || ObjectIdentity::read(path)? != *expected {
+            return Err(changed(path));
+        }
+        let source = CString::new(path.as_os_str().as_bytes()).map_err(|_| changed(path))?;
+        rename_exclusive(libc::AT_FDCWD, &source, self.0.as_raw_fd(), c"item")
+            .map_err(|error| AppError::from_io(&error, path))?;
+        match self.identity_at(OsStr::new("item")) {
+            Ok(actual) if after_rename(&actual, expected) => Ok(actual),
+            _ => {
+                let mut error = changed(path);
+                if let Err(restore) =
+                    rename_exclusive(self.0.as_raw_fd(), c"item", libc::AT_FDCWD, &source)
+                {
+                    error.detail.push_str(&format!(
+                        "; recovery item retained at {}: {restore}",
+                        recovery.display()
+                    ));
+                    error.location = Some(crate::Location::Local(recovery.to_owned()));
+                }
+                Err(error)
+            }
+        }
+    }
     pub fn child(&self, name: &OsStr) -> Result<Self> {
         let name_c = leaf(name)?;
         opened(
@@ -118,6 +148,34 @@ impl AnchoredDir {
         } else {
             Ok(())
         }
+    }
+}
+
+fn rename_exclusive(from: i32, source: &CStr, to: i32, destination: &CStr) -> std::io::Result<()> {
+    #[cfg(target_os = "macos")]
+    let result = unsafe {
+        libc::renameatx_np(
+            from,
+            source.as_ptr(),
+            to,
+            destination.as_ptr(),
+            libc::RENAME_EXCL,
+        )
+    };
+    #[cfg(target_os = "linux")]
+    let result = unsafe {
+        libc::renameat2(
+            from,
+            source.as_ptr(),
+            to,
+            destination.as_ptr(),
+            libc::RENAME_NOREPLACE,
+        )
+    };
+    if result == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
     }
 }
 

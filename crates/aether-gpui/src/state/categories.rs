@@ -1,5 +1,14 @@
-//! A single, content-free taxonomy for the loaded browsing scope.
+//! 分类字典同时服务普通目录与全局类型结果。
+pub(crate) mod scan;
 use aether_core::FileEntry;
+
+#[derive(Clone, Debug)]
+pub(crate) struct Scope {
+    pub return_location: aether_core::Location,
+    pub root: std::path::PathBuf,
+    pub stats: scan::Stats,
+    pub stopped: bool,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Family {
@@ -333,7 +342,10 @@ impl Filter {
 pub struct Counts([usize; 18]);
 impl Counts {
     pub fn add(&mut self, entry: &FileEntry) {
-        self.0[classify(entry) as usize] += 1;
+        self.add_kind(classify(entry));
+    }
+    pub fn add_kind(&mut self, kind: Kind) {
+        self.0[kind as usize] += 1;
     }
     pub fn count(&self, filter: Filter) -> usize {
         KINDS

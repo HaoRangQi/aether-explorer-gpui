@@ -1,4 +1,17 @@
 名称	Name
+原位置已有同名项目，未覆盖任何内容。请先移开同名项目再重试撤销。	The original path is occupied. Nothing was overwritten. Move the new item aside and retry Undo.
+ZIP 文件损坏、加密或格式不受支持，请检查压缩包。	The ZIP file is damaged, encrypted, or unsupported. Check the archive.
+压缩包包含不安全的路径，已停止解压。	The archive contains unsafe paths. Extraction was stopped.
+压缩包内部存在重复或互相冲突的文件路径，无法解压。	The archive contains duplicate or conflicting paths and cannot be extracted.
+压缩包包含符号链接，当前不支持解压这类项目。	The archive contains symbolic links, which cannot currently be extracted.
+压缩包超过解压限制：最多 100,000 项、单文件 8 GiB、总计 20 GiB。	The archive exceeds extraction limits: 100,000 items, 8 GiB per file, or 20 GiB total.
+请输入 smb://主机 或 smb://主机/共享；用户名和密码请分别填写。	Enter smb://server or smb://server/share. Enter the username and password in their separate fields.
+服务器没有可用的共享文件夹，请检查共享设置和账号权限。	No shares are available. Check sharing settings and account permissions.
+服务器的 SMB 协议或认证方式不受 macOS 支持，请检查服务器设置。	macOS does not support this SMB protocol or authentication method. Check the server settings.
+SMB 认证失败，请检查账号、密码及共享访问权限。	SMB authentication failed. Check the account, password, and share permissions.
+无法连接 SMB 共享，请检查服务器地址、网络和共享设置。	Cannot connect to the SMB share. Check the address, network, and sharing settings.
+已取消 SMB 连接。	SMB connection cancelled.
+请通过“连接服务器”重新连接此 SMB 共享。	Reconnect this SMB share using Connect to server.
 大小	Size
 类型	Type
 修改日期	Modified
@@ -21,6 +34,7 @@
 连接服务器	Connect to server
 存储空间	Storage
 AI 文件助手	AI file assistant
+AI 助手	AI assistant
 操作历史	History
 设置	Settings
 新建文件夹	New folder
@@ -28,6 +42,8 @@ AI 文件助手	AI file assistant
 新建标签	New tab
 新建窗口	New window
 关闭标签	Close tab
+重新打开关闭的标签	Reopen closed tab
+最近关闭的标签	Recently closed tabs
 关闭预览	Close preview
 关闭	Close
 收起	Collapse
@@ -206,11 +222,24 @@ AI 文件整理	AI file organization
 文字与密度	Typography & density
 字体名称（system 为系统字体）	Font family (system for the system font)
 查看已安装字体	Browse installed fonts
+字体大小	Font size
+字体粗细	Font weight
 宽松	Relaxed
 标准	Normal
 紧凑	Compact
 极致	Dense
 网格宽度 100–400	Grid width 100–400
+网格宽度	Grid width
+网格高度	Grid height
+网格间距	Grid spacing
+分栏宽度	Column width
+分栏条目高度	Column item height
+媒体网格宽度	Media grid width
+媒体网格高度	Media grid height
+表面不透明度	Surface opacity
+壁纸模糊	Wallpaper blur
+历史保留天数	History retention
+脚本已不存在	This script no longer exists
 网格高度 100–400	Grid height 100–400
 网格间距 4–64	Grid spacing 4–64
 分栏宽度 200–600	Column width 200–600
@@ -303,7 +332,24 @@ macOS 会保护部分目录。仅在需要访问这些目录时授予完整磁�
 重置细节颜色	Reset color overrides
 终端启动脚本	Terminal startup scripts
 启用终端自定义命令	Enable custom terminal commands
-打开终端时，先预览并确认将执行的命令。	Review and confirm commands before opening a terminal.
+打开终端后自动执行已启用的命令，完成后可继续输入。	Run enabled commands when the terminal opens, then keep the prompt ready for more input.
+所选应用不支持启动命令。请选择 Otty、Terminal 等受支持的终端，或关闭启动命令。	The selected application does not support startup commands. Choose a supported terminal such as Otty or Terminal, or turn startup commands off.
+此 Otty 安装缺少命令行接口，请更新或重新选择 Otty。	This Otty installation is missing its CLI. Update or select Otty again.
+所选应用不可用，请重新选择已安装的终端。	The selected application is unavailable. Select an installed terminal again.
+请先选择本地文件夹，再打开终端。	Select a local folder before opening the terminal.
+请选择已安装且受支持的终端。	Select an installed, supported terminal.
+启动命令为空、过长或包含无效字符，请检查命令。	The startup command is empty, too long, or contains invalid characters. Check the command.
+启动命令的引号未闭合，请检查命令。	The startup command has an unmatched quote. Check the command.
+路径占位符会自动转义，请移除占位符外围的引号。	Path placeholders are escaped automatically. Remove the quotes around them.
+请先审阅并启用此扩展动作。	Review and enable this extension action first.
+无法访问所选终端或脚本，请检查访问权限。	Cannot access the selected terminal or script. Check its permissions.
+所选终端或脚本不存在，请重新选择。	The selected terminal or script does not exist. Select it again.
+终端或命令配置无效，请检查设置。	The terminal or command configuration is invalid. Check the settings.
+终端或扩展动作未能执行，请检查所选应用和命令。	The terminal or extension action could not run. Check the selected application and command.
+工作目录	Working directory
+所选项目	Selected
+打开目录	Open directory
+终端已打开	Terminal opened
 启用的脚本按顺序执行。导入的脚本需检查内容后启用。	Enabled scripts run in order. Review imported scripts before enabling them.
 启用脚本	Enable script
 命令	Command
@@ -336,3 +382,85 @@ macOS 会保护部分目录。仅在需要访问这些目录时授予完整磁�
 樱粉	Blush
 晴空	Sky
 蜜桃	Peach
+双栏	Dual pane
+对侧目录	Opposite pane
+全选	Select all
+取消选择	Deselect all
+反选	Invert selection
+显示勾选框	Show selection checkboxes
+用勾选框选择文件，表头可全选或取消选择。	Select files with checkboxes. Use the header to select or deselect all.
+允许永久删除	Allow permanent deletion
+在移到废纸篓下方显示永久删除；每次仍需确认，删除后无法恢复。	Show Delete permanently below Move to Trash. Each deletion requires confirmation and cannot be undone.
+目标位置已有同名项目，请修改名称或选择其他位置。	An item with the same name already exists. Change the name or choose another location.
+数据格式无效，请检查文件内容。	The data format is invalid. Check the file contents.
+请输入此提供商的 API Key。	Enter this provider's API key.
+Magpie 端口配置无效，请检查 Magpie 设置。	The Magpie port configuration is invalid. Check Magpie settings.
+无法连接 Magpie，请先启动网关，再重试。	Cannot connect to Magpie. Start the gateway and try again.
+没有访问权限，请检查文件权限或系统授权。	Access denied. Check file permissions or system authorization.
+找不到所选项目，请刷新后重试。	The selected item could not be found. Refresh and try again.
+磁盘空间不足，请释放空间后重试。	The disk is full. Free some space and try again.
+项目正在使用中，请稍后重试。	The item is in use. Try again later.
+输入或配置无效，请检查名称、路径和设置。	Invalid input or configuration. Check the name, path and settings.
+项目或设置已发生变化，请刷新后重试。	The item or settings have changed. Refresh and try again.
+操作已取消。	The operation was cancelled.
+此位置不支持移到废纸篓。	This location does not support moving items to Trash.
+此位置或服务不支持该操作。	This location or service does not support the operation.
+认证失败，请检查账号或 API Key。	Authentication failed. Check your account or API key.
+尚未信任此服务器，请核对主机指纹。	This server is not trusted yet. Verify its host fingerprint.
+服务器主机指纹已变化，请核对后重新连接。	The server's host fingerprint changed. Verify it before reconnecting.
+内容超出处理限制，请减少项目数量或文件大小。	The content exceeds processing limits. Reduce the number of items or file size.
+源文件已变化，请刷新后重新选择。	The source file changed. Refresh and select it again.
+连接失败，请检查服务地址和网络后重试。	Connection failed. Check the service address and network, then try again.
+操作未能完成，请重试或查看诊断信息。	The operation could not be completed. Retry or check diagnostics.
+Ollama 本地优先；第三方模型推荐使用 Magpie 网关。	Ollama is the local first choice. Magpie is recommended for third-party models.
+接入 Magpie 网关	Connect Magpie gateway
+选择模型	Choose model
+正在获取模型…	Fetching models…
+没有匹配的模型	No matching models
+提供商没有返回可用模型	The provider returned no available models
+点击刷新获取模型列表	Refresh to fetch available models
+搜索模型	Search models
+选择一个模型	Choose one model
+刷新模型列表	Refresh model list
+请先选择一个模型。	Choose a model first.
+翻译占位符不能嵌套。	Nested format placeholder
+翻译占位符缺少右括号。	Unclosed format placeholder
+翻译包含不匹配的右括号。	Unmatched closing brace
+翻译过长或包含无效字符。	Translation is too long or contains NUL
+翻译必须保留原文的格式占位符。	Translation changes format placeholders
+语言包超出大小或条目数量限制。	Language pack exceeds its resource budget
+语言包不能超过 2 MiB。	Language pack exceeds 2 MiB
+语言包缺少语言代码。	Missing language code
+请使用有效且不同于内置 zh/en 的语言代码。	Use a language code other than the built-in zh/en
+扩展配置不能超过 4 MiB。	Extension import exceeds 4 MiB
+扩展配置必须是动作数组。	Expected an array of extension actions
+每个扩展动作必须是对象。	Extension must be an object
+请选择保存目录。	Missing parent
+请输入文件名。	Missing name
+请选择备份保存目录。	Backup needs a directory
+请输入备份文件名。	Backup needs a filename
+设置备份未能导出，请重试。	Settings backup export did not complete
+已保存的壁纸文件丢失，请先恢复配置目录中的壁纸。	Saved wallpaper is missing; restore the profile asset before continuing
+未知翻译项	Unknown translation key
+语言包不可用	Language pack unavailable
+语言包没有翻译内容	Language pack has no translations
+快捷键配置无效，请恢复默认快捷键。	Invalid shortcut configuration. Restore the default shortcuts.
+导出未完成，请重试。	Export did not complete. Try again.
+已跳过导入的凭据，请在本应用中重新填写。	Imported credentials were skipped. Enter them again in this app.
+已跳过不受支持的旧版设置。	Unsupported legacy settings were skipped.
+超出范围的设置值已调整到支持范围。	Out-of-range settings were adjusted to the supported range.
+旧版壁纸地址已转换为本地路径。	The legacy wallpaper address was converted to a local path.
+无法找到旧版壁纸，请重新选择图片。	The legacy wallpaper could not be found. Select the image again.
+导入的终端命令需要审阅后才能启用。	Review imported terminal commands before enabling them.
+原默认提供商不可用，请重新选择。	The previous default provider is unavailable. Choose another provider.
+每个项目只导入前 32 个不同的标签。	Only the first 32 distinct tags per item are imported.
+液态玻璃需要 macOS 26 或更新版本。	Liquid Glass requires macOS 26 or later.
+macOS 辅助功能已开启“降低透明度”。	Reduce Transparency is enabled in macOS Accessibility settings.
+窗口尚未准备就绪，请稍后重试。	The window is not ready yet. Try again shortly.
+无法应用原生窗口材质，已使用普通背景。	The native window material could not be applied. A solid background is being used.
+文件已处理，但暂存引用清理失败，请检查历史记录后手动移出。	Files were processed, but tray references could not be removed. Review History and remove them manually.
+有 {count} 项中断的操作，请在历史记录中查看。	{count} interrupted operations require review in History.
+导入完成，{count} 项提示	Import complete with {count} notices
+已处理 {completed}/{total} 项。	Processed {completed}/{total} items.
+搜索已知目录和标签	Search known folders and tags
+跳过无效项目	Invalid items skipped

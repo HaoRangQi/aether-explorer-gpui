@@ -24,6 +24,9 @@ pub struct ImportReport {
     pub invalid_items: usize,
     pub already_imported: bool,
     pub warnings: Vec<String>,
+    /// 运行时界面使用结构化原因；已持久化报告的诊断字符串格式保持不变。
+    #[serde(skip)]
+    pub warning_details: Vec<AppError>,
 }
 #[derive(Clone, Debug)]
 struct Source {
@@ -142,7 +145,7 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
             )
             .at(&path));
         }
-        crate::settings::strip_secrets(&mut value, &mut plan.report.warnings);
+        crate::settings::strip_secrets(&mut value, &mut plan.report.warning_details);
         crate::fs::verify_identity(&path, &identity)?;
         plan.sources.push(Source {
             path: path.clone(),
@@ -176,7 +179,7 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
                     }
                     Err(error) => {
                         plan.report.invalid_items += 1;
-                        plan.report.warnings.push(error.detail);
+                        plan.report.warning_details.push(error);
                     }
                 }
             }
@@ -190,8 +193,8 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
             .or_else(|| value.get("theme-settings"))
             .or_else(|| native.then(|| value.get("settings")).flatten())
         {
-            let (settings, warnings) = Settings::from_legacy(theme)?;
-            plan.report.warnings.extend(warnings);
+            let (settings, warnings) = Settings::from_legacy_with_warnings(theme)?;
+            plan.report.warning_details.extend(warnings);
             if let Some(object) = theme.as_object() {
                 for key in object.keys() {
                     if let Some(clean) = settings.values.get(key) {
@@ -252,7 +255,7 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
                         }
                         Err(error) => {
                             plan.report.invalid_items += 1;
-                            plan.report.warnings.push(error.detail);
+                            plan.report.warning_details.push(error);
                         }
                     }
                 }
@@ -302,9 +305,12 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
                         tags.sort();
                         tags.dedup();
                         if tags.len() > 32 {
-                            plan.report.warnings.push(
-                                "Only the first 32 distinct tags can be imported for an item"
-                                    .into(),
+                            plan.report.warning_details.push(
+                                AppError::new(
+                                    AppErrorKind::ResourceLimit,
+                                    "Only the first 32 distinct tags can be imported for an item",
+                                )
+                                .with_code("import.tags_limit"),
                             );
                             tags.truncate(32);
                         }
@@ -312,7 +318,7 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
                     }
                     Err(error) => {
                         plan.report.invalid_items += 1;
-                        plan.report.warnings.push(error.detail);
+                        plan.report.warning_details.push(error);
                     }
                 }
             }
@@ -384,6 +390,12 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
             .map(|s| (&s.identity, "legacy-v1"))
             .collect::<Vec<_>>(),
     )?;
+    plan.report.warnings = plan
+        .report
+        .warning_details
+        .iter()
+        .map(|warning| warning.detail.clone())
+        .collect();
     Ok(plan)
 }
 
@@ -437,6 +449,7 @@ fn legacy_connection(value: &Value) -> Result<(String, RemoteConnection)> {
         .ok_or_else(|| invalid("Connection ID is missing"))?;
     let protocol = match value.get("protocol").and_then(Value::as_str) {
         Some("sftp") => RemoteProtocol::Sftp,
+        Some("smb") => RemoteProtocol::Smb,
         Some("ftp") => RemoteProtocol::Ftp,
         Some("webdav-https") => RemoteProtocol::WebDavHttps,
         Some("webdav-http") => RemoteProtocol::WebDavHttp,

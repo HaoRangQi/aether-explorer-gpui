@@ -391,7 +391,7 @@ impl RenderOnce for Snackbar {
             .px(rem(12.))
             .text_size(label.font_size)
             .line_height(label.line_height)
-            .font_weight(FontWeight(label.font_weight as f32))
+            .font_weight(label.resolved_font_weight())
             .child(text)
         });
         let close = self.close.map(|(text, handler)| {

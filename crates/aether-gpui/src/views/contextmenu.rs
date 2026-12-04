@@ -2,7 +2,11 @@
 mod open_with;
 use crate::{
     app::Explorer,
-    views::{chrome::sidebar::TAG_COLORS, file_actions::FileAction, icon},
+    views::{
+        chrome::sidebar::TAG_COLORS,
+        file_actions::{FileAction, FileActionTarget},
+        icon,
+    },
 };
 use aether_platform_macos::menu::MenuEntry;
 use gpui_kit::{prelude::*, *};
@@ -30,13 +34,17 @@ impl FileAction {
             Self::Trash => "⌘⌫",
             Self::AI => "⌘⇧R",
             Self::Refresh => "⌘R",
+            Self::SelectAll => "⌘A",
+            Self::DeselectAll => "⌘⇧A",
+            Self::InvertSelection => "⌘⌥A",
             _ => return None,
         })
     }
 }
-fn menu_groups(context: bool, selected: bool) -> Vec<&'static [FileAction]> {
+fn menu_groups(context: bool, target: FileActionTarget) -> Vec<&'static [FileAction]> {
     use FileAction::*;
-    let mut groups: Vec<&'static [FileAction]> = if context && !selected {
+    let mut groups: Vec<&'static [FileAction]> = if context && target == FileActionTarget::Directory
+    {
         vec![
             &[NewFolder, NewFile, Paste],
             &[OpenInTab, OpenInWindow, Terminal],
@@ -45,19 +53,20 @@ fn menu_groups(context: bool, selected: bool) -> Vec<&'static [FileAction]> {
     } else {
         vec![
             &[Open, OpenWith, Rename, OpenInTab, OpenInWindow],
-            &[Copy, Cut, CopyTo, MoveTo, Duplicate],
+            &[Copy, Cut, CopyTo, MoveTo, Duplicate, AddToTray],
             &[
                 Extract, Compress, Terminal, Info, CopyNames, CopyPaths, Favorite,
             ],
             &[Tag],
-            &[QuickLook, Reveal],
-            &[Trash],
+            &[QuickLook, Reveal, Share],
+            &[Trash, PermanentDelete],
         ]
     };
     if !context {
         groups.insert(2, &[NewFolder, NewFile, Paste]);
         groups.push(&[Hash, Hidden, Refresh]);
     }
+    groups.push(&[SelectAll, DeselectAll, InvertSelection]);
     groups
 }
 
@@ -67,8 +76,18 @@ fn separator() -> MenuEntry {
         title: String::new(),
         enabled: false,
         icon_path: None,
+        color_swatch: None,
         children: Vec::new(),
     }
+}
+
+pub(super) fn themed_menu(id: &'static str) -> MaterialMenu {
+    let colors = crate::theme::menu_colors();
+    MaterialMenu::new(id)
+        .style(MenuStyle::Standard)
+        .surface_color(colors.surface)
+        .selected_colors(colors.selected, colors.on_selected)
+        .density(MenuDensity::Desktop)
 }
 
 impl Explorer {
@@ -83,12 +102,14 @@ impl Explorer {
     fn build_file_menu(&self, context: bool, cx: &mut Context<Self>) -> MaterialMenu {
         use FileAction::*;
         let selected = !self.selected().is_empty();
-        let groups = menu_groups(context, selected);
-        let actions = self.file_actions();
-        let mut menu = MaterialMenu::new("file-actions")
-            .width(256.)
-            .density(MenuDensity::Dense)
-            .max_height(640.);
+        let target = if context {
+            self.pointer.context_target
+        } else {
+            FileActionTarget::Selection
+        };
+        let groups = menu_groups(context, target);
+        let actions = self.file_actions_for(target);
+        let mut menu = themed_menu("file-actions").width(256.).max_height(640.);
         for group in groups {
             let mut section = MenuGroup::new();
             for action in group {
@@ -103,12 +124,6 @@ impl Explorer {
                     continue;
                 }
                 let action = *action;
-                let mark = icon(symbol);
-                let mark = if action == Trash {
-                    mark.color(color(ColorRole::ERROR))
-                } else {
-                    mark
-                };
                 let mut item = MaterialMenuItem::new(if action == OpenWith {
                     self.t("打开方式", "Open with")
                 } else {
@@ -116,10 +131,10 @@ impl Explorer {
                 })
                 .leading(crate::ui_test::probe(
                     ("file-menu-action", action as usize),
-                    mark,
+                    icon(symbol),
                 ))
                 .disabled(!enabled)
-                .destructive(action == Trash)
+                .destructive(matches!(action, Trash | PermanentDelete))
                 .selected(action == Hidden && self.settings.bool("showHiddenFiles"))
                 .submenu(action == OpenWith)
                 .on_click(cx.listener(move |this, _, window, cx| {
@@ -133,7 +148,7 @@ impl Explorer {
                             cx,
                         );
                     } else {
-                        this.run_file_action(action, window, cx);
+                        this.run_file_action_for(action, target, window, cx);
                     }
                 }));
                 if let Some(shortcut) = action.shortcut() {
@@ -145,6 +160,26 @@ impl Explorer {
                 section = section.custom_row(self.render_context_tags(cx), 68.);
             }
             menu = menu.group(section);
+        }
+        if !context {
+            let enabled = self.local_directory().is_some() && self.dialog.is_none();
+            let mut imports = MenuGroup::new();
+            for (folder, zh, en, symbol) in [
+                (false, "导入文件…", "Import files…", "note_add"),
+                (true, "导入文件夹…", "Import folder…", "create_new_folder"),
+            ] {
+                imports = imports.item(
+                    MaterialMenuItem::new(self.t(zh, en))
+                        .leading(icon(symbol))
+                        .disabled(!enabled)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.more_menu = false;
+                            this.open_with_menu = None;
+                            this.import_into_current(folder, window, cx);
+                        })),
+                );
+            }
+            menu = menu.group(imports);
         }
         let extensions = self
             .extension_actions()
@@ -171,13 +206,12 @@ impl Explorer {
                 .iter()
                 .find(|(candidate, _, _, _)| *candidate == action)
                 .unwrap();
-            let mut item =
-                MaterialMenuItem::new(label.clone())
-                    .leading(icon(symbol))
-                    .disabled(!enabled)
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.run_file_action(action, window, cx)
-                    }));
+            let mut item = MaterialMenuItem::new(label.clone())
+                .leading(icon(symbol))
+                .disabled(!enabled)
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.run_file_action_for(action, target, window, cx)
+                }));
             if let Some(shortcut) = action.shortcut() {
                 item = item.trailing_text(shortcut);
             }
@@ -186,8 +220,9 @@ impl Explorer {
         menu.group(assistant)
     }
     pub fn native_context_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let actions = self.file_actions();
-        if self.file_action_enabled(FileAction::OpenWith) {
+        let target = self.pointer.context_target;
+        let actions = self.file_actions_for(target);
+        if target == FileActionTarget::Selection && self.file_action_enabled(FileAction::OpenWith) {
             self.open_with_submenu(FileMenuOrigin::Context, cx);
             self.open_with_menu = None;
         }
@@ -201,7 +236,7 @@ impl Explorer {
             .filter(|a| a.enabled && !a.pending_review)
             .collect::<Vec<_>>();
         let mut entries = Vec::new();
-        for group in menu_groups(true, !self.selected().is_empty()) {
+        for group in menu_groups(true, target) {
             if !entries.is_empty() {
                 entries.push(separator());
             }
@@ -224,6 +259,7 @@ impl Explorer {
                     },
                     enabled: *enabled,
                     icon_path: None,
+                    color_swatch: None,
                     children: if *action == FileAction::Tag {
                         self.native_color_tags()
                     } else if *action == FileAction::OpenWith {
@@ -241,6 +277,7 @@ impl Explorer {
                 title: action.label.clone(),
                 enabled: self.extension_menu_enabled(action),
                 icon_path: None,
+                color_swatch: None,
                 children: Vec::new(),
             }));
         }
@@ -255,6 +292,7 @@ impl Explorer {
                 title: title.clone(),
                 enabled: *enabled,
                 icon_path: None,
+                color_swatch: None,
                 children: Vec::new(),
             });
         }
@@ -277,7 +315,7 @@ impl Explorer {
                         .into_iter()
                         .find(|(action, _, _, _)| *action as i64 == id)
                     {
-                        this.run_file_action(action, window, cx);
+                        this.run_file_action_for(action, target, window, cx);
                     } else if let Some(tag) = id
                         .checked_sub(2000)
                         .and_then(|index| TAG_COLORS.get(index as usize))
@@ -294,7 +332,7 @@ impl Explorer {
                     }
                 }
                 Ok(None) => {}
-                Err(error) => this.error = Some(error.to_string()),
+                Err(error) => this.error = Some(crate::i18n::display_error(error)),
             }
             cx.notify();
         });
@@ -388,6 +426,7 @@ impl Explorer {
                 ),
                 enabled: self.file_action_enabled(FileAction::Tag) && !self.tags_updating(),
                 icon_path: None,
+                color_swatch: Some(tag.rgb),
                 children: Vec::new(),
             })
             .collect::<Vec<_>>();
@@ -397,6 +436,7 @@ impl Explorer {
             title: self.t("管理标签…", "Manage tags…"),
             enabled: self.file_action_enabled(FileAction::Tag),
             icon_path: None,
+            color_swatch: None,
             children: Vec::new(),
         });
         tags
@@ -425,7 +465,7 @@ mod grouping_tests {
     #[::core::prelude::v1::test]
     fn copy_paths_follows_copy_names_once_in_both_menus() {
         for context in [true, false] {
-            let groups = menu_groups(context, true);
+            let groups = menu_groups(context, FileActionTarget::Selection);
             let group = groups
                 .iter()
                 .find(|group| group.contains(&FileAction::CopyNames))
@@ -442,6 +482,36 @@ mod grouping_tests {
                     .filter(|action| **action == FileAction::CopyPaths)
                     .count(),
                 1
+            );
+        }
+    }
+
+    #[::core::prelude::v1::test]
+    fn background_menu_uses_directory_actions_and_keeps_selection_commands() {
+        let groups = menu_groups(true, FileActionTarget::Directory);
+        let actions = groups.into_iter().flatten().copied().collect::<Vec<_>>();
+        for action in [
+            FileAction::NewFolder,
+            FileAction::NewFile,
+            FileAction::Paste,
+            FileAction::DeselectAll,
+            FileAction::OpenInTab,
+            FileAction::Terminal,
+            FileAction::Refresh,
+        ] {
+            assert!(actions.contains(&action), "background menu lost {action:?}");
+        }
+        for action in [
+            FileAction::Open,
+            FileAction::OpenWith,
+            FileAction::Rename,
+            FileAction::Copy,
+            FileAction::Cut,
+            FileAction::Trash,
+        ] {
+            assert!(
+                !actions.contains(&action),
+                "background menu contains {action:?}"
             );
         }
     }

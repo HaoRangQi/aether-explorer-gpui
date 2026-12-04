@@ -1,3 +1,4 @@
+mod categories;
 mod directory;
 
 use crate::{
@@ -5,6 +6,7 @@ use crate::{
     services::AppServices,
     state::{
         LoadState, Page, Tab, ViewMode,
+        closed_tabs::ClosedTabs,
         projection::{self},
     },
     theme,
@@ -12,7 +14,7 @@ use crate::{
 use aether_core::{CollectionId, EntryKey, FileEntry, Location, RequestKey, Settings};
 use aether_platform_macos::{AppPaths, workspace};
 use gpui_kit::{
-    base::input::{InputEvent, InputState},
+    base::input::{InputEvent, InputState, TextareaState},
     prelude::*,
     *,
 };
@@ -29,6 +31,7 @@ actions!(
         MoveTabToNewWindow,
         ShowTabWindowMenu,
         CloseTab,
+        ReopenClosedTab,
         Quit,
         Refresh,
         Back,
@@ -37,9 +40,12 @@ actions!(
         FocusPath,
         FocusSearch,
         SelectAll,
+        DeselectAll,
+        InvertSelection,
         CopyFiles,
         CutFiles,
         PasteFiles,
+        UndoFileOperation,
         TrashFiles,
         OpenSelection,
         QuickLook,
@@ -48,10 +54,13 @@ actions!(
         ListMode,
         GridMode,
         ColumnMode,
+        DualMode,
+        FocusOtherPane,
         ToggleHidden,
         ShowSettings,
         ShowAI,
         ShowHelp,
+        ShowQuickJump,
         Escape
     ]
 );
@@ -61,10 +70,8 @@ pub enum Dialog {
     NewFolder,
     NewFile,
     Rename,
-    Trash,
     AI,
     Remote,
-    Help,
     Transfer,
     Provider,
     Tag,
@@ -77,6 +84,11 @@ pub enum Dialog {
     DropChoice,
     OpenWith,
     TransferTarget,
+    FileTrays,
+    QuickJump,
+    EjectVolume,
+    PermanentDelete,
+    Preference(crate::views::settings::PreferenceEdit),
 }
 
 pub struct Explorer {
@@ -85,14 +97,18 @@ pub struct Explorer {
     pub tabs: Vec<Tab>,
     pub active_tab: usize,
     pub page: Page,
+    pub(crate) home: crate::views::home::HomeState,
     pub language: Language,
     pub settings: Settings,
     pub settings_section: usize,
+    pub(crate) file_access: crate::views::settings::diagnostics::FileAccessState,
     pub focus: FocusHandle,
     pub workspace_focus: FocusHandle,
     pub path_input: Entity<InputState>,
     pub path_editing: bool,
     pub search_input: Entity<InputState>,
+    pub quick_jump_input: Entity<InputState>,
+    pub(crate) quick_jump: crate::views::quick_jump::QuickJumpState,
     pub form: HashMap<&'static str, Entity<InputState>>,
     pub subscriptions: Vec<Subscription>,
     pub dialog: Option<Dialog>,
@@ -104,10 +120,10 @@ pub struct Explorer {
     pub preview_text: Option<String>,
     pub preview_generation: u64,
     pub clipboard: Option<(Vec<PathBuf>, bool)>,
+    pub(crate) share_pending: bool,
     pub sort_menu: bool,
     pub more_menu: bool,
     pub open_with_menu: Option<crate::views::contextmenu::FileMenuOrigin>,
-    pub import_menu: bool,
     pub quick_create_generation: u64,
     pub sidebar_visible: bool,
     pub sidebar: crate::views::chrome::sidebar::SidebarState,
@@ -116,8 +132,6 @@ pub struct Explorer {
     pub list_scroll: UniformListScrollHandle,
     pub typeahead: String,
     pub typeahead_at: Instant,
-    pub setting_inputs: HashMap<String, Entity<InputState>>,
-    pub setting_subscriptions: HashMap<String, Subscription>,
     pub assets: crate::views::appearance::VisualAssets,
     pub search_generation: u64,
     pub fonts: Vec<String>,
@@ -126,39 +140,51 @@ pub struct Explorer {
     pub operation_conflict: bool,
     pub pending_operation: Option<aether_core::operations::FileOperation>,
     pub(crate) operation_generation: u64,
+    pub(crate) undo_pending: bool,
     pub(crate) transfer_target: crate::state::transfer_target::TransferTargetState,
+    pub(crate) file_trays: crate::state::file_trays::FileTraysState,
     pub(crate) submitted_file_tasks:
         HashMap<String, crate::state::transfer_target::SubmittedFileTask>,
     pub conflict: aether_core::ConflictStrategy,
     pub volumes: Vec<aether_platform_macos::volumes::VolumeInfo>,
     pub storage_loading: bool,
+    pub(crate) pending_volume_eject: Option<aether_platform_macos::volumes::VolumeInfo>,
+    pub(crate) deletion_cancel: aether_core::CancelToken,
     pub native_preview: Option<aether_platform_macos::preview::NativePreview>,
     pub preview_attachment: Option<NativeView>,
     pub quick_look_session: Option<aether_platform_macos::preview::QuickLookSession>,
     pub native_clipboard:
         std::rc::Rc<std::cell::RefCell<aether_platform_macos::clipboard::FileClipboard>>,
     pub clipboard_snapshot: Option<aether_core::platform::ClipboardSnapshot>,
+    pub ai_instruction: Entity<TextareaState>,
     pub dialog_selection: Vec<FileEntry>,
     pub dialog_location: Option<Location>,
     pub history_records: Vec<aether_core::history::HistorySession>,
     pub history_query: aether_core::history::HistoryQuery,
     pub history_loading: bool,
     pub history_expanded: Option<String>,
+    pub history_total: usize,
+    pub(crate) history_generation: u64,
     pub import_plan: Option<aether_core::import::ImportPlan>,
     pub seen_terminal: std::collections::HashSet<String>,
+    pub(crate) shortcut_edit: Option<&'static str>,
+    pub(crate) shortcut_error: Option<String>,
     pub import_warnings: Vec<String>,
     pub settings_saving: bool,
     pub settings_dirty: bool,
     pub first_render: bool,
     pub ai_plan: Option<aether_core::ai::AiPlan>,
+    pub(crate) ai_settings: crate::views::ai_settings::AiSettingsUi,
     pub ai_providers: Vec<aether_core::ai::ProviderConfig>,
     pub provider_editing: Option<aether_core::ai::ProviderConfig>,
     pub provider_kind: aether_core::ai::ProviderKind,
     pub provider_clear_secret: bool,
-    pub provider_models: Vec<String>,
+    pub(crate) provider_picker: crate::views::providers::ModelPicker,
     pub ai_cancel: aether_core::CancelToken,
     pub ai_generation: u64,
     pub remote_host_key: Option<aether_core::remote::HostKey>,
+    pub(crate) remote_cancel: aether_core::CancelToken,
+    pub(crate) smb_connecting: bool,
     pub remote_connections: Vec<aether_core::remote::RemoteConnection>,
     pub extension: crate::views::extensions::ExtensionEditor,
     pub pointer: crate::views::interaction::PointerState,
@@ -173,13 +199,18 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let path_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("输入路径，按回车前往"));
-        let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("搜索当前目录"));
+        let path_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(crate::i18n::tr("输入路径，按回车前往"))
+        });
+        let search_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::tr("搜索当前目录")));
+        let quick_jump_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(crate::i18n::tr("搜索已知目录和标签"))
+        });
+        let ai_instruction = cx.new(|cx| TextareaState::new(window, cx).rows(3).soft_wrap(true));
         let mut form = HashMap::new();
         for name in [
             "name",
-            "instruction",
             "host",
             "port",
             "username",
@@ -188,7 +219,7 @@ impl Explorer {
             "remote-path",
             "provider-name",
             "provider-url",
-            "provider-model",
+            "provider-model-search",
             "provider-key",
             "tag",
             "extension-label",
@@ -197,6 +228,9 @@ impl Explorer {
             "extension-url",
             "transfer-target",
             "transfer-folder",
+            "tray-name",
+            "preference-value",
+            "history-search",
         ] {
             form.insert(
                 name,
@@ -220,7 +254,7 @@ impl Explorer {
                         this.navigate(Location::Local(path), window, cx);
                         this.focus.focus(window, cx);
                     } else {
-                        this.error = Some("请输入绝对路径，或以 ~/ 开头的路径".into());
+                        this.error = Some(crate::i18n::tr("请输入绝对路径，或以 ~/ 开头的路径"));
                         cx.notify();
                     }
                 } else if matches!(event, InputEvent::Blur) && this.path_editing {
@@ -230,10 +264,25 @@ impl Explorer {
             }),
             cx.subscribe_in(&search_input, window, |this, input, event, _, cx| {
                 if matches!(event, InputEvent::Change) {
-                    this.tab_mut().query = input.read(cx).value().to_string();
+                    this.tab_mut().browser_mut().query = input.read(cx).value().to_string();
                     this.schedule_search(cx);
                 }
             }),
+            cx.subscribe_in(
+                &quick_jump_input,
+                window,
+                |this, input, event, window, cx| match event {
+                    InputEvent::Change => {
+                        this.quick_jump
+                            .set_query(input.read(cx).value().to_string());
+                        cx.notify();
+                    }
+                    InputEvent::PressEnter { .. } => {
+                        this.activate_quick_jump(window, cx);
+                    }
+                    _ => {}
+                },
+            ),
         ];
         subscriptions.push(cx.subscribe_in(
             &form["transfer-target"],
@@ -244,6 +293,17 @@ impl Explorer {
                 }
                 InputEvent::PressEnter { .. } => this.transfer_target_enter(cx),
                 _ => {}
+            },
+        ));
+        subscriptions.push(cx.subscribe_in(
+            &form["preference-value"],
+            window,
+            |this, _, event, window, cx| {
+                if matches!(event, InputEvent::PressEnter { .. })
+                    && matches!(this.dialog, Some(Dialog::Preference(_)))
+                {
+                    this.submit_dialog(window, cx);
+                }
             },
         ));
         subscriptions.push(cx.subscribe_in(
@@ -261,14 +321,18 @@ impl Explorer {
             tabs: vec![Tab::new(location)],
             active_tab: 0,
             page: Page::Files,
+            home: Default::default(),
             language: Language::Chinese,
             settings: Settings::default(),
             settings_section: 0,
+            file_access: Default::default(),
             focus: cx.focus_handle(),
             workspace_focus: cx.focus_handle(),
             path_input,
             path_editing: false,
             search_input,
+            quick_jump_input,
+            quick_jump: Default::default(),
             form,
             subscriptions,
             dialog: None,
@@ -280,10 +344,10 @@ impl Explorer {
             preview_text: None,
             preview_generation: 0,
             clipboard: None,
+            share_pending: false,
             sort_menu: false,
             more_menu: false,
             open_with_menu: None,
-            import_menu: false,
             quick_create_generation: 0,
             sidebar_visible: true,
             sidebar: Default::default(),
@@ -292,8 +356,6 @@ impl Explorer {
             list_scroll: UniformListScrollHandle::new(),
             typeahead: String::new(),
             typeahead_at: Instant::now(),
-            setting_inputs: HashMap::new(),
-            setting_subscriptions: HashMap::new(),
             assets: Default::default(),
             search_generation: 0,
             fonts: Vec::new(),
@@ -302,44 +364,76 @@ impl Explorer {
             operation_conflict: false,
             pending_operation: None,
             operation_generation: 0,
+            undo_pending: false,
             transfer_target: Default::default(),
+            file_trays: Default::default(),
             submitted_file_tasks: HashMap::new(),
             conflict: aether_core::ConflictStrategy::Abort,
             volumes: Vec::new(),
             storage_loading: false,
+            pending_volume_eject: None,
+            deletion_cancel: aether_core::CancelToken::new(),
             native_preview: None,
             preview_attachment: None,
             quick_look_session: None,
             native_clipboard: crate::services::clipboard(),
             clipboard_snapshot: None,
+            ai_instruction,
             dialog_selection: Vec::new(),
             dialog_location: None,
             history_records: Vec::new(),
             history_query: Default::default(),
             history_loading: false,
             history_expanded: None,
+            history_total: 0,
+            history_generation: 0,
             import_plan: None,
             seen_terminal: Default::default(),
+            shortcut_edit: None,
+            shortcut_error: None,
             import_warnings: Vec::new(),
             settings_saving: false,
             settings_dirty: false,
             first_render: true,
             ai_plan: None,
+            ai_settings: Default::default(),
             ai_providers: Vec::new(),
             provider_editing: None,
-            provider_kind: aether_core::ai::ProviderKind::OpenAi,
+            provider_kind: aether_core::ai::ProviderKind::Ollama,
             provider_clear_secret: false,
-            provider_models: Vec::new(),
+            provider_picker: Default::default(),
             ai_cancel: aether_core::CancelToken::new(),
             ai_generation: 0,
             remote_host_key: None,
+            remote_cancel: aether_core::CancelToken::new(),
+            smb_connecting: false,
             remote_connections: Vec::new(),
             extension: Default::default(),
             pointer: Default::default(),
             quit_when_idle: false,
             tab_ui: Default::default(),
         };
+        this.subscriptions.push(cx.subscribe_in(
+            &this.form["tray-name"],
+            window,
+            |this, _, event, window, cx| {
+                if this.dialog == Some(Dialog::FileTrays)
+                    && matches!(event, InputEvent::PressEnter { .. })
+                {
+                    this.save_file_tray_name(window, cx);
+                }
+            },
+        ));
+        let dialog_history_subscriptions = this.dialog_history_subscriptions(window, cx);
+        this.subscriptions.extend(dialog_history_subscriptions);
+        this.subscriptions.push(Self::shortcut_recorder(window, cx));
         this.focus.focus(window, cx);
+        this.subscriptions
+            .push(cx.observe_window_activation(window, |this, window, cx| {
+                if window.is_window_active() {
+                    this.resume_file_access_check(cx);
+                }
+            }));
         this.subscriptions
             .push(cx.observe_window_appearance(window, |this, _, cx| {
                 if this.settings.string("mode") == "auto" {
@@ -362,6 +456,24 @@ impl Explorer {
         })
         .detach();
         this.bootstrap(cx);
+        let mut tray_events = this.services.tray_events.subscribe();
+        cx.spawn(async move |this, cx| {
+            while let Ok(()) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) =
+                tray_events.recv().await
+            {
+                if this
+                    .update(cx, |this, cx| {
+                        if this.dialog == Some(Dialog::FileTrays) {
+                            this.refresh_file_trays(cx);
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
         this.bootstrap_providers(cx);
         this.bootstrap_connections(cx);
         this.refresh_sidebar_tags(cx);
@@ -390,16 +502,28 @@ impl Explorer {
     }
     pub fn job<T: Send + 'static>(
         &self,
-        work: impl FnOnce() -> Result<T, String> + Send + 'static,
+        work: impl FnOnce() -> Result<T, crate::i18n::UiError> + Send + 'static,
         done: impl FnOnce(&mut Self, Result<T, String>, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
         let runtime = self.services.clone();
         let task = runtime.runtime.spawn_blocking(work);
         cx.spawn(async move |this, cx| {
-            let result = task.await.map_err(|e| e.to_string()).and_then(|x| x);
+            let result = task
+                .await
+                .map_err(|error| {
+                    crate::i18n::UiError::from(aether_core::AppError::internal(error.to_string()))
+                })
+                .and_then(|result| result);
             let _ = this.update(cx, |this, cx| {
-                done(this, result, cx);
+                #[cfg(feature = "visual-test")]
+                let job_started = std::time::Instant::now();
+                #[cfg(feature = "visual-test")]
+                let job_name = std::any::type_name_of_val(&done);
+                done(this, result.map_err(crate::i18n::display_error), cx);
+                // 包含回调参数和捕获的析构，避免只计追加而遗漏旧投影释放。
+                #[cfg(feature = "visual-test")]
+                crate::ui_test::responsiveness::foreground_job(job_name, job_started);
                 cx.notify();
             });
         })
@@ -408,9 +532,12 @@ impl Explorer {
     fn bootstrap(&self, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.load_settings().map_err(|e| e.to_string()),
+            move || store.load_settings().map_err(crate::i18n::UiError::from),
             |this, result, cx| match result {
                 Ok(settings) => {
+                    if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
+                        this.error = Some(crate::i18n::display_error(error));
+                    }
                     this.settings = settings;
                     this.language = if this.settings.string("language") == "en" {
                         Language::English
@@ -422,10 +549,11 @@ impl Explorer {
                     this.load_wallpaper(cx);
                     if this.services.recovered_operations > 0 {
                         this.show_notice(
-                            format!(
-                                "{} interrupted operations require review in History",
-                                this.services.recovered_operations
-                            ),
+                            crate::i18n::tr("有 {count} 项中断的操作，请在历史记录中查看。")
+                                .replace(
+                                    "{count}",
+                                    &this.services.recovered_operations.to_string(),
+                                ),
                             cx,
                         );
                     }
@@ -438,12 +566,13 @@ impl Explorer {
     pub fn reload_settings(&mut self, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.load_settings().map_err(|e| e.to_string()),
+            move || store.load_settings().map_err(crate::i18n::UiError::from),
             |this, result, cx| match result {
                 Ok(settings) => {
+                    if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
+                        this.error = Some(crate::i18n::display_error(error));
+                    }
                     this.settings = settings;
-                    this.setting_inputs.clear();
-                    this.setting_subscriptions.clear();
                     this.language = if this.settings.string("language") == "en" {
                         Language::English
                     } else {
@@ -467,7 +596,7 @@ impl Explorer {
                 .unwrap_or_else(|| "en".into()),
         )
         .unwrap_or_else(|error| {
-            self.error = Some(error);
+            self.error = Some(crate::i18n::display_error(error));
             crate::i18n::current_language()
         });
         crate::views::native::register_menus(cx);
@@ -495,13 +624,18 @@ impl Explorer {
         cx.notify();
     }
     pub fn set_setting(&mut self, key: &str, value: Value, cx: &mut Context<Self>) {
+        if self.reconcile_settings_draft(cx) {
+            return;
+        }
         if let Err(error) = self.settings.set(key, value) {
-            self.error = Some(error.to_string());
+            self.error = Some(crate::i18n::display_error(error));
             cx.notify();
             return;
         }
         match key {
-            "mode" | "fontFamily" | "accentColor" => self.apply_theme(cx),
+            "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" => {
+                self.apply_theme(cx)
+            }
             key if key.starts_with("color") => self.apply_theme(cx),
             "language" | "languageOptions" | "followSystemLanguage" => self.apply_theme(cx),
             "enableLiquidGlass" | "enableMica" | "transparency" | "blurIntensity" => {
@@ -515,6 +649,11 @@ impl Explorer {
                     self.preview_generation += 1;
                 }
             }
+            "showHiddenFiles" if self.tab().is_dual() => {
+                for index in 0..self.tab().panes.len() {
+                    self.load_pane(index, cx);
+                }
+            }
             "showHiddenFiles" => self.load_active(cx),
             "wallpaperUrl" | "wallpaperBlur" => self.load_wallpaper(cx),
             "aiOpsHistoryRetentionDays" | "maxHistorySessions" => {
@@ -522,7 +661,11 @@ impl Explorer {
                 let days = self.settings.number("aiOpsHistoryRetentionDays") as u32;
                 let max = self.settings.number("maxHistorySessions") as usize;
                 self.job(
-                    move || store.purge_history(days, max).map_err(|e| e.to_string()),
+                    move || {
+                        store
+                            .purge_history(days, max)
+                            .map_err(crate::i18n::UiError::from)
+                    },
                     |this, result, _| {
                         if let Err(e) = result {
                             this.error = Some(e)
@@ -550,12 +693,15 @@ impl Explorer {
             move || {
                 store
                     .save_settings(&settings, revision)
-                    .map_err(|e| e.to_string())
+                    .map_err(crate::i18n::UiError::from)
             },
             |this, result, cx| {
                 this.settings_saving = false;
                 match result {
                     Ok(saved) => {
+                        if let Err(error) = crate::views::shortcuts::apply_settings(&saved, cx) {
+                            this.error = Some(crate::i18n::display_error(error));
+                        }
                         this.settings.revision = saved.revision;
                         this.flush_settings(cx);
                     }
@@ -566,6 +712,19 @@ impl Explorer {
         );
     }
     pub fn navigate(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
+        if let Location::Remote { connection, .. } = &location
+            && let Some(config) = self
+                .remote_connections
+                .iter()
+                .find(|config| {
+                    config.id == connection.0
+                        && config.protocol == aether_core::remote::RemoteProtocol::Smb
+                })
+                .cloned()
+        {
+            self.reconnect_smb(config, window, cx);
+            return;
+        }
         self.path_editing = false;
         self.page = Page::Files;
         self.preview_attachment = None;
@@ -577,12 +736,7 @@ impl Explorer {
         if matches!(location, Location::Local(_)) {
             self.remember_recent(location.clone(), cx);
         }
-        let tab = self.tab_mut();
-        if tab.history[tab.history_index] != location {
-            tab.history.truncate(tab.history_index + 1);
-            tab.history.push(location.clone());
-            tab.history_index += 1;
-        }
+        self.tab_mut().browser_mut().record(location.clone());
         self.path_input.update(cx, |state, cx| {
             state.set_value(location_display(&location), window, cx)
         });
@@ -591,12 +745,13 @@ impl Explorer {
     }
     pub fn navigate_history(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
         let tab = self.tab_mut();
-        let index = tab.history_index as isize + delta;
-        if index < 0 || index >= tab.history.len() as isize {
+        let browser = tab.browser_mut();
+        let index = browser.history_index as isize + delta;
+        if index < 0 || index >= browser.history.len() as isize {
             return;
         }
-        tab.history_index = index as usize;
-        let location = tab.history[tab.history_index].clone();
+        browser.history_index = index as usize;
+        let location = browser.history[browser.history_index].clone();
         tab.navigate(location.clone(), false);
         self.path_input.update(cx, |state, cx| {
             state.set_value(location_display(&location), window, cx)
@@ -612,7 +767,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.tab_mut().active_pane = pane_index;
+        self.activate_file_pane(pane_index, window, cx);
         let pane = self.tab_mut().pane_mut();
         pane.selection
             .click(key, &pane.projected.keys, command, shift);
@@ -627,8 +782,9 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.activate_file_pane(pane_index, window, cx);
         if entry.is_dir {
-            if self.tab().mode == ViewMode::Columns {
+            if self.tab().mode() == ViewMode::Columns {
                 let tab = self.tab_mut();
                 tab.expand_column(pane_index, entry.key.0);
                 self.load_active(cx);
@@ -639,7 +795,7 @@ impl Explorer {
             let location = entry.key.0.clone();
             let path = entry.path;
             self.job(
-                move || workspace::open(&path).map_err(|e| e.to_string()),
+                move || workspace::open(&path).map_err(crate::i18n::UiError::from),
                 move |this, result, cx| match result {
                     Ok(()) => this.remember_recent(location, cx),
                     Err(error) => this.error = Some(error),
@@ -650,7 +806,7 @@ impl Explorer {
     }
     pub fn open_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(entry) = self.selected().into_iter().next() {
-            self.activate_entry(self.tab().active_pane, entry, window, cx);
+            self.activate_entry(self.tab().active_pane(), entry, window, cx);
         }
     }
     pub fn new_tab(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
@@ -671,30 +827,50 @@ impl Explorer {
             self.close_dialog(window, cx);
             return;
         }
+        self.path_editing = false;
+        self.record_closed_tab(cx);
         if self.tabs.len() == 1 {
             window.remove_window();
         } else {
             self.tabs.remove(self.active_tab);
             self.active_tab = self.active_tab.min(self.tabs.len() - 1);
-            cx.notify();
+            self.activate_tab(self.active_tab, window, cx);
         }
     }
-    pub fn set_view(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
-        self.tab_mut().mode = mode;
-        if mode != ViewMode::Columns {
-            self.tab_mut().panes.truncate(1);
-            self.tab_mut().active_pane = 0;
+
+    /// The single history owner for user-initiated closes. Transfers and
+    /// window teardown never reach this method.
+    fn record_closed_tab(&mut self, cx: &mut Context<Self>) {
+        let Some(tab) = self.tabs.get(self.active_tab) else {
+            return;
+        };
+        if cx.try_global::<ClosedTabs>().is_none() {
+            cx.set_global(ClosedTabs::default());
         }
+        cx.global_mut::<ClosedTabs>().record(&self.paths.data, tab);
+    }
+    pub fn set_view(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        self.tab_mut().set_mode(mode);
+        self.pointer.marquee = None;
+        cx.notify();
+    }
+    pub fn toggle_dual(&mut self, cx: &mut Context<Self>) {
+        let dual = !self.tab().is_dual();
+        if let Some(pane) = self.tab_mut().set_dual(dual) {
+            self.load_pane(pane, cx);
+        }
+        self.pointer.marquee = None;
         cx.notify();
     }
     pub fn show_dialog(&mut self, dialog: Dialog, window: &mut Window, cx: &mut Context<Self>) {
+        self.remote_cancel.cancel();
+        self.smb_connecting = false;
         self.assets.dialog_scroll.set_offset(Point::default());
         let selected = self.selected();
         let unavailable = match dialog {
             Dialog::Rename => {
                 selected.len() != 1 || selected.iter().any(|e| !e.capabilities.rename)
             }
-            Dialog::Trash => selected.is_empty() || selected.iter().any(|e| !e.capabilities.trash),
             Dialog::Compress => {
                 selected.is_empty() || selected.iter().any(|e| !e.capabilities.copy)
             }
@@ -709,19 +885,20 @@ impl Explorer {
         self.dialog_location = Some(self.tab().pane().location.clone());
         self.dialog = Some(dialog);
         if dialog == Dialog::AI {
-            self.ai_plan = None;
-            self.ai_cancel.cancel();
-            self.ai_cancel = aether_core::CancelToken::new();
-            self.ai_generation += 1;
+            self.invalidate_ai();
+            self.ai_settings.input_resize = None;
+            self.ai_settings.scope = false;
+            self.ai_settings.history = false;
         }
         if dialog == Dialog::Provider {
             self.provider_editing = None;
+            self.provider_kind = aether_core::ai::ProviderKind::Ollama;
             self.provider_clear_secret = false;
-            self.provider_models.clear();
+            self.provider_picker.reset();
             for key in [
                 "provider-name",
                 "provider-url",
-                "provider-model",
+                "provider-model-search",
                 "provider-key",
             ] {
                 self.form[key].update(cx, |input, cx| input.set_value("", window, cx));
@@ -729,34 +906,29 @@ impl Explorer {
         }
         self.dialog_error = None;
         self.dialog_busy = false;
-        if dialog == Dialog::Rename {
-            if let Some(entry) = self.selected().first() {
-                let name = entry.display_name.clone();
-                self.form["name"].update(cx, |s, cx| s.set_value(name, window, cx));
-            }
-        } else {
-            self.form["name"].update(cx, |s, cx| s.set_value("", window, cx));
-        }
-        let focus_field = match dialog {
-            Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => Some("name"),
-            Dialog::AI => Some("instruction"),
-            Dialog::Tag => Some("tag"),
-            Dialog::Remote => Some("remote-name"),
-            Dialog::Provider => Some("provider-name"),
-            Dialog::TransferTarget => Some("transfer-target"),
-            _ => None,
-        };
-        if let Some(field) = focus_field {
-            cx.on_next_frame(window, move |this, window, cx| {
-                if this.dialog == Some(dialog) {
-                    let handle = this.form[field].focus_handle(cx).clone();
-                    window.defer(cx, move |window, cx| handle.focus(window, cx));
-                }
-            });
-        }
+        let name = self.operation_default_name(dialog);
+        self.form["name"].update(cx, |s, cx| s.set_value(name, window, cx));
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Some(Dialog::Remote) && self.smb_connecting {
+            self.remote_cancel.cancel();
+            self.dialog_busy = false;
+            self.smb_connecting = false;
+        }
+        if self.dialog == Some(Dialog::PermanentDelete) {
+            self.deletion_cancel.cancel();
+            self.dialog_busy = false;
+        }
+        if self.dialog == Some(Dialog::FileTrays) && !self.dialog_busy {
+            self.file_trays.close();
+        }
+        if self.dialog == Some(Dialog::QuickJump) {
+            self.quick_jump.close();
+        }
+        if self.dialog == Some(Dialog::Provider) && !self.dialog_busy {
+            self.provider_picker.invalidate();
+        }
         if self.dialog == Some(Dialog::TransferTarget) {
             self.transfer_target.close();
             self.operation_plan = None;
@@ -765,6 +937,9 @@ impl Explorer {
         }
         if self.dialog_busy {
             if self.dialog == Some(Dialog::AI) {
+                if self.ai_settings.committing {
+                    return;
+                }
                 self.ai_cancel.cancel();
                 self.ai_generation += 1;
                 self.dialog_busy = false;
@@ -772,7 +947,12 @@ impl Explorer {
                 return;
             }
         }
+        if self.dialog == Some(Dialog::AI) {
+            self.invalidate_ai();
+            self.ai_settings.input_resize = None;
+        }
         self.dialog = None;
+        self.pending_volume_eject = None;
         self.dialog_error = None;
         self.clipboard_snapshot = None;
         self.operation_plan = None;
@@ -782,6 +962,9 @@ impl Explorer {
         cx.notify();
     }
     pub fn input(&self, name: &'static str, cx: &App) -> String {
+        if name == "instruction" {
+            return self.ai_instruction.read(cx).value().to_string();
+        }
         self.form[name].read(cx).value().to_string()
     }
     pub fn load_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -828,11 +1011,13 @@ impl Explorer {
                                 self.preview_attachment = Some(attachment);
                                 self.native_preview = Some(preview);
                             }
-                            Err(error) => self.preview_text = Some(error.to_string()),
+                            Err(error) => {
+                                self.preview_text = Some(crate::i18n::display_error(error))
+                            }
                         }
                     }
                 }
-                Err(error) => self.preview_text = Some(error.to_string()),
+                Err(error) => self.preview_text = Some(crate::i18n::display_error(error)),
             }
         }
         if [
@@ -845,19 +1030,22 @@ impl Explorer {
             self.job(
                 move || {
                     aether_core::fs::read_text_preview(&path, &aether_core::CancelToken::new())
-                        .map(|p| {
-                            if p.truncated {
-                                format!("{}\n\n… 预览已截断", p.text)
-                            } else {
-                                p.text
-                            }
-                        })
-                        .map_err(|e| e.to_string())
+                        .map_err(crate::i18n::UiError::from)
                 },
                 move |this, result, _| {
                     if this.preview_generation == generation {
                         this.preview_text = Some(match result {
-                            Ok(text) => text,
+                            Ok(preview) => {
+                                if preview.truncated {
+                                    format!(
+                                        "{}\n\n{}",
+                                        preview.text,
+                                        this.t("… 预览已截断", "… Preview truncated")
+                                    )
+                                } else {
+                                    preview.text
+                                }
+                            }
                             Err(error) => error,
                         });
                     }
@@ -879,8 +1067,14 @@ impl Explorer {
         else {
             return;
         };
-        let row = if self.tab().mode == ViewMode::Grid {
-            index / self.assets.grid_columns.max(1)
+        if pane.uses_grouped_grid() {
+            if let Some(position) = pane.grid_layout.as_ref().unwrap().positions.get(index) {
+                pane.grouped_grid_scroll.scroll_to_reveal_item(position.row);
+            }
+            return;
+        }
+        let row = if self.tab().mode() == ViewMode::Grid {
+            index / self.tab().pane().scroll_columns.max(1)
         } else {
             pane.projected.rows.iter().position(|row| matches!(row, projection::Row::Entry(entry) if &pane.entries[*entry].key == key)).unwrap_or(index)
         };
@@ -921,7 +1115,12 @@ pub fn run() -> anyhow::Result<()> {
     if argument_value("--ui-smoke").is_some() {
         explicit = Some(crate::ui_test::runner::fixture(&paths)?);
     }
+    let start_home = explicit.is_none()
+        && services.startup_settings.string("defaultHomePath") == "aether://home";
     let location = explicit.map(Location::Local).unwrap_or_else(|| {
+        if start_home {
+            return Location::Local(paths.home.clone());
+        }
         services
             .startup_settings
             .local_path("defaultHomePath")
@@ -950,7 +1149,12 @@ pub fn run() -> anyhow::Result<()> {
                     cx.quit();
                 }
             });
-            if let Err(error) = open_window(services, paths, location, cx) {
+            let result = if start_home {
+                open_home_window(services, paths, location, cx)
+            } else {
+                open_window(services, paths, location, cx)
+            };
+            if let Err(error) = result {
                 eprintln!("{error}");
                 cx.quit();
             }
@@ -961,38 +1165,6 @@ pub fn run() -> anyhow::Result<()> {
     Ok(())
 }
 pub fn register_keymap(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("cmd-n", NewDefault, Some("Explorer")),
-        KeyBinding::new("cmd-shift-n", NewWindow, Some("Explorer")),
-        KeyBinding::new("cmd-alt-shift-n", MoveTabToNewWindow, Some("Explorer")),
-        KeyBinding::new("cmd-alt-t", ShowTabWindowMenu, Some("Explorer")),
-        KeyBinding::new("cmd-w", CloseTab, Some("Explorer")),
-        KeyBinding::new("cmd-q", Quit, None),
-        KeyBinding::new("cmd-r", Refresh, Some("Explorer")),
-        KeyBinding::new("cmd-[", Back, Some("Explorer")),
-        KeyBinding::new("cmd-]", Forward, Some("Explorer")),
-        KeyBinding::new("cmd-up", Parent, Some("Explorer")),
-        KeyBinding::new("cmd-l", FocusPath, Some("Explorer")),
-        KeyBinding::new("cmd-f", FocusSearch, Some("Explorer")),
-        KeyBinding::new("cmd-a", SelectAll, Some("FilePane")),
-        KeyBinding::new("cmd-c", CopyFiles, Some("FilePane")),
-        KeyBinding::new("cmd-x", CutFiles, Some("FilePane")),
-        KeyBinding::new("cmd-v", PasteFiles, Some("FilePane")),
-        KeyBinding::new("cmd-backspace", TrashFiles, Some("FilePane")),
-        KeyBinding::new("backspace", TrashFiles, Some("FilePane")),
-        KeyBinding::new("enter", OpenSelection, Some("FilePane")),
-        KeyBinding::new("f2", Rename, Some("FilePane")),
-        KeyBinding::new("space", QuickLook, Some("FilePane")),
-        KeyBinding::new("cmd-i", ShowInfo, Some("Explorer")),
-        KeyBinding::new("cmd-1", ListMode, Some("Explorer")),
-        KeyBinding::new("cmd-2", GridMode, Some("Explorer")),
-        KeyBinding::new("cmd-3", ColumnMode, Some("Explorer")),
-        KeyBinding::new("cmd-shift-.", ToggleHidden, Some("Explorer")),
-        KeyBinding::new("cmd-,", ShowSettings, Some("Explorer")),
-        KeyBinding::new("cmd-shift-r", ShowAI, Some("FilePane")),
-        KeyBinding::new("escape", Escape, Some("Explorer")),
-        KeyBinding::new("shift-/", ShowHelp, Some("FilePane")),
-    ]);
     crate::views::shortcuts::register(cx);
 }
 pub fn open_window(
@@ -1002,6 +1174,35 @@ pub fn open_window(
     cx: &mut App,
 ) -> anyhow::Result<()> {
     create_window(services, paths, location, None, true, cx).map(|_| ())
+}
+pub(crate) fn open_home_window(
+    services: Arc<AppServices>,
+    paths: AppPaths,
+    location: Location,
+    cx: &mut App,
+) -> anyhow::Result<()> {
+    let (handle, entity) = create_window(services, paths, location, None, true, cx)?;
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| this.show_home(window, cx))
+    })?;
+    Ok(())
+}
+pub(crate) fn open_default_window(
+    services: Arc<AppServices>,
+    paths: AppPaths,
+    cx: &mut App,
+) -> anyhow::Result<()> {
+    let settings = services.store.load_settings()?;
+    if settings.string("defaultHomePath") == "aether://home" {
+        let location = Location::Local(paths.home.clone());
+        open_home_window(services, paths, location, cx)
+    } else {
+        let location = settings
+            .local_path("defaultHomePath")
+            .map(Location::Local)
+            .unwrap_or(Location::Collection(CollectionId::Favorites));
+        open_window(services, paths, location, cx)
+    }
 }
 pub(crate) fn create_window(
     services: Arc<AppServices>,
@@ -1059,6 +1260,7 @@ pub(crate) fn create_window(
             entity.update(cx, |this, cx| {
                 if let Some(page) = page {
                     this.page = match page.as_str() {
+                        "home" => Page::Home,
                         "settings" => Page::Settings,
                         "history" => Page::History,
                         "storage" => Page::Storage,
@@ -1066,11 +1268,16 @@ pub(crate) fn create_window(
                     };
                 }
                 if let Some(mode) = mode {
-                    this.tab_mut().mode = match mode.as_str() {
-                        "grid" => ViewMode::Grid,
-                        "columns" => ViewMode::Columns,
-                        _ => ViewMode::List,
-                    };
+                    if mode == "dual" {
+                        this.toggle_dual(cx);
+                    } else {
+                        let mode = match mode.as_str() {
+                            "grid" => ViewMode::Grid,
+                            "columns" => ViewMode::Columns,
+                            _ => ViewMode::List,
+                        };
+                        this.set_view(mode, cx);
+                    }
                 }
                 cx.notify();
             });
@@ -1125,6 +1332,7 @@ impl Drop for Explorer {
         }
         self.ai_cancel.cancel();
         self.preview_attachment = None;
+        self.deletion_cancel.cancel();
         self.native_preview = None;
     }
 }

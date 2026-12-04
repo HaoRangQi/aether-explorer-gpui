@@ -37,7 +37,7 @@
 | 2026-11-29 | artifact | docs/aegis/work/2026-11-29-category-settings/drift-check-draft.json | drift-check-draft |
 | 2026-11-29 | artifact | docs/aegis/work/2026-11-29-category-settings/todo-checkpoint-draft.json | todo-checkpoint-draft |
 | 2026-11-30 | decision | docs/aegis/adr/implemented/bug-fix/2026-11-30-sidebar-theme-coherence.md | 侧栏初态与主题一致性修复记录 |
-| 2026-11-30 | decision | docs/aegis/adr/implemented/feature/2026-11-29-category-settings.md | 当前范围类型筛选与独立设置页 |
+| 2026-11-30 | decision | docs/aegis/adr/implemented/feature/2026-11-29-category-settings.md | 根范围类型查找与独立设置页 |
 | 2026-11-30 | decision | docs/aegis/adr/implemented/feature/2026-11-30-open-with-submenu.md | 打开方式共享分组目录与来源级联状态 |
 | 2026-11-30 | decision | docs/aegis/adr/implemented/process/2026-11-30-documentation-evidence-governance.md | Agent Note: 当前状态与验证证据的维护边界 |
 | 2026-11-30 | plan | docs/aegis/plans/2026-11-29-category-settings.md | 分类设置与打开方式实施 |
@@ -162,3 +162,147 @@
 | 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/evidence-bundle-draft-final-verification.json | 2026-12-01-native-menu-reentrancy evidence final-verification |
 | 2026-12-01 | artifact | docs/aegis/work/2026-12-01-native-menu-reentrancy/gate-input-pack.json | 2026-12-01-native-menu-reentrancy gate input pack |
 | 2026-12-01 | work | docs/aegis/work/2026-12-01-native-menu-reentrancy/proof-bundle.md | 2026-12-01-native-menu-reentrancy proof bundle |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-rustyfiles-adoption/10-intent.md | 研究rustyfiles并吸收适用实现 intent |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-rustyfiles-adoption/20-checkpoint.md | 研究rustyfiles并吸收适用实现 checkpoint |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-rustyfiles-adoption/90-evidence.md | 研究rustyfiles并吸收适用实现 evidence |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-rustyfiles-adoption/99-reflection.md | 研究rustyfiles并吸收适用实现 reflection |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-rustyfiles-adoption/task-intent-draft.json | 研究rustyfiles并吸收适用实现 task intent draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-rustyfiles-adoption/baseline-read-set-hint.json | 研究rustyfiles并吸收适用实现 baseline read-set hint |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-rustyfiles-adoption/impact-statement-draft.json | 研究rustyfiles并吸收适用实现 impact statement draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-rustyfiles-adoption/todo-checkpoint-draft.json | 研究rustyfiles并吸收适用实现 todo checkpoint draft |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-rustyfiles-adoption/drift-check-draft.json | 研究rustyfiles并吸收适用实现 drift check draft |
+| 2026-12-01 | plan | docs/aegis/plans/2026-12-01-projection-allocation.md | 借鉴排序热路径的兼容分配优化 |
+| 2026-12-01 | spec | docs/aegis/specs/2026-12-01-rustyfiles-adoption-brief.md | Rustyfiles成果接入范围与新增工作流建议 |
+| 2026-12-01 | decision | docs/aegis/adr/implemented/bug-fix/2026-12-01-projection-allocation.md | 投影派生键只在单次计算内准备 |
+| 2026-12-02 | plan | docs/aegis/plans/2026-12-02-directory-refresh-coalescing.md | 合并进行中的目录刷新需求 |
+| 2026-12-02 | decision | docs/aegis/adr/implemented/architecture/2026-12-02-directory-refresh-coalescing.md | 读取期间合并目录失效，完成后只补一次全量刷新 |
+| 2026-12-02 | artifact | docs/evidence/rustyfiles-refresh-native.json | 目录刷新并发需求合并原生回归 |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-rustyfiles-adoption/resume-state-hint.json | 2026-12-01-rustyfiles-adoption resume state hint |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-rustyfiles-adoption/evidence-bundle-draft-first-adoption.json | 2026-12-01-rustyfiles-adoption evidence first-adoption |
+| 2026-12-01 | artifact | docs/aegis/work/2026-12-01-rustyfiles-adoption/gate-input-pack.json | 2026-12-01-rustyfiles-adoption gate input pack |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-rustyfiles-adoption/proof-bundle.md | 2026-12-01-rustyfiles-adoption proof bundle |
+| 2026-12-02 | decision | docs/aegis/adr/implemented/feature/2026-12-02-quick-jump-known-locations.md | 已知目录与标签快速跳转 |
+| 2026-12-02 | plan | docs/aegis/plans/2026-12-02-directory-tag-quick-jump.md | 已知目录与已开标签快速跳转实施 |
+| 2026-12-02 | artifact | docs/evidence/rustyfiles-quick-jump.json | Quick Jump专项验证 |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-main-thread-responsiveness/10-intent.md | 主线程响应性与大目录分片 intent |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-main-thread-responsiveness/20-checkpoint.md | 主线程响应性与大目录分片 checkpoint |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-main-thread-responsiveness/90-evidence.md | 主线程响应性与大目录分片 evidence |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-main-thread-responsiveness/99-reflection.md | 主线程响应性与大目录分片 reflection |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-main-thread-responsiveness/task-intent-draft.json | 主线程响应性与大目录分片 task intent draft |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-main-thread-responsiveness/baseline-read-set-hint.json | 主线程响应性与大目录分片 baseline read-set hint |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-main-thread-responsiveness/impact-statement-draft.json | 主线程响应性与大目录分片 impact statement draft |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-main-thread-responsiveness/todo-checkpoint-draft.json | 主线程响应性与大目录分片 todo checkpoint draft |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-main-thread-responsiveness/drift-check-draft.json | 主线程响应性与大目录分片 drift check draft |
+| 2026-12-02 | plan | docs/aegis/plans/2026-12-02-main-thread-responsiveness.md | 主线程响应性与大目录分片 |
+| 2026-12-02 | decision | docs/aegis/adr/implemented/architecture/2026-12-02-directory-delivery-and-paint.md | 大目录分片、快照提交与滚动恢复 |
+| 2026-12-02 | artifact | docs/evidence/directory-responsiveness.md | 本地目录首屏、原生帧间隔与加载期间输入 |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-background-snapshots/10-intent.md | 流式目录分块快照 intent |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-background-snapshots/20-checkpoint.md | 流式目录分块快照 checkpoint |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-background-snapshots/90-evidence.md | 流式目录分块快照 evidence |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-background-snapshots/99-reflection.md | 流式目录分块快照 reflection |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/task-intent-draft.json | 流式目录分块快照 task intent draft |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/baseline-read-set-hint.json | 流式目录分块快照 baseline read-set hint |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/impact-statement-draft.json | 流式目录分块快照 impact statement draft |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/todo-checkpoint-draft.json | 流式目录分块快照 todo checkpoint draft |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/drift-check-draft.json | 流式目录分块快照 drift check draft |
+| 2026-12-02 | plan | docs/aegis/plans/2026-12-02-background-snapshots.md | 扫描中重排的分块快照 |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/resume-state-hint.json | 2026-12-02-background-snapshots resume state hint |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-mechanism-and-native.json | 2026-12-02-background-snapshots evidence mechanism-and-native |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-final-snapshot-evidence.json | 2026-12-02-background-snapshots evidence final-snapshot-evidence |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/gate-input-pack.json | 2026-12-02-background-snapshots gate input pack |
+| 2026-12-02 | work | docs/aegis/work/2026-12-02-background-snapshots/proof-bundle.md | 2026-12-02-background-snapshots proof bundle |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-coalescing-before.json | 2026-12-02-background-snapshots evidence coalescing-before |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-coalescing-final.json | 2026-12-02-background-snapshots evidence coalescing-final |
+| 2026-12-02 | artifact | docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-journal-pause-handoff.json | 2026-12-02-background-snapshots evidence journal-pause-handoff |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-recently-closed-tabs.md | 最近关闭的标签与 49 条记录上限 |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-recently-closed-tabs/90-evidence.md | 最近关闭标签原生验收 |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-native-share.md | macOS 原生共享 |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-dual-pane.md | 双栏文件工作台 |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-dual-pane.md | 独立双栏布局与每侧展示模式 |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-permanent-delete-history.md | 永久删除的确认范围与 schema v3 历史 |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-file-trays.md | 多个文件暂存区 |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/resume-state-hint.json | 2026-12-03-file-trays resume state hint |
+| 2026-12-03 | decision | docs/aegis/adr/implemented/feature/2026-12-03-file-trays.md | 多个文件暂存区 2026-12-03-file-trays |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/10-intent.md | 多个文件暂存区 10-intent |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/20-checkpoint.md | 多个文件暂存区 20-checkpoint |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/90-evidence.md | 多个文件暂存区 90-evidence |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/99-reflection.md | 多个文件暂存区 99-reflection |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/baseline-read-set-hint.json | 多个文件暂存区 baseline-read-set-hint |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/drift-check-draft.json | 多个文件暂存区 drift-check-draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/impact-statement-draft.json | 多个文件暂存区 impact-statement-draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/task-intent-draft.json | 多个文件暂存区 task-intent-draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/todo-checkpoint-draft.json | 多个文件暂存区 todo-checkpoint-draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/evidence-bundle-draft-final.json | 2026-12-03-file-trays evidence final |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-file-trays/gate-input-pack.json | 2026-12-03-file-trays gate input pack |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-file-trays/proof-bundle.md | 2026-12-03-file-trays proof bundle |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/10-intent.md | 原生分享与性能收尾 intent |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/20-checkpoint.md | 原生分享与性能收尾 checkpoint |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/90-evidence.md | 原生分享与性能收尾 evidence |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/99-reflection.md | 原生分享与性能收尾 reflection |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/task-intent-draft.json | 原生分享与性能收尾 task intent draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/baseline-read-set-hint.json | 原生分享与性能收尾 baseline read-set hint |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/impact-statement-draft.json | 原生分享与性能收尾 impact statement draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/todo-checkpoint-draft.json | 原生分享与性能收尾 todo checkpoint draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/drift-check-draft.json | 原生分享与性能收尾 drift check draft |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-native-share.json | 2026-12-03-remaining-wrapup evidence native-share |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-workspace.json | 2026-12-03-remaining-wrapup evidence workspace |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/gate-input-pack.json | 2026-12-03-remaining-wrapup gate input pack |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-remaining-wrapup/proof-bundle.md | 2026-12-03-remaining-wrapup proof bundle |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/resume-state-hint.json | 2026-12-03-remaining-wrapup resume state hint |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-cpu-attribution.json | 2026-12-03-remaining-wrapup evidence cpu-attribution |
+| 2026-12-03 | artifact | docs/aegis/work/2026-12-03-remaining-wrapup/evidence-bundle-draft-final-native-regressions.json | 2026-12-03-remaining-wrapup evidence final-native-regressions |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-md3-settings.md | MD3 外观、文件行为与分类动效 |
+| 2026-12-03 | plan | docs/aegis/plans/2026-12-03-theme-coherence.md | 真实配色预览、主题表面与右键菜单 |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/10-intent.md | 主题一致性 intent |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/20-checkpoint.md | 主题一致性 checkpoint |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/90-evidence.md | 主题一致性验收 |
+| 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/99-reflection.md | 真实预览与视觉验收经验 |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/10-intent.md | 设置定制与终端脚本续作 intent |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/20-checkpoint.md | 设置定制与终端脚本续作 checkpoint |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/90-evidence.md | 设置定制与终端脚本续作 evidence |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/99-reflection.md | 设置定制与终端脚本续作 reflection |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/task-intent-draft.json | 设置定制与终端脚本续作 task intent draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/baseline-read-set-hint.json | 设置定制与终端脚本续作 baseline read-set hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/impact-statement-draft.json | 设置定制与终端脚本续作 impact statement draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/todo-checkpoint-draft.json | 设置定制与终端脚本续作 todo checkpoint draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/drift-check-draft.json | 设置定制与终端脚本续作 drift check draft |
+| 2026-12-04 | plan | docs/aegis/plans/2026-12-04-settings-finish.md | 设置定制续作 |
+| 2026-12-04 | decision | docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md | AI 设置审阅、事务备份与按字段撤回 |
+| 2026-12-04 | decision | docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md | 统一配置内的终端历史、脚本行与快捷键 |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/gate-input-pack.json | 2026-12-04-settings-finish gate input pack |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/proof-bundle.md | 2026-12-04-settings-finish proof bundle |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/evidence-bundle-draft-settings-final-validation.json | 2026-12-04-settings-finish evidence settings-final-validation |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/10-intent.md | 终端启动与交互会话修复 intent |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/20-checkpoint.md | 终端启动与交互会话修复 checkpoint |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/90-evidence.md | 终端启动与交互会话修复 evidence |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/99-reflection.md | 终端启动与交互会话修复 reflection |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/task-intent-draft.json | 终端启动与交互会话修复 task intent draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/baseline-read-set-hint.json | 终端启动与交互会话修复 baseline read-set hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/impact-statement-draft.json | 终端启动与交互会话修复 impact statement draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/todo-checkpoint-draft.json | 终端启动与交互会话修复 todo checkpoint draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/drift-check-draft.json | 终端启动与交互会话修复 drift check draft |
+| 2026-12-04 | plan | docs/aegis/plans/2026-12-04-terminal-interactive.md | Otty 与终端交互会话修复 |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/resume-state-hint.json | 2026-12-04-terminal-interactive resume state hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-native-ui.json | 2026-12-04-terminal-interactive evidence native-ui |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-real-terminal.json | 2026-12-04-terminal-interactive evidence real-terminal |
+| 2026-12-04 | decision | docs/aegis/adr/implemented/feature/2026-12-04-file-operation-interactions.md | 文件操作直接执行、同名选择与历史撤销 |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-build18-native-ui.json | 2026-12-04-terminal-interactive evidence build18-native-ui |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/gate-input-pack.json | 2026-12-04-terminal-interactive gate input pack |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/proof-bundle.md | 2026-12-04-terminal-interactive proof bundle |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/10-intent.md | 十项追加反馈修复与 build 19 交付 intent |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/20-checkpoint.md | 十项追加反馈修复与 build 19 交付 checkpoint |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/90-evidence.md | 十项追加反馈修复与 build 19 交付 evidence |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/99-reflection.md | 十项追加反馈修复与 build 19 交付 reflection |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/task-intent-draft.json | 十项追加反馈修复与 build 19 交付 task intent draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/baseline-read-set-hint.json | 十项追加反馈修复与 build 19 交付 baseline read-set hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/impact-statement-draft.json | 十项追加反馈修复与 build 19 交付 impact statement draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/todo-checkpoint-draft.json | 十项追加反馈修复与 build 19 交付 todo checkpoint draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/drift-check-draft.json | 十项追加反馈修复与 build 19 交付 drift check draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-workspace-tests.json | 2026-12-04-review-fixes evidence workspace-tests |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-native-ui.json | 2026-12-04-review-fixes evidence native-ui |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-package.json | 2026-12-04-review-fixes evidence package |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/resume-state-hint.json | 2026-12-04-review-fixes resume state hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/gate-input-pack.json | 2026-12-04-review-fixes gate input pack |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/proof-bundle.md | 2026-12-04-review-fixes proof bundle |
+| 2026-12-04 | plan | docs/aegis/plans/2026-12-04-review-fixes.md | 十项追加反馈修复与 build 19 验收 |
+| 2026-12-04 | plan | docs/aegis/plans/2026-12-04-directory-gestures-guide.md | 目录打开手势与操作指南 |

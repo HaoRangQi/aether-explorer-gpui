@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 58998,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/theme-coherence-20261203/md3-settings/profile/interaction-1796275525324",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-20-seed-choices",
+    "rapid-seed-and-mode-choices-settle-on-the-last-saved-painted-theme",
+    "text-input-keeps-enter-save-semantics-and-survives-section-navigation",
+    "palette-library-keeps-collapsed-drafts-and-saves-applies-deletes-seed-and-overrides",
+    "advanced-color-edit-override-preservation-and-return-to-theme-remain-usable",
+    "theme-preview-follows-empty-and-populated-directories-without-stale-file-rows",
+    "settings-navigation-exposes-intermediate-frames-retargets-and-respects-reduce-motion",
+    "file-preference-switch-supports-pointer-space-persistence-and-section-return",
+    "returning-from-settings-preserves-directory-view-and-fourth-dual-pane-entry"
+  ],
+  "error": null
+}

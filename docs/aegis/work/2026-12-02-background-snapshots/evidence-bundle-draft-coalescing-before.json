@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "coalescing-before",
+  "type": "native-measurement",
+  "source": "docs/evidence/directory-snapshots/coalescing-before.json",
+  "summary": "无外部sample的100k压力，列表project_pane87次/88.696ms，网格30次/28.686ms；用于检验合并是否减少实际前台工作",
+  "verifier": "root读取现存原始JSON并归档；新会话保留原始数据，未覆盖旧轮次"
+}

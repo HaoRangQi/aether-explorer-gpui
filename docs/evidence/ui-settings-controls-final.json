@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 83399,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/controls-after-scripts/profile/interaction-1796358940640",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "all-numeric-sliders-use-core-ranges-keyboard-steps-units-and-default-reset",
+    "drag-updates-visible-draft-clamps-outside-track-and-saves-one-revision-on-release",
+    "isolated-history-survives-retention-drag-and-is-purged-only-after-release",
+    "color-picker-drafts-save-on-release-overrides-survive-seed-change-and-reset-to-theme",
+    "section-navigation-and-external-reload-refresh-slider-color-and-font-values",
+    "ordinary-settings-explicit-editor-keeps-cancel-save-contract",
+    "native-light-dark-900-and-1200-captures-cover-dimensions-material-history-and-colors"
+  ],
+  "error": null
+}

@@ -21,12 +21,16 @@ fn entry_bounds(
             .entries
             .iter()
             .find(|entry| entry.display_name == name)?;
-        this.pointer.rows.borrow().get(&entry.key).copied()
+        this.pointer
+            .rows
+            .borrow()
+            .get(&(this.tab().pane().id, entry.key.clone()))
+            .copied()
     })?
     .with_context(|| format!("{name} has no rendered bounds"))
 }
 
-fn scroll(
+pub(super) fn scroll(
     handle: AnyWindowHandle,
     position: Point<Pixels>,
     delta: ScrollDelta,
@@ -55,7 +59,7 @@ fn scroll(
 
 fn offset(handle: AnyWindowHandle, entity: &Entity<Explorer>, cx: &mut AsyncApp) -> Result<Pixels> {
     inspect(handle, entity, cx, |this, _, _| {
-        this.tab().pane().scroll.0.borrow().base_handle.offset().y
+        this.tab().pane().scroll_offset().y
     })
 }
 
@@ -68,7 +72,7 @@ async fn mode_inputs(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     key(handle, mode_key, cx)?;
-    let mode = inspect(handle, entity, cx, |this, _, _| this.tab().mode)?;
+    let mode = inspect(handle, entity, cx, |this, _, _| this.tab().mode())?;
     key(handle, "home", cx)?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     let before = entry_bounds(handle, entity, "alpha.txt", cx)?;
@@ -96,14 +100,7 @@ async fn mode_inputs(
         "Command+- did not zoom {setting}"
     );
     let position = inspect(handle, entity, cx, |this, _, _| {
-        this.tab()
-            .pane()
-            .scroll
-            .0
-            .borrow()
-            .base_handle
-            .bounds()
-            .center()
+        this.tab().pane().scroll_viewport().center()
     })?;
     let before_scroll = offset(handle, entity, cx)?;
     scroll(
@@ -174,7 +171,7 @@ async fn mode_inputs(
             .pointer
             .rows
             .borrow()
-            .contains_key(&anchor))?,
+            .contains_key(&(this.tab().pane().id, anchor.clone())))?,
         "zoom lost the first visible entry in {setting}"
     );
     ensure!(
@@ -296,7 +293,7 @@ async fn input_scope(
     key(handle, "cmd-a", cx)?;
     key(handle, "backspace", cx)?;
     wait(handle, entity, cx, "clear zoom search", |this| {
-        this.tab().query.is_empty()
+        this.tab().browser().query.is_empty()
     })
     .await?;
     go(handle, entity, root, cx).await?;
@@ -358,98 +355,46 @@ async fn settings_controls(
 ) -> Result<()> {
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 0usize), cx)?;
-    super::category_settings::reveal_setting(handle, 0, "settings-card-layout", cx)?;
-    for (index, setting) in ["listZoom", "gridZoom", "columnZoom"]
-        .into_iter()
-        .enumerate()
-    {
-        click(handle, ("zoom-in", index), cx)?;
+    for (setting, minimum, target) in [
+        ("listZoom", 70., 110.),
+        ("gridZoom", 50., 120.),
+        ("columnZoom", 70., 130.),
+    ] {
+        super::settings_controls::focus_slider(handle, 0, setting, cx)?;
+        key(handle, "home", cx)?;
+        key(handle, "left", cx)?;
         ensure!(
-            percent(handle, entity, setting, cx)? == 110.,
-            "setting + failed for {setting}"
+            percent(handle, entity, setting, cx)? == minimum,
+            "settings slider crossed the lower bound for {setting}"
         );
-        click(handle, ("zoom-out", index), cx)?;
+        key(handle, "right", cx)?;
+        ensure!(
+            percent(handle, entity, setting, cx)? == minimum + 10.,
+            "settings slider arrow did not step 10% for {setting}"
+        );
+        key(handle, "left", cx)?;
+        ensure!(
+            percent(handle, entity, setting, cx)? == minimum,
+            "settings slider decrement failed for {setting}"
+        );
+        key(handle, "end", cx)?;
+        key(handle, "right", cx)?;
+        ensure!(
+            percent(handle, entity, setting, cx)? == 200.,
+            "settings slider crossed the 200% bound for {setting}"
+        );
+        let reset = format!("settings-slider-reset-{setting}");
+        super::category_settings::reveal_setting(handle, 0, reset.clone(), cx)?;
+        click(handle, reset, cx)?;
         ensure!(
             percent(handle, entity, setting, cx)? == 100.,
-            "setting - failed for {setting}"
+            "settings slider reset failed for {setting}"
         );
-        click(handle, ("zoom-in", index), cx)?;
-        click(handle, ("zoom-reset", index), cx)?;
-        ensure!(
-            percent(handle, entity, setting, cx)? == 100.,
-            "setting reset failed for {setting}"
-        );
-        for _ in 0..=index {
-            click(handle, ("zoom-in", index), cx)?;
+        super::settings_controls::focus_slider(handle, 0, setting, cx)?;
+        key(handle, "home", cx)?;
+        for _ in 0..((target - minimum) / 10.) as usize {
+            key(handle, "right", cx)?;
         }
-    }
-    for _ in 0..9 {
-        click(handle, ("zoom-in", 0usize), cx)?;
-    }
-    ensure!(
-        percent(handle, entity, "listZoom", cx)? == 200.,
-        "settings control missed 200% bound"
-    );
-    click(handle, ("zoom-in", 0usize), cx)?;
-    ensure!(
-        percent(handle, entity, "listZoom", cx)? == 200.,
-        "disabled zoom-in crossed 200%"
-    );
-    for _ in 0..13 {
-        click(handle, ("zoom-out", 0usize), cx)?;
-    }
-    ensure!(
-        percent(handle, entity, "listZoom", cx)? == 70.,
-        "settings control missed 70% bound"
-    );
-    click(handle, ("zoom-out", 0usize), cx)?;
-    ensure!(
-        percent(handle, entity, "listZoom", cx)? == 70.,
-        "disabled zoom-out crossed 70%"
-    );
-    click(handle, ("zoom-reset", 0usize), cx)?;
-    click(handle, ("zoom-in", 0usize), cx)?;
-    for _ in 0..5 {
-        click(handle, ("zoom-out", 1usize), cx)?;
-    }
-    ensure!(
-        percent(handle, entity, "gridZoom", cx)? == 70.,
-        "grid zoom did not reach 70%"
-    );
-    click(handle, ("zoom-out", 1usize), cx)?;
-    ensure!(
-        percent(handle, entity, "gridZoom", cx)? == 60.,
-        "grid zoom did not pass the old 70% minimum"
-    );
-    click(handle, ("zoom-out", 1usize), cx)?;
-    ensure!(
-        percent(handle, entity, "gridZoom", cx)? == 50.,
-        "settings control missed grid 50% bound"
-    );
-    click(handle, ("zoom-out", 1usize), cx)?;
-    ensure!(
-        percent(handle, entity, "gridZoom", cx)? == 50.,
-        "disabled grid zoom-out crossed 50%"
-    );
-    for _ in 0..6 {
-        click(handle, ("zoom-out", 2usize), cx)?;
-    }
-    ensure!(
-        percent(handle, entity, "columnZoom", cx)? == 70.,
-        "settings control missed column 70% bound"
-    );
-    click(handle, ("zoom-out", 2usize), cx)?;
-    ensure!(
-        percent(handle, entity, "columnZoom", cx)? == 70.,
-        "disabled column zoom-out crossed 70%"
-    );
-    click(handle, ("zoom-reset", 1usize), cx)?;
-    for _ in 0..2 {
-        click(handle, ("zoom-in", 1usize), cx)?;
-    }
-    click(handle, ("zoom-reset", 2usize), cx)?;
-    for _ in 0..3 {
-        click(handle, ("zoom-in", 2usize), cx)?;
     }
     wait(handle, entity, cx, "zoom settings saved", |this| {
         !this.settings_dirty && !this.settings_saving
@@ -472,7 +417,7 @@ async fn settings_controls(
         );
     }
     polish::capture(handle, "zoom-settings", cx)?;
-    completed.push("three-setting-steppers-reset-and-independent-store-persistence");
+    completed.push("three-setting-sliders-keyboard-bounds-reset-and-independent-store-persistence");
     Ok(())
 }
 

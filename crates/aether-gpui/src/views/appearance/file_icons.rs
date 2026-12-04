@@ -1,14 +1,46 @@
 //! The established file identities from the original FileTypeIcon component.
+use crate::state::tags::TAG_COLORS;
 use aether_core::FileEntry;
 use gpui_kit::{prelude::*, *};
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
+type VectorCache = HashMap<(&'static str, Option<u32>), Arc<Image>>;
+
 thread_local! {
     // One decoded image per fixed vector, rather than one allocation per row/frame.
-    static VECTORS: RefCell<HashMap<&'static str, Arc<Image>>> = RefCell::new(HashMap::new());
+    static VECTORS: RefCell<VectorCache> = RefCell::new(HashMap::new());
 }
 
-pub(super) fn file_icon(entry: &FileEntry, size: f32) -> AnyElement {
+pub(super) fn primary_folder_color(tags: &[String]) -> Option<u32> {
+    // 固定七色顺序决定主色，标签插入顺序与自定义标签不改变目录颜色。
+    TAG_COLORS
+        .iter()
+        .find(|tag| tags.iter().any(|id| id == tag.id))
+        .map(|tag| tag.rgb)
+}
+
+fn folder_vector(color: u32) -> Vec<u8> {
+    let mut source = include_str!("assets/folder.svg").to_owned();
+    for (original, white) in [
+        ("#9fc0ff", 0.40),
+        ("#5c90ff", 0.0),
+        ("#79a8ff", 0.18),
+        ("#c7dcff", 0.68),
+        ("#d9e7ff", 0.80),
+    ] {
+        let channel = |shift: u32| {
+            let value = ((color >> shift) & 0xff_u32) as f32;
+            (value + (255. - value) * white).round() as u8
+        };
+        source = source.replace(
+            original,
+            &format!("#{:02x}{:02x}{:02x}", channel(16), channel(8), channel(0)),
+        );
+    }
+    source.into_bytes()
+}
+
+pub(super) fn file_icon(entry: &FileEntry, size: f32, folder_color: Option<u32>) -> AnyElement {
     let extension = entry
         .path
         .extension()
@@ -16,14 +48,22 @@ pub(super) fn file_icon(entry: &FileEntry, size: f32) -> AnyElement {
         .unwrap_or("")
         .to_ascii_lowercase();
     let (name, bytes, badge) = icon_spec(&extension, entry.is_dir);
+    let folder_color = folder_color.filter(|_| name == "folder");
     let vector = VECTORS.with(|cache| {
         cache
             .borrow_mut()
-            .entry(name)
-            .or_insert_with(|| Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec())))
+            .entry((name, folder_color))
+            .or_insert_with(|| {
+                Arc::new(Image::from_bytes(
+                    ImageFormat::Svg,
+                    folder_color
+                        .map(folder_vector)
+                        .unwrap_or_else(|| bytes.to_vec()),
+                ))
+            })
             .clone()
     });
-    div()
+    let element = div()
         .relative()
         .size(px(size))
         .flex_shrink_0()
@@ -50,7 +90,11 @@ pub(super) fn file_icon(entry: &FileEntry, size: f32) -> AnyElement {
                     .child(label),
             )
         })
-        .into_any_element()
+        .into_any_element();
+    #[cfg(feature = "visual-test")]
+    return crate::ui_test::probe(format!("file-icon-{}", entry.key.0.stable_key()), element);
+    #[cfg(not(feature = "visual-test"))]
+    element
 }
 
 fn icon_spec(extension: &str, is_dir: bool) -> (&'static str, &'static [u8], Option<&'static str>) {
@@ -118,7 +162,32 @@ fn icon_spec(extension: &str, is_dir: bool) -> (&'static str, &'static [u8], Opt
 
 #[cfg(test)]
 mod tests {
-    use super::icon_spec;
+    use super::{folder_vector, icon_spec, primary_folder_color};
+
+    #[test]
+    fn folder_color_tracks_builtin_tags_and_has_a_stable_priority() {
+        let tags = |values: &[&str]| {
+            values
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(primary_folder_color(&[]), None);
+        assert_eq!(primary_folder_color(&tags(&["Project"])), None);
+        assert_eq!(primary_folder_color(&tags(&["tag-blue"])), Some(0x007aff));
+        assert_eq!(
+            primary_folder_color(&tags(&["tag-blue", "tag-red"])),
+            Some(0xff5f56)
+        );
+        assert_eq!(
+            primary_folder_color(&tags(&["tag-red", "tag-blue"])),
+            Some(0xff5f56)
+        );
+        let red = String::from_utf8(folder_vector(0xff5f56)).unwrap();
+        assert!(red.contains("#ff5f56"));
+        assert!(!red.contains("#5c90ff"));
+        assert_ne!(folder_vector(0xff5f56), folder_vector(0x007aff));
+    }
 
     #[test]
     fn established_file_identities_cover_folders_apps_and_document_types() {

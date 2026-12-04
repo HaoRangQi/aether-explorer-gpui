@@ -39,7 +39,12 @@ impl Explorer {
         let label = filter.label();
         let selected =
             self.page == Page::Files && self.tab().pane().category_filter == Some(filter);
-        let count = self.tab().pane().projected.category_counts.count(filter);
+        let count = self
+            .tab()
+            .pane()
+            .category_scope
+            .as_ref()
+            .map(|scope| scope.stats.counts.count(filter));
         let parent = matches!(filter, Filter::Family(_));
         let foreground = if selected {
             theme::tokens().selected_fg
@@ -64,9 +69,11 @@ impl Explorer {
             .accessibility_label(format!(
                 "{} · {} {} · {}",
                 self.t(label.zh, label.en),
-                count,
+                count
+                    .map(|count| count.to_string())
+                    .unwrap_or_else(|| "—".into()),
                 self.t("项", "items"),
-                self.t("仅此位置已加载内容", "loaded items in this location only")
+                self.t("从根目录查找", "Search from the root")
             ))
             .hover(move |style| {
                 style.bg(if selected {
@@ -119,7 +126,11 @@ impl Explorer {
                     } else {
                         theme::tokens().secondary
                     })
-                    .child(count.to_string()),
+                    .child(
+                        count
+                            .map(|count| count.to_string())
+                            .unwrap_or_else(|| "—".into()),
+                    ),
             );
         let mut row = div()
             .w_full()
@@ -173,21 +184,48 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         self.page = Page::Files;
+        if let Some(Filter::Family(family)) = filter {
+            self.sidebar.category_expanded[family as usize] = true;
+        }
+        let previous = self
+            .tab()
+            .pane()
+            .category_scope
+            .as_ref()
+            .map(|scope| scope.return_location.clone())
+            .unwrap_or_else(|| self.tab().pane().location.clone());
+        let next = filter.filter(|filter| Some(*filter) != self.tab().pane().category_filter);
+        let Some(filter) = next else {
+            self.navigate(previous, window, cx);
+            return;
+        };
+        self.tab_mut().navigate(
+            aether_core::Location::Local(std::path::PathBuf::from("/")),
+            true,
+        );
         let pane = self.tab_mut().pane_mut();
-        pane.category_filter = filter.filter(|filter| Some(*filter) != pane.category_filter);
+        pane.category_filter = Some(filter);
+        pane.category_scope = Some(crate::state::categories::Scope {
+            return_location: previous,
+            root: std::path::PathBuf::from("/"),
+            stats: Default::default(),
+            stopped: false,
+        });
         pane.selection.clear();
         // Old projection rows must not be actionable while the new filter is computing.
-        pane.projected = crate::state::projection::Projection {
+        pane.set_projection(crate::state::projection::Projection {
             category_counts: pane.projected.category_counts.clone(),
             ..Default::default()
-        };
+        });
         pane.scroll
             .0
             .borrow()
             .base_handle
             .set_offset(Point::default());
         self.load_preview(window, cx);
-        self.reproject(cx);
+        self.path_input
+            .update(cx, |input, cx| input.set_value("/", window, cx));
+        self.load_active(cx);
         self.focus.focus(window, cx);
         cx.notify();
     }
@@ -196,7 +234,8 @@ impl Explorer {
         let pane = self.tab().pane();
         let filter = pane.category_filter?;
         let label = filter.label();
-        let bar = div()
+        let scope = pane.category_scope.as_ref();
+        let mut bar = div()
             .flex_shrink_0()
             .flex()
             .items_center()
@@ -224,15 +263,56 @@ impl Explorer {
                     .truncate()
                     .text_size(px(12.))
                     .text_color(theme::tokens().secondary)
-                    .child(if pane.loading == LoadState::Loading {
-                        self.t("仅当前层 · 正在读取…", "This level only · Loading…")
+                    .child(if let Some(scope) = scope {
+                        let status = if scope.stopped {
+                            self.t("已停止", "Stopped")
+                        } else if pane.loading == LoadState::Loading {
+                            self.t("正在查找", "Searching")
+                        } else {
+                            self.t("查找完成", "Search complete")
+                        };
+                        if self.language == crate::i18n::Language::Chinese {
+                            format!(
+                                "全盘 / · {status} · {} 个目录 · {} 项 · {} 处无法读取",
+                                scope.stats.directories,
+                                scope.stats.counts.count(filter),
+                                scope.stats.inaccessible
+                            )
+                        } else {
+                            format!(
+                                "All files / · {status} · {} folders · {} matches · {} unreadable",
+                                scope.stats.directories,
+                                scope.stats.counts.count(filter),
+                                scope.stats.inaccessible
+                            )
+                        }
                     } else {
-                        self.t(
-                            "仅当前层 · 可与名称搜索组合",
-                            "This level only · Works with name search",
-                        )
+                        self.t("全盘 / · 按所在目录分组", "All files / · Grouped by folder")
                     }),
             );
+        if pane.loading == LoadState::Loading {
+            bar = bar.child(
+                MaterialButton::new("stop-category-scan")
+                    .variant(ButtonVariant::Text)
+                    .button_size(ButtonSize::Small)
+                    .child(self.t("停止", "Stop"))
+                    .on_click(cx.listener(|this, _, _, cx| this.stop_category_scan(cx)))
+                    .map(|button| crate::ui_test::probe("stop-category-scan", button)),
+            );
+        }
+        if let Some(path) = scope.and_then(|scope| scope.stats.first_denied.clone()) {
+            bar = bar.child(
+                MaterialButton::new("category-access-help")
+                    .variant(ButtonVariant::Text)
+                    .button_size(ButtonSize::Small)
+                    .child(self.t("访问权限", "File access"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.page = Page::Settings;
+                        this.settings_section = 5;
+                        this.check_file_access(Some(path.clone()), cx);
+                    })),
+            );
+        }
         Some(crate::ui_test::probe("category-filter-bar", bar))
     }
 }

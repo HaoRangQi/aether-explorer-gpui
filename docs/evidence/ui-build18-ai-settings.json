@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 26943,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/ai-settings-build18-final1/profile/interaction-1796375247499",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "ai-settings-entry-is-available-without-files-or-a-local-directory",
+    "real-provider-request-is-scoped-and-preview-input-change-scope-change-cancel-do-not-write",
+    "confirmed-settings-history-native-backup-export-and-theme-font-broadcast-reach-two-native-windows",
+    "stale-preview-conflicts-and-confirmed-field-undo-preserves-later-font-size",
+    "multiple-settings-records-have-separated-changes-actions-and-one-active-tab-in-light-dark-wide-narrow-layouts",
+    "wallpaper-url-is-validated-before-confirm-cancel-cleans-staging-and-offline-undo-retains-original"
+  ],
+  "error": null
+}

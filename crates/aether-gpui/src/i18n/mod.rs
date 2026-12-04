@@ -1,3 +1,6 @@
+mod errors;
+pub use errors::{UiError, app_error, display_error, terminal_error};
+
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum Language {
     #[default]
@@ -60,7 +63,7 @@ pub fn text(zh: &str, en: &str) -> String {
         })
 }
 
-fn arguments(message: &str) -> Result<BTreeMap<String, usize>, String> {
+fn arguments(message: &str) -> Result<BTreeMap<String, usize>, UiError> {
     let mut result = BTreeMap::new();
     let mut chars = message.chars().peekable();
     let mut positional = 0usize;
@@ -78,12 +81,12 @@ fn arguments(message: &str) -> Result<BTreeMap<String, usize>, String> {
                     break;
                 }
                 if c == '{' {
-                    return Err("Nested format placeholder".into());
+                    return Err("翻译占位符不能嵌套。".into());
                 }
                 token.push(c);
             }
             if !closed {
-                return Err("Unclosed format placeholder".into());
+                return Err("翻译占位符缺少右括号。".into());
             }
             let key = token.split(':').next().unwrap_or("");
             let key = if key.is_empty() {
@@ -95,22 +98,22 @@ fn arguments(message: &str) -> Result<BTreeMap<String, usize>, String> {
             };
             *result.entry(key).or_insert(0) += 1;
         } else if c == '}' && chars.next() != Some('}') {
-            return Err("Unmatched closing brace".into());
+            return Err("翻译包含不匹配的右括号。".into());
         }
     }
     Ok(result)
 }
-pub fn validate_message(source: &str, target: &str) -> Result<(), String> {
+pub fn validate_message(source: &str, target: &str) -> Result<(), UiError> {
     if target.len() > 16 * 1024 || target.contains('\0') {
-        return Err("Translation is too long or contains NUL".into());
+        return Err("翻译过长或包含无效字符。".into());
     }
     if arguments(source)? != arguments(target)? {
-        return Err("Translation changes format placeholders".into());
+        return Err("翻译必须保留原文的格式占位符。".into());
     }
     Ok(())
 }
 /// Language packs are data, keyed by established source copy, never executable modules.
-pub fn validate_pack(messages: &HashMap<String, String>) -> Result<(), String> {
+pub fn validate_pack(messages: &HashMap<String, String>) -> Result<(), UiError> {
     if messages.len() > 10000
         || messages
             .iter()
@@ -118,17 +121,17 @@ pub fn validate_pack(messages: &HashMap<String, String>) -> Result<(), String> {
             .sum::<usize>()
             > 2 * 1024 * 1024
     {
-        return Err("Language pack exceeds its resource budget".into());
+        return Err("语言包超出大小或条目数量限制。".into());
     }
     for (source, target) in messages {
         if !english().contains_key(source.as_str()) {
-            return Err(format!("Unknown translation key: {source}"));
+            return Err(UiError::Context("未知翻译项", source.clone()));
         }
         validate_message(source, target)?;
     }
     Ok(())
 }
-pub fn install_pack(messages: HashMap<String, String>) -> Result<(), String> {
+pub fn install_pack(messages: HashMap<String, String>) -> Result<(), UiError> {
     validate_pack(&messages)?;
     IMPORTED.with(|pack| *pack.borrow_mut() = messages);
     Ok(())
@@ -142,7 +145,7 @@ pub fn clear_pack() {
 pub fn apply_settings(
     settings: &aether_core::Settings,
     system_language: &str,
-) -> Result<Language, String> {
+) -> Result<Language, UiError> {
     let code = if settings.bool("followSystemLanguage") {
         if system_language.to_ascii_lowercase().starts_with("zh") {
             "zh"
@@ -167,11 +170,11 @@ pub fn apply_settings(
                     .iter()
                     .find(|item| item["code"] == code && item["enabled"] == true)
             })
-            .ok_or_else(|| format!("Language pack is unavailable: {code}"))?;
+            .ok_or_else(|| UiError::Context("语言包不可用", code.into()))?;
         let messages = option
             .get("messages")
-            .ok_or_else(|| format!("Language pack has no translations: {code}"))?;
-        install_pack(serde_json::from_value(messages.clone()).map_err(|e| e.to_string())?)?;
+            .ok_or_else(|| UiError::Context("语言包没有翻译内容", code.into()))?;
+        install_pack(serde_json::from_value(messages.clone()).map_err(UiError::from)?)?;
     }
     Ok(language)
 }

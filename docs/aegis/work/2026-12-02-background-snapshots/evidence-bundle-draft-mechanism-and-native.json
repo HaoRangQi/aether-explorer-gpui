@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "mechanism-and-native",
+  "type": "regression",
+  "source": "docs/evidence/directory-snapshots.md",
+  "summary": "真实共享追加复制已复现；分配预算RED→GREEN；20项定向与workspace通过；原生default+3次stress以及29项异步消费者检查通过。尚需区分残余361ms帧间隔与主线程阻塞。",
+  "verifier": "cargo test and isolated native release runner"
+}

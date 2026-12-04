@@ -8,7 +8,7 @@ Status: implemented
 ## Decision
 `docs/STATUS.md`拥有当前交付与剩余验收；迁移手册保留有日期的规格，Aegis记录理由与过程，证据目录保存候选快照。已完成切片的检查点首先给最终状态，整体迁移仍保留真实缺口。历史授权和进程号不能作为新会话操作依据。
 
-`docs/evidence/manifest.json`枚举入库资产，`currentReports`只指向build 6最终报告。保留顶层紧凑JSON及少量代表截图；原始AX、日志、包和数据继续在本地，不删除。新增证据默认忽略，人工明确暂存并更新清单。旧项目仓库外来源用路径说明，不要求检出父项目才能读本仓库。
+`docs/evidence/manifest.json` 枚举入库资产。初始 build 6 报告集合已随交付扩展：`currentBuild`、`candidateBuild` 和 `developmentBuild` 分别标记正常预览、独立候选和开发包，`currentReports` 是这些版本及补充专项的证据入口集合，每份报告保留自己的版本、日期和覆盖边界。保留顶层紧凑 JSON 及少量代表截图；原始 AX、日志、包和数据继续在本地，不删除。新增证据默认忽略，人工明确暂存并更新清单。旧项目仓库外来源用路径说明，不要求检出父项目才能读本仓库。
 
 `scripts/check-docs.py`使用Python标准库和Git索引检查相对链接、资产清单、JSON及索引唯一性，接入本地检查与CI。它不取代应用或系统验收，不更新报告里的通过状态。检查器的失败夹具覆盖缺失/未入库资产、断链、重复索引及无效JSON。
 
@@ -19,4 +19,7 @@ Status: implemented
 独立检出可获得当前状态、决策及最终证据，历史失败和真实验收缺口仍可追溯。维护者新增证据时必须同步manifest；链接锚点和外部网站不由本检查器验证。文档治理不会使历史安全结论自动成为当前提交的结论，也不授予发布权限。
 
 ## Baseline sync
+
+2026-12-04 跟进：保持既有文档权威和清单机制，原位同步证据首页的 build 19 入口、STATUS 的交付提交，以及 3 个已完成切片的检查点、恢复提示与 JSON sidecar。历史锁屏失败保留为过程记录，解锁后的实看证据关闭该依赖；真实 NAS、外置盘及整体迁移缺口继续保留。依据为 `bf6dacf`、`e5098e6`、`c32925b` 和 `docs/evidence/ui-feedback.md`。
+
 文档权威顺序与入库规则已同步至`docs/README.md`、`docs/aegis/README.md`和`docs/evidence/README.md`。检索既有8篇实现记录后，本记录与其产品决定无重叠；不改变应用模块、数据或发布架构，架构ADR不另立。`BASELINE-GOVERNANCE.md`保持原规则。退出条件：若仓库迁移到外部资产存储，先迁移全部入库链接与CI校验，再替换本清单机制。

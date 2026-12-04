@@ -54,7 +54,15 @@ fn execute_inner<A: AtomicFs>(
 ) -> OperationResult {
     let plan = &confirmed.plan;
     let mut effects = Vec::with_capacity(plan.items.len());
-    let mut journal_error: Option<AppError> = None;
+    let deletion_check = if matches!(plan.operation, FileOperation::Delete { .. }) {
+        super::delete::validate_plan(plan, atomic, context)
+    } else {
+        Ok(super::delete::DeletionState::default())
+    };
+    let (mut deletion_state, mut journal_error) = match deletion_check {
+        Ok(state) => (state, None),
+        Err(error) => (super::delete::DeletionState::default(), Some(error)),
+    };
     let mut warnings = Vec::new();
     let mut completed_bytes = 0u64;
     for (ordinal, item) in plan.items.iter().enumerate() {
@@ -85,10 +93,18 @@ fn execute_inner<A: AtomicFs>(
         let result = if let Some(error) = &journal_error {
             Err(error.clone())
         } else {
-            context
-                .cancel
-                .check()
-                .and_then(|_| execute_item(plan, item, atomic, trash, context, &mut effect, store))
+            context.cancel.check().and_then(|_| {
+                execute_item(
+                    plan,
+                    item,
+                    atomic,
+                    trash,
+                    context,
+                    &mut effect,
+                    store,
+                    &mut deletion_state,
+                )
+            })
         };
         if let Err(error) = result {
             effect.outcome = if error.kind == AppErrorKind::Cancelled {
@@ -98,13 +114,19 @@ fn execute_inner<A: AtomicFs>(
             };
             effect.error = Some(error);
         }
-        if effect.outcome.succeeded() {
+        if effect.outcome.succeeded()
+            || effect.action == ActionKind::Extract && !effect.outputs.is_empty()
+        {
             effect.undo = if effect.overwritten {
                 UndoEligibility::Unavailable("The operation replaced an existing item".into())
-            } else if effect.action == ActionKind::Trash {
+            } else if effect.action == ActionKind::Delete {
+                UndoEligibility::Unavailable("Permanently deleted items cannot be restored".into())
+            } else if effect.action == ActionKind::Trash && effect.destination_after.is_none() {
                 UndoEligibility::Unavailable(
                     "The trash service does not provide a verified restoration identifier".into(),
                 )
+            } else if effect.action == ActionKind::Extract && effect.outputs.is_empty() {
+                UndoEligibility::Unavailable("The archive created no outputs".into())
             } else if effect.destination_after.is_none() {
                 UndoEligibility::Unavailable("The committed object identity is unavailable".into())
             } else if effect.outputs.len() > 2000 {
@@ -151,10 +173,18 @@ fn execute_inner<A: AtomicFs>(
             ..Default::default()
         });
     }
-    let succeeded = effects.iter().any(|e| e.outcome.succeeded());
+    let succeeded = effects
+        .iter()
+        .any(|e| e.outcome.succeeded() || e.action == ActionKind::Extract && !e.outputs.is_empty());
     let failed = effects.iter().any(|e| e.outcome == ItemOutcome::Failed);
     let cancelled = effects.iter().any(|e| e.outcome == ItemOutcome::Cancelled);
-    let state = if failed && succeeded {
+    let partially_deleted = effects.iter().any(|effect| {
+        effect
+            .error
+            .as_ref()
+            .is_some_and(|error| error.code == "PartiallyDeleted")
+    });
+    let state = if partially_deleted || failed && succeeded {
         TaskState::Partial
     } else if failed {
         TaskState::Failed
@@ -185,6 +215,7 @@ fn execute_item<A: AtomicFs>(
     context: &OperationContext,
     effect: &mut OperationEffect,
     store: Option<&Store>,
+    deletion_state: &mut super::delete::DeletionState,
 ) -> Result<()> {
     let operation = &plan.operation;
     let strategy = plan.conflict;
@@ -202,13 +233,19 @@ fn execute_item<A: AtomicFs>(
         .transpose()?;
     if let (Some(parent), Some(source), Some(expected)) =
         (&source_parent, &item.source, &item.source_identity)
-        && atomic.identity_at(parent, source.file_name().expect("source name"))? != *expected
     {
-        return Err(changed(source));
+        let expected = if matches!(operation, FileOperation::Delete { .. }) {
+            deletion_state.expected(expected)
+        } else {
+            expected
+        };
+        if atomic.identity_at(parent, source.file_name().expect("source name"))? != *expected {
+            return Err(changed(source));
+        }
     }
     if matches!(operation, FileOperation::Trash { .. }) {
         let source = item.source.as_ref().expect("trash source");
-        super::staging::trash_verified(
+        let receipt = super::staging::trash_verified(
             source_parent.as_ref().expect("source parent"),
             source.file_name().expect("source name"),
             item.source_identity.as_ref().expect("source identity"),
@@ -217,6 +254,45 @@ fn execute_item<A: AtomicFs>(
             trash,
         )?;
         effect.outcome = ItemOutcome::Trashed;
+        effect.source_retained = false;
+        if let Some(path) = receipt
+            .restore_token
+            .as_deref()
+            .and_then(|token| url::Url::parse(token).ok())
+            .and_then(|url| url.to_file_path().ok())
+        {
+            let verified = (|| -> Result<_> {
+                let identity = ObjectIdentity::read(&path)?;
+                if !after_rename(
+                    &identity,
+                    item.source_identity.as_ref().expect("trash identity"),
+                ) {
+                    return Err(changed(&path));
+                }
+                Ok(identity)
+            })();
+            match verified {
+                Ok(identity) => {
+                    effect.actual_destination = Some(path);
+                    effect.destination_after = Some(identity);
+                }
+                Err(error) => effect.warnings.push(error),
+            }
+        }
+        return Ok(());
+    }
+    if matches!(operation, FileOperation::Delete { .. }) {
+        let source = item.source.as_ref().expect("delete source");
+        super::delete::delete_verified(
+            plan,
+            source,
+            source_parent.as_ref().expect("source parent"),
+            atomic,
+            context,
+            store,
+            deletion_state,
+        )?;
+        effect.outcome = ItemOutcome::Deleted;
         effect.source_retained = false;
         return Ok(());
     }
@@ -232,21 +308,7 @@ fn execute_item<A: AtomicFs>(
             item.source_identity.as_ref(),
         )?;
         let root = open_confirmed_parent(plan, atomic, output_dir)?;
-        let output_path = atomic.directory_path(&root)?;
-        effect.destination_parent_identity =
-            Some(AnchoredDir(atomic.clone_dir_file(&root)?).identity()?);
-        effect.outputs = crate::archive::extract_zip_anchored(
-            source,
-            &root,
-            &output_path,
-            crate::archive::ArchiveBudget::default(),
-            atomic,
-            context,
-        )?;
-        effect.actual_destination = Some(output_path);
-        effect.destination_after = Some(AnchoredDir(atomic.clone_dir_file(&root)?).identity()?);
-        effect.outcome = ItemOutcome::Created;
-        return Ok(());
+        return super::extract::execute(plan, source, &root, atomic, trash, context, effect);
     }
     let requested = item.destination.as_ref().expect("destination");
     let target = open_confirmed_parent(
@@ -523,7 +585,7 @@ fn execute_item<A: AtomicFs>(
         }
     }
 }
-fn open_confirmed_parent<A: AtomicFs>(
+pub(super) fn open_confirmed_parent<A: AtomicFs>(
     plan: &OperationPlan,
     atomic: &A,
     path: &Path,
@@ -535,14 +597,14 @@ fn open_confirmed_parent<A: AtomicFs>(
     )?;
     Ok(parent)
 }
-struct Commit {
-    path: PathBuf,
-    identity: ObjectIdentity,
-    overwritten: bool,
-    warnings: Vec<AppError>,
+pub(super) struct Commit {
+    pub path: PathBuf,
+    pub identity: ObjectIdentity,
+    pub overwritten: bool,
+    pub warnings: Vec<AppError>,
 }
 #[allow(clippy::too_many_arguments)]
-fn commit<A: AtomicFs>(
+pub(super) fn commit<A: AtomicFs>(
     atomic: &A,
     source_parent: &A::Dir,
     source_name: &OsStr,
@@ -644,7 +706,7 @@ fn commit<A: AtomicFs>(
         }
     }
 }
-fn existing<A: AtomicFs>(
+pub(super) fn existing<A: AtomicFs>(
     atomic: &A,
     parent: &A::Dir,
     name: &OsStr,
@@ -655,7 +717,7 @@ fn existing<A: AtomicFs>(
         Err(error) => Err(error),
     }
 }
-fn verify_replacement<A: AtomicFs>(
+pub(super) fn verify_replacement<A: AtomicFs>(
     atomic: &A,
     parent: &A::Dir,
     name: &OsStr,

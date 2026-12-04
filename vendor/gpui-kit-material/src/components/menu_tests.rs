@@ -28,6 +28,85 @@ fn items_paint_the_kit_roles_for_each_style() {
 }
 
 #[test]
+fn caller_selected_roles_keep_defaults_and_destructive_priority() {
+    use ColorRole as C;
+    let plain = MaterialMenu::new("plain");
+    let themed = MaterialMenu::new("themed")
+        .selected_roles(C::SECONDARY_CONTAINER, C::ON_SECONDARY_CONTAINER);
+    let selected = MaterialMenuItem::new("Selected").selected(true);
+    assert_eq!(
+        resolved_item_paint(plain.style, &selected, plain.selection),
+        item_paint(MenuStyle::Standard, true),
+        "未指定覆盖时，已有 Standard 调用方保持原始角色"
+    );
+    assert_eq!(
+        resolved_item_paint(
+            themed.style,
+            &MaterialMenuItem::new("Normal"),
+            themed.selection
+        ),
+        item_paint(MenuStyle::Standard, false),
+        "覆盖只影响选中项"
+    );
+    let paint = resolved_item_paint(themed.style, &selected, themed.selection);
+    assert_eq!(paint.container, Some(color(C::SECONDARY_CONTAINER)));
+    for ink in [
+        paint.label,
+        paint.supporting,
+        paint.icon,
+        paint.trailing,
+        paint.layer,
+    ] {
+        assert_eq!(ink, color(C::ON_SECONDARY_CONTAINER));
+    }
+    let dangerous = selected.destructive(true);
+    let paint = resolved_item_paint(themed.style, &dangerous, themed.selection);
+    assert_eq!(paint.container, Some(color(C::ERROR_CONTAINER)));
+    assert_eq!(paint.label, color(C::ERROR));
+    assert_eq!(paint.icon, color(C::ERROR));
+    assert_eq!(paint.layer, color(C::ERROR));
+}
+
+#[test]
+fn resolved_colors_keep_caller_order_and_dangerous_priority() {
+    use ColorRole as C;
+    let surface = rgb(0xf5f8f5);
+    let container = rgb(0xe0e8e0);
+    let ink = rgb(0x202820);
+    let menu = MaterialMenu::new("muted")
+        .selected_roles(C::SECONDARY_CONTAINER, C::ON_SECONDARY_CONTAINER)
+        .surface_color(surface)
+        .selected_colors(container, ink);
+    assert_eq!(menu.surface_color, Some(surface));
+    let selected = MaterialMenuItem::new("Selected").selected(true);
+    let paint = resolved_item_paint(menu.style, &selected, menu.selection);
+    assert_eq!(paint.container, Some(container));
+    for color in [
+        paint.label,
+        paint.supporting,
+        paint.icon,
+        paint.trailing,
+        paint.layer,
+    ] {
+        assert_eq!(color, ink);
+    }
+    assert_eq!(
+        resolved_item_paint(menu.style, &MaterialMenuItem::new("Normal"), menu.selection),
+        item_paint(menu.style, false)
+    );
+    let dangerous = MaterialMenuItem::new("Delete")
+        .selected(true)
+        .destructive(true);
+    let paint = resolved_item_paint(menu.style, &dangerous, menu.selection);
+    assert_eq!(paint.container, Some(color(C::ERROR_CONTAINER)));
+    assert_eq!(paint.label, color(C::ERROR));
+    let menu = menu.selected_roles(C::PRIMARY_CONTAINER, C::ON_PRIMARY_CONTAINER);
+    let paint = resolved_item_paint(menu.style, &selected, menu.selection);
+    assert_eq!(paint.container, Some(color(C::PRIMARY_CONTAINER)));
+    assert_eq!(paint.label, color(C::ON_PRIMARY_CONTAINER));
+}
+
+#[test]
 fn item_and_menu_heights_follow_the_kit() {
     let d = MenuDensity::Default;
     assert_eq!(item_height(MenuStyle::Standard, d, false, false), 48.);
@@ -1048,6 +1127,7 @@ struct CascadeHarness {
     open: bool,
     anchor: Anchor,
     close_on_activate: bool,
+    dismiss_on_blur: bool,
     submenu: bool,
     picked: Rc<RefCell<Vec<&'static str>>>,
 }
@@ -1083,6 +1163,7 @@ impl Render for CascadeHarness {
             .open(self.open)
             .anchor(self.anchor)
             .close_on_activate(self.close_on_activate)
+            .dismiss_on_blur(self.dismiss_on_blur)
             .submenu(1, submenu, self.submenu)
             .on_submenu_change(cx.listener(|this, open: &bool, _, cx| {
                 this.submenu = *open;
@@ -1112,6 +1193,7 @@ fn cascade(
         open: true,
         anchor,
         close_on_activate: true,
+        dismiss_on_blur: false,
         submenu: false,
         picked: Rc::default(),
     })
@@ -1180,6 +1262,58 @@ fn a_submenu_cascades_beside_its_item_by_keyboard(cx: &mut TestAppContext) {
             !view.read(cx).open,
             "picking from a sub-menu closes the menu"
         );
+    });
+}
+
+#[gpui::test]
+fn a_closed_submenu_does_not_reserve_an_invisible_click_target(cx: &mut TestAppContext) {
+    let (view, cx) = cascade(cx, Anchor::TopLeft);
+    settle(cx);
+    let surface = cx.debug_bounds("menu-popup-surface").unwrap();
+    cx.simulate_click(
+        point(surface.right() + px(20.), surface.top() + px(20.)),
+        Modifiers::default(),
+    );
+    settle(cx);
+    cx.update(|_, cx| assert!(!view.read(cx).open, "已收起的级联列不属于菜单命中区域"));
+}
+
+#[test]
+fn window_blur_dismissal_is_opt_in() {
+    let popup = MenuPopup::new("popup", div(), MaterialMenu::new("menu"));
+    assert!(!popup.dismiss_on_blur);
+    assert!(popup.dismiss_on_blur(true).dismiss_on_blur);
+}
+
+#[gpui::test]
+fn window_deactivation_closes_an_opted_in_popup_and_its_submenu(cx: &mut TestAppContext) {
+    let (view, cx) = cascade(cx, Anchor::TopLeft);
+    cx.update(|window, _| window.activate_window());
+    view.update(cx, |view, cx| {
+        view.dismiss_on_blur = true;
+        view.submenu = true;
+        cx.notify();
+    });
+    settle(cx);
+    cx.deactivate_window();
+    settle(cx);
+    cx.update(|window, cx| {
+        assert!(!window.is_window_active());
+        assert!(!view.read(cx).open, "失活必须同步关闭菜单所有者状态");
+        assert!(!view.read(cx).submenu, "失活必须同步关闭级联菜单");
+    });
+}
+
+#[gpui::test]
+fn window_deactivation_preserves_a_popup_without_blur_dismissal(cx: &mut TestAppContext) {
+    let (view, cx) = cascade(cx, Anchor::TopLeft);
+    cx.update(|window, _| window.activate_window());
+    settle(cx);
+    cx.deactivate_window();
+    settle(cx);
+    cx.update(|window, cx| {
+        assert!(!window.is_window_active());
+        assert!(view.read(cx).open, "未启用失活关闭的菜单保持原有行为");
     });
 }
 

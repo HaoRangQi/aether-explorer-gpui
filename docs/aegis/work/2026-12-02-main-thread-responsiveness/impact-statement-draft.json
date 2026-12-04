@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["本地目录交付", "投影", "虚拟列表与网格", "原生验收"],
+  "owners": ["app/directory.rs", "Pane", "Projection"],
+  "invariants": ["RequestKey 淘汰过期请求", "条目和投影一致提交", "稳定 EntryKey 与滚动偏移", "重复失效合并为一次尾刷"],
+  "compatBoundary": "保留现有生产入口、排序、筛选、显式取消与跨窗恢复。",
+  "nonGoals": ["路径级增量 watcher", "持久化变更", "产品包安装"]
+}

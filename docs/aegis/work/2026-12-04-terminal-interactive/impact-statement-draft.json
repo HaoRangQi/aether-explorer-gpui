@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "macOS terminal",
+    "GPUI terminal actions/i18n",
+    "Settings script rows",
+    "AI input and file actions",
+    "directory projection",
+    "macOS volume classification and GPUI storage navigation"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "保留用户终端和目录选择；导入脚本仍需审阅；普通扩展confirm配置保留；操作复用预检、任务和历史；MacTrash恢复能力如实呈现",
+    "Settings/Store和卷列表保持唯一数据源；可弹出性与外置分类独立，未知属性不猜测；AI已存记录和导出数据保持"
+  ],
+  "compatBoundary": "旧terminalScripts.script和Shell扩展行为保留；配置终端、Trash和名称新建/压缩直接执行；保留永久删除等既有独立确认，不改schema或用户脚本文件",
+  "nonGoals": ["Finder服务仅研究", "不扩大AI管控字段或另建设置源"]
+}

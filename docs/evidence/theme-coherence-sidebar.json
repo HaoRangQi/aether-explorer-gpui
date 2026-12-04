@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 42363,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/theme-coherence-20261203/theme-sidebar/profile/interaction-1796275260295",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "seed-controls-update-material-paint-in-light-and-dark",
+    "file-list-tabs-and-workbench-selection-share-the-painted-theme",
+    "rapid-theme-switching-keeps-only-the-latest-target",
+    "explicit-color-overrides-survive-theme-switches",
+    "settings-reload-updates-seed-and-paint-together"
+  ],
+  "error": null
+}

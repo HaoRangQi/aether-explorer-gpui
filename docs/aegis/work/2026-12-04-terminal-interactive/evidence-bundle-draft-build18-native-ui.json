@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build18-native-ui",
+  "type": "native-interaction",
+  "source": "docs/evidence/ui-feedback.md",
+  "summary": "8份有效原生报告73项通过：AI6、Home9、外置4、终端5、名称历史13、标准15、追加UI13、主题菜单8。平台33和GPUI117项、Clippy、fmt、默认构建通过；浅深宽窄和三视图截图已实看。默认包最初因锁屏未完成实看，2026-12-04解锁后已核对同一进程并实看完整首页，依赖关闭，见docs/evidence/ui-build18-package.json。",
+  "verifier": "GPUI native runner, cargo checks and observed fixture captures"
+}

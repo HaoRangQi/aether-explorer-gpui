@@ -1,6 +1,75 @@
 # 验证证据
 
-本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 8**，对应修复代码与本清单一同提交；整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
+本目录保存有明确候选和时间边界的结果。截至 2026-12-04，正常应用仍为 **0.1.0 build 8**，另有未安装的 **build 9 独立候选**；设计分支的 **build 20 开发包**已签名、启动并实看，使用隔离预览 profile。整体交付和未关闭事项见 [STATUS](../STATUS.md)。旧报告中的 PID、配置 revision、绝对路径和“当前”只表示原采样时点。
+
+## build 20 开发包（2026-12-04）
+
+目录 Cmd 单击新标签、Cmd 双击新窗口，设置新增操作指南，菜单复制组前移／选择组下移，双栏移动图标修正方向。[本轮验收](ui-feedback.md#目录手势操作指南与菜单优先级2026-12-04build-20)记录 6 份报告、52 项原生检查、失败修复及架构与复杂度。交付提交可用 `git log -1 -- docs/evidence/ui-build20-package.json` 定位。
+
+| 证据 | 覆盖 |
+| --- | --- |
+| [包与启动](ui-build20-package.json) | 默认 features、arm64、ad-hoc；schema 4／revision 130 完整设置保持，首页与指南实看、build 19 回退路径 |
+| [目录手势 8 项](ui-build20-directory-gestures.json) | List／Grid／Miller 单击标签、双击仅一窗口、长按第二击、源导航失效、文件多选、侧栏及 Home 目录 |
+| [指南 7 项](ui-build20-operation-guide.json) | 分类入口、四组语言／主题／尺寸、展开收起及滚动、真实自定义键位和设置跳转、原分类编号 |
+| [双栏 12 项](ui-build20-dual-pane.json)、[首页 9 项](ui-build20-home.json) | 独立状态与传送、宽窄布局、Miller 链及首页既有操作 |
+| [主题菜单 8 项](ui-build20-theme-coherence.json)、[系统菜单 8 项](ui-build20-native-menus.json) | 复制／传送排在选择前，主题、级联、禁用态、AppKit 追踪及原动作 |
+
+代表画面：[中文指南](ui-build20-captures/guide-zh-light-1200.png)、[英文窄窗](ui-build20-captures/guide-en-light-900.png)、[当前快捷键](ui-build20-captures/guide-shortcuts-zh-dark.png)、[复制组前移](ui-build20-captures/theme-forest-light-context.png)、[双栏方向](ui-build20-captures/dual-pane-wide.png)。真实 profile 截图只留本地，版本库截图均为隔离夹具。
+
+## build 19 开发包（2026-12-04）
+
+提交 `bf6dacf` 已推送至 `design/ui-demo-review-20261202`。十项追加反馈、52 项原生检查、工作区与定向回归、架构及复杂度说明见 [累计验收记录](ui-feedback.md#十项追加反馈修复2026-12-04build-19)。
+
+| 证据 | 覆盖 |
+| --- | --- |
+| [包与启动](ui-build19-package.json) | 默认 features、arm64、ad-hoc 签名；schema 4／revision 112 完整设置保持；首页与系统菜单实看及回退路径 |
+| [通知 7 项](ui-build19-notices.json)、[追加复核 5 项](ui-build19-review-fixes.json) | X 悬停暂停、菜单尺寸、Trash 真实恢复与失败重试、SMB 多共享及保存重连 |
+| [永久删除 3 项](ui-build19-permanent-delete.json)、[预览 6 项](ui-build19-preview.json) | 独立确认、取消及真实删除；复制、滚动、浅深宽窄 |
+| [粘贴撤销 9 项](ui-build19-paste-undo.json)、[结果定位 6 项](ui-build19-quick-transfer-results.json) | 冲突策略、真实字节、焦点与身份保护、实际输出 |
+| [主题菜单 8 项](ui-build19-theme-coherence.json)、[系统菜单 8 项](ui-build19-native-menus.json) | 主题角色、级联、禁用态及 AppKit 菜单追踪 |
+
+代表画面：[紧凑菜单与路径花瓣](ui-build19-captures/review-compact-menu-and-path-petal.png)、[暂停通知](ui-build19-captures/notice-hover-paused.png)、[SMB 应用内浏览](ui-build19-captures/review-smb-mounted-in-app.png)。SMB 使用隔离挂载夹具；真实 NAS 的认证、断连和网络兼容性尚未实测。build 18 的原锁屏依赖已由解锁后的首页实看关闭，见 [build 18 包记录](ui-build18-package.json)。
+
+## 工作台与设置的累计反馈
+
+早期 37 项反馈将双栏与展示模式分开，恢复首页，增加列表列配置、真实媒体大图、可复制详情、直接新建与重命名、历史查询和默认关闭的永久删除；设置继续收紧密度并统一主题层次。[累计记录](ui-feedback.md)按轮次保留这些反馈及后续 build 15–19 的验收；早期永久删除历史对应 schema v3 一致性迁移，AI 设置记录随后迁至 schema 4。
+
+## 设置控件与背景层次
+
+13 项数值设置改为滑块，颜色、字体和路径提供直接选择，文字内容通过明确编辑入口保存。底布、连续分组和当前值统一使用主题角色。[当前控件、36 项原生检查、实际截图与复验](settings-controls.md)覆盖拖动提交、键盘、历史清理、跨页重载及浅深宽窄；首轮手填控件的截图保留为历史记录。
+
+## 主题与右键菜单一致性
+
+内置卡片展示实际主题角色，浅色底布与阅读面加强同色系层次，深色高层容器轻微染色；右键、操作与打开方式菜单统一选中、文字、图标和状态色。[实际色值、42 项原生检查、最终截图与复验](theme-coherence.md)记录本轮修正及候选边界。
+
+后续菜单柔化已降低大面积底色与勾选色强度；[新专项 8 项](menu-softening-native.json) 与最新浅深截图见同一记录文末，调整前的菜单图片保留为历史证据。
+
+## 首轮 MD3 设置页
+
+外观与文件行为已在合入功能交付的设计分支上实现：主题预览、浅深背景层次、连续分组与可打断分类动效。[实际截图、原生检查、动效样本与复验入口](md3-settings.md)覆盖两种窗口尺寸、配色保存、输入草稿、键盘和 Reduce Motion；工作台及其余设置的视觉轮次继续单列。
+
+## 本地大目录的窗口响应
+
+实测覆盖 900 × 600 原生窗口打开 1 千、1 万和 10 万项目录。分别记录首项绘制、完整排序绘制及加载期间 `⌘L` 获得焦点的时间，区分已有文件和刚批量创建文件两种条件。[测量、原始帧序列与复现步骤](directory-responsiveness.md)
+
+扫描中修改查询和排序的后续测量复现了共享条目向量的整表复制。64 项分块快照降低了共享追加开销，并保留过期结果校验；三轮压力数据同时保留尚未归因的长帧。[快照机制、同夹具对照与消费者回归](directory-snapshots.md)
+
+## Rustyfiles研究与投影源码改进
+
+[研究报告](../research/2026-12-01-rustyfiles.md)核实固定源码的23项机制与适用性。首批投影优化的[完整release数列](rustyfiles-projection-benchmark.json)保留旧实现、中间反例和最终结果；只有内存投影被计时，不包含磁盘、启动或绘制。[验证汇总](rustyfiles-research-verification.json)记录212项工作区测试、fmt/Clippy与[15项原生交互](rustyfiles-projection-native.json)。报告采样时，投影、刷新合并和快速跳转源码位于 `develop` 未提交工作区，正常应用未替换；后续分支与交付状态见 STATUS。原生PNG为已查看的隔离采样，快速跳转的浅深色截图已随证据保留。
+
+## 读取期间的目录刷新合并
+
+[原生回归](rustyfiles-refresh-native.json)覆盖重复watcher失效、读中不取消、只安排一个尾刷及读中新增文件最终可见。受控慢读模拟的是Pane读取生命周期，不是人为延迟的10万目录I/O测试；报告不包含刷新时延或帧时间结论。使用单独隔离profile，正常build 8与用户数据未触碰。
+
+## 目录与标签快速跳转
+
+[专项证据](rustyfiles-quick-jump.json)覆盖`⌘K`/工具栏入口、收藏与最近位置合并、同名路径、离线收藏、过期最近目录、当前窗口和跨窗口精确标签激活、过滤、方向键、Enter、Escape以及`900×600`浅深色实际渲染。候选只来自已知位置，不建立全盘索引或第二份历史；截图是隔离 visual-test 构建，不代表正常 build 8 已安装或替换。
+
+| 主题 | 截图 |
+| --- | --- |
+| 浅色 900×600 | [quick-jump-light](rustyfiles-quick-jump-captures/quick-jump-light-900x600.png) |
+| 深色 900×600 | [quick-jump-dark](rustyfiles-quick-jump-captures/quick-jump-dark-900x600.png) |
 
 ## 原生菜单闪退修复源码
 
@@ -49,6 +118,10 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 | 观察对象 | 保留的实际渲染 |
 | --- | --- |
+| 设置数值滑块与连续分组 | [浅色 1200×800](settings-controls-captures/settings-controls-dimensions-light-1200.png)、[深色 900×600](settings-controls-captures/settings-controls-dimensions-dark-900.png) |
+| 当前 HSL 拾色控件 | [浅色 900×600](settings-controls-captures/settings-controls-colors-light-900.png)、[深色 900×600](settings-controls-captures/settings-controls-colors-dark-900.png) |
+| MD3 外观页主题与真实文件预览 | [浅色 1200×800](md3-settings-captures/md3-light-appearance-1200.png)、[深色 1200×800](md3-settings-captures/md3-dark-appearance-1200.png) |
+| MD3 文件行为连续分组 | [浅色 1200×800](md3-settings-captures/md3-light-files-1200.png)、[深色 900×600](md3-settings-captures/md3-dark-files-900.png) |
 | build 9目标选择浅深色与完整操作按钮 | [浅色1200×800](quick-transfer-final-captures/quick-transfer-light.png)、[深色900×600](quick-transfer-final-captures/quick-transfer-dark-compact.png) |
 | build 9历史身份待确认与新标签结果 | [历史待确认](quick-transfer-final-captures/quick-transfer-legacy-confirmation.png)、[结果选区](quick-transfer-final-captures/quick-transfer-result-selected.png) |
 | build 8双多标签窗口仅移动一页 | [源保留其余页](single-tab-final-native-captures/single-tab-source-siblings.png)、[目标插入一页](single-tab-final-native-captures/single-tab-target-inserted.png) |
@@ -63,7 +136,7 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 ## 保留规则
 
-[manifest.json](manifest.json)是Git入库清单：`currentBuild`为已交付build 8，`candidateBuild`为独立build 9；`currentReports`列出菜单源码验证、快捷传送候选报告及build 8交付快照，其余`assets`是历史报告、表格和选定图像。顶层紧凑JSON包含RED、诊断、中间GREEN及交付快照，保留它们用于追溯，不能把文件名含`final`或`passed`当成跨候选结论。`IMPLEMENTATION-STATE.json`明确为2026-11-27历史快照，当前入口已迁至STATUS。
+[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为设计分支开发包 build 19。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 

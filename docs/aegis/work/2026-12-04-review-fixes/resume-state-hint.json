@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-04-review-fixes",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-04-review-fixes/todo-checkpoint-draft.json",
+  "resumeInstruction": "本切片已以bf6dacf提交推送且远端HEAD读回一致；当前状态见docs/STATUS.md，按用户后续反馈继续。",
+  "knownPartialWork": [],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-04-review-fixes/10-intent.md",
+    "docs/aegis/work/2026-12-04-review-fixes/20-checkpoint.md",
+    "docs/aegis/work/2026-12-04-review-fixes/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "真实NAS未测试，不连接用户示例服务器；不要将SMB夹具当作真实网络验收。"
+  ]
+}

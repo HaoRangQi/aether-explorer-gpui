@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-01-rustyfiles-adoption",
+  "currentTodo": "研究与三项兼容采纳已完成",
+  "completedTodos": [
+    "核实23项源码机制/许可及Aether差距",
+    "兼容投影优化：确定性预算RED/GREEN、release全样本、206测试、Clippy/fmt、15原生检查",
+    "读取期间watcher失效合并：状态回归及原生标签窗口场景",
+    "Quick Jump：状态/UI/工具栏/⌘K/跨窗口tab激活及浅深色原生场景",
+    "更新研究、规格、设计、状态、ADR、证据和分支边界"
+  ],
+  "activeSlice": "complete",
+  "evidenceRefs": [
+    "docs/evidence/rustyfiles-projection-benchmark.json",
+    "docs/evidence/rustyfiles-refresh-native.json",
+    "docs/evidence/rustyfiles-quick-jump.json",
+    "docs/aegis/adr/implemented/feature/2026-12-02-quick-jump-known-locations.md"
+  ],
+  "blockedOn": null,
+  "nextStep": "本批无后续步骤；路径级局部刷新、历史安全重试和持久暂存篮另行设计。",
+  "updatedAt": "2026-12-02"
+}

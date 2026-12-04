@@ -1,10 +1,10 @@
 use aether_core::Settings;
-use gpui_kit::{App, Rgba, SharedString, Window, WindowAppearance, px};
+use gpui_kit::{App, FontWeight, Pixels, Rgba, SharedString, Window, WindowAppearance, px};
 pub use gpui_kit_material::theme::color;
 use gpui_kit_material::{
     color::{
         Color, ColorRole, Scheme,
-        dynamic::{Hct, SeedScheme},
+        dynamic::{Hct, SeedScheme, Variant},
     },
     theme,
 };
@@ -32,7 +32,7 @@ pub const SEEDS: &[(&str, u32)] = &[
     ("松烟", 0x59756A),
     ("月白", 0xA6BBC2),
 ];
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorkbenchTokens {
     pub icon: Rgba,
     pub selected_fg: Rgba,
@@ -53,6 +53,8 @@ pub struct WorkbenchTokens {
 thread_local! {
     static TOKENS:RefCell<Option<WorkbenchTokens>>=const{RefCell::new(None)};
     static THEME_GENERATION:Cell<u64>=const{Cell::new(0)};
+    static TEXT_SCALE:Cell<f32>=const{Cell::new(1.)};
+    static PRESET_SCHEMES:RefCell<[Option<Scheme>; PALETTES.len() * 2]>=const{RefCell::new([None; PALETTES.len() * 2])};
 }
 pub fn tokens() -> WorkbenchTokens {
     TOKENS.with(|v| v.borrow().unwrap_or_else(|| resolve(&Settings::default())))
@@ -63,23 +65,32 @@ pub fn font_family(settings: &Settings) -> SharedString {
         family => family.to_owned().into(),
     }
 }
-pub const LEGACY_PALETTES: &[(&str, [u32; 4])] = &[
-    ("Default", [0x007aff, 0xEBE0FF, 0xFFD8E4, 0xC2E7FF]),
-    ("Aurora", [0x5eead4, 0x2dd4bf, 0x0d9488, 0x042f2e]),
-    ("Sunset", [0xfb923c, 0xf97316, 0xea580c, 0x7c2d12]),
-    ("Lavender", [0xa78bfa, 0x8b5cf6, 0x7c3aed, 0x4c1d95]),
-    ("Forest", [0x4ade80, 0x22c55e, 0x16a34a, 0x14532d]),
-    ("Ocean", [0x38bdf8, 0x0ea5e9, 0x0284c7, 0x0c4a6e]),
-    ("Midnight", [0x6366f1, 0x4f46e5, 0x4338ca, 0x312e81]),
-    ("Ruby", [0xfb7185, 0xf43f5e, 0xe11d48, 0x881337]),
-    ("胭脂", [0xC04851, 0xE3A6A1, 0xF2D7D5, 0x7C1823]),
-    ("黛蓝", [0x425066, 0x2F4056, 0x8AA4BE, 0xD8E3E7]),
-    ("竹青", [0x789262, 0xA4CAB6, 0xD8E8D1, 0x2B5B45]),
-    ("缃叶", [0xECD452, 0xF8E9A1, 0xB9A449, 0x5B4D16]),
-    ("霁青", [0x63BBD0, 0xB8E5E3, 0x2E8A99, 0x164C5A]),
-    ("紫棠", [0x56004F, 0x8B2671, 0xC57BA3, 0xF0D5E5]),
-    ("藕荷", [0xA7535A, 0xD6A0A6, 0xF0D7DA, 0x6E3338]),
-    ("秋香", [0xD9B611, 0xF1D86A, 0xFFF4B8, 0x7A5C00]),
+pub fn text_size(base: f32) -> Pixels {
+    TEXT_SCALE.with(|scale| px(base * scale.get()))
+}
+pub fn font_weight(base: FontWeight) -> FontWeight {
+    gpui_kit_material::tokens::typography::resolve_font_weight(base)
+}
+fn text_scale(settings: &Settings) -> f32 {
+    settings.number("fontSize").clamp(12., 20.) as f32 / 14.
+}
+pub const PALETTES: &[(&str, u32)] = &[
+    ("Default", 0x007aff),
+    ("Aurora", 0x5eead4),
+    ("Sunset", 0xfb923c),
+    ("Lavender", 0xa78bfa),
+    ("Forest", 0x4ade80),
+    ("Ocean", 0x38bdf8),
+    ("Midnight", 0x6366f1),
+    ("Ruby", 0xfb7185),
+    ("胭脂", 0xC04851),
+    ("黛蓝", 0x425066),
+    ("竹青", 0x789262),
+    ("缃叶", 0xECD452),
+    ("霁青", 0x63BBD0),
+    ("紫棠", 0x56004F),
+    ("藕荷", 0xA7535A),
+    ("秋香", 0xD9B611),
 ];
 pub fn parse_hex(value: &str) -> Option<u32> {
     if value.len() != 7 || !value.starts_with('#') {
@@ -88,6 +99,25 @@ pub fn parse_hex(value: &str) -> Option<u32> {
     u32::from_str_radix(&value[1..], 16).ok()
 }
 pub fn resolve(settings: &Settings) -> WorkbenchTokens {
+    resolve_with(settings, color)
+}
+
+/// 候选色板与工作台使用同一解析器，显式颜色覆盖继续优先。
+pub fn preview_tokens(seed: u32, dark: bool, settings: &Settings) -> WorkbenchTokens {
+    // 固定预设最多缓存 32 个基础方案，避免每个动画帧重复生成 HCT 调色板。
+    let scheme = if let Some(index) = PALETTES.iter().position(|(_, value)| *value == seed) {
+        PRESET_SCHEMES.with(|schemes| {
+            *schemes.borrow_mut()[index * 2 + usize::from(dark)]
+                .get_or_insert_with(|| palette(seed, dark))
+        })
+    } else {
+        palette(seed, dark)
+    };
+    let scheme = with_overrides(scheme, settings);
+    resolve_with(settings, |role| theme::rgba(scheme.get(role)))
+}
+
+fn resolve_with(settings: &Settings, role_color: impl Fn(ColorRole) -> Rgba) -> WorkbenchTokens {
     let override_role = |key: &str, role: ColorRole| {
         settings
             .values
@@ -95,7 +125,7 @@ pub fn resolve(settings: &Settings) -> WorkbenchTokens {
             .and_then(|v| v.as_str())
             .and_then(parse_hex)
             .map(|hex| theme::rgba(Color::hex(hex)))
-            .unwrap_or_else(|| color(role))
+            .unwrap_or_else(|| role_color(role))
     };
     WorkbenchTokens {
         icon: override_role("colorIcon", ColorRole::PRIMARY),
@@ -123,18 +153,21 @@ pub fn init(seed: u32, dark: bool, font: Option<SharedString>, cx: &mut App) {
     theme::init_component_theme(palette(seed, dark), 1., cx);
     sync_tokens(&Settings::default(), cx);
 }
-/// Accents share one seed scheme; selection stays in the chosen hue family.
-/// Reading surfaces use that hue at low chroma, or neutral charcoal in dark mode.
+/// 强调色保留来源色特征，阅读表面以同色相和明度建立层次。
+/// 深色底布保持炭灰，浮层加入少量主题色以区分层级。
 pub fn palette(seed: u32, dark: bool) -> Scheme {
     let hct = Hct::from_argb(0xff00_0000 | seed);
-    let mut scheme = SeedScheme::new(seed).dark(dark).scheme();
-    let neutral = |tone| Color::argb(Hct::from_hct(hct.hue(), 5., tone).argb());
-    // Dark surfaces follow the user's charcoal reference rather than near-black HCT tones.
+    let mut scheme = SeedScheme::new(seed)
+        .variant(Variant::Content)
+        .dark(dark)
+        .scheme();
+    let surface_chroma = (hct.chroma() / 4.).clamp(4., 14.);
+    let neutral = |tone| Color::argb(Hct::from_hct(hct.hue(), surface_chroma, tone).argb());
     for (role, light, dark_hex) in [
-        (ColorRole::SURFACE, 98., 0x292927),
+        (ColorRole::SURFACE, 94., 0x292927),
         (ColorRole::SURFACE_DIM, 87., 0x252523),
         (ColorRole::SURFACE_BRIGHT, 98., 0x41413e),
-        (ColorRole::SURFACE_CONTAINER_LOWEST, 100., 0x292927),
+        (ColorRole::SURFACE_CONTAINER_LOWEST, 98., 0x292927),
         (ColorRole::SURFACE_CONTAINER_LOW, 96., 0x30302e),
         (ColorRole::SURFACE_CONTAINER, 94., 0x353533),
         (ColorRole::SURFACE_CONTAINER_HIGH, 92., 0x3b3b38),
@@ -147,7 +180,19 @@ pub fn palette(seed: u32, dark: bool) -> Scheme {
         scheme = scheme.with_role(
             role,
             if dark {
-                Color::hex(dark_hex)
+                match role {
+                    ColorRole::SURFACE_BRIGHT
+                    | ColorRole::SURFACE_CONTAINER_HIGH
+                    | ColorRole::SURFACE_CONTAINER_HIGHEST => Color::argb(
+                        Hct::from_hct(
+                            hct.hue(),
+                            surface_chroma.min(8.),
+                            Hct::from_argb(0xff00_0000 | dark_hex).tone(),
+                        )
+                        .argb(),
+                    ),
+                    _ => Color::hex(dark_hex),
+                }
             } else {
                 neutral(light)
             },
@@ -156,9 +201,7 @@ pub fn palette(seed: u32, dark: bool) -> Scheme {
     scheme
 }
 
-pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Settings, cx: &mut App) {
-    gpui_kit_material::tokens::typography::set_font_family(font);
-    let mut scheme = palette(seed, dark);
+fn with_overrides(mut scheme: Scheme, settings: &Settings) -> Scheme {
     for (key, role) in [
         ("colorTextPrimary", ColorRole::ON_SURFACE),
         ("colorTextSecondary", ColorRole::ON_SURFACE_VARIANT),
@@ -174,6 +217,14 @@ pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Setti
             scheme = scheme.with_role(role, Color::hex(hex));
         }
     }
+    scheme
+}
+
+pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Settings, cx: &mut App) {
+    gpui_kit_material::tokens::typography::set_font_family(font);
+    gpui_kit_material::tokens::typography::set_font_weight(settings.number("fontWeight") as f32);
+    TEXT_SCALE.with(|scale| scale.set(text_scale(settings)));
+    let scheme = with_overrides(palette(seed, dark), settings);
     let generation = THEME_GENERATION.with(|value| {
         let next = value.get().wrapping_add(1);
         value.set(next);
@@ -181,7 +232,7 @@ pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Setti
     });
     let settings = settings.clone();
     if cx.windows().is_empty() {
-        theme::init_component_theme(scheme, 1., cx);
+        theme::init_component_theme(scheme, text_scale(&settings), cx);
         sync_tokens(&settings, cx);
     } else {
         // The Component bridge changes globals, so advance outside Render.
@@ -200,7 +251,7 @@ fn advance(scheme: Scheme, settings: Settings, generation: u64, window: &mut Win
     if THEME_GENERATION.with(Cell::get) != generation {
         return;
     }
-    let running = theme::advance_component_theme(scheme, 1., window, cx);
+    let running = theme::advance_component_theme(scheme, text_scale(&settings), window, cx);
     sync_tokens(&settings, cx);
     if running {
         window.on_next_frame(move |window, cx| advance(scheme, settings, generation, window, cx));
@@ -212,7 +263,7 @@ fn sync_tokens(settings: &Settings, cx: &mut App) {
     TOKENS.with(|v| *v.borrow_mut() = Some(tokens));
     let kit = gpui_kit::component::Theme::global_mut(cx);
     kit.font_family = font_family(settings);
-    kit.font_size = px(14.);
+    kit.font_size = text_size(14.);
     kit.list_active = tokens.selected_bg.into();
     kit.list_hover = tokens.hover_bg.into();
     kit.table_active = tokens.selected_bg.into();
@@ -228,12 +279,124 @@ pub fn surface() -> Rgba {
     tokens().app
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct MenuColors {
+    pub surface: Rgba,
+    pub selected: Rgba,
+    pub on_selected: Rgba,
+}
+
+pub fn menu_colors() -> MenuColors {
+    menu_colors_with(color, theme::is_dark())
+}
+
+fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, dark: bool) -> MenuColors {
+    let base = role(if dark {
+        ColorRole::SURFACE_CONTAINER_HIGH
+    } else {
+        ColorRole::SURFACE_CONTAINER_LOW
+    });
+    // 直接消费主题的低彩度表面角色，保留色相与层次，不再额外去色。
+    let surface = base;
+    MenuColors {
+        surface,
+        selected: gpui_kit_material::tokens::state::layer(
+            surface,
+            role(ColorRole::SECONDARY),
+            0.12,
+        ),
+        on_selected: role(ColorRole::ON_SURFACE),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn menu_surfaces_follow_theme_with_readable_states() {
+        use gpui_kit_material::tokens::state;
+        let as_color = |c: Rgba| Color {
+            r: c.r,
+            g: c.g,
+            b: c.b,
+            a: c.a,
+        };
+        for (_, seed) in SEEDS.iter().chain(PALETTES) {
+            for dark in [false, true] {
+                let scheme = palette(*seed, dark);
+                let role = |role| theme::rgba(scheme.get(role));
+                let menu = menu_colors_with(role, dark);
+                let surface = as_color(menu.surface);
+                let selected = as_color(menu.selected);
+                let chroma = Hct::from_argb(surface.to_argb()).chroma();
+                assert!(
+                    chroma <= 16.,
+                    "{seed:x} dark={dark}: menu surface chroma {chroma}"
+                );
+                assert!(
+                    Hct::from_argb(selected.to_argb()).chroma() <= 24.,
+                    "{seed:x} dark={dark}: selected row is too saturated"
+                );
+                assert_eq!(
+                    menu.surface,
+                    role(if dark {
+                        ColorRole::SURFACE_CONTAINER_HIGH
+                    } else {
+                        ColorRole::SURFACE_CONTAINER_LOW
+                    })
+                );
+                let tone = |c: Color| Hct::from_argb(c.to_argb()).tone();
+                let difference = (tone(surface) - tone(selected)).abs();
+                assert!(
+                    (3.0..=12.0).contains(&difference),
+                    "{seed:x} dark={dark}: selected tone difference {difference}"
+                );
+                let hover = as_color(state::hovered(menu.surface, role(ColorRole::ON_SURFACE)));
+                assert!((tone(surface) - tone(hover)).abs() >= 3.);
+                for (ink, background) in [
+                    (role(ColorRole::ON_SURFACE), surface),
+                    (role(ColorRole::ON_SURFACE_VARIANT), surface),
+                    (role(ColorRole::ERROR), surface),
+                    (menu.on_selected, selected),
+                    (role(ColorRole::ON_SURFACE), hover),
+                ] {
+                    assert!(
+                        as_color(ink).contrast(background) >= 4.5,
+                        "{seed:x} dark={dark}: menu text contrast"
+                    );
+                }
+            }
+        }
+        for dark in [false, true] {
+            let surface = |seed| {
+                let scheme = palette(seed, dark);
+                menu_colors_with(|role| theme::rgba(scheme.get(role)), dark).surface
+            };
+            assert_ne!(surface(0x4ade80), surface(0x38bdf8));
+            assert_ne!(surface(0x4ade80), surface(0xe8b2cd));
+        }
+    }
+
+    #[test]
+    fn forest_keeps_its_color_in_accents_and_reading_surfaces() {
+        let scheme = palette(0x4ade80, false);
+        let chroma = |role| Hct::from_argb(scheme.get(role).to_argb()).chroma();
+        assert!(chroma(ColorRole::PRIMARY) > 45.);
+        assert!(chroma(ColorRole::SURFACE) >= 8.);
+        assert_ne!(
+            scheme.get(ColorRole::SURFACE_CONTAINER_LOWEST),
+            Color::hex(0xffffff)
+        );
+        let tone = |role| Hct::from_argb(scheme.get(role).to_argb()).tone();
+        assert!(tone(ColorRole::SURFACE_CONTAINER_LOWEST) > tone(ColorRole::SURFACE));
+        assert!(
+            tone(ColorRole::SURFACE_CONTAINER_LOWEST) > tone(ColorRole::SURFACE_CONTAINER_HIGH)
+        );
+    }
     #[test]
     fn selection_tracks_the_chosen_theme_hue() {
-        for (_, seed) in SEEDS {
+        for (_, seed) in SEEDS.iter().chain(PALETTES) {
             for dark in [false, true] {
                 let scheme = palette(*seed, dark);
                 let primary = Hct::from_argb(scheme.get(ColorRole::PRIMARY).to_argb()).hue();
@@ -250,18 +413,34 @@ mod tests {
 
     #[test]
     fn built_in_palettes_keep_text_readable_in_both_modes() {
-        for (_, seed) in SEEDS {
+        for (_, seed) in SEEDS.iter().chain(PALETTES) {
             for dark in [false, true] {
                 let scheme = palette(*seed, dark);
+                assert_ne!(
+                    scheme.get(ColorRole::SURFACE_CONTAINER_LOW),
+                    scheme.get(ColorRole::SURFACE),
+                    "{seed:x} dark={dark}: atmosphere gradient needs distinct surfaces"
+                );
                 for (text, background) in [
                     (ColorRole::ON_SURFACE, ColorRole::SURFACE),
+                    (ColorRole::ON_SURFACE, ColorRole::SURFACE_CONTAINER_LOWEST),
+                    (ColorRole::ON_SURFACE, ColorRole::SURFACE_CONTAINER_HIGH),
                     (
                         ColorRole::ON_SURFACE_VARIANT,
                         ColorRole::SURFACE_CONTAINER_HIGH,
                     ),
                     (ColorRole::ON_PRIMARY, ColorRole::PRIMARY),
                     (
+                        ColorRole::ON_PRIMARY_CONTAINER,
+                        ColorRole::PRIMARY_CONTAINER,
+                    ),
+                    (ColorRole::ERROR, ColorRole::SURFACE_CONTAINER_HIGH),
+                    (
                         ColorRole::ON_SECONDARY_CONTAINER,
+                        ColorRole::SECONDARY_CONTAINER,
+                    ),
+                    (
+                        ColorRole::ON_SURFACE_VARIANT,
                         ColorRole::SECONDARY_CONTAINER,
                     ),
                     (
@@ -275,6 +454,106 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn palette_previews_use_current_overrides_without_polluting_cached_schemes() {
+        let defaults = Settings::default();
+        for dark in [false, true] {
+            let generated = palette(0x4ade80, dark);
+            let original = preview_tokens(0x4ade80, dark, &defaults);
+            assert_eq!(original.app, theme::rgba(generated.get(ColorRole::SURFACE)));
+            assert_eq!(
+                original.panel,
+                theme::rgba(generated.get(ColorRole::SURFACE_CONTAINER_LOWEST))
+            );
+            assert_eq!(
+                original.selected_bg,
+                theme::rgba(generated.get(ColorRole::SECONDARY_CONTAINER))
+            );
+            assert_eq!(
+                original.icon,
+                theme::rgba(generated.get(ColorRole::PRIMARY))
+            );
+
+            let mut custom = defaults.clone();
+            for key in [
+                "colorIcon",
+                "colorSelectedFg",
+                "colorSelectedBg",
+                "colorHoverFg",
+                "colorHoverBg",
+                "colorPanelBg",
+                "colorTextPrimary",
+                "colorTextSecondary",
+                "colorBorder",
+                "colorDivider",
+                "colorShadow",
+                "colorActiveIconBg",
+                "colorTagSelected",
+                "colorSearchBg",
+                "colorAppBg",
+            ] {
+                custom.values.insert(key.into(), "#345678".into());
+            }
+            let preview = preview_tokens(0x4ade80, dark, &custom);
+            for actual in [
+                preview.icon,
+                preview.selected_fg,
+                preview.selected_bg,
+                preview.hover_fg,
+                preview.hover_bg,
+                preview.panel,
+                preview.text,
+                preview.secondary,
+                preview.border,
+                preview.divider,
+                preview.shadow,
+                preview.active_icon,
+                preview.selected_tag,
+                preview.search,
+                preview.app,
+            ] {
+                assert_eq!(actual, theme::rgba(Color::hex(0x345678)));
+            }
+            assert_eq!(preview_tokens(0x4ade80, dark, &defaults), original);
+        }
+    }
+
+    #[test]
+    fn preview_text_override_also_reaches_inherited_hover_text() {
+        let mut settings = Settings::default();
+        settings
+            .values
+            .insert("colorTextPrimary".into(), "#123456".into());
+        for dark in [false, true] {
+            let preview = preview_tokens(0x4ade80, dark, &settings);
+            assert_eq!(preview.text, theme::rgba(Color::hex(0x123456)));
+            assert_eq!(preview.hover_fg, preview.text);
+        }
+        settings
+            .values
+            .insert("colorHoverFg".into(), "#ABCDEF".into());
+        assert_eq!(
+            preview_tokens(0x4ade80, false, &settings).hover_fg,
+            theme::rgba(Color::hex(0xabcdef))
+        );
+    }
+
+    #[test]
+    fn dark_reading_surfaces_keep_the_charcoal_baseline() {
+        for (_, seed) in SEEDS.iter().chain(PALETTES) {
+            let scheme = palette(*seed, true);
+            assert_eq!(scheme.get(ColorRole::SURFACE), Color::hex(0x292927));
+            assert_eq!(
+                scheme.get(ColorRole::SURFACE_CONTAINER_LOWEST),
+                Color::hex(0x292927)
+            );
+            assert_ne!(
+                scheme.get(ColorRole::SURFACE_CONTAINER_HIGH),
+                scheme.get(ColorRole::SURFACE)
+            );
         }
     }
 }

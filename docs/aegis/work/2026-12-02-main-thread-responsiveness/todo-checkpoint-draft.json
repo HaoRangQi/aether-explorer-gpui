@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-02-main-thread-responsiveness",
+  "currentTodo": "本地目录原生响应性验收已完成。",
+  "completedTodos": ["流式切片与媒体投影", "空选区绘制", "监听尾刷等待排序提交", "稳定滚动锚点", "两种文件条件与调度对照", "相关回归和证据归档"],
+  "activeSlice": "complete",
+  "evidenceRefs": ["docs/evidence/directory-responsiveness.md", "docs/evidence/directory-refresh-and-anchor.json"],
+  "blockedOn": null,
+  "nextStep": "从本机测量报告读取实测范围及最长帧间隔。",
+  "updatedAt": "2026-12-02"
+}

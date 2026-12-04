@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "coalescing-final",
+  "type": "native-and-regression",
+  "source": "docs/evidence/directory-snapshots.md",
+  "summary": "query身份修复的最小RED/GREEN、queue16/state39/ui_state17、独立审查无新finding；workspace234通过2既有忽略；Clippy/fmt/release及29原生行为通过；最终压力100k各11回调/10.877与11.020ms。50ms缺口内state排除持续resize/隐藏/暂停，捕获前62.567ms唤醒仍待journal定位",
+  "verifier": "root实际读取源码/命令退出码/原始序列与截图；latency_analysis只读对齐分析"
+}

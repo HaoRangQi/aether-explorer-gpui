@@ -5,8 +5,10 @@ use gpui_kit::*;
 pub fn is_running_smoke() -> bool {
     cfg!(feature = "visual-test")
         && std::env::args_os().any(|argument| argument == "--ui-smoke")
+        && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("duplicate-tab")
+        && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("ai-settings" | "ai-settings-reload"))
         // This scenario exercises the production AppKit tracking and hit-test path.
-        && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus"))
+        && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "native-experience" | "dialog-history" | "permanent-delete" | "home" | "grid-media" | "preview" | "list-columns" | "list-columns-reload" | "settings-density" | "global-types" | "directory-responsiveness" | "closed-tabs" | "native-share" | "md3-settings" | "settings-controls" | "settings-customization" | "settings-customization-reload" | "terminal-scripts" | "terminal-scripts-reload"))
 }
 
 pub fn probe(id: impl Into<ElementId>, element: impl IntoElement) -> AnyElement {
@@ -31,6 +33,8 @@ thread_local! {
     pub(crate) static SIDEBAR_MOTION: std::cell::RefCell<Vec<(f32, f32)>> = const { std::cell::RefCell::new(Vec::new()) };
     pub(crate) static FAIL_NEXT_TAB_WINDOW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     pub(crate) static SETTINGS_SCROLLS: std::cell::RefCell<std::collections::HashMap<(WindowId, usize), ScrollHandle>> = Default::default();
+    pub(crate) static FONT_SCROLLS: std::cell::RefCell<std::collections::HashMap<WindowId, ScrollHandle>> = Default::default();
+    pub(crate) static SETTINGS_MOTION: std::cell::RefCell<std::collections::HashMap<WindowId, (usize, f32, f32, bool)>> = Default::default();
 }
 
 #[cfg(feature = "visual-test")]
@@ -91,3 +95,9 @@ impl Element for Probe {
 
 #[cfg(feature = "visual-test")]
 pub mod runner;
+
+#[cfg(feature = "visual-test")]
+pub(crate) mod responsiveness;
+
+#[cfg(feature = "ui-profiler")]
+pub(crate) mod phase_timing;

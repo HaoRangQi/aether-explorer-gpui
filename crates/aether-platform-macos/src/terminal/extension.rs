@@ -3,12 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
     ffi::OsString,
-    io::Write,
-    os::unix::{
-        ffi::OsStrExt,
-        fs::{OpenOptionsExt, PermissionsExt},
-        process::CommandExt,
-    },
+    os::unix::{ffi::OsStrExt, process::CommandExt},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     time::{Duration, Instant},
@@ -41,7 +36,14 @@ pub struct ExtensionAction {
 enum Action {
     Url(String),
     Shell(String),
-    Terminal { app: String, script: Option<String> },
+    Terminal {
+        app: String,
+        script: Option<String>,
+    },
+    Otty {
+        application: PathBuf,
+        script: Option<String>,
+    },
     Application(PathBuf),
 }
 #[derive(Clone, Debug)]
@@ -49,12 +51,43 @@ pub struct ExecutionPlan {
     action: Action,
     directory: PathBuf,
     variables: HashMap<&'static str, OsString>,
-    description: String,
+    label: String,
+    selection: PathBuf,
 }
 pub struct ConfirmedExecution(ExecutionPlan);
 impl ExecutionPlan {
     pub fn preview(&self) -> String {
-        self.description.clone()
+        self.preview_with_labels("Working directory", "Selected", "Open directory")
+    }
+    pub fn preview_with_labels(
+        &self,
+        directory_label: &str,
+        selection_label: &str,
+        open_label: &str,
+    ) -> String {
+        let command = match &self.action {
+            Action::Application(path) => format!("{}: {open_label}", path.display()),
+            Action::Url(url) => url.clone(),
+            Action::Shell(script) => script.clone(),
+            Action::Terminal { app, script } => {
+                format!("{app}: {}", script.as_deref().unwrap_or(open_label))
+            }
+            Action::Otty { script, .. } => {
+                format!("Otty: {}", script.as_deref().unwrap_or(open_label))
+            }
+        };
+        format!(
+            "{}\n{directory_label}: {}\n{command}\n{selection_label}: {}",
+            self.label,
+            self.directory.display(),
+            self.selection.display()
+        )
+    }
+    pub fn is_terminal(&self) -> bool {
+        matches!(
+            self.action,
+            Action::Application(_) | Action::Terminal { .. } | Action::Otty { .. }
+        )
     }
     pub fn confirm(self) -> ConfirmedExecution {
         ConfirmedExecution(self)
@@ -130,14 +163,19 @@ pub fn prepare_extension(
         return Err(AppError::new(
             AppErrorKind::Unsupported,
             "Review and enable this extension before running it",
-        ));
+        )
+        .with_code("extension.review_required"));
     }
     if !current.is_absolute() || !current.is_dir() {
-        return Err(invalid("Extension requires a local directory"));
+        return Err(
+            invalid("Extension requires a local directory").with_code("terminal.local_directory")
+        );
     }
     let selection = selection.unwrap_or(current);
     if !selection.is_absolute() {
-        return Err(invalid("Extension selection must be local"));
+        return Err(
+            invalid("Extension selection must be local").with_code("terminal.local_directory")
+        );
     }
     let selected_dir = if selection.is_dir() {
         selection
@@ -181,20 +219,40 @@ pub fn prepare_extension(
             let script = if action.terminal_args.trim().is_empty() {
                 None
             } else {
-                Some(compile_template(&action.terminal_args)?)
+                Some(compile_template_with(
+                    &action.terminal_args,
+                    Some(&variables),
+                )?)
             };
             let app = if action.terminal_app.is_empty() {
                 "Terminal"
             } else {
                 &action.terminal_app
             };
-            if let Some(path) = terminal_application_path(app)? {
-                if script.is_some() {
-                    return Err(invalid(
-                        "Custom applications open folders only; choose a supported terminal for startup commands",
-                    ));
+            if app == "Otty" {
+                Action::Otty {
+                    application: "/Applications/Otty.app".into(),
+                    script,
                 }
-                Action::Application(path)
+            } else if aether_core::settings::terminals::is_system(app) {
+                Action::Terminal {
+                    app: "Terminal".into(),
+                    script,
+                }
+            } else if let Some(path) = terminal_application_path(app)? {
+                if super::otty::is_otty_application(&path) {
+                    Action::Otty {
+                        application: path,
+                        script,
+                    }
+                } else {
+                    if script.is_some() {
+                        return Err(invalid(
+                        "Custom applications open folders only; choose a supported terminal for startup commands",
+                    ).with_code("terminal.custom_commands"));
+                    }
+                    Action::Application(path)
+                }
             } else {
                 if ![
                     "Terminal",
@@ -207,7 +265,8 @@ pub fn prepare_extension(
                 ]
                 .contains(&app)
                 {
-                    return Err(invalid("Choose an installed supported terminal"));
+                    return Err(invalid("Choose an installed supported terminal")
+                        .with_code("terminal.unsupported"));
                 }
                 Action::Terminal {
                     app: app.into(),
@@ -222,34 +281,28 @@ pub fn prepare_extension(
             ));
         }
     };
-    let command = match &native {
-        Action::Application(path) => format!("{}: Open directory", path.display()),
-        Action::Url(url) => url.clone(),
-        Action::Shell(script) => script.clone(),
-        Action::Terminal { app, script } => {
-            format!("{app}: {}", script.as_deref().unwrap_or("Open directory"))
-        }
-    };
-    let description = format!(
-        "{}\nWorking directory: {}\n{}\nSelected: {}",
-        action.label,
-        directory.display(),
-        command,
-        selection.display()
-    );
     Ok(ExecutionPlan {
         action: native,
         directory,
         variables,
-        description,
+        label: action.label.clone(),
+        selection: selection.to_owned(),
     })
 }
 
 fn compile_template(template: &str) -> Result<String> {
+    compile_template_with(template, None)
+}
+
+fn compile_template_with(
+    template: &str,
+    variables: Option<&HashMap<&str, OsString>>,
+) -> Result<String> {
     if template.trim().is_empty() || template.len() > 64 * 1024 || template.contains('\0') {
-        return Err(invalid(
-            "Extension command is empty, too long, or contains NUL",
-        ));
+        return Err(
+            invalid("Extension command is empty, too long, or contains NUL")
+                .with_code("terminal.command_invalid"),
+        );
     }
     // Placeholders become quoted environment expansions. Values never become
     // shell source; even quotes, newlines and $(...) remain literal arguments.
@@ -296,9 +349,19 @@ fn compile_template(template: &str) -> Result<String> {
                 if quote.is_some() {
                     return Err(invalid(
                         "Remove surrounding quotes from {path}/{dir}/{name}/{currentPath}; placeholders are quoted automatically",
-                    ));
+                    ).with_code("terminal.placeholder_quotes"));
                 }
-                output.push_str(&format!("\"${{{variable}}}\""));
+                if let Some(value) =
+                    variables.and_then(|values| values.get(key.trim_end_matches('}')))
+                {
+                    if let Some(text) = value.to_str() {
+                        output.push_str(&format!("'{}'", text.replace('\'', "'\\''")));
+                    } else {
+                        output.push_str(&shell_bytes(value.as_os_str().as_bytes()));
+                    }
+                } else {
+                    output.push_str(&format!("\"${{{variable}}}\""));
+                }
             } else {
                 output.push('{');
             }
@@ -307,7 +370,8 @@ fn compile_template(template: &str) -> Result<String> {
         }
     }
     if quote.is_some() {
-        return Err(invalid("Extension command has an unmatched quote"));
+        return Err(invalid("Extension command has an unmatched quote")
+            .with_code("terminal.command_quotes"));
     }
     Ok(output)
 }
@@ -330,6 +394,12 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
             super::super::workspace::run(command)?;
         }
         Action::Url(url) => super::super::workspace::open_url(&url)?,
+        Action::Otty {
+            application,
+            script,
+        } => {
+            super::otty::open(&application, &plan.directory, script.as_deref())?;
+        }
         Action::Shell(script) => {
             let mut command = Command::new("/bin/zsh");
             command
@@ -348,6 +418,10 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
             handle.shell_group = true;
         }
         Action::Terminal { app, script: None } => {
+            #[cfg(feature = "test-support")]
+            if testing::TERMINAL_FIXTURE.load(std::sync::atomic::Ordering::SeqCst) {
+                return Ok(handle);
+            }
             let terminal = match app.as_str() {
                 "iTerm" => super::Terminal::Iterm,
                 "Warp" => super::Terminal::Warp,
@@ -363,44 +437,13 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
             app,
             script: Some(script),
         } => {
-            let directory = tempfile::Builder::new()
-                .prefix("aether-terminal-")
-                .tempdir()
-                .map_err(|e| super::super::io_error(e, &plan.directory))?;
+            let directory = super::interactive::prepare(&plan.directory, &plan.variables, &script)?;
             let path = directory.path().join("action.command");
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(&path)
-                .map_err(|e| super::super::io_error(e, &path))?;
-            // zsh's quoted byte escapes preserve non-UTF8 paths in this private
-            // executable, rather than lossy reconstruction through NSString.
-            writeln!(
-                file,
-                "#!/bin/zsh -f\nset -e\ncd -- {}",
-                shell_bytes(plan.directory.as_os_str().as_bytes())
-            )
-            .map_err(|e| super::super::io_error(e, &path))?;
-            for (key, value) in &plan.variables {
-                writeln!(
-                    file,
-                    "export {}={}",
-                    env_name(key),
-                    shell_bytes(value.as_os_str().as_bytes())
-                )
-                .map_err(|e| super::super::io_error(e, &path))?;
+            #[cfg(test)]
+            if interactive_tests::capture_command() {
+                handle.directory = Some(directory);
+                return Ok(handle);
             }
-            writeln!(
-                file,
-                "/bin/rm -- \"$0\"\n/bin/zsh -f -c {}",
-                shell_bytes(script.as_bytes())
-            )
-            .map_err(|e| super::super::io_error(e, &path))?;
-            file.sync_all()
-                .map_err(|e| super::super::io_error(e, &path))?;
-            file.set_permissions(std::fs::Permissions::from_mode(0o700))
-                .map_err(|e| super::super::io_error(e, &path))?;
             let mut command = match app.as_str() {
                 "Ghostty" => {
                     let mut c = Command::new("/Applications/Ghostty.app/Contents/MacOS/ghostty");
@@ -429,6 +472,12 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
                     c
                 }
             };
+            #[cfg(feature = "test-support")]
+            if testing::TERMINAL_FIXTURE.load(std::sync::atomic::Ordering::SeqCst) {
+                // 原生回归运行同一份命令文件；使用夹具目录隔离用户启动配置。
+                command = Command::new("/bin/zsh");
+                command.arg(&path).env("ZDOTDIR", &plan.directory);
+            }
             command
                 .current_dir(&plan.directory)
                 .stdin(Stdio::null())
@@ -447,13 +496,24 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
                     return Err(AppError::new(
                         AppErrorKind::Internal,
                         "Terminal application rejected the command file",
-                    ));
+                    )
+                    .with_code("terminal.launch_failed"));
                 }
             }
             handle.directory = Some(directory);
         }
     }
     Ok(handle)
+}
+
+#[cfg(feature = "test-support")]
+pub mod testing {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    pub(super) static TERMINAL_FIXTURE: AtomicBool = AtomicBool::new(false);
+
+    pub fn execute_command_files_without_terminal_app() {
+        TERMINAL_FIXTURE.store(true, Ordering::SeqCst);
+    }
 }
 
 fn terminal_application_path(value: &str) -> Result<Option<PathBuf>> {
@@ -472,13 +532,14 @@ fn terminal_application_path(value: &str) -> Result<Option<PathBuf>> {
     if let Some(path) = &path
         && (!path.is_dir() || path.extension().is_none_or(|ext| ext != "app"))
     {
-        return Err(invalid(
-            "The selected application is unavailable; choose an installed .app",
-        ));
+        return Err(
+            invalid("The selected application is unavailable; choose an installed .app")
+                .with_code("terminal.application_unavailable"),
+        );
     }
     Ok(path)
 }
-fn env_name(key: &str) -> &'static str {
+pub(super) fn env_name(key: &str) -> &'static str {
     match key {
         "path" => "AETHER_PATH",
         "dir" => "AETHER_DIR",
@@ -491,7 +552,7 @@ fn apply_env(command: &mut Command, variables: &HashMap<&str, OsString>) {
         command.env(env_name(key), value);
     }
 }
-fn shell_bytes(bytes: &[u8]) -> String {
+pub(super) fn shell_bytes(bytes: &[u8]) -> String {
     format!(
         "$'{}'",
         bytes
@@ -515,6 +576,10 @@ fn percent_encode(bytes: &[u8]) -> String {
 fn invalid(detail: &str) -> AppError {
     AppError::new(AppErrorKind::InvalidPath, detail)
 }
+
+#[cfg(test)]
+#[path = "interactive_tests.rs"]
+mod interactive_tests;
 
 #[cfg(test)]
 mod tests {
@@ -558,6 +623,27 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(temp.path().join("output")).unwrap(),
             "$(touch injected);'quoted\nline"
+        );
+        assert!(!temp.path().join("injected").exists());
+    }
+    #[test]
+    fn terminal_placeholders_remain_literal_without_inherited_environment() {
+        let temp = tempfile::tempdir().unwrap();
+        let value = "$(touch injected);'quoted\n中文";
+        let variables = HashMap::from([("name", OsString::from(value))]);
+        let script =
+            compile_template_with("printf '%s' {name} > output", Some(&variables)).unwrap();
+        assert!(
+            Command::new("/bin/zsh")
+                .args(["-f", "-c", &script])
+                .current_dir(temp.path())
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert_eq!(
+            std::fs::read_to_string(temp.path().join("output")).unwrap(),
+            value
         );
         assert!(!temp.path().join("injected").exists());
     }

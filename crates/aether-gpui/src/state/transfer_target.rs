@@ -10,6 +10,7 @@ pub(crate) struct TargetCandidate {
 }
 
 pub(crate) struct TransferDraft {
+    pub tray_items: Vec<aether_core::file_trays::FileTrayItem>,
     pub sources: Vec<(PathBuf, ObjectIdentity)>,
     pub moving: bool,
     pub candidates: Vec<TargetCandidate>,
@@ -19,6 +20,7 @@ pub(crate) struct TransferDraft {
     pub loading: bool,
     pub creating: bool,
     pub expanded: bool,
+    pub conflicts_seen: bool,
 }
 
 #[derive(Default)]
@@ -32,6 +34,7 @@ impl TransferTargetState {
     pub fn begin(&mut self, sources: Vec<(PathBuf, ObjectIdentity)>, moving: bool) {
         self.close();
         self.draft = Some(TransferDraft {
+            tray_items: Vec::new(),
             sources,
             moving,
             candidates: Vec::new(),
@@ -41,6 +44,7 @@ impl TransferTargetState {
             loading: true,
             creating: false,
             expanded: false,
+            conflicts_seen: false,
         });
     }
 
@@ -83,7 +87,16 @@ pub(crate) fn resolve_path(query: &str, home: &Path) -> Option<PathBuf> {
     path.is_absolute().then_some(path)
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum FileTaskKind {
+    #[default]
+    Apply,
+    Undo,
+}
+
+#[derive(Default)]
 pub(crate) struct SubmittedFileTask {
+    pub kind: FileTaskKind,
     pub clipboard: Option<ClipboardSnapshot>,
     pub created_target: Option<(u64, PathBuf)>,
 }

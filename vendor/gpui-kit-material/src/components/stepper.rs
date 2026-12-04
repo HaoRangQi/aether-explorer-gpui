@@ -144,7 +144,7 @@ impl RenderOnce for Stepper {
                                 .rounded_full()
                                 .font_family(number_style.resolved_font_family())
                                 .text_size(number_style.font_size)
-                                .font_weight(FontWeight(number_style.font_weight as f32)),
+                                .font_weight(number_style.resolved_font_weight()),
                             state,
                         )
                         .map(|dot| match state {
@@ -159,7 +159,7 @@ impl RenderOnce for Stepper {
                             .font_family(label_style.resolved_font_family())
                             .text_size(label_style.font_size)
                             .line_height(label_style.line_height)
-                            .font_weight(FontWeight(label_style.font_weight as f32))
+                            .font_weight(label_style.resolved_font_weight())
                             .text_color(color(if state == StepState::Current {
                                 C::ON_SURFACE
                             } else {

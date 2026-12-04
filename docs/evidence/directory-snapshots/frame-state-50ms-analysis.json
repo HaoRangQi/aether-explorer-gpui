@@ -1,0 +1,2820 @@
+{
+  "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json",
+  "sample_count": 6,
+  "observations": {
+    "1k_68ms": "64.048542-132.811042ms; 4 heartbeats, no foreground jobs, 5.990417ms overlapping state captures.",
+    "1k_66ms": "132.811042-199.008083ms; 2 heartbeats, no foreground jobs, 6.999541ms overlapping state captures; heartbeat 141.378208-190.037583ms spans 48.659375ms and includes the 6.333583ms capture.",
+    "1k_geometry": "At gap snapshots 61.973917, 116.962333, 190.038750ms, viewport and native content are 900x600. Only navigation snapshot has 1200x801 viewport.",
+    "1k_observer_cost": "Navigation snapshot costs 32.452958ms; all 8 captures total 71.472208ms. Recovered snapshot at 204.135042ms costs 22.527209ms and lies after both 66-68ms gaps.",
+    "100k_50ms": "93.993459-144.029625ms; 13 heartbeats, no jobs or captures. This gap missed the 50ms state trigger because its last in-gap heartbeat still had callback age below 50ms.",
+    "100k_86ms": "427.405709-513.727167ms; heartbeat gap 431.143875-493.710584ms is 62.566709ms; it includes one 0.538125ms job. Capture then costs 17.777583ms, followed by one 0.971875ms job before callback recovery.",
+    "in_gap_state": "All 4 callback-gap snapshots show active/visible/occlusion-visible, on active Space, viewport/content 900x600, CAMetalDisplayLink attached/unpaused/woken, dirty=true and pending callbacks (1-3)."
+  },
+  "worst_100k_timeline": [
+    {
+      "event": "frame callback",
+      "at_ms": 427.405709
+    },
+    {
+      "event": "heartbeat",
+      "at_ms": 431.143875
+    },
+    {
+      "event": "project_pane job",
+      "start_ms": 431.179667,
+      "end_ms": 431.717792,
+      "duration_ms": 0.538125
+    },
+    {
+      "event": "next heartbeat",
+      "at_ms": 493.710584,
+      "since_previous_heartbeat_ms": 62.566709
+    },
+    {
+      "event": "callback-gap capture",
+      "start_ms": 493.711,
+      "end_ms": 511.488583,
+      "duration_ms": 17.777583
+    },
+    {
+      "event": "project_pane job",
+      "start_ms": 511.524334,
+      "end_ms": 512.496209,
+      "duration_ms": 0.971875
+    },
+    {
+      "event": "frame callback",
+      "at_ms": 513.727167
+    },
+    {
+      "event": "heartbeat",
+      "at_ms": 521.274917
+    },
+    {
+      "event": "recovered capture",
+      "start_ms": 521.27525,
+      "end_ms": 521.636042,
+      "duration_ms": 0.360792
+    }
+  ],
+  "supported_scope": {
+    "geometry": "Persistent viewport/native-size mismatch is unsupported as the current cause of the sampled 1k callback gaps. The mismatch is a startup transient. Earlier resize-triggered work is not independently timed.",
+    "visibility": "At actual in-gap reads there is no visibility/occlusion, detached-link, paused-link or missing-demand explanation. The reads do not establish every instant between them.",
+    "foreground": "The 100k 86ms gap contains both an unassigned pre-capture foreground scheduling delay and observer cost. Instrumented jobs do not account for the pre-capture 62.566709ms, and jobs do not cover all foreground work.",
+    "observer": "Expensive App::debug_state calls materially perturb this diagnostic run; their cost cannot be subtracted as a counterfactual clean-run frame gap."
+  },
+  "real_frame_path": [
+    {
+      "source": "gpui-fast-apple-0.1.19/src/display_link.rs:26",
+      "boundary": "CAMetalDisplayLinkDelegate::needs_update, main run loop, NSRunLoopCommonModes registration at line 82"
+    },
+    {
+      "source": "gpui-fast-macos-0.1.19/src/window.rs:3655",
+      "boundary": "metal_frame captures signal_at on native callback entry, before window-state lock, callback extraction and drawable handoff"
+    },
+    {
+      "source": "gpui-fast-0.1.19/src/window.rs:1943",
+      "boundary": "on_request_frame entry; profiler journal records PlatformSignal(signal_at, handled_at, source) at 1948"
+    },
+    {
+      "source": "gpui-fast-0.1.19/src/window.rs:2070",
+      "boundary": "pending on_next_frame callbacks taken and executed before draw/present"
+    },
+    {
+      "source": "gpui-fast-0.1.19/src/window.rs:2105",
+      "boundary": "draw -> present -> element arena clear"
+    }
+  ],
+  "preferred_next_observation": {
+    "owner": "root",
+    "route": "Use the existing profiler foreground journal in an isolated diagnostic build; collect PlatformSignal, Draw, Present, TaskPoll, FrameSkipped/Boundary and discontinuities over the same navigation clock.",
+    "feature": "gpui-kit/profiler (gpui-kit 0.11.0 Cargo.toml:65-68 forwards to the selected core). This is a compile-time feature, not only a runtime environment flag.",
+    "runtime_api": "gpui_kit::profiler::set_trace_enabled(true); let journal = cx.update(|app| app.foreground_journal()); let mut collector = journal.collector(); later collector.collect_unseen() returns entries and lost.",
+    "api_sources": "App::foreground_journal app.rs:2517; collector journal.rs:1324; collect_unseen journal.rs:1357; entry variants journal.rs:293; Draw/Present/TaskPoll journal.rs:78.",
+    "capture_order": "Create collector before navigation (cursor begins at creation). Preserve entries and lost before disabling trace. Include later completed enclosing TaskPoll records, since events are recorded in completion order.",
+    "decision": "Native signal entry vs GPUI handled_at vs Draw/Present/TaskPoll overlap distinguishes late source delivery, adapter delay, frame work and foreground task occupancy. If journal has loss, an absence of entries cannot establish idleness.",
+    "clock_limit": "On this Metal path signal_at is the CPU timestamp at metal_frame entry, not an independent vsync/WindowServer/GPU-ready timestamp. Upstream delivery vs OS scheduling remains unresolved if both native callbacks and foreground tasks are absent."
+  },
+  "preserved_open_counterexamples": [
+    "360.820458ms old frame gap",
+    "1031.178417ms old heartbeat anomaly"
+  ],
+  "focused_spans": [
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0",
+      "kind": "navigation-to-first-callback",
+      "start_ms": 0.0,
+      "end_ms": 64.048542,
+      "duration_ms": 64.048542,
+      "heartbeats": [
+        {
+          "index": 0,
+          "timestamp_ms": 0.07200000000000001
+        },
+        {
+          "index": 1,
+          "timestamp_ms": 32.773833
+        },
+        {
+          "index": 2,
+          "timestamp_ms": 61.973542
+        }
+      ],
+      "heartbeat_inside_count": 3,
+      "captures": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/0",
+          "start_ms": 0.0725,
+          "end_ms": 32.52545799999999,
+          "overlap_ms": 32.452957999999995,
+          "reason": "navigation",
+          "captured_at_ms": 0.0725,
+          "capture_duration_ms": 32.452957999999995,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 1200.0,
+            "height": 801.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": true,
+            "refreshing": false,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/1",
+          "start_ms": 61.973917,
+          "end_ms": 62.943708,
+          "overlap_ms": 0.9697910000000007,
+          "reason": "callback-gap",
+          "captured_at_ms": 61.973917,
+          "capture_duration_ms": 0.969791,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": true,
+            "refreshing": true,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "capture_overlap_ms": 33.422748999999996,
+      "jobs": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/foreground_jobs/0",
+          "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+          "started_ms": 61.353583,
+          "duration_ms": 0.007417,
+          "end_ms": 61.361,
+          "overlap_ms": 0.007416999999996676
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/foreground_jobs/1",
+          "name": "aether_gpui::views::interaction::<impl aether_gpui::app::Explorer>::remember_recent::{{closure}}",
+          "started_ms": 61.869042,
+          "duration_ms": 4.1e-05,
+          "end_ms": 61.869083,
+          "overlap_ms": 4.100000000306636e-05
+        }
+      ],
+      "job_overlap_ms": 0.007457999999999743
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0",
+      "kind": "callback-gap",
+      "start_ms": 64.048542,
+      "end_ms": 132.811042,
+      "duration_ms": 68.76249999999999,
+      "heartbeats": [
+        {
+          "index": 3,
+          "timestamp_ms": 85.313417
+        },
+        {
+          "index": 4,
+          "timestamp_ms": 104.174667
+        },
+        {
+          "index": 5,
+          "timestamp_ms": 116.961708
+        },
+        {
+          "index": 6,
+          "timestamp_ms": 131.846083
+        }
+      ],
+      "heartbeat_inside_count": 4,
+      "captures": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/2",
+          "start_ms": 85.313667,
+          "end_ms": 89.384126,
+          "overlap_ms": 4.070459,
+          "reason": "recovered",
+          "captured_at_ms": 85.313667,
+          "capture_duration_ms": 4.0704590000000005,
+          "last_callback_ms": 64.048542,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 2
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/3",
+          "start_ms": 116.962333,
+          "end_ms": 118.882291,
+          "overlap_ms": 1.919957999999994,
+          "reason": "callback-gap",
+          "captured_at_ms": 116.962333,
+          "capture_duration_ms": 1.919958,
+          "last_callback_ms": 64.048542,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 2
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "capture_overlap_ms": 5.990416999999994,
+      "jobs": [],
+      "job_overlap_ms": 0
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0",
+      "kind": "callback-gap",
+      "start_ms": 132.811042,
+      "end_ms": 199.008083,
+      "duration_ms": 66.19704100000001,
+      "heartbeats": [
+        {
+          "index": 7,
+          "timestamp_ms": 141.378208
+        },
+        {
+          "index": 8,
+          "timestamp_ms": 190.037583
+        }
+      ],
+      "heartbeat_inside_count": 2,
+      "captures": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/4",
+          "start_ms": 141.37854199999998,
+          "end_ms": 147.712125,
+          "overlap_ms": 6.333583000000004,
+          "reason": "recovered",
+          "captured_at_ms": 141.37854199999998,
+          "capture_duration_ms": 6.333583,
+          "last_callback_ms": 132.811042,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 3
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/5",
+          "start_ms": 190.03875,
+          "end_ms": 190.70470799999998,
+          "overlap_ms": 0.6659579999999892,
+          "reason": "callback-gap",
+          "captured_at_ms": 190.03875,
+          "capture_duration_ms": 0.665958,
+          "last_callback_ms": 132.811042,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 3
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "capture_overlap_ms": 6.999540999999994,
+      "jobs": [],
+      "job_overlap_ms": 0
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2",
+      "kind": "callback-gap",
+      "start_ms": 93.993459,
+      "end_ms": 144.02962499999998,
+      "duration_ms": 50.03616599999998,
+      "heartbeats": [
+        {
+          "index": 22,
+          "timestamp_ms": 98.669375
+        },
+        {
+          "index": 23,
+          "timestamp_ms": 101.24025
+        },
+        {
+          "index": 24,
+          "timestamp_ms": 102.458292
+        },
+        {
+          "index": 25,
+          "timestamp_ms": 104.87133399999999
+        },
+        {
+          "index": 26,
+          "timestamp_ms": 105.94683400000001
+        },
+        {
+          "index": 27,
+          "timestamp_ms": 108.222667
+        },
+        {
+          "index": 28,
+          "timestamp_ms": 109.534667
+        },
+        {
+          "index": 29,
+          "timestamp_ms": 118.247334
+        },
+        {
+          "index": 30,
+          "timestamp_ms": 119.428584
+        },
+        {
+          "index": 31,
+          "timestamp_ms": 136.382584
+        },
+        {
+          "index": 32,
+          "timestamp_ms": 138.823
+        },
+        {
+          "index": 33,
+          "timestamp_ms": 141.135375
+        },
+        {
+          "index": 34,
+          "timestamp_ms": 143.18483400000002
+        }
+      ],
+      "heartbeat_inside_count": 13,
+      "captures": [],
+      "capture_overlap_ms": 0,
+      "jobs": [],
+      "job_overlap_ms": 0
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2",
+      "kind": "callback-gap",
+      "start_ms": 427.405709,
+      "end_ms": 513.727167,
+      "duration_ms": 86.321458,
+      "heartbeats": [
+        {
+          "index": 96,
+          "timestamp_ms": 431.14387500000004
+        },
+        {
+          "index": 97,
+          "timestamp_ms": 493.710584
+        }
+      ],
+      "heartbeat_inside_count": 2,
+      "captures": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/frame_states/1",
+          "start_ms": 493.711,
+          "end_ms": 511.488583,
+          "overlap_ms": 17.777582999999993,
+          "reason": "callback-gap",
+          "captured_at_ms": 493.711,
+          "capture_duration_ms": 17.777583,
+          "last_callback_ms": 427.405709,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "capture_overlap_ms": 17.777582999999993,
+      "jobs": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/foreground_jobs/7",
+          "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+          "started_ms": 431.179667,
+          "duration_ms": 0.538125,
+          "end_ms": 431.717792,
+          "overlap_ms": 0.5381249999999795
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/foreground_jobs/8",
+          "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+          "started_ms": 511.52433399999995,
+          "duration_ms": 0.9718749999999999,
+          "end_ms": 512.4962089999999,
+          "overlap_ms": 0.9718749999999545
+        }
+      ],
+      "job_overlap_ms": 1.509999999999934
+    }
+  ],
+  "samples": [
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0",
+      "case": "frame-state-50ms/stress",
+      "mode": "list",
+      "entries": 1000,
+      "milestones": {
+        "navigation_unix_ms": 1796223491969.495,
+        "first_batch_ms": 61.921042,
+        "first_nonempty_paint_ms": 73.881375,
+        "scan_finished_ms": 12.112917000000001,
+        "terminal_delivered_ms": 204.12662500000002,
+        "projection_committed_ms": 228.099042,
+        "final_projection_paint_ms": 241.164042,
+        "input_due_to_focus_ms": null,
+        "trailing_refreshes": 0
+      },
+      "frame_count": 5,
+      "heartbeat_count": 11,
+      "heartbeat_start_ms": 0.07200000000000001,
+      "heartbeat_end_ms": 242.168833,
+      "max_heartbeat": {
+        "index": 7,
+        "start_ms": 141.378208,
+        "end_ms": 190.037583,
+        "duration_ms": 48.65937500000001,
+        "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/heartbeat_elapsed_ms/7"
+      },
+      "top_frame_gaps": [
+        {
+          "index": 0,
+          "start_ms": 64.048542,
+          "end_ms": 132.811042,
+          "duration_ms": 68.76249999999999,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/native_frame_elapsed_ms/0",
+          "heartbeat_inside_count": 4,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 2,
+            "start_ms": 61.973542,
+            "end_ms": 85.313417,
+            "duration_ms": 23.339875
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 3,
+              "timestamp_ms": 85.313417
+            },
+            {
+              "index": 4,
+              "timestamp_ms": 104.174667
+            },
+            {
+              "index": 5,
+              "timestamp_ms": 116.961708
+            },
+            {
+              "index": 6,
+              "timestamp_ms": 131.846083
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 21.264875000000004,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 1,
+          "start_ms": 132.811042,
+          "end_ms": 199.008083,
+          "duration_ms": 66.19704100000001,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/native_frame_elapsed_ms/1",
+          "heartbeat_inside_count": 2,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 7,
+            "start_ms": 141.378208,
+            "end_ms": 190.037583,
+            "duration_ms": 48.65937500000001
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 7,
+              "timestamp_ms": 141.378208
+            },
+            {
+              "index": 8,
+              "timestamp_ms": 190.037583
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 48.65937500000001,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 2,
+          "start_ms": 199.008083,
+          "end_ms": 228.796042,
+          "duration_ms": 29.787959,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/native_frame_elapsed_ms/2",
+          "heartbeat_inside_count": 1,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 9,
+            "start_ms": 204.134708,
+            "end_ms": 242.168833,
+            "duration_ms": 38.03412500000002
+          },
+          "intersecting_jobs": [
+            {
+              "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+              "started_ms": 228.080292,
+              "duration_ms": 0.041708,
+              "end_ms": 228.12199999999999
+            }
+          ],
+          "job_overlap_ms": 0.041707999999999856,
+          "heartbeat_inside": [
+            {
+              "index": 9,
+              "timestamp_ms": 204.134708
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 24.66133400000001,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        }
+      ],
+      "project_pane_jobs": {
+        "count": 2,
+        "sum_ms": 0.049125,
+        "max_ms": 0.041708
+      },
+      "frame_state_enabled": true,
+      "frame_states": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/0",
+          "reason": "navigation",
+          "captured_at_ms": 0.0725,
+          "capture_duration_ms": 32.452957999999995,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 1200.0,
+            "height": 801.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": true,
+            "refreshing": false,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/1",
+          "reason": "callback-gap",
+          "captured_at_ms": 61.973917,
+          "capture_duration_ms": 0.969791,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": true,
+            "refreshing": true,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/2",
+          "reason": "recovered",
+          "captured_at_ms": 85.313667,
+          "capture_duration_ms": 4.0704590000000005,
+          "last_callback_ms": 64.048542,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 2
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/3",
+          "reason": "callback-gap",
+          "captured_at_ms": 116.962333,
+          "capture_duration_ms": 1.919958,
+          "last_callback_ms": 64.048542,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 2
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/4",
+          "reason": "recovered",
+          "captured_at_ms": 141.37854199999998,
+          "capture_duration_ms": 6.333583,
+          "last_callback_ms": 132.811042,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 3
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/5",
+          "reason": "callback-gap",
+          "captured_at_ms": 190.03875,
+          "capture_duration_ms": 0.665958,
+          "last_callback_ms": 132.811042,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 3
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/6",
+          "reason": "recovered",
+          "captured_at_ms": 204.135042,
+          "capture_duration_ms": 22.527209,
+          "last_callback_ms": 199.008083,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 3
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/0/frame_states/7",
+          "reason": "completed",
+          "captured_at_ms": 245.291667,
+          "capture_duration_ms": 2.532292,
+          "last_callback_ms": 242.296375,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": false,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 2
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "last_frame_ms": 242.296375,
+      "scan_to_commit": {
+        "duration_ms": 215.986125,
+        "heartbeat_inside_count": 9,
+        "max_intersecting_heartbeat": {
+          "index": 7,
+          "start_ms": 141.378208,
+          "end_ms": 190.037583,
+          "duration_ms": 48.65937500000001
+        }
+      },
+      "ui_slices": {
+        "count": 16,
+        "sum_ms": 0.425123,
+        "max_ms": 0.073208
+      }
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/1",
+      "case": "frame-state-50ms/stress",
+      "mode": "list",
+      "entries": 10000,
+      "milestones": {
+        "navigation_unix_ms": 1796223492217.5642,
+        "first_batch_ms": 4.348209,
+        "first_nonempty_paint_ms": 37.911834,
+        "scan_finished_ms": 118.159167,
+        "terminal_delivered_ms": 118.26895900000001,
+        "projection_committed_ms": 129.71849999999998,
+        "final_projection_paint_ms": 145.569584,
+        "input_due_to_focus_ms": null,
+        "trailing_refreshes": 0
+      },
+      "frame_count": 9,
+      "heartbeat_count": 16,
+      "heartbeat_start_ms": 0.116125,
+      "heartbeat_end_ms": 154.51000000000002,
+      "max_heartbeat": {
+        "index": 4,
+        "start_ms": 40.476375000000004,
+        "end_ms": 58.084584,
+        "duration_ms": 17.608208999999995,
+        "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/1/heartbeat_elapsed_ms/4"
+      },
+      "top_frame_gaps": [
+        {
+          "index": 1,
+          "start_ms": 42.515,
+          "end_ms": 60.485042,
+          "duration_ms": 17.970042,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/1/native_frame_elapsed_ms/1",
+          "heartbeat_inside_count": 1,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 4,
+            "start_ms": 40.476375000000004,
+            "end_ms": 58.084584,
+            "duration_ms": 17.608208999999995
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 5,
+              "timestamp_ms": 58.084584
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 15.569583999999999,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 4,
+          "start_ms": 92.261542,
+          "end_ms": 109.07866700000001,
+          "duration_ms": 16.817125000000004,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/1/native_frame_elapsed_ms/4",
+          "heartbeat_inside_count": 2,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 9,
+            "start_ms": 98.828292,
+            "end_ms": 108.065084,
+            "duration_ms": 9.236791999999994
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 9,
+              "timestamp_ms": 98.828292
+            },
+            {
+              "index": 10,
+              "timestamp_ms": 108.065084
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 9.236791999999994,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 6,
+          "start_ms": 125.66712499999998,
+          "end_ms": 142.40112499999998,
+          "duration_ms": 16.733999999999995,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/1/native_frame_elapsed_ms/6",
+          "heartbeat_inside_count": 2,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 11,
+            "start_ms": 117.27374999999999,
+            "end_ms": 129.491375,
+            "duration_ms": 12.217625000000012
+          },
+          "intersecting_jobs": [
+            {
+              "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+              "started_ms": 129.500959,
+              "duration_ms": 0.218083,
+              "end_ms": 129.719042
+            }
+          ],
+          "job_overlap_ms": 0.21808300000000713,
+          "heartbeat_inside": [
+            {
+              "index": 12,
+              "timestamp_ms": 129.491375
+            },
+            {
+              "index": 13,
+              "timestamp_ms": 138.18
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 8.688625000000002,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        }
+      ],
+      "project_pane_jobs": {
+        "count": 1,
+        "sum_ms": 0.218083,
+        "max_ms": 0.218083
+      },
+      "frame_state_enabled": true,
+      "frame_states": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/1/frame_states/0",
+          "reason": "navigation",
+          "captured_at_ms": 0.11637499999999999,
+          "capture_duration_ms": 0.188417,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 3
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/1/frame_states/1",
+          "reason": "completed",
+          "captured_at_ms": 159.166334,
+          "capture_duration_ms": 5.201,
+          "last_callback_ms": 158.97066700000002,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": false,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 0
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "last_frame_ms": 158.97066700000002,
+      "scan_to_commit": {
+        "duration_ms": 11.559332999999981,
+        "heartbeat_inside_count": 1,
+        "max_intersecting_heartbeat": {
+          "index": 11,
+          "start_ms": 117.27374999999999,
+          "end_ms": 129.491375,
+          "duration_ms": 12.217625000000012
+        }
+      },
+      "ui_slices": {
+        "count": 157,
+        "sum_ms": 5.784416999999999,
+        "max_ms": 1.4085409999999998
+      }
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2",
+      "case": "frame-state-50ms/stress",
+      "mode": "list",
+      "entries": 100000,
+      "milestones": {
+        "navigation_unix_ms": 1796223492382.4639,
+        "first_batch_ms": 7.793875,
+        "first_nonempty_paint_ms": 26.884042,
+        "scan_finished_ms": 996.629709,
+        "terminal_delivered_ms": 1003.040542,
+        "projection_committed_ms": 1146.040917,
+        "final_projection_paint_ms": 1149.052167,
+        "input_due_to_focus_ms": 11.069249999999998,
+        "trailing_refreshes": 0
+      },
+      "frame_count": 64,
+      "heartbeat_count": 150,
+      "heartbeat_start_ms": 0.909084,
+      "heartbeat_end_ms": 1160.921209,
+      "max_heartbeat": {
+        "index": 96,
+        "start_ms": 431.14387500000004,
+        "end_ms": 493.710584,
+        "duration_ms": 62.566708999999946,
+        "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/heartbeat_elapsed_ms/96"
+      },
+      "top_frame_gaps": [
+        {
+          "index": 23,
+          "start_ms": 427.405709,
+          "end_ms": 513.727167,
+          "duration_ms": 86.321458,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/native_frame_elapsed_ms/23",
+          "heartbeat_inside_count": 2,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 96,
+            "start_ms": 431.14387500000004,
+            "end_ms": 493.710584,
+            "duration_ms": 62.566708999999946
+          },
+          "intersecting_jobs": [
+            {
+              "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+              "started_ms": 431.179667,
+              "duration_ms": 0.538125,
+              "end_ms": 431.717792
+            },
+            {
+              "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+              "started_ms": 511.52433399999995,
+              "duration_ms": 0.9718749999999999,
+              "end_ms": 512.4962089999999
+            }
+          ],
+          "job_overlap_ms": 1.509999999999934,
+          "heartbeat_inside": [
+            {
+              "index": 96,
+              "timestamp_ms": 431.14387500000004
+            },
+            {
+              "index": 97,
+              "timestamp_ms": 493.710584
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 62.566708999999946,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 5,
+          "start_ms": 93.993459,
+          "end_ms": 144.02962499999998,
+          "duration_ms": 50.03616599999998,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/native_frame_elapsed_ms/5",
+          "heartbeat_inside_count": 13,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 30,
+            "start_ms": 119.428584,
+            "end_ms": 136.382584,
+            "duration_ms": 16.954000000000008
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 22,
+              "timestamp_ms": 98.669375
+            },
+            {
+              "index": 23,
+              "timestamp_ms": 101.24025
+            },
+            {
+              "index": 24,
+              "timestamp_ms": 102.458292
+            },
+            {
+              "index": 25,
+              "timestamp_ms": 104.87133399999999
+            },
+            {
+              "index": 26,
+              "timestamp_ms": 105.94683400000001
+            },
+            {
+              "index": 27,
+              "timestamp_ms": 108.222667
+            },
+            {
+              "index": 28,
+              "timestamp_ms": 109.534667
+            },
+            {
+              "index": 29,
+              "timestamp_ms": 118.247334
+            },
+            {
+              "index": 30,
+              "timestamp_ms": 119.428584
+            },
+            {
+              "index": 31,
+              "timestamp_ms": 136.382584
+            },
+            {
+              "index": 32,
+              "timestamp_ms": 138.823
+            },
+            {
+              "index": 33,
+              "timestamp_ms": 141.135375
+            },
+            {
+              "index": 34,
+              "timestamp_ms": 143.18483400000002
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 16.954000000000008,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 39,
+          "start_ms": 761.138792,
+          "end_ms": 784.7125000000001,
+          "duration_ms": 23.573708000000124,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/native_frame_elapsed_ms/39",
+          "heartbeat_inside_count": 2,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 117,
+            "start_ms": 767.013375,
+            "end_ms": 777.7442500000001,
+            "duration_ms": 10.730875000000083
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 117,
+              "timestamp_ms": 767.013375
+            },
+            {
+              "index": 118,
+              "timestamp_ms": 777.7442500000001
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 10.730875000000083,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        }
+      ],
+      "project_pane_jobs": {
+        "count": 20,
+        "sum_ms": 22.709,
+        "max_ms": 3.091125
+      },
+      "frame_state_enabled": true,
+      "frame_states": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/frame_states/0",
+          "reason": "navigation",
+          "captured_at_ms": 0.909459,
+          "capture_duration_ms": 0.623417,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/frame_states/1",
+          "reason": "callback-gap",
+          "captured_at_ms": 493.711,
+          "capture_duration_ms": 17.777583,
+          "last_callback_ms": 427.405709,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/frame_states/2",
+          "reason": "recovered",
+          "captured_at_ms": 521.2752499999999,
+          "capture_duration_ms": 0.360792,
+          "last_callback_ms": 513.727167,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/2/frame_states/3",
+          "reason": "completed",
+          "captured_at_ms": 1160.930084,
+          "capture_duration_ms": 18.696167,
+          "last_callback_ms": 1160.8966249999999,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": false,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 0
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "last_frame_ms": 1160.8966249999999,
+      "scan_to_commit": {
+        "duration_ms": 149.411208,
+        "heartbeat_inside_count": 13,
+        "max_intersecting_heartbeat": {
+          "index": 134,
+          "start_ms": 983.833417,
+          "end_ms": 1000.1911670000001,
+          "duration_ms": 16.35775000000001
+        }
+      },
+      "ui_slices": {
+        "count": 1563,
+        "sum_ms": 43.41424299999999,
+        "max_ms": 2.0648329999999997
+      }
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/3",
+      "case": "frame-state-50ms/stress",
+      "mode": "grid",
+      "entries": 1000,
+      "milestones": {
+        "navigation_unix_ms": 1796223493567.271,
+        "first_batch_ms": 18.423624999999998,
+        "first_nonempty_paint_ms": 24.254499999999997,
+        "scan_finished_ms": 19.816084,
+        "terminal_delivered_ms": 33.035334,
+        "projection_committed_ms": 33.337125,
+        "final_projection_paint_ms": 46.874209,
+        "input_due_to_focus_ms": null,
+        "trailing_refreshes": 0
+      },
+      "frame_count": 3,
+      "heartbeat_count": 5,
+      "heartbeat_start_ms": 16.236167,
+      "heartbeat_end_ms": 47.558709,
+      "max_heartbeat": {
+        "index": 2,
+        "start_ms": 26.736125,
+        "end_ms": 37.401666999999996,
+        "duration_ms": 10.665541999999995,
+        "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/3/heartbeat_elapsed_ms/2"
+      },
+      "top_frame_gaps": [
+        {
+          "index": 0,
+          "start_ms": 18.473875,
+          "end_ms": 42.583959,
+          "duration_ms": 24.110084,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/3/native_frame_elapsed_ms/0",
+          "heartbeat_inside_count": 2,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 2,
+            "start_ms": 26.736125,
+            "end_ms": 37.401666999999996,
+            "duration_ms": 10.665541999999995
+          },
+          "intersecting_jobs": [
+            {
+              "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+              "started_ms": 33.318584,
+              "duration_ms": 0.019083,
+              "end_ms": 33.337667
+            }
+          ],
+          "job_overlap_ms": 0.01908300000000196,
+          "heartbeat_inside": [
+            {
+              "index": 2,
+              "timestamp_ms": 26.736125
+            },
+            {
+              "index": 3,
+              "timestamp_ms": 37.401666999999996
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 10.665541999999995,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 1,
+          "start_ms": 42.583959,
+          "end_ms": 59.254542,
+          "duration_ms": 16.670583,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/3/native_frame_elapsed_ms/1",
+          "heartbeat_inside_count": 1,
+          "heartbeat_covers_whole_gap": false,
+          "max_intersecting_heartbeat": {
+            "index": 3,
+            "start_ms": 37.401666999999996,
+            "end_ms": 47.558709,
+            "duration_ms": 10.157042000000004
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 4,
+              "timestamp_ms": 47.558709
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 11.695833,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        }
+      ],
+      "project_pane_jobs": {
+        "count": 1,
+        "sum_ms": 0.019083,
+        "max_ms": 0.019083
+      },
+      "frame_state_enabled": true,
+      "frame_states": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/3/frame_states/0",
+          "reason": "navigation",
+          "captured_at_ms": 16.236459,
+          "capture_duration_ms": 1.639625,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": true,
+            "next_frame_callbacks": 1
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/3/frame_states/1",
+          "reason": "completed",
+          "captured_at_ms": 62.413334,
+          "capture_duration_ms": 1.658125,
+          "last_callback_ms": 59.254542,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": false,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 12
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "last_frame_ms": 59.254542,
+      "scan_to_commit": {
+        "duration_ms": 13.521041,
+        "heartbeat_inside_count": 1,
+        "max_intersecting_heartbeat": {
+          "index": 2,
+          "start_ms": 26.736125,
+          "end_ms": 37.401666999999996,
+          "duration_ms": 10.665541999999995
+        }
+      },
+      "ui_slices": {
+        "count": 16,
+        "sum_ms": 0.27449799999999996,
+        "max_ms": 0.030957999999999996
+      }
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/4",
+      "case": "frame-state-50ms/stress",
+      "mode": "grid",
+      "entries": 10000,
+      "milestones": {
+        "navigation_unix_ms": 1796223493631.44,
+        "first_batch_ms": 1.40625,
+        "first_nonempty_paint_ms": 16.081583,
+        "scan_finished_ms": 32.400791999999996,
+        "terminal_delivered_ms": 32.489292000000006,
+        "projection_committed_ms": 36.75925,
+        "final_projection_paint_ms": 48.19475,
+        "input_due_to_focus_ms": null,
+        "trailing_refreshes": 0
+      },
+      "frame_count": 4,
+      "heartbeat_count": 8,
+      "heartbeat_start_ms": 0.193292,
+      "heartbeat_end_ms": 64.94362500000001,
+      "max_heartbeat": {
+        "index": 3,
+        "start_ms": 20.14525,
+        "end_ms": 31.748291999999996,
+        "duration_ms": 11.603041999999995,
+        "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/4/heartbeat_elapsed_ms/3"
+      },
+      "top_frame_gaps": [
+        {
+          "index": 1,
+          "start_ms": 28.437333,
+          "end_ms": 45.135833,
+          "duration_ms": 16.6985,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/4/native_frame_elapsed_ms/1",
+          "heartbeat_inside_count": 2,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 3,
+            "start_ms": 20.14525,
+            "end_ms": 31.748291999999996,
+            "duration_ms": 11.603041999999995
+          },
+          "intersecting_jobs": [
+            {
+              "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+              "started_ms": 36.609417,
+              "duration_ms": 0.15054099999999998,
+              "end_ms": 36.759958
+            }
+          ],
+          "job_overlap_ms": 0.15054099999999693,
+          "heartbeat_inside": [
+            {
+              "index": 4,
+              "timestamp_ms": 31.748291999999996
+            },
+            {
+              "index": 5,
+              "timestamp_ms": 42.238083
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 10.489791000000007,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 0,
+          "start_ms": 11.750874999999999,
+          "end_ms": 28.437333,
+          "duration_ms": 16.686458000000002,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/4/native_frame_elapsed_ms/0",
+          "heartbeat_inside_count": 1,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 3,
+            "start_ms": 20.14525,
+            "end_ms": 31.748291999999996,
+            "duration_ms": 11.603041999999995
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 3,
+              "timestamp_ms": 20.14525
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 8.394375000000002,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 2,
+          "start_ms": 45.135833,
+          "end_ms": 61.765375,
+          "duration_ms": 16.629542,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/4/native_frame_elapsed_ms/2",
+          "heartbeat_inside_count": 1,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 6,
+            "start_ms": 53.480458,
+            "end_ms": 64.94362500000001,
+            "duration_ms": 11.463167000000013
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 6,
+              "timestamp_ms": 53.480458
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 8.344625,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        }
+      ],
+      "project_pane_jobs": {
+        "count": 1,
+        "sum_ms": 0.15054099999999998,
+        "max_ms": 0.15054099999999998
+      },
+      "frame_state_enabled": true,
+      "frame_states": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/4/frame_states/0",
+          "reason": "navigation",
+          "captured_at_ms": 0.193625,
+          "capture_duration_ms": 0.261083,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 13
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/4/frame_states/1",
+          "reason": "completed",
+          "captured_at_ms": 64.9555,
+          "capture_duration_ms": 2.598458,
+          "last_callback_ms": 61.765375,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": false,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 12
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "last_frame_ms": 61.765375,
+      "scan_to_commit": {
+        "duration_ms": 4.358458000000006,
+        "heartbeat_inside_count": 0,
+        "max_intersecting_heartbeat": {
+          "index": 4,
+          "start_ms": 31.748291999999996,
+          "end_ms": 42.238083,
+          "duration_ms": 10.489791000000007
+        }
+      },
+      "ui_slices": {
+        "count": 157,
+        "sum_ms": 2.0591659999999994,
+        "max_ms": 0.050084
+      }
+    },
+    {
+      "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/5",
+      "case": "frame-state-50ms/stress",
+      "mode": "grid",
+      "entries": 100000,
+      "milestones": {
+        "navigation_unix_ms": 1796223493699.402,
+        "first_batch_ms": 2.098709,
+        "first_nonempty_paint_ms": 15.012459,
+        "scan_finished_ms": 327.803917,
+        "terminal_delivered_ms": 330.312792,
+        "projection_committed_ms": 418.84062500000005,
+        "final_projection_paint_ms": 429.961667,
+        "input_due_to_focus_ms": 3.4893340000000004,
+        "trailing_refreshes": 0
+      },
+      "frame_count": 27,
+      "heartbeat_count": 72,
+      "heartbeat_start_ms": 0.83975,
+      "heartbeat_end_ms": 436.364292,
+      "max_heartbeat": {
+        "index": 38,
+        "start_ms": 85.51620899999999,
+        "end_ms": 98.11254199999999,
+        "duration_ms": 12.596333000000001,
+        "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/5/heartbeat_elapsed_ms/38"
+      },
+      "top_frame_gaps": [
+        {
+          "index": 17,
+          "start_ms": 293.85125,
+          "end_ms": 311.528625,
+          "duration_ms": 17.677374999999984,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/5/native_frame_elapsed_ms/17",
+          "heartbeat_inside_count": 2,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 59,
+            "start_ms": 309.004,
+            "end_ms": 320.976292,
+            "duration_ms": 11.972291999999982
+          },
+          "intersecting_jobs": [
+            {
+              "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+              "started_ms": 310.265917,
+              "duration_ms": 1.182792,
+              "end_ms": 311.448709
+            }
+          ],
+          "job_overlap_ms": 1.1827920000000063,
+          "heartbeat_inside": [
+            {
+              "index": 58,
+              "timestamp_ms": 298.04454200000004
+            },
+            {
+              "index": 59,
+              "timestamp_ms": 309.004
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 10.959457999999984,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 22,
+          "start_ms": 377.153209,
+          "end_ms": 393.86674999999997,
+          "duration_ms": 16.713540999999964,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/5/native_frame_elapsed_ms/22",
+          "heartbeat_inside_count": 1,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 65,
+            "start_ms": 374.72258400000004,
+            "end_ms": 385.577375,
+            "duration_ms": 10.854790999999977
+          },
+          "intersecting_jobs": [],
+          "job_overlap_ms": 0,
+          "heartbeat_inside": [
+            {
+              "index": 66,
+              "timestamp_ms": 385.577375
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 8.424166000000014,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        },
+        {
+          "index": 13,
+          "start_ms": 227.139667,
+          "end_ms": 243.84620900000002,
+          "duration_ms": 16.706542000000013,
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/5/native_frame_elapsed_ms/13",
+          "heartbeat_inside_count": 1,
+          "heartbeat_covers_whole_gap": true,
+          "max_intersecting_heartbeat": {
+            "index": 51,
+            "start_ms": 223.45262499999998,
+            "end_ms": 235.45499999999998,
+            "duration_ms": 12.002375
+          },
+          "intersecting_jobs": [
+            {
+              "name": "aether_gpui::app::directory::<impl aether_gpui::app::Explorer>::project_pane::{{closure}}",
+              "started_ms": 230.522292,
+              "duration_ms": 0.764958,
+              "end_ms": 231.28725
+            }
+          ],
+          "job_overlap_ms": 0.7649580000000071,
+          "heartbeat_inside": [
+            {
+              "index": 52,
+              "timestamp_ms": 235.45499999999998
+            }
+          ],
+          "max_gap_between_foreground_observations_ms": 8.391209000000032,
+          "foreground_observation_semantics": "Frame callback endpoints plus heartbeat timestamps within this frame gap; bounds gaps between observed foreground execution opportunities, not CPU execution cost."
+        }
+      ],
+      "project_pane_jobs": {
+        "count": 11,
+        "sum_ms": 8.616624,
+        "max_ms": 1.704833
+      },
+      "frame_state_enabled": true,
+      "frame_states": [
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/5/frame_states/0",
+          "reason": "navigation",
+          "captured_at_ms": 0.8400420000000001,
+          "capture_duration_ms": 0.37725,
+          "last_callback_ms": 0.0,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": true,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 13
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        },
+        {
+          "source": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-snapshot-baseline-y5jmx4ap/frame-state-50ms/stress/report-measurements.json#/measurements/5/frame_states/1",
+          "reason": "completed",
+          "captured_at_ms": 447.533,
+          "capture_duration_ms": 2.154667,
+          "last_callback_ms": 443.8765,
+          "app": {
+            "current_cursor_style": "Arrow",
+            "app_is_active": true,
+            "app_is_hidden": false,
+            "app_occlusion_state_visible": true,
+            "key_window_number": 125409,
+            "main_window_number": 125409,
+            "low_power_mode": false
+          },
+          "content_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "viewport_size": {
+            "width": 900.0,
+            "height": 600.0
+          },
+          "active": {
+            "cached": true,
+            "platform": true
+          },
+          "visibility": {
+            "cached": "Visible",
+            "platform": "Visible"
+          },
+          "frame": {
+            "dirty": false,
+            "needs_present": false,
+            "refreshing": false,
+            "next_frame_callbacks": 0
+          },
+          "occlusion_state_visible": true,
+          "is_visible": true,
+          "is_on_active_space": true,
+          "frame_source": {
+            "kind": "CAMetalDisplayLink",
+            "attached": true,
+            "paused": false,
+            "woken": true
+          },
+          "renderer": {
+            "display_link_attached": true,
+            "presents_with_transaction": false,
+            "layer": {
+              "drawable_size": [
+                1800.0,
+                1200.0
+              ],
+              "contents_scale": 2.0
+            }
+          },
+          "request_frame_callback_installed": true
+        }
+      ],
+      "last_frame_ms": 443.8765,
+      "scan_to_commit": {
+        "duration_ms": 91.03670800000003,
+        "heartbeat_inside_count": 9,
+        "max_intersecting_heartbeat": {
+          "index": 63,
+          "start_ms": 352.217084,
+          "end_ms": 364.383417,
+          "duration_ms": 12.166333000000009
+        }
+      },
+      "ui_slices": {
+        "count": 1563,
+        "sum_ms": 22.697485999999987,
+        "max_ms": 0.422875
+      }
+    }
+  ]
+}

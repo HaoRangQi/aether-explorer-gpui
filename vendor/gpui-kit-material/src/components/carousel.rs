@@ -588,7 +588,7 @@ fn typed<E: Styled>(element: E, role: TypeRole) -> E {
         .font_family(scale.resolved_font_family())
         .text_size(scale.font_size)
         .line_height(scale.line_height)
-        .font_weight(FontWeight(scale.font_weight as f32))
+        .font_weight(scale.resolved_font_weight())
 }
 
 /// Let go of a swipe at the position it reached, snapping if the carousel does.

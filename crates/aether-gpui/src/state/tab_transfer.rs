@@ -55,14 +55,26 @@ pub(crate) fn insert(tabs: &mut Vec<Tab>, active: &mut usize, batch: TabBatch, b
 }
 
 pub(crate) fn suspend(tab: &mut Tab) {
+    for browser in &mut tab.browsers {
+        let columns_offset = browser.columns_scroll.offset();
+        let table_offset = browser.table_scroll.offset();
+        browser.columns_scroll = gpui_kit::ScrollHandle::new();
+        browser.table_scroll = gpui_kit::ScrollHandle::new();
+        browser.columns_scroll.set_offset(columns_offset);
+        browser.table_scroll.set_offset(table_offset);
+    }
     for pane in &mut tab.panes {
         pane.pending_anchor = pane.scroll_anchor();
         pane.cancel.cancel();
         pane.watcher_cancel.cancel();
         pane.generation += 1;
+        pane.projection_queue.reset();
         pane.watching = false;
         pane.watcher_cancel = aether_core::CancelToken::new();
         pane.scroll = gpui_kit::UniformListScrollHandle::new();
+        pane.grouped_grid_scroll =
+            gpui_kit::ListState::new(0, gpui_kit::ListAlignment::Top, gpui_kit::px(320.));
+        pane.grid_layout = None;
     }
 }
 
@@ -121,8 +133,8 @@ mod tests {
     fn tab_transfer_all_keeps_active_page_and_leaves_no_placeholder() {
         let mut source = tabs();
         let original = ids(&source);
-        source[1].query = "preserved".into();
-        source[1].mode = ViewMode::Columns;
+        source[1].browser_mut().query = "preserved".into();
+        source[1].set_mode(ViewMode::Columns);
         source[1].expand_column(0, Location::Collection(CollectionId::Recent));
         let mut active = 1;
         let batch = take(&mut source, &mut active, &original).expect("all tabs");
@@ -130,8 +142,8 @@ mod tests {
         let mut target = Vec::new();
         insert(&mut target, &mut active, batch, 0);
         assert_eq!(target[active].id, original[1]);
-        assert_eq!(target[active].query, "preserved");
-        assert_eq!(target[active].mode, ViewMode::Columns);
+        assert_eq!(target[active].browser().query, "preserved");
+        assert_eq!(target[active].mode(), ViewMode::Columns);
         assert_eq!(target[active].panes.len(), 2);
     }
     #[test]

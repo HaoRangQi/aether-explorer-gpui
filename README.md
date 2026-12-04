@@ -1,82 +1,216 @@
-# Aether Explorer GPUI
+<p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a>
+</p>
 
-原生 Rust 文件工作台，采用 GPUI Kit 与 Material Design 3。它在独立 Git 仓库中开发，使用自己的应用身份和数据，不覆盖上层的 Tauri 版本。
+<p align="center">
+  <img src="packaging/macos/icon.png" width="88" height="88" alt="Aether Explorer 图标">
+</p>
 
-当前已交付本地预览 **0.1.0 build 8**，整体迁移验收仍在进行。已交付能力、验证边界和剩余事项统一见[当前状态](docs/STATUS.md)；设计、迁移规格、决策与证据的阅读顺序见[文档入口](docs/README.md)。
+<h1 align="center">Aether Explorer GPUI</h1>
 
-## 开发分支
+<p align="center">
+  面向 macOS 的原生文件工作台。<br>
+  用多标签、双栏与媒体预览，把浏览、整理和批量操作放在同一个地方。
+</p>
 
-本仓库本地和远端均只保留`gpui`，GitHub默认分支也是`gpui`；开发、修复与验收统一在此继续。本地`gpui`跟踪`origin/gpui`。此前`main`、`feat/view-zoom`、`feat/tab-window-drag`和`feat/quick-transfer`的提交已全部纳入，旧分支已清理；历史报告中的分支名保留采样时含义。整合范围见[当前状态](docs/STATUS.md#统一开发分支)。
+<p align="center">
+  <a href="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml"><img src="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml/badge.svg" alt="构建与检查"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-167C6B" alt="MIT 许可证"></a>
+</p>
 
-## 运行
+<p align="center">
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#功能概览">功能概览</a> ·
+  <a href="docs/README.md">文档</a> ·
+  <a href="https://github.com/HaoRangQi/aether-explorer-gpui/issues">问题反馈</a>
+</p>
 
-需要 macOS、Apple Command Line Tools 和项目锁定的 Rust 工具链。首次运行会下载 Cargo.lock 中的依赖。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/home-dark.png">
+  <img src="docs/assets/readme/home-light.png" alt="Aether Explorer 首页：颜色标签、驱动器与最近使用" width="100%">
+</picture>
+
+Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每天需要浏览目录、整理文件和预览媒体的 macOS 用户。动态配色、浅深主题和可调密度贯穿整个工作台，文件、选区和操作结果始终是界面的重点。
+
+项目目前处于开发预览阶段。当前功能、开发包与整体验收进度见[当前状态](docs/STATUS.md)；此仓库是 GPUI 版本，使用独立的应用身份与数据目录。
+
+## 功能概览
+
+- **多视图与独立双栏**：列表、图片网格、Miller 分栏随时切换；左右栏分别保留目录、选区、搜索、历史与滚动位置。列表支持 8 种字段的显隐、顺序与拖动调宽。
+- **标签与多窗口**：右键复制标签，保留当前位置与视图并独立导航；拖动重排、拆成窗口或并入另一窗口，支持恢复已关闭标签。顶栏“＋”单击新标签，双击新窗口。
+- **从常用位置开始**：首页用八块紧凑磁贴展示七色标签和“所有标签”，下方为驱动器和单行最近使用；成功打开的文件也会加入最近记录。`⌘K` 快速前往收藏、最近位置或已打开标签。
+- **媒体预览与系统集成**：网格直接展示图片与视频缩略图，详情面板查看并复制文件信息；按空格使用 Quick Look，选中文件后可打开 macOS 系统共享面板或在终端中打开目录。
+- **文件整理工作流**：复制、移动、重命名、新建与归档操作配有冲突处理和操作历史。多个命名暂存区保存本地文件引用，便于分批收集、集中传送。
+- **可调外观**：Material Design 3 动态色、浅深主题、字体与字重，以及各视图独立缩放；中英文界面均可使用。
+- **快捷键与终端定制**：录制快捷键、检查冲突并恢复默认；宽窗两列，窄窗单列。自选终端保留为可删除的胶囊，启动脚本可逐行编辑、选文件、勾选启停和删除。
+- **可选远程与 AI**：通过 macOS 连接 SMB 共享并在应用内浏览，也可只读浏览 SFTP、FTP、WebDAV 目录；AI 可生成文件操作计划，也可调整主题、字号、字重和壁纸。审阅差异并确认后执行，设置变更自动备份并可撤回。
+
+文件管理默认使用本地数据。移除暂存引用或最近记录会保留原文件；永久删除默认关闭，启用后仍需独立确认。当前跨磁盘“移动”会复制并保留源文件，操作结果会明确说明。
+
+## 快速开始
+
+需要 macOS、[Xcode Command Line Tools](https://developer.apple.com/xcode/resources/) 与 [rustup](https://rustup.rs/)。仓库通过 `rust-toolchain.toml` 固定 Rust 1.99.1；文档检查需要 Python 3。当前开发验收环境为 Apple silicon Mac。
+
+构建当前开发预览：
 
 ```sh
+git clone --branch design/ui-demo-review-20261202 https://github.com/HaoRangQi/aether-explorer-gpui.git
+cd aether-explorer-gpui
 ./scripts/run.sh
+```
+
+直接打开指定目录：
+
+```sh
 ./scripts/run.sh --open /path/to/folder
 ```
 
-`rust-toolchain.toml` 固定 Rust 1.99.1。Kit 0.11.0、Material 0.3.0 与其 Fast 0.1.19 后端使用同一依赖图；不要另外加入 `gpui = "0.2"`。
+`run.sh` 会构建开发应用包并启动。默认产物使用本机架构和 ad-hoc 签名，适合本机开发与体验；正式分发还需 Developer ID 签名、公证与目标系统验收。
 
-列表、网格、分栏支持独立缩放：在文件区按 `+` / `-`（也支持 `Command` 组合），或将指针放在文件区按 `Command` + 滚轮。每档 10%，列表和分栏范围 70%–200%、网格 50%–200%；三个比例分别保存，重启后恢复。设置 → 外观 → 文件视图缩放也可调整，点击百分比恢复到 100%。
+## 常用快捷键
 
-标签栏支持拖动重排、拖出成为独立窗口、拖入另一窗口的标签栏。抓住标签所在整格（包括卡片上下留白）只移动这一页，源窗口保留其余标签；抓住顶部品牌或添加按钮后的空白抓手，落在另一窗口的标签栏时，才将整个窗口的标签按顺序并入。在文件区、侧栏或标签栏外的标题区松手则保留窗口的新位置，按 Escape 取消。单标签窗口拖出时复用原窗口。目录历史、搜索、选区、分栏和滚动位置随标签移动，文件传输任务继续由应用共享。
+| 快捷键 | 操作 |
+| --- | --- |
+| `⌘T` | 新建标签 |
+| `⌘⇧N` | 新建窗口 |
+| `⌘⇧T` | 恢复已关闭标签 |
+| `⌘K` | 快速前往 |
+| `⌘Z` | 撤销最近的文件操作；不可撤销时说明原因，文本框中撤销文字 |
+| `⌘L` | 编辑当前位置 |
+| `⌘1` / `⌘2` / `⌘3` | 列表 / 网格 / Miller 分栏 |
+| `⌘4` | 开关双栏布局 |
+| `Tab` / `⇧Tab` | 文件区聚焦时切换活动栏 |
+| `Space` | Quick Look 预览选中文件 |
+| `⌘⇧.` | 显示或隐藏隐藏文件 |
+| `⌘,` | 打开设置 |
 
-右键标签或打开右上角“标签与窗口”菜单，也可移动标签或合并窗口。`Command+Option+Shift+N` 将当前标签移到新窗口，`Command+Option+T` 打开该菜单。`Command+T` 始终新建标签，`Command+N` 遵循“多窗口模式”设置。未完成的对话框、路径编辑或设置保存会阻止标签转移。
+文件区聚焦时，`+` / `-` 调整当前视图缩放，也可使用 `⌘`＋滚轮。三个视图分别保存比例；设置 → 外观中可调整或恢复默认。`⌘N` 遵循“多窗口模式”偏好。
+
+`⌘`＋单击目录在新标签页打开，`⌘`＋双击目录在新窗口打开。单击会等待系统双击间隔，双击不会额外新建标签。列表、网格、Miller 分栏、侧栏目录及首页驱动器／最近目录均支持；多选目录请用勾选框或 `Shift` 范围选择，`⌘`＋单击文件仍用于多选。
+
+设置 → 操作指南按 14 个主题介绍浏览、标签窗口、视图搜索、文件操作、撤销删除、双栏、暂存区、预览、网络、终端、AI 和备份权限等功能，可逐组或全部展开。末尾的“当前快捷键”读取实际配置，并提供修改快捷键入口。文件菜单将复制与传送操作放在打开组之后，全选／取消选择／反选放在下方，不再显示“选择”标题。
+
+设置 → 功能与快捷键中，点击按键胶囊录制新组合，使用行末按钮恢复该项，或一次恢复全部。终端启动行按勾选顺序合并为一次启动，简单命令以分号连接，跳过空行；直接在所选终端显示并执行，结束后可继续输入。支持自选 Otty；选择脚本不限后缀，在同目录显示 `./脚本名`，可执行性由终端处理。导入的脚本需审阅后启用。
+
+多选文件后在空白处右键会保留选区，并显示新建、粘贴和刷新等空白菜单；右键文件才显示文件操作。Material 与 macOS 菜单均采用更紧凑的尺寸。列表全部 8 种列支持表头升降序；时间排序混排文件与文件夹，大小未知的 `—` 在升降序中都排最后。文件剪贴板为空时，粘贴显示灰色且不可操作。预览和显示隐藏文件按钮在开启时显示选中胶囊。新建及压缩提供可编辑默认名称，单文件默认 `文件名.zip`，提交名称后直接执行。解压支持同时保留、跳过和替换。操作通知先显示成功结果，失败数和原因在最后以红色显示；鼠标停在关闭按钮上时暂停消失和进度，移开后按剩余时间继续。
+
+侧栏“外置磁盘”按 macOS 设备属性显示已挂载的外置卷，提供打开与刷新入口；没有设备时显示空态。系统卷、恢复卷、本地快照、网络挂载和磁盘映像不会列为外置磁盘。“存储空间”继续提供全部卷的容量总览。
+
+复制、剪切粘贴和拖放在检查后直接执行。同名时显示来源与目标，选择“同时保留”“跳过”“替换”或“取消”；选择只对本次操作生效。移到废纸篓直接执行，永久删除每次单独确认。`⌘Z` 可撤销复制、新建、重命名、可恢复移动及带系统恢复回执的废纸篓操作；恢复前检查对象身份，原位置已占用时保留双方并说明失败。最近操作不可撤销时会说明原因，不会改撤销更早的操作。替换已有内容、永久删除和缺少恢复回执的旧废纸篓记录无法在应用内撤销。
+
+侧栏“远程访问”中选择连接服务器，输入 `smb://server` 或 `smb://server/share`。macOS 负责认证、钥匙串和共享选择；多个共享在不同标签中打开，挂载后沿用应用的本地文件浏览与操作。连接记录保存地址和用户名，密码由系统管理；点击已保存连接可重新挂载。当前已通过隔离挂载测试，真实 NAS 的认证和网络兼容性仍待验收。
+
+## 用 AI 调整软件
+
+先在设置 → AI 提供商中配置并明确选择提供商，再打开工具栏的 AI 助手。默认“文件”作用域使用当前选区；没有选区时使用当前目录已显示的项目。
+
+Ollama 固定首位，新增提供商默认选中它；第三方模型推荐使用“接入 Magpie 网关”。点击刷新获取服务实际提供的模型，在下拉列表中搜索并选择一个模型。刷新草稿不会提前保存配置；更换服务地址后需重新选模型。
+
+切换到“软件设置”，例如输入“改成深色，字号 16，字体加粗”，生成后查看旧值 → 新值，再点击“确认执行”。当前支持主题模式、12–20px 字号、300–700 字重，以及 HTTP(S) 壁纸图片链接；修改输入或切换作用域会撤销旧计划。
+
+输入框默认显示 3 行，Enter 换行，可拖动右下角调高或缩回。等待时显示一段从左端缓慢增长的波浪，约 8 秒循环，表示正在处理；启用系统“减少动态效果”后静止。
+
+在 AI 助手的“设置记录”、操作历史的“设置记录”，或设置 → AI 提供商 →“设置记录与回退”中，可以导出变更前配置或撤回一次变更。每条记录单独展示状态、时间、版本和对齐的前后值，操作位于条目底部；高亮跟随当前页面。撤回只恢复该次涉及的字段，保留之后修改的其他偏好；字段已被再次修改时会报告冲突。
 
 ## 构建独立应用
 
 ```sh
+# 运行检查
 ./scripts/check.sh
+
+# 构建 release 应用包
 ./scripts/build-app.sh
-# 同时重建应用并生成安装镜像：
+
+# 重新构建并生成 DMG
 ./scripts/make-dmg.sh
 ```
 
-输出为 `dist/Aether Explorer GPUI.app` 和 `dist/Aether Explorer GPUI.dmg`。默认脚本使用本机架构和 ad-hoc 签名，适合本机开发验收。正式发行通过 `AETHER_SIGNING_IDENTITY` 提供自己的 Developer ID，并完成公证与目标系统验收；构建脚本不会读取或上传旧应用的签名凭据。
+输出位于 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI.dmg`。`build-app.sh --debug` 可构建开发包。脚本会清理编译缓存，并替换 `dist` 中的当前应用包；`make-dmg.sh` 始终从源码重新构建。
 
-运行、检查和打包脚本每次先清理上一轮 `target`；检查结束或应用包签名验证后再次清理编译缓存，只保留 `dist` 中的最新应用。开发配置关闭增量缓存。`run.sh` 构建开发应用包后启动包内程序；重建时完整替换旧 bundle 并删除旧 DMG，生成 DMG 时总是重新构建源码。需要安装镜像时只运行 `make-dmg.sh` 即可。
-
-显示名称：`Aether Explorer GPUI`。Bundle ID：`com.aether.explorer.gpui`。
+应用显示名称为 `Aether Explorer GPUI`，Bundle ID 为 `com.aether.explorer.gpui`。
 
 ## 数据与测试隔离
 
-- 数据：`~/Library/Application Support/com.aether.explorer.gpui/aether.sqlite3`
-- 缓存：`~/Library/Caches/com.aether.explorer.gpui/`
-- 日志：`~/Library/Logs/Aether Explorer GPUI/`
-- 密钥：macOS Keychain 中的新服务 `com.aether.explorer.gpui`，不保存在设置 JSON。
+| 内容 | 位置 |
+| --- | --- |
+| 应用数据库 | `~/Library/Application Support/com.aether.explorer.gpui/aether.sqlite3` |
+| 缓存 | `~/Library/Caches/com.aether.explorer.gpui/` |
+| 日志 | `~/Library/Logs/Aether Explorer GPUI/` |
+| 凭据 | macOS Keychain，服务名 `com.aether.explorer.gpui` |
 
-设置 `AETHER_GPUI_DATA_DIR=/path/to/temporary/profile` 可使用独立测试数据。旧应用配置只通过显式选择文件导入；导入不会改源文件，旧历史不可自动执行撤销，旧密钥需要在新应用重新填写。
+设置 `AETHER_GPUI_DATA_DIR` 可使用独立 profile：
 
-复制/移动遵循明确的冲突策略。跨磁盘移动会复制并保留源，界面报告实际结果；删除进入废纸篓。取消保留已提交的成功项，未提交临时产物由其任务清理。
+```sh
+AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-preview ./scripts/run.sh
+```
+
+偏好统一保存在数据库的一份 Settings 文档中；终端历史、逐行脚本和快捷键随同一个 JSON 导入导出。旧版本配置通过显式选择文件导入，源文件保留；密钥需要在新应用重新填写。设置 JSON 不包含暂存区和壁纸图片。完整离线备份需保留数据库及 profile 内的 `settings-wallpapers/`，其中保存 AI 变更与回退所需的图像。
+
+当前数据库为 schema 4，升级旧库前会创建一致性备份。设置日志和内部快照保留在 profile 内，界面显示最近 100 条；文件历史的保留天数不影响它们。迁移与旧版本恢复见[AI 设置与恢复说明](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
+
+远程连接和 AI 服务按需配置。启用后，请求会发送至你配置的服务；密钥存入 Keychain，不写入设置 JSON。
+
+## 开发与贡献
+
+欢迎通过 [Issues](https://github.com/HaoRangQi/aether-explorer-gpui/issues) 报告问题或提出建议，也欢迎提交 Pull Request。界面问题请附截图、窗口尺寸与主题；文件操作问题请说明复现步骤和预期结果，并去除路径、密钥等私人信息。
+
+工作区分为三个 crate：
+
+```text
+crates/
+├── aether-core              # 文件、存储、任务与业务规则
+├── aether-platform-macos    # AppKit、Keychain 与系统集成
+└── aether-gpui              # 界面、状态与原生交互验收
+```
+
+`master` 为稳定主线，`develop` 为日常集成入口；较大改动使用 `feature/*` 或 `fix/*` 分支。当前界面预览位于快速开始中指定的设计分支。技术约定见[设计文档](DESIGN.md)与[开发文档入口](docs/README.md)。
+
+常用检查命令：
+
+```sh
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo fmt --all -- --check
+python3 scripts/check-docs.py
+```
+
+<details>
+<summary>捕获真实原生界面</summary>
+
+```sh
+cargo build --locked -p aether-gpui --features visual-test
+AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-capture \
+  target/debug/aether-gpui --capture /tmp/aether-home.png --capture-page home
+```
+
+也可指定 `--open /path/to/fixtures`，并使用 `--capture-mode grid|columns` 或 `--capture-page settings|history|storage`。这些入口仅在 `visual-test` feature 下可用。系统授权、输入法和安装包行为由对应集成场景验收。
+
+</details>
 
 ## 更新渠道
 
-应用接入 Sparkle 标准更新器。新产品没有默认的公共更新源。正式构建同时配置：
+应用集成 [Sparkle](https://sparkle-project.org/) 更新器，公共更新源尚未配置。维护自己的发行渠道时，同时设置 feed 与 Ed25519 公钥：
 
 ```sh
 export AETHER_GPUI_FEED_URL='https://your-release-host.example/appcast.xml'
 export AETHER_GPUI_SPARKLE_PUBLIC_KEY='your-base64-Ed25519-public-key'
 export AETHER_BUILD_NUMBER='2'
+export AETHER_SIGNING_IDENTITY='Developer ID Application: Your Name (TEAMID)'
 ./scripts/build-app.sh
 ```
 
-以上地址和公钥是格式示例，必须替换为自己实际管理的发布目标。未配置时界面如实显示更新渠道未配置。Sparkle 更新签名与 Apple 应用签名是不同凭据；官方工具在 `vendor/Sparkle/bin/`。不会复用旧 Tauri 更新地址。
+请将示例替换为自己的发布配置。Sparkle 更新签名与 Apple 应用签名分别管理；签名工具位于 `vendor/Sparkle/bin/`。
 
-## 界面与开发验证
+## 文档
 
-Material 字体及菜单补丁的范围、上游版本和回归说明见 `vendor/gpui-kit-material/AETHER_PATCH.md`。全部第三方许可见 `THIRD_PARTY_NOTICES.md`。
+- [当前交付与验收状态](docs/STATUS.md)
+- [文档索引](docs/README.md)
+- [产品定位](PRODUCT.md)与[界面设计](DESIGN.md)
+- [架构决策与实现记录](docs/aegis/README.md)
+- [原生交互与验证证据](docs/evidence/README.md)
 
-```sh
-cargo test --workspace --locked
-python3 scripts/check-docs.py
-cargo build -p aether-gpui --features visual-test
-AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-test-profile \
-  target/debug/aether-gpui --open /path/to/synthetic-fixtures \
-  --capture /tmp/aether-gpui-list.png
-```
+## 许可证与致谢
 
-`--capture` 由真实 GPUI 窗口渲染当前场景，不是静态网页截图。可追加 `--capture-mode grid|columns` 或 `--capture-page settings|history|storage`。该测试功能仅在 `visual-test` feature 中启用；系统 Finder、权限、输入法和安装包行为另需实际集成验收。
+项目采用 [MIT 许可证](LICENSE)。第三方组件与资源的许可说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-本项目定位仍为 Finder 增强工作台，不接管默认文件管理器，也不增加云同步、订阅或插件市场。
+感谢 [GPUI Kit](https://crates.io/crates/gpui-kit)、[GPUI Kit Material](https://crates.io/crates/gpui-kit-material) 与 [Sparkle](https://sparkle-project.org/) 提供的基础能力。文件工作流研究也参考了 [Rustyfiles](https://github.com/gelenmedya/rustyfiles)，具体取舍见[研究记录](docs/research/2026-12-01-rustyfiles.md)。

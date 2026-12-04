@@ -1,0 +1,42 @@
+{
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "version": "0.1.0",
+  "build": 17,
+  "pid": 25197,
+  "previous_pid": null,
+  "previous_application": "already closed before packaging",
+  "profile": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/md3-settings-20261203/preview-l3y00xez/profile",
+  "features": "default; no visual-test",
+  "architecture": "arm64",
+  "signature": "ad-hoc; codesign --verify --deep --strict passed",
+  "plist": "plutil -lint passed",
+  "backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before UI build17.app",
+  "schema_before": 4,
+  "schema_after": 4,
+  "settings_preserved": true,
+  "settings_revision": 110,
+  "requested_home_change": "Store CAS changed only defaultHomePath from aether://favorites to aether://home; revision 109 -> 110",
+  "settings_at_launch": {
+    "mode": "light",
+    "fontFamily": "system",
+    "fontSize": 14,
+    "fontWeight": 400,
+    "language": "zh",
+    "terminalApp": "/Applications/Otty.app",
+    "defaultHomePath": "aether://home",
+    "gridZoom": 120
+  },
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "launch": "alive; correct profile open; product window captured",
+  "recovery": "Stop only build17, preserve it, restore the build16 bundle and launch with the same schema4 profile; do not restore older settings snapshots.",
+  "window": 138758,
+  "bounds": {
+    "Height": 801.0,
+    "Width": 1200.0,
+    "X": 760.0,
+    "Y": 348.0
+  },
+  "screenshot": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/build17-started.png",
+  "visual_verified": "Observed packaged application on Home: eight tiles, drives and recent list; user-profile screenshot retained locally only"
+}

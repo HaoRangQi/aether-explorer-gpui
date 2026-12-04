@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "完成通知、菜单、撤销、解压、排序、SMB 和删除确认等十项反馈，并交付同 profile 的开发包。",
+  "goal": "完成通知、菜单、撤销、解压、排序、SMB 和删除确认等十项反馈，并交付同 profile 的开发包。",
+  "successEvidence": [
+    "真实文件结果、界面交互和渲染通过；默认包构建签名并启动；提交推送读回。"
+  ],
+  "stopCondition": "全部有证据则交付；外部权限或 NAS 实机缺口注明具体依赖。",
+  "nonGoals": [
+    "不连接用户私人 NAS，不修改前 provider 会话和 cusk/UI-demo。"
+  ],
+  "scope": "core operations/history/remote；macOS Trash/NetFS/menu；GPUI notice/menu/network/preview/projection 与相关测试文档。",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": []
+}

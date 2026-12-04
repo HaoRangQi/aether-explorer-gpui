@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "docs/evidence/directory-snapshots.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-02-background-snapshots/impact-statement-draft.json",
+  "compatPlan": "保持排序筛选分组、选择、滚动、watcher、部分失败与跨窗语义",
+  "retirementPlan": "整表COW及多条过期重试链已退休；本轮仅增加可选既有profiler诊断，无产品调度owner变化",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-coalescing-before.json",
+    "docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-coalescing-final.json",
+    "docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-final-snapshot-evidence.json",
+    "docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-journal-pause-handoff.json",
+    "docs/aegis/work/2026-12-02-background-snapshots/evidence-bundle-draft-mechanism-and-native.json"
+  ]
+}

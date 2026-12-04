@@ -1,0 +1,1610 @@
+{
+  "as_of": "2026-12-03",
+  "candidate": "feat/remaining-delivery-20261203, uncommitted source; cargo +1.99.1 build --release --locked --offline -p aether-gpui --features ui-profiler",
+  "fixture": "/tmp/aether-resume-baseline.bEHy9X/data/interaction-1796210151020.directories",
+  "cpu_clock": "CLOCK_THREAD_CPUTIME_ID user+system for the main thread, nanoseconds converted to milliseconds; phase times are not additive",
+  "host_condition": "8 logical CPUs, 32 GiB; high load and about 21 GiB swap in all runs. Own builds had completed before measurement.",
+  "interpretation": "Current long root phases and callback gaps contain mostly non-CPU elapsed time; runnable thread observations support scheduler delay. Low-load latency acceptance and historical uninstrumented spikes remain open.",
+  "runs": [
+    {
+      "name": "perf-cpu-stress",
+      "passed": true,
+      "error": null,
+      "debug_assertions": false,
+      "stress": true,
+      "report": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/remaining-wrapup-20261203/perf-cpu-stress/report-measurements.json",
+      "host": {
+        "started_at_unix_s": 1796267037.206678,
+        "before": {
+          "load": "11:03  up 22 days,  1:21, 55 users, load averages: 227.96 243.10 199.70",
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    10786.\nPages active:                                 424334.\nPages inactive:                               422285.\nPages speculative:                              1243.\nPages throttled:                                   0.\nPages wired down:                             405617.\nPages purgeable:                                 432.\n\"Translation faults\":                    33649319160.\nPages copy-on-write:                      2107808434.\nPages zero filled:                       22069414971.\nPages reactivated:                        6297677898.\nPages purged:                             1146125722.\nFile-backed pages:                            248222.\nAnonymous pages:                              599640.\nPages stored in compressor:                  1629645.\nPages occupied by compressor:                 793530.\nDecompressions:                           6014260599.\nCompressions:                             6780182769.\nPageins:                                   889069626.\nPageouts:                                    1127448.\nSwapins:                                    41142232.\nSwapouts:                                   59726335.",
+          "host": "vm.swapusage: total = 22528.00M  used = 21206.19M  free = 1321.81M  (encrypted)\nhw.logicalcpu: 8\nhw.memsize: 34359738368"
+        },
+        "after": {
+          "load": "11:04  up 22 days,  1:21, 55 users, load averages: 269.42 251.28 203.88",
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     4027.\nPages active:                                 388220.\nPages inactive:                               385635.\nPages speculative:                              1311.\nPages throttled:                                   0.\nPages wired down:                             419552.\nPages purgeable:                                2543.\n\"Translation faults\":                    33650537786.\nPages copy-on-write:                      2107836233.\nPages zero filled:                       22070099979.\nPages reactivated:                        6298243978.\nPages purged:                             1146191042.\nFile-backed pages:                            271052.\nAnonymous pages:                              504114.\nPages stored in compressor:                  1691985.\nPages occupied by compressor:                 859050.\nDecompressions:                           6014861294.\nCompressions:                             6780913025.\nPageins:                                   889108939.\nPageouts:                                    1127451.\nSwapins:                                    41142948.\nSwapouts:                                   59726335.",
+          "host": "vm.swapusage: total = 22528.00M  used = 21198.19M  free = 1329.81M  (encrypted)\nhw.logicalcpu: 8\nhw.memsize: 34359738368"
+        },
+        "exit": 0
+      },
+      "samples": [
+        {
+          "mode": "list",
+          "entries": 1000,
+          "first_paint_ms": 190.848209,
+          "final_paint_ms": 447.933334,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 58.97945900000002,
+            "p95": 176.032333,
+            "p99": 176.032333,
+            "max": 176.032333
+          },
+          "heartbeat_interval_ms": {
+            "p50": 15.829583000000014,
+            "p95": 141.817,
+            "p99": 141.817,
+            "max": 141.817
+          },
+          "journal_lost": 0,
+          "root_phase_count": 31,
+          "longest_root_wall": {
+            "phase": "request_layout",
+            "start_ms": 5.4299170000000005,
+            "end_ms": 10.978709,
+            "wall_ms": 5.548792000000001,
+            "thread_cpu_ms": 2.162375,
+            "cpu_start_ms": 569.7974999999999,
+            "cpu_end_ms": 571.959875
+          },
+          "max_root_cpu_ms": 2.449708,
+          "longest_callback_cpu_gap": {
+            "start_ms": 4.7292499999999995,
+            "end_ms": 180.761667,
+            "wall_ms": 176.03241699999998,
+            "thread_cpu_ms": 25.507541999999944
+          },
+          "ui_slice_max_ms": 0.29825
+        },
+        {
+          "mode": "list",
+          "entries": 10000,
+          "first_paint_ms": 78.09741700000001,
+          "final_paint_ms": 1391.234042,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 24.013082999999938,
+            "p95": 73.888417,
+            "p99": 108.31858299999999,
+            "max": 108.31858299999999
+          },
+          "heartbeat_interval_ms": {
+            "p50": 15.28129100000001,
+            "p95": 52.93887500000005,
+            "p99": 104.23362499999996,
+            "max": 104.23362499999996
+          },
+          "journal_lost": 0,
+          "root_phase_count": 221,
+          "longest_root_wall": {
+            "phase": "paint",
+            "start_ms": 605.0915,
+            "end_ms": 646.9289590000001,
+            "wall_ms": 41.837459,
+            "thread_cpu_ms": 1.053417,
+            "cpu_start_ms": 772.879541,
+            "cpu_end_ms": 773.932958
+          },
+          "max_root_cpu_ms": 2.346458,
+          "longest_callback_cpu_gap": {
+            "start_ms": 660.8257090000001,
+            "end_ms": 769.144209,
+            "wall_ms": 108.31849999999997,
+            "thread_cpu_ms": 5.912083000000052
+          },
+          "ui_slice_max_ms": 1.345333
+        },
+        {
+          "mode": "list",
+          "entries": 100000,
+          "first_paint_ms": 508.72874999999993,
+          "final_paint_ms": 5696.969291,
+          "input_due_to_focus_ms": 217.29895799999997,
+          "input_dispatch_to_focus_ms": 208.82212500000003,
+          "frame_interval_ms": {
+            "p50": 8.420542000000296,
+            "p95": 20.600916999999754,
+            "p99": 47.619166000000064,
+            "max": 266.21470800000003
+          },
+          "heartbeat_interval_ms": {
+            "p50": 3.8035830000003443,
+            "p95": 16.06749999999988,
+            "p99": 35.727458999999996,
+            "max": 267.536625
+          },
+          "journal_lost": 0,
+          "root_phase_count": 1913,
+          "longest_root_wall": {
+            "phase": "prepaint",
+            "start_ms": 407.043708,
+            "end_ms": 496.719875,
+            "wall_ms": 89.676167,
+            "thread_cpu_ms": 2.547125,
+            "cpu_start_ms": 1028.414083,
+            "cpu_end_ms": 1030.961208
+          },
+          "max_root_cpu_ms": 3.1226249999999998,
+          "longest_callback_cpu_gap": {
+            "start_ms": 271.35325,
+            "end_ms": 537.567208,
+            "wall_ms": 266.21395800000005,
+            "thread_cpu_ms": 15.495874999999955
+          },
+          "ui_slice_max_ms": 1.965
+        },
+        {
+          "mode": "grid",
+          "entries": 1000,
+          "first_paint_ms": 52.018167,
+          "final_paint_ms": 62.800375,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 12.265457999999995,
+            "p95": 13.130166999999993,
+            "p99": 13.130166999999993,
+            "max": 13.130166999999993
+          },
+          "heartbeat_interval_ms": {
+            "p50": 10.441666000000005,
+            "p95": 22.117041999999998,
+            "p99": 22.117041999999998,
+            "max": 22.117041999999998
+          },
+          "journal_lost": 0,
+          "root_phase_count": 20,
+          "longest_root_wall": {
+            "phase": "prepaint",
+            "start_ms": 56.706167,
+            "end_ms": 61.141667,
+            "wall_ms": 4.4355,
+            "thread_cpu_ms": 2.25,
+            "cpu_start_ms": 2743.896875,
+            "cpu_end_ms": 2746.146875
+          },
+          "max_root_cpu_ms": 3.035459,
+          "longest_callback_cpu_gap": {
+            "start_ms": 53.708917,
+            "end_ms": 66.838958,
+            "wall_ms": 13.130041000000006,
+            "thread_cpu_ms": 6.914666000000125
+          },
+          "ui_slice_max_ms": 0.091584
+        },
+        {
+          "mode": "grid",
+          "entries": 10000,
+          "first_paint_ms": 11.645917,
+          "final_paint_ms": 73.236834,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 8.317333000000005,
+            "p95": 9.416750000000004,
+            "p99": 9.416750000000004,
+            "max": 9.416750000000004
+          },
+          "heartbeat_interval_ms": {
+            "p50": 11.880124999999996,
+            "p95": 14.670416000000003,
+            "p99": 14.670416000000003,
+            "max": 14.670416000000003
+          },
+          "journal_lost": 0,
+          "root_phase_count": 50,
+          "longest_root_wall": {
+            "phase": "paint",
+            "start_ms": 8.728959,
+            "end_ms": 11.668792000000002,
+            "wall_ms": 2.939833,
+            "thread_cpu_ms": 2.004292,
+            "cpu_start_ms": 2757.699083,
+            "cpu_end_ms": 2759.703375
+          },
+          "max_root_cpu_ms": 2.004292,
+          "longest_callback_cpu_gap": {
+            "start_ms": 19.114084,
+            "end_ms": 28.530584,
+            "wall_ms": 9.416500000000003,
+            "thread_cpu_ms": 4.4231249999998
+          },
+          "ui_slice_max_ms": 0.1445
+        },
+        {
+          "mode": "grid",
+          "entries": 100000,
+          "first_paint_ms": 7.7434579999999995,
+          "final_paint_ms": 640.295375,
+          "input_due_to_focus_ms": 6.097541999999999,
+          "input_dispatch_to_focus_ms": 5.802916999999999,
+          "frame_interval_ms": {
+            "p50": 8.342709000000006,
+            "p95": 9.95599999999996,
+            "p99": 18.544375000000002,
+            "max": 18.544375000000002
+          },
+          "heartbeat_interval_ms": {
+            "p50": 9.01270900000003,
+            "p95": 14.758583000000044,
+            "p99": 19.251582999999982,
+            "max": 19.251582999999982
+          },
+          "journal_lost": 0,
+          "root_phase_count": 339,
+          "longest_root_wall": {
+            "phase": "prepaint",
+            "start_ms": 208.882041,
+            "end_ms": 213.456583,
+            "wall_ms": 4.574542,
+            "thread_cpu_ms": 1.423541,
+            "cpu_start_ms": 2924.43075,
+            "cpu_end_ms": 2925.854291
+          },
+          "max_root_cpu_ms": 1.9939580000000001,
+          "longest_callback_cpu_gap": {
+            "start_ms": 204.299416,
+            "end_ms": 222.844166,
+            "wall_ms": 18.544749999999993,
+            "thread_cpu_ms": 6.606125000000247
+          },
+          "ui_slice_max_ms": 0.623791
+        }
+      ]
+    },
+    {
+      "name": "perf-control-stress",
+      "passed": true,
+      "error": null,
+      "debug_assertions": false,
+      "stress": true,
+      "report": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/remaining-wrapup-20261203/perf-control-stress/report-measurements.json",
+      "host": {
+        "started_at_unix_s": 1796267132.293951,
+        "before": {
+          "load": "11:05  up 22 days,  1:23, 55 users, load averages: 241.49 250.22 207.48",
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    13309.\nPages active:                                 425350.\nPages inactive:                               422394.\nPages speculative:                              2141.\nPages throttled:                                   0.\nPages wired down:                             386063.\nPages purgeable:                                 751.\n\"Translation faults\":                    33652899210.\nPages copy-on-write:                      2108012359.\nPages zero filled:                       22071871013.\nPages reactivated:                        6298770513.\nPages purged:                             1146385044.\nFile-backed pages:                            282922.\nAnonymous pages:                              566963.\nPages stored in compressor:                  1632628.\nPages occupied by compressor:                 808538.\nDecompressions:                           6015430330.\nCompressions:                             6781483471.\nPageins:                                   889170604.\nPageouts:                                    1127451.\nSwapins:                                    41143681.\nSwapouts:                                   59726335.",
+          "host": "vm.swapusage: total = 22528.00M  used = 21190.19M  free = 1337.81M  (encrypted)\nhw.logicalcpu: 8\nhw.memsize: 34359738368"
+        },
+        "after": {
+          "load": "11:05  up 22 days,  1:23, 55 users, load averages: 275.93 257.26 210.72",
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    15607.\nPages active:                                 395359.\nPages inactive:                               393671.\nPages speculative:                               554.\nPages throttled:                                   0.\nPages wired down:                             384228.\nPages purgeable:                                  28.\n\"Translation faults\":                    33653734249.\nPages copy-on-write:                      2108028310.\nPages zero filled:                       22072429809.\nPages reactivated:                        6299189816.\nPages purged:                             1146424173.\nFile-backed pages:                            289614.\nAnonymous pages:                              499970.\nPages stored in compressor:                  1710556.\nPages occupied by compressor:                 868376.\nDecompressions:                           6015801230.\nCompressions:                             6781998263.\nPageins:                                   889209294.\nPageouts:                                    1127455.\nSwapins:                                    41143809.\nSwapouts:                                   59726335.",
+          "host": "vm.swapusage: total = 22528.00M  used = 21190.19M  free = 1337.81M  (encrypted)\nhw.logicalcpu: 8\nhw.memsize: 34359738368"
+        },
+        "exit": 0
+      },
+      "samples": [
+        {
+          "mode": "list",
+          "entries": 1000,
+          "first_paint_ms": 145.489792,
+          "final_paint_ms": 2023.0317499999999,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 102.41233299999999,
+            "p95": 1466.742292,
+            "p99": 1466.742292,
+            "max": 1466.742292
+          },
+          "heartbeat_interval_ms": {
+            "p50": 59.744375000000005,
+            "p95": 1229.669542,
+            "p99": 1229.669542,
+            "max": 1229.669542
+          },
+          "journal_lost": 0,
+          "root_phase_count": 0,
+          "longest_root_wall": null,
+          "max_root_cpu_ms": null,
+          "longest_callback_cpu_gap": null,
+          "ui_slice_max_ms": 0.209917
+        },
+        {
+          "mode": "list",
+          "entries": 10000,
+          "first_paint_ms": 72.969875,
+          "final_paint_ms": 676.230334,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 29.032541000000037,
+            "p95": 46.14712500000002,
+            "p99": 51.22066699999999,
+            "max": 51.22066699999999
+          },
+          "heartbeat_interval_ms": {
+            "p50": 14.048541999999884,
+            "p95": 36.86695899999995,
+            "p99": 67.01570900000002,
+            "max": 67.01570900000002
+          },
+          "journal_lost": 0,
+          "root_phase_count": 0,
+          "longest_root_wall": null,
+          "max_root_cpu_ms": null,
+          "longest_callback_cpu_gap": null,
+          "ui_slice_max_ms": 0.3115
+        },
+        {
+          "mode": "list",
+          "entries": 100000,
+          "first_paint_ms": 18.620375000000003,
+          "final_paint_ms": 3338.510375,
+          "input_due_to_focus_ms": 12.845958,
+          "input_dispatch_to_focus_ms": 12.820166,
+          "frame_interval_ms": {
+            "p50": 26.94816600000013,
+            "p95": 150.45674999999983,
+            "p99": 511.0345000000002,
+            "max": 511.0345000000002
+          },
+          "heartbeat_interval_ms": {
+            "p50": 11.34695800000054,
+            "p95": 49.82466699999986,
+            "p99": 271.302416,
+            "max": 385.7733340000001
+          },
+          "journal_lost": 0,
+          "root_phase_count": 0,
+          "longest_root_wall": null,
+          "max_root_cpu_ms": null,
+          "longest_callback_cpu_gap": null,
+          "ui_slice_max_ms": 9.859708
+        },
+        {
+          "mode": "grid",
+          "entries": 1000,
+          "first_paint_ms": 196.821,
+          "final_paint_ms": 196.821,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 35.23166599999999,
+            "p95": 43.402000000000015,
+            "p99": 43.402000000000015,
+            "max": 43.402000000000015
+          },
+          "heartbeat_interval_ms": {
+            "p50": 15.394290999999981,
+            "p95": 25.934917000000027,
+            "p99": 25.934917000000027,
+            "max": 25.934917000000027
+          },
+          "journal_lost": 0,
+          "root_phase_count": 0,
+          "longest_root_wall": null,
+          "max_root_cpu_ms": null,
+          "longest_callback_cpu_gap": null,
+          "ui_slice_max_ms": 0.5182500000000001
+        },
+        {
+          "mode": "grid",
+          "entries": 10000,
+          "first_paint_ms": 70.170916,
+          "final_paint_ms": 321.54062500000003,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 34.43979199999998,
+            "p95": 56.046541,
+            "p99": 56.046541,
+            "max": 56.046541
+          },
+          "heartbeat_interval_ms": {
+            "p50": 12.332832999999994,
+            "p95": 45.946207999999956,
+            "p99": 45.946207999999956,
+            "max": 45.946207999999956
+          },
+          "journal_lost": 0,
+          "root_phase_count": 0,
+          "longest_root_wall": null,
+          "max_root_cpu_ms": null,
+          "longest_callback_cpu_gap": null,
+          "ui_slice_max_ms": 1.510791
+        },
+        {
+          "mode": "grid",
+          "entries": 100000,
+          "first_paint_ms": 55.065541,
+          "final_paint_ms": 1633.812625,
+          "input_due_to_focus_ms": 28.447041000000002,
+          "input_dispatch_to_focus_ms": 25.451458000000002,
+          "frame_interval_ms": {
+            "p50": 34.36379099999999,
+            "p95": 48.214125000000024,
+            "p99": 54.36816699999997,
+            "max": 54.36816699999997
+          },
+          "heartbeat_interval_ms": {
+            "p50": 10.287958000000003,
+            "p95": 24.86408300000005,
+            "p99": 31.92629199999999,
+            "max": 47.240375
+          },
+          "journal_lost": 0,
+          "root_phase_count": 0,
+          "longest_root_wall": null,
+          "max_root_cpu_ms": null,
+          "longest_callback_cpu_gap": null,
+          "ui_slice_max_ms": 6.47975
+        }
+      ]
+    },
+    {
+      "name": "perf-cpu-normal",
+      "passed": true,
+      "error": null,
+      "debug_assertions": false,
+      "stress": false,
+      "report": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/remaining-wrapup-20261203/perf-cpu-normal/report-measurements.json",
+      "host": {
+        "started_at_unix_s": 1796267145.6942499,
+        "before": {
+          "load": "11:05  up 22 days,  1:23, 55 users, load averages: 275.93 257.26 210.72",
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    14779.\nPages active:                                 395723.\nPages inactive:                               393836.\nPages speculative:                               555.\nPages throttled:                                   0.\nPages wired down:                             385040.\nPages purgeable:                                 546.\n\"Translation faults\":                    33653736523.\nPages copy-on-write:                      2108028728.\nPages zero filled:                       22072430377.\nPages reactivated:                        6299189816.\nPages purged:                             1146424173.\nFile-backed pages:                            289616.\nAnonymous pages:                              500498.\nPages stored in compressor:                  1709357.\nPages occupied by compressor:                 867862.\nDecompressions:                           6015802449.\nCompressions:                             6781998263.\nPageins:                                   889209298.\nPageouts:                                    1127455.\nSwapins:                                    41143809.\nSwapouts:                                   59726335.",
+          "host": "vm.swapusage: total = 22528.00M  used = 21190.19M  free = 1337.81M  (encrypted)\nhw.logicalcpu: 8\nhw.memsize: 34359738368"
+        },
+        "after": {
+          "load": "11:05  up 22 days,  1:23, 55 users, load averages: 314.71 266.75 214.92",
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    12589.\nPages active:                                 407976.\nPages inactive:                               406514.\nPages speculative:                               458.\nPages throttled:                                   0.\nPages wired down:                             384839.\nPages purgeable:                                 896.\n\"Translation faults\":                    33654283644.\nPages copy-on-write:                      2108035630.\nPages zero filled:                       22072969716.\nPages reactivated:                        6299436467.\nPages purged:                             1146461012.\nFile-backed pages:                            286894.\nAnonymous pages:                              528054.\nPages stored in compressor:                  1665445.\nPages occupied by compressor:                 845419.\nDecompressions:                           6016058273.\nCompressions:                             6782240332.\nPageins:                                   889212201.\nPageouts:                                    1127455.\nSwapins:                                    41143830.\nSwapouts:                                   59726335.",
+          "host": "vm.swapusage: total = 22528.00M  used = 21190.19M  free = 1337.81M  (encrypted)\nhw.logicalcpu: 8\nhw.memsize: 34359738368"
+        },
+        "exit": 0
+      },
+      "samples": [
+        {
+          "mode": "list",
+          "entries": 1000,
+          "first_paint_ms": 388.59216699999996,
+          "final_paint_ms": 495.353792,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 53.70549999999997,
+            "p95": 319.702709,
+            "p99": 319.702709,
+            "max": 319.702709
+          },
+          "heartbeat_interval_ms": {
+            "p50": 17.005832999999996,
+            "p95": 252.78358300000002,
+            "p99": 252.78358300000002,
+            "max": 252.78358300000002
+          },
+          "journal_lost": 0,
+          "root_phase_count": 21,
+          "longest_root_wall": {
+            "phase": "request_layout",
+            "start_ms": 432.42291700000004,
+            "end_ms": 438.695084,
+            "wall_ms": 6.2721670000000005,
+            "thread_cpu_ms": 1.6820419999999998,
+            "cpu_start_ms": 489.327041,
+            "cpu_end_ms": 491.00908300000003
+          },
+          "max_root_cpu_ms": 2.464541,
+          "longest_callback_cpu_gap": {
+            "start_ms": 57.704209,
+            "end_ms": 377.40762500000005,
+            "wall_ms": 319.70341600000006,
+            "thread_cpu_ms": 39.50266599999998
+          },
+          "ui_slice_max_ms": 0.047041
+        },
+        {
+          "mode": "list",
+          "entries": 10000,
+          "first_paint_ms": 55.517417,
+          "final_paint_ms": 604.489167,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 16.800082999999972,
+            "p95": 39.303499999999985,
+            "p99": 47.498209,
+            "max": 47.498209
+          },
+          "heartbeat_interval_ms": {
+            "p50": 12.321666,
+            "p95": 29.626250000000013,
+            "p99": 31.413999999999987,
+            "max": 31.413999999999987
+          },
+          "journal_lost": 0,
+          "root_phase_count": 151,
+          "longest_root_wall": {
+            "phase": "request_layout",
+            "start_ms": 512.1865839999999,
+            "end_ms": 521.075709,
+            "wall_ms": 8.889125,
+            "thread_cpu_ms": 1.866167,
+            "cpu_start_ms": 643.028916,
+            "cpu_end_ms": 644.895083
+          },
+          "max_root_cpu_ms": 2.8832079999999998,
+          "longest_callback_cpu_gap": {
+            "start_ms": 0.264,
+            "end_ms": 47.762167,
+            "wall_ms": 47.498166999999995,
+            "thread_cpu_ms": 7.767583000000059
+          },
+          "ui_slice_max_ms": 0.8164589999999999
+        },
+        {
+          "mode": "list",
+          "entries": 100000,
+          "first_paint_ms": 53.971625,
+          "final_paint_ms": 2280.084583,
+          "input_due_to_focus_ms": 205.11558300000002,
+          "input_dispatch_to_focus_ms": 152.569916,
+          "frame_interval_ms": {
+            "p50": 9.392749999999978,
+            "p95": 42.02604100000008,
+            "p99": 108.16062499999987,
+            "max": 214.88266600000003
+          },
+          "heartbeat_interval_ms": {
+            "p50": 13.551958999999897,
+            "p95": 41.56899999999996,
+            "p99": 80.5612500000002,
+            "max": 152.585208
+          },
+          "journal_lost": 0,
+          "root_phase_count": 614,
+          "longest_root_wall": {
+            "phase": "request_layout",
+            "start_ms": 61.672042000000005,
+            "end_ms": 202.06295799999998,
+            "wall_ms": 140.390916,
+            "thread_cpu_ms": 2.3392500000000003,
+            "cpu_start_ms": 694.924416,
+            "cpu_end_ms": 697.2636660000001
+          },
+          "max_root_cpu_ms": 2.3994590000000002,
+          "longest_callback_cpu_gap": {
+            "start_ms": 4.669708,
+            "end_ms": 219.552083,
+            "wall_ms": 214.88237500000002,
+            "thread_cpu_ms": 13.403332999999975
+          },
+          "ui_slice_max_ms": 4.407375
+        },
+        {
+          "mode": "grid",
+          "entries": 1000,
+          "first_paint_ms": 124.091334,
+          "final_paint_ms": 201.539334,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 18.778458999999998,
+            "p95": 56.512916000000004,
+            "p99": 56.512916000000004,
+            "max": 56.512916000000004
+          },
+          "heartbeat_interval_ms": {
+            "p50": 16.576082999999997,
+            "p95": 30.11574999999999,
+            "p99": 30.11574999999999,
+            "max": 30.11574999999999
+          },
+          "journal_lost": 0,
+          "root_phase_count": 30,
+          "longest_root_wall": {
+            "phase": "paint",
+            "start_ms": 113.27087499999999,
+            "end_ms": 124.104584,
+            "wall_ms": 10.833709,
+            "thread_cpu_ms": 3.528125,
+            "cpu_start_ms": 1348.251625,
+            "cpu_end_ms": 1351.77975
+          },
+          "max_root_cpu_ms": 3.528125,
+          "longest_callback_cpu_gap": {
+            "start_ms": 99.800292,
+            "end_ms": 156.313209,
+            "wall_ms": 56.512917,
+            "thread_cpu_ms": 10.999583999999913
+          },
+          "ui_slice_max_ms": 1.719208
+        },
+        {
+          "mode": "grid",
+          "entries": 10000,
+          "first_paint_ms": 40.977208000000005,
+          "final_paint_ms": 311.878708,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 10.961375000000004,
+            "p95": 31.22145900000001,
+            "p99": 32.307499999999976,
+            "max": 32.307499999999976
+          },
+          "heartbeat_interval_ms": {
+            "p50": 12.63424999999998,
+            "p95": 22.5445,
+            "p99": 26.671333999999987,
+            "max": 26.671333999999987
+          },
+          "journal_lost": 0,
+          "root_phase_count": 111,
+          "longest_root_wall": {
+            "phase": "request_layout",
+            "start_ms": 80.369917,
+            "end_ms": 91.457792,
+            "wall_ms": 11.087875,
+            "thread_cpu_ms": 2.1555,
+            "cpu_start_ms": 1399.5829159999998,
+            "cpu_end_ms": 1401.738416
+          },
+          "max_root_cpu_ms": 2.352042,
+          "longest_callback_cpu_gap": {
+            "start_ms": 240.575958,
+            "end_ms": 272.883667,
+            "wall_ms": 32.30770899999999,
+            "thread_cpu_ms": 10.383916999999883
+          },
+          "ui_slice_max_ms": 0.443666
+        },
+        {
+          "mode": "grid",
+          "entries": 100000,
+          "first_paint_ms": 13.700125,
+          "final_paint_ms": 578.596791,
+          "input_due_to_focus_ms": 26.796792000000003,
+          "input_dispatch_to_focus_ms": 16.988292,
+          "frame_interval_ms": {
+            "p50": 8.334833999999972,
+            "p95": 10.878624999999992,
+            "p99": 26.384750000000004,
+            "max": 26.384750000000004
+          },
+          "heartbeat_interval_ms": {
+            "p50": 10.048625000000015,
+            "p95": 17.000707999999996,
+            "p99": 22.32549999999999,
+            "max": 22.32549999999999
+          },
+          "journal_lost": 0,
+          "root_phase_count": 306,
+          "longest_root_wall": {
+            "phase": "request_layout",
+            "start_ms": 17.301958,
+            "end_ms": 24.397416000000003,
+            "wall_ms": 7.095458,
+            "thread_cpu_ms": 1.8365829999999999,
+            "cpu_start_ms": 1511.4958330000002,
+            "cpu_end_ms": 1513.332416
+          },
+          "max_root_cpu_ms": 2.029709,
+          "longest_callback_cpu_gap": {
+            "start_ms": 6.076291,
+            "end_ms": 32.461458,
+            "wall_ms": 26.385167,
+            "thread_cpu_ms": 11.708500000000186
+          },
+          "ui_slice_max_ms": 1.6958749999999998
+        }
+      ]
+    },
+    {
+      "name": "perf-thread-stress-valid",
+      "passed": true,
+      "error": null,
+      "debug_assertions": false,
+      "stress": true,
+      "report": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/remaining-wrapup-20261203/perf-thread-stress-valid/report-measurements.json",
+      "host": {
+        "before": {
+          "load": "11:07  up 22 days,  1:25, 54 users, load averages: 256.06 263.90 219.84",
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     9274.\nPages active:                                 431321.\nPages inactive:                               429487.\nPages speculative:                               878.\nPages throttled:                                   0.\nPages wired down:                             361613.\nPages purgeable:                                  55.\n\"Translation faults\":                    33658506028.\nPages copy-on-write:                      2108181983.\nPages zero filled:                       22076005830.\nPages reactivated:                        6300808380.\nPages purged:                             1146678865.\nFile-backed pages:                            293479.\nAnonymous pages:                              568207.\nPages stored in compressor:                  1667892.\nPages occupied by compressor:                 825222.\nDecompressions:                           6017571886.\nCompressions:                             6783988880.\nPageins:                                   889297374.\nPageouts:                                    1127461.\nSwapins:                                    41144629.\nSwapouts:                                   59726335.",
+          "host": "vm.swapusage: total = 22528.00M  used = 21190.19M  free = 1337.81M  (encrypted)\nhw.logicalcpu: 8\nhw.memsize: 34359738368"
+        },
+        "after": {
+          "load": "11:07  up 22 days,  1:25, 54 users, load averages: 277.01 268.09 221.84",
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     5419.\nPages active:                                 417493.\nPages inactive:                               415703.\nPages speculative:                              1135.\nPages throttled:                                   0.\nPages wired down:                             385508.\nPages purgeable:                                 188.\n\"Translation faults\":                    33659126490.\nPages copy-on-write:                      2108220206.\nPages zero filled:                       22076434802.\nPages reactivated:                        6301037249.\nPages purged:                             1146702844.\nFile-backed pages:                            291268.\nAnonymous pages:                              543063.\nPages stored in compressor:                  1663432.\nPages occupied by compressor:                 832537.\nDecompressions:                           6017842989.\nCompressions:                             6784287436.\nPageins:                                   889305452.\nPageouts:                                    1127464.\nSwapins:                                    41144824.\nSwapouts:                                   59726335.",
+          "host": "vm.swapusage: total = 22528.00M  used = 21190.19M  free = 1337.81M  (encrypted)\nhw.logicalcpu: 8\nhw.memsize: 34359738368"
+        }
+      },
+      "samples": [
+        {
+          "mode": "list",
+          "entries": 1000,
+          "first_paint_ms": 354.90408299999996,
+          "final_paint_ms": 680.4451660000001,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 69.736583,
+            "p95": 244.17037499999998,
+            "p99": 244.17037499999998,
+            "max": 244.17037499999998
+          },
+          "heartbeat_interval_ms": {
+            "p50": 31.835458000000003,
+            "p95": 211.55979200000002,
+            "p99": 211.55979200000002,
+            "max": 211.55979200000002
+          },
+          "journal_lost": 0,
+          "root_phase_count": 30,
+          "longest_root_wall": {
+            "phase": "prepaint",
+            "start_ms": 661.2982910000001,
+            "end_ms": 679.033583,
+            "wall_ms": 17.735292,
+            "thread_cpu_ms": 1.811625,
+            "cpu_start_ms": 479.75425,
+            "cpu_end_ms": 481.56587499999995
+          },
+          "max_root_cpu_ms": 2.588917,
+          "longest_callback_cpu_gap": {
+            "start_ms": 98.73899999999999,
+            "end_ms": 342.90912499999996,
+            "wall_ms": 244.17012499999998,
+            "thread_cpu_ms": 32.64208300000007
+          },
+          "ui_slice_max_ms": 0.045000000000000005
+        },
+        {
+          "mode": "list",
+          "entries": 10000,
+          "first_paint_ms": 57.185834,
+          "final_paint_ms": 780.026,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 20.74912500000005,
+            "p95": 58.60766700000002,
+            "p99": 76.49616599999999,
+            "max": 76.49616599999999
+          },
+          "heartbeat_interval_ms": {
+            "p50": 14.179834,
+            "p95": 32.50320900000008,
+            "p99": 91.006334,
+            "max": 91.006334
+          },
+          "journal_lost": 0,
+          "root_phase_count": 156,
+          "longest_root_wall": {
+            "phase": "render",
+            "start_ms": 114.137042,
+            "end_ms": 132.080667,
+            "wall_ms": 17.943625,
+            "thread_cpu_ms": 0.479625,
+            "cpu_start_ms": 503.02262499999995,
+            "cpu_end_ms": 503.50225000000006
+          },
+          "max_root_cpu_ms": 2.16425,
+          "longest_callback_cpu_gap": {
+            "start_ms": 37.568167,
+            "end_ms": 114.06375,
+            "wall_ms": 76.495583,
+            "thread_cpu_ms": 6.334124999999972
+          },
+          "ui_slice_max_ms": 2.3218750000000004
+        },
+        {
+          "mode": "list",
+          "entries": 100000,
+          "first_paint_ms": 32.933083,
+          "final_paint_ms": 2311.564625,
+          "input_due_to_focus_ms": 19.342083000000002,
+          "input_dispatch_to_focus_ms": 17.155833,
+          "frame_interval_ms": {
+            "p50": 10.674000000000092,
+            "p95": 52.4895419999998,
+            "p99": 97.70362499999999,
+            "max": 98.36033299999997
+          },
+          "heartbeat_interval_ms": {
+            "p50": 11.686916999999994,
+            "p95": 33.97645799999998,
+            "p99": 89.2299579999999,
+            "max": 131.05429199999992
+          },
+          "journal_lost": 0,
+          "root_phase_count": 589,
+          "longest_root_wall": {
+            "phase": "paint",
+            "start_ms": 636.18575,
+            "end_ms": 668.366291,
+            "wall_ms": 32.180541,
+            "thread_cpu_ms": 1.13475,
+            "cpu_start_ms": 850.9688749999999,
+            "cpu_end_ms": 852.1036250000001
+          },
+          "max_root_cpu_ms": 2.950292,
+          "longest_callback_cpu_gap": {
+            "start_ms": 791.4568330000001,
+            "end_ms": 889.8170829999999,
+            "wall_ms": 98.36024999999984,
+            "thread_cpu_ms": 9.743333000000007
+          },
+          "ui_slice_max_ms": 8.616624999999999
+        },
+        {
+          "mode": "grid",
+          "entries": 1000,
+          "first_paint_ms": 54.504916,
+          "final_paint_ms": 54.504916,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 6.3473749999999995,
+            "p95": 18.125084,
+            "p99": 18.125084,
+            "max": 18.125084
+          },
+          "heartbeat_interval_ms": {
+            "p50": 0.00491699999999895,
+            "p95": 24.168290999999996,
+            "p99": 24.168290999999996,
+            "max": 24.168290999999996
+          },
+          "journal_lost": 0,
+          "root_phase_count": 15,
+          "longest_root_wall": {
+            "phase": "prepaint",
+            "start_ms": 41.45691600000001,
+            "end_ms": 47.782083,
+            "wall_ms": 6.3251669999999995,
+            "thread_cpu_ms": 2.6155000000000004,
+            "cpu_start_ms": 1388.952875,
+            "cpu_end_ms": 1391.568375
+          },
+          "max_root_cpu_ms": 3.9125840000000003,
+          "longest_callback_cpu_gap": {
+            "start_ms": 38.728875,
+            "end_ms": 56.853375,
+            "wall_ms": 18.124499999999998,
+            "thread_cpu_ms": 10.702084000000013
+          },
+          "ui_slice_max_ms": 0.0635
+        },
+        {
+          "mode": "grid",
+          "entries": 10000,
+          "first_paint_ms": 14.8535,
+          "final_paint_ms": 71.83954200000001,
+          "input_due_to_focus_ms": null,
+          "input_dispatch_to_focus_ms": null,
+          "frame_interval_ms": {
+            "p50": 8.375792000000004,
+            "p95": 16.835209,
+            "p99": 16.835209,
+            "max": 16.835209
+          },
+          "heartbeat_interval_ms": {
+            "p50": 10.745624999999997,
+            "p95": 16.108,
+            "p99": 16.108,
+            "max": 16.108
+          },
+          "journal_lost": 0,
+          "root_phase_count": 45,
+          "longest_root_wall": {
+            "phase": "paint",
+            "start_ms": 11.648,
+            "end_ms": 15.348875,
+            "wall_ms": 3.7008750000000004,
+            "thread_cpu_ms": 1.698334,
+            "cpu_start_ms": 1411.436416,
+            "cpu_end_ms": 1413.13475
+          },
+          "max_root_cpu_ms": 1.796417,
+          "longest_callback_cpu_gap": {
+            "start_ms": 7.2619169999999995,
+            "end_ms": 24.09675,
+            "wall_ms": 16.834833,
+            "thread_cpu_ms": 8.525666999999885
+          },
+          "ui_slice_max_ms": 0.22949999999999998
+        },
+        {
+          "mode": "grid",
+          "entries": 100000,
+          "first_paint_ms": 40.930084,
+          "final_paint_ms": 796.982917,
+          "input_due_to_focus_ms": 18.658416,
+          "input_dispatch_to_focus_ms": 17.433083,
+          "frame_interval_ms": {
+            "p50": 8.346749999999986,
+            "p95": 17.029792,
+            "p99": 31.63625,
+            "max": 31.63625
+          },
+          "heartbeat_interval_ms": {
+            "p50": 9.628916999999944,
+            "p95": 17.374415999999997,
+            "p99": 38.554083000000006,
+            "max": 38.554083000000006
+          },
+          "journal_lost": 0,
+          "root_phase_count": 381,
+          "longest_root_wall": {
+            "phase": "prepaint",
+            "start_ms": 50.317,
+            "end_ms": 65.199417,
+            "wall_ms": 14.882417,
+            "thread_cpu_ms": 1.5198749999999999,
+            "cpu_start_ms": 1476.496,
+            "cpu_end_ms": 1478.015875
+          },
+          "max_root_cpu_ms": 2.56025,
+          "longest_callback_cpu_gap": {
+            "start_ms": 17.175417,
+            "end_ms": 48.810834,
+            "wall_ms": 31.635417,
+            "thread_cpu_ms": 11.022167000000081
+          },
+          "ui_slice_max_ms": 3.6195839999999997
+        }
+      ]
+    }
+  ],
+  "thread_observations": {
+    "samples": [
+      {
+        "mode": "list",
+        "entries": 1000,
+        "max_gap_wall_ms": 244.17012499999998,
+        "max_gap_cpu_ms": 32.64208300000007,
+        "sampled_states_in_gap": {
+          "1": 23,
+          "3": 18,
+          "4": 1
+        },
+        "gap_pageins_first_last": [
+          1281,
+          1286
+        ],
+        "long_phases_with_observations": [
+          {
+            "phase": {
+              "phase": "paint",
+              "start_ms": 347.834791,
+              "end_ms": 360.204791,
+              "wall_ms": 12.370000000000001,
+              "thread_cpu_ms": 2.588917,
+              "cpu_start_ms": 435.79195799999997,
+              "cpu_end_ms": 438.380875
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267263515.417,
+                "end_unix_ms": 1796267263515.448,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 436915000,
+                "pageins": 1286
+              }
+            ],
+            "states": {
+              "1": 1
+            }
+          },
+          {
+            "phase": {
+              "phase": "prepaint",
+              "start_ms": 661.2982910000001,
+              "end_ms": 679.033583,
+              "wall_ms": 17.735292,
+              "thread_cpu_ms": 1.811625,
+              "cpu_start_ms": 479.75425,
+              "cpu_end_ms": 481.56587499999995
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267263843.239,
+                "end_unix_ms": 1796267263843.268,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 480780000,
+                "pageins": 1294
+              }
+            ],
+            "states": {
+              "1": 1
+            }
+          }
+        ]
+      },
+      {
+        "mode": "list",
+        "entries": 10000,
+        "max_gap_wall_ms": 76.495583,
+        "max_gap_cpu_ms": 6.334124999999972,
+        "sampled_states_in_gap": {
+          "1": 3,
+          "3": 2
+        },
+        "gap_pageins_first_last": [
+          1323,
+          1323
+        ],
+        "long_phases_with_observations": [
+          {
+            "phase": {
+              "phase": "render",
+              "start_ms": 114.137042,
+              "end_ms": 132.080667,
+              "wall_ms": 17.943625,
+              "thread_cpu_ms": 0.479625,
+              "cpu_start_ms": 503.02262499999995,
+              "cpu_end_ms": 503.50225000000006
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267264065.13,
+                "end_unix_ms": 1796267264065.17,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 503042000,
+                "pageins": 1323
+              },
+              {
+                "unix_ms": 1796267264080.917,
+                "end_unix_ms": 1796267264082.464,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 503197000,
+                "pageins": 1323
+              }
+            ],
+            "states": {
+              "1": 2
+            }
+          }
+        ]
+      },
+      {
+        "mode": "list",
+        "entries": 100000,
+        "max_gap_wall_ms": 98.36024999999984,
+        "max_gap_cpu_ms": 9.743333000000007,
+        "sampled_states_in_gap": {
+          "1": 10,
+          "3": 18
+        },
+        "gap_pageins_first_last": [
+          1340,
+          1340
+        ],
+        "long_phases_with_observations": [
+          {
+            "phase": {
+              "phase": "prepaint",
+              "start_ms": 98.02075,
+              "end_ms": 112.181833,
+              "wall_ms": 14.161083,
+              "thread_cpu_ms": 1.389625,
+              "cpu_start_ms": 711.383166,
+              "cpu_end_ms": 712.772791
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267264837.643,
+                "end_unix_ms": 1796267264837.703,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 711428000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267264842.559,
+                "end_unix_ms": 1796267264842.591,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 711976000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267264851.309,
+                "end_unix_ms": 1796267264851.3438,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 712591000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 3
+            }
+          },
+          {
+            "phase": {
+              "phase": "request_layout",
+              "start_ms": 135.974083,
+              "end_ms": 146.667541,
+              "wall_ms": 10.693458,
+              "thread_cpu_ms": 1.886667,
+              "cpu_start_ms": 715.833666,
+              "cpu_end_ms": 717.7203330000001
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267264879.521,
+                "end_unix_ms": 1796267264879.553,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 716347000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267264882.767,
+                "end_unix_ms": 1796267264883.978,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 717400000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 2
+            }
+          },
+          {
+            "phase": {
+              "phase": "request_layout",
+              "start_ms": 358.829875,
+              "end_ms": 382.341416,
+              "wall_ms": 23.511541,
+              "thread_cpu_ms": 1.978291,
+              "cpu_start_ms": 781.5131250000001,
+              "cpu_end_ms": 783.4914160000001
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267265099.026,
+                "end_unix_ms": 1796267265099.0652,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 781935000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265106.405,
+                "end_unix_ms": 1796267265106.512,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 782803000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 2
+            }
+          },
+          {
+            "phase": {
+              "phase": "request_layout",
+              "start_ms": 400.61529099999996,
+              "end_ms": 416.390541,
+              "wall_ms": 15.775250000000002,
+              "thread_cpu_ms": 2.065584,
+              "cpu_start_ms": 787.930291,
+              "cpu_end_ms": 789.9958750000001
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267265145.632,
+                "end_unix_ms": 1796267265145.6692,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 788192000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265148.255,
+                "end_unix_ms": 1796267265148.286,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 788708000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265155.614,
+                "end_unix_ms": 1796267265155.695,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 789352000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 3
+            }
+          },
+          {
+            "phase": {
+              "phase": "prepaint",
+              "start_ms": 467.762791,
+              "end_ms": 482.214791,
+              "wall_ms": 14.452,
+              "thread_cpu_ms": 1.517042,
+              "cpu_start_ms": 804.289666,
+              "cpu_end_ms": 805.806708
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267265209.825,
+                "end_unix_ms": 1796267265209.8518,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 804957000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265221.597,
+                "end_unix_ms": 1796267265221.6262,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 805667000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 2
+            }
+          },
+          {
+            "phase": {
+              "phase": "prepaint",
+              "start_ms": 621.189291,
+              "end_ms": 636.076958,
+              "wall_ms": 14.887667,
+              "thread_cpu_ms": 1.2093340000000001,
+              "cpu_start_ms": 849.681416,
+              "cpu_end_ms": 850.89075
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267265364.821,
+                "end_unix_ms": 1796267265365.6692,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 850090000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265371.088,
+                "end_unix_ms": 1796267265371.1191,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 850280000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 2
+            }
+          },
+          {
+            "phase": {
+              "phase": "request_layout",
+              "start_ms": 676.4656249999999,
+              "end_ms": 701.953125,
+              "wall_ms": 25.4875,
+              "thread_cpu_ms": 2.391166,
+              "cpu_start_ms": 853.320125,
+              "cpu_end_ms": 855.711291
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267265417.082,
+                "end_unix_ms": 1796267265418.304,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 853486000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265424.333,
+                "end_unix_ms": 1796267265424.365,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 854290000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265430.767,
+                "end_unix_ms": 1796267265430.8071,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 854624000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265433.042,
+                "end_unix_ms": 1796267265433.4138,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 854853000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265439.377,
+                "end_unix_ms": 1796267265439.459,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 855135000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 5
+            }
+          },
+          {
+            "phase": {
+              "phase": "prepaint",
+              "start_ms": 945.155916,
+              "end_ms": 957.697583,
+              "wall_ms": 12.541666999999999,
+              "thread_cpu_ms": 1.240458,
+              "cpu_start_ms": 889.411875,
+              "cpu_end_ms": 890.652333
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267265697.108,
+                "end_unix_ms": 1796267265697.14,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 890498000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 1
+            }
+          },
+          {
+            "phase": {
+              "phase": "paint",
+              "start_ms": 957.810916,
+              "end_ms": 978.48925,
+              "wall_ms": 20.678334,
+              "thread_cpu_ms": 2.5455,
+              "cpu_start_ms": 890.744333,
+              "cpu_end_ms": 893.2898329999999
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267265700.9238,
+                "end_unix_ms": 1796267265710.45,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 892000000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 1
+            }
+          },
+          {
+            "phase": {
+              "phase": "paint",
+              "start_ms": 1041.964791,
+              "end_ms": 1059.0999160000001,
+              "wall_ms": 17.135125000000002,
+              "thread_cpu_ms": 1.205459,
+              "cpu_start_ms": 900.6995410000001,
+              "cpu_end_ms": 901.905
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267265787.916,
+                "end_unix_ms": 1796267265787.949,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 900903000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265791.5278,
+                "end_unix_ms": 1796267265791.562,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 901074000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265793.6792,
+                "end_unix_ms": 1796267265793.75,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 901103000,
+                "pageins": 1340
+              },
+              {
+                "unix_ms": 1796267265797.227,
+                "end_unix_ms": 1796267265797.262,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 901463000,
+                "pageins": 1340
+              }
+            ],
+            "states": {
+              "1": 4
+            }
+          },
+          {
+            "phase": {
+              "phase": "request_layout",
+              "start_ms": 1276.073041,
+              "end_ms": 1298.42825,
+              "wall_ms": 22.355209000000002,
+              "thread_cpu_ms": 2.531917,
+              "cpu_start_ms": 945.946458,
+              "cpu_end_ms": 948.478375
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267266017.258,
+                "end_unix_ms": 1796267266017.286,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 946091000,
+                "pageins": 1347
+              },
+              {
+                "unix_ms": 1796267266023.8342,
+                "end_unix_ms": 1796267266025.559,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 946792000,
+                "pageins": 1347
+              },
+              {
+                "unix_ms": 1796267266035.4,
+                "end_unix_ms": 1796267266035.4502,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 947336000,
+                "pageins": 1347
+              }
+            ],
+            "states": {
+              "1": 3
+            }
+          },
+          {
+            "phase": {
+              "phase": "request_layout",
+              "start_ms": 1544.9291249999999,
+              "end_ms": 1557.5591659999998,
+              "wall_ms": 12.630041,
+              "thread_cpu_ms": 2.950292,
+              "cpu_start_ms": 1034.741916,
+              "cpu_end_ms": 1037.692208
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267266289.975,
+                "end_unix_ms": 1796267266290.01,
+                "state": 1,
+                "flags": 0,
+                "cpu_ns": 1035745000,
+                "pageins": 1347
+              },
+              {
+                "unix_ms": 1796267266296.174,
+                "end_unix_ms": 1796267266296.21,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 1037391000,
+                "pageins": 1347
+              }
+            ],
+            "states": {
+              "1": 2
+            }
+          }
+        ]
+      },
+      {
+        "mode": "grid",
+        "entries": 1000,
+        "max_gap_wall_ms": 18.124499999999998,
+        "max_gap_cpu_ms": 10.702084000000013,
+        "sampled_states_in_gap": {
+          "3": 1,
+          "1": 4
+        },
+        "gap_pageins_first_last": [
+          1348,
+          1349
+        ],
+        "long_phases_with_observations": []
+      },
+      {
+        "mode": "grid",
+        "entries": 10000,
+        "max_gap_wall_ms": 16.834833,
+        "max_gap_cpu_ms": 8.525666999999885,
+        "sampled_states_in_gap": {
+          "1": 2,
+          "3": 3
+        },
+        "gap_pageins_first_last": [
+          1349,
+          1349
+        ],
+        "long_phases_with_observations": []
+      },
+      {
+        "mode": "grid",
+        "entries": 100000,
+        "max_gap_wall_ms": 31.635417,
+        "max_gap_cpu_ms": 11.022167000000081,
+        "sampled_states_in_gap": {
+          "1": 7,
+          "3": 1
+        },
+        "gap_pageins_first_last": [
+          1349,
+          1349
+        ],
+        "long_phases_with_observations": [
+          {
+            "phase": {
+              "phase": "prepaint",
+              "start_ms": 50.317,
+              "end_ms": 65.199417,
+              "wall_ms": 14.882417,
+              "thread_cpu_ms": 1.5198749999999999,
+              "cpu_start_ms": 1476.496,
+              "cpu_end_ms": 1478.015875
+            },
+            "observations": [
+              {
+                "unix_ms": 1796267267302.669,
+                "end_unix_ms": 1796267267302.99,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 1476934000,
+                "pageins": 1349
+              },
+              {
+                "unix_ms": 1796267267306.397,
+                "end_unix_ms": 1796267267306.437,
+                "state": 1,
+                "flags": 1,
+                "cpu_ns": 1477024000,
+                "pageins": 1349
+              }
+            ],
+            "states": {
+              "1": 2
+            }
+          }
+        ]
+      }
+    ],
+    "cpu_alignment_checked": 414,
+    "cpu_alignment_passed": 414,
+    "last_sample_after_final_phase_ms": 84.056396484375,
+    "sampler_stop": "ESRCH after final measured phase and normal app exit",
+    "raw_sampler_error": "proc_pidinfo returned 0, errno=3"
+  }
+}

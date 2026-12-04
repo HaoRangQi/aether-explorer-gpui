@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/plans/2026-12-04-settings-finish.md",
+    "docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-04-settings-finish/impact-statement-draft.json",
+  "compatPlan": "旧profile字段与公开JSON合同保留；schema1/2/3一致性备份后升级4，旧二进制需独立恢复profile",
+  "retirementPlan": "old-Help-dialog-and-hardcoded-keymap-retired;schema-recovery-retained",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-04-settings-finish/evidence-bundle-draft-settings-final-validation.json"
+  ]
+}

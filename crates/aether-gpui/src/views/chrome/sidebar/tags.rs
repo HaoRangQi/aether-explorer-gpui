@@ -8,12 +8,14 @@ use std::collections::HashMap;
 struct TagSnapshot {
     tags: Vec<String>,
     assignments: HashMap<Location, Vec<String>>,
+    favorites: std::collections::HashSet<Location>,
 }
 
 impl SidebarState {
     fn receive_tags(&mut self, snapshot: TagSnapshot) {
         self.tags = snapshot.tags;
         self.assignments = snapshot.assignments;
+        self.favorites = snapshot.favorites;
     }
 }
 
@@ -28,8 +30,15 @@ impl Explorer {
         self.job(
             move || {
                 Ok(TagSnapshot {
-                    tags: store.all_tags().map_err(|error| error.to_string())?,
-                    assignments: store.tag_assignments().map_err(|error| error.to_string())?,
+                    tags: store.all_tags().map_err(crate::i18n::UiError::from)?,
+                    assignments: store
+                        .tag_assignments()
+                        .map_err(crate::i18n::UiError::from)?,
+                    favorites: store
+                        .favorites()
+                        .map_err(crate::i18n::UiError::from)?
+                        .into_iter()
+                        .collect(),
                 })
             },
             move |this, result, _| {
@@ -89,7 +98,7 @@ impl Explorer {
             move || {
                 let before = locations
                     .iter()
-                    .map(|location| store.tags_for(location).map_err(|error| error.to_string()))
+                    .map(|location| store.tags_for(location).map_err(crate::i18n::UiError::from))
                     .collect::<Result<Vec<_>, _>>()?;
                 let updates = locations
                     .into_iter()
@@ -97,7 +106,11 @@ impl Explorer {
                     .collect::<Vec<_>>();
                 for (index, (location, tags)) in updates.iter().enumerate() {
                     store.assign_tags(location, tags).map_err(|error| {
-                        format!("已更新 {index}/{} 项的标签：{error}", updates.len())
+                        crate::i18n::UiError::Partial {
+                            completed: index,
+                            total: updates.len(),
+                            error,
+                        }
                     })?;
                 }
                 Ok(updates)

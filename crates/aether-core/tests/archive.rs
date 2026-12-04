@@ -16,6 +16,138 @@ fn make_zip(path: &Path, entries: &[(&str, &[u8])]) {
     }
     zip.finish().unwrap();
 }
+
+#[test]
+fn extraction_keep_both_preserves_originals_and_undo_removes_only_new_outputs() {
+    let root = tempfile::tempdir().unwrap();
+    let out = root.path().join("out");
+    std::fs::create_dir_all(out.join("folder")).unwrap();
+    std::fs::write(out.join("same.txt"), b"original").unwrap();
+    std::fs::write(out.join("folder/old.txt"), b"old").unwrap();
+    let archive = root.path().join("data.zip");
+    make_zip(
+        &archive,
+        &[("same.txt", b"new"), ("folder/new.txt", b"nested")],
+    );
+    let store = Store::open_memory().unwrap();
+    let trash = TestTrash::new();
+    for suffix in [" copy", " copy 2"] {
+        let plan = prepare_operation(
+            FileOperation::Extract {
+                archive: archive.clone(),
+                output_dir: out.clone(),
+            },
+            ConflictStrategy::KeepBoth,
+        )
+        .unwrap()
+        .confirm();
+        let result = execute_recorded_operation(
+            &store,
+            &plan,
+            &TestAtomic,
+            &trash,
+            &Default::default(),
+            "manual",
+            "Extract",
+        )
+        .unwrap();
+        assert_eq!(result.state, TaskState::Succeeded, "{result:?}");
+        assert_eq!(
+            std::fs::read(out.join(format!("same{suffix}.txt"))).unwrap(),
+            b"new"
+        );
+        assert_eq!(
+            std::fs::read(out.join(format!("folder{suffix}/new.txt"))).unwrap(),
+            b"nested"
+        );
+    }
+    let record = store.latest_undoable_history().unwrap().unwrap();
+    let undone = history::undo_session(
+        &store,
+        &record.id,
+        record.revision,
+        &TestAtomic,
+        &trash,
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(undone.status, "undone", "{undone:?}");
+    assert!(!out.join("same copy 2.txt").exists());
+    assert!(!out.join("folder copy 2").exists());
+    assert_eq!(std::fs::read(out.join("same.txt")).unwrap(), b"original");
+    assert_eq!(std::fs::read(out.join("folder/old.txt")).unwrap(), b"old");
+    assert_eq!(
+        std::fs::read(out.join("folder copy/new.txt")).unwrap(),
+        b"nested"
+    );
+}
+
+#[test]
+fn extraction_skip_and_replace_apply_to_whole_top_level_items() {
+    for strategy in [ConflictStrategy::Skip, ConflictStrategy::Replace] {
+        let root = tempfile::tempdir().unwrap();
+        let out = root.path().join("out");
+        std::fs::create_dir(&out).unwrap();
+        std::fs::write(out.join("same.txt"), b"original").unwrap();
+        let archive = root.path().join("data.zip");
+        make_zip(&archive, &[("same.txt", b"new"), ("fresh.txt", b"fresh")]);
+        let plan = prepare_operation(
+            FileOperation::Extract {
+                archive,
+                output_dir: out.clone(),
+            },
+            strategy,
+        )
+        .unwrap()
+        .confirm();
+        let result = execute_operation(&plan, &TestAtomic, &TestTrash::new(), &Default::default());
+        assert_eq!(result.state, TaskState::Succeeded, "{result:?}");
+        assert_eq!(std::fs::read(out.join("fresh.txt")).unwrap(), b"fresh");
+        assert_eq!(
+            std::fs::read(out.join("same.txt")).unwrap(),
+            if strategy == ConflictStrategy::Skip {
+                b"original".as_slice()
+            } else {
+                b"new".as_slice()
+            }
+        );
+        assert_eq!(
+            result.effects[0].overwritten,
+            strategy == ConflictStrategy::Replace
+        );
+    }
+}
+
+#[test]
+fn extraction_replace_rejects_a_destination_changed_after_confirmation() {
+    let root = tempfile::tempdir().unwrap();
+    let out = root.path().join("out");
+    std::fs::create_dir(&out).unwrap();
+    std::fs::write(out.join("same.txt"), b"original").unwrap();
+    let archive = root.path().join("data.zip");
+    make_zip(&archive, &[("same.txt", b"new")]);
+    let plan = prepare_operation(
+        FileOperation::Extract {
+            archive,
+            output_dir: out.clone(),
+        },
+        ConflictStrategy::Replace,
+    )
+    .unwrap()
+    .confirm();
+    std::fs::rename(out.join("same.txt"), out.join("original.txt")).unwrap();
+    std::fs::write(out.join("same.txt"), b"other writer").unwrap();
+    let result = execute_operation(&plan, &TestAtomic, &TestTrash::new(), &Default::default());
+    assert_eq!(result.state, TaskState::Failed);
+    assert_eq!(
+        result.effects[0].error.as_ref().unwrap().kind,
+        AppErrorKind::SourceChanged
+    );
+    assert_eq!(
+        std::fs::read(out.join("same.txt")).unwrap(),
+        b"other writer"
+    );
+}
 #[test]
 fn parent_segment_never_overwrites_victim() {
     let root = tempfile::tempdir().unwrap();

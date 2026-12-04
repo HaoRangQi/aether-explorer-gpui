@@ -1,8 +1,16 @@
 pub mod categories;
+pub mod closed_tabs;
+pub mod directory_delivery;
+pub mod directory_entries;
+pub(crate) mod directory_projection;
+pub mod dual_pane;
 pub mod extensions;
+pub(crate) mod file_trays;
 pub mod interaction;
 pub mod layout;
+pub(crate) mod list_columns;
 pub mod projection;
+pub mod quick_jump;
 pub mod remotes;
 pub mod selection;
 pub(crate) mod tab_transfer;
@@ -24,8 +32,10 @@ pub enum ViewMode {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
+    Home,
     Files,
     Storage,
+    ExternalVolumes,
     History,
     Settings,
 }
@@ -40,12 +50,16 @@ pub enum LoadState {
 pub struct Pane {
     pub id: u64,
     pub location: Location,
+    pub browser_index: usize,
     pub category_filter: Option<categories::Filter>,
+    pub(crate) category_scope: Option<categories::Scope>,
+    pub access_denied: bool,
     pub generation: u64,
     pub cancel: CancelToken,
-    pub entries: Arc<Vec<FileEntry>>,
+    pub entries: Arc<directory_entries::DirectoryEntries>,
     pub projected: projection::Projection,
     pub projection_metadata: projection::ProjectionMetadata,
+    pub(crate) projection_queue: directory_projection::ProjectionQueue,
     pub selection: Selection<EntryKey>,
     pub loading: LoadState,
     pub scroll: gpui_kit::UniformListScrollHandle,
@@ -54,17 +68,22 @@ pub struct Pane {
     pub scroll_mode: ViewMode,
     pub scroll_columns: usize,
     pub scroll_pitch: f32,
+    pub grid_metrics: layout::GridMetrics,
+    pub grid_layout: Option<layout::GridLayout>,
+    pub grouped_grid_scroll: gpui_kit::ListState,
     pub pending_anchor: Option<ScrollAnchor>,
     // Result tabs can show hidden outputs until navigation creates a new pane.
     pub reveal_hidden: bool,
     pub(crate) result_reveal: Option<transfer_target::ResultReveal>,
+    directory_read_active: bool,
+    watcher_refresh_pending: bool,
 }
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct ScrollAnchor {
     pub key: EntryKey,
     pub offset: f32,
 }
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct SavedPane {
     selection: Selection<EntryKey>,
     anchor: Option<ScrollAnchor>,
@@ -73,13 +92,17 @@ impl Pane {
     pub fn new(id: u64, location: Location) -> Self {
         Self {
             id,
+            browser_index: 0,
             location,
             category_filter: None,
+            category_scope: None,
+            access_denied: false,
             generation: 0,
             cancel: CancelToken::new(),
-            entries: Arc::new(Vec::new()),
+            entries: Arc::default(),
             projected: Default::default(),
             projection_metadata: Default::default(),
+            projection_queue: Default::default(),
             selection: Default::default(),
             loading: LoadState::Loading,
             scroll: gpui_kit::UniformListScrollHandle::new(),
@@ -88,16 +111,28 @@ impl Pane {
             scroll_mode: ViewMode::List,
             scroll_columns: 1,
             scroll_pitch: 40.,
+            grid_metrics: Default::default(),
+            grid_layout: None,
+            grouped_grid_scroll: gpui_kit::ListState::new(
+                0,
+                gpui_kit::ListAlignment::Top,
+                gpui_kit::px(320.),
+            ),
             pending_anchor: None,
             reveal_hidden: false,
             result_reveal: None,
+            directory_read_active: false,
+            watcher_refresh_pending: false,
         }
     }
     pub fn begin(&mut self, tab_id: u64) -> RequestKey {
         self.cancel.cancel();
         self.cancel = CancelToken::new();
         self.generation += 1;
+        self.projection_queue.reset();
         self.loading = LoadState::Loading;
+        self.directory_read_active = true;
+        self.watcher_refresh_pending = false;
         let key = RequestKey {
             tab_id,
             pane_id: self.id,
@@ -108,7 +143,24 @@ impl Pane {
         }
         key
     }
+    /// Records a watcher invalidation without cancelling the current directory read.
+    /// Returns true when the caller should wait for that read to finish.
+    pub fn defer_watcher_refresh(&mut self) -> bool {
+        if !self.directory_read_active {
+            return false;
+        }
+        self.watcher_refresh_pending = true;
+        true
+    }
+    /// Marks the active read finished and returns whether one trailing refresh is required.
+    pub fn finish_directory_read(&mut self) -> bool {
+        self.directory_read_active = false;
+        std::mem::take(&mut self.watcher_refresh_pending)
+    }
     pub fn selected_entries(&self) -> Vec<FileEntry> {
+        if self.selection.selected.is_empty() {
+            return Vec::new();
+        }
         self.entries
             .iter()
             .filter(|entry| self.selection.selected.contains(&entry.key))
@@ -119,7 +171,16 @@ impl Pane {
         if let Some(anchor) = &self.pending_anchor {
             return Some(anchor.clone());
         }
-        let offset = -f32::from(self.scroll.0.borrow().base_handle.offset().y);
+        let offset = -f32::from(self.scroll_offset().y);
+        if self.uses_grouped_grid() {
+            let layout = self.grid_layout.as_ref()?;
+            let row = layout.row_at_offset(offset);
+            let index = layout.first_item_at(row)?;
+            return Some(ScrollAnchor {
+                key: self.projected.keys.get(index)?.clone(),
+                offset: offset - layout.tops[layout.positions[index].row],
+            });
+        }
         let row = (offset / self.scroll_pitch).floor().max(0.) as usize;
         let key = if self.scroll_mode == ViewMode::Grid {
             self.projected
@@ -141,11 +202,99 @@ impl Pane {
             offset: offset % self.scroll_pitch,
         })
     }
+    pub(crate) fn set_projection(&mut self, projected: projection::Projection) {
+        if self.scroll_mode == ViewMode::Grid && self.pending_anchor.is_none() {
+            self.pending_anchor = self.scroll_anchor();
+        }
+        self.projected = projected;
+        self.grid_layout = None;
+    }
+
+    pub fn uses_grouped_grid(&self) -> bool {
+        self.scroll_mode == ViewMode::Grid
+            && self
+                .grid_layout
+                .as_ref()
+                .is_some_and(|layout| layout.grouped)
+    }
+
+    pub fn scroll_viewport(&self) -> gpui_kit::Bounds<gpui_kit::Pixels> {
+        if self.uses_grouped_grid() {
+            self.grouped_grid_scroll.viewport_bounds()
+        } else {
+            self.scroll.0.borrow().base_handle.bounds()
+        }
+    }
+
+    pub fn scroll_offset(&self) -> gpui_kit::Point<gpui_kit::Pixels> {
+        if self.uses_grouped_grid() {
+            let position = self.grouped_grid_scroll.logical_scroll_top();
+            let layout = self.grid_layout.as_ref().unwrap();
+            let top = layout
+                .tops
+                .get(position.item_ix)
+                .copied()
+                .unwrap_or(layout.height);
+            gpui_kit::point(
+                gpui_kit::px(0.),
+                -(gpui_kit::px(top) + position.offset_in_item),
+            )
+        } else {
+            self.scroll.0.borrow().base_handle.offset()
+        }
+    }
+
+    pub fn set_scroll_offset(&self, offset: gpui_kit::Point<gpui_kit::Pixels>) {
+        if self.uses_grouped_grid() {
+            let layout = self.grid_layout.as_ref().unwrap();
+            let maximum = (layout.height - f32::from(self.scroll_viewport().size.height)).max(0.);
+            let offset = (-f32::from(offset.y)).clamp(0., maximum);
+            let row = layout.row_at_offset(offset);
+            self.grouped_grid_scroll.scroll_to(gpui_kit::ListOffset {
+                item_ix: row,
+                offset_in_item: gpui_kit::px(offset - layout.tops.get(row).copied().unwrap_or(0.)),
+            });
+        } else {
+            let scroll = self.scroll.0.borrow();
+            scroll.base_handle.set_offset(gpui_kit::point(
+                offset.x,
+                offset
+                    .y
+                    .min(gpui_kit::px(0.))
+                    .max(-scroll.base_handle.max_offset().y),
+            ));
+        }
+    }
+
+    pub fn prepare_grid(&mut self, metrics: layout::GridMetrics, header_height: f32) {
+        let changed = self.grid_metrics != metrics
+            || self
+                .grid_layout
+                .as_ref()
+                .is_none_or(|layout| layout.header_height != header_height);
+        if changed && self.pending_anchor.is_none() && !self.directory_read_active {
+            self.pending_anchor = self.scroll_anchor().map(|mut anchor| {
+                anchor.offset = 0.;
+                anchor
+            });
+        }
+        if changed {
+            self.grid_layout = Some(layout::GridLayout::new(
+                &self.projected.rows,
+                metrics,
+                header_height,
+            ));
+            self.grouped_grid_scroll
+                .reset(self.grid_layout.as_ref().unwrap().rows.len());
+        }
+        self.grid_metrics = metrics;
+        self.prepare_scroll(ViewMode::Grid, metrics.columns, metrics.pitch());
+    }
     pub fn prepare_scroll(&mut self, mode: ViewMode, columns: usize, pitch: f32) {
         let changed = self.scroll_mode != mode
             || self.scroll_columns != columns
             || self.scroll_pitch != pitch;
-        if changed && self.pending_anchor.is_none() {
+        if changed && self.pending_anchor.is_none() && !self.directory_read_active {
             self.pending_anchor = self.scroll_anchor().map(|mut anchor| {
                 anchor.offset = 0.;
                 anchor
@@ -154,26 +303,9 @@ impl Pane {
         self.scroll_mode = mode;
         self.scroll_columns = columns;
         self.scroll_pitch = pitch;
-        if let Some(anchor) = self.pending_anchor.as_ref() {
-            let row = if mode == ViewMode::Grid {
-                self.projected
-                    .keys
-                    .iter()
-                    .position(|key| key == &anchor.key)
-                    .map(|index| index / columns.max(1))
-            } else {
-                self.projected.rows.iter().position(|row| matches!(row, projection::Row::Entry(index) if self.entries[*index].key == anchor.key))
-            };
-            if let Some(row) = row {
-                self.scroll
-                    .0
-                    .borrow()
-                    .base_handle
-                    .set_offset(gpui_kit::point(
-                        gpui_kit::px(0.),
-                        gpui_kit::px(-(row as f32 * pitch + anchor.offset)),
-                    ));
-                self.pending_anchor = None;
+        if self.pending_anchor.is_some() {
+            if !self.directory_read_active {
+                self.restore_scroll_anchor();
             }
         } else if changed {
             self.scroll
@@ -181,6 +313,53 @@ impl Pane {
                 .borrow()
                 .base_handle
                 .set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)));
+        }
+    }
+
+    pub(crate) fn restore_scroll_anchor(&mut self) {
+        if self.scroll_mode == ViewMode::Grid && self.grid_layout.is_none() {
+            return;
+        }
+        // 只在稳定投影上定位，枚举序中的同一文件可能在完全不同的行。
+        let Some(anchor) = self.pending_anchor.take() else {
+            return;
+        };
+        if self.uses_grouped_grid() {
+            if let Some(index) = self
+                .projected
+                .keys
+                .iter()
+                .position(|key| key == &anchor.key)
+            {
+                let layout = self.grid_layout.as_ref().unwrap();
+                let row = layout.positions[index].row;
+                let offset = (layout.tops[row] + anchor.offset).max(0.);
+                let top_row = layout.row_at_offset(offset);
+                self.grouped_grid_scroll.scroll_to(gpui_kit::ListOffset {
+                    item_ix: top_row,
+                    offset_in_item: gpui_kit::px(offset - layout.tops[top_row]),
+                });
+            }
+            return;
+        }
+        let row = if self.scroll_mode == ViewMode::Grid {
+            self.projected
+                .keys
+                .iter()
+                .position(|key| key == &anchor.key)
+                .map(|index| index / self.scroll_columns.max(1))
+        } else {
+            self.projected.rows.iter().position(|row| matches!(row, projection::Row::Entry(index) if self.entries[*index].key == anchor.key))
+        };
+        if let Some(row) = row {
+            self.scroll
+                .0
+                .borrow()
+                .base_handle
+                .set_offset(gpui_kit::point(
+                    gpui_kit::px(0.),
+                    gpui_kit::px(-(row as f32 * self.scroll_pitch + anchor.offset)),
+                ));
         }
     }
 }
@@ -193,17 +372,11 @@ impl Drop for Pane {
 
 pub struct Tab {
     pub id: u64,
+    pub home: bool,
     pub panes: Vec<Pane>,
-    pub active_pane: usize,
-    pub mode: ViewMode,
-    pub query: String,
-    pub sort: projection::Sort,
-    pub group: projection::Group,
-    pub descending: bool,
-    pub history: Vec<Location>,
-    pub history_index: usize,
+    pub browsers: Vec<dual_pane::Browser>,
+    pub active_browser: usize,
     pub next_pane_id: u64,
-    pub saved_panes: std::collections::HashMap<Location, SavedPane>,
     pub show_checkboxes: bool,
     pub show_indices: bool,
 }
@@ -212,60 +385,79 @@ impl Tab {
         let id = NEXT_TAB.fetch_add(1, Ordering::Relaxed);
         Self {
             id,
+            home: false,
             panes: vec![Pane::new(1, location.clone())],
-            active_pane: 0,
-            mode: ViewMode::List,
-            query: String::new(),
-            sort: projection::Sort::Name,
-            group: projection::Group::None,
-            descending: false,
-            history: vec![location],
-            history_index: 0,
+            browsers: vec![dual_pane::Browser::new(location, 1, ViewMode::List)],
+            active_browser: 0,
             next_pane_id: 2,
-            saved_panes: Default::default(),
             show_checkboxes: false,
             show_indices: false,
         }
     }
     pub fn pane(&self) -> &Pane {
-        &self.panes[self.active_pane]
+        &self.panes[self.active_pane()]
     }
     pub fn pane_mut(&mut self) -> &mut Pane {
-        &mut self.panes[self.active_pane]
+        let index = self.active_pane();
+        &mut self.panes[index]
     }
     pub fn title(&self) -> String {
-        location_title(&self.panes[0].location)
+        if self.home {
+            return "首页".into();
+        }
+        location_title(
+            &self.panes[if self.is_dual() {
+                self.active_pane()
+            } else {
+                0
+            }]
+            .location,
+        )
     }
     pub fn navigate(&mut self, location: Location, add_history: bool) {
+        self.home = false;
         let pane = self.pane();
-        self.saved_panes.insert(
-            pane.location.clone(),
-            SavedPane {
-                selection: pane.selection.clone(),
-                anchor: pane.scroll_anchor(),
-            },
-        );
-        if add_history && self.history[self.history_index] != location {
-            self.history.truncate(self.history_index + 1);
-            self.history.push(location.clone());
-            self.history_index += 1;
+        let saved_location = pane.location.clone();
+        let saved = SavedPane {
+            selection: pane.selection.clone(),
+            anchor: pane.scroll_anchor(),
+        };
+        let browser = self.browser_mut();
+        browser.saved_panes.insert(saved_location, saved);
+        if add_history {
+            browser.record(location.clone());
         }
-        let generation = self.panes[0].generation;
-        self.panes = vec![Pane::new(1, location)];
-        self.panes[0].generation = generation;
-        if let Some(saved) = self.saved_panes.get(&self.panes[0].location) {
-            self.panes[0].selection = saved.selection.clone();
-            self.panes[0].pending_anchor = saved.anchor.clone();
+        let index = self.active_pane();
+        let mut pane = Pane::new(self.panes[index].id, location);
+        pane.browser_index = self.active_browser;
+        pane.generation = self.panes[index].generation;
+        if let Some(saved) = self.browser().saved_panes.get(&pane.location) {
+            pane.selection = saved.selection.clone();
+            pane.pending_anchor = saved.anchor.clone();
         }
-        self.active_pane = 0;
+        self.panes[index] = pane;
+        self.retain_current_browser_pane();
     }
     pub fn expand_column(&mut self, parent: usize, location: Location) -> usize {
-        self.panes.truncate(parent + 1);
+        let browser = self.panes[parent].browser_index;
+        let parent_id = self.panes[parent].id;
+        let mut past_parent = false;
+        self.panes.retain(|pane| {
+            if pane.browser_index != browser {
+                return true;
+            }
+            let keep = !past_parent;
+            past_parent |= pane.id == parent_id;
+            keep
+        });
         let id = self.next_pane_id;
         self.next_pane_id += 1;
-        self.panes.push(Pane::new(id, location));
-        self.active_pane = parent + 1;
-        self.active_pane
+        let mut pane = Pane::new(id, location);
+        pane.browser_index = browser;
+        self.panes.push(pane);
+        self.browsers[browser].active_pane = id;
+        self.active_browser = browser;
+        self.active_pane()
     }
     pub fn accepts(&self, key: RequestKey) -> bool {
         self.id == key.tab_id

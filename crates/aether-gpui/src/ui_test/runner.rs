@@ -11,17 +11,51 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+mod ai_settings;
+mod ai_wave;
 mod category_settings;
+mod closed_tabs;
+mod dialog_history;
+mod directory_gestures;
+mod directory_responsiveness;
+mod dual_pane;
+mod duplicate_tab;
+mod file_trays;
+mod file_windows;
+mod global_types;
+mod grid_media;
+mod grouped_grid;
+mod home;
+mod list_columns;
+mod localization;
+mod md3_settings;
+mod native_experience;
 mod native_menus;
 mod native_pickers;
+mod native_share;
 mod notices;
 mod open_with;
+mod operation_guide;
 mod operation_review;
+mod paste_undo;
+mod permanent_delete;
 mod polish;
+mod preview;
+mod provider_models;
+mod quick_jump;
 mod quick_transfer;
+mod review_fixes;
+mod settings_controls;
+mod settings_customization;
+mod settings_density;
+mod storage;
 mod tab_windows;
+mod terminal_scripts;
+mod theme_layout;
+mod theme_menus;
 mod theme_sidebar;
 mod tooltips;
+mod ui_followups;
 mod zoom;
 
 struct Started;
@@ -62,18 +96,60 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,
+            Ok("directory-gestures") => directory_gestures::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,
+            Ok("storage") => storage::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("paste-undo") => paste_undo::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("provider-models") => provider_models::run(handle, &entity, &mut completed, cx).await,
+            Ok("ai-wave") => ai_wave::run(handle, &entity, &mut completed, cx).await,
+            Ok("provider-magpie") => provider_models::magpie(handle, &entity, &mut completed, cx).await,
+            Ok("localization") => localization::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("provider-priority") => localization::providers(handle, &entity, &mut completed, cx).await,
+            Ok("ui-followups") => ui_followups::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("native-menus") => native_menus::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("native-experience") => native_experience::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("dialog-history") => dialog_history::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("permanent-delete") => permanent_delete::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("home") => home::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("grid-media") => grid_media::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("preview") => preview::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("list-columns") => list_columns::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("list-columns-reload") => list_columns::reload(handle, &entity, &mut completed, cx).await,
             Ok("theme-sidebar") => theme_sidebar::run(handle, &entity, &mut completed, cx).await,
             Ok("theme-sidebar-reload") => theme_sidebar::reload(handle, &entity, &mut completed, cx).await,
             Ok("open-with") => open_with::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("open-with-icons") => open_with::icons(handle, &entity, &root, &mut completed, cx).await,
             Ok("open-with-placement") => open_with::placement(handle, &entity, &root, &mut completed, cx).await,
             Ok("category-settings") => category_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("global-types") => global_types::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("md3-settings") => md3_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-controls") => settings_controls::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-customization") => settings_customization::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-customization-reload") => settings_customization::reload(handle, &entity, &mut completed, cx).await,
+            Ok("terminal-scripts") => terminal_scripts::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("terminal-scripts-reload") => terminal_scripts::reload(handle, &entity, &mut completed, cx).await,
+            Ok("duplicate-tab") => duplicate_tab::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("ai-settings") => ai_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("ai-settings-reload") => ai_settings::reload(handle, &entity, &mut completed, cx).await,
+            Ok("settings-density") => settings_density::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("theme-coherence") => theme_menus::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("theme-coherence-layout") => theme_layout::run(handle, &entity, &mut completed, cx).await,
+            Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("native-pickers") => native_pickers::run(handle, &entity, &mut completed, cx).await,
+            Ok("native-share") => native_share::run(handle, &entity, &mut completed, cx).await,
             Ok("notices") => notices::run(handle, &entity, &mut completed, cx).await,
             Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("quick-jump") => quick_jump::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("new-tab-button") => tab_windows::new_tab_button::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("closed-tabs") => closed_tabs::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("dual-pane") => dual_pane::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("file-trays") => file_trays::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("file-windows") => file_windows::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("file-trays-reload") => file_trays::reload(handle, &entity, &mut completed, cx).await,
             Ok("window-landing") => tab_windows::window_landing::run(handle, &entity, &mut completed, cx).await,
             Ok("single-tab-transfer" | "single-tab-native") => tab_windows::single_tab_transfer::run(handle, &entity, &mut completed, cx).await,
             Ok("zoom") => zoom::run(handle, &entity, &root, &mut completed, cx).await,
@@ -88,8 +164,11 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         let input = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("directory-responsiveness") => "Native macOS frame loop during directory navigation",
             Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
             Ok("native-menus") => "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",
+            Ok("native-share") => "GPUI selection setup; AppKit postEvent toolbar clicks; real NSMenu item target dispatch; external native Escape cancels all three NSSharingServicePicker popovers; completion comes from the production delegate",
+            Ok("file-windows") => "Two native GPUI windows; dispatch_keystroke uses the macOS clipboard; dispatch_event drives application-local file dragging across windows; no OS dragging-session or hardware-pointer simulation",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
         };
         let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":input, "completed":completed, "error":error});
@@ -206,7 +285,11 @@ fn row(
             .iter()
             .find(|entry| entry.display_name == name)
             .map(|entry| entry.key.clone())?;
-        this.pointer.rows.borrow().get(&key).copied()
+        this.pointer
+            .rows
+            .borrow()
+            .get(&(this.tab().pane().id, key))
+            .copied()
     })?
     .with_context(|| format!("row {name} is not rendered"))?;
     pointer(handle, bounds.center(), modifiers, clicks, cx)
@@ -267,6 +350,24 @@ async fn confirm(
     click(handle, "dialog-confirm", cx)?;
     wait(handle, entity, cx, "operation completion", |this| {
         this.dialog.is_none()
+            && this
+                .services
+                .tasks
+                .snapshot()
+                .iter()
+                .all(|task| task.state.is_terminal())
+    })
+    .await
+}
+
+async fn direct_complete(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "direct operation completion", |this| {
+        !this.dialog_busy
+            && this.dialog.is_none()
             && this
                 .services
                 .tasks
@@ -397,7 +498,7 @@ async fn run(
     row(handle, entity, "child.txt", Modifiers::default(), 1, cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
-            this.tab().active_pane == 1
+            this.tab().active_pane() == 1
                 && this
                     .tab()
                     .panes
@@ -466,7 +567,9 @@ async fn run(
         entity,
         cx,
         "clear button restores the file list",
-        |this| this.tab().query.is_empty() && this.tab().pane().projected.indices.len() == 5,
+        |this| {
+            this.tab().browser().query.is_empty() && this.tab().pane().projected.indices.len() == 5
+        },
     )
     .await?;
     completed.push("search-clear-button-restores-unfiltered-list");
@@ -515,10 +618,12 @@ async fn run(
 
     key(handle, "escape", cx)?;
     click(handle, "more-actions", cx)?;
-    key(handle, "home", cx)?; // Open this directory in a new tab.
-    key(handle, "down", cx)?; // Open this directory in a new window.
-    key(handle, "down", cx)?; // First item in the create group: New folder.
-    key(handle, "enter", cx)?;
+    theme_menus::activate_action(
+        handle,
+        crate::views::file_actions::FileAction::NewFolder,
+        cx,
+    )
+    .await?;
     let focused_when_opened = inspect(handle, entity, cx, |this, window, cx| {
         this.form["name"]
             .read(cx)
@@ -549,6 +654,7 @@ async fn run(
             );
         }
     }
+    key(handle, "cmd-a", cx)?;
     text(handle, "created-by-ui", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, cx| this.input("name", cx)
@@ -556,12 +662,15 @@ async fn run(
         "dialog input did not accept typed text"
     );
     click(handle, "dialog-confirm", cx)?;
-    confirm(handle, entity, cx).await?;
+    wait(handle, entity, cx, "new-folder direct completion", |this| {
+        this.dialog.is_none() && root.join("created-by-ui").is_dir()
+    })
+    .await?;
     ensure!(
         root.join("created-by-ui").is_dir(),
         "folder was not created"
     );
-    completed.push("create-folder-preview-and-confirm");
+    completed.push("create-folder-directly-after-name");
 
     go(handle, entity, root, cx).await?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
@@ -576,13 +685,13 @@ async fn run(
     })
     .await?;
     key(handle, "cmd-v", cx)?;
-    confirm(handle, entity, cx).await?;
+    direct_complete(handle, entity, cx).await?;
     ensure!(
         std::fs::read(root.join("destination/alpha.txt"))?
             == std::fs::read(root.join("alpha.txt"))?,
         "copy bytes differ"
     );
-    completed.push("native-clipboard-copy-preview-confirm");
+    completed.push("native-clipboard-copy-executes-directly");
     key(handle, "cmd-v", cx)?;
     wait(handle, entity, cx, "conflict plan", |this| {
         this.dialog == Some(Dialog::Transfer) && !this.dialog_busy
@@ -608,12 +717,12 @@ async fn run(
     })
     .await?;
     key(handle, "cmd-v", cx)?;
-    confirm(handle, entity, cx).await?;
+    direct_complete(handle, entity, cx).await?;
     ensure!(
         !root.join("beta.txt").exists() && root.join("move-target/beta.txt").is_file(),
         "move did not complete"
     );
-    completed.push("native-clipboard-cut-move-confirm");
+    completed.push("native-clipboard-cut-move-executes-directly");
     click(handle, "history", cx)?;
     wait(handle, entity, cx, "history load", |this| {
         this.page == Page::History && !this.history_loading && !this.history_records.is_empty()
@@ -651,14 +760,14 @@ async fn run(
     go(handle, entity, root, cx).await?;
     key(handle, "cmd-2", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode()
             == ViewMode::Grid)?,
         "grid key failed"
     );
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     key(handle, "cmd-3", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().mode
+        inspect(handle, entity, cx, |this, _, _| this.tab().mode()
             == ViewMode::Columns)?,
         "columns key failed"
     );

@@ -32,13 +32,14 @@ pub struct ArchiveEntry {
     pub is_dir: bool,
 }
 fn zip_error(error: impl std::fmt::Display) -> AppError {
-    AppError::new(AppErrorKind::InvalidPath, format!("ZIP: {error}"))
+    AppError::new(AppErrorKind::InvalidPath, format!("ZIP: {error}")).with_code("archive.invalid")
 }
 fn limit() -> AppError {
     AppError::new(
         AppErrorKind::ResourceLimit,
         "Archive exceeds the approved extraction budget",
     )
+    .with_code("archive.limit")
 }
 
 pub fn list_zip(path: &Path, budget: ArchiveBudget) -> Result<Vec<ArchiveEntry>> {
@@ -62,15 +63,18 @@ fn validated_entries<R: Read + Seek>(
             .unix_mode()
             .is_some_and(|mode| mode & 0o170000 == 0o120000)
         {
-            return Err(zip_error("Symbolic-link entries are not extracted"));
+            return Err(
+                zip_error("Symbolic-link entries are not extracted").with_code("archive.symlink")
+            );
         }
         let name = normalize_name(&entry.name().map_err(zip_error)?)?;
         if seen.insert(name.clone(), entry.is_dir()).is_some() {
-            return Err(zip_error("Duplicate archive destination"));
+            return Err(zip_error("Duplicate archive destination").with_code("archive.duplicate"));
         }
         for prefix in parents(&name) {
             if seen.get(prefix) == Some(&false) {
-                return Err(zip_error("An archive file is also used as a directory"));
+                return Err(zip_error("An archive file is also used as a directory")
+                    .with_code("archive.duplicate"));
             }
         }
         if !entry.is_dir()
@@ -78,7 +82,8 @@ fn validated_entries<R: Read + Seek>(
                 .keys()
                 .any(|other| other.starts_with(&format!("{name}/")))
         {
-            return Err(zip_error("An archive file is also used as a directory"));
+            return Err(zip_error("An archive file is also used as a directory")
+                .with_code("archive.duplicate"));
         }
         total = total.checked_add(entry.size()).ok_or_else(limit)?;
         if entry.size() > budget.file_bytes || total > budget.total_bytes {
@@ -94,18 +99,24 @@ fn validated_entries<R: Read + Seek>(
 }
 fn normalize_name(name: &str) -> Result<String> {
     if name.is_empty() || name.starts_with('/') || name.contains('\0') || name.contains('\\') {
-        return Err(zip_error("Archive name is not a relative path"));
+        return Err(
+            zip_error("Archive name is not a relative path").with_code("archive.unsafe_path")
+        );
     }
     let mut segments = Vec::new();
     for component in name.split('/') {
         if component == ".." {
-            return Err(zip_error("Parent path components are forbidden"));
+            return Err(
+                zip_error("Parent path components are forbidden").with_code("archive.unsafe_path")
+            );
         }
         if component.is_empty() || component == "." {
             continue;
         }
         if segments.is_empty() && component.contains(':') {
-            return Err(zip_error("Drive-prefixed paths are forbidden"));
+            return Err(
+                zip_error("Drive-prefixed paths are forbidden").with_code("archive.unsafe_path")
+            );
         }
         segments.push(component);
     }

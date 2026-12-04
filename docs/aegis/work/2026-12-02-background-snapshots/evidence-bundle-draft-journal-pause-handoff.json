@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "journal-pause-handoff",
+  "type": "implementation-handoff",
+  "source": "crates/aether-gpui/src/ui_test/runner/directory_responsiveness/journal.rs",
+  "summary": "latency_analysis交付可选ui-profiler+JOURNAL探针，导航前collector、finalframe后正常yield、RAII还原trace，结构化TaskPoll/Draw/Present/PlatformSignal及lost。owner报告离线check/Clippy、2项helper测试、visual-test兼容check与定向fmt/diff通过；root读回feature和lock增量。用户要求暂停后未启动release/native或复验。",
+  "verifier": "latency_analysis窄验证交付；root暂停交接与依赖diff读回"
+}

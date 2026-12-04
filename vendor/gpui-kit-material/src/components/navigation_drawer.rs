@@ -426,7 +426,7 @@ impl DrawerRow {
                 div()
                     .flex_shrink_0()
                     .text_color(paint.label)
-                    .font_weight(FontWeight(label_scale.font_weight as f32))
+                    .font_weight(label_scale.resolved_font_weight())
                     .map(|text| type_role_sized(text, TypeRole::LabelLarge))
                     .child(text.clone())
                     .into_any_element(),
@@ -464,7 +464,7 @@ impl DrawerRow {
                     .whitespace_nowrap()
                     .text_ellipsis()
                     .text_color(paint.label)
-                    .font_weight(FontWeight(label_scale.font_weight as f32))
+                    .font_weight(label_scale.resolved_font_weight())
                     .map(|label| type_role_sized(label, TypeRole::LabelLarge))
                     .child(item.label().clone()),
             )

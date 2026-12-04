@@ -29,10 +29,33 @@ pub struct SidebarState {
     all_tags_open: bool,
     tags: Vec<String>,
     assignments: std::collections::HashMap<Location, Vec<String>>,
+    favorites: std::collections::HashSet<Location>,
     tags_updating: bool,
     tags_loading: bool,
     tags_error: Option<String>,
     tags_generation: u64,
+}
+
+impl SidebarState {
+    #[cfg(feature = "visual-test")]
+    pub(crate) fn projection_pending_for_test(&self) -> bool {
+        self.tags_loading
+    }
+
+    pub(crate) fn is_favorite(&self, location: &Location) -> bool {
+        self.favorites.contains(location)
+    }
+
+    pub(crate) fn tags_for(&self, location: &Location) -> &[String] {
+        self.assignments
+            .get(location)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn custom_tags(&self) -> Vec<String> {
+        model::custom_tags(&self.tags)
+    }
 }
 
 impl Default for SidebarState {
@@ -44,6 +67,7 @@ impl Default for SidebarState {
             all_tags_open: false,
             tags: Vec::new(),
             assignments: Default::default(),
+            favorites: Default::default(),
             tags_updating: false,
             tags_loading: false,
             tags_error: None,
@@ -63,13 +87,30 @@ mod defaults_tests {
             [false, true, true, true, false, false]
         );
     }
+
+    #[::core::prelude::v1::test]
+    fn tags_for_reads_only_the_requested_location() {
+        let mut sidebar = SidebarState::default();
+        let tagged = Location::Local("/tagged".into());
+        sidebar
+            .assignments
+            .insert(tagged.clone(), vec!["tag-red".into()]);
+        assert_eq!(sidebar.tags_for(&tagged), &["tag-red"]);
+        assert!(
+            sidebar
+                .tags_for(&Location::Local("/other".into()))
+                .is_empty()
+        );
+    }
 }
 
 #[derive(Clone)]
 enum Destination {
+    Home,
     Location(Location),
     Category(crate::state::categories::Filter),
     Storage,
+    ExternalVolumes,
     History,
     Remote,
     AllTags,
@@ -117,6 +158,7 @@ impl SidebarRow {
     }
     fn selected(&self, explorer: &Explorer) -> bool {
         match &self.destination {
+            Destination::Home => explorer.page == Page::Home,
             Destination::Location(location) => {
                 explorer.page == Page::Files
                     && explorer.tab().pane().category_filter.is_none()
@@ -127,6 +169,7 @@ impl SidebarRow {
                     && explorer.tab().pane().category_filter == Some(*filter)
             }
             Destination::Storage => explorer.page == Page::Storage,
+            Destination::ExternalVolumes => explorer.page == Page::ExternalVolumes,
             Destination::History => explorer.page == Page::History,
             Destination::AllTags => {
                 explorer.page == Page::Files
@@ -184,6 +227,12 @@ impl Explorer {
     fn sidebar_groups(&self) -> Vec<SidebarGroup> {
         let local = |suffix: &str| Location::Local(self.paths.home.join(suffix));
         let favorites = vec![
+            SidebarRow::action(
+                "sidebar-home",
+                "home",
+                self.t("首页", "Home"),
+                Destination::Home,
+            ),
             SidebarRow::place(
                 ("place", 0usize),
                 "star",
@@ -285,11 +334,11 @@ impl Explorer {
                 "Macintosh HD".into(),
                 Location::Local("/".into()),
             ),
-            SidebarRow::place(
+            SidebarRow::action(
                 "volumes",
                 "usb",
                 self.t("外置磁盘", "External volumes"),
-                Location::Local("/Volumes".into()),
+                Destination::ExternalVolumes,
             ),
         ];
         let mut remote = vec![SidebarRow::action(
@@ -318,8 +367,8 @@ impl Explorer {
                 rows: favorites,
             },
             SidebarGroup {
-                zh: "当前范围 · 类型",
-                en: "TYPES IN THIS LOCATION",
+                zh: "类型",
+                en: "TYPES",
                 rows: self.category_sidebar_rows(),
             },
             SidebarGroup {
@@ -352,10 +401,15 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         match destination {
+            Destination::Home => self.show_home(window, cx),
             Destination::Location(location) => self.navigate(location.clone(), window, cx),
             Destination::Category(filter) => self.toggle_category_filter(Some(*filter), window, cx),
-            Destination::Storage => {
-                self.page = Page::Storage;
+            Destination::Storage | Destination::ExternalVolumes => {
+                self.page = if matches!(destination, Destination::ExternalVolumes) {
+                    Page::ExternalVolumes
+                } else {
+                    Page::Storage
+                };
                 self.workspace_focus.focus(window, cx);
                 self.refresh_storage(cx);
             }
@@ -482,7 +536,18 @@ impl Explorer {
                     theme::tokens().hover_bg
                 })
             })
-            .on_click(cx.listener(move |this, _, window, cx| {
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, _| this.press_directory_click()),
+            )
+            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                if let Destination::Location(
+                    location @ (Location::Local(_) | Location::Remote { .. }),
+                ) = &row.destination
+                    && this.click_directory(location.clone(), event, window, cx)
+                {
+                    return;
+                }
                 this.activate_sidebar(&row.destination, window, cx)
             }))
             .child(

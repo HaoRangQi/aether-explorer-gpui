@@ -501,6 +501,7 @@ pub(super) async fn results(
         this.submitted_file_tasks.insert(
             undone.operation_id.clone(),
             SubmittedFileTask {
+                kind: crate::state::transfer_target::FileTaskKind::Undo,
                 clipboard: None,
                 created_target: None,
             },
@@ -540,7 +541,7 @@ pub(super) async fn results(
     entity.update(cx, |this, _| {
         let pane = this.tab_mut().pane_mut();
         pane.entries =
-            std::sync::Arc::new(vec![aether_core::FileEntry::from_path(&output).unwrap()]);
+            std::sync::Arc::new(vec![aether_core::FileEntry::from_path(&output).unwrap()].into());
         pane.loading = LoadState::Ready;
         pane.selection.clear();
     });

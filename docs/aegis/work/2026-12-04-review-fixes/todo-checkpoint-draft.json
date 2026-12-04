@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-04-review-fixes",
+  "currentTodo": "已完成，交付记录归档",
+  "completedTodos": [
+    "十项代码及真实文件结果",
+    "8组52项原生及画面实看",
+    "默认build19签名启动及设置保持",
+    "文档与架构基线同步",
+    "build19报告和截图已登记manifest，文档及Aegis检查通过",
+    "交付提交bf6dacf已推送至design/ui-demo-review-20261202，远端HEAD读回一致"
+  ],
+  "activeSlice": "build19交付完成，已归档",
+  "evidenceRefs": [
+    "docs/evidence/ui-feedback.md",
+    "docs/evidence/ui-build19-package.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "按用户后续反馈继续；SMB真实NAS认证、断连及网络兼容性在实际连接时补验",
+  "updatedAt": "2026-12-04"
+}

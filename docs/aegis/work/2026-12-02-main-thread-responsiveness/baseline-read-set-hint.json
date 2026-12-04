@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": ["DESIGN.md", "docs/STATUS.md", "docs/aegis/adr/implemented/architecture/2026-12-02-directory-refresh-coalescing.md", "docs/aegis/specs/2026-12-01-rustyfiles-adoption-brief.md"],
+  "whyRelevant": "目录快照的所有权、监听刷新契约、正常产品版本和原生测量范围。",
+  "missingAuthority": []
+}

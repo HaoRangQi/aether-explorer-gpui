@@ -121,15 +121,18 @@ pub enum MenuDensity {
     Compact,
     /// Density −4.
     Dense,
+    /// Desktop pointer menus: 32dp rows with smaller text and icons.
+    Desktop,
 }
 
 impl MenuDensity {
-    pub const ALL: [Self; 3] = [Self::Default, Self::Compact, Self::Dense];
+    pub const ALL: [Self; 4] = [Self::Default, Self::Compact, Self::Dense, Self::Desktop];
     const fn item_height(self) -> f32 {
         match self {
             Self::Default => 56.,
             Self::Compact => 48.,
             Self::Dense => 40.,
+            Self::Desktop => 32.,
         }
     }
     /// How much shorter an Expressive item is. The kit defines densities
@@ -141,6 +144,7 @@ impl MenuDensity {
             Self::Default => 0.,
             Self::Compact => 4.,
             Self::Dense => 8.,
+            Self::Desktop => 16.,
         }
     }
 }
@@ -359,6 +363,47 @@ pub(crate) fn item_paint(style: MenuStyle, selected: bool) -> ItemPaint {
     }
 }
 
+#[derive(Clone, Copy)]
+enum MenuSelection {
+    Roles(ColorRole, ColorRole),
+    Colors(Rgba, Rgba),
+}
+
+fn resolved_item_paint(
+    style: MenuStyle,
+    item: &MaterialMenuItem,
+    selection: Option<MenuSelection>,
+) -> ItemPaint {
+    let mut paint = item_paint(style, item.selected);
+    if item.selected
+        && let Some(selection) = selection
+    {
+        let (container, ink) = match selection {
+            MenuSelection::Roles(container, content) => (color(container), color(content)),
+            MenuSelection::Colors(container, content) => (container, content),
+        };
+        paint = ItemPaint {
+            container: Some(container),
+            label: ink,
+            supporting: ink,
+            icon: ink,
+            trailing: ink,
+            layer: ink,
+        };
+    }
+    // 危险动作始终优先使用 error 语义，不受普通选中配色影响。
+    if item.destructive {
+        let ink = color(ColorRole::ERROR);
+        paint.label = ink;
+        paint.supporting = ink;
+        paint.icon = ink;
+        paint.trailing = ink;
+        paint.layer = ink;
+        paint.container = item.selected.then(|| color(ColorRole::ERROR_CONTAINER));
+    }
+    paint
+}
+
 /// The menu container's color.
 pub(crate) fn container_role(style: MenuStyle) -> ColorRole {
     match style {
@@ -538,6 +583,8 @@ fn room_beside(trigger: Bounds<Pixels>, window: &Window) -> (f32, f32) {
 pub struct MaterialMenu {
     id: ElementId,
     style: MenuStyle,
+    surface_color: Option<Rgba>,
+    selection: Option<MenuSelection>,
     density: MenuDensity,
     groups: Vec<MenuGroup>,
     width: Option<f32>,
@@ -568,6 +615,8 @@ impl MaterialMenu {
         Self {
             id: id.into(),
             style: MenuStyle::Standard,
+            surface_color: None,
+            selection: None,
             density: MenuDensity::Default,
             groups: Vec::new(),
             width: None,
@@ -584,6 +633,23 @@ impl MaterialMenu {
     }
     pub fn style(mut self, style: MenuStyle) -> Self {
         self.style = style;
+        self
+    }
+    /// 为普通选中项指定成对的容器与内容角色；默认沿用菜单样式。
+    /// 同时作用于文字、图标和交互状态层，危险动作仍使用 error 角色。
+    pub fn selected_roles(mut self, container: ColorRole, content: ColorRole) -> Self {
+        self.selection = Some(MenuSelection::Roles(container, content));
+        self
+    }
+    /// 为菜单所有分组与滚动区域指定统一表面色，默认沿用样式角色。
+    pub fn surface_color(mut self, surface: Rgba) -> Self {
+        self.surface_color = Some(surface);
+        self
+    }
+    /// 指定已解析的选中底色与前景；和 selected_roles 以最后一次调用为准。
+    /// 危险动作仍优先使用 error 角色。
+    pub fn selected_colors(mut self, container: Rgba, content: Rgba) -> Self {
+        self.selection = Some(MenuSelection::Colors(container, content));
         self
     }
     /// Item density: the kit's baseline densities, and half those steps for
@@ -894,7 +960,9 @@ impl RenderOnce for MaterialMenu {
         let width = self
             .width
             .unwrap_or(if style.expressive() { 208. } else { 200. });
-        let container = color(container_role(style));
+        let container = self
+            .surface_color
+            .unwrap_or_else(|| color(container_role(style)));
         let scrollbar_width = rem(8.).to_pixels(window.rem_size());
         let on_activate = self.on_activate.clone();
         let group_count = self.groups.len();
@@ -920,6 +988,7 @@ impl RenderOnce for MaterialMenu {
                     ("material-menu-item", index),
                     item,
                     style,
+                    self.selection,
                     density,
                     focus,
                     on_activate.clone(),
@@ -1027,6 +1096,7 @@ impl RenderOnce for MaterialMenu {
                     this.rounded(rem(BASELINE_RADIUS)).bg(container)
                 }
             })
+            .when(self.surface_color.is_some(), |this| this.bg(container))
             .when(self.elevated, |this| this.shadow(elevation::level(2)))
             .map(|this| match scrolling {
                 None => group_spacing(this, style).children(groups),
@@ -1053,6 +1123,21 @@ impl RenderOnce for MaterialMenu {
                                     .track(|track| track.width(scrollbar_width))
                                     .track_hover(|track| track.width(scrollbar_width))
                                     .track_active(|track| track.width(scrollbar_width))
+                                    .thumb(|thumb| {
+                                        thumb
+                                            .width(rem(3.).to_pixels(window.rem_size()))
+                                            .inset(rem(2.5).to_pixels(window.rem_size()))
+                                    })
+                                    .thumb_hover(|thumb| {
+                                        thumb
+                                            .width(rem(5.).to_pixels(window.rem_size()))
+                                            .inset(rem(1.5).to_pixels(window.rem_size()))
+                                    })
+                                    .thumb_active(|thumb| {
+                                        thumb
+                                            .width(rem(5.).to_pixels(window.rem_size()))
+                                            .inset(rem(1.5).to_pixels(window.rem_size()))
+                                    })
                             })
                             .mode(gpui_base::ScrollbarMode::Always),
                     ),
@@ -1105,6 +1190,7 @@ fn render_item(
     id: impl Into<ElementId>,
     item: MaterialMenuItem,
     style: MenuStyle,
+    selection: Option<MenuSelection>,
     density: MenuDensity,
     // And whether it has focus by keyboard.
     focus: Option<(FocusHandle, bool)>,
@@ -1112,16 +1198,7 @@ fn render_item(
     rem_size: Pixels,
 ) -> AnyElement {
     let expressive = style.expressive();
-    let mut paint = item_paint(style, item.selected);
-    if item.destructive {
-        let ink = color(ColorRole::ERROR);
-        paint.label = ink;
-        paint.supporting = ink;
-        paint.icon = ink;
-        paint.trailing = ink;
-        paint.layer = ink;
-        paint.container = item.selected.then(|| color(ColorRole::ERROR_CONTAINER));
-    }
+    let paint = resolved_item_paint(style, &item, selection);
     let disabled = item.disabled;
     let fade = |c: Rgba| {
         if disabled {
@@ -1130,7 +1207,14 @@ fn render_item(
             c
         }
     };
-    let icon_size = if expressive { 20. } else { 24. };
+    let desktop = density == MenuDensity::Desktop;
+    let icon_size = if desktop {
+        18.
+    } else if expressive {
+        20.
+    } else {
+        24.
+    };
     let radius = if expressive {
         if item.selected { 12. } else { 4. }
     } else {
@@ -1162,7 +1246,9 @@ fn render_item(
             .text_color(ink)
             .child(child)
     };
-    let label_role = if expressive {
+    let label_role = if desktop {
+        TypeRole::LabelMedium
+    } else if expressive {
         TypeRole::LabelLarge
     } else {
         TypeRole::BodyLarge
@@ -1210,9 +1296,16 @@ fn render_item(
                 ),
         )
         .children(item.trailing_text.map(|text| {
-            type_style(div().flex_shrink_0(), TypeRole::LabelLarge)
-                .text_color(fade(paint.trailing))
-                .child(text)
+            type_style(
+                div().flex_shrink_0(),
+                if desktop {
+                    TypeRole::LabelMedium
+                } else {
+                    TypeRole::LabelLarge
+                },
+            )
+            .text_color(fade(paint.trailing))
+            .child(text)
         }))
         .children(trailing_icon.map(|icon| slot(icon, fade(paint.trailing))));
     if let Some(preview) = item.preview {
@@ -1302,6 +1395,10 @@ struct PopupState {
     restore: Rc<std::cell::Cell<bool>>,
     reveal: motion::TokenTransitionState<f32>,
     fade: motion::TokenTransitionState<f32>,
+    open: bool,
+    dismiss_on_blur: bool,
+    on_open_change: Option<OpenChange>,
+    _activation: Subscription,
 }
 
 /// Whether a popup still paints its surface: open, or closing until both
@@ -1391,6 +1488,7 @@ pub struct MenuPopup {
     /// across the trigger: for a point that stands for one edge of a larger
     /// trigger, where flipping would cover it.
     keep_side: bool,
+    dismiss_on_blur: bool,
 }
 
 impl MenuPopup {
@@ -1409,6 +1507,7 @@ impl MenuPopup {
             full_width: false,
             on_closed: None,
             keep_side: false,
+            dismiss_on_blur: false,
         }
     }
     /// Fill the parent's width, with the menu as wide as the trigger.
@@ -1445,6 +1544,11 @@ impl MenuPopup {
     }
     pub fn open(mut self, open: bool) -> Self {
         self.open = open;
+        self
+    }
+    /// 窗口失活时关闭菜单。默认关闭，保留嵌入式弹出层既有的焦点行为。
+    pub fn dismiss_on_blur(mut self, dismiss: bool) -> Self {
+        self.dismiss_on_blur = dismiss;
         self
     }
     pub fn on_open_change(
@@ -1588,15 +1692,37 @@ impl RenderOnce for MenuPopup {
         // would still lose its end there, so it scrolls instead.
         let room = window_room(window);
         self.menu = self.menu.fit(room);
-        let state =
-            window.use_keyed_state((self.id.clone(), "menu-popup"), cx, |_, cx| PopupState {
+        let state = window.use_keyed_state((self.id.clone(), "menu-popup"), cx, |window, cx| {
+            PopupState {
                 focus: cx.focus_handle(),
                 trigger_size: Default::default(),
                 trigger_bounds: Default::default(),
                 restore: Default::default(),
                 reveal: Default::default(),
                 fade: Default::default(),
-            });
+                open: false,
+                dismiss_on_blur: false,
+                on_open_change: None,
+                _activation: cx.observe_window_activation(
+                    window,
+                    |state: &mut PopupState, window, cx| {
+                        if state.open
+                            && state.dismiss_on_blur
+                            && !window.is_window_active()
+                            && let Some(change) = state.on_open_change.clone()
+                        {
+                            state.open = false;
+                            change(&false, window, cx);
+                        }
+                    },
+                ),
+            }
+        });
+        state.update(cx, |state, _| {
+            state.open = self.open;
+            state.dismiss_on_blur = self.dismiss_on_blur;
+            state.on_open_change = self.on_open_change.clone();
+        });
         let state = state.read(cx);
         let (focus, trigger_size, trigger_bounds, restore) = (
             state.focus.clone(),
@@ -1712,7 +1838,22 @@ impl RenderOnce for MenuPopup {
         // A cascade uses the window, not the parent's opening direction. The
         // union stays inside the popover so all submenu presses remain inside.
         self.submenu = self.submenu.map(|(index, menu)| (index, menu.fit(room)));
+        let cascade_open = self.open && self.submenu_open;
+        let (sub_reveal, sub_fade) = if self.submenu.is_some() {
+            open_motion(
+                &ElementId::from((self.id.clone(), "submenu")),
+                cascade_open,
+                window,
+                cx,
+            )
+        } else {
+            (0., 0.)
+        };
+        let cascade_visible = popup_visible(cascade_open, sub_reveal, sub_fade);
         let cascade_top = self.submenu.as_ref().map_or(0., |(_, submenu)| {
+            if !cascade_visible {
+                return 0.;
+            }
             let first_row = if submenu.style.expressive() {
                 EXPRESSIVE_INSET_Y
             } else {
@@ -1724,6 +1865,7 @@ impl RenderOnce for MenuPopup {
         let cascade_height = self
             .submenu
             .as_ref()
+            .filter(|_| cascade_visible)
             .map_or(0., |(_, menu)| menu.visible_height());
         let above = (-cascade_top).max(0.);
         let below = (cascade_top + cascade_height - painted_height).max(0.);
@@ -1776,10 +1918,8 @@ impl RenderOnce for MenuPopup {
         let surface = div().pt(rem(above)).pb(rem(below)).child(surface);
 
         // The cascading sub-menu, revealed on its own channels.
-        let cascade = self.submenu.map(|(_, submenu)| {
+        let cascade = self.submenu.and_then(|(_, submenu)| {
             let open = self.open && self.submenu_open;
-            let cascade_id = ElementId::from((self.id.clone(), "submenu"));
-            let (sub_reveal, sub_fade) = open_motion(&cascade_id, open, window, cx);
             let sub_focus = window
                 .use_keyed_state((self.id.clone(), "menu-submenu-focus"), cx, |_, cx| {
                     cx.focus_handle()
@@ -1797,6 +1937,9 @@ impl RenderOnce for MenuPopup {
                 sub_focus.focus(window, cx);
             }
             was_open.set(open);
+            if !cascade_visible {
+                return None;
+            }
             let sub_style = submenu.style;
             let sub_height = submenu.visible_height();
             let collapse: Notify = {
@@ -1827,7 +1970,6 @@ impl RenderOnce for MenuPopup {
                         }
                     }
                 });
-            let visible = popup_visible(open, sub_reveal, sub_fade);
             let inset = cascade_top + above;
             let column = div()
                 .flex_shrink_0()
@@ -1835,15 +1977,17 @@ impl RenderOnce for MenuPopup {
                 .flex_col()
                 .h(rem(inset + sub_height))
                 .pt(rem(inset));
-            column.when(!visible, |cascade| cascade.invisible()).child(
-                reveal_surface(
-                    submenu,
-                    sub_style,
-                    sub_height,
-                    (sub_reveal.clamp(0., 1.), sub_fade),
-                    false,
-                )
-                .debug_selector(|| "menu-popup-submenu".into()),
+            Some(
+                column.child(
+                    reveal_surface(
+                        submenu,
+                        sub_style,
+                        sub_height,
+                        (sub_reveal.clamp(0., 1.), sub_fade),
+                        false,
+                    )
+                    .debug_selector(|| "menu-popup-submenu".into()),
+                ),
             )
         });
         // Kit centers a side popup on the trigger; the margin moves the

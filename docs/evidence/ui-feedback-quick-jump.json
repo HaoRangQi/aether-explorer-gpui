@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 6895,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-feedback-20261203/round3/quick-jump/profile/interaction-1796296039678",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "quick-jump-opens-with-current-window-tabs-and-focuses-input",
+    "quick-jump-filters-by-path-and-activates-exact-tab",
+    "quick-jump-retains-unavailable-favorites-and-omits-stale-recents",
+    "quick-jump-escape-closes-without-navigation",
+    "quick-jump-activates-exact-tab-in-another-window",
+    "quick-jump-activates-a-saved-folder-through-existing-navigation"
+  ],
+  "error": null
+}

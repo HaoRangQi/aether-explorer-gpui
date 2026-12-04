@@ -10,16 +10,77 @@ use aether_core::{
 use aether_platform_macos::{MacAtomicFs, MacTrash, volumes};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
+mod history;
+mod presentation;
+mod volume_eject;
 impl Explorer {
+    pub(crate) fn trash_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let entries = self.selected();
+        if entries.is_empty() || entries.iter().any(|entry| !entry.capabilities.trash) {
+            return;
+        }
+        if aether_platform_macos::updater::installation_pending() {
+            self.error = Some(self.t(
+                "更新即将安装，请稍候",
+                "An update is about to install. Please wait.",
+            ));
+            return;
+        }
+        let operation = FileOperation::Trash {
+            sources: entries.into_iter().map(|entry| entry.path).collect(),
+        };
+        self.more_menu = false;
+        let handle = window.window_handle();
+        self.job(
+            move || {
+                Ok(prepare_operation(
+                    operation,
+                    aether_core::ConflictStrategy::Abort,
+                ))
+            },
+            move |this, result, cx| {
+                match result {
+                    Ok(Ok(plan)) => {
+                        this.submit_recorded_plan_with_trays(plan, None, None, Vec::new(), cx);
+                    }
+                    Ok(Err(error)) => this.error = Some(match error.kind {
+                        aether_core::AppErrorKind::NotFound
+                        | aether_core::AppErrorKind::SourceChanged => this.t(
+                            "所选项目已发生变化，请刷新后重试。",
+                            "The selected items have changed. Refresh and try again.",
+                        ),
+                        aether_core::AppErrorKind::PermissionDenied => this.t(
+                            "没有权限将所选项目移到废纸篓。",
+                            "You do not have permission to move the selected items to Trash.",
+                        ),
+                        _ => this.t(
+                            "无法将所选项目移到废纸篓，请检查文件状态。",
+                            "Could not move the selected items to Trash. Check their availability.",
+                        ),
+                    }),
+                    Err(error) => this.error = Some(error),
+                }
+                let focus = this.focus.clone();
+                let _ = handle.update(cx, |_, window, cx| focus.focus(window, cx));
+            },
+            cx,
+        );
+    }
+
     pub fn operation_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         MenuPopup::new(
             "more-popup",
-            IconButton::new("more-actions", icon("more_horiz"), "文件操作")
-                .button_size(ButtonSize::ExtraSmall)
-                .map(|element| crate::ui_test::probe("more-actions", element)),
+            IconButton::new(
+                "more-actions",
+                icon("more_horiz"),
+                self.t("文件操作", "File operations"),
+            )
+            .button_size(ButtonSize::ExtraSmall)
+            .map(|element| crate::ui_test::probe("more-actions", element)),
             self.build_operation_menu(cx),
         )
         .open(self.more_menu)
+        .dismiss_on_blur(true)
         .when(
             self.file_action_enabled(crate::views::file_actions::FileAction::OpenWith),
             |popup| {
@@ -79,11 +140,11 @@ impl Explorer {
                     cx,
                 );
             }
-            Err(error) => self.error = Some(error.to_string()),
+            Err(error) => self.error = Some(crate::i18n::display_error(error)),
         }
         cx.notify();
     }
-    pub fn paste_files(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+    pub fn paste_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(target_dir) = self.local_directory() else {
             return;
         };
@@ -91,7 +152,7 @@ impl Explorer {
         match snapshot {
             Ok(Some(snapshot)) => {
                 if let Err(error) = self.native_clipboard.borrow().validate_snapshot(&snapshot) {
-                    self.error = Some(error.to_string());
+                    self.error = Some(crate::i18n::display_error(error));
                     cx.notify();
                     return;
                 }
@@ -106,14 +167,14 @@ impl Explorer {
                         target_dir,
                     }
                 };
-                self.prepare_with_clipboard(operation, Some(snapshot), cx);
+                self.prepare_with_clipboard(operation, Some(snapshot), window, cx);
             }
             Ok(None) => {
                 self.show_notice("剪贴板中没有文件".into(), cx);
                 cx.notify();
             }
             Err(error) => {
-                self.error = Some(error.to_string());
+                self.error = Some(crate::i18n::display_error(error));
                 cx.notify();
             }
         }
@@ -130,24 +191,50 @@ impl Explorer {
                 for location in locations {
                     store
                         .set_favorite(&location, true)
-                        .map_err(|e| e.to_string())?;
+                        .map_err(crate::i18n::UiError::from)?;
                 }
                 Ok(())
             },
             |this, result, cx| match result {
-                Ok(()) => this.show_notice("已添加到收藏".into(), cx),
+                Ok(()) => {
+                    this.show_notice("已添加到收藏".into(), cx);
+                    this.refresh_sidebar_tags(cx);
+                }
                 Err(error) => this.error = Some(error),
             },
             cx,
         );
     }
-    pub fn prepare(&mut self, operation: FileOperation, _: &mut Window, cx: &mut Context<Self>) {
-        self.prepare_with_clipboard(operation, None, cx);
+    pub fn prepare(
+        &mut self,
+        operation: FileOperation,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.prepare_with_clipboard(operation, None, window, cx);
     }
     pub(crate) fn prepare_with_clipboard(
         &mut self,
         operation: FileOperation,
         clipboard: Option<aether_core::platform::ClipboardSnapshot>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.prepare_transfer_operation(
+            operation,
+            clipboard,
+            aether_core::ConflictStrategy::Abort,
+            window,
+            cx,
+        );
+    }
+
+    pub(crate) fn prepare_transfer_operation(
+        &mut self,
+        operation: FileOperation,
+        clipboard: Option<aether_core::platform::ClipboardSnapshot>,
+        strategy: aether_core::ConflictStrategy,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if aether_platform_macos::updater::installation_pending() {
@@ -158,42 +245,146 @@ impl Explorer {
             cx.notify();
             return;
         }
+        let frozen = if self.dialog == Some(Dialog::Transfer) && self.operation_conflict {
+            self.operation_plan.take()
+        } else {
+            None
+        };
         self.clipboard_snapshot = clipboard;
         self.operation_generation = self.operation_generation.wrapping_add(1);
         let generation = self.operation_generation;
         self.pending_operation = Some(operation.clone());
         self.operation_plan = None;
         self.operation_conflict = false;
-        self.dialog = Some(Dialog::Transfer);
+        self.conflict = strategy;
+        let direct = matches!(
+            operation,
+            FileOperation::Copy { .. } | FileOperation::Move { .. }
+        );
+        self.dialog = (!direct).then_some(Dialog::Transfer);
         self.dialog_busy = true;
         self.dialog_error = None;
         self.more_menu = false;
-        let strategy = self.conflict;
+        // Skip 只用于取得完整同名清单；在用户选择前不会提交任何冲突计划。
+        let preflight = if direct && strategy == aether_core::ConflictStrategy::Abort {
+            aether_core::ConflictStrategy::Skip
+        } else {
+            strategy
+        };
+        let handle = window.window_handle();
         self.job(
-            move || Ok(prepare_operation(operation, strategy)),
-            move |this, result, _| {
-                if this.dialog != Some(Dialog::Transfer) || this.operation_generation != generation
-                {
+            move || {
+                let prepared = prepare_operation(operation, preflight).and_then(|plan| {
+                    if let Some(frozen) = frozen {
+                        for (before, after) in frozen.items().iter().zip(plan.items()) {
+                            if before.source_identity != after.source_identity
+                                || before.destination_identity != after.destination_identity
+                            {
+                                return Err(aether_core::AppError::new(
+                                    aether_core::AppErrorKind::SourceChanged,
+                                    "File changed while choosing conflict handling",
+                                ));
+                            }
+                        }
+                    }
+                    Ok(plan)
+                });
+                Ok(prepared)
+            },
+            move |this, result, cx| {
+                if this.operation_generation != generation {
                     return;
                 }
                 this.dialog_busy = false;
                 match result {
-                    Ok(Ok(plan)) => this.operation_plan = Some(plan),
+                    Ok(Ok(plan)) => {
+                        let mut destinations = std::collections::HashSet::new();
+                        let conflicts = direct
+                            && strategy == aether_core::ConflictStrategy::Abort
+                            && plan.items().iter().any(|item| {
+                                if matches!(plan.operation(), FileOperation::Move { .. })
+                                    && item.source == item.destination
+                                {
+                                    return false;
+                                }
+                                item.destination
+                                    .as_ref()
+                                    .is_some_and(|path| !destinations.insert(path))
+                                    || item.destination_identity.is_some()
+                            });
+                        this.operation_plan = Some(plan);
+                        if conflicts {
+                            this.operation_conflict = true;
+                            this.dialog = Some(Dialog::Transfer);
+                        } else if direct {
+                            if this.execute_plan(cx) {
+                                this.pending_operation = None;
+                                this.dialog = None;
+                            } else {
+                                this.error = this.dialog_error.take();
+                            }
+                        }
+                    }
                     Ok(Err(error)) => {
                         this.operation_conflict = error.kind == aether_core::AppErrorKind::Conflict;
-                        this.dialog_error = Some(error.to_string());
+                        if direct {
+                            this.error = Some(crate::i18n::display_error(error));
+                        } else {
+                            this.dialog_error = Some(crate::i18n::display_error(error));
+                        }
                     }
-                    Err(error) => this.dialog_error = Some(error),
+                    Err(error) => {
+                        if direct {
+                            this.error = Some(error)
+                        } else {
+                            this.dialog_error = Some(error)
+                        }
+                    }
+                }
+                if direct && this.dialog.is_none() {
+                    let focus = this.focus.clone();
+                    let _ = handle.update(cx, |_, window, cx| focus.focus(window, cx));
                 }
             },
             cx,
         );
     }
+
+    pub(crate) fn resolve_transfer_conflict(
+        &mut self,
+        strategy: aether_core::ConflictStrategy,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.dialog_busy
+            || (strategy == aether_core::ConflictStrategy::Replace
+                && self.transfer_replaces_source())
+        {
+            return;
+        }
+        if let Some(operation) = self.pending_operation.clone() {
+            self.prepare_transfer_operation(
+                operation,
+                self.clipboard_snapshot.clone(),
+                strategy,
+                window,
+                cx,
+            );
+        }
+    }
+
+    pub(crate) fn transfer_replaces_source(&self) -> bool {
+        self.operation_plan.as_ref().is_some_and(|plan| {
+            plan.items()
+                .iter()
+                .any(|item| item.source.is_some() && item.source == item.destination)
+        })
+    }
     pub fn execute_plan(&mut self, cx: &mut Context<Self>) -> bool {
         if let Some(snapshot) = &self.clipboard_snapshot
             && let Err(error) = self.native_clipboard.borrow().validate_snapshot(snapshot)
         {
-            self.dialog_error = Some(error.to_string());
+            self.dialog_error = Some(crate::i18n::display_error(error));
             cx.notify();
             return false;
         }
@@ -201,7 +392,16 @@ impl Explorer {
             return false;
         };
         let clipboard = self.clipboard_snapshot.take();
-        self.submit_recorded_plan(plan, clipboard, None, cx)
+        let tray_items = if self.dialog == Some(Dialog::TransferTarget) {
+            self.transfer_target
+                .draft
+                .as_ref()
+                .map(|draft| draft.tray_items.clone())
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        self.submit_recorded_plan_with_trays(plan, clipboard, None, tray_items, cx)
     }
     pub fn quick_look(&mut self, cx: &mut Context<Self>) {
         if !self.settings.bool("enableSpacePreview") {
@@ -218,14 +418,14 @@ impl Explorer {
         }
         match aether_platform_macos::preview::QuickLookSession::show(&paths) {
             Ok(session) => self.quick_look_session = Some(session),
-            Err(error) => self.error = Some(error.to_string()),
+            Err(error) => self.error = Some(crate::i18n::display_error(error)),
         }
         cx.notify();
     }
     pub fn refresh_storage(&mut self, cx: &mut Context<Self>) {
         self.storage_loading = true;
         self.job(
-            || volumes::list().map_err(|e| e.to_string()),
+            || volumes::list().map_err(crate::i18n::UiError::from),
             |this, result, _| {
                 this.storage_loading = false;
                 match result {
@@ -237,6 +437,13 @@ impl Explorer {
         );
     }
     pub fn render_storage(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let external = self.page == crate::state::Page::ExternalVolumes;
+        let volumes = self
+            .volumes
+            .iter()
+            .enumerate()
+            .filter(|(_, volume)| !external || volume.is_external)
+            .collect::<Vec<_>>();
         div()
             .id("storage-page")
             .flex_1()
@@ -255,14 +462,20 @@ impl Explorer {
                         div()
                             .text_size(px(28.))
                             .font_weight(FontWeight::MEDIUM)
-                            .child(self.t("存储空间", "Storage")),
+                            .child(if external {
+                                self.t("外置磁盘", "External volumes")
+                            } else {
+                                self.t("存储空间", "Storage")
+                            }),
                     )
                     .child(
                         MaterialButton::new("refresh-volumes")
                             .variant(ButtonVariant::Tonal)
                             .icon(icon("refresh"))
                             .child(self.t("刷新", "Refresh"))
-                            .on_click(cx.listener(|this, _, _, cx| this.refresh_storage(cx))),
+                            .disabled(self.storage_loading)
+                            .on_click(cx.listener(|this, _, _, cx| this.refresh_storage(cx)))
+                            .map(|element| crate::ui_test::probe("refresh-volumes", element)),
                     ),
             )
             .when(self.storage_loading, |d| {
@@ -272,498 +485,163 @@ impl Explorer {
                     None,
                 ))
             })
-            .children(self.volumes.iter().enumerate().map(|(index, volume)| {
-                let path = volume.path.clone();
-                let eject_path = path.clone();
-                let used = volume.total_bytes.saturating_sub(volume.available_bytes);
-                div()
-                    .p_6()
-                    .rounded(px(24.))
-                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-                    .flex()
-                    .flex_col()
-                    .gap_4()
-                    .child(
+            .when(
+                external && !self.storage_loading && volumes.is_empty(),
+                |d| {
+                    d.child(crate::ui_test::probe(
+                        "external-volumes-empty",
                         div()
+                            .w_full()
+                            .py_12()
                             .flex()
+                            .flex_col()
                             .items_center()
                             .gap_3()
                             .child(
-                                icon("hard_drive")
-                                    .size(px(34.))
-                                    .color(color(ColorRole::PRIMARY)),
+                                icon("usb")
+                                    .size(px(36.))
+                                    .color(color(ColorRole::ON_SURFACE_VARIANT)),
                             )
                             .child(
                                 div()
-                                    .flex_1()
-                                    .child(div().text_size(px(20.)).child(volume.name.clone()))
+                                    .text_size(px(18.))
+                                    .font_weight(FontWeight::MEDIUM)
                                     .child(
-                                        div()
-                                            .text_size(px(12.))
-                                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                            .child(format!(
-                                                "{} · {}",
-                                                volume.filesystem,
-                                                volume.path.display()
-                                            )),
+                                        self.t("未连接外置磁盘", "No external drives connected"),
                                     ),
                             )
-                            .when(!volume.is_root, |d| {
-                                d.child(
-                                    IconButton::new(("eject", index), icon("eject"), "推出磁盘")
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            let path = eject_path.clone();
-                                            this.job(
-                                                move || {
-                                                    volumes::eject(&path).map_err(|e| e.to_string())
-                                                },
-                                                |this, result, cx| match result {
-                                                    Ok(()) => this.refresh_storage(cx),
-                                                    Err(e) => this.error = Some(e),
-                                                },
-                                                cx,
-                                            );
-                                        })),
-                                )
-                            }),
-                    )
-                    .child(
-                        div()
-                            .h(px(12.))
-                            .rounded_full()
-                            .overflow_hidden()
-                            .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST))
                             .child(
                                 div()
-                                    .h_full()
-                                    .w(relative(if volume.total_bytes > 0 {
-                                        used as f32 / volume.total_bytes as f32
-                                    } else {
-                                        0.
-                                    }))
-                                    .bg(color(ColorRole::PRIMARY)),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .justify_between()
-                            .text_size(px(13.))
-                            .child(format!("已用 {}", format_size(Some(used))))
-                            .child(format!(
-                                "可用 {} / {}",
-                                format_size(Some(volume.available_bytes)),
-                                format_size(Some(volume.total_bytes))
-                            )),
-                    )
-                    .into_any_element()
-            }))
-            .into_any_element()
-    }
-    pub fn refresh_history(&mut self, cx: &mut Context<Self>) {
-        self.history_loading = true;
-        let store = self.services.store.clone();
-        let query = self.history_query.clone();
-        self.job(
-            move || store.history(&query).map_err(|e| e.to_string()),
-            |this, result, _| {
-                this.history_loading = false;
-                match result {
-                    Ok(records) => this.history_records = records,
-                    Err(error) => this.error = Some(error),
-                }
-            },
-            cx,
-        );
-    }
-    pub fn render_history(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let tasks = self.services.tasks.snapshot();
-        let records = self.history_records.clone();
-        div()
-            .id("history-page")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .p_8()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .items_center()
-                    .child(
-                        div()
-                            .text_size(px(28.))
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(self.t("操作历史", "Operation history")),
-                    )
-                    .child(
-                        MaterialButton::new("history-refresh")
-                            .variant(ButtonVariant::Text)
-                            .icon(icon("refresh"))
-                            .child("刷新")
-                            .on_click(cx.listener(|this, _, _, cx| this.refresh_history(cx))),
-                    ),
-            )
-            .child(
-                div().flex().gap_2().children(
-                    [(None, "全部"), (Some("manual"), "手动"), (Some("ai"), "AI")]
-                        .into_iter()
-                        .enumerate()
-                        .map(|(index, (source, label))| {
-                            MaterialButton::new(("history-filter", index))
-                                .variant(if self.history_query.source.as_deref() == source {
-                                    ButtonVariant::Tonal
-                                } else {
-                                    ButtonVariant::Outlined
-                                })
-                                .child(label)
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.history_query.source = source.map(str::to_owned);
-                                    this.history_query.offset = 0;
-                                    this.refresh_history(cx);
-                                }))
-                        }),
-                ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .items_center()
-                    .child("时间范围")
-                    .children(
-                        [(7, "7 天"), (30, "30 天"), (90, "90 天")]
-                            .into_iter()
-                            .enumerate()
-                            .map(|(index, (days, label))| {
-                                MaterialButton::new(("history-date", index))
-                                    .variant(ButtonVariant::Text)
-                                    .child(label)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.history_query.from_ms = Some(
-                                            chrono::Utc::now().timestamp_millis()
-                                                - days * 86_400_000,
-                                        );
-                                        this.history_query.offset = 0;
-                                        this.refresh_history(cx);
-                                    }))
-                            }),
-                    ),
-            )
-            .children(
-                tasks
-                    .into_iter()
-                    .filter(|t| !t.state.is_terminal())
-                    .enumerate()
-                    .map(|(index, task)| {
-                        let task_id = task.id.clone();
-                        div()
-                            .p_5()
-                            .rounded(px(20.))
-                            .bg(color(ColorRole::SECONDARY_CONTAINER))
-                            .flex()
-                            .items_center()
-                            .gap_4()
-                            .child(super::expressive::task_ring(
-                                ("transfer-ring", index),
-                                task.title.clone(),
-                                task.progress
-                                    .bytes_total
-                                    .filter(|total| *total > 0)
-                                    .map(|total| {
-                                        task.progress.bytes_completed as f32 / total as f32
-                                    }),
-                            ))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .child(format!(
-                                        "{} · {}",
-                                        task.title,
-                                        if task.state == TaskState::Cancelling {
-                                            "正在取消"
-                                        } else {
-                                            "进行中"
-                                        }
-                                    ))
-                                    .child(format!(
-                                        "{} 项 · {}",
-                                        task.progress.items_completed,
-                                        format_size(Some(task.progress.bytes_completed))
+                                    .text_size(px(13.))
+                                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                    .child(self.t(
+                                        "连接 U 盘或外置硬盘后，点击刷新。",
+                                        "Connect a USB drive or external disk, then refresh.",
                                     )),
-                            )
-                            .child(
-                                MaterialButton::new(("cancel-task", index))
-                                    .variant(ButtonVariant::Text)
-                                    .disabled(task.state == TaskState::Cancelling)
-                                    .child("取消")
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let _ = this.services.tasks.cancel(&task_id);
-                                        cx.notify();
-                                    })),
-                            )
-                            .into_any_element()
-                    }),
-            )
-            .when(self.history_loading, |d| {
-                d.child(super::expressive::wave_progress(
-                    "history-loading",
-                    self.t("正在读取历史…", "Loading history…"),
-                    None,
-                ))
-            })
-            .when(records.is_empty() && !self.history_loading, |d| {
-                d.child(
-                    div()
-                        .py_12()
-                        .text_center()
-                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                        .child(self.t("还没有操作记录", "No operations yet")),
-                )
-            })
-            .children(records.into_iter().enumerate().map(|(index, record)| {
-                let id = record.id.clone();
-                let expand_id = id.clone();
-                let delete_id = id.clone();
-                let revision = record.revision;
-                let expanded = self.history_expanded.as_ref() == Some(&id);
-                div()
-                    .p_5()
-                    .rounded(px(20.))
-                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-                    .flex()
-                    .flex_col()
-                    .gap_3()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_3()
-                            .child(icon(if record.source == "ai" {
-                                "auto_awesome"
-                            } else {
-                                "folder"
-                            }))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .child(
-                                        div().font_weight(FontWeight::MEDIUM).child(record.title),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(px(12.))
-                                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                            .child(format!(
-                                                "{} · {}",
-                                                crate::state::projection::format_date(Some(
-                                                    aether_core::Timestamp(
-                                                        record.timestamp_ms as i128 * 1_000_000
-                                                    )
-                                                )),
-                                                record.summary
-                                            )),
-                                    ),
-                            )
-                            .child(
-                                MaterialButton::new(("history-detail", index))
-                                    .variant(ButtonVariant::Text)
-                                    .child(if expanded { "收起" } else { "详情" })
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.history_expanded =
-                                            if this.history_expanded.as_ref() == Some(&expand_id) {
-                                                None
-                                            } else {
-                                                Some(expand_id.clone())
-                                            };
-                                        cx.notify();
-                                    })),
-                            )
-                            .child(
-                                MaterialButton::new(("undo", index))
-                                    .variant(ButtonVariant::Tonal)
-                                    .disabled(!record.can_undo)
-                                    .icon(icon("undo"))
-                                    .child("撤销")
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let store = this.services.store.clone();
-                                        let id = id.clone();
-                                        let task_id = format!("undo:{id}:{revision}");
-                                        let result_id = task_id.clone();
-                                        match this.services.submit_task(
-                                            task_id.clone(),
-                                            "撤销文件操作",
-                                            move |context| {
-                                                let session = aether_core::history::undo_session(
-                                                    &store,
-                                                    &id,
-                                                    revision,
-                                                    &MacAtomicFs,
-                                                    &MacTrash,
-                                                    context,
-                                                )?;
-                                                Ok(aether_core::OperationResult {
-                                                    operation_id: result_id,
-                                                    state: if session.status == "undone" {
-                                                        TaskState::Succeeded
-                                                    } else {
-                                                        TaskState::Partial
-                                                    },
-                                                    effects: session.effects,
-                                                    warnings: Vec::new(),
-                                                })
-                                            },
-                                        ) {
-                                            Ok(true) => {
-                                                this.submitted_file_tasks.insert(task_id, crate::state::transfer_target::SubmittedFileTask { clipboard: None, created_target: None });
-                                                this.show_notice("正在撤销，可在任务列表查看进度".into(), cx);
-                                            }
-                                            Ok(false) => {
-                                                this.show_notice("此记录已在撤销中".into(), cx)
-                                            }
-                                            Err(error) => this.error = Some(error.to_string()),
-                                        }
-                                        cx.notify();
-                                    }))
-                                    .map(|element| crate::ui_test::probe(("undo", index), element)),
-                            )
-                            .child(
-                                IconButton::new(
-                                    ("delete-history", index),
-                                    icon("delete"),
-                                    "删除记录",
-                                )
-                                .on_click(cx.listener(
-                                    move |this, _, _, cx| {
-                                        let store = this.services.store.clone();
-                                        let id = delete_id.clone();
-                                        this.job(
-                                            move || {
-                                                store.delete_history(&id).map_err(|e| e.to_string())
-                                            },
-                                            |this, result, cx| match result {
-                                                Ok(()) => this.refresh_history(cx),
-                                                Err(error) => this.error = Some(error),
-                                            },
-                                            cx,
-                                        );
-                                    },
-                                )),
                             ),
-                    )
-                    .when(expanded, |d| {
-                        d.children(record.effects.into_iter().enumerate().map(|(effect_index, effect)| {
-                            let output = effect.clone();
-                            let can_locate = super::file_tasks::locatable_output(&output);
+                    ))
+                },
+            )
+            .children(volumes.into_iter().map(|(index, volume)| {
+                let eject_volume = volume.clone();
+                let path = volume.path.clone();
+                let used = volume.total_bytes.saturating_sub(volume.available_bytes);
+                crate::ui_test::probe(
+                    ("storage-volume", index),
+                    div()
+                        .id(("storage-volume", index))
+                        .role(accesskit::Role::Group)
+                        .aria_label(volume.name.clone())
+                        .flex_shrink_0()
+                        .min_w_0()
+                        .p_6()
+                        .rounded(px(24.))
+                        .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                        .flex()
+                        .flex_col()
+                        .gap_4()
+                        .child(
                             div()
                                 .flex()
-                                .flex_col()
-                                .gap_1()
-                                .p_3()
-                                .rounded(px(12.))
-                                .bg(color(ColorRole::SURFACE_CONTAINER))
-                                .text_size(px(12.))
-                                .child(format!(
-                                    "{} · {}",
-                                    effect
-                                        .actual_destination
-                                        .as_ref()
-                                        .or(effect.source.as_ref())
-                                        .map(|p| p.display().to_string())
-                                        .unwrap_or_default(),
-                                    outcome_label(effect.outcome)
-                                ))
-                                .when(can_locate, |row| row.child(MaterialButton::new(SharedString::from(format!("history-locate-{index}-{effect_index}")))
-                                    .variant(ButtonVariant::Text).button_size(ButtonSize::Small).icon(icon("folder_open"))
-                                    .child(self.t("显示目标", "Show destination"))
-                                    .on_click(cx.listener(move |this, _, window, cx| this.reveal_operation_result(aether_core::OperationResult {
-                                        operation_id: output.operation_id.clone(), state: TaskState::Succeeded, effects: vec![output.clone()], warnings: Vec::new(),
-                                    }, window, cx)))))
-                                .when_some(effect.error.map(|e| e.to_string()), |d, error| {
-                                    d.child(div().text_color(color(ColorRole::ERROR)).child(error))
-                                })
-                                .when(
-                                    matches!(
-                                        effect.undo,
-                                        aether_core::UndoEligibility::Unavailable(_)
-                                    ),
-                                    |d| d.child(format!("撤销：{:?}", effect.undo)),
+                                .items_center()
+                                .gap_3()
+                                .child(
+                                    icon("hard_drive")
+                                        .size(px(34.))
+                                        .color(color(ColorRole::PRIMARY)),
                                 )
-                        }))
-                    })
-                    .into_any_element()
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .child(div().text_size(px(20.)).child(volume.name.clone()))
+                                        .child(
+                                            div()
+                                                .text_size(px(12.))
+                                                .overflow_hidden()
+                                                .text_ellipsis()
+                                                .whitespace_nowrap()
+                                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                                .child(format!(
+                                                    "{} · {}",
+                                                    volume.filesystem,
+                                                    volume.path.display()
+                                                )),
+                                        ),
+                                )
+                                .child(
+                                    MaterialButton::new(("open-volume", index))
+                                        .variant(ButtonVariant::Tonal)
+                                        .button_size(ButtonSize::Small)
+                                        .child(self.t("打开", "Open"))
+                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                            this.navigate(
+                                                aether_core::Location::Local(path.clone()),
+                                                window,
+                                                cx,
+                                            )
+                                        }))
+                                        .map(|element| {
+                                            crate::ui_test::probe(("open-volume", index), element)
+                                        }),
+                                )
+                                .when(volume.can_eject, |d| {
+                                    d.child(
+                                        IconButton::new(
+                                            ("eject", index),
+                                            icon("eject"),
+                                            self.t("弹出磁盘", "Eject volume"),
+                                        )
+                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                            this.request_volume_eject(
+                                                eject_volume.clone(),
+                                                window,
+                                                cx,
+                                            );
+                                        }))
+                                        .map(|element| {
+                                            crate::ui_test::probe(("eject", index), element)
+                                        }),
+                                    )
+                                }),
+                        )
+                        .child(
+                            div()
+                                .h(px(12.))
+                                .rounded_full()
+                                .overflow_hidden()
+                                .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST))
+                                .child(
+                                    div()
+                                        .h_full()
+                                        .w(relative(if volume.total_bytes > 0 {
+                                            used as f32 / volume.total_bytes as f32
+                                        } else {
+                                            0.
+                                        }))
+                                        .bg(color(ColorRole::PRIMARY)),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .justify_between()
+                                .text_size(px(13.))
+                                .child(format!(
+                                    "{} {}",
+                                    self.t("已用", "Used"),
+                                    format_size(Some(used))
+                                ))
+                                .child(format!(
+                                    "{} {} / {}",
+                                    self.t("可用", "Available"),
+                                    format_size(Some(volume.available_bytes)),
+                                    format_size(Some(volume.total_bytes))
+                                )),
+                        ),
+                )
+                .into_any_element()
             }))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(
-                        div()
-                            .flex()
-                            .gap_2()
-                            .children([10usize, 20, 50].into_iter().map(|limit| {
-                                MaterialButton::new(("history-size", limit))
-                                    .variant(if self.history_query.limit == limit {
-                                        ButtonVariant::Tonal
-                                    } else {
-                                        ButtonVariant::Text
-                                    })
-                                    .child(format!("{limit} / 页"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.history_query.limit = limit;
-                                        this.history_query.offset = 0;
-                                        this.refresh_history(cx);
-                                    }))
-                            })),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .gap_2()
-                            .child(
-                                MaterialButton::new("history-prev")
-                                    .variant(ButtonVariant::Outlined)
-                                    .disabled(self.history_query.offset == 0)
-                                    .child("上一页")
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.history_query.offset = this
-                                            .history_query
-                                            .offset
-                                            .saturating_sub(this.history_query.limit);
-                                        this.refresh_history(cx);
-                                    })),
-                            )
-                            .child(
-                                MaterialButton::new("history-next")
-                                    .variant(ButtonVariant::Outlined)
-                                    .disabled(self.history_records.len() < self.history_query.limit)
-                                    .child("下一页")
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.history_query.offset += this.history_query.limit;
-                                        this.refresh_history(cx);
-                                    })),
-                            ),
-                    ),
-            )
             .into_any_element()
-    }
-}
-pub fn outcome_label(outcome: aether_core::ItemOutcome) -> &'static str {
-    use aether_core::ItemOutcome::*;
-    match outcome {
-        Moved => "已移动",
-        Copied => "已复制",
-        CopiedCrossDevice => "已复制，源保留",
-        Renamed => "已重命名",
-        Created => "已创建",
-        Trashed => "已移到废纸篓",
-        SkippedSameDirectory => "同目录，已跳过",
-        SkippedConflict => "冲突，已跳过",
-        Failed => "失败",
-        Cancelled => "已取消",
     }
 }

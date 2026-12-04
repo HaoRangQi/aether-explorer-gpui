@@ -56,7 +56,7 @@ impl Explorer {
                 match native::DragTracker::new() {
                     Ok(tracker) => Some(tracker),
                     Err(error) => {
-                        self.error = Some(error.to_string());
+                        self.error = Some(crate::i18n::display_error(error));
                         cx.notify();
                         return;
                     }
