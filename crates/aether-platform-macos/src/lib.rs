@@ -12,6 +12,8 @@ pub mod paths;
 pub mod permissions;
 pub mod preview;
 pub mod share;
+#[cfg(feature = "test-support")]
+pub mod graphics_probe;
 pub mod smb;
 pub mod status_item;
 pub mod terminal;

@@ -144,6 +144,7 @@ dependencies = [
  "chrono",
  "gpui-kit",
  "gpui-kit-material",
+ "image",
  "raw-window-handle",
  "serde_json",
  "tokio",

@@ -27,6 +27,7 @@ mod grid_media;
 mod grouped_grid;
 mod home;
 mod list_columns;
+mod liquid_glass;
 mod localization;
 mod md3_settings;
 mod native_experience;
@@ -141,6 +142,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("native-share") => native_share::run(handle, &entity, &mut completed, cx).await,
             Ok("notices") => notices::run(handle, &entity, &mut completed, cx).await,
             Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("liquid-glass") => liquid_glass::run(handle, &mut completed, cx).await,
             Ok("quick-jump") => quick_jump::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,

@@ -1,4 +1,5 @@
 pub(crate) mod scheduler;
+pub(crate) mod surface;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum GlassSource {
