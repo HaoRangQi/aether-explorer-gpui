@@ -39,7 +39,7 @@ async fn opened_files(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    use aether_platform_macos::workspace;
+    use aether_platform::workspace;
     let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
     go(handle, entity, root, cx).await?;
     store.clear_recents()?;

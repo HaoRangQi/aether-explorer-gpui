@@ -12,7 +12,7 @@ use crate::{
     theme,
 };
 use aether_core::{CollectionId, EntryKey, FileEntry, Location, RequestKey, Settings};
-use aether_platform_macos::{AppPaths, workspace};
+use aether_platform::{AppPaths, workspace};
 use gpui_kit::{
     base::input::{InputEvent, InputState, TextareaState},
     prelude::*,
@@ -146,15 +146,15 @@ pub struct Explorer {
     pub(crate) submitted_file_tasks:
         HashMap<String, crate::state::transfer_target::SubmittedFileTask>,
     pub conflict: aether_core::ConflictStrategy,
-    pub volumes: Vec<aether_platform_macos::volumes::VolumeInfo>,
+    pub volumes: Vec<aether_platform::volumes::VolumeInfo>,
     pub storage_loading: bool,
-    pub(crate) pending_volume_eject: Option<aether_platform_macos::volumes::VolumeInfo>,
+    pub(crate) pending_volume_eject: Option<aether_platform::volumes::VolumeInfo>,
     pub(crate) deletion_cancel: aether_core::CancelToken,
-    pub native_preview: Option<aether_platform_macos::preview::NativePreview>,
+    pub native_preview: Option<aether_platform::preview::NativePreview>,
     pub preview_attachment: Option<NativeView>,
-    pub quick_look_session: Option<aether_platform_macos::preview::QuickLookSession>,
+    pub quick_look_session: Option<aether_platform::preview::QuickLookSession>,
     pub native_clipboard:
-        std::rc::Rc<std::cell::RefCell<aether_platform_macos::clipboard::FileClipboard>>,
+        std::rc::Rc<std::cell::RefCell<aether_platform::clipboard::FileClipboard>>,
     pub clipboard_snapshot: Option<aether_core::platform::ClipboardSnapshot>,
     pub ai_instruction: Entity<TextareaState>,
     pub dialog_selection: Vec<FileEntry>,
@@ -603,7 +603,7 @@ impl Explorer {
         self.dark = match self.settings.string("mode") {
             "dark" => true,
             "light" => false,
-            _ => aether_platform_macos::appearance::system_appearance()
+            _ => aether_platform::appearance::system_appearance()
                 .map(|s| s.dark)
                 .unwrap_or(self.dark),
         };
@@ -991,17 +991,17 @@ impl Explorer {
             .unwrap_or("")
             .to_lowercase();
         let native_kind = match ext.as_str() {
-            "pdf" => Some(aether_platform_macos::preview::PreviewKind::Pdf),
+            "pdf" => Some(aether_platform::preview::PreviewKind::Pdf),
             "mp4" | "mov" | "m4v" | "mp3" | "m4a" | "wav" => {
-                Some(aether_platform_macos::preview::PreviewKind::Media)
+                Some(aether_platform::preview::PreviewKind::Media)
             }
             "png" | "jpg" | "jpeg" | "gif" | "heic" | "webp" | "tiff" => {
-                Some(aether_platform_macos::preview::PreviewKind::QuickLook)
+                Some(aether_platform::preview::PreviewKind::QuickLook)
             }
             _ => None,
         };
-        if let Some(kind) = native_kind {
-            match aether_platform_macos::preview::NativePreview::load(&entry.path, kind) {
+        if let Some(kind) = native_kind.filter(|_| aether_platform::preview::supports_embedded()) {
+            match aether_platform::preview::NativePreview::load(&entry.path, kind) {
                 Ok(preview) => {
                     if let Some(pointer) = std::ptr::NonNull::new(preview.view_ptr()) {
                         // SAFETY: platform owns a fresh main-thread NSView. GPUI retains it;

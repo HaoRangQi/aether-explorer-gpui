@@ -1,9 +1,9 @@
 use super::*;
 use crate::views::file_actions::FileAction;
-use aether_platform_macos::share::testing as share;
+use aether_platform::share::testing as share;
 
 fn toolbar_button(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
-    use aether_platform_macos::window_drag::{self as native, testing::PointerPhase};
+    use aether_platform::window_drag::{self as native, testing::PointerPhase};
     draw(handle, cx)?;
     let bounds = super::super::BOUNDS
         .with(|all| {

@@ -8,7 +8,7 @@ license.workspace = true
 gpui-kit.workspace = true
 gpui-kit-material.workspace = true
 aether-core = { path = "../aether-core" }
-aether-platform-macos = { path = "../aether-platform-macos" }
+aether-platform = { path = "../aether-platform" }
 anyhow.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
@@ -17,5 +17,5 @@ uuid.workspace = true
 raw-window-handle = "0.6"
 
 [features]
-visual-test = ["gpui-kit/test-support", "aether-platform-macos/test-support"]
+visual-test = ["gpui-kit/test-support", "aether-platform/test-support"]
 ui-profiler = ["visual-test", "gpui-kit/profiler"]

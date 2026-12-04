@@ -1,0 +1,14 @@
+[package]
+name = "aether-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+aether-platform-macos = { path = "../aether-platform-macos" }
+
+[target.'cfg(windows)'.dependencies]
+aether-platform-windows = { path = "../aether-platform-windows" }
+
+[features]
+test-support = ["aether-platform-macos/test-support", "aether-platform-windows/test-support"]

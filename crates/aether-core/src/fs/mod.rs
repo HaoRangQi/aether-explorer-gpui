@@ -1,4 +1,7 @@
+#[cfg_attr(windows, path = "anchored_windows.rs")]
 pub(crate) mod anchored;
+#[cfg(windows)]
+pub mod windows;
 use crate::{
     AppError, AppErrorKind, CancelToken, DirectoryEvent, FileEntry, ObjectIdentity,
     OperationContext, Progress, RequestKey, Result,
@@ -8,7 +11,6 @@ use std::{
     collections::hash_map::DefaultHasher,
     hash::{Hash, Hasher},
     io::Read,
-    os::unix::{ffi::OsStrExt, fs::MetadataExt},
     path::Path,
     time::{Duration, Instant},
 };
@@ -37,6 +39,21 @@ pub fn list_directory(
     )?;
     Ok(entries)
 }
+fn is_hidden(entry: &std::fs::DirEntry) -> Result<bool> {
+    if entry.file_name().as_encoded_bytes().first() == Some(&b'.') {
+        return Ok(true);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        entry
+            .metadata()
+            .map(|meta| meta.file_attributes() & 2 != 0)
+            .map_err(|error| AppError::from_io(&error, &entry.path()))
+    }
+    #[cfg(unix)]
+    Ok(false)
+}
 pub fn scan_local_directory(
     path: &Path,
     show_hidden: bool,
@@ -53,7 +70,7 @@ pub fn scan_local_directory(
         for entry in directory {
             cancel.check()?;
             let entry = entry.map_err(|e| AppError::from_io(&e, path))?;
-            if !show_hidden && entry.file_name().as_bytes().first() == Some(&b'.') {
+            if !show_hidden && is_hidden(&entry)? {
                 continue;
             }
             match FileEntry::from_path(&entry.path()) {
@@ -273,7 +290,7 @@ pub fn directory_size(
             } else {
                 root.len()
             },
-            allocated_bytes: root.blocks() * 512,
+            allocated_bytes: crate::os::allocated_bytes(&root),
             file_count: u64::from(root.is_file()),
             ..Default::default()
         });
@@ -339,7 +356,9 @@ pub fn directory_size(
                 dirs.push(entry.path());
             } else if meta.is_file() {
                 result.bytes = result.bytes.saturating_add(meta.len());
-                result.allocated_bytes = result.allocated_bytes.saturating_add(meta.blocks() * 512);
+                result.allocated_bytes = result
+                    .allocated_bytes
+                    .saturating_add(crate::os::allocated_bytes(&meta));
                 result.file_count += 1;
             }
             if last.elapsed() >= Duration::from_millis(50) {

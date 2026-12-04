@@ -419,7 +419,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
         session.target.is_some(),
         session.invalid
     ));
-    drop(session.tracker.take());
+    session.tracker = None;
     if let Some(preview) = session.preview.take() {
         let _ = preview.update(cx, |_, window, _| window.remove_window());
     }

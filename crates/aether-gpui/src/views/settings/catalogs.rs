@@ -50,9 +50,7 @@ impl Explorer {
                     .child(tr("选择首页文件夹"))
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.native_dialog(
-                            aether_platform_macos::dialogs::choose_directory(Some(
-                                &this.paths.home,
-                            )),
+                            aether_platform::dialogs::choose_directory(Some(&this.paths.home)),
                             cx,
                             move |this, result, cx| match result {
                                 Ok(Some(path)) => {
@@ -465,7 +463,7 @@ impl Explorer {
                             .child(tr("导出翻译模板"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.native_dialog(
-                                    aether_platform_macos::dialogs::save_file(
+                                    aether_platform::dialogs::save_file(
                                         None,
                                         "Aether-language-template.json",
                                     ),
@@ -496,7 +494,7 @@ impl Explorer {
 
     fn import_language_pack(&mut self, cx: &mut Context<Self>) {
         self.native_dialog(
-            aether_platform_macos::dialogs::choose_files(false, &["json"]),
+            aether_platform::dialogs::choose_files(false, &["json"]),
             cx,
             move |this, result, cx| match result {
                 Ok(files) => {
@@ -576,8 +574,8 @@ fn write_json(path: &Path, value: &Value) -> Result<(), crate::i18n::UiError> {
     .confirm();
     let result = execute_operation(
         &plan,
-        &aether_platform_macos::MacAtomicFs,
-        &aether_platform_macos::MacTrash,
+        &aether_platform::NativeAtomicFs,
+        &aether_platform::NativeTrash,
         &OperationContext::default(),
     );
     if result.effects.iter().any(|e| e.outcome.succeeded()) {

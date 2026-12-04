@@ -29,8 +29,8 @@ fn deletes_only_confirmed_inventory_and_never_follows_symlinks() {
     std::fs::create_dir(&outside).unwrap();
     std::fs::write(selected.join("nested/file"), b"payload").unwrap();
     std::fs::write(outside.join("keep"), b"keep").unwrap();
-    std::os::unix::fs::symlink(&outside, selected.join("link")).unwrap();
-    std::os::unix::fs::symlink(root.path().join("missing"), selected.join("dangling")).unwrap();
+    symlink(&outside, selected.join("link")).unwrap();
+    symlink(root.path().join("missing"), selected.join("dangling")).unwrap();
     let plan = prepare(std::slice::from_ref(&selected));
     assert_eq!(
         plan.deletion_summary(),
@@ -210,11 +210,12 @@ fn stale_selection_roots_overlaps_and_unsnapshotted_delete_are_rejected() {
     let snapshot = snapshots[1].clone();
     std::fs::write(&child, b"new content").unwrap();
     assert!(prepare_permanent_delete(&[snapshot], &CancelToken::new()).is_err());
+    let filesystem_root = root.path().ancestors().last().unwrap();
     assert!(
         prepare_permanent_delete(
             &[(
-                PathBuf::from("/"),
-                ObjectIdentity::read(Path::new("/")).unwrap()
+                filesystem_root.to_path_buf(),
+                ObjectIdentity::read(filesystem_root).unwrap()
             )],
             &CancelToken::new()
         )

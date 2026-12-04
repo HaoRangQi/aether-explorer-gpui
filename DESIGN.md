@@ -1,5 +1,11 @@
 # Design
 
+<spec-entry category="arch" keywords="windows,platform,atomicfs,isolation" date="2026-12-05" source="用户 Windows 平台隔离要求；crates/aether-platform/src/lib.rs；crates/aether-core/src/platform.rs；crates/aether-core/src/fs/windows.rs">
+UI 与业务操作保持共享：`aether-gpui` 仅调用 `aether-platform`，门面在编译期选择 macOS 或 Windows crate；操作确认、任务、历史和撤销仍由 `aether-core` 唯一持有。Windows 原生服务位于 `aether-platform-windows`；core 的 Windows 路径与句柄原语使用独立文件，macOS 平台实现及打包入口不变。
+
+Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在调用期间通过原句柄 `ReOpenFile` 临时禁止目录删除／重命名。向 Shell 传递目录路径时，`AtomicFs::directory_path_guard` 必须覆盖身份检查、取路径及完整系统调用。目录符号链接的类型从已打开的 no-follow 源句柄传递，不根据目标是否存在推断；绝对链接内容原样保留。Unix 默认实现继续使用原有原语。理由与验证边界见 [Windows 平台决定](docs/aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md)。
+</spec-entry>
+
 这是一款每天反复使用的文件工作台：白天和夜间都要清楚可读，又要有 Pixel Material 3 Expressive 的轻快感。浅深色跟随系统，用户可以固定模式。用户在2026-11-27给出的 Material Gallery 两张参考图是形态、色彩与动效的当前视觉依据。
 
 默认主色为薄荷 #78D7C1。主色、选中容器、次要按钮与辅助状态统一来自所选 seed 的 Material Content 方案，保留来源色彩度，选中容器保持同色系。浅色表面的 HCT 彩度为 seed 彩度的四分之一，限制在 4–14；底布 tone 94、阅读面 tone 98、浮层 tone 92，以同色相与明度建立关系，阅读底不固定纯白。内置 20 个 seed 与 16 个预设在浅深色下的主要文字、按钮、选择及菜单危险动作对比度用测试保证至少 4.5:1；用户显式自定义颜色继续优先。主题应用统一从当前 settings 解析 seed，启动、重载和交互切换共用同一路径；配色按钮同步刷新自定义强调色拾色器。

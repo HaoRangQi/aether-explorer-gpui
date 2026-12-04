@@ -1,5 +1,5 @@
 use crate::{app::*, i18n::tr, services::AppServices};
-use aether_platform_macos::{
+use aether_platform::{
     AppPaths,
     status_item::{StatusAction, StatusItem},
 };
@@ -90,9 +90,8 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
     cx.set_global(crate::state::closed_tabs::ClosedTabs::default());
     register_menus(cx);
     let guard = services.clone();
-    let _ = aether_platform_macos::updater::set_installation_guard(Rc::new(move || {
-        !active_tasks(&guard)
-    }));
+    let _ =
+        aether_platform::updater::set_installation_guard(Rc::new(move || !active_tasks(&guard)));
     let status = StatusItem::new().ok();
     cx.spawn(async move |cx| {
         loop {
@@ -103,7 +102,7 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
                 cx.global_mut::<Windows>()
                     .0
                     .retain(|(_, entity)| entity.upgrade().is_some());
-                let _ = aether_platform_macos::updater::poll_pending_install();
+                let _ = aether_platform::updater::poll_pending_install();
                 let windows = cx.global::<Windows>().0.clone();
                 for (_, entity) in windows {
                     let _ = entity.update(cx, |this, cx| {
@@ -143,7 +142,7 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
                             }
                             StatusAction::Refresh => cx.dispatch_action(&Refresh),
                             StatusAction::CheckUpdates => {
-                                let _ = aether_platform_macos::updater::check_for_updates();
+                                let _ = aether_platform::updater::check_for_updates();
                             }
                             StatusAction::Quit => cx.dispatch_action(&Quit),
                         }

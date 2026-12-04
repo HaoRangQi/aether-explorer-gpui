@@ -5,7 +5,7 @@ use crate::{
     views::tabs::ns_view,
 };
 use aether_core::RequestKey;
-use aether_platform_macos::window_drag::{self as native, ScreenRect};
+use aether_platform::window_drag::{self as native, ScreenRect};
 use std::{cell::Cell, rc::Rc};
 use tokio::sync::oneshot;
 

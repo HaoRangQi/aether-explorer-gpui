@@ -63,11 +63,9 @@ impl Store {
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
             std::fs::create_dir_all(parent).map_err(|e| AppError::from_io(&e, parent))?;
         }
-        use std::os::unix::fs::OpenOptionsExt;
-        match std::fs::OpenOptions::new()
+        match crate::os::private_options()
             .write(true)
             .create_new(true)
-            .mode(0o600)
             .open(path)
         {
             Ok(_) => {}
@@ -78,12 +76,11 @@ impl Store {
         let mut lock_path = path.as_os_str().to_os_string();
         lock_path.push(".migration.lock");
         let lock_path = std::path::PathBuf::from(lock_path);
-        let migration_lock = std::fs::File::options()
+        let migration_lock = crate::os::private_options()
             .read(true)
             .write(true)
             .create(true)
             .truncate(false)
-            .mode(0o600)
             .open(&lock_path)
             .map_err(|error| AppError::from_io(&error, &lock_path))?;
         migration_lock

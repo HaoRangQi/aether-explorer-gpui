@@ -4,6 +4,8 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-05 | plan | docs/aegis/plans/2026-12-05-windows-platform.md | Windows 平台开发 |
+| 2026-12-05 | adr | docs/aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md | Windows 平台隔离与文件系统路径交接 |
 | 2026-11-27 | work | docs/aegis/work/2026-11-27-gpui-completion/10-intent.md | 完成独立GPUI文件工作台 intent |
 | 2026-11-27 | work | docs/aegis/work/2026-11-27-gpui-completion/20-checkpoint.md | 完成独立GPUI文件工作台 checkpoint |
 | 2026-11-27 | work | docs/aegis/work/2026-11-27-gpui-completion/90-evidence.md | 完成独立GPUI文件工作台 evidence |

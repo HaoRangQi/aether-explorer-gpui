@@ -1,0 +1,45 @@
+name: Windows native checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64
+      - uses: Swatinem/rust-cache@v2
+      - name: Platform and Windows build regressions
+        run: |
+          python -B -m unittest discover -s scripts -p test_platform_boundaries.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m unittest discover -s scripts -p test_windows_build.py -v
+      - name: Documentation gate and regression fixtures
+        run: |
+          python -B -m unittest discover -s scripts -p test_check_docs.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/check-docs.py
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Domain, Windows platform and shared UI tests
+        run: cargo test --workspace --exclude aether-platform-macos --locked
+      - name: Clippy
+        run: cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked -- -D warnings
+      - name: Build latest Windows development package
+        run: ./scripts/build-windows.ps1

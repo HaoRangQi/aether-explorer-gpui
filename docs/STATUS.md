@@ -4,6 +4,8 @@
 
 ## 开发分支
 
+Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core 操作引擎，经 `aether-platform` 选择独立 Windows 实现；macOS 平台 crate 未改动。Windows x86_64 MSVC 全目标 check／Clippy 已通过，macOS 回归为 core 174 项、GPUI 149 项通过（另 1 项原有性能基准默认跳过）。这些结果覆盖源码编译及共享行为，不代表 Windows 原生运行和 GUI 已验收。构建入口、产物清理规则、能力缺口和后续验收见 [Windows 开发说明](windows.md)，平台隔离合同见 [Windows 平台决定](aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md)。
+
 当前 UI 交付位于 `develop`，原设计分支及其他开发分支的历史均已包含。build 20 的交付提交为 `ee9a0cf`；各开发包对应历史如下：
 
 | 开发包 | 交付提交 | 范围 |

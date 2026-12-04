@@ -1,22 +1,22 @@
+mod support;
 use aether_core::{CancelToken, DirectoryEvent, RequestKey, fs};
-use std::{
-    ffi::OsString,
-    os::unix::{ffi::OsStringExt, fs::symlink},
-};
+use support::symlink;
 
 #[test]
 fn directory_keeps_raw_names_and_does_not_scan_hidden_items() {
     let root = tempfile::tempdir().unwrap();
-    let mut raw = OsString::from_vec(b"raw\xff".to_vec());
-    match std::fs::write(root.path().join(&raw), b"ok") {
-        Ok(()) => {}
-        // APFS rejects illegal UTF-8; byte preservation is covered independently in contracts.rs.
+    let raw = support::non_unicode_name("raw", 0xff);
+    let raw = match std::fs::write(root.path().join(&raw), b"ok") {
+        Ok(()) => raw,
+        // APFS 拒绝非法 UTF-8；contracts.rs 单独覆盖原始路径的无损编码。
+        #[cfg(unix)]
         Err(error) if error.raw_os_error() == Some(libc::EILSEQ) => {
-            raw = "文档".into();
+            let raw = std::ffi::OsString::from("文档");
             std::fs::write(root.path().join(&raw), b"ok").unwrap();
+            raw
         }
         Err(error) => panic!("{error}"),
-    }
+    };
     std::fs::write(root.path().join(".hidden"), b"secret").unwrap();
     std::fs::create_dir(root.path().join("folder")).unwrap();
     symlink("folder", root.path().join("link")).unwrap();

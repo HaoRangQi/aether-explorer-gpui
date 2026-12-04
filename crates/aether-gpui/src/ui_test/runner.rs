@@ -2,7 +2,7 @@ use crate::{
     app::{Dialog, Explorer},
     state::{LoadState, Page, ViewMode},
 };
-use aether_platform_macos::AppPaths;
+use aether_platform::AppPaths;
 use anyhow::{Context as _, Result, ensure};
 use gpui_kit::*;
 use serde_json::json;

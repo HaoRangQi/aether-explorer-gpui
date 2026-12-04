@@ -1,5 +1,5 @@
 use super::*;
-use aether_platform_macos::terminal::{self, ExtensionAction};
+use aether_platform::terminal::{self, ExtensionAction};
 
 impl Explorer {
     pub(super) fn open_configured_terminal(

@@ -6,7 +6,6 @@ use crate::{
 };
 use std::{
     ffi::{OsStr, OsString},
-    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
 };
 
@@ -24,10 +23,14 @@ impl<'a, A: AtomicFs> PrivateStage<'a, A> {
         let name = OsString::from(format!(".aether-{}", uuid::Uuid::new_v4()));
         let dir = atomic.create_new_dir(parent, &name)?;
         let anchor = AnchoredDir(atomic.clone_dir_file(&dir)?);
-        anchor
-            .0
-            .set_permissions(std::fs::Permissions::from_mode(0o700))
-            .map_err(|error| AppError::from_io(&error, Path::new(&name)))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            anchor
+                .0
+                .set_permissions(std::fs::Permissions::from_mode(0o700))
+                .map_err(|error| AppError::from_io(&error, Path::new(&name)))?;
+        }
         let identity = anchor.identity()?;
         if !identity.same_object(&atomic.identity_at(parent, &name)?) {
             return Err(changed(Path::new(&name)));
@@ -95,6 +98,7 @@ impl<'a, A: AtomicFs> PrivateStage<'a, A> {
         expected: &ObjectIdentity,
         trash: &dyn TrashService,
     ) -> Result<TrashReceipt> {
+        let _guard = self.atomic.directory_path_guard(&self.dir)?;
         if self.anchor.identity_at(name)? != *expected {
             return Err(changed(&self.path.join(name)));
         }

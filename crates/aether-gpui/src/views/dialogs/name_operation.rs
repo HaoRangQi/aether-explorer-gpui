@@ -34,7 +34,7 @@ impl Explorer {
         else {
             return;
         };
-        if aether_platform_macos::updater::installation_pending() {
+        if aether_platform::updater::installation_pending() {
             self.dialog_error = Some(self.t(
                 "更新即将安装，请稍候",
                 "An update is about to install. Please wait.",

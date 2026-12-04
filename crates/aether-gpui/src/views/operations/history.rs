@@ -666,8 +666,8 @@ impl Explorer {
                     &store,
                     &id,
                     revision,
-                    &MacAtomicFs,
-                    &MacTrash,
+                    &NativeAtomicFs,
+                    &NativeTrash,
                     context,
                 )?;
                 Ok(aether_core::OperationResult {

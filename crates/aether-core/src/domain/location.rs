@@ -2,8 +2,7 @@ use super::{AppError, AppErrorKind, Result};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use std::{
-    ffi::{OsStr, OsString},
-    os::unix::ffi::{OsStrExt, OsStringExt},
+    ffi::OsStr,
     path::{Path, PathBuf},
 };
 
@@ -38,13 +37,13 @@ pub struct PathRecord {
 impl PathRecord {
     pub fn from_path(path: &Path) -> Self {
         Self {
-            platform: "macos".into(),
-            bytes_base64: STANDARD.encode(path.as_os_str().as_bytes()),
+            platform: crate::os::PATH_PLATFORM.into(),
+            bytes_base64: STANDARD.encode(crate::os::path_bytes(path.as_os_str())),
             display: path.to_string_lossy().into_owned(),
         }
     }
     pub fn to_path(&self) -> Result<PathBuf> {
-        if self.platform != "macos" {
+        if self.platform != crate::os::PATH_PLATFORM {
             return Err(AppError::new(
                 AppErrorKind::Unsupported,
                 "Unsupported path platform",
@@ -53,13 +52,7 @@ impl PathRecord {
         let bytes = STANDARD
             .decode(&self.bytes_base64)
             .map_err(|_| AppError::new(AppErrorKind::InvalidPath, "Invalid path encoding"))?;
-        if bytes.contains(&0) {
-            return Err(AppError::new(
-                AppErrorKind::InvalidPath,
-                "Path contains NUL",
-            ));
-        }
-        Ok(OsString::from_vec(bytes).into())
+        crate::os::path_from_bytes(bytes)
     }
 }
 impl Location {
@@ -74,7 +67,10 @@ impl Location {
     }
     pub fn stable_key(&self) -> String {
         match self {
-            Self::Local(path) => format!("local:{}", STANDARD.encode(path.as_os_str().as_bytes())),
+            Self::Local(path) => format!(
+                "local:{}",
+                STANDARD.encode(crate::os::path_bytes(path.as_os_str()))
+            ),
             Self::Remote { connection, path } => format!(
                 "remote:{}",
                 serde_json::to_string(&(connection, path)).expect("strings serialize")
@@ -93,7 +89,7 @@ impl Location {
     }
 }
 pub fn validate_child_name(name: &OsStr) -> Result<()> {
-    let bytes = name.as_bytes();
+    let bytes = name.as_encoded_bytes();
     if bytes.is_empty()
         || bytes == b"."
         || bytes == b".."
@@ -104,6 +100,36 @@ pub fn validate_child_name(name: &OsStr) -> Result<()> {
             AppErrorKind::InvalidPath,
             "Name must be one nonempty path component",
         ));
+    }
+    #[cfg(windows)]
+    {
+        let text = name.to_string_lossy();
+        let stem = text
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .trim_end()
+            .to_ascii_uppercase();
+        let device = matches!(
+            stem.as_str(),
+            "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+        ) || ["COM", "LPT"].iter().any(|prefix| {
+            stem.strip_prefix(prefix).is_some_and(|n| {
+                matches!(
+                    n,
+                    "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+                )
+            })
+        });
+        if device
+            || text.ends_with(['.', ' '])
+            || text.chars().any(|c| c < ' ' || "\\:<>\"|?*".contains(c))
+        {
+            return Err(AppError::new(
+                AppErrorKind::InvalidPath,
+                "Name is reserved or invalid on Windows",
+            ));
+        }
     }
     Ok(())
 }

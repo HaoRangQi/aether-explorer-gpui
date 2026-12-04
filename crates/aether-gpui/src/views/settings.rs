@@ -161,7 +161,7 @@ impl Explorer {
                             .icon(icon("system_update"))
                             .child(tr("检查更新"))
                             .on_click(cx.listener(|this, _, _, cx| {
-                                match aether_platform_macos::updater::check_for_updates() {
+                                match aether_platform::updater::check_for_updates() {
                                     Ok(true) => this.show_notice(tr("正在检查软件更新…"), cx),
                                     Ok(false) => this.show_notice(tr("此构建尚未配置更新渠道"), cx),
                                     Err(error) => {
@@ -430,7 +430,7 @@ impl Explorer {
     }
     fn export_settings(&mut self, cx: &mut Context<Self>) {
         self.native_dialog(
-            aether_platform_macos::dialogs::save_file(None, "Aether-settings.json"),
+            aether_platform::dialogs::save_file(None, "Aether-settings.json"),
             cx,
             move |this, result, cx| match result {
                 Ok(Some(path)) => {
@@ -440,8 +440,8 @@ impl Explorer {
                             let result = aether_core::import::write_export(
                                 &store,
                                 &path,
-                                &aether_platform_macos::MacAtomicFs,
-                                &aether_platform_macos::MacTrash,
+                                &aether_platform::NativeAtomicFs,
+                                &aether_platform::NativeTrash,
                                 &aether_core::OperationContext::default(),
                             )
                             .map_err(crate::i18n::UiError::from)?;
@@ -476,7 +476,7 @@ impl Explorer {
     }
     fn import_settings(&mut self, cx: &mut Context<Self>) {
         self.native_dialog(
-            aether_platform_macos::dialogs::choose_files(true, &["json"]),
+            aether_platform::dialogs::choose_files(true, &["json"]),
             cx,
             move |this, result, cx| match result {
                 Ok(paths) => {

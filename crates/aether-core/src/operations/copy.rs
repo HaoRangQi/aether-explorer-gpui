@@ -4,7 +4,6 @@ use std::{
     ffi::OsStr,
     fs::File,
     io::{Read, Write},
-    os::unix::fs::PermissionsExt,
     path::Path,
     time::{Duration, Instant},
 };
@@ -20,7 +19,12 @@ pub(super) fn copy_object<A: AtomicFs>(
 ) -> Result<()> {
     context.cancel.check()?;
     if let Some(link) = &source.link {
-        atomic.create_new_symlink(parent, name, link)?;
+        atomic.create_new_symlink_with_kind(
+            parent,
+            name,
+            link,
+            crate::os::symlink_is_directory(source.file.as_ref())?,
+        )?;
         outputs.push(OutputIdentity {
             path: destination.into(),
             identity: atomic.identity_at(parent, name)?,
@@ -79,9 +83,13 @@ pub(super) fn copy_object<A: AtomicFs>(
         });
     }
     result?;
-    target
-        .set_permissions(std::fs::Permissions::from_mode(source.mode))
-        .map_err(|error| AppError::from_io(&error, destination))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        target
+            .set_permissions(std::fs::Permissions::from_mode(source.mode))
+            .map_err(|error| AppError::from_io(&error, destination))?;
+    }
     outputs.last_mut().expect("file output").identity = crate::fs::anchored::identity(&target)?;
     source.check()
 }
@@ -121,9 +129,7 @@ pub(super) fn write_owned(
     })();
     outputs.push(OutputIdentity {
         path: path.into(),
-        identity: ObjectIdentity::from_metadata(
-            &file.metadata().map_err(|e| AppError::from_io(&e, path))?,
-        ),
+        identity: ObjectIdentity::from_file(file)?,
     });
     result
 }

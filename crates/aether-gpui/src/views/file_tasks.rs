@@ -11,7 +11,7 @@ use aether_core::{
     operations::{OperationPlan, execute_recorded_operation},
     platform::ClipboardSnapshot,
 };
-use aether_platform_macos::{MacAtomicFs, MacTrash};
+use aether_platform::{NativeAtomicFs, NativeTrash};
 use gpui_kit::{prelude::*, *};
 use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
@@ -89,8 +89,8 @@ impl Explorer {
                 let mut result = execute_recorded_operation(
                     &store,
                     &confirmed,
-                    &MacAtomicFs,
-                    &MacTrash,
+                    &NativeAtomicFs,
+                    &NativeTrash,
                     context,
                     "manual",
                     &history_title,

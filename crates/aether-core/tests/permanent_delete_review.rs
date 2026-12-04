@@ -1,14 +1,16 @@
 mod support;
 
 use aether_core::{operations::*, platform::AtomicFs, *};
+#[cfg(unix)]
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::{
     ffi::OsStr,
     fs::File,
     path::{Path, PathBuf},
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::Mutex,
 };
 use support::*;
 
@@ -51,6 +53,7 @@ fn confirmed_hard_links_in_separate_selected_roots_share_only_known_identity_upd
 }
 
 #[test]
+#[cfg(unix)]
 fn an_external_ctime_change_after_our_unlink_still_rejects_the_remaining_alias() {
     use std::os::unix::fs::PermissionsExt;
     let root = tempfile::tempdir().unwrap();
@@ -85,6 +88,7 @@ fn an_external_ctime_change_after_our_unlink_still_rejects_the_remaining_alias()
 }
 
 #[test]
+#[cfg(unix)]
 fn unreadable_files_and_hard_linked_symlinks_do_not_require_reading_or_following_targets() {
     use std::os::unix::fs::PermissionsExt;
     let root = tempfile::tempdir().unwrap();

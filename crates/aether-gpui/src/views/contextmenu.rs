@@ -8,10 +8,9 @@ use crate::{
         icon,
     },
 };
-use aether_platform_macos::menu::MenuEntry;
+use aether_platform::menu::MenuEntry;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileMenuOrigin {
@@ -296,10 +295,8 @@ impl Explorer {
                 children: Vec::new(),
             });
         }
-        let selection = match HasWindowHandle::window_handle(window).map(|h| h.as_raw()) {
-            Ok(RawWindowHandle::AppKit(handle)) => unsafe {
-                aether_platform_macos::menu::popup_for_view(handle.ns_view.as_ptr(), &entries)
-            },
+        let selection = match crate::views::native_handle::view(window) {
+            Some(handle) => unsafe { aether_platform::menu::popup_for_view(handle, &entries) },
             _ => {
                 self.error = Some("Native menu is unavailable".into());
                 cx.notify();
@@ -442,10 +439,7 @@ impl Explorer {
         tags
     }
 
-    fn extension_menu_enabled(
-        &self,
-        action: &aether_platform_macos::terminal::ExtensionAction,
-    ) -> bool {
+    fn extension_menu_enabled(&self, action: &aether_platform::terminal::ExtensionAction) -> bool {
         if !action.enabled || action.pending_review || self.dialog.is_some() {
             return false;
         }

@@ -3,7 +3,7 @@ use aether_core::{
     ActionKind, AppError, AppErrorKind, ConflictStrategy, ItemOutcome, Location, ObjectIdentity,
     OperationResult, TaskState, UndoEligibility, history::HistoryQuery,
 };
-use aether_platform_macos::volumes::{self, VolumeInfo};
+use aether_platform::volumes::{self, VolumeInfo};
 use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
 
 async fn frames(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {

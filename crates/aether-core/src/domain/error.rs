@@ -61,7 +61,7 @@ impl AppError {
             _ => AppErrorKind::Internal,
         };
         let result = Self::new(kind, error.to_string()).at(path);
-        if error.raw_os_error() == Some(libc::EXDEV) {
+        if error.kind() == io::ErrorKind::CrossesDevices {
             result.with_code("EXDEV")
         } else {
             result

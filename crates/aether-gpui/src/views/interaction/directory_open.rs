@@ -67,7 +67,7 @@ impl Explorer {
                 let source_location = self.tab().pane().location.clone();
                 let source_page = self.page;
                 let handle = Window::window_handle(window);
-                let interval = aether_platform_macos::window_drag::double_click_interval();
+                let interval = aether_platform::window_drag::double_click_interval();
                 cx.spawn(async move |this, cx| {
                     cx.background_executor().timer(interval).await;
                     let _ = handle.update(cx, |_, window, cx| {

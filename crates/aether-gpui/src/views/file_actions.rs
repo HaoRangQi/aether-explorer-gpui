@@ -1,6 +1,6 @@
 use crate::app::{Dialog, Explorer};
 use aether_core::{CollectionId, ConflictStrategy, Location, operations::FileOperation};
-use aether_platform_macos::{dialogs, workspace};
+use aether_platform::{dialogs, workspace};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 mod terminal;

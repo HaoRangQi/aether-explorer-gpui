@@ -2,7 +2,6 @@ use super::{Counts, Filter};
 use aether_core::{CancelToken, FileEntry};
 use std::{
     collections::{HashSet, VecDeque},
-    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     time::{Duration, Instant},
 };
@@ -39,14 +38,14 @@ pub(crate) fn scan(
         if cancel.is_cancelled() {
             break;
         }
-        let metadata = match std::fs::metadata(&directory) {
-            Ok(metadata) => metadata,
+        let identity = match aether_core::ObjectIdentity::read_follow(&directory) {
+            Ok(identity) => identity,
             Err(_) => {
                 stats.inaccessible += 1;
                 continue;
             }
         };
-        if !visited.insert((metadata.dev(), metadata.ino())) {
+        if !visited.insert((identity.device, identity.inode)) {
             continue;
         }
         let children = match std::fs::read_dir(&directory) {
@@ -80,7 +79,7 @@ pub(crate) fn scan(
             };
             stats.examined += 1;
             stats.counts.add(&entry);
-            if child.file_type().is_ok_and(|kind| kind.is_dir()) {
+            if entry.is_dir && !entry.is_symlink {
                 pending.push_back(path);
             }
             if filter.matches(&entry) {
@@ -112,6 +111,7 @@ pub(crate) fn scan(
 mod tests {
     use super::*;
     #[test]
+    #[cfg(unix)]
     fn recursive_results_retain_paths_and_do_not_follow_symlink_cycles() {
         let root =
             std::env::temp_dir().join(format!("aether-category-scan-{}", uuid::Uuid::new_v4()));

@@ -203,8 +203,8 @@ pub(super) async fn run(
     let result_b = execute_recorded_operation(
         &services.store,
         &plan_b,
-        &aether_platform_macos::MacAtomicFs,
-        &aether_platform_macos::MacTrash,
+        &aether_platform::NativeAtomicFs,
+        &aether_platform::NativeTrash,
         &Default::default(),
         "manual",
         "B",
@@ -238,8 +238,8 @@ pub(super) async fn run(
     let result_a = execute_recorded_operation(
         &services.store,
         &plan_a,
-        &aether_platform_macos::MacAtomicFs,
-        &aether_platform_macos::MacTrash,
+        &aether_platform::NativeAtomicFs,
+        &aether_platform::NativeTrash,
         &Default::default(),
         "manual",
         "A",
@@ -301,8 +301,8 @@ pub(super) async fn run(
     .confirm();
     let mut legacy = aether_core::operations::execute_operation(
         &plan,
-        &aether_platform_macos::MacAtomicFs,
-        &aether_platform_macos::MacTrash,
+        &aether_platform::NativeAtomicFs,
+        &aether_platform::NativeTrash,
         &Default::default(),
     );
     for effect in &mut legacy.effects {

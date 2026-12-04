@@ -1,5 +1,5 @@
 use super::*;
-use aether_platform_macos::window_drag::double_click_interval;
+use aether_platform::window_drag::double_click_interval;
 
 async fn settle(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     cx.background_executor()

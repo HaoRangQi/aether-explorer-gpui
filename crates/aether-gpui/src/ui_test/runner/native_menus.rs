@@ -1,12 +1,12 @@
 use super::*;
-use aether_platform_macos::menu::testing as menu;
+use aether_platform::menu::testing as menu;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
 };
 
 fn button(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
-    use aether_platform_macos::window_drag::{self as native, testing::PointerPhase};
+    use aether_platform::window_drag::{self as native, testing::PointerPhase};
     draw(handle, cx)?;
     let bounds = super::super::BOUNDS
         .with(|all| {

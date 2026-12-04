@@ -311,7 +311,7 @@ pub(super) async fn run(
     ensure!(
         inspect(handle, entity, cx, |this, _, _| !this.history_records[0]
             .can_undo)?,
-        "MacTrash advertised an unverified restoration path"
+        "NativeTrash advertised an unverified restoration path"
     );
     polish::capture(handle, "direct-trash-recorded", cx)?;
     completed.push("direct-trash-records-success-and-honors-platform-restoration-capability");

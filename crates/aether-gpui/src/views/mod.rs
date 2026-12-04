@@ -13,6 +13,7 @@ pub mod files;
 pub(crate) mod home;
 pub mod interaction;
 pub mod native;
+pub(crate) mod native_handle;
 pub mod network;
 pub mod operations;
 pub(crate) mod permanent_delete;

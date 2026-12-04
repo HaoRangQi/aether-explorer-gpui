@@ -1,6 +1,6 @@
 use super::*;
 use crate::state::{closed_tabs, closed_tabs::ClosedTabs, tab_transfer};
-use aether_platform_macos::menu::MenuEntry;
+use aether_platform::menu::MenuEntry;
 
 pub(super) enum Insertion {
     At(usize),
@@ -347,7 +347,7 @@ impl Explorer {
         let Some(view) = ns_view(window) else {
             return;
         };
-        let selection = unsafe { aether_platform_macos::menu::popup_for_view(view, &entries) };
+        let selection = unsafe { aether_platform::menu::popup_for_view(view, &entries) };
         self.native_dialog_in(
             selection,
             window,

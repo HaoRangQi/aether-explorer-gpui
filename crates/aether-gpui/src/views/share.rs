@@ -1,6 +1,6 @@
 use crate::{app::Explorer, views::tabs::ns_view};
 use aether_core::AppError;
-use aether_platform_macos::share;
+use aether_platform::share;
 use gpui_kit::*;
 
 impl Explorer {

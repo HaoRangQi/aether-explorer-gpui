@@ -7,6 +7,7 @@ pub mod fs;
 pub mod history;
 pub mod import;
 pub mod operations;
+mod os;
 pub mod platform;
 pub mod remote;
 pub mod secrets;

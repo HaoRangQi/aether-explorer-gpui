@@ -301,9 +301,22 @@ impl Shortcut {
                     .map(str::to_owned)
                     .collect()
             })
-            .unwrap_or_else(|| self.defaults.iter().map(|key| (*key).to_owned()).collect())
+            .unwrap_or_else(|| {
+                #[cfg(windows)]
+                {
+                    windows::defaults(self.defaults)
+                }
+                #[cfg(not(windows))]
+                {
+                    self.defaults.iter().map(|key| (*key).to_owned()).collect()
+                }
+            })
     }
 }
+
+#[cfg(windows)]
+#[path = "shortcuts_windows.rs"]
+mod windows;
 
 pub fn normalize(raw: &str) -> Result<String> {
     if raw.len() > 80 || raw.is_empty() || raw.chars().any(char::is_whitespace) || !raw.is_ascii() {

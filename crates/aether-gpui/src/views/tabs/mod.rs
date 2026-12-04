@@ -4,9 +4,8 @@ use crate::{
     state::{Page, closed_tabs::ClosedTabs, tab_transfer},
     views::native::Windows,
 };
-use aether_platform_macos::window_drag::{self as native, ScreenPoint, ScreenRect};
+use aether_platform::window_drag::{self as native, ScreenPoint, ScreenRect};
 use gpui_kit::{prelude::*, *};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{cell::RefCell, rc::Rc, time::Instant};
 
 mod create;
@@ -78,10 +77,7 @@ impl Explorer {
 }
 
 pub(crate) fn ns_view(window: &Window) -> Option<*mut std::ffi::c_void> {
-    match HasWindowHandle::window_handle(window).ok()?.as_raw() {
-        RawWindowHandle::AppKit(handle) => Some(handle.ns_view.as_ptr()),
-        _ => None,
-    }
+    crate::views::native_handle::view(window)
 }
 fn geometry(window: &Window) -> Option<native::WindowGeometry> {
     unsafe { native::view_geometry(ns_view(window)?).ok() }

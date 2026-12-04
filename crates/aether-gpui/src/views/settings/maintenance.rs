@@ -2,7 +2,7 @@ use super::*;
 
 impl Explorer {
     fn terminal_catalog() -> Vec<String> {
-        aether_platform_macos::terminal::installed()
+        aether_platform::terminal::installed()
             .into_iter()
             .map(|(name, _)| name)
             .collect()
@@ -71,7 +71,7 @@ impl Explorer {
             .child(MaterialButton::new("terminal-choose-app").variant(ButtonVariant::Tonal).w_full()
                 .icon(icon("folder_open")).child(self.t("选择其他应用…", "Choose another application…"))
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.native_dialog(aether_platform_macos::dialogs::choose_application(), cx, move |this, result, cx| match result {
+                    this.native_dialog(aether_platform::dialogs::choose_application(), cx, move |this, result, cx| match result {
                         Ok(Some(path)) => match aether_core::Settings::local_path_value(&path) {
                             Ok(value) => this.select_terminal_option(value.as_str().expect("encoded local path"), false, cx),
                             Err(error) => { this.error = Some(crate::i18n::display_error(error)); cx.notify(); }
@@ -80,7 +80,7 @@ impl Explorer {
                         Err(error) => { this.error = Some(crate::i18n::display_error(error)); cx.notify(); }
                     })
                 })).map(|element| crate::ui_test::probe("terminal-choose-app", element)))
-            .when(self.settings.local_path("terminalApp").is_some_and(|path| !aether_platform_macos::terminal::is_otty_application(&path)), |d| d.child(
+            .when(self.settings.local_path("terminalApp").is_some_and(|path| !aether_platform::terminal::is_otty_application(&path)), |d| d.child(
                 div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t("自选应用仅打开目录；启动命令需要受支持的终端。", "Custom applications open folders only; startup commands require a supported terminal."))))
             .into_any_element()

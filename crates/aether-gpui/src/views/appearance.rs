@@ -1,12 +1,11 @@
 use crate::{app::Explorer, theme, views::icon};
 use aether_core::{EntryKey, FileEntry, Location, Timestamp};
-use aether_platform_macos::appearance::{
+use aether_platform::appearance::{
     WindowAppearance as NativeAppearance, WindowEffects, WindowMaterial,
 };
-use aether_platform_macos::thumbnails::Thumbnail;
+use aether_platform::thumbnails::Thumbnail;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
@@ -98,14 +97,14 @@ impl Explorer {
     }
     pub(in crate::views) fn cache_application_icons(
         &mut self,
-        applications: &[aether_platform_macos::workspace::OpenWithApplication],
+        applications: &[aether_platform::workspace::OpenWithApplication],
     ) {
         for application in applications {
             self.assets
                 .application_icons
                 .entry(application.path.clone())
                 .or_insert_with(|| {
-                    aether_platform_macos::workspace::application_icon(&application.path)
+                    aether_platform::workspace::application_icon(&application.path)
                         .ok()
                         .map(|png| Arc::new(Image::from_bytes(ImageFormat::Png, png)))
                 });
@@ -308,7 +307,7 @@ impl Explorer {
         if self.assets.native_revision.as_ref() == Some(&revision) {
             return;
         }
-        if let Ok(system) = aether_platform_macos::appearance::system_appearance() {
+        if let Ok(system) = aether_platform::appearance::system_appearance() {
             self.assets.reduced_motion = system.reduce_motion;
             if cx.reduce_motion() != system.reduce_motion {
                 let reduce_motion = system.reduce_motion;
@@ -316,11 +315,10 @@ impl Explorer {
             }
         }
         if self.assets.effects.is_none() {
-            match HasWindowHandle::window_handle(window).map(|h| h.as_raw()) {
-                Ok(RawWindowHandle::AppKit(handle)) => {
-                    // The NSView is owned by this live GPUI window; the effects
-                    // owner stays on the main thread and is dropped with Explorer.
-                    match unsafe { WindowEffects::from_view(handle.ns_view.as_ptr()) } {
+            match crate::views::native_handle::view(window) {
+                Some(handle) => {
+                    // 原生句柄属于当前窗口，effects owner 与窗口在同一线程释放。
+                    match unsafe { WindowEffects::from_view(handle) } {
                         Ok(effects) => self.assets.effects = Some(effects),
                         Err(error) => {
                             self.assets.native_reason = Some(crate::i18n::display_error(error));
@@ -458,7 +456,7 @@ impl Explorer {
                             .child(self.t("选择壁纸", "Choose wallpaper"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.native_dialog(
-                                    aether_platform_macos::dialogs::choose_files(
+                                    aether_platform::dialogs::choose_files(
                                         false,
                                         &["png", "jpg", "jpeg", "webp", "heic"],
                                     ),

@@ -142,7 +142,7 @@ async fn smb(
     std::fs::create_dir_all(&first)?;
     std::fs::create_dir_all(&second)?;
     std::fs::write(first.join("NAS 文件.txt"), "fixture share bytes")?;
-    aether_platform_macos::smb::testing::start(vec![first.clone(), second.clone()]);
+    aether_platform::smb::testing::start(vec![first.clone(), second.clone()]);
     click(handle, "dialog-confirm", cx)?;
     wait(handle, entity, cx, "SMB mounted shares", |this| {
         this.dialog.is_none()
@@ -150,7 +150,7 @@ async fn smb(
             && this.tab().pane().loading == LoadState::Ready
     })
     .await?;
-    let calls = aether_platform_macos::smb::testing::finish();
+    let calls = aether_platform::smb::testing::finish();
     ensure!(
         calls == ["smb://fixture.invalid/"],
         "SMB address was not sent to system mount: {calls:?}"
@@ -197,7 +197,7 @@ async fn smb(
     polish::capture(handle, "review-smb-mounted-in-app", cx)?;
     completed.push("smb-server-selects-multiple-shares-browses-in-app-and-saves-without-password");
 
-    aether_platform_macos::smb::testing::start(vec![first.clone()]);
+    aether_platform::smb::testing::start(vec![first.clone()]);
     handle.update(cx, |_, window, cx| {
         entity.update(cx, |this, cx| {
             this.navigate(
@@ -215,7 +215,7 @@ async fn smb(
     })
     .await?;
     ensure!(
-        aether_platform_macos::smb::testing::finish() == ["smb://fixture.invalid/"],
+        aether_platform::smb::testing::finish() == ["smb://fixture.invalid/"],
         "saved SMB entry used the old remote browser"
     );
     ensure!(

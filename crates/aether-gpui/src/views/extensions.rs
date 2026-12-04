@@ -3,7 +3,7 @@ use crate::{
     state::extensions::import_actions,
     views::icon,
 };
-use aether_platform_macos::{
+use aether_platform::{
     dialogs,
     terminal::{self, ExecutionPlan, ExtensionAction},
 };
@@ -256,8 +256,8 @@ impl Explorer {
                         .confirm();
                         let result = aether_core::operations::execute_operation(
                             &plan,
-                            &aether_platform_macos::MacAtomicFs,
-                            &aether_platform_macos::MacTrash,
+                            &aether_platform::NativeAtomicFs,
+                            &aether_platform::NativeTrash,
                             &Default::default(),
                         );
                         if result.state == aether_core::TaskState::Failed {

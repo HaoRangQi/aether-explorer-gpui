@@ -285,15 +285,11 @@ pub fn prepare_operation(
         .chain(compression_sources.keys())
     {
         if let Some(parent) = path.parent() {
-            let metadata =
-                std::fs::metadata(parent).map_err(|error| AppError::from_io(&error, parent))?;
-            parent_identities.insert(parent.to_owned(), ObjectIdentity::from_metadata(&metadata));
+            parent_identities.insert(parent.to_owned(), ObjectIdentity::read_follow(parent)?);
         }
     }
     if let FileOperation::Extract { output_dir, .. } = &operation {
-        let metadata =
-            std::fs::metadata(output_dir).map_err(|error| AppError::from_io(&error, output_dir))?;
-        parent_identities.insert(output_dir.clone(), ObjectIdentity::from_metadata(&metadata));
+        parent_identities.insert(output_dir.clone(), ObjectIdentity::read_follow(output_dir)?);
     }
     Ok(OperationPlan {
         id: uuid::Uuid::new_v4().to_string(),

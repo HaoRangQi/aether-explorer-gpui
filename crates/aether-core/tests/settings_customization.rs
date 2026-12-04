@@ -1,6 +1,11 @@
 use aether_core::{Settings, Store};
 use serde_json::json;
 
+#[cfg(unix)]
+const CUSTOM_TERMINAL: &str = "/Applications/Custom.app";
+#[cfg(windows)]
+const CUSTOM_TERMINAL: &str = r"C:\Tools\Custom.exe";
+
 #[test]
 fn terminal_script_file_binding_requires_an_absolute_local_path() {
     for path in ["relative.sh", "https://example.com/script.sh", ""] {
@@ -17,6 +22,8 @@ fn terminal_script_file_binding_requires_an_absolute_local_path() {
         );
     }
     let mut settings = Settings::default();
+    let directory = tempfile::tempdir().unwrap();
+    let script = directory.path().join("script.sh");
     settings
         .set("terminalOptions", json!(["Terminal", "Otty"]))
         .unwrap();
@@ -24,7 +31,7 @@ fn terminal_script_file_binding_requires_an_absolute_local_path() {
         .set(
             "terminalScripts",
             json!([
-                {"script":"./script.sh", "scriptPath":"/tmp/script.sh", "enabled":true}
+                {"script":"./script.sh", "scriptPath":script, "enabled":true}
             ]),
         )
         .unwrap();
@@ -73,7 +80,7 @@ fn terminal_choices_and_shortcuts_round_trip_in_the_single_settings_document() {
     settings
         .set(
             "terminalOptions",
-            json!(["Terminal", "iTerm", "/Applications/Custom.app"]),
+            json!(["Terminal", "iTerm", CUSTOM_TERMINAL]),
         )
         .unwrap();
     settings
@@ -122,8 +129,12 @@ fn terminal_choices_and_shortcuts_round_trip_in_the_single_settings_document() {
 
 #[test]
 fn shortcut_overrides_reject_conflicts_unknown_commands_and_unsafe_input() {
+    #[cfg(unix)]
+    let close_tab = "cmd-w";
+    #[cfg(windows)]
+    let close_tab = "ctrl-w";
     for value in [
-        json!({"newTab": ["cmd-w"]}),
+        json!({"newTab": [close_tab]}),
         json!({"newTab": ["escape"]}),
         json!({"newTab": ["cmd-cmd-y"]}),
         json!({"newTab": ["cmd-y\ncmd-q"]}),
@@ -160,25 +171,26 @@ fn terminal_history_survives_switches_and_removes_selected_options_safely() {
     let mut settings = Settings::default();
     let installed = ["Terminal".into(), "iTerm".into()];
     settings
-        .remember_terminal("/Applications/Custom.app", &installed)
+        .remember_terminal(CUSTOM_TERMINAL, &installed)
         .unwrap();
     settings.remember_terminal("Terminal", &installed).unwrap();
     assert_eq!(
         settings.terminal_options(&installed),
-        ["Terminal", "iTerm", "/Applications/Custom.app"]
+        ["Terminal", "iTerm", CUSTOM_TERMINAL]
     );
     settings
-        .remember_terminal("/Applications/Custom.app", &installed)
+        .remember_terminal(CUSTOM_TERMINAL, &installed)
         .unwrap();
     assert_eq!(settings.terminal_options(&installed).len(), 3);
     settings
-        .remove_terminal("/Applications/Custom.app", &installed)
+        .remove_terminal(CUSTOM_TERMINAL, &installed)
         .unwrap();
     assert_eq!(settings.string("terminalApp"), "Terminal");
     settings.remove_terminal("iTerm", &installed).unwrap();
     assert_eq!(settings.terminal_options(&installed), ["Terminal"]);
     let before = settings.values.clone();
     assert!(settings.remove_terminal("Terminal", &installed).is_err());
+    #[cfg(unix)]
     assert!(
         settings
             .remove_terminal("/System/Applications/Utilities/Terminal.app", &installed)
@@ -202,7 +214,10 @@ fn default_shortcut_catalog_normalizes_and_restores_without_touching_other_setti
         .unwrap();
     assert_eq!(command.keys(&settings), ["cmd-alt-y"]);
     settings.set("shortcutOverrides", json!({})).unwrap();
+    #[cfg(unix)]
     assert_eq!(command.keys(&settings), ["cmd-t"]);
+    #[cfg(windows)]
+    assert_eq!(command.keys(&settings), ["ctrl-t"]);
     assert_eq!(settings.string("mode"), "dark");
     for command in SHORTCUTS {
         for key in command.defaults {

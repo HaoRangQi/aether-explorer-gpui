@@ -212,7 +212,7 @@ async fn open_with_layout(
 ) -> Result<()> {
     entity.update(cx, |this, cx| {
         this.open_with_applications = (0..12)
-            .map(|index| aether_platform_macos::workspace::OpenWithApplication {
+            .map(|index| aether_platform::workspace::OpenWithApplication {
                 name: format!("Example media application {index:02} with a long display name"),
                 path: PathBuf::from(format!(
                     "/Applications/Creative Tools/Example Media Suite {index:02}.app/Contents/MacOS/Example Media Suite {index:02}"

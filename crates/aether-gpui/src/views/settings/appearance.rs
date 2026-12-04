@@ -461,7 +461,7 @@ impl Explorer {
                             .child(self.t("选择字体", "Choose font"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 if this.fonts.is_empty() {
-                                    match aether_platform_macos::workspace::fonts() {
+                                    match aether_platform::workspace::fonts() {
                                         Ok(fonts) => this.fonts = fonts,
                                         Err(error) => {
                                             this.error = Some(crate::i18n::display_error(error));

@@ -9,6 +9,20 @@ use aether_gpui::state::{
     selection::Selection,
 };
 use std::{collections::HashSet, ffi::OsString, path::PathBuf};
+
+fn non_unicode_name(discriminator: u8) -> OsString {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        OsString::from_vec(vec![b'f', discriminator])
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStringExt;
+        OsString::from_wide(&[u16::from(b'f'), 0xd800 | u16::from(discriminator)])
+    }
+}
+
 fn entry(name: &str, size: Option<u64>, directory: bool) -> FileEntry {
     let path = PathBuf::from("/fixture").join(name);
     FileEntry {
@@ -305,8 +319,6 @@ fn directory_snapshot_projection_matches_slice_for_filters_and_metadata() {
             ProjectionMetadata, project_directory_entries, project_entries_with_metadata,
         },
     };
-    use std::os::unix::ffi::OsStringExt;
-
     let mut entries = (0..131)
         .map(|i| {
             entry(
@@ -320,7 +332,7 @@ fn directory_snapshot_projection_matches_slice_for_filters_and_metadata() {
             )
         })
         .collect::<Vec<_>>();
-    entries[64].name = OsString::from_vec(vec![b'f', 0xff]);
+    entries[64].name = non_unicode_name(0xff);
     entries[64].path = PathBuf::from("/fixture").join(&entries[64].name);
     entries[64].key = EntryKey(Location::Local(entries[64].path.clone()));
     entries[64].display_name = entries[64].name.to_string_lossy().into_owned();
@@ -363,9 +375,8 @@ fn directory_snapshot_projection_matches_slice_for_filters_and_metadata() {
 
 #[test]
 fn non_utf8_filename_identity_is_never_reconstructed_from_display() {
-    use std::os::unix::ffi::OsStringExt;
     let mut item = entry("name", Some(1), false);
-    item.name = OsString::from_vec(vec![b'f', 0xff]);
+    item.name = non_unicode_name(0xff);
     item.path = PathBuf::from("/fixture").join(&item.name);
     item.key = EntryKey(Location::Local(item.path.clone()));
     item.display_name = item.name.to_string_lossy().into_owned();
@@ -435,13 +446,9 @@ fn type_sort_keeps_labels_and_raw_name_ties_in_both_directions() {
 
 #[test]
 fn cached_grouping_preserves_raw_non_utf8_identity_and_stable_sort_ties() {
-    use std::os::unix::ffi::OsStringExt;
     let mut entries = vec![entry("one", None, false); 3];
-    for (i, bytes) in [vec![b'f', 0xff], vec![b'f', 0xfe], vec![b'f', 0xfe]]
-        .into_iter()
-        .enumerate()
-    {
-        entries[i].name = OsString::from_vec(bytes);
+    for (i, discriminator) in [0xff, 0xfe, 0xfe].into_iter().enumerate() {
+        entries[i].name = non_unicode_name(discriminator);
         entries[i].display_name = "same".into();
         entries[i].path = PathBuf::from(format!("/fixture/{i}")).join(&entries[i].name);
         entries[i].key = EntryKey(Location::Local(entries[i].path.clone()));

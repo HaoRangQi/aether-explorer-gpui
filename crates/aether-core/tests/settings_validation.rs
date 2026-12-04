@@ -307,12 +307,19 @@ fn legacy_webview_wallpaper_is_converted_without_losing_other_settings() {
         "showHiddenFiles":true
     }))
     .unwrap();
+    #[cfg(unix)]
     assert_eq!(
         settings.string("wallpaperUrl"),
         "/Users/fixture/My Image.png"
     );
     assert!(settings.bool("showHiddenFiles"));
+    #[cfg(unix)]
     assert!(warnings.iter().any(|line| line.contains("wallpaper")));
+    #[cfg(windows)]
+    {
+        assert!(settings.string("wallpaperUrl").is_empty());
+        assert!(warnings.iter().any(|line| line.contains("reselect")));
+    }
     let (settings, warnings) = Settings::from_legacy(
         &json!({"wallpaperUrl":"asset://unrecognized/value","showHiddenFiles":true}),
     )
@@ -323,11 +330,24 @@ fn legacy_webview_wallpaper_is_converted_without_losing_other_settings() {
 }
 
 #[test]
+#[cfg(unix)]
 fn local_file_urls_preserve_non_utf8_preference_paths() {
     use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
     let path = PathBuf::from(OsString::from_vec(
         b"/tmp/aether-\xff wallpaper.png".to_vec(),
     ));
+    assert_local_preference_paths_roundtrip(path);
+}
+
+#[test]
+#[cfg(windows)]
+fn local_file_urls_preserve_windows_preference_paths() {
+    assert_local_preference_paths_roundtrip(std::path::PathBuf::from(
+        r"C:\Users\fixture\中文 wallpaper.png",
+    ));
+}
+
+fn assert_local_preference_paths_roundtrip(path: std::path::PathBuf) {
     let encoded = url::Url::from_file_path(&path).unwrap().to_string();
     let mut settings = Settings::default();
     settings.set("wallpaperUrl", json!(encoded)).unwrap();

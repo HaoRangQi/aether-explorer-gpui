@@ -14,7 +14,7 @@ fn directory_identity(path: &Path) -> aether_core::Result<ObjectIdentity> {
     if !metadata.is_dir() {
         return Err(AppError::new(AppErrorKind::InvalidPath, "目标位置不是文件夹").at(path));
     }
-    Ok(ObjectIdentity::from_metadata(&metadata))
+    ObjectIdentity::read_follow(path)
 }
 
 impl Explorer {
@@ -281,7 +281,7 @@ impl Explorer {
             .map(|item| item.path.clone())
             .or_else(|| self.local_directory());
         self.native_dialog_in(
-            aether_platform_macos::dialogs::choose_directory(initial.as_deref()),
+            aether_platform::dialogs::choose_directory(initial.as_deref()),
             window,
             cx,
             move |this, result, _, cx| {

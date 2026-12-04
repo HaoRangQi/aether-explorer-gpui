@@ -1,0 +1,112 @@
+//! 仅保存白名单字段，不读取 panic payload，最多保留一份 4 KiB 记录。
+use crate::AppPaths;
+use aether_core::{AppError, AppErrorKind, Result};
+use serde::{Deserialize, Serialize};
+use std::{
+    fs,
+    io::Read,
+    path::PathBuf,
+    time::{SystemTime, UNIX_EPOCH},
+};
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CrashNotice {
+    pub record_id: String,
+    pub message: String,
+    pub path: PathBuf,
+    pub occurred_at_unix_seconds: u64,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Record {
+    id: String,
+    at: u64,
+    version: String,
+    source: String,
+    line: u32,
+    column: u32,
+}
+fn invalid() -> AppError {
+    AppError::new(AppErrorKind::InvalidPath, "Invalid crash record")
+}
+pub fn install_panic_hook(paths: &AppPaths) -> Result<()> {
+    fs::create_dir_all(&paths.logs).map_err(|e| crate::io_error(e, &paths.logs))?;
+    let paths = paths.clone();
+    std::panic::set_hook(Box::new(move |info| {
+        let location = info.location();
+        let source = location
+            .and_then(|l| std::path::Path::new(l.file()).file_name())
+            .and_then(|s| s.to_str())
+            .unwrap_or("unknown");
+        let record = Record {
+            id: uuid::Uuid::new_v4().to_string(),
+            at: SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            source: source.into(),
+            line: location.map_or(0, |l| l.line()),
+            column: location.map_or(0, |l| l.column()),
+        };
+        if let Ok(bytes) = serde_json::to_vec(&record) {
+            let temp = paths.logs.join(format!(".panic-{}.tmp", record.id));
+            if fs::write(&temp, bytes).is_ok() {
+                let _ = fs::rename(&temp, paths.logs.join("panic.log"));
+            }
+            let _ = fs::remove_file(temp);
+        }
+    }));
+    Ok(())
+}
+pub fn read_latest_crash(paths: &AppPaths) -> Result<Option<CrashNotice>> {
+    let path = paths.logs.join("panic.log");
+    let mut bytes = Vec::new();
+    let file = match fs::File::open(&path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(crate::io_error(e, &path)),
+    };
+    file.take(4097)
+        .read_to_end(&mut bytes)
+        .map_err(|e| crate::io_error(e, &path))?;
+    if bytes.len() > 4096 {
+        return Err(invalid());
+    }
+    let record: Record = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+    uuid::Uuid::parse_str(&record.id).map_err(|_| invalid())?;
+    if ![&record.source, &record.version].iter().all(|s| {
+        !s.is_empty()
+            && s.len() < 256
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    }) {
+        return Err(invalid());
+    }
+    Ok(Some(CrashNotice {
+        message: format!(
+            "Aether Explorer GPUI {}\nRust panic at {} (Unix seconds)\nSource: {}:{}:{}",
+            record.version, record.at, record.source, record.line, record.column
+        ),
+        record_id: record.id,
+        occurred_at_unix_seconds: record.at,
+        path,
+    }))
+}
+pub fn take_previous_crash(paths: &AppPaths) -> Result<Option<CrashNotice>> {
+    let Some(notice) = read_latest_crash(paths)? else {
+        return Ok(None);
+    };
+    match fs::read_to_string(paths.logs.join("panic.seen")) {
+        Ok(id) if id == notice.record_id => Ok(None),
+        Ok(_) => Ok(Some(notice)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Some(notice)),
+        Err(e) => Err(crate::io_error(e, &paths.logs)),
+    }
+}
+pub fn acknowledge_crash(paths: &AppPaths, record_id: &str) -> Result<()> {
+    uuid::Uuid::parse_str(record_id).map_err(|_| invalid())?;
+    fs::write(paths.logs.join("panic.seen"), record_id).map_err(|e| crate::io_error(e, &paths.logs))
+}
+pub fn latest_crash(paths: &AppPaths) -> Result<Option<PathBuf>> {
+    Ok(read_latest_crash(paths)?.map(|notice| notice.path))
+}

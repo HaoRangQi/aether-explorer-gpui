@@ -1,6 +1,6 @@
 mod support;
 use aether_core::{archive::*, operations::*, *};
-use std::{fs::File, io::Write, os::unix::fs::symlink, path::Path};
+use std::{fs::File, io::Write, path::Path};
 use support::*;
 fn make_zip(path: &Path, entries: &[(&str, &[u8])]) {
     let mut zip = zip::ZipWriter::new(File::create(path).unwrap());

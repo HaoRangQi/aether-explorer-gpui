@@ -1,6 +1,6 @@
 //! One application catalogue projects to both Material and AppKit menus.
 use super::*;
-use aether_platform_macos::workspace::{self, OpenWithApplication};
+use aether_platform::workspace::{self, OpenWithApplication};
 
 const APPLICATION_ID: i64 = 3000;
 

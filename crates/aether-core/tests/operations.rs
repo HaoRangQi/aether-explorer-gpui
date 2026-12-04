@@ -1,9 +1,8 @@
 mod support;
 use aether_core::{operations::*, *};
-use std::{
-    os::unix::fs::{PermissionsExt, symlink},
-    path::Path,
-};
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use support::*;
 fn run(op: FileOperation, strategy: ConflictStrategy) -> OperationResult {
     let plan = prepare_operation(op, strategy).unwrap().confirm();
@@ -49,6 +48,7 @@ fn copy_symlink_does_not_follow_it_and_file_permissions_are_preserved() {
     std::fs::create_dir(&out).unwrap();
     let source = root.path().join("private");
     std::fs::write(&source, b"private").unwrap();
+    #[cfg(unix)]
     std::fs::set_permissions(&source, std::fs::Permissions::from_mode(0o600)).unwrap();
     symlink("private", root.path().join("link")).unwrap();
     let result = run(
@@ -69,6 +69,7 @@ fn copy_symlink_does_not_follow_it_and_file_permissions_are_preserved() {
         std::fs::read_link(out.join("link")).unwrap(),
         Path::new("private")
     );
+    #[cfg(unix)]
     assert_eq!(
         std::fs::metadata(out.join("private"))
             .unwrap()
@@ -205,7 +206,7 @@ fn cross_device_move_copies_and_retains_source() {
     let atomic = FaultAtomic {
         calls: Default::default(),
         fail_on: 1,
-        error: AppError::from_io(&std::io::Error::from_raw_os_error(libc::EXDEV), &source),
+        error: AppError::from_io(&std::io::ErrorKind::CrossesDevices.into(), &source),
     };
     let plan = prepare_operation(
         FileOperation::Move {
@@ -233,7 +234,7 @@ fn cross_device_replace_retains_source_and_replaces_confirmed_target() {
     let atomic = FaultAtomic {
         calls: Default::default(),
         fail_on: 2,
-        error: AppError::from_io(&std::io::Error::from_raw_os_error(libc::EXDEV), &source),
+        error: AppError::from_io(&std::io::ErrorKind::CrossesDevices.into(), &source),
     };
     let plan = prepare_operation(
         FileOperation::Move {

@@ -5,7 +5,7 @@ use crate::{
     views::{icon, scrollbars},
 };
 use aether_core::{CollectionId, FileEntry, Location, TagId, storage::RecentLocation};
-use aether_platform_macos::{volumes::VolumeInfo, workspace};
+use aether_platform::{volumes::VolumeInfo, workspace};
 use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
 use std::collections::HashSet;

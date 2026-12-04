@@ -515,7 +515,7 @@ impl Explorer {
                     .find(|app| app.is_default)
                     .map(|app| app.name.clone())
             } else {
-                aether_platform_macos::workspace::open_with_options(&entry.path)
+                aether_platform::workspace::open_with_options(&entry.path)
                     .ok()
                     .and_then(|apps| {
                         apps.into_iter()

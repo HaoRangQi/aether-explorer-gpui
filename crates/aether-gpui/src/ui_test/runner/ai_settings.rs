@@ -290,13 +290,13 @@ pub(super) async fn run(
     click(handle, ("ai-settings-backup", 0usize), cx)?;
     polish::frames(handle, cx, 15).await?;
     ensure!(
-        aether_platform_macos::dialogs::testing::is_open(),
+        aether_platform::dialogs::testing::is_open(),
         "settings backup picker did not open"
     );
-    aether_platform_macos::dialogs::testing::cancel();
+    aether_platform::dialogs::testing::cancel();
     polish::frames(handle, cx, 8).await?;
     ensure!(!backup.exists(), "cancel created a backup file");
-    aether_platform_macos::dialogs::testing::save_to_on_next_open(backup.clone());
+    aether_platform::dialogs::testing::save_to_on_next_open(backup.clone());
     click(handle, ("ai-settings-backup", 0usize), cx)?;
     wait(handle, entity, cx, "settings backup exported", |_| {
         backup.is_file()

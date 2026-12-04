@@ -41,7 +41,7 @@ impl Explorer {
                             return;
                         }
                         this.native_dialog_in(
-                            aether_platform_macos::dialogs::choose_directory(
+                            aether_platform::dialogs::choose_directory(
                                 this.local_directory().as_deref(),
                             ),
                             window,

@@ -2,11 +2,7 @@ mod support;
 
 use aether_core::{file_trays::*, operations::*, *};
 use rusqlite::Connection;
-use std::{
-    ffi::OsString,
-    os::unix::ffi::OsStringExt,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 use support::{TestAtomic, TestTrash};
 
 fn source(root: &Path, name: &str) -> (PathBuf, ObjectIdentity) {
@@ -196,6 +192,7 @@ fn migration_failure_rolls_back_and_keeps_a_recoverable_v1_backup() {
 }
 
 #[test]
+#[cfg(unix)]
 fn backup_creation_failure_prevents_migration() {
     use std::os::unix::fs::PermissionsExt;
     let root = tempfile::tempdir().unwrap();
@@ -387,9 +384,9 @@ fn offline_non_utf8_references_remain_lossless_across_restart() {
     let (_, identity) = source(root.path(), "identity-fixture");
     let location = Location::Local(
         root.path()
-            .join(OsString::from_vec(b"offline-\xff".to_vec())),
+            .join(support::non_unicode_name("offline-", 0xff)),
     );
-    // APFS 不允许创建此文件名；用持久化的离线引用验证无损编码及重启恢复。
+    // 用离线引用覆盖各平台的非 Unicode 路径，不依赖文件系统是否允许创建。
     Connection::open(&path)
         .unwrap()
         .execute(

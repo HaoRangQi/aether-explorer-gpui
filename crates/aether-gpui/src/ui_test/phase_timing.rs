@@ -1,5 +1,5 @@
 //! 与导航时钟对齐的根元素耗时。仅在显式诊断时记录，正常构建不包含此模块。
-use aether_platform_macos::test_timing::thread_cpu_time;
+use aether_platform::test_timing::thread_cpu_time;
 use gpui_kit::{
     AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, IntoElement,
     LayoutId, Pixels, Window,

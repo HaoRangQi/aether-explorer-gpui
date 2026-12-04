@@ -3,11 +3,9 @@ use rusqlite::{
     Connection, OpenFlags, TransactionBehavior,
     types::{ToSqlOutput, ValueRef},
 };
-use std::{
-    fs::File,
-    os::unix::{ffi::OsStrExt, fs::OpenOptionsExt},
-    path::Path,
-};
+#[cfg(unix)]
+use std::fs::File;
+use std::path::Path;
 
 pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Result<()> {
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
@@ -85,10 +83,9 @@ fn backup_schema(path: &Path, version: u32) -> Result<()> {
         uuid::Uuid::new_v4()
     ));
     let backup = std::path::PathBuf::from(name);
-    let file = File::options()
+    let file = crate::os::private_options()
         .write(true)
         .create_new(true)
-        .mode(0o600)
         .open(&backup)
         .map_err(|error| AppError::from_io(&error, &backup))?;
     let result = (|| {
@@ -98,11 +95,12 @@ fn backup_schema(path: &Path, version: u32) -> Result<()> {
         source.execute(
             "VACUUM main INTO ?1",
             [ToSqlOutput::Borrowed(ValueRef::Text(
-                backup.as_os_str().as_bytes(),
+                backup.as_os_str().as_encoded_bytes(),
             ))],
         )?;
         file.sync_all()
             .map_err(|error| AppError::from_io(&error, &backup))?;
+        #[cfg(unix)]
         if let Some(parent) = backup
             .parent()
             .filter(|parent| !parent.as_os_str().is_empty())

@@ -14,6 +14,10 @@ pub trait AtomicFs: Send + Sync {
             "Anchored directory descriptor access is unavailable",
         ))
     }
+    /// 向系统服务传递路径期间持有目录句柄；Windows 额外锁定目录位置。
+    fn directory_path_guard(&self, directory: &Self::Dir) -> Result<File> {
+        self.clone_dir_file(directory)
+    }
     fn open_root(&self, path: &Path) -> Result<Self::Dir>;
     fn open_child_no_follow(&self, parent: &Self::Dir, name: &OsStr) -> Result<Self::Dir>;
     fn create_new_file(&self, parent: &Self::Dir, name: &OsStr) -> Result<File>;
@@ -31,17 +35,39 @@ pub trait AtomicFs: Send + Sync {
             "Symbolic-link creation is unavailable",
         ))
     }
+    /// Windows 必须区分文件链接和目录链接，包括目标不存在的链接。
+    fn create_new_symlink_with_kind(
+        &self,
+        parent: &Self::Dir,
+        name: &OsStr,
+        target: &Path,
+        _directory: bool,
+    ) -> Result<()> {
+        self.create_new_symlink(parent, name, target)
+    }
     fn copy_file_metadata(&self, source: &File, destination: &File) -> Result<()> {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = source
-            .metadata()
-            .map_err(|e| crate::AppError::from_io(&e, Path::new("source")))?
-            .permissions()
-            .mode()
-            & 0o777;
-        destination
-            .set_permissions(std::fs::Permissions::from_mode(mode))
-            .map_err(|e| crate::AppError::from_io(&e, Path::new("destination")))
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = source
+                .metadata()
+                .map_err(|e| crate::AppError::from_io(&e, Path::new("source")))?
+                .permissions()
+                .mode()
+                & 0o777;
+            destination
+                .set_permissions(std::fs::Permissions::from_mode(mode))
+                .map_err(|e| crate::AppError::from_io(&e, Path::new("destination")))
+        }
+        #[cfg(windows)]
+        {
+            let metadata = source
+                .metadata()
+                .map_err(|e| crate::AppError::from_io(&e, Path::new("source")))?;
+            destination
+                .set_permissions(metadata.permissions())
+                .map_err(|e| crate::AppError::from_io(&e, Path::new("destination")))
+        }
     }
     fn directory_path(&self, _directory: &Self::Dir) -> Result<PathBuf> {
         Err(crate::AppError::new(

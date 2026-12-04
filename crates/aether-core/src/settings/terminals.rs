@@ -126,13 +126,32 @@ pub(super) fn validate(settings: &Settings) -> Result<()> {
             "Otty",
         ]
         .contains(&value)
-            && !preference_path(value)
-                .is_some_and(|path| path.extension().is_some_and(|extension| extension == "app"))
+            && !preference_path(value).is_some_and(|path| is_application_path(&path))
         {
             return Err(invalid(
-                "Terminal options require a known terminal or an absolute .app path",
+                "Terminal options require a known terminal or an absolute application path",
             ));
         }
     }
     Ok(())
+}
+pub fn is_application_path(path: &std::path::Path) -> bool {
+    if !path.is_absolute() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        path.extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| {
+                extension.eq_ignore_ascii_case("exe") || extension.eq_ignore_ascii_case("com")
+            })
+    }
+    #[cfg(not(windows))]
+    {
+        path.extension().is_some_and(|extension| extension == "app")
+    }
+}
+pub fn application_path(value: &str) -> Option<std::path::PathBuf> {
+    preference_path(value).filter(|path| is_application_path(path))
 }

@@ -56,7 +56,7 @@ pub(super) async fn run(
     );
     polish::frames(handle, cx, 30).await?;
     ensure!(
-        aether_platform_macos::dialogs::testing::is_open(),
+        aether_platform::dialogs::testing::is_open(),
         "terminal picker did not open"
     );
     ensure!(
@@ -64,10 +64,10 @@ pub(super) async fn run(
             == before.values)?,
         "opening a picker changed Settings"
     );
-    aether_platform_macos::dialogs::testing::cancel();
+    aether_platform::dialogs::testing::cancel();
     polish::frames(handle, cx, 6).await?;
     ensure!(
-        !aether_platform_macos::dialogs::testing::is_open(),
+        !aether_platform::dialogs::testing::is_open(),
         "cancel left picker open"
     );
     ensure!(
@@ -80,10 +80,10 @@ pub(super) async fn run(
         click(handle, "terminal-choose-app", cx)?;
         polish::frames(handle, cx, 8).await?;
         ensure!(
-            aether_platform_macos::dialogs::testing::is_open(),
+            aether_platform::dialogs::testing::is_open(),
             "repeated picker did not open"
         );
-        aether_platform_macos::dialogs::testing::cancel();
+        aether_platform::dialogs::testing::cancel();
         polish::frames(handle, cx, 6).await?;
     }
     completed.push("terminal-picker-reopens-after-cancellation");
@@ -92,10 +92,10 @@ pub(super) async fn run(
     click(handle, "choose-default-home", cx)?;
     polish::frames(handle, cx, 15).await?;
     ensure!(
-        aether_platform_macos::dialogs::testing::is_open(),
+        aether_platform::dialogs::testing::is_open(),
         "default home directory picker did not open"
     );
-    aether_platform_macos::dialogs::testing::cancel();
+    aether_platform::dialogs::testing::cancel();
     polish::frames(handle, cx, 8).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.settings.values
@@ -142,10 +142,10 @@ pub(super) async fn run(
     click(handle, "choose-wallpaper", cx)?;
     polish::frames(handle, cx, 15).await?;
     ensure!(
-        aether_platform_macos::dialogs::testing::is_open(),
+        aether_platform::dialogs::testing::is_open(),
         "wallpaper file picker did not open"
     );
-    aether_platform_macos::dialogs::testing::cancel();
+    aether_platform::dialogs::testing::cancel();
     polish::frames(handle, cx, 8).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.settings.values
@@ -158,7 +158,7 @@ pub(super) async fn run(
         let completed = done.clone();
         entity.update(cx, |this, cx| {
             let selection = async move {
-                use aether_platform_macos::dialogs;
+                use aether_platform::dialogs;
                 match kind {
                     0 => dialogs::choose_directory(Some(Path::new("/tmp")))
                         .await
@@ -176,10 +176,10 @@ pub(super) async fn run(
         });
         polish::frames(handle, cx, 15).await?;
         ensure!(
-            aether_platform_macos::dialogs::testing::is_open(),
+            aether_platform::dialogs::testing::is_open(),
             "sibling native picker did not open"
         );
-        aether_platform_macos::dialogs::testing::cancel();
+        aether_platform::dialogs::testing::cancel();
         polish::frames(handle, cx, 8).await?;
         ensure!(done.get(), "cancel did not deliver completion");
     }

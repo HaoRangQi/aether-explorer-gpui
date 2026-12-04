@@ -1,6 +1,6 @@
 use super::*;
 use crate::views::file_actions::FileAction;
-use aether_platform_macos::workspace;
+use aether_platform::workspace;
 use gpui_kit::test::TestQueryExt as _;
 
 fn option_bounds(handle: AnyWindowHandle, id: usize) -> Result<Bounds<Pixels>> {

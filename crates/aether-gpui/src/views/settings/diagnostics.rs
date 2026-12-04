@@ -1,5 +1,5 @@
 use super::*;
-use aether_platform_macos::permissions::{
+use aether_platform::permissions::{
     self, DirectoryAccessStatus, FileAccessCheck, FullDiskAccessStatus, PrivacySettingsTarget,
 };
 use std::path::PathBuf;
@@ -87,7 +87,7 @@ impl Explorer {
     ) {
         let initial = path.or_else(|| self.local_directory());
         self.native_dialog_in(
-            aether_platform_macos::dialogs::choose_directory(initial.as_deref()),
+            aether_platform::dialogs::choose_directory(initial.as_deref()),
             window,
             cx,
             |this, result, window, cx| {
@@ -231,7 +231,7 @@ impl Explorer {
             .child(MaterialButton::new("open-logs").variant(ButtonVariant::Text).icon(icon("folder_open")).child(tr("打开日志目录"))
                 .on_click(cx.listener(|this, _, _, cx| {
                     let path = this.paths.logs.clone();
-                    this.job(move || aether_platform_macos::workspace::open(&path).map_err(crate::i18n::UiError::from), |this, result, _| if let Err(error) = result { this.error = Some(error) }, cx);
+                    this.job(move || aether_platform::workspace::open(&path).map_err(crate::i18n::UiError::from), |this, result, _| if let Err(error) = result { this.error = Some(error) }, cx);
                 })))
             .child(MaterialButton::new("copy-diagnostics").variant(ButtonVariant::Text).icon(icon("content_copy")).child(tr("复制诊断信息"))
                 .on_click(cx.listener(|this, _, _, cx| {

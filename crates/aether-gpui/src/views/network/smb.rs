@@ -91,7 +91,7 @@ impl Explorer {
         self.dialog_error = None;
         self.job(
             move || {
-                let paths = aether_platform_macos::smb::mount(&connection, &password, &cancel)
+                let paths = aether_platform::smb::mount(&connection, &password, &cancel)
                     .map_err(crate::i18n::UiError::from)?;
                 cancel.check().map_err(crate::i18n::UiError::from)?;
                 // 凭据由系统 NetAuth/钥匙串负责，配置只保存地址和用户名。

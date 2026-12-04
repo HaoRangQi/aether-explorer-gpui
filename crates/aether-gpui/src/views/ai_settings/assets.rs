@@ -1,9 +1,8 @@
 use aether_core::{CancelToken, Store, ai::SettingsPlan};
-use aether_platform_macos::thumbnails::ThumbnailService;
+use aether_platform::thumbnails::ThumbnailService;
 use std::{
     fs,
     io::Write,
-    os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
 
@@ -67,12 +66,14 @@ pub(super) fn prepare(
                 let directory = data.join("settings-wallpapers");
                 fs::create_dir_all(&directory).map_err(crate::i18n::UiError::from)?;
                 let path = directory.join(format!("{}.png", uuid::Uuid::new_v4()));
-                let mut output = fs::OpenOptions::new()
-                    .create_new(true)
-                    .write(true)
-                    .mode(0o600)
-                    .open(&path)
-                    .map_err(crate::i18n::UiError::from)?;
+                let mut options = fs::OpenOptions::new();
+                options.create_new(true).write(true);
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::OpenOptionsExt;
+                    options.mode(0o600);
+                }
+                let mut output = options.open(&path).map_err(crate::i18n::UiError::from)?;
                 prepared.owned.push(path.clone());
                 let mut input = fs::File::open(image.path).map_err(crate::i18n::UiError::from)?;
                 std::io::copy(&mut input, &mut output).map_err(crate::i18n::UiError::from)?;
@@ -80,6 +81,7 @@ pub(super) fn prepare(
                     .flush()
                     .and_then(|_| output.sync_all())
                     .map_err(crate::i18n::UiError::from)?;
+                #[cfg(unix)]
                 fs::File::open(&directory)
                     .and_then(|directory| directory.sync_all())
                     .map_err(crate::i18n::UiError::from)?;

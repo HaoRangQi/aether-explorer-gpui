@@ -1,5 +1,5 @@
 use super::*;
-use aether_platform_macos::{
+use aether_platform::{
     menu::testing as native_menu,
     permissions::{self, DirectoryAccessStatus, PrivacySettingsTarget},
 };
@@ -183,10 +183,10 @@ async fn permission_denied_recovery(
     click(handle, "access-choose-directory", cx)?;
     frames(handle, cx).await?;
     ensure!(
-        aether_platform_macos::dialogs::testing::is_open(),
+        aether_platform::dialogs::testing::is_open(),
         "denied-folder picker did not open"
     );
-    aether_platform_macos::dialogs::testing::cancel();
+    aether_platform::dialogs::testing::cancel();
     frames(handle, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this
@@ -544,10 +544,10 @@ pub(super) async fn run(
     click(handle, "permission-choose-folder", cx)?;
     frames(handle, cx).await?;
     ensure!(
-        aether_platform_macos::dialogs::testing::is_open(),
+        aether_platform::dialogs::testing::is_open(),
         "file access picker did not open"
     );
-    aether_platform_macos::dialogs::testing::cancel();
+    aether_platform::dialogs::testing::cancel();
     frames(handle, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.tab().pane().location

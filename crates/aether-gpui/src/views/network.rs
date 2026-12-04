@@ -5,7 +5,7 @@ use aether_core::{
     remote::{RemoteConnection, RemoteProtocol},
     secrets::{SecretChange, SecretString},
 };
-use aether_platform_macos::{MacAtomicFs, MacTrash};
+use aether_platform::{NativeAtomicFs, NativeTrash};
 use gpui_kit::*;
 mod smb;
 
@@ -75,8 +75,8 @@ impl Explorer {
                         let results = aether_core::ai::execute_recorded_plan(
                             &context_store,
                             &confirmed,
-                            &MacAtomicFs,
-                            &MacTrash,
+                            &NativeAtomicFs,
+                            &NativeTrash,
                             context,
                         )?;
                         let state = if results

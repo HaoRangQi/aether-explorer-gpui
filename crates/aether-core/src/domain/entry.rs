@@ -3,7 +3,6 @@ use serde::{Deserialize, Serialize};
 use std::{
     ffi::OsString,
     fs::Metadata,
-    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -40,7 +39,9 @@ pub struct ObjectIdentity {
     pub created: Option<Timestamp>,
 }
 impl ObjectIdentity {
+    #[cfg(unix)]
     pub fn from_metadata(meta: &Metadata) -> Self {
+        use std::os::unix::fs::MetadataExt;
         Self {
             device: meta.dev(),
             inode: meta.ino(),
@@ -55,9 +56,38 @@ impl ObjectIdentity {
         self.device == other.device && self.inode == other.inode && self.kind == other.kind
     }
     pub fn read(path: &Path) -> Result<Self> {
+        #[cfg(windows)]
+        {
+            crate::fs::windows::identity(&crate::fs::windows::open_object(path, false)?)
+        }
+        #[cfg(unix)]
         std::fs::symlink_metadata(path)
             .map(|m| Self::from_metadata(&m))
             .map_err(|e| AppError::from_io(&e, path))
+    }
+    pub fn from_file(file: &std::fs::File) -> Result<Self> {
+        #[cfg(windows)]
+        {
+            crate::fs::windows::identity(file)
+        }
+        #[cfg(unix)]
+        {
+            file.metadata()
+                .map(|m| Self::from_metadata(&m))
+                .map_err(|e| AppError::from_io(&e, Path::new("opened object")))
+        }
+    }
+    pub fn read_follow(path: &Path) -> Result<Self> {
+        #[cfg(windows)]
+        {
+            Self::from_file(&crate::fs::windows::open_object(path, true)?)
+        }
+        #[cfg(unix)]
+        {
+            std::fs::metadata(path)
+                .map(|m| Self::from_metadata(&m))
+                .map_err(|e| AppError::from_io(&e, path))
+        }
     }
 }
 pub fn kind_from_metadata(meta: &Metadata) -> FileKind {
@@ -102,7 +132,10 @@ pub struct FileEntry {
 impl FileEntry {
     pub fn from_path(path: &Path) -> Result<Self> {
         let meta = std::fs::symlink_metadata(path).map_err(|e| AppError::from_io(&e, path))?;
+        #[cfg(unix)]
         let identity = ObjectIdentity::from_metadata(&meta);
+        #[cfg(windows)]
+        let identity = ObjectIdentity::read(path)?;
         let name = path.file_name().unwrap_or(path.as_os_str()).to_owned();
         // Navigation follows a user-selected link; the identity always describes the link itself.
         let is_dir = meta.is_dir() || (meta.file_type().is_symlink() && path.is_dir());
@@ -115,7 +148,7 @@ impl FileEntry {
             is_dir,
             is_symlink: meta.file_type().is_symlink(),
             size_bytes: (!is_dir).then_some(meta.len()),
-            allocated_bytes: (!is_dir).then_some(meta.blocks().saturating_mul(512)),
+            allocated_bytes: (!is_dir).then(|| crate::os::allocated_bytes(&meta)),
             modified: Some(identity.modified),
             created: identity.created,
             added: None,

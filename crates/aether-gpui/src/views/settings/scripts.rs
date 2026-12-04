@@ -189,7 +189,7 @@ impl Explorer {
     fn choose_script_file(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let expected = self.settings.values["terminalScripts"].clone();
         self.native_dialog_in(
-            aether_platform_macos::dialogs::choose_files(false, &[]),
+            aether_platform::dialogs::choose_files(false, &[]),
             window,
             cx,
             move |this, result, _, cx| {
@@ -227,9 +227,7 @@ impl Explorer {
 
 fn script_file_command(path: &Path) -> Result<String, &'static str> {
     path.to_str().ok_or("此设置需要 UTF-8 路径")?;
-    Ok(aether_platform_macos::terminal::script_file_command(
-        path, None,
-    ))
+    Ok(aether_platform::terminal::script_file_command(path, None))
 }
 
 #[cfg(test)]
@@ -239,12 +237,15 @@ mod tests {
 
     #[test]
     fn chosen_executable_script_runs_itself_instead_of_forcing_sh() {
-        use std::os::unix::fs::PermissionsExt;
         let root = std::env::temp_dir().join(format!("aether-script-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         let path = root.join("startup.sh");
         std::fs::write(&path, "#!/bin/zsh\nprintf ready\n").unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
         let command = script_file_command(&path).unwrap();
         std::fs::remove_dir_all(&root).unwrap();
         assert!(
@@ -255,6 +256,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn chosen_script_preserves_path_without_guessing_an_interpreter() {
         for extension in ["sh", "bash", "zsh", "command", "py", "js", "txt"] {
             let path = format!("/tmp/a b'c.{extension}");
@@ -267,5 +269,17 @@ mod tests {
         assert!(
             script_file_command(Path::new(std::ffi::OsStr::from_bytes(b"/tmp/\xff.sh"))).is_err()
         );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn chosen_windows_script_uses_powershell_literal() {
+        use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+        assert_eq!(
+            script_file_command(Path::new("C:/Scripts/a b'c.ps1")).unwrap(),
+            "& 'C:/Scripts/a b''c.ps1'"
+        );
+        let invalid = OsString::from_wide(&[67, 58, 92, 0xd800]);
+        assert!(script_file_command(Path::new(&invalid)).is_err());
     }
 }

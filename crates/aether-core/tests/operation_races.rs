@@ -135,7 +135,7 @@ fn confirmed_destination_parent_cannot_be_replaced_by_a_symlink() {
     .unwrap()
     .confirm();
     std::fs::rename(&target, root.path().join("saved")).unwrap();
-    std::os::unix::fs::symlink(&outside, &target).unwrap();
+    symlink(&outside, &target).unwrap();
     let result = execute_operation(&plan, &TestAtomic, &TestTrash::new(), &Default::default());
     assert_eq!(result.state, TaskState::Failed, "{result:?}");
     assert!(!outside.join("new").exists());
@@ -178,7 +178,7 @@ fn zip_directory_swap_after_header_never_reads_private_descendants() {
             if self.armed {
                 self.armed = false;
                 std::fs::rename(&self.source, &self.saved)?;
-                std::os::unix::fs::symlink(&self.private, &self.source)?;
+                symlink(&self.private, &self.source)?;
             }
             self.bytes.write(bytes)
         }
@@ -277,7 +277,7 @@ impl AtomicFs for SwapCopyDirectory {
         if *armed {
             *armed = false;
             std::fs::rename(&self.source, &self.saved).unwrap();
-            std::os::unix::fs::symlink(&self.private, &self.source).unwrap();
+            symlink(&self.private, &self.source).unwrap();
         }
         Ok(result)
     }
@@ -460,7 +460,7 @@ fn undo_cannot_restore_into_a_replaced_original_parent() {
     let store = Store::open_memory().unwrap();
     let history = store.append_history(&result, "manual", "move").unwrap();
     std::fs::rename(&from, root.path().join("old-from")).unwrap();
-    std::os::unix::fs::symlink(&foreign, &from).unwrap();
+    symlink(&foreign, &from).unwrap();
     let undone = undo_session(
         &store,
         &history.id,
@@ -602,15 +602,18 @@ fn recovery_collision_preserves_both_the_foreign_occupant_and_staged_object() {
             .detail
             .contains("retained at")
     );
-    use std::os::unix::fs::PermissionsExt;
-    assert_eq!(
-        std::fs::metadata(staged.parent().unwrap())
-            .unwrap()
-            .permissions()
-            .mode()
-            & 0o777,
-        0o700
-    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            std::fs::metadata(staged.parent().unwrap())
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o700
+        );
+    }
 }
 
 #[test]

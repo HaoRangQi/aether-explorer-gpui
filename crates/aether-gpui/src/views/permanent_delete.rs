@@ -13,7 +13,7 @@ use gpui_kit_material::prelude::*;
 impl Explorer {
     pub(crate) fn begin_permanent_delete(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.settings.bool("enablePermanentDelete")
-            || aether_platform_macos::updater::installation_pending()
+            || aether_platform::updater::installation_pending()
         {
             return;
         }
@@ -74,8 +74,7 @@ impl Explorer {
     }
 
     pub(crate) fn confirm_permanent_delete(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.permanent_delete_ready() || aether_platform_macos::updater::installation_pending()
-        {
+        if !self.permanent_delete_ready() || aether_platform::updater::installation_pending() {
             return;
         }
         if let Some(plan) = self.operation_plan.take() {

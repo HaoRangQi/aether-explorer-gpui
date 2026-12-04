@@ -110,9 +110,7 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
     let mut documents = Vec::new();
     for path in files {
         let file = std::fs::File::open(&path).map_err(|e| AppError::from_io(&e, &path))?;
-        let identity = ObjectIdentity::from_metadata(
-            &file.metadata().map_err(|e| AppError::from_io(&e, &path))?,
-        );
+        let identity = ObjectIdentity::from_file(&file)?;
         if identity.size_bytes > 16 * 1024 * 1024 {
             return Err(AppError::new(
                 AppErrorKind::ResourceLimit,

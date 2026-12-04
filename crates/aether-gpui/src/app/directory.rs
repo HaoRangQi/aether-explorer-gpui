@@ -469,15 +469,14 @@ impl Explorer {
                                     !entry.is_dir && matches!(entry.key.0, Location::Local(_))
                                 })
                                 .map(|entry| {
-                                    let name = aether_platform_macos::workspace::open_with_options(
-                                        &entry.path,
-                                    )
-                                    .ok()
-                                    .and_then(|options| {
-                                        options.into_iter().find(|app| app.is_default)
-                                    })
-                                    .map(|app| app.name)
-                                    .unwrap_or_else(|| "无默认应用".into());
+                                    let name =
+                                        aether_platform::workspace::open_with_options(&entry.path)
+                                            .ok()
+                                            .and_then(|options| {
+                                                options.into_iter().find(|app| app.is_default)
+                                            })
+                                            .map(|app| app.name)
+                                            .unwrap_or_else(|| "无默认应用".into());
                                     (entry.key, name)
                                 })
                                 .collect::<Vec<_>>(),

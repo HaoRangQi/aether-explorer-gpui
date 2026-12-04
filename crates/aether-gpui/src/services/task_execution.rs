@@ -10,7 +10,7 @@ impl AppServices {
         title: impl Into<String>,
         work: impl FnOnce(&OperationContext) -> aether_core::Result<OperationResult> + Send + 'static,
     ) -> aether_core::Result<bool> {
-        if aether_platform_macos::updater::installation_pending() {
+        if aether_platform::updater::installation_pending() {
             return Err(aether_core::AppError::new(
                 aether_core::AppErrorKind::Busy,
                 "An update is about to install. Please wait.",

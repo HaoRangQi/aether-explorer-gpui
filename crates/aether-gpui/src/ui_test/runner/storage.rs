@@ -78,7 +78,7 @@ pub(super) async fn run(
     );
     completed.push("external-sidebar-opens-device-page-and-renders-only-platform-external-volumes");
 
-    let mut internal = aether_platform_macos::volumes::storage(Path::new("/"))?;
+    let mut internal = aether_platform::volumes::storage(Path::new("/"))?;
     internal.name = "Macintosh HD".into();
     let mut recovery = internal.clone();
     recovery.name = "Recovery".into();
@@ -90,7 +90,7 @@ pub(super) async fn run(
     let path = root.join("external-device-fixture");
     std::fs::create_dir(&path)?;
     std::fs::write(path.join("external.txt"), b"external device open fixture")?;
-    let mut external = aether_platform_macos::volumes::storage(&path)?;
+    let mut external = aether_platform::volumes::storage(&path)?;
     external.name = "External fixture".into();
     external.path = path.clone();
     external.is_root = false;

@@ -8,7 +8,7 @@ use crate::{
     views::{file_actions::FileAction, icon},
 };
 use aether_core::{Location, operations::FileOperation};
-use aether_platform_macos::dialogs;
+use aether_platform::dialogs;
 use gpui_kit::{
     component::{Sizable, Size, input::Input},
     prelude::*,

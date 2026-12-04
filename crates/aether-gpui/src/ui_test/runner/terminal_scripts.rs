@@ -102,10 +102,10 @@ pub(super) async fn run(
     click(handle, ("script-file", 2usize), cx)?;
     polish::frames(handle, cx, 20).await?;
     ensure!(
-        aether_platform_macos::dialogs::testing::is_open(),
+        aether_platform::dialogs::testing::is_open(),
         "row file button did not open the native picker"
     );
-    aether_platform_macos::dialogs::testing::cancel();
+    aether_platform::dialogs::testing::cancel();
     polish::frames(handle, cx, 10).await?;
     ensure!(
         inspect(
@@ -120,7 +120,7 @@ pub(super) async fn run(
     std::fs::write(&file, "#!/bin/zsh\nprintf 'file\\n' >> script-output.txt\n")?;
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700))?;
-    aether_platform_macos::dialogs::testing::select_files_on_next_open(vec![file.clone()]);
+    aether_platform::dialogs::testing::select_files_on_next_open(vec![file.clone()]);
     click(handle, ("script-file", 2usize), cx)?;
     wait(handle, entity, cx, "selected script file saved", |this| {
         this.settings.values["terminalScripts"][2]["scriptPath"] == json!(file)
@@ -154,7 +154,7 @@ pub(super) async fn run(
         polish::capture(handle, &format!("terminal-scripts-{mode}-{width}"), cx)?;
     }
     click(handle, "settings-back-to-files", cx)?;
-    aether_platform_macos::terminal::testing::execute_command_files_without_terminal_app();
+    aether_platform::terminal::testing::execute_command_files_without_terminal_app();
     click(handle, "open-terminal", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.dialog.is_none())?,

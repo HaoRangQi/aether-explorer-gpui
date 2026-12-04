@@ -271,7 +271,7 @@ impl Explorer {
 
     pub(crate) fn export_settings_change(&mut self, id: String, cx: &mut Context<Self>) {
         self.native_dialog(
-            aether_platform_macos::dialogs::save_file(None, "Aether-settings-before.json"),
+            aether_platform::dialogs::save_file(None, "Aether-settings-before.json"),
             cx,
             move |this, result, cx| match result {
                 Ok(Some(path)) => {
@@ -298,8 +298,8 @@ impl Explorer {
                             .confirm();
                             let result = aether_core::operations::execute_operation(
                                 &plan,
-                                &aether_platform_macos::MacAtomicFs,
-                                &aether_platform_macos::MacTrash,
+                                &aether_platform::NativeAtomicFs,
+                                &aether_platform::NativeTrash,
                                 &aether_core::OperationContext::default(),
                             );
                             if result

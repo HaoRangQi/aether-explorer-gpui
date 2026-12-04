@@ -2,11 +2,7 @@ mod support;
 
 use aether_core::{history::*, operations::*, *};
 use rusqlite::{Connection, params};
-use std::{
-    ffi::OsString,
-    os::unix::ffi::OsStringExt,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 use support::{TestAtomic, TestTrash};
 
 struct Fixture {
@@ -385,8 +381,8 @@ fn distinct_destinations_are_found_beyond_a_page_of_duplicate_sessions() {
 #[test]
 fn non_utf8_directories_with_the_same_display_name_remain_distinct() {
     let fixture = Fixture::new();
-    let first = PathBuf::from(OsString::from_vec(b"/offline/\xff".to_vec()));
-    let second = PathBuf::from(OsString::from_vec(b"/offline/\xfe".to_vec()));
+    let first = Path::new("/offline").join(support::non_unicode_name("", 0xff));
+    let second = Path::new("/offline").join(support::non_unicode_name("", 0xfe));
     assert_eq!(first.to_string_lossy(), second.to_string_lossy());
     fixture.copy_to(&first, 10);
     fixture.copy_to(&second, 20);

@@ -152,8 +152,7 @@ impl Default for Settings {
 impl Settings {
     /// Existing UTF-8 paths stay readable; file URLs retain arbitrary Unix bytes.
     pub fn local_path_value(path: &std::path::Path) -> Result<Value> {
-        use std::os::unix::ffi::OsStrExt;
-        if !path.is_absolute() || path.as_os_str().as_bytes().contains(&0) {
+        if !path.is_absolute() || crate::os::has_nul(path.as_os_str()) {
             return Err(invalid(
                 "A preference path must be absolute and contain no NUL",
             ));

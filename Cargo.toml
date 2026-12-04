@@ -1,5 +1,6 @@
 [workspace]
-members = ["crates/aether-core", "crates/aether-platform-macos", "crates/aether-gpui"]
+members = ["crates/aether-core", "crates/aether-platform", "crates/aether-platform-macos", "crates/aether-platform-windows", "crates/aether-gpui"]
+default-members = ["crates/aether-core", "crates/aether-platform", "crates/aether-gpui"]
 exclude = ["vendor/gpui-kit-material"]
 resolver = "2"
 

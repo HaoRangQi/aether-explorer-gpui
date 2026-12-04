@@ -7,7 +7,7 @@ use aether_core::{
     TaskState,
     operations::{FileOperation, prepare_operation},
 };
-use aether_platform_macos::{MacAtomicFs, MacTrash, volumes};
+use aether_platform::{NativeAtomicFs, NativeTrash, volumes};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 mod history;
@@ -19,7 +19,7 @@ impl Explorer {
         if entries.is_empty() || entries.iter().any(|entry| !entry.capabilities.trash) {
             return;
         }
-        if aether_platform_macos::updater::installation_pending() {
+        if aether_platform::updater::installation_pending() {
             self.error = Some(self.t(
                 "更新即将安装，请稍候",
                 "An update is about to install. Please wait.",
@@ -237,7 +237,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if aether_platform_macos::updater::installation_pending() {
+        if aether_platform::updater::installation_pending() {
             self.error = Some(self.t(
                 "更新即将安装，请稍候",
                 "An update is about to install. Please wait.",
@@ -416,7 +416,7 @@ impl Explorer {
         if paths.is_empty() {
             return;
         }
-        match aether_platform_macos::preview::QuickLookSession::show(&paths) {
+        match aether_platform::preview::QuickLookSession::show(&paths) {
             Ok(session) => self.quick_look_session = Some(session),
             Err(error) => self.error = Some(crate::i18n::display_error(error)),
         }

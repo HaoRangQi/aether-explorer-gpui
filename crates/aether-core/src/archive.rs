@@ -224,11 +224,7 @@ pub(crate) fn extract_zip_anchored<A: AtomicFs>(
             })();
             outputs.push(OutputIdentity {
                 path: path.clone(),
-                identity: ObjectIdentity::from_metadata(
-                    &output
-                        .metadata()
-                        .map_err(|e| AppError::from_io(&e, &path))?,
-                ),
+                identity: ObjectIdentity::from_file(&output)?,
             });
             write?;
         }
@@ -327,9 +323,9 @@ fn add_zip<W: Write + Seek>(
     if !names.insert(name.to_owned()) {
         return Err(zip_error("Selected inputs have duplicate archive names"));
     }
-    let options = SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated)
-        .unix_permissions(source.mode);
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    #[cfg(unix)]
+    let options = options.unix_permissions(source.mode);
     if let Some(target) = &source.link {
         let target = target.to_str().ok_or_else(|| {
             AppError::new(

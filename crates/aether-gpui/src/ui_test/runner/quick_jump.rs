@@ -1,6 +1,6 @@
 use super::*;
 use crate::views::tabs::ns_view;
-use aether_platform_macos::window_drag::{self as native, ScreenRect};
+use aether_platform::window_drag::{self as native, ScreenRect};
 
 pub(super) async fn run(
     handle: AnyWindowHandle,

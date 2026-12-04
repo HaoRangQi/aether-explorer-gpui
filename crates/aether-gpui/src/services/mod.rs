@@ -19,11 +19,11 @@ pub struct AppServices {
     pub ai: Arc<aether_core::ai::AiService>,
     pub startup_settings: aether_core::Settings,
     pub recovered_operations: usize,
-    pub thumbnails: aether_platform_macos::thumbnails::ThumbnailService,
-    pub watcher: aether_platform_macos::watcher::WatchService,
+    pub thumbnails: aether_platform::thumbnails::ThumbnailService,
+    pub watcher: aether_platform::watcher::WatchService,
 }
 impl AppServices {
-    pub fn new(paths: &aether_platform_macos::AppPaths) -> anyhow::Result<Arc<Self>> {
+    pub fn new(paths: &aether_platform::AppPaths) -> anyhow::Result<Arc<Self>> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(4)
             .enable_all()
@@ -42,15 +42,15 @@ impl AppServices {
                 )?;
                 Ok((
                     store,
-                    aether_platform_macos::watcher::WatchService::new()?,
-                    aether_platform_macos::thumbnails::ThumbnailService::new(
+                    aether_platform::watcher::WatchService::new()?,
+                    aether_platform::thumbnails::ThumbnailService::new(
                         paths.cache.join("thumbnails"),
                     )?,
                     settings,
                     recovered,
                 ))
             }))??;
-        let secrets = Arc::new(aether_platform_macos::MacSecretStore);
+        let secrets = Arc::new(aether_platform::NativeSecretStore);
         let remote = Arc::new(aether_core::remote::RemoteService::new(
             store.clone(),
             secrets.clone(),
@@ -78,17 +78,16 @@ impl AppServices {
 }
 
 thread_local! {
-    static CLIPBOARD:std::rc::Rc<std::cell::RefCell<aether_platform_macos::clipboard::FileClipboard>>=std::rc::Rc::new(std::cell::RefCell::new({
+    static CLIPBOARD:std::rc::Rc<std::cell::RefCell<aether_platform::clipboard::FileClipboard>>=std::rc::Rc::new(std::cell::RefCell::new({
         #[cfg(feature = "visual-test")]
         if std::env::args_os().any(|arg| arg == "--ui-smoke") {
-            aether_platform_macos::clipboard::FileClipboard::named(format!("com.aether.explorer.gpui.smoke.{}", std::process::id()))
-        } else { aether_platform_macos::clipboard::FileClipboard::new() }
+            aether_platform::clipboard::FileClipboard::named(format!("com.aether.explorer.gpui.smoke.{}", std::process::id()))
+        } else { aether_platform::clipboard::FileClipboard::new() }
         #[cfg(not(feature = "visual-test"))]
-        aether_platform_macos::clipboard::FileClipboard::new()
+        aether_platform::clipboard::FileClipboard::new()
     }));
 }
-pub fn clipboard()
--> std::rc::Rc<std::cell::RefCell<aether_platform_macos::clipboard::FileClipboard>> {
+pub fn clipboard() -> std::rc::Rc<std::cell::RefCell<aether_platform::clipboard::FileClipboard>> {
     CLIPBOARD.with(Clone::clone)
 }
 
