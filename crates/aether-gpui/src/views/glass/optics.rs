@@ -2,6 +2,7 @@
 //! 所有几何坐标均为窗口左上角起算的逻辑像素；输出像素中心先除以 scale。
 //! 这是有限位移的艺术模型，使用圆角 SDF 渐隐修正参考 demo 的矩形窗边界。
 use std::f64::consts::PI;
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Vec2 {
@@ -377,6 +378,438 @@ pub(crate) fn render(
     Ok(out)
 }
 
+pub(crate) const MAX_SLOT_SAMPLES: usize = 1_000_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct FieldKey {
+    width: u32,
+    height: u32,
+    radius: u32,
+    range: u32,
+    scale: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct FieldSpec {
+    key: FieldKey,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct FieldAllocation {
+    pub samples: usize,
+    pub field_bytes: usize,
+    pub rgba_bytes: usize,
+}
+
+impl FieldSpec {
+    /// 尺寸先落到 1/scale 网格；其余参数用百万分之一单位构成整数键。
+    /// origin、dispersion 和 grade 只影响采样/调色，不属于几何缓存键。
+    pub fn new(
+        width: f64,
+        height: f64,
+        radius: f64,
+        range: f64,
+        scale: f64,
+    ) -> Result<Self, &'static str> {
+        if ![width, height, radius, range, scale]
+            .iter()
+            .all(|v| v.is_finite())
+            || width < 2.0
+            || height < 2.0
+            || radius < 0.0
+            || !(0.0..=1.0).contains(&range)
+            || !(0.5..=2.0).contains(&scale)
+        {
+            return Err("Invalid field specification");
+        }
+        let scale_units = (scale * 1_000_000.0).round() as u32;
+        let scale = scale_units as f64 / 1_000_000.0;
+        let (w, h) = ((width * scale).round(), (height * scale).round());
+        if !w.is_finite() || !h.is_finite() || w > u32::MAX as f64 || h > u32::MAX as f64 {
+            return Err("Field size overflow");
+        }
+        let short = w.min(h) / scale;
+        let spec = Self {
+            key: FieldKey {
+                width: w as u32,
+                height: h as u32,
+                radius: (radius.min(short * 0.5) * 1_000_000.0).round() as u32,
+                range: (range * 1_000_000.0).round() as u32,
+                scale: scale_units,
+            },
+        };
+        spec.allocation()?;
+        if short < 2.0 {
+            return Err("Quantized lens is too small");
+        }
+        Ok(spec)
+    }
+    pub fn key(self) -> FieldKey {
+        self.key
+    }
+    pub fn scale(self) -> f64 {
+        self.key.scale as f64 / 1_000_000.0
+    }
+    pub fn logical_size(self) -> Vec2 {
+        let size = |pixels: u32| {
+            let logical = pixels as f64 / self.scale();
+            // 参考 renderer 用 ceil；避免除乘往返的 1 ulp 让它多出一行。
+            if (logical * self.scale()).ceil() > pixels as f64 {
+                logical.next_down()
+            } else {
+                logical
+            }
+        };
+        Vec2 {
+            x: size(self.key.width),
+            y: size(self.key.height),
+        }
+    }
+    pub fn optics(self, dispersion: f64) -> Result<Optics, &'static str> {
+        let size = self.logical_size();
+        Optics::new(
+            size.x,
+            size.y,
+            self.key.radius as f64 / 1_000_000.0,
+            self.key.range as f64 / 1_000_000.0,
+            dispersion,
+        )
+    }
+    pub fn allocation(self) -> Result<FieldAllocation, &'static str> {
+        let samples = (self.key.width as usize)
+            .checked_mul(self.key.height as usize)
+            .ok_or("Field size overflow")?;
+        let field_bytes = samples
+            .checked_mul(std::mem::size_of::<FieldPixel>())
+            .ok_or("Field size overflow")?;
+        let rgba_bytes = samples.checked_mul(4).ok_or("Field size overflow")?;
+        if samples == 0 || samples >= MAX_SLOT_SAMPLES {
+            return Err("Lens exceeds sample budget");
+        }
+        Ok(FieldAllocation {
+            samples,
+            field_bytes,
+            rgba_bytes,
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct FieldPixel {
+    pub dx: f32,
+    pub dy: f32,
+    pub coverage: f32,
+    pub light: f32,
+}
+
+pub(crate) struct GeometryField {
+    spec: FieldSpec,
+    pixels: Vec<FieldPixel>,
+}
+impl GeometryField {
+    pub fn spec(&self) -> FieldSpec {
+        self.spec
+    }
+    pub fn capacity_bytes(&self) -> usize {
+        self.pixels
+            .capacity()
+            .checked_mul(std::mem::size_of::<FieldPixel>())
+            .expect("Validated field capacity")
+    }
+}
+
+pub(crate) fn build_field_with_check(
+    spec: FieldSpec,
+    check: &mut impl FnMut() -> Result<(), &'static str>,
+) -> Result<Arc<GeometryField>, &'static str> {
+    let allocation = spec.allocation()?;
+    check()?;
+    let optics = spec.optics(0.0)?;
+    let half = Vec2 {
+        x: optics.width * 0.5,
+        y: optics.height * 0.5,
+    };
+    let angle = -135.0 * PI / 180.0;
+    let mut pixels = vec![FieldPixel::default(); allocation.samples];
+    for py in 0..spec.key.height as usize {
+        if py % 16 == 0 {
+            check()?;
+        }
+        for px in 0..spec.key.width as usize {
+            let x = (px as f64 + 0.5) / spec.scale();
+            let y = (py as f64 + 0.5) / spec.scale();
+            let (sd, normal) = rounded_sdf(
+                Vec2 {
+                    x: x - half.x,
+                    y: y - half.y,
+                },
+                half,
+                optics.radius,
+            );
+            let coverage = (0.5 - sd * spec.scale()).clamp(0.0, 1.0);
+            if coverage <= 0.0 {
+                continue;
+            }
+            let delta = optics.offset(x, y);
+            let facing = (normal.x * angle.cos() + normal.y * angle.sin())
+                .max(0.0)
+                .powf(1.6);
+            let light = (-((-sd - 0.8) / 0.9).powi(2)).exp() * facing;
+            pixels[py * spec.key.width as usize + px] = FieldPixel {
+                dx: delta.x as f32,
+                dy: delta.y as f32,
+                coverage: coverage as f32,
+                light: light as f32,
+            };
+        }
+    }
+    check()?;
+    Ok(Arc::new(GeometryField { spec, pixels }))
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SampleMap {
+    x_scale: f64,
+    y_scale: f64,
+    x_offset: f64,
+    y_offset: f64,
+}
+impl SampleMap {
+    pub fn cover(cover: Cover) -> Result<Self, &'static str> {
+        cover.validate()?;
+        Self::new(
+            1.0 / cover.scale,
+            1.0 / cover.scale,
+            cover.crop_x / cover.scale - 0.5,
+            cover.crop_y / cover.scale - 0.5,
+        )
+    }
+    /// B 的完整纹理映射到逻辑 viewport，两个轴使用 ceil 后的有效比例。
+    pub fn viewport(source: &Image, width: f64, height: f64) -> Result<Self, &'static str> {
+        source.validate()?;
+        if ![width, height].iter().all(|v| v.is_finite() && *v > 0.0) {
+            return Err("Invalid sampling viewport");
+        }
+        Self::new(
+            source.width as f64 / width,
+            source.height as f64 / height,
+            -0.5,
+            -0.5,
+        )
+    }
+    fn new(x_scale: f64, y_scale: f64, x_offset: f64, y_offset: f64) -> Result<Self, &'static str> {
+        if ![x_scale, y_scale, x_offset, y_offset]
+            .iter()
+            .all(|v| v.is_finite())
+            || x_scale <= 0.0
+            || y_scale <= 0.0
+        {
+            return Err("Invalid sample map");
+        }
+        Ok(Self {
+            x_scale,
+            y_scale,
+            x_offset,
+            y_offset,
+        })
+    }
+    pub fn sample(self, source: &Image, x: f64, y: f64, channel: usize) -> f64 {
+        source.sample(
+            x * self.x_scale + self.x_offset,
+            y * self.y_scale + self.y_offset,
+            channel,
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct LensBounds {
+    pub origin: Vec2,
+    pub size: Vec2,
+}
+
+/// 数值 oracle 使用 canonical 几何；产品路径应显式传真实 LensBounds。
+pub(crate) fn render_from_field_with_check(
+    source: &Image,
+    mapping: SampleMap,
+    origin: Vec2,
+    field: &GeometryField,
+    dispersion: f64,
+    grade: Grade,
+    check: &mut impl FnMut() -> Result<(), &'static str>,
+) -> Result<Image, &'static str> {
+    render_from_field_at_bounds_with_check(
+        source,
+        mapping,
+        LensBounds {
+            origin,
+            size: field.spec.logical_size(),
+        },
+        field,
+        dispersion,
+        grade,
+        check,
+    )
+}
+
+pub(crate) fn render_from_field_at_bounds_with_check(
+    source: &Image,
+    mapping: SampleMap,
+    bounds: LensBounds,
+    field: &GeometryField,
+    dispersion: f64,
+    grade: Grade,
+    check: &mut impl FnMut() -> Result<(), &'static str>,
+) -> Result<Image, &'static str> {
+    source.validate()?;
+    grade.validate()?;
+    if ![
+        bounds.origin.x,
+        bounds.origin.y,
+        bounds.size.x,
+        bounds.size.y,
+        dispersion,
+    ]
+    .iter()
+    .all(|v| v.is_finite())
+        || bounds.size.x <= 0.0
+        || bounds.size.y <= 0.0
+        || !(0.0..=0.15).contains(&dispersion)
+    {
+        return Err("Invalid field sampling parameters");
+    }
+    let allocation = field.spec.allocation()?;
+    let canonical = field.spec.logical_size();
+    let stretch = Vec2 {
+        x: bounds.size.x / canonical.x,
+        y: bounds.size.y / canonical.y,
+    };
+    if ![stretch.x, stretch.y].iter().all(|v| v.is_finite()) {
+        return Err("Invalid field bounds stretch");
+    }
+    check()?;
+    let w = field.spec.key.width as usize;
+    let h = field.spec.key.height as usize;
+    let mut out = Image {
+        width: w,
+        height: h,
+        rgba: vec![0; allocation.rgba_bytes],
+    };
+    for py in 0..h {
+        if py % 16 == 0 {
+            check()?;
+        }
+        for px in 0..w {
+            let pixel = field.pixels[py * w + px];
+            if pixel.coverage <= 0.0 {
+                continue;
+            }
+            let x = bounds.origin.x + (px as f64 + 0.5) / w as f64 * bounds.size.x;
+            let y = bounds.origin.y + (py as f64 + 0.5) / h as f64 * bounds.size.y;
+            let mut c = [0.0; 3];
+            for ch in 0..3 {
+                let k = [1.0 + dispersion, 1.0, 1.0 - dispersion][ch];
+                c[ch] = mapping.sample(
+                    source,
+                    x + pixel.dx as f64 * k * stretch.x,
+                    y + pixel.dy as f64 * k * stretch.y,
+                    ch,
+                );
+            }
+            let l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            let light = pixel.light as f64 * grade.rim_light;
+            let i = (py * w + px) * 4;
+            for ch in 0..3 {
+                let graded =
+                    ((l + (c[ch] - l) * grade.saturation) * grade.brightness).clamp(0.0, 1.0);
+                let tinted = graded * (1.0 - grade.alpha) + grade.tint[ch] * grade.alpha;
+                out.rgba[i + ch] =
+                    ((tinted + (1.0 - tinted) * light).clamp(0.0, 1.0) * 255.0).round() as u8;
+            }
+            out.rgba[i + 3] = (pixel.coverage as f64 * 255.0).round() as u8;
+        }
+    }
+    check()?;
+    Ok(out)
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct FieldCacheStats {
+    pub hits: u64,
+    pub builds: u64,
+}
+
+#[derive(Default)]
+pub(crate) struct FieldCache {
+    slots: [Option<Arc<GeometryField>>; 3],
+    stats: FieldCacheStats,
+}
+impl FieldCache {
+    /// 无分配的准入估算；replacement 构建期间旧 Arc 的 ticket 仍由调用者持有。
+    pub fn allocation_for(
+        &self,
+        slot: usize,
+        spec: FieldSpec,
+    ) -> Result<Option<FieldAllocation>, &'static str> {
+        let current = self.slots.get(slot).ok_or("Invalid glass slot")?;
+        if current.as_ref().is_some_and(|field| field.spec == spec) {
+            return Ok(None);
+        }
+        let allocation = spec.allocation()?;
+        let mut samples = allocation.samples;
+        for (index, field) in self.slots.iter().enumerate() {
+            if index != slot {
+                if let Some(field) = field {
+                    samples = samples
+                        .checked_add(field.spec.allocation()?.samples)
+                        .ok_or("Field cache size overflow")?;
+                }
+            }
+        }
+        if samples > MAX_SLOT_SAMPLES {
+            return Err("Glass slots exceed combined sample budget");
+        }
+        Ok(Some(allocation))
+    }
+    pub fn get(&mut self, slot: usize, spec: FieldSpec) -> Option<Arc<GeometryField>> {
+        let field = self.slots.get(slot)?.as_ref()?;
+        if field.spec != spec {
+            return None;
+        }
+        self.stats.hits += 1;
+        Some(field.clone())
+    }
+    pub fn insert(&mut self, slot: usize, field: Arc<GeometryField>) -> Result<(), &'static str> {
+        self.allocation_for(slot, field.spec)?;
+        self.slots[slot] = Some(field);
+        self.stats.builds += 1;
+        Ok(())
+    }
+    pub fn remove(&mut self, slot: usize) -> Option<Arc<GeometryField>> {
+        self.slots.get_mut(slot)?.take()
+    }
+    pub fn clear(&mut self) {
+        self.slots = Default::default();
+    }
+    pub fn stats(&self) -> FieldCacheStats {
+        self.stats
+    }
+    pub fn capacity_bytes(&self) -> usize {
+        self.slots
+            .iter()
+            .enumerate()
+            .filter_map(|(index, field)| {
+                let field = field.as_ref()?;
+                (!self.slots[..index]
+                    .iter()
+                    .flatten()
+                    .any(|old| Arc::ptr_eq(old, field)))
+                .then(|| field.capacity_bytes())
+            })
+            .sum()
+    }
+}
+
 pub(crate) fn relative_luminance(rgb: [f64; 3]) -> f64 {
     let f = |x: f64| {
         if x <= 0.04045 {
@@ -461,6 +894,422 @@ mod extended_tests {
             Grade::identity(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn field_renderer_matches_f64_oracle_within_one_byte() {
+        assert_eq!(std::mem::size_of::<FieldPixel>(), 16);
+        let mut max_difference = 0;
+        let mut compared_bytes = 0;
+        for kind in [
+            Fixture::Solid,
+            Fixture::Checker,
+            Fixture::Diagonal,
+            Fixture::Grayscale,
+            Fixture::ColorStripes,
+        ] {
+            let source = fixture(kind, 240, 160);
+            let cover = Cover::new(240.0, 160.0, 173.3, 137.7).unwrap();
+            let mapping = SampleMap::cover(cover).unwrap();
+            for range in [0.0, 0.6, 1.0] {
+                for radius in [0.0, 14.0, 40.0] {
+                    for scale in [0.5, 1.0, 1.5, 2.0] {
+                        let spec = FieldSpec::new(120.0, 80.0, radius, range, scale).unwrap();
+                        let field = build_field_with_check(spec, &mut || Ok(())).unwrap();
+                        let allocation = spec.allocation().unwrap();
+                        assert_eq!(allocation.field_bytes, field.capacity_bytes());
+                        for dispersion in [0.0, 0.15] {
+                            for grade in [
+                                Grade::identity(),
+                                Grade {
+                                    tint: [0.3, 0.6, 0.7],
+                                    alpha: 0.23,
+                                    saturation: 1.1,
+                                    brightness: 0.92,
+                                    rim_light: 0.18,
+                                },
+                            ] {
+                                let origin = Vec2 {
+                                    x: 13.375,
+                                    y: 7.125,
+                                };
+                                let expected = render(
+                                    &source,
+                                    cover,
+                                    origin,
+                                    spec.optics(dispersion).unwrap(),
+                                    spec.scale(),
+                                    grade,
+                                )
+                                .unwrap();
+                                let actual = render_from_field_with_check(
+                                    &source,
+                                    mapping,
+                                    origin,
+                                    &field,
+                                    dispersion,
+                                    grade,
+                                    &mut || Ok(()),
+                                )
+                                .unwrap();
+                                assert_eq!(
+                                    (actual.width, actual.height),
+                                    (expected.width, expected.height)
+                                );
+                                for (a, b) in actual.rgba.iter().zip(&expected.rgba) {
+                                    max_difference = max_difference.max(a.abs_diff(*b));
+                                    assert!(
+                                        a.abs_diff(*b) <= 1,
+                                        "{kind:?}, range={range}, radius={radius}, scale={scale}, actual={a}, expected={b}"
+                                    );
+                                    compared_bytes += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        eprintln!(
+            "field comparison: max_byte_difference={max_difference}, compared_bytes={compared_bytes}"
+        );
+    }
+
+    #[test]
+    fn field_cache_reuses_only_three_current_geometries_and_observes_hits() {
+        let mut cache = FieldCache::default();
+        let spec = FieldSpec::new(120.0, 80.0, 14.0, 0.6, 1.5).unwrap();
+        assert!(cache.allocation_for(0, spec).unwrap().is_some());
+        let field = build_field_with_check(spec, &mut || Ok(())).unwrap();
+        cache.insert(0, field.clone()).unwrap();
+        assert_eq!(cache.allocation_for(0, spec).unwrap(), None);
+        let source = fixture(Fixture::Checker, 240, 160);
+        let mapping = SampleMap::cover(Cover::new(240.0, 160.0, 240.0, 160.0).unwrap()).unwrap();
+        for (origin, grade) in [
+            (Vec2 { x: 0.25, y: 1.75 }, Grade::identity()),
+            (
+                Vec2 {
+                    x: 20.375,
+                    y: 5.125,
+                },
+                Grade {
+                    alpha: 0.8,
+                    ..Grade::identity()
+                },
+            ),
+        ] {
+            let hit = cache.get(0, spec).unwrap();
+            assert!(Arc::ptr_eq(&field, &hit));
+            render_from_field_with_check(&source, mapping, origin, &hit, 0.03, grade, &mut || {
+                Ok(())
+            })
+            .unwrap();
+        }
+        for changed in [
+            FieldSpec::new(121.0, 80.0, 14.0, 0.6, 1.5).unwrap(),
+            FieldSpec::new(120.0, 80.0, 14.0, 1.0, 1.5).unwrap(),
+            FieldSpec::new(120.0, 80.0, 18.0, 0.6, 1.5).unwrap(),
+            FieldSpec::new(120.0, 80.0, 14.0, 0.6, 2.0).unwrap(),
+        ] {
+            assert!(cache.get(0, changed).is_none());
+        }
+        for slot in 0..3 {
+            let current = FieldSpec::new(122.0 + slot as f64, 80.0, 14.0, 0.6, 1.5).unwrap();
+            cache
+                .insert(
+                    slot,
+                    build_field_with_check(current, &mut || Ok(())).unwrap(),
+                )
+                .unwrap();
+        }
+        assert_eq!(cache.stats(), FieldCacheStats { hits: 2, builds: 4 });
+        assert!(cache.capacity_bytes() < 3 * 124 * 80 * 3 * 16);
+        let before = cache.capacity_bytes();
+        let removed = cache.remove(0).unwrap();
+        assert_eq!(cache.capacity_bytes(), before - removed.capacity_bytes());
+        assert!(cache.get(0, removed.spec()).is_none());
+        assert!(cache.remove(3).is_none());
+        cache.clear();
+        assert_eq!(cache.capacity_bytes(), 0);
+        assert!(cache.get(0, spec).is_none());
+    }
+
+    #[test]
+    fn field_budget_quantization_and_cancel_checks_precede_allocation() {
+        for (w, h, r, range, scale) in [
+            (1000.0, 1000.0, 0.0, 0.6, 1.0),
+            (f64::MAX, 2.0, 0.0, 0.6, 1.0),
+            (2.0, 2.0, 0.0, 0.6, 0.49),
+            (2.0, 2.0, 0.0, 1.01, 1.0),
+            (2.0, 2.0, f64::NAN, 0.6, 1.0),
+        ] {
+            assert!(FieldSpec::new(w, h, r, range, scale).is_err());
+        }
+        let spec = FieldSpec::new(10.01, 20.01, 2.0, 0.6, 1.5).unwrap();
+        assert_eq!(
+            spec.key(),
+            FieldSpec::new(10.02, 20.02, 2.0, 0.6, 1.5).unwrap().key()
+        );
+        assert_eq!(spec.allocation().unwrap().samples, 15 * 30);
+        assert_eq!(
+            build_field_with_check(spec, &mut || Err("deadline")).err(),
+            Some("deadline")
+        );
+        let mut calls = 0;
+        let spec = FieldSpec::new(8.0, 80.0, 2.0, 0.6, 1.0).unwrap();
+        assert_eq!(
+            build_field_with_check(spec, &mut || {
+                calls += 1;
+                if calls == 3 { Err("cancelled") } else { Ok(()) }
+            })
+            .err(),
+            Some("cancelled")
+        );
+        assert_eq!(calls, 3);
+        let mut cache = FieldCache::default();
+        let large = FieldSpec::new(600.0, 1000.0, 14.0, 0.6, 1.0).unwrap();
+        cache
+            .insert(0, build_field_with_check(large, &mut || Ok(())).unwrap())
+            .unwrap();
+        let remaining = FieldSpec::new(400.0, 1000.0, 14.0, 0.6, 1.0).unwrap();
+        assert_eq!(
+            cache.allocation_for(1, remaining).unwrap().unwrap().samples,
+            400_000
+        );
+        assert!(cache.allocation_for(1, large).is_err());
+        assert!(cache.allocation_for(3, spec).is_err());
+    }
+
+    #[test]
+    fn field_renderer_validates_inputs_and_obeys_shared_cancel_check() {
+        let source = fixture(Fixture::Checker, 24, 40);
+        let mapping = SampleMap::viewport(&source, 24.3, 40.7).unwrap();
+        assert!(SampleMap::viewport(&source, f64::NAN, 1.0).is_err());
+        assert!(SampleMap::viewport(&source, 1.0, 0.0).is_err());
+        assert!(
+            SampleMap::cover(Cover {
+                scale: 0.0,
+                crop_x: 0.0,
+                crop_y: 0.0
+            })
+            .is_err()
+        );
+        let spec = FieldSpec::new(8.0, 40.0, 2.0, 0.6, 1.0).unwrap();
+        let field = build_field_with_check(spec, &mut || Ok(())).unwrap();
+        let origin = Vec2 { x: 0.375, y: 1.125 };
+        for (point, dispersion, grade) in [
+            (
+                Vec2 {
+                    x: f64::INFINITY,
+                    y: 0.0,
+                },
+                0.0,
+                Grade::identity(),
+            ),
+            (origin, f64::NAN, Grade::identity()),
+            (origin, 0.151, Grade::identity()),
+            (
+                origin,
+                0.0,
+                Grade {
+                    alpha: f64::NAN,
+                    ..Grade::identity()
+                },
+            ),
+        ] {
+            assert!(
+                render_from_field_with_check(
+                    &source,
+                    mapping,
+                    point,
+                    &field,
+                    dispersion,
+                    grade,
+                    &mut || Ok(())
+                )
+                .is_err()
+            );
+        }
+        let mut invalid_checks = 0;
+        for size in [
+            Vec2 {
+                x: f64::NAN,
+                y: 40.0,
+            },
+            Vec2 {
+                x: 8.0,
+                y: f64::INFINITY,
+            },
+            Vec2 { x: 0.0, y: 40.0 },
+            Vec2 { x: 8.0, y: -1.0 },
+        ] {
+            assert_eq!(
+                render_from_field_at_bounds_with_check(
+                    &source,
+                    mapping,
+                    LensBounds { origin, size },
+                    &field,
+                    0.03,
+                    Grade::identity(),
+                    &mut || {
+                        invalid_checks += 1;
+                        Ok(())
+                    }
+                )
+                .err(),
+                Some("Invalid field sampling parameters")
+            );
+        }
+        assert_eq!(invalid_checks, 0);
+        let mut checks = 0;
+        assert_eq!(
+            render_from_field_with_check(
+                &source,
+                mapping,
+                origin,
+                &field,
+                0.03,
+                Grade::identity(),
+                &mut || {
+                    checks += 1;
+                    if checks == 3 { Err("deadline") } else { Ok(()) }
+                }
+            )
+            .err(),
+            Some("deadline")
+        );
+        assert_eq!(checks, 3);
+        assert!(
+            render_from_field_with_check(
+                &Image {
+                    width: 2,
+                    height: 2,
+                    rgba: vec![]
+                },
+                mapping,
+                origin,
+                &field,
+                0.03,
+                Grade::identity(),
+                &mut || Ok(())
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn field_at_actual_bounds_matches_f64_positions_and_displacements() {
+        let source = fixture(Fixture::ColorStripes, 61, 49);
+        let mapping = SampleMap::viewport(&source, 41.3, 37.7).unwrap();
+        let origin = Vec2 { x: 3.375, y: 1.125 };
+        let mut max_difference = 0;
+        let mut compared_bytes = 0;
+        for size in [Vec2 { x: 13.37, y: 9.13 }, Vec2 { x: 8.17, y: 19.31 }] {
+            for scale in [0.73, 1.5, 2.0] {
+                let spec = FieldSpec::new(size.x, size.y, 2.0, 0.6, scale).unwrap();
+                let field = build_field_with_check(spec, &mut || Ok(())).unwrap();
+                let optics = spec.optics(0.03).unwrap();
+                let actual = render_from_field_at_bounds_with_check(
+                    &source,
+                    mapping,
+                    LensBounds { origin, size },
+                    &field,
+                    0.03,
+                    Grade::identity(),
+                    &mut || Ok(()),
+                )
+                .unwrap();
+                for py in 0..actual.height {
+                    for px in 0..actual.width {
+                        let index = (py * actual.width + px) * 4;
+                        if actual.rgba[index + 3] == 0 {
+                            continue;
+                        }
+                        let offset = optics.offset(
+                            (px as f64 + 0.5) / spec.scale(),
+                            (py as f64 + 0.5) / spec.scale(),
+                        );
+                        for ch in 0..3 {
+                            let factor = [1.03, 1.0, 0.97][ch];
+                            let x = origin.x
+                                + (px as f64 + 0.5) / actual.width as f64 * size.x
+                                + offset.x * factor * size.x / optics.width;
+                            let y = origin.y
+                                + (py as f64 + 0.5) / actual.height as f64 * size.y
+                                + offset.y * factor * size.y / optics.height;
+                            let expected =
+                                (mapping.sample(&source, x, y, ch) * 255.0).round() as u8;
+                            let difference = actual.rgba[index + ch].abs_diff(expected);
+                            max_difference = max_difference.max(difference);
+                            assert!(
+                                difference <= 1,
+                                "scale={scale}, size={size:?}, pixel=({px},{py}), channel={ch}"
+                            );
+                            compared_bytes += 1;
+                        }
+                    }
+                }
+            }
+        }
+        eprintln!(
+            "actual bounds comparison: max_byte_difference={max_difference}, compared_bytes={compared_bytes}"
+        );
+    }
+
+    #[test]
+    fn field_fractional_scale_canonical_size_keeps_the_oracle_raster_dimensions() {
+        let source = fixture(Fixture::ColorStripes, 61, 49);
+        let cover = Cover::new(61.0, 49.0, 41.3, 37.7).unwrap();
+        for (w, h) in [(13.37, 9.13), (120.3, 80.2), (30.1, 20.7)] {
+            for scale in [0.73, 1.333333, 1.314159, 1.999999] {
+                let spec = FieldSpec::new(w, h, 2.0, 0.6, scale).unwrap();
+                let field = build_field_with_check(spec, &mut || Ok(())).unwrap();
+                let origin = Vec2 { x: 3.375, y: 1.125 };
+                let expected = render(
+                    &source,
+                    cover,
+                    origin,
+                    spec.optics(0.03).unwrap(),
+                    spec.scale(),
+                    Grade::identity(),
+                )
+                .unwrap();
+                let actual = render_from_field_with_check(
+                    &source,
+                    SampleMap::cover(cover).unwrap(),
+                    origin,
+                    &field,
+                    0.03,
+                    Grade::identity(),
+                    &mut || Ok(()),
+                )
+                .unwrap();
+                assert_eq!(
+                    (actual.width, actual.height),
+                    (expected.width, expected.height),
+                    "scale={scale}, size={w}x{h}"
+                );
+                assert!(
+                    actual
+                        .rgba
+                        .iter()
+                        .zip(&expected.rgba)
+                        .all(|(a, b)| a.abs_diff(*b) <= 1)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn field_cache_counts_shared_arc_capacity_once() {
+        let spec = FieldSpec::new(8.0, 8.0, 2.0, 0.6, 1.0).unwrap();
+        let field = build_field_with_check(spec, &mut || Ok(())).unwrap();
+        let mut cache = FieldCache::default();
+        cache.insert(0, field.clone()).unwrap();
+        cache.insert(1, field.clone()).unwrap();
+        assert_eq!(cache.capacity_bytes(), field.capacity_bytes());
+        cache.remove(0);
+        assert_eq!(cache.capacity_bytes(), field.capacity_bytes());
     }
 
     #[test]

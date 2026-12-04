@@ -23,9 +23,7 @@ pub(crate) fn rgba_to_bgra(width: u32, height: u32, mut bytes: Vec<u8>) -> Resul
         bytes.len() == length,
         "image byte length does not match dimensions"
     );
-    for pixel in bytes.chunks_exact_mut(4) {
-        pixel.swap(0, 2);
-    }
+    super::optics::rgba_to_bgra(&mut bytes);
     Ok(BgraFrame {
         width,
         height,

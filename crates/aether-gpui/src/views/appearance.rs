@@ -1,3 +1,4 @@
+use super::glass::backdrop::WallpaperSource;
 use crate::{app::Explorer, theme, views::icon};
 use aether_core::{EntryKey, FileEntry, Location, Timestamp};
 use aether_platform_macos::appearance::{
@@ -73,6 +74,7 @@ pub struct VisualAssets {
     generation: u64,
     pub wallpaper: Option<PathBuf>,
     wallpaper_generation: u64,
+    wallpaper_source: Option<WallpaperSource>,
     effects: Option<WindowEffects>,
     pub native_revision: Option<(String, bool, bool)>,
     pub native_applied: bool,
@@ -85,6 +87,14 @@ pub struct VisualAssets {
     pub(crate) column_resize: Option<super::files::ColumnResize>,
     pub(crate) list_column_resize: Option<crate::state::list_columns::ColumnResize>,
     pub preview_application: Option<(EntryKey, u64, String)>,
+}
+impl VisualAssets {
+    pub(crate) fn wallpaper_source(&self) -> Option<&WallpaperSource> {
+        self.wallpaper_source.as_ref()
+    }
+    pub(crate) fn wallpaper_revision(&self) -> u64 {
+        self.wallpaper_generation
+    }
 }
 impl Explorer {
     pub fn clear_visual_cache(&mut self, cx: &mut Context<Self>) {
@@ -265,9 +275,10 @@ impl Explorer {
     }
     pub fn load_wallpaper(&mut self, cx: &mut Context<Self>) {
         self.assets.wallpaper_generation += 1;
-        let generation = self.assets.wallpaper_generation;
+        let generation = self.assets.wallpaper_revision();
         let source = self.settings.string("wallpaperUrl").to_owned();
         self.assets.wallpaper = None;
+        self.assets.wallpaper_source = None;
         if source.is_empty() {
             return;
         }
@@ -283,16 +294,24 @@ impl Explorer {
                     .as_ref()
                     .map(|path| path.to_string_lossy().into_owned())
                     .unwrap_or(source);
-                thumbnails
+                let image = thumbnails
                     .wallpaper(&source, blur)
+                    .map_err(crate::i18n::UiError::from)?;
+                WallpaperSource::from_thumbnail(&image, generation)
                     .map_err(crate::i18n::UiError::from)
             },
             move |this, result, _| {
-                if this.assets.wallpaper_generation != generation {
+                if this.assets.wallpaper_revision() != generation {
                     return;
                 }
                 match result {
-                    Ok(image) => this.assets.wallpaper = Some(image.path),
+                    Ok(source) => {
+                        this.assets.wallpaper_source = Some(source);
+                        this.assets.wallpaper = this
+                            .assets
+                            .wallpaper_source()
+                            .map(|source| source.path().to_owned());
+                    }
                     Err(error) => this.error = Some(error),
                 }
             },
