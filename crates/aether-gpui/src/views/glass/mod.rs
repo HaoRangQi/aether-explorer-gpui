@@ -1,3 +1,4 @@
+pub(crate) mod optics;
 pub(crate) mod scheduler;
 pub(crate) mod surface;
 
