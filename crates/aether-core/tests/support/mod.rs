@@ -161,10 +161,10 @@ impl TestTrash {
 impl TrashService for TestTrash {
     fn trash(&self, path: &Path) -> Result<TrashReceipt> {
         let destination = self.root.path().join(uuid::Uuid::new_v4().to_string());
-        std::fs::rename(path, destination).map_err(|e| AppError::from_io(&e, path))?;
+        std::fs::rename(path, &destination).map_err(|e| AppError::from_io(&e, path))?;
         Ok(TrashReceipt {
             original: path.into(),
-            restore_token: None,
+            restore_token: Some(url::Url::from_file_path(destination).unwrap().to_string()),
         })
     }
 }

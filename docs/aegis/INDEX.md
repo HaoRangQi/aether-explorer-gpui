@@ -289,3 +289,19 @@
 | 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/evidence-bundle-draft-build18-native-ui.json | 2026-12-04-terminal-interactive evidence build18-native-ui |
 | 2026-12-04 | artifact | docs/aegis/work/2026-12-04-terminal-interactive/gate-input-pack.json | 2026-12-04-terminal-interactive gate input pack |
 | 2026-12-04 | work | docs/aegis/work/2026-12-04-terminal-interactive/proof-bundle.md | 2026-12-04-terminal-interactive proof bundle |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/10-intent.md | 十项追加反馈修复与 build 19 交付 intent |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/20-checkpoint.md | 十项追加反馈修复与 build 19 交付 checkpoint |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/90-evidence.md | 十项追加反馈修复与 build 19 交付 evidence |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/99-reflection.md | 十项追加反馈修复与 build 19 交付 reflection |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/task-intent-draft.json | 十项追加反馈修复与 build 19 交付 task intent draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/baseline-read-set-hint.json | 十项追加反馈修复与 build 19 交付 baseline read-set hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/impact-statement-draft.json | 十项追加反馈修复与 build 19 交付 impact statement draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/todo-checkpoint-draft.json | 十项追加反馈修复与 build 19 交付 todo checkpoint draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/drift-check-draft.json | 十项追加反馈修复与 build 19 交付 drift check draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-workspace-tests.json | 2026-12-04-review-fixes evidence workspace-tests |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-native-ui.json | 2026-12-04-review-fixes evidence native-ui |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-package.json | 2026-12-04-review-fixes evidence package |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/resume-state-hint.json | 2026-12-04-review-fixes resume state hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/gate-input-pack.json | 2026-12-04-review-fixes gate input pack |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/proof-bundle.md | 2026-12-04-review-fixes proof bundle |
+| 2026-12-04 | plan | docs/aegis/plans/2026-12-04-review-fixes.md | 十项追加反馈修复与 build 19 验收 |

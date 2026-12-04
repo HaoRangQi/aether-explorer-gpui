@@ -74,6 +74,21 @@ pub fn app_error(error: &AppError) -> String {
     }
     let source = match error.code.as_str() {
         "operation.destination_exists" => "目标位置已有同名项目，请修改名称或选择其他位置。",
+        "undo.destination_exists" => {
+            "原位置已有同名项目，未覆盖任何内容。请先移开同名项目再重试撤销。"
+        }
+        "archive.invalid" => "ZIP 文件损坏、加密或格式不受支持，请检查压缩包。",
+        "archive.unsafe_path" => "压缩包包含不安全的路径，已停止解压。",
+        "archive.duplicate" => "压缩包内部存在重复或互相冲突的文件路径，无法解压。",
+        "archive.symlink" => "压缩包包含符号链接，当前不支持解压这类项目。",
+        "archive.limit" => "压缩包超过解压限制：最多 100,000 项、单文件 8 GiB、总计 20 GiB。",
+        "smb.invalid_address" => "请输入 smb://主机 或 smb://主机/共享；用户名和密码请分别填写。",
+        "smb.no_shares" => "服务器没有可用的共享文件夹，请检查共享设置和账号权限。",
+        "smb.protocol" => "服务器的 SMB 协议或认证方式不受 macOS 支持，请检查服务器设置。",
+        "smb.authentication" => "SMB 认证失败，请检查账号、密码及共享访问权限。",
+        "smb.connection" => "无法连接 SMB 共享，请检查服务器地址、网络和共享设置。",
+        "smb.cancelled" => "已取消 SMB 连接。",
+        "smb.system_mount_required" => "请通过“连接服务器”重新连接此 SMB 共享。",
         "data.invalid" => "数据格式无效，请检查文件内容。",
         "ai.key_required" => "请输入此提供商的 API Key。",
         "ai.magpie_config" => "Magpie 端口配置无效，请检查 Magpie 设置。",

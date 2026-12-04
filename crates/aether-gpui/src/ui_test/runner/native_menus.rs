@@ -57,6 +57,12 @@ pub(super) async fn interact(
         });
         *snapshot.borrow_mut() = menu::entries();
         let selected = menu::finish(action);
+        if !live.as_ref().is_ok_and(|open| *open) || !selected {
+            eprintln!(
+                "native menu probe: live={live:?}, selected={selected}, action={action:?}, entries={:?}",
+                snapshot.borrow()
+            );
+        }
         result.set(Some(live.is_ok_and(|open| open) && selected));
     })
     .detach();
@@ -125,8 +131,10 @@ pub(super) async fn run(
         "cancelling changed tabs: {before:?} -> {after:?}"
     );
     completed.push("AppKit-ellipsis-click-remains-live-past-status-poll-and-Escape-cancels");
-    for _ in 0..3 {
-        interact(handle, None, cx, |cx| button(handle, cx)).await?;
+    for attempt in 1..=3 {
+        interact(handle, None, cx, |cx| button(handle, cx))
+            .await
+            .with_context(|| format!("ellipsis reopen {attempt}"))?;
         ensure!(
             inspect(handle, entity, cx, |this, _, _| this
                 .tabs

@@ -2,7 +2,7 @@
 use crate::{
     AppError, AppErrorKind, FileKind, ObjectIdentity, OutputIdentity, Result,
     fs::anchored::{AnchoredDir, after_rename, changed},
-    platform::{AtomicFs, TrashService},
+    platform::{AtomicFs, TrashReceipt, TrashService},
 };
 use std::{
     ffi::{OsStr, OsString},
@@ -49,17 +49,26 @@ impl<'a, A: AtomicFs> PrivateStage<'a, A> {
         name: &OsStr,
         expected: &ObjectIdentity,
     ) -> Result<ObjectIdentity> {
+        self.capture_as(from, name, OsStr::new("item"), expected)
+    }
+    fn capture_as(
+        &self,
+        from: &A::Dir,
+        name: &OsStr,
+        staged_name: &OsStr,
+        expected: &ObjectIdentity,
+    ) -> Result<ObjectIdentity> {
         if self.atomic.identity_at(from, name)? != *expected {
             return Err(changed(Path::new(name)));
         }
         self.atomic
-            .rename_no_replace(from, name, &self.dir, OsStr::new("item"))?;
-        let actual = self.anchor.identity_at(OsStr::new("item"));
+            .rename_no_replace(from, name, &self.dir, staged_name)?;
+        let actual = self.anchor.identity_at(staged_name);
         match actual {
             Ok(actual) if after_rename(&actual, expected) => Ok(actual),
             _ => {
                 let mut error = changed(Path::new(name));
-                self.restore(&self.dir, OsStr::new("item"), from, name, &mut error);
+                self.restore(&self.dir, staged_name, from, name, &mut error);
                 Err(error)
             }
         }
@@ -85,12 +94,12 @@ impl<'a, A: AtomicFs> PrivateStage<'a, A> {
         name: &OsStr,
         expected: &ObjectIdentity,
         trash: &dyn TrashService,
-    ) -> Result<()> {
+    ) -> Result<TrashReceipt> {
         if self.anchor.identity_at(name)? != *expected {
             return Err(changed(&self.path.join(name)));
         }
         let current_path = self.atomic.directory_path(&self.dir)?;
-        trash.trash(&current_path.join(name)).map(|_| ())
+        trash.trash(&current_path.join(name))
     }
     pub fn remove(&self, name: &OsStr, expected: &ObjectIdentity) -> Result<()> {
         let current = self.anchor.identity_at(name)?;
@@ -121,10 +130,10 @@ pub(crate) fn trash_verified<A: AtomicFs>(
     require_empty: bool,
     atomic: &A,
     trash: &dyn TrashService,
-) -> Result<()> {
+) -> Result<TrashReceipt> {
     let stage = PrivateStage::new(atomic, parent)?;
-    let moved = stage.capture(parent, name, expected)?;
-    let staged_name = OsStr::new("item");
+    let moved = stage.capture_as(parent, name, name, expected)?;
+    let staged_name = name;
     let check = (|| {
         if require_empty
             && moved.kind == FileKind::Directory
@@ -137,11 +146,16 @@ pub(crate) fn trash_verified<A: AtomicFs>(
         }
         stage.trash(staged_name, &moved, trash)
     })();
-    if let Err(mut error) = check {
-        stage.restore(&stage.dir, staged_name, parent, name, &mut error);
-        return Err(error);
+    match check {
+        Ok(mut receipt) => {
+            receipt.original = atomic.directory_path(parent)?.join(name);
+            Ok(receipt)
+        }
+        Err(mut error) => {
+            stage.restore(&stage.dir, staged_name, parent, name, &mut error);
+            Err(error)
+        }
     }
-    Ok(())
 }
 
 /// Capture each recorded object before deletion. Replacements are restored with no-replace.

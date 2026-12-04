@@ -12,6 +12,7 @@ pub mod paths;
 pub mod permissions;
 pub mod preview;
 pub mod share;
+pub mod smb;
 pub mod status_item;
 pub mod terminal;
 #[cfg(feature = "test-support")]

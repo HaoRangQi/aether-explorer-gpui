@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 5158,
+  "fixture": "/tmp/aether-review19-final/permanent-delete/profile/interaction-1796394773760",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "permanent-delete-hidden-and-inert-by-default-explicit-setting-persists",
+    "dedicated-confirmation-requires-deliberate-action-cancel-and-enter-preserve-file",
+    "confirmed-permanent-delete-uses-recorded-task-refresh-and-unavailable-undo"
+  ],
+  "error": null
+}

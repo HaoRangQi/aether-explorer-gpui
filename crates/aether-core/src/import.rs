@@ -449,6 +449,7 @@ fn legacy_connection(value: &Value) -> Result<(String, RemoteConnection)> {
         .ok_or_else(|| invalid("Connection ID is missing"))?;
     let protocol = match value.get("protocol").and_then(Value::as_str) {
         Some("sftp") => RemoteProtocol::Sftp,
+        Some("smb") => RemoteProtocol::Smb,
         Some("ftp") => RemoteProtocol::Ftp,
         Some("webdav-https") => RemoteProtocol::WebDavHttps,
         Some("webdav-http") => RemoteProtocol::WebDavHttp,

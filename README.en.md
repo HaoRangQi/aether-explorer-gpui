@@ -43,7 +43,7 @@ The project is currently a development preview. See [project status](docs/STATUS
 - **File organization workflows.** Copy, move, rename, create, and archive with conflict handling and an operation history. Named file trays keep local file references so you can collect items and transfer them together.
 - **Adjustable appearance.** Material Design 3 dynamic color, light and dark themes, fonts and weights, and independent zoom for each file view. Both Chinese and English interfaces are available.
 - **Custom shortcuts and terminals.** Record shortcuts, check conflicts, and restore defaults in two columns on wide windows or one on narrow windows. Keep or remove custom terminal choices and edit, select, enable, or delete startup scripts row by row.
-- **Optional remote access and AI.** Browse SFTP, FTP, and WebDAV directories in read-only mode. AI can propose file operations or changes to theme, font size, weight, and wallpaper. Review and confirm each plan; settings changes are backed up and can be undone.
+- **Optional remote access and AI.** Connect SMB shares through macOS and browse them in the app, or browse SFTP, FTP, and WebDAV directories in read-only mode. AI can propose file operations or changes to theme, font size, weight, and wallpaper. Review and confirm each plan; settings changes are backed up and can be undone.
 
 File management uses local data by default. Removing tray references or recent records keeps the original files. Permanent deletion is off by default and requires a separate confirmation when enabled. Cross-volume “move” currently copies files and keeps the source; the result states what happened.
 
@@ -75,7 +75,7 @@ Open a specific directory:
 | `⌘⇧N` | New window |
 | `⌘⇧T` | Restore a closed tab |
 | `⌘K` | Quick jump |
-| `⌘Z` | Undo the latest reversible file operation, or undo text inside an input |
+| `⌘Z` | Undo the latest file operation, explain if unavailable, or undo text inside an input |
 | `⌘L` | Edit the current location |
 | `⌘1` / `⌘2` / `⌘3` | List / Grid / Miller columns |
 | `⌘4` | Toggle dual panes |
@@ -88,11 +88,13 @@ With the file area focused, use `+` / `-` to zoom the current view, or use `⌘`
 
 In Settings → Features & shortcuts, click a shortcut pill to record a combination. Restore one shortcut with its row button, or restore all defaults. Checked startup rows are combined into one terminal launch, with semicolons between simple commands and blank rows skipped. Commands are displayed and run directly in the selected terminal, leaving an interactive prompt afterward. Custom Otty installations are supported. Script selection accepts any extension; scripts in the working directory appear as `./script-name`, and the terminal handles execution errors. Imported scripts require review before enabling.
 
-Right-clicking empty space preserves selected files and shows folder actions such as New, Paste, and Refresh. Right-click a file for file actions. All eight list columns support ascending and descending header sorting. Paste is gray and disabled when the clipboard has no files. Preview and Show hidden files use a filled selected pill while enabled. Create and archive dialogs offer editable default names; a single-file archive defaults to `filename.zip` and runs when the name is submitted. Move to Trash runs directly and records its result; restore trashed files in Finder.
+Right-clicking empty space preserves selected files and shows folder actions such as New, Paste, and Refresh. Right-click a file for file actions. Material and macOS menus use a more compact size. All eight list columns support ascending and descending header sorting. Date sorting mixes files and folders; unknown sizes shown as `—` stay last in either direction. Paste is gray and disabled when the clipboard has no files. Preview and Show hidden files use a filled selected pill while enabled. Create and archive dialogs offer editable default names; a single-file archive defaults to `filename.zip` and runs when the name is submitted. Extraction supports Keep both, Skip, and Replace. Operation notices put successful results first and failures with their reason last in red. Hovering the close button pauses dismissal and progress; leaving resumes the remaining time.
 
 External volumes in the sidebar lists mounted external drives using macOS device metadata, with Open and Refresh actions and an empty state when no drives are connected. System and recovery volumes, local snapshots, network mounts, and disk images are excluded. Storage retains the capacity overview for all volumes.
 
-Copy, cut-and-paste, and drag-and-drop run directly after checking the files. Name conflicts show the source and destination with Keep both, Skip, Replace, and Cancel choices; a choice applies only to that operation. `⌘Z` undoes copies, creation, renames, and reversible moves after checking object identity. Overwritten contents and permanently deleted files cannot be recovered with Undo; restore trashed files in Finder.
+Copy, cut-and-paste, and drag-and-drop run directly after checking the files. Name conflicts show the source and destination with Keep both, Skip, Replace, and Cancel choices; a choice applies only to that operation. Move to Trash runs directly; permanent deletion requires a separate confirmation every time. `⌘Z` undoes copies, creation, renames, reversible moves, and Trash operations with a system restoration receipt. Restoration checks object identity and preserves both items if the original path is occupied. An irreversible latest operation reports why instead of undoing an older operation. Overwritten contents, permanent deletion, and older Trash records without a restoration receipt cannot be undone in the app.
+
+Under Remote access, choose Connect to server and enter `smb://server` or `smb://server/share`. macOS handles authentication, Keychain, and share selection. Multiple shares open in separate tabs and use the app's local browsing and file operations after mounting. Saved connections contain the address and username; the system manages passwords. Click a saved connection to mount it again. Isolated mount tests have passed; authentication and network compatibility with a real NAS still need validation.
 
 ## Change app settings with AI
 

@@ -176,9 +176,27 @@ fn project_references(
         });
         indices.sort_by(|&a, &b| {
             let (left, right) = (entries[a], entries[b]);
-            let directories = right.is_dir.cmp(&left.is_dir);
+            let directories = if matches!(
+                sort,
+                Sort::Modified | Sort::Created | Sort::Added | Sort::LastOpened | Sort::Size
+            ) {
+                Ordering::Equal
+            } else {
+                right.is_dir.cmp(&left.is_dir)
+            };
             if directories != Ordering::Equal {
                 return directories;
+            }
+            let missing = match sort {
+                Sort::Modified => left.modified.is_none().cmp(&right.modified.is_none()),
+                Sort::Created => left.created.is_none().cmp(&right.created.is_none()),
+                Sort::Added => left.added.is_none().cmp(&right.added.is_none()),
+                Sort::LastOpened => left.last_opened.is_none().cmp(&right.last_opened.is_none()),
+                Sort::Size => left.size_bytes.is_none().cmp(&right.size_bytes.is_none()),
+                _ => Ordering::Equal,
+            };
+            if missing != Ordering::Equal {
+                return missing;
             }
             let order = match sort {
                 Sort::Unsorted => Ordering::Equal,

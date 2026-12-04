@@ -87,7 +87,7 @@ pub(super) fn themed_menu(id: &'static str) -> MaterialMenu {
         .style(MenuStyle::Standard)
         .surface_color(colors.surface)
         .selected_colors(colors.selected, colors.on_selected)
-        .density(MenuDensity::Dense)
+        .density(MenuDensity::Desktop)
 }
 
 impl Explorer {

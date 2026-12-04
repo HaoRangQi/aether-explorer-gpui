@@ -14,7 +14,7 @@ mod history;
 mod presentation;
 mod volume_eject;
 impl Explorer {
-    pub(crate) fn trash_selected(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn trash_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let entries = self.selected();
         if entries.is_empty() || entries.iter().any(|entry| !entry.capabilities.trash) {
             return;
@@ -30,6 +30,7 @@ impl Explorer {
             sources: entries.into_iter().map(|entry| entry.path).collect(),
         };
         self.more_menu = false;
+        let handle = window.window_handle();
         self.job(
             move || {
                 Ok(prepare_operation(
@@ -37,12 +38,12 @@ impl Explorer {
                     aether_core::ConflictStrategy::Abort,
                 ))
             },
-            |this, result, cx| match result {
-                Ok(Ok(plan)) => {
-                    this.submit_recorded_plan_with_trays(plan, None, None, Vec::new(), cx);
-                }
-                Ok(Err(error)) => {
-                    this.error = Some(match error.kind {
+            move |this, result, cx| {
+                match result {
+                    Ok(Ok(plan)) => {
+                        this.submit_recorded_plan_with_trays(plan, None, None, Vec::new(), cx);
+                    }
+                    Ok(Err(error)) => this.error = Some(match error.kind {
                         aether_core::AppErrorKind::NotFound
                         | aether_core::AppErrorKind::SourceChanged => this.t(
                             "所选项目已发生变化，请刷新后重试。",
@@ -56,9 +57,11 @@ impl Explorer {
                             "无法将所选项目移到废纸篓，请检查文件状态。",
                             "Could not move the selected items to Trash. Check their availability.",
                         ),
-                    })
+                    }),
+                    Err(error) => this.error = Some(error),
                 }
-                Err(error) => this.error = Some(error),
+                let focus = this.focus.clone();
+                let _ = handle.update(cx, |_, window, cx| focus.focus(window, cx));
             },
             cx,
         );

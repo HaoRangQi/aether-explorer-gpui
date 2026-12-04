@@ -183,6 +183,8 @@ pub struct Explorer {
     pub ai_cancel: aether_core::CancelToken,
     pub ai_generation: u64,
     pub remote_host_key: Option<aether_core::remote::HostKey>,
+    pub(crate) remote_cancel: aether_core::CancelToken,
+    pub(crate) smb_connecting: bool,
     pub remote_connections: Vec<aether_core::remote::RemoteConnection>,
     pub extension: crate::views::extensions::ExtensionEditor,
     pub pointer: crate::views::interaction::PointerState,
@@ -403,6 +405,8 @@ impl Explorer {
             ai_cancel: aether_core::CancelToken::new(),
             ai_generation: 0,
             remote_host_key: None,
+            remote_cancel: aether_core::CancelToken::new(),
+            smb_connecting: false,
             remote_connections: Vec::new(),
             extension: Default::default(),
             pointer: Default::default(),
@@ -708,6 +712,19 @@ impl Explorer {
         );
     }
     pub fn navigate(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
+        if let Location::Remote { connection, .. } = &location
+            && let Some(config) = self
+                .remote_connections
+                .iter()
+                .find(|config| {
+                    config.id == connection.0
+                        && config.protocol == aether_core::remote::RemoteProtocol::Smb
+                })
+                .cloned()
+        {
+            self.reconnect_smb(config, window, cx);
+            return;
+        }
         self.path_editing = false;
         self.page = Page::Files;
         self.preview_attachment = None;
@@ -846,6 +863,8 @@ impl Explorer {
         cx.notify();
     }
     pub fn show_dialog(&mut self, dialog: Dialog, window: &mut Window, cx: &mut Context<Self>) {
+        self.remote_cancel.cancel();
+        self.smb_connecting = false;
         self.assets.dialog_scroll.set_offset(Point::default());
         let selected = self.selected();
         let unavailable = match dialog {
@@ -892,6 +911,11 @@ impl Explorer {
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Some(Dialog::Remote) && self.smb_connecting {
+            self.remote_cancel.cancel();
+            self.dialog_busy = false;
+            self.smb_connecting = false;
+        }
         if self.dialog == Some(Dialog::PermanentDelete) {
             self.deletion_cancel.cancel();
             self.dialog_busy = false;

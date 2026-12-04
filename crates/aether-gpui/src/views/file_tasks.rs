@@ -15,8 +15,11 @@ use aether_platform_macos::{MacAtomicFs, MacTrash};
 use gpui_kit::{prelude::*, *};
 use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
+pub(crate) mod summary;
+
 pub(crate) fn locatable_output(effect: &OperationEffect) -> bool {
     effect.outcome.succeeded()
+        && effect.outcome != ItemOutcome::Trashed
         && effect.undo_state != UndoState::Succeeded
         && effect.destination_after.is_some()
         && effect.actual_destination.is_some()
@@ -112,6 +115,7 @@ impl Explorer {
                     SubmittedFileTask {
                         clipboard,
                         created_target,
+                        ..Default::default()
                     },
                 );
                 if self.dialog != Some(Dialog::TransferTarget)
@@ -210,41 +214,15 @@ impl Explorer {
                     }
                 }
             } else {
-                let succeeded = result
-                    .effects
-                    .iter()
-                    .filter(|effect| effect.outcome.succeeded())
-                    .count();
-                let skipped = result
-                    .effects
-                    .iter()
-                    .filter(|effect| effect.outcome.skipped())
-                    .count();
-                let failed = result
-                    .effects
-                    .iter()
-                    .filter(|effect| effect.outcome == ItemOutcome::Failed)
-                    .count();
-                let cancelled = result
-                    .effects
-                    .iter()
-                    .filter(|effect| effect.outcome == ItemOutcome::Cancelled)
-                    .count();
+                let counts = summary::ResultSummary::new(&result.effects, context.kind);
                 let retained = result
                     .effects
                     .iter()
                     .any(|effect| effect.outcome == ItemOutcome::CopiedCrossDevice);
-                let mut message = if self.language == crate::i18n::Language::English {
-                    format!(
-                        "Done {succeeded} · skipped {skipped} · failed {failed} · cancelled {cancelled}{}",
-                        if retained { " · sources kept" } else { "" }
-                    )
-                } else {
-                    format!(
-                        "完成 {succeeded} · 跳过 {skipped} · 失败 {failed} · 取消 {cancelled}{}",
-                        if retained { " · 跨卷源保留" } else { "" }
-                    )
-                };
+                let mut message = counts.message(self.language, context.kind, false);
+                if retained {
+                    message.push_str(&self.t(" · 跨卷源保留", " · sources kept"));
+                }
                 if result.effects.iter().any(|effect| {
                     effect
                         .error
@@ -257,21 +235,36 @@ impl Explorer {
                     ));
                 }
                 self.show_notice(message, cx);
-                let action = if result.effects.iter().any(locatable_output) {
+                let action = if counts.failed == 0 && result.effects.iter().any(locatable_output) {
                     NoticeAction::ShowResult(Arc::new(result.clone()))
                 } else {
                     NoticeAction::History
                 };
                 if let Some(notice) = self.notice.current.as_mut() {
                     notice.action = Some(action);
+                    if counts.failed > 0 {
+                        let reason = summary::errors(&result, context.kind)
+                            .first()
+                            .map(|error| crate::i18n::app_error(error));
+                        notice.failure = Some(format!(
+                            "{}{}",
+                            counts.failure(self.language),
+                            reason
+                                .map(|reason| format!(
+                                    "：{}",
+                                    reason.lines().next().unwrap_or(&reason)
+                                ))
+                                .unwrap_or_default()
+                        ));
+                    }
                 }
             }
-            if !result.warnings.is_empty() {
+            let errors = summary::errors(&result, context.kind);
+            if !errors.is_empty() {
                 self.error = Some(
-                    result
-                        .warnings
+                    errors
                         .iter()
-                        .map(crate::i18n::app_error)
+                        .map(|error| crate::i18n::app_error(error))
                         .collect::<Vec<_>>()
                         .join("；"),
                 );

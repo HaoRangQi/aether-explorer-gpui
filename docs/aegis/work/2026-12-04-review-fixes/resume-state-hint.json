@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-04-review-fixes",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-04-review-fixes/todo-checkpoint-draft.json",
+  "resumeInstruction": "先读canonical work_state的Git交付状态；已推送则不重复构建或验收，直接按用户后续反馈继续。",
+  "knownPartialWork": [
+    "十项代码及真实文件结果",
+    "8组52项原生及画面实看",
+    "默认build19签名启动及设置保持",
+    "文档与架构基线同步"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-04-review-fixes/10-intent.md",
+    "docs/aegis/work/2026-12-04-review-fixes/20-checkpoint.md",
+    "docs/aegis/work/2026-12-04-review-fixes/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "真实NAS未测试，不连接用户示例服务器；不要将SMB夹具当作真实网络验收。"
+  ]
+}

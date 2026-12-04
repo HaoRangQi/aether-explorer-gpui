@@ -584,6 +584,7 @@ impl Explorer {
                 let output = effect.clone();
                 div().flex().flex_col().gap_1().text_size(crate::theme::text_size(12.))
                     .child(div().truncate().child(effect_path(effect, true)))
+                    .children(effect.warnings.iter().map(|error| div().text_color(color(ColorRole::ERROR)).child(crate::i18n::app_error(error))))
                     .child(div().flex().items_center().gap_2().child(outcome_label(effect.outcome, self.language))
                         .when(super::super::file_tasks::locatable_output(effect), |row| row.child(MaterialButton::new(SharedString::from(format!("history-locate-{index}-{effect_index}"))).variant(ButtonVariant::Text).button_size(ButtonSize::Small).icon(icon("folder_open")).child(self.t("显示目标", "Show destination")).on_click(cx.listener(move |this, _, window, cx| this.reveal_operation_result(aether_core::OperationResult { operation_id: output.operation_id.clone(), state: TaskState::Succeeded, effects: vec![output.clone()], warnings: Vec::new() }, window, cx))))))
                     .when_some(effect.error.as_ref(), |row, error| row.child(div().text_color(color(ColorRole::ERROR)).child(crate::i18n::app_error(error))))
@@ -612,13 +613,36 @@ impl Explorer {
         self.job(
             move || {
                 store
-                    .latest_undoable_history()
+                    .latest_file_operation_for_undo()
                     .map_err(crate::i18n::UiError::from)
             },
             |this, result, cx| {
                 this.undo_pending = false;
                 match result {
-                    Ok(Some(record)) => this.undo_history(record.id, record.revision, cx),
+                    Ok(Some(record)) if record.can_undo => {
+                        this.undo_history(record.id, record.revision, cx)
+                    }
+                    Ok(Some(record)) => {
+                        let reason = record
+                            .effects
+                            .iter()
+                            .find_map(|effect| match &effect.undo {
+                                aether_core::UndoEligibility::Unavailable(reason) => {
+                                    Some(undo_reason(reason, this.language).to_owned())
+                                }
+                                _ => None,
+                            })
+                            .unwrap_or_else(|| {
+                                this.t("此操作无法撤销", "This operation cannot be undone")
+                            });
+                        this.error = Some(format!(
+                            "{}：{reason}",
+                            this.t(
+                                "最近的文件操作无法撤销",
+                                "The latest file operation cannot be undone"
+                            )
+                        ));
+                    }
                     Ok(None) => this.show_notice(
                         this.t("没有可撤销的文件操作", "No file operation to undo"),
                         cx,
@@ -648,10 +672,10 @@ impl Explorer {
                 )?;
                 Ok(aether_core::OperationResult {
                     operation_id: result_id,
-                    state: if session.status == "undone" {
-                        TaskState::Succeeded
-                    } else {
-                        TaskState::Partial
+                    state: match session.status.as_str() {
+                        "undone" => TaskState::Succeeded,
+                        "undo_partial" => TaskState::Partial,
+                        _ => TaskState::Failed,
                     },
                     effects: session.effects,
                     warnings: Vec::new(),
@@ -662,6 +686,7 @@ impl Explorer {
                 self.submitted_file_tasks.insert(
                     task_id,
                     crate::state::transfer_target::SubmittedFileTask {
+                        kind: crate::state::transfer_target::FileTaskKind::Undo,
                         clipboard: None,
                         created_target: None,
                     },

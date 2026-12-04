@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 23967,
+  "fixture": "/tmp/aether-review19-final/paste-undo/profile/interaction-1796394812856",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "ordinary-paste-executes-without-confirmation",
+    "cmd-z-respects-text-focus-and-undoes-copy",
+    "collision-shows-choices-and-cancel-or-enter-preserves-files",
+    "skip-keeps-existing-content-without-second-confirmation",
+    "keep-both-and-undo-only-affect-the-new-copy",
+    "replace-is-explicit-and-never-reused-by-the-next-paste",
+    "conflict-choice-refuses-a-target-replaced-while-the-dialog-is-open",
+    "same-folder-copy-keeps-original-and-offers-keep-both",
+    "cmd-z-restores-moved-file-to-its-source"
+  ],
+  "error": null
+}

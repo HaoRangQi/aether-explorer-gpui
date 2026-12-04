@@ -114,6 +114,10 @@ impl Explorer {
                     if accepts && matches!(event, InputEvent::PressEnter { .. }) {
                         this.submit_dialog(window, cx);
                     }
+                    if this.dialog == Some(Dialog::Remote) && matches!(event, InputEvent::Change) {
+                        this.remote_host_key = None;
+                        cx.notify();
+                    }
                 },
             ));
         }
@@ -338,7 +342,8 @@ impl Explorer {
                         self.dialog_busy
                             && dialog != Dialog::AI
                             && dialog != Dialog::PermanentDelete
-                            && dialog != Dialog::TransferTarget,
+                            && dialog != Dialog::TransferTarget
+                            && !(dialog == Dialog::Remote && self.smb_connecting),
                     )
                     .child(if dialog == Dialog::AI && self.ai_settings.history {
                         self.t("关闭", "Close")
@@ -644,7 +649,12 @@ impl Explorer {
             _ => {}
         }
     }
-    fn remote_content(&self, _: &mut Context<Self>) -> AnyElement {
+    fn remote_content(&self, cx: &mut Context<Self>) -> AnyElement {
+        let smb = self
+            .input("host", cx)
+            .trim()
+            .to_ascii_lowercase()
+            .starts_with("smb://");
         div()
             .flex()
             .flex_col()
@@ -658,7 +668,7 @@ impl Explorer {
             .child(
                 TextField::new("remote-host", &self.form["host"])
                     .label(crate::i18n::tr("服务器地址"))
-                    .placeholder("sftp://example.com")
+                    .placeholder("smb://server/share · sftp://example.com")
                     .outlined()
                     .w_full(),
             )
@@ -669,6 +679,7 @@ impl Explorer {
                     .child(
                         TextField::new("remote-port", &self.form["port"])
                             .label(crate::i18n::tr("端口"))
+                            .placeholder(if smb { "445" } else { "22" })
                             .outlined()
                             .flex_1()
                             .min_w_0(),
@@ -698,9 +709,7 @@ impl Explorer {
                 div()
                     .text_size(px(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(crate::i18n::tr(
-                        "以只读方式浏览远程目录，凭据保存在 macOS 钥匙串。",
-                    )),
+                    .child(if smb { self.t("输入主机地址可选择共享；认证由 macOS 处理，连接后在这里浏览文件。", "Enter a server to choose shares. macOS handles authentication; browse connected files here.") } else { crate::i18n::tr("以只读方式浏览远程目录，凭据保存在 macOS 钥匙串。") }),
             )
             .when_some(self.remote_host_key.as_ref(), |d, key| {
                 d.child(

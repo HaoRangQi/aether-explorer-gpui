@@ -501,6 +501,7 @@ pub(super) async fn results(
         this.submitted_file_tasks.insert(
             undone.operation_id.clone(),
             SubmittedFileTask {
+                kind: crate::state::transfer_target::FileTaskKind::Undo,
                 clipboard: None,
                 created_target: None,
             },

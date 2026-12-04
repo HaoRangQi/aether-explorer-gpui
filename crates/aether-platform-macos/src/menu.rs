@@ -5,7 +5,7 @@ use image::ImageEncoder;
 use objc2::{
     AnyThread, DefinedClass, MainThreadOnly, Message, define_class, msg_send, rc::Retained, sel,
 };
-use objc2_app_kit::{NSImage, NSMenu, NSMenuItem, NSView, NSWorkspace};
+use objc2_app_kit::{NSFont, NSImage, NSMenu, NSMenuItem, NSView, NSWorkspace};
 use objc2_foundation::{NSCopying, NSData, NSObject, NSObjectProtocol, NSSize, NSString, NSTimer};
 use std::{
     cell::{Cell, RefCell},
@@ -46,6 +46,9 @@ fn build(entries: &[MenuEntry], target: &ContextMenuTarget) -> Result<Retained<N
     let marker = super::main_thread()?;
     let menu = NSMenu::initWithTitle(NSMenu::alloc(marker), &NSString::new());
     menu.setAutoenablesItems(false);
+    unsafe {
+        menu.setFont(Some(&NSFont::menuFontOfSize(12.)));
+    }
     menu.setAllowsContextMenuPlugIns(false);
     for entry in entries {
         if entry.title.is_empty() {
@@ -73,7 +76,7 @@ fn build(entries: &[MenuEntry], target: &ContextMenuTarget) -> Result<Retained<N
                 )
             })?;
             let image = NSWorkspace::sharedWorkspace().iconForFile(&path).copy();
-            image.setSize(NSSize::new(16., 16.));
+            image.setSize(NSSize::new(14., 14.));
             item.setImage(Some(&image));
         }
         unsafe {
@@ -109,7 +112,7 @@ fn swatch_image(rgb: u32) -> Result<Retained<NSImage>> {
         .map_err(|error| AppError::internal(format!("Unable to draw menu color: {error}")))?;
     let image = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(&png))
         .ok_or_else(|| AppError::internal("Unable to decode menu color"))?;
-    image.setSize(NSSize::new(16., 16.));
+    image.setSize(NSSize::new(14., 14.));
     image.setTemplate(false);
     Ok(image)
 }

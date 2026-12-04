@@ -283,13 +283,18 @@ impl Explorer {
                 }
             }))
             .child(
-                IconButton::new("edit-path", icon("edit"), self.t("编辑路径", "Edit path"))
+                MaterialButton::new("edit-path")
+                    .accessibility_label(self.t("编辑路径", "Edit path"))
                     .button_size(ButtonSize::ExtraSmall)
-                    .shape(ButtonShape::Square)
-                    .width(IconButtonWidth::Wide)
-                    .variant(IconButtonVariant::Outlined)
-                    .border_1()
-                    .border_color(theme::tokens().icon.opacity(0.22))
+                    .variant(ButtonVariant::Text)
+                    .px_0()
+                    .w(px(32.))
+                    .child(crate::views::expressive::nav_mark(
+                        "edit-path-petal",
+                        "edit",
+                        true,
+                        ColorRole::PRIMARY,
+                    ))
                     .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx))),
             )
             .into_any_element()

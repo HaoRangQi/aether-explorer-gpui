@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-04-file-operation-interactions.md",
+    "docs/aegis/adr/implemented/feature/2026-11-29-compact-notice.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-04-review-fixes/impact-statement-draft.json",
+  "compatPlan": "保留 schema4、旧调用、用户 profile 和同名/身份保护；无回执旧记录不可恢复。",
+  "retirementPlan": "verified",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-native-ui.json",
+    "docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-package.json",
+    "docs/aegis/work/2026-12-04-review-fixes/evidence-bundle-draft-workspace-tests.json"
+  ]
+}

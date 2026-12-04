@@ -87,7 +87,16 @@ pub(crate) fn resolve_path(query: &str, home: &Path) -> Option<PathBuf> {
     path.is_absolute().then_some(path)
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum FileTaskKind {
+    #[default]
+    Apply,
+    Undo,
+}
+
+#[derive(Default)]
 pub(crate) struct SubmittedFileTask {
+    pub kind: FileTaskKind,
     pub clipboard: Option<ClipboardSnapshot>,
     pub created_target: Option<(u64, PathBuf)>,
 }

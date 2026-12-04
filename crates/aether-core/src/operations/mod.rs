@@ -1,6 +1,7 @@
 mod copy;
 mod delete;
 pub(crate) mod execute;
+mod extract;
 mod plan;
 pub(crate) mod staging;
 mod transfer;

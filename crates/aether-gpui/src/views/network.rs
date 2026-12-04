@@ -7,6 +7,7 @@ use aether_core::{
 };
 use aether_platform_macos::{MacAtomicFs, MacTrash};
 use gpui_kit::*;
+mod smb;
 
 impl Explorer {
     pub fn save_provider(&mut self, cx: &mut Context<Self>) {
@@ -119,6 +120,7 @@ impl Explorer {
                         crate::state::transfer_target::SubmittedFileTask {
                             clipboard: None,
                             created_target: None,
+                            ..Default::default()
                         },
                     );
                     self.dialog = None;
@@ -186,6 +188,10 @@ impl Explorer {
     }
     pub fn connect_remote(&mut self, cx: &mut Context<Self>) {
         let host = self.input("host", cx);
+        if host.trim().to_ascii_lowercase().starts_with("smb://") {
+            self.connect_smb(cx);
+            return;
+        }
         let (protocol, host) = if let Some(host) = host.strip_prefix("sftp://") {
             (RemoteProtocol::Sftp, host.to_owned())
         } else if let Some(host) = host.strip_prefix("ftp://") {

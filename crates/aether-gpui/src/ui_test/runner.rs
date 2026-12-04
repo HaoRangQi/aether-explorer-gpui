@@ -42,6 +42,7 @@ mod preview;
 mod provider_models;
 mod quick_jump;
 mod quick_transfer;
+mod review_fixes;
 mod settings_controls;
 mod settings_customization;
 mod settings_density;
@@ -93,6 +94,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,
             Ok("storage") => storage::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("paste-undo") => paste_undo::run(handle, &entity, &root, &mut completed, cx).await,

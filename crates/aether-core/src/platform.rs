@@ -62,6 +62,7 @@ pub trait AtomicFs: Send + Sync {
 #[derive(Clone, Debug)]
 pub struct TrashReceipt {
     pub original: PathBuf,
+    /// 系统返回的实际废纸篓项目的 file URL；只有验证身份后才可用来恢复。
     pub restore_token: Option<String>,
 }
 pub trait TrashService: Send + Sync {

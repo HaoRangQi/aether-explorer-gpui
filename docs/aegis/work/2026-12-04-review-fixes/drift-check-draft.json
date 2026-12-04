@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-04-review-fixes",
+  "taskIntentRef": "docs/aegis/work/2026-12-04-review-fixes/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-04-file-operation-interactions.md",
+    "docs/aegis/adr/implemented/feature/2026-11-29-compact-notice.md"
+  ],
+  "scopeStatus": "aligned",
+  "compatStatus": "verified",
+  "retirementStatus": "verified",
+  "newRiskSignals": [
+    "SMB真实NAS认证、断连与网络兼容性尚未验证；隔离挂载链已通过。"
+  ],
+  "decision": "continue"
+}

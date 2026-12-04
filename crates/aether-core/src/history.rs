@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 mod destinations;
+mod trash;
 pub use destinations::RecentTransferDestination;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -177,14 +178,22 @@ impl Store {
         self.with_connection(|c| load_history(c, id))
     }
 
-    /// 文件快捷键使用完整历史，与历史面板的搜索和分页无关。
+    /// 文件快捷键使用完整历史，遇到不可撤销的最近操作必须说明原因，不能跨过它。
+    pub fn latest_file_operation_for_undo(&self) -> Result<Option<HistorySession>> {
+        self.latest_undo_candidate(true)
+    }
+
     pub fn latest_undoable_history(&self) -> Result<Option<HistorySession>> {
+        self.latest_undo_candidate(false)
+    }
+
+    fn latest_undo_candidate(&self, include_barrier: bool) -> Result<Option<HistorySession>> {
         self.with_connection(|connection| {
             let id: Option<String> = connection
                 .query_row(
-                    "SELECT id FROM operation_sessions WHERE origin='Native' AND can_undo=1
+                    "SELECT id FROM operation_sessions WHERE origin='Native' AND (can_undo=1 OR (?1=1 AND status IN ('success','partial')))
                  ORDER BY timestamp_ms DESC,rowid DESC LIMIT 1",
-                    [],
+                    [include_barrier],
                     |row| row.get(0),
                 )
                 .optional()?;
@@ -475,6 +484,9 @@ fn undo_effect<A: AtomicFs>(
     mut checkpoint: impl FnMut(&OperationEffect) -> Result<()>,
 ) -> Result<()> {
     context.cancel.check()?;
+    if effect.outcome == ItemOutcome::Trashed {
+        return trash::restore(effect, atomic, checkpoint);
+    }
     let destination = effect
         .actual_destination
         .as_ref()
@@ -517,6 +529,17 @@ fn undo_effect<A: AtomicFs>(
             .parent()
             .ok_or_else(|| AppError::new(AppErrorKind::InvalidPath, "Source has no parent"))?;
         let to = checked_parent(atomic, original_parent, source_parent_identity)?;
+        match atomic.identity_at(&to, original.file_name().expect("original name")) {
+            Ok(_) => {
+                return Err(
+                    AppError::new(AppErrorKind::Conflict, "The original path is occupied")
+                        .with_code("undo.destination_exists")
+                        .at(original),
+                );
+            }
+            Err(error) if error.kind == AppErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
         let stage = crate::operations::staging::PrivateStage::new(atomic, &output_root)?;
         let moved = stage.capture(
             &output_root,
@@ -536,6 +559,12 @@ fn undo_effect<A: AtomicFs>(
                 destination.file_name().expect("output name"),
                 &mut error,
             );
+            if let Ok(current) =
+                atomic.identity_at(&output_root, destination.file_name().expect("output name"))
+                && crate::fs::anchored::after_rename(&current, expected)
+            {
+                effect.destination_after = Some(current);
+            }
             return Err(error);
         }
         let actual = atomic.identity_at(&to, original.file_name().expect("original name"))?;

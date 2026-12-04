@@ -442,7 +442,7 @@ impl Explorer {
                 self.show_dialog(Dialog::Tag, window, cx);
             }
             Compress => self.show_dialog(Dialog::Compress, window, cx),
-            Trash => self.trash_selected(cx),
+            Trash => self.trash_selected(window, cx),
             PermanentDelete => self.begin_permanent_delete(window, cx),
             Extract => self.native_dialog_in(
                 dialogs::choose_directory(self.local_directory().as_deref()),

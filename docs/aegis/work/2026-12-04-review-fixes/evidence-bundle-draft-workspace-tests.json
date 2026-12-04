@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "workspace-tests",
+  "type": "command",
+  "source": "cargo +1.99.1 test --workspace --locked --offline",
+  "summary": "2026-12-04 全工作区测试退出0；GPUI118与平台34通过，实际Trash文件/目录恢复通过；性能及两个真实终端场景按已有标记忽略。",
+  "verifier": "root"
+}

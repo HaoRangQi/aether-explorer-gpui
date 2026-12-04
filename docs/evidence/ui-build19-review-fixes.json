@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 11506,
+  "fixture": "/tmp/aether-review19-review-v3/interaction-1796394707571",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "compact-operation-menu-uses-32dp-rows",
+    "trash-needs-no-confirmation-and-cmd-z-restores-real-bytes",
+    "failed-restore-shows-zero-success-and-cause-and-can-retry",
+    "smb-server-selects-multiple-shares-browses-in-app-and-saves-without-password",
+    "saved-smb-entry-reconnects-through-system-mount"
+  ],
+  "error": null
+}

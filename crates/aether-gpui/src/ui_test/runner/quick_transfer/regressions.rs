@@ -186,6 +186,7 @@ pub(super) async fn run(
             SubmittedFileTask {
                 clipboard: Some(clipboard.clone()),
                 created_target: None,
+                ..Default::default()
             },
         );
     });
@@ -195,6 +196,7 @@ pub(super) async fn run(
             SubmittedFileTask {
                 clipboard: None,
                 created_target: None,
+                ..Default::default()
             },
         );
     });

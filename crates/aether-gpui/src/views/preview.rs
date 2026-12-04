@@ -461,7 +461,16 @@ impl Explorer {
             }
             cx.notify();
         }))
-        .map(|element| crate::ui_test::probe(id, element))
+        .map(|element| {
+            crate::ui_test::probe(
+                id.clone(),
+                div()
+                    .id(SharedString::from(format!("{id}-quiet")))
+                    .opacity(if copied { 1. } else { 0.45 })
+                    .hover(|style| style.opacity(1.))
+                    .child(element),
+            )
+        })
         .into_any_element()
     }
 

@@ -121,15 +121,18 @@ pub enum MenuDensity {
     Compact,
     /// Density −4.
     Dense,
+    /// Desktop pointer menus: 32dp rows with smaller text and icons.
+    Desktop,
 }
 
 impl MenuDensity {
-    pub const ALL: [Self; 3] = [Self::Default, Self::Compact, Self::Dense];
+    pub const ALL: [Self; 4] = [Self::Default, Self::Compact, Self::Dense, Self::Desktop];
     const fn item_height(self) -> f32 {
         match self {
             Self::Default => 56.,
             Self::Compact => 48.,
             Self::Dense => 40.,
+            Self::Desktop => 32.,
         }
     }
     /// How much shorter an Expressive item is. The kit defines densities
@@ -141,6 +144,7 @@ impl MenuDensity {
             Self::Default => 0.,
             Self::Compact => 4.,
             Self::Dense => 8.,
+            Self::Desktop => 16.,
         }
     }
 }
@@ -1203,7 +1207,14 @@ fn render_item(
             c
         }
     };
-    let icon_size = if expressive { 20. } else { 24. };
+    let desktop = density == MenuDensity::Desktop;
+    let icon_size = if desktop {
+        18.
+    } else if expressive {
+        20.
+    } else {
+        24.
+    };
     let radius = if expressive {
         if item.selected { 12. } else { 4. }
     } else {
@@ -1235,7 +1246,9 @@ fn render_item(
             .text_color(ink)
             .child(child)
     };
-    let label_role = if expressive {
+    let label_role = if desktop {
+        TypeRole::LabelMedium
+    } else if expressive {
         TypeRole::LabelLarge
     } else {
         TypeRole::BodyLarge
@@ -1283,9 +1296,16 @@ fn render_item(
                 ),
         )
         .children(item.trailing_text.map(|text| {
-            type_style(div().flex_shrink_0(), TypeRole::LabelLarge)
-                .text_color(fade(paint.trailing))
-                .child(text)
+            type_style(
+                div().flex_shrink_0(),
+                if desktop {
+                    TypeRole::LabelMedium
+                } else {
+                    TypeRole::LabelLarge
+                },
+            )
+            .text_color(fade(paint.trailing))
+            .child(text)
         }))
         .children(trailing_icon.map(|icon| slot(icon, fade(paint.trailing))));
     if let Some(preview) = item.preview {

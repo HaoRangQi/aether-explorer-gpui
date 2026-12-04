@@ -126,14 +126,18 @@ fn replaced_miller_column_has_a_new_scope_even_with_same_names() {
     assert!(tab.accepts(current));
 }
 #[test]
-fn sort_uses_raw_bytes_and_keeps_directories_first() {
+fn sort_uses_raw_bytes_and_keeps_unknown_sizes_last_in_both_directions() {
     let entries = vec![
         entry("one-megabyte", Some(1_048_576), false),
         entry("folder", None, true),
         entry("900-bytes", Some(900), false),
     ];
     let projection = project_entries(&entries, "", Sort::Size, false, Group::None);
-    assert_eq!(projection.indices, vec![1, 2, 0]);
+    assert_eq!(projection.indices, vec![2, 0, 1]);
+    assert_eq!(
+        project_entries(&entries, "", Sort::Size, true, Group::None).indices,
+        vec![0, 2, 1]
+    );
 }
 #[test]
 fn filtering_removes_hidden_operation_targets_and_reordering_keeps_identity() {
@@ -453,14 +457,14 @@ fn cached_grouping_preserves_raw_non_utf8_identity_and_stable_sort_ties() {
 }
 
 #[test]
-fn metadata_sort_keeps_missing_values_and_directory_priority() {
+fn metadata_sort_orders_files_and_directories_together_and_missing_values_last() {
     let mut entries = vec![
         entry("folder", None, true),
         entry("a", None, false),
         entry("b", None, false),
         entry("c", None, false),
     ];
-    for (i, timestamp) in [Some(9), Some(3), None, Some(1)].into_iter().enumerate() {
+    for (i, timestamp) in [Some(2), Some(3), None, Some(1)].into_iter().enumerate() {
         let timestamp = timestamp.map(Timestamp);
         entries[i].modified = timestamp;
         entries[i].created = timestamp;
@@ -470,11 +474,11 @@ fn metadata_sort_keeps_missing_values_and_directory_priority() {
     for sort in [Sort::Modified, Sort::Created, Sort::Added, Sort::LastOpened] {
         assert_eq!(
             project_entries(&entries, "", sort, false, Group::None).indices,
-            [0, 2, 3, 1]
+            [3, 0, 1, 2]
         );
         assert_eq!(
             project_entries(&entries, "", sort, true, Group::None).indices,
-            [0, 1, 3, 2]
+            [1, 0, 3, 2]
         );
     }
 }

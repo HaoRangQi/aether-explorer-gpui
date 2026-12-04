@@ -103,6 +103,9 @@ pub(super) fn effect_path(effect: &OperationEffect, full: bool) -> String {
             filename(path)
         }
     };
+    if effect.action == ActionKind::Trash {
+        return effect.source.as_deref().map(display).unwrap_or_default();
+    }
     let destination = effect
         .actual_destination
         .as_deref()
@@ -133,6 +136,7 @@ pub(super) fn record_summary(record: &HistorySession, language: Language) -> Str
             let count = effects.len();
             let destination = effects
                 .first()
+                .filter(|effect| effect.action != ActionKind::Trash)
                 .and_then(|effect| {
                     effect
                         .actual_destination
@@ -163,66 +167,29 @@ pub(super) fn record_summary(record: &HistorySession, language: Language) -> Str
 }
 
 pub(super) fn result_counts(record: &HistorySession, language: Language) -> String {
-    let mut parts = Vec::new();
+    let kind = if matches!(
+        record.status.as_str(),
+        "undone" | "undo_failed" | "undo_partial"
+    ) {
+        crate::state::transfer_target::FileTaskKind::Undo
+    } else {
+        crate::state::transfer_target::FileTaskKind::Apply
+    };
+    let counts = super::super::file_tasks::summary::ResultSummary::new(&record.effects, kind);
+    let mut message = counts.message(language, kind, true);
     if record.effects.iter().any(|effect| {
         effect
             .error
             .as_ref()
             .is_some_and(|error| error.code == "PartiallyDeleted")
     }) {
-        parts.push(
-            language
-                .text(
-                    "部分已删除，剩余项目保留",
-                    "Partially deleted; remaining items kept",
-                )
-                .into(),
-        );
+        message.push_str(" · ");
+        message.push_str(language.text(
+            "部分已删除，剩余项目保留",
+            "Partially deleted; remaining items kept",
+        ));
     }
-    let counts = [
-        (
-            record
-                .effects
-                .iter()
-                .filter(|effect| effect.outcome.succeeded())
-                .count(),
-            "完成",
-            "completed",
-        ),
-        (
-            record
-                .effects
-                .iter()
-                .filter(|effect| effect.outcome.skipped())
-                .count(),
-            "跳过",
-            "skipped",
-        ),
-        (
-            record
-                .effects
-                .iter()
-                .filter(|effect| effect.outcome == ItemOutcome::Failed)
-                .count(),
-            "失败",
-            "failed",
-        ),
-        (
-            record
-                .effects
-                .iter()
-                .filter(|effect| effect.outcome == ItemOutcome::Cancelled)
-                .count(),
-            "取消",
-            "cancelled",
-        ),
-    ];
-    for (count, zh, en) in counts {
-        if count > 0 {
-            parts.push(format!("{} {count}", language.text(zh, en)));
-        }
-    }
-    parts.join(" · ")
+    message
 }
 
 #[cfg(test)]
@@ -297,5 +264,32 @@ mod tests {
             "failed.txt → succeeded.txt"
         );
         assert_eq!(result_counts(&record, Language::Chinese), "完成 1");
+    }
+
+    #[test]
+    fn undo_summary_uses_restore_results_instead_of_the_original_success() {
+        let mut restored = effect(ActionKind::Trash, "/a/one.txt", "/trash/one.txt");
+        restored.outcome = ItemOutcome::Trashed;
+        restored.undo_state = UndoState::Succeeded;
+        let mut failed = restored.clone();
+        failed.undo_state = UndoState::Failed;
+        let record = HistorySession {
+            id: "undo".into(),
+            title: "Trash".into(),
+            summary: String::new(),
+            source: "manual".into(),
+            category: "trash".into(),
+            status: "undo_partial".into(),
+            origin: "Native".into(),
+            timestamp_ms: 0,
+            revision: 2,
+            can_undo: true,
+            effects: vec![restored, failed],
+            legacy_details: None,
+        };
+        assert_eq!(
+            result_counts(&record, Language::Chinese),
+            "已撤销 1 · 失败 1"
+        );
     }
 }

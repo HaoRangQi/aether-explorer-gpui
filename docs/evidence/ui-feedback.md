@@ -322,6 +322,50 @@ AI 设置记录使用不可压缩条目，16dp 内边距和条目间距，标题
 
 默认 features 的 0.1.0 build 18、arm64、ad-hoc 包已写入 `dist/Aether Explorer GPUI.app`。签名、plist 校验通过。打包前核对 build 17 的 PID 25197 和打开的 profile，再仅停止该进程；停止后读取最终设置并沿同一 profile 启动。新 PID 7729、窗口 139169，schema 4、revision 110 与完整 payload 均保持，stdout／stderr 为 0 字节。
 
-默认包窗口已捕获，但 macOS 当前锁屏／屏幕休眠，`cua-driver` 明确返回 `screen_locked`，窗口图像仍为带加载提示的初始帧，未发送输入。已请求用户解锁，加载完成后的默认包实看待完成；上方隔离原生候选的功能与画面证据有效。
+默认包窗口最初因 macOS 锁屏／屏幕休眠而未完成实看，`cua-driver` 返回 `screen_locked`，没有发送输入。2026-12-04 续作时已解锁，对同一 PID 7729／窗口 139169 核对并实看完整加载后的首页；本地截图 `/tmp/aether-review19-before-final.png`，此项依赖已关闭。
 
 build 17 保存为 `dist/Aether Explorer GPUI - before UI build18.app`；回退只交换应用包并使用同一 schema 4 profile，保留当前偏好，不恢复旧配置快照。真实 profile 截图留在本地。详见[包与启动记录](ui-build18-package.json)。
+
+## 十项追加反馈修复（2026-12-04，build 19）
+
+1. 通知 X 悬停同时暂停自动消失和圆环，移开后按剩余时间继续；同文替换及静止鼠标下替换使用独立按钮身份。
+2. Material 菜单采用局部 MenuDensity::Desktop，32dp 行高、小号文字与 18dp 图标；NSMenu 使用 12pt 字体及 14pt 图标，级联与原动作保持。
+3. MacTrash 保存 NSFileManager 返回的精确项目 URL，core 核对原父目录及项目身份后通过私有暂存、不覆盖移动真实恢复。原位置占用或回执被换对象时明确失败，不报恢复成功；占位移开后可重试。旧无回执记录不可恢复，Cmd+Z 不跨过最近不可撤销操作。
+4. ZIP 在私有目录验证和解压，再复用 commit 提交顶层输出；KeepBoth／Skip／Replace 生效，保留实际输出及撤销身份。通知与历史统一从实际执行／undo_state 汇总，成功在前，失败数和原因最后以 error 色显示。
+5. 时间升降序按真实日期混排文件和目录，取消时间排序中的无条件目录优先。
+6. 未知大小 `—` 与缺失日期固定最后，不受升降序反转影响。
+7. 编辑路径改用与个人目录一致的 Cookie7Sided 花瓣底形，保留原输入与点击入口。
+8. SMB 支持主机／共享地址、macOS 系统认证及共享选择，挂载后应用内浏览，多共享开多个标签；保存地址与用户名，重连继续系统挂载，密码不写入配置。
+9. 详情页复制图标静态 45% 强度、悬停恢复，复制反馈和缺失值禁用保持。
+10. 永久删除沿用每次独立确认，普通 Enter 不触发；移到废纸篓不确认。
+
+| 有效原生报告 | 项数 | 主要证据 |
+| --- | --- | --- |
+| [通知](ui-build19-notices.json) | 7 | 剩余时间、进度暂停、替换、Reduce Motion 和无绘制帧到期 |
+| [追加复核](ui-build19-review-fixes.json) | 5 | 32dp 菜单、菜单 Trash 后 Cmd+Z、占位失败和重试、SMB 多共享及保存重连 |
+| [永久删除](ui-build19-permanent-delete.json) | 3 | 默认关闭、独立确认、取消／Enter 保留文件与真实删除 |
+| [预览](ui-build19-preview.json) | 6 | 浅深宽窄、真实完整复制、滚动后操作、字号字重和关闭 |
+| [粘贴撤销](ui-build19-paste-undo.json) | 9 | 四种冲突选择、真实字节、焦点及源／目标替换保护 |
+| [结果定位](ui-build19-quick-transfer-results.json) | 6 | 实际输出、撤销后无定位、并发刷新与替换对象 |
+| [主题菜单](ui-build19-theme-coherence.json) | 8 | 浅深主题、级联、禁用像素、键盘与空白菜单 |
+| [系统菜单](ui-build19-native-menus.json) | 8 | AppKit 指针、重开取消、真实动作、拆窗合并与主线程活性 |
+
+共 8 份报告、52 项全部 passed，error 为 null。实际查看[暂停通知](ui-build19-captures/notice-hover-paused.png)、[恢复失败原因](ui-build19-captures/review-failed-undo-reason.png)、[紧凑菜单与路径花瓣](ui-build19-captures/review-compact-menu-and-path-petal.png)、[SMB 表单](ui-build19-captures/review-smb-connect-form.png)、[挂载后双标签](ui-build19-captures/review-smb-mounted-in-app.png)、[复制按钮浅色](ui-build19-captures/preview-landscape-light-1200.png)／[深色](ui-build19-captures/preview-landscape-dark-1200.png)及[删除确认](ui-build19-captures/permanent-delete-confirmation.png)。SMB 截图底部保留的是前一步恢复冲突的手动关闭错误栏。菜单的[浅色级联](ui-build19-captures/theme-forest-light-cascade.png)与[深色级联](ui-build19-captures/theme-forest-dark-cascade.png)也已实看。
+
+SMB 使用隔离挂载返回夹具，经生产保存、重新打开 Store、点击已保存连接和应用内目录加载链验证；未连接用户示例服务器，真实 NAS 的认证、断连和网络兼容性尚未测试。平台 API 签名与取消合同已核对本机 Apple NetFS.h。真实系统 Trash 测试使用临时文件和目录，仅访问本次回执，不列举用户废纸篓。
+
+工作区 `cargo +1.99.1 test --workspace --locked --offline` 退出 0，GPUI lib 118、平台 lib 34 项通过。最后针对机械 Entry 修正及回执替换测试执行 archive 8、history_import 10、trash_restore 1，共 19 项通过。3 项既有忽略仍为性能 benchmark 和两个真实终端场景；本轮未测覆盖率百分比。all-targets／visual-test Clippy（-D warnings）、默认 features 构建、fmt、文档与 Aegis 检查通过。vendor 独立套件的既有素材／类型问题保持前轮边界，当前菜单由消费者编译及真实弹层验证。
+
+失败轮次如实保留：前会话原生 hover 因按钮阻止父层事件而失败，改为直接绑定 MaterialButton；静止鼠标替换由 serial 按钮身份修正。菜单 Trash 后 Cmd+Z 的焦点失效在预检返回时修复。主题回归首次被 100 秒外部上限截断，完整运行耗时 111549ms 后通过；系统菜单首次重开失败，补诊断并在 GPUI_A11Y_ACTIVE=1 的完整原生运行中 8 项通过，同一生产菜单代码未再复现该失败。失败报告保留在本地 `/tmp/aether-review19-final/`，不计入通过数。
+
+架构对齐：core 仍拥有事务、身份、冲突和历史，平台拥有 Trash／NetFS／NSMenu，GPUI 只协调交互和显示。现有文件操作及通知 ADR 已修订，README 中英、DESIGN 和 STATUS 同步；SMB 的系统挂载取舍记于 DESIGN，未另建重复 ADR。删除丢弃 Trash 回执、跳过撤销屏障、extract 忽略策略、撤销沿用旧 outcome 和不可暂停计时的旧分支，无 schema 升级或第二执行器。
+
+复杂度：唯一被修改且超过 800 行的生产文件 app.rs 从 1314 到 1338 行，新增连接取消状态及 SMB 导航派发仍属 Explorer 协调职责，没有新跨线文件。较大的解压提交块归 operations/extract.rs（130 行），恢复归 history/trash.rs（75 行），结果归 file_tasks/summary.rs（78 行），SMB 平台／UI 分为 156／146 行。新增复杂度来自系统挂载边界和可验证恢复，保留一个 commit 和一份 Store；后续增加网络协议时关注 Explorer 协调增长，本轮不扩展重构。
+
+## build 19 开发包与恢复
+
+默认 features、0.1.0 build 19、arm64、ad-hoc 应用已交付至 `dist/Aether Explorer GPUI.app`。构建后独立暂存签名，codesign 深度严格检查及 plutil 通过，再核实 build 18 的 PID／可执行文件／profile，只停止该开发进程并交换应用。旧包保存在 `dist/Aether Explorer GPUI - before UI build19.app`。
+
+打包前重读当前设置，实际为 schema 4、revision 112；沿原 profile 启动后完整 payload 与 revision 相同，Otty、浅色、中文、系统字体 14／400、网格 120% 和首页保持。PID 23940／窗口 139994，1200×801 首页已完整加载并实看，原生三点菜单打开和 Escape 关闭亦已验证。stdout 为 0 字节；stderr 仅有系统 TSM Caps Lock 诊断，未观察到应用错误。初次固定 3 秒的 lsof 检查早于数据库打开，稍后对同一进程读回精确 profile 成功，没有重启或改写设置。
+
+恢复时核实当前开发进程后仅停止 build 19，保留新包，将 build 18 回放到主应用路径，沿相同 schema 4 profile 启动，不恢复旧设置快照。真实 profile 的截图和完整前后快照留在本地。机器数据见[build 19 记录](ui-build19-package.json)。

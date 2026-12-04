@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "package",
+  "type": "package",
+  "source": "docs/evidence/ui-build19-package.json",
+  "summary": "默认build19 arm64 ad-hoc签名及plist通过，PID23940/window139994加载完成首页和菜单已实看；schema4/revision112完整设置保持，build18保留。",
+  "verifier": "root"
+}
