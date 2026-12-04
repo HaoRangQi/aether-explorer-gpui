@@ -24,6 +24,8 @@ const FIELDS: &[&str] = &[
     "transparency",
     "enableMica",
     "enableLiquidGlass",
+    "liquidGlassSource",
+    "liquidGlassRange",
     "fontFamily",
     "fontSize",
     "fontWeight",
@@ -113,6 +115,7 @@ const RANGES: &[(&str, f64, f64)] = &[
     ("fontWeight", 300., 700.),
     ("blurIntensity", 0., 64.),
     ("transparency", 0., 100.),
+    ("liquidGlassRange", 0., 100.),
     ("wallpaperBlur", 0., 100.),
     ("listZoom", FILE_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
     ("gridZoom", FILE_GRID_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
@@ -131,7 +134,7 @@ const RANGES: &[(&str, f64, f64)] = &[
 impl Default for Settings {
     fn default() -> Self {
         let Value::Object(values) = json!({"mode":"auto","accentColor":"#78D7C1","blurIntensity":0,"transparency":100,
-            "enableMica":false,"enableLiquidGlass":false,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
+            "enableMica":false,"enableLiquidGlass":false,"liquidGlassSource":"native","liquidGlassRange":60,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
             "gridGap":12,"mediaGridWidth":144,"mediaGridHeight":152,"mediaGridLinked":true,"columnWidth":260,"columnHeight":44,
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
@@ -190,6 +193,22 @@ impl Settings {
     pub fn number(&self, key: &str) -> f64 {
         self.values.get(key).and_then(Value::as_f64).unwrap_or(0.)
     }
+    pub fn liquid_glass_source(&self) -> &str {
+        match self.values.get("liquidGlassSource") {
+            None => "native",
+            Some(value) => value.as_str().unwrap_or(""),
+        }
+    }
+    pub fn liquid_glass_range(&self) -> u32 {
+        self.values
+            .get("liquidGlassRange")
+            .and_then(Value::as_f64)
+            .filter(|value| {
+                value.is_finite() && value.fract() == 0. && (0. ..=100.).contains(value)
+            })
+            .map(|value| value as u32)
+            .unwrap_or(60)
+    }
     pub fn set(&mut self, key: &str, value: Value) -> Result<()> {
         let mut next = self.clone();
         next.values.insert(key.into(), value);
@@ -228,6 +247,9 @@ impl Settings {
             if !allowed.contains(&self.string(key)) {
                 return Err(invalid(format!("Invalid {key}")));
             }
+        }
+        if !["native", "wallpaper"].contains(&self.liquid_glass_source()) {
+            return Err(invalid("Invalid liquidGlassSource"));
         }
         for key in [
             "contextMenuExtensions",
@@ -894,4 +916,144 @@ fn legacy_wallpaper_path(raw: &str) -> Option<String> {
         return None;
     }
     Some(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Store;
+
+    #[test]
+    fn liquid_glass_defaults_keep_the_feature_disabled() {
+        let settings = Settings::default();
+        assert!(!settings.bool("enableLiquidGlass"));
+        assert_eq!(settings.values["liquidGlassSource"], json!("native"));
+        assert_eq!(settings.values["liquidGlassRange"], json!(60));
+        assert_eq!(settings.liquid_glass_source(), "native");
+        assert_eq!(settings.liquid_glass_range(), 60);
+        assert_eq!(settings.number("transparency"), 100.);
+        assert_eq!(settings.revision, 0);
+        settings.validate().unwrap();
+    }
+
+    #[test]
+    fn liquid_glass_previous_json_and_legacy_import_remain_valid() {
+        let mut previous = Settings::default();
+        previous.set("enableLiquidGlass", json!(true)).unwrap();
+        previous.set("transparency", json!(43)).unwrap();
+        previous.values.remove("liquidGlassSource");
+        previous.values.remove("liquidGlassRange");
+        previous.revision = 42;
+        let previous: Settings =
+            serde_json::from_str(&serde_json::to_string(&previous).unwrap()).unwrap();
+        previous.validate().unwrap();
+        assert_eq!(previous.revision, 42);
+        assert_eq!(previous.liquid_glass_source(), "native");
+        assert_eq!(previous.liquid_glass_range(), 60);
+
+        let store = Store::open_memory().unwrap();
+        store.save_settings(&previous, 0).unwrap();
+        let loaded = store.load_settings().unwrap();
+        assert_eq!(loaded.values["liquidGlassSource"], json!("native"));
+        assert_eq!(loaded.values["liquidGlassRange"], json!(60));
+        assert_eq!(loaded.revision, 1);
+        assert!(loaded.bool("enableLiquidGlass"));
+        assert_eq!(loaded.number("transparency"), 43.);
+
+        let (legacy, warnings) = Settings::from_legacy(&json!({"showHiddenFiles": true})).unwrap();
+        assert_eq!(legacy.values["liquidGlassSource"], json!("native"));
+        assert_eq!(legacy.values["liquidGlassRange"], json!(60));
+        assert!(legacy.bool("showHiddenFiles"));
+        assert!(warnings.is_empty());
+    }
+
+    #[test]
+    fn liquid_glass_range_accepts_integer_and_float_integer_values() {
+        let mut settings = Settings::default();
+        for (value, expected) in [
+            (json!(0), 0.),
+            (json!(0.0), 0.),
+            (json!(60), 60.),
+            (json!(60.0), 60.),
+            (json!(100), 100.),
+            (json!(100.0), 100.),
+        ] {
+            settings.set("liquidGlassRange", value).unwrap();
+            assert_eq!(settings.number("liquidGlassRange"), expected);
+            assert_eq!(settings.liquid_glass_range(), expected as u32);
+        }
+    }
+
+    #[test]
+    fn liquid_glass_source_default_only_applies_to_a_missing_field() {
+        let mut settings = Settings::default();
+        settings.values.remove("liquidGlassSource");
+        assert_eq!(settings.liquid_glass_source(), "native");
+        for value in [json!(false), json!(null), json!("desktop"), json!("")] {
+            settings.values.insert("liquidGlassSource".into(), value);
+            assert_ne!(settings.liquid_glass_source(), "native");
+            assert!(settings.validate().is_err());
+        }
+    }
+
+    #[test]
+    fn liquid_glass_range_uses_the_default_when_the_field_is_missing() {
+        let mut settings = Settings::default();
+        settings.values.remove("liquidGlassRange");
+        assert_eq!(settings.liquid_glass_range(), 60);
+    }
+
+    #[test]
+    fn liquid_glass_invalid_settings_are_rejected_atomically() {
+        let mut settings = Settings::default();
+        for (key, value) in [
+            ("liquidGlassSource", json!("desktop")),
+            ("liquidGlassSource", json!("")),
+            ("liquidGlassSource", json!(false)),
+            ("liquidGlassSource", json!(null)),
+            ("liquidGlassRange", json!(-1)),
+            ("liquidGlassRange", json!(101)),
+            ("liquidGlassRange", json!(0.5)),
+            ("liquidGlassRange", json!("60")),
+            ("liquidGlassRange", json!(null)),
+            ("liquidGlassRange", json!(false)),
+        ] {
+            let before = serde_json::to_value(&settings).unwrap();
+            assert!(settings.set(key, value).is_err(), "{key}");
+            assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+        }
+    }
+
+    #[test]
+    fn liquid_glass_settings_round_trip_through_existing_store_and_export() {
+        let mut settings = Settings::default();
+        settings.set("enableLiquidGlass", json!(true)).unwrap();
+        settings
+            .set("liquidGlassSource", json!("wallpaper"))
+            .unwrap();
+        settings.set("liquidGlassRange", json!(100.0)).unwrap();
+        settings.set("transparency", json!(77)).unwrap();
+        let store = Store::open_memory().unwrap();
+        store.save_settings(&settings, 0).unwrap();
+        let loaded = store.load_settings().unwrap();
+        let exported = store.export_public().unwrap();
+        let (imported, warnings) = Settings::from_legacy(&exported["settings"]).unwrap();
+        for key in [
+            "enableLiquidGlass",
+            "liquidGlassSource",
+            "liquidGlassRange",
+            "transparency",
+        ] {
+            assert_eq!(loaded.values[key], settings.values[key]);
+            assert_eq!(exported["settings"][key], settings.values[key]);
+            assert_eq!(imported.values[key], settings.values[key]);
+        }
+        assert!(
+            !warnings
+                .iter()
+                .any(|warning| warning.contains("liquidGlass"))
+        );
+        assert_eq!(loaded.revision, 1);
+        assert!(store.save_settings(&settings, 0).is_err());
+    }
 }

@@ -10,6 +10,9 @@ pub mod file_actions;
 pub(crate) mod file_tasks;
 pub(crate) mod file_trays;
 pub mod files;
+// T01 先验证纯状态；T06/T07 接入窗口 owner 后移除此局部豁免。
+#[allow(dead_code)]
+pub(crate) mod glass;
 pub(crate) mod home;
 pub mod interaction;
 pub mod native;
