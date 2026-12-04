@@ -49,8 +49,15 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "requires a host exposing the root volume's device protocol"]
     fn root_device_protocol_can_be_read_without_mounting_or_ejecting() {
+        // 虚拟化主机可能不提供设备协议；有真实元数据的主机显式运行此探针。
         assert!(protocol(Path::new("/")).is_some_and(|value| !value.is_empty()));
-        assert!(protocol(Path::new("/aether-volume-that-does-not-exist")).is_none());
+    }
+
+    #[test]
+    fn missing_volume_has_no_device_protocol() {
+        let root = tempfile::tempdir().unwrap();
+        assert!(protocol(&root.path().join("missing-volume")).is_none());
     }
 }
