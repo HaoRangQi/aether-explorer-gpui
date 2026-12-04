@@ -76,7 +76,7 @@ fn separator() -> MenuEntry {
     }
 }
 
-fn themed_menu(id: &'static str) -> MaterialMenu {
+pub(super) fn themed_menu(id: &'static str) -> MaterialMenu {
     let colors = crate::theme::menu_colors();
     MaterialMenu::new(id)
         .style(MenuStyle::Standard)

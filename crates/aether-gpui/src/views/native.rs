@@ -80,7 +80,7 @@ pub fn register_menus(cx: &mut App) {
         ]),
         Menu::new(tr("帮助")).items([
             MenuItem::action(tr("快捷键"), ShowHelp),
-            MenuItem::action(tr("AI 文件助手"), ShowAI),
+            MenuItem::action(tr("AI 助手"), ShowAI),
         ]),
     ]);
 }

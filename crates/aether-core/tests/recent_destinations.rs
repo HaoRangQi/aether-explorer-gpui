@@ -366,7 +366,7 @@ fn retention_removes_old_transfer_destinations_without_changing_schema() {
         .database
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 3);
+    assert_eq!(version, 4);
 }
 
 #[test]

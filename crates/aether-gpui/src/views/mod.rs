@@ -1,3 +1,4 @@
+pub(crate) mod ai_settings;
 pub mod appearance;
 pub mod chrome;
 pub mod contextmenu;
@@ -270,7 +271,7 @@ impl Render for Explorer {
                 if this.dialog.is_some() {
                     return;
                 }
-                this.show_dialog(Dialog::Help, window, cx)
+                this.show_shortcut_settings(window, cx)
             }))
             .on_action(cx.listener(|this, _: &ShowQuickJump, window, cx| {
                 this.show_quick_jump(window, cx);

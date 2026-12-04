@@ -72,7 +72,6 @@ pub enum Dialog {
     Trash,
     AI,
     Remote,
-    Help,
     Transfer,
     Provider,
     Tag,
@@ -166,11 +165,14 @@ pub struct Explorer {
     pub(crate) history_generation: u64,
     pub import_plan: Option<aether_core::import::ImportPlan>,
     pub seen_terminal: std::collections::HashSet<String>,
+    pub(crate) shortcut_edit: Option<&'static str>,
+    pub(crate) shortcut_error: Option<String>,
     pub import_warnings: Vec<String>,
     pub settings_saving: bool,
     pub settings_dirty: bool,
     pub first_render: bool,
     pub ai_plan: Option<aether_core::ai::AiPlan>,
+    pub(crate) ai_settings: crate::views::ai_settings::AiSettingsUi,
     pub ai_providers: Vec<aether_core::ai::ProviderConfig>,
     pub provider_editing: Option<aether_core::ai::ProviderConfig>,
     pub provider_kind: aether_core::ai::ProviderKind,
@@ -378,11 +380,14 @@ impl Explorer {
             history_generation: 0,
             import_plan: None,
             seen_terminal: Default::default(),
+            shortcut_edit: None,
+            shortcut_error: None,
             import_warnings: Vec::new(),
             settings_saving: false,
             settings_dirty: false,
             first_render: true,
             ai_plan: None,
+            ai_settings: Default::default(),
             ai_providers: Vec::new(),
             provider_editing: None,
             provider_kind: aether_core::ai::ProviderKind::OpenAi,
@@ -410,6 +415,7 @@ impl Explorer {
         ));
         let dialog_history_subscriptions = this.dialog_history_subscriptions(window, cx);
         this.subscriptions.extend(dialog_history_subscriptions);
+        this.subscriptions.push(Self::shortcut_recorder(window, cx));
         this.focus.focus(window, cx);
         this.subscriptions
             .push(cx.observe_window_activation(window, |this, window, cx| {
@@ -513,6 +519,9 @@ impl Explorer {
             move || store.load_settings().map_err(|e| e.to_string()),
             |this, result, cx| match result {
                 Ok(settings) => {
+                    if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
+                        this.error = Some(error);
+                    }
                     this.settings = settings;
                     this.language = if this.settings.string("language") == "en" {
                         Language::English
@@ -543,6 +552,9 @@ impl Explorer {
             move || store.load_settings().map_err(|e| e.to_string()),
             |this, result, cx| match result {
                 Ok(settings) => {
+                    if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
+                        this.error = Some(error);
+                    }
                     this.settings = settings;
                     this.language = if this.settings.string("language") == "en" {
                         Language::English
@@ -595,6 +607,9 @@ impl Explorer {
         cx.notify();
     }
     pub fn set_setting(&mut self, key: &str, value: Value, cx: &mut Context<Self>) {
+        if self.reconcile_settings_draft(cx) {
+            return;
+        }
         if let Err(error) = self.settings.set(key, value) {
             self.error = Some(error.to_string());
             cx.notify();
@@ -663,6 +678,9 @@ impl Explorer {
                 this.settings_saving = false;
                 match result {
                     Ok(saved) => {
+                        if let Err(error) = crate::views::shortcuts::apply_settings(&saved, cx) {
+                            this.error = Some(error);
+                        }
                         this.settings.revision = saved.revision;
                         this.flush_settings(cx);
                     }
@@ -832,10 +850,9 @@ impl Explorer {
         self.dialog_location = Some(self.tab().pane().location.clone());
         self.dialog = Some(dialog);
         if dialog == Dialog::AI {
-            self.ai_plan = None;
-            self.ai_cancel.cancel();
-            self.ai_cancel = aether_core::CancelToken::new();
-            self.ai_generation += 1;
+            self.invalidate_ai();
+            self.ai_settings.scope = false;
+            self.ai_settings.history = false;
         }
         if dialog == Dialog::Provider {
             self.provider_editing = None;
@@ -881,12 +898,18 @@ impl Explorer {
         }
         if self.dialog_busy {
             if self.dialog == Some(Dialog::AI) {
+                if self.ai_settings.committing {
+                    return;
+                }
                 self.ai_cancel.cancel();
                 self.ai_generation += 1;
                 self.dialog_busy = false;
             } else {
                 return;
             }
+        }
+        if self.dialog == Some(Dialog::AI) {
+            self.invalidate_ai();
         }
         self.dialog = None;
         self.pending_volume_eject = None;
@@ -1094,45 +1117,6 @@ pub fn run() -> anyhow::Result<()> {
     Ok(())
 }
 pub fn register_keymap(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("cmd-n", NewDefault, Some("Explorer")),
-        KeyBinding::new("cmd-shift-n", NewWindow, Some("Explorer")),
-        KeyBinding::new("cmd-alt-shift-n", MoveTabToNewWindow, Some("Explorer")),
-        KeyBinding::new("cmd-alt-t", ShowTabWindowMenu, Some("Explorer")),
-        KeyBinding::new("cmd-w", CloseTab, Some("Explorer")),
-        KeyBinding::new("cmd-shift-t", ReopenClosedTab, Some("Explorer")),
-        KeyBinding::new("cmd-q", Quit, None),
-        KeyBinding::new("cmd-r", Refresh, Some("Explorer")),
-        KeyBinding::new("cmd-[", Back, Some("Explorer")),
-        KeyBinding::new("cmd-]", Forward, Some("Explorer")),
-        KeyBinding::new("cmd-up", Parent, Some("Explorer")),
-        KeyBinding::new("cmd-l", FocusPath, Some("Explorer")),
-        KeyBinding::new("cmd-f", FocusSearch, Some("Explorer")),
-        KeyBinding::new("cmd-k", ShowQuickJump, Some("Explorer")),
-        KeyBinding::new("cmd-a", SelectAll, Some("FilePane")),
-        KeyBinding::new("cmd-shift-a", DeselectAll, Some("FilePane")),
-        KeyBinding::new("cmd-alt-a", InvertSelection, Some("FilePane")),
-        KeyBinding::new("cmd-c", CopyFiles, Some("FilePane")),
-        KeyBinding::new("cmd-x", CutFiles, Some("FilePane")),
-        KeyBinding::new("cmd-v", PasteFiles, Some("FilePane")),
-        KeyBinding::new("cmd-backspace", TrashFiles, Some("FilePane")),
-        KeyBinding::new("backspace", TrashFiles, Some("FilePane")),
-        KeyBinding::new("enter", OpenSelection, Some("FilePane")),
-        KeyBinding::new("f2", Rename, Some("FilePane")),
-        KeyBinding::new("space", QuickLook, Some("FilePane")),
-        KeyBinding::new("cmd-i", ShowInfo, Some("Explorer")),
-        KeyBinding::new("cmd-1", ListMode, Some("Explorer")),
-        KeyBinding::new("cmd-2", GridMode, Some("Explorer")),
-        KeyBinding::new("cmd-3", ColumnMode, Some("Explorer")),
-        KeyBinding::new("cmd-4", DualMode, Some("Explorer")),
-        KeyBinding::new("tab", FocusOtherPane, Some("FilePane && DualPane")),
-        KeyBinding::new("shift-tab", FocusOtherPane, Some("FilePane && DualPane")),
-        KeyBinding::new("cmd-shift-.", ToggleHidden, Some("Explorer")),
-        KeyBinding::new("cmd-,", ShowSettings, Some("Explorer")),
-        KeyBinding::new("cmd-shift-r", ShowAI, Some("FilePane")),
-        KeyBinding::new("escape", Escape, Some("Explorer")),
-        KeyBinding::new("shift-/", ShowHelp, Some("FilePane")),
-    ]);
     crate::views::shortcuts::register(cx);
 }
 pub fn open_window(

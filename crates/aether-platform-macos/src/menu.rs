@@ -291,7 +291,9 @@ mod tests {
         assert_eq!(pixels[3], 0);
         assert!(
             pixels
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .any(|pixel| pixel[3] > 0 && pixel[3] < 255)
         );
     }

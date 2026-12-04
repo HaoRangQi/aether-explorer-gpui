@@ -20,6 +20,19 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> Vec<Subscription> {
         let mut subscriptions = Vec::new();
+        subscriptions.push(cx.subscribe_in(
+            &self.form["instruction"],
+            window,
+            |this, _, event, _, cx| {
+                if matches!(event, InputEvent::Change)
+                    && this.dialog == Some(Dialog::AI)
+                    && !this.ai_settings.committing
+                {
+                    this.invalidate_ai();
+                    cx.notify();
+                }
+            },
+        ));
         for field in [
             "name",
             "tag",
@@ -94,9 +107,8 @@ impl Explorer {
             Dialog::Trash => self.t("移到废纸篓", "Move to Trash"),
             Dialog::PermanentDelete => self.t("永久删除？", "Delete permanently?"),
             Dialog::EjectVolume => self.t("弹出磁盘？", "Eject volume?"),
-            Dialog::AI => self.t("AI 文件助手", "AI file assistant"),
+            Dialog::AI => self.t("AI 助手", "AI assistant"),
             Dialog::Remote => self.t("连接服务器", "Connect to server"),
-            Dialog::Help => self.t("快捷键", "Keyboard shortcuts"),
             Dialog::Transfer => self.transfer_labels().0,
             Dialog::TransferTarget => self.transfer_target_title(false),
             Dialog::FileTrays => self.t("暂存区", "File trays"),
@@ -119,7 +131,20 @@ impl Explorer {
             Dialog::EjectVolume => self.render_volume_eject(),
             Dialog::QuickJump => self.render_quick_jump(window, cx),
             Dialog::OpenWith => self.render_open_with(cx),
-            Dialog::DropChoice => div().flex().flex_col().gap_3().child(self.pointer.pending_drop.as_ref().map(|(sources,target)|format!("{} → {}",sources.len(),target.display())).unwrap_or_default()).child(MaterialButton::new("drop-copy").variant(ButtonVariant::Tonal).child(self.t("复制到此处", "Copy here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(false,window,cx)))).child(MaterialButton::new("drop-move").variant(ButtonVariant::Outlined).child(self.t("移动到此处", "Move here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(true,window,cx)))).into_any_element(),
+            Dialog::DropChoice => div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(self.pointer.pending_drop.as_ref().map(|(sources,target)|format!("{} → {}",sources.len(),target.display())).unwrap_or_default())
+                .child(MaterialButton::new("drop-copy").variant(ButtonVariant::Tonal).child(self.t("复制到此处", "Copy here")).on_click(cx.listener(|this,_,window,cx|this.complete_drop(false,window,cx))))
+                .child(crate::ui_test::probe(
+                    "drop-move",
+                    MaterialButton::new("drop-move")
+                        .variant(ButtonVariant::Outlined)
+                        .child(self.t("移动到此处", "Move here"))
+                        .on_click(cx.listener(|this,_,window,cx|this.complete_drop(true,window,cx))),
+                ))
+                .into_any_element(),
             Dialog::Extension => self.render_extension_editor(cx),
             Dialog::ExtensionRun => div().text_size(px(13.)).child(self.extension.plan.as_ref().map(|p|p.preview()).unwrap_or_default()).into_any_element(),
             Dialog::QuitConfirm => div().child(self.t("仍有文件任务或未保存的草稿。等待完成后退出，或取消任务后退出。", "File tasks or unsaved drafts are still active. Wait for completion, or cancel tasks before quitting.")).into_any_element(),
@@ -195,42 +220,7 @@ impl Explorer {
             Dialog::Transfer => self.transfer_content(cx),
             Dialog::TransferTarget => self.render_transfer_target(cx),
             Dialog::FileTrays => self.render_file_trays(cx),
-            Dialog::Help => div()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .children(
-                    [
-                        ("⌘N", "新建（遵循多窗口设置）"),
-                        ("⌘T", "新建标签"),
-                        ("⌘⇧N", "新建窗口"),
-                        ("⌘⌥⇧N", "将标签移到新窗口"),
-                        ("⌘⌥T", "标签与窗口菜单"),
-                        ("⌘W", "关闭标签"),
-                        ("⌘L", "编辑路径"),
-                        ("⌘F", "搜索当前目录"),
-                        ("⌘1 / 2 / 3", "列表 / 网格 / 分栏"),
-                        ("+ / − · ⌘+滚轮", "缩放当前文件视图"),
-                        ("⌘C / X / V", "复制 / 剪切 / 粘贴"),
-                        ("⌘⌫", "移到废纸篓"),
-                        ("Space", "快速查看"),
-                        ("⌘I", "属性预览"),
-                        ("⌘⇧.", "显示隐藏文件"),
-                        ("⌘⇧R", "AI 文件助手"),
-                        ("⌘K", "快速前往已知目录或标签"),
-                        ("⌘[ / ]", "后退 / 前进"),
-                    ]
-                    .into_iter()
-                    .map(|(key, label)| {
-                        div().flex().justify_between().gap_8().child(label).child(
-                            div()
-                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                .child(key),
-                        )
-                    }),
-                )
-                .into_any_element(),
-            Dialog::AI => self.ai_content(cx),
+            Dialog::AI => self.render_ai_content(cx),
             Dialog::Remote => self.remote_content(cx),
             Dialog::Provider => div()
                 .flex()
@@ -337,7 +327,11 @@ impl Explorer {
                             && dialog != Dialog::PermanentDelete
                             && dialog != Dialog::TransferTarget,
                     )
-                    .child(self.t("取消", "Cancel"))
+                    .child(if dialog == Dialog::AI && self.ai_settings.history {
+                        self.t("关闭", "Close")
+                    } else {
+                        self.t("取消", "Cancel")
+                    })
                     .on_click(cx.listener(|this, _, window, cx| this.close_dialog(window, cx)))
                     .map(|element| crate::ui_test::probe("dialog-cancel", element)),
             )
@@ -386,11 +380,11 @@ impl Explorer {
                 },
             )
             .when(
-                dialog != Dialog::Help
-                    && dialog != Dialog::DropChoice
+                dialog != Dialog::DropChoice
                     && dialog != Dialog::OpenWith
                     && dialog != Dialog::QuickJump
-                    && dialog != Dialog::FileTrays,
+                    && dialog != Dialog::FileTrays
+                    && !(dialog == Dialog::AI && self.ai_settings.history),
                 |d| {
                     d.action(
                         MaterialButton::new("dialog-confirm")
@@ -410,7 +404,7 @@ impl Explorer {
                             )
                             .loading(self.dialog_busy, "处理中")
                             .child(if dialog == Dialog::AI {
-                                if self.ai_plan.is_some() {
+                                if self.ai_has_plan() {
                                     self.t("确认执行", "Confirm")
                                 } else {
                                     self.t("生成操作计划", "Generate plan")
@@ -610,72 +604,6 @@ impl Explorer {
             Some(Dialog::Provider) => self.save_provider(cx),
             _ => {}
         }
-    }
-    fn ai_content(&self, _: &mut Context<Self>) -> AnyElement {
-        div()
-            .when(self.dialog_busy, |d| {
-                d.child(super::expressive::wave_progress(
-                    "ai-thinking",
-                    self.t("正在生成整理计划", "Preparing your file plan"),
-                    None,
-                ))
-            })
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(
-                div()
-                    .p_4()
-                    .rounded(px(16.))
-                    .bg(color(ColorRole::SECONDARY_CONTAINER))
-                    .child(format!(
-                        "作用范围：{} · 已选择 {} 项",
-                        crate::app::location_display(&self.tab().pane().location),
-                        self.selected().len()
-                    )),
-            )
-            .child(
-                TextField::new("ai-instruction", &self.form["instruction"])
-                    .label(self.t(
-                        "想怎样整理文件？",
-                        "How would you like to organize these files?",
-                    ))
-                    .placeholder("例如：给选中的照片按日期重命名")
-                    .outlined()
-                    .w_full(),
-            )
-            .child(
-                div()
-                    .text_size(px(13.))
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(
-                        "先预览计划，再由你确认执行。",
-                        "Preview the plan before approving any changes.",
-                    )),
-            )
-            .when_some(self.ai_plan.as_ref(), |d, plan| {
-                d.child(
-                    div()
-                        .id("ai-plan-preview")
-                        .max_h(px(280.))
-                        .overflow_y_scroll()
-                        .flex()
-                        .flex_col()
-                        .gap_2()
-                        .child(plan.summary.clone())
-                        .children(
-                            plan.preview()
-                                .into_iter()
-                                .map(|line| div().text_size(px(12.)).child(line)),
-                        )
-                        .children(
-                            plan.risks()
-                                .into_iter()
-                                .map(|risk| div().text_color(color(ColorRole::ERROR)).child(risk)),
-                        ),
-                )
-            })
-            .into_any_element()
     }
     fn remote_content(&self, _: &mut Context<Self>) -> AnyElement {
         div()

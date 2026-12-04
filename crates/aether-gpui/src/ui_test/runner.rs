@@ -11,12 +11,15 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+mod ai_settings;
 mod category_settings;
 mod closed_tabs;
 mod dialog_history;
 mod directory_responsiveness;
 mod dual_pane;
+mod duplicate_tab;
 mod file_trays;
+mod file_windows;
 mod global_types;
 mod grid_media;
 mod grouped_grid;
@@ -36,8 +39,10 @@ mod preview;
 mod quick_jump;
 mod quick_transfer;
 mod settings_controls;
+mod settings_customization;
 mod settings_density;
 mod tab_windows;
+mod terminal_scripts;
 mod theme_layout;
 mod theme_menus;
 mod theme_sidebar;
@@ -100,6 +105,13 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("global-types") => global_types::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("md3-settings") => md3_settings::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("settings-controls") => settings_controls::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-customization") => settings_customization::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-customization-reload") => settings_customization::reload(handle, &entity, &mut completed, cx).await,
+            Ok("terminal-scripts") => terminal_scripts::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("terminal-scripts-reload") => terminal_scripts::reload(handle, &entity, &mut completed, cx).await,
+            Ok("duplicate-tab") => duplicate_tab::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("ai-settings") => ai_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("ai-settings-reload") => ai_settings::reload(handle, &entity, &mut completed, cx).await,
             Ok("settings-density") => settings_density::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence") => theme_menus::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence-layout") => theme_layout::run(handle, &entity, &mut completed, cx).await,
@@ -115,6 +127,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("closed-tabs") => closed_tabs::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("dual-pane") => dual_pane::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("file-trays") => file_trays::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("file-windows") => file_windows::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("file-trays-reload") => file_trays::reload(handle, &entity, &mut completed, cx).await,
             Ok("window-landing") => tab_windows::window_landing::run(handle, &entity, &mut completed, cx).await,
             Ok("single-tab-transfer" | "single-tab-native") => tab_windows::single_tab_transfer::run(handle, &entity, &mut completed, cx).await,
@@ -134,6 +147,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
             Ok("native-menus") => "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",
             Ok("native-share") => "GPUI selection setup; AppKit postEvent toolbar clicks; real NSMenu item target dispatch; external native Escape cancels all three NSSharingServicePicker popovers; completion comes from the production delegate",
+            Ok("file-windows") => "Two native GPUI windows; dispatch_keystroke uses the macOS clipboard; dispatch_event drives application-local file dragging across windows; no OS dragging-session or hardware-pointer simulation",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
         };
         let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":input, "completed":completed, "error":error});

@@ -1,16 +1,62 @@
 use super::*;
 
 impl Explorer {
+    fn terminal_catalog() -> Vec<String> {
+        aether_platform_macos::terminal::installed()
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect()
+    }
+
+    fn select_terminal_option(&mut self, value: &str, remove: bool, cx: &mut Context<Self>) {
+        let mut next = self.settings.clone();
+        let installed = Self::terminal_catalog();
+        let result = if remove {
+            next.remove_terminal(value, &installed)
+        } else {
+            next.remember_terminal(value, &installed)
+        };
+        match result {
+            Ok(()) => {
+                self.settings = next;
+                self.set_setting(
+                    "terminalOptions",
+                    self.settings.values["terminalOptions"].clone(),
+                    cx,
+                );
+            }
+            Err(error) => {
+                self.error = Some(error.to_string());
+                cx.notify();
+            }
+        }
+    }
+
     pub(super) fn render_terminal_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         div().flex().flex_col().gap_2()
             .child(div().flex().flex_wrap().gap_2().children(
-                aether_platform_macos::terminal::installed().into_iter().enumerate().map(|(index, (name, _))| {
-                    let selected = self.settings.string("terminalApp") == name;
-                    MaterialButton::new(("terminal-choice", index))
-                        .variant(if selected {ButtonVariant::Tonal} else {ButtonVariant::Text})
-                        .when(selected, |button| button.bg(color(ColorRole::PRIMARY_CONTAINER)).text_color(color(ColorRole::ON_PRIMARY_CONTAINER)))
-                        .button_size(ButtonSize::Small).child(name.clone())
-                        .on_click(cx.listener(move |this, _, _, cx| this.set_setting("terminalApp", name.clone().into(), cx)))
+                self.settings.terminal_options(&Self::terminal_catalog()).into_iter().enumerate().map(|(index, value)| {
+                    let name = aether_core::settings::terminals::label(&value);
+                    let selected = self.settings.string("terminalApp") == value
+                        || (aether_core::settings::terminals::is_system(&value) && aether_core::settings::terminals::is_system(self.settings.string("terminalApp")));
+                    let select = value.clone();
+                    div().flex().items_center().rounded_full().pr_1()
+                        .bg(color(if selected { ColorRole::PRIMARY_CONTAINER } else { ColorRole::SURFACE_CONTAINER_HIGH }))
+                        .child(MaterialButton::new(("terminal-choice", index))
+                        .variant(ButtonVariant::Text)
+                        .text_color(color(if selected { ColorRole::ON_PRIMARY_CONTAINER } else { ColorRole::ON_SURFACE_VARIANT }))
+                        .button_size(ButtonSize::Small).min_h(px(40.)).child(name.clone()).accessibility_label(format!("{name} · {value}"))
+                        .disabled(self.settings_saving || self.settings_dirty)
+                        .on_click(cx.listener(move |this, _, _, cx| this.select_terminal_option(&select, false, cx)))
+                        .map(|button| crate::ui_test::probe(("terminal-choice", index), button)))
+                        .when(!aether_core::settings::terminals::is_system(&value), |row| row.child(
+                            IconButton::new(("terminal-remove", index), icon("close"), format!("{} {name}", self.t("移除选项", "Remove option")))
+                                .button_size(ButtonSize::ExtraSmall).min_h(px(32.))
+                                .text_color(color(if selected { ColorRole::ON_PRIMARY_CONTAINER } else { ColorRole::ON_SURFACE_VARIANT }))
+                                .disabled(self.settings_saving || self.settings_dirty)
+                                .on_click(cx.listener(move |this, _, _, cx| this.select_terminal_option(&value, true, cx)))
+                                .map(|button| crate::ui_test::probe(("terminal-remove", index), button))))
+                        .map(|chip| crate::ui_test::probe(("terminal-option-chip", index), chip))
                 })))
             .when_some(self.settings.local_path("terminalApp"), |d, path| {
                 let name = path.file_stem().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
@@ -22,12 +68,12 @@ impl Explorer {
                         .child(crate::ui_test::probe("terminal-current-app", div().truncate().font_weight(FontWeight::MEDIUM).child(name)))
                         .child(div().truncate().text_size(px(12.)).child(path.display().to_string()))))
             })
-            .child(MaterialButton::new("terminal-choose-app").variant(ButtonVariant::Text)
+            .child(MaterialButton::new("terminal-choose-app").variant(ButtonVariant::Tonal).w_full()
                 .icon(icon("folder_open")).child(self.t("选择其他应用…", "Choose another application…"))
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.native_dialog(aether_platform_macos::dialogs::choose_application(), cx, move |this, result, cx| match result {
                         Ok(Some(path)) => match aether_core::Settings::local_path_value(&path) {
-                            Ok(value) => this.set_setting("terminalApp", value, cx),
+                            Ok(value) => this.select_terminal_option(value.as_str().expect("encoded local path"), false, cx),
                             Err(error) => { this.error = Some(error.to_string()); cx.notify(); }
                         },
                         Ok(None) => {},

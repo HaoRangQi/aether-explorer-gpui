@@ -273,8 +273,16 @@ impl Explorer {
         }
         let blur = self.settings.number("wallpaperBlur") as u32;
         let thumbnails = self.services.thumbnails.clone();
+        let store = self.services.store.clone();
         self.job(
             move || {
+                let retained = store
+                    .settings_wallpaper(&source)
+                    .map_err(|e| e.to_string())?;
+                let source = retained
+                    .as_ref()
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .unwrap_or(source);
                 thumbnails
                     .wallpaper(&source, blur)
                     .map_err(|e| e.to_string())

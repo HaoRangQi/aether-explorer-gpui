@@ -329,6 +329,15 @@ impl Explorer {
                             .items_center()
                             .gap_1()
                             .child(
+                                MaterialButton::new("history-settings")
+                                    .variant(ButtonVariant::Tonal)
+                                    .button_size(ButtonSize::Small)
+                                    .child(self.t("设置记录", "Settings history"))
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.open_settings_history(window, cx)
+                                    })),
+                            )
+                            .child(
                                 MaterialButton::new("history-clear-filters")
                                     .variant(ButtonVariant::Text)
                                     .button_size(ButtonSize::Small)

@@ -11,7 +11,9 @@ use std::{
 
 mod migrations;
 mod recents;
+mod settings_changes;
 pub use recents::RecentLocation;
+pub use settings_changes::SettingsChange;
 
 pub struct Store {
     connection: Mutex<Connection>,

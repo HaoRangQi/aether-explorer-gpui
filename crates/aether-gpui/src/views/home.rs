@@ -9,6 +9,7 @@ use aether_platform_macos::{volumes::VolumeInfo, workspace};
 use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
 use std::collections::HashSet;
+mod tags;
 
 #[derive(Clone, Debug)]
 pub(crate) struct HomeRecent {
@@ -25,6 +26,7 @@ pub(crate) struct HomeState {
     pub(crate) error: Option<String>,
     generation: u64,
     scroll: UniformListScrollHandle,
+    all_tags_open: bool,
 }
 
 impl Default for HomeState {
@@ -37,6 +39,7 @@ impl Default for HomeState {
             error: None,
             generation: 0,
             scroll: UniformListScrollHandle::new(),
+            all_tags_open: false,
         }
     }
 }
@@ -237,7 +240,6 @@ impl Explorer {
 
     pub(crate) fn render_home(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let compact = window.viewport_size().height <= px(650.);
-        let tag_height = if compact { px(48.) } else { px(64.) };
         let busy = self.home.loading || self.home.busy;
         let selected = self.home.selected.len();
         let count = self.home.recents.len();
@@ -316,6 +318,8 @@ impl Explorer {
             .child(crate::ui_test::probe(
                 "home-tags",
                 div()
+                    .w_full()
+                    .max_w(px(640.))
                     .flex()
                     .flex_col()
                     .flex_shrink_0()
@@ -332,8 +336,9 @@ impl Explorer {
                                 TAG_COLORS
                                     .iter()
                                     .enumerate()
-                                    .map(|(index, tag)| self.home_tag(index, tag, tag_height, cx)),
-                            ),
+                                    .map(|(index, tag)| self.home_tag(index, tag, cx)),
+                            )
+                            .child(self.home_all_tags(cx)),
                     ),
             ))
             .child(crate::ui_test::probe(
@@ -551,50 +556,6 @@ impl Explorer {
             .into_any_element()
     }
 
-    fn home_tag(
-        &self,
-        index: usize,
-        tag: &crate::state::tags::TagColor,
-        height: Pixels,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let location = Location::Collection(CollectionId::Tag(TagId(tag.id.into())));
-        let name = self.t(tag.zh, tag.en);
-        crate::ui_test::probe(
-            ("home-tag", index),
-            MaterialButton::new(("home-tag", index))
-                .variant(ButtonVariant::Tonal)
-                .shape(ButtonShape::Square)
-                .w_full()
-                .min_w_0()
-                .h(height)
-                .rounded(px(20.))
-                .px_3()
-                .gap_3()
-                .justify_start()
-                .accessibility_label(name.clone())
-                .child(
-                    div()
-                        .size(px(22.))
-                        .flex_shrink_0()
-                        .rounded_full()
-                        .bg(rgb(tag.rgb)),
-                )
-                .child(
-                    div()
-                        .min_w_0()
-                        .truncate()
-                        .text_size(theme::text_size(15.))
-                        .font_weight(theme::font_weight(FontWeight::MEDIUM))
-                        .child(name),
-                )
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.navigate(location.clone(), window, cx)
-                })),
-        )
-        .into_any_element()
-    }
-
     fn home_drive(&self, index: usize, volume: &VolumeInfo, cx: &mut Context<Self>) -> AnyElement {
         let location = Location::Local(volume.path.clone());
         let eject = volume.clone();
@@ -617,7 +578,7 @@ impl Explorer {
                         .gap_1()
                         .child(
                             MaterialButton::new(("home-drive-open", index))
-                                .variant(ButtonVariant::Text)
+                                .variant(ButtonVariant::Tonal)
                                 .button_size(ButtonSize::Small)
                                 .flex_1()
                                 .min_w_0()
@@ -694,7 +655,7 @@ impl Explorer {
         let selected_key = item.record.location.stable_key();
         let checked = self.home.selected.contains(&selected_key);
         let open_item = item.clone();
-        let height = (f32::from(theme::text_size(14.)) * 2. + 28.).max(56.);
+        let height = (f32::from(theme::text_size(14.)) + 24.).max(44.);
         crate::ui_test::probe(
             ("home-recent-row", index),
             div()
@@ -756,24 +717,38 @@ impl Explorer {
                                 .flex_1()
                                 .min_w_0()
                                 .flex()
-                                .flex_col()
-                                .items_start()
-                                .gap_1()
+                                .items_center()
+                                .gap_3()
                                 .child(
                                     div()
-                                        .w_full()
+                                        .min_w_0()
+                                        .max_w(relative(0.5))
+                                        .flex_shrink_0()
                                         .truncate()
                                         .text_size(theme::text_size(14.))
                                         .text_color(color(ColorRole::ON_SURFACE))
-                                        .child(name),
+                                        .child(name)
+                                        .map(|element| {
+                                            crate::ui_test::probe(
+                                                ("home-recent-name", index),
+                                                element,
+                                            )
+                                        }),
                                 )
                                 .child(
                                     div()
-                                        .w_full()
+                                        .flex_1()
+                                        .min_w_0()
                                         .truncate()
                                         .text_size(theme::text_size(12.))
                                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                        .child(path),
+                                        .child(path)
+                                        .map(|element| {
+                                            crate::ui_test::probe(
+                                                ("home-recent-path", index),
+                                                element,
+                                            )
+                                        }),
                                 ),
                         )
                         .on_click(cx.listener(move |this, _, window, cx| {

@@ -599,62 +599,7 @@ async fn explicit_text_editor(
         "explicit editor did not persist on Save"
     );
     no_text_inputs(handle, cx)?;
-    click(handle, ("settings-section", 2usize), cx)?;
-    category_settings::reveal_setting(handle, 2, "script-add", cx)?;
-    let original_scripts = inspect(handle, entity, cx, |this, _, _| {
-        this.settings.values["terminalScripts"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-    })?;
-    click(handle, "script-add", cx)?;
-    click(handle, "preference-save", cx)?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.dialog_error.is_some()
-            && this.settings.values["terminalScripts"].as_array()
-                == Some(&original_scripts))?,
-        "empty script was accepted by its explicit editor"
-    );
-    click(handle, "preference-value", cx)?;
-    text(handle, "pwd", cx)?;
-    click(handle, "preference-save", cx)?;
-    saved(handle, entity, cx).await?;
-    let index = original_scripts.len();
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| {
-            let script = &this.settings.values["terminalScripts"][index];
-            script["script"] == "pwd"
-                && script["enabled"] == true
-                && script["pendingReview"] == false
-        })?,
-        "adding a script did not save its command and enabled state"
-    );
-    category_settings::reveal_setting(handle, 2, ("script-edit", index), cx)?;
-    click(handle, ("script-edit", index), cx)?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, cx| this
-            .input("preference-value", cx)
-            == "pwd")?,
-        "script editor did not restore the saved command"
-    );
-    click(handle, "preference-value", cx)?;
-    key(handle, "cmd-a", cx)?;
-    text(handle, "ls -l", cx)?;
-    click(handle, "dialog-cancel", cx)?;
-    ensure!(
-        inspect(
-            handle,
-            entity,
-            cx,
-            |this, _, _| this.settings.values["terminalScripts"][index]["script"] == "pwd"
-        )?,
-        "cancelling script editing changed its command"
-    );
-    no_text_inputs(handle, cx)?;
-    completed.push(
-        "ordinary-settings-have-no-text-inputs-and-explicit-editor-keeps-cancel-save-contract",
-    );
-    completed.push("script-editor-rejects-empty-command-saves-enabled-script-and-cancels-edits");
+    completed.push("ordinary-settings-explicit-editor-keeps-cancel-save-contract");
     Ok(())
 }
 

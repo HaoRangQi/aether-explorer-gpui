@@ -1,0 +1,177 @@
+use aether_core::{Settings, Store};
+use serde_json::json;
+
+#[test]
+fn terminal_script_rows_allow_blank_drafts_and_preserve_review_rules() {
+    let mut settings = Settings::default();
+    settings
+        .set(
+            "terminalScripts",
+            json!([
+                {"script":"", "enabled":true, "pendingReview":false},
+                {"script":"  ", "enabled":false, "pendingReview":false},
+                {"script":"pwd", "enabled":false, "pendingReview":true}
+            ]),
+        )
+        .unwrap();
+    let store = Store::open_memory().unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    assert_eq!(
+        store.load_settings().unwrap().values["terminalScripts"],
+        settings.values["terminalScripts"]
+    );
+    assert!(
+        settings
+            .set(
+                "terminalScripts",
+                json!([
+                    {"script":"pwd", "enabled":true, "pendingReview":true}
+                ])
+            )
+            .is_err()
+    );
+}
+
+#[test]
+fn terminal_choices_and_shortcuts_round_trip_in_the_single_settings_document() {
+    let mut settings = Settings::default();
+    settings
+        .set(
+            "terminalOptions",
+            json!(["Terminal", "iTerm", "/Applications/Custom.app"]),
+        )
+        .unwrap();
+    settings
+        .set("shortcutOverrides", json!({"newTab": ["cmd-alt-y"]}))
+        .unwrap();
+    let store = Store::open_memory().unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    let loaded = store.load_settings().unwrap();
+    let exported = store.export_public().unwrap();
+    assert_eq!(
+        exported["settings"]["terminalOptions"],
+        loaded.values["terminalOptions"]
+    );
+    assert_eq!(
+        exported["settings"]["shortcutOverrides"],
+        loaded.values["shortcutOverrides"]
+    );
+    let (imported, warnings) = Settings::from_legacy(&exported["settings"]).unwrap();
+    assert_eq!(
+        imported.values["terminalOptions"],
+        loaded.values["terminalOptions"]
+    );
+    assert_eq!(
+        imported.values["shortcutOverrides"],
+        loaded.values["shortcutOverrides"]
+    );
+    assert!(!warnings.iter().any(
+        |warning| warning.contains("terminalOptions") || warning.contains("shortcutOverrides")
+    ));
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("settings.json");
+    std::fs::write(&path, serde_json::to_vec(&exported).unwrap()).unwrap();
+    let restored = Store::open_memory().unwrap();
+    let plan = aether_core::import::inspect_import(&restored, &[path]).unwrap();
+    aether_core::import::commit_import(&restored, plan.confirm()).unwrap();
+    let restored = restored.load_settings().unwrap();
+    assert_eq!(
+        restored.values["terminalOptions"],
+        loaded.values["terminalOptions"]
+    );
+    assert_eq!(
+        restored.values["shortcutOverrides"],
+        loaded.values["shortcutOverrides"]
+    );
+}
+
+#[test]
+fn shortcut_overrides_reject_conflicts_unknown_commands_and_unsafe_input() {
+    for value in [
+        json!({"newTab": ["cmd-w"]}),
+        json!({"newTab": ["escape"]}),
+        json!({"newTab": ["cmd-cmd-y"]}),
+        json!({"newTab": ["cmd-y\ncmd-q"]}),
+        json!({"newTab": ["y"]}),
+        json!({"notAnAction": ["cmd-y"]}),
+    ] {
+        assert!(
+            Settings::default()
+                .set("shortcutOverrides", value.clone())
+                .is_err(),
+            "accepted {value}"
+        );
+    }
+}
+
+#[test]
+fn terminal_choices_always_keep_the_system_terminal_and_reject_duplicates() {
+    for value in [
+        json!(["iTerm"]),
+        json!(["Terminal", "Terminal"]),
+        json!(["Terminal", "relative.app"]),
+    ] {
+        assert!(
+            Settings::default()
+                .set("terminalOptions", value.clone())
+                .is_err(),
+            "accepted {value}"
+        );
+    }
+}
+
+#[test]
+fn terminal_history_survives_switches_and_removes_selected_options_safely() {
+    let mut settings = Settings::default();
+    let installed = ["Terminal".into(), "iTerm".into()];
+    settings
+        .remember_terminal("/Applications/Custom.app", &installed)
+        .unwrap();
+    settings.remember_terminal("Terminal", &installed).unwrap();
+    assert_eq!(
+        settings.terminal_options(&installed),
+        ["Terminal", "iTerm", "/Applications/Custom.app"]
+    );
+    settings
+        .remember_terminal("/Applications/Custom.app", &installed)
+        .unwrap();
+    assert_eq!(settings.terminal_options(&installed).len(), 3);
+    settings
+        .remove_terminal("/Applications/Custom.app", &installed)
+        .unwrap();
+    assert_eq!(settings.string("terminalApp"), "Terminal");
+    settings.remove_terminal("iTerm", &installed).unwrap();
+    assert_eq!(settings.terminal_options(&installed), ["Terminal"]);
+    let before = settings.values.clone();
+    assert!(settings.remove_terminal("Terminal", &installed).is_err());
+    assert!(
+        settings
+            .remove_terminal("/System/Applications/Utilities/Terminal.app", &installed)
+            .is_err()
+    );
+    assert_eq!(settings.values, before);
+}
+
+#[test]
+fn default_shortcut_catalog_normalizes_and_restores_without_touching_other_settings() {
+    use aether_core::settings::shortcuts::{SHORTCUTS, normalize};
+    assert_eq!(normalize("shift-cmd-y").unwrap(), "cmd-shift-y");
+    let mut settings = Settings::default();
+    settings.set("mode", json!("dark")).unwrap();
+    settings
+        .set("shortcutOverrides", json!({"newTab": ["cmd-alt-y"]}))
+        .unwrap();
+    let command = SHORTCUTS
+        .iter()
+        .find(|command| command.id == "newTab")
+        .unwrap();
+    assert_eq!(command.keys(&settings), ["cmd-alt-y"]);
+    settings.set("shortcutOverrides", json!({})).unwrap();
+    assert_eq!(command.keys(&settings), ["cmd-t"]);
+    assert_eq!(settings.string("mode"), "dark");
+    for command in SHORTCUTS {
+        for key in command.defaults {
+            normalize(key).unwrap();
+        }
+    }
+}

@@ -290,7 +290,7 @@ mod tests {
     #[test]
     fn eject_rechecks_mount_source_identity_and_eligibility() {
         let expected = volume("External");
-        assert!(validate_eject(&expected, &[expected.clone()]).is_ok());
+        assert!(validate_eject(&expected, std::slice::from_ref(&expected)).is_ok());
         let mut changed = expected.clone();
         changed.mount_source = "/dev/disk-other".into();
         assert_eq!(

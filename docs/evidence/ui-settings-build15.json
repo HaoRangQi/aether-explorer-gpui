@@ -1,0 +1,35 @@
+{
+  "application": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI.app",
+  "build": 15,
+  "pid": 40884,
+  "profile": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/md3-settings-20261203/preview-l3y00xez/profile",
+  "features": "default; no visual-test",
+  "signature": "ad-hoc; deep strict verification passed",
+  "backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before UI build15.app",
+  "settings_at_launch": {
+    "revision": 74,
+    "mode": "light",
+    "fontFamily": "system",
+    "fontSize": 14,
+    "fontWeight": 400,
+    "language": "zh",
+    "terminalApp": "/Applications/Otty.app",
+    "defaultHomePath": "aether://favorites",
+    "gridZoom": 120
+  },
+  "launch": "final build stable; actual native Favorites window inspected",
+  "schema_before": 3,
+  "schema_after": 4,
+  "database_backup": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/md3-settings-20261203/preview-l3y00xez/profile/aether.sqlite3.v3-backup-ecc16a1a-b8de-4f65-bd0c-21a52942f6de.sqlite3",
+  "backup_integrity": "ok",
+  "settings_preserved": true,
+  "recovery": "Use build14 with a separate profile restored from the v3 backup; never open schema4 with build14",
+  "preview_backup": "/Users/macos/Downloads/Projects/aether-explorer/aether-explorer-gpui/dist/Aether Explorer GPUI - before final UI build15.app",
+  "window": 136657,
+  "window_bounds": {
+    "width": 1200,
+    "height": 801
+  },
+  "stdout_bytes": 0,
+  "stderr_bytes": 0
+}

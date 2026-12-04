@@ -32,6 +32,95 @@ fn recent_index(
     .with_context(|| format!("Home is missing recent {location:?}"))
 }
 
+async fn opened_files(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_platform_macos::workspace;
+    let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
+    go(handle, entity, root, cx).await?;
+    store.clear_recents()?;
+    workspace::testing::capture_open();
+    let alpha = Location::Local(root.join("alpha.txt"));
+    let beta = Location::Local(root.join("beta.txt"));
+    row(handle, entity, "alpha.txt", Modifiers::default(), 2, cx)?;
+    wait(handle, entity, cx, "double-clicked file in recents", |_| {
+        store.recents().is_ok_and(|items| items == [alpha.clone()])
+    })
+    .await?;
+    row(handle, entity, "beta.txt", Modifiers::default(), 1, cx)?;
+    key(handle, "enter", cx)?;
+    wait(
+        handle,
+        entity,
+        cx,
+        "keyboard-opened file in recents",
+        |_| {
+            store
+                .recents()
+                .is_ok_and(|items| items == [beta.clone(), alpha.clone()])
+        },
+    )
+    .await?;
+    row(handle, entity, "alpha.txt", Modifiers::default(), 2, cx)?;
+    wait(
+        handle,
+        entity,
+        cx,
+        "reopened file moves to front without duplication",
+        |_| {
+            store
+                .recents()
+                .is_ok_and(|items| items == [alpha.clone(), beta.clone()])
+        },
+    )
+    .await?;
+    ensure!(
+        workspace::testing::open_launches()
+            == [
+                root.join("alpha.txt"),
+                root.join("beta.txt"),
+                root.join("alpha.txt")
+            ],
+        "default open dispatched the wrong files"
+    );
+    click(handle, "sidebar-home", cx)?;
+    home_ready(handle, entity, cx).await?;
+    let index = recent_index(handle, entity, &beta, cx)?;
+    click(handle, ("home-recent-open", index), cx)?;
+    wait(
+        handle,
+        entity,
+        cx,
+        "file reopened from Home updates recents",
+        |_| {
+            workspace::testing::open_launches().len() == 4
+                && store
+                    .recents()
+                    .is_ok_and(|items| items == [beta.clone(), alpha.clone()])
+        },
+    )
+    .await?;
+    home_ready(handle, entity, cx).await?;
+    ensure!(
+        recent_index(handle, entity, &beta, cx)? == 0
+            && store
+                .recent_entries()?
+                .iter()
+                .all(|item| item.opened_at_ms.is_some())
+            && std::fs::read(root.join("alpha.txt"))? == b"alpha fixture\n"
+            && std::fs::read(root.join("beta.txt"))? == b"beta fixture\n",
+        "opening files lost recency, timestamps or original data"
+    );
+    workspace::testing::stop_open_capture();
+    completed
+        .push("double-click-enter-and-home-file-open-record-timestamps-deduplicate-and-refresh");
+    go(handle, entity, root, cx).await
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -44,7 +133,8 @@ pub(super) async fn run(
     })
     .await?;
     let directory = root.join("home-recent-directory");
-    let file = root.join("home-recent-document.txt");
+    let file =
+        root.join("home-recent-中文-document-with-a-long-name-that-must-stay-on-one-line.txt");
     let offline = root.join("home-offline-record.txt");
     std::fs::create_dir(&directory)?;
     std::fs::write(directory.join("kept-child.txt"), b"keep directory content")?;
@@ -53,9 +143,11 @@ pub(super) async fn run(
     let file_location = Location::Local(file.clone());
     let offline_location = Location::Local(offline);
     let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
+    opened_files(handle, entity, root, completed, cx).await?;
     store.clear_recents()?;
     store.assign_tags(&folder_location, &["tag-red".into()])?;
     store.assign_tags(&file_location, &["tag-blue".into()])?;
+    store.assign_tags(&offline_location, &["project-home".into()])?;
     store.set_favorite(&file_location, true)?;
     for location in [&folder_location, &file_location, &offline_location] {
         store.record_recent(location)?;
@@ -96,7 +188,7 @@ pub(super) async fn run(
             second_row.top() >= first.bottom() + px(4.),
             "color tags did not form two separate rows: first={first:?}, second={second_row:?}"
         );
-        for row in [0..4usize, 4..7usize] {
+        for row in [0..4usize, 4..8usize] {
             let first_in_row = theme_menus::bounds(handle, ("home-tag", row.start))?;
             let last_in_row = theme_menus::bounds(handle, ("home-tag", row.end - 1))?;
             ensure!(
@@ -116,8 +208,9 @@ pub(super) async fn run(
                         && (tag.right() - aligned.right()).abs() < px(1.)
                         && tag.left() >= previous_right
                         && tag.bottom() <= tags.bottom()
-                        && tag.size.height >= px(48.),
-                    "color tag tiles must be equal size and aligned across rows: tile={tag:?}, first={first:?}, column={aligned:?}"
+                        && (tag.size.height - px(48.)).abs() < px(1.)
+                        && tag.size.width <= px(160.),
+                    "color tag tiles must stay compact, equal size and aligned across rows: tile={tag:?}, first={first:?}, column={aligned:?}"
                 );
                 previous_right = tag.right();
             }
@@ -131,15 +224,22 @@ pub(super) async fn run(
             theme_menus::bounds(handle, ("home-recent-row", 0usize))?
                 .size
                 .height
-                <= px(76.),
-            "recent rows became wide cards"
+                <= px(44.),
+            "recent name and trailing path must fit a compact single-line row"
         );
         for index in 0..3usize {
             let row = theme_menus::bounds(handle, ("home-recent-row", index))?;
             let open = theme_menus::bounds(handle, ("home-recent-open", index))?;
+            let name = theme_menus::bounds(handle, ("home-recent-name", index))?;
+            let path = theme_menus::bounds(handle, ("home-recent-path", index))?;
             let time = theme_menus::bounds(handle, ("home-recent-time", index))?;
             ensure!(
                 row.right() <= recents.right()
+                    && name.left() >= open.left()
+                    && name.right() < path.left()
+                    && (name.center().y - path.center().y).abs() < px(1.)
+                    && path.size.width > px(0.)
+                    && path.right() <= open.right()
                     && open.right() <= time.left()
                     && time.right() <= row.right(),
                 "recent long path overflowed its row: row={row:?}, open={open:?}, time={time:?}, section={recents:?}"
@@ -156,9 +256,9 @@ pub(super) async fn run(
         }
         polish::capture(handle, &format!("home-{mode}-{width:.0}"), cx)?;
     }
-    completed.push(
-        "home-renders-seven-equal-tag-tiles-in-four-aligned-columns-then-drives-and-recents-at-900-and-1200",
-    );
+    completed
+        .push("home-renders-seven-colors-and-all-tags-in-four-aligned-columns-at-900-and-1200");
+    completed.push("recent-name-and-trailing-long-path-stay-on-one-line-before-the-timestamp");
 
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
     frames(handle, cx).await?;
@@ -283,6 +383,20 @@ pub(super) async fn run(
         "Home color tag did not resolve tagged items"
     );
     completed.push("home-select-all-recent-directory-and-color-tag-actions-work");
+
+    click(handle, "sidebar-home", cx)?;
+    home_ready(handle, entity, cx).await?;
+    click(handle, ("home-tag", 7usize), cx)?;
+    frames(handle, cx).await?;
+    click(handle, ("home-custom-tag", 0usize), cx)?;
+    wait(handle, entity, cx, "Home custom tag navigation", |this| {
+        this.page == Page::Files
+            && this.tab().pane().location
+                == Location::Collection(CollectionId::Tag(TagId("project-home".into())))
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    completed.push("home-all-tags-opens-existing-custom-tags-without-changing-assignments");
 
     click(handle, "sidebar-home", cx)?;
     home_ready(handle, entity, cx).await?;

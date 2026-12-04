@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "完成两列快捷键、复制标签、AI设置管控及此前脚本、首页和双语README，验收build15并提交推送",
+  "goal": "交付可审阅、可备份、可撤回的AI设置与完整设置定制",
+  "successEvidence": ["核心设置和迁移测试", "原生交互及真实进程重启", "浅深宽窄实际截图", "格式、Clippy、构建和文档校验", "build15原profile启动与远程HEAD读回"],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": ["任意设置或终端的AI写入", "全部手动设置日志重构", "日志自动清理", "正常安装包或公开发行"],
+  "scope": "settings terminalScripts shortcuts duplicate-tab AI schema4 home README evidence package push",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": ["schema迁移恢复", "确认后revision冲突", "壁纸离线回退", "多窗口未保存草稿"]
+}

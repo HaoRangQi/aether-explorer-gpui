@@ -12,10 +12,10 @@ use std::{
 pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Result<()> {
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
     let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version > 3 {
+    if version > 4 {
         return Err(AppError::new(
             AppErrorKind::Unsupported,
-            format!("Database schema {version} is newer than supported schema 3"),
+            format!("Database schema {version} is newer than supported schema 4"),
         ));
     }
     let fresh = version == 0;
@@ -33,7 +33,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         }
         connection.execute_batch(include_str!("schema-v1.sql"))?;
     }
-    if version < 3 {
+    if version < 4 {
         // 重建父表时不能级联清除 effects；提交前检查完整的外键关系。
         connection.pragma_update(None, "foreign_keys", false)?;
         // SQLite 写锁同时阻止不参与 Store 迁移锁的旧版进程写入。
@@ -41,14 +41,17 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         let locked_version: u32 =
             transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
         match locked_version {
-            1 | 2 => {
+            1..=3 => {
                 if !fresh && let Some(path) = path {
                     backup_schema(path, locked_version)?;
                 }
                 if locked_version == 1 {
                     transaction.execute_batch(include_str!("schema-v2.sql"))?;
                 }
-                transaction.execute_batch(include_str!("schema-v3.sql"))?;
+                if locked_version < 3 {
+                    transaction.execute_batch(include_str!("schema-v3.sql"))?;
+                }
+                transaction.execute_batch(include_str!("schema-v4.sql"))?;
                 let invalid: i64 = transaction.query_row(
                     "SELECT count(*) FROM pragma_foreign_key_check",
                     [],
@@ -60,7 +63,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
                     ));
                 }
             }
-            3 => {}
+            4 => {}
             _ => {
                 return Err(AppError::new(
                     AppErrorKind::Unsupported,

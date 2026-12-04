@@ -80,6 +80,10 @@ fn validate_paths(paths: &[PathBuf]) -> Result<()> {
 
 pub fn open(path: &Path) -> Result<()> {
     validate_paths(&[path.to_owned()])?;
+    #[cfg(feature = "test-support")]
+    if testing::record_open(path) {
+        return Ok(());
+    }
     let mut command = Command::new("/usr/bin/open");
     command.arg("--").arg(path);
     run(command)
@@ -271,7 +275,30 @@ pub fn preferred_languages() -> Result<Vec<String>> {
 pub mod testing {
     use super::*;
     type Launch = (Vec<PathBuf>, PathBuf);
+    static OPEN: std::sync::Mutex<Option<Vec<PathBuf>>> = std::sync::Mutex::new(None);
     static OPEN_WITH: std::sync::Mutex<Option<Vec<Launch>>> = std::sync::Mutex::new(None);
+
+    pub fn capture_open() {
+        *OPEN.lock().expect("open capture") = Some(Vec::new());
+    }
+    pub fn open_launches() -> Vec<PathBuf> {
+        OPEN.lock()
+            .expect("open capture")
+            .clone()
+            .unwrap_or_default()
+    }
+    pub fn stop_open_capture() {
+        *OPEN.lock().expect("open capture") = None;
+    }
+    pub(super) fn record_open(path: &Path) -> bool {
+        let mut capture = OPEN.lock().expect("open capture");
+        if let Some(launches) = capture.as_mut() {
+            launches.push(path.to_owned());
+            true
+        } else {
+            false
+        }
+    }
 
     pub fn capture_open_with() {
         *OPEN_WITH.lock().expect("open-with capture") = Some(Vec::new());

@@ -291,6 +291,14 @@ impl Explorer {
             .collect::<Vec<_>>();
         let entries = vec![
             MenuEntry {
+                id: 6,
+                title: self.t("复制标签", "Duplicate tab"),
+                enabled: available,
+                icon_path: None,
+                color_swatch: None,
+                children: vec![],
+            },
+            MenuEntry {
                 id: 1,
                 title: self.t("移到新窗口", "Move to new window"),
                 enabled: available && self.tabs.len() > 1,
@@ -342,6 +350,7 @@ impl Explorer {
             move |this, result, window, cx| match result {
                 Ok(Some(1)) => this.move_tab_to_new_window(id, window, cx),
                 Ok(Some(4)) => this.reopen_closed_tab(None, window, cx),
+                Ok(Some(6)) => this.duplicate_tab(id, window, cx),
                 Ok(Some(action)) => {
                     if let Some(record) = closed_tabs::parse_menu_action(action) {
                         this.reopen_closed_tab(Some(record), window, cx);

@@ -305,7 +305,6 @@ async fn related_dialogs(
 ) -> Result<()> {
     for (dialog, name) in [
         (Dialog::Provider, "provider"),
-        (Dialog::Help, "help"),
         (Dialog::Remote, "remote"),
         (Dialog::AI, "ai"),
         (Dialog::Extension, "extension"),

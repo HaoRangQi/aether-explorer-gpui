@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 5672,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/file-windows-final/profile/interaction-1796317162503",
+  "input": "Two native GPUI windows; dispatch_keystroke uses the macOS clipboard; dispatch_event drives application-local file dragging across windows; no OS dragging-session or hardware-pointer simulation",
+  "completed": [
+    "cross-window-cut-paste-preview-and-cancel-preserve-both-directories",
+    "cross-window-cut-paste-confirm-removes-source-and-preserves-destination-bytes",
+    "cross-window-application-file-drag-honors-move-preference-and-confirmation",
+    "cross-window-application-file-drag-ask-and-cancel-leave-source-intact",
+    "cross-window-application-file-drag-ask-move-uses-the-confirmed-task",
+    "both-window-watchers-refresh-after-moves-and-unrelated-files-remain-intact"
+  ],
+  "error": null
+}

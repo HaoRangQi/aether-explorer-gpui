@@ -42,6 +42,8 @@ pub fn choose_files(
     multiple: bool,
     extensions: &[&str],
 ) -> impl Future<Output = Result<Vec<PathBuf>>> + use<> {
+    #[cfg(feature = "test-support")]
+    let fixture = testing::NEXT_FILES.with(|next| next.borrow_mut().take());
     let panel = (|| -> Result<_> {
         let marker = super::main_thread()?;
         let panel = NSOpenPanel::openPanel(marker);
@@ -56,6 +58,10 @@ pub fn choose_files(
         Ok(panel)
     })();
     async move {
+        #[cfg(feature = "test-support")]
+        if let Some(files) = fixture {
+            return Ok(files);
+        }
         let panel = panel?;
         let selected = panel.clone();
         present(&panel, move |response| {
@@ -80,6 +86,8 @@ pub fn save_file(
     initial: Option<&Path>,
     name: &str,
 ) -> impl Future<Output = Result<Option<PathBuf>>> + use<> {
+    #[cfg(feature = "test-support")]
+    let fixture = testing::NEXT_SAVE.with(|next| next.borrow_mut().take());
     let panel = (|| -> Result<_> {
         let marker = super::main_thread()?;
         let panel = NSSavePanel::savePanel(marker);
@@ -91,6 +99,10 @@ pub fn save_file(
         Ok(panel)
     })();
     async move {
+        #[cfg(feature = "test-support")]
+        if let Some(path) = fixture {
+            return Ok(Some(path));
+        }
         let panel = panel?;
         let selected = panel.clone();
         present(&panel, move |response| {
@@ -138,6 +150,14 @@ pub mod testing {
     use objc2::rc::Retained;
     thread_local! {
         pub(super) static ACTIVE: RefCell<Option<Retained<NSSavePanel>>> = const { RefCell::new(None) };
+        pub(super) static NEXT_FILES: RefCell<Option<Vec<PathBuf>>> = const { RefCell::new(None) };
+        pub(super) static NEXT_SAVE: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    }
+    pub fn select_files_on_next_open(files: Vec<PathBuf>) {
+        NEXT_FILES.with(|next| *next.borrow_mut() = Some(files));
+    }
+    pub fn save_to_on_next_open(path: PathBuf) {
+        NEXT_SAVE.with(|next| *next.borrow_mut() = Some(path));
     }
     pub fn is_open() -> bool {
         ACTIVE.with(|active| active.borrow().is_some())

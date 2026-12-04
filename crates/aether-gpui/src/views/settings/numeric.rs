@@ -125,10 +125,16 @@ impl Explorer {
                     return;
                 };
                 match event {
-                    SliderEvent::Change(_) => state.update(cx, |state, _| state.dragging = true),
+                    SliderEvent::Change(_) => {
+                        this.ai_settings.drafts.insert(key);
+                        state.update(cx, |state, _| state.dragging = true);
+                    }
                     SliderEvent::Release(value) => {
+                        this.ai_settings.drafts.remove(key);
                         let value = value.end().round() as i32;
-                        if this.settings.number(key) != f64::from(value) {
+                        if !this.reconcile_settings_draft(cx)
+                            && this.settings.number(key) != f64::from(value)
+                        {
                             this.set_setting(key, value.into(), cx);
                         }
                         state.update(cx, |state, _| {

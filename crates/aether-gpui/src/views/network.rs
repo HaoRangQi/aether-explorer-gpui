@@ -70,6 +70,10 @@ impl Explorer {
         );
     }
     pub fn generate_ai(&mut self, cx: &mut Context<Self>) {
+        if self.ai_settings.scope {
+            self.generate_ai_settings(cx);
+            return;
+        }
         if let Some(plan) = self.ai_plan.take() {
             let confirmed = plan.confirm();
             let task_id = format!("ai:{}", uuid::Uuid::new_v4());
@@ -137,14 +141,12 @@ impl Explorer {
             cx.notify();
             return;
         }
-        let sources = self
-            .selected()
-            .iter()
-            .filter(|e| e.capabilities.rename)
-            .map(|e| e.path.clone())
-            .collect::<Vec<_>>();
+        let sources = self.ai_file_sources();
         if sources.is_empty() {
-            self.dialog_error = Some("请先选择需要整理的本地文件".into());
+            self.dialog_error = Some(self.t(
+                "请打开包含文件的本地目录，或选择需要整理的项目。",
+                "Open a local directory with files or select items to organize.",
+            ));
             cx.notify();
             return;
         }
@@ -168,8 +170,7 @@ impl Explorer {
                 let provider = providers
                     .iter()
                     .find(|p| p.id == active && p.enabled)
-                    .or_else(|| providers.iter().find(|p| p.enabled))
-                    .ok_or("请先在设置中添加 AI 提供商".to_string())?;
+                    .ok_or("请先在设置中选择已启用的 AI 提供商".to_string())?;
                 let inputs =
                     ApprovedInputs::capture(&sources, &targets).map_err(|e| e.to_string())?;
                 service

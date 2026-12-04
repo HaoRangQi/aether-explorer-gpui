@@ -2,8 +2,10 @@
 //! confirmation authorize the same core operations used by manual actions.
 mod plan;
 mod provider;
+mod settings;
 pub use plan::*;
 pub use provider::*;
+pub use settings::*;
 
 use crate::{
     AppError, AppErrorKind, CancelToken, Result,

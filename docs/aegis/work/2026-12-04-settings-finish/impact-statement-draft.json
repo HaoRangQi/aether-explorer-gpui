@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["core Settings/AI/Store/schema", "GPUI设置与AI窗口", "macOS壁纸和原生面板", "文档与开发包"],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "Settings 唯一配置源；导入脚本审阅；打开终端前确认；AI仅四类显示偏好，差异确认后事务提交"
+  ],
+  "compatBoundary": "旧profile字段与公开JSON合同保留；schema1/2/3一致性备份后升级4，旧二进制需独立恢复profile",
+  "nonGoals": ["全局手动设置日志", "自动清理可撤回记录与图像"]
+}

@@ -4,16 +4,11 @@ use crate::{app::*, state::Page, views::shortcut_rules};
 use gpui_kit::{prelude::*, *};
 
 actions!(aether, [DuplicateFiles, CopySelectedPaths]);
+mod bindings;
+pub(crate) use bindings::apply as apply_settings;
 
 pub fn register(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("cmd-t", NewTab, Some("Explorer")),
-        KeyBinding::new("cmd-down", OpenSelection, Some("FilePane")),
-        KeyBinding::new("delete", TrashFiles, Some("FilePane")),
-        KeyBinding::new("cmd-d", DuplicateFiles, Some("FilePane")),
-        KeyBinding::new("cmd-shift-c", CopySelectedPaths, Some("FilePane")),
-        KeyBinding::new("f5", Refresh, Some("Explorer")),
-    ]);
+    bindings::register(cx);
 }
 
 impl Explorer {

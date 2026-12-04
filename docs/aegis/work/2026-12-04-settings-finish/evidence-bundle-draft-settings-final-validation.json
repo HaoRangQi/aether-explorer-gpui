@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "settings-final-validation",
+  "type": "regression-and-native",
+  "source": "docs/evidence/ui-feedback.md",
+  "summary": "52 项原生检查、核心与迁移测试、GPUI 和平台测试、Clippy、格式及默认构建通过；build 15 沿原 profile 签名启动并实看，schema 4 与迁移备份已验证。文档入库与 Aegis 结构检查通过。",
+  "verifier": "root；原生 JSON 报告、实际截图、命令退出状态及 build 15 启动记录"
+}

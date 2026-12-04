@@ -348,6 +348,10 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
             handle.shell_group = true;
         }
         Action::Terminal { app, script: None } => {
+            #[cfg(feature = "test-support")]
+            if testing::TERMINAL_FIXTURE.load(std::sync::atomic::Ordering::SeqCst) {
+                return Ok(handle);
+            }
             let terminal = match app.as_str() {
                 "iTerm" => super::Terminal::Iterm,
                 "Warp" => super::Terminal::Warp,
@@ -429,6 +433,12 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
                     c
                 }
             };
+            #[cfg(feature = "test-support")]
+            if testing::TERMINAL_FIXTURE.load(std::sync::atomic::Ordering::SeqCst) {
+                // 原生回归运行同一份命令文件，只替代外部终端应用派发。
+                command = Command::new("/bin/zsh");
+                command.arg(&path);
+            }
             command
                 .current_dir(&plan.directory)
                 .stdin(Stdio::null())
@@ -454,6 +464,16 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
         }
     }
     Ok(handle)
+}
+
+#[cfg(feature = "test-support")]
+pub mod testing {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    pub(super) static TERMINAL_FIXTURE: AtomicBool = AtomicBool::new(false);
+
+    pub fn execute_command_files_without_terminal_app() {
+        TERMINAL_FIXTURE.store(true, Ordering::SeqCst);
+    }
 }
 
 fn terminal_application_path(value: &str) -> Result<Option<PathBuf>> {

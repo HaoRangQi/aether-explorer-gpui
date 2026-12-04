@@ -257,3 +257,18 @@
 | 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/20-checkpoint.md | 主题一致性 checkpoint |
 | 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/90-evidence.md | 主题一致性验收 |
 | 2026-12-03 | work | docs/aegis/work/2026-12-03-theme-coherence/99-reflection.md | 真实预览与视觉验收经验 |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/10-intent.md | 设置定制与终端脚本续作 intent |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/20-checkpoint.md | 设置定制与终端脚本续作 checkpoint |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/90-evidence.md | 设置定制与终端脚本续作 evidence |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/99-reflection.md | 设置定制与终端脚本续作 reflection |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/task-intent-draft.json | 设置定制与终端脚本续作 task intent draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/baseline-read-set-hint.json | 设置定制与终端脚本续作 baseline read-set hint |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/impact-statement-draft.json | 设置定制与终端脚本续作 impact statement draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/todo-checkpoint-draft.json | 设置定制与终端脚本续作 todo checkpoint draft |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/drift-check-draft.json | 设置定制与终端脚本续作 drift check draft |
+| 2026-12-04 | plan | docs/aegis/plans/2026-12-04-settings-finish.md | 设置定制续作 |
+| 2026-12-04 | decision | docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md | AI 设置审阅、事务备份与按字段撤回 |
+| 2026-12-04 | decision | docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md | 统一配置内的终端历史、脚本行与快捷键 |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/gate-input-pack.json | 2026-12-04-settings-finish gate input pack |
+| 2026-12-04 | work | docs/aegis/work/2026-12-04-settings-finish/proof-bundle.md | 2026-12-04-settings-finish proof bundle |
+| 2026-12-04 | artifact | docs/aegis/work/2026-12-04-settings-finish/evidence-bundle-draft-settings-final-validation.json | 2026-12-04-settings-finish evidence settings-final-validation |

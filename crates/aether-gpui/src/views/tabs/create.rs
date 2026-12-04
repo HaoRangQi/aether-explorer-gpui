@@ -1,6 +1,20 @@
 use super::*;
 
 impl Explorer {
+    pub(crate) fn duplicate_tab(&mut self, id: u64, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.can_transfer_tabs() {
+            return;
+        }
+        let Some(index) = self.tabs.iter().position(|tab| tab.id == id) else {
+            return;
+        };
+        let copy = crate::state::closed_tabs::ClosedTab::capture(0, &self.tabs[index]).restore();
+        tab_transfer::suspend(self.tab_mut());
+        self.tabs.insert(index + 1, copy);
+        self.active_tab = index + 1;
+        self.resume_tab(window, cx);
+    }
+
     pub(super) fn press_new_tab(&mut self, event: &MouseDownEvent) {
         if event.button == MouseButton::Left && event.click_count >= 2 {
             // 第二次按下即取消首击；按住第二击超过时限也不会多开标签。

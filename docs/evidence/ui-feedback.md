@@ -152,3 +152,68 @@ build 10 的字体列表漏接嵌套滚动隔离：同一个滚轮事件先移�
 Orca GUI 自动化两次读取窗口均返回 Accessibility 权限错误，期间权限查询显示已授权，未修改系统授权或通过其他身份执行窗口操作。单独的 Screen Recording 路径可用，已捕获并查看实际应用窗口。打包后的按钮操作未重跑；同一源码候选的 28 项原生交互报告继续作为行为证据。Downloads 的系统目录授权问题仍由原跟进项记录，本轮未验证其恢复。机器可读记录见[build 12 交付证据](ui-home-scroll-build12.json)。
 
 实现继续使用既有 Home、ScrollHandle 与 NewWindow 路径；双击计时收纳到独立 46 行模块，未新增依赖、数据库格式或窗口创建 owner。复杂度增量集中在交互回归；`home.rs` 从 761 行增至 801 行，仍归同一首页模块，本轮不追加布局抽象。架构与当前 `DESIGN.md` 对齐，未引入新的兼容或回退路径。
+
+## 磁贴缩小与双语 README（2026-12-04）
+
+按最新截图反馈继续缩小：首页磁贴统一高 48dp，整组最大宽 640dp，保持左对齐和四列 4＋3；色点从 22dp 减至 18dp，文字从 15dp 减至 13dp，圆角从 20dp 减至 16dp。[紧凑首页原生报告](ui-home-compact.json)6 项通过，实际查看浅色 1200dp 与深色 900×600。验收直接限制每块高度与最大宽度，同时检查上下逐列对齐和最近记录首行可见。
+
+根 README 改为中文项目首页，顶部链接完整 `README.en.md`，英文版提供返回中文入口。结构参考 Rustyfiles、Files、Spacedrive 的项目 README：产品简介、真实截图、功能、快速开始、快捷键、构建、数据、贡献和许可证。说明以当前脚本与源码为依据，保留开发预览阶段、独立 profile、跨卷复制保留源及按需远程／AI 请求的实际条件；中英 7 组 shell 示例一致，本地链接、HTML 图像、导航锚点与代码围栏检查通过。
+
+浅深截图由独立空 profile 的真实 GPUI 窗口生成，分别显式设置 light／dark，未编辑图像或使用日常文件内容：[浅色首页](../assets/readme/home-light.png)、[深色首页](../assets/readme/home-dark.png)。
+
+参考原文：<https://raw.githubusercontent.com/gelenmedya/rustyfiles/main/README.md>、<https://raw.githubusercontent.com/files-community/Files/main/.github/README.md>、<https://raw.githubusercontent.com/spacedriveapp/spacedrive/main/README.md>。本轮只借鉴文档组织，不沿用其平台、发布或性能声明。
+
+## 跨窗口文件移动实测（2026-12-04）
+
+用户追加的跨窗口移动已建立独立 `file-windows` 原生场景，复用真实窗口、文件行输入、系统剪贴板、操作预检／确认和共享任务。[最终报告](ui-file-windows.json)6 项通过：
+
+- 窗口 A 剪切、窗口 B 粘贴，预览及取消都不改变源或目标。
+- 再次粘贴并确认，`beta.txt` 源项消失，目标内容为原始 `beta fixture\n`。
+- 跨窗口应用内文件拖放遵循 `move` 偏好，确认后 `alpha.txt` 源项消失，目标字节一致。
+- `ask` 选择框取消后保留 `apricot.txt`，目标无新增。
+- 再次拖放，选择“移动到此处”并确认，`apricot.txt` 源项消失，目标字节一致。
+- 两侧 watcher 都更新；原目标 `child.txt` 内容保留，关闭测试创建的第二个窗口后只留原窗口。
+
+已查看[移动后的源窗口](ui-file-windows-captures/cross-window-file-source-after.png)与[目标窗口](ui-file-windows-captures/cross-window-file-target-after.png)。输入通过两个原生窗口的 `dispatch_keystroke` 与 `Window::dispatch_event`，不直接调用移动处理函数。该检查覆盖应用内跨窗口拖放，未模拟系统 NSDraggingSession 或硬件鼠标路径。
+
+首轮完成前 4 项后因 `drop-move` 没有测试定位点停止；在原按钮补齐既有 `ui_test::probe` 后，完整场景于 5.672 s 通过。文件移动逻辑未改动；测试 profile、源目标和失败轮次均留在独立 scratch。运行时输出一条 macOS `sandbox_extension_consume` 诊断，后续实际任务、文件字节、目录库存和窗口清理均通过。
+
+## 两列快捷键、复制标签与 AI 软件设置（2026-12-04）
+
+本轮最终首页为七色加“所有标签”的 4＋4 八磁贴；驱动器名称有默认胶囊底，最近名称与父路径同排省略。默认打开和打开方式均在成功后写入唯一最近记录，失败不记录。双语 README 的浅深截图已用独立空 profile 重新生成。
+
+快捷键卡片在 1100dp 及以上窗口两列、窄窗单列，支持录制、冲突提示、单项和全部恢复；终端名称及删除按钮合为同一胶囊。脚本改成逐行输入，允许空行、选择文件、独立勾选与删除，按启用顺序执行并保持全局开关和导入审阅。标签右键新增“复制标签”，在源右侧激活独立副本。
+
+AI 助手默认文件／选区，可切“软件设置”。只接受主题、字号、字重和 HTTP(S) 壁纸，预览不写入；确认后原子保存配置、公开快照、差异与资源引用，设置记录可导出和撤回。按字段撤回保留后来无关偏好，触及字段变化或 revision 过期则拒绝。设置历史入口在 AI 助手、操作历史和 AI 提供商页；记录保留在 profile，界面读取最近 100 条。
+
+| 最终原生报告 | 项数 | 直接验证 |
+| --- | --- | --- |
+| [首页](ui-home-eight.json) | 9 | 八磁贴等尺寸、宽窄浅深、驱动器胶囊、单行最近、清理与自定义标签 |
+| [打开方式与最近记录](ui-open-with-recents.json) | 11 | 默认／替代应用成功入列，失败不记录，级联、复制完整路径 |
+| [跨窗口文件移动](ui-file-windows.json) | 6 | 两窗口真实文件结果、取消和 watcher |
+| [快捷键／终端](ui-shortcuts-columns.json)及[重启](ui-shortcuts-reload.json) | 5＋1 | 录制替换原键、文本复制、冲突／恢复、双列／单列、终端删除和持久化 |
+| [逐行脚本](ui-terminal-scripts.json)及[重启](ui-terminal-scripts-reload.json) | 4＋1 | 添加／输入／选择／取消／删除，真实命令输出顺序、启停、空白和统一导出 |
+| [复制标签](ui-duplicate-tab.json) | 1 | 原生菜单取消／复制，新 ID、相同位置／视图和独立导航 |
+| [AI 设置](ui-ai-settings.json)及[重启](ui-ai-settings-reload.json) | 5＋1 | 无文件入口、真实 HTTP 请求、预览取消／失效、两窗／草稿／过期冲突、实际备份导出、离线壁纸撤回和恢复 |
+| [设置控件回归](ui-settings-controls-final.json) | 7 | 数值、颜色、保存／复位和保留策略；旧弹窗脚本路径由专属行场景取代 |
+| [提供商显式选择](ui-ai-provider-explicit.json) | 1 | 没有明确选择时不自动选第一个服务 |
+
+共 52 项，输入为真实 GPUI 窗口中的按键和鼠标事件，原生菜单使用既有 AppKit 测试钩子。保存面板打开和取消实际执行，写出路径通过隔离测试 fixture 提供，文件由生产原子写入链生成；没有调用真实外部 AI 服务。跨窗口系统拖放与硬件输入的边界见上一节。
+
+已查看[浅色两列快捷键](ui-settings-finish-captures/shortcut-card-light-1200.png)、[深色单列](ui-settings-finish-captures/shortcut-card-dark-900x600.png)、[终端胶囊](ui-settings-finish-captures/terminal-options-light.png)、[900px 脚本行](ui-settings-finish-captures/terminal-scripts-dark-900.png)、[AI 浅色差异](ui-settings-finish-captures/ai-settings-preview-light.png)、[深色设置记录](ui-settings-finish-captures/ai-settings-history-dark.png)和[窄窗滚动后的壁纸审阅](ui-settings-finish-captures/ai-settings-four-fields-scrolled-900.png)。
+
+验收中发现并修复三个界面问题：空白脚本输入的 label 与 placeholder 重叠，移除重复占位文字；四项 AI 差异让嵌套 flex 区压缩图片至零高度，改为对话框统一滚动并固定图片高度；AI 入口沿用旧文件范围限制，空收藏无法进入软件设置，改为允许打开助手、生成时分别校验作用域。每项均在失败候选保留后复验。壁纸 fixture 的非阻塞 socket 导致大图响应中断属于测试服务问题，切回阻塞 accepted socket 后完成下载与离线回退测试。
+
+核心 AI 7 项覆盖非法字段、事务故障注入、重复确认、撤回冲突、资源引用、v3 升级备份与 secret 引用脱敏；相关迁移与文件边界 39 项通过。GPUI 110 项、平台 24 项通过，未测覆盖率百分比。最终全工作区 all-targets／visual-test Clippy（`-D warnings`）与默认 features 构建通过；Rust 1.99.1 新 lint 提示的两处旧平台测试改为等价迭代／借用写法，平台 24 项复验通过。
+
+架构继续使用唯一 Settings；新增 core 计划／事务和 GPUI 审阅／资源 owner，删除旧硬编码 keymap、Help 弹窗和脚本卡片实现。`app.rs` 从 1306 降至 1290 行，`home.rs` 已降至 800 行以下；新生产模块最大 422 行。测试调度 `runner.rs` 从 794 到 808 行，仅增加场景注册；下次增加场景时可按入口分类拆注册。AI 内容 renderer 和原子事务为较长的单职责块，副作用与持久化已拆开，后续新增字段继续按这一边界扩展。
+
+设置记录不自动清理，崩溃前未提交图像可能留在资源目录；JSON 不携带图片。完整离线恢复需保存数据库和 `settings-wallpapers/`。这些实际边界及 schema 4 恢复已写入[实施决定](../aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)，未沿用旧提案中的全手动日志与自动清理承诺。
+
+## build 15 打包与恢复（2026-12-04）
+
+最终默认 features 的开发包为 `dist/Aether Explorer GPUI.app`，0.1.0 build 15、arm64、ad-hoc，未启用 visual-test。`codesign --verify --deep --strict`、`plutil -lint` 通过；当前原生进程 PID 40884、窗口 136657、1200×801，已查看[实际启动画面](ui-settings-finish-captures/build15-started.png)。收藏默认页与 AI 入口正常显示，stdout／stderr 均为空；交互验收使用同源码的上方原生报告。
+
+先精确核实 build 14 的 PID 91428、可执行路径与打开数据库，再只停止该应用。schema 3→4 前创建的 v3 备份 `integrity_check=ok`，备份中的原设置 payload 和 revision 与升级前完全一致；升级后同样保持 revision 74、Otty、浅色、中文、系统字体 14／400、网格 120% 与收藏启动偏好。未回写早先快照。
+
+build 14 保留为 `dist/Aether Explorer GPUI - before UI build15.app`；最终入口修复前的 build 15 另保留在 `dist/Aether Explorer GPUI - before final UI build15.app`。旧版本恢复需将 v3 备份放入独立 profile，并用 `AETHER_GPUI_DATA_DIR` 指向该恢复目录；不能让旧二进制打开 schema 4。精确本地包、profile、备份路径和校验结果见[机器记录](ui-settings-build15.json)。正常安装包、其他应用和全部旧开发包保留。

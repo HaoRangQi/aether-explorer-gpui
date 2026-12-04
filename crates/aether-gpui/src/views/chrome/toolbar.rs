@@ -384,7 +384,7 @@ impl Explorer {
                 IconButton::new(
                     "toolbar-ai-assistant",
                     icon("auto_awesome"),
-                    self.t("AI 文件助手", "AI assistant"),
+                    self.t("AI 助手", "AI assistant"),
                 )
                 .button_size(ButtonSize::ExtraSmall)
                 .disabled(!self.file_action_enabled(FileAction::AI))

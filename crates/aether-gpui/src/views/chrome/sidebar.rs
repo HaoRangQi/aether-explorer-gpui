@@ -52,6 +52,10 @@ impl SidebarState {
             .map(Vec::as_slice)
             .unwrap_or_default()
     }
+
+    pub(crate) fn custom_tags(&self) -> Vec<String> {
+        model::custom_tags(&self.tags)
+    }
 }
 
 impl Default for SidebarState {

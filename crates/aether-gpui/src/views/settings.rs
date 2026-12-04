@@ -17,6 +17,8 @@ mod maintenance;
 mod motion;
 mod numeric;
 mod presentation;
+mod scripts;
+mod shortcuts;
 mod text_edit;
 pub(crate) use text_edit::PreferenceEdit;
 mod theme_preview;
@@ -73,16 +75,7 @@ impl Explorer {
                         "多窗口",
                         "同时管理不同文件夹",
                         cx,
-                    ))
-                    .child(
-                        MaterialButton::new("shortcut-help")
-                            .variant(ButtonVariant::Tonal)
-                            .icon(icon("keyboard"))
-                            .child(tr("查看全部快捷键"))
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.show_dialog(Dialog::Help, window, cx)
-                            })),
-                    );
+                    ));
                 let scripts = self
                     .settings_group("terminal", "终端启动脚本", "Terminal startup scripts")
                     .child(self.setting_switch(
@@ -94,6 +87,7 @@ impl Explorer {
                     .child(self.render_script_settings(window, cx));
                 body = body
                     .child(crate::ui_test::probe("settings-card-features", features))
+                    .child(self.render_shortcut_settings(window, cx))
                     .child(crate::ui_test::probe("settings-card-scripts", scripts));
             }
             3 => {
@@ -109,13 +103,16 @@ impl Explorer {
                         Self::settings_surface().child(self.render_provider_settings(cx)),
                     ))
                     .child(
-                        self.settings_group("history", "AI 操作历史", "AI operation history")
+                        self.settings_group("history", "AI 文件操作历史", "AI file operation history")
                             .child(Self::settings_connected_rows().child(self.setting_slider(
                                 "aiOpsHistoryRetentionDays",
                                 "历史保留天数",
                                 window,
                                 cx,
                             ))),
+                    )
+                    .child(MaterialButton::new("settings-ai-history").variant(ButtonVariant::Tonal).icon(icon("history")).child(self.t("设置记录与回退", "Settings history and undo")).on_click(cx.listener(|this,_,window,cx| this.open_settings_history(window,cx))))
+                    .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("设置变更和备份保存在此 profile 中，不受文件历史保留天数影响。", "Settings changes and backups stay in this profile, independently of file history retention."))
                     );
             }
             5 => {

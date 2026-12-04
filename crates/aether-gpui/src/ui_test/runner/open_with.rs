@@ -413,6 +413,9 @@ pub(super) async fn run(
     completed.push("keyboard-left-returns-to-owner-and-right-reopens");
 
     // Consume the selected native handler without launching a user's editor.
+    let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
+    let alpha = aether_core::Location::Local(root.join("alpha.txt"));
+    store.remove_recents(std::slice::from_ref(&alpha))?;
     workspace::testing::capture_open_with();
     click(handle, ("open-with-option", 3000 + default), cx)?;
     wait(handle, entity, cx, "captured default launch", |_| {
@@ -424,6 +427,11 @@ pub(super) async fn run(
         launches == vec![(vec![root.join("alpha.txt")], options[default].path.clone())],
         "default action opened the wrong file/application: {launches:?}"
     );
+    wait(handle, entity, cx, "Open With file in recent items", |_| {
+        store.recents().is_ok_and(|items| items.contains(&alpha))
+    })
+    .await?;
+    completed.push("successful-open-with-records-the-opened-file-in-shared-recents");
     ensure!(
         inspect(handle, entity, cx, |this, _, _| !this.more_menu
             && this.open_with_menu.is_none()
@@ -480,8 +488,54 @@ pub(super) async fn run(
         workspace::testing::open_with_launches()[1] == (vec![root.join("beta.txt")], alternate.1),
         "alternate handler reused the old file or wrong application"
     );
+    let beta = aether_core::Location::Local(root.join("beta.txt"));
+    wait(
+        handle,
+        entity,
+        cx,
+        "alternate application file in recents",
+        |_| {
+            store
+                .recents()
+                .is_ok_and(|items| items.first() == Some(&beta) && items.contains(&alpha))
+        },
+    )
+    .await?;
     completed.push("right-click-cascade-opens-a-different-file-with-an-alternate-app");
     workspace::testing::stop_open_with_capture();
+
+    store.remove_recents(std::slice::from_ref(&beta))?;
+    right_click_file(handle, entity, "beta.txt", cx).await?;
+    hover(
+        handle,
+        ("file-menu-action", FileAction::OpenWith as usize),
+        cx,
+    )
+    .await?;
+    let invalid = inspect(handle, entity, cx, |this, _, _| {
+        this.open_with_applications
+            .iter()
+            .position(|app| app.is_default)
+    })?
+    .context("no default app for failure check")?;
+    entity.update(cx, |this, _| {
+        this.open_with_applications[invalid].path = root.join("not-installed.app");
+    });
+    click(handle, ("open-with-option", 3000 + invalid), cx)?;
+    wait(handle, entity, cx, "failed application launch", |this| {
+        this.error.is_some()
+    })
+    .await?;
+    ensure!(
+        !store.recents()?.contains(&beta)
+            && std::fs::read(root.join("beta.txt"))? == b"beta fixture\n",
+        "failed launch recorded or modified a file"
+    );
+    entity.update(cx, |this, cx| {
+        this.error = None;
+        cx.notify();
+    });
+    completed.push("failed-open-with-keeps-the-file-out-of-recents-and-preserves-its-data");
 
     right_click_file(handle, entity, "beta.txt", cx).await?;
     click(

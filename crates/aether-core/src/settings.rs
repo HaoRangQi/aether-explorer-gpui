@@ -1,6 +1,8 @@
 use crate::{AppError, AppErrorKind, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+pub mod shortcuts;
+pub mod terminals;
 
 pub const FILE_ZOOM_MIN: i32 = 70;
 pub const FILE_GRID_ZOOM_MIN: i32 = 50;
@@ -54,6 +56,8 @@ const FIELDS: &[&str] = &[
     "listCheckboxes",
     "contextMenuExtensions",
     "terminalApp",
+    "terminalOptions",
+    "shortcutOverrides",
     "terminalArgs",
     "terminalScripts",
     "customTerminalCommand",
@@ -132,7 +136,7 @@ impl Default for Settings {
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
             "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180},"listCheckboxes":true,"enablePermanentDelete":false,
-            "contextMenuExtensions":[],"terminalApp":"Terminal","terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
+            "contextMenuExtensions":[],"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
             "terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
             "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"language":"zh",
             "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
@@ -237,6 +241,8 @@ impl Settings {
             }
         }
         validate_list_columns(self)?;
+        shortcuts::validate(self)?;
+        terminals::validate(self)?;
         validate_nested(self)?;
         Ok(())
     }
@@ -736,7 +742,10 @@ fn validate_nested(settings: &Settings) -> Result<()> {
         }
     }
     for script in objects(settings, "terminalScripts", 128)? {
-        text(script, "script", 65536, true)?;
+        if !script.get("script").is_some_and(Value::is_string) {
+            return Err(invalid("Script command must be text"));
+        }
+        text(script, "script", 65536, false)?;
         boolean(script, "enabled", true)?;
         boolean(script, "pendingReview", false)?;
         if script.get("pendingReview").and_then(Value::as_bool) == Some(true)

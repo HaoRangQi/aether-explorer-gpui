@@ -256,12 +256,7 @@ impl Explorer {
                 "delete_forever",
                 trashable && selected.iter().all(|entry| entry.identity.is_some()),
             ),
-            (
-                AI,
-                self.t("AI 文件助手", "AI file assistant"),
-                "auto_awesome",
-                directory || local,
-            ),
+            (AI, self.t("AI 助手", "AI assistant"), "auto_awesome", true),
             (
                 History,
                 self.t("操作历史", "Operation history"),
@@ -556,7 +551,9 @@ impl Explorer {
                     scripts
                         .iter()
                         .filter(|s| s["enabled"] == true && s["pendingReview"] != true)
-                        .filter_map(|s| s["script"].as_str().map(str::to_owned)),
+                        .filter_map(|s| s["script"].as_str())
+                        .filter(|line| !line.trim().is_empty())
+                        .map(str::to_owned),
                 );
             }
         }
@@ -758,11 +755,17 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         self.job(
-            move || workspace::open_with(&paths, &application).map_err(|e| e.to_string()),
-            |this, result, _| {
-                if let Err(error) = result {
-                    this.error = Some(error);
+            move || {
+                workspace::open_with(&paths, &application).map_err(|e| e.to_string())?;
+                Ok(paths)
+            },
+            |this, result, cx| match result {
+                Ok(paths) => {
+                    for path in paths {
+                        this.remember_recent(Location::Local(path), cx);
+                    }
                 }
+                Err(error) => this.error = Some(error),
             },
             cx,
         );

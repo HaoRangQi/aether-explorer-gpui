@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 11285,
+  "fixture": "/Users/macos/Library/Application Support/orca/chat-scratch/7bc691934c8e355e8b92badf024b177c/ui-home-readme-20261204/settings-expansion/shortcuts-columns/profile/interaction-1796358746269",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "terminal-options-survive-switching-allow-removal-and-protect-system-terminal",
+    "shortcut-recorder-blocks-conflicting-actions-and-escape-cancels-without-saving",
+    "custom-shortcut-replaces-default-at-runtime-and-keeps-text-input-bindings",
+    "individual-and-all-shortcut-resets-restore-runtime-defaults-only",
+    "settings-card-is-scrollable-in-compact-dark-mode-and-exports-the-same-preferences"
+  ],
+  "error": null
+}
