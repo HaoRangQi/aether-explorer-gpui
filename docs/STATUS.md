@@ -1,19 +1,19 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-04。正常应用的已交付本地预览仍为 **0.1.0 build 8**，快捷传送另有独立签名的 **build 9 候选包**。设计分支的本地开发包已更新至 **0.1.0 build 20**，位于 `dist/Aether Explorer GPUI.app`，沿用隔离预览 profile。本轮新增目录 Cmd 单击新标签／双击新窗口、设置操作指南，修正菜单优先级与双栏移动箭头；保留 build 19 的 SMB、废纸篓恢复、排序、删除确认及此前终端、AI、首页和外置卷改进。默认包已启动并实看首页和操作指南，schema 4、revision 130 与完整设置保持。下文各轮测试数字保留对应候选和时间范围，产品整体迁移验收仍在进行。
+更新日期：2026-12-05。全部开发分支的提交历史已通过 `931f7e2` 汇入并推送至 `develop`，当前界面与源码以该分支为入口。正常应用的已交付本地预览仍为 **0.1.0 build 8**，快捷传送另有独立签名的 **build 9 候选包**。本地开发包为 **0.1.0 build 20**，位于 `dist/Aether Explorer GPUI.app`，沿用隔离预览 profile。build 20 新增目录 Cmd 单击新标签／双击新窗口、设置操作指南，修正菜单优先级与双栏移动箭头；保留 build 19 的 SMB、废纸篓恢复、排序、删除确认及此前终端、AI、首页和外置卷改进。默认包在该轮验收时已启动并实看首页和操作指南，schema 4、revision 130 与完整设置保持。本次分支归并没有重新打包或运行应用；下文各轮测试数字保留对应候选和时间范围，产品整体迁移验收仍在进行。
 
 ## 开发分支
 
-当前 UI 交付位于 `design/ui-demo-review-20261202`。build 20 对应包含本轮包记录的提交，可用 `git log -1 -- docs/evidence/ui-build20-package.json` 定位；此前交付提交已推送该分支：
+当前 UI 交付位于 `develop`，原设计分支及其他开发分支的历史均已包含。build 20 的交付提交为 `ee9a0cf`；各开发包对应历史如下：
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
-| build 20 | 包含 `ui-build20-package.json` 的提交 | 目录 Cmd 手势、操作指南、菜单顺序与双栏移动方向 |
+| build 20 | `ee9a0cf` | 目录 Cmd 手势、操作指南、菜单顺序与双栏移动方向 |
 | build 19 | `bf6dacf` | 十项文件操作与界面反馈、SMB 系统挂载 |
 | build 18 | `e5098e6` | 终端、粘贴撤销、AI 与外置卷等累计修复 |
 | build 15 | `c32925b` | 设置定制、逐行终端脚本与 AI 设置备份回退 |
 
-这条设计分支的交付记录独立于下述集成约定。
+2026-12-05 按用户“所有现存开发分支都合入 develop，其他开发分支可以消失”的要求归并。合并节点为 `931f7e2`，第一父提交保留旧 `develop` 的 `0ee9bf0`；合并提交 CI 全部成功，3 条开发分支已在本地和远端删除，两端仅保留 `master` 和 `develop`。完整分支尖端、CI 修复、校验和恢复方法见[分支治理记录](evidence/documentation-governance.md#2026-12-05全部开发分支归并)。
 
 2026-12-02起采用`master` / `develop`：
 
@@ -21,7 +21,7 @@
 - `develop`：日常集成分支，跟踪`origin/develop`。
 - 简单改动直接在`develop`进行；复杂任务再切`feature/*`或`fix/*`，验收后并回`develop`；准备稳定版本时再并回`master`。
 - 两分支创建时都锚定在`0ee9bf0`，该提交包含此前已经整合的GPUI功能；旧`gpui`本地及远端引用已在精确核对相同提交后删除。创建时远端只有`master`与`develop`，`origin/HEAD`及GitHub默认分支指向`master`。
-- 用户要求暂停性能任务并用新分支远程保存。本轮性能、Rustyfiles兼容改进、诊断、测试与恢复记录的备份入口为`backup/performance-checkpoint-20261202`，从`develop`的`0ee9bf0`切出；不并入`master`或`develop`。性能未完成项及恢复步骤见[检查点](aegis/work/2026-12-02-background-snapshots/20-checkpoint.md)。
+- 2026-12-02 曾按用户要求，将暂停的性能工作从 `0ee9bf0` 保存到 `backup/performance-checkpoint-20261202`，当时约定不并入主线。此次“全部归并”的新授权覆盖分支保留约定：性能检查点 `0a4e039` 已随完整历史进入 `develop`，仍可按该提交恢复。整体性能任务继续暂停，未完成项与恢复步骤见[检查点](aegis/work/2026-12-02-background-snapshots/20-checkpoint.md)。
 
 此前`main`、`feat/view-zoom`、`feat/tab-window-drag`及`feat/quick-transfer`中的提交都已被`0ee9bf0`包含。旧报告里的分支名仅是各自采样时的历史事实，不追改。GitHub Actions没有分支白名单，现有push与pull_request检查继续适用。Tauri仓库保持原状，正常应用未更新或重启。
 

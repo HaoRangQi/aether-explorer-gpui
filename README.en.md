@@ -54,7 +54,7 @@ You need macOS, [Xcode Command Line Tools](https://developer.apple.com/xcode/res
 Build the current development preview:
 
 ```sh
-git clone --branch design/ui-demo-review-20261202 https://github.com/HaoRangQi/aether-explorer-gpui.git
+git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
 cd aether-explorer-gpui
 ./scripts/run.sh
 ```
@@ -163,7 +163,7 @@ crates/
 └── aether-gpui              # UI, state, and native interaction checks
 ```
 
-`master` is the stable branch and `develop` is the integration branch. Use `feature/*` or `fix/*` for larger changes. The current UI preview is on the design branch used in the quick-start command. See the [design conventions](DESIGN.md) and [documentation index](docs/README.md) for implementation guidance.
+`master` is the stable branch. `develop` is the integration branch and contains the current UI preview. Use `feature/*` or `fix/*` for larger changes, then delete them after validation and integration into `develop`. See the [design conventions](DESIGN.md) and [documentation index](docs/README.md) for implementation guidance.
 
 Common checks:
 

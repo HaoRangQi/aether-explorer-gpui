@@ -1,6 +1,6 @@
 # 验证证据
 
-本目录保存有明确候选和时间边界的结果。截至 2026-12-04，正常应用仍为 **0.1.0 build 8**，另有未安装的 **build 9 独立候选**；设计分支的 **build 20 开发包**已签名、启动并实看，使用隔离预览 profile。整体交付和未关闭事项见 [STATUS](../STATUS.md)。旧报告中的 PID、配置 revision、绝对路径和“当前”只表示原采样时点。
+本目录保存有明确候选和时间边界的结果。截至 2026-12-05，全部开发历史已归入 `develop`。正常应用仍为 **0.1.0 build 8**，另有未安装的 **build 9 独立候选**；**build 20 开发包**在原交付轮次已签名、启动并实看，使用隔离预览 profile。分支归并、CI 和恢复方法见[治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；整体交付和未关闭事项见 [STATUS](../STATUS.md)。旧报告中的 PID、配置 revision、绝对路径和“当前”只表示原采样时点。
 
 ## build 20 开发包（2026-12-04）
 
@@ -136,7 +136,7 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 ## 保留规则
 
-[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为设计分支开发包 build 19。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
+[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为本地开发包 build 20。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 

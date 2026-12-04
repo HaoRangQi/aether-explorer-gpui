@@ -54,7 +54,7 @@ Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每�
 构建当前开发预览：
 
 ```sh
-git clone --branch design/ui-demo-review-20261202 https://github.com/HaoRangQi/aether-explorer-gpui.git
+git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
 cd aether-explorer-gpui
 ./scripts/run.sh
 ```
@@ -163,7 +163,7 @@ crates/
 └── aether-gpui              # 界面、状态与原生交互验收
 ```
 
-`master` 为稳定主线，`develop` 为日常集成入口；较大改动使用 `feature/*` 或 `fix/*` 分支。当前界面预览位于快速开始中指定的设计分支。技术约定见[设计文档](DESIGN.md)与[开发文档入口](docs/README.md)。
+`master` 为稳定主线，`develop` 为日常集成及当前界面预览入口；较大改动使用 `feature/*` 或 `fix/*` 分支，验收并入 `develop` 后删除。技术约定见[设计文档](DESIGN.md)与[开发文档入口](docs/README.md)。
 
 常用检查命令：
 
