@@ -739,7 +739,7 @@ pub(crate) struct FieldCacheStats {
     pub builds: u64,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct FieldCache {
     slots: [Option<Arc<GeometryField>>; 3],
     stats: FieldCacheStats,

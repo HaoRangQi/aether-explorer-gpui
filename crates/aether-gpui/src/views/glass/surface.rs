@@ -1,7 +1,14 @@
 //! 后台像素适配与 UI 线程动态纹理的唯一所有权。
 use anyhow::{Context as _, Result, ensure};
 use gpui_kit::{DevicePixels, DynamicTexture, Window, size};
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+};
 
 #[derive(Debug)]
 pub(crate) struct BgraFrame {
@@ -11,7 +18,16 @@ pub(crate) struct BgraFrame {
     pub bytes: Vec<u8>,
 }
 
-pub(crate) fn rgba_to_bgra(width: u32, height: u32, mut bytes: Vec<u8>) -> Result<BgraFrame> {
+pub(crate) fn rgba_to_bgra(width: u32, height: u32, bytes: Vec<u8>) -> Result<BgraFrame> {
+    rgba_to_bgra_with_check(width, height, bytes, &mut || Ok(()))
+}
+
+pub(crate) fn rgba_to_bgra_with_check(
+    width: u32,
+    height: u32,
+    mut bytes: Vec<u8>,
+    check: &mut impl FnMut() -> std::result::Result<(), &'static str>,
+) -> Result<BgraFrame> {
     ensure!(width > 0 && height > 0, "image dimensions must be positive");
     let row_bytes = (width as usize)
         .checked_mul(4)
@@ -23,7 +39,14 @@ pub(crate) fn rgba_to_bgra(width: u32, height: u32, mut bytes: Vec<u8>) -> Resul
         bytes.len() == length,
         "image byte length does not match dimensions"
     );
-    super::optics::rgba_to_bgra(&mut bytes);
+    check().map_err(anyhow::Error::msg)?;
+    for (row, pixels) in bytes.chunks_exact_mut(row_bytes).enumerate() {
+        if row % 16 == 0 {
+            check().map_err(anyhow::Error::msg)?;
+        }
+        super::optics::rgba_to_bgra(pixels);
+    }
+    check().map_err(anyhow::Error::msg)?;
     Ok(BgraFrame {
         width,
         height,
@@ -209,6 +232,168 @@ impl FrameGate {
     }
 }
 
+pub(crate) trait CohortTextures {
+    fn len(&self) -> usize;
+}
+impl CohortTextures for TextureGroup {
+    fn len(&self) -> usize {
+        self.len()
+    }
+}
+
+pub(crate) struct Cohort<G: CohortTextures> {
+    pub output: super::pipeline::CpuOutput,
+    textures: RefCell<Option<G>>,
+    attempted: Cell<bool>,
+}
+impl<G: CohortTextures> Cohort<G> {
+    pub fn new(output: super::pipeline::CpuOutput, textures: G) -> Self {
+        Self {
+            output,
+            textures: RefCell::new(Some(textures)),
+            attempted: Cell::new(false),
+        }
+    }
+    pub fn attempted(&self) -> bool {
+        self.attempted.get()
+    }
+    /// 显式撤下 backend owner；保留 scene lease 仍必须持有 CPU ticket。
+    pub fn remove(&self) {
+        self.textures.borrow_mut().take();
+    }
+}
+
+pub(crate) struct PaintSnapshot<G: CohortTextures> {
+    epoch: u64,
+    cancellation: Arc<AtomicU64>,
+    cohort: Option<Rc<Cohort<G>>>,
+    retired: Option<u64>,
+}
+impl<G: CohortTextures> Clone for PaintSnapshot<G> {
+    fn clone(&self) -> Self {
+        Self {
+            epoch: self.epoch,
+            cancellation: self.cancellation.clone(),
+            cohort: self.cohort.clone(),
+            retired: self.retired,
+        }
+    }
+}
+impl<G: CohortTextures> PaintSnapshot<G> {
+    pub fn new(
+        epoch: u64,
+        cancellation: Arc<AtomicU64>,
+        cohort: Option<Rc<Cohort<G>>>,
+        retired: Option<u64>,
+    ) -> Self {
+        Self {
+            epoch,
+            cancellation,
+            cohort,
+            retired,
+        }
+    }
+    pub fn request(&self) -> Option<&super::pipeline::Request> {
+        self.cohort.as_ref().map(|c| &c.output.request)
+    }
+    pub fn frame_index(&self, slot: usize) -> Option<usize> {
+        self.cohort
+            .as_ref()?
+            .output
+            .slots
+            .get(slot)
+            .copied()
+            .flatten()
+    }
+    /// 顺序与该表面的实际 foregrounds 一致；未使用的前景为 None。
+    pub fn min_contrasts(&self, slot: usize) -> Option<super::pipeline::ContrastMinima> {
+        self.cohort
+            .as_ref()?
+            .output
+            .min_contrasts
+            .get(slot)
+            .copied()
+            .flatten()
+    }
+    /// 根 painter 的每次真实 preflight/paint 调用；不借用 Explorer。
+    pub fn begin(&self, layout_matches: bool) -> PaintFrame<G> {
+        let current = self.cancellation.load(Ordering::Acquire) == self.epoch;
+        let expected = self.cohort.as_ref().map_or(1, |c| c.output.frames.len());
+        if current {
+            if let Some(cohort) = &self.cohort {
+                cohort.attempted.set(true);
+            }
+        }
+        let valid = current
+            && layout_matches
+            && self.cohort.as_ref().is_some_and(|c| {
+                c.output.generation == self.epoch
+                    && c.textures
+                        .borrow()
+                        .as_ref()
+                        .is_some_and(|g| g.len() == expected)
+            });
+        PaintFrame {
+            snapshot: self.clone(),
+            gate: Rc::new(RefCell::new(FrameGate::new(expected, valid))),
+        }
+    }
+}
+
+pub(crate) struct PaintFrame<G: CohortTextures> {
+    snapshot: PaintSnapshot<G>,
+    gate: Rc<RefCell<FrameGate>>,
+}
+impl<G: CohortTextures> Clone for PaintFrame<G> {
+    fn clone(&self) -> Self {
+        Self {
+            snapshot: self.snapshot.clone(),
+            gate: self.gate.clone(),
+        }
+    }
+}
+impl<G: CohortTextures> PaintFrame<G> {
+    pub fn record(&self, success: bool) {
+        self.gate.borrow_mut().record(success);
+    }
+    pub fn status(&self) -> PaintStatus {
+        if self.snapshot.cancellation.load(Ordering::Acquire) != self.snapshot.epoch {
+            self.gate.borrow_mut().record(false);
+        }
+        self.gate.borrow().status()
+    }
+    pub fn feedback(&self) -> PaintFeedback {
+        PaintFeedback {
+            epoch: self.snapshot.epoch,
+            painted: self.snapshot.cohort.as_ref().map(|c| c.output.generation),
+            retired: self.snapshot.retired,
+            status: self.status(),
+        }
+    }
+}
+impl PaintFrame<TextureGroup> {
+    pub fn texture(&self, index: usize) -> Option<DynamicTexture> {
+        if self.snapshot.cancellation.load(Ordering::Acquire) != self.snapshot.epoch {
+            return None;
+        }
+        self.snapshot
+            .cohort
+            .as_ref()?
+            .textures
+            .borrow()
+            .as_ref()?
+            .texture(index)
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct PaintFeedback {
+    pub epoch: u64,
+    pub painted: Option<u64>,
+    pub retired: Option<u64>,
+    pub status: PaintStatus,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -238,6 +423,20 @@ mod tests {
                 "{width}x{height}"
             );
         }
+    }
+
+    #[test]
+    fn bgra_checks_the_shared_deadline_before_and_every_sixteen_rows() {
+        let mut checks = 0;
+        let result = rgba_to_bgra_with_check(1, 64, vec![0; 256], &mut || {
+            checks += 1;
+            if checks == 3 { Err("deadline") } else { Ok(()) }
+        });
+        assert!(
+            result.is_err(),
+            "BGRA conversion must observe shared cancellation"
+        );
+        assert_eq!(checks, 3);
     }
 
     struct MockTexture(Rc<Cell<usize>>);
@@ -300,5 +499,62 @@ mod tests {
         let mut invalid = FrameGate::new(1, false);
         invalid.record(true);
         assert_eq!(invalid.status(), PaintStatus::Failed);
+    }
+
+    #[test]
+    fn paint_snapshot_tracks_real_attempts_stale_generation_and_explicit_scene_removal() {
+        struct Group(Rc<Cell<usize>>, usize);
+        impl CohortTextures for Group {
+            fn len(&self) -> usize {
+                self.1
+            }
+        }
+        impl Drop for Group {
+            fn drop(&mut self) {
+                self.0.set(self.0.get() + self.1);
+            }
+        }
+        use super::super::{
+            memory::MemoryLedger,
+            pipeline::{
+                CpuCache,
+                tests::{Fixture, admit},
+            },
+        };
+        let fixture = Fixture::new();
+        let ledger = MemoryLedger::new(8 * 1024 * 1024);
+        let output = admit(fixture.request(), CpuCache::default(), &ledger, 1)
+            .run()
+            .result
+            .unwrap();
+        let removed = Rc::new(Cell::new(0));
+        let cohort = Rc::new(Cohort::new(output, Group(removed.clone(), 2)));
+        let generation = Arc::new(AtomicU64::new(1));
+        let snapshot = PaintSnapshot::new(1, generation.clone(), Some(cohort.clone()), None);
+        assert!(!cohort.attempted());
+        let frame = snapshot.begin(true);
+        assert!(cohort.attempted(), "preflight is the retirement boundary");
+        frame.record(true);
+        assert_eq!(frame.status(), PaintStatus::Pending);
+        frame.record(true);
+        assert_eq!(frame.status(), PaintStatus::Ready);
+        frame.record(false);
+        assert_eq!(frame.status(), PaintStatus::Failed);
+        generation.store(2, Ordering::Release);
+        assert_eq!(snapshot.begin(true).status(), PaintStatus::Failed);
+        cohort.remove();
+        assert_eq!(
+            removed.get(),
+            2,
+            "close removes backend metadata while old scene leases remain"
+        );
+        assert!(
+            ledger.usage().bytes > 0,
+            "CPU resident lease must remain charged"
+        );
+        drop(frame);
+        drop(snapshot);
+        drop(cohort);
+        assert_eq!(ledger.usage().bytes, 0);
     }
 }

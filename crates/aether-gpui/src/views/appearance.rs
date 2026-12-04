@@ -67,6 +67,8 @@ impl ThumbnailKey {
 }
 #[derive(Default)]
 pub struct VisualAssets {
+    #[allow(dead_code)] // T06 接入实际表面后移除。
+    pub(crate) glass: super::glass::GlassState,
     application_icons: HashMap<PathBuf, Option<Arc<Image>>>,
     thumbnails: HashMap<ThumbnailKey, Option<Thumbnail>>,
     pending: HashSet<ThumbnailKey>,
