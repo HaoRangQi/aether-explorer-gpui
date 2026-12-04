@@ -1,4 +1,5 @@
 pub(crate) mod backdrop;
+pub(crate) mod integration;
 pub(crate) mod memory;
 pub(crate) mod optics;
 pub(crate) mod pipeline;
@@ -639,7 +640,9 @@ pub(crate) fn resolve_glass(input: GlassInputs) -> GlassDecision {
     }
 }
 
-use memory::{MemoryLedger, MemoryUsage, Reservation, WINDOW_CPU_LIMIT};
+#[cfg(any(test, feature = "visual-test"))]
+use memory::MemoryUsage;
+use memory::{MemoryLedger, Reservation, WINDOW_CPU_LIMIT};
 use pipeline::{
     Clock, Completion, CpuCache, Failure, RasterPlan, Request, SNAPSHOT_OVERHEAD, SystemClock, Work,
 };
@@ -903,9 +906,11 @@ impl<G: CohortTextures> GlassState<G> {
     pub fn phase(&self) -> WallpaperPhase {
         self.phase
     }
+    #[cfg(any(test, feature = "visual-test"))]
     pub fn memory_usage(&self) -> MemoryUsage {
         self.ledger.usage()
     }
+    #[cfg(test)]
     pub fn poll_deadline(&mut self) {
         if self.queue.running.is_some() && self.deadline.is_some_and(|d| self.clock.now() >= d) {
             self.phase = WallpaperPhase::ImageFailed;
@@ -992,6 +997,7 @@ impl GlassState<TextureGroup> {
             TextureGroup::create(window, frames, ledger)
         })
     }
+    #[cfg(feature = "visual-test")]
     pub fn texture_residency(&self) -> surface::Residency {
         self.textures.get()
     }

@@ -745,6 +745,7 @@ impl Explorer {
             .id("sidebar")
             .role(accesskit::Role::Navigation)
             .aria_label(self.t("侧边栏", "Sidebar"))
+            .relative()
             .on_key_down(|event, window, cx| {
                 if event.keystroke.modifiers.modified() {
                     return;
@@ -762,6 +763,9 @@ impl Explorer {
             .flex_col()
             .py_2()
             .gap_2()
+            .when(self.wallpaper_glass_mode(), |d| {
+                d.child(self.glass_probe(crate::views::glass::integration::Slot::Sidebar, 0))
+            })
             .child(
                 MaterialButton::new("settings")
                     .variant(ButtonVariant::Filled)

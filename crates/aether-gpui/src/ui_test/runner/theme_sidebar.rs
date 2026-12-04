@@ -2,6 +2,41 @@ use super::*;
 use crate::theme;
 use gpui_kit_material::{color::ColorRole, theme as material};
 
+fn accent_value(tree: &serde_json::Value, label: &str) -> Result<String> {
+    let nodes = tree["nodes"].as_object().context("AX tree has no nodes")?;
+    let prefix = format!("{label} · ");
+    let mut controls = nodes.values().filter(|node| {
+        node["aria"]["role"] == "Button"
+            && node["aria"]["label"]
+                .as_str()
+                .is_some_and(|name| name.starts_with(&prefix))
+    });
+    let control = controls
+        .next()
+        .context("accent color has no accessible control")?;
+    ensure!(
+        controls.next().is_none(),
+        "accent color control is ambiguous"
+    );
+    let mut values = control["children"]
+        .as_array()
+        .context("accent color has no accessible children")?
+        .iter()
+        .filter_map(|id| id.as_str().and_then(|id| nodes.get(id)))
+        .filter(|node| node["aria"]["role"] == "Label");
+    let value = values
+        .next()
+        .context("accent color has no accessible value label")?;
+    ensure!(
+        values.next().is_none(),
+        "accent color value label is ambiguous"
+    );
+    value["aria"]["label"]
+        .as_str()
+        .context("accent color exposes no value text")
+        .map(str::to_owned)
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -50,8 +85,11 @@ pub(super) async fn run(
                 "accent picker retained the previous theme after selecting {seed:x}"
             );
             category_settings::reveal_setting(handle, 0, "settings-color-accentColor", cx)?;
+            let accent_label = inspect(handle, entity, cx, |this, _, _| {
+                this.t("自定义强调色", "Custom accent")
+            })?;
             ensure!(
-                settings_controls::visible_value(handle, "settings-color-value-accentColor", cx)?
+                accent_value(&settings_controls::ax_tree(handle, cx)?, &accent_label)?
                     == format!("#{seed:06X}"),
                 "accent picker still displays the previous theme after selecting {seed:x}"
             );
@@ -182,4 +220,32 @@ pub(super) async fn reload(
     polish::capture(handle, "theme-after-process-restart", cx)?;
     completed.push("saved-theme-restores-on-process-restart");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[::core::prelude::v1::test]
+    fn release_ax_reads_the_named_controls_actual_value_without_debug_provenance() {
+        let tree = json!({"nodes": {
+            "a": {"aria": {"role": "Button", "label": "Custom accent · #789262"}, "children": ["b"]},
+            "b": {"aria": {"role": "Label", "label": "#789262"}},
+            "c": {"aria": {"role": "Label", "label": "#ABCDEF"}}
+        }});
+        assert_eq!(accent_value(&tree, "Custom accent").unwrap(), "#789262");
+    }
+
+    #[::core::prelude::v1::test]
+    fn named_accent_rejects_a_missing_or_ambiguous_real_value_label() {
+        let mut tree = json!({"nodes": {
+            "a": {"aria": {"role": "Button", "label": "Custom accent · #789262"}, "children": []},
+            "b": {"aria": {"role": "Label", "label": "#789262"}},
+            "c": {"aria": {"role": "Label", "label": "#ABCDEF"}}
+        }});
+        assert!(accent_value(&tree, "Custom accent").is_err());
+        tree["nodes"]["a"]["children"] = json!(["b", "c"]);
+        assert!(accent_value(&tree, "Custom accent").is_err());
+    }
 }

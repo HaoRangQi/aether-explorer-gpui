@@ -18,6 +18,7 @@ pub(crate) struct BgraFrame {
     pub bytes: Vec<u8>,
 }
 
+#[cfg(any(test, feature = "visual-test"))]
 pub(crate) fn rgba_to_bgra(width: u32, height: u32, bytes: Vec<u8>) -> Result<BgraFrame> {
     rgba_to_bgra_with_check(width, height, bytes, &mut || Ok(()))
 }
@@ -306,6 +307,7 @@ impl<G: CohortTextures> PaintSnapshot<G> {
             .flatten()
     }
     /// 顺序与该表面的实际 foregrounds 一致；未使用的前景为 None。
+    #[cfg(any(test, feature = "visual-test"))]
     pub fn min_contrasts(&self, slot: usize) -> Option<super::pipeline::ContrastMinima> {
         self.cohort
             .as_ref()?

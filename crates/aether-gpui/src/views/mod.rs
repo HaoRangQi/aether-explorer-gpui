@@ -10,8 +10,6 @@ pub mod file_actions;
 pub(crate) mod file_tasks;
 pub(crate) mod file_trays;
 pub mod files;
-// T01 先验证纯状态；T06/T07 接入窗口 owner 后移除此局部豁免。
-#[allow(dead_code)]
 pub(crate) mod glass;
 pub(crate) mod home;
 pub mod interaction;
@@ -56,6 +54,7 @@ impl Render for Explorer {
             crate::app::startup_trace("first frame rendered");
         }
         self.update_window_effects(window, cx);
+        self.prepare_glass(window, cx);
         window.set_rem_size(crate::theme::text_size(14.));
         let content = match self.page {
             Page::Home => self.render_home(window, cx),
@@ -69,6 +68,7 @@ impl Render for Explorer {
             .key_context("Explorer")
             .track_focus(&self.workspace_focus)
             .size_full()
+            .relative()
             .flex()
             .flex_col()
             .bg(self.workspace_fill())
@@ -305,15 +305,25 @@ impl Render for Explorer {
                     cx.notify();
                 }
             }))
-            .when_some(self.assets.wallpaper.clone(), |d, path| {
-                d.child(
-                    img(path)
-                        .absolute()
-                        .size_full()
-                        .object_fit(ObjectFit::Cover)
-                        .opacity(0.18),
-                )
-            })
+            .when_some(
+                self.assets
+                    .wallpaper
+                    .clone()
+                    .filter(|_| !self.wallpaper_glass_mode()),
+                |d, path| {
+                    d.child(
+                        img(path)
+                            .absolute()
+                            .size_full()
+                            .object_fit(ObjectFit::Cover)
+                            .opacity(0.18),
+                    )
+                },
+            )
+            .when(
+                self.wallpaper_glass_mode() || self.assets.glass.needs_cleanup_frame(),
+                |d| d.child(self.glass_decoration(cx)),
+            )
             .child(self.tab_input_layer(cx))
             .on_key_down(cx.listener(|_, event: &KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape"
@@ -337,13 +347,21 @@ impl Render for Explorer {
                     })
                     .child(
                         div()
+                            .relative()
                             .flex()
                             .flex_col()
                             .flex_1()
                             .min_w_0()
                             .overflow_hidden()
                             .rounded(px(28.))
-                            .bg(crate::theme::tokens().panel)
+                            .when(
+                                self.wallpaper_glass_mode() && self.page == Page::Files,
+                                |d| d.child(self.glass_panel_probe()),
+                            )
+                            .when(
+                                !self.wallpaper_glass_mode() || self.page != Page::Files,
+                                |d| d.bg(crate::theme::tokens().panel),
+                            )
                             .when(self.page == Page::Files, |d| {
                                 d.child(self.render_toolbar(window, cx))
                             })
@@ -354,6 +372,10 @@ impl Render for Explorer {
                                     .flex_col()
                                     .flex_1()
                                     .min_h_0()
+                                    .when(
+                                        self.wallpaper_glass_mode() && self.page == Page::Files,
+                                        |d| d.bg(crate::theme::tokens().panel),
+                                    )
                                     .child(content)
                                     .children(self.render_notice(cx)),
                             )

@@ -17,6 +17,26 @@ use std::{
 
 mod file_icons;
 
+fn native_glass_requested(settings: &aether_core::Settings) -> bool {
+    settings.bool("enableLiquidGlass") && settings.liquid_glass_source() == "native"
+}
+
+#[cfg(test)]
+mod glass_tests {
+    use super::*;
+
+    #[::core::prelude::v1::test]
+    fn wallpaper_request_never_enables_the_native_backend() {
+        let mut settings = aether_core::Settings::default();
+        settings.set("enableLiquidGlass", true.into()).unwrap();
+        assert!(native_glass_requested(&settings));
+        settings
+            .set("liquidGlassSource", "wallpaper".into())
+            .unwrap();
+        assert!(!native_glass_requested(&settings));
+    }
+}
+
 fn media_extension(extension: &str) -> bool {
     matches!(
         extension,
@@ -67,8 +87,9 @@ impl ThumbnailKey {
 }
 #[derive(Default)]
 pub struct VisualAssets {
-    #[allow(dead_code)] // T06 接入实际表面后移除。
     pub(crate) glass: super::glass::GlassState,
+    pub(crate) glass_ui: super::glass::integration::GlassUi,
+    pub(crate) glass_policy: super::glass::GlassSystemPolicy,
     application_icons: HashMap<PathBuf, Option<Arc<Image>>>,
     thumbnails: HashMap<ThumbnailKey, Option<Thumbnail>>,
     pending: HashSet<ThumbnailKey>,
@@ -323,7 +344,7 @@ impl Explorer {
     pub fn update_window_effects(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let revision = (
             self.settings.string("mode").to_owned(),
-            self.settings.bool("enableLiquidGlass"),
+            native_glass_requested(&self.settings),
             false,
         );
         if self.assets.native_revision.as_ref() == Some(&revision) {
@@ -331,6 +352,8 @@ impl Explorer {
         }
         if let Ok(system) = aether_platform_macos::appearance::system_appearance() {
             self.assets.reduced_motion = system.reduce_motion;
+            self.assets.glass_policy.reduce_transparency = system.reduce_transparency;
+            self.assets.glass_policy.reduce_motion = system.reduce_motion;
             if cx.reduce_motion() != system.reduce_motion {
                 let reduce_motion = system.reduce_motion;
                 cx.defer(move |cx| cx.set_reduce_motion(reduce_motion));

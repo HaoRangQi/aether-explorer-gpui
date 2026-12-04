@@ -4,8 +4,8 @@ use super::{
     backdrop::{Backdrop, BackdropSpec, WallpaperSource},
     memory::Reservation,
     optics::{
-        FieldCache, FieldSpec, Grade, Image, LensBounds, MAX_SLOT_SAMPLES, build_field_with_check,
-        contrast,
+        FieldCache, FieldSpec, GeometryField, Grade, Image, LensBounds, MAX_SLOT_SAMPLES,
+        build_field_with_check, contrast,
     },
     surface::{BgraFrame, rgba_to_bgra_with_check},
 };
@@ -18,6 +18,8 @@ use std::{
 };
 
 pub(crate) const SOFT_DEADLINE: Duration = Duration::from_millis(250);
+// 为整组三个表面的采样与全像素对比度扫描保留 250 ms 预算。
+pub(crate) const MAX_RASTER_SCALE: f64 = 1.0;
 pub(crate) const SNAPSHOT_OVERHEAD: usize = 64 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,12 +54,14 @@ pub(crate) struct RequestKey {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Foregrounds {
     colors: [[f64; 4]; 3],
+    regions: [Option<LensBounds>; 3],
     len: usize,
 }
 impl Foregrounds {
     pub fn new(colors: &[[f64; 4]]) -> Result<Self, Failure> {
         let mut result = Self {
             colors: [[0.0; 4]; 3],
+            regions: [None; 3],
             len: colors.len(),
         };
         if colors.is_empty()
@@ -71,6 +75,29 @@ impl Foregrounds {
         }
         result.colors[..colors.len()].copy_from_slice(colors);
         Ok(result)
+    }
+    /// 使用同帧布局记录的可见区域；零面积明确表示已被 mask 完全裁掉。
+    pub fn within(mut self, regions: &[LensBounds]) -> Result<Self, Failure> {
+        if regions.len() != self.len
+            || regions.iter().any(|region| {
+                ![
+                    region.origin.x,
+                    region.origin.y,
+                    region.size.x,
+                    region.size.y,
+                ]
+                .into_iter()
+                .all(f64::is_finite)
+                    || region.size.x < 0.0
+                    || region.size.y < 0.0
+            })
+        {
+            return Err(Failure::ImageFailed);
+        }
+        for (target, region) in self.regions.iter_mut().zip(regions) {
+            *target = Some(*region);
+        }
+        Ok(self)
     }
 }
 
@@ -210,6 +237,16 @@ pub(crate) struct WorkCheck {
     clock: Arc<dyn Clock>,
 }
 impl WorkCheck {
+    #[cfg(feature = "visual-test")]
+    fn trace(&self, stage: &str) {
+        eprintln!(
+            "AETHER_GLASS_STAGE generation={} stage={stage} elapsed_ms={}",
+            self.id,
+            SOFT_DEADLINE
+                .saturating_sub(self.deadline.saturating_duration_since(self.clock.now()))
+                .as_millis()
+        );
+    }
     pub fn poll(&self) -> Result<(), Failure> {
         if self.generation.load(Ordering::Acquire) != self.id {
             return Err(Failure::Cancelled);
@@ -239,7 +276,7 @@ impl RasterPlan {
         let start = if reduced {
             0.5
         } else {
-            request.backing_scale.min(2.0)
+            request.backing_scale.min(MAX_RASTER_SCALE)
         };
         let mut backdrop = BackdropSpec {
             scale: start,
@@ -391,7 +428,9 @@ pub(crate) struct CpuOutput {
     pub request: Request,
     pub frames: Vec<BgraFrame>,
     pub slots: [Option<usize>; 3],
+    #[cfg(test)]
     pub grades: [Option<Grade>; 3],
+    #[cfg(any(test, feature = "visual-test"))]
     pub min_contrasts: [Option<ContrastMinima>; 3],
     pub cache: CpuCache,
     _frames_ticket: Reservation,
@@ -464,6 +503,8 @@ impl Work {
         mut self,
         decode: impl FnOnce(&WallpaperSource, &WorkCheck) -> Result<Arc<Image>, &'static str>,
     ) -> Result<CpuOutput, Failure> {
+        #[cfg(feature = "visual-test")]
+        self.check.trace("start");
         self.check.poll()?;
         let decoded = if let Some(decoded) = self
             .cache
@@ -497,6 +538,8 @@ impl Work {
                 _ticket: ticket,
             })
         };
+        #[cfg(feature = "visual-test")]
+        self.check.trace("decoded");
         if !self.reservation.shrink_to(self.plan.after_decode) {
             return Err(Failure::OverBudget);
         }
@@ -522,6 +565,8 @@ impl Work {
                 _ticket: ticket,
             })
         };
+        #[cfg(feature = "visual-test")]
+        self.check.trace("backdrop");
         self.check.poll()?;
         let mut fields = FieldCache::default();
         let mut field_tickets = [None, None, None];
@@ -551,6 +596,8 @@ impl Work {
             field_tickets[i] = Some(ticket);
             self.check.poll()?;
         }
+        #[cfg(feature = "visual-test")]
+        self.check.trace("fields");
         let b = &backdrop.backdrop;
         let image = &b.image;
         let row_bytes = image.width.checked_mul(4).ok_or(Failure::OverBudget)?;
@@ -577,8 +624,12 @@ impl Work {
             },
             &self.check,
         )?);
+        #[cfg(feature = "visual-test")]
+        self.check.trace("root-bgra");
         let mut slots = [None; 3];
+        #[cfg(test)]
         let mut grades = [None; 3];
+        #[cfg(any(test, feature = "visual-test"))]
         let mut min_contrasts = [None; 3];
         for i in 0..3 {
             self.check.poll()?;
@@ -589,12 +640,14 @@ impl Work {
             let field = fields.get(i, spec).ok_or(Failure::ImageFailed)?;
             let mut accepted = None;
             for candidate in 0..8 {
+                #[cfg(feature = "visual-test")]
+                self.check.trace(&format!("slot-{i}-candidate-{candidate}"));
                 self.check.poll()?;
                 let grade = Grade {
                     alpha: slot.grade.alpha + (1.0 - slot.grade.alpha) * candidate as f64 / 7.0,
                     ..slot.grade
                 };
-                let image = b
+                let mut image = b
                     .render_lens_with_check(
                         slot.bounds,
                         &field,
@@ -603,13 +656,19 @@ impl Work {
                         &mut || self.check.stage(),
                     )
                     .map_err(Failure::from_stage)?;
+                #[cfg(feature = "visual-test")]
+                self.check.trace(&format!("slot-{i}-sampled-{candidate}"));
+                composite_lens_onto_backdrop(&mut image, b, slot.bounds, &self.check)?;
                 let minima = minimum_contrasts_with_check(
                     &image,
+                    &field,
                     b,
                     slot.bounds,
                     slot.foregrounds,
                     &self.check,
                 )?;
+                #[cfg(feature = "visual-test")]
+                self.check.trace(&format!("slot-{i}-contrasts-{candidate}"));
                 if readable(&minima) {
                     accepted = Some((image, grade, minima));
                     break;
@@ -618,10 +677,16 @@ impl Work {
                     break;
                 }
             }
-            let (image, grade, minima) = accepted.ok_or(Failure::Readability)?;
+            let (image, _grade, _minima) = accepted.ok_or(Failure::Readability)?;
             slots[i] = Some(frames.len());
-            grades[i] = Some(grade);
-            min_contrasts[i] = Some(minima);
+            #[cfg(test)]
+            {
+                grades[i] = Some(_grade);
+            }
+            #[cfg(any(test, feature = "visual-test"))]
+            {
+                min_contrasts[i] = Some(_minima);
+            }
             frames.push(convert(image, &self.check)?);
             self.check.poll()?;
         }
@@ -638,7 +703,9 @@ impl Work {
             request: self.request,
             frames,
             slots,
+            #[cfg(test)]
             grades,
+            #[cfg(any(test, feature = "visual-test"))]
             min_contrasts,
             cache: CpuCache {
                 decoded: Some(decoded),
@@ -656,8 +723,40 @@ fn readable(minima: &ContrastMinima) -> bool {
     minima.iter().flatten().all(|minimum| *minimum >= 4.5)
 }
 
+fn composite_lens_onto_backdrop(
+    image: &mut Image,
+    backdrop: &Backdrop,
+    bounds: LensBounds,
+    check: &WorkCheck,
+) -> Result<(), Failure> {
+    check.poll()?;
+    for y in 0..image.height {
+        if y % 16 == 0 {
+            check.poll()?;
+        }
+        for x in 0..image.width {
+            let i = (y * image.width + x) * 4;
+            if image.rgba[i + 3] == 255 {
+                continue;
+            }
+            let coverage = image.rgba[i + 3] as f64 / 255.0;
+            // ceil 后的纹理铺满真实 bounds，边缘也必须取同一窗口像素中心的 B。
+            let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
+            let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
+            for channel in 0..3 {
+                image.rgba[i + channel] = (image.rgba[i + channel] as f64 * coverage
+                    + backdrop.sample_window(wx, wy, channel) * 255.0 * (1.0 - coverage))
+                    .round() as u8;
+            }
+            image.rgba[i + 3] = 255;
+        }
+    }
+    check.poll()
+}
+
 fn minimum_contrasts_with_check(
     image: &Image,
+    field: &GeometryField,
     backdrop: &Backdrop,
     bounds: LensBounds,
     foregrounds: Foregrounds,
@@ -670,15 +769,39 @@ fn minimum_contrasts_with_check(
             check.poll()?;
         }
         for x in 0..image.width {
+            // 圆角外的同源 B 不承载该表面前景；所有非零 AA coverage 仍逐像素检查。
+            if field.coverage(y * image.width + x) <= 0.0 {
+                continue;
+            }
             let i = (y * image.width + x) * 4;
-            let coverage = image.rgba[i + 3] as f64 / 255.0;
-            let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
-            let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
-            let background = std::array::from_fn(|ch| {
-                image.rgba[i + ch] as f64 / 255.0 * coverage
-                    + backdrop.sample_window(wx, wy, ch) * (1.0 - coverage)
-            });
+            let background = if image.rgba[i + 3] == 255 {
+                std::array::from_fn(|ch| image.rgba[i + ch] as f64 / 255.0)
+            } else {
+                let coverage = image.rgba[i + 3] as f64 / 255.0;
+                let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
+                let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
+                std::array::from_fn(|ch| {
+                    image.rgba[i + ch] as f64 / 255.0 * coverage
+                        + backdrop.sample_window(wx, wy, ch) * (1.0 - coverage)
+                })
+            };
             for (index, color) in foregrounds.colors[..foregrounds.len].iter().enumerate() {
+                if let Some(region) = foregrounds.regions[index] {
+                    let texel_x = bounds.size.x / image.width as f64;
+                    let texel_y = bounds.size.y / image.height as f64;
+                    let wx = bounds.origin.x + (x as f64 + 0.5) * texel_x;
+                    let wy = bounds.origin.y + (y as f64 + 0.5) * texel_y;
+                    // 线性过滤中，一个 texel 会影响中心两侧各一整个 texel 的前景。
+                    if region.size.x == 0.0
+                        || region.size.y == 0.0
+                        || wx + texel_x <= region.origin.x
+                        || wx - texel_x >= region.origin.x + region.size.x
+                        || wy + texel_y <= region.origin.y
+                        || wy - texel_y >= region.origin.y + region.size.y
+                    {
+                        continue;
+                    }
+                }
                 let foreground = std::array::from_fn(|ch| {
                     color[ch] * color[3] + background[ch] * (1.0 - color[3])
                 });
@@ -688,6 +811,14 @@ fn minimum_contrasts_with_check(
         }
     }
     check.poll()?;
+    for (index, minimum) in minima[..foregrounds.len].iter().enumerate() {
+        if minimum.is_none()
+            && foregrounds.regions[index]
+                .is_none_or(|region| region.size.x > 0.0 && region.size.y > 0.0)
+        {
+            return Err(Failure::ImageFailed);
+        }
+    }
     Ok(minima)
 }
 
@@ -829,6 +960,127 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn product_lens_uploads_opaque_pixels_composited_at_its_actual_window_centers() {
+        let fixture = Fixture::new();
+        let ledger = MemoryLedger::new(8 * 1024 * 1024);
+        let request = fixture.request();
+        let output = admit(request.clone(), CpuCache::default(), &ledger, 1)
+            .run()
+            .result
+            .unwrap();
+        let slot = request.slots[0].unwrap();
+        let mut cache = output.cache.clone();
+        let field = cache
+            .fields
+            .get(
+                0,
+                FieldSpec::new(
+                    slot.bounds.size.x,
+                    slot.bounds.size.y,
+                    slot.radius,
+                    slot.range,
+                    1.0,
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        let backdrop = &cache.backdrop.as_ref().unwrap().backdrop;
+        let raw = backdrop
+            .render_lens_with_check(
+                slot.bounds,
+                &field,
+                slot.dispersion,
+                output.grades[0].unwrap(),
+                &mut || Ok(()),
+            )
+            .unwrap();
+        let frame = &output.frames[output.slots[0].unwrap()];
+        assert!(
+            raw.rgba
+                .chunks_exact(4)
+                .any(|pixel| pixel[3] > 0 && pixel[3] < 255)
+        );
+        for y in 0..raw.height {
+            for x in 0..raw.width {
+                let i = (y * raw.width + x) * 4;
+                let coverage = raw.rgba[i + 3] as f64 / 255.0;
+                let wx =
+                    slot.bounds.origin.x + (x as f64 + 0.5) / raw.width as f64 * slot.bounds.size.x;
+                let wy = slot.bounds.origin.y
+                    + (y as f64 + 0.5) / raw.height as f64 * slot.bounds.size.y;
+                assert_eq!(
+                    frame.bytes[i + 3],
+                    255,
+                    "straight-alpha interpolation must not reapply coverage"
+                );
+                for channel in 0..3 {
+                    let expected = (raw.rgba[i + channel] as f64 * coverage
+                        + backdrop.sample_window(wx, wy, channel) * 255.0 * (1.0 - coverage))
+                        .round() as u8;
+                    assert_eq!(
+                        frame.bytes[i + 2 - channel],
+                        expected,
+                        "pixel {x},{y}, channel {channel}"
+                    );
+                }
+            }
+        }
+        let check = WorkCheck {
+            generation: Arc::new(AtomicU64::new(1)),
+            id: 1,
+            deadline: Instant::now() + SOFT_DEADLINE,
+            clock: Arc::new(SystemClock),
+        };
+        let mut rgba = frame.bytes.clone();
+        super::super::optics::rgba_to_bgra(&mut rgba);
+        let final_image = Image {
+            width: frame.width as usize,
+            height: frame.height as usize,
+            rgba,
+        };
+        assert_eq!(
+            output.min_contrasts[0],
+            Some(
+                minimum_contrasts_with_check(
+                    &final_image,
+                    &field,
+                    backdrop,
+                    slot.bounds,
+                    slot.foregrounds,
+                    &check
+                )
+                .unwrap()
+            )
+        );
+    }
+
+    #[test]
+    fn product_raster_limits_cpu_samples_while_preserving_native_geometry() {
+        let fixture = Fixture::new();
+        let mut request = fixture.request();
+        request.backing_scale = 2.0;
+        request.backdrop.width = 1200.0;
+        request.backdrop.height = 800.0;
+        let slot = request.slots[0].as_mut().unwrap();
+        slot.bounds.origin = Vec2 { x: 12.0, y: 48.0 };
+        slot.bounds.size = Vec2 { x: 216.0, y: 740.0 };
+        let plan = RasterPlan::estimate(&request, &CpuCache::default(), false).unwrap();
+        assert_eq!(plan.backdrop.scale, 1.0);
+        assert_eq!(
+            plan.backdrop.allocation().unwrap().rgba_bytes,
+            1200 * 800 * 4
+        );
+        let field = plan.fields[0].unwrap();
+        assert_eq!(field.allocation().unwrap().samples, 216 * 740);
+        assert_eq!(field.logical_size(), request.slots[0].unwrap().bounds.size);
+        assert_eq!(request.backing_scale, 2.0);
+        assert_eq!(
+            request.slots[0].unwrap().bounds.origin,
+            Vec2 { x: 12.0, y: 48.0 }
+        );
+    }
+
+    #[test]
     fn raster_estimate_fits_exact_budget_and_caps_large_slots_before_allocation() {
         let fixture = Fixture::new();
         let mut request = fixture.request();
@@ -898,6 +1150,11 @@ pub(crate) mod tests {
             origin: Vec2 { x: 0.0, y: 0.0 },
             size: Vec2 { x: 2.0, y: 32.0 },
         };
+        let field = build_field_with_check(
+            FieldSpec::new(2.0, 32.0, 0.0, 0.6, 1.0).unwrap(),
+            &mut || Ok(()),
+        )
+        .unwrap();
         let check = WorkCheck {
             generation: Arc::new(AtomicU64::new(1)),
             id: 1,
@@ -906,7 +1163,7 @@ pub(crate) mod tests {
         };
         let black = Foregrounds::new(&[[0.0, 0.0, 0.0, 1.0]]).unwrap();
         let minima =
-            minimum_contrasts_with_check(&image, &backdrop, bounds, black, &check).unwrap();
+            minimum_contrasts_with_check(&image, &field, &backdrop, bounds, black, &check).unwrap();
         assert_eq!(minima, [Some(1.0), None, None]);
         assert!(
             !readable(&minima),
@@ -914,7 +1171,7 @@ pub(crate) mod tests {
         );
         image.rgba[17 * 8 + 3] = 0;
         let minima =
-            minimum_contrasts_with_check(&image, &backdrop, bounds, black, &check).unwrap();
+            minimum_contrasts_with_check(&image, &field, &backdrop, bounds, black, &check).unwrap();
         assert_eq!(minima, [Some(21.0), None, None]);
         assert!(
             readable(&minima),
@@ -922,11 +1179,204 @@ pub(crate) mod tests {
         );
         let primary_and_secondary =
             Foregrounds::new(&[[0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0]]).unwrap();
-        let minima =
-            minimum_contrasts_with_check(&image, &backdrop, bounds, primary_and_secondary, &check)
-                .unwrap();
+        let minima = minimum_contrasts_with_check(
+            &image,
+            &field,
+            &backdrop,
+            bounds,
+            primary_and_secondary,
+            &check,
+        )
+        .unwrap();
         assert_eq!(minima, [Some(21.0), Some(1.0), None]);
         assert!(!readable(&minima));
+    }
+
+    #[test]
+    fn readability_excludes_only_zero_coverage_corners_and_keeps_partial_aa_pixels() {
+        let spec = BackdropSpec {
+            width: 20.0,
+            height: 20.0,
+            scale: 1.0,
+            base: [1.0; 3],
+            gradient_start: None,
+        };
+        let backdrop = Backdrop::build_with_check(
+            &Image {
+                width: 1,
+                height: 1,
+                rgba: vec![255; 4],
+            },
+            spec,
+            &mut || Ok(()),
+        )
+        .unwrap();
+        let bounds = LensBounds {
+            origin: Vec2 { x: 0.0, y: 0.0 },
+            size: Vec2 { x: 20.0, y: 20.0 },
+        };
+        let field = build_field_with_check(
+            FieldSpec::new(20.0, 20.0, 8.0, 0.6, 1.0).unwrap(),
+            &mut || Ok(()),
+        )
+        .unwrap();
+        let raw = backdrop
+            .render_lens_with_check(
+                bounds,
+                &field,
+                0.03,
+                Grade {
+                    tint: [1.0; 3],
+                    alpha: 1.0,
+                    saturation: 1.1,
+                    brightness: 1.02,
+                    rim_light: 0.18,
+                },
+                &mut || Ok(()),
+            )
+            .unwrap();
+        let corner = raw.rgba.chunks_exact(4).position(|p| p[3] == 0).unwrap();
+        let partial = raw
+            .rgba
+            .chunks_exact(4)
+            .position(|p| p[3] > 0 && p[3] < 255)
+            .unwrap();
+        let mut image = Image {
+            width: 20,
+            height: 20,
+            rgba: vec![255; 20 * 20 * 4],
+        };
+        image.rgba[corner * 4..corner * 4 + 3].fill(0);
+        let check = WorkCheck {
+            generation: Arc::new(AtomicU64::new(1)),
+            id: 1,
+            deadline: Instant::now() + SOFT_DEADLINE,
+            clock: Arc::new(SystemClock),
+        };
+        let black = Foregrounds::new(&[[0.0, 0.0, 0.0, 1.0]]).unwrap();
+        let minima =
+            minimum_contrasts_with_check(&image, &field, &backdrop, bounds, black, &check).unwrap();
+        assert_eq!(
+            minima,
+            [Some(21.0), None, None],
+            "corner B carries no lens foreground"
+        );
+        image.rgba[partial * 4..partial * 4 + 3].fill(0);
+        let minima =
+            minimum_contrasts_with_check(&image, &field, &backdrop, bounds, black, &check).unwrap();
+        assert_eq!(
+            minima,
+            [Some(1.0), None, None],
+            "partial AA must remain in the final-pixel scan"
+        );
+        assert!(!readable(&minima));
+    }
+
+    #[test]
+    fn readability_uses_each_foreground_region_and_its_bilinear_support() {
+        let backdrop = Backdrop::build_with_check(
+            &Image {
+                width: 1,
+                height: 1,
+                rgba: vec![255; 4],
+            },
+            BackdropSpec {
+                width: 20.0,
+                height: 20.0,
+                scale: 1.0,
+                base: [1.0; 3],
+                gradient_start: None,
+            },
+            &mut || Ok(()),
+        )
+        .unwrap();
+        let bounds = LensBounds {
+            origin: Vec2 { x: 0.0, y: 0.0 },
+            size: Vec2 { x: 20.0, y: 20.0 },
+        };
+        let field = build_field_with_check(
+            FieldSpec::new(20.0, 20.0, 8.0, 0.6, 1.0).unwrap(),
+            &mut || Ok(()),
+        )
+        .unwrap();
+        let check = WorkCheck {
+            generation: Arc::new(AtomicU64::new(1)),
+            id: 1,
+            deadline: Instant::now() + SOFT_DEADLINE,
+            clock: Arc::new(SystemClock),
+        };
+        let region = LensBounds {
+            origin: Vec2 { x: 8.2, y: 8.2 },
+            size: Vec2 { x: 1.6, y: 1.6 },
+        };
+        let black = Foregrounds::new(&[[0.0, 0.0, 0.0, 1.0]]).unwrap();
+        let scoped = black.within(&[region]).unwrap();
+        let mut image = Image {
+            width: 20,
+            height: 20,
+            rgba: vec![255; 20 * 20 * 4],
+        };
+        image.rgba[(10 * 20 + 1) * 4..(10 * 20 + 1) * 4 + 3].fill(0);
+        let scan = |image: &Image, foregrounds| {
+            minimum_contrasts_with_check(image, &field, &backdrop, bounds, foregrounds, &check)
+        };
+        assert_eq!(
+            scan(&image, scoped).unwrap(),
+            [Some(21.0), None, None],
+            "unrelated surface pixels carry no selected ink"
+        );
+        image.rgba.fill(255);
+        image.rgba[(8 * 20 + 7) * 4..(8 * 20 + 7) * 4 + 3].fill(0);
+        assert_eq!(
+            scan(&image, scoped).unwrap(),
+            [Some(1.0), None, None],
+            "bilinear neighbor outside the ink box still contributes"
+        );
+        image.rgba.fill(255);
+        let partial = (0..400)
+            .find(|i| field.coverage(*i) > 0.0 && field.coverage(*i) < 1.0)
+            .unwrap();
+        image.rgba[partial * 4..partial * 4 + 3].fill(0);
+        let edge = LensBounds {
+            origin: Vec2 {
+                x: (partial % 20) as f64,
+                y: (partial / 20) as f64,
+            },
+            size: Vec2 { x: 1.0, y: 1.0 },
+        };
+        assert_eq!(
+            scan(&image, black.within(&[edge]).unwrap()).unwrap(),
+            [Some(1.0), None, None],
+            "partial AA inside a foreground support cannot be excluded"
+        );
+        let empty = LensBounds {
+            size: Vec2 { x: 0.0, y: 0.0 },
+            ..region
+        };
+        assert_eq!(
+            scan(&image, black.within(&[empty]).unwrap()).unwrap(),
+            [None; 3]
+        );
+        assert!(black.within(&[]).is_err());
+        assert!(
+            black
+                .within(&[LensBounds {
+                    size: Vec2 {
+                        x: f64::NAN,
+                        y: 1.0
+                    },
+                    ..region
+                }])
+                .is_err()
+        );
+        let outside = LensBounds {
+            origin: Vec2 { x: 100.0, y: 100.0 },
+            ..region
+        };
+        assert!(
+            scan(&image, black.within(&[outside]).unwrap()).is_err(),
+            "nonempty unscannable regions cannot silently pass"
+        );
     }
 
     #[test]

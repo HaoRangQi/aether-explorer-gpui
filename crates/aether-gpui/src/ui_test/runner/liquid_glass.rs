@@ -479,27 +479,122 @@ impl Render for ProbeView {
     }
 }
 
-async fn native_frames(handle: AnyWindowHandle, cx: &mut AsyncApp, count: usize) -> Result<()> {
+pub(super) async fn native_frames(
+    handle: AnyWindowHandle,
+    cx: &mut AsyncApp,
+    count: usize,
+) -> Result<()> {
     for _ in 0..count {
         let tick = Rc::new(Cell::new(false));
         let observed = tick.clone();
         handle.update(cx, |_, window, _| {
             window.on_next_frame(move |_, _| observed.set(true));
         })?;
-        for _ in 0..50 {
-            cx.background_executor()
-                .timer(Duration::from_millis(10))
-                .await;
-            if tick.get() {
-                break;
-            }
-        }
-        ensure!(tick.get(), "native AppKit frame callback did not arrive");
+        wait_native_frame(tick, cx).await?;
     }
     Ok(())
 }
 
-async fn native_click(handle: AnyWindowHandle, id: &'static str, cx: &mut AsyncApp) -> Result<()> {
+async fn wait_native_frame(tick: Rc<Cell<bool>>, cx: &mut AsyncApp) -> Result<()> {
+    for _ in 0..50 {
+        cx.background_executor()
+            .timer(Duration::from_millis(10))
+            .await;
+        if tick.get() {
+            return Ok(());
+        }
+    }
+    anyhow::bail!("native AppKit frame callback did not arrive")
+}
+
+pub(super) async fn native_tab_pointer(
+    handle: AnyWindowHandle,
+    position: Point<Pixels>,
+    phase: aether_platform_macos::window_drag::testing::PointerPhase,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_platform_macos::window_drag as native;
+    handle.update(cx, |_, window, _| unsafe {
+        let view = crate::views::tabs::ns_view(window).unwrap();
+        let origin = native::view_geometry(view)?.content;
+        native::testing::post_pointer(
+            view,
+            native::ScreenPoint {
+                x: origin.x + f32::from(position.x),
+                y: origin.y + f32::from(position.y),
+            },
+            phase,
+        )
+    })??;
+    pointer_frames(cx, 3).await
+}
+
+async fn pointer_frames(cx: &mut AsyncApp, count: usize) -> Result<()> {
+    for _ in 0..count {
+        let windows = tab_windows::windows(cx);
+        ensure!(!windows.is_empty(), "pointer release left no live window");
+        let tick = Rc::new(Cell::new(false));
+        // Up 尚在 AppKit 队列中，源窗可能在回调前被合并关闭；等待真实存活窗的帧。
+        for (handle, _) in windows {
+            let observed = tick.clone();
+            handle.update(cx, |_, window, _| {
+                window.on_next_frame(move |_, _| observed.set(true));
+            })?;
+        }
+        wait_native_frame(tick, cx).await?;
+    }
+    Ok(())
+}
+
+pub(super) async fn native_tab_drag(
+    handle: AnyWindowHandle,
+    from: Point<Pixels>,
+    to: Point<Pixels>,
+    release: bool,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_platform_macos::window_drag::{self as native, testing::PointerPhase};
+    let origin = handle
+        .update(cx, |_, window, _| unsafe {
+            native::view_geometry(crate::views::tabs::ns_view(window).unwrap())
+        })??
+        .content;
+    let post = |position: Point<Pixels>, phase, cx: &mut AsyncApp| -> Result<()> {
+        handle.update(cx, |_, window, _| unsafe {
+            native::testing::post_pointer(
+                crate::views::tabs::ns_view(window).unwrap(),
+                native::ScreenPoint {
+                    x: origin.x + f32::from(position.x),
+                    y: origin.y + f32::from(position.y),
+                },
+                phase,
+            )
+        })??;
+        Ok(())
+    };
+    post(from, PointerPhase::Down, cx)?;
+    // App-local events do not hold a physical button; arm the drag before hover.
+    post(from + point(px(8.), px(0.)), PointerPhase::Drag, cx)?;
+    native_frames(handle, cx, 2).await?;
+    for step in 1..=12 {
+        post(
+            from + (to - from) * (step as f32 / 12.),
+            PointerPhase::Drag,
+            cx,
+        )?;
+        native_frames(handle, cx, 2).await?;
+    }
+    if release {
+        post(to, PointerPhase::Up, cx)?;
+    }
+    pointer_frames(cx, 3).await
+}
+
+pub(super) async fn native_click(
+    handle: AnyWindowHandle,
+    id: impl Into<ElementId>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     let id: ElementId = id.into();
     let bounds = crate::ui_test::BOUNDS
         .with(|all| all.borrow().get(&(handle.window_id(), id.clone())).copied())
@@ -546,7 +641,11 @@ async fn native_click(handle: AnyWindowHandle, id: &'static str, cx: &mut AsyncA
     native_frames(handle, cx, 2).await
 }
 
-async fn native_key(handle: AnyWindowHandle, key: &'static str, cx: &mut AsyncApp) -> Result<()> {
+pub(super) async fn native_key(
+    handle: AnyWindowHandle,
+    key: &'static str,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     let stroke = Keystroke::parse(key)?;
     handle.update(cx, |_, window, cx| window.dispatch_keystroke(stroke, cx))?;
     native_frames(handle, cx, 2).await

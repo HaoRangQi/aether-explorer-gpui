@@ -33,11 +33,13 @@ pub(crate) struct Optics {
     pub height: f64,
     pub radius: f64,
     pub body_range: f64,
+    #[cfg(test)]
     pub dispersion: f64,
     pub rim: f64,
     pub gain: f64,
 }
 impl Optics {
+    #[cfg(test)]
     pub fn validate(self) -> Result<(), &'static str> {
         let short = self.width.min(self.height);
         if ![
@@ -97,6 +99,7 @@ impl Optics {
             height: h,
             radius: r.min(short * 0.5),
             body_range,
+            #[cfg(test)]
             dispersion,
             rim,
             gain: body_max / peak,
@@ -197,6 +200,7 @@ pub(crate) struct Cover {
     pub crop_y: f64,
 }
 impl Cover {
+    #[cfg(test)]
     pub fn validate(self) -> Result<(), &'static str> {
         if ![self.scale, self.crop_x, self.crop_y]
             .iter()
@@ -271,6 +275,7 @@ pub(crate) struct Grade {
     pub rim_light: f64,
 }
 impl Grade {
+    #[cfg(test)]
     pub fn identity() -> Self {
         Self {
             tint: [0.0; 3],
@@ -300,6 +305,7 @@ impl Grade {
 }
 
 /// 输出像素中心采样：窗口逻辑坐标 -> cover -> 原图像素中心坐标（故减 0.5）。
+#[cfg(test)]
 pub(crate) fn render(
     source: &Image,
     cover: Cover,
@@ -444,6 +450,7 @@ impl FieldSpec {
         }
         Ok(spec)
     }
+    #[cfg(test)]
     pub fn key(self) -> FieldKey {
         self.key
     }
@@ -507,8 +514,12 @@ pub(crate) struct GeometryField {
     pixels: Vec<FieldPixel>,
 }
 impl GeometryField {
+    #[cfg(test)]
     pub fn spec(&self) -> FieldSpec {
         self.spec
+    }
+    pub fn coverage(&self, pixel: usize) -> f32 {
+        self.pixels[pixel].coverage
     }
     pub fn capacity_bytes(&self) -> usize {
         self.pixels
@@ -575,6 +586,7 @@ pub(crate) struct SampleMap {
     y_offset: f64,
 }
 impl SampleMap {
+    #[cfg(test)]
     pub fn cover(cover: Cover) -> Result<Self, &'static str> {
         cover.validate()?;
         Self::new(
@@ -622,13 +634,14 @@ impl SampleMap {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LensBounds {
     pub origin: Vec2,
     pub size: Vec2,
 }
 
 /// 数值 oracle 使用 canonical 几何；产品路径应显式传真实 LensBounds。
+#[cfg(test)]
 pub(crate) fn render_from_field_with_check(
     source: &Image,
     mapping: SampleMap,
@@ -785,15 +798,19 @@ impl FieldCache {
         self.stats.builds += 1;
         Ok(())
     }
+    #[cfg(test)]
     pub fn remove(&mut self, slot: usize) -> Option<Arc<GeometryField>> {
         self.slots.get_mut(slot)?.take()
     }
+    #[cfg(test)]
     pub fn clear(&mut self) {
         self.slots = Default::default();
     }
+    #[cfg(test)]
     pub fn stats(&self) -> FieldCacheStats {
         self.stats
     }
+    #[cfg(test)]
     pub fn capacity_bytes(&self) -> usize {
         self.slots
             .iter()

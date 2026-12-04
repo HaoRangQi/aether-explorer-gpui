@@ -199,6 +199,16 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        Self::new_with_settings(services, paths, location, None, window, cx)
+    }
+    fn new_with_settings(
+        services: Arc<AppServices>,
+        paths: AppPaths,
+        location: Location,
+        initial_settings: Option<Settings>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let path_input = cx.new(|cx| {
             InputState::new(window, cx).placeholder(crate::i18n::tr("输入路径，按回车前往"))
         });
@@ -323,7 +333,8 @@ impl Explorer {
             page: Page::Files,
             home: Default::default(),
             language: Language::Chinese,
-            settings: Settings::default(),
+            // 继承快照从首帧参与布局；bootstrap 仍共用主题与资产消费入口。
+            settings: initial_settings.clone().unwrap_or_default(),
             settings_section: 0,
             file_access: Default::default(),
             focus: cx.focus_handle(),
@@ -440,6 +451,16 @@ impl Explorer {
                     this.apply_theme(cx);
                 }
             }));
+        this.subscriptions
+            .push(cx.observe_window_visibility(window, |this, _, window, cx| {
+                this.glass_visibility_changed(window, cx);
+            }));
+        this.subscriptions
+            .push(cx.observe_window_display(window, |this, window, cx| {
+                this.glass_visibility_changed(window, cx);
+            }));
+        this.subscriptions
+            .push(cx.on_release(|this, _| this.assets.glass.close()));
         let mut task_events = this.services.task_events.subscribe();
         cx.spawn(async move |this, cx| {
             while task_events.recv().await.is_ok() {
@@ -455,7 +476,7 @@ impl Explorer {
             }
         })
         .detach();
-        this.bootstrap(cx);
+        this.bootstrap(initial_settings, cx);
         let mut tray_events = this.services.tray_events.subscribe();
         cx.spawn(async move |this, cx| {
             while let Ok(()) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) =
@@ -529,10 +550,13 @@ impl Explorer {
         })
         .detach();
     }
-    fn bootstrap(&self, cx: &mut Context<Self>) {
+    fn bootstrap(&self, initial_settings: Option<Settings>, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
         self.job(
-            move || store.load_settings().map_err(crate::i18n::UiError::from),
+            move || match initial_settings {
+                Some(settings) => Ok(settings),
+                None => store.load_settings().map_err(crate::i18n::UiError::from),
+            },
             |this, result, cx| match result {
                 Ok(settings) => {
                     if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
@@ -958,7 +982,11 @@ impl Explorer {
         self.operation_plan = None;
         self.pending_operation = None;
         self.operation_generation = self.operation_generation.wrapping_add(1);
-        self.focus.focus(window, cx);
+        if self.page == Page::Files {
+            self.focus.focus(window, cx);
+        } else {
+            self.workspace_focus.focus(window, cx);
+        }
         cx.notify();
     }
     pub fn input(&self, name: &'static str, cx: &App) -> String {
@@ -1212,9 +1240,21 @@ pub(crate) fn create_window(
     show: bool,
     cx: &mut App,
 ) -> anyhow::Result<(AnyWindowHandle, Entity<Explorer>)> {
+    create_window_with_settings(services, paths, location, placement, show, None, cx)
+}
+pub(crate) fn create_window_with_settings(
+    services: Arc<AppServices>,
+    paths: AppPaths,
+    location: Location,
+    placement: Option<Bounds<Pixels>>,
+    show: bool,
+    initial_settings: Option<Settings>,
+    cx: &mut App,
+) -> anyhow::Result<(AnyWindowHandle, Entity<Explorer>)> {
     #[cfg(feature = "visual-test")]
     if placement.is_some()
-        && crate::ui_test::is_running_smoke()
+        && (crate::ui_test::is_running_smoke()
+            || std::env::var("AETHER_GLASS_REGRESSION").as_deref() == Ok("tab-windows"))
         && crate::ui_test::FAIL_NEXT_TAB_WINDOW.with(|flag| flag.replace(false))
     {
         anyhow::bail!("Injected tab-window creation failure");
@@ -1239,7 +1279,19 @@ pub(crate) fn create_window(
             ..Default::default()
         },
         cx,
-        move |window, cx| cx.new(|cx| Explorer::new(services, paths, location, window, cx)),
+        move |window, cx| {
+            cx.new(|cx| match initial_settings {
+                Some(settings) => Explorer::new_with_settings(
+                    services,
+                    paths,
+                    location,
+                    Some(settings),
+                    window,
+                    cx,
+                ),
+                None => Explorer::new(services, paths, location, window, cx),
+            })
+        },
     )?;
     startup_trace("native window created");
     crate::views::native::register_window(handle, &entity, cx);

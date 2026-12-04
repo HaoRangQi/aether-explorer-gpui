@@ -24,6 +24,7 @@ impl MemoryLedger {
             limit,
         }
     }
+    #[cfg(any(test, feature = "visual-test"))]
     pub fn usage(&self) -> MemoryUsage {
         *self.inner.lock().expect("Memory ledger poisoned")
     }
@@ -51,6 +52,7 @@ pub(crate) struct Reservation {
 }
 
 impl Reservation {
+    #[cfg(test)]
     pub fn bytes(&self) -> usize {
         self.bytes
     }

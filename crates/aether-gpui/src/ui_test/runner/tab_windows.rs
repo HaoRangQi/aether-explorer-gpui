@@ -7,13 +7,118 @@ pub(super) mod new_tab_button;
 pub(super) mod single_tab_transfer;
 pub(super) mod window_landing;
 
-fn drag_events(
+async fn frame_key(handle: AnyWindowHandle, stroke: &'static str, cx: &mut AsyncApp) -> Result<()> {
+    if !crate::ui_test::is_running_smoke() {
+        liquid_glass::native_key(handle, stroke, cx).await
+    } else {
+        key(handle, stroke, cx)
+    }
+}
+
+async fn dialog_shortcuts(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&'static str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    for (page, marker) in [
+        (
+            Page::Files,
+            "Files dialog close preserves workspace shortcuts",
+        ),
+        (
+            Page::Home,
+            "Home dialog close preserves workspace shortcuts",
+        ),
+    ] {
+        if page == Page::Files {
+            go(handle, entity, root, cx).await?;
+        } else {
+            handle.update(cx, |_, window, cx| {
+                entity.update(cx, |this, cx| this.show_home(window, cx))
+            })?;
+        }
+        handle.update(cx, |_, window, cx| {
+            entity.update(cx, |this, cx| this.show_dialog(Dialog::NewFile, window, cx))
+        })?;
+        click(handle, "dialog-cancel", cx)?;
+        let restored = inspect(handle, entity, cx, |this, window, cx| {
+            (
+                this.dialog.is_none() && this.page == page,
+                window.context_stack(),
+                window.is_action_available(&crate::app::MoveTabToNewWindow, cx),
+            )
+        })?;
+        ensure!(
+            restored.0 && !restored.1.is_empty() && restored.2,
+            "closing the {page:?} dialog did not restore its Explorer dispatch path: {restored:?}"
+        );
+        let before = ids(handle, entity, cx)?;
+        frame_key(handle, "cmd-t", cx).await?;
+        ensure!(
+            ids(handle, entity, cx)?.len() == before.len() + 1,
+            "closing the {page:?} dialog lost the new-tab shortcut"
+        );
+        frame_key(handle, "cmd-w", cx).await?;
+        ensure!(
+            ids(handle, entity, cx)? == before,
+            "closing the {page:?} dialog lost the close-tab shortcut"
+        );
+        completed.push(marker);
+    }
+    go(handle, entity, root, cx).await
+}
+
+async fn settle_projection_fixture(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    if crate::ui_test::is_running_smoke() {
+        return Ok(());
+    }
+    let deadline = Instant::now() + Duration::from_secs(6);
+    let mut previous = None;
+    let mut stable_since = Instant::now();
+    loop {
+        liquid_glass::native_frames(handle, cx, 1).await?;
+        let actual = inspect(handle, entity, cx, |this, _, _| {
+            let pane = this.tab().pane();
+            (
+                pane.id,
+                pane.generation,
+                pane.entries.len(),
+                pane.projected.keys.len(),
+                pane.loading == LoadState::Ready,
+            )
+        })?;
+        if previous == Some(actual) && actual.4 {
+            // WatchService 合并 160 ms 的文件事件；人工替换不能与该真实尾刷竞争。
+            if stable_since.elapsed() >= Duration::from_millis(400) {
+                return Ok(());
+            }
+        } else {
+            previous = Some(actual);
+            stable_since = Instant::now();
+        }
+        ensure!(
+            Instant::now() < deadline,
+            "directory fixture did not settle before synthetic replacement: {actual:?}"
+        );
+    }
+}
+
+async fn drag_events(
     handle: AnyWindowHandle,
     from: Point<Pixels>,
     to: Point<Pixels>,
     release: bool,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    if !crate::ui_test::is_running_smoke() {
+        return liquid_glass::native_tab_drag(handle, from, to, release, cx).await;
+    }
     handle.update(cx, |_, window, cx| {
         window.dispatch_event(
             PlatformInput::MouseDown(MouseDownEvent {
@@ -50,6 +155,47 @@ fn drag_events(
     if handle.update(cx, |_, _, _| ()).is_ok() {
         draw(handle, cx)?;
     }
+    Ok(())
+}
+async fn drag_pointer(
+    handle: AnyWindowHandle,
+    position: Point<Pixels>,
+    release: bool,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    if !crate::ui_test::is_running_smoke() {
+        use native::testing::PointerPhase;
+        return liquid_glass::native_tab_pointer(
+            handle,
+            position,
+            if release {
+                PointerPhase::Up
+            } else {
+                PointerPhase::Drag
+            },
+            cx,
+        )
+        .await;
+    }
+    handle.update(cx, |_, window, cx| {
+        window.dispatch_event(
+            if release {
+                PlatformInput::MouseUp(MouseUpEvent {
+                    position,
+                    button: MouseButton::Left,
+                    modifiers: Modifiers::default(),
+                    click_count: 1,
+                })
+            } else {
+                PlatformInput::MouseMove(MouseMoveEvent {
+                    position,
+                    pressed_button: Some(MouseButton::Left),
+                    modifiers: Modifiers::default(),
+                })
+            },
+            cx,
+        );
+    })?;
     Ok(())
 }
 fn tab_center(
@@ -155,6 +301,7 @@ pub(super) async fn run(
         this.tab().pane().loading == LoadState::Ready
     })
     .await?;
+    dialog_shortcuts(handle, entity, root, completed, cx).await?;
     place(
         handle,
         ScreenRect {
@@ -191,7 +338,7 @@ pub(super) async fn run(
         )
     })?;
     let from = tab_center(handle, entity, original, cx)?;
-    drag_events(handle, from, point(px(1120.), px(220.)), true, cx)?;
+    drag_events(handle, from, point(px(1120.), px(220.)), true, cx).await?;
     ensure!(
         windows(cx).len() == 2,
         "tear-off must create exactly one window"
@@ -322,7 +469,7 @@ pub(super) async fn run(
         cx,
     )?;
     let from = tab_center(detached, &detached_entity, original, cx)?;
-    drag_events(detached, from, point(px(1250.), px(280.)), false, cx)?;
+    drag_events(detached, from, point(px(1250.), px(280.)), false, cx).await?;
     let preview = cx
         .update(|cx| {
             cx.global::<crate::views::native::Windows>()
@@ -353,7 +500,7 @@ pub(super) async fn run(
         cx,
     )?;
     let from = tab_center(detached, &detached_entity, original, cx)?;
-    drag_events(detached, from, to, true, cx)?;
+    drag_events(detached, from, to, true, cx).await?;
     ensure!(
         ids(handle, entity, cx)? == vec![other, original],
         "drop did not insert at indicated boundary"
@@ -371,7 +518,7 @@ pub(super) async fn run(
     let before_active = inspect(handle, entity, cx, |this, _, _| this.tab().id)?;
     let from = tab_center(handle, entity, other, cx)?;
     let end = tab_center(handle, entity, original, cx)? + point(px(70.), px(0.));
-    drag_events(handle, from, end, true, cx)?;
+    drag_events(handle, from, end, true, cx).await?;
     ensure!(
         ids(handle, entity, cx)? == vec![original, other],
         "same-window reorder failed"
@@ -414,7 +561,7 @@ pub(super) async fn run(
         },
         cx,
     )?;
-    drag_events(second, point(px(175.), px(24.)), to, true, cx)?;
+    drag_events(second, point(px(175.), px(24.)), to, true, cx).await?;
     let result = ids(handle, entity, cx)?;
     ensure!(
         result == [source_ids.clone(), vec![original, other]].concat(),
@@ -462,7 +609,7 @@ pub(super) async fn run(
     let target = screen_tab(handle, entity, original, cx)?;
     let to = at_screen(guarded, target, cx)?;
     let from = tab_center(guarded, &guarded_entity, guarded_id, cx)?;
-    drag_events(guarded, from, to, true, cx)?;
+    drag_events(guarded, from, to, true, cx).await?;
     ensure!(
         ids(guarded, &guarded_entity, cx)? == vec![guarded_id],
         "rejected destination removed source"
@@ -502,7 +649,7 @@ pub(super) async fn run(
         generation: this.tab().pane().generation,
     })?;
     let from = tab_center(guarded, &guarded_entity, guarded_id, cx)?;
-    drag_events(guarded, from, point(px(-1300.), px(250.)), true, cx)?;
+    drag_events(guarded, from, point(px(-1300.), px(250.)), true, cx).await?;
     let (column_handle, column_entity) = windows(cx)
         .into_iter()
         .find(|(h, e)| {
@@ -545,7 +692,7 @@ pub(super) async fn run(
     let target = screen_tab(handle, entity, original, cx)?;
     let to = at_screen(column_handle, target, cx)?;
     key(column_handle, "cmd-t", cx)?;
-    drag_events(column_handle, point(px(175.), px(24.)), to, true, cx)?;
+    drag_events(column_handle, point(px(175.), px(24.)), to, true, cx).await?;
     ensure!(
         column_handle.update(cx, |_, _, _| ()).is_err(),
         "task must not prevent transfer-close"
@@ -614,7 +761,8 @@ pub(super) async fn run(
         this.tab().pane().loading == LoadState::Ready && this.tab().pane().entries.len() > 100
     })
     .await?;
-    let coherent = guarded.update(cx, |_, _, cx| {
+    settle_projection_fixture(guarded, &guarded_entity, cx).await?;
+    let (coherent, short_request) = guarded.update(cx, |_, _, cx| {
         guarded_entity.update(cx, |this, cx| {
             let pane = this.tab().pane();
             let request = RequestKey {
@@ -633,10 +781,13 @@ pub(super) async fn run(
             this.tab_mut().browser_mut().query = "scroll-000".into();
             this.reproject(cx);
             let pane = this.tab().pane();
-            pane.projected
-                .indices
-                .iter()
-                .all(|index| *index < pane.entries.len())
+            (
+                pane.projected
+                    .indices
+                    .iter()
+                    .all(|index| *index < pane.entries.len()),
+                request,
+            )
         })
     })?;
     ensure!(
@@ -657,7 +808,22 @@ pub(super) async fn run(
                 && pane.entries[0].display_name == "scroll-000.txt"
         },
     )
-    .await?;
+    .await
+    .with_context(|| {
+        let actual = inspect(guarded, &guarded_entity, cx, |this, _, _| {
+            let pane = this.tab().pane();
+            (
+                pane.id,
+                pane.generation,
+                pane.entries.len(),
+                pane.projected.keys.len(),
+                this.tab().browser().query.clone(),
+            )
+        });
+        format!(
+            "short replacement request={short_request:?}; actual (pane, generation, entries, keys, query)={actual:?}"
+        )
+    })?;
     guarded.update(cx, |_, _, cx| {
         guarded_entity.update(cx, |this, cx| {
             this.tab_mut().browser_mut().query.clear();
@@ -699,10 +865,22 @@ pub(super) async fn run(
         })
     })?;
     draw(guarded, cx)?;
-    let anchor = inspect(guarded, &guarded_entity, cx, |this, _, _| {
-        this.tab().pane().scroll_anchor().map(|a| a.key)
+    let (anchor, anchor_context) = inspect(guarded, &guarded_entity, cx, |this, _, _| {
+        let pane = this.tab().pane();
+        (
+            pane.scroll_anchor().map(|a| a.key),
+            (
+                pane.pending_anchor.clone(),
+                pane.scroll_offset(),
+                pane.scroll_pitch,
+                pane.entries.len(),
+                pane.projected.keys.len(),
+                pane.generation,
+                pane.loading.clone(),
+            ),
+        )
     })?;
-    key(guarded, "cmd-alt-shift-n", cx)?;
+    frame_key(guarded, "cmd-alt-shift-n", cx).await?;
     let (list_window, list_entity) = windows(cx)
         .into_iter()
         .find(|(h, e)| {
@@ -712,14 +890,22 @@ pub(super) async fn run(
         })
         .context("keyboard detached list")?;
     draw(list_window, cx)?;
+    let moved_anchor = inspect(list_window, &list_entity, cx, |this, _, _| {
+        let pane = this.tab().pane();
+        (
+            pane.scroll_anchor().map(|a| a.key),
+            pane.pending_anchor.clone(),
+            pane.scroll_offset(),
+            pane.scroll_pitch,
+            pane.entries.len(),
+            pane.projected.keys.len(),
+            pane.generation,
+            pane.loading.clone(),
+        )
+    })?;
     ensure!(
-        inspect(list_window, &list_entity, cx, |this, _, _| this
-            .tab()
-            .pane()
-            .scroll_anchor()
-            .map(|a| a.key))?
-            == anchor,
-        "list scroll anchor reset on keyboard tear-off"
+        moved_anchor.0 == anchor,
+        "list scroll anchor reset on keyboard tear-off: before={anchor:?}, context={anchor_context:?}; after={moved_anchor:?}"
     );
     completed.push("keyboard tear-off preserves the visible list item and scroll anchor");
     polish::capture(list_window, "tabs-detached-list-scroll", cx)?;
@@ -728,30 +914,11 @@ pub(super) async fn run(
     let from = tab_center(guarded, &guarded_entity, before_ids[0], cx)?;
     let target = screen_tab(list_window, &list_entity, list_id, cx)?;
     let to = at_screen(guarded, target, cx)?;
-    drag_events(guarded, from, to, false, cx)?;
+    drag_events(guarded, from, to, false, cx).await?;
     list_window.update(cx, |_, window, _| window.remove_window())?;
     // A native polling frame may arrive before mouse-up, after the destination has closed.
-    guarded.update(cx, |_, window, cx| {
-        window.dispatch_event(
-            PlatformInput::MouseMove(MouseMoveEvent {
-                position: to,
-                pressed_button: Some(MouseButton::Left),
-                modifiers: Modifiers::default(),
-            }),
-            cx,
-        )
-    })?;
-    guarded.update(cx, |_, window, cx| {
-        window.dispatch_event(
-            PlatformInput::MouseUp(MouseUpEvent {
-                position: to,
-                button: MouseButton::Left,
-                modifiers: Modifiers::default(),
-                click_count: 1,
-            }),
-            cx,
-        )
-    })?;
+    drag_pointer(guarded, to, false, cx).await?;
+    drag_pointer(guarded, to, true, cx).await?;
     ensure!(
         ids(guarded, &guarded_entity, cx)? == before_ids,
         "closed target changed source tabs"
@@ -812,7 +979,7 @@ pub(super) async fn run(
     let single_ids = ids(single, &single_entity, cx)?;
     let single_frame = frame(single, cx)?;
     let from = tab_center(single, &single_entity, single_ids[0], cx)?;
-    drag_events(single, from, point(px(1250.), px(260.)), true, cx)?;
+    drag_events(single, from, point(px(1250.), px(260.)), true, cx).await?;
     ensure!(
         windows(cx).len() == 3
             && ids(single, &single_entity, cx)? == single_ids
@@ -828,7 +995,8 @@ pub(super) async fn run(
         point(px(210.), px(160.)),
         false,
         cx,
-    )?;
+    )
+    .await?;
     ensure!(
         frame(single, cx)? != before_frame,
         "whole-window drag must move its frame"
@@ -853,22 +1021,12 @@ pub(super) async fn run(
     let before_frame = frame(single, cx)?;
     let target = screen_tab(handle, entity, original, cx)?;
     let to = at_screen(single, target, cx)?;
-    drag_events(single, point(px(175.), px(24.)), to, false, cx)?;
+    drag_events(single, point(px(175.), px(24.)), to, false, cx).await?;
     handle.update(cx, |_, window, cx| {
         entity.update(cx, |this, cx| this.show_dialog(Dialog::NewFile, window, cx))
     })?;
     let to = at_screen(single, target, cx)?;
-    single.update(cx, |_, window, cx| {
-        window.dispatch_event(
-            PlatformInput::MouseUp(MouseUpEvent {
-                position: to,
-                button: MouseButton::Left,
-                modifiers: Modifiers::default(),
-                click_count: 1,
-            }),
-            cx,
-        )
-    })?;
+    drag_pointer(single, to, true, cx).await?;
     draw(single, cx)?;
     let restored_frame = frame(single, cx)?;
     ensure!(
@@ -879,20 +1037,39 @@ pub(super) async fn run(
     completed.push("failed whole-window landing restores source frame and ownership");
 
     let before_ids = ids(guarded, &guarded_entity, cx)?;
+    let failure_context = inspect(guarded, &guarded_entity, cx, |this, window, cx| {
+        format!(
+            "can_transfer={}, page={:?}, dialog={:?}, path_editing={}, settings_dirty={}, settings_saving={}, active={}, focused={:?}, contexts={:?}, action_available={}, binding={}",
+            this.can_transfer_tabs(),
+            this.page,
+            this.dialog,
+            this.path_editing,
+            this.settings_dirty,
+            this.settings_saving,
+            window.is_window_active(),
+            window.focused(cx),
+            window.context_stack(),
+            window.is_action_available(&crate::app::MoveTabToNewWindow, cx),
+            window.keystroke_text_for(&crate::app::MoveTabToNewWindow, cx),
+        )
+    })?;
     crate::ui_test::FAIL_NEXT_TAB_WINDOW.with(|flag| flag.set(true));
-    key(guarded, "cmd-alt-shift-n", cx)?;
+    frame_key(guarded, "cmd-alt-shift-n", cx).await?;
     ensure!(
         ids(guarded, &guarded_entity, cx)? == before_ids
             && windows(cx).len() == 3
             && !crate::ui_test::FAIL_NEXT_TAB_WINDOW.with(|flag| flag.get()),
-        "failed window construction must retain all source tabs"
+        "failed window construction must retain all source tabs: before={before_ids:?}, after={:?}, windows={}, pending_failure={}, before_context={failure_context}",
+        ids(guarded, &guarded_entity, cx)?,
+        windows(cx).len(),
+        crate::ui_test::FAIL_NEXT_TAB_WINDOW.with(|flag| flag.get()),
     );
     completed.push("failed window creation leaves source tab ownership intact");
 
     let dragged = inspect(guarded, &guarded_entity, cx, |this, _, _| this.tab().id)?;
     let from = tab_center(guarded, &guarded_entity, dragged, cx)?;
-    drag_events(guarded, from, from + point(px(12.), px(0.)), false, cx)?;
-    key(guarded, "cmd-alt-shift-n", cx)?;
+    drag_events(guarded, from, from + point(px(12.), px(0.)), false, cx).await?;
+    frame_key(guarded, "cmd-alt-shift-n", cx).await?;
     ensure!(
         windows(cx).len() == 4 && !ids(guarded, &guarded_entity, cx)?.contains(&dragged),
         "keyboard action did not move the actively dragged source tab"
@@ -901,28 +1078,9 @@ pub(super) async fn run(
         .into_iter()
         .flat_map(|(h, e)| ids(h, &e, cx).unwrap())
         .collect();
-    guarded.update(cx, |_, window, cx| {
-        window.dispatch_event(
-            PlatformInput::MouseMove(MouseMoveEvent {
-                position: point(px(1300.), px(270.)),
-                pressed_button: Some(MouseButton::Left),
-                modifiers: Modifiers::default(),
-            }),
-            cx,
-        )
-    })?;
+    drag_pointer(guarded, point(px(1300.), px(270.)), false, cx).await?;
     for _ in 0..2 {
-        guarded.update(cx, |_, window, cx| {
-            window.dispatch_event(
-                PlatformInput::MouseUp(MouseUpEvent {
-                    position: point(px(1300.), px(270.)),
-                    button: MouseButton::Left,
-                    modifiers: Modifiers::default(),
-                    click_count: 1,
-                }),
-                cx,
-            )
-        })?;
+        drag_pointer(guarded, point(px(1300.), px(270.)), true, cx).await?;
     }
     let after_release: Vec<_> = windows(cx)
         .into_iter()
@@ -946,6 +1104,10 @@ pub(super) async fn run(
         },
         cx,
     )?;
+    if !crate::ui_test::is_running_smoke() {
+        // set_frame 的 resize 事件先进入 AppKit；取拖拽坐标前等待真实布局。
+        liquid_glass::native_frames(handle, cx, 3).await?;
+    }
     let before_overflow = ids(handle, entity, cx)?.len();
     for _ in 0..10 {
         key(handle, "cmd-t", cx)?;
@@ -974,22 +1136,13 @@ pub(super) async fn run(
     let before_offset = inspect(handle, entity, cx, |this, _, _| {
         this.tab_ui.scroll.offset().x
     })?;
-    drag_events(handle, from, edge, false, cx)?;
+    drag_events(handle, from, edge, false, cx).await?;
     ensure!(
         cx.update(|cx| cx.global::<crate::views::native::Windows>().1.is_some()),
         "overflow gesture did not start a real tab drag session"
     );
     for _ in 0..24 {
-        handle.update(cx, |_, window, cx| {
-            window.dispatch_event(
-                PlatformInput::MouseMove(MouseMoveEvent {
-                    position: edge,
-                    pressed_button: Some(MouseButton::Left),
-                    modifiers: Modifiers::default(),
-                }),
-                cx,
-            )
-        })?;
+        drag_pointer(handle, edge, false, cx).await?;
         draw(handle, cx)?;
     }
     ensure!(
@@ -999,19 +1152,30 @@ pub(super) async fn run(
             .offset()
             .x)?
             < before_offset - px(60.),
-        "dragging at overflow edge must scroll the tab strip"
+        "dragging at overflow edge must scroll the tab strip: before={before_offset:?}, edge={edge:?}, state={:?}",
+        inspect(handle, entity, cx, |this, window, cx| {
+            let geometry = unsafe { native::view_geometry(ns_view(window).unwrap()) };
+            let top = geometry.as_ref().ok().map(|g| {
+                native::window_at_point(
+                    ScreenPoint {
+                        x: g.content.x + f32::from(edge.x),
+                        y: g.content.y + f32::from(edge.y),
+                    },
+                    &[],
+                )
+            });
+            (
+                this.tab_ui.scroll.offset(),
+                *this.tab_ui.strip.borrow(),
+                this.tab_drag_diagnostics(cx),
+                window.is_window_active(),
+                geometry,
+                top,
+            )
+        })?
     );
     let middle = edge - point(px(120.), px(0.));
-    handle.update(cx, |_, window, cx| {
-        window.dispatch_event(
-            PlatformInput::MouseMove(MouseMoveEvent {
-                position: middle,
-                pressed_button: Some(MouseButton::Left),
-                modifiers: Modifiers::default(),
-            }),
-            cx,
-        )
-    })?;
+    drag_pointer(handle, middle, false, cx).await?;
     draw(handle, cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this

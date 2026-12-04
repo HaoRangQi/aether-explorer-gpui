@@ -14,31 +14,18 @@ fn screen_point(
     })
 }
 
-fn finish(
+async fn finish(
     handle: AnyWindowHandle,
     destination: ScreenPoint,
     release: bool,
     cx: &mut AsyncApp,
 ) -> Result<()> {
     let position = at_screen(handle, destination, cx)?;
-    handle.update(cx, |_, window, cx| {
-        let event = if release {
-            PlatformInput::MouseUp(MouseUpEvent {
-                position,
-                button: MouseButton::Left,
-                modifiers: Modifiers::default(),
-                click_count: 1,
-            })
-        } else {
-            PlatformInput::MouseMove(MouseMoveEvent {
-                position,
-                pressed_button: Some(MouseButton::Left),
-                modifiers: Modifiers::default(),
-            })
-        };
-        window.dispatch_event(event, cx);
-    })?;
-    draw(handle, cx)
+    drag_pointer(handle, position, release, cx).await?;
+    if crate::ui_test::is_running_smoke() {
+        draw(handle, cx)?;
+    }
+    Ok(())
 }
 
 fn source_frame() -> ScreenRect {
@@ -110,7 +97,7 @@ pub(crate) async fn run(
         );
         let destination = screen_point(target, local, cx)?;
         let to = at_screen(source, destination, cx)?;
-        drag_events(source, grip, to, false, cx)?;
+        drag_events(source, grip, to, false, cx).await?;
         let moved = frame(source, cx)?;
         ensure!(
             moved != source_frame(),
@@ -123,7 +110,7 @@ pub(crate) async fn run(
                 .is_none())?,
             "non-strip surface showed a merge indicator: {label}"
         );
-        finish(source, destination, true, cx)?;
+        finish(source, destination, true, cx).await?;
         ensure!(
             frame(source, cx)? == moved,
             "non-strip whole-window release snapped back: {label}; moved={moved:?}, released={:?}",
@@ -146,7 +133,7 @@ pub(crate) async fn run(
     let destination = screen_point(target, point(px(650.), px(300.)), cx)?;
     let from = tab_center(source, &source_entity, source_active, cx)?;
     let to = at_screen(source, destination, cx)?;
-    drag_events(source, from, to, true, cx)?;
+    drag_events(source, from, to, true, cx).await?;
     ensure!(
         frame(source, cx)? == source_frame()
             && ids(source, &source_entity, cx)? == source_ids
@@ -161,7 +148,7 @@ pub(crate) async fn run(
         ..strip
     };
     let to = at_screen(source, strip, cx)?;
-    drag_events(source, grip, to, false, cx)?;
+    drag_events(source, grip, to, false, cx).await?;
     ensure!(
         inspect(target, target_entity, cx, |this, _, _| this
             .tab_ui
@@ -170,7 +157,7 @@ pub(crate) async fn run(
         "entering the actual tab strip must advertise merge"
     );
     let body = screen_point(target, point(px(650.), px(300.)), cx)?;
-    finish(source, body, false, cx)?;
+    finish(source, body, false, cx).await?;
     let moved = frame(source, cx)?;
     ensure!(
         inspect(target, target_entity, cx, |this, _, _| this
@@ -179,8 +166,8 @@ pub(crate) async fn run(
             .is_none())?,
         "leaving the tab strip must remove merge feedback"
     );
-    finish(source, body, true, cx)?;
-    finish(source, body, true, cx)?;
+    finish(source, body, true, cx).await?;
+    finish(source, body, true, cx).await?;
     ensure!(
         frame(source, cx)? == moved
             && ids(source, &source_entity, cx)? == source_ids
@@ -191,7 +178,7 @@ pub(crate) async fn run(
 
     place(source, source_frame(), cx)?;
     let to = at_screen(source, body, cx)?;
-    drag_events(source, grip, to, false, cx)?;
+    drag_events(source, grip, to, false, cx).await?;
     key(source, "escape", cx)?;
     ensure!(
         frame(source, cx)? == source_frame() && ids(source, &source_entity, cx)? == source_ids,
@@ -200,7 +187,7 @@ pub(crate) async fn run(
     completed.push("escape-still-restores-window-frame-and-tabs");
 
     let to = at_screen(source, strip, cx)?;
-    drag_events(source, grip, to, true, cx)?;
+    drag_events(source, grip, to, true, cx).await?;
     ensure!(
         ids(target, target_entity, cx)? == [target_ids, source_ids].concat()
             && inspect(target, target_entity, cx, |this, _, _| this.tab().id)? == source_active

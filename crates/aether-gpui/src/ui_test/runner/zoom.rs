@@ -311,6 +311,8 @@ async fn input_scope(
         })?,
         "new-folder dialog was not opened and focused before input test"
     );
+    key(handle, "cmd-a", cx)?;
+    key(handle, "backspace", cx)?;
     text(handle, "+-", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, cx| this.input("name", cx)

@@ -26,7 +26,7 @@ pub(super) fn bounds(handle: AnyWindowHandle, id: impl Into<ElementId>) -> Resul
         .with_context(|| format!("{id} has no rendered bounds"))
 }
 
-fn ax_tree(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Value> {
+pub(super) fn ax_tree(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Value> {
     draw(handle, cx)?;
     let tree = handle
         .update(cx, |_, window, _| window.debug_a11y_tree_json())?
