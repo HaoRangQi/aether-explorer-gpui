@@ -536,7 +536,18 @@ impl Explorer {
                     theme::tokens().hover_bg
                 })
             })
-            .on_click(cx.listener(move |this, _, window, cx| {
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, _| this.press_directory_click()),
+            )
+            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                if let Destination::Location(
+                    location @ (Location::Local(_) | Location::Remote { .. }),
+                ) = &row.destination
+                    && this.click_directory(location.clone(), event, window, cx)
+                {
+                    return;
+                }
                 this.activate_sidebar(&row.destination, window, cx)
             }))
             .child(

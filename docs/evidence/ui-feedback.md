@@ -369,3 +369,42 @@ SMB 使用隔离挂载返回夹具，经生产保存、重新打开 Store、点�
 打包前重读当前设置，实际为 schema 4、revision 112；沿原 profile 启动后完整 payload 与 revision 相同，Otty、浅色、中文、系统字体 14／400、网格 120% 和首页保持。PID 23940／窗口 139994，1200×801 首页已完整加载并实看，原生三点菜单打开和 Escape 关闭亦已验证。stdout 为 0 字节；stderr 仅有系统 TSM Caps Lock 诊断，未观察到应用错误。初次固定 3 秒的 lsof 检查早于数据库打开，稍后对同一进程读回精确 profile 成功，没有重启或改写设置。
 
 恢复时核实当前开发进程后仅停止 build 19，保留新包，将 build 18 回放到主应用路径，沿相同 schema 4 profile 启动，不恢复旧设置快照。真实 profile 的截图和完整前后快照留在本地。机器数据见[build 19 记录](ui-build19-package.json)。
+
+## 目录手势、操作指南与菜单优先级（2026-12-04，build 20）
+
+目录 `⌘`＋单击在新标签页打开，`⌘`＋双击只开一个新窗口。`interaction/directory_open.rs` 统一接收 List／Grid／Miller、侧栏真实目录和首页驱动器／最近目录；按系统双击间隔等待首击，第二次 MouseDown 立即使待开标签失效。执行前核对源窗口、页面、tab、pane、location 和弹窗状态，沿原 `new_tab`／`open_window` 创建。文件 Cmd 多选、目录勾选、Shift 范围选择及普通打开保持。
+
+设置原分类 0–6 不变，追加分类 7“操作指南”。14 个主题覆盖浏览选择、标签窗口、导航搜索、视图排序缩放、首页收藏标签、复制移动归档、任务撤销删除、双栏、暂存区、预览系统、网络磁盘、终端扩展、AI 和备份权限；末组读取 `SHORTCUTS` 与当前覆盖，显示实际键位并跳转既有修改入口。各组可独立或全部展开，首组默认展开，窗口 keyed state 不写 Settings。内容跟随中英、主题与字号。
+
+Material 与系统菜单继续共用 `menu_groups`。复制、剪切、复制到、移动到、制作副本、加入暂存区紧接打开组；全选、取消选择、反选移至下方，删除 Material 的“选择”标题。双栏移动按钮左栏使用 `arrow_forward`，右栏使用 `arrow_back`，明确指向目标栏。
+
+| 最终有效报告 | 项数 | 主要证据 |
+| --- | --- | --- |
+| [目录手势](ui-build20-directory-gestures.json) | 8 | 三视图首击新标签、双击只开一个窗口、文件多选、导航失效、第二击长按、侧栏和 Home 最近目录 |
+| [操作指南](ui-build20-operation-guide.json) | 7 | 分类入口、中文浅宽／深窄、英文浅窄／深宽、展开收起／滚动、实际自定义键位与跳转、旧分类编号 |
+| [双栏](ui-build20-dual-pane.json) | 12 | 独立状态、跨栏实际传送、历史、宽窄布局、滚动与 Miller 链 |
+| [首页](ui-build20-home.json) | 9 | 文件记录、四列磁贴、宽窄、记录移除与清空、标签和驱动器打开 |
+| [主题菜单](ui-build20-theme-coherence.json) | 8 | Copy／AddToTray 位于 SelectAll 前，浅深主题、级联、禁用态及原入口 |
+| [系统菜单](ui-build20-native-menus.json) | 8 | 同一传送动作实际顺序、AppKit 追踪、取消重开、派发及窗口合并 |
+
+共 6 份报告、52 项全部 `passed: true`、`error: null`。前四组来自 `/tmp/aether-build20-final/` 冻结候选；菜单两组来自 `/tmp/aether-build20-validation/`，其后变更仅为方向图标、指南测试探针及扩大手势覆盖，菜单代码与断言未改，沿用有效证据。运行输入为 GPUI `dispatch_event(MouseDown/MouseUp)` 与 `dispatch_keystroke`；系统菜单组另使用 AppKit postEvent。硬件鼠标／系统拖放路径未在本轮扩大验证。
+
+实看[宽窗双栏](ui-build20-captures/dual-pane-wide.png)和[窄窗双栏](ui-build20-captures/dual-pane-narrow.png)，右栏底部箭头确实朝左；[浅色菜单](ui-build20-captures/theme-forest-light-context.png)与[深色菜单](ui-build20-captures/theme-forest-dark-context.png)复制组前移。[中文浅宽](ui-build20-captures/guide-zh-light-1200.png)、[中文深窄](ui-build20-captures/guide-zh-dark-900.png)、[英文浅窄](ui-build20-captures/guide-en-light-900.png)、[英文深宽](ui-build20-captures/guide-en-dark-1200.png)和[当前快捷键](ui-build20-captures/guide-shortcuts-zh-dark.png)均可读、可滚动。实际覆盖键位另由最后一项 AX 断言核对。版本库只归档隔离夹具画面。
+
+失败轮次保留：新增手势 RED 按预期失败于没有新标签；首次修复后导航测试因空目录夹具不满足既有 go 助手的非空要求而超时，补 `visible.txt` 后通过。指南首轮入口和四组布局通过，最后跳转因按钮未注册 rendered bounds 失败，沿原按钮加 inert probe 后 7 项完整通过。最初尝试 `drive_file_move_rtl`，截图仍朝右，实看后改用明确左右箭头，最终截图替换该无效候选。失败报告仍保留 scratch，不计入通过数。
+
+`cargo test --locked -p aether-gpui --lib`：118 项通过，0 ignored。`cargo clippy --locked -p aether-gpui --all-targets --features visual-test -- -D warnings`、`cargo fmt --all -- --check`、默认 `cargo build --locked -p aether-gpui` 通过。原生复验使用冻结的 visual-test 可执行文件、独立 `AETHER_GPUI_DATA_DIR`、`AETHER_UI_SCENARIO` 与 `--ui-smoke <report>`，截图由 `AETHER_UI_POLISH_CAPTURE_DIR` 保存，系统菜单启用 `GPUI_A11Y_ACTIVE=1`。文档检查、Aegis workspace 及 Agent Note tree／format 检查通过。覆盖率百分比未测，真实 NAS、外置盘和历史性能验收仍沿既有边界。置信度 B。
+
+架构对齐：共享手势归原 interaction，tab／窗口仍由原 owner 创建；指南只读，当前键位归 core `SHORTCUTS`／Settings，展开归窗口。执行器、Store、schema 4 及原分类编号未变。ADR 创建门判断新取舍可逆，不新建记录；对既有文件操作与设置 ADR 作 amend，DESIGN、双语 README、STATUS 和 manifest 同步当前行为，不新增重复 baseline 或修改治理基线。
+
+复杂度增量：新手势 owner 93 行，指南 renderer／静态内容分为 189／407 行。sidebar.rs 791→802、home.rs 783→810，均新跨 800 行，只在原目录行接入共享手势，无第二份定时器或业务状态；最大增量生产块是单一指南 renderer，按现有 Material 结构组织。runner.rs 849→853 仅注册两场景。新增异步代际和有效性分支由双击去重及过期动作合同要求，没有新增 fallback。净复杂度随两个功能合理增加；建议 monitor，后续增长时按 sidebar／Home 既有区块拆渲染，不在本轮扩展重构。
+
+治理闭环：修复目录打开手势、指南可发现性、菜单优先级与移动方向；移除前排选择组、选择标题及右栏固定向右图标。目录 Cmd 点击退出旧选择分支，文件 Cmd 选择和普通导航保留；无需退休持久兼容层。相关旧标题／图标及重复定时状态已检查。物理鼠标和既有真实设备依赖保留为明确未测边界。
+
+## build 20 开发包与恢复
+
+默认 features、0.1.0 build 20、arm64、ad-hoc 应用已交付至 `dist/Aether Explorer GPUI.app`。在独立 staging 完成签名、`codesign --verify --deep --strict`、`plutil -lint` 及架构核对后，精确核实 build 19 的可执行文件、PID 23940 和数据库路径，只停止该开发进程。停止后重读最新配置，为 schema 4、revision 130；沿同一 profile 启动后完整 revision／payload 保持，Otty、浅色、中文、系统字体 14／400、首页和网格 120% 均保持。
+
+新 PID 15525／窗口 140308、1366×912，通过 cua-driver 实看加载完成的首页、驱动器和最近记录，随后从真实设置分类打开操作指南，正文与新手势清晰可读。stdout／stderr 启动时均为 0 字节；完整设置快照与真实 profile 两张截图仅存 `/tmp/aether-build20-package/`。验收 session 已结束，应用保留运行于指南页。
+
+build 19 保存为 `dist/Aether Explorer GPUI - before UI build20.app`。回退时核实并停止当前开发进程，保留 build 20 包，将 build 19 回放主应用路径，再沿最新 schema 4 profile 启动；不恢复旧设置快照。机器数据见[build 20 记录](ui-build20-package.json)。

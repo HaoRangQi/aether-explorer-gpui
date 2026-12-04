@@ -66,7 +66,7 @@ fn menu_groups(context: bool, target: FileActionTarget) -> Vec<&'static [FileAct
         groups.insert(2, &[NewFolder, NewFile, Paste]);
         groups.push(&[Hash, Hidden, Refresh]);
     }
-    groups.insert(1, &[SelectAll, DeselectAll, InvertSelection]);
+    groups.push(&[SelectAll, DeselectAll, InvertSelection]);
     groups
 }
 
@@ -112,9 +112,6 @@ impl Explorer {
         let mut menu = themed_menu("file-actions").width(256.).max_height(640.);
         for group in groups {
             let mut section = MenuGroup::new();
-            if group.first() == Some(&SelectAll) {
-                section = section.label(self.t("选择", "Selection"));
-            }
             for action in group {
                 let Some((action, label, symbol, enabled)) = actions
                     .iter()

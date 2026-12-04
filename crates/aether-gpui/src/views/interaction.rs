@@ -14,6 +14,7 @@ use std::{
     path::PathBuf,
     rc::Rc,
 };
+mod directory_open;
 
 #[derive(Clone)]
 pub struct FileDrag {
@@ -40,6 +41,7 @@ type RowBounds = Rc<RefCell<HashMap<(u64, EntryKey), Bounds<Pixels>>>>;
 
 #[derive(Default)]
 pub struct PointerState {
+    directory_click_generation: u64,
     pub rows: RowBounds,
     pub context_target: crate::views::file_actions::FileActionTarget,
     pub panes: Rc<RefCell<HashMap<usize, Bounds<Pixels>>>>,

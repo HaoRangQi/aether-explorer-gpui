@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "elapsed_ms": 11444,
+  "fixture": "/tmp/aether-build20-final/dual-pane-profile/interaction-1796398656603",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "separate layout toggle opens dual panes",
+    "same-path panes keep separate geometry and selection",
+    "keyboard pane switching and independent navigation histories",
+    "search follows focus and inactive completion keeps its target pane",
+    "cross-pane copy uses preflight and confirmation; cancellation is inert",
+    "cross-pane move and conflicts reuse recorded tasks and update both panes",
+    "closing and reopening restores both panes and their active side",
+    "900x600 and 1200x800 panes fit without overlap",
+    "each pane scrolls independently without stealing keyboard focus",
+    "single mode keeps the active directory and Command-4 restores dual layout",
+    "Command-1/2/3 changes only the active side; grid uses its own viewport",
+    "each side keeps a real Miller chain; closing dual layout keeps the active chain"
+  ],
+  "error": null
+}

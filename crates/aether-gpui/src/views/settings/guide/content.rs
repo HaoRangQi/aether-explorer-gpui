@@ -1,0 +1,407 @@
+pub(super) struct Topic {
+    pub symbol: &'static str,
+    pub zh: &'static str,
+    pub en: &'static str,
+    pub rows: &'static [(&'static str, &'static str, &'static str, &'static str)],
+}
+
+pub(super) const TOPICS: &[Topic] = &[
+    Topic {
+        symbol: "touch_app",
+        zh: "打开与选择",
+        en: "Opening and selection",
+        rows: &[
+            (
+                "打开目录或文件",
+                "Open folders and files",
+                "列表和网格双击打开；Miller 分栏单击目录展开下一列。文件使用系统默认应用打开。",
+                "Double-click in List or Grid. In Columns, click a folder to expand the next column. Files open in their default app.",
+            ),
+            (
+                "⌘ + 单击目录",
+                "⌘ + click a folder",
+                "在新标签页打开该目录。为区分双击，单击会等待系统双击间隔后执行。侧栏目录、首页驱动器和最近目录也支持。",
+                "Open the folder in a new tab after the system double-click interval. Also works for sidebar folders, Home drives and recent folders.",
+            ),
+            (
+                "⌘ + 双击目录",
+                "⌘ + double-click a folder",
+                "在独立窗口打开该目录，不额外创建标签页。",
+                "Open the folder in a separate window without also creating a tab.",
+            ),
+            (
+                "多选与范围选择",
+                "Multiple and range selection",
+                "使用勾选框逐项选择，Shift + 单击连续选择，拖动空白区域框选。⌘ + 单击文件切换该文件的选中状态；目录使用勾选框多选。",
+                "Use checkboxes, Shift-click for a range, or drag an empty area for a marquee. ⌘-click toggles file selection; use checkboxes to select multiple folders.",
+            ),
+            (
+                "键盘选择",
+                "Keyboard selection",
+                "文件区聚焦时用方向键移动，输入名称前缀查找，Shift 扩展选区。右键菜单下方提供全选、取消选择和反选。",
+                "With the file area focused, use arrows, type a name prefix, or hold Shift to extend selection. Select all, Deselect all and Invert selection are near the bottom of the context menu.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "tab",
+        zh: "标签页与窗口",
+        en: "Tabs and windows",
+        rows: &[
+            (
+                "新建与恢复",
+                "Create and reopen",
+                "顶栏 ＋ 单击新建标签，双击新建窗口。关闭标签后可重新打开；新建位置遵循默认首页设置，⌘N 遵循多窗口偏好。",
+                "Click + for a tab or double-click it for a window. Reopen closed tabs from the tab menu. New locations follow the default home setting; ⌘N follows the multi-window preference.",
+            ),
+            (
+                "复制标签页",
+                "Duplicate a tab",
+                "右键标签选择复制标签页，保留当前位置与视图，之后独立导航。",
+                "Right-click a tab and choose Duplicate tab to keep its location and view while browsing independently.",
+            ),
+            (
+                "整理标签和窗口",
+                "Arrange tabs and windows",
+                "拖动标签重排，拖出标签栏拆成窗口，拖到其他窗口合并。标签与窗口菜单也提供移到新窗口、目标窗口和合并入口。",
+                "Drag tabs to reorder, detach them into windows, or move them to another window. The tabs and windows menu also offers destination and merge actions.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "manage_search",
+        zh: "导航、搜索与筛选",
+        en: "Navigation, search and filters",
+        rows: &[
+            (
+                "路径与历史",
+                "Paths and history",
+                "使用后退、前进、上一级或路径面包屑导航；点击路径编辑按钮或使用编辑路径快捷键输入目录。",
+                "Use Back, Forward, Parent and breadcrumbs. Click the path edit button or use Edit path to enter a folder.",
+            ),
+            (
+                "快速前往",
+                "Quick jump",
+                "快速前往可搜索收藏、最近位置和已打开标签，也可输入绝对路径或 ~/ 路径。",
+                "Quick jump searches favorites, recent locations and open tabs, and accepts absolute or ~/ paths.",
+            ),
+            (
+                "搜索和分类",
+                "Search and categories",
+                "工具栏搜索筛选当前目录；侧栏按文档、图片、音视频、归档等类型浏览。显示隐藏文件按钮可随时切换点开头项目。",
+                "The toolbar search filters the current folder. Sidebar categories browse documents, images, media, archives and other types. Toggle hidden files to include dot-prefixed items.",
+            ),
+            (
+                "两种右键菜单",
+                "Two context menus",
+                "右键文件显示文件操作；右键空白显示新建、粘贴、刷新等目录操作，保留已有选区。设置中可切换 Material 或 macOS 系统菜单。",
+                "Right-click a file for file actions or empty space for folder actions such as New, Paste and Refresh, preserving selection. Choose Material or macOS context menus in settings.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "view_module",
+        zh: "视图、排序与缩放",
+        en: "Views, sorting and zoom",
+        rows: &[
+            (
+                "列表",
+                "List",
+                "列表支持 8 种字段。设置中调整显隐和顺序，拖动表头边界调宽，点击列标题切换升降序。",
+                "List supports eight fields. Set visibility and order in settings, drag column edges to resize, and click headers to change sort direction.",
+            ),
+            (
+                "网格与 Miller 分栏",
+                "Grid and Columns",
+                "网格适合图片与视频缩略图，并支持分组显示；Miller 分栏保持父子目录链，可横向滚动和拖动列宽。",
+                "Grid shows image and video thumbnails and supports grouping. Columns keeps the parent-child folder chain with horizontal scrolling and resizable columns.",
+            ),
+            (
+                "缩放",
+                "Zoom",
+                "文件区聚焦时按 + / − 或使用 ⌘ + 滚轮缩放；三种视图分别保存比例。外观设置可调整或恢复默认。",
+                "With the file area focused, press + / − or use ⌘-scroll. Each view keeps its own zoom; adjust or reset it in Appearance.",
+            ),
+            (
+                "排序边界",
+                "Sort behavior",
+                "时间排序将文件和目录混排。未知大小 — 和缺失日期始终排在最后，不受升降序影响。文件夹大小可在文件行为中启用估算。",
+                "Time sorting mixes files and folders. Unknown sizes and missing dates stay last in either direction. Enable folder-size estimation in Files settings.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "home",
+        zh: "首页、收藏与颜色标签",
+        en: "Home, favorites and tags",
+        rows: &[
+            (
+                "首页",
+                "Home",
+                "首页提供七色标签及所有标签入口、驱动器容量和最近使用。成功打开文件或目录后会更新最近记录。",
+                "Home offers seven color tags, All tags, drive capacity and recent items. Successfully opened files and folders update recents.",
+            ),
+            (
+                "收藏和标签",
+                "Favorites and tags",
+                "在文件菜单加入收藏、分配颜色或自定义标签；侧栏和首页提供对应集合入口。",
+                "Use the file menu to add favorites or assign color and custom tags. Open their collections from the sidebar and Home.",
+            ),
+            (
+                "管理最近使用",
+                "Manage recents",
+                "勾选最近记录后可移除，也可清空记录。移除记录会保留原文件。默认启动位置可选首页、收藏或自选目录。",
+                "Select recent records to remove them, or clear the list. Removing records keeps the original files. Choose Home, Favorites or a folder as the startup location.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "drive_file_move",
+        zh: "复制、移动与归档",
+        en: "Copying, moving and archives",
+        rows: &[
+            (
+                "新建和重命名",
+                "Create and rename",
+                "新建文件、文件夹、重命名和压缩都提供可编辑名称。同名或无效名称在输入处提示。制作副本自动同时保留。",
+                "New file, New folder, Rename and Compress offer editable names and inline validation. Duplicate keeps both copies automatically.",
+            ),
+            (
+                "复制与剪切粘贴",
+                "Copy, cut and paste",
+                "复制或剪切后到目标目录粘贴，无冲突直接执行。文件剪贴板为空时粘贴禁用；文本框保留自己的文字剪贴板操作。",
+                "Copy or cut, then paste in the destination. Operations run directly when there is no conflict. Paste is disabled without file clipboard data; text fields keep their own clipboard behavior.",
+            ),
+            (
+                "复制到和移动到",
+                "Copy to and Move to",
+                "目标选择支持最近成功目标、收藏、已打开目录、搜索、手输路径、系统目录选择和新建子目录；检查目标后提交。",
+                "Choose recent destinations, favorites or open folders; search, enter a path, use the system picker or create a subfolder, then check and submit the destination.",
+            ),
+            (
+                "同名冲突和拖放",
+                "Conflicts and drag and drop",
+                "同名时按本次选择同时保留、跳过、替换或取消。应用内拖放使用现有任务；跨窗口默认行为可选复制、移动或询问，Option 强制复制、Shift 强制移动，⌘ 切换意图。",
+                "For a name conflict choose Keep both, Skip, Replace or Cancel for that operation. Configure cross-window drops as Copy, Move or Ask; Option forces Copy, Shift forces Move and ⌘ toggles the intent.",
+            ),
+            (
+                "ZIP 压缩与解压",
+                "ZIP compression and extraction",
+                "选中项目可压缩为 ZIP，压缩包可解压到当前目录；解压支持同时保留、跳过和替换。跨磁盘移动当前会复制并保留源，结果会说明。",
+                "Compress selected items to ZIP or extract an archive into the current folder with Keep both, Skip or Replace. Cross-volume moves currently copy and retain the source, as reported in the result.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "undo",
+        zh: "任务、撤销与删除",
+        en: "Tasks, undo and deletion",
+        rows: &[
+            (
+                "进度和结果",
+                "Progress and results",
+                "通知展示成功、跳过和失败，失败原因以红色放在最后。悬停关闭按钮暂停倒计时，移开继续；结果可定位输出或进入详情。",
+                "Notices show successes, skipped items and failures, with failure reasons last in red. Hover the close button to pause dismissal. Results link to outputs or details.",
+            ),
+            (
+                "操作历史与撤销",
+                "History and undo",
+                "历史保留文件操作结果。⌘Z 撤销最近文件操作，文本框中撤销文字；进行中的任务完成后才能撤销。",
+                "History keeps file operation results. ⌘Z undoes the latest file operation, or text edits when a text field is focused. Wait for active tasks to finish first.",
+            ),
+            (
+                "移到废纸篓",
+                "Move to Trash",
+                "移到废纸篓直接执行；带有效系统恢复回执的操作可撤销。原位置被占用或对象已变化时会说明失败，不覆盖现有文件。",
+                "Move to Trash runs directly. Operations with a valid system restore receipt can be undone; occupied paths or changed objects produce an error without overwriting files.",
+            ),
+            (
+                "永久删除与撤销限制",
+                "Permanent deletion and undo limits",
+                "永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。",
+                "Permanent deletion is off by default and always requires a separate confirmation; Enter alone does not delete. Replacement, permanent deletion and old Trash records without receipts cannot be undone. Undo never skips the latest operation.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "vertical_split",
+        zh: "独立双栏",
+        en: "Independent dual panes",
+        rows: &[
+            (
+                "开启和切换",
+                "Enable and switch",
+                "工具栏双栏按钮切换布局。点击目标栏使其活动；文件区聚焦时 Tab / Shift + Tab 切换左右栏。",
+                "Toggle dual panes in the toolbar. Click a pane to activate it, or use Tab / Shift-Tab while the file area is focused.",
+            ),
+            (
+                "独立浏览",
+                "Browse independently",
+                "左右栏各自保留目录、视图、搜索、选区、导航历史和滚动。每栏都可使用列表、网格或 Miller 分栏。",
+                "Each pane keeps its folder, view, search, selection, history and scroll position. Either pane can use List, Grid or Columns.",
+            ),
+            (
+                "向对侧传送",
+                "Transfer to the other pane",
+                "选中文件后用该栏底部复制／移动按钮，目标自动填入对侧目录，再沿原目标检查和冲突流程执行；移动箭头指向目标栏。",
+                "Select items and use the pane footer Copy or Move button. The opposite folder becomes the destination for the existing validation and conflict flow. The move arrow points toward the destination.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "inventory_2",
+        zh: "文件暂存区",
+        en: "File trays",
+        rows: &[
+            (
+                "分批收集",
+                "Collect in batches",
+                "文件菜单的加入暂存区可将不同目录的本地文件收进多个命名暂存区。保存的是引用，原文件不会移动。",
+                "Add local files from different folders to named trays through the file menu. Trays store references without moving the originals.",
+            ),
+            (
+                "整理和传送",
+                "Organize and transfer",
+                "在暂存区选择条目，统一复制或移动到目标。可管理暂存区名称、移除引用或清空；引用失效时先核对原位置。",
+                "Select tray entries and copy or move them together. Manage tray names, remove references or clear a tray. Check original locations for stale references.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "preview",
+        zh: "预览与 macOS 集成",
+        en: "Preview and macOS integration",
+        rows: &[
+            (
+                "文件信息面板",
+                "File information panel",
+                "工具栏开关详情面板，查看图片、名称、路径、大小、类型和日期；信息旁的复制按钮会复制完整值，面板可滚动。",
+                "Toggle the information panel in the toolbar for images, names, paths, size, type and dates. Copy buttons copy complete values; scroll for more details.",
+            ),
+            (
+                "Quick Look 和打开方式",
+                "Quick Look and Open with",
+                "按空格、点击预览图片或完整预览打开系统 Quick Look。打开方式菜单选择应用，也可通过系统选择其他应用。",
+                "Press Space, click the preview image or choose Full preview for Quick Look. Open with lists applications and lets you choose another app.",
+            ),
+            (
+                "系统操作",
+                "System actions",
+                "文件菜单可在 Finder 显示、打开系统共享面板、复制文件名或完整路径，并通过扩展动作计算 SHA-256。共享是否送达由系统服务负责。",
+                "Use the file menu to reveal in Finder, share through macOS, copy names or full paths, and calculate SHA-256 through an extension action. Delivery is handled by the sharing service.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "lan",
+        zh: "网络连接与磁盘",
+        en: "Network connections and disks",
+        rows: &[
+            (
+                "SMB / NAS",
+                "SMB / NAS",
+                "侧栏远程访问中连接 smb://server 或 smb://server/share，macOS 负责认证、钥匙串和共享选择。挂载后在应用内浏览操作，多个共享分别开标签。",
+                "Connect to smb://server or smb://server/share from Remote access. macOS handles authentication, Keychain and share selection. Mounted shares are browsable in the app, with one tab per share.",
+            ),
+            (
+                "保存与其他协议",
+                "Saved connections and other protocols",
+                "已保存 SMB 连接保留地址和用户名，点击可重连，密码由系统管理。SFTP、FTP 和 WebDAV 当前为只读浏览，凭据存入 Keychain。",
+                "Saved SMB connections keep the address and username for reconnecting; macOS manages passwords. SFTP, FTP and WebDAV currently offer read-only browsing with credentials in Keychain.",
+            ),
+            (
+                "外置卷与容量",
+                "External volumes and capacity",
+                "外置磁盘入口只显示系统确认为外置的已挂载卷；存储空间查看全部卷容量。可弹出的卷提供弹出入口，确认前请结束文件操作。",
+                "External disks lists mounted volumes identified by macOS as external. Storage shows all volume capacities. Eject is available for eligible volumes; finish file operations before confirming.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "terminal",
+        zh: "终端与扩展动作",
+        en: "Terminal and extension actions",
+        rows: &[
+            (
+                "选择终端",
+                "Choose a terminal",
+                "文件菜单在终端中打开当前目录或所选项目所在目录。文件行为设置可选择终端、添加其他应用、填写参数和自定义命令。",
+                "Open the current folder or a selected item's containing folder in a terminal. Files settings lets you choose a terminal, add another app and set arguments or a custom command.",
+            ),
+            (
+                "启动脚本",
+                "Startup scripts",
+                "功能与快捷键中逐行添加命令或选择脚本文件，勾选启停、编辑或删除。启用行按顺序执行，空行跳过，结束后终端仍可输入；导入脚本先审阅再启用。",
+                "In Features, add command lines or script files, enable, edit or delete them. Enabled nonempty lines run in order and leave an interactive terminal. Review imported scripts before enabling them.",
+            ),
+            (
+                "自定义文件菜单",
+                "Custom file actions",
+                "扩展动作支持终端、命令、网页、AI 和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。",
+                "Extensions add terminal, command, URL, AI and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "auto_awesome",
+        zh: "AI 助手与设置回退",
+        en: "AI assistant and settings undo",
+        rows: &[
+            (
+                "提供商与模型",
+                "Providers and models",
+                "配置 Ollama、OpenAI 或 Claude，并明确选用一个提供商。Ollama 优先；第三方模型可接入 Magpie 网关。刷新模型后在可搜索下拉列表中单选。",
+                "Configure Ollama, OpenAI or Claude and select a provider explicitly. Ollama is listed first; use the Magpie gateway for third-party models. Refresh and choose a model from the searchable list.",
+            ),
+            (
+                "文件计划",
+                "File plans",
+                "工具栏打开 AI 助手，文件作用域使用选区；没有选区时使用当前目录已显示项目。输入要求，审阅计划后确认执行；修改输入会使旧计划失效。",
+                "Open the AI assistant from the toolbar. File scope uses the selection, or visible items when nothing is selected. Enter a request, review the plan and confirm it; editing the request invalidates the old plan.",
+            ),
+            (
+                "软件设置",
+                "Software settings",
+                "切换软件设置作用域可调整浅深主题、字号、字重或 HTTP(S) 壁纸，先查看旧值到新值再确认。输入框 Enter 换行，右下角可拖动调高。",
+                "Switch to Software settings for theme, font size, weight or an HTTP(S) wallpaper. Review the before and after values before confirming. Enter adds a line; drag the lower-right corner to resize the input.",
+            ),
+            (
+                "记录与撤回",
+                "Records and undo",
+                "设置记录可查看变更、导出变更前配置或撤回。只恢复该次涉及字段，保留其他偏好；字段又被修改时报告冲突。记录与备份保留在当前 profile。",
+                "Settings records let you inspect changes, export the prior configuration or undo a change. Only affected fields are restored; later edits to those fields cause a conflict. Records and backups remain in this profile.",
+            ),
+        ],
+    },
+    Topic {
+        symbol: "settings",
+        zh: "外观、备份与权限",
+        en: "Appearance, backups and permissions",
+        rows: &[
+            (
+                "个性化",
+                "Personalization",
+                "外观设置提供浅深模式、主题配色、材质、背景、字体、字号、字重和视图密度；界面支持中英文及导入语言包，动效遵循系统减少动态效果设置。",
+                "Appearance includes light and dark modes, palettes, materials, backgrounds, fonts, size, weight and view density. Use Chinese, English or an imported language pack; motion respects Reduce Motion.",
+            ),
+            (
+                "设置备份",
+                "Settings backup",
+                "文件行为中导入、导出或重置设置。导出的 JSON 包含快捷键和终端配置，不包含密钥、暂存区或壁纸图片。",
+                "Import, export or reset settings in Files. Exported JSON includes shortcuts and terminal settings, but excludes secrets, trays and wallpaper image files.",
+            ),
+            (
+                "权限和诊断",
+                "Permissions and diagnostics",
+                "访问受保护目录时按 macOS 提示授权。权限与诊断页检查状态、日志和诊断入口；数据与凭据分别保存在本地 profile 和 Keychain。",
+                "Grant access through macOS when opening protected folders. Privacy and diagnostics provides status and diagnostic actions. App data stays in the local profile; credentials stay in Keychain.",
+            ),
+            (
+                "关于和更新",
+                "About and updates",
+                "关于页查看版本、检查更新。当前开发构建若未配置更新渠道，会直接提示。",
+                "About shows the version and checks for updates. Development builds report when no update channel is configured.",
+            ),
+        ],
+    },
+];

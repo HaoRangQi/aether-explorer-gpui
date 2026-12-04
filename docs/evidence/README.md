@@ -1,6 +1,20 @@
 # 验证证据
 
-本目录保存有明确候选和时间边界的结果。截至 2026-12-04，正常应用仍为 **0.1.0 build 8**，另有未安装的 **build 9 独立候选**；设计分支的 **build 19 开发包**已签名、启动并实看，使用隔离预览 profile。整体交付和未关闭事项见 [STATUS](../STATUS.md)。旧报告中的 PID、配置 revision、绝对路径和“当前”只表示原采样时点。
+本目录保存有明确候选和时间边界的结果。截至 2026-12-04，正常应用仍为 **0.1.0 build 8**，另有未安装的 **build 9 独立候选**；设计分支的 **build 20 开发包**已签名、启动并实看，使用隔离预览 profile。整体交付和未关闭事项见 [STATUS](../STATUS.md)。旧报告中的 PID、配置 revision、绝对路径和“当前”只表示原采样时点。
+
+## build 20 开发包（2026-12-04）
+
+目录 Cmd 单击新标签、Cmd 双击新窗口，设置新增操作指南，菜单复制组前移／选择组下移，双栏移动图标修正方向。[本轮验收](ui-feedback.md#目录手势操作指南与菜单优先级2026-12-04build-20)记录 6 份报告、52 项原生检查、失败修复及架构与复杂度。交付提交可用 `git log -1 -- docs/evidence/ui-build20-package.json` 定位。
+
+| 证据 | 覆盖 |
+| --- | --- |
+| [包与启动](ui-build20-package.json) | 默认 features、arm64、ad-hoc；schema 4／revision 130 完整设置保持，首页与指南实看、build 19 回退路径 |
+| [目录手势 8 项](ui-build20-directory-gestures.json) | List／Grid／Miller 单击标签、双击仅一窗口、长按第二击、源导航失效、文件多选、侧栏及 Home 目录 |
+| [指南 7 项](ui-build20-operation-guide.json) | 分类入口、四组语言／主题／尺寸、展开收起及滚动、真实自定义键位和设置跳转、原分类编号 |
+| [双栏 12 项](ui-build20-dual-pane.json)、[首页 9 项](ui-build20-home.json) | 独立状态与传送、宽窄布局、Miller 链及首页既有操作 |
+| [主题菜单 8 项](ui-build20-theme-coherence.json)、[系统菜单 8 项](ui-build20-native-menus.json) | 复制／传送排在选择前，主题、级联、禁用态、AppKit 追踪及原动作 |
+
+代表画面：[中文指南](ui-build20-captures/guide-zh-light-1200.png)、[英文窄窗](ui-build20-captures/guide-en-light-900.png)、[当前快捷键](ui-build20-captures/guide-shortcuts-zh-dark.png)、[复制组前移](ui-build20-captures/theme-forest-light-context.png)、[双栏方向](ui-build20-captures/dual-pane-wide.png)。真实 profile 截图只留本地，版本库截图均为隔离夹具。
 
 ## build 19 开发包（2026-12-04）
 

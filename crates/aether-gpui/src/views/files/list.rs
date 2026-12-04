@@ -413,6 +413,7 @@ impl Explorer {
         let focused = pane_index == self.tab().active_pane()
             && pane.selection.focused.as_ref() == Some(&entry.key);
         let key = entry.key.clone();
+        let directory = entry.is_dir;
         let right_key = key.clone();
         let activation = entry.clone();
         let miller = self.tab().mode_for(pane_index) == ViewMode::Columns;
@@ -536,17 +537,15 @@ impl Explorer {
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                     cx.stop_propagation();
-                    this.select_entry(
-                        pane_index,
-                        key.clone(),
-                        event.modifiers.platform,
-                        event.modifiers.shift,
-                        window,
-                        cx,
-                    )
+                    this.press_file_entry(pane_index, key.clone(), directory, event, window, cx)
                 }),
             )
             .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                if activation.is_dir
+                    && this.click_directory(activation.key.0.clone(), event, window, cx)
+                {
+                    return;
+                }
                 if event.click_count() == 2 || (miller && activation.is_dir) {
                     this.activate_entry(pane_index, activation.clone(), window, cx);
                 }

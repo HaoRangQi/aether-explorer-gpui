@@ -305,3 +305,4 @@
 | 2026-12-04 | artifact | docs/aegis/work/2026-12-04-review-fixes/gate-input-pack.json | 2026-12-04-review-fixes gate input pack |
 | 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/proof-bundle.md | 2026-12-04-review-fixes proof bundle |
 | 2026-12-04 | plan | docs/aegis/plans/2026-12-04-review-fixes.md | 十项追加反馈修复与 build 19 验收 |
+| 2026-12-04 | plan | docs/aegis/plans/2026-12-04-directory-gestures-guide.md | 目录打开手势与操作指南 |

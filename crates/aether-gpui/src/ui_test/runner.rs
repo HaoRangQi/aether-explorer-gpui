@@ -16,6 +16,7 @@ mod ai_wave;
 mod category_settings;
 mod closed_tabs;
 mod dialog_history;
+mod directory_gestures;
 mod directory_responsiveness;
 mod dual_pane;
 mod duplicate_tab;
@@ -34,6 +35,7 @@ mod native_pickers;
 mod native_share;
 mod notices;
 mod open_with;
+mod operation_guide;
 mod operation_review;
 mod paste_undo;
 mod permanent_delete;
@@ -94,6 +96,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,
+            Ok("directory-gestures") => directory_gestures::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,
             Ok("storage") => storage::run(handle, &entity, &root, &mut completed, cx).await,

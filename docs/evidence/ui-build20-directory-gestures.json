@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 16016,
+  "fixture": "/tmp/aether-build20-final/directory-gestures-profile/interaction-1796398609844",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-cmd-click-opens-directory-tab-and-double-click-only-one-window",
+    "grid-cmd-click-opens-directory-tab-and-double-click-only-one-window",
+    "miller-cmd-click-opens-directory-tab-and-double-click-only-one-window",
+    "file-cmd-multi-selection-retained",
+    "source-navigation-cancels-pending-directory-tab",
+    "second-mouse-down-cancels-tab-before-long-hold",
+    "sidebar-directory-uses-the-same-cmd-tab-gesture",
+    "home-recent-directory-opens-tab-and-retains-home-source"
+  ],
+  "error": null
+}

@@ -215,7 +215,7 @@ pub(super) async fn run(
             .copied()
             .unwrap()
     })?;
-    interact(
+    let entries = interact(
         handle,
         Some(crate::views::file_actions::FileAction::Info as i64),
         cx,
@@ -245,6 +245,21 @@ pub(super) async fn run(
         },
     )
     .await?;
+    use crate::views::file_actions::FileAction;
+    let positions = [
+        FileAction::Copy,
+        FileAction::Cut,
+        FileAction::CopyTo,
+        FileAction::MoveTo,
+        FileAction::Duplicate,
+        FileAction::AddToTray,
+        FileAction::SelectAll,
+    ]
+    .map(|action| entries.iter().position(|(id, _)| *id == action as i64));
+    ensure!(
+        positions.iter().all(Option::is_some) && positions.windows(2).all(|pair| pair[0] < pair[1]),
+        "native menu lost the prioritized transfer order: {entries:?}"
+    );
     wait(handle, entity, cx, "native file action dispatch", |this| {
         this.show_preview
             && this

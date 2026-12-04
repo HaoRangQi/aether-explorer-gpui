@@ -12,6 +12,7 @@ mod catalogs;
 mod colors;
 pub(crate) mod diagnostics;
 mod files;
+mod guide;
 mod list_columns;
 mod maintenance;
 mod motion;
@@ -52,6 +53,7 @@ impl Explorer {
             ("auto_awesome", "AI 提供商", "AI providers"),
             ("shield", "权限与诊断", "Privacy & diagnostics"),
             ("info", "关于与更新", "About"),
+            ("menu_book", "操作指南", "Operation guide"),
         ];
         let mut body = div().w_full().min_w_0().flex().flex_col().gap_4();
         match self.settings_section {
@@ -121,6 +123,9 @@ impl Explorer {
                     Self::settings_surface().child(self.render_diagnostics(cx)),
                 ));
             }
+            7 => {
+                body = body.child(self.render_operation_guide(window, cx));
+            }
             _ => {
                 body = body
                     .child(
@@ -174,7 +179,7 @@ impl Explorer {
                     );
             }
         }
-        if self.settings_section > 5 {
+        if self.settings_section == 6 {
             body = Self::settings_surface().child(body);
         }
         let descriptions = [
@@ -205,6 +210,10 @@ impl Explorer {
             (
                 "查看版本与软件更新。",
                 "Version information and software updates.",
+            ),
+            (
+                "从日常浏览到批量整理，按主题查看操作方法与当前快捷键。",
+                "Browse everyday actions, workflows and your current shortcuts by topic.",
             ),
         ];
         let active = self.settings_section.min(sections.len() - 1);

@@ -597,9 +597,22 @@ impl Explorer {
                                         .truncate()
                                         .child(volume.name.clone()),
                                 )
-                                .on_click(cx.listener(move |this, _, window, cx| {
-                                    this.navigate(location.clone(), window, cx)
-                                }))
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(|this, _, _, _| this.press_directory_click()),
+                                )
+                                .on_click(cx.listener(
+                                    move |this, event: &ClickEvent, window, cx| {
+                                        if !this.click_directory(
+                                            location.clone(),
+                                            event,
+                                            window,
+                                            cx,
+                                        ) {
+                                            this.navigate(location.clone(), window, cx);
+                                        }
+                                    },
+                                ))
                                 .map(|element| {
                                     crate::ui_test::probe(("home-drive-open", index), element)
                                 }),
@@ -758,7 +771,21 @@ impl Explorer {
                                         }),
                                 ),
                         )
-                        .on_click(cx.listener(move |this, _, window, cx| {
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(|this, _, _, _| this.press_directory_click()),
+                        )
+                        .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                            if open_item.entry.as_ref().is_some_and(|entry| entry.is_dir)
+                                && this.click_directory(
+                                    open_item.record.location.clone(),
+                                    event,
+                                    window,
+                                    cx,
+                                )
+                            {
+                                return;
+                            }
                             this.open_home_recent(open_item.clone(), window, cx)
                         }))
                         .map(|element| crate::ui_test::probe(("home-recent-open", index), element)),

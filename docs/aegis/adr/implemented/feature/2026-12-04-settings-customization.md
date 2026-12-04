@@ -28,6 +28,10 @@ Status: implemented
 
 录制通过 GPUI `intercept_keystrokes` 在 action 分发之前拦截，订阅随 Explorer 生命周期释放，并按窗口 ID 隔离。原生回归证实普通 `capture_key_down` 位于快捷键 action 之后，录入 `⌘W` 会先关闭窗口；该拦截路径已替换，不能再退回 raw key listener。修饰键单独按下不保存，成功键位沿用 GPUI `unparse` 输出，核心在校验和绑定时规范化顺序。
 
+## 操作指南
+
+2026-12-04 追加操作指南：设置在原 0–6 分类之后追加只读分类 7，保留原编号及快捷键帮助入口。14 个功能主题可独立或全部展开；快捷键清单读取 `SHORTCUTS` 和当前覆盖，避免自定义后显示过期默认值。内容与渲染归 `settings/guide`，展开状态归当前窗口 keyed state，不保存至 Settings；复用当前主题、字号、中英文与设置滚动容器。
+
 ## Alternatives considered
 
 - 独立终端历史文件或 keymap 文件：方便局部读写，但违背一个配置文档的导入导出要求，放弃。

@@ -221,6 +221,7 @@ impl Explorer {
             .selected
             .contains(&entry.key);
         let key = entry.key.clone();
+        let directory = entry.is_dir;
         let right_key = key.clone();
         let activate = entry.clone();
         let drag = self.drag_files(pane_index, &entry, cx);
@@ -467,17 +468,15 @@ impl Explorer {
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                     cx.stop_propagation();
-                    this.select_entry(
-                        pane_index,
-                        key.clone(),
-                        event.modifiers.platform,
-                        event.modifiers.shift,
-                        window,
-                        cx,
-                    )
+                    this.press_file_entry(pane_index, key.clone(), directory, event, window, cx)
                 }),
             )
             .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                if activate.is_dir
+                    && this.click_directory(activate.key.0.clone(), event, window, cx)
+                {
+                    return;
+                }
                 if event.click_count() == 2 {
                     this.activate_entry(pane_index, activate.clone(), window, cx)
                 }

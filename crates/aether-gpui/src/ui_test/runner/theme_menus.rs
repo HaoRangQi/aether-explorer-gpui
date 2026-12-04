@@ -415,6 +415,13 @@ pub(super) async fn run(
         );
         selected_menu(handle, entity, cx).await?;
         move_pointer(handle, point(px(20.), px(20.)), cx).await?;
+        let copy = action_row(handle, FileAction::Copy, cx)?.bounds();
+        let tray = action_row(handle, FileAction::AddToTray, cx)?.bounds();
+        let selection = action_row(handle, FileAction::SelectAll, cx)?.bounds();
+        ensure!(
+            copy.top() < tray.top() && tray.bottom() <= selection.top(),
+            "{name}: selection displaced the copy/transfer actions"
+        );
         for action in [
             FileAction::OpenWith,
             FileAction::AddToTray,

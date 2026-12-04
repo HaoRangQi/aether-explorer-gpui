@@ -242,7 +242,11 @@ impl Explorer {
                                         ("dual-move", side_index),
                                         IconButton::new(
                                             ("dual-move", side_index),
-                                            icon("drive_file_move"),
+                                            icon(if side_index == 0 {
+                                                "arrow_forward"
+                                            } else {
+                                                "arrow_back"
+                                            }),
                                             move_label,
                                         )
                                         .button_size(ButtonSize::ExtraSmall)
