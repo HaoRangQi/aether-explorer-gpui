@@ -1,10 +1,24 @@
 # 验证证据
 
-本目录保存有明确候选和时间边界的结果。当前本地预览为 **0.1.0 build 8**；源码工作区的后续改动尚未封装替换产品。整体产品状态和未关闭事项见[STATUS](../STATUS.md)。旧报告中的PID、配置revision、绝对路径和“当前”只表示原采样时点。
+本目录保存有明确候选和时间边界的结果。截至 2026-12-04，正常应用仍为 **0.1.0 build 8**，另有未安装的 **build 9 独立候选**；设计分支的 **build 19 开发包**已签名、启动并实看，使用隔离预览 profile。整体交付和未关闭事项见 [STATUS](../STATUS.md)。旧报告中的 PID、配置 revision、绝对路径和“当前”只表示原采样时点。
+
+## build 19 开发包（2026-12-04）
+
+提交 `bf6dacf` 已推送至 `design/ui-demo-review-20261202`。十项追加反馈、52 项原生检查、工作区与定向回归、架构及复杂度说明见 [累计验收记录](ui-feedback.md#十项追加反馈修复2026-12-04build-19)。
+
+| 证据 | 覆盖 |
+| --- | --- |
+| [包与启动](ui-build19-package.json) | 默认 features、arm64、ad-hoc 签名；schema 4／revision 112 完整设置保持；首页与系统菜单实看及回退路径 |
+| [通知 7 项](ui-build19-notices.json)、[追加复核 5 项](ui-build19-review-fixes.json) | X 悬停暂停、菜单尺寸、Trash 真实恢复与失败重试、SMB 多共享及保存重连 |
+| [永久删除 3 项](ui-build19-permanent-delete.json)、[预览 6 项](ui-build19-preview.json) | 独立确认、取消及真实删除；复制、滚动、浅深宽窄 |
+| [粘贴撤销 9 项](ui-build19-paste-undo.json)、[结果定位 6 项](ui-build19-quick-transfer-results.json) | 冲突策略、真实字节、焦点与身份保护、实际输出 |
+| [主题菜单 8 项](ui-build19-theme-coherence.json)、[系统菜单 8 项](ui-build19-native-menus.json) | 主题角色、级联、禁用态及 AppKit 菜单追踪 |
+
+代表画面：[紧凑菜单与路径花瓣](ui-build19-captures/review-compact-menu-and-path-petal.png)、[暂停通知](ui-build19-captures/notice-hover-paused.png)、[SMB 应用内浏览](ui-build19-captures/review-smb-mounted-in-app.png)。SMB 使用隔离挂载夹具；真实 NAS 的认证、断连和网络兼容性尚未实测。build 18 的原锁屏依赖已由解锁后的首页实看关闭，见 [build 18 包记录](ui-build18-package.json)。
 
 ## 工作台与设置的累计反馈
 
-本轮将双栏与展示模式分开，恢复首页，增加列表列配置、真实媒体大图、可复制详情、直接新建与重命名、历史查询和默认关闭的永久删除；设置继续收紧密度并统一主题层次。[37 项反馈映射、实际原生检查与复验](ui-feedback.md)记录当前候选，永久删除历史对应 schema v3 一致性迁移。
+早期 37 项反馈将双栏与展示模式分开，恢复首页，增加列表列配置、真实媒体大图、可复制详情、直接新建与重命名、历史查询和默认关闭的永久删除；设置继续收紧密度并统一主题层次。[累计记录](ui-feedback.md)按轮次保留这些反馈及后续 build 15–19 的验收；早期永久删除历史对应 schema v3 一致性迁移，AI 设置记录随后迁至 schema 4。
 
 ## 设置控件与背景层次
 
@@ -28,7 +42,7 @@
 
 ## Rustyfiles研究与投影源码改进
 
-[研究报告](../research/2026-12-01-rustyfiles.md)核实固定源码的23项机制与适用性。首批投影优化的[完整release数列](rustyfiles-projection-benchmark.json)保留旧实现、中间反例和最终结果；只有内存投影被计时，不包含磁盘、启动或绘制。[验证汇总](rustyfiles-research-verification.json)记录212项工作区测试、fmt/Clippy与[15项原生交互](rustyfiles-projection-native.json)。投影、刷新合并和快速跳转源码均留在`develop`未提交工作区；正常应用未替换。原生PNG为已查看的隔离采样，快速跳转的浅深色截图已随证据保留。
+[研究报告](../research/2026-12-01-rustyfiles.md)核实固定源码的23项机制与适用性。首批投影优化的[完整release数列](rustyfiles-projection-benchmark.json)保留旧实现、中间反例和最终结果；只有内存投影被计时，不包含磁盘、启动或绘制。[验证汇总](rustyfiles-research-verification.json)记录212项工作区测试、fmt/Clippy与[15项原生交互](rustyfiles-projection-native.json)。报告采样时，投影、刷新合并和快速跳转源码位于 `develop` 未提交工作区，正常应用未替换；后续分支与交付状态见 STATUS。原生PNG为已查看的隔离采样，快速跳转的浅深色截图已随证据保留。
 
 ## 读取期间的目录刷新合并
 
@@ -108,7 +122,7 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 ## 保留规则
 
-[manifest.json](manifest.json)是Git入库清单：`currentBuild`为已交付build 8，`candidateBuild`为独立build 9；`currentReports`列出菜单源码验证、快捷传送候选报告及build 8交付快照，其余`assets`是历史报告、表格和选定图像。顶层紧凑JSON包含RED、诊断、中间GREEN及交付快照，保留它们用于追溯，不能把文件名含`final`或`passed`当成跨候选结论。`IMPLEMENTATION-STATE.json`明确为2026-11-27历史快照，当前入口已迁至STATUS。
+[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为设计分支开发包 build 19。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 

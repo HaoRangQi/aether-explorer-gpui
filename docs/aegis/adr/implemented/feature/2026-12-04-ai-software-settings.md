@@ -1,8 +1,8 @@
-<spec-entry category="arch" keywords="AI,Settings,scope,typed-patch,snapshot,rollback,schema4" date="2026-12-04" source="crates/aether-core/src/ai/settings.rs:1;crates/aether-core/src/storage/settings_changes.rs:1;crates/aether-gpui/src/views/ai_settings.rs:1">
-
-# AI 调整软件设置：审阅、事务备份与按字段撤回
+# Agent Note: AI 调整软件设置：审阅、事务备份与按字段撤回
 
 Status: implemented
+
+<spec-entry category="arch" keywords="AI,Settings,scope,typed-patch,snapshot,rollback,schema4" date="2026-12-04" source="crates/aether-core/src/ai/settings.rs:1;crates/aether-core/src/storage/settings_changes.rs:1;crates/aether-gpui/src/views/ai_settings.rs:1">
 
 ## Problem
 
@@ -60,7 +60,11 @@ schema 4 新增 `settings_changes` 和 `settings_wallpapers`。`Store::apply_set
 - 每次复制并恢复整个数据库：会撤销无关文件记录、收藏和暂存区，保留为灾难恢复手段，不用于单次偏好撤回。
 - 先迁移所有手动设置至全局日志服务：影响大量既有保存与凭据合同。当前选择在 Store 内增加受限 AI 事务，复用 Settings 校验与 CAS；将来扩大日志范围需独立迁移和验收。
 
-## Verification
+## Consequences
+
+AI 设置变更与撤回共用 Store 事务，手动设置和导入仍保留原保存合同。schema 4 的旧版恢复需要迁移前备份；离线壁纸恢复还需保留 profile 内的资源文件。
+
+### Verification
 
 核心 `ai_settings` 7 项覆盖字段限制、预览／取消、原子日志失败、重复确认、冲突、无关后续偏好、壁纸引用、v3 迁移备份与 secret 引用脱敏。原生 `ai-settings` 覆盖本地 HTTP 提供商真实请求、作用域／输入失效、两窗口主题与字体同步、草稿阻止、过期计划拒绝、真实 JSON 导出、图片错误、取消清理和断网撤回；`ai-settings-reload` 使用同 profile 的独立进程检查恢复。证据见[本轮验收](../../../../evidence/ui-feedback.md)。
 

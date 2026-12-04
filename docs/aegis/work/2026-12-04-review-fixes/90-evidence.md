@@ -1,6 +1,6 @@
 # 十项追加反馈修复与 build 19 交付 - Evidence
 
-No evidence has been recorded yet.
+2026-12-04 验收已完成，8 组 52 项原生、工作区及定向回归、默认包签名和实看证据见下方记录。交付提交 `bf6dacf` 已推送至 `design/ui-demo-review-20261202`，远端 HEAD 读回一致。SMB 的真实 NAS 认证、断连与网络兼容性尚未实测。
 
 ## EvidenceBundleDraft
 

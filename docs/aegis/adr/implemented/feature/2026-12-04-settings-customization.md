@@ -1,8 +1,8 @@
-<spec-entry category="arch" keywords="Settings,shortcutOverrides,terminalOptions,keymap,import-export" date="2026-12-04" source="crates/aether-core/src/settings/shortcuts.rs:20;crates/aether-core/src/settings/terminals.rs:25;crates/aether-gpui/src/views/shortcuts/bindings.rs:29;crates/aether-gpui/src/views/settings/shortcuts.rs:6">
-
-# 统一配置内的终端历史与可定制快捷键
+# Agent Note: 统一配置内的终端历史与可定制快捷键
 
 Status: implemented
+
+<spec-entry category="arch" keywords="Settings,shortcutOverrides,terminalOptions,keymap,import-export" date="2026-12-04" source="crates/aether-core/src/settings/shortcuts.rs:20;crates/aether-core/src/settings/terminals.rs:25;crates/aether-gpui/src/views/shortcuts/bindings.rs:29;crates/aether-gpui/src/views/settings/shortcuts.rs:6">
 
 ## Problem
 

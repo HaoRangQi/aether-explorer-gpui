@@ -1,10 +1,16 @@
-<spec-entry category="arch" keywords="permanent-delete,confirmed-inventory,schema-v3,history,Store" date="2026-12-03" source="crates/aether-core/src/operations/delete.rs;crates/aether-core/src/storage/migrations.rs;crates/aether-core/src/history.rs;crates/aether-gpui/src/views/permanent_delete.rs">
-
-# 永久删除的确认范围与可追溯历史
+# Agent Note: 永久删除的确认范围与可追溯历史
 
 Status: implemented
 
-## 删除范围由预检计划持有
+<spec-entry category="arch" keywords="permanent-delete,confirmed-inventory,schema-v3,history,Store" date="2026-12-03" source="crates/aether-core/src/operations/delete.rs;crates/aether-core/src/storage/migrations.rs;crates/aether-core/src/history.rs;crates/aether-gpui/src/views/permanent_delete.rs">
+
+## 问题
+
+永久删除需要单独确认完整对象范围，并保留不可撤销的实际结果。旧历史类型约束不接受 delete，原 INSERT OR IGNORE 又会吞掉该约束错误。
+
+## 决定
+
+### 删除范围由预检计划持有
 
 永久删除默认关闭；启用后显示在移到废纸篓下方，每次单独确认对象、项目数、容量及不可恢复性。准备过程可取消。普通 Enter 不触发永久删除，必须选择明确的删除动作。
 
@@ -20,7 +26,14 @@ Status: implemented
 
 历史插入仅对重复 operation ID 幂等，使用 `ON CONFLICT(id) DO NOTHING`；其他约束错误必须返回失败。原 `INSERT OR IGNORE` 会吞掉不支持的新操作类型，并使日志被清除却没有历史，本轮已移除该行为。
 
-## 恢复与验证入口
+## 备选方案
+
+- 通用 Delete 预检不能表达专用确认的对象树，采用冻结全部对象和身份的 `prepare_permanent_delete`。
+- 保留 `INSERT OR IGNORE` 会吞掉新操作类型的约束错误，改为只对重复 operation ID 幂等，其他约束错误返回失败。
+
+## 后果与边界
+
+### 恢复与验证入口
 
 旧二进制不能打开 v3。需要恢复时退出该 profile 的所有进程，保留完整当前 profile，在新目录复制选定的对应旧版本备份为 `aether.sqlite3`，检查版本和 `integrity_check`，再用旧二进制打开恢复目录。备份只包含迁移前状态；不降写版本、不覆盖运行中的数据库。
 

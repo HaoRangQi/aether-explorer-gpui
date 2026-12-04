@@ -1,4 +1,29 @@
-# 文档治理校验（2026-11-30）
+# 文档治理校验
+
+## 2026-12-04：build 19 交付后同步
+
+对应产品交付提交 `bf6dacf`，开发包为 0.1.0 build 19；本轮同步文档状态与证据入口。后续 UI 追加反馈由独立修复记录承接。
+
+- 证据首页与 manifest 的版本标记对齐：正常预览 build 8、未安装的独立候选 build 9、设计分支开发包 build 19。`currentReports` 提供不同版本及补充专项的入口，各报告仍按原候选解释。
+- STATUS 补齐 build 15／18／19 的交付提交，单列真实 NAS 和外置盘的待验收范围；旧 AX 权限结果标回原采样时点。
+- 3 个已完成切片的文字检查点与 JSON 首先给最终状态及提交，完成项从恢复提示的 `knownPartialWork` 移除。build 18 解锁后实看已经关闭原依赖，历史锁屏失败保留在过程章节。
+- 移除 build 19 的空证据占位句；原位修订治理 ADR，并将 8 篇既有决策的标题、状态和章节整理为 Agent Note 格式，保留闭合的 `spec-entry` 元数据、原理由和来源。
+
+本地以下检查均退出 0：
+
+```sh
+python3 -B -m unittest discover -s scripts -p test_check_docs.py
+python3 scripts/check-docs.py
+python3 /Users/macos/.codex/aegis/scripts/aegis-workspace.py check --root .
+env AGENT_NOTE_ROOT=docs/aegis/adr node /Users/macos/.codex/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts
+env AGENT_NOTE_ROOT=docs/aegis/adr node /Users/macos/.codex/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts
+```
+
+文档检查器 12 项回归通过，22 篇 Agent Note 的目录／链接及格式通过；3 份受影响 proof bundle 已重建。定向核对确认 3 组文字／JSON 完成状态及交付提交一致，manifest 保留 533 项资产，build 19 的 8 份报告仍为 52 项通过。首轮 Agent Note 格式检查明确失败于上述 8 篇记录，修正后才通过。
+
+架构与既有文档权威和证据模型对齐，现有治理 ADR 原位修订；应用模块及数据库合同不变，无需新 ADR 或架构快照。退役的是过时的当前状态、待提交步骤、锁屏等待和空证据占位；历史过程与真实 NAS、外置盘、系统输入及整体迁移缺口保留。本轮沿用原产品验收，不重跑应用测试。
+
+## 2026-11-30：首轮治理
 
 对应产品实现提交：`35eb7a5`，本地预览0.1.0 build 6。本轮只调整文档、证据保留与文档门禁，不修改或重启应用。
 

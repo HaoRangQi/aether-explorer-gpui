@@ -4,6 +4,16 @@
 
 ## 开发分支
 
+当前 UI 交付位于 `design/ui-demo-review-20261202`，以下提交已推送该分支：
+
+| 开发包 | 交付提交 | 范围 |
+| --- | --- | --- |
+| build 19 | `bf6dacf` | 十项文件操作与界面反馈、SMB 系统挂载 |
+| build 18 | `e5098e6` | 终端、粘贴撤销、AI 与外置卷等累计修复 |
+| build 15 | `c32925b` | 设置定制、逐行终端脚本与 AI 设置备份回退 |
+
+这条设计分支的交付记录独立于下述集成约定。
+
 2026-12-02起采用`master` / `develop`：
 
 - `master`：稳定分支及GitHub默认分支，跟踪`origin/master`。
@@ -38,7 +48,7 @@
 
 8 份原生报告共 52 项通过：通知 7、追加复核 5、永久删除 3、预览 6、粘贴撤销 9、结果定位 6、主题菜单 8、系统菜单 8。工作区测试通过；最后定向 archive 8、history_import 10、系统 Trash 恢复 1 通过。Clippy、fmt、默认构建及文档检查见[本轮记录](evidence/ui-feedback.md)。SMB 端到端采用隔离挂载夹具，未连接用户示例服务器。
 
-默认 features、arm64、ad-hoc build 19 已签名并启动，PID 23940／窗口 139994 的首页加载完成和系统菜单已实看。当前 profile 为 schema 4、revision 112，完整设置保持；build 18 保存在 `dist/Aether Explorer GPUI - before UI build19.app`，可沿相同 profile 回退。详见[包与启动记录](evidence/ui-build19-package.json)。
+默认 features、arm64、ad-hoc build 19 已签名并启动，打包验收时 PID 23940／窗口 139994 的首页加载完成和系统菜单已实看，profile 为 schema 4、revision 112，完整设置保持；build 18 保存在 `dist/Aether Explorer GPUI - before UI build19.app`，可沿相同 profile 回退。详见[包与启动记录](evidence/ui-build19-package.json)。
 
 ## 2026-12-04 外置磁盘、记录布局与空白菜单（build 18）
 
@@ -211,6 +221,8 @@ build 8在GPUI更新内同步追踪NSMenu，嵌套事件循环重入AppCell并�
 | 整体迁移覆盖 | 原功能表仍含partial、known_bug和未运行项；本批通过不代替整体完成 | 实施者逐项核对[功能覆盖表](evidence/feature-coverage.csv)，只依据对应证据更新 |
 | 安全复核 | 历史复核留下Trash pathname桥、AI approved-directory绑定及集成消费者的检查点；尚无覆盖当前提交的完整独立闭环报告 | 后续安全复核先对照当前生产代码重核[历史报告](evidence/core-security-rereview.md)，再决定修复或关闭，不直接复用旧行号 |
 | 真实系统输入 | 跨屏不同缩放、遮挡/悬停置前、全屏目标及真实鼠标出窗松手等未全部验收 | 在相应权限和显示环境具备时补[标签窗口记录](aegis/work/2026-11-28-tab-window-drag/20-checkpoint.md)中的实机证据 |
+| SMB 真实 NAS | 多共享、保存重连和应用内浏览通过隔离挂载夹具；真实认证、断连及网络兼容性未测 | 用户实际连接 NAS 时验证系统认证与网络行为，依据实测补充 [build 19 记录](evidence/ui-feedback.md#十项追加反馈修复2026-12-04build-19) |
+| 真实外置盘 | 系统属性、分类单测与 UI 夹具已通过；真实插拔和弹出未测 | 有真实设备时补插拔、刷新、打开及弹出证据 |
 | 外部集成与发行 | 外部端点、VoiceOver语音、Developer ID、公证及公共更新渠道需要各自独立证据 | 进入对应集成或发行阶段时验收，当前仍为本地ad-hoc预览 |
 
-上游Material独立lib测试还受9个缺失conformance素材及2个既有theme测试类型错误阻塞；应用工作区与上述原生回归通过。build 8正常产品的版本、签名、进程路径和启动完成状态已核实；真实鼠标拖动未自动化验收，最近Orca AX读取仍返回permission_denied。同候选AppKit自有窗口事件投递、生产拖拽跟踪/窗口命中和GPUI派发已验证。后续任务应引用这些边界，不继承旧记录中的临时授权、进程号或未完成施工步骤。
+上游 Material 独立 lib 测试还受 9 个缺失 conformance 素材及 2 个既有 theme 测试类型错误阻塞；应用工作区与上述原生回归通过。build 8 正常产品的版本、签名、进程路径和启动完成状态已核实；该轮真实鼠标拖动未自动化验收，当时 Orca AX 读取返回 permission_denied。同候选 AppKit 自有窗口事件投递、生产拖拽跟踪／窗口命中和 GPUI 派发已验证；后续开发包的实看记录见对应版本。后续任务应引用这些边界，不继承旧记录中的临时授权、进程号或未完成施工步骤。

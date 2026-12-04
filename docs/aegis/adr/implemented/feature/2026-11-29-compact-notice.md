@@ -1,8 +1,8 @@
-<spec-entry category="arch" keywords="notice,hover,timer,progress,lifecycle" date="2026-12-04" source="crates/aether-gpui/src/views/chrome/notice.rs;crates/aether-gpui/src/ui_test/runner/notices.rs">
-
 # Agent Note: 普通提示使用紧凑浮层和统一三秒生命周期
 
 Status: implemented
+
+<spec-entry category="arch" keywords="notice,hover,timer,progress,lifecycle" date="2026-12-04" source="crates/aether-gpui/src/views/chrome/notice.rs;crates/aether-gpui/src/ui_test/runner/notices.rs">
 
 ## Problem
 

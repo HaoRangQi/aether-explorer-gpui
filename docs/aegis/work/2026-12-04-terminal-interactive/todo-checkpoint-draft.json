@@ -1,16 +1,18 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-04-terminal-interactive",
-  "currentTodo": "保存已验收代码和等待默认窗口最终实看",
+  "currentTodo": "已完成，交付记录归档",
   "completedTodos": [
-    "8组73项原生、平台33与GPUI117项、Clippy/fmt/default构建和包签名通过；同schema4/revision110完整设置保持"
+    "8组73项原生、平台33与GPUI117项、Clippy/fmt/default构建和包签名通过；同schema4/revision110完整设置保持",
+    "2026-12-04解锁后核对PID7729/window139169并实看完整首页，原锁屏依赖关闭",
+    "交付提交e5098e6已推送至design/ui-demo-review-20261202"
   ],
-  "activeSlice": "build18默认包已启动，报告与文档归档；系统锁屏阻止最终加载画面检查",
+  "activeSlice": "build18交付与默认包实看均完成，已归档",
   "evidenceRefs": [
     "docs/evidence/ui-build18-package.json",
     "docs/evidence/ui-feedback.md"
   ],
   "blockedOn": null,
-  "nextStep": "定向stage并检查docs和Aegis，提交推送；用户解锁后核对PID7729窗口139169加载完成画面并更新记录",
+  "nextStep": "按用户后续反馈继续；build19由2026-12-04-review-fixes承接，真实外置盘及系统输入缺口见docs/STATUS.md",
   "updatedAt": "2026-12-04"
 }

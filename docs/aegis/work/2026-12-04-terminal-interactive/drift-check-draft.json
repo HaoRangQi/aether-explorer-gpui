@@ -9,7 +9,7 @@
   "compatStatus": "Store、卷列表、任务与历史owner保持；未改schema或已存AI记录",
   "retirementStatus": "移除外置入口直接浏览/Volumes和从选区猜测菜单；保留storage容量查询及可弹出性原合同",
   "newRiskSignals": [
-    "macOS锁屏/屏幕休眠阻止默认包最终加载画面检查，已请求用户解锁；隔离原生候选73项通过"
+    "原锁屏依赖已于2026-12-04解锁后实看关闭；真实外置盘插拔/弹出及系统拖放仍未验收"
   ],
-  "decision": "needs-verification"
+  "decision": "continue"
 }

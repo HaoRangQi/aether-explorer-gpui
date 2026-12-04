@@ -27,4 +27,4 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 - Scope status: 按追加要求修复外置卷、菜单命中、AI记录与首页；仍属已授权build18交付
 - Compatibility status: Store、卷列表、任务与历史owner保持；未改schema或已存AI记录
 - Retirement status: 移除外置入口直接浏览/Volumes和从选区猜测菜单；保留storage容量查询及可弹出性原合同
-- Advisory decision: needs-verification
+- Advisory decision: continue

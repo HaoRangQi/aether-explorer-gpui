@@ -2,16 +2,15 @@
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-04-terminal-interactive",
   "lastCheckpointRef": "docs/aegis/work/2026-12-04-terminal-interactive/todo-checkpoint-draft.json",
-  "resumeInstruction": "用户已被异步请求解锁；不要绕过screen_locked或重跑73项。先用cua-driver窄读确认解锁，核对当前PID/profile后查看默认窗口。",
-  "knownPartialWork": [
-    "8组73项原生、平台33与GPUI117项、Clippy/fmt/default构建和包签名通过；同schema4/revision110完整设置保持"
-  ],
+  "resumeInstruction": "本切片已完成并以e5098e6推送；2026-12-04解锁后的默认包实看已关闭原依赖。按用户新反馈及docs/STATUS.md继续。",
+  "knownPartialWork": [],
   "mustReadBeforeContinuing": [
     "docs/aegis/work/2026-12-04-terminal-interactive/10-intent.md",
     "docs/aegis/work/2026-12-04-terminal-interactive/20-checkpoint.md",
     "docs/aegis/work/2026-12-04-terminal-interactive/todo-checkpoint-draft.json"
   ],
   "unsafeToAssume": [
-    "默认包进程存活和初始截图不等于加载完成。真实外置盘未连接，夹具设备证据不当作真实插拔/弹出。"
+    "PID7729/window139169及revision110仅属于build18验收时点，不作为当前进程操作依据。",
+    "真实外置盘未连接，夹具设备证据不当作真实插拔/弹出。"
   ]
 }

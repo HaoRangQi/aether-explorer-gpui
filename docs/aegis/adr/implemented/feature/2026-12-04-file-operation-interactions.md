@@ -1,8 +1,12 @@
-<spec-entry category="arch" keywords="clipboard,conflict,undo,i18n,preflight,history" date="2026-12-04" source="crates/aether-gpui/src/views/operations.rs;crates/aether-core/src/history.rs;crates/aether-gpui/src/i18n/errors.rs;用户2026-12-04粘贴与撤销反馈">
-
-# 文件操作直接执行、同名选择与历史撤销
+# Agent Note: 文件操作直接执行、同名选择与历史撤销
 
 Status: implemented
+
+<spec-entry category="arch" keywords="clipboard,conflict,undo,i18n,preflight,history" date="2026-12-04" source="crates/aether-gpui/src/views/operations.rs;crates/aether-core/src/history.rs;crates/aether-gpui/src/i18n/errors.rs;用户2026-12-04粘贴与撤销反馈">
+
+## 问题
+
+普通复制和移动在明确源与目标后仍有重复确认；同名选择、实际文件结果与撤销反馈需要共用任务和历史，避免沿用旧策略或将失败恢复统计为成功。
 
 ## 决定
 
@@ -28,9 +32,11 @@ SubmittedFileTask 标识普通执行与撤销，ResultSummary 同时服务通知
 
 `UiError` 在后台携带结构化 `AppError` 或可信 UI 文案，回到 UI 线程按当时语言／导入包翻译，保留用户路径。导入 API 的原字符串警告格式保留，当前界面另消费结构化警告。原始诊断不直接进入提示，文件名、模型名和用户内容不翻译。终端错误继续由同一 i18n owner 的专用 code 映射处理。
 
-## 取舍与兼容
+## 备选方案
 
 取消所有预检会丢失源、目标变化保护，因此保留检查并移除冗余点击。沿用上次 Replace 容易意外覆盖，改为每次明确选择。独立内存撤销栈会与历史、跨窗和重启状态分叉，因此复用 Store。没有新增数据库 schema；Settings 的快捷键目录新增一项。
+
+## 后果与边界
 
 枚举系统废纸篓会要求与单项恢复无关的访问权限；精确系统回执能将访问范围收敛到本次对象，仍由系统权限决定是否允许。恢复不静默降级为 Finder 操作，失败直接报告。最近不可撤销记录作为屏障，避免用户刚 Trash 却意外撤销较早创建的文件；旧数据保留但不补造恢复信息。
 

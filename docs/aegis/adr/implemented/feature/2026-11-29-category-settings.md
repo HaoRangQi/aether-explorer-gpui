@@ -1,8 +1,8 @@
-<spec-entry category="arch" keywords="global-types,category-scan,grouped-grid,settings,typography,Home" date="2026-12-03" source="crates/aether-gpui/src/app/categories.rs:8;crates/aether-gpui/src/views/settings/appearance.rs:4;crates/aether-gpui/src/state/mod.rs:49">
-
-# 全局类型查找与独立设置页
+# Agent Note: 全局类型查找与独立设置页
 
 Status: implemented
+
+<spec-entry category="arch" keywords="global-types,category-scan,grouped-grid,settings,typography,Home" date="2026-12-03" source="crates/aether-gpui/src/app/categories.rs:8;crates/aether-gpui/src/views/settings/appearance.rs:4;crates/aether-gpui/src/state/mod.rs:49">
 
 ## Problem
 

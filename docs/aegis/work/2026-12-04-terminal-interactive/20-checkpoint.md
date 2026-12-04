@@ -1,6 +1,18 @@
 # 终端启动与交互会话修复 - Checkpoint
 
 - Task ID: 2026-12-04-terminal-interactive
+- Current todo: 已完成，交付记录归档
+- Active slice: build 18 已验收，交付提交 e5098e6 已推送至 design/ui-demo-review-20261202
+- Blocked on: none
+- Next step: 按用户后续反馈继续；本切片的默认包实看与 Git 交付均已完成
+
+8 组 73 项原生、平台 33 项与 GPUI 117 项、Clippy、fmt、默认构建及签名通过。build 18 打包时 schema 4／revision 110 完整设置保持。2026-12-04 解锁后，已核对同一 PID 7729／窗口 139169 并实看加载完成首页，原锁屏依赖关闭。证据见 [UI 验收](../../../evidence/ui-feedback.md)及 [build 18 包记录](../../../evidence/ui-build18-package.json)。
+
+后续 build 19 由 `2026-12-04-review-fixes` 承接。真实外置盘插拔／弹出和系统拖放等缺口仍见 STATUS，不在本切片中追认为通过。
+
+## 历史检查点（build 16–18 实施与提交前）
+
+- Task ID: 2026-12-04-terminal-interactive
 - Current todo: 终端入口和交互会话回归
 - Active slice: 根因已定位，Otty原生CLI已验证，补RED与修复
 - Blocked on: none

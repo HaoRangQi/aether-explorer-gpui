@@ -1,10 +1,14 @@
-<spec-entry category="arch" keywords="file-trays,Store,schema-v2,ObjectIdentity,recorded-effects" date="2026-12-03" source="crates/aether-core/src/file_trays.rs:30;crates/aether-core/src/storage/migrations.rs:12;crates/aether-gpui/src/views/file_tasks.rs:36">
-
-# 多个持久暂存区与按实际结果清理引用
+# Agent Note: 多个持久暂存区与按实际结果清理引用
 
 Status: implemented
 
-## 决定及归属
+<spec-entry category="arch" keywords="file-trays,Store,schema-v2,ObjectIdentity,recorded-effects" date="2026-12-03" source="crates/aether-core/src/file_trays.rs:30;crates/aether-core/src/storage/migrations.rs:12;crates/aether-gpui/src/views/file_tasks.rs:36">
+
+## 问题
+
+用户需要分批收集文件引用，并在跨窗口和重启后继续整理；临时窗口数组无法保留这些引用，移动完成后清空整个区又会误删失败或重新加入的记录。
+
+## 决定
 
 暂存区是命名的本地文件引用集合，不是文件副本。Store 唯一持有区和引用，窗口仅持有快照、勾选、当前区、错误及请求 generation。一个 profile 最多 32 个区、合计 500 条引用；同区同路径同对象重复加入幂等。加入、移出、清空和删区不操作原文件，清空及删区需要确认。跨窗口共享，跨重启保留。
 
@@ -14,7 +18,7 @@ schema v2 追加 `file_trays`、`file_tray_items`，通过 FK cascade 清理引�
 
 文件操作继续由 `prepare_transfer`、AppServices 共享任务及已记录操作历史执行。普通传送 wrapper 仍传空暂存来源，不改变剪贴板协议。复制保留引用；移动在共享任务闭包中、清理旧历史前，以本次 operation ID 的已记录 effect 清理。仅 `Move + Moved`、源未保留、无源后态、无错误且未撤销才符合条件；当前引用还必须与提交的 item ID、tray ID、Location 和完整存储 identity 一致。失败、跳过、取消、跨卷保留源及移出后重新加入的记录不误清。发起窗口关闭不影响清理责任。
 
-## 备选与取舍
+## 备选方案
 
 - 每窗口临时数组：放弃，不能跨窗口／重启，也容易让关闭窗口丢失状态。
 - 剪贴板或收藏兼做暂存区：放弃，会改变已有含义、生命周期及外部应用互操作。
@@ -22,7 +26,9 @@ schema v2 追加 `file_trays`、`file_tray_items`，通过 FK cascade 清理引�
 - 移动成功后清空整个区：放弃，部分失败、Skip、跨卷复制及重新加入记录都会被误删。
 - Store 持久引用，复用预检执行并按已记录 effect 精确清理：采用，新增迁移成本换取跨窗口一致性和可恢复性。
 
-## 兼容及恢复旧版
+## 后果与边界
+
+### 兼容及恢复旧版
 
 设置 JSON 导出范围不变，不包含暂存区；完整数据库备份包含它们。v1 备份命名为 `aether.sqlite3.v1-backup-<uuid>.sqlite3`，权限 0600，只在真实 v1 迁移时创建。旧版不能直接打开 v2。
 

@@ -8,6 +8,6 @@
 
 已退役回执丢弃、错误撤销计数、越过撤销屏障、解压忽略冲突和不可暂停计时路径。SMB 系统认证、断连与真实 NAS 兼容性需要实机服务继续验收；本轮使用隔离挂载夹具，没有连接用户示例服务器。其余产品整体迁移、真实外置设备和 vendor 独立套件边界保持既有任务记录。
 
-Git 交付沿既有授权在同一设计分支提交推送，提交号及远端 HEAD 读回写入 canonical work_state。
+Git 交付提交为 `bf6dacf30ae00fa9822294399ded7eca0e5fc42a`，已推送至 `design/ui-demo-review-20261202`，远端 HEAD 读回与本地一致；闭环结果也已写入 canonical work_state。
 
 Method Pack output does not grant completion authority.
