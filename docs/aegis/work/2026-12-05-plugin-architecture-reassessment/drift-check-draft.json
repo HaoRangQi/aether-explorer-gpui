@@ -4,13 +4,14 @@
   "taskIntentRef": "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/task-intent-draft.json",
   "baselineRefs": [
     "DESIGN.md",
-    "5d1e157"
+    "docs/plugins/sidebar-layout.md",
+    "03d95f0"
   ],
-  "scopeStatus": "只修订研究、指南与工作记录",
-  "compatStatus": "现有侧栏v1、生产代码、运行窗口和用户配置均未变更",
-  "retirementStatus": "撤回过早确定的通用UI树建议；迁出旧实现的退役条件写入主报告，尚未执行迁移",
+  "scopeStatus": "只修订研究、指南、阅读版及同任务记录；E0尚未实施",
+  "compatStatus": "与DESIGN及侧栏v1一致；原文件、任务与Store owner不变，现有配色保存仍可独立使用",
+  "retirementStatus": "当前路线改为E0组合优先，E1-E3按能力分别开放；历史复审证据保留，未创建或迁移生产实现",
   "newRiskSignals": [
-    "运行时成本、跨平台富UI、复杂取消和数据回退须在E1-E3中验证，不阻断本轮研究交付"
+    "E0 配置组合与恢复尚未由原型验证；运行时成本、跨平台富 UI、复杂取消和数据回退由 E1–E3 验证"
   ],
   "decision": "continue"
 }

@@ -2,18 +2,15 @@
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-05-plugin-architecture-reassessment",
   "lastCheckpointRef": "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/todo-checkpoint-draft.json",
-  "resumeInstruction": "从本轮复审与当前源码继续；保留既有侧栏v1，原预览和暂停范围不变",
-  "knownPartialWork": [
-    "源码与官方资料核对",
-    "主报告、指南与阅读版交付",
-    "文档和工作记录检查"
-  ],
+  "resumeInstruction": "本轮文档交付及本地提交已完成。等待用户决定是否将E0作为新任务实施；不恢复原provider会话或默认E0已经实现",
+  "knownPartialWork": [],
   "mustReadBeforeContinuing": [
     "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/10-intent.md",
     "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/20-checkpoint.md",
     "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/todo-checkpoint-draft.json"
   ],
   "unsafeToAssume": [
-    "代码插件已实现；跨平台富UI、运行成本、故障设备取消已验证"
+    "E0–E3 是后续验证建议而非已实现能力；代码插件、复杂富 UI、运行成本和故障设备取消未验证",
+    "Ego Lite 报告有新版本；本轮未升级，未经用户同意不得升级"
   ]
 }

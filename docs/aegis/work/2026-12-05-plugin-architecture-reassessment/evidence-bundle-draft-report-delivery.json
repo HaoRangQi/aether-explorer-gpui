@@ -3,6 +3,6 @@
   "artifactKey": "report-delivery",
   "type": "artifact-review",
   "source": "http://127.0.0.1:3425/a/j7depxkcr24fnndip3ir5k67tq/",
-  "summary": "阅读版v3已发布；ego-browser桌面首页/职责图表实际查看，锚点点击后实际到达；6锚点静态有效，4个附件HTTP200且与当前源码逐字一致。窄屏模拟未形成有效尺寸证据，不计通过。",
+  "summary": "阅读版v5已发布，实际查看当前日期及桌面职责图/规模表。E0双工作台表、390px窄屏规则表已在v4实际渲染检查；v5只更日期与指南日期，E0正文、HTML布局/CSS未变，快照一致。6附件/别名与源逐字一致。E0原型未实施。",
   "verifier": "root"
 }

@@ -2,10 +2,12 @@
   "schemaVersion": "aegis.schema.v0",
   "candidateDocs": [
     "5d1e157",
+    "03d95f0",
     "DESIGN.md",
     "docs/research/2026-12-05-plugin-architecture.md",
-    "docs/plugins/README.md"
+    "docs/plugins/README.md",
+    "docs/plugins/sidebar-layout.md"
   ],
-  "whyRelevant": "Baseline read-set requires agent review.",
+  "whyRelevant": "已完整核对研究与指南、侧栏 v1 合同和相关现行设计；生产代码相对 5d1e157 未变化，沿用已核实来源，仅调整定制方向与实验顺序。",
   "missingAuthority": []
 }

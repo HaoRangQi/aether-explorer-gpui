@@ -1,28 +1,28 @@
-# 插件体系的架构复审 - Reflection
+# 插件体系积木式定制方向 - Reflection
 
-<spec-entry category="learning" keywords="plugins,architecture-review,api,ui,lifecycle" date="2026-12-05" source="docs/research/2026-12-05-plugin-architecture.md；docs/plugins/README.md；5d1e157">
+<spec-entry category="learning" keywords="plugins,customization,composition,architecture,api,lifecycle" date="2026-12-06" source="docs/research/2026-12-05-plugin-architecture.md；docs/plugins/README.md；用户于2026-12-05的新定位；DESIGN.md；docs/plugins/sidebar-layout.md">
 
-## 研究得到的修正
+## 研究方向的收敛
 
-- 将运行时、进程隔离、UI 与分发分开判断。保留 Wasm 优先实验方向，撤回通用原生 UI 树的过早确定；窄 provider 与受限 WebView 由真实交互预览比较。
-- 侧栏单 active 注册表是配置专用结构；兼容它，但不扩成通用包、运行状态和数据的混合容器。
-- 从实际设置 CAS/AI 跨窗广播、单项 Rename 计划、TaskSnapshot 文件结果中找到通用 SDK 的边界缺口，给出负责层与失败时决定。
-- 真正的轻量需要分别验界面、运行与分发；升级回退要保留新数据；插件退出后宿主操作仍有 owner。
+- 定制工作台而非功能数量成为产品目标：基座持有事实和恢复；框架给出有限扩展区、命令和冲突规则；少量积木提供可配置外观、布局、入口与功能。
+- 插件包提供可复用积木；工作台方案记录选用、覆盖、入口与键位。方案不能把本地目录、账户、凭据、任务或操作历史当成可跨机器共享的数据。
+- 纯配置定制不需要预设执行代码；复杂算法与界面仍需要真实代码和公开 API。这修正了把重型运行时实验捆成首个 SDK 的顺序，不撤销用户此前对复杂插件、共享 API 和有效开发文档的要求。
+- E0 使用同一组积木搭出轻透单栏和紧凑双栏，检验替换、切换、同步、分享与缺包恢复；E1–E3 分别限制代码、富 UI 和写入能力开放。仅换主题不通过。
 
 ## 架构对齐与交付边界
 
-- Architecture Alignment: aligned。现有 DESIGN 的浏览、任务、操作和 Store 唯一 owner 保留；侧栏 v1 行为未修改。
-- ADR Backfill: skip。此次修订研究建议与实验门槛，未实施或接受新的运行时/API 合同；不写 implemented ADR，不修改 DESIGN 的现行合同。
-- Goal closure: 研究交付范围已覆盖源码、一手资料、六场景、E1–E3 及明确反例；最终文档检查结果记于 90-evidence。
-- Confidence: B。源码和材料可直接核对；性能、故障盘和两平台富 UI 为后续实验依赖，无原型结论。
-- TDD Route: skipped。只改文档，未运行产品构建或无关回归。
-- Repair track: 主报告与开发指南已对齐；新增 G11–G15。
-- Retirement track: 删除旧稿“通用原生 UI 为默认方案”的陈述；实现中的旧功能仅列迁出与退役条件，本轮没有删除生产代码。
-- Evidence used: 当前源码和官方正文的相关段落；原 provider transcript 未重新打开，未恢复原会话。
-- 阅读版 v3 已发布，桌面首页及职责表实际截图已查看；导航落点、4 个附件的 HTTP 与源文一致性已检查。尝试窄屏模拟后最终截图仍为桌面尺寸，因此不计作窄屏视觉证据；这不影响桌面研究报告使用。
+- Architecture Alignment: aligned。`DESIGN.md` 的文件、浏览、任务、操作与 Store 唯一 owner 不变；现有侧栏 v1 和独立配色保存行为不变。
+- ADR Backfill: skip。此次修订是研究建议和实验门槛，没有实施或接受新的运行时/API 合同；不写 implemented ADR，也不修改 DESIGN 现行合同。
+- Goal closure: 已把积木式方向写入研究、指南和阅读版并实际检查；最终 Aegis 检查及本地提交均完成。E0–E3 不是本轮实施验收项。
+- Confidence: B。源码和材料可直接核对；E0 组合恢复、运行成本、故障设备取消与两平台富 UI 是后续验证依赖。
+- TDD Route: skipped。仅研究、指南、阅读版与记录变更，无生产行为修改。
+- Repair track: 研究与指南同步 E0、G16 和基座/框架/积木定义；阅读版 v5 已更新。
+- Retirement track: 撤回“E1 必须先于全部定制能力”的旧顺序，按对应能力保留 E1–E3 验证；没有迁移或删除生产功能。
+- Evidence used: 当前工作区的完整研究/指南、侧栏 v1 合同与 DESIGN；上轮已核验的源资料结论。原 Orca provider 会话和 transcript 未恢复或改写；只用于找出本次任务必要的交接内容。
+- Artifact v5：更新日期后实际重查桌面首页；桌面 E0 表与 390px 窄屏配置规则表由结构与 CSS 相同的 v4 页面实际检查，E0 内容未变；6 个 v5 附件和别名与仓库源逐字相同。
 
 ## 下一步的实际 owner 与完成条件
 
-本轮研究由 root 交付。后续实施需以 E1 → E2 → E3 为范围：实施者固定工具链、可重复输入和预算，再将通过/失败证据回写同一报告。E1 通过不能单独冻结 UI 或触发全量迁移。用户现有预览与此前暂停事项维持原范围。
+本轮文档 owner 已完成交付、检查和本地提交。等待用户决定是否开始 E0 组合原型，不自动实施或推送。若 E0 获授权，目标仅先证明两套方案复用同一组积木、共用真实文件/任务/恢复基座并能解释替换与缺包回退，不能把 E0 扩成通用代码运行时。
 
 </spec-entry>

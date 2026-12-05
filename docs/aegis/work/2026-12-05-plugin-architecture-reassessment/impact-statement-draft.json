@@ -1,7 +1,7 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "affectedLayers": [
-    "插件公开协议、运行宿主、UI扩展、核心服务与分发"
+    "研究中的基座、贡献框架、工作台方案、插件公开协议与分阶段验证；无生产实现变更"
   ],
   "owners": [
     "root"

@@ -6,8 +6,8 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 
 ## Task Intent
 
-- Requested outcome: 建立能承载复杂官方与第三方功能、避免接口长期堆积的插件架构决策依据
-- Scope: 源码与一手资料研究、场景推演、修订研究和开发指南；不实施运行宿主
+- Requested outcome: 将插件架构收敛为固定基座、有限框架与少量可组合积木，以定制工作台为主要价值，同时保留复杂代码插件与公共 API 路线
+- Scope: 在既有复审上吸收用户的积木式定位，修订研究、开发指南、阅读版和同任务工作记录
 
 ## Impact
 
@@ -23,7 +23,7 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 
 ## Drift Check
 
-- Scope status: 只修订研究、指南与工作记录
-- Compatibility status: 现有侧栏v1、生产代码、运行窗口和用户配置均未变更
-- Retirement status: 撤回过早确定的通用UI树建议；迁出旧实现的退役条件写入主报告，尚未执行迁移
+- Scope status: 只修订研究、指南、阅读版及同任务记录；E0尚未实施
+- Compatibility status: 与DESIGN及侧栏v1一致；原文件、任务与Store owner不变，现有配色保存仍可独立使用
+- Retirement status: 当前路线改为E0组合优先，E1-E3按能力分别开放；历史复审证据保留，未创建或迁移生产实现
 - Advisory decision: continue

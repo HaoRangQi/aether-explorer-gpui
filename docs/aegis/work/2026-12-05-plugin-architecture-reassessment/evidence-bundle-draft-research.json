@@ -3,6 +3,6 @@
   "artifactKey": "research",
   "type": "source-review",
   "source": "docs/research/2026-12-05-plugin-architecture.md",
-  "summary": "已核对基线源码、14份官方正文；分开运行时/隔离/UI/分发，形成六场景推演、E1-E3实验及失败时决定。非运行原型证据。",
+  "summary": "依上轮已核对的源码与14份官方资料；本次重核当前DESIGN与侧栏v1，不变更生产owner。三层职责、分享/恢复合同、E0及G16写入研究和指南。研究建议与运行原型验收区分。",
   "verifier": "root"
 }

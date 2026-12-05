@@ -1,19 +1,22 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-05-plugin-architecture-reassessment",
-  "currentTodo": "研究交付完成",
+  "currentTodo": "文档交付完成；E0 仅为待用户决定的后续实验",
   "completedTodos": [
-    "源码与官方资料核对",
-    "主报告、指南与阅读版交付",
-    "文档和工作记录检查"
+    "完整核对研究、指南与侧栏v1合同",
+    "阅读版 v4 与 6 个附件已同步发布",
+    "桌面 E0 表、窄屏合同表与阅读版链接已实际检查",
+    "最终文档与 Aegis 检查通过",
+    "17 个任务文件已精确本地提交；E0–E3 未实施"
   ],
-  "activeSlice": "研究交付",
+  "activeSlice": "文档交付完成；等待用户决定是否授权 E0",
   "evidenceRefs": [
     "docs/research/2026-12-05-plugin-architecture.md",
     "docs/plugins/README.md",
-    "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/90-evidence.md"
+    "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/90-evidence.md",
+    "http://127.0.0.1:3425/a/j7depxkcr24fnndip3ir5k67tq/"
   ],
   "blockedOn": null,
-  "nextStep": "等待用户决定下一阶段；如进入实施，先固定E1范围，不把实验建议当已发布SDK",
-  "updatedAt": "2026-12-05"
+  "nextStep": "等待用户决定是否授权 E0 原型；不自动实施或推送",
+  "updatedAt": "2026-12-06"
 }

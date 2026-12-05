@@ -54,3 +54,41 @@
 - docs/aegis/work/2026-12-05-plugin-architecture-reassessment/90-evidence.md
 - Blocked on: none
 - Next step: 等待用户决定下一阶段；如进入实施，先固定E1范围，不把实验建议当已发布SDK
+
+## Checkpoint Update
+
+- Current todo: 文档交付完成，E0 为后续实验建议
+- Active slice: 等待用户决定是否授权 E0 实施
+- Completed todos:
+- 完整核对研究、指南与侧栏v1合同
+- 阅读版v4和6个附件已同步发布
+- E0 桌面组合表与 390px 窄屏合同表已实际渲染检查
+- 文档链接、导航锚点、附件与源文件一致性检查已完成
+- Aegis 工作区结构检查和精确本地提交仍待执行
+- Evidence refs:
+- docs/research/2026-12-05-plugin-architecture.md
+- docs/plugins/README.md
+- Blocked on: none
+- Next step: 完成最终文档与 Aegis 检查，核对精确暂存清单并本地提交；其后等待用户决定是否授权 E0 原型，不自动推送
+
+## DriftCheckDraft
+
+- Scope status: 只修订研究、指南、阅读版及同任务记录；E0尚未实施
+- Compatibility status: 与DESIGN及侧栏v1一致；原文件、任务与Store owner不变，现有配色保存仍可独立使用
+- Retirement status: 当前路线改为E0组合优先，E1-E3按能力分别开放；历史复审证据保留，未创建或迁移生产实现
+- New risk signals:
+- E0组合/分享/跨窗冲突尚待实现；代码运行成本、跨平台富UI、写入恢复继续由E1-E3验证
+- Advisory decision: continue
+
+## Final Checkpoint — Local documentation delivery
+
+- Scope and status: 文档交付完成；修改的仅是设计研究、开发指南、阅读版和同任务记录；E0 原型未实施。
+- Local save: 当前分支已有中文 `docs:` 本地提交，未推送。
+- Architecture: 与 `DESIGN.md` 对齐，保留 core、任务、Store、浏览与操作引擎唯一 owner；未修改侧栏 v1 或独立配色格式。
+- Evidence refs:
+- http://127.0.0.1:3425/a/j7depxkcr24fnndip3ir5k67tq/
+- docs/research/2026-12-05-plugin-architecture.md
+- docs/plugins/README.md
+- docs/aegis/work/2026-12-05-plugin-architecture-reassessment/90-evidence.md
+- Risk: E0 的两套工作台组合与恢复尚无运行证据；代码、跨平台富 UI 和写入仍按 E1–E3 分阶段验证。
+- Completion: 文档与阅读版已检查并本地提交；本轮目标结束。E0–E3 尚未实施，等待用户决定是否开启新阶段。
