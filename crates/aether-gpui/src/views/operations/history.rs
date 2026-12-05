@@ -39,7 +39,7 @@ const CATEGORIES: &[Option<&str>] = &[
 ];
 const DAYS: &[Option<i64>] = &[None, Some(7), Some(30), Some(90)];
 
-fn filter_active(query: &HistoryQuery) -> bool {
+pub(super) fn filter_active(query: &HistoryQuery) -> bool {
     !query.search.is_empty()
         || query.source.is_some()
         || query.status.is_some()
@@ -56,6 +56,21 @@ fn timestamp(milliseconds: i64) -> String {
                 .to_string()
         })
         .unwrap_or_default()
+}
+
+fn history_task_paths(record: &HistorySession) -> Vec<std::path::PathBuf> {
+    record
+        .effects
+        .iter()
+        .flat_map(|effect| {
+            effect
+                .source
+                .iter()
+                .chain(effect.actual_destination.iter())
+                .chain(effect.requested_destination.iter())
+        })
+        .cloned()
+        .collect()
 }
 
 fn query_filter(
@@ -291,7 +306,7 @@ impl Explorer {
                             .disabled(task.state == TaskState::Cancelling)
                             .child(self.t("取消", "Cancel"))
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                let _ = this.services.tasks.cancel(&id);
+                                let _ = this.services.cancel_task(&id);
                                 cx.notify();
                             })),
                     )
@@ -316,6 +331,7 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .justify_between()
+                    .flex_wrap()
                     .gap_3()
                     .child(
                         div()
@@ -327,6 +343,7 @@ impl Explorer {
                         div()
                             .flex()
                             .items_center()
+                            .flex_wrap()
                             .gap_1()
                             .child(
                                 MaterialButton::new("history-settings")
@@ -348,6 +365,20 @@ impl Explorer {
                                     }))
                                     .map(|element| {
                                         crate::ui_test::probe("history-clear-filters", element)
+                                    }),
+                            )
+                            .child(
+                                MaterialButton::new("history-delete-records")
+                                    .variant(ButtonVariant::Text)
+                                    .button_size(ButtonSize::Small)
+                                    .icon(icon("delete"))
+                                    .disabled(self.history_loading || self.history_total == 0)
+                                    .child(self.t("删除记录…", "Delete records…"))
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.request_history_delete(window, cx)
+                                    }))
+                                    .map(|button| {
+                                        crate::ui_test::probe("history-delete-records", button)
                                     }),
                             )
                             .child(
@@ -558,6 +589,7 @@ impl Explorer {
         let expanded = self.history_expanded.as_deref() == Some(&record.id);
         let expand_id = record.id.clone();
         let undo_id = record.id.clone();
+        let undo_paths = history_task_paths(record);
         let delete_id = record.id.clone();
         let revision = record.revision;
         let status_role = if matches!(record.status.as_str(), "failed" | "undo_failed") {
@@ -575,7 +607,7 @@ impl Explorer {
                 .when(!compact, |row| row.child(div().w(px(124.)).flex_shrink_0().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(time)))
                 .child(div().flex().items_center().gap_1()
                     .child(IconButton::new(("history-detail", index), icon(if expanded { "expand_less" } else { "expand_more" }), self.t("详情", "Details")).button_size(ButtonSize::ExtraSmall).on_click(cx.listener(move |this, _, _, cx| { this.history_expanded = if this.history_expanded.as_deref() == Some(&expand_id) { None } else { Some(expand_id.clone()) }; cx.notify(); })).map(|element| crate::ui_test::probe(("history-detail", index), element)))
-                    .child(IconButton::new(("undo", index), icon("undo"), self.t("撤销", "Undo")).button_size(ButtonSize::ExtraSmall).disabled(!record.can_undo).on_click(cx.listener(move |this, _, _, cx| this.undo_history(undo_id.clone(), revision, cx))).map(|element| crate::ui_test::probe(("undo", index), element)))
+                    .child(IconButton::new(("undo", index), icon("undo"), self.t("撤销", "Undo")).button_size(ButtonSize::ExtraSmall).disabled(!record.can_undo).on_click(cx.listener(move |this, _, _, cx| this.undo_history(undo_id.clone(), revision, undo_paths.clone(), cx))).map(|element| crate::ui_test::probe(("undo", index), element)))
                     .child(IconButton::new(("delete-history", index), icon("delete"), self.t("删除记录", "Delete record")).button_size(ButtonSize::ExtraSmall).on_click(cx.listener(move |this, _, _, cx| {
                         let store = this.services.store.clone(); let id = delete_id.clone();
                         this.job(move || store.delete_history(&id).map_err(crate::i18n::UiError::from), |this, result, cx| match result { Ok(()) => this.refresh_history(cx), Err(error) => this.error = Some(error) }, cx);
@@ -620,7 +652,8 @@ impl Explorer {
                 this.undo_pending = false;
                 match result {
                     Ok(Some(record)) if record.can_undo => {
-                        this.undo_history(record.id, record.revision, cx)
+                        let paths = history_task_paths(&record);
+                        this.undo_history(record.id, record.revision, paths, cx)
                     }
                     Ok(Some(record)) => {
                         let reason = record
@@ -654,13 +687,20 @@ impl Explorer {
         );
     }
 
-    fn undo_history(&mut self, id: String, revision: u64, cx: &mut Context<Self>) {
+    fn undo_history(
+        &mut self,
+        id: String,
+        revision: u64,
+        paths: Vec<std::path::PathBuf>,
+        cx: &mut Context<Self>,
+    ) {
         let store = self.services.store.clone();
         let task_id = format!("undo:{id}:{revision}");
         let result_id = task_id.clone();
-        match self.services.submit_task(
+        match self.services.submit_task_with_paths(
             task_id.clone(),
             self.t("撤销文件操作", "Undo file operation"),
+            paths,
             move |context| {
                 let session = aether_core::history::undo_session(
                     &store,
@@ -694,7 +734,7 @@ impl Explorer {
                 self.show_notice(
                     self.t(
                         "正在撤销，可在任务列表查看进度",
-                        "Undo started. Progress is shown above.",
+                        "Undo started. View progress in Tasks.",
                     ),
                     cx,
                 );

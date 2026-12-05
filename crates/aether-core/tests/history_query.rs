@@ -108,3 +108,62 @@ fn failed_requested_destination_remains_searchable_without_an_output() {
     assert_eq!(page.total, 1);
     assert_eq!(std::fs::read(target).unwrap(), b"arrived after preparation");
 }
+
+#[test]
+fn confirmed_history_deletion_uses_full_filter_snapshot_and_leaves_files() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::open_memory().unwrap();
+    let first = record(&store, root.path(), "manual-one", "manual");
+    let second = record(&store, root.path(), "manual-two", "manual");
+    let ai = record(&store, root.path(), "ai-kept", "ai");
+    let query = HistoryQuery {
+        source: Some("manual".into()),
+        limit: 1,
+        offset: 1,
+        ..Default::default()
+    };
+    let deletion = store.prepare_history_deletion(&query).unwrap();
+    assert_eq!(deletion.len(), 2);
+    let newer = record(&store, root.path(), "manual-after-confirmation", "manual");
+    assert_eq!(store.delete_history_confirmed(&deletion).unwrap(), 2);
+    for id in [first, second] {
+        assert!(store.history_session(&id).unwrap().is_none());
+    }
+    for id in [ai, newer] {
+        assert!(store.history_session(&id).unwrap().is_some());
+    }
+    assert!(root.path().join("manual-one").exists());
+    assert_eq!(store.delete_history_confirmed(&deletion).unwrap(), 0);
+    let empty = store
+        .prepare_history_deletion(&HistoryQuery {
+            search: "%' OR 1=1 --".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(empty.is_empty());
+}
+
+#[test]
+fn history_deletion_rejects_a_snapshot_changed_by_undo() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::open_memory().unwrap();
+    let id = record(&store, root.path(), "undo-me", "manual");
+    let deletion = store
+        .prepare_history_deletion(&HistoryQuery::default())
+        .unwrap();
+    let session = store.history_session(&id).unwrap().unwrap();
+    aether_core::history::undo_session(
+        &store,
+        &id,
+        session.revision,
+        &TestAtomic,
+        &TestTrash::new(),
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        store.delete_history_confirmed(&deletion).unwrap_err().kind,
+        AppErrorKind::Conflict
+    );
+    assert!(store.history_session(&id).unwrap().is_some());
+}

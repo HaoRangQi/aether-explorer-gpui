@@ -1,7 +1,7 @@
 use crate::{
     app::{Explorer, location_display},
     state::{
-        Page, ViewMode, location_title,
+        ViewMode, location_title,
         projection::{Group, Sort},
     },
     theme,
@@ -431,21 +431,7 @@ impl Explorer {
                 }))
                 .map(|element| crate::ui_test::probe("share-files", element)),
             )
-            .child(
-                IconButton::new(
-                    "transfer-manager",
-                    icon("open_in_new"),
-                    self.t("传输管理器与任务", "Transfer manager and tasks"),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.page = Page::History;
-                    this.workspace_focus.focus(window, cx);
-                    this.refresh_history(cx);
-                    cx.notify();
-                }))
-                .map(|button| crate::ui_test::probe("transfer-manager", button)),
-            )
+            .child(self.render_task_trigger(cx))
             .child(
                 IconButton::new(
                     "open-terminal",

@@ -367,3 +367,5 @@
 | 2026-12-05 | evidence | docs/evidence/windows-liquid-glass.md | 当前分支验证与 Windows 桌面待验边界 |
 | 2026-12-05 | artifact | docs/aegis/work/2026-12-05-folder-size/gate-input-pack.json | 2026-12-05-folder-size gate input pack |
 | 2026-12-05 | work | docs/aegis/work/2026-12-05-folder-size/proof-bundle.md | 2026-12-05-folder-size proof bundle |
+| 2026-12-05 | plan | docs/aegis/plans/2026-12-05-active-tasks.md | 进行中任务、停止与磁盘恢复，以及历史删除 |
+| 2026-12-05 | evidence | docs/evidence/active-tasks-history.md | 任务面板、停止清理、磁盘恢复和历史删除验收 |

@@ -77,6 +77,12 @@ impl Explorer {
             aether_core::operations::FileOperation::Compress { .. } => self.t("压缩", "Compress"),
             aether_core::operations::FileOperation::Extract { .. } => self.t("解压缩", "Extract"),
         };
+        let paths = plan
+            .items()
+            .iter()
+            .flat_map(|item| item.source.iter().chain(item.destination.iter()))
+            .cloned()
+            .collect();
         let confirmed = plan.confirm();
         let id = confirmed.id().to_owned();
         let store = self.services.store.clone();
@@ -85,7 +91,7 @@ impl Explorer {
         let history_title = title.clone();
         match self
             .services
-            .submit_task(id.clone(), title, move |context| {
+            .submit_task_with_paths(id.clone(), title, paths, move |context| {
                 let mut result = execute_recorded_operation(
                     &store,
                     &confirmed,

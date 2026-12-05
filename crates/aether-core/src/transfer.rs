@@ -1,6 +1,7 @@
 use crate::{AppError, AppErrorKind, CancelToken, OperationResult, Progress, Result, TaskState};
 use std::{
     collections::HashMap,
+    path::PathBuf,
     sync::{
         Mutex,
         mpsc::{Receiver, SyncSender, sync_channel},
@@ -16,6 +17,8 @@ pub struct TaskSnapshot {
     pub progress: Progress,
     pub result: Option<OperationResult>,
     pub revision: u64,
+    pub paths: Vec<PathBuf>,
+    pub cancel_requested_at: Option<Instant>,
 }
 struct Task {
     snapshot: TaskSnapshot,
@@ -43,6 +46,15 @@ impl TransferManager {
         title: impl Into<String>,
         cancel: CancelToken,
     ) -> bool {
+        self.register_with_paths(id, title, Vec::new(), cancel)
+    }
+    pub fn register_with_paths(
+        &self,
+        id: impl Into<String>,
+        title: impl Into<String>,
+        paths: Vec<PathBuf>,
+        cancel: CancelToken,
+    ) -> bool {
         let mut registry = self.registry.lock().expect("task registry poisoned");
         let id = id.into();
         if registry.tasks.contains_key(&id) {
@@ -56,6 +68,8 @@ impl TransferManager {
             progress: Progress::default(),
             result: None,
             revision: registry.revision,
+            paths,
+            cancel_requested_at: None,
         };
         registry.tasks.insert(
             id,
@@ -77,13 +91,13 @@ impl TransferManager {
             .tasks
             .get_mut(id)
             .ok_or_else(|| AppError::new(AppErrorKind::NotFound, "Task does not exist"))?;
+        task.cancel.check()?;
         if task.snapshot.state != TaskState::Queued {
             return Err(AppError::new(
                 AppErrorKind::Conflict,
                 "Task already started or cancelled",
             ));
         }
-        task.cancel.check()?;
         task.snapshot.state = TaskState::Running;
         task.snapshot.revision += 1;
         let snapshot = task.snapshot.clone();
@@ -138,9 +152,20 @@ impl TransferManager {
             .tasks
             .get_mut(id)
             .ok_or_else(|| AppError::new(AppErrorKind::NotFound, "Task does not exist"))?;
-        if !task.snapshot.state.is_terminal() {
+        if !task.snapshot.state.is_terminal() && task.snapshot.state != TaskState::Cancelling {
             task.cancel.cancel();
-            task.snapshot.state = TaskState::Cancelling;
+            task.snapshot.cancel_requested_at = Some(Instant::now());
+            if task.snapshot.state == TaskState::Queued {
+                task.snapshot.state = TaskState::Cancelled;
+                task.snapshot.result = Some(OperationResult {
+                    operation_id: task.snapshot.id.clone(),
+                    state: TaskState::Cancelled,
+                    effects: Vec::new(),
+                    warnings: Vec::new(),
+                });
+            } else {
+                task.snapshot.state = TaskState::Cancelling;
+            }
             task.snapshot.revision += 1;
         }
         let snapshot = task.snapshot.clone();

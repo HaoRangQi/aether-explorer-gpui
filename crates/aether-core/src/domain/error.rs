@@ -51,6 +51,10 @@ impl AppError {
         self
     }
     pub fn from_io(error: &io::Error, path: &Path) -> Self {
+        #[cfg(windows)]
+        if error.raw_os_error() == Some(995) {
+            return Self::new(AppErrorKind::Cancelled, "I/O operation was cancelled").at(path);
+        }
         let kind = match error.kind() {
             io::ErrorKind::NotFound => AppErrorKind::NotFound,
             io::ErrorKind::PermissionDenied => AppErrorKind::PermissionDenied,

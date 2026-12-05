@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 15135,
+  "fixture": "/tmp/aether-active-tasks-final-profile/interaction-1796471110095",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "tasks-popup-empty-escape-preserves-file-page",
+    "queue-stops-immediately-running-task-remains-until-cleanup",
+    "force-recovery-confirm-cancel-replacement-and-no-false-task-completion",
+    "twenty-tasks-scroll-dark-narrow-and-muted-settings-back"
+  ],
+  "error": null
+}

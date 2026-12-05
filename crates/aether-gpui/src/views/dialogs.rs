@@ -161,7 +161,14 @@ impl Explorer {
             Dialog::NewFile => self.t("新建文件", "New file"),
             Dialog::Rename => self.t("重命名", "Rename"),
             Dialog::PermanentDelete => self.t("永久删除？", "Delete permanently?"),
-            Dialog::EjectVolume => self.t("弹出磁盘？", "Eject volume?"),
+            Dialog::DeleteHistory => self.t("删除操作历史？", "Delete operation history?"),
+            Dialog::EjectVolume => {
+                if self.force_volume_eject {
+                    self.t("强制弹出磁盘？", "Force eject disk?")
+                } else {
+                    self.t("弹出磁盘？", "Eject volume?")
+                }
+            }
             Dialog::AI => self.t("AI 助手", "AI assistant"),
             Dialog::Remote => self.t("连接服务器", "Connect to server"),
             Dialog::Transfer => self.transfer_labels().0,
@@ -189,6 +196,7 @@ impl Explorer {
         let content = match dialog {
             Dialog::Preference(edit) => self.render_preference_editor(edit, cx),
             Dialog::PermanentDelete => self.render_permanent_delete(cx),
+            Dialog::DeleteHistory => self.render_history_delete(),
             Dialog::EjectVolume => self.render_volume_eject(),
             Dialog::QuickJump => self.render_quick_jump(window, cx),
             Dialog::OpenWith => self.render_open_with(cx),
@@ -413,11 +421,18 @@ impl Explorer {
                     d.action(
                         MaterialButton::new("dialog-confirm")
                             .variant(ButtonVariant::Filled)
-                            .when(dialog == Dialog::PermanentDelete, |button| {
-                                button.tone(ButtonTone::Danger)
-                            })
+                            .when(
+                                matches!(dialog, Dialog::PermanentDelete | Dialog::DeleteHistory)
+                                    || dialog == Dialog::EjectVolume && self.force_volume_eject,
+                                |button| button.tone(ButtonTone::Danger),
+                            )
                             .disabled(
                                 self.dialog_busy
+                                    || (dialog == Dialog::DeleteHistory
+                                        && self
+                                            .pending_history_delete
+                                            .as_ref()
+                                            .is_none_or(|deletion| deletion.is_empty()))
                                     || (dialog == Dialog::PermanentDelete
                                         && !self.permanent_delete_ready())
                                     || (dialog == Dialog::EjectVolume
@@ -451,8 +466,14 @@ impl Explorer {
                                 self.t("压缩", "Compress")
                             } else if dialog == Dialog::PermanentDelete {
                                 self.t("永久删除", "Delete permanently")
+                            } else if dialog == Dialog::DeleteHistory {
+                                self.t("删除记录", "Delete records")
                             } else if dialog == Dialog::EjectVolume {
-                                self.t("弹出", "Eject")
+                                if self.force_volume_eject {
+                                    self.t("强制弹出", "Force eject")
+                                } else {
+                                    self.t("弹出", "Eject")
+                                }
                             } else if matches!(dialog, Dialog::NewFolder | Dialog::NewFile) {
                                 self.t("新建", "Create")
                             } else if dialog == Dialog::Tag || dialog == Dialog::Provider {
@@ -491,6 +512,7 @@ impl Explorer {
             Some(Dialog::Preference(edit)) => self.save_preference_edit(edit, window, cx),
             Some(Dialog::PermanentDelete) => self.confirm_permanent_delete(window, cx),
             Some(Dialog::EjectVolume) => self.confirm_volume_eject(window, cx),
+            Some(Dialog::DeleteHistory) => self.confirm_history_delete(window, cx),
             Some(Dialog::QuitConfirm) => self.cancel_tasks_then_quit(cx),
             Some(Dialog::Extension) => self.save_extension(cx),
             Some(Dialog::ExtensionRun) => self.execute_extension(cx),

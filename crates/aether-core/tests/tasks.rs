@@ -1,4 +1,57 @@
 use aether_core::{transfer::TransferManager, *};
+
+#[test]
+fn queued_cancel_finishes_without_starting_or_waiting_for_a_slot() {
+    let manager = TransferManager::new();
+    manager.register("queued", "Copy", CancelToken::new());
+    assert_eq!(manager.cancel("queued").unwrap(), TaskState::Cancelled);
+    assert_eq!(
+        manager.start("queued").unwrap_err().kind,
+        AppErrorKind::Cancelled
+    );
+    let task = manager.task("queued").unwrap();
+    assert_eq!(task.result.unwrap().state, TaskState::Cancelled);
+    assert_eq!(manager.cancel("queued").unwrap(), TaskState::Cancelled);
+}
+
+#[test]
+fn cancelling_retains_paths_and_first_request_time_until_worker_exits() {
+    let manager = TransferManager::new();
+    let paths = vec![std::path::PathBuf::from("/Volumes/Archive/large")];
+    manager.register_with_paths("copy", "Copy", paths.clone(), CancelToken::new());
+    manager.start("copy").unwrap();
+    manager.cancel("copy").unwrap();
+    let first = manager.task("copy").unwrap().cancel_requested_at.unwrap();
+    manager.cancel("copy").unwrap();
+    manager.report(
+        "copy",
+        Progress {
+            phase: "Cleanup".into(),
+            ..Default::default()
+        },
+    );
+    let task = manager.task("copy").unwrap();
+    assert_eq!(task.paths, paths);
+    assert_eq!(task.cancel_requested_at, Some(first));
+    assert_eq!(task.state, TaskState::Cancelling);
+    assert!(task.result.is_none());
+}
+
+#[tokio::test]
+async fn cancellation_wakes_waiters_and_observes_an_earlier_request() {
+    let token = CancelToken::new();
+    let other = token.clone();
+    let waiter = tokio::spawn(async move { other.cancelled().await });
+    tokio::task::yield_now().await;
+    token.cancel();
+    tokio::time::timeout(std::time::Duration::from_secs(1), waiter)
+        .await
+        .unwrap()
+        .unwrap();
+    tokio::time::timeout(std::time::Duration::from_secs(1), token.cancelled())
+        .await
+        .unwrap();
+}
 #[test]
 fn cancellation_waits_for_worker_and_registration_is_idempotent() {
     let manager = TransferManager::new();

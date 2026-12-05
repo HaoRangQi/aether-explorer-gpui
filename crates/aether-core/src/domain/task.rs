@@ -5,17 +5,36 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+#[derive(Debug, Default)]
+struct Cancellation {
+    requested: AtomicBool,
+    notify: tokio::sync::Notify,
+}
 #[derive(Clone, Debug, Default)]
-pub struct CancelToken(Arc<AtomicBool>);
+pub struct CancelToken(Arc<Cancellation>);
 impl CancelToken {
     pub fn new() -> Self {
         Self::default()
     }
     pub fn cancel(&self) {
-        self.0.store(true, Ordering::Release);
+        if !self.0.requested.swap(true, Ordering::AcqRel) {
+            self.0.notify.notify_waiters();
+        }
     }
     pub fn is_cancelled(&self) -> bool {
-        self.0.load(Ordering::Acquire)
+        self.0.requested.load(Ordering::Acquire)
+    }
+    /// 排队和控制任务可直接被取消唤醒，不依赖文件 I/O 释放执行槽位。
+    pub async fn cancelled(&self) {
+        loop {
+            let notified = self.0.notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            if self.is_cancelled() {
+                return;
+            }
+            notified.await;
+        }
     }
     pub fn check(&self) -> Result<()> {
         if self.is_cancelled() {

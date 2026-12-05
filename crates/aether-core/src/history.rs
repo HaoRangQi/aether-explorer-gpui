@@ -7,7 +7,9 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+mod deletion;
 mod destinations;
+pub use deletion::HistoryDeletion;
 mod trash;
 pub use destinations::RecentTransferDestination;
 

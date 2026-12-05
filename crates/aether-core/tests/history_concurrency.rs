@@ -50,6 +50,9 @@ fn retention_does_not_delete_a_session_while_undo_is_committing() {
         )
         .unwrap();
     let (entered_tx, entered_rx) = mpsc::sync_channel(1);
+    let deletion = store
+        .prepare_history_deletion(&aether_core::history::HistoryQuery::default())
+        .unwrap();
     let (resume_tx, resume_rx) = mpsc::sync_channel(1);
     let worker_store = store.clone();
     let id = history.id.clone();
@@ -75,10 +78,12 @@ fn retention_does_not_delete_a_session_while_undo_is_committing() {
         panic!("Undo did not reach Trash: {:?}", worker.join().unwrap());
     }
     let deleted = store.purge_history(1, 1).unwrap();
+    let explicit_delete = store.delete_history_confirmed(&deletion).unwrap_err();
     let remains = store.history_session(&history.id).unwrap().is_some();
     resume_tx.send(()).unwrap();
     let completed = worker.join().unwrap();
     assert_eq!(deleted, 0);
+    assert_eq!(explicit_delete.kind, AppErrorKind::Busy);
     assert!(remains);
     assert_eq!(completed.unwrap().status, "undone");
 }

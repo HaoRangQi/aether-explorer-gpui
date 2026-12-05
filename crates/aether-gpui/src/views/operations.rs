@@ -11,6 +11,7 @@ use aether_platform::{NativeAtomicFs, NativeTrash, volumes};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 mod history;
+mod history_delete;
 mod presentation;
 mod volume_eject;
 impl Explorer {

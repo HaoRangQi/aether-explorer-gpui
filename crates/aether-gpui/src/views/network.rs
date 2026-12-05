@@ -65,53 +65,57 @@ impl Explorer {
             return;
         }
         if let Some(plan) = self.ai_plan.take() {
+            let paths = plan.affected_paths();
             let confirmed = plan.confirm();
             let task_id = format!("ai:{}", uuid::Uuid::new_v4());
             let submitted_id = task_id.clone();
             let context_store = self.services.store.clone();
-            let submit =
-                self.services
-                    .submit_task(task_id.clone(), "AI 文件整理", move |context| {
-                        let results = aether_core::ai::execute_recorded_plan(
-                            &context_store,
-                            &confirmed,
-                            &NativeAtomicFs,
-                            &NativeTrash,
-                            context,
-                        )?;
-                        let state = if results
+            let submit = self.services.submit_task_with_paths(
+                task_id.clone(),
+                "AI 文件整理",
+                paths,
+                move |context| {
+                    let results = aether_core::ai::execute_recorded_plan(
+                        &context_store,
+                        &confirmed,
+                        &NativeAtomicFs,
+                        &NativeTrash,
+                        context,
+                    )?;
+                    let state = if results
+                        .iter()
+                        .any(|result| result.state == TaskState::Failed)
+                    {
+                        TaskState::Failed
+                    } else if results
+                        .iter()
+                        .any(|result| result.state == TaskState::Partial)
+                    {
+                        TaskState::Partial
+                    } else if results
+                        .iter()
+                        .any(|result| result.state == TaskState::Cancelled)
+                    {
+                        TaskState::Cancelled
+                    } else if results.is_empty() {
+                        TaskState::Failed
+                    } else {
+                        TaskState::Succeeded
+                    };
+                    Ok(OperationResult {
+                        operation_id: task_id,
+                        state,
+                        effects: results
                             .iter()
-                            .any(|result| result.state == TaskState::Failed)
-                        {
-                            TaskState::Failed
-                        } else if results
-                            .iter()
-                            .any(|result| result.state == TaskState::Partial)
-                        {
-                            TaskState::Partial
-                        } else if results
-                            .iter()
-                            .any(|result| result.state == TaskState::Cancelled)
-                        {
-                            TaskState::Cancelled
-                        } else if results.is_empty() {
-                            TaskState::Failed
-                        } else {
-                            TaskState::Succeeded
-                        };
-                        Ok(OperationResult {
-                            operation_id: task_id,
-                            state,
-                            effects: results
-                                .iter()
-                                .flat_map(|result| result.effects.clone())
-                                .collect(),
-                            warnings: results
-                                .into_iter()
-                                .flat_map(|result| result.warnings)
-                                .collect(),
-                        })
-                    });
+                            .flat_map(|result| result.effects.clone())
+                            .collect(),
+                        warnings: results
+                            .into_iter()
+                            .flat_map(|result| result.warnings)
+                            .collect(),
+                    })
+                },
+            );
             self.dialog_busy = false;
             match submit {
                 Ok(true) => {

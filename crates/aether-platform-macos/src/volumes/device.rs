@@ -6,6 +6,7 @@ use std::{ffi::c_void, path::Path, ptr};
 #[link(name = "DiskArbitration", kind = "framework")]
 unsafe extern "C" {
     static kDADiskDescriptionDeviceProtocolKey: *const NSString;
+    static kDADiskDescriptionVolumeUUIDKey: *const NSString;
     fn DASessionCreate(allocator: *const c_void) -> *const c_void;
     fn DADiskCreateFromVolumePath(
         allocator: *const c_void,
@@ -18,6 +19,28 @@ unsafe extern "C" {
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
     fn CFRelease(value: *const c_void);
+    fn CFUUIDCreateString(allocator: *const c_void, uuid: *const c_void) -> *mut NSString;
+}
+
+pub(super) fn volume_uuid(path: &Path) -> Option<String> {
+    let url = crate::workspace::file_url_with_directory(path, true).ok()?;
+    unsafe {
+        let session = DASessionCreate(ptr::null());
+        if session.is_null() {
+            return None;
+        }
+        let disk = DADiskCreateFromVolumePath(ptr::null(), session, (&*url as *const NSURL).cast());
+        CFRelease(session);
+        if disk.is_null() {
+            return None;
+        }
+        let description = DADiskCopyDescription(disk);
+        CFRelease(disk);
+        let description = Retained::from_raw(description)?;
+        let uuid = description.objectForKey(kDADiskDescriptionVolumeUUIDKey.as_ref()?)?;
+        let text = CFUUIDCreateString(ptr::null(), (&*uuid as *const AnyObject).cast());
+        Retained::from_raw(text).map(|text| text.to_string())
+    }
 }
 
 pub(super) fn protocol(path: &Path) -> Option<String> {

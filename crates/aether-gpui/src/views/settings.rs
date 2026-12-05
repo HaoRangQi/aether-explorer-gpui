@@ -355,7 +355,7 @@ impl Explorer {
                     .bg(color(ColorRole::SURFACE_CONTAINER))
                     .child(
                         MaterialButton::new("settings-back-to-files")
-                            .variant(ButtonVariant::Filled)
+                            .variant(ButtonVariant::Tonal)
                             .w_full()
                             .h(px(40.))
                             .justify_start()

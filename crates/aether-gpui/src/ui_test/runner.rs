@@ -11,6 +11,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+mod active_tasks;
 mod ai_settings;
 mod ai_wave;
 mod appearance_color_editor;
@@ -28,6 +29,7 @@ mod folder_sizes;
 mod global_types;
 mod grid_media;
 mod grouped_grid;
+mod history_delete;
 mod home;
 mod liquid_glass_port;
 mod list_columns;
@@ -104,6 +106,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("liquid-glass-port") => liquid_glass_port::run(handle, &entity, &mut completed, cx).await,
             Ok("appearance-transparency") => appearance_transparency::run(handle, &entity, &mut completed, cx).await,
             Ok("appearance-color-editor") => appearance_color_editor::run(handle, &entity, &mut completed, cx).await,
+            Ok("active-tasks") => active_tasks::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("history-delete") => history_delete::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("folder-size") => folder_sizes::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("directory-gestures") => directory_gestures::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,

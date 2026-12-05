@@ -221,6 +221,19 @@ pub struct AiPlan {
 #[derive(Clone, Debug)]
 pub struct ConfirmedAiPlan(AiPlan);
 impl AiPlan {
+    pub fn affected_paths(&self) -> Vec<PathBuf> {
+        self.inputs
+            .inputs
+            .iter()
+            .map(|input| input.path.clone())
+            .chain(
+                self.inputs
+                    .directories
+                    .iter()
+                    .map(|directory| directory.path.clone()),
+            )
+            .collect()
+    }
     pub fn preview(&self) -> Vec<String> {
         self.preview.clone()
     }

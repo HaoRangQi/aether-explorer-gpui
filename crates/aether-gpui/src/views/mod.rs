@@ -27,6 +27,7 @@ mod share;
 mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod tabs;
+pub(crate) mod tasks;
 pub(crate) mod transfer_target;
 
 use crate::{
@@ -56,6 +57,10 @@ impl Render for Explorer {
         }
         self.update_window_effects(window, cx);
         self.prepare_glass(window, cx);
+        if self.page != Page::Files && self.task_panel_open {
+            self.task_panel_open = false;
+            self.task_panel_generation = self.task_panel_generation.wrapping_add(1);
+        }
         if !self.show_preview || self.page != Page::Files {
             self.preview_sizes.clear();
         }

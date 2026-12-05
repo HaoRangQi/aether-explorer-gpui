@@ -5,6 +5,8 @@ use objc2_foundation::{
     NSURLVolumeIsRootFileSystemKey,
 };
 mod device;
+mod recovery;
+pub use recovery::force_eject_confirmed;
 use std::{
     ffi::{CStr, CString, OsStr},
     os::unix::ffi::OsStrExt,
@@ -25,6 +27,7 @@ pub struct VolumeInfo {
     pub can_eject: bool,
     pub mount_source: String,
     pub mount_identity: Option<ObjectIdentity>,
+    pub eject_uuid: Option<String>,
 }
 
 fn from_stat(stat: &libc::statfs) -> VolumeInfo {
@@ -55,6 +58,7 @@ fn from_stat(stat: &libc::statfs) -> VolumeInfo {
             .to_string_lossy()
             .into_owned(),
         mount_identity,
+        eject_uuid: None,
     }
 }
 
@@ -85,6 +89,9 @@ pub fn list() -> Result<Vec<VolumeInfo>> {
                 stat.f_flags & libc::MNT_SNAPSHOT as u32 != 0,
             );
             volume.can_eject = can_eject(&volume, flags);
+            if volume.can_eject && volume.is_external {
+                volume.eject_uuid = device::volume_uuid(&volume.path);
+            }
             Some(volume)
         })
         .collect();
@@ -275,6 +282,29 @@ pub mod testing {
         }
         Some(result)
     }
+
+    pub(super) fn capture_force(expected: &VolumeInfo) -> Option<Result<()>> {
+        let mut captured = CAPTURED.lock().unwrap();
+        let capture = captured.as_mut()?;
+        let result = validate_eject(expected, &capture.current).and_then(|_| {
+            if capture.current.iter().any(|volume| {
+                volume.path == expected.path
+                    && volume.eject_uuid == expected.eject_uuid
+                    && recovery::eligible(volume)
+            }) {
+                Ok(())
+            } else {
+                Err(AppError::new(
+                    AppErrorKind::SourceChanged,
+                    "The mounted volume changed",
+                ))
+            }
+        });
+        if result.is_ok() {
+            capture.paths.push(expected.path.clone());
+        }
+        Some(result)
+    }
 }
 
 #[cfg(test)]
@@ -294,6 +324,7 @@ mod tests {
             can_eject: true,
             mount_source: "/dev/disk-test".into(),
             mount_identity: Some(ObjectIdentity::read(Path::new("/")).unwrap()),
+            eject_uuid: Some("test-volume-uuid".into()),
         }
     }
 

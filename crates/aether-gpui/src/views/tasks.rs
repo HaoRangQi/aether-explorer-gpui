@@ -1,0 +1,313 @@
+//! 工具栏任务面板；所有任务状态仍来自 TransferManager。
+use crate::{app::Explorer, state::Page, views::icon};
+use aether_core::{TaskState, transfer::TaskSnapshot};
+use gpui_kit::{
+    base::Scrollbar,
+    component::{Selectable, popover::Popover},
+    prelude::*,
+    *,
+};
+use gpui_kit_material::prelude::*;
+use std::{cell::RefCell, rc::Rc, time::Duration};
+
+#[derive(gpui_kit::IntoElement)]
+struct TaskTrigger(AnyElement, bool);
+impl Selectable for TaskTrigger {
+    fn selected(mut self, selected: bool) -> Self {
+        self.1 = selected;
+        self
+    }
+    fn is_selected(&self) -> bool {
+        self.1
+    }
+}
+impl RenderOnce for TaskTrigger {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        self.0
+    }
+}
+
+impl Explorer {
+    pub(crate) fn set_task_panel(&mut self, open: bool, cx: &mut Context<Self>) {
+        self.task_panel_open = open;
+        self.task_panel_generation = self.task_panel_generation.wrapping_add(1);
+        let generation = self.task_panel_generation;
+        if open {
+            cx.spawn(async move |entity, cx| {
+                loop {
+                    cx.background_executor().timer(Duration::from_secs(1)).await;
+                    let keep = entity
+                        .update(cx, |this, cx| {
+                            if !this.task_panel_open || this.task_panel_generation != generation {
+                                return false;
+                            }
+                            cx.notify();
+                            true
+                        })
+                        .unwrap_or(false);
+                    if !keep {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        cx.notify();
+    }
+
+    pub(crate) fn render_task_trigger(&self, cx: &mut Context<Self>) -> AnyElement {
+        let tasks: Vec<_> = self
+            .services
+            .tasks
+            .snapshot()
+            .into_iter()
+            .filter(|task| !task.state.is_terminal())
+            .collect();
+        let count = tasks.len();
+        let body = Rc::new(RefCell::new(Some(self.render_task_panel(tasks, cx))));
+        let trigger = div()
+            .relative()
+            .child(
+                IconButton::new(
+                    "transfer-manager",
+                    icon("format_list_bulleted"),
+                    self.t("任务列表", "Tasks"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .variant(if self.task_panel_open {
+                    IconButtonVariant::Tonal
+                } else {
+                    IconButtonVariant::Standard
+                })
+                .disabled(self.dialog.is_some())
+                .on_click(
+                    cx.listener(|this, _, _, cx| this.set_task_panel(!this.task_panel_open, cx)),
+                )
+                .map(|button| crate::ui_test::probe("transfer-manager", button)),
+            )
+            .when(count > 0, |d| {
+                d.child(
+                    div()
+                        .absolute()
+                        .top(px(-3.))
+                        .right(px(-2.))
+                        .min_w(px(16.))
+                        .h(px(16.))
+                        .px_1()
+                        .rounded_full()
+                        .bg(color(ColorRole::PRIMARY))
+                        .text_color(color(ColorRole::ON_PRIMARY))
+                        .text_size(px(10.))
+                        .text_center()
+                        .child(if count > 99 {
+                            "99+".into()
+                        } else {
+                            count.to_string()
+                        }),
+                )
+            });
+        Popover::new("active-tasks-popup")
+            .appearance(false)
+            .anchor(Anchor::TopRight)
+            .offset(px(8.))
+            .open(self.task_panel_open)
+            .on_open_change(cx.listener(|this, open, _, cx| this.set_task_panel(*open, cx)))
+            .trigger(TaskTrigger(
+                trigger.into_any_element(),
+                self.task_panel_open,
+            ))
+            .content(move |_, _, _| {
+                body.borrow_mut()
+                    .take()
+                    .unwrap_or_else(|| div().into_any_element())
+            })
+            .into_any_element()
+    }
+
+    fn render_task_panel(&self, tasks: Vec<TaskSnapshot>, cx: &mut Context<Self>) -> AnyElement {
+        let count = tasks.len();
+        let scroll = self.task_panel_scroll.clone();
+        let list = div()
+            .id("active-tasks-scroll")
+            .max_h(px(340.))
+            .overflow_y_scroll()
+            .map(|view| gpui_kit_material::components::contain_scroll(view, &scroll))
+            .flex()
+            .flex_col()
+            .gap_2()
+            .children(
+                tasks
+                    .into_iter()
+                    .map(|task| self.render_active_task(task, cx)),
+            );
+        div()
+            .id("active-tasks-panel")
+            .w(px(400.))
+            .max_w_full()
+            .p_4()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .rounded(px(20.))
+            .shadow_lg()
+            .bg(color(ColorRole::SURFACE_CONTAINER_HIGH))
+            .text_color(color(ColorRole::ON_SURFACE))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .text_size(crate::theme::text_size(18.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(self.t("任务列表", "Tasks")),
+                    )
+                    .child(
+                        IconButton::new(
+                            "close-tasks",
+                            icon("close"),
+                            self.t("关闭任务列表", "Close tasks"),
+                        )
+                        .button_size(ButtonSize::ExtraSmall)
+                        .on_click(cx.listener(|this, _, _, cx| this.set_task_panel(false, cx)))
+                        .map(|button| crate::ui_test::probe("close-tasks", button)),
+                    ),
+            )
+            .when(count == 0, |d| {
+                d.child(
+                    div()
+                        .id("tasks-empty")
+                        .py_5()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap_2()
+                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                        .child(icon("task_alt").size(px(28.)))
+                        .child(self.t("没有进行中的任务", "No active tasks"))
+                        .map(|d| crate::ui_test::probe("tasks-empty", d)),
+                )
+            })
+            .when(count > 0, |d| {
+                d.child(
+                    div()
+                        .relative()
+                        .child(crate::ui_test::probe("active-tasks-scroll", list))
+                        .child(Scrollbar::vertical(&scroll)),
+                )
+            })
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_size(crate::theme::text_size(12.))
+                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                            .child(
+                                self.t("{count} 个进行中", "{count} active")
+                                    .replace("{count}", &count.to_string()),
+                            ),
+                    )
+                    .child(
+                        MaterialButton::new("tasks-history")
+                            .variant(ButtonVariant::Text)
+                            .button_size(ButtonSize::Small)
+                            .child(self.t("操作历史", "History"))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.set_task_panel(false, cx);
+                                this.page = Page::History;
+                                this.workspace_focus.focus(window, cx);
+                                this.refresh_history(cx);
+                            })),
+                    ),
+            )
+            .map(|d| crate::ui_test::probe("active-tasks-panel", d))
+            .into_any_element()
+    }
+
+    fn render_active_task(&self, task: TaskSnapshot, cx: &mut Context<Self>) -> AnyElement {
+        let id = task.id.clone();
+        let stopping = task.state == TaskState::Cancelling;
+        let status = match task.state {
+            TaskState::Queued => self.t("排队中", "Queued"),
+            TaskState::Cancelling => self.t(
+                "正在停止 · 等待读写与清理结束",
+                "Stopping · waiting for I/O and cleanup",
+            ),
+            _ => self.t("进行中", "In progress"),
+        };
+        let fraction = task
+            .progress
+            .bytes_total
+            .filter(|n| *n > 0)
+            .map(|n| task.progress.bytes_completed as f32 / n as f32)
+            .or_else(|| {
+                task.progress
+                    .items_total
+                    .filter(|n| *n > 0)
+                    .map(|n| task.progress.items_completed as f32 / n as f32)
+            })
+            .map(|n| n.clamp(0., 1.));
+        let progress = task
+            .progress
+            .items_total
+            .map(|n| {
+                format!(
+                    "{} / {} {}",
+                    task.progress.items_completed,
+                    n,
+                    self.t("项", "items")
+                )
+            })
+            .unwrap_or_else(|| match task.progress.phase.as_str() {
+                "Copying" => self.t("正在复制", "Copying"),
+                "Compressing" => self.t("正在压缩", "Compressing"),
+                "Extracting" => self.t("正在解压", "Extracting"),
+                "Cleanup" => self.t("正在清理", "Cleaning up"),
+                _ => String::new(),
+            });
+        let volumes: Vec<_> = self
+            .volumes
+            .iter()
+            .filter(|v| {
+                v.can_eject && !v.is_root && task.paths.iter().any(|path| path.starts_with(&v.path))
+            })
+            .cloned()
+            .collect();
+        div().id(SharedString::from(format!("active-task:{id}"))).flex_shrink_0().p_3().rounded(px(12.))
+            .bg(color(ColorRole::SURFACE_CONTAINER)).flex().flex_col().gap_2()
+            .child(div().flex().items_center().gap_2()
+                .child(super::expressive::task_ring(SharedString::from(format!("task-ring:{id}")), task.title.clone(), fraction))
+                .child(div().flex_1().min_w_0().child(div().truncate().child(task.title))
+                    .child(div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(status)))
+                .child(MaterialButton::new(SharedString::from(format!("stop-task:{id}"))).variant(ButtonVariant::Text)
+                    .button_size(ButtonSize::Small).disabled(stopping)
+                    .child(self.t("停止", "Stop"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Err(error) = this.services.cancel_task(&id) { this.error = Some(crate::i18n::display_error(error)); }
+                        cx.notify();
+                    }))
+                    .map(|button| crate::ui_test::probe(SharedString::from(format!("stop-task:{}", task.id)), button))))
+            .when(!progress.is_empty(), |d| d.child(div().text_size(crate::theme::text_size(12.)).child(progress)))
+            .when_some(task.paths.first(), |d, path| d.child(div().truncate().text_size(crate::theme::text_size(12.))
+                .text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(path.display().to_string())))
+            .when(stopping && !volumes.is_empty(), |d| d.children(volumes.into_iter().map(|volume| {
+                MaterialButton::new(SharedString::from(format!("recover-task-volume:{}:{}", task.id, volume.path.display())))
+                    .variant(ButtonVariant::Tonal).button_size(ButtonSize::Small)
+                    .icon(icon("eject")).child(format!("{} · {}", self.t("恢复磁盘…", "Recover disk…"), volume.name))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.set_task_panel(false, cx);
+                        this.request_force_volume_eject(volume.clone(), window, cx);
+                    }))
+                    .map(|button| crate::ui_test::probe(SharedString::from(format!("recover-task:{}", task.id)), button))
+            })))
+            .when(stopping && task.cancel_requested_at.is_some_and(|at| at.elapsed() >= Duration::from_secs(5)), |d| d.child(
+                div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t("磁盘尚未响应。任务会保留到实际停止，请勿直接拔盘。", "The disk has not responded. The task stays here until it stops. Do not unplug it yet."))))
+            .into_any_element()
+    }
+}

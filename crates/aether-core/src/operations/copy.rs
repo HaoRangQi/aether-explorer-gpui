@@ -112,6 +112,7 @@ pub(super) fn write_owned(
             if read == 0 {
                 break;
             }
+            context.cancel.check()?;
             file.write_all(&buffer[..read])
                 .map_err(|e| AppError::from_io(&e, path))?;
             completed += read as u64;
@@ -124,6 +125,7 @@ pub(super) fn write_owned(
                 last = Instant::now();
             }
         }
+        context.cancel.check()?;
         file.sync_all().map_err(|e| AppError::from_io(&e, path))?;
         Ok(())
     })();
@@ -132,4 +134,35 @@ pub(super) fn write_owned(
         identity: ObjectIdentity::from_file(file)?,
     });
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn cancellation_during_read_prevents_the_next_write() {
+        struct CancelOnRead(CancelToken);
+        impl Read for CancelOnRead {
+            fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+                buffer[..4].copy_from_slice(b"data");
+                self.0.cancel();
+                Ok(4)
+            }
+        }
+        let mut file = tempfile::tempfile().unwrap();
+        let cancel = CancelToken::new();
+        let context = OperationContext::new(cancel.clone());
+        let mut outputs = Vec::new();
+        let error = write_owned(
+            &mut file,
+            CancelOnRead(cancel),
+            Path::new("owned-output"),
+            &context,
+            &mut outputs,
+        )
+        .unwrap_err();
+        assert_eq!(error.kind, AppErrorKind::Cancelled);
+        assert_eq!(file.metadata().unwrap().len(), 0);
+        assert_eq!(outputs.len(), 1);
+    }
 }

@@ -88,6 +88,7 @@ pub enum Dialog {
     FileTrays,
     QuickJump,
     EjectVolume,
+    DeleteHistory,
     PermanentDelete,
     Preference(crate::views::settings::PreferenceEdit),
 }
@@ -125,6 +126,9 @@ pub struct Explorer {
     pub(crate) share_pending: bool,
     pub sort_menu: bool,
     pub more_menu: bool,
+    pub(crate) task_panel_open: bool,
+    pub(crate) task_panel_generation: u64,
+    pub(crate) task_panel_scroll: ScrollHandle,
     pub open_with_menu: Option<crate::views::contextmenu::FileMenuOrigin>,
     pub quick_create_generation: u64,
     pub sidebar_visible: bool,
@@ -151,6 +155,7 @@ pub struct Explorer {
     pub volumes: Vec<aether_platform::volumes::VolumeInfo>,
     pub storage_loading: bool,
     pub(crate) pending_volume_eject: Option<aether_platform::volumes::VolumeInfo>,
+    pub(crate) force_volume_eject: bool,
     pub(crate) deletion_cancel: aether_core::CancelToken,
     pub native_preview: Option<aether_platform::preview::NativePreview>,
     pub preview_attachment: Option<NativeView>,
@@ -167,6 +172,7 @@ pub struct Explorer {
     pub history_expanded: Option<String>,
     pub history_total: usize,
     pub(crate) history_generation: u64,
+    pub(crate) pending_history_delete: Option<aether_core::history::HistoryDeletion>,
     pub import_plan: Option<aether_core::import::ImportPlan>,
     pub seen_terminal: std::collections::HashSet<String>,
     pub(crate) shortcut_edit: Option<&'static str>,
@@ -361,6 +367,9 @@ impl Explorer {
             share_pending: false,
             sort_menu: false,
             more_menu: false,
+            task_panel_open: false,
+            task_panel_generation: 0,
+            task_panel_scroll: ScrollHandle::new(),
             open_with_menu: None,
             quick_create_generation: 0,
             sidebar_visible: true,
@@ -386,6 +395,7 @@ impl Explorer {
             volumes: Vec::new(),
             storage_loading: false,
             pending_volume_eject: None,
+            force_volume_eject: false,
             deletion_cancel: aether_core::CancelToken::new(),
             native_preview: None,
             preview_attachment: None,
@@ -401,6 +411,7 @@ impl Explorer {
             history_expanded: None,
             history_total: 0,
             history_generation: 0,
+            pending_history_delete: None,
             import_plan: None,
             seen_terminal: Default::default(),
             shortcut_edit: None,
@@ -467,7 +478,10 @@ impl Explorer {
         this.observe_glass_system_policy(window, cx);
         let mut task_events = this.services.task_events.subscribe();
         cx.spawn(async move |this, cx| {
-            while task_events.recv().await.is_ok() {
+            while !matches!(
+                task_events.recv().await,
+                Err(tokio::sync::broadcast::error::RecvError::Closed)
+            ) {
                 if this
                     .update(cx, |this, cx| {
                         this.consume_task_events(cx);
@@ -981,6 +995,7 @@ impl Explorer {
         }
         self.dialog = None;
         self.pending_volume_eject = None;
+        self.pending_history_delete = None;
         self.dialog_error = None;
         self.clipboard_snapshot = None;
         self.operation_plan = None;

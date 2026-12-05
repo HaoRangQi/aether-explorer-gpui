@@ -14,6 +14,7 @@ pub mod preview;
 pub mod share;
 pub mod smb;
 pub mod status_item;
+pub mod task_io;
 pub mod terminal;
 #[cfg(feature = "test-support")]
 pub mod test_timing;

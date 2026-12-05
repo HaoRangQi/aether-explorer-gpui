@@ -18,6 +18,7 @@ pub struct VolumeInfo {
     pub can_eject: bool,
     pub mount_source: String,
     pub mount_identity: Option<ObjectIdentity>,
+    pub eject_uuid: Option<String>,
 }
 pub fn list() -> Result<Vec<VolumeInfo>> {
     let drives = unsafe { GetLogicalDrives() };
@@ -108,6 +109,7 @@ pub fn storage(path: &Path) -> Result<VolumeInfo> {
         can_eject: false,
         mount_source: path.display().to_string(),
         mount_identity: ObjectIdentity::read_follow(&path).ok(),
+        eject_uuid: None,
         path,
     })
 }
@@ -115,6 +117,12 @@ pub fn eject(path: &Path) -> Result<()> {
     eject_confirmed(&storage(path)?)
 }
 pub fn eject_confirmed(_expected: &VolumeInfo) -> Result<()> {
+    Err(AppError::new(
+        AppErrorKind::Unsupported,
+        "Use Windows Safely Remove Hardware to eject this volume",
+    ))
+}
+pub fn force_eject_confirmed(_expected: &VolumeInfo) -> Result<()> {
     Err(AppError::new(
         AppErrorKind::Unsupported,
         "Use Windows Safely Remove Hardware to eject this volume",

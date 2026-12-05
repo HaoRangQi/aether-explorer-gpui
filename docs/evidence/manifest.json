@@ -4,6 +4,7 @@
   "currentBuild": 8,
   "developmentBuild": 20,
   "currentReports": [
+    "active-tasks-history.md",
     "appearance-color-editor.md",
     "appearance-transparency.md",
     "folder-size.md",
@@ -149,6 +150,15 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "active-tasks-history.md",
+    "active-tasks-history/tasks-report.json",
+    "active-tasks-history/history-report.json",
+    "active-tasks-history/tasks-running.png",
+    "active-tasks-history/tasks-many-dark.png",
+    "active-tasks-history/tasks-recovery-confirm.png",
+    "active-tasks-history/settings-muted-back.png",
+    "active-tasks-history/history-delete-confirm.png",
+    "active-tasks-history/history-delete-narrow.png",
     "appearance-color-editor.md",
     "appearance-color-editor/red.json",
     "appearance-color-editor/report.json",

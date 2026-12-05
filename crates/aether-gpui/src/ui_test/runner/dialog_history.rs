@@ -510,6 +510,7 @@ async fn eject(
         can_eject: true,
         mount_source: "/dev/aether-eject-fixture".into(),
         mount_identity: Some(ObjectIdentity::read(root)?),
+        eject_uuid: Some("fixture-uuid".into()),
     };
     let mut recovery = external.clone();
     recovery.name = "Recovery".into();
