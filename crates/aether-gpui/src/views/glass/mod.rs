@@ -573,7 +573,6 @@ pub(crate) struct GlassSystemPolicy {
 pub(crate) enum WallpaperPhase {
     Loading,
     Prepared,
-    PaintReady,
     Visible,
     ImageFailed,
     OverBudget,
@@ -619,9 +618,7 @@ pub(crate) fn resolve_glass(input: GlassInputs) -> GlassDecision {
                 Some(GlassReason::MissingWallpaper)
             }
             GlassSource::Wallpaper => match input.wallpaper_phase {
-                WallpaperPhase::Loading | WallpaperPhase::Prepared | WallpaperPhase::PaintReady => {
-                    Some(GlassReason::Loading)
-                }
+                WallpaperPhase::Loading | WallpaperPhase::Prepared => Some(GlassReason::Loading),
                 WallpaperPhase::Visible => None,
                 WallpaperPhase::ImageFailed => Some(GlassReason::ImageFailed),
                 WallpaperPhase::OverBudget => Some(GlassReason::OverBudget),
@@ -1131,7 +1128,6 @@ mod tests {
         for (phase, reason) in [
             (WallpaperPhase::Loading, GlassReason::Loading),
             (WallpaperPhase::Prepared, GlassReason::Loading),
-            (WallpaperPhase::PaintReady, GlassReason::Loading),
             (WallpaperPhase::ImageFailed, GlassReason::ImageFailed),
             (WallpaperPhase::OverBudget, GlassReason::OverBudget),
             (WallpaperPhase::Readability, GlassReason::Readability),
@@ -1191,7 +1187,6 @@ mod tests {
                 for wallpaper_phase in [
                     WallpaperPhase::Loading,
                     WallpaperPhase::Prepared,
-                    WallpaperPhase::PaintReady,
                     WallpaperPhase::Visible,
                     WallpaperPhase::ImageFailed,
                     WallpaperPhase::OverBudget,

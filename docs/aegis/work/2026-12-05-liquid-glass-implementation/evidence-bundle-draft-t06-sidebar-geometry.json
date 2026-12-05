@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t06-sidebar-geometry",
+  "type": "native-scene-and-input",
+  "source": "/tmp/aether-liquid-glass-proof/t06-sidebar-stages/product.json",
+  "summary": "Sidebar geometry/input passed=true in 2060 ms: scroll/collapse stable attempts, toggle withdrawal, 900-1200 resize, Cmd-L/Escape. Primary viewed stable and first-frame Material fallback. Toolbar and ActiveTab pending.",
+  "verifier": "primary-agent"
+}

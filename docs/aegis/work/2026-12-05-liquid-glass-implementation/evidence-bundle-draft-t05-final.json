@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t05-final",
+  "type": "test-and-review",
+  "source": "docs/evidence/liquid-glass.md",
+  "summary": "T05：89 glass/0failed，无 warnings，六文件 fmt/diff 通过；规格与独立质量审查完成、无 findings；提交 5e64530。产品视觉/性能仍待 T06/T09/T10。",
+  "verifier": "/root + /root/t05_quality_review"
+}

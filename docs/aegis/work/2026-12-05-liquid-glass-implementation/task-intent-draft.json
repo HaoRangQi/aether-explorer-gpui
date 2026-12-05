@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "按方案 T00–T11 实际落地原生与应用壁纸两条互斥液态玻璃来源，能够构建、看到效果并完成验收",
+  "goal": "真实坐标折射、前景清晰、文件工作台合同不变",
+  "successEvidence": ["正常 feature 构建、workspace tests、clippy -D warnings、fmt 与文档检查", "scene 壁纸截图与 os-native 系统合成截图", "浅深主题、无障碍、原生输入、性能和资源回收记录"],
+  "stopCondition": "全部可执行验收完成后交付；硬件或系统捕获不可用的明确组合保留人工门槛，不据此缩减其余实施",
+  "nonGoals": ["桌面或任意 GPUI 内容捕获", "fork、切换或升级 GPUI", "发布或替换日常安装应用"],
+  "scope": "现有 WindowEffects、VisualAssets/GlassState、theme 与 settings/numeric owner 内实施双来源玻璃",
+  "changeKinds": ["feature", "native-lifecycle", "verification"],
+  "riskHints": ["DynamicTexture 显式 remove", "128 MiB CPU 与真实 GPU 驻留", "保持输入、预览和多窗口合同"]
+}

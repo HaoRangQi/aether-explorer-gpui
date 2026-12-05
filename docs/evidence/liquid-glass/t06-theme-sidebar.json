@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 19332,
+  "fixture": "/tmp/aether-liquid-glass-profile/interaction-1796424052583",
+  "input": "Native AppKit frames; GPUI application-local controls and keys; tab drag through window-scoped AppKit NSEvents; no hardware-pointer simulation",
+  "completed": [
+    "seed-controls-update-material-paint-in-light-and-dark",
+    "file-list-tabs-and-workbench-selection-share-the-painted-theme",
+    "rapid-theme-switching-keeps-only-the-latest-target",
+    "explicit-color-overrides-survive-theme-switches",
+    "settings-reload-updates-seed-and-paint-together",
+    "liquid-glass-product-regression-theme-sidebar"
+  ],
+  "error": null
+}

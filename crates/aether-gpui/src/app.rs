@@ -662,7 +662,7 @@ impl Explorer {
             }
             key if key.starts_with("color") => self.apply_theme(cx),
             "language" | "languageOptions" | "followSystemLanguage" => self.apply_theme(cx),
-            "enableLiquidGlass" | "enableMica" | "transparency" | "blurIntensity" => {
+            "enableLiquidGlass" | "enableMica" | "blurIntensity" => {
                 self.assets.native_revision = None;
             }
             "showPreviewPanel" => {

@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "elapsed_ms": 4416,
+  "fixture": "/tmp/aether-liquid-glass-profile/interaction-1796425658244",
+  "input": "Native AppKit frames; GPUI application-local controls and keys; tab drag through window-scoped AppKit NSEvents; no hardware-pointer simulation",
+  "completed": [
+    "liquid-glass-product-sidebar-visible-with-exclusive-wallpaper-source",
+    "liquid-glass-product-sidebar-scroll-collapse-toggle-resize-and-path-focus",
+    "liquid-glass-product-toolbar-visible",
+    "liquid-glass-product-toolbar-controls-and-opaque-reading-panel",
+    "liquid-glass-product-active-tab-visible-with-final-contrast",
+    "liquid-glass-product-active-tab-switch-create-close-stable-identity",
+    "liquid-glass-product-active-tab-drag-material-cancel-and-reorder",
+    "liquid-glass-product-active-tab-exact-scroll-mask-and-absence-retirement",
+    "liquid-glass-product-active-tab-tear-off-and-source-window-isolation",
+    "liquid-glass-product-complete"
+  ],
+  "error": null
+}

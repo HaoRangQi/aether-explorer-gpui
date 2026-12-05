@@ -257,14 +257,15 @@ impl GlassUi {
 
 impl Explorer {
     pub(crate) fn wallpaper_glass_mode(&self) -> bool {
-        self.settings.bool("enableLiquidGlass")
-            && self.settings.liquid_glass_source() == "wallpaper"
+        self.glass_decision().requested == super::GlassBackend::WallpaperLens
     }
     pub(crate) fn prepare_glass(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let inputs = Inputs {
             wallpaper_mode: self.wallpaper_glass_mode(),
-            permitted: !self.assets.glass_policy.reduce_transparency
-                && !self.assets.glass_policy.increase_contrast,
+            permitted: !matches!(
+                self.glass_decision().reason,
+                Some(super::GlassReason::ReduceTransparency | super::GlassReason::IncreaseContrast)
+            ),
             source: self.assets.wallpaper_source().cloned(),
             wallpaper_revision: self.assets.wallpaper_revision(),
             palette: Palette::current(self.dark),

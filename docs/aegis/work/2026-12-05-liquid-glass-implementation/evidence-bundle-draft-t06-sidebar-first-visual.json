@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t06-sidebar-first-visual",
+  "type": "native-scene",
+  "source": "/tmp/aether-liquid-glass-proof/t06-sidebar-release/product.json",
+  "summary": "Sidebar-only release first scene passed=true in 697 ms; primary viewed grid refraction and intact foreground. Extended geometry regression remains open; T06 not passed.",
+  "verifier": "primary-agent"
+}

@@ -1,0 +1,83 @@
+{
+  "replacements": 100,
+  "readbacks_inside_replacement_loop": 0,
+  "first_replacement_native_frame_callbacks": 2,
+  "subsequent_replacement_native_frame_callbacks": 4,
+  "total_replacement_native_frame_callbacks": 398,
+  "idle_paints_before": 283,
+  "idle_paints_after": 283,
+  "residency_target": "MTLCreateSystemDefaultDevice currentAllocatedSize; proc_pidinfo current process pti_resident_size",
+  "samples": [
+    {
+      "round": 0,
+      "device_registry_id": 4294969788,
+      "metal_allocated_bytes": 79740928,
+      "rss_bytes": 177471488,
+      "owner_textures": 0,
+      "owner_bytes": 0,
+      "created": 85,
+      "removed": 85
+    },
+    {
+      "round": 20,
+      "device_registry_id": 4294969788,
+      "metal_allocated_bytes": 79822848,
+      "rss_bytes": 177553408,
+      "owner_textures": 5,
+      "owner_bytes": 81920,
+      "created": 185,
+      "removed": 180
+    },
+    {
+      "round": 50,
+      "device_registry_id": 4294969788,
+      "metal_allocated_bytes": 79822848,
+      "rss_bytes": 177340416,
+      "owner_textures": 5,
+      "owner_bytes": 81920,
+      "created": 335,
+      "removed": 330
+    },
+    {
+      "round": 100,
+      "device_registry_id": 4294969788,
+      "metal_allocated_bytes": 79822848,
+      "rss_bytes": 169033728,
+      "owner_textures": 5,
+      "owner_bytes": 81920,
+      "created": 585,
+      "removed": 580
+    },
+    {
+      "round": 101,
+      "device_registry_id": 4294969788,
+      "metal_allocated_bytes": 79740928,
+      "rss_bytes": 177471488,
+      "owner_textures": 0,
+      "owner_bytes": 0,
+      "created": 585,
+      "removed": 585
+    }
+  ],
+  "post_retirement_gpu_growth_bytes": 0,
+  "staging_error": "failed to update dynamic texture DynamicTexture { id: DynamicTextureId(81), size: Size { 64 px (device) × 64 px (device) } }: dynamic texture DynamicTextureId(81)'s staging queue is full; draw the window to drain it",
+  "rounded_partial_coverage_pixels": 126,
+  "group_textures": 5,
+  "paint_failure_material_pixel_differences": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "after_window_close": {
+    "round": 102,
+    "device_registry_id": 4294969788,
+    "metal_allocated_bytes": 57196544,
+    "rss_bytes": 173178880,
+    "owner_textures": 0,
+    "owner_bytes": 0,
+    "created": 590,
+    "removed": 590
+  }
+}

@@ -306,3 +306,35 @@
 | 2026-12-04 | work | docs/aegis/work/2026-12-04-review-fixes/proof-bundle.md | 2026-12-04-review-fixes proof bundle |
 | 2026-12-04 | plan | docs/aegis/plans/2026-12-04-review-fixes.md | 十项追加反馈修复与 build 19 验收 |
 | 2026-12-04 | plan | docs/aegis/plans/2026-12-04-directory-gestures-guide.md | 目录打开手势与操作指南 |
+| 2026-12-05 | plan | docs/aegis/plans/2026-12-05-liquid-glass.md | 液态玻璃详细施工方案（实施中） |
+| 2026-12-05 | research | docs/research/2026-12-05-liquid-glass.md | Rustyfiles、Web glass 与当前 GPUI 源码研究 |
+| 2026-12-05 | review | docs/research/liquid-glass/review.md | 液态玻璃方案多视角审核与验证 |
+| 2026-12-05 | artifact | docs/research/liquid-glass/optics_reference.rs | 独立可编译的光学与有界调度参考算法 |
+| 2026-12-05 | artifact | docs/research/liquid-glass/render_probe.rs | 光学验证图生成器 |
+| 2026-12-05 | artifact | docs/research/liquid-glass/optics-probe.png | 光学网格折射实际验证图 |
+| 2026-12-05 | artifact | docs/research/liquid-glass/reading.html | 液态玻璃方案完整阅读版 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/10-intent.md | 液态玻璃实施意图与兼容边界 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/20-checkpoint.md | 液态玻璃实施检查点 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/90-evidence.md | 液态玻璃实施证据入口 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/t07-context.md | 原生玻璃执行交接与验收输入 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/t08-context.md | 玻璃设置与广播执行交接 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/t09-context.md | 真实折射、系统截图与输入验收交接 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/t10-context.md | 真实帧、内存与关闭回收验收交接 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/t11-context.md | 最终构建、回归、文档与交付输入 |
+| 2026-12-05 | review | docs/aegis/work/2026-12-05-liquid-glass-implementation/t06-quality-review.md | T06 独立代码质量审查与修复复审 |
+| 2026-12-05 | review | docs/aegis/work/2026-12-05-liquid-glass-implementation/t07-quality-review.md | T07 冻结源码独立质量预审，真实视觉待验 |
+| 2026-12-05 | evidence | docs/evidence/liquid-glass.md | 液态玻璃逐关实施与实际验收 |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/resume-state-hint.json | 2026-12-05-liquid-glass-implementation resume state hint |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t05-final.json | 2026-12-05-liquid-glass-implementation evidence t05-final |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/gate-input-pack.json | 2026-12-05-liquid-glass-implementation gate input pack |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-liquid-glass-implementation/proof-bundle.md | 2026-12-05-liquid-glass-implementation proof bundle |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-sidebar-first-visual.json | 2026-12-05-liquid-glass-implementation evidence t06-sidebar-first-visual |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-sidebar-geometry.json | 2026-12-05-liquid-glass-implementation evidence t06-sidebar-geometry |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-toolbar-aa-raw-geometry.json | 2026-12-05-liquid-glass-implementation evidence t06-toolbar-aa-raw-geometry |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-final.json | 2026-12-05-liquid-glass-implementation evidence t06-final |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-native-three-red.json | 2026-12-05-liquid-glass-implementation evidence t07-native-three-red |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-native-hidden-frame.json | 2026-12-05-liquid-glass-implementation evidence t07-native-hidden-frame |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-screen-locked.json | 2026-12-05-liquid-glass-implementation evidence t07-screen-locked |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-frozen-checks.json | 2026-12-05-liquid-glass-implementation evidence t07-frozen-checks |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-static-quality.json | 2026-12-05-liquid-glass-implementation evidence t07-static-quality |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-single-app-retention.json | 2026-12-05-liquid-glass-implementation evidence single-app-retention |

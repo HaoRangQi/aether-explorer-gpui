@@ -27,6 +27,7 @@ mod grid_media;
 mod grouped_grid;
 mod home;
 mod liquid_glass;
+mod liquid_glass_native;
 mod liquid_glass_product;
 mod list_columns;
 mod localization;
@@ -145,6 +146,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("liquid-glass") => liquid_glass::run(handle, &mut completed, cx).await,
             Ok("liquid-glass-product") => liquid_glass_product::run(handle, &entity, &mut completed, cx).await,
+            Ok("liquid-glass-native") => liquid_glass_native::run(handle, &entity, &mut completed, cx).await,
             Ok("quick-jump") => quick_jump::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,
@@ -174,6 +176,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("native-share") => "GPUI selection setup; AppKit postEvent toolbar clicks; real NSMenu item target dispatch; external native Escape cancels all three NSSharingServicePicker popovers; completion comes from the production delegate",
             Ok("file-windows") => "Two native GPUI windows; dispatch_keystroke uses the macOS clipboard; dispatch_event drives application-local file dragging across windows; no OS dragging-session or hardware-pointer simulation",
             Ok("liquid-glass-product") => "Native AppKit frames; GPUI application-local controls and keys; tab drag through window-scoped AppKit NSEvents; no hardware-pointer simulation",
+            Ok("liquid-glass-native") => "Production Explorer WindowEffects; native AppKit frame loop and NSWorkspace accessibility notifications; isolated system window capture",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
         };
         let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":input, "completed":completed, "error":error});

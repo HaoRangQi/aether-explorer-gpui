@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t06-final",
+  "type": "verification",
+  "source": "docs/evidence/liquid-glass.md",
+  "summary": "T06 223lib/103glass全绿；default4.51s/release2m34s/fmt/diff通过；产品4960ms10markers与5类旧回归，主实看和独立R1复审0findings；提交47443e5",
+  "verifier": "主代理直接读代码/原始JSON/log及实看图，独立t06_quality_final定向复审"
+}

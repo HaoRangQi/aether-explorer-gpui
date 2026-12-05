@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t07-frozen-checks",
+  "type": "verification",
+  "source": "/tmp/aether-liquid-glass-proof/t07-candidate-checkpoint.json",
+  "summary": "冻结候选platform55/GPUI222/default4.63s/visual-build18.95s均exit0零warning，主代理读原始日志；父另直接执行fmt/diff均exit0。最终Native视觉仍受screen_locked阻断",
+  "verifier": "主代理核对原始日志并直接执行格式检查"
+}

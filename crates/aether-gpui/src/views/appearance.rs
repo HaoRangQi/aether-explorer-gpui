@@ -1,13 +1,11 @@
+use super::glass::GlassBackend;
 use super::glass::backdrop::WallpaperSource;
 use crate::{app::Explorer, theme, views::icon};
 use aether_core::{EntryKey, FileEntry, Location, Timestamp};
-use aether_platform_macos::appearance::{
-    WindowAppearance as NativeAppearance, WindowEffects, WindowMaterial,
-};
+use aether_platform_macos::appearance::WindowEffects;
 use aether_platform_macos::thumbnails::Thumbnail;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
@@ -16,26 +14,8 @@ use std::{
 };
 
 mod file_icons;
-
-fn native_glass_requested(settings: &aether_core::Settings) -> bool {
-    settings.bool("enableLiquidGlass") && settings.liquid_glass_source() == "native"
-}
-
-#[cfg(test)]
-mod glass_tests {
-    use super::*;
-
-    #[::core::prelude::v1::test]
-    fn wallpaper_request_never_enables_the_native_backend() {
-        let mut settings = aether_core::Settings::default();
-        settings.set("enableLiquidGlass", true.into()).unwrap();
-        assert!(native_glass_requested(&settings));
-        settings
-            .set("liquidGlassSource", "wallpaper".into())
-            .unwrap();
-        assert!(!native_glass_requested(&settings));
-    }
-}
+mod native;
+use native::NativeRevision;
 
 fn media_extension(extension: &str) -> bool {
     matches!(
@@ -99,7 +79,8 @@ pub struct VisualAssets {
     wallpaper_generation: u64,
     wallpaper_source: Option<WallpaperSource>,
     effects: Option<WindowEffects>,
-    pub native_revision: Option<(String, bool, bool)>,
+    pub(crate) native_revision: Option<NativeRevision>,
+    pub(crate) native_supported: bool,
     pub native_applied: bool,
     pub native_reason: Option<String>,
     pub reduced_motion: bool,
@@ -341,74 +322,11 @@ impl Explorer {
             cx,
         );
     }
-    pub fn update_window_effects(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let revision = (
-            self.settings.string("mode").to_owned(),
-            native_glass_requested(&self.settings),
-            false,
-        );
-        if self.assets.native_revision.as_ref() == Some(&revision) {
-            return;
-        }
-        if let Ok(system) = aether_platform_macos::appearance::system_appearance() {
-            self.assets.reduced_motion = system.reduce_motion;
-            self.assets.glass_policy.reduce_transparency = system.reduce_transparency;
-            self.assets.glass_policy.reduce_motion = system.reduce_motion;
-            if cx.reduce_motion() != system.reduce_motion {
-                let reduce_motion = system.reduce_motion;
-                cx.defer(move |cx| cx.set_reduce_motion(reduce_motion));
-            }
-        }
-        if self.assets.effects.is_none() {
-            match HasWindowHandle::window_handle(window).map(|h| h.as_raw()) {
-                Ok(RawWindowHandle::AppKit(handle)) => {
-                    // The NSView is owned by this live GPUI window; the effects
-                    // owner stays on the main thread and is dropped with Explorer.
-                    match unsafe { WindowEffects::from_view(handle.ns_view.as_ptr()) } {
-                        Ok(effects) => self.assets.effects = Some(effects),
-                        Err(error) => {
-                            self.assets.native_reason = Some(crate::i18n::display_error(error));
-                            return;
-                        }
-                    }
-                }
-                _ => return,
-            }
-        }
-        let material = if revision.1 {
-            WindowMaterial::LiquidGlass
-        } else {
-            WindowMaterial::Solid
-        };
-        let appearance = match revision.0.as_str() {
-            "dark" => NativeAppearance::Dark,
-            "light" => NativeAppearance::Light,
-            _ => NativeAppearance::System,
-        };
-        match self
-            .assets
-            .effects
-            .as_mut()
-            .unwrap()
-            .apply(material, appearance)
-        {
-            Ok(status) => {
-                self.assets.native_applied = status.applied;
-                self.assets.native_reason = status.reason.as_ref().map(crate::i18n::app_error);
-                window.set_background_appearance(if status.applied {
-                    WindowBackgroundAppearance::Transparent
-                } else {
-                    WindowBackgroundAppearance::Opaque
-                });
-            }
-            Err(error) => self.assets.native_reason = Some(crate::i18n::display_error(error)),
-        }
-        self.assets.native_revision = Some(revision);
-    }
     pub fn workspace_background(&self) -> Rgba {
-        let alpha = if self.assets.native_applied {
+        let decision = self.glass_decision();
+        let alpha = if decision.effective == GlassBackend::Native {
             self.settings.number("transparency") as f32 / 100.
-        } else if self.assets.wallpaper.is_some() {
+        } else if decision.requested == GlassBackend::Solid && self.assets.wallpaper.is_some() {
             0.92
         } else {
             1.
