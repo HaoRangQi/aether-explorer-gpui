@@ -101,6 +101,7 @@ impl Explorer {
             && !self.settings_saving
     }
     pub(crate) fn resume_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_plugin_results();
         self.page = Page::Files;
         self.search_generation += 1;
         self.preview_generation += 1;

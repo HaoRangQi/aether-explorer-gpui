@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "0a954ae",
+    "DESIGN.md",
+    "docs/research/2026-12-05-plugin-architecture.md",
+    "docs/plugins/README.md",
+    "docs/plugins/sidebar-layout.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-05-sidebar-layout-plugins.md",
+    "Cargo.toml"
+  ],
+  "whyRelevant": "当前Rust workspace与支持的平台/依赖边界。",
+  "missingAuthority": []
+}

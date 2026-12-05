@@ -1,4 +1,4 @@
-use super::{Store, clear_secret_references, now_ms};
+use super::{Store, clear_secret_references, now_ms, settings_io};
 use crate::{
     AppError, AppErrorKind, Result, Settings,
     ai::{ConfirmedSettingsPlan, SettingsDiff, SettingsPlan},
@@ -20,24 +20,6 @@ pub struct SettingsChange {
     pub undone_by: Option<String>,
 }
 
-fn load(connection: &Connection) -> Result<Settings> {
-    let (revision, payload): (i64, String) = connection.query_row(
-        "SELECT revision,payload_json FROM settings WHERE id=1",
-        [],
-        |row| Ok((row.get(0)?, row.get(1)?)),
-    )?;
-    let mut settings = Settings {
-        revision: u64::try_from(revision).map_err(|_| conflict("Invalid settings revision"))?,
-        ..Settings::default()
-    };
-    settings
-        .values
-        .extend(serde_json::from_str::<serde_json::Map<String, Value>>(
-            &payload,
-        )?);
-    settings.validate()?;
-    Ok(settings)
-}
 fn record(connection: &Connection, id: &str) -> Result<SettingsChange> {
     let (text, undone_by): (String, Option<String>) = connection
         .query_row(
@@ -64,7 +46,7 @@ impl Store {
     ) -> Result<Settings> {
         let plan = &confirmed.0;
         self.with_transaction(|tx| {
-            let current = load(tx)?;
+            let current = settings_io::load(tx)?;
             let exists: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM settings_changes WHERE id=?1)", [&plan.id], |row| row.get(0))?;
             if exists { return Ok(current); }
             if current.revision != plan.before.revision { return Err(conflict("Settings changed after preview; generate and review a new plan")); }
@@ -95,7 +77,7 @@ impl Store {
             let change = SettingsChange { id: plan.id.clone(), created_at_ms: now_ms(), summary: plan.summary.clone(), before_revision: current.revision, after_revision: next.revision, changes: plan.changes.clone(), undo_of: plan.undo_of.clone(), undone_by: None };
             let mut backup = json!(current.values);
             clear_secret_references(&mut backup);
-            tx.execute("UPDATE settings SET revision=?1,payload_json=?2,updated_at_ms=?3 WHERE id=1", params![i64::try_from(next.revision).map_err(|_| conflict("Settings revision exhausted"))?,serde_json::to_string(&next.values)?,change.created_at_ms])?;
+            settings_io::write(tx, &next, current.revision)?;
             tx.execute("INSERT INTO settings_changes(id,created_at_ms,undo_of,before_json,record_json) VALUES(?1,?2,?3,?4,?5)", params![change.id,change.created_at_ms,change.undo_of,serde_json::to_string(&backup)?,serde_json::to_string(&change)?])?;
             if let Some(id) = &plan.undo_of { tx.execute("UPDATE settings_changes SET undone_by=?1 WHERE id=?2 AND undone_by IS NULL", params![change.id,id])?; }
             Ok(next)
@@ -120,7 +102,7 @@ impl Store {
             if change.undone_by.is_some() || change.undo_of.is_some() {
                 return Err(conflict("This record cannot be undone again"));
             }
-            let current = load(tx)?;
+            let current = settings_io::load(tx)?;
             let conflicts: Vec<_> = change
                 .changes
                 .iter()

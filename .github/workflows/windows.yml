@@ -37,6 +37,12 @@ jobs:
           python scripts/check-docs.py
       - name: Formatting
         run: cargo fmt --all -- --check
+      - name: Public SDK component examples
+        run: |
+          cargo install cargo-component --version 0.21.1 --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup target add wasm32-wasip1
+          python scripts/build-plugins.py
       - name: Domain, Windows platform and shared UI tests
         run: cargo test --workspace --exclude aether-platform-macos --locked
       - name: Clippy

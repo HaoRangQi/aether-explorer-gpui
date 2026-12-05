@@ -51,6 +51,15 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), crate::i18n
         }
     }
     bindings.push(KeyBinding::new("escape", Escape, Some("Explorer")));
+    bindings.push(KeyBinding::new(
+        if cfg!(target_os = "macos") {
+            "cmd-c"
+        } else {
+            "ctrl-c"
+        },
+        CopyFiles,
+        Some("PluginResults"),
+    ));
     cx.clear_key_bindings();
     cx.bind_keys(bindings);
     cx.global_mut::<KeymapState>().applied = Some(overrides.clone());

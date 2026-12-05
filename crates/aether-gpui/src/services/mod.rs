@@ -1,4 +1,5 @@
 use aether_core::transfer::TransferManager;
+mod plugin_execution;
 mod task_execution;
 use std::sync::Arc;
 use tokio::{
@@ -15,7 +16,9 @@ pub struct AppServices {
     pub tasks: Arc<TransferManager>,
     pub task_events: broadcast::Sender<()>,
     pub tray_events: broadcast::Sender<()>,
+    pub plugin_events: broadcast::Sender<()>,
     pub store: Arc<aether_core::Store>,
+    pub plugins: Arc<aether_plugin_runtime::installation::PluginService>,
     pub remote: Arc<aether_core::remote::RemoteService>,
     pub ai: Arc<aether_core::ai::AiService>,
     pub startup_settings: aether_core::Settings,
@@ -30,6 +33,7 @@ impl AppServices {
             .enable_all()
             .build()?;
         let paths = paths.clone();
+        let plugin_root = paths.data.join("plugins");
         // Complete startup on a worker before opening a window.
         let (store, watcher, thumbnails, startup_settings, recovered_operations) = runtime
             .block_on(runtime.spawn_blocking(move || -> anyhow::Result<_> {
@@ -59,12 +63,19 @@ impl AppServices {
         let ai = Arc::new(aether_core::ai::AiService::new(store.clone(), secrets));
         let (task_events, _) = broadcast::channel(32);
         let (tray_events, _) = broadcast::channel(16);
+        let (plugin_events, _) = broadcast::channel(16);
+        let plugins = Arc::new(aether_plugin_runtime::installation::PluginService::new(
+            store.clone(),
+            plugin_root,
+            aether_plugin_runtime::invocation::helper_next_to(&std::env::current_exe()?),
+        ));
         Ok(Arc::new(Self {
             runtime,
             startup_settings,
             recovered_operations,
             thumbnails,
             store,
+            plugins,
             remote,
             ai,
             watcher,
@@ -75,6 +86,7 @@ impl AppServices {
             tasks: Arc::new(TransferManager::new()),
             task_events,
             tray_events,
+            plugin_events,
         }))
     }
 }

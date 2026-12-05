@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-build-and-package",
+  "type": "tests-package",
+  "source": "docs/evidence/plugin-platform.md",
+  "summary": "workspace 636 passed/4 ignored，最终host两项真实集成、workspace及ui-profiler Clippy、fmt通过；macOS默认features release build21/ad-hoc签名与包内helper外部组件3tests通过，隔离profile首帧/窗口/存活且idle无helper；Windows最终MSVC与8项包合同通过。外部AX/系统截图和Windows原生9夹具/releaseZIP/GUI待目标环境。",
+  "verifier": "root执行并读取完整exit结果；Windows owner交付已消费，最终JSON artifact graph再次exit0"
+}

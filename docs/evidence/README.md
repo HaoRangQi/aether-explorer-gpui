@@ -1,10 +1,14 @@
 # 验证证据
 
-本目录保存有明确候选和时间边界的结果。截至 2026-12-05，全部开发历史已归入 `develop`。正常应用仍为 **0.1.0 build 8**，另有未安装的 **build 9 独立候选**；**build 20 开发包**在原交付轮次已签名、启动并实看，使用隔离预览 profile。分支归并、CI 和恢复方法见[治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；整体交付和未关闭事项见 [STATUS](../STATUS.md)。旧报告中的 PID、配置 revision、绝对路径和“当前”只表示原采样时点。
+本目录保存有明确候选和时间边界的结果。2026-12-06 本地 `plugins` 分支提供 **0.1.0 build 21 插件开发包**；此前正常应用记录仍为 **build 8**，另有 **build 9 独立候选**。build 20 的签名、启动与实看只对应原交付轮次。2026-12-05 归并至 `develop` 的历史、CI 和恢复方法见[治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；当前交付和未关闭事项见 [STATUS](../STATUS.md)。旧报告中的 PID、配置 revision、绝对路径和“当前”只表示原采样时点。
+
+## 完整插件平台与独立开发闭环（2026-12-06，build 21）
+
+[插件平台验收](plugin-platform.md)汇总公开 SDK／CLI、真实 Wasm 算法、安装授权与恢复、组合方案、13 项实际 GPUI 场景、独立进程重启及外部开发者修改后的插件。macOS release 包已通过 ad-hoc 签名、包内 helper 的真实 Component 测试和隔离启动；[Windows 证据](plugin-platform-windows.md)分别记录最终 MSVC 编译链接、8 项跨平台包合同，以及仍需目标系统的 9 项 PowerShell 夹具、release ZIP 和桌面检查。当前系统窗口观察仍受锁屏限制，应用自有渲染与系统合成截图在报告中分别说明。
 
 ## Windows 开发分支：侧栏插件（2026-12-05）
 
-[侧栏插件验收](sidebar-plugins.md)记录官方／我的分类、独立 JSON 包安装、排序与入口增减、停用恢复、卸载重装和跨进程配置保留。包含宿主实际宽窄浅深窗口、26 项内部滚动及 Windows 交叉构建范围；代码插件 SDK 仍待建设。
+[侧栏插件验收](sidebar-plugins.md)记录当时官方／我的分类、独立 JSON 包安装、排序与入口增减、停用恢复、卸载重装和跨进程配置保留，包含宿主实际宽窄浅深窗口、26 项内部滚动及 Windows 交叉构建范围。该轮尚未建设代码插件 SDK，后续实现与存储升级以上方插件平台记录为准。
 
 ## build 20 开发包（2026-12-04）
 
@@ -140,7 +144,7 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 ## 保留规则
 
-[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为本地开发包 build 20。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
+[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用历史记录 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为本地插件开发包 build 21。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 

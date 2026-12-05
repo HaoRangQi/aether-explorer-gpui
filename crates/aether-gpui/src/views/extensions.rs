@@ -302,7 +302,7 @@ impl Explorer {
                 return;
             }
             "calculate-hash" => {
-                self.calculate_selected_hash(cx);
+                self.calculate_selected_hash(window, cx);
                 return;
             }
             _ => {}
@@ -377,31 +377,35 @@ impl Explorer {
             cx,
         );
     }
-    pub fn calculate_selected_hash(&mut self, cx: &mut Context<Self>) {
-        let Some(entry) = self
-            .selected()
-            .into_iter()
-            .find(|e| !e.is_dir && matches!(e.key.0, aether_core::Location::Local(_)))
-        else {
-            return;
-        };
-        self.job(
-            move || {
-                aether_core::fs::calculate_sha256(&entry.path, &Default::default())
-                    .map_err(crate::i18n::UiError::from)
-            },
-            |this, result, cx| match result {
-                Ok(hash) => {
-                    if let Err(e) = this.native_clipboard.borrow_mut().write_text(&hash) {
-                        this.error = Some(crate::i18n::display_error(e));
-                    } else {
-                        this.show_notice(format!("SHA-256: {hash}"), cx);
-                    }
-                }
-                Err(e) => this.error = Some(e),
-            },
-            cx,
-        );
+    pub fn calculate_selected_hash(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let command = self
+            .plugin_workbench
+            .registry
+            .installed
+            .iter()
+            .filter(|p| p.enabled && p.manifest.id == "example.checksum")
+            .find_map(|p| {
+                p.manifest
+                    .contributes
+                    .commands
+                    .iter()
+                    .find(|c| c.id == "calculate")
+                    .map(|c| (p.manifest.id.clone(), c.handler.clone(), c.title.clone()))
+            });
+        if let Some((id, handler, title)) = command {
+            self.run_plugin_handler(id, handler, title, window, cx);
+        } else {
+            self.page = crate::state::Page::Settings;
+            self.settings_section = 8;
+            self.plugin_editor.category = crate::views::plugins::PluginCategory::Official;
+            self.show_notice(
+                self.t(
+                    "请先安装并授权 SHA-256 功能插件",
+                    "Install and grant the SHA-256 plugin first",
+                ),
+                cx,
+            );
+        }
     }
 }
 fn this_text(this: &Explorer, zh: &'static str, en: &'static str) -> String {

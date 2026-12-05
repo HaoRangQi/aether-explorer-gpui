@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "example.checksum",
+  "name": "文件 SHA-256 校验",
+  "description": "对用户明确选择的文件流式计算 SHA-256。",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": ["selected-files.read"],
+  "contributes": {
+    "commands": [{"id": "calculate", "title": "计算 SHA-256", "handler": "calculate"}],
+    "previews": []
+  }
+}

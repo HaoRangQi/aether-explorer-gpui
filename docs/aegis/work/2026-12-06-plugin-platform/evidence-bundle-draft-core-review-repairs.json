@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "core-review-repairs",
+  "type": "tests",
+  "source": "crates/aether-core/tests/workbench_profiles.rs;crates/aether-core/tests/plugin_storage.rs;crates/aether-core/tests/shortcuts.rs",
+  "summary": "Core实际布局快照/导出导入/重启/缺包/事务回滚、迁移旧连接INSERT/UPDATE写屏障均RED到GREEN，73相关tests+Clippy；shortcut registry默认无键兼容旧override，26相关tests+Clippy。runtime18生命周期tests已交付。",
+  "verifier": "runtime_lifecycle_acceptance/shortcut_compatibility实际执行，root消费稳定接口"
+}

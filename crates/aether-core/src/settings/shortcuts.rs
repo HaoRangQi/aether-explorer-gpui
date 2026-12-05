@@ -13,8 +13,8 @@ pub struct Shortcut {
 }
 
 macro_rules! command {
-    ($id:ident, $action:ident, $zh:literal, $en:literal, $context:literal, [$($key:literal),+]) => {
-        Shortcut { id: stringify!($id), action: concat!("aether::", stringify!($action)), zh: $zh, en: $en, context: $context, defaults: &[$($key),+] }
+    ($id:ident, $action:ident, $zh:literal, $en:literal, $context:literal, [$($key:literal),*]) => {
+        Shortcut { id: stringify!($id), action: concat!("aether::", stringify!($action)), zh: $zh, en: $en, context: $context, defaults: &[$($key),*] }
     };
 }
 
@@ -287,6 +287,14 @@ pub const SHORTCUTS: &[Shortcut] = &[
         "Keyboard shortcuts",
         "FilePane",
         ["shift-/"]
+    ),
+    command!(
+        pluginWorkbench,
+        ShowPluginWorkbench,
+        "插件工作台",
+        "Plugin workbench",
+        "Explorer",
+        []
     ),
 ];
 

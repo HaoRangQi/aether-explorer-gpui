@@ -116,6 +116,7 @@ fn recent_time(milliseconds: Option<i64>, language: crate::i18n::Language) -> St
 
 impl Explorer {
     pub(crate) fn show_home(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_plugin_results();
         self.tab_mut().home = true;
         self.page = Page::Home;
         self.path_editing = false;

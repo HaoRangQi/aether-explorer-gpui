@@ -9,6 +9,8 @@ gpui-kit.workspace = true
 gpui-kit-material.workspace = true
 aether-core = { path = "../aether-core" }
 aether-platform = { path = "../aether-platform" }
+aether-plugin-protocol = { path = "../aether-plugin-protocol" }
+aether-plugin-runtime = { path = "../aether-plugin-runtime" }
 anyhow.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

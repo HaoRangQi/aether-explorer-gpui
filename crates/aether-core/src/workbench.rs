@@ -1,0 +1,305 @@
+//! 可分享的工作台组合；不携带执行权限、代码包或窗口导航状态。
+use crate::{
+    AppError, AppErrorKind, Result, Settings,
+    plugins::{PluginRegistry, invalid, sidebar::SidebarLayout, validate_id, validate_text},
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::HashSet;
+
+const MAX_PROFILES: usize = 16;
+const MAX_PROFILE_BYTES: usize = 256 * 1024;
+const MAX_REGISTRY_BYTES: usize = 1024 * 1024;
+
+/// 已存在的偏好字段；新增区域字段时须先在 Settings 定义并验证。
+pub const WORKBENCH_SETTING_KEYS: &[&str] = &[
+    "mode",
+    "accentColor",
+    "fontFamily",
+    "fontSize",
+    "fontWeight",
+    "transparency",
+    "enableMica",
+    "enableLiquidGlass",
+    "liquidGlassSource",
+    "liquidGlassRange",
+    "liquidGlassAutoContrast",
+    "blurIntensity",
+    "enableGradient",
+    "wallpaperUrl",
+    "wallpaperBlur",
+    "listZoom",
+    "gridZoom",
+    "columnZoom",
+    "gridSize",
+    "gridWidth",
+    "gridHeight",
+    "gridGap",
+    "mediaGridWidth",
+    "mediaGridHeight",
+    "mediaGridLinked",
+    "columnWidth",
+    "columnHeight",
+    "alternatingFileRows",
+    "showPreviewPanel",
+    "listDensity",
+    "listColumns",
+    "listColumnWidths",
+    "listCheckboxes",
+    "shortcutOverrides",
+    "colorIcon",
+    "colorSelectedFg",
+    "colorSelectedBg",
+    "colorHoverFg",
+    "colorHoverBg",
+    "colorPanelBg",
+    "colorTextPrimary",
+    "colorTextSecondary",
+    "colorBorder",
+    "colorDivider",
+    "colorShadow",
+    "colorActiveIconBg",
+    "colorTagSelected",
+    "colorSearchBg",
+    "colorAppBg",
+];
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkbenchProfile {
+    pub id: String,
+    pub name: String,
+    pub settings: Map<String, Value>,
+    pub sidebar: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidebar_layout: Option<SidebarLayout>,
+    pub command_order: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkbenchProfiles {
+    #[serde(skip)]
+    pub revision: u64,
+    pub profiles: Vec<WorkbenchProfile>,
+    /// None 是不可删除的内置默认工作台。
+    pub active: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct WorkbenchApply {
+    pub settings: Settings,
+    pub missing_plugins: Vec<String>,
+    pub command_order: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ProfileDocument {
+    schema_version: u32,
+    profile: WorkbenchProfile,
+}
+
+impl WorkbenchProfile {
+    pub fn capture(
+        id: String,
+        name: String,
+        current: &Settings,
+        command_order: Vec<String>,
+    ) -> Result<Self> {
+        current.validate()?;
+        let sidebar = PluginRegistry::from_settings(current);
+        let profile = Self {
+            id,
+            name,
+            settings: current
+                .values
+                .iter()
+                .filter(|(key, _)| WORKBENCH_SETTING_KEYS.contains(&key.as_str()))
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect(),
+            sidebar_layout: sidebar.active_layout().cloned(),
+            sidebar: sidebar.active,
+            command_order,
+        };
+        profile.validate()?;
+        Ok(profile)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        validate_id(&self.id)?;
+        validate_text(&self.name, 120, "workbench name")?;
+        if let Some(sidebar) = &self.sidebar {
+            validate_id(sidebar)?;
+        }
+        if let Some(layout) = &self.sidebar_layout {
+            if self.sidebar.is_none() {
+                return Err(invalid("Workbench sidebar layout requires a plugin ID"));
+            }
+            layout.validate()?;
+        }
+        if self.command_order.len() > 256 {
+            return Err(invalid("At most 256 workbench command IDs are supported"));
+        }
+        let mut commands = HashSet::new();
+        for id in &self.command_order {
+            if id.is_empty()
+                || id.len() > 256
+                || !commands.insert(id)
+                || !id
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b".:_-".contains(&c))
+            {
+                return Err(invalid(
+                    "Workbench command IDs must be stable, unique identifiers",
+                ));
+            }
+        }
+        let mut settings = Settings::default();
+        for (key, value) in &self.settings {
+            if !WORKBENCH_SETTING_KEYS.contains(&key.as_str()) {
+                return Err(invalid(format!(
+                    "Preference {key} cannot be included in a workbench"
+                )));
+            }
+            settings.values.insert(key.clone(), value.clone());
+        }
+        settings.validate()?;
+        if serde_json::to_vec(self)?.len() > MAX_PROFILE_BYTES {
+            return Err(invalid("Workbench profile exceeds 256 KiB"));
+        }
+        Ok(())
+    }
+}
+
+impl WorkbenchProfiles {
+    pub fn validate(&self) -> Result<()> {
+        if self.profiles.len() > MAX_PROFILES {
+            return Err(invalid("At most 16 workbench profiles can be saved"));
+        }
+        let mut ids = HashSet::new();
+        for profile in &self.profiles {
+            profile.validate()?;
+            if !ids.insert(&profile.id) {
+                return Err(invalid("Duplicate workbench profile ID"));
+            }
+        }
+        if self.active.as_ref().is_some_and(|id| !ids.contains(id)) {
+            return Err(invalid("Active workbench profile does not exist"));
+        }
+        if serde_json::to_vec(self)?.len() > MAX_REGISTRY_BYTES {
+            return Err(invalid("Workbench profiles exceed 1 MiB"));
+        }
+        Ok(())
+    }
+
+    pub fn upsert(&mut self, profile: WorkbenchProfile) -> Result<()> {
+        profile.validate()?;
+        let mut next = self.clone();
+        if let Some(current) = next.profiles.iter_mut().find(|p| p.id == profile.id) {
+            *current = profile;
+        } else {
+            next.profiles.push(profile);
+        }
+        next.validate()?;
+        *self = next;
+        Ok(())
+    }
+
+    pub fn activate(&mut self, id: Option<&str>) -> Result<()> {
+        if let Some(id) = id {
+            self.require(id)?;
+        }
+        self.active = id.map(str::to_owned);
+        Ok(())
+    }
+
+    pub fn remove(&mut self, id: &str) -> Result<()> {
+        self.require(id)?;
+        self.profiles.retain(|p| p.id != id);
+        if self.active.as_deref() == Some(id) {
+            self.active = None;
+        }
+        Ok(())
+    }
+
+    pub fn export(&self, id: &str) -> Result<Vec<u8>> {
+        let profile = self.require(id)?.clone();
+        profile.validate()?;
+        let bytes = serde_json::to_vec_pretty(&ProfileDocument {
+            schema_version: 1,
+            profile,
+        })?;
+        if bytes.len() > MAX_PROFILE_BYTES {
+            return Err(invalid("Workbench export exceeds 256 KiB"));
+        }
+        Ok(bytes)
+    }
+
+    pub fn import(&mut self, bytes: &[u8]) -> Result<String> {
+        if bytes.len() > MAX_PROFILE_BYTES {
+            return Err(invalid("Workbench import exceeds 256 KiB"));
+        }
+        let document: ProfileDocument = serde_json::from_slice(bytes)?;
+        if document.schema_version != 1 {
+            return Err(invalid("Unsupported workbench schemaVersion; expected 1"));
+        }
+        let id = document.profile.id.clone();
+        self.upsert(document.profile)?;
+        Ok(id)
+    }
+
+    /// 返回可沿原 Settings CAS 保存的配置；不授予权限，不安装任何依赖。
+    pub fn apply(&self, current: &Settings) -> Result<WorkbenchApply> {
+        self.validate()?;
+        current.validate()?;
+        let profile = self
+            .active
+            .as_deref()
+            .map(|id| self.require(id))
+            .transpose()?;
+        let defaults = Settings::default();
+        let mut settings = current.clone();
+        for key in WORKBENCH_SETTING_KEYS {
+            match defaults.values.get(*key) {
+                Some(value) => {
+                    settings.values.insert((*key).into(), value.clone());
+                }
+                None => {
+                    settings.values.remove(*key);
+                }
+            }
+        }
+        if let Some(profile) = profile {
+            settings.values.extend(profile.settings.clone());
+        }
+        let mut sidebar = PluginRegistry::from_settings(current);
+        let requested_sidebar = profile.and_then(|profile| profile.sidebar.as_deref());
+        let mut missing_plugins = Vec::new();
+        if let Some(id) = requested_sidebar
+            && !sidebar.packages.iter().any(|package| package.id == id)
+        {
+            missing_plugins.push(id.to_owned());
+            sidebar.activate(None)?;
+        } else {
+            if let Some(id) = requested_sidebar
+                && let Some(layout) = profile.and_then(|profile| profile.sidebar_layout.as_ref())
+            {
+                sidebar.configure(id, layout.clone())?;
+            }
+            sidebar.activate(requested_sidebar)?;
+        }
+        settings.set("plugins", serde_json::to_value(sidebar)?)?;
+        Ok(WorkbenchApply {
+            settings,
+            missing_plugins,
+            command_order: profile.map(|p| p.command_order.clone()).unwrap_or_default(),
+        })
+    }
+
+    fn require(&self, id: &str) -> Result<&WorkbenchProfile> {
+        self.profiles.iter().find(|p| p.id == id).ok_or_else(|| {
+            AppError::new(AppErrorKind::NotFound, "Workbench profile does not exist")
+        })
+    }
+}

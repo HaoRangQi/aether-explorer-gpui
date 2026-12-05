@@ -222,8 +222,8 @@ impl Explorer {
                 "Browse everyday actions, workflows and your current shortcuts by topic.",
             ),
             (
-                "安装布局插件，按自己的习惯组织侧栏。",
-                "Install layout plugins and organize your sidebar.",
+                "安装功能与布局积木，保存自己的工作台组合。",
+                "Install code and layout plugins, and save your workbench composition.",
             ),
         ];
         let active = self.settings_section.min(sections.len() - 1);

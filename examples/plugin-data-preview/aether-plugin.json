@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "example.data-preview",
+  "name": "CSV / JSON 数据预览",
+  "description": "有界读取 CSV 与 JSON，以原生表格分批显示至多 10000 行。",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": ["selected-files.read"],
+  "contributes": {
+    "commands": [{ "id": "preview-data", "title": "预览 CSV / JSON", "handler": "preview" }],
+    "previews": [{ "id": "data-table", "name": "CSV / JSON 数据表", "extensions": ["csv", "json"], "handler": "preview" }]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "artifact-cleanup",
+  "type": "build-cleanup",
+  "source": "docs/evidence/plugin-platform/artifact-cleanup.json",
+  "summary": "当前6组Cargo JSON产物清单与根二进制副本均保留；无构建进程时逐文件复核并unlink11002过期文件，target27.26→19.60GiB，减少7.66GiB；5267当前产物及全部6016目录结构保留，无cargo clean。",
+  "verifier": "root dry-run列表审阅+路径/inode/mtime/大小校验；完成后当前文件存在性与目录集合一致"
+}

@@ -35,11 +35,19 @@ impl Explorer {
 
     pub(super) fn choose_plugin_package(&mut self, cx: &mut Context<Self>) {
         self.native_dialog(
-            dialogs::choose_files(false, &["json"]),
+            dialogs::choose_files(false, &["json", "aether-plugin"]),
             cx,
             |this, result, cx| match result {
                 Ok(paths) => {
                     if let Some(path) = paths.into_iter().next() {
+                        if path.extension().is_some_and(|ext| ext == "aether-plugin") {
+                            this.install_code_plugin_path(
+                                path,
+                                aether_core::plugins::PluginSource::Local,
+                                cx,
+                            );
+                            return;
+                        }
                         this.job(
                             move || {
                                 let file = std::fs::File::open(path)

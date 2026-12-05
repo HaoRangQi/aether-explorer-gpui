@@ -40,7 +40,7 @@ fn v1_store_migrates_to_current_schema_without_losing_collections() {
     let version: u32 = database
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 4);
+    assert_eq!(version, 6);
     assert_eq!(backups(root.path()).len(), 1);
 }
 
@@ -127,7 +127,7 @@ fn new_stores_use_current_schema_and_need_no_backup() {
         .unwrap()
         .pragma_query_value(None, "user_version", |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 4);
+    assert_eq!(version, 6);
     assert!(backups(root.path()).is_empty());
     Store::open_memory()
         .unwrap()
@@ -140,7 +140,7 @@ fn newer_schema_is_rejected_without_changes_or_backups() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("future.sqlite3");
     let database = Connection::open(&path).unwrap();
-    database.execute_batch("CREATE TABLE sentinel(value TEXT); INSERT INTO sentinel VALUES('keep'); PRAGMA user_version=5;").unwrap();
+    database.execute_batch("CREATE TABLE sentinel(value TEXT); INSERT INTO sentinel VALUES('keep'); PRAGMA user_version=7;").unwrap();
     assert_eq!(
         Store::open(&path).err().unwrap().kind,
         AppErrorKind::Unsupported

@@ -1,6 +1,6 @@
 # Windows 开发与验证
 
-Windows 使用现有共享 GPUI UI，由 `aether-platform` 选择 `aether-platform-windows`。Windows 系统服务集中在 Windows crate；macOS 实现及打包脚本继续独立维护。
+Windows 使用现有共享 GPUI UI，由 `aether-platform` 选择 `aether-platform-windows`。Windows 系统服务集中在 Windows crate；代码插件通过同目录的独立 `aether-plugin-host.exe` 运行。macOS 实现及打包脚本继续独立维护。
 
 当前仍是开发版本。嵌入式 PDF／媒体原生预览、设备级安全弹出、Windows 安装器及自动更新尚未完成；完整预览暂交给系统默认应用，安全移除使用 Windows 系统入口。Windows 原生测试和桌面 GUI 尚未取得实际执行证据。
 
@@ -10,11 +10,28 @@ Windows 使用现有共享 GPUI UI，由 `aether-platform` 选择 `aether-platfo
 
 ```powershell
 rustup target add x86_64-pc-windows-msvc
+rustup target add wasm32-wasip1
+cargo install cargo-component --version 0.21.1 --locked
 ./scripts/build-windows.ps1
 & "./dist/windows/Aether Explorer GPUI/aether-gpui.exe"
 ```
 
-脚本只接受原生 `x86_64-pc-windows-msvc` host，使用 `Cargo.lock` 和 release profile。输出为 `dist/windows/Aether Explorer GPUI/` 及同目录下的 `aether-explorer-windows-x86_64.zip`。这是可解压运行的开发包；签名、安装器与自动更新发布流程尚未接入。
+`cargo-component` 与 Wasm target 只需安装一次。脚本先通过公开 SDK 和 CLI 重建两款可选插件，再使用 `Cargo.lock` 和 release profile 构建主程序及 Wasmtime helper；只接受原生 `x86_64-pc-windows-msvc` host。输出为 `dist/windows/Aether Explorer GPUI/` 及同目录下的 `aether-explorer-windows-x86_64.zip`。这是可解压运行的开发包；签名、安装器与自动更新发布流程尚未接入。
+
+包内固定内容如下；编译实际产生的 DLL 也复制到 exe 所在目录：
+
+```text
+Aether Explorer GPUI/
+  aether-gpui.exe
+  aether-plugin-host.exe
+  LICENSE
+  THIRD_PARTY_NOTICES.md
+  plugins/
+    checksum.aether-plugin
+    data-preview.aether-plugin
+```
+
+两个 `.aether-plugin` 文件是“官方提供”分类的可选安装源，使用同一公开包格式与权限流程。应用不会自动安装或授权这些安装源；用户从设置中的插件页安装并授权后启用。helper 或任一必需插件包缺失时，构建脚本会失败并移除本次 Windows 半成品；`plugins/code` 中遗留的其他包不会混入发行目录。插件开发流程见[代码插件指南](plugins/code-plugins.md)。
 
 release 入口使用 Windows GUI subsystem，正常启动不附带控制台窗口；debug 保留控制台用于诊断。macOS 上产生的交叉 debug exe 仅用于编译／链接检查，不能代替上面的原生 release 开发包。
 
@@ -43,7 +60,7 @@ cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked 
 ./scripts/build-windows.ps1
 ```
 
-`windows.yml` 在 Windows runner 执行这些检查。排除的 macOS crate 直接使用 AppKit；共享 core、平台门面、Windows crate 与 UI 仍参与测试和 Clippy。脚本回归还会在临时仓库 mock Cargo，检查含空格路径、旧包替换、失败清理、缺失 exe、错误 host 与 junction 拒绝；macOS 上只执行其跨平台约束部分。CI 不保留历史开发包。
+`windows.yml` 在 Windows runner 安装固定版本的 `cargo-component`，构建公开 SDK 示例并执行这些检查。排除的 macOS crate 直接使用 AppKit；共享 core、平台门面、Windows crate 与 UI 仍参与测试和 Clippy。脚本回归还会在临时仓库 mock Cargo，检查含空格路径、旧包替换、失败清理、缺失 exe/helper/插件包、两个插件包和 ZIP 的实际内容、旧插件排除、错误 host 与 junction 拒绝；macOS 上只执行其跨平台约束部分。CI 不保留历史开发包。
 
 ## GUI 实机验收
 
@@ -58,5 +75,8 @@ macOS 上运行 `cargo test -p aether-platform-windows --locked` 会执行 Windo
 3. 检查剪贴板复制／剪切、原生文件选择、回收站、打开方式、分享和终端启动。
 4. 检查 watcher 刷新、卷变更、预览、网络服务与凭据存储；保留失败信息和复现步骤。
 5. 关闭实例后重新运行构建脚本，确认 `dist/windows` 只剩最新目录与 zip，再在独立机器启动新包。
+6. 从设置的“插件 → 官方提供”分别安装文件校验和数据预览包；先拒绝文件读取权限，确认命令不可运行，再授权并对多选文件执行 SHA-256 校验。确认停用后贡献入口撤回，运行中的任务保留真实状态。
+7. 使用含 10,000 行的 CSV 和 JSON 检查预览、过滤、排序、键盘选择及复制；快速切换选中文件或关闭结果窗口，确认旧结果不会写入新视图。切换工作台方案并重启，确认方案和授权恢复。
+8. 在临时解压副本中移走 helper 后启动应用，确认基本浏览和插件卸载仍可用、激活错误可诊断；恢复 helper 后重新启用。另用本地第三方 `.aether-plugin` 走“我的插件”的安装、升级失败保留旧版及卸载路径。
 
 本说明定义验收路径，不代表已获得 Windows 原生构建或 GUI 验收证据。

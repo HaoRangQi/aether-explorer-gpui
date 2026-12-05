@@ -92,9 +92,21 @@ Miller 分栏边界提供可拖动的 9dp 命中带，拖动实时预览共同�
 
 <spec-entry category="arch" keywords="plugins,sidebar,layout,settings" date="2026-12-05" source="crates/aether-core/src/plugins.rs；crates/aether-gpui/src/views/plugins.rs；docs/aegis/adr/implemented/architecture/2026-12-05-sidebar-layout-plugins.md">
 
-设置的“插件”分类分为“官方提供”和“我的插件”：官方区提供随应用附带的侧栏自定义包，本地导入包归我的插件，来源按安装入口保存。两区共用安装校验、启停、配置和卸载能力，切换分类不切换活动布局。v1 JSON 包只声明六个侧栏分组及组内项目的排序、显隐和最多 64 个自定义文件夹入口；一次启用一个包。编辑选择对应包配置，立即应用并通过原 Settings/Store 保存；包更新保留完整用户布局覆盖，恢复默认清除覆盖，卸载保留按 ID 保存的配置。
+设置的“插件”分类分为“官方提供”和“我的插件”：官方区提供随应用附带的侧栏自定义包和可选功能包，本地导入包归我的插件，来源按安装入口保存。两区共用安装校验、启停、配置和卸载能力，切换分类不切换活动布局。v1 JSON 包只声明六个侧栏分组及组内项目的排序、显隐和最多 64 个自定义文件夹入口；一次启用一个包。编辑选择对应包配置，立即应用并通过 Core Store 保存；包更新保留完整用户布局覆盖，恢复默认清除覆盖，卸载保留按 ID 保存的配置。schema v5 将侧栏 Registry 从 settings payload 一次性迁入独立表；public Settings 导入导出保留原逻辑形状，普通设置、AI 设置与撤回均经同一存储映射，不双写旧字段。
 
-Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折叠按稳定分组身份读取，子类型始终跟随父类型；隐藏或删除入口只改变布局，不修改文件、收藏、标签或连接。设置与底部存储／历史入口保留。编辑器项目列表最高 320dp，已安装列表最高 176dp，长列表内部滚动。数据包不需要执行宿主；代码 SDK 与通用 UI 贡献仍待建设。公开格式见[插件指南](docs/plugins/README.md)。
+Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折叠按稳定分组身份读取，子类型始终跟随父类型；隐藏或删除入口只改变布局，不修改文件、收藏、标签或连接。设置与底部存储／历史入口保留。编辑器项目列表最高 320dp，已安装列表最高 176dp，长列表内部滚动。数据包不需要执行宿主。公开格式见[插件指南](docs/plugins/README.md)。
+
+</spec-entry>
+
+<spec-entry category="arch" keywords="plugins,component,wit,capabilities,workbench,schema-v6" date="2026-12-06" source="crates/aether-plugin-protocol；crates/aether-plugin-runtime；crates/aether-core/src/storage/plugin_platform.rs；docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md">
+
+代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v6 独立保存代码包版本／来源／授权与工作台方案，各有 CAS revision；安装、更新和回退均停用并清空授权，失败保留已知可用版本。包按内容地址保存，安装预检真实激活，运行前再次验证内容。官方 SHA-256 和 CSV／JSON 插件以外置包分发，同第三方使用相同协议和权限。
+
+`aether-plugin-runtime` 按需启动独立 `aether-plugin-host`，后者运行 Wasmtime 51 Component；无预开目录、网络、shell 或凭据。插件只见当前明确选中的本地普通文件的 opaque token，通过 broker 每次最多读取 64 KiB，并复核路径及文件身份。helper 有内存、fuel、IPC 和运行时间限制，取消后须终止并回收进程。插件计算进入原 TransferManager，typed 结果与原文件操作结果并存，不另建任务或历史 owner。GPUI 只持有窗口结果投影，原生虚拟表支持筛选、排序、列宽、键盘选择和复制；关闭窗口、撤权和卸载使相应任务退出。
+
+工作台方案白名单保存外观、文件区域、侧栏包引用与实际 `sidebarLayout` 快照、命令顺序及键位覆盖，不含选区、代码或权限。应用方案由 Core 在一个事务内以 Settings 和 profile 双 CAS 写入，始终保留内置默认；缺包可诊断并保留布局快照。迁移事务及既有 v6 初始化建立数据库写屏障，拒绝旧连接复活通用 settings 中的物理插件字段。跨窗口更新在本地编辑期间保留 pending Settings，保存后消费；旧异步重载不倒退当前 revision。
+
+插件工作台使用原快捷键目录，默认无键；各窗口只保存自有任务 ID，回选结果时读取统一任务事实，关闭时取消全部自有未完成任务。导航撤下旧结果，迟到结果不抢回文件区。“数据预览”动作按扩展名消费已保存的提供方偏好，无可用提供方时打开内置文件信息；选择文件不会自动运行插件，Quick Look 保持原通路。公共入口、限制和外部开发流程见[API 参考](docs/plugins/code-plugins.md)及[独立开发记录](examples/DEVELOPMENT.md)。系统窗口验收、打包签名和 Windows 原生证据分别记录，跨目标编译不替代实机使用。
 
 </spec-entry>
 
@@ -170,6 +182,6 @@ AI 提供商类型固定 Ollama／OpenAI／Claude，新建默认 Ollama，已保
 
 2026-12-03多个文件暂存区：Store 持有 profile 共享、跨重启的命名本地引用，最多 32 个区、合计 500 条。窗口的 `state/file_trays.rs` 只保存面板快照、勾选和 generation；文件动作“加入暂存区…”冻结源，工具栏“暂存区”冻结打开时的活动栏目标。右侧以文件名和来源目录区分同名项，悬停查看完整路径；清空和删区明确确认，所有引用管理均不碰原件。多区合批按路径和对象去重；失效或换对象整批阻断，同对象当前版本供本次预检。冲突策略出现后保留修改入口，更换策略重新预检，取消不提交。
 
-暂存区在 schema v2 追加两表；v3 扩展操作历史约束以保存永久删除，当前 v4 增加 AI 设置记录与壁纸引用。旧 v1／v2／v3 均先做包含已提交 WAL 的一致性备份，再事务迁移；备份或迁移失败保留旧库，恢复旧二进制时使用迁移前备份建立独立 profile。复制保留暂存引用；移动由共享任务在记录历史后按本次真实 `Moved` effect 精确清理，跳过、失败、取消、跨卷保留源及后来重新加入的引用不清理。任务不依赖发起窗口，Store 更新广播给所有已开面板。普通传送／剪贴板执行语义不变，设置 JSON 导出不含暂存区。见[持久暂存区决定](docs/aegis/adr/implemented/feature/2026-12-03-file-trays.md)、[永久删除历史与恢复](docs/aegis/adr/implemented/feature/2026-12-03-permanent-delete-history.md)及[AI 设置恢复](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
+暂存区在 schema v2 追加两表；v3 扩展操作历史约束以保存永久删除，v4 增加 AI 设置记录与壁纸引用，v5 分离侧栏 Registry，当前 v6 增加代码插件与工作台方案。升级先做包含已提交 WAL 的一致性备份，再事务迁移；备份或迁移失败保留旧库，恢复旧二进制时使用迁移前备份建立独立 profile。复制保留暂存引用；移动由共享任务在记录历史后按本次真实 `Moved` effect 精确清理，跳过、失败、取消、跨卷保留源及后来重新加入的引用不清理。任务不依赖发起窗口，Store 更新广播给所有已开面板。普通传送／剪贴板执行语义不变，设置 JSON 导出不含暂存区。见[持久暂存区决定](docs/aegis/adr/implemented/feature/2026-12-03-file-trays.md)、[永久删除历史与恢复](docs/aegis/adr/implemented/feature/2026-12-03-permanent-delete-history.md)、[AI 设置恢复](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)及[插件平台决定](docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md)。
 
 实现入口：`src/theme/mod.rs`负责palette和主题过渡；`src/views/expressive.rs`统一shape与进度部件；`views/chrome.rs`、`files.rs`、`operations.rs`消费实际状态。不得仅在文档或截图里加动效而让应用仍使用静态矩形。

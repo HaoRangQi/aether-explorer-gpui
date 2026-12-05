@@ -1,19 +1,21 @@
-use crate::{AppError, AppErrorKind, Result};
+use crate::{AppError, AppErrorKind, Result, plugins::PluginRegistry};
 use rusqlite::{
-    Connection, OpenFlags, TransactionBehavior,
+    Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior, params,
     types::{ToSqlOutput, ValueRef},
 };
 #[cfg(unix)]
 use std::fs::File;
 use std::path::Path;
 
+const PLUGIN_SETTINGS_GUARD: &str = include_str!("settings-plugin-owner.sql");
+
 pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Result<()> {
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
     let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version > 4 {
+    if version > 6 {
         return Err(AppError::new(
             AppErrorKind::Unsupported,
-            format!("Database schema {version} is newer than supported schema 4"),
+            format!("Database schema {version} is newer than supported schema 6"),
         ));
     }
     let fresh = version == 0;
@@ -31,7 +33,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         }
         connection.execute_batch(include_str!("schema-v1.sql"))?;
     }
-    if version < 4 {
+    if version < 6 {
         // 重建父表时不能级联清除 effects；提交前检查完整的外键关系。
         connection.pragma_update(None, "foreign_keys", false)?;
         // SQLite 写锁同时阻止不参与 Store 迁移锁的旧版进程写入。
@@ -39,17 +41,24 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         let locked_version: u32 =
             transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
         match locked_version {
-            1..=3 => {
+            1..=5 => {
                 if !fresh && let Some(path) = path {
                     backup_schema(path, locked_version)?;
                 }
-                if locked_version == 1 {
-                    transaction.execute_batch(include_str!("schema-v2.sql"))?;
+                if locked_version <= 3 {
+                    if locked_version == 1 {
+                        transaction.execute_batch(include_str!("schema-v2.sql"))?;
+                    }
+                    if locked_version < 3 {
+                        transaction.execute_batch(include_str!("schema-v3.sql"))?;
+                    }
+                    transaction.execute_batch(include_str!("schema-v4.sql"))?;
                 }
-                if locked_version < 3 {
-                    transaction.execute_batch(include_str!("schema-v3.sql"))?;
+                if locked_version < 5 {
+                    transaction.execute_batch(include_str!("schema-v5.sql"))?;
+                    migrate_plugin_registry(&transaction)?;
                 }
-                transaction.execute_batch(include_str!("schema-v4.sql"))?;
+                transaction.execute_batch(include_str!("schema-v6.sql"))?;
                 let invalid: i64 = transaction.query_row(
                     "SELECT count(*) FROM pragma_foreign_key_check",
                     [],
@@ -61,7 +70,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
                     ));
                 }
             }
-            4 => {}
+            6 => {}
             _ => {
                 return Err(AppError::new(
                     AppErrorKind::Unsupported,
@@ -71,8 +80,50 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
                 ));
             }
         }
+        // 在提交前拦住仍持有 v4 连接的旧 writer，分表后不能再写回第二份插件事实。
+        transaction.execute_batch(PLUGIN_SETTINGS_GUARD)?;
         transaction.commit()?;
+    } else {
+        // 为当前版本较早创建的 profile 补齐同一约束，不改变数据或版本号。
+        connection.execute_batch(PLUGIN_SETTINGS_GUARD)?;
     }
+    Ok(())
+}
+
+fn migrate_plugin_registry(transaction: &Transaction<'_>) -> Result<()> {
+    let payload: Option<String> = transaction
+        .query_row("SELECT payload_json FROM settings WHERE id=1", [], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    let Some(payload) = payload else {
+        return Ok(());
+    };
+    let mut settings: serde_json::Value = serde_json::from_str(&payload)?;
+    let object = settings.as_object_mut().ok_or_else(|| {
+        AppError::new(
+            AppErrorKind::InvalidPath,
+            "Stored settings are not an object",
+        )
+    })?;
+    let plugins = object.remove("plugins").unwrap_or_else(|| {
+        serde_json::to_value(PluginRegistry::default()).expect("default plugin registry serializes")
+    });
+    let registry: PluginRegistry = serde_json::from_value(plugins.clone()).map_err(|error| {
+        AppError::new(
+            AppErrorKind::InvalidPath,
+            format!("Invalid stored plugin registry: {error}"),
+        )
+    })?;
+    registry.validate()?;
+    transaction.execute(
+        "INSERT INTO plugin_registry(id,payload_json,updated_at_ms) VALUES(1,?1,?2)",
+        params![serde_json::to_string(&plugins)?, super::now_ms()],
+    )?;
+    transaction.execute(
+        "UPDATE settings SET payload_json=?1 WHERE id=1",
+        [serde_json::to_string(&settings)?],
+    )?;
     Ok(())
 }
 

@@ -1,17 +1,22 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-05。全部开发分支的提交历史已通过 `931f7e2` 汇入并推送至 `develop`，当前界面与源码以该分支为入口。正常应用的已交付本地预览仍为 **0.1.0 build 8**，快捷传送另有独立签名的 **build 9 候选包**。本地开发包为 **0.1.0 build 20**，位于 `dist/Aether Explorer GPUI.app`，沿用隔离预览 profile。build 20 新增目录 Cmd 单击新标签／双击新窗口、设置操作指南，修正菜单优先级与双栏移动箭头；保留 build 19 的 SMB、废纸篓恢复、排序、删除确认及此前终端、AI、首页和外置卷改进。默认包在该轮验收时已启动并实看首页和操作指南，schema 4、revision 130 与完整设置保持。本次分支归并没有重新打包或运行应用；下文各轮测试数字保留对应候选和时间范围，产品整体迁移验收仍在进行。
+更新日期：2026-12-06。完整插件版本在本地 **`plugins` 分支**开发，本轮 macOS 开发包为 **0.1.0 build 21**，位于 `dist/Aether Explorer GPUI.app`。包内包含独立 Component helper 和两款可选官方插件；release 构建、ad-hoc 签名校验、包内 helper 运行外部独立插件和隔离配置启动均已通过。插件 SDK／CLI、组合方案、安装授权／撤权、更新回退、诊断、原生结果表及独立开发闭环已经落地；当前平台与验收边界见[插件平台验收](evidence/plugin-platform.md)。本轮未合并或推送远端。
+
+正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 的历史事实及下文各轮数字继续按当时的候选和时间范围解释，不能据此推断当前插件分支已归并，或 Windows 原生桌面已验收。
 
 ## 开发分支
+
+2026-12-06，`plugins` 基于侧栏插件候选继续实现代码插件平台。真实 GPUI 窗口事件验收通过 13 个完整场景，另一个独立进程验证授权、方案、侧栏布局与预览偏好恢复；外部 SDK-only 工程改过的 JSON 列名在实际应用中显示。全工作区 636 项测试通过，4 项原有环境／性能检查跳过，workspace 与 `ui-profiler` Clippy 均通过。macOS 系统窗口观察仍返回 `screen_locked`，故系统合成截图、外部 AX 与真实选择器未计为通过。Windows 最新主程序和 helper 已 MSVC 编译链接；原生 PowerShell、release ZIP 与桌面验收仍需目标环境，见[Windows 插件证据](evidence/plugin-platform-windows.md)。
 
 Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core 操作引擎，经 `aether-platform` 选择独立 Windows 实现；macOS 平台 crate 未改动。Windows x86_64 MSVC 全目标 check／Clippy 已通过，macOS 回归为 core 174 项、GPUI 149 项通过（另 1 项原有性能基准默认跳过）。这些结果覆盖源码编译及共享行为，不代表 Windows 原生运行和 GUI 已验收。构建入口、产物清理规则、能力缺口和后续验收见 [Windows 开发说明](windows.md)，平台隔离合同见 [Windows 平台决定](aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md)。
 
 2026-12-05 本分支追加侧栏配置插件：设置中的“官方提供／我的插件”分别管理随应用提供与本地导入的包，支持分组／项目排序、显隐、自定义目录增删、导出及配置恢复。现有 Store 保留包、来源与用户覆盖；宿主实际交互和重启检查通过，Windows x64 构建通过，原生 Windows 桌面仍待验。安装与开发见[插件指南](plugins/README.md)，具体候选及证据见[侧栏插件验收](evidence/sidebar-plugins.md)。本轮没有更新上述历史应用包。
 
-当前 UI 交付位于 `develop`，原设计分支及其他开发分支的历史均已包含。build 20 的交付提交为 `ee9a0cf`；各开发包对应历史如下：
+此前 UI 交付位于 `develop`，当时原设计分支及其他开发分支的历史均已包含；本轮插件版本保留在 `plugins`。build 20 的交付提交为 `ee9a0cf`；各开发包对应历史如下：
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 21 | 本地 `plugins`，以本轮验收记录定位 | 插件基座、SDK／CLI、两款独立代码插件、组合工作台与恢复 |
 | build 20 | `ee9a0cf` | 目录 Cmd 手势、操作指南、菜单顺序与双栏移动方向 |
 | build 19 | `bf6dacf` | 十项文件操作与界面反馈、SMB 系统挂载 |
 | build 18 | `e5098e6` | 终端、粘贴撤销、AI 与外置卷等累计修复 |

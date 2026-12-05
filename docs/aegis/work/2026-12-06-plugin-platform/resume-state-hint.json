@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-06-plugin-platform",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-06-plugin-platform/todo-checkpoint-draft.json",
+  "resumeInstruction": "先读本检查点、最终evidence、git status和plugins最新提交；不要重做已通过的同候选检查，不恢复旧provider会话，不触碰真实profile或旧预览",
+  "knownPartialWork": [
+    "Core/protocol/runtime/SDK/CLI/GPUI/两guest与cleanroom应用开发闭环；8项独立审查修复与复审",
+    "636 workspace tests、最终host真实集成、Clippy/fmt、GPUI13场景和独立进程恢复、macOS release/sign/包内helper/startup、Windows MSVC/包合同",
+    "target过期文件精确清理，文档索引gate、Aegis bundle/check与交付记录已完成"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-06-plugin-platform/10-intent.md",
+    "docs/aegis/work/2026-12-06-plugin-platform/20-checkpoint.md",
+    "docs/aegis/work/2026-12-06-plugin-platform/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "跨编译不代表Windows原生包/GUI验收；应用自有渲染不等于系统截图；ad-hoc不等于Developer ID/notarization"
+  ]
+}

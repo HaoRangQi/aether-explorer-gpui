@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-06-plugin-platform",
+  "taskIntentRef": "docs/aegis/work/2026-12-06-plugin-platform/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md"
+  ],
+  "scopeStatus": "完整插件首版、公开开发和应用回修、最终本机包验证及精确产物清理完成；交付范围与平台待验分开记录",
+  "compatStatus": "Core Store/TransferManager/原快捷键registry唯一owner；v1/Settings JSON兼容；布局快照/DB旧writer屏障/多窗口真实消费已验证",
+  "retirementStatus": "旧物理Settings写插件、workbench硬编码快捷键、late-result重开与通配包复制已退役；保留公开v1映射/内置默认/QuickLook，并由ADR说明退出条件",
+  "newRiskSignals": [
+    "无新增架构漂移；仅保留已公开的macOS锁屏和Windows原生目标环境依赖，正式签名留发行阶段"
+  ],
+  "decision": "continue"
+}

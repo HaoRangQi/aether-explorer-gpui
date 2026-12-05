@@ -1,0 +1,95 @@
+package aether:plugin@0.1.0;
+
+interface types {
+    record selected-file {
+        token: string,
+        display-name: string,
+        size: option<u64>,
+    }
+
+    record command-context {
+        pane-id: string,
+        request-generation: u64,
+        selected-files: list<selected-file>,
+    }
+
+    record read-chunk {
+        bytes: list<u8>,
+        end-of-file: bool,
+    }
+
+    record progress {
+        request-id: u64,
+        phase: string,
+        completed: u64,
+        total: option<u64>,
+    }
+
+    record table-column {
+        id: string,
+        title: string,
+    }
+
+    record table-row {
+        id: string,
+        cells: list<string>,
+    }
+
+    record table-update {
+        title: string,
+        columns: list<table-column>,
+        offset: u64,
+        rows: list<table-row>,
+        complete: bool,
+    }
+
+    variant error-code {
+        cancelled,
+        permission-denied,
+        file-changed,
+        file-unavailable,
+        resource-limit,
+        failed,
+    }
+
+    record plugin-error {
+        code: error-code,
+        message: string,
+    }
+}
+
+interface host {
+    use types.{read-chunk, plugin-error, progress, table-update};
+
+    read-selected-file: func(
+        request-id: u64,
+        file-token: string,
+        offset: u64,
+        max-bytes: u32,
+    ) -> result<read-chunk, plugin-error>;
+
+    publish-progress: func(progress: progress) -> result<_, plugin-error>;
+
+    publish-table: func(request-id: u64, update: table-update) -> result<_, plugin-error>;
+}
+
+interface extension {
+    use types.{command-context, plugin-error};
+
+    activate: func() -> result<_, plugin-error>;
+
+    invoke: func(
+        handler: string,
+        request-id: u64,
+        context: command-context,
+    ) -> result<_, plugin-error>;
+
+    cancel: func(request-id: u64);
+
+    deactivate: func();
+}
+
+world plugin {
+    import host;
+    export extension;
+}

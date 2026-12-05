@@ -432,6 +432,7 @@ impl Explorer {
                 .map(|element| crate::ui_test::probe("share-files", element)),
             )
             .child(self.render_task_trigger(cx))
+            .child(self.render_plugin_command_trigger(cx))
             .child(
                 IconButton::new(
                     "open-terminal",

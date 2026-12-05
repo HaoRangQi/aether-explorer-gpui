@@ -1,0 +1,20 @@
+[package]
+name = "aether-plugin-data-preview"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.98"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../sdk/aether-plugin-sdk" }
+csv = "=1.4.0"
+serde = "=1.0.229"
+serde_json = "=1.0.154"
+
+[package.metadata.component]
+package = "aether:plugin-data-preview"
+
+[workspace]

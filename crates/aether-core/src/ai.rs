@@ -115,7 +115,7 @@ impl AiService {
                 .insert("aiActiveProvider".into(), json!(provider.id));
         }
         settings.validate()?;
-        let payload = serde_json::to_string(&settings.values)?;
+        let payload = crate::storage::settings_io::payload(&settings)?;
         let revision = i64::try_from(settings.revision).map_err(|_| {
             AppError::new(
                 AppErrorKind::ResourceLimit,
@@ -155,7 +155,7 @@ impl AiService {
         if settings.string("aiActiveProvider") == id {
             settings.values.insert("aiActiveProvider".into(), json!(""));
         }
-        let payload = serde_json::to_string(&settings.values)?;
+        let payload = crate::storage::settings_io::payload(&settings)?;
         let revision = i64::try_from(settings.revision).map_err(|_| {
             AppError::new(
                 AppErrorKind::ResourceLimit,

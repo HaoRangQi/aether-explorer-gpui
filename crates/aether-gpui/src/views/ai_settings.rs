@@ -67,7 +67,7 @@ impl Explorer {
             .collect()
     }
 
-    fn settings_edit_in_progress(&self) -> bool {
+    pub(crate) fn settings_edit_in_progress(&self) -> bool {
         self.settings_dirty
             || self.settings_saving
             || !self.ai_settings.drafts.is_empty()
@@ -220,10 +220,7 @@ impl Explorer {
     }
 
     fn accept_ai_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
-        self.settings = settings;
-        self.apply_theme(cx);
-        self.load_wallpaper(cx);
-        cx.notify();
+        self.apply_workbench_settings(settings, cx);
     }
 
     fn broadcast_ai_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {

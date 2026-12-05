@@ -1,0 +1,17 @@
+[package]
+name = "aether-plugin-checksum"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../sdk/aether-plugin-sdk" }
+sha2 = "0.10.9"
+
+[package.metadata.component]
+package = "aether:plugin-checksum"
+
+[workspace]

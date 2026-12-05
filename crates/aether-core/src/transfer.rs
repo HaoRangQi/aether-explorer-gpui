@@ -1,4 +1,6 @@
 use crate::{AppError, AppErrorKind, CancelToken, OperationResult, Progress, Result, TaskState};
+mod plugin;
+pub use plugin::PluginTaskResult;
 use std::{
     collections::HashMap,
     path::PathBuf,
@@ -16,6 +18,8 @@ pub struct TaskSnapshot {
     pub state: TaskState,
     pub progress: Progress,
     pub result: Option<OperationResult>,
+    pub plugin_result: Option<PluginTaskResult>,
+    pub plugin_id: Option<String>,
     pub revision: u64,
     pub paths: Vec<PathBuf>,
     pub cancel_requested_at: Option<Instant>,
@@ -55,18 +59,45 @@ impl TransferManager {
         paths: Vec<PathBuf>,
         cancel: CancelToken,
     ) -> bool {
+        self.register_task(id.into(), title.into(), paths, cancel, None)
+    }
+    pub fn register_plugin(
+        &self,
+        id: impl Into<String>,
+        title: impl Into<String>,
+        plugin_id: impl Into<String>,
+        paths: Vec<PathBuf>,
+        cancel: CancelToken,
+    ) -> bool {
+        self.register_task(
+            id.into(),
+            title.into(),
+            paths,
+            cancel,
+            Some(plugin_id.into()),
+        )
+    }
+    fn register_task(
+        &self,
+        id: String,
+        title: String,
+        paths: Vec<PathBuf>,
+        cancel: CancelToken,
+        plugin_id: Option<String>,
+    ) -> bool {
         let mut registry = self.registry.lock().expect("task registry poisoned");
-        let id = id.into();
         if registry.tasks.contains_key(&id) {
             return false;
         }
         registry.revision += 1;
         let snapshot = TaskSnapshot {
             id: id.clone(),
-            title: title.into(),
+            title,
             state: TaskState::Queued,
             progress: Progress::default(),
             result: None,
+            plugin_result: None,
+            plugin_id,
             revision: registry.revision,
             paths,
             cancel_requested_at: None,
@@ -134,7 +165,7 @@ impl TransferManager {
         let Some(task) = registry.tasks.get_mut(id) else {
             return;
         };
-        if task.snapshot.state.is_terminal() {
+        if task.snapshot.state.is_terminal() || task.snapshot.plugin_id.is_some() {
             return;
         }
         task.snapshot.state = result.state;
@@ -142,6 +173,33 @@ impl TransferManager {
         task.snapshot.revision += 1;
         let snapshot = task.snapshot.clone();
         publish(&mut registry, snapshot);
+    }
+    /// 仅在插件计算与 broker 资源真实清理后调用；不生成文件操作结果。
+    pub fn finish_plugin(&self, id: &str, result: PluginTaskResult) -> Result<()> {
+        result.validate()?;
+        let mut registry = self
+            .registry
+            .lock()
+            .map_err(|_| AppError::internal("Task registry poisoned"))?;
+        let task = registry
+            .tasks
+            .get_mut(id)
+            .ok_or_else(|| AppError::new(AppErrorKind::NotFound, "Task does not exist"))?;
+        if task.snapshot.plugin_id.is_none() {
+            return Err(AppError::new(
+                AppErrorKind::Conflict,
+                "Task is not a plugin task",
+            ));
+        }
+        if task.snapshot.state.is_terminal() {
+            return Ok(());
+        }
+        task.snapshot.state = result.state;
+        task.snapshot.plugin_result = Some(result);
+        task.snapshot.revision += 1;
+        let snapshot = task.snapshot.clone();
+        publish(&mut registry, snapshot);
+        Ok(())
     }
     pub fn cancel(&self, id: &str) -> Result<TaskState> {
         let mut registry = self
@@ -157,12 +215,20 @@ impl TransferManager {
             task.snapshot.cancel_requested_at = Some(Instant::now());
             if task.snapshot.state == TaskState::Queued {
                 task.snapshot.state = TaskState::Cancelled;
-                task.snapshot.result = Some(OperationResult {
-                    operation_id: task.snapshot.id.clone(),
-                    state: TaskState::Cancelled,
-                    effects: Vec::new(),
-                    warnings: Vec::new(),
-                });
+                if task.snapshot.plugin_id.is_some() {
+                    task.snapshot.plugin_result = Some(PluginTaskResult {
+                        state: TaskState::Cancelled,
+                        table: None,
+                        error: None,
+                    });
+                } else {
+                    task.snapshot.result = Some(OperationResult {
+                        operation_id: task.snapshot.id.clone(),
+                        state: TaskState::Cancelled,
+                        effects: Vec::new(),
+                        warnings: Vec::new(),
+                    });
+                }
             } else {
                 task.snapshot.state = TaskState::Cancelling;
             }

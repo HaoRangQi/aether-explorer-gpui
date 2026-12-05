@@ -2,6 +2,11 @@
 mod actions;
 mod editor;
 mod packages;
+mod preview;
+mod results;
+pub(crate) mod runtime;
+mod session;
+mod workbench;
 
 use crate::{
     app::Explorer,
@@ -119,6 +124,9 @@ impl Explorer {
                         ),
                 )
                 .child(self.render_plugin_packages(&registry, selected.as_deref(), window, cx));
+        content = content
+            .child(self.render_code_plugins(cx))
+            .child(self.render_workbench_profiles(cx));
         if let Some(id) = selected
             && let Some(layout) = registry.layout(&id)
         {

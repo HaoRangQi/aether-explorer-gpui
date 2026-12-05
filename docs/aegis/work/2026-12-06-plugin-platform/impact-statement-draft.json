@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "aether-core、AppServices/GPUI、platform facade及macOS/Windows平台实现、插件安装/包分发、外部SDK/CLI/示例与CI、插件/API文档。"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "文件身份、现有文件操作/提交与撤销、唯一任务/历史事实、profile Store、配置并发和平台服务各保留单一canonical owner；官方与第三方只可走同一公开能力协议。"
+  ],
+  "compatBoundary": "保留现有sidebar schema v1导入数据、origin/provenance和按ID覆盖语义；原设置与profile升级需可恢复；仅加核心入口/管理恢复能力所必需者留在基座。",
+  "nonGoals": [
+    "未有具体需求不建设云市场/账户、多个不相关runtime与通用低代码/任意GPUI注入；不假定一次迁出所有现有功能。",
+    "仅写实验、静态设计原型、封装现有内置行为调用或只在应用仓库内开发都不算完成。"
+  ]
+}

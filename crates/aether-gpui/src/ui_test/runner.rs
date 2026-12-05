@@ -45,6 +45,7 @@ mod operation_guide;
 mod operation_review;
 mod paste_undo;
 mod permanent_delete;
+mod plugin_platform;
 mod polish;
 mod preview;
 mod provider_models;
@@ -103,6 +104,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("plugin-platform-lifecycle") => plugin_platform::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("plugin-platform-reload") => plugin_platform::reload(handle,&entity,&mut completed,cx).await,
             Ok("sidebar-plugins") => sidebar_plugins::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("sidebar-plugins-reload") => sidebar_plugins::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,

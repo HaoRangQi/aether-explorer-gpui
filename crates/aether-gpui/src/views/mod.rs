@@ -76,6 +76,15 @@ impl Render for Explorer {
         let root = div()
             .id("aether-workspace")
             .key_context("Explorer")
+            .on_action(
+                cx.listener(|this, _: &shortcuts::ShowPluginWorkbench, _, cx| {
+                    if this.dialog.is_none() {
+                        this.plugin_workbench.commands_open = !this.plugin_workbench.commands_open;
+                        this.page = Page::Files;
+                        cx.notify();
+                    }
+                }),
+            )
             .track_focus(&self.workspace_focus)
             .size_full()
             .relative()
@@ -184,6 +193,10 @@ impl Render for Explorer {
                 }
             }))
             .on_action(cx.listener(|this, _: &CopyFiles, window, cx| {
+                if this.plugin_workbench.result_open && this.focus.is_focused(window) {
+                    this.copy_plugin_rows(false, cx);
+                    return;
+                }
                 if this.file_shortcuts_allowed(window) {
                     this.run_file_action(FileAction::Copy, window, cx);
                 } else {
@@ -306,6 +319,11 @@ impl Render for Explorer {
                 }
                 if this.dialog.is_some() {
                     this.close_dialog(window, cx);
+                } else if this.plugin_workbench.result_open || this.plugin_workbench.commands_open {
+                    this.plugin_workbench.result_open = false;
+                    this.plugin_workbench.commands_open = false;
+                    this.focus.focus(window, cx);
+                    cx.notify();
                 } else if this.path_editing {
                     this.path_editing = false;
                     this.workspace_focus.focus(window, cx);

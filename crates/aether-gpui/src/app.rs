@@ -134,6 +134,7 @@ pub struct Explorer {
     pub sidebar_visible: bool,
     pub sidebar: crate::views::chrome::sidebar::SidebarState,
     pub(crate) plugin_editor: crate::views::plugins::PluginEditor,
+    pub(crate) plugin_workbench: crate::views::plugins::runtime::PluginWorkbench,
     pub dark: bool,
     pub seed: u32,
     pub list_scroll: UniformListScrollHandle,
@@ -250,6 +251,8 @@ impl Explorer {
             "tray-name",
             "preference-value",
             "history-search",
+            "plugin-filter",
+            "workbench-name",
         ] {
             form.insert(
                 name,
@@ -376,6 +379,7 @@ impl Explorer {
             sidebar_visible: true,
             sidebar: Default::default(),
             plugin_editor: Default::default(),
+            plugin_workbench: Default::default(),
             dark: theme::is_dark(window.appearance()),
             seed: theme::DEFAULT_SEED,
             list_scroll: UniformListScrollHandle::new(),
@@ -454,6 +458,17 @@ impl Explorer {
         let dialog_history_subscriptions = this.dialog_history_subscriptions(window, cx);
         this.subscriptions.extend(dialog_history_subscriptions);
         this.subscriptions.push(Self::shortcut_recorder(window, cx));
+        this.subscriptions.push(cx.subscribe_in(
+            &this.form["plugin-filter"],
+            window,
+            |this, input, event, _, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.plugin_workbench.filter = input.read(cx).value().to_string();
+                    this.filter_plugin_results();
+                    cx.notify();
+                }
+            },
+        ));
         this.focus.focus(window, cx);
         this.subscriptions
             .push(cx.observe_window_activation(window, |this, window, cx| {
@@ -475,8 +490,10 @@ impl Explorer {
             .push(cx.observe_window_display(window, |this, window, cx| {
                 this.glass_visibility_changed(window, cx);
             }));
-        this.subscriptions
-            .push(cx.on_release(|this, _| this.assets.glass.close()));
+        this.subscriptions.push(cx.on_release(|this, _| {
+            this.assets.glass.close();
+            this.cancel_owned_plugin_tasks();
+        }));
         this.observe_glass_system_policy(window, cx);
         let mut task_events = this.services.task_events.subscribe();
         cx.spawn(async move |this, cx| {
@@ -487,6 +504,7 @@ impl Explorer {
                 if this
                     .update(cx, |this, cx| {
                         this.consume_task_events(cx);
+                        this.consume_plugin_events(cx);
                         cx.notify();
                     })
                     .is_err()
@@ -497,6 +515,23 @@ impl Explorer {
         })
         .detach();
         this.bootstrap(initial_settings, cx);
+        this.reload_code_plugins(cx);
+        let mut plugin_events = this.services.plugin_events.subscribe();
+        cx.spawn(async move |this, cx| {
+            while let Ok(()) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) =
+                plugin_events.recv().await
+            {
+                if this
+                    .update(cx, |this, cx| {
+                        this.reload_code_plugins(cx);
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
         let mut tray_events = this.services.tray_events.subscribe();
         cx.spawn(async move |this, cx| {
             while let Ok(()) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) =
@@ -724,6 +759,20 @@ impl Explorer {
         self.flush_settings(cx);
         cx.notify();
     }
+    pub(crate) fn apply_workbench_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
+        if settings.revision < self.settings.revision {
+            return;
+        }
+        self.settings = settings;
+        self.show_preview = self.settings.bool("showPreviewPanel");
+        self.assets.native_revision = None;
+        self.apply_theme(cx);
+        self.load_wallpaper(cx);
+        if let Err(error) = crate::views::shortcuts::apply_settings(&self.settings, cx) {
+            self.error = Some(crate::i18n::display_error(error));
+        }
+        cx.notify();
+    }
     fn flush_settings(&mut self, cx: &mut Context<Self>) {
         if self.settings_saving || !self.settings_dirty {
             return;
@@ -740,22 +789,31 @@ impl Explorer {
                     .map_err(crate::i18n::UiError::from)
             },
             |this, result, cx| {
-                this.settings_saving = false;
-                match result {
-                    Ok(saved) => {
-                        if let Err(error) = crate::views::shortcuts::apply_settings(&saved, cx) {
-                            this.error = Some(crate::i18n::display_error(error));
-                        }
-                        this.settings.revision = saved.revision;
-                        this.flush_settings(cx);
-                    }
-                    Err(error) => this.error = Some(error),
-                }
+                this.finish_settings_save(result, cx);
             },
             cx,
         );
     }
+    pub(crate) fn finish_settings_save(
+        &mut self,
+        result: Result<Settings, String>,
+        cx: &mut Context<Self>,
+    ) {
+        self.settings_saving = false;
+        match result {
+            Ok(saved) => {
+                if let Err(error) = crate::views::shortcuts::apply_settings(&saved, cx) {
+                    self.error = Some(crate::i18n::display_error(error));
+                }
+                self.settings.revision = saved.revision;
+                self.flush_settings(cx);
+            }
+            Err(error) => self.error = Some(error),
+        }
+        self.settle_workbench_settings(cx);
+    }
     pub fn navigate(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_plugin_results();
         if let Location::Remote { connection, .. } = &location
             && let Some(config) = self
                 .remote_connections
@@ -797,6 +855,7 @@ impl Explorer {
         browser.history_index = index as usize;
         let location = browser.history[browser.history_index].clone();
         tab.navigate(location.clone(), false);
+        self.dismiss_plugin_results();
         self.path_input.update(cx, |state, cx| {
             state.set_value(location_display(&location), window, cx)
         });
@@ -857,6 +916,7 @@ impl Explorer {
         self.insert_tab(Tab::new(location), window, cx);
     }
     pub(crate) fn insert_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss_plugin_results();
         crate::state::tab_transfer::suspend(self.tab_mut());
         self.tabs.push(tab);
         self.active_tab = self.tabs.len() - 1;

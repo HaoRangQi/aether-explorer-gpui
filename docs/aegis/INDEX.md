@@ -387,3 +387,24 @@
 | 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/gate-input-pack.json | 2026-12-05-plugin-architecture-reassessment gate input pack |
 | 2026-12-05 | work | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/proof-bundle.md | 2026-12-05-plugin-architecture-reassessment proof bundle |
 | 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/evidence-bundle-draft-documentation.json | 2026-12-05-plugin-architecture-reassessment evidence documentation |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-platform/10-intent.md | 插件平台基座、框架与独立开发闭环 intent |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-platform/20-checkpoint.md | 插件平台基座、框架与独立开发闭环 checkpoint |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-platform/90-evidence.md | 插件平台基座、框架与独立开发闭环 evidence |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-platform/99-reflection.md | 插件平台基座、框架与独立开发闭环 reflection |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/task-intent-draft.json | 插件平台基座、框架与独立开发闭环 task intent draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/baseline-read-set-hint.json | 插件平台基座、框架与独立开发闭环 baseline read-set hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/impact-statement-draft.json | 插件平台基座、框架与独立开发闭环 impact statement draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/todo-checkpoint-draft.json | 插件平台基座、框架与独立开发闭环 todo checkpoint draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/drift-check-draft.json | 插件平台基座、框架与独立开发闭环 drift check draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/resume-state-hint.json | 2026-12-06-plugin-platform resume state hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/gate-input-pack.json | 2026-12-06-plugin-platform gate input pack |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-platform/proof-bundle.md | 2026-12-06-plugin-platform proof bundle |
+| 2026-12-06 | spec | docs/aegis/specs/2026-12-06-plugin-platform-design.md | Aether 插件平台产品与运行边界 |
+| 2026-12-06 | plan | docs/aegis/plans/2026-12-06-plugin-platform.md | 插件平台完整版本实施计划 |
+| 2026-12-06 | decision | docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md | Component插件宿主、Core状态与可恢复工作台方案 |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-core-review-repairs.json | 2026-12-06-plugin-platform evidence core-review-repairs |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-gpui-plugin-lifecycle.json | 2026-12-06-plugin-platform evidence gpui-plugin-lifecycle |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-final-build-and-package.json | 2026-12-06-plugin-platform evidence final-build-and-package |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-artifact-cleanup.json | 2026-12-06-plugin-platform evidence artifact-cleanup |
+| 2026-12-06 | evidence | docs/evidence/plugin-platform.md | 完整插件平台、独立开发闭环与 macOS build 21 验收 |
+| 2026-12-06 | evidence | docs/evidence/plugin-platform-windows.md | 插件平台 Windows MSVC、包合同与原生待验范围 |

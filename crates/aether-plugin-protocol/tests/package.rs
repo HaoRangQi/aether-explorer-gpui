@@ -1,0 +1,58 @@
+use std::io::Write;
+
+use aether_plugin_protocol::package::{PackageError, PluginBundle};
+use sha2::Digest;
+use zip::{ZipWriter, write::SimpleFileOptions};
+
+const MANIFEST: &[u8] = br#"{"manifestVersion":1,"id":"example.checksum","name":"Checksum","description":"Test plugin","version":"0.1.0","apiVersion":"0.1.0","capabilities":["selected-files.read"],"contributes":{"commands":[{"id":"calculate","title":"Calculate","handler":"calculate"}],"previews":[]}}"#;
+
+fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut zip = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, bytes) in entries {
+        zip.start_file(*name, SimpleFileOptions::default()).unwrap();
+        zip.write_all(bytes).unwrap();
+    }
+    zip.finish().unwrap().into_inner()
+}
+
+#[test]
+fn parses_bounded_plugin_bundle_and_hashes_exact_package_bytes() {
+    let bytes = archive(&[
+        ("aether-plugin.json", MANIFEST),
+        ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
+    ]);
+    let bundle = PluginBundle::parse(&bytes).unwrap();
+    assert_eq!(bundle.manifest.id, "example.checksum");
+    assert_eq!(bundle.component, b"\0asm\x0d\0\x01\0");
+    assert_eq!(bundle.sha256, format!("{:x}", sha2::Sha256::digest(&bytes)));
+}
+
+#[test]
+fn rejects_traversal_and_packages_missing_the_component() {
+    let traversal = archive(&[
+        ("aether-plugin.json", MANIFEST),
+        ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
+        ("../escape", b"bad"),
+    ]);
+    assert!(matches!(
+        PluginBundle::parse(&traversal),
+        Err(PackageError::UnsafePath)
+    ));
+
+    let no_component = archive(&[("aether-plugin.json", MANIFEST)]);
+    assert!(matches!(
+        PluginBundle::parse(&no_component),
+        Err(PackageError::MissingRequiredFiles)
+    ));
+}
+
+#[test]
+fn rejects_core_modules_and_fake_magic_instead_of_accepting_them_as_components() {
+    for component in [&b"\0asm\x01\0\0\0"[..], &b"\0asmnot-wasm"[..]] {
+        let bytes = archive(&[("aether-plugin.json", MANIFEST), ("plugin.wasm", component)]);
+        assert!(matches!(
+            PluginBundle::parse(&bytes),
+            Err(PackageError::InvalidComponent)
+        ));
+    }
+}

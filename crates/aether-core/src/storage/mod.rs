@@ -10,8 +10,10 @@ use std::{
 };
 
 mod migrations;
+mod plugin_platform;
 mod recents;
 mod settings_changes;
+pub(crate) mod settings_io;
 pub use recents::RecentLocation;
 pub use settings_changes::SettingsChange;
 
@@ -96,7 +98,19 @@ impl Store {
         connection.execute_batch(
             "PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;",
         )?;
-        connection.execute("INSERT OR IGNORE INTO settings(id,schema_version,revision,payload_json,updated_at_ms) VALUES(1,1,0,?1,?2)",params![serde_json::to_string(&Settings::default().values)?,now_ms()])?;
+        let mut default_settings = Settings::default().values;
+        default_settings.remove("plugins");
+        connection.execute(
+            "INSERT OR IGNORE INTO settings(id,schema_version,revision,payload_json,updated_at_ms) VALUES(1,1,0,?1,?2)",
+            params![serde_json::to_string(&default_settings)?, now_ms()],
+        )?;
+        connection.execute(
+            "INSERT OR IGNORE INTO plugin_registry(id,payload_json,updated_at_ms) VALUES(1,?1,?2)",
+            params![
+                serde_json::to_string(&crate::plugins::PluginRegistry::default())?,
+                now_ms()
+            ],
+        )?;
         Ok(Self {
             connection: Mutex::new(connection),
             undo_locks: Mutex::new(Default::default()),
@@ -124,22 +138,7 @@ impl Store {
         Ok(result)
     }
     pub fn load_settings(&self) -> Result<Settings> {
-        self.with_connection(|c| {
-            let (revision, text): (u64, String) = c.query_row(
-                "SELECT revision,payload_json FROM settings WHERE id=1",
-                [],
-                |r| Ok((r.get::<_, i64>(0)? as u64, r.get(1)?)),
-            )?;
-            let mut settings = Settings {
-                revision,
-                ..Settings::default()
-            };
-            settings.values.extend(serde_json::from_str::<
-                serde_json::Map<String, serde_json::Value>,
-            >(&text)?);
-            settings.validate()?;
-            Ok(settings)
-        })
+        self.with_connection(settings_io::load)
     }
     pub fn save_settings(&self, settings: &Settings, expected_revision: u64) -> Result<Settings> {
         settings.validate()?;
@@ -147,14 +146,10 @@ impl Store {
             .credential_operations
             .lock()
             .map_err(|_| AppError::internal("Credential lifecycle lock poisoned"))?;
-        let payload = serde_json::to_string(&settings.values)?;
-        let revision = i64::try_from(expected_revision).map_err(|_| conflict())?;
         self.with_transaction(|tx| {
             let previous: String = tx.query_row("SELECT payload_json FROM settings WHERE id=1", [], |row| row.get(0))?;
             let previous: serde_json::Value = serde_json::from_str(&previous)?;
-            if tx.execute("UPDATE settings SET revision=revision+1,payload_json=?1,updated_at_ms=?2 WHERE id=1 AND revision=?3",params![payload,now_ms(),revision])? !=1 {
-                return Err(conflict());
-            }
+            settings_io::write(tx, settings, expected_revision)?;
             let current: std::collections::HashSet<_> = settings.values.get("aiProviders").and_then(|v|v.as_array()).into_iter().flatten()
                 .filter_map(|provider|provider["secretId"].as_str()).collect();
             for old in previous["aiProviders"].as_array().into_iter().flatten().filter_map(|provider|provider["secretId"].as_str()) {
@@ -336,6 +331,8 @@ impl Store {
         self.with_transaction(|tx| {
             let settings:String=tx.query_row("SELECT payload_json FROM settings WHERE id=1",[],|r|r.get(0))?;
             let mut settings:serde_json::Value=serde_json::from_str(&settings)?;clear_secret_references(&mut settings);
+            let plugin_registry: String = tx.query_row("SELECT payload_json FROM plugin_registry WHERE id=1", [], |row| row.get(0))?;
+            settings["plugins"] = serde_json::from_str(&plugin_registry)?;
             let mut favorites=Vec::new();let mut recent=Vec::new();let mut tags=Vec::new();
             let mut q=tx.prepare("SELECT collection_kind,collection_key,location_json FROM collection_items ORDER BY collection_kind,collection_key,position,location_key")?;
             for row in q.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?)))? {

@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+aether-plugin-protocol = { path = "../aether-plugin-protocol" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

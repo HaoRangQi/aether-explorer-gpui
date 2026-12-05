@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "gpui-plugin-lifecycle",
+  "type": "real-app-ui",
+  "source": "/tmp/aether-plugin-platform-green/lifecycle.json;/tmp/aether-plugin-platform-green/reload.json;/tmp/aether-plugin-platform-green/captures",
+  "summary": "当前候选实际GPUI事件+真实Wasm/helper完整13markers PASS，独立进程重启PASS；root实看浅色management、10000末行、Cleanroom value结果及900x700深色方案。覆盖默认provider真实action/恢复内置、shortcut兼容、结果回选/导航late helper、2窗pending保存Conflict、sideLayout A/B、关闭窗口仅自有2task。",
+  "verifier": "root真实运行+view_image，独立review限定8修复closure无新增material"
+}

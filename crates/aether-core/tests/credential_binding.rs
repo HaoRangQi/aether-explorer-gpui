@@ -19,6 +19,46 @@ struct MemorySecrets {
     reads: AtomicUsize,
     writes: AtomicUsize,
 }
+
+#[test]
+fn provider_writes_preserve_the_sidebar_registry_as_a_single_canonical_record() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("providers.sqlite3");
+    let store = Arc::new(Store::open(&path).unwrap());
+    let package = aether_core::plugins::PluginPackage::parse(include_bytes!(
+        "../../../plugins/sidebar-customizer/aether-plugin.json"
+    ))
+    .unwrap();
+    let mut registry = aether_core::plugins::PluginRegistry::default();
+    registry.install_bundled(package).unwrap();
+    let mut settings = store.load_settings().unwrap();
+    settings
+        .set("plugins", serde_json::to_value(&registry).unwrap())
+        .unwrap();
+    store.save_settings(&settings, settings.revision).unwrap();
+    let service = AiService::new(store.clone(), Arc::new(MemorySecrets::default()));
+    let provider = service
+        .save_provider(
+            ProviderConfig::new("fixture", ProviderKind::Ollama),
+            SecretChange::Keep,
+        )
+        .unwrap();
+    service.delete_provider(&provider.id).unwrap();
+    assert_eq!(
+        aether_core::plugins::PluginRegistry::from_settings(&store.load_settings().unwrap()),
+        registry
+    );
+    let database = rusqlite::Connection::open(path).unwrap();
+    let payload: String = database
+        .query_row("SELECT payload_json FROM settings", [], |row| row.get(0))
+        .unwrap();
+    assert!(
+        serde_json::from_str::<serde_json::Value>(&payload)
+            .unwrap()
+            .get("plugins")
+            .is_none()
+    );
+}
 impl SecretStore for MemorySecrets {
     fn get(&self, id: &SecretId) -> Result<SecretRead> {
         self.reads.fetch_add(1, Ordering::SeqCst);

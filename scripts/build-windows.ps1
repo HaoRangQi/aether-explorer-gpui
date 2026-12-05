@@ -9,6 +9,7 @@ if ($env:OS -ne "Windows_NT") {
 }
 Get-Command cargo -ErrorAction Stop | Out-Null
 Get-Command rustc -ErrorAction Stop | Out-Null
+Get-Command python -ErrorAction Stop | Out-Null
 $rustInfo = & rustc -vV
 if ($LASTEXITCODE -ne 0 -or ($rustInfo -join "`n") -notmatch "(?m)^host: x86_64-pc-windows-msvc\r?$") {
     throw "This build requires native x86_64-pc-windows-msvc Rust."
@@ -71,7 +72,9 @@ try {
     Remove-OwnedDirectory $buildRoot
     Remove-OwnedDirectory $outputRoot
     New-Item -ItemType Directory -Path $stagingRoot -Force | Out-Null
-    & cargo build --release --locked --package aether-gpui --bin aether-gpui --target $target --target-dir $buildRoot
+    & python scripts/build-plugins.py
+    if ($LASTEXITCODE -ne 0) { throw "Plugin package build failed." }
+    & cargo build --release --locked --package aether-gpui --package aether-plugin-host --target $target --target-dir $buildRoot
     if ($LASTEXITCODE -ne 0) {
         throw "Cargo build failed with exit code $LASTEXITCODE."
     }
@@ -81,6 +84,18 @@ try {
         throw "Built executable not found: $executable"
     }
     Copy-Item -LiteralPath $executable -Destination $stagingRoot
+    $helper = Join-Path $releaseDirectory "aether-plugin-host.exe"
+    if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw "Built plugin helper not found: $helper" }
+    Copy-Item -LiteralPath $helper -Destination $stagingRoot
+    $plugins = Join-Path $stagingRoot "plugins"
+    New-Item -ItemType Directory -Path $plugins -Force | Out-Null
+    foreach ($name in @("checksum.aether-plugin", "data-preview.aether-plugin")) {
+        $pluginPackage = Join-Path (Join-Path $repositoryRoot "plugins/code") $name
+        if (-not (Test-Path -LiteralPath $pluginPackage -PathType Leaf)) {
+            throw "Built plugin package not found: $pluginPackage"
+        }
+        Copy-Item -LiteralPath $pluginPackage -Destination $plugins
+    }
     Get-ChildItem -LiteralPath $releaseDirectory -Filter "*.dll" -File |
         Copy-Item -Destination $stagingRoot
     foreach ($name in @("LICENSE", "THIRD_PARTY_NOTICES.md")) {

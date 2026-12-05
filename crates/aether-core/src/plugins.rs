@@ -1,5 +1,7 @@
 //! 声明式插件包与配置；持久化仍由 Settings/Store 统一负责。
+mod code;
 pub mod sidebar;
+pub use code::{CodePluginRegistry, CodePluginVersion, InstalledCodePlugin, PluginSource};
 
 use crate::{AppError, AppErrorKind, Result, Settings};
 use serde::{Deserialize, Serialize};
@@ -66,6 +68,7 @@ pub struct PluginRegistry {
     pub packages: Vec<PluginPackage>,
     pub active: Option<String>,
     pub configurations: BTreeMap<String, SidebarLayout>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub bundled: BTreeSet<String>,
 }
 
@@ -203,7 +206,7 @@ pub(crate) fn invalid(message: impl Into<String>) -> AppError {
     AppError::new(AppErrorKind::InvalidPath, message).with_code("plugin.invalid")
 }
 
-fn validate_id(id: &str) -> Result<()> {
+pub(crate) fn validate_id(id: &str) -> Result<()> {
     if id.is_empty()
         || id.len() > 100
         || !id
@@ -217,7 +220,7 @@ fn validate_id(id: &str) -> Result<()> {
     Ok(())
 }
 
-fn validate_text(text: &str, max: usize, field: &str) -> Result<()> {
+pub(crate) fn validate_text(text: &str, max: usize, field: &str) -> Result<()> {
     if text.trim().is_empty() || text.len() > max || text.chars().any(char::is_control) {
         return Err(invalid(format!(
             "Invalid {field}: expected nonempty text up to {max} bytes without control characters"

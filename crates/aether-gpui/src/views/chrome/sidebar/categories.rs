@@ -183,6 +183,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.dismiss_plugin_results();
         self.page = Page::Files;
         if let Some(Filter::Family(family)) = filter {
             self.sidebar.category_expanded[family as usize] = true;

@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/build-windows.ps1"
 WORKFLOW = ROOT / ".github/workflows/windows.yml"
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
+PLUGIN_PACKAGES = {
+    "checksum.aether-plugin": b"fresh checksum plugin\x00",
+    "data-preview.aether-plugin": b"fresh data preview plugin\x00",
+}
 
 
 class WindowsBuildContract(unittest.TestCase):
@@ -40,6 +44,25 @@ class WindowsBuildContract(unittest.TestCase):
         self.assertLess(cleanup.index("Assert-PlainDirectory $Path -Recurse"),
                         cleanup.index("Remove-Item"))
 
+    def test_build_includes_plugin_helper_and_external_packages(self):
+        script = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("Get-Command python -ErrorAction Stop", script)
+        self.assertIn("& python scripts/build-plugins.py", script)
+        self.assertIn("--package aether-plugin-host", script)
+        self.assertIn('"aether-plugin-host.exe"', script)
+        self.assertIn('Copy-Item -LiteralPath $helper -Destination $stagingRoot', script)
+        self.assertIn('Join-Path $repositoryRoot "plugins/code"', script)
+        self.assertIn('Join-Path $stagingRoot "plugins"', script)
+        self.assertLess(script.index("& python scripts/build-plugins.py"),
+                        script.index("& cargo build"))
+
+    def test_package_requires_both_current_optional_plugins(self):
+        script = SCRIPT.read_text(encoding="utf-8")
+        for name in PLUGIN_PACKAGES:
+            self.assertIn(f'"{name}"', script)
+        self.assertIn("Built plugin package not found", script)
+        self.assertNotIn('-Filter "*.aether-plugin"', script)
+
     def test_ci_runs_windows_native_checks(self):
         self.assertTrue(WORKFLOW.is_file(), "Windows native CI is missing")
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -47,6 +70,8 @@ class WindowsBuildContract(unittest.TestCase):
                         "cargo test --workspace --exclude aether-platform-macos --locked",
                         "cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked -- -D warnings",
                         "test_platform_boundaries.py", "test_windows_build.py",
+                        "cargo install cargo-component --version 0.21.1 --locked",
+                        "rustup target add wasm32-wasip1", "python scripts/build-plugins.py",
                         "./scripts/build-windows.ps1"]:
             self.assertIn(command, workflow)
         self.assertNotIn("scripts/check.sh", workflow)
@@ -57,7 +82,8 @@ class WindowsBuildContract(unittest.TestCase):
         self.assertTrue(path.is_file(), "Windows development instructions are missing")
         instructions = path.read_text(encoding="utf-8")
         for value in ["dist/windows", "GPUI_FXC_PATH", "Visual C++",
-                      "build-windows.ps1", "GUI", "Direct3D"]:
+                      "build-windows.ps1", "GUI", "Direct3D", "cargo-component",
+                      "aether-plugin-host.exe", *PLUGIN_PACKAGES]:
             self.assertIn(value, instructions)
 
 
@@ -79,6 +105,21 @@ class WindowsBuildExecution(unittest.TestCase):
         (self.bin / "cargo.cmd").write_text(
             f'@echo off\n"{sys.executable}" "%~dp0fake_cargo.py" %*\n',
             encoding="utf-8")
+        (self.bin / "python.cmd").write_text(
+            f'@echo off\n"{sys.executable}" %*\n', encoding="utf-8")
+        (self.root / "scripts/build-plugins.py").write_text(
+            "from pathlib import Path\n"
+            "import os\n"
+            "if os.environ.get('AETHER_TEST_PLUGIN_BUILD_FAIL'):\n"
+            "    raise SystemExit(13)\n"
+            "output = Path(__file__).resolve().parents[1] / 'plugins/code'\n"
+            "output.mkdir(parents=True, exist_ok=True)\n"
+            f"for name, data in {PLUGIN_PACKAGES!r}.items():\n"
+            "    if os.environ.get('AETHER_TEST_MISSING_PLUGIN') == name:\n"
+            "        continue\n"
+            "    (output / name).write_bytes(data)\n"
+            "(output / 'README.md').write_text('development only', encoding='utf-8')\n",
+            encoding="utf-8")
         (self.bin / "fake_cargo.py").write_text(
             "from pathlib import Path\n"
             "import os, sys\n"
@@ -86,12 +127,16 @@ class WindowsBuildExecution(unittest.TestCase):
             "    raise SystemExit(17)\n"
             "args = sys.argv[1:]\n"
             "assert args[:1] == ['build'], args\n"
+            "packages = [args[index + 1] for index, arg in enumerate(args) if arg == '--package']\n"
+            "assert set(packages) == {'aether-gpui', 'aether-plugin-host'}, args\n"
             "target = args[args.index('--target') + 1]\n"
             "build = Path(args[args.index('--target-dir') + 1])\n"
             "output = build / target / 'release'\n"
             "output.mkdir(parents=True, exist_ok=True)\n"
             "if not os.environ.get('AETHER_TEST_MISSING_EXE'):\n"
             "    (output / 'aether-gpui.exe').write_bytes(b'fresh executable')\n"
+            "if not os.environ.get('AETHER_TEST_MISSING_HELPER'):\n"
+            "    (output / 'aether-plugin-host.exe').write_bytes(b'fresh plugin helper')\n"
             "(output / 'support.dll').write_bytes(b'fresh runtime')\n",
             encoding="utf-8")
         self.env = dict(os.environ,
@@ -116,6 +161,11 @@ class WindowsBuildExecution(unittest.TestCase):
         unrelated = self.root / "dist/Aether Explorer GPUI.app/keep.txt"
         unrelated.parent.mkdir(parents=True)
         unrelated.write_text("macOS", encoding="utf-8")
+        plugin_output = self.root / "plugins/code"
+        plugin_output.mkdir(parents=True)
+        for name in PLUGIN_PACKAGES:
+            (plugin_output / name).write_bytes(b"stale plugin")
+        (plugin_output / "retired.aether-plugin").write_bytes(b"retired plugin")
         return unrelated
 
     def test_latest_package_replaces_only_owned_artifacts(self):
@@ -123,16 +173,41 @@ class WindowsBuildExecution(unittest.TestCase):
         result = self.run_build()
         self.assertEqual(result.returncode, 0, result.stdout)
         package = self.output / "Aether Explorer GPUI"
-        for name in ["aether-gpui.exe", "support.dll", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
-            self.assertTrue((package / name).is_file(), name)
+        expected = {
+            "aether-gpui.exe": b"fresh executable",
+            "aether-plugin-host.exe": b"fresh plugin helper",
+            "support.dll": b"fresh runtime",
+            "LICENSE": b"LICENSE",
+            "THIRD_PARTY_NOTICES.md": b"THIRD_PARTY_NOTICES.md",
+            **{f"plugins/{name}": data for name, data in PLUGIN_PACKAGES.items()},
+        }
+        self.assertEqual({path.relative_to(package).as_posix()
+                          for path in package.rglob("*") if path.is_file()}, set(expected))
+        for name, data in expected.items():
+            self.assertEqual((package / name).read_bytes(), data, name)
+        for name, data in PLUGIN_PACKAGES.items():
+            self.assertEqual((self.root / "plugins/code" / name).read_bytes(), data)
         self.assertFalse(self.build.exists())
         self.assertFalse((self.output / "stale.txt").exists())
         self.assertEqual(unrelated.read_text(), "macOS")
         archives = list(self.output.glob("*.zip"))
         self.assertEqual(len(archives), 1)
         with zipfile.ZipFile(archives[0]) as archive:
-            self.assertTrue(any(name.endswith("aether-gpui.exe") for name in archive.namelist()))
+            entries = {info.filename.replace("\\", "/"): info
+                       for info in archive.infolist() if not info.is_dir()}
+            self.assertEqual(set(entries), {f"{package.name}/{name}" for name in expected})
+            for name, data in expected.items():
+                self.assertEqual(archive.read(entries[f"{package.name}/{name}"]), data, name)
         self.assertEqual(len(list(self.output.iterdir())), 2)
+
+    def test_failed_plugin_build_does_not_publish_a_package(self):
+        unrelated = self.seed_old_artifacts()
+        result = self.run_build(AETHER_TEST_PLUGIN_BUILD_FAIL="1")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Plugin package build failed", result.stdout)
+        self.assertFalse(self.build.exists())
+        self.assertFalse(self.output.exists())
+        self.assertEqual(unrelated.read_text(), "macOS")
 
     def test_failed_compile_removes_partial_and_old_windows_artifacts(self):
         unrelated = self.seed_old_artifacts()
@@ -149,6 +224,28 @@ class WindowsBuildExecution(unittest.TestCase):
         self.assertIn("Built executable not found", result.stdout)
         self.assertFalse(self.build.exists())
         self.assertFalse(self.output.exists())
+
+    def test_missing_plugin_helper_does_not_publish_a_package(self):
+        unrelated = self.seed_old_artifacts()
+        result = self.run_build(AETHER_TEST_MISSING_HELPER="1")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Built plugin helper not found", result.stdout)
+        self.assertFalse(self.build.exists())
+        self.assertFalse(self.output.exists())
+        self.assertEqual(unrelated.read_text(), "macOS")
+
+    def test_missing_plugin_package_does_not_publish_a_package(self):
+        for name in PLUGIN_PACKAGES:
+            with self.subTest(package=name):
+                result = self.run_build(AETHER_TEST_MISSING_PLUGIN=name)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("Built plugin package not found", result.stdout)
+                self.assertIn(name, result.stdout)
+                self.assertFalse(self.build.exists())
+                self.assertFalse(self.output.exists())
+                plugin_output = self.root / "plugins/code"
+                for path in plugin_output.glob("*.aether-plugin"):
+                    path.unlink()
 
     def test_non_native_toolchain_is_rejected_before_cleanup(self):
         self.seed_old_artifacts()

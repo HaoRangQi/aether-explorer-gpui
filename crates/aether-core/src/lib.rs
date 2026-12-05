@@ -15,6 +15,7 @@ pub mod secrets;
 pub mod settings;
 pub mod storage;
 pub mod transfer;
+pub mod workbench;
 
 pub use domain::*;
 pub use settings::Settings;

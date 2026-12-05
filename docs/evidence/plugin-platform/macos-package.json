@@ -1,0 +1,18 @@
+{
+  "version": "0.1.0",
+  "build": "21",
+  "packages": [
+    {
+      "file": "checksum.aether-plugin",
+      "id": "example.checksum",
+      "version": "0.1.0",
+      "bytes": 45333
+    },
+    {
+      "file": "data-preview.aether-plugin",
+      "id": "example.data-preview",
+      "version": "0.1.0",
+      "bytes": 110372
+    }
+  ]
+}

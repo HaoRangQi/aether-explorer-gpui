@@ -15,15 +15,19 @@ app="dist/.Aether Explorer GPUI.building.app"
 cleanup() {
   local build_exit_status=$?
   rm -rf "$app" || build_exit_status=1
-  cargo clean --locked || build_exit_status=1
   exit "$build_exit_status"
 }
 trap cleanup EXIT
-cargo clean --locked
-cargo build --profile "$profile" --locked -p aether-gpui
+python3 scripts/build-plugins.py
+cargo build --profile "$profile" --locked -p aether-gpui -p aether-plugin-host
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "target/$artifact_directory/aether-gpui" "$app/Contents/MacOS/aether-gpui"
+cp "target/$artifact_directory/aether-plugin-host" "$app/Contents/MacOS/aether-plugin-host"
+mkdir -p "$app/Contents/Resources/Plugins"
+for package in checksum data-preview; do
+  cp "plugins/code/$package.aether-plugin" "$app/Contents/Resources/Plugins/"
+done
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"
 cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
@@ -60,8 +64,10 @@ if [[ -n "${AETHER_SIGNING_IDENTITY:-}" ]]; then
     fi
   done
   codesign --force --options runtime --timestamp --sign "$AETHER_SIGNING_IDENTITY" "$app/Contents/Frameworks/Sparkle.framework"
+  codesign --force --options runtime --timestamp --entitlements packaging/macos/PluginHost.entitlements --sign "$AETHER_SIGNING_IDENTITY" "$app/Contents/MacOS/aether-plugin-host"
   codesign --force --options runtime --timestamp --entitlements packaging/macos/Entitlements.plist --sign "$AETHER_SIGNING_IDENTITY" "$app"
 else
+  codesign --force --entitlements packaging/macos/PluginHost.entitlements --sign - "$app/Contents/MacOS/aether-plugin-host"
   codesign --force --entitlements packaging/macos/Entitlements.plist --sign - "$app"
 fi
 codesign --verify --deep --strict "$app"

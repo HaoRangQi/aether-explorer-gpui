@@ -24,9 +24,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Formatting
         run: cargo fmt --all -- --check
+      - name: Public SDK component examples
+        run: |
+          cargo install cargo-component --version 0.21.1 --locked
+          rustup target add wasm32-wasip1
+          python3 scripts/build-plugins.py
+          cargo test --manifest-path examples/plugin-checksum/Cargo.toml --locked
+          cargo test --manifest-path examples/plugin-data-preview/Cargo.toml --locked
       - name: Domain, platform and UI state tests
         run: cargo test --workspace --locked
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Real preview component limits
+        run: |
+          AETHER_PLUGIN_HOST="$PWD/target/debug/aether-plugin-host" AETHER_PREVIEW_COMPONENT="$PWD/examples/plugin-data-preview/target/wasm32-wasip1/release/aether_plugin_data_preview.wasm" cargo test --manifest-path examples/plugin-data-preview/Cargo.toml --locked --test component -- --ignored
       - name: Native build
         run: cargo build --locked -p aether-gpui

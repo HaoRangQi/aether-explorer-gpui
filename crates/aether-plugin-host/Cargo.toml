@@ -1,0 +1,20 @@
+[package]
+name = "aether-plugin-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aether-plugin-protocol = { path = "../aether-plugin-protocol" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wasmtime = { version = "=51.0.1", default-features = false, features = ["anyhow", "component-model", "cranelift", "runtime", "std", "wat", "wit-parser"] }
+wasmtime-wasi = { version = "=51.0.1", default-features = false, features = ["p2"] }
+
+[dev-dependencies]
+sha2 = "0.10.9"
+aether-plugin-runtime = { path = "../aether-plugin-runtime" }
+aether-core = { path = "../aether-core" }
+tempfile.workspace = true
+zip.workspace = true

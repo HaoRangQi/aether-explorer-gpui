@@ -1,0 +1,15 @@
+{
+  "performed_at": "2026-12-06T07:16:49+0800",
+  "deleted_files": 11002,
+  "deleted_logical_bytes": 7938112978,
+  "target_before_kib": 28584272,
+  "target_after_kib": 20549020,
+  "target_reduction_kib": 8035252,
+  "filesystem_free_before_bytes": 40433598464,
+  "filesystem_free_after_bytes": 48544649216,
+  "current_artifact_files_preserved": 5267,
+  "directories_before": 6016,
+  "directory_structure_preserved": true,
+  "method": "Cargo JSON artifact graphs from current workspace tests (no-run), debug UI/tools, workspace/UI Clippy, macOS release and Windows MSVC; root-binary aliases retained; exact path/inode/mtime/size checked before unlink; no directories removed; no cargo clean.",
+  "inventory": "/tmp/aether-plugin-expired-artifacts-20261206.json"
+}

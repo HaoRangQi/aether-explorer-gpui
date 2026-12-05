@@ -36,7 +36,13 @@ impl Explorer {
                 .child(icon("touch_app").size(px(40.)))
                 .child(self.t("选择文件以查看详情", "Select a file to see its details"))
                 .into_any_element(),
-            [entry] => self.render_single_preview(entry, window, cx),
+            [entry] => div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(self.render_plugin_preview_choices(entry, cx))
+                .child(self.render_single_preview(entry, window, cx))
+                .into_any_element(),
             entries => div()
                 .flex()
                 .flex_col()

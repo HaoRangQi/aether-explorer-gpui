@@ -3,7 +3,10 @@
 use crate::{app::*, state::Page, views::shortcut_rules};
 use gpui_kit::{prelude::*, *};
 
-actions!(aether, [DuplicateFiles, CopySelectedPaths]);
+actions!(
+    aether,
+    [DuplicateFiles, CopySelectedPaths, ShowPluginWorkbench]
+);
 mod bindings;
 pub(crate) use bindings::apply as apply_settings;
 
@@ -14,6 +17,8 @@ pub fn register(cx: &mut App) {
 impl Explorer {
     pub fn navigation_shortcuts_allowed(&self, window: &Window, cx: &App) -> bool {
         self.page == Page::Files
+            && !self.plugin_workbench.result_open
+            && !self.plugin_workbench.commands_open
             && self.dialog.is_none()
             && !self.path_input.focus_handle(cx).is_focused(window)
             && !self.search_input.focus_handle(cx).is_focused(window)
@@ -21,7 +26,9 @@ impl Explorer {
 
     pub fn file_shortcuts_allowed(&self, window: &Window) -> bool {
         shortcut_rules::file_commands_allowed(
-            self.page == Page::Files,
+            self.page == Page::Files
+                && !self.plugin_workbench.result_open
+                && !self.plugin_workbench.commands_open,
             self.dialog.is_some(),
             self.focus.is_focused(window),
             self.workspace_focus.is_focused(window),

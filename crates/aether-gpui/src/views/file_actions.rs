@@ -51,6 +51,7 @@ pub enum FileAction {
     DeselectAll,
     InvertSelection,
     PermanentDelete,
+    DataPreview,
 }
 impl Explorer {
     pub(super) fn file_actions(&self) -> Vec<(FileAction, String, &'static str, bool)> {
@@ -228,6 +229,12 @@ impl Explorer {
                     && self.settings.bool("enableSpacePreview"),
             ),
             (
+                DataPreview,
+                self.t("数据预览", "Data preview"),
+                "table_chart",
+                single && local && !selected[0].is_dir,
+            ),
+            (
                 Reveal,
                 self.t("在 Finder 中显示", "Reveal in Finder"),
                 "folder_open",
@@ -381,6 +388,7 @@ impl Explorer {
                 }
             }
             QuickLook => self.quick_look(cx),
+            DataPreview => self.open_data_preview(window, cx),
             Share => self.share_selected(window, cx),
             AI => self.show_dialog(Dialog::AI, window, cx),
             History => self.open_history(cx),
@@ -512,7 +520,7 @@ impl Explorer {
                     self.show_notice(self.t("已复制到剪贴板", "Copied to clipboard"), cx);
                 }
             }
-            Hash => self.calculate_selected_hash(cx),
+            Hash => self.calculate_selected_hash(window, cx),
             Info => {
                 self.show_preview = true;
                 self.load_preview(window, cx);

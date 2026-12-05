@@ -41,6 +41,7 @@ pub struct ImportPlan {
     settings: Settings,
     expected_settings_revision: u64,
     settings_changed: bool,
+    plugin_registry_imported: bool,
     favorites: Vec<Location>,
     recents: Vec<Location>,
     tags: Vec<(Location, Vec<String>)>,
@@ -99,6 +100,7 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
         settings: current.clone(),
         expected_settings_revision: current.revision,
         settings_changed: false,
+        plugin_registry_imported: false,
         favorites: Vec::new(),
         recents: Vec::new(),
         tags: Vec::new(),
@@ -194,6 +196,7 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
             let (settings, warnings) = Settings::from_legacy_with_warnings(theme)?;
             plan.report.warning_details.extend(warnings);
             if let Some(object) = theme.as_object() {
+                plan.plugin_registry_imported |= object.contains_key("plugins");
                 for key in object.keys() {
                     if let Some(clean) = settings.values.get(key) {
                         plan.settings.values.insert(key.clone(), clean.clone());
@@ -407,7 +410,41 @@ pub fn commit_import(store: &Store, confirmed: ConfirmedImport) -> Result<Import
         if duplicate{return Ok(ImportReport{already_imported:true,warnings:vec!["This source revision has already been imported".into()],..Default::default()});}
         if plan.settings_changed {
             plan.settings.validate()?;
-            if tx.execute("UPDATE settings SET revision=revision+1,payload_json=?1,updated_at_ms=?2 WHERE id=1 AND revision=?3",params![serde_json::to_string(&plan.settings.values)?,now_ms(),plan.expected_settings_revision as i64])?!=1{return Err(AppError::new(AppErrorKind::Conflict,"Settings changed after import preview"));}
+            let mut registry_value = plan.settings.values.get("plugins").cloned().unwrap_or_else(|| {
+                serde_json::to_value(crate::plugins::PluginRegistry::default())
+                    .expect("default plugin registry serializes")
+            });
+            let mut registry: crate::plugins::PluginRegistry = serde_json::from_value(registry_value.clone())
+                .map_err(|error| AppError::new(AppErrorKind::InvalidPath, format!("Invalid plugin registry: {error}")))?;
+            if plan.plugin_registry_imported {
+                // Keep bundled provenance only for byte-for-byte unchanged packages already
+                // installed through the trusted host entry point.
+                let trusted_json: String = tx.query_row(
+                    "SELECT payload_json FROM plugin_registry WHERE id=1",
+                    [],
+                    |row| row.get(0),
+                )?;
+                let trusted: crate::plugins::PluginRegistry = serde_json::from_str(&trusted_json)?;
+                registry.bundled.retain(|id| {
+                    trusted.bundled.contains(id)
+                        && trusted.packages.iter().find(|package| &package.id == id)
+                            == registry.packages.iter().find(|package| &package.id == id)
+                });
+                let object = registry_value.as_object_mut().ok_or_else(|| {
+                    AppError::new(AppErrorKind::InvalidPath, "Plugin registry must be an object")
+                })?;
+                if registry.bundled.is_empty() {
+                    object.remove("bundled");
+                } else {
+                    object.insert("bundled".into(), serde_json::to_value(&registry.bundled)?);
+                }
+            }
+            registry.validate()?;
+            let registry_json = serde_json::to_string(&registry_value)?;
+            let mut values = plan.settings.values.clone();
+            values.remove("plugins");
+            if tx.execute("UPDATE settings SET revision=revision+1,payload_json=?1,updated_at_ms=?2 WHERE id=1 AND revision=?3",params![serde_json::to_string(&values)?,now_ms(),plan.expected_settings_revision as i64])?!=1{return Err(AppError::new(AppErrorKind::Conflict,"Settings changed after import preview"));}
+            if tx.execute("UPDATE plugin_registry SET payload_json=?1,updated_at_ms=?2 WHERE id=1",params![registry_json,now_ms()])?!=1{return Err(AppError::internal("Plugin registry row is missing"));}
         }
         for location in &plan.favorites{insert_collection(tx,"favorites","",location,None)?;}
         for location in &plan.recents{insert_collection(tx,"recent","",location,None)?;}

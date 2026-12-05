@@ -68,6 +68,9 @@ impl Explorer {
         (width * zoom, (height * zoom).max(84.) + text_growth * 3.)
     }
     pub fn render_files(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        if self.plugin_workbench.result_open || self.plugin_workbench.commands_open {
+            return self.render_plugin_results(window, cx);
+        }
         self.pointer.rows.borrow_mut().clear();
         let pane_count = self.tab().panes.len();
         self.pointer
