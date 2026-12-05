@@ -186,7 +186,7 @@ impl Explorer {
                 div().child(crate::ui_test::probe("settings-advanced-colors", details)),
             ));
         }
-        colors = colors.child(self.render_saved_palettes(cx));
+        colors = colors.child(self.render_saved_palettes(window, cx));
         let layout = self.render_file_layout_settings(window, cx);
         let typography = self.render_typography_settings(window, cx);
         div()

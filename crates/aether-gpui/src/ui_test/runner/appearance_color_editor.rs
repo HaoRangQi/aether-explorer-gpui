@@ -204,5 +204,112 @@ pub(super) async fn run(
         "palette deletion failed"
     );
     completed.push("saved-palette-deletion-and-light-dark-narrow-color-editor");
+    compact_collection(handle, entity, completed, cx).await?;
+    Ok(())
+}
+
+async fn compact_collection(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let palettes = (0..20)
+        .map(|index| {
+            let seed = theme::SEEDS[index % theme::SEEDS.len()].1;
+            json!({
+                "id": format!("compact-{index}"),
+                "name": if index == 0 {
+                    "长名称配色示例 · Long palette name".to_owned()
+                } else {
+                    format!("配色 {:02}", index + 1)
+                },
+                "accentColor": format!("#{seed:06X}"),
+                "colors": {"colorPanelBg": format!("#{seed:06X}40")}
+            })
+        })
+        .collect::<Vec<_>>();
+    for (count, width, mode) in [
+        (3, 1200., "light"),
+        (10, 1200., "light"),
+        (20, 1200., "light"),
+        (20, 900., "dark"),
+    ] {
+        handle.update(cx, |_, window, _| window.resize(size(px(width), px(700.))))?;
+        entity.update(cx, |this, cx| {
+            this.set_setting("mode", json!(mode), cx);
+            this.set_setting("customColorPalettes", json!(&palettes[..count]), cx);
+        });
+        settings_controls::saved(handle, entity, cx).await?;
+        polish::frames(handle, cx, 20).await?;
+        category_settings::reveal_setting(handle, 0, "settings-saved-palettes", cx)?;
+        let area = settings_controls::bounds(handle, "settings-saved-palettes-list")?;
+        ensure!(
+            area.size.height <= px(161.),
+            "{count} palettes stretch the page: {area:?}"
+        );
+        if count > 3 {
+            zoom::scroll(
+                handle,
+                area.center(),
+                ScrollDelta::Pixels(point(px(0.), px(2000.))),
+                false,
+                cx,
+            )?;
+        }
+        polish::frames(handle, cx, 3).await?;
+        let first = settings_controls::bounds(handle, ("apply-palette", 0usize))?;
+        let second = settings_controls::bounds(handle, ("apply-palette", 1usize))?;
+        ensure!(
+            area.contains(&first.center())
+                && first.top() == second.top()
+                && second.left() > first.right()
+                && first.size.height <= px(50.),
+            "saved palettes are not compact columns: {first:?}, {second:?}"
+        );
+        polish::capture(handle, &format!("saved-palettes-{count}-{width}"), cx)?;
+        if count < 20 {
+            continue;
+        }
+        let section = settings_controls::bounds(handle, "settings-saved-palettes")?;
+        zoom::scroll(
+            handle,
+            area.center(),
+            ScrollDelta::Pixels(point(px(0.), px(-2000.))),
+            false,
+            cx,
+        )?;
+        polish::frames(handle, cx, 3).await?;
+        let last = settings_controls::bounds(handle, ("apply-palette", 19usize))?;
+        ensure!(
+            area.contains(&last.center())
+                && settings_controls::bounds(handle, "settings-saved-palettes")? == section,
+            "palette scrolling must reveal the last item without moving the page: {last:?}"
+        );
+        click(handle, ("apply-palette", 19usize), cx)?;
+        settings_controls::saved(handle, entity, cx).await?;
+        ensure!(
+            settings_controls::visible_value(handle, "settings-palette-status", cx)?
+                .contains("配色 20")
+                && inspect(handle, entity, cx, |this, _, _| {
+                    this.settings.values["accentColor"] == palettes[19]["accentColor"]
+                        && this.settings.values["colorPanelBg"]
+                            == palettes[19]["colors"]["colorPanelBg"]
+                })?,
+            "the last scrolled palette did not apply its colors"
+        );
+        polish::capture(handle, &format!("saved-palettes-20-{width}-selected"), cx)?;
+        click(handle, ("remove-palette", 19usize), cx)?;
+        settings_controls::saved(handle, entity, cx).await?;
+        ensure!(
+            inspect(handle, entity, cx, |this, _, _| {
+                this.settings.values["customColorPalettes"]
+                    .as_array()
+                    .is_some_and(|items| items.len() == 19 && items.last() == Some(&palettes[18]))
+            })?,
+            "the last scrolled palette did not delete correctly"
+        );
+    }
+    completed.push("compact-palettes-3-10-20-wide-narrow-scroll-select-delete");
     Ok(())
 }

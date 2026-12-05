@@ -31,7 +31,17 @@ fn palette_matches(settings: &Settings, palette: &Value) -> bool {
 }
 
 impl Explorer {
-    pub(super) fn render_saved_palettes(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_saved_palettes(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let scroll = window
+            .use_keyed_state("settings-saved-palettes-scroll", cx, |_, _| {
+                ScrollHandle::new()
+            })
+            .read(cx)
+            .clone();
         let palettes = self.settings.values["customColorPalettes"]
             .as_array()
             .cloned()
@@ -70,7 +80,7 @@ impl Explorer {
                     cx,
                 )
             }));
-        let section = self
+        let mut section = self
             .settings_section("collections_bookmark", "配色配置", "Saved palettes")
             .pt_4()
             .border_t_1()
@@ -102,109 +112,135 @@ impl Explorer {
                             "Save a palette to select and switch it here.",
                         )),
                 )
-            })
-            .children(palettes.into_iter().enumerate().map(|(index, palette)| {
-                let selected = active == Some(index);
-                let remove_id = palette["id"].clone();
-                let name = palette["name"].as_str().unwrap_or_default().to_owned();
-                let seed = theme::parse_hex(palette["accentColor"].as_str().unwrap_or_default())
-                    .unwrap_or(theme::DEFAULT_SEED);
-                let mut snapshot = self.settings.clone();
-                for (key, value) in palette_updates(&palette) {
-                    snapshot.values.insert(key.into(), value);
-                }
-                let tokens = theme::preview_tokens(seed, self.dark, &snapshot);
-                let button = MaterialButton::new(("apply-palette", index))
-                    .variant(if selected {
-                        ButtonVariant::Tonal
-                    } else {
-                        ButtonVariant::Text
-                    })
-                    .tone(ButtonTone::Neutral)
-                    .toggle(true)
-                    .selected(selected)
-                    .accessibility_label(name.clone())
-                    .flex_1()
-                    .min_w_0()
-                    .h_auto()
-                    .min_h(px(76.))
-                    .px_3()
-                    .py_2()
-                    .justify_start()
-                    .gap_3()
+            });
+        if !palettes.is_empty() {
+            let options =
+                div()
+                    .id("settings-saved-palettes-list")
+                    .max_h(px(160.))
+                    .overflow_y_scroll()
+                    .map(|view| gpui_kit_material::components::contain_scroll(view, &scroll))
                     .child(
-                        icon(if selected {
-                            "radio_button_checked"
-                        } else {
-                            "radio_button_unchecked"
-                        })
-                        .size(px(20.)),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .flex()
+                        Self::settings_grid(window)
+                            .pr(px(scrollbars::GUTTER))
+                            .children(palettes.into_iter().enumerate().map(|(index, palette)| {
+                                let selected = active == Some(index);
+                                let remove_id = palette["id"].clone();
+                                let name = palette["name"].as_str().unwrap_or_default().to_owned();
+                                let seed = theme::parse_hex(
+                                    palette["accentColor"].as_str().unwrap_or_default(),
+                                )
+                                .unwrap_or(theme::DEFAULT_SEED);
+                                let mut snapshot = self.settings.clone();
+                                for (key, value) in palette_updates(&palette) {
+                                    snapshot.values.insert(key.into(), value);
+                                }
+                                let tokens = theme::preview_tokens(seed, self.dark, &snapshot);
+                                let button = MaterialButton::new(("apply-palette", index))
+                                    .variant(if selected {
+                                        ButtonVariant::Tonal
+                                    } else {
+                                        ButtonVariant::Text
+                                    })
+                                    .tone(ButtonTone::Neutral)
+                                    .toggle(true)
+                                    .selected(selected)
+                                    .accessibility_label(name.clone())
+                                    .flex_1()
+                                    .min_w_0()
+                                    .h_auto()
+                                    .min_h(px(48.))
+                                    .rounded(px(12.))
+                                    .px_2()
+                                    .py_1()
+                                    .justify_start()
                                     .gap_2()
-                                    .items_center()
+                                    .child(
+                                        icon(if selected {
+                                            "radio_button_checked"
+                                        } else {
+                                            "radio_button_unchecked"
+                                        })
+                                        .size(px(18.)),
+                                    )
                                     .child(
                                         div()
                                             .flex_1()
-                                            .truncate()
-                                            .text_size(crate::theme::text_size(14.))
-                                            .child(name),
+                                            .min_w_0()
+                                            .flex()
+                                            .flex_col()
+                                            .gap_1()
+                                            .child(
+                                                div()
+                                                    .truncate()
+                                                    .text_size(crate::theme::text_size(14.))
+                                                    .child(name),
+                                            )
+                                            .child(
+                                                div().flex().gap_1().children(
+                                                    [
+                                                        rgb(seed),
+                                                        tokens.panel,
+                                                        tokens.text,
+                                                        tokens.selected_bg,
+                                                        tokens.icon,
+                                                    ]
+                                                    .into_iter()
+                                                    .map(|value| {
+                                                        div()
+                                                            .size(px(12.))
+                                                            .flex_shrink_0()
+                                                            .rounded_full()
+                                                            .border_1()
+                                                            .border_color(color(
+                                                                ColorRole::OUTLINE_VARIANT,
+                                                            ))
+                                                            .bg(value)
+                                                    }),
+                                                ),
+                                            ),
                                     )
-                                    .when(selected, |row| {
-                                        row.child(
-                                            div()
-                                                .text_size(crate::theme::text_size(12.))
-                                                .child(self.t("使用中", "In use")),
-                                        )
-                                    }),
-                            )
-                            .child(
-                                div().flex().gap_2().children(
-                                    [
-                                        rgb(seed),
-                                        tokens.panel,
-                                        tokens.text,
-                                        tokens.selected_bg,
-                                        tokens.icon,
-                                    ]
-                                    .into_iter()
-                                    .map(super::colors::swatch),
-                                ),
-                            ),
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.preference_batch(palette_updates(&palette), cx)
-                    }));
-                let remove = IconButton::new(
-                    ("remove-palette", index),
-                    icon("delete"),
-                    self.t("删除配色", "Delete palette"),
-                )
-                .button_size(ButtonSize::Small)
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    let mut palettes = this.settings.values["customColorPalettes"]
-                        .as_array()
-                        .cloned()
-                        .unwrap_or_default();
-                    palettes.retain(|p| p["id"] != remove_id);
-                    this.set_setting("customColorPalettes", json!(palettes), cx);
-                }));
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.preference_batch(palette_updates(&palette), cx)
+                                    }));
+                                let remove = IconButton::new(
+                                    ("remove-palette", index),
+                                    icon("delete"),
+                                    self.t("删除配色", "Delete palette"),
+                                )
+                                .button_size(ButtonSize::Small)
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    let mut palettes = this.settings.values["customColorPalettes"]
+                                        .as_array()
+                                        .cloned()
+                                        .unwrap_or_default();
+                                    palettes.retain(|p| p["id"] != remove_id);
+                                    this.set_setting("customColorPalettes", json!(palettes), cx);
+                                }));
+                                div()
+                                    .min_w_0()
+                                    .flex()
+                                    .items_center()
+                                    .gap_1()
+                                    .child(crate::ui_test::probe(("apply-palette", index), button))
+                                    .child(crate::ui_test::probe(("remove-palette", index), remove))
+                            })),
+                    );
+            section = section.child(
                 div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(crate::ui_test::probe(("apply-palette", index), button))
-                    .child(crate::ui_test::probe(("remove-palette", index), remove))
-            }));
+                    .relative()
+                    .min_w_0()
+                    .child(crate::ui_test::probe(
+                        "settings-saved-palettes-list",
+                        options,
+                    ))
+                    .child(scrollbars::on_hover(
+                        gpui_kit::base::Scrollbar::vertical(&scroll)
+                            .id("settings-saved-palettes-scrollbar"),
+                        "settings-saved-palettes-scroll-area",
+                    )),
+            );
+        }
         crate::ui_test::probe("settings-saved-palettes", section)
     }
 }

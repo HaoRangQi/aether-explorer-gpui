@@ -6,8 +6,6 @@ mod presets;
 mod state;
 mod tracks;
 
-pub(super) use presets::swatch;
-
 impl Explorer {
     pub(super) fn setting_color(
         &mut self,
