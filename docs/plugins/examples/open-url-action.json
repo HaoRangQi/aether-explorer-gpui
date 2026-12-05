@@ -1,0 +1,12 @@
+[
+  {
+    "id": "guide-open-url",
+    "label": "打开示例网页",
+    "enabled": false,
+    "actionType": "url",
+    "urlTemplate": "https://example.com",
+    "workingDirectory": "current",
+    "confirmExecution": true,
+    "pendingReview": true
+  }
+]
