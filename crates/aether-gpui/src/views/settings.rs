@@ -38,7 +38,7 @@ impl Explorer {
             )
             .read(cx)
             .clone();
-        #[cfg(feature = "visual-test")]
+        #[cfg(all(feature = "visual-test", target_os = "macos"))]
         crate::ui_test::SETTINGS_SCROLLS.with(|all| {
             all.borrow_mut().insert(
                 (window.window_handle().window_id(), self.settings_section),

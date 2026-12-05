@@ -58,16 +58,23 @@ pub fn open_with(paths: &[PathBuf], application: &Path) -> Result<()> {
         .map_err(|e| crate::io_error(e, application))?;
     Ok(())
 }
-pub fn open_url(url: &str) -> Result<()> {
+fn validated_url(url: &str) -> Result<url::Url> {
     let safe = url::Url::parse(url)
         .map_err(|_| AppError::new(AppErrorKind::InvalidPath, "Invalid URL"))?;
-    if !matches!(safe.scheme(), "http" | "https" | "mailto" | "ms-settings") {
+    if !matches!(safe.scheme(), "http" | "https" | "mailto" | "ms-settings")
+        || matches!(safe.scheme(), "http" | "https")
+            && (!safe.username().is_empty() || safe.password().is_some())
+    {
         return Err(AppError::new(
             AppErrorKind::InvalidPath,
-            "URL scheme is not allowed",
+            "URL scheme or credentials are not allowed",
         ));
     }
-    launch(Path::new(url), None, None)
+    Ok(safe)
+}
+pub fn open_url(url: &str) -> Result<()> {
+    let safe = validated_url(url)?;
+    launch(Path::new(safe.as_str()), None, None)
 }
 #[derive(Clone, Debug)]
 pub struct OpenWithApplication {
@@ -103,15 +110,35 @@ pub fn open_with_options(path: &Path) -> Result<Vec<OpenWithApplication>> {
 pub fn application_icon(path: &Path) -> Result<Vec<u8>> {
     super::thumbnails::shell_png(path, 48).map(|(data, _, _)| data)
 }
-pub fn set_default_application(path: &Path, _application: &Path) -> Result<()> {
+pub fn set_default_application(path: &Path, application: &Path) -> Result<()> {
     // Windows 的默认应用选择由用户和系统管理，不改写 UserChoice 哈希。
-    let path = crate::wide::wide(path);
+    let wide_path = crate::wide::wide(path);
     let info = OPENASINFO {
-        pcszFile: PCWSTR(path.as_ptr()),
+        pcszFile: PCWSTR(wide_path.as_ptr()),
         pcszClass: PCWSTR::null(),
         oaifInFlags: OAIF_ALLOW_REGISTRATION | OAIF_REGISTER_EXT | OAIF_EXEC,
     };
-    unsafe { SHOpenWithDialog(None, &info) }.map_err(crate::native_error)
+    unsafe { SHOpenWithDialog(None, &info) }.map_err(crate::native_error)?;
+    let requested = aether_core::ObjectIdentity::read_follow(application)?;
+    let default = open_with_options(path)?
+        .into_iter()
+        .find(|option| option.is_default)
+        .ok_or_else(|| {
+            AppError::new(
+                AppErrorKind::Unsupported,
+                "Windows did not confirm a default application for this file",
+            )
+            .at(path)
+        })?;
+    if aether_core::ObjectIdentity::read_follow(&default.path)?.same_object(&requested) {
+        Ok(())
+    } else {
+        Err(AppError::new(
+            AppErrorKind::Unsupported,
+            "Windows did not set the requested application as default; check Default apps in Windows Settings",
+        )
+        .at(path))
+    }
 }
 pub fn fonts() -> Result<Vec<String>> {
     use windows_sys::Win32::Graphics::Gdi::*;
@@ -165,4 +192,17 @@ pub fn preferred_languages() -> Result<Vec<String>> {
         return Err(AppError::internal("Cannot read Windows locale"));
     }
     Ok(vec![String::from_utf16_lossy(&name[..length as usize - 1])])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validated_url;
+
+    #[test]
+    fn only_supported_urls_without_http_credentials_are_accepted() {
+        assert!(validated_url("https://example.com/path").is_ok());
+        assert!(validated_url("ms-settings:privacy-broadfilesystemaccess").is_ok());
+        assert!(validated_url("https://user:secret@example.com/").is_err());
+        assert!(validated_url("file:///C:/secret.txt").is_err());
+    }
 }

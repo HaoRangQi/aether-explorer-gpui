@@ -35,7 +35,14 @@ impl AppPaths {
         Self::from_profile(&home, &known_folder(&FOLDERID_LocalAppData)?.join(APP_ID))
     }
     pub fn from_home(home: &Path) -> Self {
-        Self::from_profile(home, &home.join("AppData/Local").join(APP_ID)).expect("absolute home")
+        let data = home.join("AppData/Local").join(APP_ID);
+        Self {
+            home: home.into(),
+            database: data.join("aether.sqlite3"),
+            cache: data.join("cache"),
+            logs: data.join("logs"),
+            data,
+        }
     }
     pub fn from_profile(home: &Path, profile: &Path) -> Result<Self> {
         if !profile.is_absolute() {

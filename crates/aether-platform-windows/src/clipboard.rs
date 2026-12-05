@@ -3,7 +3,11 @@ use aether_core::{
     AppError, AppErrorKind, ObjectIdentity, Result,
     platform::{ClipboardSnapshot, TransferIntent},
 };
-use std::{os::windows::ffi::OsStringExt, path::PathBuf};
+use std::{
+    collections::HashSet,
+    os::windows::ffi::OsStringExt,
+    path::{Path, PathBuf},
+};
 use windows::{
     Win32::{
         Foundation::{HANDLE, HGLOBAL},
@@ -35,6 +39,39 @@ fn changed() -> AppError {
         "Clipboard contents or cut sources changed",
     )
 }
+fn publish_files(paths: &[PathBuf], intent: TransferIntent) -> Result<i64> {
+    let header = DROPFILES {
+        pFiles: std::mem::size_of::<DROPFILES>() as u32,
+        fWide: true.into(),
+        ..Default::default()
+    };
+    let mut bytes = unsafe {
+        std::slice::from_raw_parts(
+            (&header as *const DROPFILES).cast::<u8>(),
+            std::mem::size_of::<DROPFILES>(),
+        )
+    }
+    .to_vec();
+    for path in paths {
+        for unit in crate::wide::wide(path) {
+            bytes.extend_from_slice(&unit.to_le_bytes());
+        }
+    }
+    bytes.extend_from_slice(&[0, 0]);
+    unsafe { EmptyClipboard() }.map_err(crate::native_error)?;
+    put(CF_HDROP.0 as u32, &bytes)?;
+    let format = unsafe { RegisterClipboardFormatW(w!("Preferred DropEffect")) };
+    put(
+        format,
+        &(if intent == TransferIntent::Cut {
+            2u32
+        } else {
+            1u32
+        })
+        .to_le_bytes(),
+    )?;
+    Ok(unsafe { GetClipboardSequenceNumber() } as i64)
+}
 fn put(format: u32, bytes: &[u8]) -> Result<()> {
     unsafe {
         let memory = GlobalAlloc(GMEM_MOVEABLE, bytes.len()).map_err(crate::native_error)?;
@@ -59,15 +96,26 @@ struct Cut {
     files: Vec<(PathBuf, ObjectIdentity)>,
 }
 #[derive(Default)]
+struct IsolatedClipboard {
+    change_count: i64,
+    files: Option<ClipboardSnapshot>,
+    text: Option<String>,
+}
+#[derive(Default)]
 pub struct FileClipboard {
     cut: Option<Cut>,
+    isolated: Option<IsolatedClipboard>,
 }
 impl FileClipboard {
     pub fn new() -> Self {
         Self::default()
     }
+    /// In-memory clipboard for smoke tests; it never changes the user clipboard.
     pub fn named(_name: impl Into<String>) -> Self {
-        Self::new()
+        Self {
+            isolated: Some(IsolatedClipboard::default()),
+            ..Self::default()
+        }
     }
     pub fn write_files(
         &mut self,
@@ -84,39 +132,27 @@ impl FileClipboard {
             .iter()
             .map(|path| ObjectIdentity::read(path).map(|id| (path.clone(), id)))
             .collect::<Result<Vec<_>>>()?;
-        let header = DROPFILES {
-            pFiles: std::mem::size_of::<DROPFILES>() as u32,
-            fWide: true.into(),
-            ..Default::default()
-        };
-        let mut bytes = unsafe {
-            std::slice::from_raw_parts(
-                (&header as *const DROPFILES).cast::<u8>(),
-                std::mem::size_of::<DROPFILES>(),
-            )
+        if let Some(board) = &mut self.isolated {
+            board.change_count = board.change_count.wrapping_add(1);
+            let token = (intent == TransferIntent::Cut).then(|| uuid::Uuid::new_v4().to_string());
+            let snapshot = ClipboardSnapshot {
+                paths: paths.to_vec(),
+                intent,
+                change_count: board.change_count,
+                internal_token: token.clone(),
+            };
+            board.files = Some(snapshot.clone());
+            board.text = None;
+            self.cut = token.map(|token| Cut {
+                count: snapshot.change_count,
+                token,
+                files,
+            });
+            return Ok(snapshot);
         }
-        .to_vec();
-        for path in paths {
-            for unit in crate::wide::wide(path) {
-                bytes.extend_from_slice(&unit.to_le_bytes());
-            }
-        }
-        bytes.extend_from_slice(&[0, 0]);
         let _guard = open()?;
-        unsafe { EmptyClipboard() }.map_err(crate::native_error)?;
         self.cut = None;
-        put(CF_HDROP.0 as u32, &bytes)?;
-        let format = unsafe { RegisterClipboardFormatW(w!("Preferred DropEffect")) };
-        put(
-            format,
-            &(if intent == TransferIntent::Cut {
-                2u32
-            } else {
-                1u32
-            })
-            .to_le_bytes(),
-        )?;
-        let count = unsafe { GetClipboardSequenceNumber() } as i64;
+        let count = publish_files(paths, intent)?;
         let token = (intent == TransferIntent::Cut).then(|| uuid::Uuid::new_v4().to_string());
         if let Some(token) = &token {
             self.cut = Some(Cut {
@@ -133,6 +169,9 @@ impl FileClipboard {
         })
     }
     pub fn read_files(&mut self) -> Result<Option<ClipboardSnapshot>> {
+        if let Some(board) = &self.isolated {
+            return Ok(board.files.clone());
+        }
         let _guard = open()?;
         let count = unsafe { GetClipboardSequenceNumber() } as i64;
         if self.cut.as_ref().is_some_and(|cut| cut.count != count) {
@@ -185,7 +224,11 @@ impl FileClipboard {
         }))
     }
     pub fn validate_snapshot(&self, snapshot: &ClipboardSnapshot) -> Result<()> {
-        if unsafe { GetClipboardSequenceNumber() } as i64 != snapshot.change_count {
+        let current_count = self.isolated.as_ref().map_or_else(
+            || unsafe { GetClipboardSequenceNumber() } as i64,
+            |board| board.change_count,
+        );
+        if current_count != snapshot.change_count {
             return Err(changed());
         }
         if snapshot.intent == TransferIntent::Cut {
@@ -207,7 +250,11 @@ impl FileClipboard {
         Ok(())
     }
     pub fn consume_moved(&mut self, snapshot: &ClipboardSnapshot, moved: &[PathBuf]) -> Result<()> {
-        if unsafe { GetClipboardSequenceNumber() } as i64 != snapshot.change_count {
+        let current_count = self.isolated.as_ref().map_or_else(
+            || unsafe { GetClipboardSequenceNumber() } as i64,
+            |board| board.change_count,
+        );
+        if current_count != snapshot.change_count {
             self.cut = None;
             return Ok(());
         }
@@ -216,25 +263,90 @@ impl FileClipboard {
         {
             return Ok(());
         }
+        let moved_paths: HashSet<&Path> = moved.iter().map(PathBuf::as_path).collect();
         let remaining: Vec<_> = snapshot
             .paths
             .iter()
-            .filter(|p| !moved.contains(p))
+            .filter(|path| !moved_paths.contains(path.as_path()))
             .cloned()
             .collect();
         if remaining.is_empty() {
+            if let Some(board) = &mut self.isolated {
+                board.change_count = board.change_count.wrapping_add(1);
+                board.files = None;
+                board.text = None;
+                self.cut = None;
+                return Ok(());
+            }
             let _guard = open()?;
+            if unsafe { GetClipboardSequenceNumber() } as i64 != snapshot.change_count {
+                self.cut = None;
+                return Ok(());
+            }
             unsafe { EmptyClipboard() }.map_err(crate::native_error)?;
             self.cut = None;
         } else {
-            self.write_files(&remaining, TransferIntent::Cut)?;
+            let cut = self
+                .cut
+                .as_ref()
+                .filter(|cut| {
+                    Some(&cut.token) == snapshot.internal_token.as_ref()
+                        && cut.count == snapshot.change_count
+                })
+                .ok_or_else(changed)?;
+            let remaining_paths: HashSet<&Path> = remaining.iter().map(PathBuf::as_path).collect();
+            let files: Vec<_> = cut
+                .files
+                .iter()
+                .filter(|(path, _)| remaining_paths.contains(path.as_path()))
+                .cloned()
+                .collect();
+            if let Some(board) = &mut self.isolated {
+                board.change_count = board.change_count.wrapping_add(1);
+                let token = uuid::Uuid::new_v4().to_string();
+                let snapshot = ClipboardSnapshot {
+                    paths: remaining,
+                    intent: TransferIntent::Cut,
+                    change_count: board.change_count,
+                    internal_token: Some(token.clone()),
+                };
+                board.files = Some(snapshot);
+                board.text = None;
+                self.cut = Some(Cut {
+                    count: board.change_count,
+                    token,
+                    files,
+                });
+                return Ok(());
+            }
+            let _guard = open()?;
+            if unsafe { GetClipboardSequenceNumber() } as i64 != snapshot.change_count {
+                self.cut = None;
+                return Ok(());
+            }
+            let count = publish_files(&remaining, TransferIntent::Cut)?;
+            self.cut = Some(Cut {
+                count,
+                token: uuid::Uuid::new_v4().to_string(),
+                files,
+            });
         }
         Ok(())
     }
     pub fn read_text(&self) -> Result<Option<String>> {
+        if let Some(board) = &self.isolated {
+            return Ok(board.text.clone());
+        }
         read_text()
     }
     pub fn write_text(&mut self, value: &str) -> Result<()> {
+        if let Some(board) = &mut self.isolated {
+            board.change_count = board.change_count.wrapping_add(1);
+            board.files = None;
+            board.text = Some(value.to_owned());
+            self.cut = None;
+            return Ok(());
+        }
         write_text(value)?;
         self.cut = None;
         Ok(())

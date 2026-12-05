@@ -5,7 +5,7 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::*,
-    System::LibraryLoader::GetModuleHandleW,
+    System::{LibraryLoader::GetModuleHandleW, Threading::GetCurrentThreadId},
     UI::{Shell::*, WindowsAndMessaging::*},
 };
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,6 +19,7 @@ pub enum StatusAction {
 const CALLBACK: u32 = WM_APP + 1;
 pub struct StatusItem {
     window: usize,
+    thread_id: u32,
     thread: Option<JoinHandle<()>>,
     pub receiver: Receiver<StatusAction>,
 }
@@ -41,8 +42,9 @@ impl StatusItem {
             .recv()
             .map_err(|_| AppError::internal("Notification area worker stopped"))?
         {
-            Ok(window) => Ok(Self {
+            Ok((window, thread_id)) => Ok(Self {
                 window,
+                thread_id,
                 thread: Some(thread),
                 receiver,
             }),
@@ -55,13 +57,24 @@ impl StatusItem {
 }
 impl Drop for StatusItem {
     fn drop(&mut self) {
-        unsafe {
-            PostMessageW(self.window as _, WM_CLOSE, 0, 0);
-        }
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
+        let delivered = post_shutdown(
+            || unsafe { PostMessageW(self.window as _, WM_CLOSE, 0, 0) != 0 },
+            || unsafe { PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0) != 0 },
+        );
+        match (self.thread.take(), delivered) {
+            (Some(thread), true) => {
+                let _ = thread.join();
+            }
+            (Some(_thread), false) => {
+                // Detaching avoids blocking Drop forever, but the worker may
+                // outlive this owner in this rare failure case.
+            }
+            (None, _) => {}
         }
     }
+}
+fn post_shutdown(close: impl FnOnce() -> bool, quit: impl FnOnce() -> bool) -> bool {
+    close() || quit()
 }
 fn data(window: HWND) -> NOTIFYICONDATAW {
     let mut value = NOTIFYICONDATAW {
@@ -82,7 +95,8 @@ fn data(window: HWND) -> NOTIFYICONDATAW {
     }
     value
 }
-fn run(sender: Sender<StatusAction>, ready: &mpsc::SyncSender<Result<usize>>) -> Result<()> {
+fn run(sender: Sender<StatusAction>, ready: &mpsc::SyncSender<Result<(usize, u32)>>) -> Result<()> {
+    let thread_id = unsafe { GetCurrentThreadId() };
     let class = crate::wide::wide(format!("AetherTray-{}", uuid::Uuid::new_v4()));
     let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
     let definition = WNDCLASSW {
@@ -131,13 +145,28 @@ fn run(sender: Sender<StatusAction>, ready: &mpsc::SyncSender<Result<usize>>) ->
         }
         return Err(crate::last_error());
     }
-    let _ = ready.send(Ok(window as usize));
+    let _ = ready.send(Ok((window as usize, thread_id)));
     let mut message = MSG::default();
-    while unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) } > 0 {
+    loop {
+        let received = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
+        if received == -1 {
+            let error = crate::last_error();
+            unsafe {
+                DestroyWindow(window);
+                UnregisterClassW(class.as_ptr(), instance);
+            }
+            return Err(error);
+        }
+        if received == 0 {
+            break;
+        }
         unsafe {
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+    }
+    if unsafe { IsWindow(window) } != 0 {
+        unsafe { DestroyWindow(window) };
     }
     unsafe {
         UnregisterClassW(class.as_ptr(), instance);
@@ -145,10 +174,10 @@ fn run(sender: Sender<StatusAction>, ready: &mpsc::SyncSender<Result<usize>>) ->
     Ok(())
 }
 unsafe extern "system" fn window_proc(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let sender = unsafe {
-        (GetWindowLongPtrW(window, GWLP_USERDATA) as *const Sender<StatusAction>).as_ref()
-    };
     if message == CALLBACK {
+        let sender = unsafe {
+            (GetWindowLongPtrW(window, GWLP_USERDATA) as *const Sender<StatusAction>).as_ref()
+        };
         if let Some(sender) = sender {
             if l as u32 == WM_LBUTTONUP {
                 let _ = sender.send(StatusAction::ShowWindow);
@@ -212,11 +241,57 @@ unsafe extern "system" fn window_proc(window: HWND, message: u32, w: WPARAM, l: 
         return 0;
     }
     if message == WM_DESTROY {
+        let sender = unsafe { GetWindowLongPtrW(window, GWLP_USERDATA) };
         unsafe {
+            SetWindowLongPtrW(window, GWLP_USERDATA, 0);
             Shell_NotifyIconW(NIM_DELETE, &data(window));
             PostQuitMessage(0);
+            if sender != 0 {
+                drop(Box::from_raw(sender as *mut Sender<StatusAction>));
+            }
         }
         return 0;
     }
     unsafe { DefWindowProcW(window, message, w, l) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::post_shutdown;
+    use std::cell::Cell;
+
+    #[test]
+    fn shutdown_uses_window_close_before_thread_quit() {
+        let quit_called = Cell::new(false);
+        let delivered = post_shutdown(
+            || true,
+            || {
+                quit_called.set(true);
+                true
+            },
+        );
+
+        assert!(delivered);
+        assert!(!quit_called.get());
+    }
+
+    #[test]
+    fn shutdown_falls_back_to_thread_quit_when_window_post_fails() {
+        let quit_called = Cell::new(false);
+        let delivered = post_shutdown(
+            || false,
+            || {
+                quit_called.set(true);
+                true
+            },
+        );
+
+        assert!(delivered);
+        assert!(quit_called.get());
+    }
+
+    #[test]
+    fn shutdown_does_not_claim_delivery_when_both_posts_fail() {
+        assert!(!post_shutdown(|| false, || false));
+    }
 }

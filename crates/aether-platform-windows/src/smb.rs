@@ -4,6 +4,7 @@ use windows::{
     Win32::NetworkManagement::WNet::*,
     core::{PCWSTR, PWSTR},
 };
+use zeroize::Zeroizing;
 mod address;
 pub fn mount(
     connection: &RemoteConnection,
@@ -19,7 +20,7 @@ pub fn mount(
         .ok_or_else(|| AppError::new(AppErrorKind::InvalidPath, "Invalid SMB share path"))?;
     let path = crate::wide::wide(root.as_os_str());
     let user = crate::wide::wide(&connection.username);
-    let password = crate::wide::wide(password);
+    let password = Zeroizing::new(crate::wide::wide(password));
     let resource = NETRESOURCEW {
         dwType: RESOURCETYPE_DISK,
         lpRemoteName: PWSTR(path.as_ptr().cast_mut()),
@@ -48,6 +49,19 @@ pub fn mount(
         )
         .with_code(format!("smb.windows.{}", code.0)));
     }
-    cancel.check()?;
+    if let Err(mut cancelled) = cancel.check() {
+        // The connection has already been established; don't leak its session
+        // when cancellation wins before the share is handed to the caller.
+        let disconnected =
+            unsafe { WNetCancelConnection2W(PCWSTR(path.as_ptr()), NET_CONNECT_FLAGS(0), false) };
+        if disconnected.0 != 0 {
+            cancelled.detail.push_str(&format!(
+                "; disconnect failed with Windows network error {}",
+                disconnected.0
+            ));
+            cancelled.code = format!("smb.windows.disconnect.{}", disconnected.0);
+        }
+        return Err(cancelled);
+    }
     Ok(vec![remote])
 }

@@ -129,13 +129,17 @@ impl Explorer {
                     .child(self.t("需要访问这个文件夹", "Folder access is needed")))
                 .child(div().max_w(px(460.)).truncate().text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(path.display().to_string()))
                 .child(div().max_w(px(460.)).text_center().text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t("先通过系统选择框选中此文件夹。若仍无法访问，可检查“文件与文件夹”权限。", "Choose this folder in the system picker first. If access is still blocked, review Files and Folders permissions.")))
+                    .child(if cfg!(windows) {
+                        self.t("确认当前 Windows 帐户有权访问此文件夹。", "Check that the current Windows account can access this folder.")
+                    } else {
+                        self.t("先通过系统选择框选中此文件夹。若仍无法访问，可检查“文件与文件夹”权限。", "Choose this folder in the system picker first. If access is still blocked, review Files and Folders permissions.")
+                    }))
                 .child(div().flex().flex_wrap().justify_center().gap_2()
                     .child(MaterialButton::new("access-choose-directory")
                         .variant(ButtonVariant::Tonal).icon(icon("folder_open"))
                         .child(self.t("选择文件夹…", "Choose folder…"))
                         .map(|button| crate::ui_test::probe("access-choose-directory", button.on_click(cx.listener(move |this, _, window, cx| this.choose_file_access_directory(Some(choose.clone()), window, cx))))))
-                    .child(MaterialButton::new("access-files-settings")
+                    .when(!cfg!(windows), |buttons| buttons.child(MaterialButton::new("access-files-settings")
                         .variant(ButtonVariant::Outlined).icon(icon("settings"))
                         .child(self.t("文件与文件夹权限", "Files and Folders"))
                         .map(|button| crate::ui_test::probe("access-files-settings", button.on_click(cx.listener(move |this, _, window, cx| {
@@ -149,15 +153,15 @@ impl Explorer {
                         // 重试会禁用或卸载帮助按钮，先交回持续存在的文件面板，保持键盘导航可用。
                         this.focus.focus(window, cx);
                         this.check_file_access(Some(retry.clone()), cx);
-                    })))))
-                .child(MaterialButton::new("access-more-help").variant(ButtonVariant::Text)
+                        }))))))
+                .when(!cfg!(windows), |panel| panel.child(MaterialButton::new("access-more-help").variant(ButtonVariant::Text)
                     .child(self.t("仍然受阻？查看完整磁盘访问", "Still blocked? Review Full Disk Access"))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.page = crate::state::Page::Settings;
                         this.settings_section = 5;
                         this.workspace_focus.focus(window, cx);
                         this.check_file_access(Some(path.clone()), cx);
-                    }))),
+                    })))),
         ).into_any_element()
     }
 
@@ -221,7 +225,7 @@ impl Explorer {
                 .map(|button| crate::ui_test::probe("open-privacy", button.on_click(cx.listener(|this, _, _, cx| this.open_file_access_settings(None, true, cx))))));
         div().flex().flex_col().gap_5()
             .child(folder_access)
-            .child(full_disk)
+            .when(cfg!(target_os = "macos"), |panel| panel.child(full_disk))
             .child(MaterialButton::new("check-permission").variant(ButtonVariant::Tonal).icon(icon("refresh"))
                 .disabled(self.file_access.checking)
                 .child(if self.file_access.checking { self.t("正在检查…", "Checking…") } else { self.t("重新检查访问", "Check access again") })
@@ -235,7 +239,7 @@ impl Explorer {
                 })))
             .child(MaterialButton::new("copy-diagnostics").variant(ButtonVariant::Text).icon(icon("content_copy")).child(tr("复制诊断信息"))
                 .on_click(cx.listener(|this, _, _, cx| {
-                    let text = format!("Aether Explorer GPUI {}\nOS: macOS\nArch: {}\nGPUI Kit: 0.11.0\nMaterial: 0.3.0\nDatabase schema: 3\nSettings schema: 1\nTasks: {}\nWindows: {}\nMode: {}\nLocale: {}", env!("CARGO_PKG_VERSION"), std::env::consts::ARCH, this.services.tasks.snapshot().len(), cx.windows().len(), this.settings.string("mode"), this.settings.string("language"));
+                    let text = format!("Aether Explorer GPUI {}\nOS: {}\nArch: {}\nGPUI Kit: 0.11.0\nMaterial: 0.3.0\nDatabase schema: 4\nSettings schema: 1\nTasks: {}\nWindows: {}\nMode: {}\nLocale: {}", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH, this.services.tasks.snapshot().len(), cx.windows().len(), this.settings.string("mode"), this.settings.string("language"));
                     if let Err(error) = this.native_clipboard.borrow_mut().write_text(&text) { this.error = Some(crate::i18n::display_error(error)) } else { this.show_notice(tr("诊断信息已复制"), cx) }
                     cx.notify();
                 })))

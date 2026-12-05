@@ -1,15 +1,10 @@
+pub use crate::appearance_policy::WindowMaterial;
+use crate::appearance_policy::{Backdrop, backdrop_policy};
 use aether_core::{AppError, AppErrorKind, Result};
 use std::{ffi::c_void, marker::PhantomData, rc::Rc};
 use windows_sys::Win32::{
     Foundation::HWND, Graphics::Dwm::*, System::Registry::*, UI::WindowsAndMessaging::*,
 };
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum WindowMaterial {
-    #[default]
-    Solid,
-    Blur,
-    LiquidGlass,
-}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WindowAppearance {
     #[default]
@@ -29,6 +24,63 @@ pub struct SystemAppearance {
     pub dark: bool,
     pub reduce_transparency: bool,
     pub reduce_motion: bool,
+}
+fn appearance_status(
+    policy: crate::appearance_policy::BackdropPolicy,
+    backdrop_result: i32,
+    appearance_result: i32,
+) -> AppearanceStatus {
+    let supported = policy.supported && backdrop_result >= 0;
+    let backdrop_reason = if !policy.supported {
+        policy
+            .reason
+            .map(|reason| AppError::new(AppErrorKind::Unsupported, reason))
+    } else if policy.requested && backdrop_result < 0 {
+        Some(
+            AppError::new(
+                AppErrorKind::Unsupported,
+                format!(
+                    "Windows backdrop attribute failed with HRESULT 0x{:08X}",
+                    backdrop_result as u32
+                ),
+            )
+            .with_code(format!(
+                "appearance.backdrop.{:08x}",
+                backdrop_result as u32
+            )),
+        )
+    } else {
+        policy
+            .reason
+            .map(|reason| AppError::new(AppErrorKind::Unsupported, reason))
+    };
+    let appearance_reason = (appearance_result < 0).then(|| {
+        AppError::new(
+            AppErrorKind::Unsupported,
+            format!(
+                "Windows dark-mode attribute failed with HRESULT 0x{:08X}",
+                appearance_result as u32
+            ),
+        )
+        .with_code(format!(
+            "appearance.dark_mode.{:08x}",
+            appearance_result as u32
+        ))
+    });
+    let reason = match (backdrop_reason, appearance_reason) {
+        (Some(mut reason), Some(appearance_reason)) => {
+            reason.detail.push_str("; ");
+            reason.detail.push_str(&appearance_reason.detail);
+            Some(reason)
+        }
+        (reason, appearance_reason) => reason.or(appearance_reason),
+    };
+    AppearanceStatus {
+        requested: policy.requested,
+        supported,
+        applied: policy.applied && supported,
+        reason,
+    }
 }
 fn preference(name: &str, default: u32) -> u32 {
     let mut value = default;
@@ -96,19 +148,18 @@ impl WindowEffects {
             WindowAppearance::Dark => true,
             WindowAppearance::Light => false,
         } as i32;
-        unsafe {
+        let appearance_result = unsafe {
             DwmSetWindowAttribute(
                 self.hwnd,
                 DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
                 (&dark as *const i32).cast(),
                 4,
-            );
-        }
-        let requested = material != WindowMaterial::Solid;
-        let backdrop: i32 = if requested && !system.reduce_transparency {
-            2
-        } else {
-            1
+            )
+        };
+        let policy = backdrop_policy(material, system.reduce_transparency);
+        let backdrop = match policy.backdrop {
+            Backdrop::None => DWMSBT_NONE,
+            Backdrop::Transient => DWMSBT_TRANSIENTWINDOW,
         };
         let result = unsafe {
             DwmSetWindowAttribute(
@@ -118,19 +169,42 @@ impl WindowEffects {
                 4,
             )
         };
-        let supported = result >= 0;
-        Ok(AppearanceStatus {
-            requested,
-            supported,
-            applied: requested && supported && !system.reduce_transparency,
-            reason: if requested && !supported {
-                Some(AppError::new(
-                    AppErrorKind::Unsupported,
-                    "Windows backdrop requires Windows 11 22H2 or later",
-                ))
-            } else {
-                None
-            },
-        })
+        Ok(appearance_status(policy, result, appearance_result))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::appearance_status;
+    use crate::appearance_policy::{WindowMaterial, backdrop_policy};
+
+    #[test]
+    fn dark_mode_hresult_is_reported_without_changing_backdrop_result() {
+        let status = appearance_status(
+            backdrop_policy(WindowMaterial::Blur, false),
+            0,
+            0x8007_0057u32 as i32,
+        );
+
+        assert!(status.supported && status.applied);
+        assert_eq!(
+            status.reason.as_ref().map(|error| error.code.as_str()),
+            Some("appearance.dark_mode.80070057")
+        );
+    }
+
+    #[test]
+    fn backdrop_hresult_is_preserved_and_not_reported_as_an_os_version() {
+        let status = appearance_status(
+            backdrop_policy(WindowMaterial::Blur, false),
+            0x8007_0057u32 as i32,
+            0,
+        );
+
+        assert!(!status.supported && !status.applied);
+        assert_eq!(
+            status.reason.as_ref().map(|error| error.code.as_str()),
+            Some("appearance.backdrop.80070057")
+        );
     }
 }

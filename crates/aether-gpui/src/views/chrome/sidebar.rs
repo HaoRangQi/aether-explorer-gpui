@@ -37,7 +37,7 @@ pub struct SidebarState {
 }
 
 impl SidebarState {
-    #[cfg(feature = "visual-test")]
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn projection_pending_for_test(&self) -> bool {
         self.tags_loading
     }
@@ -203,7 +203,7 @@ impl RenderOnce for SelectionPill {
             window,
             cx,
         );
-        #[cfg(feature = "visual-test")]
+        #[cfg(all(feature = "visual-test", target_os = "macos"))]
         crate::ui_test::SIDEBAR_MOTION.with(|samples| samples.borrow_mut().push((top, self.top)));
         div()
             .absolute()
@@ -219,7 +219,7 @@ impl RenderOnce for SelectionPill {
 }
 
 impl Explorer {
-    #[cfg(feature = "visual-test")]
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn sidebar_scroll_for_test(&self) -> ScrollHandle {
         self.sidebar.scroll.clone()
     }

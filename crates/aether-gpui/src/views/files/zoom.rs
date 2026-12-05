@@ -85,7 +85,7 @@ impl Explorer {
 
     pub(super) fn file_viewport(&self, cx: &Context<Self>) -> impl IntoElement {
         let viewport = self.pointer.viewport.clone();
-        #[cfg(feature = "visual-test")]
+        #[cfg(all(feature = "visual-test", target_os = "macos"))]
         let paint_probe = (
             aether_core::RequestKey {
                 tab_id: self.tab().id,
@@ -106,7 +106,7 @@ impl Explorer {
                 window.insert_hitbox(bounds, HitboxBehavior::Normal)
             },
             move |_bounds, hitbox, window, _| {
-                #[cfg(feature = "visual-test")]
+                #[cfg(all(feature = "visual-test", target_os = "macos"))]
                 if paint_probe
                     .1
                     .borrow()

@@ -2,6 +2,8 @@ use crate::{
     AppError, AppErrorKind, FileKind, ObjectIdentity, OperationContext, OutputIdentity, Result,
     fs::anchored::Source, platform::AtomicFs,
 };
+#[cfg(windows)]
+use std::ffi::OsStr;
 use std::{
     collections::{HashMap, HashSet},
     fs::File,
@@ -68,11 +70,12 @@ fn validated_entries<R: Read + Seek>(
             );
         }
         let name = normalize_name(&entry.name().map_err(zip_error)?)?;
-        if seen.insert(name.clone(), entry.is_dir()).is_some() {
+        let key = collision_key(&name);
+        if seen.insert(key.clone(), entry.is_dir()).is_some() {
             return Err(zip_error("Duplicate archive destination").with_code("archive.duplicate"));
         }
         for prefix in parents(&name) {
-            if seen.get(prefix) == Some(&false) {
+            if seen.get(&collision_key(prefix)) == Some(&false) {
                 return Err(zip_error("An archive file is also used as a directory")
                     .with_code("archive.duplicate"));
             }
@@ -80,7 +83,7 @@ fn validated_entries<R: Read + Seek>(
         if !entry.is_dir()
             && seen
                 .keys()
-                .any(|other| other.starts_with(&format!("{name}/")))
+                .any(|other| other.starts_with(&format!("{key}/")))
         {
             return Err(zip_error("An archive file is also used as a directory")
                 .with_code("archive.duplicate"));
@@ -96,6 +99,14 @@ fn validated_entries<R: Read + Seek>(
         });
     }
     Ok(entries)
+}
+#[cfg(windows)]
+fn collision_key(name: &str) -> String {
+    name.to_lowercase()
+}
+#[cfg(not(windows))]
+fn collision_key(name: &str) -> String {
+    name.to_owned()
 }
 fn normalize_name(name: &str) -> Result<String> {
     if name.is_empty() || name.starts_with('/') || name.contains('\0') || name.contains('\\') {
@@ -118,6 +129,9 @@ fn normalize_name(name: &str) -> Result<String> {
                 zip_error("Drive-prefixed paths are forbidden").with_code("archive.unsafe_path")
             );
         }
+        #[cfg(windows)]
+        crate::validate_child_name(OsStr::new(component))
+            .map_err(|error| zip_error(error.detail).with_code("archive.unsafe_path"))?;
         segments.push(component);
     }
     if segments.is_empty() {

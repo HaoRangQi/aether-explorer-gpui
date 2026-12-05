@@ -70,8 +70,12 @@ pub fn scan_local_directory(
         for entry in directory {
             cancel.check()?;
             let entry = entry.map_err(|e| AppError::from_io(&e, path))?;
-            if !show_hidden && is_hidden(&entry)? {
-                continue;
+            if !show_hidden {
+                match is_hidden(&entry) {
+                    Ok(true) => continue,
+                    Ok(false) => {}
+                    Err(error) => warnings.push(error),
+                }
             }
             match FileEntry::from_path(&entry.path()) {
                 Ok(entry) => {

@@ -1,6 +1,7 @@
 #![cfg(windows)]
 //! Windows 系统服务。UI、任务、历史和业务规则不在此维护。
 pub mod appearance;
+mod appearance_policy;
 pub mod atomic_fs;
 pub mod clipboard;
 pub mod diagnostics;
@@ -16,6 +17,8 @@ mod shell;
 pub mod smb;
 pub mod status_item;
 pub mod terminal;
+#[cfg(feature = "test-support")]
+pub mod test_timing;
 pub mod thumbnails;
 pub mod trash_service;
 pub mod updater;

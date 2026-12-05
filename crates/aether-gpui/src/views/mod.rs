@@ -47,7 +47,7 @@ pub fn icon(name: &str) -> Icon {
 }
 impl Render for Explorer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(feature = "ui-profiler")]
+        #[cfg(all(feature = "ui-profiler", target_os = "macos"))]
         let _phase = crate::ui_test::phase_timing::Phase::begin("render");
         if self.first_render {
             self.first_render = false;
@@ -366,7 +366,7 @@ impl Render for Explorer {
             .when(self.dialog.is_some(), |d| {
                 d.child(self.render_dialog(window, cx))
             });
-        #[cfg(feature = "ui-profiler")]
+        #[cfg(all(feature = "ui-profiler", target_os = "macos"))]
         let root = crate::ui_test::phase_timing::probe(root);
         root
     }

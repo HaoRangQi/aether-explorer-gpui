@@ -3,6 +3,22 @@ use aether_core::{AppError, AppErrorKind, Result, Settings};
 use std::path::Path;
 
 pub fn script_file_command(path: &Path, _directory: Option<&Path>) -> String {
+    #[cfg(windows)]
+    {
+        if let Some(path) = path.to_str() {
+            return format!("& '{}'", path.replace('\'', "''"));
+        }
+
+        use std::os::windows::ffi::OsStrExt;
+        let units = path
+            .as_os_str()
+            .encode_wide()
+            .map(|unit| format!("0x{unit:04X}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        format!("& (-join [char[]]@({units}))")
+    }
+    #[cfg(not(windows))]
     format!("& '{}'", path.to_string_lossy().replace('\'', "''"))
 }
 

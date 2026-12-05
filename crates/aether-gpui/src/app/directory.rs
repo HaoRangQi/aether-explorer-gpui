@@ -6,7 +6,7 @@ use crate::state::directory_projection::{
 };
 
 impl Explorer {
-    #[cfg(feature = "visual-test")]
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn directory_event_for_test(
         &mut self,
         event: aether_core::DirectoryEvent,
@@ -14,7 +14,7 @@ impl Explorer {
     ) {
         self.receive_directory_event(event, cx);
     }
-    #[cfg(feature = "visual-test")]
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn request_watcher_refresh_for_test(
         &mut self,
         pane_index: usize,
@@ -72,7 +72,7 @@ impl Explorer {
         let semaphore = self.services.directory_slots.clone();
         let services = self.services.clone();
         if let Location::Local(path) = &location {
-            #[cfg(feature = "visual-test")]
+            #[cfg(all(feature = "visual-test", target_os = "macos"))]
             crate::ui_test::responsiveness::bind(request, path);
             self.ensure_watcher(pane_index, path.clone(), cx);
             if !preserve {
@@ -253,7 +253,7 @@ impl Explorer {
             };
             let _ = tokio::task::spawn_blocking(move || {
                 aether_core::fs::scan_local_directory(&path, hidden, request, &cancel, |event| {
-                    #[cfg(feature = "visual-test")]
+                    #[cfg(all(feature = "visual-test", target_os = "macos"))]
                     if matches!(event, aether_core::DirectoryEvent::Finished { .. }) {
                         crate::ui_test::responsiveness::scan_finished(request);
                     }
@@ -288,9 +288,9 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> bool {
         use aether_core::DirectoryEvent;
-        #[cfg(feature = "visual-test")]
+        #[cfg(all(feature = "visual-test", target_os = "macos"))]
         let delivery_started = std::time::Instant::now();
-        #[cfg(feature = "visual-test")]
+        #[cfg(all(feature = "visual-test", target_os = "macos"))]
         let mut delivered_entries = 0;
         let request = match &event {
             DirectoryEvent::Batch { request, .. }
@@ -312,12 +312,12 @@ impl Explorer {
         let pane = &mut tab.panes[pane_index];
         let read_finished = match event {
             DirectoryEvent::Batch { entries, .. } => {
-                #[cfg(feature = "visual-test")]
+                #[cfg(all(feature = "visual-test", target_os = "macos"))]
                 {
                     delivered_entries = entries.len();
                 }
                 let start = pane.entries.len();
-                #[cfg(feature = "visual-test")]
+                #[cfg(all(feature = "visual-test", target_os = "macos"))]
                 if Arc::strong_count(&pane.entries) > 1 {
                     crate::ui_test::responsiveness::shared_append(request, start);
                 }
@@ -374,7 +374,7 @@ impl Explorer {
             self.request_projection(request, ProjectionSource::StreamEnd, cx);
         }
         cx.notify();
-        #[cfg(feature = "visual-test")]
+        #[cfg(all(feature = "visual-test", target_os = "macos"))]
         crate::ui_test::responsiveness::record_directory_event(
             request,
             delivered_entries,
@@ -642,7 +642,7 @@ impl Explorer {
                         if finishes_read {
                             pane.restore_scroll_anchor();
                         }
-                        #[cfg(feature = "visual-test")]
+                        #[cfg(all(feature = "visual-test", target_os = "macos"))]
                         if finishes_read {
                             crate::ui_test::responsiveness::committed(
                                 key,

@@ -135,24 +135,54 @@ pub fn identity(file: &File) -> Result<ObjectIdentity> {
             Path::new("opened object"),
         ));
     }
+    let reparse_tag = if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        let mut tag = FILE_ATTRIBUTE_TAG_INFO::default();
+        if unsafe {
+            GetFileInformationByHandleEx(
+                handle(file),
+                FileAttributeTagInfo,
+                (&mut tag as *mut FILE_ATTRIBUTE_TAG_INFO).cast(),
+                std::mem::size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
+            )
+        } == 0
+        {
+            return Err(io(
+                std::io::Error::last_os_error(),
+                Path::new("opened reparse point"),
+            ));
+        }
+        Some(tag.ReparseTag)
+    } else {
+        None
+    };
     let timestamp = |time: FILETIME| {
         ticks(((time.dwHighDateTime as u64) << 32 | time.dwLowDateTime as u64) as i64)
     };
     Ok(ObjectIdentity {
         device: info.dwVolumeSerialNumber as u64,
         inode: (info.nFileIndexHigh as u64) << 32 | info.nFileIndexLow as u64,
-        kind: if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            FileKind::Symlink
-        } else if info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0 {
-            FileKind::Directory
-        } else {
-            FileKind::File
-        },
+        kind: file_kind(info.dwFileAttributes, reparse_tag),
         size_bytes: (info.nFileSizeHigh as u64) << 32 | info.nFileSizeLow as u64,
         modified: timestamp(info.ftLastWriteTime),
         changed: ticks(basic.ChangeTime),
         created: Some(timestamp(info.ftCreationTime)),
     })
+}
+const IO_REPARSE_TAG_MOUNT_POINT: u32 = 0xA0000003;
+const IO_REPARSE_TAG_SYMLINK: u32 = 0xA000000C;
+
+fn file_kind(attributes: u32, reparse_tag: Option<u32>) -> FileKind {
+    if attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        return match reparse_tag {
+            Some(IO_REPARSE_TAG_MOUNT_POINT) | Some(IO_REPARSE_TAG_SYMLINK) => FileKind::Symlink,
+            _ => FileKind::Other,
+        };
+    }
+    if attributes & FILE_ATTRIBUTE_DIRECTORY != 0 {
+        FileKind::Directory
+    } else {
+        FileKind::File
+    }
 }
 fn ticks(time: i64) -> Timestamp {
     Timestamp((time as i128 - 116_444_736_000_000_000) * 100)
@@ -258,4 +288,28 @@ pub fn create_symlink_with_kind(
         std::os::windows::fs::symlink_file(target, &path)
     })
     .map_err(|e| io(e, Path::new(name)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_symbolic_link_and_mount_point_reparse_tags_are_links() {
+        assert_eq!(
+            file_kind(FILE_ATTRIBUTE_REPARSE_POINT, Some(IO_REPARSE_TAG_SYMLINK)),
+            FileKind::Symlink
+        );
+        assert_eq!(
+            file_kind(
+                FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY,
+                Some(IO_REPARSE_TAG_MOUNT_POINT)
+            ),
+            FileKind::Symlink
+        );
+        assert_eq!(
+            file_kind(FILE_ATTRIBUTE_REPARSE_POINT, Some(0x9000001A)),
+            FileKind::Other
+        );
+    }
 }

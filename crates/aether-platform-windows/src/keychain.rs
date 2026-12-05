@@ -9,18 +9,25 @@ impl WindowsSecretStore {
         keyring::Entry::new(super::paths::APP_ID, &id.0).map_err(error)
     }
 }
-fn error(_: keyring::Error) -> AppError {
-    AppError::new(
-        AppErrorKind::Authentication,
-        "Windows Credential Manager operation failed",
-    )
+fn error(error: keyring::Error) -> AppError {
+    match error {
+        keyring::Error::NoStorageAccess(_) => AppError::new(
+            AppErrorKind::PermissionDenied,
+            "Windows Credential Manager is unavailable or access was denied",
+        ),
+        _ => AppError::new(
+            AppErrorKind::Internal,
+            "Windows Credential Manager operation failed",
+        ),
+    }
 }
 impl SecretStore for WindowsSecretStore {
     fn get(&self, id: &SecretId) -> Result<SecretRead> {
         match Self::entry(id)?.get_password() {
             Ok(value) => Ok(SecretRead::Available(SecretString::new(value))),
             Err(keyring::Error::NoEntry) => Ok(SecretRead::Missing),
-            Err(_) => Ok(SecretRead::LockedOrDenied),
+            Err(keyring::Error::NoStorageAccess(_)) => Ok(SecretRead::LockedOrDenied),
+            Err(cause) => Err(error(cause)),
         }
     }
     fn set(&self, id: &SecretId, value: &SecretString) -> Result<()> {

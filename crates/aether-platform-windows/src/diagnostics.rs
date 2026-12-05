@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs,
     io::Read,
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,6 +28,38 @@ struct Record {
 fn invalid() -> AppError {
     AppError::new(AppErrorKind::InvalidPath, "Invalid crash record")
 }
+fn replace_record(source: &Path, destination: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+
+    let source: Vec<_> = source.as_os_str().encode_wide().chain(Some(0)).collect();
+    let destination: Vec<_> = destination
+        .as_os_str()
+        .encode_wide()
+        .chain(Some(0))
+        .collect();
+    let replaced = unsafe {
+        windows_sys::Win32::Storage::FileSystem::MoveFileExW(
+            source.as_ptr(),
+            destination.as_ptr(),
+            windows_sys::Win32::Storage::FileSystem::MOVEFILE_REPLACE_EXISTING
+                | windows_sys::Win32::Storage::FileSystem::MOVEFILE_WRITE_THROUGH,
+        )
+    };
+    if replaced == 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}
+fn persist_record(logs: &Path, id: &str, bytes: &[u8]) -> std::io::Result<()> {
+    let temp = logs.join(format!(".panic-{id}.tmp"));
+    fs::write(&temp, bytes)?;
+    let result = replace_record(&temp, &logs.join("panic.log"));
+    if result.is_err() {
+        let _ = fs::remove_file(temp);
+    }
+    result
+}
 pub fn install_panic_hook(paths: &AppPaths) -> Result<()> {
     fs::create_dir_all(&paths.logs).map_err(|e| crate::io_error(e, &paths.logs))?;
     let paths = paths.clone();
@@ -49,11 +81,7 @@ pub fn install_panic_hook(paths: &AppPaths) -> Result<()> {
             column: location.map_or(0, |l| l.column()),
         };
         if let Ok(bytes) = serde_json::to_vec(&record) {
-            let temp = paths.logs.join(format!(".panic-{}.tmp", record.id));
-            if fs::write(&temp, bytes).is_ok() {
-                let _ = fs::rename(&temp, paths.logs.join("panic.log"));
-            }
-            let _ = fs::remove_file(temp);
+            let _ = persist_record(&paths.logs, &record.id, &bytes);
         }
     }));
     Ok(())
@@ -109,4 +137,20 @@ pub fn acknowledge_crash(paths: &AppPaths, record_id: &str) -> Result<()> {
 }
 pub fn latest_crash(paths: &AppPaths) -> Result<Option<PathBuf>> {
     Ok(read_latest_crash(paths)?.map(|notice| notice.path))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::persist_record;
+
+    #[test]
+    fn later_panic_record_replaces_the_previous_record() {
+        let temp = tempfile::tempdir().unwrap();
+        persist_record(temp.path(), "first", b"first record").unwrap();
+        persist_record(temp.path(), "second", b"second record").unwrap();
+        assert_eq!(
+            std::fs::read(temp.path().join("panic.log")).unwrap(),
+            b"second record"
+        );
+    }
 }

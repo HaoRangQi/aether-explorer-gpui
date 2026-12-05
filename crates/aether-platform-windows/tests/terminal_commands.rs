@@ -86,6 +86,19 @@ fn selected_script_is_invoked_as_a_single_quoted_literal() {
     );
 }
 
+#[cfg(windows)]
+#[test]
+fn selected_script_preserves_unpaired_utf16_path_units() {
+    use std::os::windows::ffi::OsStringExt;
+    let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&[
+        'C' as u16, ':' as u16, 0xD800, '.' as u16, 'p' as u16, 's' as u16, '1' as u16,
+    ]));
+
+    let command = commands::script_file_command(&path, None);
+    assert!(command.contains("0xD800"));
+    assert!(!command.contains('\u{FFFD}'));
+}
+
 #[test]
 fn placeholders_expand_to_environment_values_without_path_source() {
     assert_eq!(

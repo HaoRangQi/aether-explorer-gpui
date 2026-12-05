@@ -56,14 +56,14 @@ pub(super) fn category_content(
     });
     let (offset, opacity, running) =
         state.update(cx, |state, cx| state.sample(section, window, cx));
-    #[cfg(feature = "visual-test")]
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
     crate::ui_test::SETTINGS_MOTION.with(|all| {
         all.borrow_mut().insert(
             window.window_handle().window_id(),
             (section, offset, opacity, running),
         );
     });
-    #[cfg(not(feature = "visual-test"))]
+    #[cfg(not(all(feature = "visual-test", target_os = "macos")))]
     let _ = running;
     content
         .relative()

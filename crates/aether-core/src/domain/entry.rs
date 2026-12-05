@@ -131,14 +131,23 @@ pub struct FileEntry {
 }
 impl FileEntry {
     pub fn from_path(path: &Path) -> Result<Self> {
+        #[cfg(unix)]
         let meta = std::fs::symlink_metadata(path).map_err(|e| AppError::from_io(&e, path))?;
         #[cfg(unix)]
         let identity = ObjectIdentity::from_metadata(&meta);
         #[cfg(windows)]
-        let identity = ObjectIdentity::read(path)?;
+        let (meta, identity) = {
+            let file = crate::fs::windows::open_object(path, false)?;
+            let meta = file
+                .metadata()
+                .map_err(|error| AppError::from_io(&error, path))?;
+            let identity = ObjectIdentity::from_file(&file)?;
+            (meta, identity)
+        };
         let name = path.file_name().unwrap_or(path.as_os_str()).to_owned();
         // Navigation follows a user-selected link; the identity always describes the link itself.
-        let is_dir = meta.is_dir() || (meta.file_type().is_symlink() && path.is_dir());
+        let is_symlink = identity.kind == FileKind::Symlink;
+        let is_dir = meta.is_dir() || (is_symlink && path.is_dir());
         Ok(Self {
             key: EntryKey(Location::Local(path.to_owned())),
             path: path.to_owned(),
@@ -146,7 +155,7 @@ impl FileEntry {
             name,
             kind: identity.kind,
             is_dir,
-            is_symlink: meta.file_type().is_symlink(),
+            is_symlink,
             size_bytes: (!is_dir).then_some(meta.len()),
             allocated_bytes: (!is_dir).then(|| crate::os::allocated_bytes(&meta)),
             modified: Some(identity.modified),

@@ -516,13 +516,13 @@ impl Explorer {
                 })
                 .and_then(|result| result);
             let _ = this.update(cx, |this, cx| {
-                #[cfg(feature = "visual-test")]
+                #[cfg(all(feature = "visual-test", target_os = "macos"))]
                 let job_started = std::time::Instant::now();
-                #[cfg(feature = "visual-test")]
+                #[cfg(all(feature = "visual-test", target_os = "macos"))]
                 let job_name = std::any::type_name_of_val(&done);
                 done(this, result.map_err(crate::i18n::display_error), cx);
                 // 包含回调参数和捕获的析构，避免只计追加而遗漏旧投影释放。
-                #[cfg(feature = "visual-test")]
+                #[cfg(all(feature = "visual-test", target_os = "macos"))]
                 crate::ui_test::responsiveness::foreground_job(job_name, job_started);
                 cx.notify();
             });
@@ -1212,7 +1212,7 @@ pub(crate) fn create_window(
     show: bool,
     cx: &mut App,
 ) -> anyhow::Result<(AnyWindowHandle, Entity<Explorer>)> {
-    #[cfg(feature = "visual-test")]
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
     if placement.is_some()
         && crate::ui_test::is_running_smoke()
         && crate::ui_test::FAIL_NEXT_TAB_WINDOW.with(|flag| flag.replace(false))

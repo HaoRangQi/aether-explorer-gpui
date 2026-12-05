@@ -170,7 +170,13 @@ impl ThumbnailService {
         let mut reader = image::ImageReader::new(Cursor::new(bytes))
             .with_guessed_format()
             .map_err(|_| invalid("Unknown wallpaper format"))?;
-        reader.limits(image::Limits::default());
+        // Strict dimensions cap decoded RGBA pixels at 64 MiB; max_alloc is an
+        // additional best-effort guard for decoder-specific intermediate buffers.
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(4096);
+        limits.max_image_height = Some(4096);
+        limits.max_alloc = Some(64 * 1024 * 1024);
+        reader.limits(limits);
         let image = reader
             .decode()
             .map_err(|_| invalid("Cannot decode wallpaper"))?
@@ -205,27 +211,48 @@ impl ThumbnailService {
         let temp = self.0.cache.join(format!(".{}.tmp", uuid::Uuid::new_v4()));
         let result = (|| {
             fs::write(&temp, bytes)?;
-            fs::rename(&temp, output)
+            let source = crate::wide::wide(&temp);
+            let destination = crate::wide::wide(output);
+            let replaced = unsafe {
+                windows_sys::Win32::Storage::FileSystem::MoveFileExW(
+                    source.as_ptr(),
+                    destination.as_ptr(),
+                    windows_sys::Win32::Storage::FileSystem::MOVEFILE_REPLACE_EXISTING
+                        | windows_sys::Win32::Storage::FileSystem::MOVEFILE_WRITE_THROUGH,
+                )
+            };
+            if replaced == 0 {
+                Err(std::io::Error::last_os_error())
+            } else {
+                Ok(())
+            }
         })();
         let _ = fs::remove_file(&temp);
         result.map_err(|e| crate::io_error(e, output))?;
         // 缓存有界，清理最老的完成项，不触碰其他服务的文件。
-        let mut entries: Vec<_> = fs::read_dir(&self.0.cache)
-            .map_err(|e| crate::io_error(e, &self.0.cache))?
-            .filter_map(|entry| entry.ok())
-            .filter(|entry| {
-                let name = entry.file_name();
-                let name = name.to_string_lossy();
-                (name.starts_with("thumb-") || name.starts_with("wall-")) && name.ends_with(".png")
-            })
-            .filter_map(|entry| {
-                entry
-                    .metadata()
-                    .ok()
-                    .filter(|m| m.is_file())
-                    .map(|m| (m.modified().ok(), m.len(), entry.path()))
-            })
-            .collect();
+        let mut entries = Vec::new();
+        for item in fs::read_dir(&self.0.cache).map_err(|e| crate::io_error(e, &self.0.cache))? {
+            let entry = item.map_err(|e| crate::io_error(e, &self.0.cache))?;
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if !(name.starts_with("thumb-") || name.starts_with("wall-")) || !name.ends_with(".png")
+            {
+                continue;
+            }
+            let file_type = entry
+                .file_type()
+                .map_err(|e| crate::io_error(e, &entry.path()))?;
+            if !file_type.is_file() {
+                continue;
+            }
+            let metadata = entry
+                .metadata()
+                .map_err(|e| crate::io_error(e, &entry.path()))?;
+            let modified = metadata
+                .modified()
+                .map_err(|e| crate::io_error(e, &entry.path()))?;
+            entries.push((modified, metadata.len(), entry.path()));
+        }
         entries.sort_by_key(|entry| entry.0);
         let mut total: u64 = entries.iter().map(|entry| entry.1).sum();
         let mut count = entries.len();
@@ -233,7 +260,8 @@ impl ThumbnailService {
             if count <= 512 && total <= 128 * 1024 * 1024 {
                 break;
             }
-            if path != output && fs::remove_file(path).is_ok() {
+            if path != output {
+                fs::remove_file(&path).map_err(|e| crate::io_error(e, &path))?;
                 total -= size;
                 count -= 1;
             }

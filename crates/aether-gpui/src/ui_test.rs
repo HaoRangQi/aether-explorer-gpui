@@ -3,16 +3,23 @@
 use gpui_kit::*;
 
 pub fn is_running_smoke() -> bool {
-    cfg!(feature = "visual-test")
-        && std::env::args_os().any(|argument| argument == "--ui-smoke")
-        && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("duplicate-tab")
-        && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("ai-settings" | "ai-settings-reload"))
-        // This scenario exercises the production AppKit tracking and hit-test path.
-        && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "native-experience" | "dialog-history" | "permanent-delete" | "home" | "grid-media" | "preview" | "list-columns" | "list-columns-reload" | "settings-density" | "global-types" | "directory-responsiveness" | "closed-tabs" | "native-share" | "md3-settings" | "settings-controls" | "settings-customization" | "settings-customization-reload" | "terminal-scripts" | "terminal-scripts-reload"))
+    #[cfg(target_os = "macos")]
+    {
+        cfg!(feature = "visual-test")
+            && std::env::args_os().any(|argument| argument == "--ui-smoke")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("duplicate-tab")
+            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("ai-settings" | "ai-settings-reload"))
+            // This scenario exercises the production AppKit tracking and hit-test path.
+            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "native-experience" | "dialog-history" | "permanent-delete" | "home" | "grid-media" | "preview" | "list-columns" | "list-columns-reload" | "settings-density" | "global-types" | "directory-responsiveness" | "closed-tabs" | "native-share" | "md3-settings" | "settings-controls" | "settings-customization" | "settings-customization-reload" | "terminal-scripts" | "terminal-scripts-reload"))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
 }
 
 pub fn probe(id: impl Into<ElementId>, element: impl IntoElement) -> AnyElement {
-    #[cfg(feature = "visual-test")]
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
     {
         Probe {
             id: id.into(),
@@ -20,14 +27,14 @@ pub fn probe(id: impl Into<ElementId>, element: impl IntoElement) -> AnyElement 
         }
         .into_any_element()
     }
-    #[cfg(not(feature = "visual-test"))]
+    #[cfg(not(all(feature = "visual-test", target_os = "macos")))]
     {
         let _ = id;
         element.into_any_element()
     }
 }
 
-#[cfg(feature = "visual-test")]
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
 thread_local! {
     static BOUNDS: std::cell::RefCell<std::collections::HashMap<(WindowId, ElementId), Bounds<Pixels>>> = Default::default();
     pub(crate) static SIDEBAR_MOTION: std::cell::RefCell<Vec<(f32, f32)>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -37,13 +44,13 @@ thread_local! {
     pub(crate) static SETTINGS_MOTION: std::cell::RefCell<std::collections::HashMap<WindowId, (usize, f32, f32, bool)>> = Default::default();
 }
 
-#[cfg(feature = "visual-test")]
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
 struct Probe {
     id: ElementId,
     element: AnyElement,
 }
 
-#[cfg(feature = "visual-test")]
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
 impl Element for Probe {
     type RequestLayoutState = ();
     type PrepaintState = ();
@@ -93,11 +100,17 @@ impl Element for Probe {
     }
 }
 
-#[cfg(feature = "visual-test")]
+// The current interactive runner drives AppKit-native menus, dialogs and input.
+// Keep its full suite on macOS; Windows has an explicit unsupported runner so a
+// requested smoke run fails rather than reporting a false pass.
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+pub mod runner;
+#[cfg(all(feature = "visual-test", windows))]
+#[path = "ui_test/runner_windows.rs"]
 pub mod runner;
 
-#[cfg(feature = "visual-test")]
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
 pub(crate) mod responsiveness;
 
-#[cfg(feature = "ui-profiler")]
+#[cfg(all(feature = "ui-profiler", target_os = "macos"))]
 pub(crate) mod phase_timing;

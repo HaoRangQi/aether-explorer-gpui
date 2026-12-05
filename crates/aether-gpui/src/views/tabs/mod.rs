@@ -49,7 +49,7 @@ pub(crate) struct DragSession {
     target_lost: bool,
 }
 
-#[cfg(feature = "visual-test")]
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
 impl Explorer {
     pub(crate) fn new_tab_generation_for_test(&self) -> u64 {
         self.tab_ui.new_tab_generation
