@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "5d1e157"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/impact-statement-draft.json",
+  "compatPlan": "保留现有侧栏v1配置、原窗口和用户数据；旧Windows任务继续暂停",
+  "retirementPlan": "撤回过早确定的通用UI树建议；迁出旧实现的退役条件写入主报告，尚未执行迁移",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/evidence-bundle-draft-documentation.json",
+    "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/evidence-bundle-draft-report-delivery.json",
+    "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/evidence-bundle-draft-research.json"
+  ]
+}

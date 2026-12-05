@@ -372,3 +372,18 @@
 | 2026-12-05 | evidence | docs/evidence/active-tasks-history.md | 任务面板、停止清理、磁盘恢复和历史删除验收 |
 | 2026-12-05 | decision | docs/aegis/adr/implemented/architecture/2026-12-05-sidebar-layout-plugins.md | 声明式侧栏包、安装来源与原 Store 配置合同 |
 | 2026-12-05 | evidence | docs/evidence/sidebar-plugins.md | 官方／我的分类与侧栏插件实际交互验收 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/10-intent.md | 插件体系的架构复审 intent |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/20-checkpoint.md | 插件体系的架构复审 checkpoint |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/90-evidence.md | 插件体系的架构复审 evidence |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/99-reflection.md | 插件体系的架构复审 reflection |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/task-intent-draft.json | 插件体系的架构复审 task intent draft |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/baseline-read-set-hint.json | 插件体系的架构复审 baseline read-set hint |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/impact-statement-draft.json | 插件体系的架构复审 impact statement draft |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/todo-checkpoint-draft.json | 插件体系的架构复审 todo checkpoint draft |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/drift-check-draft.json | 插件体系的架构复审 drift check draft |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/resume-state-hint.json | 2026-12-05-plugin-architecture-reassessment resume state hint |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/evidence-bundle-draft-research.json | 2026-12-05-plugin-architecture-reassessment evidence research |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/evidence-bundle-draft-report-delivery.json | 2026-12-05-plugin-architecture-reassessment evidence report-delivery |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/gate-input-pack.json | 2026-12-05-plugin-architecture-reassessment gate input pack |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/proof-bundle.md | 2026-12-05-plugin-architecture-reassessment proof bundle |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-plugin-architecture-reassessment/evidence-bundle-draft-documentation.json | 2026-12-05-plugin-architecture-reassessment evidence documentation |

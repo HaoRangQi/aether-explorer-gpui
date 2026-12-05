@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-05-plugin-architecture-reassessment",
+  "taskIntentRef": "docs/aegis/work/2026-12-05-plugin-architecture-reassessment/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "5d1e157"
+  ],
+  "scopeStatus": "只修订研究、指南与工作记录",
+  "compatStatus": "现有侧栏v1、生产代码、运行窗口和用户配置均未变更",
+  "retirementStatus": "撤回过早确定的通用UI树建议；迁出旧实现的退役条件写入主报告，尚未执行迁移",
+  "newRiskSignals": [
+    "运行时成本、跨平台富UI、复杂取消和数据回退须在E1-E3中验证，不阻断本轮研究交付"
+  ],
+  "decision": "continue"
+}

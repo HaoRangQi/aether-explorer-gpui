@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "5d1e157",
+    "DESIGN.md",
+    "docs/research/2026-12-05-plugin-architecture.md",
+    "docs/plugins/README.md"
+  ],
+  "whyRelevant": "Baseline read-set requires agent review.",
+  "missingAuthority": []
+}

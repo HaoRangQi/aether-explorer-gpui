@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "research",
+  "type": "source-review",
+  "source": "docs/research/2026-12-05-plugin-architecture.md",
+  "summary": "已核对基线源码、14份官方正文；分开运行时/隔离/UI/分发，形成六场景推演、E1-E3实验及失败时决定。非运行原型证据。",
+  "verifier": "root"
+}

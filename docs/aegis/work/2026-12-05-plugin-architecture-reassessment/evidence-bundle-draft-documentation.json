@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "documentation",
+  "type": "verification",
+  "source": "python3 -B scripts/check-docs.py; git diff --cached --check; aegis-workspace.py bundle/check",
+  "summary": "文档链接、证据清单和Aegis索引检查通过；staged diff无空白错误；workspace check通过。纯文档变更，无产品构建或运行时测试。",
+  "verifier": "root"
+}
