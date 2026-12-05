@@ -87,7 +87,11 @@ impl Explorer {
             .flex_shrink_0()
             .border_l_1()
             .border_color(theme::tokens().divider)
-            .bg(theme::tokens().panel)
+            .bg(if self.panel_background().a < 1.0 {
+                rgba(0)
+            } else {
+                self.panel_background()
+            })
             .flex()
             .flex_col()
             .child(

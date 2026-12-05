@@ -22,7 +22,7 @@ pub(super) const COLOR_ROLES: &[&str] = &[
 
 impl Explorer {
     /// Validate the complete change before any persistence or appearance effect.
-    fn preference_batch(&mut self, updates: Vec<(&str, Value)>, cx: &mut Context<Self>) {
+    pub(super) fn preference_batch(&mut self, updates: Vec<(&str, Value)>, cx: &mut Context<Self>) {
         let mut next = self.settings.clone();
         for (key, value) in &updates {
             next.values.insert((*key).into(), value.clone());

@@ -325,8 +325,14 @@ impl Explorer {
     }
     pub fn workspace_background(&self) -> Rgba {
         let decision = self.glass_decision();
+        if !self.transparent_surfaces_allowed()
+            || (decision.effective == GlassBackend::Solid
+                && decision.requested != GlassBackend::Solid)
+        {
+            return theme::surface().alpha(1.0);
+        }
         let alpha = if decision.effective == GlassBackend::Native {
-            self.settings.number("transparency") as f32 / 100.
+            theme::transparency::surface_opacity(&self.settings, "colorAppBg") as f32 / 100.
         } else if decision.requested == GlassBackend::Solid
             && self.assets.wallpaper.is_some()
             && !self.assets.glass_policy.reduce_transparency
@@ -337,6 +343,19 @@ impl Explorer {
             1.
         };
         theme::surface().opacity(alpha)
+    }
+    pub(crate) fn transparent_surfaces_allowed(&self) -> bool {
+        !self.assets.glass_policy.reduce_transparency && !self.assets.glass_policy.increase_contrast
+    }
+    pub(crate) fn panel_background(&self) -> Rgba {
+        if self.transparent_surfaces_allowed() {
+            theme::tokens().panel
+        } else {
+            theme::tokens().panel.alpha(1.0)
+        }
+    }
+    pub(crate) fn panel_overlay(&self, color: Rgba) -> Rgba {
+        color.opacity(self.panel_background().a)
     }
     pub fn workspace_fill(&self) -> Background {
         let base = self.workspace_background();

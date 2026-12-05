@@ -74,7 +74,11 @@ Miller 分栏边界提供可拖动的 9dp 命中带，拖动实时预览共同�
 
 系统Reduce Motion由平台桥接到GPUI，空间变形直接到达目标，等待状态保持可辨识的静帧。大量文件行不逐行播放入场动画。文件扫描、排序、缩略图、壁纸与网络任务都在后台执行，动画不能占有文件I/O执行权。
 
-可选 Liquid Glass 只作用于侧边栏、工具栏和活动标签，默认关闭。原生材质与应用壁纸折射互斥；Windows 默认壁纸来源，系统原生 Liquid Glass 不支持时明确提示。壁纸折射只消费应用已有 PNG，与根底布同源；每窗 GlassState 统一调度后台光学和 UI 纹理生命周期，CPU 上限 128 MiB、软截止 250 ms。Settings 继续拥有来源、0–100 折射范围和表面不透明度，100% 保持不透明；减少透明度、高对比度、图像失败或可读性不足时回到实体材质。详见[玻璃移植决定](docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md)；原始研究和全部源提交见[归档入口](docs/research/liquid-glass/archive/README.md)。
+可选 Liquid Glass 默认关闭，原生材质与应用壁纸折射互斥；Windows 默认壁纸来源，系统原生 Liquid Glass 不支持时明确提示。壁纸折射只消费应用已有 PNG，与根底布同源；每窗 GlassState 统一调度后台光学和 UI 纹理生命周期，CPU 上限 128 MiB、软截止 250 ms。Settings 继续拥有来源、0–100 折射范围和表面不透明度；0% 不添加着色，100% 不透明。侧边栏、工具栏和活动标签共用既有三个槽，文件面板颜色半透明时，中部槽覆盖整个面板，不新增调度器。macOS 原生采用 Clear 材质。减少透明度、高对比度和图像失败回到实体材质；自动增强文字对比度为显式选项，默认关闭，开启后允许增加壁纸底色。详见[玻璃移植决定](docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md)；原始研究和全部源提交见[归档入口](docs/research/liquid-glass/archive/README.md)。
+
+<spec-entry category="arch" keywords="appearance,rgba,opacity,glass" date="2026-12-05" source="用户透明度追加要求；crates/aether-gpui/src/theme/transparency.rs；docs/aegis/plans/2026-12-05-appearance-transparency.md">
+15 项高级颜色沿用既有字段，接受 #RRGGBB 和 #RRGGBBAA，强调色 seed 保持六位。颜色编辑器直接复用 ColorPickerState 的四个滑块；背景有不透明、透明玻璃、全透明快捷入口。透明玻璃将所选颜色设为 16% 不透明度，启用现有玻璃源并清除根底色；数值可继续调整。null 同时恢复主题颜色和不透明度，配色库及公开导入导出保留 alpha。文件区同一底色只绘制一次，普通列表行和详情不重复覆盖，列头及交替行跟随面板不透明度。
+</spec-entry>
 
 圆角28工作区、16小面板、胶囊及可变形按钮；主信息14、辅助12，中文字体使用系统字体与真实Material字体覆盖。初始1200×800，最小900×600；侧栏与检查器可折叠，搜索和路径需要给文件内容留足空间。
 

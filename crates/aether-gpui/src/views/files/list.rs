@@ -256,7 +256,7 @@ impl Explorer {
             .text_size(theme::text_size(14. * zoom.max(1.)))
             .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
             .text_color(theme::tokens().text)
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+            .bg(self.panel_overlay(color(ColorRole::SURFACE_CONTAINER_LOW)))
             .border_b_1()
             .border_color(color(ColorRole::OUTLINE_VARIANT).opacity(0.3));
         if self.settings.bool("listCheckboxes") {
@@ -391,7 +391,7 @@ impl Explorer {
                     .px_5()
                     .flex()
                     .items_center()
-                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                    .bg(self.panel_overlay(color(ColorRole::SURFACE_CONTAINER_LOW)))
                     .text_size(theme::text_size(12. * metadata_zoom))
                     .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                     .child(title.clone())
@@ -500,9 +500,9 @@ impl Explorer {
             .bg(if selected {
                 theme::tokens().selected_bg
             } else if alternate {
-                color(ColorRole::SURFACE_CONTAINER_LOW)
+                self.panel_overlay(color(ColorRole::SURFACE_CONTAINER_LOW))
             } else {
-                theme::tokens().panel
+                gpui_kit::rgba(0)
             })
             .hover(|s| {
                 s.bg(theme::tokens().hover_bg)

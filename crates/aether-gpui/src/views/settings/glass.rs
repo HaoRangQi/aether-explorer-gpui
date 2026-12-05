@@ -65,7 +65,7 @@ impl Explorer {
             .child(self.setting_switch(
                 "enableLiquidGlass",
                 "Liquid Glass",
-                "为导航表面启用原生玻璃或壁纸折射",
+                "为透明背景启用原生玻璃或壁纸折射",
                 cx,
             ))
             .child(
@@ -113,8 +113,9 @@ impl Explorer {
             )));
         }
         controls = controls.child(Self::settings_connected_rows().child(self.setting_slider("transparency", "表面不透明度", window, cx)))
+            .child(self.setting_switch("liquidGlassAutoContrast", "自动增强文字对比度", "需要时增加壁纸玻璃底色，提高文字可读性", cx))
             .child(div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t("不透明度越低，折射越明显；100% 保持不透明。壁纸玻璃仅使用应用壁纸。", "Lower opacity reveals more refraction; 100% stays opaque. Wallpaper glass uses only the app wallpaper.")));
+                .child(self.t("0% 不添加底色，100% 不透明。文件区等背景可在高级颜色中单独调整。", "0% adds no tint; 100% is opaque. Adjust individual backgrounds in Advanced colors.")));
         controls.into_any_element()
     }
 }

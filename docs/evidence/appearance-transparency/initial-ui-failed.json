@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "elapsed_ms": 30428,
+  "fixture": "/tmp/aether-transparency-profile/interaction-1796456360516",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "background-glass-preset-enables-shared-material-and-saves-alpha",
+    "alpha-slider-keyboard-and-hsl-edits-round-trip-without-alpha-loss",
+    "zero-opacity-file-panel-reveals-wallpaper-without-duplicate-fills"
+  ],
+  "error": "theme reset did not restore the opaque default"
+}

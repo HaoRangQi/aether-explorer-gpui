@@ -1,0 +1,103 @@
+AETHER_GLASS_STAGE generation=2 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=2 stage=decoded elapsed_ms=24
+AETHER_GLASS_STAGE generation=2 stage=backdrop elapsed_ms=64
+AETHER_GLASS_STAGE generation=2 stage=fields elapsed_ms=111
+AETHER_GLASS_STAGE generation=2 stage=root-bgra elapsed_ms=128
+AETHER_GLASS_STAGE generation=2 stage=slot-0-candidate-0 elapsed_ms=128
+AETHER_GLASS_STAGE generation=2 stage=slot-0-sampled-0 elapsed_ms=139
+AETHER_GLASS_STAGE generation=2 stage=slot-0-contrasts-0 elapsed_ms=139
+AETHER_GLASS_STAGE generation=2 stage=slot-1-candidate-0 elapsed_ms=140
+AETHER_GLASS_STAGE generation=2 stage=slot-1-sampled-0 elapsed_ms=149
+AETHER_GLASS_STAGE generation=2 stage=slot-1-contrasts-0 elapsed_ms=150
+AETHER_GLASS_STAGE generation=2 stage=slot-2-candidate-0 elapsed_ms=150
+AETHER_GLASS_STAGE generation=2 stage=slot-2-sampled-0 elapsed_ms=150
+AETHER_GLASS_STAGE generation=2 stage=slot-2-contrasts-0 elapsed_ms=150
+AETHER_GLASS_WORK_CPU generation=2 queue_ms=0 run_ms=149
+AETHER_GLASS_WORK generation=2 frames=[(1200, 820), (216, 762), (953, 117), (220, 34)] elapsed_ms=155
+AETHER_GLASS_STAGE generation=3 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=3 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=3 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=3 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=3 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=3 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=3 frames=[(1200, 820)] elapsed_ms=59
+AETHER_GLASS_STAGE generation=4 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=4 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=4 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=4 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=4 stage=root-bgra elapsed_ms=2
+AETHER_GLASS_WORK_CPU generation=4 queue_ms=0 run_ms=2
+AETHER_GLASS_WORK generation=4 frames=[(1200, 820)] elapsed_ms=39
+AETHER_GLASS_STAGE generation=5 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=5 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=5 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=5 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=5 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=5 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=5 frames=[(1200, 820)] elapsed_ms=29
+AETHER_GLASS_STAGE generation=6 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=6 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=6 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=6 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=6 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=6 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=6 frames=[(1200, 820)] elapsed_ms=217
+AETHER_GLASS_STAGE generation=9 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=9 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=9 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=9 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=9 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=9 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=9 frames=[(1200, 820)] elapsed_ms=161
+AETHER_GLASS_STAGE generation=10 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=10 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=10 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=10 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=10 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=10 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=10 frames=[(1200, 820)] elapsed_ms=34
+AETHER_GLASS_STAGE generation=11 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=11 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=11 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=11 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=11 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=11 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=11 frames=[(1200, 820)] elapsed_ms=34
+AETHER_GLASS_STAGE generation=12 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=12 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=12 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=12 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=12 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=12 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=12 frames=[(1200, 820)] elapsed_ms=32
+AETHER_GLASS_STAGE generation=13 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=13 stage=decoded elapsed_ms=1
+AETHER_GLASS_STAGE generation=13 stage=backdrop elapsed_ms=1
+AETHER_GLASS_STAGE generation=13 stage=fields elapsed_ms=80
+AETHER_GLASS_STAGE generation=13 stage=root-bgra elapsed_ms=81
+AETHER_GLASS_STAGE generation=13 stage=slot-0-candidate-0 elapsed_ms=81
+AETHER_GLASS_STAGE generation=13 stage=slot-0-sampled-0 elapsed_ms=88
+AETHER_GLASS_STAGE generation=13 stage=slot-0-contrasts-0 elapsed_ms=88
+AETHER_GLASS_STAGE generation=13 stage=slot-1-candidate-0 elapsed_ms=89
+AETHER_GLASS_STAGE generation=13 stage=slot-1-sampled-0 elapsed_ms=132
+AETHER_GLASS_STAGE generation=13 stage=slot-1-contrasts-0 elapsed_ms=132
+AETHER_GLASS_STAGE generation=13 stage=slot-2-candidate-0 elapsed_ms=133
+AETHER_GLASS_STAGE generation=13 stage=slot-2-sampled-0 elapsed_ms=134
+AETHER_GLASS_STAGE generation=13 stage=slot-2-contrasts-0 elapsed_ms=134
+AETHER_GLASS_WORK_CPU generation=13 queue_ms=0 run_ms=133
+AETHER_GLASS_WORK generation=13 frames=[(1200, 820), (216, 762), (953, 762), (220, 34)] elapsed_ms=160
+AETHER_GLASS_STAGE generation=14 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=14 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=14 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=14 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=14 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=14 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=14 frames=[(1200, 820)] elapsed_ms=25
+AETHER_GLASS_STAGE generation=15 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=15 stage=decoded elapsed_ms=0
+AETHER_GLASS_STAGE generation=15 stage=backdrop elapsed_ms=0
+AETHER_GLASS_STAGE generation=15 stage=fields elapsed_ms=0
+AETHER_GLASS_STAGE generation=15 stage=root-bgra elapsed_ms=1
+AETHER_GLASS_WORK_CPU generation=15 queue_ms=0 run_ms=1
+AETHER_GLASS_WORK generation=15 frames=[(1200, 820)] elapsed_ms=26
+AETHER_UI_SMOKE PASS /tmp/aether-transparency-ui-r2/report.json

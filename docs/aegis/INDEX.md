@@ -4,6 +4,8 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-05 | plan | docs/aegis/plans/2026-12-05-appearance-transparency.md | 全局零底色与高级颜色独立透明度 |
+| 2026-12-05 | evidence | docs/evidence/appearance-transparency.md | 透明文件区、颜色保存与原生玻璃验收 |
 | 2026-12-05 | review | docs/aegis/reviews/2026-12-05-windows-commit-review.md | 既有 Windows 审查记录（后续任务暂停） |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-folder-size.md | 文件夹快速估算与详情精确统计 |
 | 2026-12-05 | work | docs/aegis/work/2026-12-05-folder-size/10-intent.md | 目录大小修复意图与范围 |

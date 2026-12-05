@@ -1,22 +1,13 @@
 use super::*;
+use crate::theme::{color_hex, parse_rgba};
 use gpui_kit::base::{ColorPickerState, slider::SliderEvent};
+mod presets;
 
 struct SettingColorState {
     picker: Entity<ColorPickerState>,
     source: String,
     interacting: bool,
     _subscriptions: Vec<Subscription>,
-}
-
-fn color_hex(value: impl Into<Rgba>) -> String {
-    let value = value.into();
-    let channel = |value: f32| (value.clamp(0., 1.) * 255.).round() as u8;
-    format!(
-        "#{:02X}{:02X}{:02X}",
-        channel(value.r),
-        channel(value.g),
-        channel(value.b),
-    )
 }
 
 impl Explorer {
@@ -52,8 +43,7 @@ impl Explorer {
             .values
             .get(key)
             .and_then(Value::as_str)
-            .and_then(theme::parse_hex)
-            .map(rgb)
+            .and_then(parse_rgba)
             .unwrap_or(value);
         let source = color_hex(value);
         let explorer = cx.entity().downgrade();
@@ -64,35 +54,44 @@ impl Explorer {
                 let picker = cx.new(|cx| ColorPickerState::new(window, cx).default_value(value));
                 picker.update(cx, |picker, cx| picker.sync_pending_value(window, cx));
                 let sliders = picker.read(cx).sliders().clone();
-                let subscriptions = [sliders.hue(), sliders.saturation(), sliders.lightness()]
-                    .into_iter()
-                    .map(|slider| {
-                        let explorer = explorer.clone();
-                        cx.subscribe_in(slider, window, move |this, _, event, _, cx| {
-                            match event {
-                                SliderEvent::Change(_) => this.interacting = true,
-                                SliderEvent::Release(_) => {
-                                    this.interacting = false;
-                                    let sliders = this.picker.read(cx).sliders();
-                                    let color = hsla(
-                                        sliders.hue().read(cx).value().start(),
-                                        sliders.saturation().read(cx).value().start(),
-                                        sliders.lightness().read(cx).value().start(),
-                                        1.,
-                                    );
-                                    let hex = color_hex(color);
-                                    this.source = hex.clone();
-                                    let _ = explorer.update(cx, |this, cx| {
-                                        if this.settings.string(key) != hex {
-                                            this.set_setting(key, hex.into(), cx);
-                                        }
-                                    });
-                                }
+                let subscriptions = [
+                    sliders.hue(),
+                    sliders.saturation(),
+                    sliders.lightness(),
+                    sliders.alpha(),
+                ]
+                .into_iter()
+                .map(|slider| {
+                    let explorer = explorer.clone();
+                    cx.subscribe_in(slider, window, move |this, _, event, _, cx| {
+                        match event {
+                            SliderEvent::Change(_) => this.interacting = true,
+                            SliderEvent::Release(_) => {
+                                this.interacting = false;
+                                let sliders = this.picker.read(cx).sliders();
+                                let color = hsla(
+                                    sliders.hue().read(cx).value().start(),
+                                    sliders.saturation().read(cx).value().start(),
+                                    sliders.lightness().read(cx).value().start(),
+                                    if key == "accentColor" {
+                                        1.
+                                    } else {
+                                        sliders.alpha().read(cx).value().start()
+                                    },
+                                );
+                                let hex = color_hex(color);
+                                this.source = hex.clone();
+                                let _ = explorer.update(cx, |this, cx| {
+                                    if this.settings.string(key) != hex {
+                                        this.set_setting(key, hex.into(), cx);
+                                    }
+                                });
                             }
-                            cx.notify();
-                        })
+                        }
+                        cx.notify();
                     })
-                    .collect();
+                })
+                .collect();
                 SettingColorState {
                     picker,
                     source: source.clone(),
@@ -151,15 +150,7 @@ impl Explorer {
                             .justify_start()
                             .gap_2()
                             .accessibility_label(format!("{label} · {hex}"))
-                            .child(
-                                div()
-                                    .size(px(26.))
-                                    .flex_shrink_0()
-                                    .rounded_full()
-                                    .border_1()
-                                    .border_color(color(ColorRole::OUTLINE_VARIANT))
-                                    .bg(displayed),
-                            )
+                            .child(presets::swatch(displayed.into()))
                             .child(
                                 div()
                                     .flex_1()
@@ -229,11 +220,18 @@ impl Explorer {
         if open {
             let sliders = picker.read(cx).sliders().clone();
             let mut controls = div().min_w_0().px_2().pb_3().flex().flex_col().gap_3();
+            if key != "accentColor" {
+                controls = controls.child(self.color_surface_presets(key, displayed.into(), cx));
+            }
             for (name, zh, en, slider) in [
+                ("alpha", "不透明度", "Opacity", sliders.alpha()),
                 ("hue", "色相", "Hue", sliders.hue()),
                 ("saturation", "饱和度", "Saturation", sliders.saturation()),
                 ("lightness", "明度", "Lightness", sliders.lightness()),
             ] {
+                if key == "accentColor" && name == "alpha" {
+                    continue;
+                }
                 let hue = name == "hue";
                 let format_value = move |value: f32| -> SharedString {
                     if hue {

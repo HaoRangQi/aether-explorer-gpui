@@ -313,7 +313,7 @@ impl Render for Explorer {
                 self.assets
                     .wallpaper
                     .clone()
-                    .filter(|_| !self.wallpaper_glass_mode()),
+                    .filter(|_| self.glass_decision().requested == glass::GlassBackend::Solid),
                 |d, path| {
                     d.child(
                         img(path)
@@ -364,7 +364,7 @@ impl Render for Explorer {
                             )
                             .when(
                                 !self.wallpaper_glass_mode() || self.page != Page::Files,
-                                |d| d.bg(crate::theme::tokens().panel),
+                                |d| d.bg(self.panel_background()),
                             )
                             .when(self.page == Page::Files, |d| {
                                 d.child(self.render_toolbar(window, cx))
@@ -376,10 +376,6 @@ impl Render for Explorer {
                                     .flex_col()
                                     .flex_1()
                                     .min_h_0()
-                                    .when(
-                                        self.wallpaper_glass_mode() && self.page == Page::Files,
-                                        |d| d.bg(crate::theme::tokens().panel),
-                                    )
                                     .child(content)
                                     .children(self.render_notice(cx)),
                             )

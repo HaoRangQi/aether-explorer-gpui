@@ -10,6 +10,8 @@ use gpui_kit_material::{
 };
 use std::cell::{Cell, RefCell};
 pub(crate) mod glass;
+pub(crate) mod transparency;
+pub use transparency::{color_hex, parse_rgba};
 pub const DEFAULT_SEED: u32 = 0x78D7C1;
 pub const SEEDS: &[(&str, u32)] = &[
     ("薄荷", DEFAULT_SEED),
@@ -124,8 +126,7 @@ fn resolve_with(settings: &Settings, role_color: impl Fn(ColorRole) -> Rgba) -> 
             .values
             .get(key)
             .and_then(|v| v.as_str())
-            .and_then(parse_hex)
-            .map(|hex| theme::rgba(Color::hex(hex)))
+            .and_then(parse_rgba)
             .unwrap_or_else(|| role_color(role))
     };
     WorkbenchTokens {
@@ -209,13 +210,21 @@ fn with_overrides(mut scheme: Scheme, settings: &Settings) -> Scheme {
         ("colorSearchBg", ColorRole::SURFACE_CONTAINER_HIGH),
         ("colorAppBg", ColorRole::SURFACE),
     ] {
-        if let Some(hex) = settings
+        if let Some(value) = settings
             .values
             .get(key)
             .and_then(|v| v.as_str())
-            .and_then(parse_hex)
+            .and_then(parse_rgba)
         {
-            scheme = scheme.with_role(role, Color::hex(hex));
+            scheme = scheme.with_role(
+                role,
+                Color {
+                    r: value.r,
+                    g: value.g,
+                    b: value.b,
+                    a: value.a,
+                },
+            );
         }
     }
     scheme
@@ -312,6 +321,51 @@ fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, dark: bool) -> MenuColors 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn transparency_is_preserved_by_all_workbench_tokens_and_preview() {
+        let mut settings = aether_core::Settings::default();
+        for key in [
+            "colorIcon",
+            "colorSelectedFg",
+            "colorSelectedBg",
+            "colorHoverFg",
+            "colorHoverBg",
+            "colorPanelBg",
+            "colorTextPrimary",
+            "colorTextSecondary",
+            "colorBorder",
+            "colorDivider",
+            "colorShadow",
+            "colorActiveIconBg",
+            "colorTagSelected",
+            "colorSearchBg",
+            "colorAppBg",
+        ] {
+            settings.values.insert(key.into(), "#12345680".into());
+        }
+        for dark in [false, true] {
+            let t = super::preview_tokens(0x78d7c1, dark, &settings);
+            for value in [
+                t.icon,
+                t.selected_fg,
+                t.selected_bg,
+                t.hover_fg,
+                t.hover_bg,
+                t.panel,
+                t.text,
+                t.secondary,
+                t.border,
+                t.divider,
+                t.shadow,
+                t.active_icon,
+                t.selected_tag,
+                t.search,
+                t.app,
+            ] {
+                assert_eq!(value, gpui_kit::rgba(0x12345680));
+            }
+        }
+    }
     use super::*;
 
     #[test]

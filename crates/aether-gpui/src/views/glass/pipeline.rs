@@ -56,6 +56,7 @@ pub(crate) struct Foregrounds {
     colors: [[f64; 4]; 3],
     regions: [Option<LensBounds>; 3],
     len: usize,
+    auto_contrast: bool,
 }
 impl Foregrounds {
     pub fn new(colors: &[[f64; 4]]) -> Result<Self, Failure> {
@@ -63,6 +64,7 @@ impl Foregrounds {
             colors: [[0.0; 4]; 3],
             regions: [None; 3],
             len: colors.len(),
+            auto_contrast: true,
         };
         if colors.is_empty()
             || colors.len() > 3
@@ -75,6 +77,10 @@ impl Foregrounds {
         }
         result.colors[..colors.len()].copy_from_slice(colors);
         Ok(result)
+    }
+    pub fn auto_contrast(mut self, enabled: bool) -> Self {
+        self.auto_contrast = enabled;
+        self
     }
     /// 使用同帧布局记录的可见区域；零面积明确表示已被 mask 完全裁掉。
     pub fn within(mut self, regions: &[LensBounds]) -> Result<Self, Failure> {
@@ -659,17 +665,21 @@ impl Work {
                 #[cfg(feature = "visual-test")]
                 self.check.trace(&format!("slot-{i}-sampled-{candidate}"));
                 composite_lens_onto_backdrop(&mut image, b, slot.bounds, &self.check)?;
-                let minima = minimum_contrasts_with_check(
-                    &image,
-                    &field,
-                    b,
-                    slot.bounds,
-                    slot.foregrounds,
-                    &self.check,
-                )?;
+                let minima = if slot.foregrounds.auto_contrast {
+                    minimum_contrasts_with_check(
+                        &image,
+                        &field,
+                        b,
+                        slot.bounds,
+                        slot.foregrounds,
+                        &self.check,
+                    )?
+                } else {
+                    [None; 3]
+                };
                 #[cfg(feature = "visual-test")]
                 self.check.trace(&format!("slot-{i}-contrasts-{candidate}"));
-                if readable(&minima) {
+                if !slot.foregrounds.auto_contrast || readable(&minima) {
                     accepted = Some((image, grade, minima));
                     break;
                 }
@@ -1411,6 +1421,24 @@ pub(crate) mod tests {
             Err(Failure::Readability)
         ));
         assert_eq!(ledger.usage().bytes, 0);
+    }
+
+    #[test]
+    fn transparency_explicit_opacity_is_not_increased_for_contrast() {
+        let fixture = Fixture::new();
+        let mut request = fixture.request();
+        request.backdrop.base = [0.0; 3];
+        let slot = request.slots[0].as_mut().unwrap();
+        slot.radius = 0.0;
+        slot.grade.alpha = 0.0;
+        slot.foregrounds = slot.foregrounds.auto_contrast(false);
+        let ledger = MemoryLedger::new(8 * 1024 * 1024);
+        let output = admit(request, CpuCache::default(), &ledger, 1)
+            .run()
+            .result
+            .unwrap();
+        assert_eq!(output.grades[0].unwrap().alpha, 0.0);
+        assert_eq!(output.min_contrasts[0].unwrap(), [None; 3]);
     }
 
     #[test]

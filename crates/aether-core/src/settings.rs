@@ -26,6 +26,7 @@ const FIELDS: &[&str] = &[
     "enableLiquidGlass",
     "liquidGlassSource",
     "liquidGlassRange",
+    "liquidGlassAutoContrast",
     "fontFamily",
     "fontSize",
     "fontWeight",
@@ -95,6 +96,7 @@ const FIELDS: &[&str] = &[
 const BOOLS: &[&str] = &[
     "enableMica",
     "enableLiquidGlass",
+    "liquidGlassAutoContrast",
     "mediaGridLinked",
     "showHiddenFiles",
     "alternatingFileRows",
@@ -138,7 +140,7 @@ fn default_liquid_glass_source() -> &'static str {
 impl Default for Settings {
     fn default() -> Self {
         let Value::Object(values) = json!({"mode":"auto","accentColor":"#78D7C1","blurIntensity":0,"transparency":100,
-            "enableMica":false,"enableLiquidGlass":false,"liquidGlassSource":default_liquid_glass_source(),"liquidGlassRange":60,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
+            "enableMica":false,"enableLiquidGlass":false,"liquidGlassSource":default_liquid_glass_source(),"liquidGlassRange":60,"liquidGlassAutoContrast":false,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
             "gridGap":12,"mediaGridWidth":144,"mediaGridHeight":152,"mediaGridLinked":true,"columnWidth":260,"columnHeight":44,
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
@@ -237,7 +239,9 @@ impl Settings {
             }
             if (key.starts_with("color") || key == "accentColor")
                 && !value.is_null()
-                && !value.as_str().is_some_and(valid_color)
+                && !value.as_str().is_some_and(|color| {
+                    valid_color(color) && (key != "accentColor" || color.len() == 7)
+                })
             {
                 return Err(invalid(format!("{key} must be a hex color")));
             }
@@ -507,7 +511,9 @@ fn invalid(detail: impl Into<String>) -> AppError {
     AppError::new(AppErrorKind::InvalidPath, detail)
 }
 fn valid_color(value: &str) -> bool {
-    value.starts_with('#') && value.len() == 7 && value[1..].chars().all(|c| c.is_ascii_hexdigit())
+    value.starts_with('#')
+        && matches!(value.len(), 7 | 9)
+        && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
 }
 fn is_secret_key(key: &str) -> bool {
     matches!(

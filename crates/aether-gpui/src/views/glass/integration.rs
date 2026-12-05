@@ -131,11 +131,12 @@ struct Inputs {
     palette: Palette,
     gradient: bool,
     range: u32,
-    opacity: u32,
+    opacities: [u32; 3],
+    auto_contrast: bool,
 }
 impl Inputs {
     fn root_fill(&self) -> Background {
-        let base = self.palette.tokens.app.opacity(1.0);
+        let base = self.palette.tokens.app.alpha(1.0);
         if self.gradient {
             linear_gradient(
                 135.0,
@@ -162,7 +163,10 @@ impl Inputs {
                 continue;
             }
             let slot = [Slot::Sidebar, Slot::Toolbar, Slot::ActiveTab][i];
-            let mut foregrounds = self.palette.foregrounds(slot.surface());
+            let mut foregrounds = self
+                .palette
+                .foregrounds(slot.surface())
+                .auto_contrast(self.auto_contrast);
             if slot == Slot::ActiveTab {
                 let mut regions = [LensBounds {
                     origin: Vec2 { x: 0.0, y: 0.0 },
@@ -178,12 +182,17 @@ impl Inputs {
                 }
                 foregrounds = foregrounds.within(&regions).ok()?;
             }
+            let panel_glass = slot == Slot::Toolbar && self.palette.tokens.panel.a < 1.0;
+            let mut grade = self.palette.grade(slot.surface(), self.opacities[i]);
+            if panel_glass {
+                grade.alpha = self.palette.tokens.panel.a as f64;
+            }
             slots[i] = Some(SlotRequest {
                 bounds: lens_bounds(placement.bounds, layout.viewport),
-                radius: slot.radius(),
+                radius: if panel_glass { 28.0 } else { slot.radius() },
                 range: self.range as f64 / 100.0,
                 dispersion: material::DISPERSION,
-                grade: self.palette.grade(slot.surface(), self.opacity),
+                grade,
                 foregrounds,
             });
         }
@@ -284,7 +293,9 @@ impl Explorer {
             palette: Palette::current(self.dark),
             gradient: self.settings.bool("enableGradient"),
             range: self.settings.liquid_glass_range(),
-            opacity: self.settings.number("transparency").clamp(0.0, 100.0) as u32,
+            opacities: ["colorAppBg", "colorPanelBg", "colorSelectedBg"]
+                .map(|key| crate::theme::transparency::surface_opacity(&self.settings, key)),
+            auto_contrast: self.settings.bool("liquidGlassAutoContrast"),
         };
         let ui = &mut self.assets.glass_ui;
         if ui.inputs.as_ref() != Some(&inputs) {
@@ -307,9 +318,16 @@ impl Explorer {
     }
     pub(crate) fn glass_probe(&self, slot: Slot, id: u64) -> impl IntoElement {
         let frame = self.assets.glass_ui.frame.clone();
+        let panel_glass = slot == Slot::Toolbar && crate::theme::tokens().panel.a < 1.0;
         canvas(
             move |bounds, window, _| {
-                frame.borrow_mut().slots[slot as usize] =
+                let mut frame = frame.borrow_mut();
+                let bounds = if panel_glass {
+                    frame.panel.unwrap_or(bounds)
+                } else {
+                    bounds
+                };
+                frame.slots[slot as usize] =
                     Some(Placement::new(id, bounds, window.content_mask().bounds));
             },
             |_, _, _, _| {},
@@ -459,18 +477,24 @@ impl Explorer {
 fn material_background(window: &mut Window, layout: &Layout, inputs: &Inputs) {
     window.paint_quad(fill(layout.viewport, inputs.root_fill()));
     if let Some(panel) = layout.panel {
-        window.paint_quad(fill(panel, inputs.palette.tokens.panel).corner_radii(px(28.)));
+        window
+            .paint_quad(fill(panel, inputs.palette.tokens.panel.alpha(1.0)).corner_radii(px(28.)));
     }
     if let Some(tab) = layout.slots[Slot::ActiveTab as usize] {
         window.with_content_mask(Some(ContentMask { bounds: tab.mask }), |window| {
             window.paint_quad(
-                fill(tab.bounds, inputs.palette.tokens.selected_bg).corner_radii(px(12.)),
+                fill(tab.bounds, inputs.palette.tokens.selected_bg.alpha(1.0))
+                    .corner_radii(px(12.)),
             );
         });
     }
 }
 
 fn reading_background(window: &mut Window, layout: &Layout, inputs: &Inputs) {
+    // 半透明面板由现有中部玻璃槽一次绘制；不能再叠加同一底色。
+    if inputs.palette.tokens.panel.a < 1.0 {
+        return;
+    }
     let (Some(panel), Some(toolbar)) = (layout.panel, layout.slots[Slot::Toolbar as usize]) else {
         return;
     };
@@ -677,7 +701,8 @@ mod tests {
                 },
                 gradient: false,
                 range: 60,
-                opacity: 20,
+                opacities: [20; 3],
+                auto_contrast: true,
             }),
             ..GlassUi::default()
         };

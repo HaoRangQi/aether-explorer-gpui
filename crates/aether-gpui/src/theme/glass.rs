@@ -39,6 +39,7 @@ impl Palette {
         );
         if surface == Surface::Toolbar {
             grade.tint = rgb(self.tokens.panel);
+            grade.alpha = self.tokens.panel.a as f64 * opacity.min(100) as f64 / 100.0;
         }
         grade
     }
@@ -68,7 +69,6 @@ fn rgba(color: Rgba) -> [f64; 4] {
 }
 
 pub(crate) fn grade(tokens: WorkbenchTokens, dark: bool, opacity: u32, active: bool) -> Grade {
-    let minimum = if dark { 0.12 } else { 0.08 };
     let tint = if active {
         tokens.selected_bg
     } else {
@@ -76,7 +76,7 @@ pub(crate) fn grade(tokens: WorkbenchTokens, dark: bool, opacity: u32, active: b
     };
     Grade {
         tint: [tint.r as f64, tint.g as f64, tint.b as f64],
-        alpha: minimum + (1.0 - minimum) * opacity.min(100) as f64 / 100.0,
+        alpha: tint.a as f64 * opacity.min(100) as f64 / 100.0,
         saturation: if dark { 1.05 } else { 1.10 },
         brightness: if dark { 0.92 } else { 1.02 },
         rim_light: if dark { 0.12 } else { 0.18 },
@@ -86,6 +86,15 @@ pub(crate) fn grade(tokens: WorkbenchTokens, dark: bool, opacity: u32, active: b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transparency_zero_has_no_forced_tint_in_either_theme() {
+        let tokens = super::super::preview_tokens(0x78d7c1, false, &Default::default());
+        for dark in [false, true] {
+            assert_eq!(grade(tokens, dark, 0, false).alpha, 0.0);
+            assert_eq!(grade(tokens, dark, 100, false).alpha, 1.0);
+        }
+    }
 
     #[test]
     fn glass_active_foregrounds_include_the_close_buttons_independent_material_ink() {
@@ -110,21 +119,17 @@ mod tests {
     #[test]
     fn glass_grade_preserves_opacity_direction_and_frozen_art_constants() {
         let tokens = super::super::preview_tokens(0x78d7c1, false, &Default::default());
-        for (dark, saturation, brightness, minimum, rim) in [
-            (false, 1.10, 1.02, 0.08, 0.18),
-            (true, 1.05, 0.92, 0.12, 0.12),
-        ] {
+        for (dark, saturation, brightness, rim) in
+            [(false, 1.10, 1.02, 0.18), (true, 1.05, 0.92, 0.12)]
+        {
             let clear = grade(tokens, dark, 0, false);
             let dense = grade(tokens, dark, 100, false);
             assert_eq!(clear.saturation, saturation);
             assert_eq!(clear.brightness, brightness);
-            assert_eq!(clear.alpha, minimum);
+            assert_eq!(clear.alpha, 0.0);
             assert_eq!(clear.rim_light, rim);
             assert_eq!(dense.alpha, 1.0);
-            assert!(
-                (grade(tokens, dark, 20, false).alpha - (minimum + (1.0 - minimum) * 0.2)).abs()
-                    < 1e-12
-            );
+            assert!((grade(tokens, dark, 20, false).alpha - 0.2).abs() < 1e-12);
         }
     }
 

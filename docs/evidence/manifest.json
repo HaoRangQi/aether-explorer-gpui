@@ -4,6 +4,7 @@
   "currentBuild": 8,
   "developmentBuild": 20,
   "currentReports": [
+    "appearance-transparency.md",
     "folder-size.md",
     "windows-liquid-glass.md",
     "ui-build20-package.json",
@@ -147,6 +148,18 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "appearance-transparency.md",
+    "appearance-transparency/report.json",
+    "appearance-transparency/workspace-tests.log",
+    "appearance-transparency/core-red.log",
+    "appearance-transparency/theme-red.log",
+    "appearance-transparency/initial-ui-failed.json",
+    "appearance-transparency/ui-run.log",
+    "appearance-transparency/opaque-panel.png",
+    "appearance-transparency/clear-panel.png",
+    "appearance-transparency/color-controls.png",
+    "appearance-transparency/native-settings.png",
+    "appearance-transparency/native-files.png",
     "folder-size.md",
     "folder-size/report.json",
     "folder-size/workspace-tests.log",

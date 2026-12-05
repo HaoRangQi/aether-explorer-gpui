@@ -176,7 +176,8 @@ impl WindowEffects {
             let _: () = msg_send![&*effect, setAutoresizingMask:18usize]; // width | height
             match material {
                 WindowMaterial::LiquidGlass => {
-                    let _: () = msg_send![&*effect, setStyle:0isize];
+                    // Clear 去掉 Regular 的固定乳白底，应用自行控制颜色与不透明度。
+                    let _: () = msg_send![&*effect, setStyle:1isize];
                     let _: () = msg_send![&*effect, setCornerRadius:18.0f64];
                 }
                 WindowMaterial::Blur => {

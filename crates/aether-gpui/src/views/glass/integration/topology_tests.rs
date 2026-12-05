@@ -36,7 +36,8 @@ fn ui(source: &WallpaperSource) -> GlassUi {
             },
             gradient: false,
             range: 60,
-            opacity: 20,
+            opacities: [20; 3],
+            auto_contrast: true,
         }),
         ..GlassUi::default()
     }

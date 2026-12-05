@@ -15,7 +15,7 @@ impl Explorer {
             ("colorSelectedBg", "选中背景"),
             ("colorHoverFg", "悬停文字"),
             ("colorHoverBg", "悬停背景"),
-            ("colorPanelBg", "面板背景"),
+            ("colorPanelBg", "文件区与面板背景"),
             ("colorTextPrimary", "主要文字"),
             ("colorTextSecondary", "辅助文字"),
             ("colorBorder", "边框"),
@@ -128,8 +128,8 @@ impl Explorer {
                     .text_size(crate::theme::text_size(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(
-                        "点选颜色，用滑块调整。随时可以恢复为主题颜色。",
-                        "Choose a color and adjust its sliders. Restore the theme color at any time.",
+                        "展开颜色可调整不透明度；背景支持透明玻璃。随时可以恢复为主题颜色。",
+                        "Expand a color to adjust opacity. Backgrounds also support glass. Restore the theme color at any time.",
                     )),
             );
             let mut fields = Self::settings_grid(window);
