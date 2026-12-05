@@ -40,10 +40,9 @@ fn status_text(reason: Option<GlassReason>, backend: GlassBackend) -> (&'static 
             "当前配色无法保证文字对比度，已回退到实体材质。",
             "The current colors cannot preserve text contrast. Using a solid surface.",
         ),
-        None if backend == GlassBackend::Native => (
-            "原生 Liquid Glass 已启用。",
-            "Native Liquid Glass is active.",
-        ),
+        None if backend == GlassBackend::Native => {
+            ("Liquid Glass 已启用。", "Liquid Glass is active.")
+        }
         None => ("壁纸折射已启用。", "Wallpaper refraction is active."),
     }
 }
@@ -145,6 +144,9 @@ mod tests {
                 .1
                 .contains("Wallpaper")
         );
-        assert!(status_text(None, GlassBackend::Native).1.contains("Native"));
+        assert_eq!(
+            status_text(None, GlassBackend::Native),
+            ("Liquid Glass 已启用。", "Liquid Glass is active.")
+        );
     }
 }
