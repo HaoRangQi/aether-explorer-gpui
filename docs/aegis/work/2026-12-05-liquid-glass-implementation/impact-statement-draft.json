@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["settings", "theme", "GPUI navigation surfaces", "AppKit window effects"],
+  "owners": ["WindowEffects: AppKit", "VisualAssets/GlassState: 每窗调度、图像与回收", "theme: 颜色", "settings/numeric: slider 注册"],
+  "invariants": ["默认关闭、原生与壁纸互斥", "UI 不做逐像素计算", "一个真实 running 与一个轻量 pending", "原设置、文件动作、布局、点击区、颜色覆盖、输入和原生预览保持合同"],
+  "compatBoundary": "仅启用玻璃后的指定导航表面发生材质变化；不修改日常配置和安装应用",
+  "nonGoals": ["桌面捕获", "renderer fork", "数据库 schema 迁移"]
+}

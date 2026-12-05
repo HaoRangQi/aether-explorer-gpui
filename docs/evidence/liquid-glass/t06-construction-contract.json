@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 1436,
+  "fixture": "/tmp/aether-liquid-glass-profile/interaction-1796425681128",
+  "input": "Native AppKit frames; GPUI application-local controls and keys; tab drag through window-scoped AppKit NSEvents; no hardware-pointer simulation",
+  "completed": [
+    "liquid-glass-product-active-tab-actual-layout",
+    "liquid-glass-product-tear-off-settings-assets-consistent",
+    "liquid-glass-product-ordinary-new-window-loads-store"
+  ],
+  "error": null
+}

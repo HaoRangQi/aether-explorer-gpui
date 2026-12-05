@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t07-native-three-red",
+  "type": "native-runner-red",
+  "source": "/tmp/aether-liquid-glass-proof/t07-red-restore.json",
+  "summary": "三个专属原生RED：不变设置忽略偏好；applyErr残留effect/透明；native退出后非黑原背景被GPUI setter覆盖。policy855ms/failure784ms/restore1011ms。",
+  "verifier": "主代理直接读取三个JSON；尚无GREEN结论"
+}

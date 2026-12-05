@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 9769,
+  "fixture": "/tmp/aether-liquid-glass-profile/interaction-1796423614998",
+  "input": "Native AppKit frames; GPUI application-local controls and keys; tab drag through window-scoped AppKit NSEvents; no hardware-pointer simulation",
+  "completed": [
+    "list-cmd-click-opens-directory-tab-and-double-click-only-one-window",
+    "grid-cmd-click-opens-directory-tab-and-double-click-only-one-window",
+    "miller-cmd-click-opens-directory-tab-and-double-click-only-one-window",
+    "file-cmd-multi-selection-retained",
+    "source-navigation-cancels-pending-directory-tab",
+    "second-mouse-down-cancels-tab-before-long-hold",
+    "sidebar-directory-uses-the-same-cmd-tab-gesture",
+    "home-recent-directory-opens-tab-and-retains-home-source",
+    "liquid-glass-product-regression-directory-gestures"
+  ],
+  "error": null
+}

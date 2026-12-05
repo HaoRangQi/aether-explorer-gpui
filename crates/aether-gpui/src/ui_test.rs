@@ -8,6 +8,7 @@ pub fn is_running_smoke() -> bool {
         cfg!(feature = "visual-test")
             && std::env::args_os().any(|argument| argument == "--ui-smoke")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("duplicate-tab")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("liquid-glass-port")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("ai-settings" | "ai-settings-reload"))
             // This scenario exercises the production AppKit tracking and hit-test path.
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "native-experience" | "dialog-history" | "permanent-delete" | "home" | "grid-media" | "preview" | "list-columns" | "list-columns-reload" | "settings-density" | "global-types" | "directory-responsiveness" | "closed-tabs" | "native-share" | "md3-settings" | "settings-controls" | "settings-customization" | "settings-customization-reload" | "terminal-scripts" | "terminal-scripts-reload"))

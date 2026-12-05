@@ -298,27 +298,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         self.appearance_section("blur_on", "表面材质", "Surface material")
-            .child(self.setting_switch(
-                "enableLiquidGlass",
-                "Liquid Glass",
-                "使用 macOS 26 的原生玻璃材质",
-                cx,
-            ))
-            .when_some(self.assets.native_reason.clone(), |view, reason| {
-                view.child(
-                    div()
-                        .px_1()
-                        .text_size(crate::theme::text_size(12.))
-                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                        .child(reason),
-                )
-            })
-            .child(Self::settings_connected_rows().child(self.setting_slider(
-                "transparency",
-                "表面不透明度",
-                window,
-                cx,
-            )))
+            .child(self.render_glass_controls(window, cx))
             .map(|view| crate::ui_test::probe("settings-card-material", view))
     }
 

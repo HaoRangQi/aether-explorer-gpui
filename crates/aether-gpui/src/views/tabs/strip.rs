@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     theme,
-    views::{icon, interaction::FileDrag},
+    views::{glass::integration::TabForeground, icon, interaction::FileDrag},
 };
 use aether_core::Location;
 use gpui_kit_material::{
@@ -97,6 +97,7 @@ impl Explorer {
             };
             let selected =
                 self.active_tab == index && matches!(self.page, Page::Files | Page::Home);
+            let glass = self.wallpaper_glass_mode() && selected && !dragged.contains(&id);
             let target_location = tab.pane().location.clone();
             let bounds = self.tab_ui.bounds.clone();
             let item = div()
@@ -174,55 +175,80 @@ impl Explorer {
                         } else {
                             FontWeight::NORMAL
                         })
-                        .bg(if selected {
-                            theme::tokens().selected_bg
-                        } else {
-                            color(ColorRole::SURFACE_CONTAINER_LOW)
+                        .when(!glass, |d| {
+                            d.bg(if selected {
+                                theme::tokens().selected_bg
+                            } else {
+                                color(ColorRole::SURFACE_CONTAINER_LOW)
+                            })
+                            .hover(|s| s.bg(theme::tokens().hover_bg))
                         })
                         .text_color(if selected {
                             theme::tokens().selected_fg
                         } else {
                             theme::tokens().secondary
                         })
-                        .hover(|s| s.bg(theme::tokens().hover_bg))
-                        .child(icon(if tab.home { "home" } else { "folder" }).size(px(17.)))
+                        .when(glass, |d| {
+                            d.child(
+                                self.glass_probe(
+                                    crate::views::glass::integration::Slot::ActiveTab,
+                                    id,
+                                ),
+                            )
+                        })
+                        .child(self.glass_tab_foreground(
+                            glass,
+                            id,
+                            TabForeground::Icon,
+                            icon(if tab.home { "home" } else { "folder" }).size(px(17.)),
+                        ))
                         .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .overflow_hidden()
-                                .text_ellipsis()
-                                .child(title),
+                            self.glass_tab_foreground(
+                                glass,
+                                id,
+                                TabForeground::Title,
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .text_ellipsis()
+                                    .child(title),
+                            ),
                         )
                         .child(
-                            div()
-                                .on_mouse_down(
-                                    MouseButton::Left,
-                                    cx.listener(|this, _, _, cx| {
-                                        this.tab_ui.pressed = None;
-                                        cx.stop_propagation();
-                                    }),
-                                )
-                                .child(crate::ui_test::probe(
-                                    ("close-tab", id),
-                                    IconButton::new(
-                                        ("close-tab", id),
-                                        icon("close"),
-                                        self.t("关闭标签", "Close tab"),
-                                    )
-                                    .button_size(ButtonSize::ExtraSmall)
-                                    .on_click(cx.listener(
-                                        move |this, _, window, cx| {
+                            self.glass_tab_foreground(
+                                glass,
+                                id,
+                                TabForeground::Close,
+                                div()
+                                    .on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|this, _, _, cx| {
+                                            this.tab_ui.pressed = None;
                                             cx.stop_propagation();
-                                            if let Some(index) =
-                                                this.tabs.iter().position(|tab| tab.id == id)
-                                            {
-                                                this.active_tab = index;
-                                                this.request_close_tab(window, cx);
-                                            }
-                                        },
+                                        }),
+                                    )
+                                    .child(crate::ui_test::probe(
+                                        ("close-tab", id),
+                                        IconButton::new(
+                                            ("close-tab", id),
+                                            icon("close"),
+                                            self.t("关闭标签", "Close tab"),
+                                        )
+                                        .button_size(ButtonSize::ExtraSmall)
+                                        .on_click(
+                                            cx.listener(move |this, _, window, cx| {
+                                                cx.stop_propagation();
+                                                if let Some(index) =
+                                                    this.tabs.iter().position(|tab| tab.id == id)
+                                                {
+                                                    this.active_tab = index;
+                                                    this.request_close_tab(window, cx);
+                                                }
+                                            }),
+                                        ),
                                     )),
-                                )),
+                            ),
                         ),
                 );
             children.push(crate::ui_test::probe(("tab", index), item));

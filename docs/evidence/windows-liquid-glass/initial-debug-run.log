@@ -1,0 +1,6 @@
+AETHER_GLASS_STAGE generation=2 stage=start elapsed_ms=0
+AETHER_GLASS_STAGE generation=2 stage=decoded elapsed_ms=9
+AETHER_GLASS_WORK_CPU generation=2 queue_ms=0 run_ms=255
+AETHER_GLASS_WORK generation=2 failure=Deadline elapsed_ms=255
+AETHER_UI_SMOKE FAIL /tmp/aether-liquid-glass-port-evidence/report.json
+AETHER_UI_SMOKE_ERROR glass fell back: ImageFailed/Some(ImageFailed)

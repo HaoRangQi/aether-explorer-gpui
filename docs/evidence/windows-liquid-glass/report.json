@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 12578,
+  "fixture": "/tmp/aether-liquid-glass-port-profile-v6/interaction-1796450747181",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "real-wallpaper-refraction-sidebar-toolbar-active-tab",
+    "range-extremes-theme-and-window-resize-rebuild-current-cohort",
+    "idle-reuse-sidebar-toggle-and-path-input",
+    "detached-window-inherits-glass-settings-and-retires-its-own-textures",
+    "source-controls-use-production-settings",
+    "disable-retires-image-reservations-and-gpu-textures-keeps-64kib-state",
+    "missing-and-unreadable-wallpapers-show-actionable-solid-fallback"
+  ],
+  "error": null
+}

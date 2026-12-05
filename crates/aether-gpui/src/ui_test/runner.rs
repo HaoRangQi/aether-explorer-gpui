@@ -26,6 +26,7 @@ mod global_types;
 mod grid_media;
 mod grouped_grid;
 mod home;
+mod liquid_glass_port;
 mod list_columns;
 mod localization;
 mod md3_settings;
@@ -97,6 +98,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,
+            Ok("liquid-glass-port") => liquid_glass_port::run(handle, &entity, &mut completed, cx).await,
             Ok("directory-gestures") => directory_gestures::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,

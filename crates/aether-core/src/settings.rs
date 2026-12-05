@@ -24,6 +24,8 @@ const FIELDS: &[&str] = &[
     "transparency",
     "enableMica",
     "enableLiquidGlass",
+    "liquidGlassSource",
+    "liquidGlassRange",
     "fontFamily",
     "fontSize",
     "fontWeight",
@@ -113,6 +115,7 @@ const RANGES: &[(&str, f64, f64)] = &[
     ("fontWeight", 300., 700.),
     ("blurIntensity", 0., 64.),
     ("transparency", 0., 100.),
+    ("liquidGlassRange", 0., 100.),
     ("wallpaperBlur", 0., 100.),
     ("listZoom", FILE_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
     ("gridZoom", FILE_GRID_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
@@ -128,10 +131,14 @@ const RANGES: &[(&str, f64, f64)] = &[
     ("aiOpsHistoryRetentionDays", 1., 90.),
     ("maxHistorySessions", 1., 1000.),
 ];
+fn default_liquid_glass_source() -> &'static str {
+    if cfg!(windows) { "wallpaper" } else { "native" }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         let Value::Object(values) = json!({"mode":"auto","accentColor":"#78D7C1","blurIntensity":0,"transparency":100,
-            "enableMica":false,"enableLiquidGlass":false,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
+            "enableMica":false,"enableLiquidGlass":false,"liquidGlassSource":default_liquid_glass_source(),"liquidGlassRange":60,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
             "gridGap":12,"mediaGridWidth":144,"mediaGridHeight":152,"mediaGridLinked":true,"columnWidth":260,"columnHeight":44,
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
@@ -189,6 +196,22 @@ impl Settings {
     pub fn number(&self, key: &str) -> f64 {
         self.values.get(key).and_then(Value::as_f64).unwrap_or(0.)
     }
+    pub fn liquid_glass_source(&self) -> &str {
+        match self.values.get("liquidGlassSource") {
+            None => default_liquid_glass_source(),
+            Some(value) => value.as_str().unwrap_or(""),
+        }
+    }
+    pub fn liquid_glass_range(&self) -> u32 {
+        self.values
+            .get("liquidGlassRange")
+            .and_then(Value::as_f64)
+            .filter(|value| {
+                value.is_finite() && value.fract() == 0. && (0. ..=100.).contains(value)
+            })
+            .map(|value| value as u32)
+            .unwrap_or(60)
+    }
     pub fn set(&mut self, key: &str, value: Value) -> Result<()> {
         let mut next = self.clone();
         next.values.insert(key.into(), value);
@@ -227,6 +250,9 @@ impl Settings {
             if !allowed.contains(&self.string(key)) {
                 return Err(invalid(format!("Invalid {key}")));
             }
+        }
+        if !["native", "wallpaper"].contains(&self.liquid_glass_source()) {
+            return Err(invalid("Invalid liquidGlassSource"));
         }
         for key in [
             "contextMenuExtensions",

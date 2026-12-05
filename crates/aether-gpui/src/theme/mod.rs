@@ -9,6 +9,7 @@ use gpui_kit_material::{
     theme,
 };
 use std::cell::{Cell, RefCell};
+pub(crate) mod glass;
 pub const DEFAULT_SEED: u32 = 0x78D7C1;
 pub const SEEDS: &[(&str, u32)] = &[
     ("薄荷", DEFAULT_SEED),

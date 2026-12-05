@@ -237,6 +237,8 @@ AI 文件整理	AI file organization
 媒体网格宽度	Media grid width
 媒体网格高度	Media grid height
 表面不透明度	Surface opacity
+折射范围	Refraction range
+为导航表面启用原生玻璃或壁纸折射	Use native glass or wallpaper refraction on navigation surfaces
 壁纸模糊	Wallpaper blur
 历史保留天数	History retention
 脚本已不存在	This script no longer exists

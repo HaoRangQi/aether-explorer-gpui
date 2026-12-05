@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t07-static-quality",
+  "type": "independent-static-review",
+  "source": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t07-quality-review.md",
+  "summary": "T07冻结源码独立静态预审Critical/Important/Minor均0，aligned；最终真实帧、系统合成、off像素与markers未验，宿主只读复查仍screen_locked，T07未过",
+  "verifier": "/root/t07_quality_review独立预审；/root直接读取报告并复查宿主"
+}

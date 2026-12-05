@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 3327,
+  "fixture": "/tmp/aether-liquid-glass-profile/interaction-1796424090668",
+  "input": "Native AppKit frames; GPUI application-local controls and keys; tab drag through window-scoped AppKit NSEvents; no hardware-pointer simulation",
+  "completed": [
+    "list-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "grid-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "columns-keyboard-wheel-geometry-selection-anchor-and-bounds",
+    "miller-parent-and-child-column-widths-and-row-pitches-scale-together",
+    "search-and-dialog-typing-modal-and-sidebar-wheel-scope",
+    "three-setting-sliders-keyboard-bounds-reset-and-independent-store-persistence",
+    "new-window-restores-three-independent-zoom-preferences",
+    "liquid-glass-product-regression-zoom"
+  ],
+  "error": null
+}

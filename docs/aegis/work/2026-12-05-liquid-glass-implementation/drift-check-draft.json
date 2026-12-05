@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-05-liquid-glass-implementation",
+  "taskIntentRef": "docs/aegis/work/2026-12-05-liquid-glass-implementation/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/aegis/plans/2026-12-05-liquid-glass.md"
+  ],
+  "scopeStatus": "T00–T06通过；T07静态预审完成但视觉未过；T08–T11未启动",
+  "compatStatus": "默认关闭及旧设置布局保持；最终off像素兼容场景已编译待运行",
+  "retirementStatus": "WindowEffects/GlassState/theme原owner保持；重复requested helper及无生产producer的PaintReady已退役，真实paint gate保留",
+  "newRiskSignals": [
+    "宿主仍screen_locked，真实帧/系统合成/原生事件最终候选需解锁后验收"
+  ],
+  "decision": "needs-verification"
+}

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "kind": "macOS host visual-test CPU observations, not Windows runtime or end-to-end latency",
+  "samples": [
+    {
+      "generation": 2,
+      "queueMs": 0,
+      "runMs": 114
+    },
+    {
+      "generation": 3,
+      "queueMs": 0,
+      "runMs": 56
+    },
+    {
+      "generation": 4,
+      "queueMs": 0,
+      "runMs": 90
+    },
+    {
+      "generation": 19,
+      "queueMs": 0,
+      "runMs": 63
+    },
+    {
+      "generation": 20,
+      "queueMs": 0,
+      "runMs": 56
+    },
+    {
+      "generation": 21,
+      "queueMs": 0,
+      "runMs": 74
+    },
+    {
+      "generation": 22,
+      "queueMs": 0,
+      "runMs": 27
+    },
+    {
+      "generation": 23,
+      "queueMs": 0,
+      "runMs": 51
+    },
+    {
+      "generation": 24,
+      "queueMs": 0,
+      "runMs": 22
+    },
+    {
+      "generation": 26,
+      "queueMs": 0,
+      "runMs": 40
+    },
+    {
+      "generation": 27,
+      "queueMs": 0,
+      "runMs": 84
+    },
+    {
+      "generation": 3,
+      "queueMs": 0,
+      "runMs": 102
+    },
+    {
+      "generation": 28,
+      "queueMs": 0,
+      "runMs": 1
+    },
+    {
+      "generation": 30,
+      "queueMs": 0,
+      "runMs": 32
+    }
+  ],
+  "maxQueueMs": 0,
+  "maxRunMs": 114,
+  "outcomes": [
+    "Cancelled"
+  ],
+  "contract": {
+    "softDeadlineMs": 250,
+    "windowCpuLimitBytes": 134217728,
+    "idleStateBytes": 65536,
+    "foregroundContrastThreshold": 4.5
+  }
+}

@@ -3,7 +3,11 @@ use crate::appearance_policy::{Backdrop, backdrop_policy};
 use aether_core::{AppError, AppErrorKind, Result};
 use std::{ffi::c_void, marker::PhantomData, rc::Rc};
 use windows_sys::Win32::{
-    Foundation::HWND, Graphics::Dwm::*, System::Registry::*, UI::WindowsAndMessaging::*,
+    Foundation::HWND,
+    Graphics::Dwm::*,
+    System::Registry::*,
+    UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
+    UI::WindowsAndMessaging::*,
 };
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WindowAppearance {
@@ -23,6 +27,7 @@ pub struct AppearanceStatus {
 pub struct SystemAppearance {
     pub dark: bool,
     pub reduce_transparency: bool,
+    pub increase_contrast: bool,
     pub reduce_motion: bool,
 }
 fn appearance_status(
@@ -100,9 +105,22 @@ fn preference(name: &str, default: u32) -> u32 {
     value
 }
 pub fn system_appearance() -> Result<SystemAppearance> {
+    let mut contrast = HIGHCONTRASTW {
+        cbSize: std::mem::size_of::<HIGHCONTRASTW>() as u32,
+        dwFlags: 0,
+        lpszDefaultScheme: std::ptr::null_mut(),
+    };
     let mut animation = ANIMATIONINFO {
         cbSize: std::mem::size_of::<ANIMATIONINFO>() as u32,
         iMinAnimate: 1,
+    };
+    let contrast_read = unsafe {
+        SystemParametersInfoW(
+            SPI_GETHIGHCONTRAST,
+            contrast.cbSize,
+            (&mut contrast as *mut HIGHCONTRASTW).cast(),
+            0,
+        ) != 0
     };
     unsafe {
         SystemParametersInfoW(
@@ -115,6 +133,8 @@ pub fn system_appearance() -> Result<SystemAppearance> {
     Ok(SystemAppearance {
         dark: preference("AppsUseLightTheme", 1) == 0,
         reduce_transparency: preference("EnableTransparency", 1) == 0,
+        // 读取失败时保守地禁用透明效果。
+        increase_contrast: !contrast_read || contrast.dwFlags & HCF_HIGHCONTRASTON != 0,
         reduce_motion: animation.iMinAnimate == 0,
     })
 }

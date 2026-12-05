@@ -166,20 +166,24 @@ pub(crate) fn detach(
         point(px(placement.x), px(placement.y)),
         size(px(placement.width), px(placement.height)),
     );
-    let (handle, entity) =
-        match crate::app::create_window(services, paths, location, Some(bounds), false, cx) {
-            Ok(created) => created,
-            Err(error) => {
-                let _ = source.update(cx, |this, cx| {
-                    this.error = Some(crate::i18n::display_error(error));
-                    cx.notify();
-                });
-                return None;
-            }
-        };
-    entity.update(cx, |this, _| {
-        this.settings = settings;
-    });
+    let (handle, entity) = match crate::app::create_window_with_settings(
+        services,
+        paths,
+        location,
+        Some(bounds),
+        false,
+        Some(settings),
+        cx,
+    ) {
+        Ok(created) => created,
+        Err(error) => {
+            let _ = source.update(cx, |this, cx| {
+                this.error = Some(crate::i18n::display_error(error));
+                cx.notify();
+            });
+            return None;
+        }
+    };
     if commit(
         source,
         source_window,

@@ -28,6 +28,10 @@ gpui-kit-material = "=0.3.0"
 debug = 1
 incremental = false
 
+# CPU 光学流水线在开发构建中也必须满足有界后台任务预算。
+[profile.dev.package.aether-gpui]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 codegen-units = 8

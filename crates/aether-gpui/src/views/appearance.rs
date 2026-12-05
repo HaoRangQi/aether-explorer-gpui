@@ -1,8 +1,7 @@
+use super::glass::{GlassBackend, backdrop::WallpaperSource};
 use crate::{app::Explorer, theme, views::icon};
 use aether_core::{EntryKey, FileEntry, Location, Timestamp};
-use aether_platform::appearance::{
-    WindowAppearance as NativeAppearance, WindowEffects, WindowMaterial,
-};
+use aether_platform::appearance::WindowEffects;
 use aether_platform::thumbnails::Thumbnail;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
@@ -14,6 +13,8 @@ use std::{
 };
 
 mod file_icons;
+mod native;
+use native::NativeRevision;
 
 fn media_extension(extension: &str) -> bool {
     matches!(
@@ -65,6 +66,9 @@ impl ThumbnailKey {
 }
 #[derive(Default)]
 pub struct VisualAssets {
+    pub(crate) glass: super::glass::GlassState,
+    pub(crate) glass_ui: super::glass::integration::GlassUi,
+    pub(crate) glass_policy: super::glass::GlassSystemPolicy,
     application_icons: HashMap<PathBuf, Option<Arc<Image>>>,
     thumbnails: HashMap<ThumbnailKey, Option<Thumbnail>>,
     pending: HashSet<ThumbnailKey>,
@@ -72,8 +76,11 @@ pub struct VisualAssets {
     generation: u64,
     pub wallpaper: Option<PathBuf>,
     wallpaper_generation: u64,
+    wallpaper_source: Option<WallpaperSource>,
+    wallpaper_failed: bool,
     effects: Option<WindowEffects>,
-    pub native_revision: Option<(String, bool, bool)>,
+    pub(crate) native_revision: Option<NativeRevision>,
+    pub(crate) native_supported: bool,
     pub native_applied: bool,
     pub native_reason: Option<String>,
     pub reduced_motion: bool,
@@ -84,6 +91,14 @@ pub struct VisualAssets {
     pub(crate) column_resize: Option<super::files::ColumnResize>,
     pub(crate) list_column_resize: Option<crate::state::list_columns::ColumnResize>,
     pub preview_application: Option<(EntryKey, u64, String)>,
+}
+impl VisualAssets {
+    pub(crate) fn wallpaper_source(&self) -> Option<&WallpaperSource> {
+        self.wallpaper_source.as_ref()
+    }
+    pub(crate) fn wallpaper_revision(&self) -> u64 {
+        self.wallpaper_generation
+    }
 }
 impl Explorer {
     pub fn clear_visual_cache(&mut self, cx: &mut Context<Self>) {
@@ -267,6 +282,8 @@ impl Explorer {
         let generation = self.assets.wallpaper_generation;
         let source = self.settings.string("wallpaperUrl").to_owned();
         self.assets.wallpaper = None;
+        self.assets.wallpaper_source = None;
+        self.assets.wallpaper_failed = false;
         if source.is_empty() {
             return;
         }
@@ -282,8 +299,10 @@ impl Explorer {
                     .as_ref()
                     .map(|path| path.to_string_lossy().into_owned())
                     .unwrap_or(source);
-                thumbnails
+                let image = thumbnails
                     .wallpaper(&source, blur)
+                    .map_err(crate::i18n::UiError::from)?;
+                WallpaperSource::from_thumbnail(&image, generation)
                     .map_err(crate::i18n::UiError::from)
             },
             move |this, result, _| {
@@ -291,78 +310,28 @@ impl Explorer {
                     return;
                 }
                 match result {
-                    Ok(image) => this.assets.wallpaper = Some(image.path),
-                    Err(error) => this.error = Some(error),
+                    Ok(source) => {
+                        this.assets.wallpaper = Some(source.path().to_owned());
+                        this.assets.wallpaper_source = Some(source);
+                    }
+                    Err(error) => {
+                        this.assets.wallpaper_failed = true;
+                        this.error = Some(error);
+                    }
                 }
             },
             cx,
         );
     }
-    pub fn update_window_effects(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let revision = (
-            self.settings.string("mode").to_owned(),
-            self.settings.bool("enableLiquidGlass"),
-            false,
-        );
-        if self.assets.native_revision.as_ref() == Some(&revision) {
-            return;
-        }
-        if let Ok(system) = aether_platform::appearance::system_appearance() {
-            self.assets.reduced_motion = system.reduce_motion;
-            if cx.reduce_motion() != system.reduce_motion {
-                let reduce_motion = system.reduce_motion;
-                cx.defer(move |cx| cx.set_reduce_motion(reduce_motion));
-            }
-        }
-        if self.assets.effects.is_none() {
-            match crate::views::native_handle::view(window) {
-                Some(handle) => {
-                    // 原生句柄属于当前窗口，effects owner 与窗口在同一线程释放。
-                    match unsafe { WindowEffects::from_view(handle) } {
-                        Ok(effects) => self.assets.effects = Some(effects),
-                        Err(error) => {
-                            self.assets.native_reason = Some(crate::i18n::display_error(error));
-                            return;
-                        }
-                    }
-                }
-                _ => return,
-            }
-        }
-        let material = if revision.1 {
-            WindowMaterial::LiquidGlass
-        } else {
-            WindowMaterial::Solid
-        };
-        let appearance = match revision.0.as_str() {
-            "dark" => NativeAppearance::Dark,
-            "light" => NativeAppearance::Light,
-            _ => NativeAppearance::System,
-        };
-        match self
-            .assets
-            .effects
-            .as_mut()
-            .unwrap()
-            .apply(material, appearance)
-        {
-            Ok(status) => {
-                self.assets.native_applied = status.applied;
-                self.assets.native_reason = status.reason.as_ref().map(crate::i18n::app_error);
-                window.set_background_appearance(if status.applied {
-                    WindowBackgroundAppearance::Transparent
-                } else {
-                    WindowBackgroundAppearance::Opaque
-                });
-            }
-            Err(error) => self.assets.native_reason = Some(crate::i18n::display_error(error)),
-        }
-        self.assets.native_revision = Some(revision);
-    }
     pub fn workspace_background(&self) -> Rgba {
-        let alpha = if self.assets.native_applied {
+        let decision = self.glass_decision();
+        let alpha = if decision.effective == GlassBackend::Native {
             self.settings.number("transparency") as f32 / 100.
-        } else if self.assets.wallpaper.is_some() {
+        } else if decision.requested == GlassBackend::Solid
+            && self.assets.wallpaper.is_some()
+            && !self.assets.glass_policy.reduce_transparency
+            && !self.assets.glass_policy.increase_contrast
+        {
             0.92
         } else {
             1.

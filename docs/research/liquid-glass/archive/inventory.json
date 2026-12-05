@@ -1,0 +1,687 @@
+{
+  "schemaVersion": 1,
+  "base": "f3848ef63ce851fc2173251bc954604ac7bcd837",
+  "source": "28126b5353dff009323a13d9f3ddee985d37c136",
+  "targetStart": "69390c7b0a7f18ce38fa7d0b41bb58b179668166",
+  "bundle": "docs/research/liquid-glass/archive/lgp-28126b5.bundle",
+  "commits": [
+    {
+      "commit": "d53a881e3f5dceed89c6f0606e71bf9a4939d17f",
+      "subject": "feat: 增加液态玻璃设置与纯状态调度"
+    },
+    {
+      "commit": "43c837f98062774079a404a2e852a8127d3e85da",
+      "subject": "feat: 验证液态玻璃纹理接线与原生回收"
+    },
+    {
+      "commit": "4e08cca186ba7d24123f4d4a0e6d422550ebbdec",
+      "subject": "feat: 移植液态玻璃纯光学与参考验证"
+    },
+    {
+      "commit": "f22f0dc761cfaecafeef3c06379b44f1c10a303c",
+      "subject": "feat: 实现同源玻璃背景与位移缓存"
+    },
+    {
+      "commit": "5e645307cf6ec93d95670f3e8ac9cbbe6bb991b9",
+      "subject": "feat: 接入玻璃后台流水线与整组生命周期"
+    },
+    {
+      "commit": "47443e5b5ca35f4a46032878da339a1f8ca2f86b",
+      "subject": "feat: 接入导航表面液态玻璃并保持窗口交互"
+    },
+    {
+      "commit": "28126b5353dff009323a13d9f3ddee985d37c136",
+      "subject": "feat: 完善原生玻璃恢复并保存阶段验收记录"
+    }
+  ],
+  "files": [
+    {
+      "sourceStatus": "M",
+      "path": "Cargo.lock",
+      "disposition": "integrated-adapted",
+      "destination": "Cargo.lock"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-core/src/settings.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-core/src/settings.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/Cargo.toml",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/Cargo.toml"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/app.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/app.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/theme/glass.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/theme/glass.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/theme/mod.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/theme/mod.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/ui_test.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/ui_test.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/ui_test/runner.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/ui_test/runner.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/ui_test/runner/liquid_glass.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/liquid_glass.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/ui_test/runner/liquid_glass_native.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/liquid_glass_native.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/ui_test/runner/liquid_glass_native/compatibility.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/liquid_glass_native/compatibility.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/ui_test/runner/liquid_glass_native/lifecycle.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/liquid_glass_native/lifecycle.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/ui_test/runner/liquid_glass_native/policy.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/liquid_glass_native/policy.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/ui_test/runner/liquid_glass_product.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/liquid_glass_product.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/ui_test/runner/liquid_glass_product/active_tab.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/liquid_glass_product/active_tab.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/ui_test/runner/liquid_glass_product/regression.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/liquid_glass_product/regression.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/ui_test/runner/settings_controls.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/settings_controls.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/ui_test/runner/tab_windows.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/tab_windows.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/ui_test/runner/tab_windows/window_landing.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/tab_windows/window_landing.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/ui_test/runner/theme_sidebar.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/theme_sidebar.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/ui_test/runner/zoom.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-gpui/src/ui_test/runner/zoom.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/views/appearance.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/appearance.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/appearance/native.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/appearance/native.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/views/chrome/sidebar.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/chrome/sidebar.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/views/chrome/toolbar.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/chrome/toolbar.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/backdrop.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/backdrop.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/integration.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/integration.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/integration/foreground.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/integration/foreground.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/integration/topology_tests.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/integration/topology_tests.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/memory.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/memory.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/mod.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/mod.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/optics.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/optics.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/pipeline.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/pipeline.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/scheduler.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/scheduler.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-gpui/src/views/glass/surface.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/glass/surface.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/views/mod.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/mod.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/views/tabs/strip.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/tabs/strip.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-gpui/src/views/tabs/transfer.rs",
+      "disposition": "integrated-adapted",
+      "destination": "crates/aether-gpui/src/views/tabs/transfer.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-platform-macos/src/appearance.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-platform-macos/src/appearance.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-platform-macos/src/appearance/accessibility.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-platform-macos/src/appearance/accessibility.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-platform-macos/src/appearance/testing.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-platform-macos/src/appearance/testing.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "crates/aether-platform-macos/src/graphics_probe.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-platform-macos/src/graphics_probe.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "crates/aether-platform-macos/src/lib.rs",
+      "disposition": "archive-only",
+      "destination": "docs/research/liquid-glass/archive/lgp-28126b5.bundle:crates/aether-platform-macos/src/lib.rs"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "docs/aegis/INDEX.md",
+      "disposition": "merged-index",
+      "destination": "docs/aegis/INDEX.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/plans/2026-12-05-liquid-glass.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/plans/2026-12-05-liquid-glass.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/10-intent.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/10-intent.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/20-checkpoint.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/20-checkpoint.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/90-evidence.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/90-evidence.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/baseline-read-set-hint.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/baseline-read-set-hint.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/drift-check-draft.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/drift-check-draft.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-single-app-retention.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-single-app-retention.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t05-final.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t05-final.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-final.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-final.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-sidebar-first-visual.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-sidebar-first-visual.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-sidebar-geometry.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-sidebar-geometry.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-toolbar-aa-raw-geometry.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t06-toolbar-aa-raw-geometry.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-frozen-checks.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-frozen-checks.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-native-hidden-frame.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-native-hidden-frame.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-native-three-red.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-native-three-red.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-screen-locked.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-screen-locked.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-static-quality.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-static-quality.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/gate-input-pack.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/gate-input-pack.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/impact-statement-draft.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/impact-statement-draft.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/proof-bundle.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/proof-bundle.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/resume-state-hint.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/resume-state-hint.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t06-quality-review.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t06-quality-review.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t07-context.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t07-context.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t07-quality-review.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t07-quality-review.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t08-context.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t08-context.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t09-context.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t09-context.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t10-context.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t10-context.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t11-context.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/t11-context.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/task-intent-draft.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/task-intent-draft.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/aegis/work/2026-12-05-liquid-glass-implementation/todo-checkpoint-draft.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/aegis/work/2026-12-05-liquid-glass-implementation/todo-checkpoint-draft.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/liquid-glass-measurements.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/liquid-glass-measurements.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/optics-t03-comparison.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/optics-t03-comparison.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/optics-t03-fixtures.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/optics-t03-fixtures.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/optics-t03-reference-match.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/optics-t03-reference-match.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/probe.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/probe.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-glass-product-active-tab-detached.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-glass-product-active-tab-detached.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-glass-product-active-tab-drag-material.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-glass-product-active-tab-drag-material.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-glass-product-active-tab-partial-scroll.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-glass-product-active-tab-partial-scroll.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-glass-product-active-tab.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-glass-product-active-tab.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-glass-product-regression-tab-windows-0.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-glass-product-regression-tab-windows-0.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-glass-product-regression-tab-windows-3.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-glass-product-regression-tab-windows-3.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-glass-product-sidebar.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-glass-product-sidebar.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-glass-product-toolbar.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-glass-product-toolbar.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-liquid-glass-paint-failure.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-liquid-glass-paint-failure.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-liquid-glass-raw.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-liquid-glass-raw.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-liquid-glass-rounded.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-liquid-glass-rounded.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-liquid-glass-stress-final.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-liquid-glass-stress-final.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/scene-t06-topology-partial-scroll.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/scene-t06-topology-partial-scroll.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/t06-construction-contract.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/t06-construction-contract.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/t06-directory-gestures.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/t06-directory-gestures.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/t06-dual-pane.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/t06-dual-pane.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/t06-product.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/t06-product.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/t06-tab-windows.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/t06-tab-windows.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/t06-theme-sidebar.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/t06-theme-sidebar.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/t06-topology-product.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/t06-topology-product.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/evidence/liquid-glass/t06-zoom.json",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/evidence/liquid-glass/t06-zoom.json"
+    },
+    {
+      "sourceStatus": "M",
+      "path": "docs/evidence/manifest.json",
+      "disposition": "merged-index",
+      "destination": "docs/evidence/manifest.json"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/research/2026-12-05-liquid-glass.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/research/2026-12-05-liquid-glass.md"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/research/liquid-glass/optics-probe.png",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/research/liquid-glass/optics-probe.png"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/research/liquid-glass/optics_reference.rs",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/research/liquid-glass/optics_reference.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/research/liquid-glass/reading.html",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/research/liquid-glass/reading.html"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/research/liquid-glass/render_probe.rs",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/research/liquid-glass/render_probe.rs"
+    },
+    {
+      "sourceStatus": "A",
+      "path": "docs/research/liquid-glass/review.md",
+      "disposition": "preserved-verbatim",
+      "destination": "docs/research/liquid-glass/review.md"
+    }
+  ]
+}

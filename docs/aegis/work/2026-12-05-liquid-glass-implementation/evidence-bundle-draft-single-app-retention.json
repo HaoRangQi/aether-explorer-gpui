@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "single-app-retention",
+  "type": "artifact-cleanup",
+  "source": "/tmp/aether-liquid-glass-proof/build-cleanup-single-app/result.json",
+  "summary": "用户要求只保留target根目录单一app；最新T07候选按项目资源签名打包后清除17909个Cargo产物，target仅285516KiB；旧测试app删除，签名及单入口检查通过；T07视觉仍待验",
+  "verifier": "/root直接检查打包、签名、cargo clean和最终目录"
+}

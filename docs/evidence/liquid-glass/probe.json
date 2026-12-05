@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "elapsed_ms": 12875,
+  "fixture": "/tmp/aether-liquid-glass-profile/interaction-1796411569885",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "liquid-glass-bgra-straight-alpha-parent-clip-and-full-slot-mapping",
+    "liquid-glass-root-create-success-later-create-failure-atomic-removal",
+    "liquid-glass-every-paint-failure-clears-root-and-matches-material-pixel-for-pixel",
+    "liquid-glass-stale-group-key-falls-back-as-a-whole",
+    "liquid-glass-off-native-error-material-retirement-and-readmission",
+    "liquid-glass-cpu-coverage-aa-straight-alpha-without-double-rounding",
+    "liquid-glass-material-button-chinese-enter-tab-escape-hover-and-drag-input",
+    "liquid-glass-real-four-staged-frames-fifth-refused-and-native-draw-recovers",
+    "liquid-glass-100-native-replacements-without-per-round-readback-and-scene-reuse",
+    "liquid-glass-removed-update-paint-rejected-and-owner-driver-residency-measured",
+    "liquid-glass-native-window-close-releases-the-last-whole-group",
+    "liquid-glass-probe-complete"
+  ],
+  "error": null
+}

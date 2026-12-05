@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-05-liquid-glass-implementation",
+  "currentTodo": "T07最终原生视觉及关闭态兼容验收",
+  "completedTodos": [
+    "T00–T06通过；T07独立构建/测试及静态预审通过；用户新增单app产物整理已完成"
+  ],
+  "activeSlice": "唯一候选已封装为target/Aether Explorer GPUI.app；源码停写，GUI待宿主解锁",
+  "evidenceRefs": [
+    "/tmp/aether-liquid-glass-proof/build-cleanup-single-app/result.json",
+    "docs/evidence/liquid-glass.md"
+  ],
+  "blockedOn": "宿主screen_locked，真实帧与系统合成需解锁",
+  "nextStep": "解锁后交原t07_native以target根目录app内可执行文件执行最终native/off场景，T07通过再T08",
+  "updatedAt": "2026-12-05"
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t07-screen-locked",
+  "type": "diagnostic",
+  "source": "/tmp/aether-liquid-glass-proof/t07-native-gui/cua-screen-locked-response.json",
+  "summary": "精确测试窗三种输入路由均 refused(screen_locked)，frontmost 为 loginwindow；主代理已异步请求解锁，视觉门槛未过",
+  "verifier": "主代理直接读取最小原始拒绝响应及独立进程回读"
+}

@@ -34,6 +34,7 @@ pub struct AppearanceStatus {
 pub struct SystemAppearance {
     pub dark: bool,
     pub reduce_transparency: bool,
+    pub increase_contrast: bool,
     pub reduce_motion: bool,
 }
 
@@ -52,6 +53,9 @@ pub fn system_appearance() -> Result<SystemAppearance> {
         dark: name.is_some_and(|n| n.to_string() == "NSAppearanceNameDarkAqua"),
         reduce_transparency: unsafe {
             msg_send![&*workspace, accessibilityDisplayShouldReduceTransparency]
+        },
+        increase_contrast: unsafe {
+            msg_send![&*workspace, accessibilityDisplayShouldIncreaseContrast]
         },
         reduce_motion: unsafe { msg_send![&*workspace, accessibilityDisplayShouldReduceMotion] },
     })

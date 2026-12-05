@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t07-native-hidden-frame",
+  "type": "diagnostic",
+  "source": "/tmp/aether-liquid-glass-proof/t07-native-root/native-frame-failure.json",
+  "summary": "真实 App::debug_state：窗口未激活，实际 Hidden，display-link 未 attached，3 个回调待消费；仅定位证据，非验收通过",
+  "verifier": "主代理直接核对原始 JSON"
+}

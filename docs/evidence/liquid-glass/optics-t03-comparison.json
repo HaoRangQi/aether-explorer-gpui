@@ -1,0 +1,14 @@
+{
+  "kind": "pure-algorithm-not-product-screenshot",
+  "reference_render_cases": 540,
+  "compared_pixels": 12528000,
+  "maximum_rgba_byte_delta": 0,
+  "maximum_offset_component_delta": 0,
+  "existing_reference_png_different_bytes": 0,
+  "reference_center_offsets_range_0_0_6_1": [0.000000000000, 0.732255328120, 2.034042578112],
+  "diagonal_dispersion_0_15_separated_pixels": 2026,
+  "diagonal_dispersion_maximum_rgb_spread": 210,
+  "fixture_rows": ["solid", "checker", "diagonal", "grayscale", "single-pixel-color-stripes"],
+  "fixture_columns": ["source", "range=0 dispersion=0", "range=0.6 dispersion=0", "range=1 dispersion=0.15"],
+  "art_constants_changed": false
+}

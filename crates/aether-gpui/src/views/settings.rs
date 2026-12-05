@@ -12,6 +12,7 @@ mod catalogs;
 mod colors;
 pub(crate) mod diagnostics;
 mod files;
+mod glass;
 mod guide;
 mod list_columns;
 mod maintenance;

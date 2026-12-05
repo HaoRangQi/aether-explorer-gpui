@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "source": "28126b5353dff009323a13d9f3ddee985d37c136",
+  "commitsRestored": 7,
+  "filesAccountedFor": 108,
+  "dispositions": {
+    "integrated-adapted": 25,
+    "archive-only": 18,
+    "merged-index": 2,
+    "preserved-verbatim": 63
+  },
+  "restoreInput": "common baseline and bundle only"
+}

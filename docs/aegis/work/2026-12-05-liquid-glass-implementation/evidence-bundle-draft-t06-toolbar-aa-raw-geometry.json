@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "t06-toolbar-aa-raw-geometry",
+  "type": "native-product-scene",
+  "source": "/tmp/aether-liquid-glass-proof/t06-aa-green/product.json",
+  "summary": "97项glass通过；product passed=true/1666ms/专属marker；主代理实看圆角暗点消失、Toolbar父圆角干净、网格位移和不透明正文成立",
+  "verifier": "主代理实际查看最终JSON与原始PNG"
+}

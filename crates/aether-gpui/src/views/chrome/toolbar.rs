@@ -548,6 +548,7 @@ impl Explorer {
         let wrapped = available < 780. * scale;
         div()
             .id("file-toolbar")
+            .relative()
             .flex()
             .flex_col()
             .flex_shrink_0()
@@ -555,6 +556,9 @@ impl Explorer {
             .pt_2()
             .pb_2()
             .gap_2()
+            .when(self.wallpaper_glass_mode(), |toolbar| {
+                toolbar.child(self.glass_probe(crate::views::glass::integration::Slot::Toolbar, 0))
+            })
             .child(
                 div()
                     .id("navigation-row")

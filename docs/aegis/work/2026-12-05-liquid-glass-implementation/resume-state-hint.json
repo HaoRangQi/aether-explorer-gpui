@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-05-liquid-glass-implementation",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-05-liquid-glass-implementation/todo-checkpoint-draft.json",
+  "resumeInstruction": "原target/debug与release及/tmp原测试app已按用户新指示删除；使用target/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui，后续编译重新生成缓存",
+  "knownPartialWork": [
+    "T00–T06通过；T07独立构建/测试及静态预审通过；用户新增单app产物整理已完成"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-05-liquid-glass-implementation/10-intent.md",
+    "docs/aegis/work/2026-12-05-liquid-glass-implementation/20-checkpoint.md",
+    "docs/aegis/work/2026-12-05-liquid-glass-implementation/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "产物整理并未完成T07视觉或T08–T11验收；历史artifact路径不再存在"
+  ]
+}

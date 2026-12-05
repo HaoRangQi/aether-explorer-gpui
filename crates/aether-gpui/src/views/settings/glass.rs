@@ -1,0 +1,149 @@
+use super::*;
+use crate::views::glass::{GlassBackend, GlassReason};
+
+fn status_text(reason: Option<GlassReason>, backend: GlassBackend) -> (&'static str, &'static str) {
+    match reason {
+        Some(GlassReason::Disabled) => ("已关闭", "Off"),
+        Some(GlassReason::ReduceTransparency) => (
+            "系统已减少透明度，当前使用实体材质。",
+            "Reduce Transparency is on. Using a solid surface.",
+        ),
+        Some(GlassReason::IncreaseContrast) => (
+            "系统已启用高对比度，当前使用实体材质。",
+            "High Contrast is on. Using a solid surface.",
+        ),
+        Some(GlassReason::NativeUnsupported) => (
+            "此系统不支持原生 Liquid Glass，请选择壁纸折射。",
+            "Native Liquid Glass is unavailable on this system. Choose wallpaper refraction.",
+        ),
+        Some(GlassReason::NativeFailed) => (
+            "原生材质未能启用，当前使用实体材质。",
+            "Native glass could not start. Using a solid surface.",
+        ),
+        Some(GlassReason::MissingWallpaper) => (
+            "请在下方选择壁纸，作为折射背景。",
+            "Choose a wallpaper below as the refraction background.",
+        ),
+        Some(GlassReason::Loading) => (
+            "正在准备壁纸玻璃，当前使用实体材质。",
+            "Preparing wallpaper glass. Using a solid surface for now.",
+        ),
+        Some(GlassReason::ImageFailed) => (
+            "壁纸读取失败，请重新选择壁纸。",
+            "Wallpaper could not be loaded. Choose the wallpaper again.",
+        ),
+        Some(GlassReason::OverBudget) => (
+            "此窗口超出玻璃内存预算，当前使用实体材质。",
+            "Glass exceeds this window's memory budget. Using a solid surface.",
+        ),
+        Some(GlassReason::Readability) => (
+            "当前配色无法保证文字对比度，已回退到实体材质。",
+            "The current colors cannot preserve text contrast. Using a solid surface.",
+        ),
+        None if backend == GlassBackend::Native => (
+            "原生 Liquid Glass 已启用。",
+            "Native Liquid Glass is active.",
+        ),
+        None => ("壁纸折射已启用。", "Wallpaper refraction is active."),
+    }
+}
+
+impl Explorer {
+    pub(super) fn render_glass_controls(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let wallpaper = self.settings.liquid_glass_source() == "wallpaper";
+        let decision = self.glass_decision();
+        let (zh, en) = status_text(decision.reason, decision.effective);
+        let mut controls = div()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(self.setting_switch(
+                "enableLiquidGlass",
+                "Liquid Glass",
+                "为导航表面启用原生玻璃或壁纸折射",
+                cx,
+            ))
+            .child(
+                div().flex().flex_wrap().gap_2().children(
+                    [
+                        ("native", "原生玻璃", "Native glass"),
+                        ("wallpaper", "壁纸折射", "Wallpaper refraction"),
+                    ]
+                    .into_iter()
+                    .map(|(value, zh, en)| {
+                        MaterialButton::new(format!("settings-glass-source-{value}"))
+                            .variant(ButtonVariant::Tonal)
+                            .tone(ButtonTone::Neutral)
+                            .toggle(true)
+                            .selected(self.settings.liquid_glass_source() == value)
+                            .child(self.t(zh, en))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.set_setting("liquidGlassSource", value.into(), cx)
+                            }))
+                            .map(|button| {
+                                crate::ui_test::probe(
+                                    format!("settings-glass-source-{value}"),
+                                    button,
+                                )
+                            })
+                    }),
+                ),
+            )
+            .child(crate::ui_test::probe(
+                "settings-glass-status",
+                div()
+                    .id("settings-glass-status")
+                    .role(accesskit::Role::Label)
+                    .aria_label(self.t(zh, en))
+                    .text_size(crate::theme::text_size(13.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t(zh, en)),
+            ));
+        if wallpaper {
+            controls = controls.child(Self::settings_connected_rows().child(self.setting_slider(
+                "liquidGlassRange",
+                "折射范围",
+                window,
+                cx,
+            )));
+        }
+        controls = controls.child(Self::settings_connected_rows().child(self.setting_slider("transparency", "表面不透明度", window, cx)))
+            .child(div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                .child(self.t("不透明度越低，折射越明显；100% 保持不透明。壁纸玻璃仅使用应用壁纸。", "Lower opacity reveals more refraction; 100% stays opaque. Wallpaper glass uses only the app wallpaper.")));
+        controls.into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[::core::prelude::v1::test]
+    fn every_fallback_has_actionable_localized_status() {
+        for reason in [
+            GlassReason::Disabled,
+            GlassReason::ReduceTransparency,
+            GlassReason::IncreaseContrast,
+            GlassReason::NativeUnsupported,
+            GlassReason::NativeFailed,
+            GlassReason::MissingWallpaper,
+            GlassReason::Loading,
+            GlassReason::ImageFailed,
+            GlassReason::OverBudget,
+            GlassReason::Readability,
+        ] {
+            let (zh, en) = status_text(Some(reason), GlassBackend::Solid);
+            assert!(!zh.is_empty() && en.is_ascii() && !en.is_empty());
+        }
+        assert!(
+            status_text(None, GlassBackend::WallpaperLens)
+                .1
+                .contains("Wallpaper")
+        );
+        assert!(status_text(None, GlassBackend::Native).1.contains("Native"));
+    }
+}
