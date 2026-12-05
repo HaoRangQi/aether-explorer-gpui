@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 2255,
+  "fixture": "/tmp/aether-sidebar-plugin-polished-profile/interaction-1796478368200",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "installed-plugin-activation-layout-and-visibility-survive-process-restart"
+  ],
+  "error": null
+}

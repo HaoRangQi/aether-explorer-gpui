@@ -54,6 +54,7 @@ mod review_fixes;
 mod settings_controls;
 mod settings_customization;
 mod settings_density;
+mod sidebar_plugins;
 mod storage;
 mod tab_windows;
 mod terminal_scripts;
@@ -102,6 +103,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("sidebar-plugins") => sidebar_plugins::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("sidebar-plugins-reload") => sidebar_plugins::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,
             Ok("liquid-glass-port") => liquid_glass_port::run(handle, &entity, &mut completed, cx).await,
             Ok("appearance-transparency") => appearance_transparency::run(handle, &entity, &mut completed, cx).await,

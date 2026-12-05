@@ -18,6 +18,7 @@ pub(crate) mod native_handle;
 pub mod network;
 pub mod operations;
 pub(crate) mod permanent_delete;
+pub(crate) mod plugins;
 pub mod preview;
 pub mod providers;
 pub(crate) mod quick_jump;

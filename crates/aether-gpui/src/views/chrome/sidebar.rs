@@ -1,6 +1,8 @@
 //! Sidebar presentation and its async projection of the canonical Store tags.
+mod catalog;
 mod categories;
 mod model;
+mod projection;
 mod storage;
 mod tags;
 use model::{HEADER_HEIGHT, ITEM_GAP, ROW_HEIGHT, SECTION_GAP, SectionLayout};
@@ -15,12 +17,15 @@ use crate::{
         scrollbars::{self, GUTTER},
     },
 };
+use aether_core::plugins::sidebar::Section;
 use aether_core::{CollectionId, Location, TagId};
 use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::{
     motion::{self, MotionToken},
     prelude::*,
 };
+pub(crate) use projection::CatalogItem;
+pub(crate) use projection::section_labels;
 
 pub struct SidebarState {
     scroll: ScrollHandle,
@@ -125,6 +130,7 @@ enum Mark {
 
 struct SidebarRow {
     id: ElementId,
+    key: String,
     label: String,
     mark: Mark,
     destination: Destination,
@@ -132,12 +138,14 @@ struct SidebarRow {
 impl SidebarRow {
     fn place(
         id: impl Into<ElementId>,
+        key: &str,
         symbol: &'static str,
         label: String,
         location: Location,
     ) -> Self {
         Self {
             id: id.into(),
+            key: key.to_owned(),
             label,
             mark: Mark::Icon(symbol),
             destination: Destination::Location(location),
@@ -151,6 +159,7 @@ impl SidebarRow {
     ) -> Self {
         Self {
             id: id.into(),
+            key: id.to_owned(),
             label,
             mark: Mark::Icon(symbol),
             destination,
@@ -183,8 +192,7 @@ impl SidebarRow {
     }
 }
 struct SidebarGroup {
-    zh: &'static str,
-    en: &'static str,
+    section: Section,
     rows: Vec<SidebarRow>,
 }
 
@@ -222,176 +230,6 @@ impl Explorer {
     #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn sidebar_scroll_for_test(&self) -> ScrollHandle {
         self.sidebar.scroll.clone()
-    }
-
-    fn sidebar_groups(&self) -> Vec<SidebarGroup> {
-        let local = |suffix: &str| Location::Local(self.paths.home.join(suffix));
-        let favorites = vec![
-            SidebarRow::action(
-                "sidebar-home",
-                "home",
-                self.t("首页", "Home"),
-                Destination::Home,
-            ),
-            SidebarRow::place(
-                ("place", 0usize),
-                "star",
-                self.t("收藏", "Favorites"),
-                Location::Collection(CollectionId::Favorites),
-            ),
-            SidebarRow::place(
-                ("place", 1usize),
-                "history",
-                self.t("最近使用", "Recents"),
-                Location::Collection(CollectionId::Recent),
-            ),
-            SidebarRow::place(
-                ("place", 2usize),
-                "home",
-                self.t("个人目录", "Home"),
-                local(""),
-            ),
-            SidebarRow::place(
-                ("place", 3usize),
-                "desktop_windows",
-                self.t("桌面", "Desktop"),
-                local("Desktop"),
-            ),
-            SidebarRow::place(
-                ("place", 4usize),
-                "download",
-                self.t("下载", "Downloads"),
-                local("Downloads"),
-            ),
-            SidebarRow::place(
-                ("place", 5usize),
-                "description",
-                self.t("文稿", "Documents"),
-                local("Documents"),
-            ),
-            SidebarRow::place(
-                ("place", 6usize),
-                "image",
-                self.t("图片", "Pictures"),
-                local("Pictures"),
-            ),
-            SidebarRow::place(
-                ("place", 9usize),
-                "apps",
-                self.t("应用程序", "Applications"),
-                Location::Local("/Applications".into()),
-            ),
-        ];
-        let locations = vec![
-            SidebarRow::place(
-                ("place", 7usize),
-                "cloud",
-                self.t("iCloud 云盘", "iCloud Drive"),
-                local("Library/Mobile Documents/com~apple~CloudDocs"),
-            ),
-            SidebarRow::place(
-                ("place", 8usize),
-                "delete",
-                self.t("废纸篓", "Trash"),
-                local(".Trash"),
-            ),
-        ];
-        let mut tags = TAG_COLORS
-            .iter()
-            .map(|tag| SidebarRow {
-                id: SharedString::from(tag.id).into(),
-                label: self.t(tag.zh, tag.en),
-                mark: Mark::Color(tag),
-                destination: Destination::Location(Location::Collection(CollectionId::Tag(TagId(
-                    tag.id.into(),
-                )))),
-            })
-            .collect::<Vec<_>>();
-        tags.push(SidebarRow {
-            id: "tag-all".into(),
-            label: self.t("所有标签…", "All tags…"),
-            mark: Mark::AllTags,
-            destination: Destination::AllTags,
-        });
-        if self.sidebar.all_tags_open {
-            tags.extend(
-                model::custom_tags(&self.sidebar.tags)
-                    .into_iter()
-                    .map(|tag| SidebarRow {
-                        id: SharedString::from(format!("custom-tag:{tag}")).into(),
-                        label: tag.clone(),
-                        mark: Mark::Tag,
-                        destination: Destination::Location(Location::Collection(
-                            CollectionId::Tag(TagId(tag)),
-                        )),
-                    }),
-            );
-        }
-        let devices = vec![
-            SidebarRow::place(
-                "computer",
-                "hard_drive",
-                "Macintosh HD".into(),
-                Location::Local("/".into()),
-            ),
-            SidebarRow::action(
-                "volumes",
-                "usb",
-                self.t("外置磁盘", "External volumes"),
-                Destination::ExternalVolumes,
-            ),
-        ];
-        let mut remote = vec![SidebarRow::action(
-            "remote",
-            "cloud",
-            self.t("连接服务器", "Connect to server"),
-            Destination::Remote,
-        )];
-        remote.extend(self.remote_connections.iter().take(4).enumerate().map(
-            |(index, connection)| {
-                SidebarRow::place(
-                    ("saved-remote", index),
-                    "dns",
-                    connection.name.clone(),
-                    Location::Remote {
-                        connection: aether_core::ConnectionId(connection.id.clone()),
-                        path: connection.base_path.clone(),
-                    },
-                )
-            },
-        ));
-        vec![
-            SidebarGroup {
-                zh: "个人收藏",
-                en: "FAVORITES",
-                rows: favorites,
-            },
-            SidebarGroup {
-                zh: "类型",
-                en: "TYPES",
-                rows: self.category_sidebar_rows(),
-            },
-            SidebarGroup {
-                zh: "位置",
-                en: "LOCATIONS",
-                rows: locations,
-            },
-            SidebarGroup {
-                zh: "标签",
-                en: "TAGS",
-                rows: tags,
-            },
-            SidebarGroup {
-                zh: "设备",
-                en: "DEVICES",
-                rows: devices,
-            },
-            SidebarGroup {
-                zh: "远程访问",
-                en: "REMOTE ACCESS",
-                rows: remote,
-            },
-        ]
     }
 
     fn activate_sidebar(
@@ -604,7 +442,8 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let expanded = !self.sidebar.collapsed[section];
-        let label = self.t(group.zh, group.en);
+        let (zh, en) = section_labels(group.section);
+        let label = self.t(zh, en);
         MaterialButton::new(("sidebar-section", section))
             .variant(ButtonVariant::Text)
             .button_size(ButtonSize::Medium)
@@ -680,10 +519,10 @@ impl Explorer {
                 || model::custom_tags(&self.sidebar.tags).is_empty());
         let layout = groups
             .iter()
-            .enumerate()
-            .map(|(index, group)| SectionLayout {
-                expanded: !self.sidebar.collapsed[index],
-                rows: group.rows.len() + usize::from(index == 3 && show_tag_status),
+            .map(|group| SectionLayout {
+                expanded: !self.sidebar.collapsed[group.section as usize],
+                rows: group.rows.len()
+                    + usize::from(group.section == Section::Tags && show_tag_status),
             })
             .collect::<Vec<_>>();
         let selected_top = groups.iter().enumerate().find_map(|(section, group)| {
@@ -700,7 +539,8 @@ impl Explorer {
             .gap(px(SECTION_GAP))
             .flex_shrink_0()
             .when_some(selected_top, |view, top| view.child(SelectionPill { top }));
-        for (section, group) in groups.into_iter().enumerate() {
+        for group in groups {
+            let section = group.section as usize;
             let heading = self.sidebar_heading(section, &group, cx);
             let mut content = div()
                 .relative()

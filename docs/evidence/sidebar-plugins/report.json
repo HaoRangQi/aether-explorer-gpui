@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 20211,
+  "fixture": "/tmp/aether-sidebar-plugin-polished-profile/interaction-1796478292760",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-json-package-installs-disabled-and-activates-through-settings",
+    "group-and-item-order-visibility-and-collapse-identity-apply-to-rendered-sidebar",
+    "custom-folder-entry-navigates-and-removal-preserves-directory-contents",
+    "type-sorting-retains-parent-child-structure-and-parent-visibility",
+    "export-invalid-update-disable-uninstall-reinstall-and-reset-use-one-lifecycle",
+    "official-and-my-plugins-separate-by-installation-source-with-explicit-provider-switch",
+    "light-1200-and-dark-900-layouts-keep-26-item-editor-bounded-and-scrollable",
+    "plugin-package-and-user-overrides-persist-through-store-reload"
+  ],
+  "error": null
+}

@@ -1,0 +1,218 @@
+use super::*;
+use aether_core::plugins::{
+    MAX_PACKAGE_BYTES,
+    sidebar::{CustomItem, DirectoryTarget},
+};
+use aether_platform::dialogs;
+use std::{io::Read, path::Path};
+
+impl Explorer {
+    pub(crate) fn change_plugins(
+        &mut self,
+        change: impl FnOnce(&mut PluginRegistry) -> aether_core::Result<()>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let mut registry = PluginRegistry::from_settings(&self.settings);
+        if let Err(error) = change(&mut registry) {
+            self.error = Some(crate::i18n::display_error(error));
+            cx.notify();
+            return false;
+        }
+        let value = serde_json::to_value(registry).expect("serializable plugin registry");
+        self.set_setting("plugins", value.clone(), cx);
+        self.settings.values.get("plugins") == Some(&value)
+    }
+
+    pub(crate) fn install_plugin_bytes(&mut self, bytes: &[u8], cx: &mut Context<Self>) {
+        match PluginPackage::parse(bytes) {
+            Ok(package) => self.install_plugin_package(package, PluginCategory::Mine, cx),
+            Err(error) => {
+                self.error = Some(crate::i18n::display_error(error));
+                cx.notify();
+            }
+        }
+    }
+
+    pub(super) fn choose_plugin_package(&mut self, cx: &mut Context<Self>) {
+        self.native_dialog(
+            dialogs::choose_files(false, &["json"]),
+            cx,
+            |this, result, cx| match result {
+                Ok(paths) => {
+                    if let Some(path) = paths.into_iter().next() {
+                        this.job(
+                            move || {
+                                let file = std::fs::File::open(path)
+                                    .map_err(crate::i18n::UiError::from)?;
+                                let mut bytes = Vec::new();
+                                file.take((MAX_PACKAGE_BYTES + 1) as u64)
+                                    .read_to_end(&mut bytes)
+                                    .map_err(crate::i18n::UiError::from)?;
+                                Ok(bytes)
+                            },
+                            |this, result, cx| match result {
+                                Ok(bytes) => this.install_plugin_bytes(&bytes, cx),
+                                Err(error) => this.error = Some(error),
+                            },
+                            cx,
+                        );
+                    }
+                }
+                Err(error) => this.error = Some(crate::i18n::display_error(error)),
+            },
+        );
+    }
+
+    pub(super) fn install_plugin_package(
+        &mut self,
+        package: PluginPackage,
+        category: PluginCategory,
+        cx: &mut Context<Self>,
+    ) {
+        let id = package.id.clone();
+        if self.change_plugins(
+            |registry| match category {
+                PluginCategory::Official => registry.install_bundled(package),
+                PluginCategory::Mine => registry.install(package),
+            },
+            cx,
+        ) {
+            self.plugin_editor.selected = Some(id);
+            self.plugin_editor.category = category;
+            self.show_notice(
+                self.t(
+                    "插件已安装，可在列表中启用",
+                    "Plugin installed. Enable it in the list.",
+                ),
+                cx,
+            );
+        }
+    }
+
+    pub(super) fn edit_plugin_layout(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut SidebarLayout),
+        cx: &mut Context<Self>,
+    ) {
+        self.change_plugins(
+            |registry| {
+                let Some(mut layout) = registry.layout(id).cloned() else {
+                    return Ok(());
+                };
+                change(&mut layout);
+                registry.configure(id, layout)
+            },
+            cx,
+        );
+    }
+
+    pub(crate) fn add_plugin_directory(
+        &mut self,
+        id: &str,
+        section: Section,
+        path: &Path,
+        cx: &mut Context<Self>,
+    ) {
+        let encoded = match aether_core::Settings::local_path_value(path) {
+            Ok(value) => value.as_str().unwrap().to_owned(),
+            Err(error) => {
+                self.error = Some(crate::i18n::display_error(error));
+                cx.notify();
+                return;
+            }
+        };
+        let label = path
+            .file_name()
+            .unwrap_or(path.as_os_str())
+            .to_string_lossy()
+            .chars()
+            .take(30)
+            .collect::<String>();
+        let item = CustomItem {
+            id: uuid::Uuid::new_v4().to_string(),
+            label: if label.is_empty() {
+                path.display().to_string()
+            } else {
+                label
+            },
+            section,
+            target: DirectoryTarget::Directory { path: encoded },
+        };
+        self.edit_plugin_layout(id, |layout| layout.items.push(item), cx);
+    }
+
+    pub(super) fn choose_plugin_directory(
+        &mut self,
+        id: String,
+        section: Section,
+        cx: &mut Context<Self>,
+    ) {
+        self.native_dialog(
+            dialogs::choose_directory(self.local_directory().as_deref()),
+            cx,
+            move |this, result, cx| match result {
+                Ok(Some(path)) => this.add_plugin_directory(&id, section, &path, cx),
+                Ok(None) => {}
+                Err(error) => this.error = Some(crate::i18n::display_error(error)),
+            },
+        );
+    }
+
+    pub(super) fn export_plugin_package(&mut self, id: &str, cx: &mut Context<Self>) {
+        let registry = PluginRegistry::from_settings(&self.settings);
+        let bytes = match registry.export(id) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                self.error = Some(crate::i18n::display_error(error));
+                cx.notify();
+                return;
+            }
+        };
+        self.native_dialog(
+            dialogs::save_file(None, &format!("{id}.aether-plugin.json")),
+            cx,
+            move |this, result, cx| match result {
+                Ok(Some(path)) => this.job(
+                    move || {
+                        let plan = aether_core::operations::prepare_operation(
+                            aether_core::operations::FileOperation::CreateFile {
+                                parent: path.parent().ok_or("请选择保存目录。")?.into(),
+                                name: path.file_name().ok_or("请输入文件名。")?.into(),
+                                contents: bytes,
+                            },
+                            aether_core::ConflictStrategy::Replace,
+                        )
+                        .map_err(crate::i18n::UiError::from)?
+                        .confirm();
+                        let result = aether_core::operations::execute_operation(
+                            &plan,
+                            &aether_platform::NativeAtomicFs,
+                            &aether_platform::NativeTrash,
+                            &Default::default(),
+                        );
+                        if result.state != aether_core::TaskState::Succeeded {
+                            return Err(result
+                                .effects
+                                .into_iter()
+                                .find_map(|effect| effect.error)
+                                .map(crate::i18n::UiError::from)
+                                .unwrap_or_else(|| "插件导出未完成。".into()));
+                        }
+                        Ok(())
+                    },
+                    |this, result, cx| match result {
+                        Ok(()) => this.show_notice(
+                            this.t("插件配置已导出", "Plugin configuration exported"),
+                            cx,
+                        ),
+                        Err(error) => this.error = Some(error),
+                    },
+                    cx,
+                ),
+                Ok(None) => {}
+                Err(error) => this.error = Some(crate::i18n::display_error(error)),
+            },
+        );
+    }
+}

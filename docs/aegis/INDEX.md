@@ -4,6 +4,7 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-05 | plan | docs/aegis/plans/2026-12-05-sidebar-plugin.md | 首个侧栏布局插件与公开配置协议 |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-appearance-transparency.md | 全局零底色与高级颜色独立透明度 |
 | 2026-12-05 | evidence | docs/evidence/appearance-transparency.md | 透明文件区、颜色保存与原生玻璃验收 |
 | 2026-12-05 | review | docs/aegis/reviews/2026-12-05-windows-commit-review.md | 既有 Windows 审查记录（后续任务暂停） |
@@ -369,3 +370,5 @@
 | 2026-12-05 | work | docs/aegis/work/2026-12-05-folder-size/proof-bundle.md | 2026-12-05-folder-size proof bundle |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-active-tasks.md | 进行中任务、停止与磁盘恢复，以及历史删除 |
 | 2026-12-05 | evidence | docs/evidence/active-tasks-history.md | 任务面板、停止清理、磁盘恢复和历史删除验收 |
+| 2026-12-05 | decision | docs/aegis/adr/implemented/architecture/2026-12-05-sidebar-layout-plugins.md | 声明式侧栏包、安装来源与原 Store 配置合同 |
+| 2026-12-05 | evidence | docs/evidence/sidebar-plugins.md | 官方／我的分类与侧栏插件实际交互验收 |

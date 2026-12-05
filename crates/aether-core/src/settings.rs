@@ -58,6 +58,7 @@ const FIELDS: &[&str] = &[
     "listColumnWidths",
     "listCheckboxes",
     "contextMenuExtensions",
+    "plugins",
     "terminalApp",
     "terminalOptions",
     "shortcutOverrides",
@@ -145,7 +146,7 @@ impl Default for Settings {
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
             "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180},"listCheckboxes":true,"enablePermanentDelete":false,
-            "contextMenuExtensions":[],"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
+            "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
             "terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
             "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"language":"zh",
             "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
@@ -273,6 +274,11 @@ impl Settings {
         shortcuts::validate(self)?;
         terminals::validate(self)?;
         validate_nested(self)?;
+        if let Some(value) = self.values.get("plugins") {
+            let registry: crate::plugins::PluginRegistry = serde_json::from_value(value.clone())
+                .map_err(|error| invalid(format!("Invalid plugins settings: {error}")))?;
+            registry.validate()?;
+        }
         Ok(())
     }
     pub fn from_legacy(value: &Value) -> Result<(Self, Vec<String>)> {
@@ -489,7 +495,7 @@ fn validate_list_columns(settings: &Settings) -> Result<()> {
     Ok(())
 }
 
-fn preference_path(value: &str) -> Option<std::path::PathBuf> {
+pub(crate) fn preference_path(value: &str) -> Option<std::path::PathBuf> {
     if value.contains('\0') {
         return None;
     }

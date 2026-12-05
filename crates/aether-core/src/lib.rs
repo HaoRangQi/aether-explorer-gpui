@@ -9,6 +9,7 @@ pub mod import;
 pub mod operations;
 mod os;
 pub mod platform;
+pub mod plugins;
 pub mod remote;
 pub mod secrets;
 pub mod settings;

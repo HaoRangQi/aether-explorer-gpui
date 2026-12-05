@@ -5,11 +5,11 @@ use crate::state::{
 };
 
 impl Explorer {
-    pub(super) fn category_sidebar_rows(&self) -> Vec<SidebarRow> {
+    pub(super) fn category_sidebar_rows(&self, all: bool) -> Vec<SidebarRow> {
         let mut rows = Vec::new();
         for family in FAMILIES {
             let mut filters = vec![Filter::Family(family)];
-            if self.sidebar.category_expanded[family as usize] {
+            if all || self.sidebar.category_expanded[family as usize] {
                 filters.extend(
                     KINDS
                         .iter()

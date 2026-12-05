@@ -4,6 +4,7 @@
   "currentBuild": 8,
   "developmentBuild": 20,
   "currentReports": [
+    "sidebar-plugins.md",
     "active-tasks-history.md",
     "appearance-color-editor.md",
     "appearance-transparency.md",
@@ -150,6 +151,13 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "sidebar-plugins.md",
+    "sidebar-plugins/report.json",
+    "sidebar-plugins/reload-report.json",
+    "sidebar-plugins/official.png",
+    "sidebar-plugins/mine-light.png",
+    "sidebar-plugins/mine-dark.png",
+    "sidebar-plugins/reordered.png",
     "active-tasks-history.md",
     "active-tasks-history/tasks-report.json",
     "active-tasks-history/history-report.json",

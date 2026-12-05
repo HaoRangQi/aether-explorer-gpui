@@ -56,6 +56,7 @@ impl Explorer {
             ("shield", "权限与诊断", "Privacy & diagnostics"),
             ("info", "关于与更新", "About"),
             ("menu_book", "操作指南", "Operation guide"),
+            ("extension", "插件", "Plugins"),
         ];
         let mut body = div().w_full().min_w_0().flex().flex_col().gap_4();
         match self.settings_section {
@@ -127,6 +128,9 @@ impl Explorer {
             }
             7 => {
                 body = body.child(self.render_operation_guide(window, cx));
+            }
+            8 => {
+                body = body.child(Self::settings_surface().child(self.render_plugins(window, cx)));
             }
             _ => {
                 body = body
@@ -217,6 +221,10 @@ impl Explorer {
                 "从日常浏览到批量整理，按主题查看操作方法与当前快捷键。",
                 "Browse everyday actions, workflows and your current shortcuts by topic.",
             ),
+            (
+                "安装布局插件，按自己的习惯组织侧栏。",
+                "Install layout plugins and organize your sidebar.",
+            ),
         ];
         let active = self.settings_section.min(sections.len() - 1);
         let (_, title_zh, title_en) = sections[active];
@@ -233,7 +241,8 @@ impl Explorer {
             .flex()
             .flex_col()
             .gap_1();
-        for (index, (symbol, zh, en)) in sections.into_iter().enumerate() {
+        for index in [0, 1, 2, 3, 8, 4, 5, 6, 7] {
+            let (symbol, zh, en) = sections[index];
             let group = match index {
                 0 => Some(("个性化", "Personalization")),
                 2 => Some(("工作台", "Workspace")),

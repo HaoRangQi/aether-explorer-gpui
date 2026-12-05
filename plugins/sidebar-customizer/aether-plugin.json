@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "aether.sidebar-customizer",
+  "name": "侧栏自定义",
+  "version": "0.1.0",
+  "description": "调整分组与项目顺序，隐藏不常用入口，添加自己的文件夹。",
+  "contributes": {
+    "sidebar": {
+      "sectionOrder": ["favorites", "devices", "locations", "types", "tags", "remote"],
+      "itemOrder": {
+        "favorites": ["sidebar-home", "downloads", "desktop", "documents", "favorites", "recent", "home-directory", "pictures", "applications"]
+      }
+    }
+  }
+}
