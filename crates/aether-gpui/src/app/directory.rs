@@ -35,6 +35,9 @@ impl Explorer {
         preserve: bool,
         cx: &mut Context<Self>,
     ) {
+        if self.tab().active_pane() == pane_index {
+            self.preview_sizes.clear();
+        }
         if self.tab().panes[pane_index].category_scope.is_some() {
             if preserve && !matches!(self.tab().panes[pane_index].loading, LoadState::Loading) {
                 let tab = self.tab();
@@ -227,6 +230,8 @@ impl Explorer {
         let follow_up = self.tabs[tab_index].panes[pane_index].finish_directory_read();
         if follow_up && tab_index == self.active_tab {
             self.load_pane_contents(pane_index, true, cx);
+        } else {
+            self.start_directory_size_estimates(request, cx);
         }
     }
     pub fn activate_tab(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -573,10 +578,18 @@ impl Explorer {
         let index = tab.panes.iter().position(|p| p.id == key.pane_id).unwrap();
         let pane = &tab.panes[index];
         let browser = tab.browser_for(index);
-        let finishes_read = !matches!(request.source, ProjectionSource::ViewChange);
-        let replacing = matches!(request.source, ProjectionSource::Replacement(_));
+        let finishes_read = matches!(
+            request.source,
+            ProjectionSource::StreamEnd | ProjectionSource::Replacement(_)
+        );
+        let replacing = matches!(
+            request.source,
+            ProjectionSource::Replacement(_) | ProjectionSource::Enrichment(_)
+        );
         let entries = match &request.source {
-            ProjectionSource::Replacement(entries) => entries.clone(),
+            ProjectionSource::Replacement(entries) | ProjectionSource::Enrichment(entries) => {
+                entries.clone()
+            }
             _ => pane.entries.clone(),
         };
         let input_entries = entries.clone();
@@ -649,12 +662,12 @@ impl Explorer {
                                 pane.projected.indices.len(),
                             );
                         }
-                        if replacing {
+                        if replacing && finishes_read {
                             pane.loading = LoadState::Ready;
                         }
                         this.apply_result_reveal(key, cx);
                     }
-                    Err(error) if replacing => this.directory_failed(key, error),
+                    Err(error) if replacing && finishes_read => this.directory_failed(key, error),
                     Err(error) => this.error = Some(error),
                 }
                 // 尾刷可保留刚提交的成对快照。提前换代会使持续失效的目录一直丢弃排序结果。

@@ -117,6 +117,7 @@ fn fixture(count: usize) -> Vec<FileEntry> {
                 is_dir,
                 is_symlink: false,
                 size_bytes: (i % 7 != 0).then_some((i as u64 * 7919) % 2_000_000_000),
+                size_is_approximate: false,
                 allocated_bytes: None,
                 modified: Some(Timestamp(
                     (1_700_000_000 + (i % 37) as i128 * 86_400) * 1_000_000_000,

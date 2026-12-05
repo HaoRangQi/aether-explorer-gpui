@@ -22,6 +22,7 @@ mod dual_pane;
 mod duplicate_tab;
 mod file_trays;
 mod file_windows;
+mod folder_sizes;
 mod global_types;
 mod grid_media;
 mod grouped_grid;
@@ -99,6 +100,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,
             Ok("liquid-glass-port") => liquid_glass_port::run(handle, &entity, &mut completed, cx).await,
+            Ok("folder-size") => folder_sizes::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("directory-gestures") => directory_gestures::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,

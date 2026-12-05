@@ -7,6 +7,7 @@ pub(crate) enum ProjectionSource {
     ViewChange,
     StreamEnd,
     Replacement(Arc<DirectoryEntries>),
+    Enrichment(Arc<DirectoryEntries>),
 }
 
 impl ProjectionSource {
@@ -16,6 +17,9 @@ impl ProjectionSource {
                 replacement
             }
             (Self::StreamEnd, _) | (_, Self::StreamEnd) => Self::StreamEnd,
+            (_, enrichment @ Self::Enrichment(_)) | (enrichment @ Self::Enrichment(_), _) => {
+                enrichment
+            }
             _ => Self::ViewChange,
         }
     }
@@ -102,6 +106,39 @@ impl ProjectionQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enrichment_keeps_latest_snapshot_without_finishing_a_directory_read() {
+        let mut queue = ProjectionQueue::default();
+        let first = queue.request(ProjectionSource::ViewChange, "").unwrap();
+        let snapshot = Arc::new(DirectoryEntries::default());
+        assert!(
+            queue
+                .request(ProjectionSource::Enrichment(snapshot.clone()), "")
+                .is_none()
+        );
+        let latest = next(queue.complete(first, false, ""));
+        assert!(
+            matches!(&latest.source, ProjectionSource::Enrichment(entries) if Arc::ptr_eq(entries, &snapshot))
+        );
+        assert!(matches!(
+            queue.complete(latest, false, ""),
+            ProjectionCompletion::Finished
+        ));
+    }
+
+    #[test]
+    fn a_directory_replacement_outranks_size_enrichment() {
+        let mut queue = ProjectionQueue::default();
+        let first = queue.request(ProjectionSource::ViewChange, "").unwrap();
+        let replacement = Arc::new(DirectoryEntries::default());
+        queue.request(ProjectionSource::Replacement(replacement.clone()), "");
+        queue.request(ProjectionSource::Enrichment(Arc::default()), "");
+        let latest = next(queue.complete(first, false, ""));
+        assert!(
+            matches!(&latest.source, ProjectionSource::Replacement(entries) if Arc::ptr_eq(entries, &replacement))
+        );
+    }
 
     #[test]
     fn stale_pending_view_change_waits_for_the_current_queries_debounce() {

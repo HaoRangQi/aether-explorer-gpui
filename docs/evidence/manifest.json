@@ -4,6 +4,7 @@
   "currentBuild": 8,
   "developmentBuild": 20,
   "currentReports": [
+    "folder-size.md",
     "windows-liquid-glass.md",
     "ui-build20-package.json",
     "ui-build20-directory-gestures.json",
@@ -146,6 +147,20 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "folder-size.md",
+    "folder-size/report.json",
+    "folder-size/workspace-tests.log",
+    "folder-size/core-budget-red.log",
+    "folder-size/core-contract-red.log",
+    "folder-size/frame-wait-failed.json",
+    "folder-size/refresh-wait-failed.json",
+    "folder-size/reopen-key-failed.json",
+    "folder-size/list-estimate.png",
+    "folder-size/loading-first.png",
+    "folder-size/loading-second.png",
+    "folder-size/exact-complete.png",
+    "folder-size/multi-selection.png",
+    "folder-size/final.png",
     "windows-liquid-glass.md",
     "windows-liquid-glass/archive-check.json",
     "windows-liquid-glass/report.json",

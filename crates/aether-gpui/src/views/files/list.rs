@@ -612,7 +612,7 @@ impl Explorer {
             Column::Size => {
                 cell = cell
                     .justify_end()
-                    .child(div().truncate().child(format_size(entry.size_bytes)))
+                    .child(div().truncate().child(format_entry_size(entry)))
             }
             Column::Kind => cell = cell.child(div().truncate().child(kind_label(entry))),
             Column::Extension => {

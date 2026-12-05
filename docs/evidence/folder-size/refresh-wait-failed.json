@@ -1,0 +1,14 @@
+{
+  "passed": false,
+  "elapsed_ms": 20428,
+  "fixture": "/tmp/aether-folder-size-Q9dSN8/interaction-1796453051663",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-publishes-budgeted-folder-lower-bound",
+    "exact-scan-has-visible-animated-accessible-flower",
+    "selection-change-cancels-old-scan-and-empty-is-exact-zero",
+    "details-count-nested-hidden-files-allocation-and-copy-exact-bytes",
+    "multiple-selection-includes-folder-contents"
+  ],
+  "error": "timed out waiting for exact folder size; state=(None, None, Ready)"
+}

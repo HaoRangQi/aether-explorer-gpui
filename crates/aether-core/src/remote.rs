@@ -159,6 +159,7 @@ impl RemoteEntry {
             is_dir: self.is_dir,
             is_symlink: self.is_symlink,
             size_bytes: self.size_bytes,
+            size_is_approximate: false,
             allocated_bytes: None,
             modified: self.modified,
             created: None,

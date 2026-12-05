@@ -2,7 +2,7 @@ use crate::{
     app::Explorer,
     state::{
         LoadState, ViewMode,
-        projection::{Row, format_date, format_relative_date, format_size, kind_label},
+        projection::{Row, format_date, format_entry_size, format_relative_date, kind_label},
     },
     theme,
     views::{

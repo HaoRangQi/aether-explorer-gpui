@@ -56,6 +56,9 @@ impl Render for Explorer {
         }
         self.update_window_effects(window, cx);
         self.prepare_glass(window, cx);
+        if !self.show_preview || self.page != Page::Files {
+            self.preview_sizes.clear();
+        }
         window.set_rem_size(crate::theme::text_size(14.));
         let content = match self.page {
             Page::Home => self.render_home(window, cx),

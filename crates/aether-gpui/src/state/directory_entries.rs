@@ -23,6 +23,11 @@ impl DirectoryEntries {
         self.chunks.get(index / CHUNK_SIZE)?.get(index % CHUNK_SIZE)
     }
 
+    pub(crate) fn get_mut(&mut self, index: usize) -> Option<&mut FileEntry> {
+        let chunk = self.chunks.get_mut(index / CHUNK_SIZE)?;
+        Arc::make_mut(chunk).get_mut(index % CHUNK_SIZE)
+    }
+
     pub fn iter(&self) -> impl DoubleEndedIterator<Item = &FileEntry> {
         self.chunks.iter().flat_map(|chunk| chunk.iter())
     }
@@ -61,5 +66,25 @@ impl From<Vec<FileEntry>> for DirectoryEntries {
         };
         result.extend(entries);
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn size_enrichment_copies_only_the_changed_block() {
+        let entry = FileEntry::from_path(&std::env::current_exe().unwrap()).unwrap();
+        let before = DirectoryEntries::from(vec![entry; 130]);
+        let mut after = before.clone();
+        let original = before[64].size_bytes;
+        after.get_mut(64).unwrap().size_bytes = Some(17);
+        assert_eq!(before[64].size_bytes, original);
+        assert_eq!(after[64].size_bytes, Some(17));
+        assert!(Arc::ptr_eq(&before.chunks[0], &after.chunks[0]));
+        assert!(!Arc::ptr_eq(&before.chunks[1], &after.chunks[1]));
+        assert!(Arc::ptr_eq(&before.chunks[2], &after.chunks[2]));
+        assert!(after.get_mut(130).is_none());
     }
 }

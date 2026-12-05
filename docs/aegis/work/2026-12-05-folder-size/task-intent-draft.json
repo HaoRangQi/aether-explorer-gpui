@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "列表快速粗算文件夹大小，详情完整精算并显示加载动画 logo",
+  "scope": "HaoRangQi/Windows，基线 0737122；core 统计、列表快照、详情生命周期与验收",
+  "changeKinds": ["bug-fix"],
+  "riskHints": ["软预算与取消不能打断单次 OS I/O", "Windows 原生运行待目标环境"],
+  "successEvidence": ["预算与多选合同回归", "真实 scene 动画、刷新和重开场景", "宿主回归与 Windows 交叉检查"],
+  "nonGoals": ["不 push", "不恢复暂停的 Windows 审查或 CI fixture", "不改玻璃归档或删除 lgp 分支"]
+}

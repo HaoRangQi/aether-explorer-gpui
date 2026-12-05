@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 9022,
+  "fixture": "/tmp/aether-folder-size-dpHQSi/interaction-1796453506258",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "list-publishes-budgeted-folder-lower-bound",
+    "exact-scan-has-visible-animated-accessible-flower",
+    "selection-change-cancels-old-scan-and-empty-is-exact-zero",
+    "details-count-nested-hidden-files-allocation-and-copy-exact-bytes",
+    "multiple-selection-includes-folder-contents",
+    "refresh-recalculates-changed-folder-details",
+    "closing-details-cancels-scan",
+    "reopening-details-starts-fresh-exact-scan"
+  ],
+  "error": null
+}

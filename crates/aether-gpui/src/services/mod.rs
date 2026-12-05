@@ -9,6 +9,7 @@ use tokio::{
 pub struct AppServices {
     pub runtime: Runtime,
     pub directory_slots: Arc<Semaphore>,
+    pub quick_size_slots: Arc<Semaphore>,
     pub thumbnail_slots: Arc<Semaphore>,
     pub operation_slots: Arc<Semaphore>,
     pub tasks: Arc<TransferManager>,
@@ -68,6 +69,7 @@ impl AppServices {
             ai,
             watcher,
             directory_slots: Arc::new(Semaphore::new(4)),
+            quick_size_slots: Arc::new(Semaphore::new(1)),
             thumbnail_slots: Arc::new(Semaphore::new(4)),
             operation_slots: Arc::new(Semaphore::new(2)),
             tasks: Arc::new(TransferManager::new()),

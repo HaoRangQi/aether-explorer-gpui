@@ -1,0 +1,29 @@
+error[E0425]: cannot find function `selection_size` in module `fs`
+  --> crates/aether-core/tests/directory_sizes.rs:60:20
+   |
+60 |     let size = fs::selection_size(&[folder.clone(), file, folder.join("nested/data"), folder], &Default::default()).unwrap();
+   |                    ^^^^^^^^^^^^^^ not found in `fs`
+
+error[E0425]: cannot find function `selection_size` in module `fs`
+  --> crates/aether-core/tests/directory_sizes.rs:73:20
+   |
+73 |     let size = fs::selection_size(&[file, missing.clone()], &Default::default()).unwrap();
+   |                    ^^^^^^^^^^^^^^ not found in `fs`
+
+error[E0425]: cannot find function `selection_size` in module `fs`
+  --> crates/aether-core/tests/directory_sizes.rs:78:20
+   |
+78 |     assert_eq!(fs::selection_size(&[missing], &Default::default()).unwrap_err().kind, AppErrorKind::NotFound);
+   |                    ^^^^^^^^^^^^^^ not found in `fs`
+
+error[E0609]: no field `directory_count` on type `DirectorySize`
+  --> crates/aether-core/tests/directory_sizes.rs:90:21
+   |
+90 |     assert_eq!(size.directory_count, 0);
+   |                     ^^^^^^^^^^^^^^^ unknown field
+   |
+   = note: available fields are: `bytes`, `allocated_bytes`, `file_count`, `skipped_count`, `is_approximate`, `warnings`
+
+Some errors have detailed explanations: E0425, E0609.
+For more information about an error, try `rustc --explain E0425`.
+error: could not compile `aether-core` (test "directory_sizes") due to 4 previous errors

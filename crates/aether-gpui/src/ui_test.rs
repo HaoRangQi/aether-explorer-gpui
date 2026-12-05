@@ -9,6 +9,7 @@ pub fn is_running_smoke() -> bool {
             && std::env::args_os().any(|argument| argument == "--ui-smoke")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("duplicate-tab")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("liquid-glass-port")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("folder-size")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("ai-settings" | "ai-settings-reload"))
             // This scenario exercises the production AppKit tracking and hit-test path.
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "native-experience" | "dialog-history" | "permanent-delete" | "home" | "grid-media" | "preview" | "list-columns" | "list-columns-reload" | "settings-density" | "global-types" | "directory-responsiveness" | "closed-tabs" | "native-share" | "md3-settings" | "settings-controls" | "settings-customization" | "settings-customization-reload" | "terminal-scripts" | "terminal-scripts-reload"))
@@ -16,6 +17,19 @@ pub fn is_running_smoke() -> bool {
     #[cfg(not(target_os = "macos"))]
     {
         false
+    }
+}
+
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+pub(crate) static HOLD_PREVIEW_SIZE_SCAN: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+pub(crate) fn wait_for_preview_size_scan(cancel: &aether_core::CancelToken) {
+    while HOLD_PREVIEW_SIZE_SCAN.load(std::sync::atomic::Ordering::Acquire)
+        && !cancel.is_cancelled()
+    {
+        std::thread::sleep(std::time::Duration::from_millis(5));
     }
 }
 

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["aether-core fs/domain/os", "GPUI Pane 与投影", "文件信息预览"],
+  "owners": ["core fs::directory_size 唯一遍历器", "Pane 条目派生快照", "PreviewSizes 当前选区请求"],
+  "invariants": ["entries/projection 配对提交", "RequestKey 与独立请求代数拒绝迟到结果", "Enrichment 不释放目录读取责任"],
+  "compatBoundary": "本地文件夹后台统计；保留目录分片交付与平台门面，不跟随链接，不扫描远程目录",
+  "nonGoals": ["不新增数据库、持久化统计服务或第二遍历器", "不改变快捷键焦点边界", "不把交叉编译当 Windows runtime 通过"]
+}

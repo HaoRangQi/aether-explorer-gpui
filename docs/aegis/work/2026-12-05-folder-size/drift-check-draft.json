@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-05-folder-size",
+  "taskIntentRef": "docs/aegis/work/2026-12-05-folder-size/task-intent-draft.json",
+  "baselineRefs": ["DESIGN.md", "docs/aegis/plans/2026-12-05-folder-size.md"],
+  "scopeStatus": "aligned；列表粗算、详情精算和花瓣动画均完成",
+  "compatStatus": "宿主 519 passed/4 ignored；Windows 全目标 Clippy 与交叉链接通过；原生运行待验",
+  "retirementStatus": "已替换多选忽略目录与 Windows metadata.len 假磁盘占用路径；保留纯文件元数据汇总",
+  "newRiskSignals": ["OS 阻塞 I/O 与活动写入快照限制", "Windows FileCompressionInfo runtime 尚未执行"],
+  "decision": "needs-verification",
+  "decisionScope": "Windows 原生产品验收仍需验证；本次实现及宿主验收已完成"
+}

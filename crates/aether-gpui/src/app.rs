@@ -1,5 +1,6 @@
 mod categories;
 mod directory;
+mod directory_sizes;
 
 use crate::{
     i18n::Language,
@@ -119,6 +120,7 @@ pub struct Explorer {
     pub show_preview: bool,
     pub preview_text: Option<String>,
     pub preview_generation: u64,
+    pub(crate) preview_sizes: crate::state::directory_sizes::PreviewSizes,
     pub clipboard: Option<(Vec<PathBuf>, bool)>,
     pub(crate) share_pending: bool,
     pub sort_menu: bool,
@@ -354,6 +356,7 @@ impl Explorer {
             show_preview: false,
             preview_text: None,
             preview_generation: 0,
+            preview_sizes: Default::default(),
             clipboard: None,
             share_pending: false,
             sort_menu: false,
@@ -993,6 +996,7 @@ impl Explorer {
         self.form[name].read(cx).value().to_string()
     }
     pub fn load_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.preview_sizes.clear();
         self.preview_attachment = None;
         self.native_preview = None;
         self.preview_generation += 1;

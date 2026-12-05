@@ -281,14 +281,10 @@ impl Explorer {
                             .line_height(detail_height)
                             .text_color(theme::tokens().secondary)
                             .truncate()
-                            .child(if entry.is_dir {
+                            .child(if entry.is_dir && entry.size_bytes.is_none() {
                                 kind_label(&entry)
                             } else {
-                                format!(
-                                    "{} · {}",
-                                    kind_label(&entry),
-                                    format_size(entry.size_bytes)
-                                )
+                                format!("{} · {}", kind_label(&entry), format_entry_size(&entry))
                             }),
                     )
                 })

@@ -4,6 +4,17 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-05 | review | docs/aegis/reviews/2026-12-05-windows-commit-review.md | 既有 Windows 审查记录（后续任务暂停） |
+| 2026-12-05 | plan | docs/aegis/plans/2026-12-05-folder-size.md | 文件夹快速估算与详情精确统计 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-folder-size/10-intent.md | 目录大小修复意图与范围 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-folder-size/20-checkpoint.md | 目录统计实现与验收终态 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-folder-size/90-evidence.md | 目录统计证据与架构对齐 |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-folder-size/99-reflection.md | 预算、异步状态与测试帧经验 |
+| 2026-12-05 | evidence | docs/evidence/folder-size.md | 目录粗算、详情精算与花瓣动画验收 |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-folder-size/task-intent-draft.json | 目录大小修复任务范围 |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-folder-size/impact-statement-draft.json | 目录统计 owner 与兼容合同 |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-folder-size/drift-check-draft.json | 目录统计架构对齐与原生待验边界 |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-folder-size/evidence-bundle-draft-final.json | 目录统计最终验证摘要 |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-windows-platform.md | Windows 平台开发 |
 | 2026-12-05 | adr | docs/aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md | Windows 平台隔离与文件系统路径交接 |
 | 2026-11-27 | work | docs/aegis/work/2026-11-27-gpui-completion/10-intent.md | 完成独立GPUI文件工作台 intent |
@@ -350,3 +361,5 @@
 | 2026-12-05 | work | docs/aegis/work/2026-12-05-windows-liquid-glass/90-evidence.md | 当前分支证据与架构对齐入口 |
 | 2026-12-05 | work | docs/aegis/work/2026-12-05-windows-liquid-glass/99-reflection.md | 保全、性能与真实窗口验收经验 |
 | 2026-12-05 | evidence | docs/evidence/windows-liquid-glass.md | 当前分支验证与 Windows 桌面待验边界 |
+| 2026-12-05 | artifact | docs/aegis/work/2026-12-05-folder-size/gate-input-pack.json | 2026-12-05-folder-size gate input pack |
+| 2026-12-05 | work | docs/aegis/work/2026-12-05-folder-size/proof-bundle.md | 2026-12-05-folder-size proof bundle |

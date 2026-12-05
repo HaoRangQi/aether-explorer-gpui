@@ -9,6 +9,7 @@ use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
 
 mod actions;
+mod sizes;
 
 const PANEL_WIDTH: f32 = 336.;
 const CONTENT_WIDTH: f32 = PANEL_WIDTH - 1. - 24.;
@@ -16,6 +17,7 @@ const CONTENT_WIDTH: f32 = PANEL_WIDTH - 1. - 24.;
 impl Explorer {
     pub fn render_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let selected = self.selected();
+        self.sync_preview_sizes(&selected, cx);
         let scroll = self.assets.preview_scroll.clone();
         let previous_viewport_height = scroll.bounds().size.height;
         let owner = cx.entity_id();
@@ -49,12 +51,32 @@ impl Explorer {
                             self.t("项已选择", "items selected")
                         )),
                 )
+                .children(self.render_preview_size_status())
                 .child(self.preview_detail(
                     "total-size",
                     self.t("总大小", "Total size"),
-                    format_size(Some(entries.iter().filter_map(|e| e.size_bytes).sum())),
+                    self.preview_size_value(
+                        entries.iter().try_fold(0u64, |total, entry| {
+                            entry.size_bytes.map(|bytes| total.saturating_add(bytes))
+                        }),
+                        false,
+                    ),
                     cx,
                 ))
+                .child(self.preview_detail(
+                    "allocated",
+                    self.t("占用空间", "On disk"),
+                    self.preview_size_value(
+                        entries.iter().try_fold(0u64, |total, entry| {
+                            entry
+                                .allocated_bytes
+                                .map(|bytes| total.saturating_add(bytes))
+                        }),
+                        true,
+                    ),
+                    cx,
+                ))
+                .children(self.render_preview_size_contents(cx))
                 .child(self.render_preview_actions(entries, cx))
                 .into_any_element(),
         };
@@ -93,6 +115,7 @@ impl Explorer {
                             this.preview_attachment = None;
                             this.native_preview = None;
                             this.preview_generation += 1;
+                            this.preview_sizes.clear();
                             cx.notify();
                         }))
                         .map(|element| crate::ui_test::probe("close-preview", element)),
@@ -305,17 +328,18 @@ impl Explorer {
                     .border_t_1()
                     .border_color(theme::tokens().divider)
                     .pt_2()
+                    .children(self.render_preview_size_status())
                     .children(
                         [
                             (
                                 "size",
                                 self.t("大小", "Size"),
-                                format_size(entry.size_bytes),
+                                self.preview_size_value(entry.size_bytes, false),
                             ),
                             (
                                 "allocated",
                                 self.t("占用空间", "On disk"),
-                                format_size(entry.allocated_bytes),
+                                self.preview_size_value(entry.allocated_bytes, true),
                             ),
                             (
                                 "modified",
@@ -341,6 +365,7 @@ impl Explorer {
                         .into_iter()
                         .map(|(field, label, value)| self.preview_detail(field, label, value, cx)),
                     )
+                    .children(self.render_preview_size_contents(cx))
                     .child(
                         div()
                             .flex()

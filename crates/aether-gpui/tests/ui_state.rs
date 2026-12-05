@@ -38,6 +38,7 @@ fn entry(name: &str, size: Option<u64>, directory: bool) -> FileEntry {
         is_dir: directory,
         is_symlink: false,
         size_bytes: size,
+        size_is_approximate: false,
         allocated_bytes: None,
         modified: Some(Timestamp(1_800_000_000_000_000_000)),
         created: None,
@@ -46,6 +47,20 @@ fn entry(name: &str, size: Option<u64>, directory: bool) -> FileEntry {
         capabilities: EntryCapabilities::default(),
         identity: None,
     }
+}
+
+#[test]
+fn directory_estimates_show_a_lower_bound_and_participate_in_size_sorting() {
+    use aether_gpui::state::projection::format_entry_size;
+    let mut folder = entry("folder", Some(4096), true);
+    folder.size_is_approximate = true;
+    let file = entry("file", Some(7), false);
+    assert_eq!(format_entry_size(&folder), "≥ 4.0 KB");
+    assert_eq!(format_entry_size(&file), "7 B");
+    assert_eq!(
+        project_entries(&[folder, file], "", Sort::Size, false, Group::None).indices,
+        vec![1, 0]
+    );
 }
 
 #[test]

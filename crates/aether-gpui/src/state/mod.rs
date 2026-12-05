@@ -3,6 +3,7 @@ pub mod closed_tabs;
 pub mod directory_delivery;
 pub mod directory_entries;
 pub(crate) mod directory_projection;
+pub(crate) mod directory_sizes;
 pub mod dual_pane;
 pub mod extensions;
 pub(crate) mod file_trays;
@@ -60,6 +61,7 @@ pub struct Pane {
     pub projected: projection::Projection,
     pub projection_metadata: projection::ProjectionMetadata,
     pub(crate) projection_queue: directory_projection::ProjectionQueue,
+    pub(crate) size_scan_started: bool,
     pub selection: Selection<EntryKey>,
     pub loading: LoadState,
     pub scroll: gpui_kit::UniformListScrollHandle,
@@ -103,6 +105,7 @@ impl Pane {
             projected: Default::default(),
             projection_metadata: Default::default(),
             projection_queue: Default::default(),
+            size_scan_started: false,
             selection: Default::default(),
             loading: LoadState::Loading,
             scroll: gpui_kit::UniformListScrollHandle::new(),
@@ -130,6 +133,7 @@ impl Pane {
         self.cancel = CancelToken::new();
         self.generation += 1;
         self.projection_queue.reset();
+        self.size_scan_started = false;
         self.loading = LoadState::Loading;
         self.directory_read_active = true;
         self.watcher_refresh_pending = false;

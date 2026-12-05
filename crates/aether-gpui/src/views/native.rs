@@ -34,6 +34,7 @@ pub fn cancel_window_work(cx: &mut App) {
             this.ai_cancel.cancel();
             this.remote_cancel.cancel();
             this.deletion_cancel.cancel();
+            this.preview_sizes.clear();
         });
     }
 }

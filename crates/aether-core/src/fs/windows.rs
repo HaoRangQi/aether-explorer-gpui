@@ -23,6 +23,26 @@ fn io(error: std::io::Error, path: &Path) -> AppError {
 fn handle(file: &File) -> HANDLE {
     file.as_raw_handle()
 }
+
+/// 从已打开对象读取实际分配，包括压缩和稀疏文件，不用逻辑长度代替。
+pub fn allocated_bytes(file: &File) -> Result<u64> {
+    let mut info = FILE_COMPRESSION_INFO::default();
+    if unsafe {
+        GetFileInformationByHandleEx(
+            handle(file),
+            FileCompressionInfo,
+            (&mut info as *mut FILE_COMPRESSION_INFO).cast(),
+            std::mem::size_of::<FILE_COMPRESSION_INFO>() as u32,
+        )
+    } == 0
+    {
+        return Err(io(
+            std::io::Error::last_os_error(),
+            Path::new("opened file allocation"),
+        ));
+    }
+    Ok(info.CompressedFileSize.max(0) as u64)
+}
 pub fn open_object(path: &Path, follow: bool) -> Result<File> {
     File::options()
         .access_mode(FILE_READ_ATTRIBUTES)

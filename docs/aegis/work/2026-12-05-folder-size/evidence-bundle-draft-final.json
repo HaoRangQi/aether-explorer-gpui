@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "folder-size-final",
+  "type": "tests-and-native-scene",
+  "source": "docs/evidence/folder-size.md",
+  "summary": "宿主 workspace 519 passed/4 ignored；host/Windows Clippy exit 0；Windows build exit 0；窗口 9022 ms、8 marker、passed=true",
+  "verifier": "本轮实际工具执行，日志、JSON 和截图已保留；未执行 Windows 原生 runtime"
+}

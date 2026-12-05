@@ -58,15 +58,26 @@ pub fn has_nul(value: &OsStr) -> bool {
     value.as_encoded_bytes().contains(&0)
 }
 
+#[cfg(unix)]
 pub fn allocated_bytes(metadata: &std::fs::Metadata) -> u64 {
+    use std::os::unix::fs::MetadataExt;
+    metadata.blocks().saturating_mul(512)
+}
+
+pub(crate) fn allocated_bytes_at(
+    path: &std::path::Path,
+    metadata: &std::fs::Metadata,
+) -> Result<u64> {
     #[cfg(unix)]
     {
-        use std::os::unix::fs::MetadataExt;
-        metadata.blocks().saturating_mul(512)
+        let _ = path;
+        Ok(allocated_bytes(metadata))
     }
     #[cfg(windows)]
     {
-        metadata.len()
+        let _ = metadata;
+        let file = crate::fs::windows::open_object(path, false)?;
+        crate::fs::windows::allocated_bytes(&file)
     }
 }
 

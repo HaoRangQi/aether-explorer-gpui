@@ -277,6 +277,15 @@ pub fn format_size(size: Option<u64>) -> String {
         Some(n) => format!("{:.1} GB", n as f64 / 1_073_741_824.),
     }
 }
+
+pub fn format_entry_size(entry: &FileEntry) -> String {
+    let value = format_size(entry.size_bytes);
+    if entry.size_is_approximate && entry.size_bytes.is_some() {
+        format!("≥ {value}")
+    } else {
+        value
+    }
+}
 fn group_label(entry: &FileEntry, group: Group, metadata: &ProjectionMetadata) -> String {
     match group {
         Group::Directory => entry

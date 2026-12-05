@@ -22,6 +22,7 @@ fn entry(name: &str, directory: bool) -> FileEntry {
         is_dir: directory,
         is_symlink: false,
         size_bytes: None,
+        size_is_approximate: false,
         allocated_bytes: None,
         modified: None,
         created: None,

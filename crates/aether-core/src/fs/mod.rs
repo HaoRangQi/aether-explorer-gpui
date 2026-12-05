@@ -257,6 +257,7 @@ pub struct DirectorySize {
     pub bytes: u64,
     pub allocated_bytes: u64,
     pub file_count: u64,
+    pub directory_count: u64,
     pub skipped_count: u64,
     pub is_approximate: bool,
     pub warnings: Vec<AppError>,
@@ -288,16 +289,27 @@ pub fn directory_size(
     context.cancel.check()?;
     let root = std::fs::symlink_metadata(path).map_err(|e| AppError::from_io(&e, path))?;
     if !root.is_dir() {
-        return Ok(DirectorySize {
+        let mut result = DirectorySize {
             bytes: if root.file_type().is_symlink() {
                 0
             } else {
                 root.len()
             },
-            allocated_bytes: crate::os::allocated_bytes(&root),
             file_count: u64::from(root.is_file()),
             ..Default::default()
-        });
+        };
+        if root.is_file() {
+            match crate::os::allocated_bytes_at(path, &root) {
+                Ok(bytes) => result.allocated_bytes = bytes,
+                Err(error) => {
+                    result.skipped_count = 1;
+                    result.is_approximate = true;
+                    result.warnings.push(error);
+                }
+            }
+        }
+        context.cancel.check()?;
+        return Ok(result);
     }
     let start = Instant::now();
     let mut last = Instant::now();
@@ -309,7 +321,6 @@ pub fn directory_size(
         context.cancel.check()?;
         if budget.is_some_and(|b| {
             visited >= b.directories
-                || dirs.len() > b.pending
                 || result.file_count >= b.files
                 || entries >= b.entries
                 || start.elapsed() >= b.duration
@@ -357,12 +368,24 @@ pub fn directory_size(
             if meta.file_type().is_symlink() {
                 continue;
             } else if meta.is_dir() {
-                dirs.push(entry.path());
+                result.directory_count += 1;
+                if budget.is_none_or(|b| dirs.len() < b.pending) {
+                    dirs.push(entry.path());
+                } else {
+                    result.is_approximate = true;
+                }
             } else if meta.is_file() {
                 result.bytes = result.bytes.saturating_add(meta.len());
-                result.allocated_bytes = result
-                    .allocated_bytes
-                    .saturating_add(crate::os::allocated_bytes(&meta));
+                match crate::os::allocated_bytes_at(&entry.path(), &meta) {
+                    Ok(bytes) => {
+                        result.allocated_bytes = result.allocated_bytes.saturating_add(bytes)
+                    }
+                    Err(error) => {
+                        result.skipped_count += 1;
+                        result.is_approximate = true;
+                        result.warnings.push(error);
+                    }
+                }
                 result.file_count += 1;
             }
             if last.elapsed() >= Duration::from_millis(50) {
@@ -376,7 +399,53 @@ pub fn directory_size(
             }
         }
     }
+    context.cancel.check()?;
     Ok(result)
+}
+
+/// 完整统计选区；父目录已经覆盖的子项不重复累加。
+pub fn selection_size(
+    paths: &[std::path::PathBuf],
+    context: &OperationContext,
+) -> Result<DirectorySize> {
+    let mut paths = paths.iter().collect::<Vec<_>>();
+    paths.sort();
+    paths.dedup();
+    let mut ancestor: Option<&Path> = None;
+    let mut total = DirectorySize::default();
+    let mut succeeded = false;
+    for path in paths {
+        context.cancel.check()?;
+        if ancestor.is_some_and(|parent| path.starts_with(parent)) {
+            continue;
+        }
+        match directory_size(path, None, context) {
+            Ok(size) => {
+                succeeded = true;
+                if std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir()) {
+                    ancestor = Some(path);
+                }
+                total.bytes = total.bytes.saturating_add(size.bytes);
+                total.allocated_bytes = total.allocated_bytes.saturating_add(size.allocated_bytes);
+                total.file_count = total.file_count.saturating_add(size.file_count);
+                total.directory_count = total.directory_count.saturating_add(size.directory_count);
+                total.skipped_count = total.skipped_count.saturating_add(size.skipped_count);
+                total.is_approximate |= size.is_approximate;
+                total.warnings.extend(size.warnings);
+            }
+            Err(error) if error.kind == AppErrorKind::Cancelled => return Err(error),
+            Err(error) => {
+                total.is_approximate = true;
+                total.skipped_count += 1;
+                total.warnings.push(error);
+            }
+        }
+    }
+    context.cancel.check()?;
+    if !succeeded && !total.warnings.is_empty() {
+        return Err(total.warnings.remove(0));
+    }
+    Ok(total)
 }
 pub fn calculate_sha256(path: &Path, context: &OperationContext) -> Result<String> {
     context.cancel.check()?;
