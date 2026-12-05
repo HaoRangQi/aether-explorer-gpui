@@ -85,6 +85,14 @@ pub(super) async fn run(
     key(handle, "cmd-,", cx)?;
     polish::frames(handle, cx, 25).await?;
     reveal_click(handle, "settings-advanced-colors-toggle", cx).await?;
+    category_settings::reveal_setting(handle, 0, "settings-color-group-0", cx)?;
+    capture(handle, &directory, "color-groups", cx)?;
+    handle.update(cx, |_, window, _| window.resize(size(px(900.), px(700.))))?;
+    polish::frames(handle, cx, 18).await?;
+    category_settings::reveal_setting(handle, 0, "settings-color-group-0", cx)?;
+    capture(handle, &directory, "color-groups-narrow", cx)?;
+    handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(820.))))?;
+    polish::frames(handle, cx, 18).await?;
     reveal_click(handle, "settings-color-colorPanelBg", cx).await?;
     reveal_click(handle, "settings-color-colorPanelBg-glass", cx).await?;
     settings_controls::saved(handle, entity, cx).await?;

@@ -9,25 +9,54 @@ impl Explorer {
         let mode = self.render_appearance_mode(cx);
         let advanced = window.use_keyed_state("settings-advanced-colors", cx, |_, _| false);
         let advanced_open = *advanced.read(cx);
-        let custom_colors = [
-            ("colorIcon", "图标"),
-            ("colorSelectedFg", "选中文字"),
-            ("colorSelectedBg", "选中背景"),
-            ("colorHoverFg", "悬停文字"),
-            ("colorHoverBg", "悬停背景"),
-            ("colorPanelBg", "文件区与面板背景"),
-            ("colorTextPrimary", "主要文字"),
-            ("colorTextSecondary", "辅助文字"),
-            ("colorBorder", "边框"),
-            ("colorDivider", "分隔线"),
-            ("colorShadow", "阴影"),
-            ("colorActiveIconBg", "活动图标背景"),
-            ("colorTagSelected", "标签选中"),
-            ("colorSearchBg", "搜索框背景"),
-            ("colorAppBg", "应用背景"),
+        let color_groups = [
+            (
+                "text_fields",
+                "文字",
+                "Text",
+                &[
+                    ("colorTextPrimary", "主要文字"),
+                    ("colorTextSecondary", "辅助文字"),
+                    ("colorSelectedFg", "选中文字"),
+                    ("colorHoverFg", "悬停文字"),
+                ][..],
+            ),
+            (
+                "layers",
+                "背景",
+                "Backgrounds",
+                &[
+                    ("colorAppBg", "应用背景"),
+                    ("colorPanelBg", "文件区与面板背景"),
+                    ("colorSearchBg", "搜索框背景"),
+                    ("colorSelectedBg", "选中背景"),
+                    ("colorHoverBg", "悬停背景"),
+                ][..],
+            ),
+            (
+                "label",
+                "图标与标签",
+                "Icons & tags",
+                &[
+                    ("colorIcon", "图标"),
+                    ("colorActiveIconBg", "活动图标背景"),
+                    ("colorTagSelected", "标签选中"),
+                ][..],
+            ),
+            (
+                "border_style",
+                "边框与效果",
+                "Borders & effects",
+                &[
+                    ("colorBorder", "边框"),
+                    ("colorDivider", "分隔线"),
+                    ("colorShadow", "阴影"),
+                ][..],
+            ),
         ];
-        let overridden = custom_colors
+        let overridden = color_groups
             .iter()
+            .flat_map(|(_, _, _, fields)| *fields)
             .filter(|(key, _)| self.settings.values.get(*key).is_some_and(Value::is_string))
             .count();
         let mut colors = self
@@ -123,7 +152,7 @@ impl Explorer {
                     .map(|button| crate::ui_test::probe("settings-advanced-colors-toggle", button)),
             );
         if advanced_open {
-            let mut details = div().min_w_0().flex().flex_col().gap_3().child(
+            let mut details = div().min_w_0().flex().flex_col().gap_5().child(
                 div()
                     .text_size(crate::theme::text_size(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
@@ -132,11 +161,25 @@ impl Explorer {
                         "Expand a color to adjust opacity. Backgrounds also support glass. Restore the theme color at any time.",
                     )),
             );
-            let mut fields = Self::settings_grid(window);
-            for (key, label) in custom_colors {
-                fields = fields.child(self.setting_color(key, label, window, cx));
+            for (index, (symbol, title, english_title, fields)) in
+                color_groups.into_iter().enumerate()
+            {
+                let mut group = self.settings_section(symbol, title, english_title);
+                if index > 0 {
+                    group = group
+                        .pt_4()
+                        .border_t_1()
+                        .border_color(color(ColorRole::OUTLINE_VARIANT).opacity(0.35));
+                }
+                let mut grid = Self::settings_grid(window);
+                for &(key, label) in fields {
+                    grid = grid.child(self.setting_color(key, label, window, cx));
+                }
+                details = details.child(crate::ui_test::probe(
+                    format!("settings-color-group-{index}"),
+                    group.child(grid),
+                ));
             }
-            details = details.child(fields);
             colors = colors.child(gpui_kit_material::motion::disclosure(
                 "settings-advanced-colors-enter",
                 true,

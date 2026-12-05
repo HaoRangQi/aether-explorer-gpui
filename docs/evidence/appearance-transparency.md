@@ -54,3 +54,22 @@ env AETHER_GPUI_DATA_DIR=/tmp/aether-transparency-profile-r2 \
 复杂度小幅增加：解析与预设放入独立模块；`settings.rs` 为 928 行（+6），`pipeline.rs` 为 1497 行（+28，含新增测试）；`integration.rs` 从 781 增至 806 行（含测试），新增内容仍属于既有布局／材质接线。治理建议 monitor：再次扩展 integration 时优先迁出其测试或布局请求构造，避免扩大 owner。宿主行为与回归有直接证据；Windows runtime 保留待验，置信度 B。
 
 </spec-entry>
+
+<spec-entry category="quality" keywords="appearance,color-groups,layout,verification" date="2026-12-05" source="基线 15ad00c；crates/aether-gpui/src/views/settings/appearance.rs；appearance-transparency/color-groups-report.json">
+
+## 高级颜色分组追加验收
+
+高级颜色按用途分成四组，标题直接显示；组内沿用宽窗三列、窄窗两列。原有 15 个设置键、中文标签和控件均保留。
+
+| 分组 | 设置项 |
+| --- | --- |
+| 文字 | 主要文字、辅助文字、选中文字、悬停文字 |
+| 背景 | 应用背景、文件区与面板背景、搜索框背景、选中背景、悬停背景 |
+| 图标与标签 | 图标、活动图标背景、标签选中 |
+| 边框与效果 | 边框、分隔线、阴影 |
+
+本次布局修改的宿主构建、Windows 交叉构建、`cargo fmt --all -- --check` 和差异空白检查均 exit 0。前文 528 项测试属于基线透明度实现。本次复用 `appearance-transparency` 窗口场景，在隔离配置 `/tmp/aether-color-groups-profile` 中运行，[结果](appearance-transparency/color-groups-report.json)为 passed=true、27,849 ms、4 个 marker、error=null；玻璃预设、alpha/HSL 与持久化、透明文件区及恢复主题路径均通过。
+
+已查看 [1200×820 三列布局](appearance-transparency/color-groups.png)、[900×700 两列布局](appearance-transparency/color-groups-narrow.png)和[展开的背景控件](appearance-transparency/color-groups-controls.png)：四组标题清楚，窄窗可继续滚动，背景控件仍显示玻璃选项和 30% 不透明度。本节截图来自独立测试窗口；用户预览使用原配置重新打开分类版，保留已有配色。
+
+</spec-entry>

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 27849,
+  "fixture": "/tmp/aether-color-groups-profile/interaction-1796458303995",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "background-glass-preset-enables-shared-material-and-saves-alpha",
+    "alpha-slider-keyboard-and-hsl-edits-round-trip-without-alpha-loss",
+    "zero-opacity-file-panel-reveals-wallpaper-without-duplicate-fills",
+    "restore-theme-clears-color-and-alpha-override"
+  ],
+  "error": null
+}
