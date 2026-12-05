@@ -18,6 +18,7 @@ mod list_columns;
 mod maintenance;
 mod motion;
 mod numeric;
+mod palettes;
 mod presentation;
 mod scripts;
 mod shortcuts;

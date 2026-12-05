@@ -27,7 +27,11 @@ async fn settled(
         }
         ensure!(
             Instant::now() < deadline,
-            "transparent glass did not settle"
+            "transparent glass did not settle: {:?}",
+            inspect(handle, entity, cx, |this, _, _| (
+                this.assets.glass.phase(),
+                this.glass_decision().reason
+            ))?
         );
     }
 }
@@ -132,9 +136,9 @@ pub(super) async fn run(
                     .load_settings()
                     .is_ok_and(|s| s.string("colorPanelBg") == value)
         })?,
-        "HSL edit discarded alpha or persistence"
+        "hue edit discarded alpha or persistence"
     );
-    completed.push("alpha-slider-keyboard-and-hsl-edits-round-trip-without-alpha-loss");
+    completed.push("alpha-slider-keyboard-and-hue-edits-round-trip-without-alpha-loss");
     category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg", cx)?;
     capture(handle, &directory, "color-controls", cx)?;
 

@@ -4,6 +4,7 @@
   "currentBuild": 8,
   "developmentBuild": 20,
   "currentReports": [
+    "appearance-color-editor.md",
     "appearance-transparency.md",
     "folder-size.md",
     "windows-liquid-glass.md",
@@ -148,6 +149,16 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "appearance-color-editor.md",
+    "appearance-color-editor/red.json",
+    "appearance-color-editor/report.json",
+    "appearance-color-editor/settings-controls.json",
+    "appearance-color-editor/md3-settings.json",
+    "appearance-color-editor/glass-window-unavailable.json",
+    "appearance-color-editor/color-editor-light.png",
+    "appearance-color-editor/color-editor-narrow.png",
+    "appearance-color-editor/color-editor-dark.png",
+    "appearance-color-editor/saved-palettes.png",
     "appearance-transparency.md",
     "appearance-transparency/report.json",
     "appearance-transparency/workspace-tests.log",

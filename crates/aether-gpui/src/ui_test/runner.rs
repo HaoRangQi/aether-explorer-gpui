@@ -13,6 +13,7 @@ use std::{
 
 mod ai_settings;
 mod ai_wave;
+mod appearance_color_editor;
 mod appearance_transparency;
 mod category_settings;
 mod closed_tabs;
@@ -102,6 +103,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,
             Ok("liquid-glass-port") => liquid_glass_port::run(handle, &entity, &mut completed, cx).await,
             Ok("appearance-transparency") => appearance_transparency::run(handle, &entity, &mut completed, cx).await,
+            Ok("appearance-color-editor") => appearance_color_editor::run(handle, &entity, &mut completed, cx).await,
             Ok("folder-size") => folder_sizes::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("directory-gestures") => directory_gestures::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,

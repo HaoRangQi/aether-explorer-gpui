@@ -111,7 +111,7 @@ pub(super) fn focus_slider(
     click(handle, id, cx)
 }
 
-fn drag_start(
+pub(super) fn drag_start(
     handle: AnyWindowHandle,
     start: Point<Pixels>,
     target: Point<Pixels>,
@@ -148,7 +148,11 @@ fn drag_start(
     Ok(())
 }
 
-fn drag_release(handle: AnyWindowHandle, target: Point<Pixels>, cx: &mut AsyncApp) -> Result<()> {
+pub(super) fn drag_release(
+    handle: AnyWindowHandle,
+    target: Point<Pixels>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     handle.update(cx, |_, window, cx| {
         window.dispatch_event(
             PlatformInput::MouseUp(MouseUpEvent {
@@ -271,7 +275,7 @@ pub(super) async fn choose_color(
     category_settings::reveal_setting(handle, 0, toggle.clone(), cx)?;
     click(handle, toggle, cx)?;
     polish::frames(handle, cx, 18).await?;
-    for (channel, target) in [("hue", hue_percent), ("saturation", 100), ("lightness", 50)] {
+    for (channel, target) in [("hue", hue_percent), ("plane", 100)] {
         let id = format!("settings-color-{setting}-{channel}");
         category_settings::reveal_setting(handle, 0, id.clone(), cx)?;
         click(handle, id, cx)?;

@@ -186,6 +186,7 @@ impl Explorer {
                 div().child(crate::ui_test::probe("settings-advanced-colors", details)),
             ));
         }
+        colors = colors.child(self.render_saved_palettes(cx));
         let layout = self.render_file_layout_settings(window, cx);
         let typography = self.render_typography_settings(window, cx);
         div()
@@ -310,8 +311,8 @@ impl Explorer {
                                 .text_size(crate::theme::text_size(12.))
                                 .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                 .child(self.t(
-                                    "经典、中国传统色与保存的配色",
-                                    "Classic, traditional and saved palettes",
+                                    "经典配色与中国传统色",
+                                    "Classic and traditional Chinese palettes",
                                 )),
                         ),
                 )

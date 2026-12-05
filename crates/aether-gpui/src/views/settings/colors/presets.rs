@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) fn swatch(value: Rgba) -> AnyElement {
+pub(in crate::views::settings) fn swatch(value: Rgba) -> AnyElement {
     div()
         .size(px(26.))
         .flex_shrink_0()

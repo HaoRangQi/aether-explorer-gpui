@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 946,
+  "fixture": "/tmp/aether-color-editor-red-profile/interaction-1796460764272",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "saved palette controls must be available below advanced colors without opening More palettes"
+}

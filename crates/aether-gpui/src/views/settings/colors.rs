@@ -1,14 +1,12 @@
 use super::*;
 use crate::theme::{color_hex, parse_rgba};
-use gpui_kit::base::{ColorPickerState, slider::SliderEvent};
+use state::ColorEditorState;
+mod plane;
 mod presets;
+mod state;
+mod tracks;
 
-struct SettingColorState {
-    picker: Entity<ColorPickerState>,
-    source: String,
-    interacting: bool,
-    _subscriptions: Vec<Subscription>,
-}
+pub(super) use presets::swatch;
 
 impl Explorer {
     pub(super) fn setting_color(
@@ -47,78 +45,17 @@ impl Explorer {
             .unwrap_or(value);
         let source = color_hex(value);
         let explorer = cx.entity().downgrade();
-        let state = window.use_keyed_state(
-            format!("settings-color-state-{key}"),
-            cx,
-            |window, cx: &mut Context<SettingColorState>| {
-                let picker = cx.new(|cx| ColorPickerState::new(window, cx).default_value(value));
-                picker.update(cx, |picker, cx| picker.sync_pending_value(window, cx));
-                let sliders = picker.read(cx).sliders().clone();
-                let subscriptions = [
-                    sliders.hue(),
-                    sliders.saturation(),
-                    sliders.lightness(),
-                    sliders.alpha(),
-                ]
-                .into_iter()
-                .map(|slider| {
-                    let explorer = explorer.clone();
-                    cx.subscribe_in(slider, window, move |this, _, event, _, cx| {
-                        match event {
-                            SliderEvent::Change(_) => this.interacting = true,
-                            SliderEvent::Release(_) => {
-                                this.interacting = false;
-                                let sliders = this.picker.read(cx).sliders();
-                                let color = hsla(
-                                    sliders.hue().read(cx).value().start(),
-                                    sliders.saturation().read(cx).value().start(),
-                                    sliders.lightness().read(cx).value().start(),
-                                    if key == "accentColor" {
-                                        1.
-                                    } else {
-                                        sliders.alpha().read(cx).value().start()
-                                    },
-                                );
-                                let hex = color_hex(color);
-                                this.source = hex.clone();
-                                let _ = explorer.update(cx, |this, cx| {
-                                    if this.settings.string(key) != hex {
-                                        this.set_setting(key, hex.into(), cx);
-                                    }
-                                });
-                            }
-                        }
-                        cx.notify();
-                    })
-                })
-                .collect();
-                SettingColorState {
-                    picker,
-                    source: source.clone(),
-                    interacting: false,
-                    _subscriptions: subscriptions,
-                }
-            },
-        );
-        let picker = state.read(cx).picker.clone();
-        if !state.read(cx).interacting && state.read(cx).source != source {
-            state.update(cx, |state, cx| {
-                state.source = source;
-                state
-                    .picker
-                    .update(cx, |picker, cx| picker.set_value(value, window, cx));
+        let state =
+            window.use_keyed_state(format!("settings-color-state-{key}"), cx, |window, cx| {
+                ColorEditorState::new(key, value, explorer, window, cx)
             });
+        if !state.read(cx).interacting && state.read(cx).source != source {
+            state.update(cx, |state, cx| state.sync(value, window, cx));
         }
         let expanded =
             window.use_keyed_state("settings-active-color", cx, |_, _| None::<&'static str>);
         let open = *expanded.read(cx) == Some(key);
-        if picker.read(cx).is_open() != open {
-            picker.update(cx, |picker, cx| picker.set_open(open, cx));
-        }
-        let displayed = picker
-            .read(cx)
-            .displayed_color()
-            .unwrap_or_else(|| value.into());
+        let displayed = state.read(cx).draft.rgba();
         let hex = color_hex(displayed);
         let customized = self.settings.values.get(key).is_some_and(Value::is_string);
         let label = if key == "accentColor" {
@@ -150,7 +87,7 @@ impl Explorer {
                             .justify_start()
                             .gap_2()
                             .accessibility_label(format!("{label} · {hex}"))
-                            .child(presets::swatch(displayed.into()))
+                            .child(presets::swatch(displayed))
                             .child(
                                 div()
                                     .flex_1()
@@ -218,56 +155,33 @@ impl Explorer {
                     }),
             );
         if open {
-            let sliders = picker.read(cx).sliders().clone();
             let mut controls = div().min_w_0().px_2().pb_3().flex().flex_col().gap_3();
-            if key != "accentColor" {
-                controls = controls.child(self.color_surface_presets(key, displayed.into(), cx));
-            }
-            for (name, zh, en, slider) in [
-                ("alpha", "不透明度", "Opacity", sliders.alpha()),
-                ("hue", "色相", "Hue", sliders.hue()),
-                ("saturation", "饱和度", "Saturation", sliders.saturation()),
-                ("lightness", "明度", "Lightness", sliders.lightness()),
-            ] {
+            controls = controls.child(plane::plane(
+                key,
+                self.t(
+                    "调色盘 · 左右调整浓淡，上下调整明暗",
+                    "Color palette · Left/right saturation, up/down brightness",
+                ),
+                &state,
+                window,
+                cx,
+            ));
+            let channels = [("hue", "色相", "Hue"), ("alpha", "不透明度", "Opacity")];
+            for (name, zh, en) in channels {
                 if key == "accentColor" && name == "alpha" {
                     continue;
                 }
-                let hue = name == "hue";
-                let format_value = move |value: f32| -> SharedString {
-                    if hue {
-                        format!("{:.0}°", value * 360.).into()
-                    } else {
-                        format!("{:.0}%", value * 100.).into()
-                    }
-                };
-                let label = self.t(zh, en);
-                controls = controls.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_1()
-                        .child(
-                            div()
-                                .flex()
-                                .justify_between()
-                                .text_size(crate::theme::text_size(13.))
-                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                .child(label.clone())
-                                .child(format_value(slider.read(cx).value().start())),
-                        )
-                        .child(
-                            MaterialSlider::new(slider, label)
-                                .id(format!("settings-color-{key}-{name}"))
-                                .size(SliderSize::XSmall)
-                                .format(format_value)
-                                .map(|slider| {
-                                    crate::ui_test::probe(
-                                        format!("settings-color-{key}-{name}"),
-                                        slider,
-                                    )
-                                }),
-                        ),
-                );
+                controls = controls.child(tracks::color_track(
+                    key,
+                    name,
+                    self.t(zh, en),
+                    &state,
+                    window,
+                    cx,
+                ));
+            }
+            if key != "accentColor" {
+                controls = controls.child(self.color_surface_presets(key, displayed, cx));
             }
             row = row.child(gpui_kit_material::motion::disclosure(
                 format!("settings-color-expand-{key}"),

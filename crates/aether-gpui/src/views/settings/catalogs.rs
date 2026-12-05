@@ -119,10 +119,6 @@ impl Explorer {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let palettes = self.settings.values["customColorPalettes"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
         let active_seed = self.seed;
         let mut content = div().flex().flex_col().gap_5().child(
             div()
@@ -213,125 +209,7 @@ impl Explorer {
                     )),
             );
         }
-        let save_button = MaterialButton::new("save-palette")
-            .variant(ButtonVariant::Tonal)
-            .child(tr("保存当前配色"))
-            .on_click(cx.listener(|this, _, window, cx| {
-                this.open_preference_edit(PreferenceEdit::Palette, window, cx);
-            }));
-        let reset_button = MaterialButton::new("reset-color-roles")
-            .variant(ButtonVariant::Text)
-            .child(
-                div()
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(tr("重置细节颜色")),
-            )
-            .on_click(cx.listener(|this, _, _, cx| {
-                let updates = COLOR_ROLES.iter().map(|key| (*key, Value::Null)).collect();
-                this.preference_batch(updates, cx);
-            }));
-        content
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_3()
-                    .pt_4()
-                    .border_t_1()
-                    .border_color(color(ColorRole::OUTLINE_VARIANT))
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(color(ColorRole::ON_SURFACE))
-                            .child(self.t("自定义配色", "Custom palettes")),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .gap_2()
-                            .items_center()
-                            .child(crate::ui_test::probe("save-palette", save_button))
-                            .child(reset_button),
-                    )
-                    .children(palettes.into_iter().enumerate().map(|(index, palette)| {
-                        let remove_id = palette["id"].as_str().unwrap_or_default().to_owned();
-                        let name = palette["name"].as_str().unwrap_or_default().to_owned();
-                        let seed =
-                            theme::parse_hex(palette["accentColor"].as_str().unwrap_or_default())
-                                .unwrap_or(theme::DEFAULT_SEED);
-                        div()
-                            .flex()
-                            .gap_2()
-                            .items_center()
-                            .px_3()
-                            .py_1()
-                            .rounded(px(14.))
-                            .bg(color(ColorRole::SURFACE_CONTAINER))
-                            .child(div().size(px(24.)).rounded_full().bg(rgb(seed)))
-                            .child(
-                                MaterialButton::new(("apply-palette", index))
-                                    .variant(ButtonVariant::Text)
-                                    .flex_1()
-                                    .min_w_0()
-                                    .justify_start()
-                                    .child(
-                                        div()
-                                            .min_w_0()
-                                            .truncate()
-                                            .text_color(color(ColorRole::ON_SURFACE))
-                                            .child(name),
-                                    )
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let mut updates = COLOR_ROLES
-                                            .iter()
-                                            .map(|key| {
-                                                (
-                                                    *key,
-                                                    palette["colors"]
-                                                        .get(*key)
-                                                        .cloned()
-                                                        .unwrap_or(Value::Null),
-                                                )
-                                            })
-                                            .collect::<Vec<_>>();
-                                        updates
-                                            .push(("accentColor", palette["accentColor"].clone()));
-                                        this.preference_batch(updates, cx);
-                                    }))
-                                    .map(|button| {
-                                        crate::ui_test::probe(("apply-palette", index), button)
-                                    }),
-                            )
-                            .child(
-                                MaterialButton::new(("remove-palette", index))
-                                    .variant(ButtonVariant::Text)
-                                    .child(
-                                        div()
-                                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                            .child(tr("删除")),
-                                    )
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let mut palettes =
-                                            this.settings.values["customColorPalettes"]
-                                                .as_array()
-                                                .cloned()
-                                                .unwrap_or_default();
-                                        palettes.retain(|p| p["id"] != remove_id);
-                                        this.set_setting(
-                                            "customColorPalettes",
-                                            json!(palettes),
-                                            cx,
-                                        );
-                                    }))
-                                    .map(|button| {
-                                        crate::ui_test::probe(("remove-palette", index), button)
-                                    }),
-                            )
-                    })),
-            )
-            .into_any_element()
+        content.into_any_element()
     }
 
     pub(super) fn render_language_settings(&self, cx: &mut Context<Self>) -> AnyElement {

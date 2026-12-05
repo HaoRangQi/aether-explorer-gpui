@@ -343,16 +343,18 @@ async fn palette_library(
     click(handle, "settings-palette-library-toggle", cx)?;
     super::super::BOUNDS.with(|all| {
         all.borrow_mut()
-            .remove(&(handle.window_id(), "save-palette".into()));
+            .remove(&(handle.window_id(), ("legacy-palette", 0usize).into()));
     });
     entity.update(cx, |_, cx| cx.notify());
     draw(handle, cx)?;
     ensure!(
-        bounds(handle, "save-palette").is_err(),
+        bounds(handle, ("legacy-palette", 0usize)).is_err(),
         "palette library stayed mounted after closing"
     );
-    click(handle, "settings-palette-library-toggle", cx)?;
-    polish::frames(handle, cx, 50).await?;
+    ensure!(
+        bounds(handle, "save-palette").is_ok(),
+        "saved palettes disappeared with the built-in library"
+    );
     category_settings::reveal_setting(handle, 0, "save-palette", cx)?;
     click(handle, "save-palette", cx)?;
     ensure!(
@@ -383,7 +385,7 @@ async fn palette_library(
         })?,
         "saving a named palette did not persist its seed and override or close its editor"
     );
-    category_settings::reveal_setting(handle, 0, "settings-palette-library-toggle", cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-saved-palettes", cx)?;
     polish::frames(handle, cx, 50).await?;
     polish::capture(handle, "md3-saved-palette", cx)?;
     category_settings::reveal_setting(handle, 0, ("seed", 4usize), cx)?;
@@ -425,8 +427,6 @@ async fn palette_library(
         })?,
         "deleting the test palette did not restore the original saved collection"
     );
-    category_settings::reveal_setting(handle, 0, "settings-palette-library-toggle", cx)?;
-    click(handle, "settings-palette-library-toggle", cx)?;
     completed.push(
         "palette-library-cancels-explicit-name-editor-and-saves-applies-deletes-seed-and-overrides",
     );

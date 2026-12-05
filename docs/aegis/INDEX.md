@@ -354,6 +354,8 @@
 | 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-t07-static-quality.json | 源 lgp 历史：2026-12-05-liquid-glass-implementation evidence t07-static-quality |
 | 2026-12-05 | artifact | docs/aegis/work/2026-12-05-liquid-glass-implementation/evidence-bundle-draft-single-app-retention.json | 源 lgp 历史：2026-12-05-liquid-glass-implementation evidence single-app-retention |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-windows-liquid-glass.md | Windows 分支玻璃移植与成果保全 |
+| 2026-12-05 | plan | docs/aegis/plans/2026-12-05-appearance-color-editor.md | 直观调色盘与保存配置选择 |
+| 2026-12-05 | evidence | docs/evidence/appearance-color-editor.md | 调色盘与配置切换验收及原生窗口依赖 |
 | 2026-12-05 | research | docs/research/liquid-glass/archive/README.md | lgp 完整归档、去向与恢复入口 |
 | 2026-12-05 | artifact | docs/research/liquid-glass/archive/inventory.json | 源分支全部 108 个变更文件的去向 |
 | 2026-12-05 | artifact | docs/research/liquid-glass/archive/lgp-28126b5.bundle | lgp 原始 7 个提交的可恢复增量 |
