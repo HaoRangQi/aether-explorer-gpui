@@ -1,6 +1,11 @@
 {
   "version": "0.1.0",
   "build": "21",
+  "archive": {
+    "path": "dist/Aether Explorer GPUI-plugins-build21.zip",
+    "bytes": 49218678,
+    "layoutChecked": true
+  },
   "packages": [
     {
       "file": "checksum.aether-plugin",

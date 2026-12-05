@@ -4,6 +4,8 @@
 
 本地 `plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 21、默认 features、arm64 release、ad-hoc 签名**；两款官方代码包位于包内 `Contents/Resources/Plugins`。本轮没有推送、合并或改写用户真实 profile。
 
+可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build21.zip`，49,218,678 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。已检查归档内的主程序、helper、两款插件、Info.plist 与 Sparkle。功能提交为 `e73d451`，后续交付记录用 `git log -1 -- docs/evidence/plugin-platform.md` 定位。
+
 ## 可以实际使用的版本
 
 - 设置 → 插件：官方／本地包安装、明确读取授权、启停／撤权、卸载、版本回退与诊断。官方包没有额外权限。
@@ -78,6 +80,8 @@ macOS 构建命令为 `env AETHER_BUILD_NUMBER=21 CARGO_BUILD_JOBS=4 scripts/bui
 [平台决定](../aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md)、`DESIGN.md` 与公开参考已同步。旧物理 `settings.plugins` 写路径已由 v5 迁移和数据库写屏障退役，v1 parser／public Settings JSON 映射保留；方案以双 CAS 同事务写入。没有新增文件操作、历史或任务事实 owner，也没有开发者私有绕行 API。
 
 新增手写生产 owner 均少于 800 行。既有 `app.rs` 从 1,408 行到 1,468 行，增加服务／释放／保存完成回调适配；runtime、安装、broker 与结果投影留在独立模块。维护建议是监控该既有入口体积，新增插件行为继续归对应 owner；本轮没有为拆文件改变成熟入口。
+
+最大的新增渲染块是 `render_plugin_results`，约 290 行，集中组合结果控制区、表头与虚拟列表；行投影已单独持有，任务聚合和 broker 位于其他 owner。复杂度治理建议为监控该视图和原 app 入口体积。净复杂度增加用于真实执行监督、公开协议和可恢复数据模型；同时退役旧存储双写、快捷键旁路和迟到结果重开路径，未增加平行事实 owner。
 
 macOS 开发预览可用，后续系统验收需在解锁桌面完成外部 AX、系统合成观察和真实 picker。Windows 仍需原生 PowerShell 9 项夹具、release 包／ZIP 及桌面插件场景；不能以 macOS 上的 MSVC 交叉构建关闭这些依赖。正式外部分发的 Developer ID／notarization 也留在发行阶段。
 
