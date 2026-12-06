@@ -1,11 +1,14 @@
 {
   "passed": true,
-  "elapsed_ms": 41117,
-  "fixture": "/tmp/aether-official-ui-profile-20261206-scroll-green/interaction-1796528788848",
+  "elapsed_ms": 90757,
+  "fixture": "/tmp/aether-build24-official-delivery-profile/interaction-1796537327265",
   "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
   "completed": [
-    "six-catalog-packages-install-with-explicit-enable-and-permissions",
-    "five-official-guest-features-return-real-native-result-tables",
+    "seven-catalog-packages-install-with-explicit-enable-and-permissions",
+    "older-local-package-has-manual-bundled-replacement-and-requires-new-grant",
+    "seven-single-file-runs-include-image-headers-and-excel-bom-csv",
+    "mixed-invalid-and-valid-images-retain-independent-row-results",
+    "image-preview-provider-runs-again-after-invalid-input",
     "two-selected-files-run-independent-byte-comparison",
     "all-code-plugins-disable-uninstall-and-browsing-remains-usable"
   ],

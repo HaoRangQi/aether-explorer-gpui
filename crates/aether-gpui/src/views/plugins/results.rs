@@ -243,7 +243,7 @@ impl Explorer {
                     let column_width = self.plugin_workbench.widths[index];
                     div()
                         .flex()
-                        .items_center()
+                        .flex_col()
                         .flex_shrink_0()
                         .w(px(column_width))
                         .gap_1()
@@ -252,8 +252,20 @@ impl Explorer {
                                 .accessibility_label(column.title.clone())
                                 .variant(ButtonVariant::Text)
                                 .min_w_0()
-                                .flex_1()
-                                .child(div().truncate().child(column.title))
+                                .w_full()
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .truncate()
+                                        .text_center()
+                                        .child(column.title)
+                                        .map(|label| {
+                                            crate::ui_test::probe(
+                                                format!("plugin-heading:{index}"),
+                                                label,
+                                            )
+                                        }),
+                                )
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     let descending =
                                         this.plugin_workbench.sort == Some((index, false));
@@ -263,34 +275,42 @@ impl Explorer {
                                 })),
                         )
                         .child(
-                            IconButton::new(
-                                ("plugin-narrow", index),
-                                icon("remove"),
-                                self.t("缩窄列", "Narrow column"),
-                            )
-                            .button_size(ButtonSize::ExtraSmall)
-                            .on_click(cx.listener(
-                                move |this, _, _, cx| {
-                                    this.plugin_workbench.widths[index] =
-                                        (this.plugin_workbench.widths[index] - 40.).max(100.);
-                                    cx.notify();
-                                },
-                            )),
-                        )
-                        .child(
-                            IconButton::new(
-                                ("plugin-widen", index),
-                                icon("add"),
-                                self.t("加宽列", "Widen column"),
-                            )
-                            .button_size(ButtonSize::ExtraSmall)
-                            .on_click(cx.listener(
-                                move |this, _, _, cx| {
-                                    this.plugin_workbench.widths[index] =
-                                        (this.plugin_workbench.widths[index] + 40.).min(960.);
-                                    cx.notify();
-                                },
-                            )),
+                            div()
+                                .flex()
+                                .justify_center()
+                                .gap_1()
+                                .child(
+                                    IconButton::new(
+                                        ("plugin-narrow", index),
+                                        icon("remove"),
+                                        self.t("缩窄列", "Narrow column"),
+                                    )
+                                    .button_size(ButtonSize::ExtraSmall)
+                                    .on_click(cx.listener(
+                                        move |this, _, _, cx| {
+                                            this.plugin_workbench.widths[index] =
+                                                (this.plugin_workbench.widths[index] - 40.)
+                                                    .max(100.);
+                                            cx.notify();
+                                        },
+                                    )),
+                                )
+                                .child(
+                                    IconButton::new(
+                                        ("plugin-widen", index),
+                                        icon("add"),
+                                        self.t("加宽列", "Widen column"),
+                                    )
+                                    .button_size(ButtonSize::ExtraSmall)
+                                    .on_click(cx.listener(
+                                        move |this, _, _, cx| {
+                                            this.plugin_workbench.widths[index] =
+                                                (this.plugin_workbench.widths[index] + 40.)
+                                                    .min(960.);
+                                            cx.notify();
+                                        },
+                                    )),
+                                ),
                         )
                 }));
             let scroll = self.plugin_workbench.scroll.clone();

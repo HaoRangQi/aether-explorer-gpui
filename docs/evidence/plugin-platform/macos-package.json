@@ -1,7 +1,7 @@
 {
-  "checkedAt": "2026-12-06T11:35:51.586710+08:00",
+  "checkedAt": "2026-12-06T14:12:56.877534+08:00",
   "version": "0.1.0",
-  "build": "23",
+  "build": "24",
   "signature": {
     "deepStrict": true,
     "type": "ad-hoc",
@@ -12,9 +12,9 @@
     "aether-plugin-host": "arm64"
   },
   "archive": {
-    "path": "dist/Aether Explorer GPUI-plugins-build23.zip",
-    "bytes": 49565973,
-    "entries": 425,
+    "path": "dist/Aether Explorer GPUI-plugins-build24.zip",
+    "bytes": 49836954,
+    "entries": 427,
     "layoutChecked": true
   },
   "packages": [
@@ -27,8 +27,8 @@
     {
       "file": "data-preview.aether-plugin",
       "id": "example.data-preview",
-      "version": "0.1.0",
-      "bytes": 110372
+      "version": "0.1.1",
+      "bytes": 112501
     },
     {
       "file": "selection-report.aether-plugin",
@@ -53,6 +53,12 @@
       "id": "example.archive-preview",
       "version": "0.1.0",
       "bytes": 112604
+    },
+    {
+      "file": "image-info.aether-plugin",
+      "id": "example.image-info",
+      "version": "0.1.0",
+      "bytes": 268956
     }
   ],
   "theme": {

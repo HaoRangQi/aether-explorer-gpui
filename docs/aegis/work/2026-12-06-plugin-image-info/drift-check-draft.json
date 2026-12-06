@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-06-plugin-image-info",
+  "taskIntentRef": "docs/aegis/work/2026-12-06-plugin-image-info/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md"
+  ],
+  "scopeStatus": "本轮macOS build24实现和可执行验收完成；Windows继续暂缓",
+  "compatStatus": "架构对齐：API0.1/WIT不变，guest算法/目录纯投影/Runtime与Core各唯一owner；ADR原地amend，DESIGN和公开指南同步",
+  "retirementStatus": "BOM旧输入路径、ID整项隐藏、标题按钮同行挤压及历史ZIP/过期regular files已退役；无新fallback/adapter",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

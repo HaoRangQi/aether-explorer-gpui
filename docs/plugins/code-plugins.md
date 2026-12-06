@@ -1,6 +1,6 @@
 # 代码插件 API 0.1
 
-更新日期：2026-12-06。本文对应 experimental `aether-plugin-sdk = 0.1.0`、WIT `aether:plugin@0.1.0`、清单 `manifestVersion: 1`。API 仍随开发预览版本演进；保存插件源码、`Cargo.lock` 与匹配版本 SDK，升级前重新构建并验证。[快速开始](README.md)提供完整操作，[两个独立示例](../../examples/README.md)是可运行代码来源。
+更新日期：2026-12-06。本文对应 experimental `aether-plugin-sdk = 0.1.0`、WIT `aether:plugin@0.1.0`、清单 `manifestVersion: 1`。API 仍随开发预览版本演进；保存插件源码、`Cargo.lock` 与匹配版本 SDK，升级前重新构建并验证。[快速开始](README.md)提供完整操作，[独立插件示例](../../examples/README.md)是可运行代码来源。
 
 插件是 WebAssembly Component。它通过 SDK 接收选区快照、读取已授权的所选文件、发布进度和原生表格；无需链接 GPUI、Store 或应用内部 crate。当前不开放任意路径、网络、shell、凭据、文件写入、任意原生视图或 WebView。
 
@@ -16,7 +16,7 @@
   "id": "example.data-preview",
   "name": "CSV / JSON 数据预览",
   "description": "有界读取 CSV 与 JSON，以原生表格分批显示至多 10000 行。",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": "0.1.0",
   "capabilities": ["selected-files.read"],
   "contributes": {
@@ -203,6 +203,6 @@ pub fn failed(message: impl Into<String>) -> PluginError;
 
 插件在应用外构建；SDK 包含公共 WIT，不要求复制或修改应用的 WIT。`cargo component` 可根据 SDK 生成的 Component metadata 组装组件，示例无需私有 binding 文件。固定 Rust 1.99.1、`cargo-component` 0.21.1、SDK 与 `Cargo.lock`，用 `--release --locked` 生成分享用组件。debug 编译包含较多指令，相同数据可能先触发 fuel 限额。
 
-安装、重新安装、授权、撤权、停用、回退与卸载都使用[快速开始](README.md)所列界面。重新安装同 ID 走更新路径；更新或回退后重新审阅读取授权。不要通过手工编辑数据库改变插件状态。出现问题时使用“设置 → 插件 → 刷新插件与诊断”查看最近错误；当前不承诺持久日志文件路径。
+安装、重新安装、授权、撤权、停用、回退与卸载都使用[快速开始](README.md)所列界面。重新安装同 ID 走更新路径；“官方提供”只隐藏已安装的相同 ID、相同版本，异版本保留显示版本号的手动安装入口，不自动比较新旧或继承权限。更新或回退后重新审阅读取授权。不要通过手工编辑数据库改变插件状态。出现问题时使用“设置 → 插件 → 刷新插件与诊断”查看最近错误；当前不承诺持久日志文件路径。
 
 公开能力调整必须同步 SDK、示例、清单验证、参考文档与真实 helper 测试。主程序/插件之间的 IPC 是宿主实现细节；开发者只实现上述 SDK/WIT 语义，不自行输出 stdout 控制消息。组件构建、宿主运行和目标平台原生 GUI 是三项不同证据，Windows 原生桌面与辅助功能验收仍需目标设备。

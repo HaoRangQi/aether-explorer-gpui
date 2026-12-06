@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "公开SDK guest与现有官方分发消费路径"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "API0.1/WIT、权限、Store/任务/文件身份的唯一owner保持"
+  ],
+  "compatBoundary": "现有六包与主题保留；CSV只放行文件起始UTF8 BOM，不放宽错误引号",
+  "nonGoals": [
+    "Windows构建与验收、真实用户profile、通用UI/API平台扩展、push/merge"
+  ]
+}

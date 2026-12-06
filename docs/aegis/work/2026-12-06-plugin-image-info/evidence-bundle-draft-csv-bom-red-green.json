@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "csv-bom-red-green",
+  "type": "regression",
+  "source": "/tmp/aether-build24-csv-green.log",
+  "summary": "旧真实组件拒绝BOM quoted header；单字节反例揭示下游首块假设；统一入口规范后12parser+4real Component通过",
+  "verifier": "cargo tests与签名build23真实helper"
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "ui-red-and-cleanup-readback",
+  "type": "test",
+  "source": "/tmp/aether-build24-mid-cleanup.json；/tmp/aether-build24-header-red.json；/tmp/aether-build24-bundled-version-red.log；/tmp/aether-build24-gpui-tests.jsonl",
+  "summary": "精确清理已成功读回；标题宽度和旧版本目录入口真实RED；最小修复后GPUI244tests通过，真实UI待运行",
+  "verifier": "root"
+}

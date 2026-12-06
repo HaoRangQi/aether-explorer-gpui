@@ -23,7 +23,18 @@ impl Installed {
                 .expect("set AETHER_OFFICIAL_PLUGIN_DIR to the absolute built package directory"),
         );
         assert!(directory.is_absolute());
-        let bytes = std::fs::read(directory.join(format!("{name}.aether-plugin")))
+        let external = (name == "image-info")
+            .then(|| std::env::var_os("AETHER_IMAGE_INFO_PACKAGE"))
+            .flatten();
+        let source = if external.is_some() {
+            PluginSource::Local
+        } else {
+            PluginSource::Official
+        };
+        let package = external
+            .map(PathBuf::from)
+            .unwrap_or_else(|| directory.join(format!("{name}.aether-plugin")));
+        let bytes = std::fs::read(package)
             .expect("build the official packages with scripts/build-plugins.py first");
         let bundle = PluginBundle::parse(&bytes).unwrap();
         assert_eq!(bundle.manifest.id, format!("example.{name}"));
@@ -39,11 +50,11 @@ impl Installed {
             .map(PathBuf::from)
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_aether-plugin-host").into());
         let service = PluginService::new(store, profile.path().join("plugins"), helper.clone());
-        let registry = service.install(&bytes, PluginSource::Official).unwrap();
+        let registry = service.install(&bytes, source).unwrap();
         let installed = &registry.installed[0];
         assert!(!installed.enabled);
         assert!(installed.granted.is_empty());
-        assert_eq!(installed.source, PluginSource::Official);
+        assert_eq!(installed.source, source);
         assert!(service.component(&bundle.sha256).is_file());
         let id = &bundle.manifest.id;
         if !expected.is_empty() {
@@ -188,11 +199,53 @@ fn data_preview_parses_csv_and_json_through_the_real_broker() {
     let result = installed.run("preview", &[(&json, false)]).unwrap();
     assert_eq!(result.rows.len(), 1);
     assert_eq!(result.rows[0].cells, ["甲", "2"]);
+    let bom = installed.file(
+        "Excel.csv",
+        "\u{feff}\"名称\",\"value\"\r\n\"甲\",\"a,b\"\r\n".as_bytes(),
+    );
+    let result = installed.run("preview", &[(&bom, false)]).unwrap();
+    assert_eq!(result.columns[0].title, "名称");
+    assert_eq!(result.rows[0].cells, ["甲", "a,b"]);
     installed.uninstall("preview");
     assert_eq!(
         std::fs::read_to_string(json).unwrap(),
         "[{\"name\":\"甲\",\"value\":2}]"
     );
+}
+
+#[test]
+#[ignore = "requires AETHER_OFFICIAL_PLUGIN_DIR"]
+fn image_info_detects_content_handles_bad_files_and_removes_its_package() {
+    let installed = Installed::new("image-info");
+    let mut bitmap = vec![0_u8; 54 + 40 * 7];
+    let length = bitmap.len() as u32;
+    bitmap[..2].copy_from_slice(b"BM");
+    bitmap[2..6].copy_from_slice(&length.to_le_bytes());
+    bitmap[10..14].copy_from_slice(&54_u32.to_le_bytes());
+    bitmap[14..18].copy_from_slice(&40_u32.to_le_bytes());
+    bitmap[18..22].copy_from_slice(&13_i32.to_le_bytes());
+    bitmap[22..26].copy_from_slice(&7_i32.to_le_bytes());
+    bitmap[26..28].copy_from_slice(&1_u16.to_le_bytes());
+    bitmap[28..30].copy_from_slice(&24_u16.to_le_bytes());
+    let path = installed.file("实际BMP.png", &bitmap);
+    let bad = installed.file("坏图片.png", b"not a PNG");
+    let result = installed
+        .run("inspect", &[(&path, true), (&bad, false)])
+        .unwrap();
+    assert_eq!(result.rows.len(), 2);
+    assert_eq!(
+        result.rows[0].cells,
+        ["实际BMP.png", "BMP", "13", "7", "91", "334", "OK"]
+    );
+    assert!(result.rows[1].cells[6].contains("Failed:"));
+    assert_eq!(
+        result.title,
+        std::env::var("AETHER_IMAGE_INFO_TITLE").unwrap_or_else(|_| "Image information".into())
+    );
+    let again = installed.run("inspect", &[(&path, false)]).unwrap();
+    assert_eq!(again.rows[0].cells[6], "OK");
+    installed.uninstall("inspect");
+    assert_eq!(std::fs::read(path).unwrap(), bitmap);
 }
 
 #[test]

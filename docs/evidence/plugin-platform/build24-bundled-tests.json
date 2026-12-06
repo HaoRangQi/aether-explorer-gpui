@@ -1,0 +1,86 @@
+[
+  {
+    "suite": "official",
+    "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/official-8e96cc31234e1763",
+    "arguments": [
+      "--ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "environment": {
+      "AETHER_OFFICIAL_PLUGIN_DIR": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/Resources/Plugins"
+    },
+    "exitStatus": 0,
+    "summary": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.64s",
+    "log": "build24-official.log"
+  },
+  {
+    "suite": "recovery",
+    "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/recovery-b091ad314e5fb9e6",
+    "arguments": [
+      "--ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "environment": {
+      "AETHER_RECOVERY_PLUGIN_PACKAGE": "/tmp/aether-plugin-stream-recovery.aether-plugin"
+    },
+    "exitStatus": 0,
+    "summary": "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s",
+    "log": "build24-recovery.log"
+  },
+  {
+    "suite": "platform",
+    "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/platform-6ef3675c26d3461b",
+    "arguments": [
+      "--include-ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "environment": {
+      "AETHER_METADATA_PLUGIN_PACKAGE": "/tmp/aether-plugin-selection-metadata.aether-plugin"
+    },
+    "exitStatus": 0,
+    "summary": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s",
+    "log": "build24-platform.log"
+  },
+  {
+    "suite": "image-cleanroom",
+    "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/official-8e96cc31234e1763",
+    "arguments": [
+      "--ignored",
+      "--exact",
+      "image_info_detects_content_handles_bad_files_and_removes_its_package"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "environment": {
+      "AETHER_OFFICIAL_PLUGIN_DIR": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/Resources/Plugins",
+      "AETHER_IMAGE_INFO_PACKAGE": "/tmp/aether-build24-cleanroom/image-info.aether-plugin",
+      "AETHER_IMAGE_INFO_TITLE": "Cleanroom image information"
+    },
+    "exitStatus": 0,
+    "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 2.17s",
+    "log": "build24-image-cleanroom.log"
+  },
+  {
+    "suite": "csv-component",
+    "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-data-preview/target/debug/deps/component-0eb7a0bd22a6c959",
+    "arguments": [
+      "--ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "environment": {
+      "AETHER_PREVIEW_COMPONENT": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-data-preview/target/wasm32-wasip1/release/aether_plugin_data_preview.wasm"
+    },
+    "exitStatus": 0,
+    "summary": "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s",
+    "log": "build24-csv-component.log"
+  },
+  {
+    "suite": "csv-native",
+    "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-data-preview/target/debug/deps/aether_plugin_data_preview-fef0224ef0777a1e",
+    "arguments": [],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "environment": {},
+    "exitStatus": 0,
+    "summary": "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+    "log": "build24-csv-native.log"
+  }
+]

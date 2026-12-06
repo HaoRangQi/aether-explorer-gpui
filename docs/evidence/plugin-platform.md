@@ -2,20 +2,48 @@
 
 <spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-06" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；本轮构建与签名命令">
 
-本地 `plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 23、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发六款独立代码插件和中国色 32 色主题。Windows 全部构建、打包和验收按用户最新决定暂缓。本轮没有推送、合并或改写用户真实 profile。
+本地 `plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 24、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发七款独立代码插件和中国色 32 色主题。Windows 全部构建、打包和验收按用户最新决定暂缓。本轮没有推送、合并或改写用户真实 profile。
 
-可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build23.zip`，49,565,973 字节、425 entries，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。已检查归档内的主程序、helper、六款代码包、catalog、中国色 JSON、Info.plist 与 Sparkle，详见[包清单](plugin-platform/macos-package.json)。首版功能提交为 `e73d451`，后续 metadata 增量为 `4d43672`，本轮交付提交用 `git log -1 -- docs/evidence/plugin-platform.md` 定位。
+可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build24.zip`，49,836,954 字节、427 entries，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。已检查归档内的主程序、helper、七款代码包、catalog、中国色 JSON、Info.plist 与 Sparkle，详见[包清单](plugin-platform/macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`；本轮交付提交用 `git log -1 -- docs/evidence/plugin-platform.md` 定位。
 
 ## 可以实际使用的版本
 
 - 设置 → 插件：官方／本地包安装、明确读取授权、启停／撤权、卸载、版本回退与诊断。官方包没有额外权限。
-- 插件工作台：运行独立 SHA-256、CSV／JSON、选区报告、文本统计、两文件比较和 ZIP 目录 guest；任务进入原 TransferManager，表格支持虚拟滚动、筛选、排序、列宽、横向滚动、键盘选择和复制；本窗口的旧结果可以回选。
+- 插件工作台：运行独立 SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息 guest；任务进入原 TransferManager，表格支持虚拟滚动、筛选、排序、列宽、横向滚动、键盘选择和复制；本窗口的旧结果可以回选。
 - 中国色主题：官方安装／本地 JSON 安装、明确启用、32 色选择、浅深应用、停用／卸载恢复基础色；细节覆盖保留，手动基础色解除主题。工作台保存引用和 seed，缺包诊断后使用快照，不隐式安装或启用。
 - 数据预览：在文件信息页或文件动作中按扩展名消费已保存的提供方；提供方不可用时回到内置文件信息，系统 Quick Look 继续使用原入口。
 - 工作台方案：保存外观、文件区域、命令顺序／快捷键、侧栏包与实际布局快照、预览偏好；可导入／导出、切换和恢复内置默认。方案不携带权限或可执行包。
 - 独立开发：只用公共 SDK 与 WIT 编写 Component，经 CLI `validate → pack → inspect` 后本地安装。入口与限制见[插件指南](../plugins/README.md)和[API 0.1](../plugins/code-plugins.md)。
 
-## build 23 的开发、应用与包内验收
+## build 24 的独立开发、实际使用与验收
+
+新增[图像信息插件](../../examples/plugin-image-info/README.md)，使用公共 SDK 0.1 独立构建，按内容识别 PNG／JPEG／GIF／WebP／BMP，输出编码宽高、像素数与实际大小。11 项算法测试通过；每文件 32 MiB、每次 1024 文件，输出保持有界；坏输入逐行报告，取消／撤权终止调用。只解析头部，不解码像素，也不将尺寸解析成功当作全部图像内容完整。
+
+仓库外 `/tmp/aether-build24-cleanroom` 从空目录只复制公开 SDK／WIT 和该插件源码，自主构建 Component，经 CLI 四步校验和打包，并把表标题改为 `Cleanroom image information`。当前签名包内 helper 确实返回修改后的标题，验证 Local 来源、明确授权、坏图片后再次运行、停用卸载与源文件保留。[开发与回归记录](plugin-platform/build24-development.json)保留命令、依赖和证据入口。
+
+实际插件开发与使用修复了三个问题：
+
+1. Excel 导出的起始 UTF-8 BOM 使严格 CSV 引号校验误拒绝带引号表头；仅放行校验仍会受下游 parser 首次读取分块影响。现统一在 CSV 入口移除完整起始 BOM，其他字节及原严格规则保留。CSV／JSON 升至 0.1.1；12 项 parser 与 4 项真实 Component 测试通过，原组件的 [RED](plugin-platform/build24-csv-component-red.log)保留。
+2. 七列表头的调宽按钮挤压标题，真实 [RED](plugin-platform/build24-header-red.json)仅剩 23 px。现标题独占一行，原调宽按钮位于第二行；排序、用户列宽和横向滚动保留。实际场景逐列断言标题至少有 70dp 可用空间，并查看[图像结果](plugin-platform/official-image-information.png)。
+3. 官方目录按已安装 ID 整项隐藏，导致 0.1.0 遮住随附的 0.1.1 补丁入口。现仅同 ID／同版本隐藏，异版本显示明确版本号及手动“安装随附版本”。Official／Local 四版本矩阵 RED→GREEN；真实 UI 将已启用的旧 Local 0.1.0 替换成 Official 0.1.1，确认停用、清授权和保留回退，再明确授权运行 BOM CSV。没有自动更新或继承权限。[安装入口](plugin-platform/official-bundled-version-offer.png)与 [BOM 结果](plugin-platform/official-bom-csv.png)均已实际查看。
+
+最终[七条完整 GPUI 流程](plugin-platform/official-ui.json)通过，耗时 90.757 秒：七包安装与明确授权、旧本地包手动替换、七种单文件运行、好坏图像混合输入、错误后预览再次运行、双文件比较、全停用卸载后继续浏览。输入为真实 Window 事件，画面为应用自有 render；不将它们冒充外部 AX、系统合成或真实系统 picker。
+
+最终 workspace 为 **87 suites，660 passed、0 failed、16 ignored**，其中 GPUI 244 项。12 项忽略是需显式组件夹具的 host 测试，已在当前签名 helper 上单独执行；其余 4 项仍为原环境／性能边界，未计通过。包内 helper 的七官方包 7、恢复 4、平台权限／安装 2、外部图像 1、CSV Component 4，合计 [18 项真实组件检查](plugin-platform/build24-bundled-tests.json)通过；另有 CSV native 12 项。图像 guest 的 11 项不属于 workspace 660 项。
+
+全 workspace／all-targets／`ui-profiler` Clippy `-D warnings`、fmt、diff check 与 Python 36 项（27 通过、9 环境跳过）通过。默认 features release 增量构建 2m33s；主程序／helper arm64、deep strict 签名和 JIT entitlement 已读回。默认签名包全新隔离 profile 的首帧、原生窗口、独立进程重启、schema 6 与数据库 integrity 通过，空闲无 helper 子进程；[启动记录](plugin-platform/package-startup.json)保存当前预览信息。
+
+架构对齐：API 0.1／WIT、文件／任务／权限／Store owner 均保持；图像算法在 guest，目录修复仍是纯安装投影。原 ADR、`DESIGN.md` 和公开指南已同步。新源文件均小于 800 行，图像生产代码分为 41／103／81 行；既有 runtime 621→661 行、结果视图 430→450 行，增量为纯投影、布局及回归，长渲染函数继续监控，不新增框架 owner、fallback 或 adapter。
+
+## build 24 的当前编译产物清理
+
+已读回上一后台任务的[中途清理结果](plugin-platform/artifact-cleanup-build24-mid.json)：4,893 个过期文件、约 7.21 GiB，`target` 21.01→13.80 GiB，5,639 个当前文件与 5,997 个目录保留。完成本轮所有构建后，2026-12-06 14:15 重新使用每用途最新成功 tests／Clippy／UI／release 四份 Cargo 图，并取得 Cargo 锁、复查文件身份与占用；只 unlink 过期 regular files，没有按 mtime 猜测或删除目录。
+
+最终[清理结果已读回](plugin-platform/artifact-cleanup-build24.json)：再移除 **3,427 个文件、约 4.92 GiB**，`target` **18.79→13.87 GiB**；5,624 个当前文件身份与全部 6,050 个目录保留，清理后 Data 可用约 **44.05 GiB**。新签名包、ZIP 和在用预览保留。build 22 ZIP 先前已删；新包归档／包内测试／重启通过后才[退役 build 23 ZIP](plugin-platform/build24-dist-cleanup.json)，只保留 build 24 交付包。
+
+最近一次外部 AX 原生调用仍只有 build 23 的 Accessibility `permission_denied` 证据；本轮没有获得外部 AX／系统合成／真实 picker 的新通过证据，也没有绕过 TCC。此依赖与 Windows 暂缓、正式发行的 Developer ID／notarization 分别保留，不把功能版完成解释为这些门槛已通过。
+
+## build 23 的开发、应用与包内验收（历史）
 
 四款新增功能各为公共 SDK-only 独立工程；[39 项算法测试](plugin-platform/official-guest-tests.json)通过，覆盖未知大小、Unicode、流式边界、同异文件、首差异偏移、重复 ZIP 名称和只读中央目录。六款代码包都经过公开 CLI 构建、校验和打包。仓库外全新 text-analysis 工程只复制公开 SDK／WIT 和示例，没有 target 缓存或应用内部源码依赖，release Component 构建、CLI 四步和真实宿主测试通过，见[独立开发证据](plugin-platform/official-cleanroom.json)。
 
@@ -25,23 +53,23 @@
 2. catalog 成功后若刷新失败，旧可安装内容仍留在缓存。`update_catalog` 先撤下代码／主题安装投影，再接收当前结果；成功→失败→修复重载的回归已通过，已安装 Registry 保留。
 3. 固定 240dp 列宽让文件比较结果和偏移藏在首屏外。新表首次按可用宽度分配，保留用户后续列宽；宽表有原生横条。真实场景断言比较末列首屏可见，并用横向滚轮把八列文本统计的 Status 移入视口。
 
-最新[官方功能场景](plugin-platform/official-ui.json)的 4 项完整流程通过：六包安装不隐式授权、明确启用／授权；五种单文件计算；双文件比较；全停用卸载后继续浏览。中国色[7 项生命周期与组合检查](plugin-platform/themes.json)及[另一个进程恢复检查](plugin-platform/themes-reload.json)通过；本地 JSON 使用统一安装入口。原经典色库的[英文 900×600 浅深布局与真实背景像素检查](plugin-platform/classic-theme-layout.json)也通过。
+当时的官方功能场景 4 项完整流程通过：六包安装不隐式授权、明确启用／授权；五种单文件计算；双文件比较；全停用卸载后继续浏览；当前同名 UI 报告已更新为上方 build 24 的七场景。中国色[7 项生命周期与组合检查](plugin-platform/themes.json)及[另一个进程恢复检查](plugin-platform/themes-reload.json)通过；本地 JSON 使用统一安装入口。原经典色库的[英文 900×600 浅深布局与真实背景像素检查](plugin-platform/classic-theme-layout.json)也通过。
 
 已实际查看[中国色浅色](plugin-platform/chinese-colors-light.png)、[中国色深色](plugin-platform/chinese-colors-dark.png)、[文件比较](plugin-platform/official-file-comparison.png)和[文本末列](plugin-platform/official-text-statistics-last-column.png)。这些是应用自有 render，外部 AX／系统合成不是其覆盖范围。首轮主题场景遗漏展开配色库、首轮安装等待短于生产激活期限，均已修正测试流程并完整复跑；没有据此放宽生产权限或激活期限。
 
-当前 workspace 回归为 **660 passed、0 failed、15 ignored**，其中 GPUI lib 243 项、Core 主题 17 项。11 项忽略属于显式组件夹具，已使用当前签名包内 helper 单独运行：六官方包 6 项、恢复 4 项和 metadata 权限 1 项；另用包内 helper 运行外部 cleanroom 文本组件 1 项，合计[12 项真实包内测试](plugin-platform/build23-bundled-tests.json)全部通过。其余 4 项沿用原有环境／性能边界，不计为通过。四款 guest 的 39 项不包含在 workspace 660 项中。
+build 23 当时的 workspace 回归为 **660 passed、0 failed、15 ignored**，其中 GPUI lib 243 项、Core 主题 17 项。11 项忽略属于显式组件夹具，已使用当时签名包内 helper 单独运行：六官方包 6 项、恢复 4 项和 metadata 权限 1 项；另用包内 helper 运行外部 cleanroom 文本组件 1 项，合计[12 项真实包内测试](plugin-platform/build23-bundled-tests.json)全部通过。其余 4 项沿用原有环境／性能边界，不计为通过。四款 guest 的 39 项不包含在当时 workspace 660 项中。
 
-最终 GPUI（`visual-test,ui-profiler`）、host／runtime／protocol／CLI all-targets Clippy `-D warnings`、workspace fmt、19 项 Python 构建／文档／平台边界夹具通过。生产 release 构建耗时 20m54s；包、helper JIT entitlement、arm64 与 deep strict 签名均读回通过。默认 features 包在全新隔离 profile 首帧／原生窗口创建后启动并独立重启，schema 6 和 DB integrity 检查通过，空闲无 helper 子进程，见[启动证据](plugin-platform/package-startup.json)。预览窗口保留运行。
+当时最终 GPUI（`visual-test,ui-profiler`）、host／runtime／protocol／CLI all-targets Clippy `-D warnings`、workspace fmt、19 项 Python 构建／文档／平台边界夹具通过。生产 release 构建耗时 20m54s；[历史包清单](plugin-platform/build23-macos-package.json)、helper JIT entitlement、arm64 与 deep strict 签名均读回通过。默认 features 包在全新隔离 profile 首帧／原生窗口创建后启动并独立重启，schema 6 和 DB integrity 检查通过，空闲无 helper 子进程，见[历史启动证据](plugin-platform/build23-package-startup.json)。该预览已被 build 24 替换。
 
 外部 AX 最新复验仍为 Accessibility `permission_denied`，但权限查询显示 granted；未绕过 TCC，未将其计为系统合成／真实 picker 通过，见[原始状态](plugin-platform/build23-native-state.json)。Developer ID／notarization 留在正式发行阶段。
 
 架构对齐：代码算法由各 guest 持有，分发 catalog 只提供安装元数据；主题沿 Settings CAS，未增加数据库表／权限／任务 owner。ADR 与 `DESIGN.md` 已同步，旧两个官方包按钮、硬编码传统八色组和失败刷新后的旧安装缓存已退役。新增维护源文件均小于 800 行；既有 `settings.rs` 934→963 行、`app.rs` 1468→1467 行只改相关接线。主题 UI 297 行、runtime 621 行、结果视图 430 行；长渲染函数继续监控，新增功能应留在各自 owner。
 
-## build 23 后的当前编译产物清理
+## build 23 后的编译产物清理（历史）
 
 2026-12-06 11:48，在全部 Cargo／rustc／Clippy 结束后取得现存 Cargo 锁，只消费本轮最新 workspace tests、Clippy、visual app、macOS release 四份成功图。按图保护传递产物、build out_dir、单元族、根二进制及其 inode／逐字节相同的 deps 副本；额外保护当前打开的路径和 device／inode。未合并历史图或 Windows 图，未按时间猜测复用依赖。
 
-dry-run 后重新检查图、候选和保留文件的身份、目录集合及 lsof，占用变化即拒绝。仅 unlink 根 debug／release 的 deps、build、.fingerprint 中 11,773 个过期 regular files；incremental 为空，所有目录保留。`target` **24.407 → 14.186 GiB**，释放约 **10.221 GiB**；5,644 个受保护文件身份不变、5,886 个目录结构不变，系统可用约 43.0 GiB。当前 app／ZIP、debug 工具与测试、release 及在用预览保留。完整量值见[最新清理记录](plugin-platform/artifact-cleanup-build23.json)，前序记录按下方历史范围解释。
+dry-run 后重新检查图、候选和保留文件的身份、目录集合及 lsof，占用变化即拒绝。仅 unlink 根 debug／release 的 deps、build、.fingerprint 中 11,773 个过期 regular files；incremental 为空，所有目录保留。`target` **24.407 → 14.186 GiB**，释放约 **10.221 GiB**；5,644 个受保护文件身份不变、5,886 个目录结构不变，系统可用约 43.0 GiB。当时 app／ZIP、debug 工具与测试、release 及在用预览保留。完整量值见[build 23 清理记录](plugin-platform/artifact-cleanup-build23.json)，最新状态以上方 build 24 为准。
 
 ## 首版与 build 22 的独立开发证据（历史）
 
@@ -82,7 +110,7 @@ dry-run 后重新检查图、候选和保留文件的身份、目录集合及 ls
 
 本轮追加的 [metadata.json](plugin-platform/metadata.json) 使用同一个生产 runtime、真实 helper 和 broker，4 个 markers 全部通过，耗时 11.493 秒。覆盖无授权安装／启用、原生表显示 `alpha.txt`／14 bytes、越权读取拒绝，以及停用／卸载后原文件保留。已实际检查[停用状态](plugin-platform/plugin-metadata-disabled.png)、[元数据结果](plugin-platform/plugin-metadata-result.png)和[停用后的管理页](plugin-platform/plugin-metadata-stopped.png)。场景的 picker 输入由测试夹具提供，真实系统文件选择器仍单列验收。
 
-## 构建、测试与签名
+## 首版与 build 22 的构建、测试与签名（历史）
 
 以下检查均已执行且 exit 0。完整原始日志仍在本机 `/tmp/aether-plugin-platform-*.log`，不以其本地路径作为检出后的附件链接。
 
@@ -104,9 +132,9 @@ workspace 的 4 项忽略分别为合成性能 benchmark、宿主 root volume pr
 
 macOS 本轮构建命令为 `env AETHER_BUILD_NUMBER=22 CARGO_BUILD_JOBS=3 scripts/build-app.sh`，release 编译耗时 3m36s。`codesign --verify --deep --strict` 再次通过；主程序与 helper 均为 arm64，helper 签名读回包含 `com.apple.security.cs.allow-jit=true`。这是 ad-hoc 本地开发签名，未执行 Developer ID 签名或 notarization。
 
-[包清单](plugin-platform/macos-package.json)确认 `example.checksum` 和 `example.data-preview` v0.1.0，目录只有两个明确官方包。包内 helper 使用该 release 签名产物运行上述外部测试。默认 features 主程序以全新隔离 profile 启动，[build 22 启动记录](plugin-platform/package-startup.json)确认 schema 6、首帧、原生窗口创建和持续存活，空闲时无 helper 子进程；该启动证据没有代替上方独立交互构建的 UI 场景。
+[build 22 包清单](plugin-platform/build22-macos-package.json)确认当时的 `example.checksum` 和 `example.data-preview` v0.1.0，目录只有两个明确官方包。包内 helper 使用该 release 签名产物运行上述外部测试。默认 features 主程序以全新隔离 profile 启动，[build 22 启动记录](plugin-platform/build22-package-startup.json)确认 schema 6、首帧、原生窗口创建和持续存活，空闲时无 helper 子进程；该启动证据没有代替上方独立交互构建的 UI 场景。
 
-## 前序构建产物清理（历史，最新见下）
+## 前序构建产物清理（历史，最新见上方 build 24）
 
 2026-12-06 10:06 的最新清理以 13 份成功 Cargo JSON 产物清单保护各用途的最新构建、测试和检查结果，包含调试 UI／工具、workspace tests／Clippy、macOS release、Windows MSVC 与原生测试所用 exe。失败的 Windows release 主程序构建不作为保留依据；成功的 release helper 及其依赖保留。根二进制的 deps 副本按 inode 或完整内容比对保护，不按文件年龄推断旧依赖。
 
@@ -118,10 +146,10 @@ macOS 本轮构建命令为 `env AETHER_BUILD_NUMBER=22 CARGO_BUILD_JOBS=3 scrip
 
 [平台决定](../aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md)、`DESIGN.md` 与公开参考已同步。旧物理 `settings.plugins` 写路径已由 v5 迁移和数据库写屏障退役，v1 parser／public Settings JSON 映射保留；方案以双 CAS 同事务写入。没有新增文件操作、历史或任务事实 owner，也没有开发者私有绕行 API。
 
-新增手写生产 owner 均少于 800 行。既有 `app.rs` 从 1,408 行到 1,468 行，增加服务／释放／保存完成回调适配；runtime、安装、broker 与结果投影留在独立模块。维护建议是监控该既有入口体积，新增插件行为继续归对应 owner；本轮没有为拆文件改变成熟入口。
+基座建立时新增的手写生产 owner 均少于 800 行。当时既有 `app.rs` 从 1,408 行到 1,468 行，增加服务／释放／保存完成回调适配；runtime、安装、broker 与结果投影留在独立模块。维护建议是监控该既有入口体积，新增插件行为继续归对应 owner；build 24 没有修改该入口。
 
 最大的新增渲染块是 `render_plugin_results`，约 290 行，集中组合结果控制区、表头与虚拟列表；行投影已单独持有，任务聚合和 broker 位于其他 owner。复杂度治理建议为监控该视图和原 app 入口体积。净复杂度增加用于真实执行监督、公开协议和可恢复数据模型；同时退役旧存储双写、快捷键旁路和迟到结果重开路径，未增加平行事实 owner。
 
-macOS build 23 开发预览可用，外部 AX、系统合成观察和真实 picker 仍待解决最新 Accessibility 权限阻碍。前序 Windows 原生 PowerShell 17 项合同与 Rust 78 项测试已通过；当前 Windows 全部验收按用户决定暂缓，release 主程序／ZIP 和桌面插件场景留给后续目标环境，本任务 VM 不再自动创建。正式外部分发的 Developer ID／notarization 留在发行阶段。
+macOS build 24 开发预览可用，外部 AX、系统合成观察和真实 picker 仍只有前述 Accessibility 拒绝记录，尚无新的通过证据。前序 Windows 原生 PowerShell 17 项合同与 Rust 78 项测试已通过；当前 Windows 全部验收按用户决定暂缓，release 主程序／ZIP 和桌面插件场景留给后续目标环境，本任务 VM 不再自动创建。正式外部分发的 Developer ID／notarization 留在发行阶段。
 
 </spec-entry>

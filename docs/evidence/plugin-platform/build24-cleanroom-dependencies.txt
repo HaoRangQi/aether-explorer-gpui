@@ -1,0 +1,221 @@
+aether-plugin-image-info v0.1.0 (/private/tmp/aether-build24-cleanroom/examples/plugin-image-info)
+├── aether-plugin-sdk v0.1.0 (/private/tmp/aether-build24-cleanroom/sdk/aether-plugin-sdk)
+│   ├── wit-bindgen v0.41.0
+│   │   ├── wit-bindgen-rt v0.41.0
+│   │   │   ├── bitflags v2.13.2
+│   │   │   ├── futures v0.3.34
+│   │   │   │   ├── futures-channel v0.3.34
+│   │   │   │   │   ├── futures-core v0.3.34
+│   │   │   │   │   └── futures-sink v0.3.34
+│   │   │   │   ├── futures-core v0.3.34
+│   │   │   │   ├── futures-executor v0.3.34
+│   │   │   │   │   ├── futures-core v0.3.34
+│   │   │   │   │   ├── futures-task v0.3.34
+│   │   │   │   │   └── futures-util v0.3.34
+│   │   │   │   │       ├── futures-channel v0.3.34 (*)
+│   │   │   │   │       ├── futures-core v0.3.34
+│   │   │   │   │       ├── futures-io v0.3.34
+│   │   │   │   │       ├── futures-macro v0.3.34 (proc-macro)
+│   │   │   │   │       │   ├── proc-macro2 v1.0.107
+│   │   │   │   │       │   │   └── unicode-ident v1.0.27
+│   │   │   │   │       │   ├── quote v1.0.47
+│   │   │   │   │       │   │   └── proc-macro2 v1.0.107 (*)
+│   │   │   │   │       │   └── syn v3.0.10
+│   │   │   │   │       │       ├── proc-macro2 v1.0.107 (*)
+│   │   │   │   │       │       ├── quote v1.0.47 (*)
+│   │   │   │   │       │       └── unicode-ident v1.0.27
+│   │   │   │   │       ├── futures-sink v0.3.34
+│   │   │   │   │       ├── futures-task v0.3.34
+│   │   │   │   │       ├── memchr v2.8.3
+│   │   │   │   │       ├── pin-project-lite v0.2.19
+│   │   │   │   │       └── slab v0.4.12
+│   │   │   │   ├── futures-io v0.3.34
+│   │   │   │   ├── futures-sink v0.3.34
+│   │   │   │   ├── futures-task v0.3.34
+│   │   │   │   └── futures-util v0.3.34 (*)
+│   │   │   └── once_cell v1.21.4
+│   │   └── wit-bindgen-rust-macro v0.41.0 (proc-macro)
+│   │       ├── anyhow v1.0.105
+│   │       ├── prettyplease v0.2.37
+│   │       │   ├── proc-macro2 v1.0.107 (*)
+│   │       │   └── syn v2.0.119
+│   │       │       ├── proc-macro2 v1.0.107 (*)
+│   │       │       ├── quote v1.0.47 (*)
+│   │       │       └── unicode-ident v1.0.27
+│   │       ├── proc-macro2 v1.0.107 (*)
+│   │       ├── quote v1.0.47 (*)
+│   │       ├── syn v2.0.119 (*)
+│   │       ├── wit-bindgen-core v0.41.0
+│   │       │   ├── anyhow v1.0.105
+│   │       │   ├── heck v0.5.0
+│   │       │   └── wit-parser v0.227.1
+│   │       │       ├── anyhow v1.0.105
+│   │       │       ├── id-arena v2.3.0
+│   │       │       ├── indexmap v2.14.2
+│   │       │       │   ├── equivalent v1.0.3
+│   │       │       │   ├── hashbrown v0.17.2
+│   │       │       │   └── serde_core v1.0.229
+│   │       │       ├── log v0.4.35
+│   │       │       ├── semver v1.0.28
+│   │       │       │   └── serde_core v1.0.229
+│   │       │       ├── serde v1.0.229
+│   │       │       │   ├── serde_core v1.0.229
+│   │       │       │   └── serde_derive v1.0.229 (proc-macro)
+│   │       │       │       ├── proc-macro2 v1.0.107 (*)
+│   │       │       │       ├── quote v1.0.47 (*)
+│   │       │       │       └── syn v3.0.10 (*)
+│   │       │       ├── serde_derive v1.0.229 (proc-macro) (*)
+│   │       │       ├── serde_json v1.0.154
+│   │       │       │   ├── itoa v1.0.19
+│   │       │       │   ├── memchr v2.8.3
+│   │       │       │   ├── serde_core v1.0.229
+│   │       │       │   └── zmij v1.0.23
+│   │       │       ├── unicode-xid v0.2.6
+│   │       │       └── wasmparser v0.227.1
+│   │       │           ├── bitflags v2.13.2
+│   │       │           ├── hashbrown v0.15.5
+│   │       │           │   └── foldhash v0.1.5
+│   │       │           ├── indexmap v2.14.2 (*)
+│   │       │           └── semver v1.0.28 (*)
+│   │       └── wit-bindgen-rust v0.41.0
+│   │           ├── anyhow v1.0.105
+│   │           ├── heck v0.5.0
+│   │           ├── indexmap v2.14.2 (*)
+│   │           ├── prettyplease v0.2.37 (*)
+│   │           ├── syn v2.0.119 (*)
+│   │           ├── wasm-metadata v0.227.1
+│   │           │   ├── anyhow v1.0.105
+│   │           │   ├── auditable-serde v0.8.0
+│   │           │   │   ├── semver v1.0.28 (*)
+│   │           │   │   ├── serde v1.0.229 (*)
+│   │           │   │   ├── serde_json v1.0.154 (*)
+│   │           │   │   └── topological-sort v0.2.2
+│   │           │   ├── flate2 v1.1.11
+│   │           │   │   ├── crc32fast v1.5.6
+│   │           │   │   │   └── cfg-if v1.0.5
+│   │           │   │   └── miniz_oxide v0.9.1
+│   │           │   │       ├── adler2 v2.0.1
+│   │           │   │       └── simd-adler32 v0.3.10
+│   │           │   ├── indexmap v2.14.2 (*)
+│   │           │   ├── serde v1.0.229 (*)
+│   │           │   ├── serde_derive v1.0.229 (proc-macro) (*)
+│   │           │   ├── serde_json v1.0.154 (*)
+│   │           │   ├── spdx v0.10.9
+│   │           │   │   └── smallvec v1.16.6
+│   │           │   ├── url v2.5.9
+│   │           │   │   ├── form_urlencoded v1.2.3
+│   │           │   │   │   └── percent-encoding v2.3.2
+│   │           │   │   ├── idna v1.1.0
+│   │           │   │   │   ├── idna_adapter v1.2.2
+│   │           │   │   │   │   ├── icu_normalizer v2.4.0
+│   │           │   │   │   │   │   ├── icu_collections v2.4.0
+│   │           │   │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro)
+│   │           │   │   │   │   │   │   │   ├── proc-macro2 v1.0.107 (*)
+│   │           │   │   │   │   │   │   │   ├── quote v1.0.47 (*)
+│   │           │   │   │   │   │   │   │   └── syn v3.0.10 (*)
+│   │           │   │   │   │   │   │   ├── potential_utf v0.1.6
+│   │           │   │   │   │   │   │   │   └── zerovec v0.11.9
+│   │           │   │   │   │   │   │   │       ├── yoke v0.8.4
+│   │           │   │   │   │   │   │   │       │   ├── stable_deref_trait v1.2.1
+│   │           │   │   │   │   │   │   │       │   ├── yoke-derive v0.8.4 (proc-macro)
+│   │           │   │   │   │   │   │   │       │   │   ├── proc-macro2 v1.0.107 (*)
+│   │           │   │   │   │   │   │   │       │   │   ├── quote v1.0.47 (*)
+│   │           │   │   │   │   │   │   │       │   │   ├── syn v3.0.10 (*)
+│   │           │   │   │   │   │   │   │       │   │   └── synstructure v0.14.0
+│   │           │   │   │   │   │   │   │       │   │       ├── proc-macro2 v1.0.107 (*)
+│   │           │   │   │   │   │   │   │       │   │       ├── quote v1.0.47 (*)
+│   │           │   │   │   │   │   │   │       │   │       └── syn v3.0.10 (*)
+│   │           │   │   │   │   │   │   │       │   └── zerofrom v0.1.8
+│   │           │   │   │   │   │   │   │       │       └── zerofrom-derive v0.1.8 (proc-macro)
+│   │           │   │   │   │   │   │   │       │           ├── proc-macro2 v1.0.107 (*)
+│   │           │   │   │   │   │   │   │       │           ├── quote v1.0.47 (*)
+│   │           │   │   │   │   │   │   │       │           ├── syn v3.0.10 (*)
+│   │           │   │   │   │   │   │   │       │           └── synstructure v0.14.0 (*)
+│   │           │   │   │   │   │   │   │       ├── zerofrom v0.1.8 (*)
+│   │           │   │   │   │   │   │   │       └── zerovec-derive v0.11.7 (proc-macro)
+│   │           │   │   │   │   │   │   │           ├── proc-macro2 v1.0.107 (*)
+│   │           │   │   │   │   │   │   │           ├── quote v1.0.47 (*)
+│   │           │   │   │   │   │   │   │           └── syn v3.0.10 (*)
+│   │           │   │   │   │   │   │   ├── utf8_iter v1.1.0
+│   │           │   │   │   │   │   │   │   └── utf_types v1.0.0
+│   │           │   │   │   │   │   │   ├── yoke v0.8.4 (*)
+│   │           │   │   │   │   │   │   ├── zerofrom v0.1.8 (*)
+│   │           │   │   │   │   │   │   └── zerovec v0.11.9 (*)
+│   │           │   │   │   │   │   ├── icu_normalizer_data v2.4.0
+│   │           │   │   │   │   │   ├── icu_provider v2.4.0
+│   │           │   │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+│   │           │   │   │   │   │   │   ├── icu_locale_core v2.4.0
+│   │           │   │   │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+│   │           │   │   │   │   │   │   │   ├── litemap v0.8.3
+│   │           │   │   │   │   │   │   │   ├── tinystr v0.8.5
+│   │           │   │   │   │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+│   │           │   │   │   │   │   │   │   │   └── zerovec v0.11.9 (*)
+│   │           │   │   │   │   │   │   │   ├── writeable v0.6.4
+│   │           │   │   │   │   │   │   │   └── zerovec v0.11.9 (*)
+│   │           │   │   │   │   │   │   ├── writeable v0.6.4
+│   │           │   │   │   │   │   │   ├── yoke v0.8.4 (*)
+│   │           │   │   │   │   │   │   ├── zerofrom v0.1.8 (*)
+│   │           │   │   │   │   │   │   ├── zerotrie v0.2.5
+│   │           │   │   │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+│   │           │   │   │   │   │   │   │   ├── yoke v0.8.4 (*)
+│   │           │   │   │   │   │   │   │   └── zerofrom v0.1.8 (*)
+│   │           │   │   │   │   │   │   └── zerovec v0.11.9 (*)
+│   │           │   │   │   │   │   ├── smallvec v1.16.6
+│   │           │   │   │   │   │   └── zerovec v0.11.9 (*)
+│   │           │   │   │   │   └── icu_properties v2.4.0
+│   │           │   │   │   │       ├── displaydoc v0.2.7 (proc-macro) (*)
+│   │           │   │   │   │       ├── icu_collections v2.4.0 (*)
+│   │           │   │   │   │       ├── icu_locale_core v2.4.0 (*)
+│   │           │   │   │   │       ├── icu_properties_data v2.4.0
+│   │           │   │   │   │       ├── icu_provider v2.4.0 (*)
+│   │           │   │   │   │       ├── zerotrie v0.2.5 (*)
+│   │           │   │   │   │       └── zerovec v0.11.9 (*)
+│   │           │   │   │   ├── smallvec v1.16.6
+│   │           │   │   │   └── utf8_iter v1.1.0 (*)
+│   │           │   │   └── percent-encoding v2.3.2
+│   │           │   ├── wasm-encoder v0.227.1
+│   │           │   │   ├── leb128fmt v0.1.0
+│   │           │   │   └── wasmparser v0.227.1 (*)
+│   │           │   └── wasmparser v0.227.1 (*)
+│   │           ├── wit-bindgen-core v0.41.0 (*)
+│   │           └── wit-component v0.227.1
+│   │               ├── anyhow v1.0.105
+│   │               ├── bitflags v2.13.2
+│   │               ├── indexmap v2.14.2 (*)
+│   │               ├── log v0.4.35
+│   │               ├── serde v1.0.229 (*)
+│   │               ├── serde_derive v1.0.229 (proc-macro) (*)
+│   │               ├── serde_json v1.0.154 (*)
+│   │               ├── wasm-encoder v0.227.1 (*)
+│   │               ├── wasm-metadata v0.227.1 (*)
+│   │               ├── wasmparser v0.227.1 (*)
+│   │               └── wit-parser v0.227.1 (*)
+│   └── wit-bindgen-rt v0.44.0
+│       └── bitflags v2.13.2
+└── image v0.25.10
+    ├── bytemuck v1.25.2
+    ├── byteorder-lite v0.1.0
+    ├── color_quant v1.1.0
+    ├── gif v0.14.2
+    │   ├── color_quant v1.1.0
+    │   └── weezl v0.1.12
+    ├── image-webp v0.2.5
+    │   ├── byteorder-lite v0.1.0
+    │   └── quick-error v2.0.1
+    ├── moxcms v0.8.1
+    │   ├── num-traits v0.2.19
+    │   └── pxfm v0.1.30
+    ├── num-traits v0.2.19
+    ├── png v0.18.1
+    │   ├── bitflags v2.13.2
+    │   ├── crc32fast v1.5.6
+    │   │   └── cfg-if v1.0.5
+    │   ├── fdeflate v0.3.7
+    │   │   └── simd-adler32 v0.3.10
+    │   ├── flate2 v1.1.11 (*)
+    │   └── miniz_oxide v0.8.9
+    │       ├── adler2 v2.0.1
+    │       └── simd-adler32 v0.3.10
+    ├── zune-core v0.5.4
+    └── zune-jpeg v0.5.15
+        └── zune-core v0.5.4

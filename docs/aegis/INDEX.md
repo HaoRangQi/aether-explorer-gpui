@@ -4,6 +4,7 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-06 | plan | docs/aegis/plans/2026-12-06-plugin-image-info.md | 图像信息独立插件与真实输入回验（build 24 已完成） |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-sidebar-plugin.md | 首个侧栏布局插件与公开配置协议 |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-appearance-transparency.md | 全局零底色与高级颜色独立透明度 |
 | 2026-12-05 | evidence | docs/evidence/appearance-transparency.md | 透明文件区、颜色保存与原生玻璃验收 |
@@ -413,3 +414,19 @@
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-official-core-and-review.json | 2026-12-06-plugin-platform evidence official-core-and-review |
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-build23-bundle.json | 2026-12-06-plugin-platform evidence build23-bundle |
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-official-final-ui-and-cleanup.json | 2026-12-06-plugin-platform evidence official-final-ui-and-cleanup |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-image-info/10-intent.md | 图像信息插件与真实输入开发回验 intent |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-image-info/20-checkpoint.md | 图像信息插件与真实输入开发回验 checkpoint |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-image-info/90-evidence.md | 图像信息插件与真实输入开发回验 evidence |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-image-info/99-reflection.md | 图像信息插件与真实输入开发回验 reflection |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/task-intent-draft.json | 图像信息插件与真实输入开发回验 task intent draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/baseline-read-set-hint.json | 图像信息插件与真实输入开发回验 baseline read-set hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/impact-statement-draft.json | 图像信息插件与真实输入开发回验 impact statement draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/todo-checkpoint-draft.json | 图像信息插件与真实输入开发回验 todo checkpoint draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/drift-check-draft.json | 图像信息插件与真实输入开发回验 drift check draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/resume-state-hint.json | 2026-12-06-plugin-image-info resume state hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-csv-bom-red-green.json | 2026-12-06-plugin-image-info evidence csv-bom-red-green |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-ui-red-and-cleanup-readback.json | 2026-12-06-plugin-image-info evidence ui-red-and-cleanup-readback |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-final-ui-and-regression.json | 2026-12-06-plugin-image-info evidence final-ui-and-regression |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/gate-input-pack.json | 2026-12-06-plugin-image-info gate input pack |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-image-info/proof-bundle.md | 2026-12-06-plugin-image-info proof bundle |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-build24-package-and-cleanup.json | 2026-12-06-plugin-image-info evidence build24-package-and-cleanup |

@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-06",
+  "developmentBuild": 24,
+  "scope": "macOS plugins candidate; Windows builds, packaging and native acceptance remain deferred by the user",
+  "commands": [
+    {
+      "command": "cargo test --workspace --locked --message-format=json",
+      "exitStatus": 0,
+      "suites": 87,
+      "passed": 660,
+      "failed": 0,
+      "ignored": 16,
+      "log": "build24-workspace-tests.log"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets --features aether-gpui/ui-profiler --locked --message-format=json -- -D warnings",
+      "exitStatus": 0,
+      "log": "build24-clippy.log"
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exitStatus": 0
+    },
+    {
+      "command": "python3 -B -m unittest discover -s scripts",
+      "exitStatus": 0,
+      "run": 36,
+      "passed": 27,
+      "skipped": 9,
+      "log": "build24-python.log"
+    },
+    {
+      "command": "env AETHER_BUILD_NUMBER=24 CARGO_BUILD_JOBS=3 scripts/build-app.sh",
+      "exitStatus": 0,
+      "releaseBuildElapsed": "2m 33s",
+      "log": "build24-package-build.log"
+    }
+  ],
+  "imageInfo": {
+    "id": "example.image-info",
+    "version": "0.1.0",
+    "apiVersion": "0.1.0",
+    "nativePassed": 11,
+    "formats": [
+      "PNG",
+      "JPEG",
+      "GIF",
+      "WebP",
+      "BMP"
+    ],
+    "decoder": "image =0.25.10, header metadata only, no pixel decode or EXIF orientation",
+    "limits": {
+      "files": 1024,
+      "inputBytesPerFile": 33554432,
+      "rowsPerUpdate": 128,
+      "batchTextBytes": 98304,
+      "totalTextBytes": 8388608
+    },
+    "testLog": "build24-image-tests.log"
+  },
+  "csv": {
+    "version": "0.1.1",
+    "rootCause": "Strict quote validation interpreted the initial BOM as field content; downstream csv BOM recognition also depended on first Read chunk size",
+    "repair": "Normalize only the complete initial UTF-8 BOM once before validation and parsing; preserve all non-BOM bytes and strict quote checks",
+    "nativePassed": 12,
+    "componentPassed": 4,
+    "redLog": "build24-csv-component-red.log",
+    "componentLog": "build24-csv-component.log"
+  },
+  "cleanroom": {
+    "directory": "/tmp/aether-build24-cleanroom",
+    "inputs": "Only public SDK/WIT and image-info source/manifest/lock/toolchain/README/LICENSE; no target copy or internal app source",
+    "componentBuildExitStatus": 0,
+    "cliChecks": [
+      "validate manifest",
+      "pack",
+      "validate package",
+      "inspect"
+    ],
+    "cliExitStatuses": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "modifiedTableTitle": "Cleanroom image information",
+    "signedBuild24HelperPassed": 1,
+    "dependencies": "build24-cleanroom-dependencies.txt",
+    "cliLog": "build24-cleanroom-cli.log",
+    "hostLog": "build24-image-cleanroom.log"
+  },
+  "ui": {
+    "result": "official-ui.json",
+    "passed": 7,
+    "elapsedMs": 90757,
+    "inputBoundary": "GPUI real Window events and app-owned render; no external AX, system composition or actual picker",
+    "headerRed": "build24-header-red.json",
+    "headerRepair": "Title fills a separate row; existing resize controls occupy the second row, keeping sorting, widths and horizontal scrolling",
+    "installRed": "build24-bundled-version-red.log",
+    "installRepair": "Hide only same ID/version. Show explicit bundled version and manual install for other versions. Actual old Local0.1.0 to Official0.1.1 replacement clears grants/enabled and retains rollback; explicitly grant before running."
+  },
+  "package": {
+    "inventory": "macos-package.json",
+    "signedHelperComponentPassed": 18,
+    "csvNativePassed": 12,
+    "tests": "build24-bundled-tests.json",
+    "startupAndIndependentRestart": "package-startup.json"
+  },
+  "cleanup": {
+    "result": "artifact-cleanup-build24.json",
+    "targetGiBAfter": 13.868,
+    "freeGiBAfter": 44.049,
+    "oldZipRetirement": "build24-dist-cleanup.json"
+  },
+  "architecture": {
+    "result": "aligned",
+    "contract": "API0.1/WIT unchanged. Guest owns algorithms. Catalog remains a pure install projection. Runtime/Core retain all installation, permission, task, file and Store ownership.",
+    "adrAction": "amend existing platform ADR for seventh package and corrected discovery projection; no new ADR",
+    "baselineSync": [
+      "DESIGN.md",
+      "docs/plugins/README.md",
+      "docs/plugins/code-plugins.md"
+    ],
+    "complexity": "No new maintained file crosses 800 lines. New image implementation split into lib/info/table/tests; existing render functions remain long, with local layout/state-projection changes only.",
+    "retired": "Raw leading BOM path, ID-only bundled hiding and header controls sharing title space; no new automatic update, permission inheritance, fallback or adapter."
+  },
+  "remainingAcceptance": {
+    "macOS": "Most recent actual external AX observation was Accessibility permission_denied. No new external AX/system-composition/real-picker success is claimed. See build23-native-state.json.",
+    "Windows": "Deferred by user; no VM, cross build, package or native acceptance resumed",
+    "distribution": "Ad-hoc local development build; Developer ID/notarization remain formal distribution work."
+  }
+}

@@ -1,15 +1,25 @@
-use std::io::{self, Read};
+use std::io::{self, Cursor, Read};
 
-use aether_plugin_sdk::{PluginError, TableUpdate, failed};
+use aether_plugin_sdk::{PluginError, TableUpdate, failed, reader_error};
 
 use super::table::Table;
 
 pub(super) fn parse<F: FnMut(TableUpdate) -> Result<(), PluginError>>(
-    reader: impl Read,
+    mut reader: impl Read,
     table: &mut Table<F>,
 ) -> Result<(), PluginError> {
+    // 先规范起始 BOM，避免引号校验和 csv 的 BOM 识别依赖首次 Read 的分块。
+    let mut prefix = Vec::new();
+    reader
+        .by_ref()
+        .take(3)
+        .read_to_end(&mut prefix)
+        .map_err(reader_error)?;
+    if prefix == b"\xef\xbb\xbf" {
+        prefix.clear();
+    }
     let mut csv = ::csv::ReaderBuilder::new().from_reader(StrictQuotes {
-        inner: reader,
+        inner: Cursor::new(prefix).chain(reader),
         state: QuoteState::Start,
     });
     let headers = csv.headers().map_err(|error| failed(error.to_string()))?;

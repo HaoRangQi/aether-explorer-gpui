@@ -197,3 +197,14 @@ fn root_object_uses_the_component_owned_table_schema() {
         std::env::var("AETHER_PREVIEW_VALUE_TITLE").unwrap_or_else(|_| "Value".into())
     );
 }
+
+#[test]
+#[ignore = "requires cargo component build and AETHER_PLUGIN_HOST"]
+fn excel_utf8_bom_with_quoted_headers_crosses_the_component_boundary() {
+    let text = "\u{feff}\"名称\",\"value\"\r\n\"甲\",\"a,b\"\r\n";
+    let outcome = run_component(text.as_bytes().to_vec(), "csv", Some(text.len() as u64));
+    assert_eq!(outcome.error, None);
+    assert_eq!(outcome.rows, 1);
+    assert_eq!(outcome.columns, ["名称", "value"]);
+    assert!(outcome.complete);
+}

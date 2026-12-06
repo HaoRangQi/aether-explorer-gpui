@@ -1,0 +1,23 @@
+{
+  "version": "0.1.0",
+  "build": "22",
+  "archive": {
+    "path": "dist/Aether Explorer GPUI-plugins-build22.zip",
+    "bytes": 49218962,
+    "layoutChecked": true
+  },
+  "packages": [
+    {
+      "file": "checksum.aether-plugin",
+      "id": "example.checksum",
+      "version": "0.1.0",
+      "bytes": 45333
+    },
+    {
+      "file": "data-preview.aether-plugin",
+      "id": "example.data-preview",
+      "version": "0.1.0",
+      "bytes": 110372
+    }
+  ]
+}

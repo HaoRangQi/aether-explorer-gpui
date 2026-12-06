@@ -30,6 +30,48 @@ fn csv_preserves_quoted_commas_newlines_escaped_quotes_and_utf8() {
 }
 
 #[test]
+fn csv_accepts_utf8_bom_before_quoted_header_even_across_reads() {
+    struct Bytewise<'a>(&'a [u8]);
+    impl Read for Bytewise<'_> {
+        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+            let length = buffer.len().min(1);
+            self.0.read(&mut buffer[..length])
+        }
+    }
+    let bytes = "\u{feff}\"名称\",\"note\"\r\n\"甲\",\"a,b\"\r\n".as_bytes();
+    for bytewise in [false, true] {
+        let reader: Box<dyn Read> = if bytewise {
+            Box::new(Bytewise(bytes))
+        } else {
+            Box::new(bytes)
+        };
+        let mut tables = Vec::new();
+        parse("csv", reader, "Excel export", |update| {
+            tables.push(update);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(tables[0].columns[0].title, "名称");
+        assert_eq!(cells(&tables), vec![vec!["甲", "a,b"]]);
+        assert!(tables.last().unwrap().complete);
+    }
+}
+
+#[test]
+fn csv_bom_handling_keeps_invalid_quotes_and_utf8_invalid() {
+    for input in [
+        b"\xef\xbb\xbf\"a\"x\n1\n".as_slice(),
+        b"\xef\xbb\xbf\"a\n1\n",
+        b"\xef\xbb\"a\"\n1\n",
+        b"a\n\xef\xbb\xbf\"x\"\n",
+    ] {
+        assert!(parse_tables("csv", input).is_err());
+    }
+    let updates = parse_tables("csv", "a\n\u{feff}x\n".as_bytes()).unwrap();
+    assert_eq!(cells(&updates), vec![vec!["\u{feff}x"]]);
+}
+
+#[test]
 fn csv_bad_width_utf8_and_unclosed_quotes_return_errors() {
     for data in [b"a,b\n1\n".as_slice(), b"a\n\xff\n", b"a\n\"unterminated"] {
         assert!(parse_tables("csv", data).is_err());

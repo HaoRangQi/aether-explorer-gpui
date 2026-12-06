@@ -1,0 +1,63 @@
+{
+  "checkedAt": "2026-12-06T11:35:51.586710+08:00",
+  "version": "0.1.0",
+  "build": "23",
+  "signature": {
+    "deepStrict": true,
+    "type": "ad-hoc",
+    "helperJit": true
+  },
+  "architectures": {
+    "aether-gpui": "arm64",
+    "aether-plugin-host": "arm64"
+  },
+  "archive": {
+    "path": "dist/Aether Explorer GPUI-plugins-build23.zip",
+    "bytes": 49565973,
+    "entries": 425,
+    "layoutChecked": true
+  },
+  "packages": [
+    {
+      "file": "checksum.aether-plugin",
+      "id": "example.checksum",
+      "version": "0.1.0",
+      "bytes": 45333
+    },
+    {
+      "file": "data-preview.aether-plugin",
+      "id": "example.data-preview",
+      "version": "0.1.0",
+      "bytes": 110372
+    },
+    {
+      "file": "selection-report.aether-plugin",
+      "id": "example.selection-report",
+      "version": "0.1.0",
+      "bytes": 44883
+    },
+    {
+      "file": "text-analysis.aether-plugin",
+      "id": "example.text-analysis",
+      "version": "0.1.0",
+      "bytes": 45539
+    },
+    {
+      "file": "file-compare.aether-plugin",
+      "id": "example.file-compare",
+      "version": "0.1.0",
+      "bytes": 43635
+    },
+    {
+      "file": "archive-preview.aether-plugin",
+      "id": "example.archive-preview",
+      "version": "0.1.0",
+      "bytes": 112604
+    }
+  ],
+  "theme": {
+    "file": "Themes/chinese-colors.json",
+    "id": "official.chinese-colors",
+    "palettes": 32
+  }
+}

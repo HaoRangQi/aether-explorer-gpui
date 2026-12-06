@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build24-package-and-cleanup",
+  "type": "integration",
+  "source": "docs/evidence/plugin-platform/build24-development.json；docs/evidence/plugin-platform/build24-bundled-tests.json；docs/evidence/plugin-platform/macos-package.json；docs/evidence/plugin-platform/package-startup.json；docs/evidence/plugin-platform/artifact-cleanup-build24.json",
+  "summary": "build24默认release/ad-hoc/JIT/arm64与427entries ZIP通过；18真实组件与12CSVnative通过；隔离独立进程重启/schema6/integrity通过；最终3427文件4.92GiB精确清理结果已读回，5624当前文件与6050目录保留，旧build23ZIP退役",
+  "verifier": "root"
+}

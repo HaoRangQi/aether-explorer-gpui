@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-ui-and-regression",
+  "type": "test",
+  "source": "docs/evidence/plugin-platform/official-ui.json；/tmp/aether-build24-final-workspace-tests.jsonl；/tmp/aether-build24-final-clippy.jsonl",
+  "summary": "实际UI七场景90.757s通过，图片标题和随附版本入口画面已查看；workspace660/0/16与全workspace/feature Clippy通过",
+  "verifier": "root"
+}

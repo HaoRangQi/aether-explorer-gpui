@@ -36,6 +36,14 @@ pub(crate) struct PluginWorkbench {
 }
 
 impl PluginWorkbench {
+    fn offers_bundled_install(&self, manifest: &aether_plugin_protocol::PluginManifest) -> bool {
+        !self
+            .registry
+            .installed
+            .iter()
+            .any(|p| p.manifest.id == manifest.id && p.manifest.version == manifest.version)
+    }
+
     fn update_catalog(
         &mut self,
         available: Result<Vec<BundledPackage>, String>,
@@ -533,17 +541,14 @@ impl Explorer {
             for package in &self.plugin_workbench.available {
                 let id = &package.manifest.id;
                 let path = directory.join(&package.file);
-                if !self
+                if self
                     .plugin_workbench
-                    .registry
-                    .installed
-                    .iter()
-                    .any(|p| &p.manifest.id == id)
+                    .offers_bundled_install(&package.manifest)
                 {
                     content = content.child(
                         div().min_w_0().p_3().rounded(px(12.)).bg(color(ColorRole::SURFACE_CONTAINER_LOW)).flex().items_center().gap_3()
                         .child(div().min_w_0().flex_1().flex().flex_col().gap_1()
-                            .child(div().text_size(px(15.)).child(package.manifest.name.clone()))
+                            .child(div().text_size(px(15.)).child(format!("{} · {}", package.manifest.name, package.manifest.version)))
                             .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(package.manifest.description.clone()))
                             .child(div().text_size(px(13.)).child(if package.manifest.capabilities.is_empty() {
                                 self.t("无需文件内容读取权限", "No file-content access required")
@@ -551,7 +556,7 @@ impl Explorer {
                         .child(MaterialButton::new(format!("code-install:{id}"))
                             .variant(ButtonVariant::Tonal)
                             .disabled(self.plugin_workbench.busy)
-                            .child(self.t("安装", "Install"))
+                            .child(self.t("安装随附版本", "Install bundled version"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.install_code_plugin_path(
                                     path.clone(),
@@ -591,6 +596,41 @@ impl Explorer {
 #[cfg(test)]
 mod tests {
     use super::{BundledPackage, PluginWorkbench};
+
+    #[test]
+    fn a_different_bundled_version_keeps_a_manual_install_path_without_changing_grants() {
+        let manifest = aether_plugin_protocol::PluginManifest::parse_json(include_bytes!(
+            "../../../../../examples/plugin-data-preview/aether-plugin.json"
+        ))
+        .unwrap();
+        let mut workbench = PluginWorkbench::default();
+        assert!(workbench.offers_bundled_install(&manifest));
+        for source in [
+            aether_core::plugins::PluginSource::Official,
+            aether_core::plugins::PluginSource::Local,
+        ] {
+            for version in ["0.1.0", "0.1.1", "0.1.2", "1.0.0"] {
+                let mut installed = manifest.clone();
+                installed.version = version.into();
+                workbench
+                    .registry
+                    .install(installed, "a".repeat(64), source)
+                    .unwrap();
+                workbench
+                    .registry
+                    .grant(&manifest.id, manifest.capabilities.clone())
+                    .unwrap();
+                workbench.registry.set_enabled(&manifest.id, true).unwrap();
+                let before = workbench.registry.clone();
+                assert_eq!(
+                    workbench.offers_bundled_install(&manifest),
+                    version != manifest.version,
+                    "{source:?} version {version}"
+                );
+                assert_eq!(workbench.registry, before);
+            }
+        }
+    }
 
     #[test]
     fn a_failed_reload_withdraws_cached_install_entries_and_can_recover() {

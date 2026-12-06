@@ -1,0 +1,6 @@
+
+running 2 tests
+test metadata_only_component_runs_without_grants_but_cannot_read_selected_bytes ... ok
+test real_package_permissions_run_update_rollback_and_tamper_rejection ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s

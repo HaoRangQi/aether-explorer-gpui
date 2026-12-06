@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "example.image-info",
+  "name": "图像信息",
+  "description": "批量读取 PNG、JPEG、GIF、WebP 和 BMP 的格式、宽高及像素数，不解码像素或修改文件。",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": ["selected-files.read"],
+  "contributes": {
+    "commands": [{"id": "inspect-images", "title": "查看图像信息", "handler": "inspect"}],
+    "previews": [{"id": "image-details", "name": "图像信息表", "extensions": ["png", "jpg", "jpeg", "gif", "webp", "bmp"], "handler": "inspect"}]
+  }
+}

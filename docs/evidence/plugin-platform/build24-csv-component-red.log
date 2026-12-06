@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running tests/component.rs (examples/plugin-data-preview/target/debug/deps/component-0ea054e0db3961fe)
+
+running 1 test
+plugin error: {"code":"failed","kind":"failed","message":"CSV has invalid quote placement","requestId":91}
+
+thread 'excel_utf8_bom_with_quoted_headers_crosses_the_component_boundary' (138700389) panicked at tests/component.rs:206:5:
+assertion `left == right` failed
+  left: Some("failed")
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test excel_utf8_bom_with_quoted_headers_crosses_the_component_boundary ... FAILED
+
+failures:
+
+failures:
+    excel_utf8_bom_with_quoted_headers_crosses_the_component_boundary
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `--test component`

@@ -1,0 +1,1112 @@
+
+running 4 tests
+test operations::copy::tests::cancellation_during_read_prevents_the_next_write ... ok
+test remote::webdav::tests::base_path_is_encoded_once ... ok
+test remote::webdav::tests::href_xml_entities_are_preserved_in_the_filename ... ok
+test ai::magpie::tests::reads_only_port_and_uses_documented_default ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test model_cannot_name_an_unselected_source_or_escape_destination ... ok
+test strict_parser_rejects_markdown_unknown_fields_and_forward_results ... ok
+test valid_plan_previews_full_paths_and_detects_source_replacement ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test magpie_discovery_checks_gateway_identity_and_never_sends_credentials ... ok
+test edit_refresh_keeps_bound_key_and_refuses_changed_identity ... ok
+test ollama_is_stably_first_without_replacing_explicit_active_provider ... ok
+test draft_refresh_uses_current_key_and_never_persists_draft_or_secret ... ok
+test refresh_reports_empty_auth_schema_redirect_and_cancellation ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 7 tests
+test plans_reject_unknown_duplicate_out_of_range_and_local_wallpaper_fields ... ok
+test undo_preserves_later_unrelated_settings_and_rejects_touched_field_conflicts ... ok
+test preview_cancel_commit_backup_and_duplicate_confirmation_are_atomic ... ok
+test settings_change_journal_is_available_on_new_profiles ... ok
+test stale_review_and_journal_write_failure_leave_preferences_unchanged ... ok
+test wallpaper_assets_and_undo_survive_reopening_without_network ... ok
+test v3_upgrade_keeps_a_consistent_backup_and_public_snapshots_drop_credentials ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 4 tests
+test invalid_alpha_and_translucent_accent_seeds_are_rejected_atomically ... ok
+test automatic_glass_contrast_is_an_explicit_opt_in ... ok
+test translucent_colors_survive_store_export_import_and_saved_palettes ... ok
+test every_advanced_color_accepts_transparency_and_theme_reset ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 8 tests
+test parent_segment_never_overwrites_victim ... ok
+test existing_parent_symlink_cannot_escape ... ok
+test extraction_replace_rejects_a_destination_changed_after_confirmation ... ok
+test archive_inside_source_does_not_include_itself_or_staging_file ... ok
+test duplicates_existing_files_and_budget_overflow_are_rejected ... ok
+test compression_and_extraction_roundtrip_and_abort_preserves_existing_zip ... ok
+test extraction_skip_and_replace_apply_to_whole_top_level_items ... ok
+test extraction_keep_both_preserves_originals_and_undo_removes_only_new_outputs ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 7 tests
+test invalid_changes_are_atomic_and_unknown_or_unrequested_permissions_are_rejected ... ok
+test preferred_preview_requires_a_matching_contribution_and_survives_disable_but_not_uninstall ... ok
+test install_review_enable_revoke_and_update_have_no_implicit_authority ... ok
+test code_plugins_coexist_with_a_bounded_registry_and_uninstall_does_not_change_other_plugins ... ok
+test stored_preview_preferences_are_bounded_and_missing_providers_do_not_break_loading ... ok
+test persisted_records_revalidate_manifests_grants_previous_versions_and_ids ... ok
+test store_cas_reopen_validation_and_settings_writes_keep_code_registry_independent ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 3 tests
+test collection_is_not_local_path ... ok
+test cancel_clone_is_shared_and_idempotent ... ok
+test raw_local_path_roundtrips_and_display_is_not_authority ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test changing_remote_host_cannot_keep_or_read_the_old_password ... ok
+test imported_revision_zero_provider_can_save_its_first_new_key ... ok
+test clearing_and_replacing_credentials_updates_reference_and_cleans_old_account ... ok
+test changing_ai_origin_cannot_keep_or_test_with_the_old_key ... ok
+test provider_writes_preserve_the_sidebar_registry_as_a_single_canonical_record ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 2 tests
+test remote_cleanup_cannot_collect_a_credential_during_save ... ok
+test ai_cleanup_cannot_collect_a_credential_during_save ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+running 3 tests
+test history_constraint_errors_are_reported_and_duplicate_ids_remain_idempotent ... ok
+test failed_v2_upgrade_rolls_back_without_losing_old_data ... ok
+test v2_upgrade_preserves_history_effects_collections_trays_and_wal_backup ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 7 tests
+test empty_folder_is_an_exact_zero_and_cancelled_scan_is_not_a_success ... ok
+test exact_statistics_never_follow_directory_links_or_count_their_allocations ... ok
+test missing_selection_is_partial_or_failed_instead_of_an_exact_zero ... ok
+test unreadable_subfolder_marks_the_total_partial ... ok
+test pending_budget_limits_queued_subdirectories ... ok
+test quick_scan_is_a_lower_bound_and_exact_scan_includes_nested_hidden_files ... ok
+test selection_totals_include_folders_and_do_not_double_count_nested_selections ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 22 tests
+test backup_creation_failure_prevents_migration ... ok
+test migration_subprocess_entrypoint ... ok
+test delayed_cleanup_cannot_remove_readded_or_forged_references ... ok
+test names_limits_and_missing_trays_are_validated ... ok
+test edited_tray_source_prepares_current_content_without_rebinding_its_reference ... ok
+test newer_schema_is_rejected_without_changes_or_backups ... ok
+test migration_failure_rolls_back_and_keeps_a_recoverable_v1_backup ... ok
+test cleanup_uses_recorded_effects_and_preserves_copy_skip_failure_cancel_and_retained_source ... ok
+test cleanup_checks_recorded_source_identity_and_undo_state ... ok
+test named_trays_and_references_survive_reopen_and_do_not_touch_sources ... ok
+test replaced_missing_or_relative_sources_reject_the_whole_add_batch ... ok
+test profile_changes_are_shared_across_store_connections_and_deletion_cascades ... ok
+test offline_non_utf8_references_remain_lossless_across_restart ... ok
+test new_stores_use_current_schema_and_need_no_backup ... ok
+test migration_backup_includes_wal_settings_tags_and_history_and_remains_v1 ... ok
+test real_recorded_move_removes_only_submitted_refs_across_trays_and_copy_preserves_them ... ok
+test transfer_sources_validates_all_items_and_deduplicates_by_path_and_object ... ok
+test v1_store_migrates_to_current_schema_without_losing_collections ... ok
+test independent_processes_recheck_version_after_the_migration_lock ... ok
+test simultaneous_openers_migrate_once_and_existing_backup_files_are_untouched ... ok
+test profile_item_limit_is_atomic_and_idempotent_adds_at_limit_are_allowed ... ok
+test sqlite_write_lock_rechecks_schema_before_creating_tables ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+
+running 4 tests
+test text_preview_blocks_sensitive_symlink_and_preserves_utf8_prefix ... ok
+test size_does_not_follow_symlink_loops_and_hash_is_explicit ... ok
+test directory_keeps_raw_names_and_does_not_scan_hidden_items ... ok
+test cancelled_batch_does_not_emit_finished ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 1 test
+test retention_does_not_delete_a_session_while_undo_is_committing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 10 tests
+test import_never_rebinds_remote_secret_references ... ok
+test import_ignores_secrets_and_unknown_future_schema_without_mutating_store ... ok
+test shortcut_undo_does_not_cross_a_non_restorable_operation ... ok
+test legacy_import_is_read_only_deduplicated_and_source_revision_is_checked ... ok
+test trash_undo_refuses_a_replaced_receipt_item ... ok
+test shortcut_undo_finds_latest_available_record_and_advances_after_undo ... ok
+test public_backup_roundtrips_collections_and_drops_secret_references ... ok
+test partially_undone_directory_can_resume_without_repeating_trashed_children ... ok
+test trash_undo_restores_real_contents_and_refuses_original_path_conflicts ... ok
+test undo_refuses_replaced_inode_and_only_trashes_actual_keep_both_output ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+
+running 5 tests
+test failed_requested_destination_remains_searchable_without_an_output ... ok
+test history_deletion_rejects_a_snapshot_changed_by_undo ... ok
+test history_query_combines_search_source_status_category_and_dates ... ok
+test history_page_counts_and_clamps_deleted_last_page_without_changing_history_api ... ok
+test confirmed_history_deletion_uses_full_filter_snapshot_and_leaves_files ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+
+running 7 tests
+test tests::liquid_glass_range_uses_the_default_when_the_field_is_missing ... ok
+test tests::liquid_glass_source_default_only_applies_to_a_missing_field ... ok
+test tests::liquid_glass_defaults_keep_the_feature_disabled ... ok
+test tests::liquid_glass_range_accepts_integer_and_float_integer_values ... ok
+test tests::liquid_glass_invalid_settings_are_rejected_atomically ... ok
+test tests::liquid_glass_previous_json_and_legacy_import_remain_valid ... ok
+test tests::liquid_glass_settings_round_trip_through_existing_store_and_export ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 13 tests
+test confirmed_destination_parent_cannot_be_replaced_by_a_symlink ... ok
+test compress_rejects_sources_replaced_after_confirmation ... ok
+test rename_rejects_leaf_swapped_at_capture ... ok
+test recovery_collision_preserves_both_the_foreign_occupant_and_staged_object ... ok
+test move_rejects_leaf_swapped_at_rename_and_restores_without_overwrite ... ok
+test staged_file_replacement_is_neither_published_nor_deleted_by_cleanup ... ok
+test trash_captures_and_checks_the_actual_renamed_object ... ok
+test recursive_copy_never_opens_children_through_a_replaced_directory_path ... ok
+test zip_directory_swap_after_header_never_reads_private_descendants ... ok
+test old_native_history_without_parent_identity_is_readable_but_cannot_undo ... ok
+test undo_cannot_restore_into_a_replaced_original_parent ... ok
+test undo_refuses_foreign_descendants_without_changing_the_output ... ok
+test undo_move_rejects_leaf_swapped_at_rename ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 11 tests
+test cancelled_copy_does_not_publish_partial_file ... ok
+test changed_replace_target_is_not_overwritten ... ok
+test abort_preflights_whole_batch_and_same_directory_move_is_skipped ... ok
+test create_keep_both_preserves_existing_and_records_actual_path ... ok
+test cross_device_move_copies_and_retains_source ... ok
+test cancellation_after_first_item_preserves_committed_output ... ok
+test copy_symlink_does_not_follow_it_and_file_permissions_are_preserved ... ok
+test cross_device_replace_retains_source_and_replaces_confirmed_target ... ok
+test replace_commit_failure_restores_original_target ... ok
+test recorded_execution_clears_journal_only_after_history_and_rejects_replay ... ok
+test keep_both_exhaustion_does_not_overwrite_original ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+
+running 7 tests
+test stale_selection_roots_overlaps_and_unsnapshotted_delete_are_rejected ... ok
+test a_new_child_is_not_included_after_confirmation ... ok
+test leaf_swapped_at_capture_is_restored_without_deleting_replacement ... ok
+test a_changed_descendant_rejects_the_whole_batch_before_any_delete ... ok
+test cancel_before_execution_changes_nothing_and_cancel_mid_tree_reports_partial ... ok
+test permanently_delete_is_disabled_by_default_and_legacy_settings_migrate_safely ... ok
+test deletes_only_confirmed_inventory_and_never_follows_symlinks ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 5 tests
+test confirmed_hard_links_in_separate_selected_roots_share_only_known_identity_updates ... ok
+test confirmed_hard_links_inside_one_directory_delete_without_false_source_change ... ok
+test nested_recovery_collision_reports_an_existing_path_after_parent_is_restored ... ok
+test an_external_ctime_change_after_our_unlink_still_rejects_the_remaining_alias ... ok
+test unreadable_files_and_hard_linked_symlinks_do_not_require_reading_or_following_targets ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 4 tests
+test higher_schema_is_rejected_without_overwriting_data ... ok
+test fresh_store_has_independent_v6_code_registry_and_workbench_tables ... ok
+test failed_v6_upgrade_leaves_the_v5_profile_usable_and_backup_intact ... ok
+test v5_upgrade_preserves_sidebar_data_revision_and_one_recoverable_backup ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 10 tests
+test fresh_store_keeps_plugin_registry_out_of_the_general_settings_row ... ok
+test settings_owner_rejects_replacement_inserts_and_present_null_plugin_fields ... ok
+test settings_import_cannot_forge_or_replace_trusted_bundled_provenance ... ok
+test settings_plan_and_undo_preserve_sidebar_registry_without_embedding_a_second_copy ... ok
+test settings_save_uses_one_cas_and_exports_the_canonical_plugin_registry ... ok
+test reopening_an_existing_v6_profile_restores_the_plugin_owner_write_barrier ... ok
+test invalid_legacy_registry_rolls_back_schema_migration_without_touching_the_source_payload ... ok
+test a_connection_opened_before_migration_cannot_write_the_legacy_plugin_payload ... ok
+test v4_migration_preserves_the_legacy_plugin_json_shape ... ok
+test v4_migration_moves_the_sidebar_registry_once_and_preserves_recoverable_data ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+
+running 4 tests
+test queued_plugin_cancel_is_immediate_and_running_cancel_waits_for_real_cleanup ... ok
+test plugin_tasks_share_existing_registry_but_never_manufacture_file_operation_results ... ok
+test result_type_and_terminal_size_validation_protect_the_common_registry ... ok
+test aggregated_result_checks_encoded_bytes_and_accepts_more_than_one_ipc_page ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+
+running 3 tests
+test plan_can_be_bound_to_the_directory_the_user_chose ... ok
+test transfer_uses_the_frozen_selection_and_rejects_a_replaced_source ... ok
+test duplicate_names_inside_a_batch_require_a_conflict_choice_before_execution ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 11 tests
+test native_manual_filter_ignores_newer_ai_and_imported_transfers ... ok
+test only_successfully_undone_effects_stop_contributing ... ok
+test latest_success_wins_across_sessions_without_merging_same_named_directories ... ok
+test partial_history_uses_successful_copy_move_effects_only ... ok
+test deletion_falls_back_to_an_older_contribution_then_removes_the_destination ... ok
+test non_utf8_directories_with_the_same_display_name_remain_distinct ... ok
+test real_undo_removes_the_last_successful_transfer_contribution ... ok
+test recorded_copy_deduplicates_outputs_and_preserves_actual_parent_identity ... ok
+test retention_removes_old_transfer_destinations_without_changing_schema ... ok
+test limit_zero_returns_nothing_and_large_limits_are_capped_at_32 ... ok
+test distinct_destinations_are_found_beyond_a_page_of_duplicate_sessions ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+running 3 tests
+test clear_recents_and_invalid_batch_touch_only_recent_records ... ok
+test recent_entries_keep_order_and_times_when_a_location_is_reopened ... ok
+test removing_selected_recents_keeps_files_favorites_tags_and_unselected_records ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 6 tests
+test ftp_control_injection_rejected_before_connection ... ok
+test cancelling_a_slow_ftp_banner_closes_the_socket_and_joins_worker ... ok
+test ftp_eof_during_multiline_banner_exits_worker ... ok
+test ftp_uses_control_peer_for_pasv_and_parses_mlsd ... ok
+test webdav_does_not_follow_cross_origin_redirect ... ok
+test webdav_lists_entities_unicode_and_encoded_leaf_exactly_once ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+
+running 5 tests
+test cancelled_draft_never_reads_or_writes_credentials ... ok
+test ssh_agent_is_sftp_only_and_cannot_persist_a_password ... ok
+test changed_identity_keep_is_rejected_before_reading_saved_credential ... ok
+test clear_draft_does_not_read_or_delete_the_saved_secret ... ok
+test unsaved_set_uses_only_the_supplied_secret_and_never_persists ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 7 tests
+test terminal_choices_always_keep_the_system_terminal_and_reject_duplicates ... ok
+test shortcut_overrides_reject_conflicts_unknown_commands_and_unsafe_input ... ok
+test default_shortcut_catalog_normalizes_and_restores_without_touching_other_settings ... ok
+test terminal_history_survives_switches_and_removes_selected_options_safely ... ok
+test terminal_script_file_binding_requires_an_absolute_local_path ... ok
+test terminal_script_rows_allow_blank_drafts_and_preserve_review_rules ... ok
+test terminal_choices_and_shortcuts_round_trip_in_the_single_settings_document ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+
+running 16 tests
+test invalid_set_is_atomic_and_nested_secrets_are_rejected ... ok
+test imported_scripts_and_extensions_cannot_execute_before_review ... ok
+test imported_public_config_cannot_rebind_existing_secret_ids ... ok
+test legacy_webview_wallpaper_is_converted_without_losing_other_settings ... ok
+test language_pack_messages_are_bounded_plain_text ... ok
+test list_column_settings_reject_unknown_duplicate_hidden_name_and_invalid_width_atomically ... ok
+test nested_action_types_and_bounds_are_enforced ... ok
+test palettes_validate_every_color_and_capacity ... ok
+test provider_objects_have_unique_ids_and_safe_endpoints ... ok
+test file_view_zoom_is_independent_persisted_and_validated_atomically ... ok
+test local_file_urls_preserve_non_utf8_preference_paths ... ok
+test file_view_grid_zoom_allows_a_smaller_minimum_without_widening_other_modes ... ok
+test typography_preferences_migrate_persist_and_reject_invalid_numbers_atomically ... ok
+test file_view_zoom_defaults_and_previous_settings_use_one_hundred_percent ... ok
+test list_columns_order_widths_and_checkboxes_round_trip_and_migrate ... ok
+test alternating_file_rows_is_enabled_by_default_and_old_settings_keep_it_enabled ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 1 test
+test unknown_and_changed_host_keys_are_rejected_before_any_secret_read ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+
+running 4 tests
+test plugin_workbench_is_registered_without_default_shortcuts ... ok
+test plugin_workbench_conflicts_preserve_the_existing_shortcut_settings ... ok
+test plugin_workbench_binding_round_trips_and_can_be_cleared ... ok
+test legacy_refresh_override_remains_loadable_without_a_plugin_binding ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 7 tests
+test layout_orders_sections_and_keeps_children_with_their_visible_parent ... ok
+test old_settings_default_to_no_plugin_and_directory_targets_round_trip ... ok
+test package_install_activation_update_uninstall_and_reinstall_preserve_user_configuration ... ok
+test invalid_package_and_registry_changes_are_atomic ... ok
+test installation_source_is_host_metadata_and_survives_settings_reload ... ok
+test unsupported_fields_versions_invalid_targets_and_excessive_packages_are_rejected ... ok
+test sidebar_plugin_configuration_uses_the_existing_settings_contract ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 1 test
+test smb_address_retains_host_share_and_unicode_without_persisting_credentials ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test legacy_settings_keep_values_but_disable_commands_and_drop_secrets ... ok
+test collections_are_deduplicated_and_missing_paths_remain ... ok
+test replacing_preferences_schedules_unreferenced_ai_credentials_for_cleanup ... ok
+test settings_revision_and_secrets_are_enforced ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 6 tests
+test cancellation_wakes_waiters_and_observes_an_earlier_request ... ok
+test subscribers_can_recover_terminal_state_from_snapshot ... ok
+test queued_cancel_finishes_without_starting_or_waiting_for_a_slot ... ok
+test cancellation_waits_for_worker_and_registration_is_idempotent ... ok
+test cancelling_retains_paths_and_first_request_time_until_worker_exits ... ok
+test interrupted_journal_never_replays_a_filesystem_operation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 17 tests
+test official_data_has_32_unique_palettes_and_preserves_the_existing_eight ... ok
+test parser_rejects_unknown_fields_and_other_plugin_formats ... ok
+test enabling_disabling_and_uninstalling_preserve_the_base_accent ... ok
+test activation_and_clear_validate_references_without_changing_the_library ... ok
+test explicit_base_accent_even_the_same_value_clears_theme_only_after_validation ... ok
+test invalid_identity_version_seed_palette_count_and_duplicates_are_rejected ... ok
+test settings_without_the_new_field_keep_the_old_base_color ... ok
+test default_and_old_profiles_clear_active_theme_and_keep_the_installed_library ... ok
+test updating_retains_enablement_replaces_host_source_and_clears_removed_palettes ... ok
+test theme_profile_rejects_bad_fallbacks_and_package_payloads_without_changing_profiles ... ok
+test theme_settings_reject_unknown_fields_and_invalid_shapes_atomically ... ok
+test missing_disabled_or_removed_palette_uses_snapshot_without_installing_or_enabling ... ok
+test workbench_uses_the_installed_palette_after_an_update_and_keeps_snapshot_for_missing_package ... ok
+test importing_unrelated_preferences_preserves_the_existing_trusted_theme_library ... ok
+test workbench_captures_theme_reference_and_restores_installed_theme_in_one_transaction ... ok
+test registry_rejects_duplicates_invalid_active_and_oversized_libraries ... ok
+test settings_roundtrip_uses_the_existing_cas_and_import_removes_bundled_authority ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 15 tests
+test capture_reads_only_safe_preferences_and_not_navigation_or_installed_code ... ok
+test missing_layout_is_diagnostic_and_does_not_prevent_default_recovery ... ok
+test legacy_profiles_without_layout_snapshots_keep_the_existing_configuration ... ok
+test captured_package_default_is_a_snapshot_even_without_an_existing_override ... ok
+test sidebar_snapshots_validate_before_import_and_require_a_sidebar_id ... ok
+test profile_import_and_export_only_carry_validated_workbench_configuration ... ok
+test missing_sidebar_retains_snapshot_until_install_and_default_stays_available ... ok
+test switching_profiles_resets_previous_overrides_and_default_remains_available ... ok
+test store_application_reports_absent_command_packages_without_installing_or_granting_them ... ok
+test invalid_profile_identity_shortcuts_commands_and_counts_do_not_replace_valid_state ... ok
+test profile_store_has_independent_cas_and_survives_reopen_without_grants_or_packages ... ok
+test exported_profile_restores_sidebar_overrides_in_an_independent_store ... ok
+test failed_profile_save_rolls_back_the_sidebar_snapshot_and_settings_together ... ok
+test applying_workbench_is_one_transaction_with_both_settings_and_profile_cas ... ok
+test switching_saved_profiles_restores_each_sidebar_layout_in_the_store_transaction ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 244 tests
+test i18n::tests::locale_switch_translates_controls_without_changing_unknown_file_names ... ok
+test i18n::tests::imported_translation_cannot_change_format_arguments ... ok
+test i18n::errors::tests::every_error_kind_has_localized_copy_and_keeps_only_the_user_path ... ok
+test i18n::errors::tests::background_error_uses_the_receiving_thread_locale_and_imported_pack ... ok
+test i18n::errors::tests::terminal_errors_follow_the_locale_and_imported_pack_without_exposing_diagnostics ... ok
+test i18n::tests::dictionary_has_no_duplicate_source_keys ... ok
+test i18n::errors::tests::malformed_imports_use_ui_messages_in_both_languages ... ok
+test state::categories::scan::tests::cancelled_scan_finishes_without_reading_entries ... ok
+test state::closed_tabs::tests::empty_history_consumes_nothing ... ok
+test state::categories::scan::tests::recursive_results_retain_paths_and_do_not_follow_symlink_cycles ... ok
+test services::task_execution::tests::queued_cancellation_does_not_wait_for_blocked_disk_or_call_work ... ok
+test services::task_execution::tests::stopping_keeps_execution_slot_until_cleanup_finishes ... ok
+test state::closed_tabs::tests::native_menu_actions_never_overlap_existing_ranges ... ok
+test state::closed_tabs::tests::every_close_is_kept_even_for_the_same_location ... ok
+test state::closed_tabs::tests::collections_are_recorded_as_single_locations ... ok
+test state::closed_tabs::tests::profiles_have_separate_histories_and_stable_ids ... ok
+test state::closed_tabs::tests::home_survives_close_restore_and_navigation_replaces_it ... ok
+test state::closed_tabs::tests::restore_clamps_malformed_snapshots_instead_of_guessing_locations ... ok
+test state::closed_tabs::tests::restore_preserves_complete_browsing_state_and_missing_location ... ok
+test state::closed_tabs::tests::restore_starts_a_fresh_request_scope_and_keeps_no_directory_snapshot ... ok
+test state::closed_tabs::tests::take_uses_stable_id_not_menu_position ... ok
+test state::closed_tabs::tests::history_keeps_newest_first_and_caps_at_49 ... ok
+test state::directory_projection::tests::a_directory_replacement_outranks_size_enrichment ... ok
+test state::directory_projection::tests::changed_query_without_pending_demand_waits_for_debounce ... ok
+test state::directory_projection::tests::enrichment_keeps_latest_snapshot_without_finishing_a_directory_read ... ok
+test state::directory_projection::tests::explicitly_queued_current_query_replaces_the_previous_pending_query ... ok
+test state::directory_projection::tests::newer_replacement_wins_over_running_replacement_and_view_changes ... ok
+test state::directory_entries::tests::size_enrichment_copies_only_the_changed_block ... ok
+test state::directory_projection::tests::pane_begin_discards_the_previous_generations_projection_demand ... ok
+test state::directory_projection::tests::pending_stream_end_keeps_completion_responsibility_after_more_view_changes ... ok
+test state::directory_projection::tests::rapid_view_changes_start_only_one_projection ... ok
+test state::directory_projection::tests::replacement_queued_during_a_view_change_uses_the_latest_directory ... ok
+test i18n::tests::imported_pack_is_active_only_for_its_selected_locale ... ok
+test state::directory_projection::tests::reset_prevents_old_completion_from_releasing_the_new_flight ... ok
+test state::directory_projection::tests::running_replacement_is_retained_across_multiple_view_changes ... ok
+test state::directory_projection::tests::running_stream_end_keeps_completion_responsibility_when_the_view_changes ... ok
+test state::directory_projection::tests::stale_pending_query_does_not_delay_a_current_terminal_result ... ok
+test state::directory_projection::tests::stale_pending_query_does_not_discard_a_current_query_snapshot_retry ... ok
+test state::directory_projection::tests::stale_pending_view_change_waits_for_the_current_queries_debounce ... ok
+test state::directory_projection::tests::stale_stream_snapshots_retry_one_at_a_time_before_the_terminal_event ... ok
+test state::directory_projection::tests::tab_suspension_discards_projection_work_before_window_transfer ... ok
+test state::directory_projection::tests::unchanged_query_retries_a_stale_snapshot_without_pending_demand ... ok
+test state::dual_pane::tests::browsing_history_discards_only_its_forward_branch_and_does_not_duplicate_current ... ok
+test state::directory_sizes::tests::clearing_and_dropping_a_preview_cancel_its_worker ... ok
+test state::directory_sizes::tests::selection_changes_cancel_old_work_and_reject_late_results ... ok
+test state::directory_sizes::tests::returning_to_a_previous_selection_does_not_accept_its_old_result ... ok
+test state::dual_pane::tests::dual_mode_changes_preserve_the_other_sides_identity_selection_and_scroll ... ok
+test state::dual_pane::tests::dual_miller_snapshot_restores_each_active_column_and_scroll_without_shared_handles ... ok
+test state::dual_pane::tests::dual_pane_closed_snapshot_and_transfer_keep_both_browsers_without_live_work ... ok
+test state::dual_pane::tests::dual_pane_keeps_two_independent_miller_chains_and_active_columns ... ok
+test state::dual_pane::tests::dual_pane_navigation_and_queries_are_independent_even_at_the_same_path ... ok
+test state::dual_pane::tests::dual_pane_request_identity_survives_focus_but_not_navigation_or_collapse ... ok
+test state::dual_pane::tests::switching_miller_to_single_view_keeps_current_directory_and_opposite_chain ... ok
+test state::file_trays::tests::refresh_keeps_an_explicitly_empty_selection_empty ... ok
+test state::file_trays::tests::removed_focused_tray_cancels_its_destructive_confirmation ... ok
+test state::interaction::tests::explicit_drop_modifiers_override_cross_window_preference ... ok
+test state::layout::tests::grid_uses_actual_bounds_and_fills_the_row_without_overflow ... ok
+test state::interaction::tests::repeated_character_cycles_and_wraps ... ok
+test state::layout::tests::grouped_grid_keeps_short_headers_and_partial_rows_in_one_coordinate_system ... ok
+test state::list_columns::tests::columns_keep_requested_order_and_known_sort_contracts ... ok
+test state::projection::alternating_row_tests::group_headers_do_not_change_file_row_alternation ... ok
+test state::list_columns::tests::resizing_uses_unscaled_width_and_clamps_before_persisting ... ok
+test state::layout::tests::grouped_grid_anchor_survives_a_new_projection_and_column_count ... ok
+test state::extensions::tests::importing_actions_never_enables_commands_or_replaces_existing_ids ... ok
+test state::projection::date_tests::relative_dates_use_calendar_boundaries_and_do_not_label_future_times ... ok
+test state::remotes::tests::a_new_test_has_a_fresh_token_but_commit_cannot_be_dismissed ... ok
+test state::remotes::tests::editing_endpoint_cancels_the_test_and_rejects_its_late_result ... ok
+test state::selection::tests::click_toggle_range_and_filter_keep_identity ... ok
+test state::selection::tests::inversion_uses_visible_order_and_drops_hidden_targets ... ok
+test state::selection::tests::separate_panes_do_not_share_selections ... ok
+test state::tab_transfer::tests::tab_transfer_all_keeps_active_page_and_leaves_no_placeholder ... ok
+test state::tab_transfer::tests::tab_transfer_batch_preserves_order_and_source_active_identity ... ok
+test state::tab_transfer::tests::tab_transfer_missing_or_duplicate_ids_is_atomic_and_duplicate_commit_is_ignored ... ok
+test state::tab_transfer::tests::tab_transfer_reorder_keeps_active_identity_and_uses_original_boundary ... ok
+test state::transfer_target::tests::directory_names_filter_candidates_but_only_explicit_paths_resolve ... ok
+test state::title_tests::tag_locations_and_tabs_use_display_names_without_changing_custom_tags ... ok
+test state::transfer_target::tests::late_preflight_cannot_survive_edit_close_or_reopen ... ok
+test state::view_zoom::tests::view_zoom_modes_have_independent_settings ... ok
+test state::transfer_target::tests::result_request_follows_refresh_but_not_navigation ... ok
+test state::extensions::tests::invalid_import_is_rejected_as_one_draft ... ok
+test state::view_zoom::tests::view_zoom_steps_clamp_without_overflow ... ok
+test state::projection::date_tests::dates_include_seconds_and_missing_dates_stay_empty ... ok
+test state::view_zoom::tests::view_zoom_wheel_accumulates_precise_motion_and_resets_direction_and_mode ... ok
+test theme::glass::tests::transparency_zero_has_no_forced_tint_in_either_theme ... ok
+test theme::glass::tests::glass_grade_preserves_opacity_direction_and_frozen_art_constants ... ok
+test theme::glass::tests::glass_tint_uses_current_token_overrides_and_selected_tab_token ... ok
+test theme::glass::tests::glass_active_foregrounds_include_the_close_buttons_independent_material_ink ... ok
+test theme::tests::forest_keeps_its_color_in_accents_and_reading_surfaces ... ok
+test theme::tests::palette_previews_use_current_overrides_without_polluting_cached_schemes ... ok
+test services::task_execution::tests::failed_io_interruption_waits_for_cleanup_and_preserves_the_warning ... ok
+test theme::tests::preview_text_override_also_reaches_inherited_hover_text ... ok
+test theme::tests::transparency_is_preserved_by_all_workbench_tokens_and_preview ... ok
+test theme::transparency::tests::transparency_explicit_background_alpha_overrides_global_opacity ... ok
+test theme::transparency::tests::transparency_hex_round_trip_preserves_zero_partial_and_opaque_alpha ... ok
+test views::appearance::file_icons::tests::established_file_identities_cover_folders_apps_and_document_types ... ok
+test views::appearance::file_icons::tests::folder_color_tracks_builtin_tags_and_has_a_stable_priority ... ok
+test views::chrome::notice::tests::countdown_uses_the_three_second_deadline_and_clamps_at_expiry ... ok
+test views::chrome::sidebar::defaults_tests::secondary_sections_start_collapsed ... ok
+test views::chrome::sidebar::defaults_tests::tags_for_reads_only_the_requested_location ... ok
+test views::chrome::sidebar::model::tests::checked_requires_nonempty_selection_and_every_item_tagged ... ok
+test views::chrome::sidebar::model::tests::collapsed_or_missing_rows_have_no_selection_pill ... ok
+test views::chrome::sidebar::model::tests::custom_tag_list_excludes_only_canonical_colors_and_deduplicates ... ok
+test views::chrome::sidebar::model::tests::fully_tagged_selection_removes_only_requested_color ... ok
+test views::chrome::sidebar::model::tests::mixed_selection_adds_color_without_losing_custom_tags ... ok
+test views::chrome::sidebar::model::tests::original_tag_ids_and_colors_are_not_renamed ... ok
+test views::chrome::sidebar::model::tests::selection_position_matches_dense_rows_and_section_spacing ... ok
+test views::contextmenu::grouping_tests::background_menu_uses_directory_actions_and_keeps_selection_commands ... ok
+test views::contextmenu::grouping_tests::copy_paths_follows_copy_names_once_in_both_menus ... ok
+test views::contextmenu::open_with::tests::default_is_sole_first_tier_and_ids_still_address_the_original_options ... ok
+test views::contextmenu::open_with::tests::empty_options_leave_an_explanation_and_management_available ... ok
+test views::contextmenu::open_with::tests::missing_default_does_not_invent_a_default_tier ... ok
+test views::contextmenu::open_with::tests::only_default_has_no_empty_middle_group ... ok
+test views::dialogs::name_operation::tests::proposed_names_keep_extensions_and_avoid_existing_objects ... ok
+test services::task_execution::tests::accepted_io_interruption_is_not_repeated_during_cleanup ... ok
+test views::glass::backdrop::tests::backdrop_checks_shared_cancellation_at_stage_boundaries_and_every_sixteen_rows ... ok
+test views::glass::backdrop::tests::bounded_png_supports_all_service_eight_bit_channel_layouts ... ok
+test theme::tests::dark_reading_surfaces_keep_the_charcoal_baseline ... ok
+test views::glass::backdrop::tests::field_lens_samples_the_same_ceil_mapped_backdrop_as_root ... ok
+test views::glass::backdrop::tests::gradient_uses_the_actual_gpui_direction_and_aspect_ratio ... ok
+test views::glass::backdrop::tests::limited_png_preserves_rgba_and_revision_without_a_second_blur ... ok
+test views::glass::backdrop::tests::png_cancel_after_header_does_not_continue_to_pixel_decode ... ok
+test views::glass::backdrop::tests::png_dimensions_are_checked_by_decoder_before_image_allocation ... ok
+test views::glass::backdrop::tests::png_format_dimensions_file_size_and_corruption_are_rejected ... ok
+test views::glass::backdrop::tests::png_reservation_estimate_is_available_before_io_and_cancellation_is_shared ... ok
+test views::glass::backdrop::tests::root_and_slot_share_cover_at_fractional_viewport_origin_and_scale ... ok
+test views::glass::backdrop::tests::source_backdrop_and_field_payloads_are_send_and_sync ... ok
+test views::glass::backdrop::tests::transparent_hidden_rgb_cannot_pollute_gradient_edges ... ok
+test views::glass::backdrop::tests::wallpaper_own_alpha_multiplies_the_original_eighteen_percent_strength ... ok
+test views::glass::backdrop::tests::wallpaper_source_only_accepts_bounded_service_pngs ... ok
+test views::glass::integration::tests::glass_geometry_quantizes_origin_and_size_to_the_raster_grid ... ok
+test views::glass::integration::tests::glass_placement_preserves_fractional_bounds_and_the_exact_partial_scroll_mask ... ok
+test views::glass::integration::tests::glass_geometry_key_debounces_without_replacing_raw_geometry_or_resubmitting ... ok
+test views::glass::integration::topology_tests::geometry_key_preserves_each_slots_empty_to_fractional_mask_transition ... ok
+test views::glass::integration::topology_tests::geometry_key_preserves_each_foregrounds_empty_to_fractional_scroll_transition ... ok
+test views::glass::memory::tests::reservation_accepts_exact_limit_and_rejects_one_byte_less_and_overflow ... ok
+test views::glass::memory::tests::split_and_shrink_return_only_capacity_whose_owner_has_dropped ... ok
+test views::glass::integration::topology_tests::geometry_key_uses_the_final_foreground_intersection_with_the_active_slot ... ok
+test views::glass::optics::extended_tests::field_at_actual_bounds_matches_f64_positions_and_displacements ... ok
+test views::glass::optics::extended_tests::dispersion_separates_channels_on_displaced_diagonal_lines ... ok
+test views::glass::optics::extended_tests::field_cache_counts_shared_arc_capacity_once ... ok
+test views::glass::optics::extended_tests::field_cache_reuses_only_three_current_geometries_and_observes_hits ... ok
+test theme::tests::built_in_palettes_keep_text_readable_in_both_modes ... ok
+test views::glass::backdrop::tests::backdrop_rejects_invalid_or_over_budget_geometry_before_work ... ok
+test views::glass::optics::extended_tests::field_renderer_validates_inputs_and_obeys_shared_cancel_check ... ok
+test views::glass::optics::extended_tests::grade_order_is_saturation_brightness_tint_then_rim_light ... ok
+test views::glass::optics::extended_tests::grayscale_and_diagonals_have_no_false_color_without_dispersion ... ok
+test views::glass::optics::extended_tests::huge_outputs_and_image_size_overflow_fail_before_allocation ... ok
+test views::glass::optics::extended_tests::nonfinite_geometry_cover_grade_origin_and_scale_are_rejected ... ok
+test views::glass::optics::extended_tests::field_fractional_scale_canonical_size_keeps_the_oracle_raster_dimensions ... ok
+test views::glass::optics::extended_tests::single_pixel_color_stripes_verify_cover_origin_and_pixel_centers ... ok
+test views::glass::optics::extended_tests::two_by_two_surfaces_match_square_and_analytic_circle_coverage ... ok
+test views::glass::optics::extended_tests::vector_smooth_and_luminance_helpers_cover_their_boundaries ... ok
+test views::glass::optics::tests::bgra_conversion_preserves_alpha ... ok
+test views::glass::optics::tests::bilinear_center_and_clamp ... ok
+test views::glass::optics::tests::black_white_wcag ... ok
+test views::glass::optics::extended_tests::field_budget_quantization_and_cancel_checks_precede_allocation ... ok
+test views::glass::optics::tests::center_is_bent ... ok
+test views::glass::optics::tests::cover_crop_and_center ... ok
+test views::glass::optics::tests::invalid_cover ... ok
+test views::glass::optics::tests::invalid_geometry ... ok
+test views::glass::optics::tests::invalid_grade ... ok
+test views::glass::optics::tests::mutated_nonfinite_state_is_rejected_before_allocation ... ok
+test theme::tests::selection_tracks_the_chosen_theme_hue ... ok
+test views::glass::optics::tests::outside_has_no_displacement ... ok
+test views::glass::optics::tests::offset_is_bounded_and_finite ... ok
+test views::glass::optics::tests::oversized_output_is_rejected ... ok
+test views::glass::optics::tests::png_length_is_validated ... ok
+test views::glass::optics::tests::rounded_gate_is_needed ... ok
+test views::glass::optics::tests::zero_range_keeps_rim_but_not_body ... ok
+test views::glass::optics::tests::noninteger_scale_and_corners ... ok
+test views::glass::optics::tests::tint_full_alpha_is_solid ... ok
+test views::glass::pipeline::tests::product_lens_uploads_opaque_pixels_composited_at_its_actual_window_centers ... ok
+test views::glass::pipeline::tests::product_raster_limits_cpu_samples_while_preserving_native_geometry ... ok
+test views::glass::pipeline::tests::readability_checks_an_isolated_bad_pixel_coverage_and_every_foreground ... ok
+test views::glass::pipeline::tests::raster_estimate_fits_exact_budget_and_caps_large_slots_before_allocation ... ok
+test views::glass::pipeline::tests::readability_uses_each_foreground_region_and_its_bilinear_support ... ok
+test views::glass::pipeline::tests::readability_excludes_only_zero_coverage_corners_and_keeps_partial_aa_pixels ... ok
+test views::glass::pipeline::tests::alpha_candidates_find_first_readable_grade_and_conflicting_text_returns_material ... ok
+test views::glass::pipeline::tests::real_png_pipeline_delivers_matching_root_and_lens_bgra_with_live_capacity ... ok
+test views::glass::scheduler::tests::close_discards_pending_and_never_commits ... ok
+test views::glass::scheduler::tests::close_keeps_running_until_the_real_callback ... ok
+test views::glass::scheduler::tests::closed_queue_never_reopens_when_permit_arrives ... ok
+test views::glass::pipeline::tests::source_backdrop_and_origin_grade_field_cache_hits_reuse_the_same_capacity_tickets ... ok
+test views::glass::scheduler::tests::completion_can_wait_for_paint_retirement ... ok
+test views::glass::scheduler::tests::duplicate_callback_cannot_release_the_next_worker ... ok
+test views::glass::scheduler::tests::incorrect_callback_does_not_advance_queue ... ok
+test views::glass::scheduler::tests::permit_keeps_only_latest_without_starting ... ok
+test views::glass::scheduler::tests::running_queue_retains_only_the_latest_of_a_thousand_requests ... ok
+test views::glass::scheduler::tests::source_switch_invalidates_results_without_freeing_a_live_worker ... ok
+test views::glass::scheduler::tests::stale_job_never_commits ... ok
+test views::glass::scheduler::tests::worker_failure_releases_running_before_dispatch ... ok
+test views::glass::pipeline::tests::transparency_explicit_opacity_is_not_increased_for_contrast ... ok
+test views::glass::state_tests::changed_theme_full_key_close_and_two_window_generations_are_isolated ... ok
+test views::glass::state_tests::controlled_backend_rejects_old_success_and_failure_and_keeps_only_c ... ok
+test views::glass::state_tests::final_candidate_exposes_each_foreground_minimum_through_the_paint_snapshot ... ok
+test views::glass::state_tests::no_pending_and_mismatched_start_do_not_keep_reservations ... ok
+test views::glass::state_tests::slow_uninterruptible_decode_keeps_running_until_real_return_and_then_runs_c ... ok
+test views::glass::state_tests::stale_success_drops_resident_tickets_before_dispatching_the_latest_at_exact_budget ... ok
+test views::glass::state_tests::static_decode_and_budget_failures_wait_for_a_changed_key_or_explicit_retry ... ok
+test views::glass::state_tests::full_snapshot_mutation_and_upload_failure_cannot_commit_or_loop ... ok
+test views::glass::state_tests::static_failure_invalid_float_snapshot_is_deduplicated_by_failed_key ... ok
+test views::glass::state_tests::static_failure_visibility_restore_waits_for_explicit_retry ... ok
+test views::glass::state_tests::thousand_requests_do_not_reserve_until_prepared_and_retired_are_drained ... ok
+test views::glass::surface::tests::adapter_exchanges_red_blue_once_and_keeps_straight_alpha ... ok
+test views::glass::surface::tests::adapter_rejects_invalid_dimensions_lengths_and_checked_overflow ... ok
+test views::glass::surface::tests::bgra_checks_the_shared_deadline_before_and_every_sixteen_rows ... ok
+test views::glass::surface::tests::frame_gate_requires_the_whole_group_and_failure_is_sticky ... ok
+test views::glass::surface::tests::group_failure_releases_partial_uploads_and_success_drop_releases_every_texture ... ok
+test theme::tests::menu_surfaces_follow_theme_with_readable_states ... ok
+test views::glass::tests::decision_priority_table_preserves_the_requested_source ... ok
+test views::glass::tests::decisions_never_fall_back_to_the_other_glass_source ... ok
+test views::glass::tests::reduce_motion_does_not_change_the_material_decision ... ok
+test views::glass::tests::wallpaper_only_becomes_effective_after_visible_paint_feedback ... ok
+test views::glass::state_tests::unseen_prepared_releases_directly_and_off_hidden_close_remove_scene_owners ... ok
+test views::glass::surface::tests::paint_snapshot_tracks_real_attempts_stale_generation_and_explicit_scene_removal ... ok
+test views::operations::presentation::tests::presentation_localizes_machine_states_and_keeps_user_names ... ok
+test views::operations::presentation::tests::undo_summary_uses_restore_results_instead_of_the_original_success ... ok
+test views::quick_jump::tests::saved_locations_deduplicate_without_losing_sources_and_keep_only_offline_favorites ... ok
+test views::plugins::runtime::tests::a_failed_reload_withdraws_cached_install_entries_and_can_recover ... ok
+test views::settings::colors::state::tests::hsv_conversion_preserves_rgba_and_handles_achromatic_colors ... ok
+test views::settings::colors::state::tests::hsv_plane_corners_and_alpha_are_exact ... ok
+test views::settings::glass::tests::every_fallback_has_actionable_localized_status ... ok
+test views::settings::numeric::tests::numeric_values_display_their_units ... ok
+test views::plugins::runtime::tests::a_different_bundled_version_keeps_a_manual_install_path_without_changing_grants ... ok
+test views::settings::palettes::tests::selecting_snapshot_clears_missing_overrides ... ok
+test views::settings::scripts::tests::chosen_executable_script_runs_itself_instead_of_forcing_sh ... ok
+test views::settings::scripts::tests::chosen_script_preserves_path_without_guessing_an_interpreter ... ok
+test views::settings::text_edit::tests::editing_scripts_preserves_disabled_state_and_reviews_imports ... ok
+test views::settings::text_edit::tests::palette_replacement_keeps_identity_and_overrides ... ok
+test views::shortcut_rules::tests::first_arrow_starts_at_first_entry_instead_of_skipping_it ... ok
+test views::shortcut_rules::tests::grid_columns_and_bounds_are_preserved ... ok
+test views::shortcut_rules::tests::last_tab_close_respects_active_task_or_unsaved_setting_gate ... ok
+test views::shortcut_rules::tests::selection::tests::click_toggle_range_and_filter_keep_identity ... ok
+test views::shortcut_rules::tests::selection::tests::inversion_uses_visible_order_and_drops_hidden_targets ... ok
+test views::shortcut_rules::tests::selection::tests::separate_panes_do_not_share_selections ... ok
+test views::shortcut_rules::tests::shift_arrow_extends_and_contracts_from_the_original_anchor ... ok
+test views::shortcut_rules::tests::text_input_and_other_pages_do_not_receive_file_commands ... ok
+test views::settings::palettes::tests::saved_selection_compares_every_override_and_alpha ... ok
+test views::settings::numeric::tests::slider_limits_and_defaults_match_saved_preferences ... ok
+test views::glass::optics::extended_tests::range_dpi_radius_matrix_keeps_inward_bounded_offsets_and_monotone_coverage ... ok
+test theme::tests::plugin_theme_seed_preserves_base_and_every_official_palette_is_readable ... ok
+test theme::tests::arbitrary_plugin_palette_previews_keep_a_bounded_cache ... ok
+test views::glass::state_tests::three_real_2048_sources_keep_stage_reservations_bounded_and_finish_at_zero ... ok
+test views::glass::optics::extended_tests::field_renderer_matches_f64_oracle_within_one_byte ... ok
+
+test result: ok. 244 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.13s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 7 tests
+test document_packages_are_documents_without_recursively_opening_them ... ok
+test recognizable_types_have_useful_labels_instead_of_extension_fallbacks ... ok
+test application_bundles_are_apps_but_ordinary_extension_named_folders_are_not_files ... ok
+test uncommon_extensions_and_extensionless_names_have_explicit_deterministic_types ... ok
+test taxonomy_partitions_entries_exactly_once_and_group_counts_reconcile ... ok
+test category_and_query_intersect_while_badges_keep_the_original_scope ... ok
+test category_filters_belong_to_the_browsed_pane_and_new_locations_start_unfiltered ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test benchmark_projection ... ignored, opt-in synthetic microbenchmark; no filesystem or rendered-frame timing
+test committing_an_empty_selection_needs_no_directory_sized_index ... ok
+test derived_sort_keys_have_a_linear_allocation_budget ... ok
+test appending_to_a_shared_directory_has_a_bounded_entry_copy_budget ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+
+running 3 tests
+test selection_wraps_at_both_ends_and_tracks_the_filtered_rows ... ok
+test query_matches_case_folded_title_parent_and_source_without_merging_same_names ... ok
+test empty_query_preserves_candidate_order_and_empty_results_are_safe ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 19 tests
+test filtering_removes_hidden_operation_targets_and_reordering_keeps_identity ... ok
+test directory_estimates_show_a_lower_bound_and_participate_in_size_sorting ... ok
+test metadata_sort_orders_files_and_directories_together_and_missing_values_last ... ok
+test directory_delivery_slices_batches_before_terminal_events ... ok
+test name_sort_keeps_unicode_folding_raw_ties_and_existing_digit_order ... ok
+test non_utf8_filename_identity_is_never_reconstructed_from_display ... ok
+test projection_exposes_media_presence_for_constant_time_grid_layout ... ok
+test size_groups_handle_unknown_and_binary_thresholds ... ok
+test sort_uses_raw_bytes_and_keeps_unknown_sizes_last_in_both_directions ... ok
+test optional_text_columns_sort_real_values_in_both_directions ... ok
+test type_sort_keeps_labels_and_raw_name_ties_in_both_directions ... ok
+test cached_grouping_preserves_raw_non_utf8_identity_and_stable_sort_ties ... ok
+test directory_blocks_preserve_indexing_iteration_and_retained_snapshots ... ok
+test directory_snapshot_projection_matches_slice_for_filters_and_metadata ... ok
+test watcher_refreshes_coalesce_behind_an_in_flight_read ... ok
+test starting_a_new_directory_request_discards_old_watcher_refresh_demand ... ok
+test tabs_hold_independent_queries_and_collection_identity ... ok
+test late_directory_response_never_matches_a_new_location ... ok
+test replaced_miller_column_has_a_new_scope_even_with_same_names ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 38 tests
+test permissions::tests::privacy_targets_keep_folder_access_separate_from_full_disk_access ... ok
+test paths::tests::relative_profile_is_rejected ... ok
+test paths::tests::explicit_profile_contains_all_persistent_app_paths ... ok
+test share::tests::missing_reference_does_not_share_the_remaining_files ... ok
+test permissions::tests::current_directory_probe_does_not_claim_full_disk_access ... ok
+test share::tests::selection_is_all_or_nothing_and_preserves_raw_paths ... ok
+test terminal::extension::tests::placeholders_inside_user_quotes_are_rejected ... ok
+test terminal::extension::tests::shell_braces_and_variables_remain_unchanged ... ok
+test menu::tests::color_swatch_uses_the_tag_rgb_and_transparent_rounded_edges ... ok
+test smb::tests::cancellation_and_native_failures_remain_distinct ... ok
+test terminal::extension::tests::hostile_filename_is_data_in_shell_template ... ok
+test terminal::extension::tests::terminal_placeholders_remain_literal_without_inherited_environment ... ok
+test terminal::startup::tests::configured_rows_keep_order_scope_and_executable_script_identity ... ok
+test thumbnails::tests::cache_identity_changes_for_replacement_size_and_blur ... ok
+test terminal::extension::tests::cancellation_stops_owned_shell_and_descendant_processes ... ok
+test terminal::startup::tests::selected_files_have_no_extension_or_execution_permission_filter ... ok
+test thumbnails::tests::clearing_cache_only_removes_service_completed_images ... ok
+test volumes::device::tests::root_device_protocol_can_be_read_without_mounting_or_ejecting ... ignored, requires a host exposing the root volume's device protocol
+test thumbnails::tests::concurrent_jobs_are_bounded_and_permits_recover ... ok
+test volumes::recovery::tests::invalid_or_duplicate_disk_metadata_is_rejected ... ok
+test volumes::recovery::tests::forced_eject_requires_same_uuid_device_and_external_mount ... ok
+test terminal::startup::tests::rows_execute_in_one_shell_with_comments_failure_and_multiline_fragments ... ok
+test volumes::device::tests::missing_volume_has_no_device_protocol ... ok
+test volumes::tests::eject_rechecks_mount_source_identity_and_eligibility ... ok
+test volumes::tests::eligibility_uses_volume_metadata_and_never_the_display_name ... ok
+test volumes::tests::external_classification_requires_physical_external_browsable_volume ... ok
+test window_drag::tests::window_drag_clamp_preserves_oversized_minimum_window_dimensions ... ok
+test window_drag::tests::window_drag_clamp_uses_the_selected_secondary_work_area ... ok
+test window_drag::tests::window_drag_clamp_keeps_an_in_bounds_frame_unchanged ... ok
+test window_drag::tests::window_drag_classifies_left_drag_release_and_escape_only ... ok
+test window_drag::tests::window_drag_points_use_primary_top_including_upper_and_left_screens ... ok
+test terminal::extension::tests::custom_application_is_bound_to_path_and_cannot_receive_scripts ... ok
+test window_drag::tests::window_drag_queues_only_one_terminal_sample ... ok
+test window_drag::tests::window_drag_rectangles_flip_the_top_edge_without_scaling_points ... ok
+test terminal::extension::interactive_tests::selected_otty_application_accepts_startup_commands ... ok
+test terminal::otty::tests::startup_rows_are_one_new_window_command_with_time_for_shell_initialization ... ok
+test volumes::recovery::tests::system_command_returns_success_failure_and_timeout_without_ejecting_a_disk ... ok
+test terminal::extension::interactive_tests::startup_displays_commands_and_keeps_the_same_interactive_shell_after_failure ... ok
+
+test result: ok. 37 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+
+running 3 tests
+test a_failed_dependent_step_keeps_prior_actual_effects ... ok
+test ai_dependency_uses_actual_created_directory_and_moved_result ... ok
+test ai_plan_records_success_and_failure_for_history_and_recovery ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 4 tests
+test metadata_copy_preserves_mode_without_setuid_or_setgid ... ok
+test exclusive_commit_never_replaces_existing_file ... ok
+test opened_directory_stays_anchored_when_its_old_path_is_replaced ... ok
+test user_selected_symlink_root_is_allowed_but_archive_child_is_not ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 12 tests
+test diagnostics_reject_symlinked_logs_and_surface_read_errors ... ok
+test failed_hook_write_exits_normally_without_payload_or_recursive_panic ... ok
+test panic_fixture_child ... ok
+test png_metadata_uses_native_properties_for_unicode_and_non_utf8_paths ... ok
+test empty_unreadable_or_untrusted_crash_records_have_distinct_results ... ok
+test interrupted_rotation_keeps_the_last_completed_crash_visible ... ok
+test local_video_metadata_includes_duration_and_rotated_display_dimensions ... ok
+test metadata_reports_bad_missing_and_relative_sources ... ok
+test symlinked_and_oversized_acknowledgements_are_never_consumed ... ok
+test crash_notice_requires_acknowledgement_and_a_new_crash_reappears ... ok
+test crash_rotation_and_tail_reads_are_bounded ... ok
+test audio_metadata_keeps_missing_video_dimensions_absent ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+
+running 1 test
+test configured_terminal_runs_visible_script_and_keeps_shell_alive ... ignored, opens a new terminal window; requires AETHER_TERMINAL_APP and AETHER_TERMINAL_EVIDENCE
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test custom_terminal_reopens_minimized_window_and_receives_directory ... ignored, launches an isolated native fixture; run in a macOS desktop session
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test native_trash_receipt_restores_file_and_directory_to_the_original_names ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test accessibility_preference_suppresses_blur ... ok
+test blur_uses_the_transient_acrylic_backdrop ... ok
+test unsupported_liquid_glass_is_not_reported_as_applied ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test ipv6_uses_windows_literal_host_syntax ... ok
+test unicode_and_percent_encoded_share_names_become_literal_unc_paths ... ok
+test share_root_is_required_and_nonstandard_ports_are_not_silently_ignored ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 6 tests
+test selected_script_is_invoked_as_a_single_quoted_literal ... ok
+test placeholders_expand_to_environment_values_without_path_source ... ok
+test quoted_placeholders_require_explicit_correction ... ok
+test multiline_powershell_keeps_here_string_terminator_on_its_own_line ... ok
+test blank_script_rows_never_execute_a_stale_file_path ... ok
+test startup_preserves_schema_order_and_blocks_pending_review ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test watcher::tests::registering_a_root_allows_a_synchronous_backend_callback ... ok
+test watcher::tests::existing_roots_reuse_the_backend_and_failed_registration_has_no_listener ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test tests::packaging_never_truncates_a_file_reached_through_output_symlink ... ok
+test tests::package_validation_rejects_path_traversal_entries ... ok
+test tests::packaging_excludes_build_outputs_and_rejects_output_inside_source ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test independent_checksum_component_reads_only_brokered_bytes_and_returns_a_typed_result ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.46s
+
+
+running 7 tests
+test archive_preview_keeps_duplicate_metadata_without_extracting_content ... ignored, requires AETHER_OFFICIAL_PLUGIN_DIR
+test checksum_runs_after_explicit_grant_and_cleans_up ... ignored, requires AETHER_OFFICIAL_PLUGIN_DIR
+test data_preview_parses_csv_and_json_through_the_real_broker ... ignored, requires AETHER_OFFICIAL_PLUGIN_DIR
+test file_compare_reports_real_binary_sizes_and_first_difference ... ignored, requires AETHER_OFFICIAL_PLUGIN_DIR
+test image_info_detects_content_handles_bad_files_and_removes_its_package ... ignored, requires AETHER_OFFICIAL_PLUGIN_DIR
+test selection_report_preserves_unknown_size_without_any_read_grant ... ignored, requires AETHER_OFFICIAL_PLUGIN_DIR
+test text_analysis_counts_unicode_and_retains_per_file_errors ... ignored, requires AETHER_OFFICIAL_PLUGIN_DIR
+
+test result: ok. 0 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test metadata_only_component_runs_without_grants_but_cannot_read_selected_bytes ... ignored, requires the public SDK metadata probe in AETHER_METADATA_PLUGIN_PACKAGE
+test real_package_permissions_run_update_rollback_and_tamper_rejection ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.78s
+
+
+running 4 tests
+test rejected_cell_can_be_shortened ... ignored, requires AETHER_RECOVERY_PLUGIN_PACKAGE
+test rejected_frame_can_be_split ... ignored, requires AETHER_RECOVERY_PLUGIN_PACKAGE
+test rejected_progress_can_be_corrected ... ignored, requires AETHER_RECOVERY_PLUGIN_PACKAGE
+test rejected_row_count_can_be_rebatched ... ignored, requires AETHER_RECOVERY_PLUGIN_PACKAGE
+
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test catalog_uses_the_public_manifest_and_preserves_declared_permissions ... ok
+test catalog_rejects_unsafe_files_duplicate_ids_and_duplicate_files ... ok
+test catalog_reuses_manifest_validation_and_bounds_schema_count_and_size ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test rejects_oversized_frames_and_file_read_requests ... ok
+test enum_payload_fields_follow_the_public_camel_case_wire_contract ... ok
+test frames_round_trip_and_never_expose_filesystem_paths ... ok
+test rejects_unknown_protocol_versions_stale_instance_metadata_and_missing_delimiter ... ok
+test reads_frames_with_a_hard_allocation_bound ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test rejects_unknown_capabilities_instead_of_silently_granting_them ... ok
+test rejects_incompatible_api_versions_and_oversized_manifests ... ok
+test rejects_duplicate_capabilities_and_plugins_without_any_contributions ... ok
+test rejects_duplicate_contribution_ids_before_registration ... ok
+test accepts_a_valid_namespaced_manifest_and_qualifies_contribution_ids ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test parses_bounded_plugin_bundle_and_hashes_exact_package_bytes ... ok
+test rejects_traversal_and_packages_missing_the_component ... ok
+test rejects_core_modules_and_fake_magic_instead_of_accepting_them_as_components ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test tests::rejects_empty_instances_and_zero_epochs_before_launch ... ok
+test tests::only_current_plugin_instance_events_are_accepted_in_sequence ... ok
+test tests::helper_handshake_event_sequence_and_graceful_shutdown_work ... ok
+test tests::startup_timeout_reaps_the_unresponsive_helper ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+
+
+running 3 tests
+test table_stream_requires_contiguous_offsets_and_stable_columns ... ok
+test selected_file_grant_is_opaque_bounded_and_rejects_changed_files ... ok
+test selected_file_grant_rejects_directories_symlinks_and_remote_context ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 11 tests
+test queued_invocation_does_not_regain_a_revoked_grant_after_reenable ... ok
+test failed_activation_reclaims_only_the_failed_candidate_package ... ok
+test pre_cancelled_task_does_not_launch_a_helper_and_releases_the_running_slot ... ok
+test cancellation_during_shutdown_does_not_publish_a_successful_result ... ok
+test disabling_and_reenabling_a_running_plugin_cannot_revive_its_cancelled_task ... ok
+test cancellation_interrupts_startup_before_the_full_handshake_timeout ... ok
+test successful_invocations_release_the_slot_and_keep_the_installed_component ... ok
+test revoked_events_are_not_delivered_after_the_event_wait_returns ... ok
+test command_is_not_dispatched_when_authorization_is_revoked_during_startup ... ok
+test uninstall_while_running_collects_package_after_the_worker_releases_it ... ok
+test cancellation_during_unresponsive_shutdown_keeps_the_cancelled_outcome ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.63s
+
+
+running 6 tests
+test reader::tests::empty_buffer_never_reads_or_reports_eof ... ok
+test reader::tests::buffers_host_chunks_and_tracks_consumed_bytes ... ok
+test reader::tests::empty_non_eof_and_oversized_host_chunks_are_errors ... ok
+test reader::tests::rejects_known_oversize_before_reading ... ok
+test reader::tests::io_adapter_preserves_typed_cancellation ... ok
+test reader::tests::unknown_size_cannot_read_beyond_explicit_budget ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test sdk/aether-plugin-sdk/src/lib.rs - bindings::__export_plugin_impl (line 14) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.86s; merged doctests compilation took 0.53s

@@ -1,6 +1,6 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-06。完整插件版本在本地 **`plugins` 分支**开发，当前 macOS 开发包为 **0.1.0 build 23**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build23.zip`。包内包含独立 Component helper、六款可选官方代码插件及中国色 32 色主题；release 构建、ad-hoc 签名、12 项包内 helper 测试、隔离启动和独立进程重启均已通过。插件 SDK／CLI、组合方案、安装授权／撤权、更新回退、诊断、原生结果表及仓库外独立开发闭环已经落地；当前平台与验收边界见[插件平台验收](evidence/plugin-platform.md)。本轮未合并或推送远端。
+更新日期：2026-12-06。完整插件版本在本地 **`plugins` 分支**开发，当前 macOS 开发包为 **0.1.0 build 24**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build24.zip`。包内包含独立 Component helper、七款可选官方代码插件及中国色 32 色主题；新增图像信息，CSV／JSON 0.1.1 修复 Excel BOM 输入。实际使用中修复表头挤压和随附补丁安装入口；七条完整 UI 流程、18 项包内 helper 组件测试、660 项 workspace 回归、release／ad-hoc 签名、隔离启动及独立进程重启均通过。旧 build 22／23 ZIP 已退役，最终精确清理后 `target` 约 13.87 GiB，所有目录保留。插件 SDK／CLI、组合方案、授权／撤权、更新回退、诊断及仓库外独立开发闭环已经落地；当前平台与验收边界见[插件平台验收](evidence/plugin-platform.md)。本轮未合并或推送远端。
 
 正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 的历史事实及下文各轮数字继续按当时的候选和时间范围解释，不能据此推断当前插件分支已归并，或 Windows 原生桌面已验收。
 

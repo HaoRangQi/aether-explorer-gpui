@@ -3,7 +3,7 @@
   "id": "example.data-preview",
   "name": "CSV / JSON 数据预览",
   "description": "有界读取 CSV 与 JSON，以原生表格分批显示至多 10000 行。",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": "0.1.0",
   "capabilities": ["selected-files.read"],
   "contributes": {

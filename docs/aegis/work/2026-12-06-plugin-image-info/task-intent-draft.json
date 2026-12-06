@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "继续plugins版本，以公共SDK独立开发有用功能并修复真实应用暴露的问题，完成macOS build24",
+  "goal": "继续plugins版本，以公共SDK独立开发有用功能并修复真实应用暴露的问题，完成macOS build24",
+  "successEvidence": [
+    "BOM CSV RED/GREEN；图像纯算法与权限错误tests；外部SDK-only构建和CLI/host；真实GPUI安装授权运行卸载；签名包内helper与启动；相关tests/lints/docs和精确清理"
+  ],
+  "stopCondition": "本切片交付与验证完成后汇报；系统AX权限依赖单列，Windows继续暂缓；不声称穷尽全部可能缺陷",
+  "nonGoals": [
+    "Windows构建与验收、真实用户profile、通用UI/API平台扩展、push/merge"
+  ],
+  "scope": "图像信息guest、CSV parser、官方目录、host/UI场景、macOS build24及证据",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": []
+}

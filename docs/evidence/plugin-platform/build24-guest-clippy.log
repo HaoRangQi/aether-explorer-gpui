@@ -1,0 +1,51 @@
+   Compiling bitflags v2.13.2
+   Compiling adler2 v2.0.1
+   Compiling cfg-if v1.0.5
+    Checking futures-sink v0.3.34
+    Checking futures-core v0.3.34
+    Checking slab v0.4.12
+    Checking memchr v2.8.3
+    Checking futures-task v0.3.34
+   Compiling miniz_oxide v0.9.1
+   Compiling crc32fast v1.5.6
+    Checking futures-channel v0.3.34
+    Checking pin-project-lite v0.2.19
+   Compiling wasmparser v0.227.1
+    Checking simd-adler32 v0.3.10
+    Checking futures-io v0.3.34
+    Checking once_cell v1.21.4
+    Checking num-traits v0.2.19
+    Checking futures-util v0.3.34
+    Checking miniz_oxide v0.8.9
+    Checking fdeflate v0.3.7
+    Checking zune-core v0.5.4
+    Checking pxfm v0.1.30
+    Checking quick-error v2.0.1
+    Checking weezl v0.1.12
+    Checking byteorder-lite v0.1.0
+    Checking color_quant v1.1.0
+    Checking zune-jpeg v0.5.15
+    Checking gif v0.14.2
+    Checking image-webp v0.2.5
+   Compiling flate2 v1.1.11
+    Checking wit-bindgen-rt v0.44.0
+    Checking bytemuck v1.25.2
+    Checking png v0.18.1
+    Checking futures-executor v0.3.34
+    Checking moxcms v0.8.1
+    Checking futures v0.3.34
+    Checking wit-bindgen-rt v0.41.0
+    Checking image v0.25.10
+   Compiling wit-parser v0.227.1
+   Compiling wasm-encoder v0.227.1
+   Compiling wasm-metadata v0.227.1
+   Compiling wit-bindgen-core v0.41.0
+   Compiling wit-component v0.227.1
+   Compiling wit-bindgen-rust v0.41.0
+   Compiling wit-bindgen-rust-macro v0.41.0
+    Checking wit-bindgen v0.41.0
+    Checking aether-plugin-sdk v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/sdk/aether-plugin-sdk)
+    Checking aether-plugin-image-info v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-image-info)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.41s
+    Checking aether-plugin-data-preview v0.1.1 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-data-preview)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s

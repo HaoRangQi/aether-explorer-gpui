@@ -1,0 +1,17 @@
+[package]
+name = "aether-plugin-image-info"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../sdk/aether-plugin-sdk" }
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+
+[package.metadata.component]
+package = "aether:plugin-image-info"
+
+[workspace]

@@ -1,0 +1,16 @@
+
+running 12 tests
+test parser::tests::csv_bad_width_utf8_and_unclosed_quotes_return_errors ... ok
+test parser::tests::csv_preserves_quoted_commas_newlines_escaped_quotes_and_utf8 ... ok
+test parser::tests::empty_json_containers_still_publish_complete_tables ... ok
+test parser::tests::json_arrays_have_stable_columns_and_missing_values_are_blank ... ok
+test parser::tests::json_rejects_bad_syntax_trailing_data_changed_shape_and_duplicate_keys ... ok
+test parser::tests::csv_accepts_utf8_bom_before_quoted_header_even_across_reads ... ok
+test parser::tests::csv_bom_handling_keeps_invalid_quotes_and_utf8_invalid ... ok
+test parser::tests::json_root_objects_and_arrays_of_arrays_or_scalars_work ... ok
+test parser::tests::publish_failure_and_reader_cancellation_preserve_error_codes ... ok
+test parser::tests::large_cells_and_too_many_columns_are_typed_resource_errors ... ok
+test parser::tests::csv_and_json_stream_ten_thousand_rows_in_contiguous_bounded_updates ... ok
+test parser::tests::row_and_total_text_budgets_reject_excess_without_marking_complete ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s

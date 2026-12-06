@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-06-plugin-image-info/impact-statement-draft.json",
+  "compatPlan": "现有六包与主题保留；CSV只放行文件起始UTF8 BOM，不放宽错误引号",
+  "retirementPlan": "BOM旧输入路径、ID整项隐藏、标题按钮同行挤压及历史ZIP/过期regular files已退役；无新fallback/adapter",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-build24-package-and-cleanup.json",
+    "docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-csv-bom-red-green.json",
+    "docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-final-ui-and-regression.json",
+    "docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-ui-red-and-cleanup-readback.json"
+  ]
+}

@@ -1,0 +1,13 @@
+valid example.image-info 0.1.0 0.1.0
+packed example.image-info 268973 bytes sha256=43c7f6f9cd8ccca1b1c87f069755a0f47528c7935709d437d9cffbc915a12e46
+valid example.image-info 0.1.0 0.1.0
+example.image-info 0.1.0
+name: 图像信息
+api: 0.1.0
+capabilities: 1
+commands: 1
+previews: 1
+file: LICENSE
+file: README.md
+file: aether-plugin.json
+file: plugin.wasm

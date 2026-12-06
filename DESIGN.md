@@ -100,7 +100,7 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 <spec-entry category="arch" keywords="plugins,component,wit,capabilities,workbench,schema-v6" date="2026-12-06" source="crates/aether-plugin-protocol；crates/aether-plugin-runtime；crates/aether-core/src/storage/plugin_platform.rs；docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md">
 
-代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v6 独立保存代码包版本／来源／授权与工作台方案，各有 CAS revision；安装、更新和回退均停用并清空授权，失败保留已知可用版本。包按内容地址保存，安装预检真实激活，运行前再次验证内容。六款官方代码包承担 SHA-256、CSV／JSON 预览、选区报告、文本统计、文件比较和 ZIP 目录预览，同第三方使用相同协议和权限。`plugins/official.json` 是明确构建输入，生成有界 `catalog.json`；GPUI 后台读取清单，安装仍校验真实包并明确授权，资源读取失败即撤下旧安装投影。
+代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v6 独立保存代码包版本／来源／授权与工作台方案，各有 CAS revision；安装、更新和回退均停用并清空授权，失败保留已知可用版本。包按内容地址保存，安装预检真实激活，运行前再次验证内容。七款官方代码包承担 SHA-256、CSV／JSON 预览、选区报告、文本统计、文件比较、ZIP 目录预览和图像信息，同第三方使用相同协议和权限。`plugins/official.json` 是明确构建输入，生成有界 `catalog.json`；GPUI 后台读取清单，安装仍校验真实包并明确授权，资源读取失败即撤下旧安装投影。
 
 主题使用独立声明式 `ThemePackage` schema 1，通过 `contributes.palettes` 提供命名种子色；不执行 Wasm，不承载 sidebar v1。Core `ThemeRegistry` 在原 Settings CAS 中保存包、宿主设置的来源、启停与一个当前选择，导入设置清除官方来源。主题只覆盖有效 seed，不改基础 `accentColor` 或细节覆盖；停用／卸载恢复基础色，显式手动改色解除主题。中国色 32 色库来自公开 JSON 包；硬编码的传统八色色板组已退役，旧数值与保存颜色仍可用。预览 HCT 缓存以 seed／明暗模式为键，限制 128 项。
 

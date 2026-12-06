@@ -1,0 +1,63 @@
+    Blocking waiting for file lock on build directory
+   Compiling proc-macro2 v1.0.107
+   Compiling typenum v1.20.1
+   Compiling serde_core v1.0.229
+   Compiling generic-array v0.14.7
+   Compiling getrandom v0.4.3
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling simd-adler32 v0.3.10
+   Compiling log v0.4.35
+   Compiling bitflags v2.13.2
+   Compiling hashbrown v0.17.2
+   Compiling zlib-rs v0.6.9
+   Compiling serde v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling zeroize_derive v1.5.0
+   Compiling serde_derive v1.0.229
+   Compiling zeroize v1.9.2
+   Compiling indexmap v2.14.2
+   Compiling nix v0.32.0
+   Compiling serde_json v1.0.154
+   Compiling flate2 v1.1.11
+   Compiling zopfli v0.8.4
+   Compiling digest v0.10.7
+   Compiling clap_derive v4.6.9
+   Compiling zip v9.8.2
+   Compiling sha2 v0.10.9
+   Compiling thiserror v2.0.21
+   Compiling semver v1.0.28
+   Compiling clap v4.6.10
+   Compiling aether-plugin-protocol v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-protocol)
+   Compiling aether-plugin-cli v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/tools/aether-plugin-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 05s
+    Finished `release` profile [optimized] target(s) in 0.17s
+packed example.checksum 45333 bytes sha256=c1d9f6b6b396054759f8b8ba62bbc800436bf9d4cca750ebb3bc215e11d65b5d
+valid example.checksum 0.1.0 0.1.0
+    Finished `release` profile [optimized] target(s) in 0.24s
+packed example.data-preview 112501 bytes sha256=20a93ade0fe5cc71a5a20156887b1528ad9f88047e7993f02cc9368910513e62
+valid example.data-preview 0.1.1 0.1.0
+    Finished `release` profile [optimized] target(s) in 0.12s
+packed example.selection-report 44883 bytes sha256=25b7773910652ba04b9190537b7d79807a9f783a1c700196886c904421ae7876
+valid example.selection-report 0.1.0 0.1.0
+    Finished `release` profile [optimized] target(s) in 0.16s
+packed example.text-analysis 45539 bytes sha256=8d29d3b98d654ee30adb3daa01cf86bf4a446fd392fe6a5a3fa84ae3bf0ca531
+valid example.text-analysis 0.1.0 0.1.0
+    Finished `release` profile [optimized] target(s) in 0.11s
+packed example.file-compare 43635 bytes sha256=7552f54a5d5cc3225df28d1c02b4b35829c395492763d18469adba623297bd0f
+valid example.file-compare 0.1.0 0.1.0
+    Finished `release` profile [optimized] target(s) in 0.13s
+packed example.archive-preview 112604 bytes sha256=b2e20184a5cff59d0fa8a0fa3480d2e073070341ade50d7700215ec04e24ee83
+valid example.archive-preview 0.1.0 0.1.0
+    Finished `release` profile [optimized] target(s) in 0.36s
+packed example.image-info 268956 bytes sha256=2c2e94bd11c6e28d74039641f410faf9a6a604e4d0d60f36917c6267ffa978ef
+valid example.image-info 0.1.0 0.1.0
+Built optional plugin packages: /Users/macos/orca/workspaces/aether-explorer-gpui/Windows/plugins/code
+   Compiling aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Finished `release` profile [optimized] target(s) in 2m 33s
+dist/.Aether Explorer GPUI.building.app/Contents/MacOS/aether-plugin-host: replacing existing signature
+dist/.Aether Explorer GPUI.building.app: replacing existing signature
+Built: /Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app

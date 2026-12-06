@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-06-plugin-image-info",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-06-plugin-image-info/todo-checkpoint-draft.json",
+  "resumeInstruction": "先读STATUS与build24-development；本切片已交付候选，后续仅继续用户指定的新功能或原生系统依赖，不重复构建/清理已验结果",
+  "knownPartialWork": [],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-06-plugin-image-info/10-intent.md",
+    "docs/aegis/work/2026-12-06-plugin-image-info/20-checkpoint.md",
+    "docs/aegis/work/2026-12-06-plugin-image-info/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "不声称未来问题穷尽；没有外部AX/系统合成/真实picker通过；不是Developer ID/notarized发行"
+  ]
+}

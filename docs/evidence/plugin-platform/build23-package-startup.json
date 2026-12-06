@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-build23-preview-z2a9oqf4/profile",
+  "pid": 73704,
+  "previousPid": 73661,
+  "build": 23,
+  "schema": 6,
+  "plugin_tables": [
+    "plugin_registry",
+    "code_plugin_registry"
+  ],
+  "startup_trace": [
+    "AETHER_STARTUP runtime initialized",
+    "AETHER_STARTUP application callback entered",
+    "AETHER_STARTUP first frame rendered",
+    "AETHER_STARTUP native window created"
+  ],
+  "independentRestartPassed": true,
+  "alive_after_window_seconds": 3,
+  "child_pids_after_idle_start": [],
+  "log": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-build23-preview-z2a9oqf4/startup.log",
+  "scope": "Default-feature signed build 23, fresh isolated profile and independent process restart. Final preview left running. External AX/system composition/picker remain separate."
+}

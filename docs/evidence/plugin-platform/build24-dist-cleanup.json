@@ -1,0 +1,9 @@
+{
+  "checkedAt": "2026-12-06T14:14:27.270758+08:00",
+  "deleted": "dist/Aether Explorer GPUI-plugins-build23.zip",
+  "deletedBytes": 49565973,
+  "retained": "dist/Aether Explorer GPUI-plugins-build24.zip",
+  "retainedIdentityUnchanged": true,
+  "directoryStructurePreserved": true,
+  "reason": "Build24 signed bundle, archive content and independent startup/restart verified before retiring build23 archive"
+}

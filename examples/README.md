@@ -1,6 +1,6 @@
 # 独立代码插件示例
 
-六个示例只依赖公开 [`aether-plugin-sdk`](../sdk/aether-plugin-sdk/Cargo.toml) 与各自算法/解析库，不引用应用内部 crate；每个目录有独立 Cargo workspace、`Cargo.lock`、清单和测试。它们也是应用随附的官方功能包源码。
+七个示例只依赖公开 [`aether-plugin-sdk`](../sdk/aether-plugin-sdk/Cargo.toml) 与各自算法/解析库，不引用应用内部 crate；每个目录有独立 Cargo workspace、`Cargo.lock`、清单和测试。它们也是应用随附的官方功能包源码。
 
 | 示例 | 命令 / 预览 | 实际算法与限制 |
 | --- | --- | --- |
@@ -10,8 +10,9 @@
 | [plugin-text-analysis](plugin-text-analysis/README.md) | 文本统计／文本预览 | UTF-8 Unicode 字符、单词、行、LF／CRLF；每文件 32 MiB。 |
 | [plugin-file-compare](plugin-file-compare/README.md) | 比较两文件 | 流式逐字节比较、首差异的零基偏移、实际大小；每文件 128 MiB。 |
 | [plugin-archive-preview](plugin-archive-preview/README.md) | ZIP 目录／预览 | 只读 central metadata、不解压，保留重复名称；32 MiB／10000 项。 |
+| [plugin-image-info](plugin-image-info/README.md) | 批量图像信息／预览 | 按实际内容识别五种格式、编码宽高与像素数，不解码像素；32 MiB／1024 文件。 |
 
-`plugins/official.json` 明确列出构建输入，`python3 scripts/build-plugins.py` 构建并校验六款 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和 macOS 分发使用。目录不扫描历史包，也不授予权限。
+`plugins/official.json` 明确列出构建输入，`python3 scripts/build-plugins.py` 构建并校验七款 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和 macOS 分发使用。目录不扫描历史包，也不授予权限。
 
 静态主题使用公开 JSON，无需 Rust 或 Component；[中国色包](../plugins/themes/chinese-colors.json)提供 32 种命名配色，开发方式见[主题插件指南](../docs/plugins/theme-plugins.md)。
 
@@ -52,6 +53,6 @@ aether-plugin validate "$output_root/data-preview.aether-plugin"
 aether-plugin inspect "$output_root/data-preview.aether-plugin"
 ```
 
-预期 `validate` 显示 `valid example.data-preview 0.1.0 0.1.0`；`inspect` 显示 1 个 command、1 个 preview，并列出根目录 `aether-plugin.json` 与 `plugin.wasm`。输出必须在打包源目录之外，且工具拒绝覆盖已有文件。重新打包请使用新目录或新文件名。
+预期 `validate` 显示 `valid example.data-preview 0.1.1 0.1.0`；`inspect` 显示 1 个 command、1 个 preview，并列出根目录 `aether-plugin.json` 与 `plugin.wasm`。输出必须在打包源目录之外，且工具拒绝覆盖已有文件。重新打包请使用新目录或新文件名。
 
 打包仅选取根目录 `aether-plugin.json`、`plugin.wasm`、可选 `README.md`/`LICENSE` 与 `assets/`；不加入 `Cargo.toml`、源码或 `target`。包至多 128 MiB、512 项，拒绝符号链接、路径穿越和重复条目。验证包结构不等于目标平台执行验收。

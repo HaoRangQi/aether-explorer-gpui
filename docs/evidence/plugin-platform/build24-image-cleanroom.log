@@ -1,0 +1,6 @@
+
+running 1 test
+official example.image-info uses helper /Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host
+test image_info_detects_content_handles_bad_files_and_removes_its_package ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 2.17s

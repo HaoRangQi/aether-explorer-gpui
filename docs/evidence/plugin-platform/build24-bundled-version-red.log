@@ -1,0 +1,56 @@
+   Compiling kurbo v0.13.1
+   Compiling image v0.25.10
+   Compiling chrono v0.4.45
+   Compiling gpui-pre-collections v0.3.14
+   Compiling gpui-pre-http-client v0.3.14
+   Compiling gpui-fast v0.1.19
+   Compiling gpui-pre v0.3.14
+   Compiling prefix-trie v0.10.2
+   Compiling gpui-fast-apple v0.1.19
+   Compiling gpui-pre-apple v0.3.14
+   Compiling svgtypes v0.16.2
+   Compiling gpui-pre-scheduler v0.3.14
+   Compiling usvg v0.46.0
+   Compiling hickory-proto v0.26.4
+   Compiling resvg v0.46.0
+   Compiling hickory-net v0.26.4
+   Compiling hickory-resolver v0.26.4
+   Compiling reqwest v0.13.5
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+   Compiling aether-platform-macos v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-macos)
+   Compiling aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+   Compiling aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+   Compiling gpui-pre-macos v0.3.14
+   Compiling gpui-base v0.11.0
+   Compiling gpui-kit-assets v0.11.0
+   Compiling gpui-pre-platform v0.3.14
+   Compiling gpui-fast-macos v0.1.19
+   Compiling gpui-fast-platform v0.1.19
+   Compiling gpui-component v0.11.0
+   Compiling gpui-kit v0.11.0
+   Compiling gpui-material-symbols v0.3.0
+   Compiling gpui-kit-material v0.3.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/vendor/gpui-kit-material)
+   Compiling aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 54.22s
+     Running unittests src/lib.rs (target/debug/deps/aether_gpui-077e016f5de4e0cc)
+
+running 1 test
+test views::plugins::runtime::tests::a_different_bundled_version_keeps_a_manual_install_path_without_changing_grants ... FAILED
+
+failures:
+
+---- views::plugins::runtime::tests::a_different_bundled_version_keeps_a_manual_install_path_without_changing_grants stdout ----
+
+thread 'views::plugins::runtime::tests::a_different_bundled_version_keeps_a_manual_install_path_without_changing_grants' (138893848) panicked at crates/aether-gpui/src/views/plugins/runtime.rs:608:17:
+assertion `left == right` failed: Official version 0.1.0
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    views::plugins::runtime::tests::a_different_bundled_version_keeps_a_manual_install_path_without_changing_grants
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p aether-gpui --lib`

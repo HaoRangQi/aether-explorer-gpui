@@ -30,7 +30,7 @@ GPUI 仅记录本窗口所属任务 ID 以回选结果和关闭清理，任务�
 
 ## 声明式主题与官方分发扩展
 
-官方代码功能现由六个 SDK-only 工程提供：SHA-256、CSV／JSON、选区报告、文本统计、两文件比较和 ZIP 目录。算法仍属于 guest，目录只描述可安装内容。`plugins/official.json` 明确构建输入，构建工具经公共 CLI 生成六包与 `catalog.json`；协议层复用 public manifest parser，保留可省略 previews 的合同，拒绝路径、重复和超限。GPUI 后台读取并缓存当前可安装投影，重载失败撤下旧缓存，已安装状态仍由 Core Registry 持有。
+官方代码功能现由七个 SDK-only 工程提供：SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息。算法仍属于 guest，目录只描述可安装内容。`plugins/official.json` 明确构建输入，构建工具经公共 CLI 生成七包与 `catalog.json`；协议层复用 public manifest parser，保留可省略 previews 的合同，拒绝路径、重复和超限。GPUI 后台读取并缓存当前可安装投影，重载失败撤下旧缓存，已安装状态仍由 Core Registry 持有。目录只隐藏已安装的相同 ID／版本，异版本保留显式标注随附版本的手动入口，避免补丁版本被旧安装遮蔽；不把版本投影变成自动更新或权限 owner。
 
 主题是新的静态贡献面，使用独立 `ThemePackage` schema 1 和 `contributes.palettes`；不将它塞进严格 sidebar v1，不为颜色数据启动 Wasmtime。Core `ThemeRegistry` 沿现 Settings CAS 保存包、来源、启停和一个 active 引用，无新增表或存储 owner。宿主安装入口决定来源，设置导入撤销官方标记；安装默认停用。原生 HCT 以活动 palette seed 生成明暗角色，用户细节覆盖继续优先。
 
@@ -42,7 +42,7 @@ GPUI 仅记录本窗口所属任务 ID 以回选结果和关闭清理，任务�
 
 公开 SDK 和独立工程构建已由外部副本验证；开发中暴露的 native export 链接错误、typed I/O 错误丢失、fuel 不足、帧大小与结果序列化配额不一致均在对应 owner 修复。安装和运行仍有真实编译成本，代码包默认可选；静态布局与基础浏览不启动 Wasmtime。
 
-macOS 将 helper 单独签名并授予 JIT entitlement，应用包按生成目录外置分发六款代码包，并带入独立中国色 JSON。Windows 原有 helper.exe 与两包的构建合同保留，本轮按用户决定暂缓全部 Windows 构建、打包和验收，不将 macOS 分发变化冒充 Windows 已验证。签名、包内执行、跨目标构建和原生窗口是不同证据，具体已覆盖与未覆盖范围由[本轮验收记录](../../../work/2026-12-06-plugin-platform/90-evidence.md)维护。
+macOS 将 helper 单独签名并授予 JIT entitlement，应用包按生成目录外置分发七款代码包，并带入独立中国色 JSON。Windows 原有 helper.exe 与两包的构建合同保留，本轮按用户决定暂缓全部 Windows 构建、打包和验收，不将 macOS 分发变化冒充 Windows 已验证。签名、包内执行、跨目标构建和原生窗口是不同证据，具体已覆盖与未覆盖范围由[插件验收入口](../../../../evidence/plugin-platform.md)维护。
 
 旧 settings.plugins 作为可写存储已经退役，v1 parser 和 public JSON 映射继续服务已有用户包，删除需另有兼容窗口与迁移证据。原导航 catalog 和普通文件预览保留为内置默认。旧侧栏决定仍解释数据包为何无需宿主，存储升级以本决定为准；`DESIGN.md`、开发指南与 API 参考同步当前状态。
 
