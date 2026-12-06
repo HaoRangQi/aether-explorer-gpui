@@ -1,0 +1,70 @@
+[
+  {
+    "project": "selection-report",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "examples/plugin-selection-report/Cargo.toml",
+      "--offline",
+      "--locked"
+    ],
+    "exitStatus": 0,
+    "summary": [
+      "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ],
+    "log": "/tmp/aether-final-selection-report-tests.log"
+  },
+  {
+    "project": "archive-preview",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "examples/plugin-archive-preview/Cargo.toml",
+      "--offline",
+      "--locked"
+    ],
+    "exitStatus": 0,
+    "summary": [
+      "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ],
+    "log": "/tmp/aether-final-archive-preview-tests.log"
+  },
+  {
+    "project": "text-analysis",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "examples/plugin-text-analysis/Cargo.toml",
+      "--offline",
+      "--locked"
+    ],
+    "exitStatus": 0,
+    "summary": [
+      "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ],
+    "log": "/tmp/aether-final-text-analysis-tests.log"
+  },
+  {
+    "project": "file-compare",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "examples/plugin-file-compare/Cargo.toml",
+      "--offline",
+      "--locked"
+    ],
+    "exitStatus": 0,
+    "summary": [
+      "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ],
+    "log": "/tmp/aether-final-file-compare-tests.log"
+  }
+]

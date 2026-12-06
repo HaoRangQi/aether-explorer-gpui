@@ -1,0 +1,17 @@
+{
+  "manifestVersion": 1,
+  "id": "cleanroom.stream-recovery",
+  "name": "Recoverable selection report",
+  "description": "Public SDK verification of corrected table batches after locally rejected output.",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": [],
+  "contributes": {
+    "commands": [
+      {"id": "rows", "title": "Recover a large row batch", "handler": "rows"},
+      {"id": "cell", "title": "Recover an oversized cell", "handler": "cell"},
+      {"id": "frame", "title": "Recover an oversized frame", "handler": "frame"},
+      {"id": "progress", "title": "Recover invalid progress", "handler": "progress"}
+    ]
+  }
+}

@@ -6,6 +6,7 @@ mod preview;
 mod results;
 pub(crate) mod runtime;
 mod session;
+mod themes;
 mod workbench;
 
 use crate::{
@@ -125,6 +126,7 @@ impl Explorer {
                 )
                 .child(self.render_plugin_packages(&registry, selected.as_deref(), window, cx));
         content = content
+            .child(self.render_theme_plugins(cx))
             .child(self.render_code_plugins(cx))
             .child(self.render_workbench_profiles(cx));
         if let Some(id) = selected

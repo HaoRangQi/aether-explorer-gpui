@@ -128,7 +128,7 @@ impl PluginProcess {
     }
 
     pub fn send(&mut self, request: HostRequest) -> Result<(), PluginProcessError> {
-        self.outgoing_sequence = self
+        let outgoing_sequence = self
             .outgoing_sequence
             .checked_add(1)
             .ok_or(PluginProcessError::SequenceExhausted)?;
@@ -138,10 +138,11 @@ impl PluginProcess {
                 protocol_version: aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION,
                 instance_id: self.instance_id.clone(),
                 epoch: self.epoch,
-                sequence: self.outgoing_sequence,
+                sequence: outgoing_sequence,
                 message: IpcMessage::Host(request),
             },
         )?;
+        self.outgoing_sequence = outgoing_sequence;
         Ok(())
     }
 
@@ -393,6 +394,38 @@ mod tests {
             Duration::from_secs(2),
         )
         .expect("fake host sends ready");
+        assert!(matches!(
+            process.send(HostRequest::FileReadResult {
+                request_id: 42,
+                result: aether_plugin_protocol::ipc::FileReadResult {
+                    bytes: vec![0; aether_plugin_protocol::ipc::MAX_FILE_CHUNK_BYTES as usize + 1],
+                    end_of_file: true,
+                },
+            }),
+            Err(PluginProcessError::Protocol(
+                ProtocolError::InvalidEnvelope(_)
+            ))
+        ));
+        assert_eq!(
+            process.outgoing_sequence, 1,
+            "rejected request consumed a sequence"
+        );
+        assert!(matches!(
+            process.send(HostRequest::InvokeCommand {
+                request_id: 42,
+                handler: "x".repeat(aether_plugin_protocol::ipc::MAX_IPC_FRAME_BYTES),
+                input: aether_plugin_protocol::ipc::CommandInput {
+                    pane_id: "pane-01".into(),
+                    request_generation: 1,
+                    selected_files: Vec::new(),
+                },
+            }),
+            Err(PluginProcessError::Protocol(ProtocolError::TooLarge { .. }))
+        ));
+        assert_eq!(
+            process.outgoing_sequence, 1,
+            "oversized request consumed a sequence"
+        );
         process
             .send(HostRequest::InvokeCommand {
                 request_id: 42,

@@ -1,12 +1,12 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-06。完整插件版本在本地 **`plugins` 分支**开发，本轮 macOS 开发包为 **0.1.0 build 21**，位于 `dist/Aether Explorer GPUI.app`。包内包含独立 Component helper 和两款可选官方插件；release 构建、ad-hoc 签名校验、包内 helper 运行外部独立插件和隔离配置启动均已通过。插件 SDK／CLI、组合方案、安装授权／撤权、更新回退、诊断、原生结果表及独立开发闭环已经落地；当前平台与验收边界见[插件平台验收](evidence/plugin-platform.md)。本轮未合并或推送远端。
+更新日期：2026-12-06。完整插件版本在本地 **`plugins` 分支**开发，当前 macOS 开发包为 **0.1.0 build 23**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build23.zip`。包内包含独立 Component helper、六款可选官方代码插件及中国色 32 色主题；release 构建、ad-hoc 签名、12 项包内 helper 测试、隔离启动和独立进程重启均已通过。插件 SDK／CLI、组合方案、安装授权／撤权、更新回退、诊断、原生结果表及仓库外独立开发闭环已经落地；当前平台与验收边界见[插件平台验收](evidence/plugin-platform.md)。本轮未合并或推送远端。
 
 正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 的历史事实及下文各轮数字继续按当时的候选和时间范围解释，不能据此推断当前插件分支已归并，或 Windows 原生桌面已验收。
 
 ## 开发分支
 
-2026-12-06，`plugins` 基于侧栏插件候选继续实现代码插件平台。真实 GPUI 窗口事件验收通过 13 个完整场景，另一个独立进程验证授权、方案、侧栏布局与预览偏好恢复；外部 SDK-only 工程改过的 JSON 列名在实际应用中显示。全工作区 636 项测试通过，4 项原有环境／性能检查跳过，workspace 与 `ui-profiler` Clippy 均通过。macOS 系统窗口观察仍返回 `screen_locked`，故系统合成截图、外部 AX 与真实选择器未计为通过。Windows 最新主程序和 helper 已 MSVC 编译链接；原生 PowerShell、release ZIP 与桌面验收仍需目标环境，见[Windows 插件证据](evidence/plugin-platform-windows.md)。
+2026-12-06，`plugins` 在首版 13 项完整 GPUI 场景和独立重启证据上继续交付六款官方功能及主题。新官方功能 4 项完整流程、主题 7 项与另进程恢复、经典配色英文窄窗浅深 2 项均通过。真实使用修复了 IPC 本地拒绝后序号跳号、目录刷新失败保留旧安装缓存、结果末列不可见的问题；文本八列横向滚动已实际验证。全工作区 660 项通过、0 失败，15 项默认忽略中的 11 项组件夹具已用当前签名 helper 单独通过，另有 1 项仓库外组件通过；其余 4 项环境／性能检查未计为通过。GPUI／host／runtime／protocol／CLI all-targets Clippy、fmt 和 19 项 Python 夹具通过。macOS 外部 AX 最新为 Accessibility `permission_denied`，系统合成与真实选择器继续未验收。Windows 全部构建、打包和验收按用户最新要求暂缓，不重建已删除的 VM；前序原生 PowerShell 17 项与 Rust 78 项结果见[Windows 记录](evidence/plugin-platform-windows.md)。
 
 Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core 操作引擎，经 `aether-platform` 选择独立 Windows 实现；macOS 平台 crate 未改动。Windows x86_64 MSVC 全目标 check／Clippy 已通过，macOS 回归为 core 174 项、GPUI 149 项通过（另 1 项原有性能基准默认跳过）。这些结果覆盖源码编译及共享行为，不代表 Windows 原生运行和 GUI 已验收。构建入口、产物清理规则、能力缺口和后续验收见 [Windows 开发说明](windows.md)，平台隔离合同见 [Windows 平台决定](aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md)。
 
@@ -16,6 +16,8 @@ Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core �
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 23 | 本地 `plugins`，以本轮验收记录定位 | 六款独立代码插件、中国色主题、目录分发与 IPC／实际应用问题回修 |
+| build 22 | `4d43672` | 无读取权限 metadata 插件独立开发回验与前序平台验收 |
 | build 21 | 本地 `plugins`，以本轮验收记录定位 | 插件基座、SDK／CLI、两款独立代码插件、组合工作台与恢复 |
 | build 20 | `ee9a0cf` | 目录 Cmd 手势、操作指南、菜单顺序与双栏移动方向 |
 | build 19 | `bf6dacf` | 十项文件操作与界面反馈、SMB 系统挂载 |

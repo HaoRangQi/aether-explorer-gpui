@@ -3,13 +3,14 @@
   "taskId": "2026-12-06-plugin-platform",
   "taskIntentRef": "docs/aegis/work/2026-12-06-plugin-platform/task-intent-draft.json",
   "baselineRefs": [
+    "DESIGN.md",
     "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md"
   ],
-  "scopeStatus": "首版后metadata公开开发回验和build22完成；按最新用户要求清除WindowsVM及过期编译文件，原生系统终验单独保留",
-  "compatStatus": "capabilities空集沿用公开合同；Core Store/任务/权限唯一owner不变；当前debug/release/MSVC和测试/check所需产物保留",
-  "retirementStatus": "误导授权/侧栏空态文案退役；失败Windowsrelease字节及残余移除；任务VM与daemon/cache退役，不自动重建",
+  "scopeStatus": "六官方SDK-only功能、中国色主题与真实开发回修已完成，macOS build23交付；Windows按用户决定全部暂缓",
+  "compatStatus": "API0.1/WIT/sidebar v1不变；ThemeRegistry沿Settings CAS，profiles可选引用+seed；Core Store/TransferManager唯一owner不变",
+  "retirementStatus": "两个硬编码官方安装按钮、传统8色静态组、失败目录旧安装缓存、发送前消耗序号和固定240dp初始列宽已退役；旧颜色偏好及基础浏览保留",
   "newRiskSignals": [
-    "macOS最新Accessibility permission_denied；Windowsrelease主程序/ZIP/GUI尚无通过证据，已按要求移除目标环境"
+    "外部AX/系统合成/picker权限依赖明确外化；没有本轮代码阻断问题。已有大文件Settings/app仅接线，长渲染块继续监控。"
   ],
   "decision": "continue"
 }

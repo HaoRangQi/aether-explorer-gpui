@@ -1,0 +1,64 @@
+[
+  {
+    "suite": "official",
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "testBinary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/official-11d6eca1e692fac0",
+    "environment": {
+      "AETHER_OFFICIAL_PLUGIN_DIR": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/Resources/Plugins"
+    },
+    "exitStatus": 0,
+    "log": "/tmp/aether-plugin-build23-bundled-official.log",
+    "summary": [
+      "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.59s"
+    ]
+  },
+  {
+    "suite": "recovery",
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "testBinary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/recovery-8609b9011f5d8462",
+    "environment": {
+      "AETHER_RECOVERY_PLUGIN_PACKAGE": "/tmp/aether-plugin-stream-recovery.aether-plugin"
+    },
+    "exitStatus": 0,
+    "log": "/tmp/aether-plugin-build23-bundled-recovery.log",
+    "summary": [
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s"
+    ]
+  },
+  {
+    "suite": "platform",
+    "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/platform-404354d4f9198607",
+    "arguments": [
+      "--ignored",
+      "--exact",
+      "metadata_only_component_runs_without_grants_but_cannot_read_selected_bytes"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "environment": {
+      "AETHER_METADATA_PLUGIN_PACKAGE": "/tmp/aether-plugin-selection-metadata.aether-plugin"
+    },
+    "exitStatus": 0,
+    "log": "/tmp/aether-plugin-build23-platform-independent.log",
+    "summary": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.38s"
+    ]
+  },
+  {
+    "suite": "official",
+    "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/official-11d6eca1e692fac0",
+    "arguments": [
+      "--ignored",
+      "--exact",
+      "text_analysis_counts_unicode_and_retains_per_file_errors"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "environment": {
+      "AETHER_OFFICIAL_PLUGIN_DIR": "/tmp/aether-official-cleanroom.92w1jT/packages"
+    },
+    "exitStatus": 0,
+    "log": "/tmp/aether-plugin-build23-official-independent.log",
+    "summary": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.27s"
+    ]
+  }
+]

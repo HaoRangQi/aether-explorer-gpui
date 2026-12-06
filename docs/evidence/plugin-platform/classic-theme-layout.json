@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 21553,
+  "fixture": "/tmp/aether-classic-theme-layout-final-green/interaction-1796528564984",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "english-light-900x600-palettes-fit-and-gradient-changes-real-background-pixels",
+    "english-dark-900x600-palettes-fit-and-gradient-changes-real-background-pixels"
+  ],
+  "error": null
+}

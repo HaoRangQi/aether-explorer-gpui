@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub mod catalog;
 pub mod ipc;
 pub mod package;
 

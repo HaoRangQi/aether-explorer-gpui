@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 39137,
+  "fixture": "/tmp/aether-theme-ui-profile-20261206-green/interaction-1796527791244",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "official-theme-installs-disabled-without-changing-appearance",
+    "theme-palette-applies-in-light-and-dark-with-user-overrides",
+    "theme-disable-and-uninstall-restore-original-accent",
+    "manual-base-palette-clears-theme-provider",
+    "independent-json-theme-installs-as-local-and-uses-the-same-lifecycle",
+    "saved-workbench-composes-theme-provider-and-restores-after-built-in-default",
+    "theme-provider-and-base-accent-persist-for-independent-restart"
+  ],
+  "error": null
+}

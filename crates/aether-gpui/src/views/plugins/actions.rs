@@ -24,6 +24,18 @@ impl Explorer {
     }
 
     pub(crate) fn install_plugin_bytes(&mut self, bytes: &[u8], cx: &mut Context<Self>) {
+        if serde_json::from_slice::<serde_json::Value>(bytes)
+            .is_ok_and(|value| value["contributes"].get("palettes").is_some())
+        {
+            match aether_core::theme_plugins::ThemePackage::parse(bytes) {
+                Ok(package) => self.change_theme_plugins(|r| r.install(package, false), cx),
+                Err(error) => {
+                    self.error = Some(crate::i18n::display_error(error));
+                    cx.notify();
+                }
+            }
+            return;
+        }
         match PluginPackage::parse(bytes) {
             Ok(package) => self.install_plugin_package(package, PluginCategory::Mine, cx),
             Err(error) => {

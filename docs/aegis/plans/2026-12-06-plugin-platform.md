@@ -145,15 +145,62 @@
 4. [x] Pass local workspace tests/Clippy/fmt, SDK/guest/packaging fixtures, macOS release/sign/helper/startup and Windows MSVC; wire equivalent native CI paths without claiming an unrun remote workflow.
 5. [x] Synchronize ADR/DESIGN/public docs, evidence and checkpoint; final index/bundle checks and local commit close the implementation handoff. No push.
 
+### 10. 独立组件处理输出拒绝后的恢复
+
+<spec-entry category="quality" keywords="plugins,ipc,recovery,public-sdk,regression" date="2026-12-06" source="crates/aether-plugin-host/src/main.rs:HostState::send；crates/aether-plugin-runtime/src/lib.rs:PluginProcess::send；docs/plugins/code-plugins.md">
+
+目标：插件发现表格批次、cell、frame 或进度参数不合法，处理本地 API 拒绝后，合法输出仍能到达真实应用。现有 `write_frame` 在写任何字节前校验／编码，但两个发送 owner 预先递增序号，可能将尚未发送的数据计入序列。此项先验证该因果链，不扩展 WIT、公开权限或存储合同。
+
+文件与边界：新增 `crates/aether-plugin-host/tests/fixtures/stream-recovery`（只依赖公共 SDK）和 `tests/recovery.rs`；修复仅落在 `HostState::send` 与 `PluginProcess::send` 的序号提交时机。复用既有 GPUI metadata 场景框架增加独立恢复场景；更新 API 说明和交付证据。两个生产 owner 当前均少于 800 行，发送块短且各自持有一个方向的序列；原地修复，不新增发送平台或 fallback。
+
+1. [x] 新组件分别提交 129 行、超长 cell、超过 1 MiB frame 和不合法 progress，处理拒绝后发布合法完整表；从仓库外复制的公共 SDK 工程构建并经 CLI 校验、打包。
+2. [x] `AETHER_RECOVERY_PLUGIN_PACKAGE=... cargo test -p aether-plugin-host --test recovery --locked -- --include-ignored` 记录真实 RED；既有 runtime 握手测试补充被拒绝请求后下一帧仍连续的反例并记录 RED。
+3. [x] 两个发送函数先计算下一序号，只有 `write_frame` 成功才提交；保留真正传输失败的原错误。退役“编码／校验失败也消耗序号”的旧路径。
+4. [x] 定向 host／runtime／protocol tests、Clippy／fmt；真实 GPUI 场景安装／运行／查看结果／卸载组件。复用既有 636 项和 13 场景有效证据。用户最新限定本轮专心 macOS，Windows 构建／打包／验收全部暂缓，不作为本轮完成门槛。
+5. [x] 刷新 macOS build 23，验证包内 helper、签名和隔离启动；保留目标环境依赖；收取最新 Cargo 产物图后精确清理旧文件，文档 gate／Aegis bundle／check 后本地中文提交。
+
+验证级别为 strict TDD，架构对齐需复核生产方／消费方和拒绝前后 wire 序列。真实 I/O 失败可能已写入部分帧，仍必须结束该连接；本修复不为损坏的传输承诺重试。macOS 外部 AX／系统合成／picker 目前为 Accessibility `permission_denied`；Windows 全部验收按用户最新决定暂缓。
+
+</spec-entry>
+
+### 11. 六款官方功能包与清单驱动目录
+
+<spec-entry category="arch" keywords="plugins,official-packages,catalog,macos,composition" date="2026-12-06" source="用户纠偏官方功能包数量；2026-12-06-plugin-platform-design.md 官方功能包交付补齐">
+
+- 职责：root 独占 protocol catalog、构建／macOS 包、GPUI 官方目录／实际应用验收；两个独立执行者各拥有两个新增 SDK-only guest。公开 WIT、权限、Core Store／TransferManager 不变。不运行 Windows 验收。
+- Plan-time complexity：现有 `runtime.rs` 约 550 行，目录解析新增 protocol 独立 owner，GPUI 只消费后台加载的元数据；移除两个硬编码包的循环。四款算法各自独立工程，不把算法加进 GPUI 或 Core。
+- [x] `selection-report`／`text-analysis`／`file-compare`／`archive-preview`：先覆盖空、边界、Unicode、限额、真实算法和 typed 错误的 RED，再实现、test／Clippy／Component 构建。
+- [x] protocol `catalog` 先 RED 覆盖真实清单、不安全文件名、重复 ID／文件名、schema 和预算；解析复用现有 manifest 验证，不建立第二套信任模型。
+- [x] `plugins/official.json` 作为明确构建输入，`scripts/build-plugins.py` 构建六款后生成目录，macOS 包精确复制；Python fixture 覆盖缺包／重复／输出排除；GPUI 后台加载并显示名称／说明／权限，保留管理恢复。
+- [x] root 运行六款真实 host 集成和实际 GPUI 官方安装／运行／默认预览／停用／卸载路径，并实看画面；独立新功能仓库外构建。修开发使用中暴露的框架问题，不用宿主私有捷径。
+- [x] 统一 macOS build 23、包内 helper、签名／归档／隔离启动、文档／ADR／基线、最新产物清理和精确本地提交。原 IPC 恢复38tests/5markers和独立限定审查证据继续适用，变更后仅补受影响回归。
+
+备选只增加菜单调用原核心函数会保留算法耦合，拒绝；新增任意脚本／UI注入会增加无需求权限面，拒绝。采用既有公共命令／预览／表格承载六款独立算法，并以数据目录退役 Rust 中的官方包白名单。
+
+</spec-entry>
+
+### 12. 中国色声明式主题包与组合恢复
+
+<spec-entry category="arch" keywords="plugins,themes,chinese-colors,settings,workbench" date="2026-12-06" source="用户要求扩展中国色主题作为插件；设计稿中国色主题插件">
+
+- Core owner：独立 `theme_plugins.rs`、Settings 注册与验证／导入来源、WorkbenchProfile 可选主题引用及颜色快照；官方 `plugins/themes/chinese-colors.json` 和公开开发指南。先解析／有界／来源／启停／升级／持久化／方案反例 RED，再实现并跑相关旧合同。
+- GPUI owner：新增 `views/plugins/themes.rs` 提供安装／选择／启停／卸载，本地 JSON 与官方包共用解析器；外观页显示已启用主题的色板，`apply_theme` 使用有效 seed，手动强调色解除主题。去掉外观页硬编码传统八色组，保留已有基础 seed 数值兼容。
+- 分发 owner：主题 JSON 从公开数据文件随 macOS 包带入，开发模式使用同一数据。六代码包 catalog 与静态主题保持各自已验证 schema，不创建任意文件扫描入口。
+- 验证：Core strict TDD 和原 Settings／方案／Store 回归；真实 GPUI 安装、浅深应用、细节覆盖保留、停用／卸载恢复、官方与本地来源、跨进程重启；公开 JSON 独立开发复验。最终统一 build 23、签名／helper／归档与当前产物清理。
+
+ArchitectureReviewRequired: yes。兼容的可选 profile 字段不携带包、权限或当前导航；静态主题不启动 helper；Settings 沿用已有 CAS，没有新数据库表或来源旁路。
+
+</spec-entry>
+
 ## 执行收敛与外部验收
 
 首批插件都是只读计算，公开 API 没有发布插件任意持久数据或写操作；因此不预建通用 scoped-data/migration 平台。已有 Settings、代码包版本和授权、方案由对应 Store 表持有，包升级保留一个已知前版本。表格以有界增量行输出，筛选／排序由宿主处理；没有为 10,000 行使用场景再增加双向分页状态机。这些选择已体现在 API 0.1 和架构基线。
 
 | 状态 | 验收与继续条件 |
 | --- | --- |
-| 已完成 | 完整平台、SDK／CLI、两款真实 guest、独立开发回修、13 项实际 GPUI 场景、跨进程恢复、macOS build 21 release／签名／包内 helper／启动，详见[最终证据](../../evidence/plugin-platform.md)。 |
-| 待目标环境 | Windows 原生 PowerShell 9 项、release ZIP 与桌面使用；条件是可用的 Windows runner／桌面会话，按[Windows 记录](../../evidence/plugin-platform-windows.md)执行。 |
-| 待解锁桌面 | macOS 外部 AX、系统合成观察与真实文件选择器；fresh Orca 仍报 screen_locked，已有应用自有渲染不代替该项。 |
+| 已完成 | 完整平台、SDK／CLI、六款真实 guest、中国色 32 色主题、独立开发回修、实际 GPUI 生命周期与跨进程恢复、macOS build 23 release／签名／12 项包内 helper 测试／启动，660 项 workspace、39 项新 guest 和最新产物清理；详见[最终证据](../../evidence/plugin-platform.md)。 |
+| 用户暂缓 | Windows 全部构建／打包／验收。本轮不重建已移除的 VM；前序原生 PowerShell 17 项与 Rust 78 项证据保留，未完成 release ZIP／桌面场景见[Windows 记录](../../evidence/plugin-platform-windows.md)。 |
+| 待系统权限恢复 | macOS 外部 AX、系统合成观察与真实文件选择器；build 23 fresh Orca 返回 Accessibility permission_denied，已有应用自有渲染不代替该项。 |
 | 发行阶段 | Developer ID／notarization；本轮提供的是经 ad-hoc 验证的本地开发包。 |
 
 ## Retirement

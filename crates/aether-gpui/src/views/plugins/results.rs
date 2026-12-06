@@ -75,10 +75,31 @@ impl Explorer {
 
     pub(crate) fn render_plugin_results(
         &mut self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         self.consume_plugin_events(cx);
+        let horizontal = window
+            .use_keyed_state("plugin-table-horizontal-scroll", cx, |_, _| {
+                ScrollHandle::new()
+            })
+            .read(cx)
+            .clone();
+        if self.plugin_workbench.widths.is_empty()
+            && let Some(table) = &self.plugin_workbench.table
+        {
+            let scale = f32::from(crate::theme::text_size(14.)) / 14.;
+            let available = f32::from(window.viewport_size().width)
+                - if self.sidebar_visible {
+                    216. + 12. * scale
+                } else {
+                    0.
+                }
+                - 64. * scale;
+            let width = (available / table.columns.len().max(1) as f32).clamp(140., 280.);
+            self.plugin_workbench.widths = vec![width; table.columns.len()];
+            horizontal.set_offset(point(px(0.), px(0.)));
+        }
         let task = self
             .plugin_workbench
             .task
@@ -228,6 +249,7 @@ impl Explorer {
                         .gap_1()
                         .child(
                             MaterialButton::new(("plugin-sort", index))
+                                .accessibility_label(column.title.clone())
                                 .variant(ButtonVariant::Text)
                                 .min_w_0()
                                 .flex_1()
@@ -324,6 +346,7 @@ impl Explorer {
                         .min_h_0()
                         .min_w_0()
                         .overflow_x_scroll()
+                        .track_scroll(&horizontal)
                         .child(
                             div()
                                 .w(px(width))
@@ -353,6 +376,7 @@ impl Explorer {
                                 ),
                         ),
                 )
+                .child(Scrollbar::horizontal(&horizontal).id("plugin-horizontal-scrollbar"))
                 .child(Scrollbar::vertical(&self.plugin_workbench.scroll).viewport_from_layout());
         } else if self.plugin_workbench.task.is_none() {
             content=content.child(div().py_4().text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("先在文件列表中选择文件，再运行命令。每项任务都可从统一任务面板停止。", "Select files in the browser, then run a command. Stop running work from the shared task panel.")));
@@ -388,6 +412,9 @@ impl Explorer {
                     .text_size(px(13.))
                     .truncate()
                     .child(text.clone())
+                    .map(|cell| {
+                        crate::ui_test::probe(format!("plugin-cell:{index}:{column}"), cell)
+                    })
             }))
             .on_mouse_down(
                 MouseButton::Left,

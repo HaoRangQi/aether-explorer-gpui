@@ -71,7 +71,7 @@ impl HostState {
     }
 
     fn send(&mut self, event: PluginEvent) -> anyhow::Result<()> {
-        self.outgoing_sequence = self
+        let outgoing_sequence = self
             .outgoing_sequence
             .checked_add(1)
             .ok_or_else(|| anyhow::anyhow!("plugin IPC sequence exhausted"))?;
@@ -81,10 +81,11 @@ impl HostState {
                 protocol_version: aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION,
                 instance_id: self.instance_id.clone(),
                 epoch: self.epoch,
-                sequence: self.outgoing_sequence,
+                sequence: outgoing_sequence,
                 message: IpcMessage::Plugin(event),
             },
         )?;
+        self.outgoing_sequence = outgoing_sequence;
         Ok(())
     }
 

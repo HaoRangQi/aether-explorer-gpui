@@ -59,6 +59,7 @@ const FIELDS: &[&str] = &[
     "listCheckboxes",
     "contextMenuExtensions",
     "plugins",
+    "themePlugins",
     "terminalApp",
     "terminalOptions",
     "shortcutOverrides",
@@ -146,7 +147,7 @@ impl Default for Settings {
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
             "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180},"listCheckboxes":true,"enablePermanentDelete":false,
-            "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
+            "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"themePlugins":{"packages":[],"active":null},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
             "terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
             "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"language":"zh",
             "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
@@ -219,6 +220,12 @@ impl Settings {
         let mut next = self.clone();
         next.values.insert(key.into(), value);
         next.validate()?;
+        if key == "accentColor" {
+            let mut themes = crate::theme_plugins::ThemeRegistry::from_settings(&next);
+            themes.clear();
+            next.values
+                .insert("themePlugins".into(), serde_json::to_value(themes)?);
+        }
         *self = next;
         Ok(())
     }
@@ -279,6 +286,12 @@ impl Settings {
                 .map_err(|error| invalid(format!("Invalid plugins settings: {error}")))?;
             registry.validate()?;
         }
+        if let Some(value) = self.values.get("themePlugins") {
+            let registry: crate::theme_plugins::ThemeRegistry =
+                serde_json::from_value(value.clone())
+                    .map_err(|error| invalid(format!("Invalid themePlugins settings: {error}")))?;
+            registry.validate()?;
+        }
         Ok(())
     }
     pub fn from_legacy(value: &Value) -> Result<(Self, Vec<String>)> {
@@ -322,6 +335,22 @@ impl Settings {
                 clean = json!(n.clamp(*min, *max));
             }
             result.values.insert(key.clone(), clean);
+        }
+        if let Some(value) = result.values.get_mut("themePlugins") {
+            let mut registry: crate::theme_plugins::ThemeRegistry =
+                serde_json::from_value(value.clone())
+                    .map_err(|error| invalid(format!("Invalid themePlugins settings: {error}")))?;
+            let claimed_bundled = registry.packages.iter().any(|installed| installed.bundled);
+            for installed in &mut registry.packages {
+                installed.bundled = false;
+            }
+            *value = serde_json::to_value(registry)?;
+            if claimed_bundled {
+                warnings.push(import_warning(
+                    "settings.theme_source_ignored",
+                    "Imported theme source is local; bundled authority belongs to the host",
+                ));
+            }
         }
         for key in ["gridWidth", "gridHeight"] {
             if !object.contains_key(key)
@@ -516,7 +545,7 @@ pub(crate) fn preference_path(value: &str) -> Option<std::path::PathBuf> {
 fn invalid(detail: impl Into<String>) -> AppError {
     AppError::new(AppErrorKind::InvalidPath, detail)
 }
-fn valid_color(value: &str) -> bool {
+pub(crate) fn valid_color(value: &str) -> bool {
     value.starts_with('#')
         && matches!(value.len(), 7 | 9)
         && value[1..].bytes().all(|c| c.is_ascii_hexdigit())

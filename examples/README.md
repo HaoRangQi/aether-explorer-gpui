@@ -1,11 +1,19 @@
 # 独立代码插件示例
 
-两个示例只依赖公开 [`aether-plugin-sdk`](../sdk/aether-plugin-sdk/Cargo.toml) 与各自算法/解析库，不引用应用内部 crate；每个目录有独立 Cargo workspace、`Cargo.lock`、清单和测试。
+六个示例只依赖公开 [`aether-plugin-sdk`](../sdk/aether-plugin-sdk/Cargo.toml) 与各自算法/解析库，不引用应用内部 crate；每个目录有独立 Cargo workspace、`Cargo.lock`、清单和测试。它们也是应用随附的官方功能包源码。
 
 | 示例 | 命令 / 预览 | 实际算法与限制 |
 | --- | --- | --- |
 | [plugin-checksum](plugin-checksum/README.md) | 多文件 SHA-256 | 64 KiB 流式读取，逐文件状态，失败继续、取消整体结束，分批发布结果。 |
 | [plugin-data-preview](plugin-data-preview/README.md) | CSV/JSON 数据表 | CSV quoting/newline、JSON 数组/对象，至多 10000 行，输入/列/字段/结果均有预算。 |
+| [plugin-selection-report](plugin-selection-report/README.md) | 选区报告 | 无文件内容读取权限，逐文件和总计显示数量、已知大小与未知大小数。 |
+| [plugin-text-analysis](plugin-text-analysis/README.md) | 文本统计／文本预览 | UTF-8 Unicode 字符、单词、行、LF／CRLF；每文件 32 MiB。 |
+| [plugin-file-compare](plugin-file-compare/README.md) | 比较两文件 | 流式逐字节比较、首差异的零基偏移、实际大小；每文件 128 MiB。 |
+| [plugin-archive-preview](plugin-archive-preview/README.md) | ZIP 目录／预览 | 只读 central metadata、不解压，保留重复名称；32 MiB／10000 项。 |
+
+`plugins/official.json` 明确列出构建输入，`python3 scripts/build-plugins.py` 构建并校验六款 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和 macOS 分发使用。目录不扫描历史包，也不授予权限。
+
+静态主题使用公开 JSON，无需 Rust 或 Component；[中国色包](../plugins/themes/chinese-colors.json)提供 32 种命名配色，开发方式见[主题插件指南](../docs/plugins/theme-plugins.md)。
 
 先阅读[开发快速开始](../docs/plugins/README.md)与[API 0.1 参考](../docs/plugins/code-plugins.md)。API 为 experimental，使用同版本 SDK、工具与宿主。
 

@@ -1,0 +1,58 @@
+{
+  "checkedAt": "2026-12-06T10:23:49.574026+08:00",
+  "candidate": "4d43672 + transactional IPC sequence correction",
+  "platform": "macOS arm64; Windows verification deferred by user",
+  "publicSdkOnly": true,
+  "plugin": {
+    "id": "cleanroom.stream-recovery",
+    "version": "0.1.0",
+    "capabilities": [],
+    "commands": [
+      "rows",
+      "cell",
+      "frame",
+      "progress"
+    ],
+    "packageBytes": 31835,
+    "externalProject": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-stream-cleanroom.gq9cwudv",
+    "releaseComponentBuildSeconds": 14.02
+  },
+  "red": {
+    "passed": false,
+    "realComponentFailures": 4,
+    "realComponentSeconds": 3.39,
+    "symptom": "out-of-order plugin event after correcting locally rejected output",
+    "supervisorExpectedSequenceAfterRejectedRequest": 1,
+    "supervisorActualSequenceBeforeFix": 2,
+    "realComponentOutput": "running 4 tests\ntest rejected_row_count_can_be_rebatched ... FAILED\ntest rejected_progress_can_be_corrected ... FAILED\ntest rejected_cell_can_be_shortened ... FAILED\ntest rejected_frame_can_be_split ... FAILED\n\nfailures:\n\n---- rejected_row_count_can_be_rebatched stdout ----\n\nthread 'rejected_row_count_can_be_rebatched' (137754902) panicked at crates/aether-plugin-host/tests/recovery.rs:32:72:\ncalled `Result::unwrap()` on an `Err` value: AppError { kind: Internal, detail: \"Plugin host: plugin host sent an invalid event: out-of-order plugin event\", location: None, code: \"Internal\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- rejected_progress_can_be_corrected stdout ----\n\nthread 'rejected_progress_can_be_corrected' (137754901) panicked at crates/aether-plugin-host/tests/recovery.rs:32:72:\ncalled `Result::unwrap()` on an `Err` value: AppError { kind: Internal, detail: \"Plugin host: plugin host sent an invalid event: out-of-order plugin event\", location: None, code: \"Internal\" }\n\n---- rejected_cell_can_be_shortened stdout ----\n\nthread 'rejected_cell_can_be_shortened' (137754899) panicked at crates/aether-plugin-host/tests/recovery.rs:32:72:\ncalled `Result::unwrap()` on an `Err` value: AppError { kind: Internal, detail: \"Plugin host: plugin host sent an invalid event: out-of-order plugin event\", location: None, code: \"Internal\" }\n\n---- rejected_frame_can_be_split stdout ----\n\nthread 'rejected_frame_can_be_split' (137754900) panicked at crates/aether-plugin-host/tests/recovery.rs:32:72:\ncalled `Result::unwrap()` on an `Err` value: AppError { kind: Internal, detail: \"Plugin host: plugin host sent an invalid event: out-of-order plugin event\", location: None, code: \"Internal\" }\n\n\nfailures:\n    rejected_cell_can_be_shortened\n    rejected_frame_can_be_split\n    rejected_progress_can_be_corrected\n    rejected_row_count_can_be_rebatched\n\ntest result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.39s"
+  },
+  "repair": {
+    "owners": [
+      "HostState::send",
+      "PluginProcess::send"
+    ],
+    "behavior": "Commit outgoing sequence only after write_frame succeeds. Pre-transport validation and encoding errors do not consume a sequence. Actual transport errors still end the connection.",
+    "publicWireOrPermissionChanges": false
+  },
+  "green": {
+    "passed": 38,
+    "failed": 0,
+    "ignored": 0,
+    "suitesIncludingEmptyDocTests": 13,
+    "command": "AETHER_RECOVERY_PLUGIN_PACKAGE=... AETHER_METADATA_PLUGIN_PACKAGE=... cargo test -p aether-plugin-host -p aether-plugin-runtime -p aether-plugin-protocol --offline --locked -- --include-ignored",
+    "scope": [
+      "real checksum guest",
+      "package install/update/rollback/tamper/uninstall",
+      "metadata no-grant and denied read",
+      "four output rejection recovery guests with contiguous 129-row results",
+      "manifest/package/IPC contract",
+      "supervisor rejected request and oversized frame sequence",
+      "broker identity",
+      "eleven cancellation/revocation/GC lifecycle cases"
+    ]
+  },
+  "notCovered": [
+    "external accessibility/system-composed screenshots/native picker permission gate",
+    "Windows verification deferred by user"
+  ]
+}

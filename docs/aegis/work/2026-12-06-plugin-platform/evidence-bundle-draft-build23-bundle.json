@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build23-bundle",
+  "type": "signed-release",
+  "source": "docs/evidence/plugin-platform/build23-bundled-tests.json",
+  "summary": "build23默认features arm64 release，deep strict/ad-hoc与helper JIT读回通过，六包+32色资源精确归档；包内helper真实official6+recovery4通过；隔离profile首帧/独立进程重启/DB integrity/schema6通过。AX fresh permission_denied，不计系统合成/picker。",
+  "verifier": "root执行scripts/build-app.sh及包清单/签名/真实helper/实际进程检查"
+}

@@ -129,25 +129,24 @@ impl Explorer {
                     "Previews use the current display mode and keep your color overrides.",
                 )),
         );
-        for (start, title, english_title) in [
-            (0, "经典配色", "Classic palettes"),
-            (8, "中国传统色", "Traditional Chinese colors"),
-        ] {
-            content = content.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_3()
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(color(ColorRole::ON_SURFACE))
-                            .child(self.t(title, english_title)),
-                    )
-                    .child(div().flex().flex_wrap().gap_3().children(
-                        theme::PALETTES.iter().enumerate().skip(start).take(8).map(
-                            |(index, (name, seed))| {
+        content = content.child(
+            div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(
+                    div()
+                        .text_size(px(13.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(color(ColorRole::ON_SURFACE))
+                        .child(self.t("经典配色", "Classic palettes")),
+                )
+                .child(
+                    div().flex().flex_wrap().gap_3().children(
+                        theme::PALETTES
+                            .iter()
+                            .enumerate()
+                            .map(|(index, (name, seed))| {
                                 let seed = *seed;
                                 let selected = active_seed == seed;
                                 MaterialButton::new(("legacy-palette", index))
@@ -204,12 +203,13 @@ impl Explorer {
                                     .map(|button| {
                                         crate::ui_test::probe(("legacy-palette", index), button)
                                     })
-                            },
-                        ),
-                    )),
-            );
-        }
-        content.into_any_element()
+                            }),
+                    ),
+                ),
+        );
+        content
+            .child(self.render_theme_palette_settings(cx))
+            .into_any_element()
     }
 
     pub(super) fn render_language_settings(&self, cx: &mut Context<Self>) -> AnyElement {

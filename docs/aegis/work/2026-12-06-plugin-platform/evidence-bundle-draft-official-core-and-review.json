@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "official-core-and-review",
+  "type": "tests",
+  "source": "/tmp/aether-official-gpui-green.jsonl",
+  "summary": "六包真实host6与SDK-only cleanroom1通过；Core主题及方案72通过；GPUI243通过，含目录重载失败缓存反例。最终UI、签名和最新候选回归继续推进。",
+  "verifier": "root读取实际log、JSON报告和当前源码"
+}

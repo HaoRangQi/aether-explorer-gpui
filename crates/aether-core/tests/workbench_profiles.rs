@@ -16,6 +16,7 @@ fn profile() -> WorkbenchProfile {
             json!({"mode":"dark", "fontSize":18,"showPreviewPanel":true}),
         )
         .unwrap(),
+        theme: None,
         sidebar: Some("example.layout".into()),
         sidebar_layout: None,
         command_order: vec!["example.checksum:check".into()],

@@ -49,3 +49,27 @@
 - Source: docs/evidence/plugin-platform/windows-native-tests.json;docs/evidence/plugin-platform/windows-vm-cleanup.json;docs/evidence/plugin-platform/artifact-cleanup.json
 - Summary: Windows原生PS17/Rust78通过，VC++runtime修复后真实guest6项定向复验通过；用户要求移除x86-64 TCG验收环境已完成。target删除5124旧文件，当前8777文件和7629目录不变，可用约35.8GiB。Windowsrelease主程序/ZIP/GUI及macOS外部AX/系统合成/picker仍待目标环境。
 - Verifier: root读取原生逐suite结果；QMP/CLI移除并核对进程、占用及文件；Cargo最新成功图dry-run审阅，精确文件identity与目录集合复核
+
+## EvidenceBundleDraft
+
+- Artifact key: official-core-and-review
+- Type: tests
+- Source: /tmp/aether-official-gpui-green.jsonl
+- Summary: 六包真实host6与SDK-only cleanroom1通过；Core主题及方案72通过；GPUI243通过，含目录重载失败缓存反例。最终UI、签名和最新候选回归继续推进。
+- Verifier: root读取实际log、JSON报告和当前源码
+
+## EvidenceBundleDraft
+
+- Artifact key: build23-bundle
+- Type: signed-release
+- Source: docs/evidence/plugin-platform/build23-bundled-tests.json
+- Summary: build23默认features arm64 release，deep strict/ad-hoc与helper JIT读回通过，六包+32色资源精确归档；包内helper真实official6+recovery4通过；隔离profile首帧/独立进程重启/DB integrity/schema6通过。AX fresh permission_denied，不计系统合成/picker。
+- Verifier: root执行scripts/build-app.sh及包清单/签名/真实helper/实际进程检查
+
+## EvidenceBundleDraft
+
+- Artifact key: official-final-ui-and-cleanup
+- Type: real-app-and-cleanup
+- Source: docs/evidence/plugin-platform/official-ui.json
+- Summary: 六官方功能完整4流程通过，含比较末列首屏和8列文本横向滚动；主题7+独立重启1、经典窄窗浅深2通过并实看。workspace660/0/15、guest39、包内真实12通过，Clippy/fmt/Python19通过。最终四图保护5644文件、5886目录，精确删除11773过期文件，target24.407→14.186GiB。
+- Verifier: root运行实际窗口/签名helper，检查render与日志；清理锁/图/identity/lsof前后重验

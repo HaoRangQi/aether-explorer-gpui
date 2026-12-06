@@ -88,7 +88,7 @@ pub(super) async fn run(
             }
             cards.push(card);
         }
-        for index in [0usize, 4, 8, 12] {
+        for index in (0..theme::PALETTES.len()).step_by(4) {
             category_settings::reveal_setting(handle, 0, ("legacy-palette", index), cx)?;
             polish::frames(handle, cx, 10).await?;
             polish::capture(handle, &format!("theme-en-{mode}-900-palettes-{index}"), cx)?;

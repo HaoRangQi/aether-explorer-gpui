@@ -16,10 +16,16 @@ pub(super) async fn idle(
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    wait(handle, entity, cx, "plugin install/grant", |this| {
-        !this.plugin_workbench.busy
-    })
-    .await
+    // 冷启动激活允许 30 秒；不要用普通控件的 6 秒等待提前判失败。
+    let deadline = Instant::now() + Duration::from_secs(40);
+    while inspect(handle, entity, cx, |this, _, _| this.plugin_workbench.busy)? {
+        ensure!(Instant::now() < deadline, "plugin install/grant timed out");
+        cx.background_executor()
+            .timer(Duration::from_millis(40))
+            .await;
+        draw(handle, cx)?;
+    }
+    draw(handle, cx)
 }
 
 pub(super) async fn result(

@@ -665,8 +665,7 @@ impl Explorer {
         );
     }
     pub fn apply_theme(&mut self, cx: &mut Context<Self>) {
-        self.seed =
-            theme::parse_hex(self.settings.string("accentColor")).unwrap_or(theme::DEFAULT_SEED);
+        self.seed = theme::seed(&self.settings);
         self.language = crate::i18n::apply_settings(
             &self.settings,
             &workspace::preferred_languages()
@@ -712,7 +711,7 @@ impl Explorer {
             return;
         }
         match key {
-            "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" => {
+            "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "themePlugins" => {
                 self.apply_theme(cx)
             }
             key if key.starts_with("color") => self.apply_theme(cx),

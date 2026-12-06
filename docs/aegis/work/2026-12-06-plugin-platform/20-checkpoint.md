@@ -164,3 +164,48 @@
 - New risk signals:
 - macOS最新Accessibility permission_denied；Windowsrelease主程序/ZIP/GUI尚无通过证据，已按要求移除目标环境
 - Advisory decision: continue
+
+## Checkpoint Update
+
+- Current todo: 补齐六官方代码包与中国色主题，最终macOS build23
+- Active slice: GPUI官方功能/主题安装应用重启路径及独立review
+- Completed todos:
+- 四新guest39tests及release；catalog3/Python4；六真实host+外部cleanroom；Core主题和方案72tests
+- Evidence refs:
+- /tmp/aether-official-cleanroom.92w1jT/evidence.json
+- Blocked on: macOS外部AX/系统合成/picker最近Accessibility permission_denied；Windows按用户决定全部暂缓
+- Next step: 真实3个GPUI场景和主题布局检查；修发现的问题，release签名包/包内helper/归档/隔离启动，再清理旧产物与本地提交
+
+## Checkpoint Update
+
+- Current todo: 完成六官方包、中国色主题、IPC恢复的最终macOS候选与交付
+- Active slice: 主题7场景和独立进程重启GREEN；release链接与workspace回归
+- Completed todos:
+- 独立cleanroom/六host/Core72/GPUI243/最终Clippy通过；中国色浅深/本地包/工作台组合与独立重启通过
+- Evidence refs:
+- /tmp/aether-plugin-themes-green.json
+- /tmp/aether-plugin-themes-reload.json
+- /tmp/aether-plugin-final-clippy-v2.jsonl
+- Blocked on: 外部AX/系统合成/picker最新permission_denied；Windows按用户决定全部暂缓
+- Next step: 收workspace tests与现build23，独占重跑official，包签名/helper/归档/重启看效果；当前graphs精确清理后文档gate与本地提交
+
+## Checkpoint Update
+
+- Current todo: build23功能、独立开发回修、macOS本机验收与精确清理完成；最终索引和本地提交
+- Active slice: 最终文档与本地plugins提交
+- Completed todos:
+- 六代码包/中国色32色/IPC恢复；workspace660、guest39、包内12、真实UI官方4+主题7+重启1+经典窄窗2；最终Clippy/fmt/Python19和签名归档启动通过；删除11773旧文件释放10.221GiB
+- Evidence refs:
+- docs/evidence/plugin-platform.md
+- docs/evidence/plugin-platform/artifact-cleanup-build23.json
+- Blocked on: macOS外部AX/系统合成/真实picker fresh Accessibility permission_denied；Windows全验收按用户决定暂缓，不作为本轮门槛
+- Next step: 精确stage，docs gate、bundle/check和staged diff通过后中文本地commit；保留build23隔离预览，不push/merge
+
+## DriftCheckDraft
+
+- Scope status: 六官方SDK-only功能、中国色主题与真实开发回修已完成，macOS build23交付；Windows按用户决定全部暂缓
+- Compatibility status: API0.1/WIT/sidebar v1不变；ThemeRegistry沿Settings CAS，profiles可选引用+seed；Core Store/TransferManager唯一owner不变
+- Retirement status: 两个硬编码官方安装按钮、传统8色静态组、失败目录旧安装缓存、发送前消耗序号和固定240dp初始列宽已退役；旧颜色偏好及基础浏览保留
+- New risk signals:
+- 外部AX/系统合成/picker权限依赖明确外化；没有本轮代码阻断问题。已有大文件Settings/app仅接线，长渲染块继续监控。
+- Advisory decision: continue

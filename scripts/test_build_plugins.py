@@ -1,0 +1,65 @@
+"""官方插件清单与分发输入合同。"""
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+spec = importlib.util.spec_from_file_location("build_plugins", Path(__file__).with_name("build-plugins.py"))
+build_plugins = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build_plugins)
+
+
+class OfficialPluginInputs(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="aether-plugin-build-inputs-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / "plugins").mkdir()
+        self.catalog = {"schemaVersion": 1, "packages": [{"project": "plugin-report", "file": "report.aether-plugin"}]}
+        project = self.root / "examples/plugin-report"
+        project.mkdir(parents=True)
+        (project / "Cargo.toml").write_text('[package]\nname="report-component"\nversion="0.1.0"\n', encoding="utf-8")
+        (project / "aether-plugin.json").write_text(json.dumps({"id": "example.report", "version": "0.1.0"}), encoding="utf-8")
+
+    def load(self):
+        (self.root / "plugins/official.json").write_text(json.dumps(self.catalog), encoding="utf-8")
+        return build_plugins.load_projects(self.root)
+
+    def test_component_artifact_name_comes_from_cargo_package_not_directory(self):
+        projects = self.load()
+        self.assertEqual(projects[0]["component"], "report_component.wasm")
+        self.assertEqual(projects[0]["file"], "report.aether-plugin")
+
+    def test_missing_manifest_and_unsafe_paths_fail_before_building(self):
+        for project in ["../report", "/report", "plugin/missing", "missing"]:
+            self.catalog["packages"][0]["project"] = project
+            with self.assertRaises(ValueError):
+                self.load()
+        self.catalog["packages"][0]["project"] = "plugin-report"
+        for name in ["../report.aether-plugin", "report.zip", ".aether-plugin", "C:report.aether-plugin"]:
+            self.catalog["packages"][0]["file"] = name
+            with self.assertRaises(ValueError):
+                self.load()
+
+    def test_duplicate_package_id_or_filename_is_rejected(self):
+        self.catalog["packages"].append(dict(self.catalog["packages"][0]))
+        with self.assertRaises(ValueError):
+            self.load()
+
+    def test_output_catalog_is_generated_only_from_explicit_current_inputs(self):
+        projects = self.load()
+        output = self.root / "plugins/code"
+        output.mkdir()
+        (output / "stale.aether-plugin").write_bytes(b"stale")
+        with self.assertRaises(ValueError):
+            build_plugins.write_catalog(projects, output)
+        (output / "report.aether-plugin").write_bytes(b"current")
+        build_plugins.write_catalog(projects, output)
+        catalog = json.loads((output / "catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual([item["file"] for item in catalog["packages"]], ["report.aether-plugin"])
+        self.assertEqual(catalog["packages"][0]["manifest"]["id"], "example.report")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -208,7 +208,7 @@ fn palette_update(
     palettes.retain(|palette| palette["name"] != name);
     palettes.insert(
         0,
-        json!({"id":id,"name":name,"accentColor":settings.string("accentColor"),"colors":colors}),
+        json!({"id":id,"name":name,"accentColor":format!("#{:06X}",theme::seed(settings)),"colors":colors}),
     );
     if palettes.len() > 24 {
         return Err("最多保存 24 套配色，请先删除一套。");

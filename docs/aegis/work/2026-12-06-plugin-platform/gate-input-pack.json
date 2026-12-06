@@ -1,17 +1,21 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "baselineRefs": [
+    "DESIGN.md",
     "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md"
   ],
   "impactStatement": "docs/aegis/work/2026-12-06-plugin-platform/impact-statement-draft.json",
   "compatPlan": "保留现有sidebar schema v1导入数据、origin/provenance和按ID覆盖语义；原设置与profile升级需可恢复；仅加核心入口/管理恢复能力所必需者留在基座。",
-  "retirementPlan": "误导授权/侧栏空态文案退役；失败Windowsrelease字节及残余移除；任务VM与daemon/cache退役，不自动重建",
+  "retirementPlan": "两个硬编码官方安装按钮、传统8色静态组、失败目录旧安装缓存、发送前消耗序号和固定240dp初始列宽已退役；旧颜色偏好及基础浏览保留",
   "evidenceBundle": [
     "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-artifact-cleanup.json",
+    "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-build23-bundle.json",
     "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-core-review-repairs.json",
     "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-final-build-and-package.json",
     "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-gpui-plugin-lifecycle.json",
     "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-metadata-no-grants.json",
-    "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-native-tests-and-cleanup.json"
+    "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-native-tests-and-cleanup.json",
+    "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-official-core-and-review.json",
+    "docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-official-final-ui-and-cleanup.json"
   ]
 }

@@ -14,6 +14,7 @@ pub mod remote;
 pub mod secrets;
 pub mod settings;
 pub mod storage;
+pub mod theme_plugins;
 pub mod transfer;
 pub mod workbench;
 

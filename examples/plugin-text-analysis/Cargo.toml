@@ -1,0 +1,19 @@
+[package]
+name = "aether-plugin-text-analysis"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../sdk/aether-plugin-sdk" }
+
+[dev-dependencies]
+serde_json = "=1.0.154"
+
+[package.metadata.component]
+package = "aether:plugin-text-analysis"
+
+[workspace]

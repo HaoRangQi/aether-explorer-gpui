@@ -61,8 +61,8 @@ impl Explorer {
                                     format!(
                                         "{} {}",
                                         this.t(
-                                            "缺少积木，已使用内置默认：",
-                                            "Missing blocks; using built-in defaults:"
+                                            "积木不可用，已恢复保存的配色或内置布局：",
+                                            "Unavailable blocks; restored saved colors or built-in layout:"
                                         ),
                                         applied.missing_plugins.join(", ")
                                     ),

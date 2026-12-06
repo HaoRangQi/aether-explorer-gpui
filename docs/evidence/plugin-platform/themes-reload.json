@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 985,
+  "fixture": "/tmp/aether-theme-ui-profile-20261206-green/interaction-1796527868803",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-process-restores-theme-and-original-accent-on-disable"
+  ],
+  "error": null
+}

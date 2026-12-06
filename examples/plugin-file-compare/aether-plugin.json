@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "example.file-compare",
+  "name": "文件内容比较",
+  "description": "流式比较两份所选文件的真实字节，显示实际大小和首个差异偏移。",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": ["selected-files.read"],
+  "contributes": {
+    "commands": [{"id": "compare-files", "title": "比较两个文件", "handler": "compare"}],
+    "previews": []
+  }
+}

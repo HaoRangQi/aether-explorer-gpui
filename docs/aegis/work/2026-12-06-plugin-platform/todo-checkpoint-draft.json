@@ -1,20 +1,16 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-06-plugin-platform",
-  "currentTodo": "metadata增量、build22交付与VM/target清理完成；原生系统终验待目标环境",
+  "currentTodo": "build23功能、独立开发回修、macOS本机验收与精确清理完成；最终索引和本地提交",
   "completedTodos": [
-    "SDK-only metadata组件、真实host2tests、GPUI4markers及3处界面修正；build22签名/包内helper/隔离启动通过",
-    "Windows原生PS17与Rust78通过；按用户要求移除x86-64验收VM、专属daemon和缓存，保留导出证据",
-    "target精确unlink5124旧文件，27.575→24.559GiB；8777保留文件identity及7629目录未变"
+    "六代码包/中国色32色/IPC恢复；workspace660、guest39、包内12、真实UI官方4+主题7+重启1+经典窄窗2；最终Clippy/fmt/Python19和签名归档启动通过；删除11773旧文件释放10.221GiB"
   ],
-  "activeSlice": "plugins本地增量交付，平台剩余依赖明确保留",
+  "activeSlice": "最终文档与本地plugins提交",
   "evidenceRefs": [
     "docs/evidence/plugin-platform.md",
-    "docs/evidence/plugin-platform/windows-native-tests.json",
-    "docs/evidence/plugin-platform/windows-vm-cleanup.json",
-    "docs/evidence/plugin-platform/artifact-cleanup.json"
+    "docs/evidence/plugin-platform/artifact-cleanup-build23.json"
   ],
-  "blockedOn": "macOS系统AX/合成/picker最新permission_denied；Windowsrelease主程序/ZIP/GUI待后续可用目标环境",
-  "nextStep": "后续仅在可用目标环境继续原生终验，不自动重建本地Windows VM；Developer ID/notarization属于发行阶段",
+  "blockedOn": "macOS外部AX/系统合成/真实picker fresh Accessibility permission_denied；Windows全验收按用户决定暂缓，不作为本轮门槛",
+  "nextStep": "精确stage，docs gate、bundle/check和staged diff通过后中文本地commit；保留build23隔离预览，不push/merge",
   "updatedAt": "2026-12-06"
 }

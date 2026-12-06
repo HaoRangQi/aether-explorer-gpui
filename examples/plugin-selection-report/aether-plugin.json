@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "example.selection-report",
+  "name": "选区报告",
+  "description": "汇总所选文件的名称、扩展名、已知大小与未知大小数量，无需读取文件。",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": [],
+  "contributes": {
+    "commands": [{ "id": "selection-report", "title": "生成选区报告", "handler": "report" }],
+    "previews": []
+  }
+}

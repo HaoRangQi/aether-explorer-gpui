@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "official-final-ui-and-cleanup",
+  "type": "real-app-and-cleanup",
+  "source": "docs/evidence/plugin-platform/official-ui.json",
+  "summary": "六官方功能完整4流程通过，含比较末列首屏和8列文本横向滚动；主题7+独立重启1、经典窄窗浅深2通过并实看。workspace660/0/15、guest39、包内真实12通过，Clippy/fmt/Python19通过。最终四图保护5644文件、5886目录，精确删除11773过期文件，target24.407→14.186GiB。",
+  "verifier": "root运行实际窗口/签名helper，检查render与日志；清理锁/图/identity/lsof前后重验"
+}

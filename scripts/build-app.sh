@@ -25,9 +25,20 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Framewor
 cp "target/$artifact_directory/aether-gpui" "$app/Contents/MacOS/aether-gpui"
 cp "target/$artifact_directory/aether-plugin-host" "$app/Contents/MacOS/aether-plugin-host"
 mkdir -p "$app/Contents/Resources/Plugins"
-for package in checksum data-preview; do
-  cp "plugins/code/$package.aether-plugin" "$app/Contents/Resources/Plugins/"
-done
+python3 - "$app/Contents/Resources/Plugins" <<'PY'
+import json, pathlib, shutil, sys
+source = pathlib.Path('plugins/code')
+output = pathlib.Path(sys.argv[1])
+catalog = json.loads((source / 'catalog.json').read_text(encoding='utf-8'))
+for entry in catalog['packages']:
+    name = entry['file']
+    if pathlib.Path(name).name != name or not name.endswith('.aether-plugin'):
+        raise SystemExit('Unsafe bundled plugin filename')
+    shutil.copy2(source / name, output / name)
+shutil.copy2(source / 'catalog.json', output / 'catalog.json')
+(output / 'Themes').mkdir()
+shutil.copy2('plugins/themes/chinese-colors.json', output / 'Themes/chinese-colors.json')
+PY
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"
 cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"

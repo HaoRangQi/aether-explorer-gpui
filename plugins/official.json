@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {"project": "plugin-checksum", "file": "checksum.aether-plugin"},
+    {"project": "plugin-data-preview", "file": "data-preview.aether-plugin"},
+    {"project": "plugin-selection-report", "file": "selection-report.aether-plugin"},
+    {"project": "plugin-text-analysis", "file": "text-analysis.aether-plugin"},
+    {"project": "plugin-file-compare", "file": "file-compare.aether-plugin"},
+    {"project": "plugin-archive-preview", "file": "archive-preview.aether-plugin"}
+  ]
+}

@@ -8,13 +8,13 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 这是一款每天反复使用的文件工作台：白天和夜间都要清楚可读，又要有 Pixel Material 3 Expressive 的轻快感。浅深色跟随系统，用户可以固定模式。用户在2026-11-27给出的 Material Gallery 两张参考图是形态、色彩与动效的当前视觉依据。
 
-默认主色为薄荷 #78D7C1。主色、选中容器、次要按钮与辅助状态统一来自所选 seed 的 Material Content 方案，保留来源色彩度，选中容器保持同色系。浅色表面的 HCT 彩度为 seed 彩度的四分之一，限制在 4–14；底布 tone 94、阅读面 tone 98、浮层 tone 92，以同色相与明度建立关系，阅读底不固定纯白。内置 20 个 seed 与 16 个预设在浅深色下的主要文字、按钮、选择及菜单危险动作对比度用测试保证至少 4.5:1；用户显式自定义颜色继续优先。主题应用统一从当前 settings 解析 seed，启动、重载和交互切换共用同一路径；配色按钮同步刷新自定义强调色拾色器。
+默认主色为薄荷 #78D7C1。主色、选中容器、次要按钮与辅助状态统一来自所选 seed 的 Material Content 方案，保留来源色彩度，选中容器保持同色系。浅色表面的 HCT 彩度为 seed 彩度的四分之一，限制在 4–14；底布 tone 94、阅读面 tone 98、浮层 tone 92，以同色相与明度建立关系，阅读底不固定纯白。内置 20 个 seed、8 个经典预设及中国色插件的 32 色在浅深色下的主要文字、按钮和选择对比度用测试保证至少 4.5:1；用户显式自定义颜色继续优先。主题应用统一从当前 settings 解析有效 seed，启动、重载和交互切换共用同一路径；配色按钮同步刷新自定义强调色拾色器。
 
 深色表面遵循用户在 2026-11-27 补充的炭灰参考：底布与阅读面保持 #292927，普通分组保持 #30302E、#353533；高层容器与亮表面保留原灰阶明度，只加入同 seed 色相、HCT 彩度不超过 8 的色调。主导航、设置分类栏与设置内容保持三级区域；设置正文居中并限制到 1280dp，相关控件按用途分组，普通标签使用中性文字，强调色主要用于当前选择与操作。
 
 “色彩氛围”沿用原开关：关闭使用平坦底布，开启从 surface-container-low 过渡到 surface，使浅深模式都保留可见的背景明度变化。
 
-16 个内置配色卡只保存名称与 seed，展示该 seed 在当前浅深模式下实际生成的底布、阅读面、选中与强调色。候选预览和实际主题共用角色覆盖与 WorkbenchTokens 解析；15 项用户颜色覆盖在候选中同样生效。固定预设最多缓存 32 个浅深基础 Scheme，覆盖实时应用，不缓存用户设置或任意输入色。工作区消费 panel token，设置使用同主题的 container 底布与独立分组表面。保存、应用和删除配色继续使用既有设置格式。
+8 个经典配色卡和已启用的主题包只保存名称与 seed，展示该 seed 在当前浅深模式下实际生成的底布、阅读面、选中与强调色。候选预览和实际主题共用角色覆盖与 WorkbenchTokens 解析；15 项用户颜色覆盖在候选中同样生效。基础 Scheme 按 seed 与明暗模式缓存，最多 128 项；取出后再应用用户覆盖，不缓存用户设置。工作区消费 panel token，设置使用同主题的 container 底布与独立分组表面。保存、应用和删除配色继续使用既有设置格式，保存时捕获当前有效 seed。
 
 侧栏主动作是有明显按压反馈的filled按钮。品牌标志、当前导航、配色选择使用库内Cookie7Sided花瓣形；Circle到花瓣的变化表达选中状态。网格、列表和分栏仍按文件工作台的信息层级组织，文件区不变成展示组件的画廊。
 
@@ -100,7 +100,9 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 <spec-entry category="arch" keywords="plugins,component,wit,capabilities,workbench,schema-v6" date="2026-12-06" source="crates/aether-plugin-protocol；crates/aether-plugin-runtime；crates/aether-core/src/storage/plugin_platform.rs；docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md">
 
-代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v6 独立保存代码包版本／来源／授权与工作台方案，各有 CAS revision；安装、更新和回退均停用并清空授权，失败保留已知可用版本。包按内容地址保存，安装预检真实激活，运行前再次验证内容。官方 SHA-256 和 CSV／JSON 插件以外置包分发，同第三方使用相同协议和权限。
+代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v6 独立保存代码包版本／来源／授权与工作台方案，各有 CAS revision；安装、更新和回退均停用并清空授权，失败保留已知可用版本。包按内容地址保存，安装预检真实激活，运行前再次验证内容。六款官方代码包承担 SHA-256、CSV／JSON 预览、选区报告、文本统计、文件比较和 ZIP 目录预览，同第三方使用相同协议和权限。`plugins/official.json` 是明确构建输入，生成有界 `catalog.json`；GPUI 后台读取清单，安装仍校验真实包并明确授权，资源读取失败即撤下旧安装投影。
+
+主题使用独立声明式 `ThemePackage` schema 1，通过 `contributes.palettes` 提供命名种子色；不执行 Wasm，不承载 sidebar v1。Core `ThemeRegistry` 在原 Settings CAS 中保存包、宿主设置的来源、启停与一个当前选择，导入设置清除官方来源。主题只覆盖有效 seed，不改基础 `accentColor` 或细节覆盖；停用／卸载恢复基础色，显式手动改色解除主题。中国色 32 色库来自公开 JSON 包；硬编码的传统八色色板组已退役，旧数值与保存颜色仍可用。预览 HCT 缓存以 seed／明暗模式为键，限制 128 项。
 
 `aether-plugin-runtime` 按需启动独立 `aether-plugin-host`，后者运行 Wasmtime 51 Component；无预开目录、网络、shell 或凭据。插件只见当前明确选中的本地普通文件的 opaque token，通过 broker 每次最多读取 64 KiB，并复核路径及文件身份。helper 有内存、fuel、IPC 和运行时间限制，取消后须终止并回收进程。插件计算进入原 TransferManager，typed 结果与原文件操作结果并存，不另建任务或历史 owner。GPUI 只持有窗口结果投影，原生虚拟表支持筛选、排序、列宽、键盘选择和复制；关闭窗口、撤权和卸载使相应任务退出。
 

@@ -19,15 +19,18 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 ## Evidence Bundle Refs
 
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-artifact-cleanup.json
+- docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-build23-bundle.json
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-core-review-repairs.json
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-final-build-and-package.json
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-gpui-plugin-lifecycle.json
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-metadata-no-grants.json
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-native-tests-and-cleanup.json
+- docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-official-core-and-review.json
+- docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-official-final-ui-and-cleanup.json
 
 ## Drift Check
 
-- Scope status: 首版后metadata公开开发回验和build22完成；按最新用户要求清除WindowsVM及过期编译文件，原生系统终验单独保留
-- Compatibility status: capabilities空集沿用公开合同；Core Store/任务/权限唯一owner不变；当前debug/release/MSVC和测试/check所需产物保留
-- Retirement status: 误导授权/侧栏空态文案退役；失败Windowsrelease字节及残余移除；任务VM与daemon/cache退役，不自动重建
+- Scope status: 六官方SDK-only功能、中国色主题与真实开发回修已完成，macOS build23交付；Windows按用户决定全部暂缓
+- Compatibility status: API0.1/WIT/sidebar v1不变；ThemeRegistry沿Settings CAS，profiles可选引用+seed；Core Store/TransferManager唯一owner不变
+- Retirement status: 两个硬编码官方安装按钮、传统8色静态组、失败目录旧安装缓存、发送前消耗序号和固定240dp初始列宽已退役；旧颜色偏好及基础浏览保留
 - Advisory decision: continue

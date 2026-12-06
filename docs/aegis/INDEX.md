@@ -410,3 +410,6 @@
 | 2026-12-06 | evidence | docs/evidence/plugin-platform-windows.md | 插件平台 Windows MSVC、包合同与原生待验范围 |
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-metadata-no-grants.json | 2026-12-06-plugin-platform evidence metadata-no-grants |
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-native-tests-and-cleanup.json | 2026-12-06-plugin-platform evidence native-tests-and-cleanup |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-official-core-and-review.json | 2026-12-06-plugin-platform evidence official-core-and-review |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-build23-bundle.json | 2026-12-06-plugin-platform evidence build23-bundle |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-official-final-ui-and-cleanup.json | 2026-12-06-plugin-platform evidence official-final-ui-and-cleanup |

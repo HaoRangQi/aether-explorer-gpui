@@ -20,6 +20,9 @@ fn palette_updates(palette: &Value) -> Vec<(&'static str, Value)> {
 
 fn palette_matches(settings: &Settings, palette: &Value) -> bool {
     palette_updates(palette).iter().all(|(key, value)| {
+        if *key == "accentColor" {
+            return value.as_str().and_then(theme::parse_hex) == Some(theme::seed(settings));
+        }
         let current = settings.values.get(*key).unwrap_or(&Value::Null);
         if current.is_null() || value.is_null() {
             current == value

@@ -2,6 +2,7 @@
 use crate::{
     AppError, AppErrorKind, Result, Settings,
     plugins::{PluginRegistry, invalid, sidebar::SidebarLayout, validate_id, validate_text},
+    theme_plugins::{ThemeRegistry, ThemeSelection},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -70,6 +71,8 @@ pub struct WorkbenchProfile {
     pub id: String,
     pub name: String,
     pub settings: Map<String, Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<ThemeSelection>,
     pub sidebar: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar_layout: Option<SidebarLayout>,
@@ -109,6 +112,16 @@ impl WorkbenchProfile {
     ) -> Result<Self> {
         current.validate()?;
         let sidebar = PluginRegistry::from_settings(current);
+        let themes = ThemeRegistry::from_settings(current);
+        let theme = themes
+            .active
+            .as_ref()
+            .zip(themes.active_palette())
+            .map(|(active, palette)| ThemeSelection {
+                plugin_id: active.plugin_id.clone(),
+                palette_id: active.palette_id.clone(),
+                seed: palette.seed.clone(),
+            });
         let profile = Self {
             id,
             name,
@@ -118,6 +131,7 @@ impl WorkbenchProfile {
                 .filter(|(key, _)| WORKBENCH_SETTING_KEYS.contains(&key.as_str()))
                 .map(|(key, value)| (key.clone(), value.clone()))
                 .collect(),
+            theme,
             sidebar_layout: sidebar.active_layout().cloned(),
             sidebar: sidebar.active,
             command_order,
@@ -129,6 +143,9 @@ impl WorkbenchProfile {
     pub fn validate(&self) -> Result<()> {
         validate_id(&self.id)?;
         validate_text(&self.name, 120, "workbench name")?;
+        if let Some(theme) = &self.theme {
+            theme.validate()?;
+        }
         if let Some(sidebar) = &self.sidebar {
             validate_id(sidebar)?;
         }
@@ -290,6 +307,7 @@ impl WorkbenchProfiles {
             sidebar.activate(requested_sidebar)?;
         }
         settings.set("plugins", serde_json::to_value(sidebar)?)?;
+        apply_theme(current, profile, &mut settings, &mut missing_plugins)?;
         Ok(WorkbenchApply {
             settings,
             missing_plugins,
@@ -302,4 +320,23 @@ impl WorkbenchProfiles {
             AppError::new(AppErrorKind::NotFound, "Workbench profile does not exist")
         })
     }
+}
+
+fn apply_theme(
+    current: &Settings,
+    profile: Option<&WorkbenchProfile>,
+    settings: &mut Settings,
+    missing_plugins: &mut Vec<String>,
+) -> Result<()> {
+    let mut themes = ThemeRegistry::from_settings(current);
+    themes.clear();
+    if let Some(theme) = profile.and_then(|profile| profile.theme.as_ref())
+        && themes.select(&theme.plugin_id, &theme.palette_id).is_err()
+    {
+        if !missing_plugins.contains(&theme.plugin_id) {
+            missing_plugins.push(theme.plugin_id.clone());
+        }
+        settings.set("accentColor", Value::String(theme.seed.clone()))?;
+    }
+    settings.set("themePlugins", serde_json::to_value(themes)?)
 }

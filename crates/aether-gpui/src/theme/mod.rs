@@ -57,7 +57,7 @@ thread_local! {
     static TOKENS:RefCell<Option<WorkbenchTokens>>=const{RefCell::new(None)};
     static THEME_GENERATION:Cell<u64>=const{Cell::new(0)};
     static TEXT_SCALE:Cell<f32>=const{Cell::new(1.)};
-    static PRESET_SCHEMES:RefCell<[Option<Scheme>; PALETTES.len() * 2]>=const{RefCell::new([None; PALETTES.len() * 2])};
+    static PREVIEW_SCHEMES:RefCell<Vec<(u32, bool, Scheme)>>=const{RefCell::new(Vec::new())};
 }
 pub fn tokens() -> WorkbenchTokens {
     TOKENS.with(|v| v.borrow().unwrap_or_else(|| resolve(&Settings::default())))
@@ -86,14 +86,6 @@ pub const PALETTES: &[(&str, u32)] = &[
     ("Ocean", 0x38bdf8),
     ("Midnight", 0x6366f1),
     ("Ruby", 0xfb7185),
-    ("胭脂", 0xC04851),
-    ("黛蓝", 0x425066),
-    ("竹青", 0x789262),
-    ("缃叶", 0xECD452),
-    ("霁青", 0x63BBD0),
-    ("紫棠", 0x56004F),
-    ("藕荷", 0xA7535A),
-    ("秋香", 0xD9B611),
 ];
 pub fn parse_hex(value: &str) -> Option<u32> {
     if value.len() != 7 || !value.starts_with('#') {
@@ -101,21 +93,32 @@ pub fn parse_hex(value: &str) -> Option<u32> {
     }
     u32::from_str_radix(&value[1..], 16).ok()
 }
+pub fn seed(settings: &Settings) -> u32 {
+    aether_core::theme_plugins::ThemeRegistry::from_settings(settings)
+        .active_palette()
+        .and_then(|palette| parse_hex(&palette.seed))
+        .or_else(|| parse_hex(settings.string("accentColor")))
+        .unwrap_or(DEFAULT_SEED)
+}
 pub fn resolve(settings: &Settings) -> WorkbenchTokens {
     resolve_with(settings, color)
 }
 
 /// 候选色板与工作台使用同一解析器，显式颜色覆盖继续优先。
 pub fn preview_tokens(seed: u32, dark: bool, settings: &Settings) -> WorkbenchTokens {
-    // 固定预设最多缓存 32 个基础方案，避免每个动画帧重复生成 HCT 调色板。
-    let scheme = if let Some(index) = PALETTES.iter().position(|(_, value)| *value == seed) {
-        PRESET_SCHEMES.with(|schemes| {
-            *schemes.borrow_mut()[index * 2 + usize::from(dark)]
-                .get_or_insert_with(|| palette(seed, dark))
-        })
-    } else {
-        palette(seed, dark)
-    };
+    // 有界缓存同时服务内置和插件色板，避免每帧重新计算 HCT。
+    let scheme = PREVIEW_SCHEMES.with(|schemes| {
+        let mut schemes = schemes.borrow_mut();
+        if let Some((_, _, scheme)) = schemes.iter().find(|(s, d, _)| *s == seed && *d == dark) {
+            return *scheme;
+        }
+        let scheme = palette(seed, dark);
+        if schemes.len() == 128 {
+            schemes.remove(0);
+        }
+        schemes.push((seed, dark, scheme));
+        scheme
+    });
     let scheme = with_overrides(scheme, settings);
     resolve_with(settings, |role| theme::rgba(scheme.get(role)))
 }
@@ -321,6 +324,65 @@ fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, dark: bool) -> MenuColors 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn plugin_theme_seed_preserves_base_and_every_official_palette_is_readable() {
+        use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
+        let package = ThemePackage::parse(include_bytes!(
+            "../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        let mut registry = ThemeRegistry::default();
+        registry.install(package.clone(), true).unwrap();
+        registry.set_enabled(&package.id, true).unwrap();
+        let mut settings = Settings::default();
+        for p in &package.contributes.palettes {
+            registry.select(&package.id, &p.id).unwrap();
+            settings
+                .set("themePlugins", serde_json::to_value(&registry).unwrap())
+                .unwrap();
+            assert_eq!(seed(&settings), parse_hex(&p.seed).unwrap());
+            assert_eq!(settings.string("accentColor"), "#78D7C1");
+            for dark in [false, true] {
+                let scheme = palette(seed(&settings), dark);
+                for (text, background) in [
+                    (ColorRole::ON_SURFACE, ColorRole::SURFACE),
+                    (
+                        ColorRole::ON_SURFACE_VARIANT,
+                        ColorRole::SURFACE_CONTAINER_HIGH,
+                    ),
+                    (
+                        ColorRole::ON_SECONDARY_CONTAINER,
+                        ColorRole::SECONDARY_CONTAINER,
+                    ),
+                    (ColorRole::ON_PRIMARY, ColorRole::PRIMARY),
+                ] {
+                    assert!(
+                        scheme.get(text).contrast(scheme.get(background)) >= 4.5,
+                        "{} dark={dark}",
+                        p.name
+                    );
+                }
+                preview_tokens(seed(&settings), dark, &settings);
+            }
+        }
+        settings.set("accentColor", "#123456".into()).unwrap();
+        assert_eq!(seed(&settings), 0x123456);
+        assert!(ThemeRegistry::from_settings(&settings).active.is_none());
+    }
+
+    #[test]
+    fn arbitrary_plugin_palette_previews_keep_a_bounded_cache() {
+        let settings = Settings::default();
+        for i in 0..256 {
+            let seed = 0x123400 + i;
+            assert_eq!(
+                preview_tokens(seed, false, &settings).app,
+                theme::rgba(palette(seed, false).get(ColorRole::SURFACE))
+            );
+        }
+        PREVIEW_SCHEMES.with(|schemes| assert_eq!(schemes.borrow().len(), 128));
+    }
+
     #[test]
     fn transparency_is_preserved_by_all_workbench_tokens_and_preview() {
         let mut settings = aether_core::Settings::default();

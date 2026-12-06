@@ -1,0 +1,16 @@
+[package]
+name = "aether-plugin-file-compare"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../sdk/aether-plugin-sdk" }
+
+[package.metadata.component]
+package = "aether:plugin-file-compare"
+
+[workspace]

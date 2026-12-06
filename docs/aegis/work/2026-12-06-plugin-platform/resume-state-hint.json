@@ -2,10 +2,9 @@
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-06-plugin-platform",
   "lastCheckpointRef": "docs/aegis/work/2026-12-06-plugin-platform/todo-checkpoint-draft.json",
-  "resumeInstruction": "从plugins当前工作树和已导出证据继续；本任务Windows VM/daemon/缓存已按用户要求清除，不自动重建；不重跑已有有效17/78原生测试",
+  "resumeInstruction": "当前build23已完成、预览PID73704；不要重复Cargo。源码功能无未完成项；仅索引提交与明确系统权限依赖。",
   "knownPartialWork": [
-    "macOS外部AX、系统合成观察与真实picker尚受Accessibility permission_denied阻碍",
-    "Windowsrelease主程序/ZIP和GUI未验收；任务VM已按用户要求移除，不自动重建"
+    "六代码包/中国色32色/IPC恢复；workspace660、guest39、包内12、真实UI官方4+主题7+重启1+经典窄窗2；最终Clippy/fmt/Python19和签名归档启动通过；删除11773旧文件释放10.221GiB"
   ],
   "mustReadBeforeContinuing": [
     "docs/aegis/work/2026-12-06-plugin-platform/10-intent.md",
@@ -13,6 +12,6 @@
     "docs/aegis/work/2026-12-06-plugin-platform/todo-checkpoint-draft.json"
   ],
   "unsafeToAssume": [
-    "Windows原生PS17/Rust78已通过，但release主程序/ZIP和GUI未通过；macOS应用自有render不替代外部AX/系统合成/picker"
+    "不得声称系统合成/真实picker、Windows新版本或Developer ID/notarization已验证"
   ]
 }

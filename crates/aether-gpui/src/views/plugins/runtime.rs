@@ -3,7 +3,11 @@ use aether_core::{
     plugins::{CodePluginRegistry, PluginSource},
     workbench::WorkbenchProfiles,
 };
-use aether_plugin_protocol::{Capability, ipc::TableUpdate};
+use aether_plugin_protocol::{
+    Capability,
+    catalog::{BundledCatalog, BundledPackage, MAX_CATALOG_BYTES},
+    ipc::TableUpdate,
+};
 use aether_plugin_runtime::invocation::FileGrant;
 use std::{io::Read, path::PathBuf};
 
@@ -27,6 +31,27 @@ pub(crate) struct PluginWorkbench {
     pub selected_row: Option<usize>,
     pub scroll: UniformListScrollHandle,
     pub diagnostics: Vec<String>,
+    pub available: Vec<BundledPackage>,
+    pub available_theme: Option<aether_core::theme_plugins::ThemePackage>,
+}
+
+impl PluginWorkbench {
+    fn update_catalog(
+        &mut self,
+        available: Result<Vec<BundledPackage>, String>,
+        theme: Result<Option<aether_core::theme_plugins::ThemePackage>, crate::i18n::UiError>,
+    ) {
+        self.available.clear();
+        self.available_theme = None;
+        match available {
+            Ok(packages) => self.available = packages,
+            Err(error) => self.diagnostics.push(error),
+        }
+        match theme {
+            Ok(package) => self.available_theme = package,
+            Err(error) => self.diagnostics.push(crate::i18n::display_error(error)),
+        }
+    }
 }
 
 pub(crate) fn bundled_directory() -> Option<PathBuf> {
@@ -50,6 +75,29 @@ pub(crate) fn bundled_directory() -> Option<PathBuf> {
     None
 }
 
+fn available_packages() -> Result<Vec<BundledPackage>, String> {
+    let Some(directory) = bundled_directory() else {
+        return Ok(Vec::new());
+    };
+    let mut bytes = Vec::new();
+    std::fs::File::open(directory.join("catalog.json"))
+        .and_then(|file| {
+            file.take((MAX_CATALOG_BYTES + 1) as u64)
+                .read_to_end(&mut bytes)
+        })
+        .map_err(|error| format!("Official plugin catalog: {error}"))?;
+    let catalog = BundledCatalog::parse_json(&bytes).map_err(|error| error.to_string())?;
+    for package in &catalog.packages {
+        if !directory.join(&package.file).is_file() {
+            return Err(format!(
+                "Official plugin package is missing: {}",
+                package.file
+            ));
+        }
+    }
+    Ok(catalog.packages)
+}
+
 impl Explorer {
     pub(crate) fn reload_code_plugins(&mut self, cx: &mut Context<Self>) {
         self.plugin_workbench.reload_generation += 1;
@@ -61,6 +109,8 @@ impl Explorer {
                     store.load_code_plugins()?,
                     store.load_workbench_profiles()?,
                     store.load_settings()?,
+                    available_packages(),
+                    super::themes::available_package(),
                 ))
             },
             move |this, result, cx| {
@@ -68,7 +118,7 @@ impl Explorer {
                     return;
                 }
                 match result {
-                    Ok((registry, profiles, settings)) => {
+                    Ok((registry, profiles, settings, available, theme)) => {
                         if registry.revision >= this.plugin_workbench.registry.revision {
                             this.plugin_workbench.registry = registry;
                         }
@@ -76,6 +126,7 @@ impl Explorer {
                             this.plugin_workbench.profiles = profiles;
                         }
                         this.receive_workbench_settings(settings, cx);
+                        this.plugin_workbench.update_catalog(available, theme);
                     }
                     Err(error) => this.error = Some(error),
                 }
@@ -207,7 +258,7 @@ impl Explorer {
         {
             self.plugin_workbench.task_error = result.error.map(crate::i18n::display_error);
             if let Some(table) = result.table {
-                self.plugin_workbench.widths = table.columns.iter().map(|_| 240.).collect();
+                self.plugin_workbench.widths.clear();
                 self.plugin_workbench.table = Some(table);
                 self.filter_plugin_results();
             }
@@ -479,28 +530,28 @@ impl Explorer {
         if category == PluginCategory::Official
             && let Some(directory) = bundled_directory()
         {
-            for (file, id, label) in [
-                ("checksum.aether-plugin", "example.checksum", "SHA-256"),
-                (
-                    "data-preview.aether-plugin",
-                    "example.data-preview",
-                    "CSV / JSON",
-                ),
-            ] {
-                let path = directory.join(file);
-                if path.is_file()
-                    && !self
-                        .plugin_workbench
-                        .registry
-                        .installed
-                        .iter()
-                        .any(|p| p.manifest.id == id)
+            for package in &self.plugin_workbench.available {
+                let id = &package.manifest.id;
+                let path = directory.join(&package.file);
+                if !self
+                    .plugin_workbench
+                    .registry
+                    .installed
+                    .iter()
+                    .any(|p| &p.manifest.id == id)
                 {
                     content = content.child(
-                        MaterialButton::new(format!("code-install:{id}"))
+                        div().min_w_0().p_3().rounded(px(12.)).bg(color(ColorRole::SURFACE_CONTAINER_LOW)).flex().items_center().gap_3()
+                        .child(div().min_w_0().flex_1().flex().flex_col().gap_1()
+                            .child(div().text_size(px(15.)).child(package.manifest.name.clone()))
+                            .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(package.manifest.description.clone()))
+                            .child(div().text_size(px(13.)).child(if package.manifest.capabilities.is_empty() {
+                                self.t("无需文件内容读取权限", "No file-content access required")
+                            } else { self.t("读取所选文件 · 启用前需授权", "Selected file access · Permission required before enabling") })))
+                        .child(MaterialButton::new(format!("code-install:{id}"))
                             .variant(ButtonVariant::Tonal)
                             .disabled(self.plugin_workbench.busy)
-                            .child(format!("{} {label}", self.t("安装", "Install")))
+                            .child(self.t("安装", "Install"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.install_code_plugin_path(
                                     path.clone(),
@@ -508,7 +559,7 @@ impl Explorer {
                                     cx,
                                 )
                             }))
-                            .map(|v| crate::ui_test::probe(format!("code-install:{id}"), v)),
+                            .map(|v| crate::ui_test::probe(format!("code-install:{id}"), v))),
                     );
                 }
             }
@@ -534,5 +585,37 @@ impl Explorer {
                     }),
             )
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BundledPackage, PluginWorkbench};
+
+    #[test]
+    fn a_failed_reload_withdraws_cached_install_entries_and_can_recover() {
+        let mut workbench = PluginWorkbench::default();
+        let package = BundledPackage {
+            file: "checksum.aether-plugin".into(),
+            manifest: aether_plugin_protocol::PluginManifest::parse_json(include_bytes!(
+                "../../../../../examples/plugin-checksum/aether-plugin.json"
+            ))
+            .unwrap(),
+        };
+        let theme = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        workbench.update_catalog(Ok(vec![package.clone()]), Ok(Some(theme.clone())));
+        assert_eq!(workbench.available.len(), 1);
+        assert!(workbench.available_theme.is_some());
+        workbench.update_catalog(Err("Invalid catalog".into()), Err("Invalid theme".into()));
+        assert!(workbench.available.is_empty());
+        assert!(workbench.available_theme.is_none());
+        assert_eq!(workbench.diagnostics.len(), 2);
+        workbench.update_catalog(Ok(vec![package]), Ok(Some(theme)));
+        assert_eq!(workbench.available.len(), 1);
+        assert!(workbench.available_theme.is_some());
+        assert!(workbench.registry.installed.is_empty());
     }
 }

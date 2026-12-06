@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 41117,
+  "fixture": "/tmp/aether-official-ui-profile-20261206-scroll-green/interaction-1796528788848",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "six-catalog-packages-install-with-explicit-enable-and-permissions",
+    "five-official-guest-features-return-real-native-result-tables",
+    "two-selected-files-run-independent-byte-comparison",
+    "all-code-plugins-disable-uninstall-and-browsing-remains-usable"
+  ],
+  "error": null
+}

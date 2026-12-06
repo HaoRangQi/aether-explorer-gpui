@@ -90,15 +90,21 @@ impl Explorer {
     pub(super) fn render_theme_preview(&self) -> AnyElement {
         let tokens = theme::tokens();
         let pane = self.tab().pane();
-        let name = theme::SEEDS
-            .iter()
-            .find(|(_, seed)| *seed == self.seed)
-            .map(|(name, _)| tr(name))
+        let registry = aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings);
+        let name = registry
+            .active_palette()
+            .map(|palette| palette.name.clone())
             .or_else(|| {
-                theme::PALETTES
+                theme::SEEDS
                     .iter()
                     .find(|(_, seed)| *seed == self.seed)
                     .map(|(name, _)| tr(name))
+                    .or_else(|| {
+                        theme::PALETTES
+                            .iter()
+                            .find(|(_, seed)| *seed == self.seed)
+                            .map(|(name, _)| tr(name))
+                    })
             })
             .unwrap_or_else(|| self.t("自定义", "Custom"));
         let location = tr(&location_title(&pane.location));

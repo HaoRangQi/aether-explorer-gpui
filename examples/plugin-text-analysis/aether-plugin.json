@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "example.text-analysis",
+  "name": "文本统计",
+  "description": "有界流式分析所选 UTF-8 文本的字节、Unicode 字符、单词、行数和换行格式。",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": ["selected-files.read"],
+  "contributes": {
+    "commands": [{"id": "analyze-text", "title": "统计文本", "handler": "analyze"}],
+    "previews": [{"id": "text-stats", "name": "文本统计", "extensions": ["txt", "md", "log", "rs", "py", "js", "ts", "toml", "yaml", "yml", "css", "html"], "handler": "analyze"}]
+  }
+}

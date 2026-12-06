@@ -311,8 +311,8 @@ impl Explorer {
                                 .text_size(crate::theme::text_size(12.))
                                 .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                 .child(self.t(
-                                    "经典配色与中国传统色",
-                                    "Classic and traditional Chinese palettes",
+                                    "经典配色与已启用的主题插件",
+                                    "Classic palettes and enabled theme plugins",
                                 )),
                         ),
                 )

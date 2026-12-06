@@ -46,7 +46,10 @@ mod operation_review;
 mod paste_undo;
 mod permanent_delete;
 mod plugin_metadata;
+mod plugin_official;
 mod plugin_platform;
+mod plugin_recovery;
+mod plugin_themes;
 mod polish;
 mod preview;
 mod provider_models;
@@ -108,6 +111,10 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("plugin-platform-lifecycle") => plugin_platform::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-platform-reload") => plugin_platform::reload(handle,&entity,&mut completed,cx).await,
             Ok("plugin-metadata") => plugin_metadata::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("plugin-official") => plugin_official::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("plugin-recovery") => plugin_recovery::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("plugin-themes") => plugin_themes::run(handle,&entity,&mut completed,cx).await,
+            Ok("plugin-themes-reload") => plugin_themes::reload(handle,&entity,&mut completed,cx).await,
             Ok("sidebar-plugins") => sidebar_plugins::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("sidebar-plugins-reload") => sidebar_plugins::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,

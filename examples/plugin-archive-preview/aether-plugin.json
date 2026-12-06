@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "example.archive-preview",
+  "name": "ZIP 目录预览",
+  "description": "只读 ZIP 中央目录，分批列出条目、类型、压缩前后大小与压缩方式，不解压文件。",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": ["selected-files.read"],
+  "contributes": {
+    "commands": [{ "id": "list-archive", "title": "预览 ZIP 目录", "handler": "preview" }],
+    "previews": [{ "id": "zip-table", "name": "ZIP 目录表", "extensions": ["zip"], "handler": "preview" }]
+  }
+}
