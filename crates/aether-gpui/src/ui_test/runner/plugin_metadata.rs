@@ -22,8 +22,7 @@ pub(super) async fn run(
     press(handle, "plugin-category:mine", cx)?;
     let package = std::env::var_os("AETHER_METADATA_PLUGIN_PACKAGE")
         .context("set AETHER_METADATA_PLUGIN_PACKAGE to the independent metadata probe")?;
-    aether_platform::dialogs::testing::select_files_on_next_open(vec![PathBuf::from(package)]);
-    press(handle, "plugin-install", cx)?;
+    plugin_platform::install_local(handle, entity, PathBuf::from(package), cx).await?;
     wait(handle, entity, cx, "metadata package installed", |this| {
         this.plugin_workbench
             .registry

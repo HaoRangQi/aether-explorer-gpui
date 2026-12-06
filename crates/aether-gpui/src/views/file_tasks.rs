@@ -8,7 +8,9 @@ use crate::{
 };
 use aether_core::{
     EntryKey, ItemOutcome, Location, OperationEffect, OperationResult, RequestKey, UndoState,
-    operations::{OperationPlan, execute_recorded_operation},
+    operations::{
+        OperationPlan, execute_recorded_operation, execute_recorded_operation_with_archive,
+    },
     platform::ClipboardSnapshot,
 };
 use aether_platform::{NativeAtomicFs, NativeTrash};
@@ -77,12 +79,27 @@ impl Explorer {
             aether_core::operations::FileOperation::Compress { .. } => self.t("压缩", "Compress"),
             aether_core::operations::FileOperation::Extract { .. } => self.t("解压缩", "Extract"),
         };
-        let paths = plan
-            .items()
-            .iter()
-            .flat_map(|item| item.source.iter().chain(item.destination.iter()))
-            .cloned()
-            .collect();
+        let paths = crate::views::archive::task_paths(&plan);
+        let encoder = if matches!(
+            plan.operation(),
+            aether_core::operations::FileOperation::Compress { .. }
+        ) {
+            let Some(encoder) = self.archive_ui.manual.clone() else {
+                self.dialog_error = Some(self.t(
+                    "请重新打开压缩窗口并选择有效的压缩提供方。",
+                    "Open compression again and choose an available archive provider.",
+                ));
+                cx.notify();
+                return false;
+            };
+            Some(encoder)
+        } else {
+            None
+        };
+        let title = crate::views::archive::provider_task_title(
+            &title,
+            encoder.as_ref().map(|encoder| encoder.provenance()),
+        );
         let confirmed = plan.confirm();
         let id = confirmed.id().to_owned();
         let store = self.services.store.clone();
@@ -92,7 +109,9 @@ impl Explorer {
         match self
             .services
             .submit_task_with_paths(id.clone(), title, paths, move |context| {
-                let mut result = execute_recorded_operation(
+                let mut result = if let Some(encoder) = &encoder {
+                    execute_recorded_operation_with_archive(&store, &confirmed, &NativeAtomicFs, &NativeTrash, context, "manual", &history_title, encoder.as_ref())
+                } else { execute_recorded_operation(
                     &store,
                     &confirmed,
                     &NativeAtomicFs,
@@ -100,7 +119,7 @@ impl Explorer {
                     context,
                     "manual",
                     &history_title,
-                );
+                ) };
                 if moving_trays {
                     if let Ok(result) = result.as_mut() {
                         let operation = result.operation_id.clone();

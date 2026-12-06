@@ -2,9 +2,9 @@
 
 <spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-06" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；本轮构建与签名命令">
 
-本地 `plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 24、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发七款独立代码插件和中国色 32 色主题。Windows 全部构建、打包和验收按用户最新决定暂缓。本轮没有推送、合并或改写用户真实 profile。
+本地 `plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 25、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款独立代码插件和中国色 32 色主题。Windows 全部构建、打包和验收按用户最新决定暂缓。本轮没有推送、合并或改写用户真实 profile。
 
-可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build24.zip`，49,836,954 字节、427 entries，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。已检查归档内的主程序、helper、七款代码包、catalog、中国色 JSON、Info.plist 与 Sparkle，详见[包清单](plugin-platform/macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`；本轮交付提交用 `git log -1 -- docs/evidence/plugin-platform.md` 定位。
+可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build25.zip`，50,199,475 字节、429 entries，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内主程序、helper、八款代码包、catalog、中国色 JSON 和 Info.plist 的逐字节比对通过，详见[build 25 包清单](plugin-platform/build25-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`；本轮交付提交用 `git log -1 -- docs/evidence/plugin-platform.md` 定位。
 
 ## 可以实际使用的版本
 
@@ -14,8 +14,38 @@
 - 数据预览：在文件信息页或文件动作中按扩展名消费已保存的提供方；提供方不可用时回到内置文件信息，系统 Quick Look 继续使用原入口。
 - 工作台方案：保存外观、文件区域、命令顺序／快捷键、侧栏包与实际布局快照、预览偏好；可导入／导出、切换和恢复内置默认。方案不携带权限或可执行包。
 - 独立开发：只用公共 SDK 与 WIT 编写 Component，经 CLI `validate → pack → inspect` 后本地安装。入口与限制见[插件指南](../plugins/README.md)和[API 0.1](../plugins/code-plugins.md)。
+- ZIP 压缩：第八款官方插件使用 API 0.2 归档流，真正编码 ZIP／Deflate／ZIP64。安装、授权、启用后明确“用于 ZIP 压缩”；手工和 AI 审阅冻结实际提供方，文件任务与历史显示来源。缺失或变更提供方要求重新选择／审阅，没有 native fallback。
+- 准确替代和互斥：清单 v2 声明 `replaces`／`conflicts`；用户审阅准确贡献、权限、失效关系和需停用的包后确认。取消零写入，陈旧确认拒绝；更新／回退不继承旧绑定。见[开发与使用指南](../plugins/archive-and-overrides.md)。
 
-## build 24 的独立开发、实际使用与验收
+## build 25 的独立开发、实际使用与验收
+
+[完整开发记录](plugin-platform/build25-development.json)覆盖公开合同、Core／Store、Runtime／Host、SDK、CLI、GPUI／AI 和 macOS 包。清单 v2 提供准确贡献引用、显式 ZIP slot 选择与对称包互斥；schema 7 沿原 Registry 保存关系和授权，CAS、迁移前备份与旧 writer 屏障保持。旧 API 0.1 world 保留，API 0.2 使用独立 `archive-plugin` world；生产 Core ZIP 编码已移除，旧 Rust 压缩入口无 provider 时明确失败，其他文件操作保持。
+
+仓库外开发者只复制公共 SDK／WIT，从空工程实现 Stored ZIP 与 FNV 校验替代，另做 0.1.1 探针更新包。11 项算法测试、三 Component release 构建、公开 CLI 四步、5 项真实 Host／Runtime／Core 事务流程通过；未依赖应用内部 crate。覆盖 Unicode、空文件／目录、链接、源内输出、准确替代及解除、双向互斥、更新／回退／卸载，以及非法 token 和未消费输入不得提交。详见[外部开发记录](plugin-platform/build25-external-developer.json)。
+
+实际开发、审查和应用修复了以下问题：
+
+1. Deflate 成员声明的压缩区可夹带未消费尾部字节。真实归档[反例失败](plugin-platform/build25-member-tail-red.log)后，Core 校验器验证解码实际消费边界；[修复后通过](plugin-platform/build25-member-tail-green.log)，同时保留逐成员名称、类型、大小、内容、偏移及完整区域校验。
+2. 同一 encoder 被拒绝的重入调用，可能清除仍在执行的会话，使后续取消／撤权失去正确 owner。[反例](plugin-platform/build25-reentry-red.log)确认后，注册与清理由真实持有者配对，失败重入不释放活动 session；[真实组件回归](plugin-platform/build25-reentry-green.log)通过。
+3. 公开 CLI `inspect` 原投影遗漏归档和替代关系。现输出完整已验证清单，5 项 CLI 测试覆盖贡献、slot、handler、目标和互斥；独立开发者无需查询应用内部状态才能看清包的声明。
+
+[压缩主场景](plugin-platform/build25-archive-ui.json)的 9 组完整窗口流程通过，耗时 68.152 秒：安装审阅取消／陈旧确认、第三方真实 ZIP、手工和 AI 冻结提供方、取消等待清理、准确替代、正反互斥、解除／缺失选择、更新回退卸载及持久状态。[第二个进程](plugin-platform/build25-archive-reload.json)再次实际执行已选择 ZIP 和替代命令，耗时 16.511 秒。应用自有 render 已检查[名称与提供方](plugin-platform/build25-archive-name-provider.png)、[手工历史](plugin-platform/build25-archive-history-provider.png)、[浅色窄窗审阅](plugin-platform/build25-archive-narrow-light-impact-review.png)、[深色窄窗审阅](plugin-platform/build25-archive-narrow-dark-impact-review.png)及[准确替代入口](plugin-platform/build25-archive-exact-command-provider.png)。
+
+旧能力的本轮 UI 回归为[七官方包 6 组流程](plugin-platform/build25-official-ui.json)、[平台 13 组](plugin-platform/build25-platform-ui.json)、[无读取权限 metadata 4 组](plugin-platform/build25-metadata-ui.json)、[IPC 恢复 5 组](plugin-platform/build25-recovery-ui.json)。合计 38 个 markers，均为真实 GPUI Window 事件及原生 IME 路径；picker 输入由夹具提供。首次安装等待／回退布局和完整导航场景的断言已修正，完整流程重新通过，没有放宽生产权限或超时。
+
+workspace 最终主回归为 **95 suites，730 passed、0 failed、25 ignored**；末次 GPUI／SDK archive 补充为 **296 passed、0 failed、1 ignored**。25 项忽略中，21 项显式 Component 夹具已在签名包内 helper 上执行；其余 4 项环境／性能检查未计通过。签名 helper 的当前组件检查共 22 项，另以未经重建的 build 24 API 0.1 七包运行 7 项兼容检查，合计 [29 项全部通过](plugin-platform/build25-bundled-tests.json)。两批数字包含重叠检查，不作为 759 个唯一测试相加。workspace all-targets／all-features Clippy `-D warnings`、fmt、37 项 Python 夹具（28 passed／9 skipped）通过；[完整 plain-text 测试输出](plugin-platform/build25-workspace-tests.log)与[末次补充输出](plugin-platform/build25-final-library-tests.log)保留。
+
+默认 release 编译耗时 11m03s，主程序与 helper 均为 arm64，deep strict ad-hoc 签名和 helper JIT entitlement 读回通过。新包在隔离 profile 启动并另起进程重启，schema 7、DB integrity、首帧／原生窗口和持续存活均通过，空闲无 helper 子进程，见[启动记录](plugin-platform/build25-package-startup.json)。该包的[实际外部 AX 调用](plugin-platform/build25-native-state.json)仍为 Accessibility `permission_denied`；系统合成和真实 picker 未计通过。Developer ID／notarization 属于正式发行阶段；Windows 全部继续暂缓。
+
+架构对齐：Core 保留文件输入、事务、任务、历史和最终提交，guest 只持有 codec，Registry／Store 仍是唯一仲裁与持久 owner；[实施 ADR](../aegis/adr/implemented/architecture/2026-12-06-plugin-archive-overrides.md)、`DESIGN.md` 和公开指南已同步。新增生产 owner 均少于 800 行，最大为 `plugins/resolution.rs` 691 行和 `operations/archive.rs` 611 行；既有 `app.rs` 1467→1479 行仅加状态接线。净复杂度增长来自受限写入协议、完整性验证和明确关系模型，同时退役生产 native 编码与隐式压缩路径。继续监控仲裁、验证及长渲染函数，新增插件算法留在独立 guest。
+
+## build 25 的编译产物与旧交付退役
+
+先按用户明确范围[移除旧 release／guest 缓存](plugin-platform/artifact-cleanup-build25-explicit.json)，逐文件删除 12,605 项、约 4.44 GiB，目录与保护文件保留。随后读回[debug 精确清理](plugin-platform/artifact-cleanup-build25-debug.json)：删除 10,211 个过期文件、约 **12.93 GiB 文件占用**，debug 约 26.18→13.25 GiB；4,156 个当前文件和 5,493 个目录保持，release 构建不在该轮删除范围。
+
+新 release、UI、工作区测试、SDK archive 补充与 all-features Clippy 全部完成后，取得 debug／release Cargo 锁，按每用途最新成功图重新保护传递产物、根二进制别名和在用 inode；[最终复核](plugin-platform/artifact-cleanup-build25-final.json)没有发现新的过期根产物。`target` **16.90 GiB**，6,207 个当前文件及 7,275 个目录保留，Data 可用约 **49.48 GiB**。不按 mtime 猜测仍被当前图复用的依赖。新 ZIP 验证后才[退役旧 build 24 ZIP](plugin-platform/build25-dist-cleanup.json)，只留 build 25；源码、证据和目录结构保留。
+
+## build 24 的独立开发、实际使用与验收（历史）
 
 新增[图像信息插件](../../examples/plugin-image-info/README.md)，使用公共 SDK 0.1 独立构建，按内容识别 PNG／JPEG／GIF／WebP／BMP，输出编码宽高、像素数与实际大小。11 项算法测试通过；每文件 32 MiB、每次 1024 文件，输出保持有界；坏输入逐行报告，取消／撤权终止调用。只解析头部，不解码像素，也不将尺寸解析成功当作全部图像内容完整。
 
@@ -35,13 +65,15 @@
 
 架构对齐：API 0.1／WIT、文件／任务／权限／Store owner 均保持；图像算法在 guest，目录修复仍是纯安装投影。原 ADR、`DESIGN.md` 和公开指南已同步。新源文件均小于 800 行，图像生产代码分为 41／103／81 行；既有 runtime 621→661 行、结果视图 430→450 行，增量为纯投影、布局及回归，长渲染函数继续监控，不新增框架 owner、fallback 或 adapter。
 
-## build 24 的当前编译产物清理
+## build 24 的编译产物清理（历史）
 
 已读回上一后台任务的[中途清理结果](plugin-platform/artifact-cleanup-build24-mid.json)：4,893 个过期文件、约 7.21 GiB，`target` 21.01→13.80 GiB，5,639 个当前文件与 5,997 个目录保留。完成本轮所有构建后，2026-12-06 14:15 重新使用每用途最新成功 tests／Clippy／UI／release 四份 Cargo 图，并取得 Cargo 锁、复查文件身份与占用；只 unlink 过期 regular files，没有按 mtime 猜测或删除目录。
 
 最终[清理结果已读回](plugin-platform/artifact-cleanup-build24.json)：再移除 **3,427 个文件、约 4.92 GiB**，`target` **18.79→13.87 GiB**；5,624 个当前文件身份与全部 6,050 个目录保留，清理后 Data 可用约 **44.05 GiB**。新签名包、ZIP 和在用预览保留。build 22 ZIP 先前已删；新包归档／包内测试／重启通过后才[退役 build 23 ZIP](plugin-platform/build24-dist-cleanup.json)，只保留 build 24 交付包。
 
 最近一次外部 AX 原生调用仍只有 build 23 的 Accessibility `permission_denied` 证据；本轮没有获得外部 AX／系统合成／真实 picker 的新通过证据，也没有绕过 TCC。此依赖与 Windows 暂缓、正式发行的 Developer ID／notarization 分别保留，不把功能版完成解释为这些门槛已通过。
+
+2026-12-06 14:41，按用户追加点名，另行退役 `/tmp/aether-native-continue-xrWkYy` 的 timer-control target、五个旧 cleanroom target 和七个示例插件 target 的已完成验证中间产物。取得现有 Cargo 锁、核对无编译进程及候选占用后，逐文件 unlink **41,770 项、11.047 GiB 文件占用**；保留全部 **6,231 个目录**、源码／日志／证据，以及七个与当前包内逐字节一致的 release Component。临时 native 目录从约 3.4 GiB 降至 21 MiB，Data 可用约 54.4 GiB；主工作区 target、当前应用／helper／代码包／ZIP 未动。[本次独立清理结果](plugin-platform/artifact-cleanup-build24-external.json)已读回。后续编译会重新产生必要缓存，不将这些已退役的中间文件当作待恢复产物。
 
 ## build 23 的开发、应用与包内验收（历史）
 
@@ -134,7 +166,7 @@ macOS 本轮构建命令为 `env AETHER_BUILD_NUMBER=22 CARGO_BUILD_JOBS=3 scrip
 
 [build 22 包清单](plugin-platform/build22-macos-package.json)确认当时的 `example.checksum` 和 `example.data-preview` v0.1.0，目录只有两个明确官方包。包内 helper 使用该 release 签名产物运行上述外部测试。默认 features 主程序以全新隔离 profile 启动，[build 22 启动记录](plugin-platform/build22-package-startup.json)确认 schema 6、首帧、原生窗口创建和持续存活，空闲时无 helper 子进程；该启动证据没有代替上方独立交互构建的 UI 场景。
 
-## 前序构建产物清理（历史，最新见上方 build 24）
+## 前序构建产物清理（历史，最新见上方 build 25）
 
 2026-12-06 10:06 的最新清理以 13 份成功 Cargo JSON 产物清单保护各用途的最新构建、测试和检查结果，包含调试 UI／工具、workspace tests／Clippy、macOS release、Windows MSVC 与原生测试所用 exe。失败的 Windows release 主程序构建不作为保留依据；成功的 release helper 及其依赖保留。根二进制的 deps 副本按 inode 或完整内容比对保护，不按文件年龄推断旧依赖。
 
@@ -150,6 +182,6 @@ macOS 本轮构建命令为 `env AETHER_BUILD_NUMBER=22 CARGO_BUILD_JOBS=3 scrip
 
 最大的新增渲染块是 `render_plugin_results`，约 290 行，集中组合结果控制区、表头与虚拟列表；行投影已单独持有，任务聚合和 broker 位于其他 owner。复杂度治理建议为监控该视图和原 app 入口体积。净复杂度增加用于真实执行监督、公开协议和可恢复数据模型；同时退役旧存储双写、快捷键旁路和迟到结果重开路径，未增加平行事实 owner。
 
-macOS build 24 开发预览可用，外部 AX、系统合成观察和真实 picker 仍只有前述 Accessibility 拒绝记录，尚无新的通过证据。前序 Windows 原生 PowerShell 17 项合同与 Rust 78 项测试已通过；当前 Windows 全部验收按用户决定暂缓，release 主程序／ZIP 和桌面插件场景留给后续目标环境，本任务 VM 不再自动创建。正式外部分发的 Developer ID／notarization 留在发行阶段。
+macOS build 25 开发预览可用，外部 AX、系统合成观察和真实 picker 仍只有前述 Accessibility 拒绝记录，尚无新的通过证据。前序 Windows 原生 PowerShell 17 项合同与 Rust 78 项测试已通过；当前 Windows 全部验收按用户决定暂缓，release 主程序／ZIP 和桌面插件场景留给后续目标环境，本任务 VM 不再自动创建。正式外部分发的 Developer ID／notarization 留在发行阶段。
 
 </spec-entry>

@@ -98,9 +98,9 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 </spec-entry>
 
-<spec-entry category="arch" keywords="plugins,component,wit,capabilities,workbench,schema-v6" date="2026-12-06" source="crates/aether-plugin-protocol；crates/aether-plugin-runtime；crates/aether-core/src/storage/plugin_platform.rs；docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md">
+<spec-entry category="arch" keywords="plugins,component,wit,capabilities,workbench,schema-v7" date="2026-12-06" source="crates/aether-plugin-protocol；crates/aether-plugin-runtime；crates/aether-core/src/storage/plugin_platform.rs；docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md">
 
-代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v6 独立保存代码包版本／来源／授权与工作台方案，各有 CAS revision；安装、更新和回退均停用并清空授权，失败保留已知可用版本。包按内容地址保存，安装预检真实激活，运行前再次验证内容。七款官方代码包承担 SHA-256、CSV／JSON 预览、选区报告、文本统计、文件比较、ZIP 目录预览和图像信息，同第三方使用相同协议和权限。`plugins/official.json` 是明确构建输入，生成有界 `catalog.json`；GPUI 后台读取清单，安装仍校验真实包并明确授权，资源读取失败即撤下旧安装投影。
+代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component，API 0.2 另提供受限归档流。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v7 沿原代码 Registry 保存版本／来源／授权与显式贡献关系，工作台方案保持独立 CAS；安装、更新和回退均停用并清空授权，失败保留已知可用版本。包按内容地址保存，安装预检真实激活，运行前再次验证内容。八款官方代码包承担 SHA-256、CSV／JSON 预览、选区报告、文本统计、文件比较、ZIP 目录预览、图像信息和 ZIP 编码，同第三方使用相同协议和权限。`plugins/official.json` 是明确构建输入，生成有界 `catalog.json`；GPUI 后台读取清单，安装仍校验真实包并明确授权，资源读取失败即撤下旧安装投影。
 
 主题使用独立声明式 `ThemePackage` schema 1，通过 `contributes.palettes` 提供命名种子色；不执行 Wasm，不承载 sidebar v1。Core `ThemeRegistry` 在原 Settings CAS 中保存包、宿主设置的来源、启停与一个当前选择，导入设置清除官方来源。主题只覆盖有效 seed，不改基础 `accentColor` 或细节覆盖；停用／卸载恢复基础色，显式手动改色解除主题。中国色 32 色库来自公开 JSON 包；硬编码的传统八色色板组已退役，旧数值与保存颜色仍可用。预览 HCT 缓存以 seed／明暗模式为键，限制 128 项。
 
@@ -108,7 +108,11 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 工作台方案白名单保存外观、文件区域、侧栏包引用与实际 `sidebarLayout` 快照、命令顺序及键位覆盖，不含选区、代码或权限。应用方案由 Core 在一个事务内以 Settings 和 profile 双 CAS 写入，始终保留内置默认；缺包可诊断并保留布局快照。迁移事务及既有 v6 初始化建立数据库写屏障，拒绝旧连接复活通用 settings 中的物理插件字段。跨窗口更新在本地编辑期间保留 pending Settings，保存后消费；旧异步重载不倒退当前 revision。
 
-插件工作台使用原快捷键目录，默认无键；各窗口只保存自有任务 ID，回选结果时读取统一任务事实，关闭时取消全部自有未完成任务。导航撤下旧结果，迟到结果不抢回文件区。“数据预览”动作按扩展名消费已保存的提供方偏好，无可用提供方时打开内置文件信息；选择文件不会自动运行插件，Quick Look 保持原通路。公共入口、限制和外部开发流程见[API 参考](docs/plugins/code-plugins.md)及[独立开发记录](examples/DEVELOPMENT.md)。系统窗口验收、打包签名和 Windows 原生证据分别记录，跨目标编译不替代实机使用。
+插件工作台使用原快捷键目录，默认无键；各窗口只保存自有任务 ID，回选结果时读取统一任务事实，关闭时取消全部自有未完成任务。导航撤下旧结果，迟到结果不抢回文件区。“数据预览”动作按扩展名消费已保存的提供方偏好，无可用提供方时打开内置文件信息；选择文件不会自动运行插件，Quick Look 保持原通路。公共入口、限制和外部开发流程见[API 参考](docs/plugins/code-plugins.md)、[压缩与替代指南](docs/plugins/archive-and-overrides.md)及[独立开发记录](examples/DEVELOPMENT.md)。系统窗口验收、打包签名和 Windows 原生证据分别记录，跨目标编译不替代实机使用。
+
+压缩编码属于独立 API 0.2 guest；Core 仍持有锚定输入、预算、唯一暂存输出、无损验证、journal、提交与历史。guest 使用顺序 token I/O，不能获得任意路径、Seek、rename 或提交权。Core 单次解码验证成员类型、名称、大小、SHA-256、CRC 与压缩流实际消费边界。最终授权检查与文件提交处于同一 Store Immediate transaction，闭包不嵌套 Store 调用；成功取得执行生命周期才获得清理权，失败重入不能释放别的任务。历史保留 manual／ai 来源，另存准确贡献、版本、hash 和 slot 的 provenance。
+
+清单 v2 声明 `replaces` 和 `conflicts`，Registry 是唯一关系 owner。ZIP slot 必须由用户明确选择实际贡献；精确替代绑定双方贡献身份与包 hash，不按 handler 或名称推断。任一包声明互斥即双向约束；安装／启用等影响先生成绑定完整前态和 revision 的审阅计划，批准停用集合后一次 CAS 提交。取消零写入，过期需重审；更新、回退和同内容重装不继承旧替代同意。手工与 AI 审阅时冻结 provider，执行不临时重选；旧无 provider 压缩 API 明确失败，生产 native ZIP 编码已退役。
 
 </spec-entry>
 

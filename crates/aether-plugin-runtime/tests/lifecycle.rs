@@ -87,7 +87,10 @@ fi
                 "version": "1.0.0",
                 "apiVersion": "0.1.0",
                 "capabilities": ["selected-files.read"],
-                "contributes": {"commands": [{"id":"run","title":"Run","handler":"run"}]}
+                "contributes": {
+                    "commands": [{"id":"run","title":"Run","handler":"run"}],
+                    "previews": [{"id":"view","name":"View","handler":"run","extensions":["txt"]}]
+                }
             }))
             .unwrap(),
         )
@@ -148,6 +151,175 @@ fn wait_for(path: &Path, timeout: Duration) -> bool {
         thread::sleep(Duration::from_millis(5));
     }
     path.exists()
+}
+
+#[test]
+fn reviewed_change_rejects_a_stale_confirmation_without_disabling_the_plugin() {
+    use aether_core::plugins::PluginChange;
+    let fixture = Fixture::new();
+    let plan = fixture
+        .service
+        .review_change(
+            vec![PluginChange::SetEnabled {
+                plugin_id: PLUGIN_ID.into(),
+                enabled: false,
+            }],
+            Vec::new(),
+        )
+        .unwrap();
+    fixture
+        .service
+        .change(|registry| registry.grant(PLUGIN_ID, vec![Capability::SelectedFilesRead]))
+        .unwrap();
+    let error = fixture.service.apply_reviewed_change(&plan).unwrap_err();
+    assert_eq!(error.kind, AppErrorKind::Conflict);
+    assert!(fixture.service.store.load_code_plugins().unwrap().installed[0].enabled);
+}
+
+#[test]
+fn reviewed_install_does_not_replace_a_package_after_the_review_becomes_stale() {
+    let fixture = Fixture::new();
+    let mut manifest = fixture.service.store.load_code_plugins().unwrap().installed[0]
+        .manifest
+        .clone();
+    manifest.version = "2.0.0".into();
+    let prepared = fixture
+        .service
+        .review_install(&pack(&manifest), PluginSource::Local)
+        .unwrap();
+    fixture
+        .service
+        .change(|registry| registry.grant(PLUGIN_ID, vec![Capability::SelectedFilesRead]))
+        .unwrap();
+    let error = fixture.service.install_reviewed(&prepared).unwrap_err();
+    assert_eq!(error.kind, AppErrorKind::Conflict);
+    let registry = fixture.service.store.load_code_plugins().unwrap();
+    assert_eq!(registry.installed[0].manifest.version, "1.0.0");
+    assert!(registry.installed[0].enabled);
+}
+
+#[test]
+fn generic_reviewed_install_cannot_skip_package_validation() {
+    use aether_core::plugins::PluginChange;
+    let fixture = Fixture::new();
+    let package = fixture.service.store.load_code_plugins().unwrap().installed[0].clone();
+    assert!(
+        fixture
+            .service
+            .review_change(
+                vec![PluginChange::Install {
+                    manifest: package.manifest,
+                    package_hash: package.package_hash,
+                    source: PluginSource::Local,
+                }],
+                vec![]
+            )
+            .is_err()
+    );
+}
+
+#[test]
+fn precise_override_cancels_only_the_replaced_running_contribution() {
+    override_during_invocation(false);
+}
+
+#[test]
+fn precise_command_override_preserves_a_running_preview_with_the_same_handler() {
+    override_during_invocation(true);
+}
+
+fn override_during_invocation(preview: bool) {
+    use aether_core::plugins::PluginChange;
+    use aether_plugin_protocol::{ContributionKind, ContributionRef};
+    let fixture = Fixture::new();
+    let bytes = serde_json::to_vec(&json!({
+        "manifestVersion":2,"id":"example.replacement","name":"Replacement",
+        "description":"Exact command replacement","version":"1.0.0","apiVersion":"0.1.0",
+        "capabilities":["selected-files.read"],
+        "contributes":{"commands":[{"id":"better","title":"Better","handler":"run",
+            "replaces":[{"kind":"command","pluginId":PLUGIN_ID,"contributionId":"run"}]}]}
+    }))
+    .unwrap();
+    let replacement = PluginManifest::parse_json(&bytes).unwrap();
+    fixture
+        .service
+        .install(&pack(&replacement), PluginSource::Local)
+        .unwrap();
+    let target = ContributionRef {
+        kind: ContributionKind::Command,
+        plugin_id: PLUGIN_ID.into(),
+        contribution_id: "run".into(),
+    };
+    let effective = ContributionRef {
+        kind: ContributionKind::Command,
+        plugin_id: replacement.id.clone(),
+        contribution_id: "better".into(),
+    };
+    std::fs::write(fixture.path("hold-event"), b"").unwrap();
+    let invocation = if preview {
+        fixture
+            .service
+            .invocation_contribution(
+                &ContributionRef {
+                    kind: ContributionKind::Preview,
+                    plugin_id: PLUGIN_ID.into(),
+                    contribution_id: "view".into(),
+                },
+                fixture.invocation().files,
+                "pane-1".into(),
+                1,
+            )
+            .unwrap()
+    } else {
+        fixture.invocation()
+    };
+    let service = fixture.service.clone();
+    let context = OperationContext::default();
+    let worker_context = context.clone();
+    let task = thread::spawn(move || service.run(invocation, &worker_context));
+    assert!(wait_for(
+        &fixture.path("event-waiting"),
+        Duration::from_secs(5)
+    ));
+    let plan = fixture
+        .service
+        .review_change(
+            vec![
+                PluginChange::Grant {
+                    plugin_id: replacement.id.clone(),
+                    granted: vec![Capability::SelectedFilesRead],
+                },
+                PluginChange::SetEnabled {
+                    plugin_id: replacement.id.clone(),
+                    enabled: true,
+                },
+                PluginChange::BindOverride {
+                    target,
+                    replacement: effective,
+                },
+            ],
+            Vec::new(),
+        )
+        .unwrap();
+    let registry = fixture.service.apply_reviewed_change(&plan).unwrap();
+    assert!(
+        registry
+            .installed
+            .iter()
+            .find(|package| package.manifest.id == PLUGIN_ID)
+            .unwrap()
+            .enabled
+    );
+    assert_eq!(context.cancel.is_cancelled(), !preview);
+    if preview {
+        std::fs::write(fixture.path("release-event"), b"").unwrap();
+        assert_eq!(task.join().unwrap().unwrap().rows.len(), 1);
+    } else {
+        assert!(matches!(
+            task.join().unwrap().unwrap_err().kind,
+            AppErrorKind::Cancelled | AppErrorKind::PermissionDenied
+        ));
+    }
 }
 
 #[test]

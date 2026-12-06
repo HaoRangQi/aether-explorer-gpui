@@ -1,12 +1,35 @@
 use super::{Store, now_ms, settings_io};
 use crate::{
     AppError, AppErrorKind, Result,
-    plugins::CodePluginRegistry,
+    plugins::{CodePluginRegistry, ContributionBinding},
     workbench::{WorkbenchApply, WorkbenchProfiles},
 };
 use rusqlite::{Connection, params};
 
 impl Store {
+    /// 只允许最终文件提交闭包；闭包不能再次调用 Store 或执行编码／扫描。
+    pub fn with_zip_provider_authorized(
+        &self,
+        binding: &ContributionBinding,
+        commit: &mut dyn FnMut() -> Result<()>,
+    ) -> Result<()> {
+        self.with_transaction(|transaction| {
+            let registry = load_code_plugins(transaction)?;
+            let valid = registry.resolve_zip_provider().is_ok_and(|actual| {
+                actual.contribution == binding.contribution
+                    && actual.package_hash == binding.package_hash
+            });
+            if !valid {
+                return Err(AppError::new(
+                    AppErrorKind::PermissionDenied,
+                    "Archive provider changed or its permission was revoked before commit",
+                )
+                .with_code("archive.provider_revoked"));
+            }
+            commit()
+        })
+    }
+
     pub fn load_code_plugins(&self) -> Result<CodePluginRegistry> {
         self.with_connection(load_code_plugins)
     }

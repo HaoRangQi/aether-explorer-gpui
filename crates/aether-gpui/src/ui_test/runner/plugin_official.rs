@@ -11,6 +11,7 @@ const IDS: &[&str] = &[
     "example.file-compare",
     "example.archive-preview",
     "example.image-info",
+    "example.zip-archive",
 ];
 
 pub(super) async fn run(

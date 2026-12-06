@@ -612,6 +612,7 @@ impl Explorer {
                         let store = this.services.store.clone(); let id = delete_id.clone();
                         this.job(move || store.delete_history(&id).map_err(crate::i18n::UiError::from), |this, result, cx| match result { Ok(()) => this.refresh_history(cx), Err(error) => this.error = Some(error) }, cx);
                     })).map(|element| crate::ui_test::probe(("delete-history", index), element)))))
+            .when_some(record.plugin_provenance.as_ref(), |row, provider| row.child(crate::ui_test::probe(("history-provider", index), div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(format!("{} {} · {} · {}", self.t("压缩提供方：", "Archive provider:"), provider.plugin_id, provider.version, provider.contribution_id)))))
             .when(expanded, |body| body.child(div().flex().flex_col().gap_2().pl_5().pb_2().children(record.effects.iter().enumerate().map(|(effect_index, effect)| {
                 let output = effect.clone();
                 div().flex().flex_col().gap_1().text_size(crate::theme::text_size(12.))

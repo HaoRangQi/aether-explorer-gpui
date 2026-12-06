@@ -25,7 +25,48 @@ pub(super) async fn idle(
             .await;
         draw(handle, cx)?;
     }
+    if inspect(handle, entity, cx, |this, _, _| {
+        this.dialog == Some(Dialog::PluginReview)
+    })? {
+        draw(handle, cx)?;
+        click(handle, "dialog-confirm", cx)?;
+        while inspect(handle, entity, cx, |this, _, _| this.plugin_workbench.busy)? {
+            ensure!(
+                Instant::now() < deadline,
+                "reviewed plugin update timed out"
+            );
+            cx.background_executor()
+                .timer(Duration::from_millis(40))
+                .await;
+            draw(handle, cx)?;
+        }
+    }
     draw(handle, cx)
+}
+
+pub(super) async fn install_local(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    path: PathBuf,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    aether_platform::dialogs::testing::select_files_on_next_open(vec![path]);
+    press(handle, "plugin-install", cx)?;
+    let deadline = Instant::now() + Duration::from_secs(40);
+    // 文件选择器异步返回后才开始激活审阅，不能把调用当帧的空闲当成安装完成。
+    while inspect(handle, entity, cx, |this, _, _| {
+        this.dialog != Some(Dialog::PluginReview)
+    })? {
+        ensure!(
+            Instant::now() < deadline,
+            "local plugin install review timed out"
+        );
+        cx.background_executor()
+            .timer(Duration::from_millis(40))
+            .await;
+        draw(handle, cx)?;
+    }
+    idle(handle, entity, cx).await
 }
 
 pub(super) async fn result(
@@ -98,9 +139,7 @@ pub(super) async fn run(
     let external = std::env::var_os("AETHER_EXTERNAL_PLUGIN_PACKAGE")
         .context("set AETHER_EXTERNAL_PLUGIN_PACKAGE to the clean-room package")?;
     press(handle, "plugin-category:mine", cx)?;
-    aether_platform::dialogs::testing::select_files_on_next_open(vec![PathBuf::from(external)]);
-    press(handle, "plugin-install", cx)?;
-    idle(handle, entity, cx).await?;
+    install_local(handle, entity, PathBuf::from(external), cx).await?;
     wait(handle, entity, cx, "external package installed", |this| {
         this.plugin_workbench.registry.installed.len() == 3
     })

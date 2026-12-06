@@ -74,3 +74,23 @@ fn catalog_reuses_manifest_validation_and_bounds_schema_count_and_size() {
     value = json!({"schemaVersion": 1, "packages": []});
     assert!(parse(&value).unwrap().packages.is_empty());
 }
+
+#[test]
+fn catalog_preserves_v2_archive_and_precise_relations_without_upgrading_v1() {
+    let mut value = catalog();
+    let manifest = &mut value["packages"][0]["manifest"];
+    manifest["manifestVersion"] = json!(2);
+    manifest["apiVersion"] = json!("0.2.0");
+    manifest["capabilities"] = json!(["archive-input.read", "archive-output.write"]);
+    manifest["conflicts"] = json!(["example.other"]);
+    manifest["contributes"]["archiveEncoders"] = json!([{
+        "id":"zip", "name":"ZIP", "handler":"zip", "slot":"archive.create.zip.v1",
+        "replaces":[{"kind":"archive-encoder", "pluginId":"example.other", "contributionId":"zip"}]
+    }]);
+    let parsed = parse(&value).unwrap();
+    let manifest = &parsed.packages[0].manifest;
+    assert_eq!(manifest.contributes.archive_encoders[0].replaces.len(), 1);
+    assert_eq!(manifest.conflicts, ["example.other"]);
+    value["packages"][0]["manifest"]["manifestVersion"] = json!(1);
+    assert!(parse(&value).is_err());
+}

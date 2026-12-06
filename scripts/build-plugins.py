@@ -1,6 +1,7 @@
 """使用公开 SDK 与 CLI 构建可独立安装的官方功能包。"""
 from pathlib import Path
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -10,8 +11,8 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(*arguments):
-    subprocess.run(arguments, cwd=ROOT, check=True)
+def run(*arguments, env=None):
+    subprocess.run(arguments, cwd=ROOT, check=True, env=env)
 
 
 def load_projects(root=ROOT):
@@ -53,15 +54,22 @@ def write_catalog(projects, output):
     temporary.replace(output / "catalog.json")
 
 
+def build_component(entry, target):
+    run("cargo", "component", "build", "--release", "--locked", "--manifest-path",
+        str(entry["project"] / "Cargo.toml"), env={**os.environ, "CARGO_TARGET_DIR": str(target)})
+    return target / "wasm32-wasip1/release" / entry["component"]
+
+
 def main():
     projects = load_projects()
     run("cargo", "build", "-p", "aether-plugin-cli", "--locked")
     tool = ROOT / "target/debug" / ("aether-plugin.exe" if __import__("os").name == "nt" else "aether-plugin")
     output = ROOT / "plugins/code"
+    target = ROOT / "target/plugin-guests"
     output.mkdir(parents=True, exist_ok=True)
     for entry in projects:
         project = entry["project"]
-        run("cargo", "component", "build", "--release", "--locked", "--manifest-path", str(project / "Cargo.toml"))
+        component = build_component(entry, target)
         with tempfile.TemporaryDirectory(prefix="aether-plugin-package-") as temporary:
             stage = Path(temporary) / "source"
             stage.mkdir()
@@ -69,7 +77,7 @@ def main():
             for name in ["README.md", "LICENSE"]:
                 if (project / name).is_file():
                     shutil.copy2(project / name, stage)
-            shutil.copy2(project / "target/wasm32-wasip1/release" / entry["component"], stage / "plugin.wasm")
+            shutil.copy2(component, stage / "plugin.wasm")
             archive = Path(temporary) / entry["file"]
             run(str(tool), "pack", str(stage), "--output", str(archive))
             run(str(tool), "validate", str(archive))

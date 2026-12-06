@@ -250,6 +250,7 @@ fn preferred_preview_requires_a_matching_contribution_and_survives_disable_but_n
             name: "Table preview".into(),
             extensions: vec!["csv".into(), "json".into()],
             handler: "table".into(),
+            replaces: Vec::new(),
         });
     registry
         .install(plugin, "a".repeat(64), PluginSource::Local)

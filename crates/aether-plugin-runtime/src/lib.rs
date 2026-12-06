@@ -12,8 +12,11 @@ use aether_plugin_protocol::ipc::{
 };
 use thiserror::Error;
 
+pub mod archive;
+mod authorization;
 pub mod installation;
 pub mod invocation;
+pub mod reviewed;
 
 const EVENT_QUEUE_CAPACITY: usize = 8;
 const STDERR_DRAIN_BUFFER_BYTES: usize = 8 * 1024;
@@ -69,12 +72,53 @@ impl PluginProcess {
         }
     }
 
+    pub fn spawn_api(
+        helper_path: &Path,
+        component_path: &Path,
+        plugin_id: &str,
+        instance_id: &str,
+        epoch: u64,
+        startup_timeout: Duration,
+        api_version: &str,
+    ) -> Result<Self, PluginProcessError> {
+        let mut process = Self::start_api(
+            helper_path,
+            component_path,
+            plugin_id,
+            instance_id,
+            epoch,
+            api_version,
+        )?;
+        match process.receive_event(startup_timeout)? {
+            PluginEvent::Ready => Ok(process),
+            event => Err(PluginProcessError::StartupEvent(event)),
+        }
+    }
+
     pub(crate) fn start(
         helper_path: &Path,
         component_path: &Path,
         plugin_id: &str,
         instance_id: &str,
         epoch: u64,
+    ) -> Result<Self, PluginProcessError> {
+        Self::start_api(
+            helper_path,
+            component_path,
+            plugin_id,
+            instance_id,
+            epoch,
+            "0.1.0",
+        )
+    }
+
+    pub(crate) fn start_api(
+        helper_path: &Path,
+        component_path: &Path,
+        plugin_id: &str,
+        instance_id: &str,
+        epoch: u64,
+        api_version: &str,
     ) -> Result<Self, PluginProcessError> {
         validate_identity(instance_id, epoch)?;
         let mut command = Command::new(helper_path);
@@ -117,8 +161,15 @@ impl PluginProcess {
             incoming_sequence: 0,
             component_path: component_path.to_owned(),
         };
-        process.send(HostRequest::Hello {
-            plugin_id: plugin_id.to_owned(),
+        process.send(if api_version == "0.1.0" {
+            HostRequest::Hello {
+                plugin_id: plugin_id.to_owned(),
+            }
+        } else {
+            HostRequest::HelloApi {
+                plugin_id: plugin_id.to_owned(),
+                api_version: api_version.to_owned(),
+            }
         })?;
         Ok(process)
     }
@@ -378,7 +429,8 @@ mod tests {
         let script = temp.path().join("protocol-host.sh");
         std::fs::write(
             &script,
-            "#!/bin/sh\nIFS= read -r hello\nprintf '%s\\n' '{\"protocolVersion\":1,\"instanceId\":\"instance-01\",\"epoch\":4,\"sequence\":1,\"message\":{\"direction\":\"plugin\",\"payload\":{\"kind\":\"ready\"}}}'\nIFS= read -r invoke\nprintf '%s\\n' '{\"protocolVersion\":1,\"instanceId\":\"instance-01\",\"epoch\":4,\"sequence\":2,\"message\":{\"direction\":\"plugin\",\"payload\":{\"kind\":\"completed\",\"requestId\":42}}}'\nIFS= read -r shutdown\n",
+            "#!/bin/sh\nIFS= read -r hello\nprintf '%s\\n' '{\"protocolVersion\":1,\"instanceId\":\"instance-01\",\"epoch\":4,\"sequence\":1,\"message\":{\"direction\":\"plugin\",\"payload\":{\"kind\":\"ready\"}}}'\nIFS= read -r invoke\nprintf '%s\\n' '{\"protocolVersion\":1,\"instanceId\":\"instance-01\",\"epoch\":4,\"sequence\":2,\"message\":{\"direction\":\"plugin\",\"payload\":{\"kind\":\"completed\",\"requestId\":42}}}'\nIFS= read -r shutdown\n"
+                .replace("\"protocolVersion\":1", &format!("\"protocolVersion\":{}", aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION)),
         )
         .unwrap();
         let mut permissions = std::fs::metadata(&script).unwrap().permissions();

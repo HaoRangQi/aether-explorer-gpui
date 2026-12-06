@@ -1,0 +1,8 @@
+
+running 4 tests
+test rejected_cell_can_be_shortened ... ok
+test rejected_row_count_can_be_rebatched ... ok
+test rejected_progress_can_be_corrected ... ok
+test rejected_frame_can_be_split ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s

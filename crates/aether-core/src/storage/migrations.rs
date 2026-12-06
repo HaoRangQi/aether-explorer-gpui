@@ -8,14 +8,15 @@ use std::fs::File;
 use std::path::Path;
 
 const PLUGIN_SETTINGS_GUARD: &str = include_str!("settings-plugin-owner.sql");
+const CODE_PLUGIN_GUARD: &str = include_str!("code-plugin-owner.sql");
 
 pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Result<()> {
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
     let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version > 6 {
+    if version > 7 {
         return Err(AppError::new(
             AppErrorKind::Unsupported,
-            format!("Database schema {version} is newer than supported schema 6"),
+            format!("Database schema {version} is newer than supported schema 7"),
         ));
     }
     let fresh = version == 0;
@@ -33,7 +34,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         }
         connection.execute_batch(include_str!("schema-v1.sql"))?;
     }
-    if version < 6 {
+    if version < 7 {
         // 重建父表时不能级联清除 effects；提交前检查完整的外键关系。
         connection.pragma_update(None, "foreign_keys", false)?;
         // SQLite 写锁同时阻止不参与 Store 迁移锁的旧版进程写入。
@@ -41,7 +42,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         let locked_version: u32 =
             transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
         match locked_version {
-            1..=5 => {
+            1..=6 => {
                 if !fresh && let Some(path) = path {
                     backup_schema(path, locked_version)?;
                 }
@@ -58,7 +59,10 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
                     transaction.execute_batch(include_str!("schema-v5.sql"))?;
                     migrate_plugin_registry(&transaction)?;
                 }
-                transaction.execute_batch(include_str!("schema-v6.sql"))?;
+                if locked_version < 6 {
+                    transaction.execute_batch(include_str!("schema-v6.sql"))?;
+                }
+                transaction.execute_batch(include_str!("schema-v7.sql"))?;
                 let invalid: i64 = transaction.query_row(
                     "SELECT count(*) FROM pragma_foreign_key_check",
                     [],
@@ -70,7 +74,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
                     ));
                 }
             }
-            6 => {}
+            7 => {}
             _ => {
                 return Err(AppError::new(
                     AppErrorKind::Unsupported,
@@ -82,10 +86,12 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         }
         // 在提交前拦住仍持有 v4 连接的旧 writer，分表后不能再写回第二份插件事实。
         transaction.execute_batch(PLUGIN_SETTINGS_GUARD)?;
+        transaction.execute_batch(CODE_PLUGIN_GUARD)?;
         transaction.commit()?;
     } else {
         // 为当前版本较早创建的 profile 补齐同一约束，不改变数据或版本号。
         connection.execute_batch(PLUGIN_SETTINGS_GUARD)?;
+        connection.execute_batch(CODE_PLUGIN_GUARD)?;
     }
     Ok(())
 }

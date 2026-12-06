@@ -1,0 +1,23 @@
+{
+  "performed_at": "2026-12-06T16:33:57.206558+08:00",
+  "scopes": [
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release",
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-guests"
+  ],
+  "deleted_files": 12605,
+  "deleted_allocated_bytes": 4768882688,
+  "usage_before_kib": {
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release": 3424000,
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-guests": 1194592
+  },
+  "usage_after_kib": {
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release": 0,
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-guests": 8
+  },
+  "free_before_bytes": 43207208960,
+  "free_after_bytes": 47633448960,
+  "directories_preserved": 1772,
+  "protected_files_preserved": 127,
+  "debug_untouched": true,
+  "directory_structure_preserved": true
+}

@@ -1,3 +1,4 @@
+use super::archive::ArchiveExecution;
 use super::copy::{copy_object, write_owned};
 use super::{ConfirmedPlan, FileOperation, OperationPlan, PlanItem, staging::PrivateStage};
 use crate::fs::anchored::{AnchoredDir, Source, after_rename, changed};
@@ -16,7 +17,7 @@ pub fn execute_operation<A: AtomicFs>(
     trash: &dyn TrashService,
     context: &OperationContext,
 ) -> OperationResult {
-    execute_inner(confirmed, atomic, trash, context, None)
+    execute_inner(confirmed, atomic, trash, context, None, None)
 }
 pub fn execute_recorded_operation<A: AtomicFs>(
     store: &Store,
@@ -26,6 +27,21 @@ pub fn execute_recorded_operation<A: AtomicFs>(
     context: &OperationContext,
     source: &str,
     title: &str,
+) -> Result<OperationResult> {
+    execute_recorded_inner(
+        store, confirmed, atomic, trash, context, source, title, None,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+pub(super) fn execute_recorded_inner<A: AtomicFs>(
+    store: &Store,
+    confirmed: &ConfirmedPlan,
+    atomic: &A,
+    trash: &dyn TrashService,
+    context: &OperationContext,
+    source: &str,
+    title: &str,
+    archive: Option<ArchiveExecution<'_>>,
 ) -> Result<OperationResult> {
     if !matches!(source, "manual" | "ai") {
         return Err(AppError::new(
@@ -39,22 +55,36 @@ pub fn execute_recorded_operation<A: AtomicFs>(
         &format!("{:?}", confirmed.plan.operation.action()),
         &serde_json::json!({"items":items}),
     )?;
-    let mut result = execute_inner(confirmed, atomic, trash, context, Some(store));
-    if let Err(error) = store.append_history(&result, source, title) {
+    let mut result = execute_inner(confirmed, atomic, trash, context, Some(store), archive);
+    let provenance = archive
+        .filter(|_| matches!(confirmed.plan.operation, FileOperation::Compress { .. }))
+        .and_then(|execution| execution.encoder.provenance());
+    if let Err(error) = store.append_history_with_provenance(&result, source, title, provenance) {
         result.warnings.push(error.with_code("HistorySaveFailed"));
     }
     Ok(result)
 }
-fn execute_inner<A: AtomicFs>(
+pub(super) fn execute_inner<A: AtomicFs>(
     confirmed: &ConfirmedPlan,
     atomic: &A,
     trash: &dyn TrashService,
     context: &OperationContext,
     store: Option<&Store>,
+    archive: Option<ArchiveExecution<'_>>,
 ) -> OperationResult {
     let plan = &confirmed.plan;
+    let archive_start = archive
+        .filter(|_| matches!(plan.operation, FileOperation::Compress { .. }))
+        .map(|execution| super::archive::ExecutionGuard::begin(execution.encoder, context))
+        .transpose();
+    let (_archive_guard, archive_error) = match archive_start {
+        Ok(guard) => (guard, None),
+        Err(error) => (None, Some(error)),
+    };
     let mut effects = Vec::with_capacity(plan.items.len());
-    let deletion_check = if matches!(plan.operation, FileOperation::Delete { .. }) {
+    let deletion_check = if let Some(error) = archive_error {
+        Err(error)
+    } else if matches!(plan.operation, FileOperation::Delete { .. }) {
         super::delete::validate_plan(plan, atomic, context)
     } else {
         Ok(super::delete::DeletionState::default())
@@ -103,6 +133,7 @@ fn execute_inner<A: AtomicFs>(
                     &mut effect,
                     store,
                     &mut deletion_state,
+                    archive,
                 )
             })
         };
@@ -216,8 +247,12 @@ fn execute_item<A: AtomicFs>(
     effect: &mut OperationEffect,
     store: Option<&Store>,
     deletion_state: &mut super::delete::DeletionState,
+    archive: Option<ArchiveExecution<'_>>,
 ) -> Result<()> {
     let operation = &plan.operation;
+    if matches!(operation, FileOperation::Compress { .. }) && archive.is_none() {
+        return Err(super::archive::provider_required());
+    }
     let strategy = plan.conflict;
     let source_parent = item
         .source
@@ -487,20 +522,14 @@ fn execute_item<A: AtomicFs>(
                 &mut outputs,
             )?,
             FileOperation::Compress { .. } => {
-                let mut file = atomic.create_new_file(&stage.dir, stage_name)?;
-                let result = crate::archive::write_zip_sources(
-                    &mut file,
-                    &mut compression_sources,
-                    &[destination.clone(), stage.path.clone()],
+                archive.expect("compression execution").stage(
+                    atomic,
+                    &stage,
+                    std::mem::take(&mut compression_sources),
+                    &destination,
                     context,
-                );
-                outputs.push(OutputIdentity {
-                    path: stage_path.clone(),
-                    identity: crate::fs::anchored::identity(&file)?,
-                });
-                result?;
-                file.sync_all()
-                    .map_err(|error| AppError::from_io(&error, &stage_path))?;
+                    &mut outputs,
+                )?;
             }
             _ => unreachable!(),
         }
@@ -530,18 +559,28 @@ fn execute_item<A: AtomicFs>(
         .first()
         .ok_or_else(|| AppError::internal("Missing staged output identity"))?
         .identity;
-    match commit(
-        atomic,
-        &stage.dir,
-        stage_name,
-        staged_identity,
-        &target,
-        &destination,
-        strategy,
-        destination_identity.as_ref(),
-        trash,
-        context,
-    ) {
+    let commit_output = || {
+        commit(
+            atomic,
+            &stage.dir,
+            stage_name,
+            staged_identity,
+            &target,
+            &destination,
+            strategy,
+            destination_identity.as_ref(),
+            trash,
+            context,
+        )
+    };
+    let commit_result = if let Some(archive) =
+        archive.filter(|_| matches!(operation, FileOperation::Compress { .. }))
+    {
+        super::archive::commit_authorized(archive, context, commit_output)
+    } else {
+        commit_output()
+    };
+    match commit_result {
         Ok(commit) => {
             for output in &mut outputs {
                 let relative = output

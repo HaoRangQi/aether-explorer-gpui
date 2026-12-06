@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "core-runtime",
+  "type": "tests",
+  "source": "/tmp/aether-archive-core-integrated-green.log",
+  "summary": "Core archive23/race13、AI6通过；成员压缩流隐藏尾数据和重入session两反例先RED后GREEN，独立spec/quality复审PASS",
+  "verifier": "root"
+}

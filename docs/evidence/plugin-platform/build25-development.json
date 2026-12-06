@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-06",
+  "developmentBuild": 25,
+  "branch": "plugins",
+  "implementationBase": "237e33b",
+  "scope": "macOS complete plugin version plus SDK-only independent archive and exact-replacement dogfooding; Windows entirely deferred by user",
+  "checks": [
+    {
+      "command": "cargo test --workspace --locked --message-format=json",
+      "exitStatus": 0,
+      "suites": 95,
+      "passed": 730,
+      "failed": 0,
+      "ignored": 25,
+      "log": "build25-workspace-tests.log"
+    },
+    {
+      "command": "cargo test -p aether-gpui -p aether-plugin-sdk --features aether-plugin-sdk/archive --locked --message-format=json",
+      "exitStatus": 0,
+      "suites": 9,
+      "passed": 296,
+      "failed": 0,
+      "ignored": 1,
+      "log": "build25-final-library-tests.log"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets --all-features --locked --message-format=json -- -D warnings",
+      "exitStatus": 0,
+      "buildFinishedSuccess": true,
+      "localGraph": "/tmp/aether-build25-clippy-checked.jsonl"
+    },
+    {
+      "command": "cargo build -p aether-gpui --features visual-test --locked --message-format=json",
+      "exitStatus": 0,
+      "buildFinishedSuccess": true,
+      "localGraph": "/tmp/aether-build25-visual-checked.jsonl"
+    },
+    {
+      "command": "cargo build --release --locked -p aether-gpui -p aether-plugin-host --message-format=json",
+      "exitStatus": 0,
+      "buildFinishedSuccess": true,
+      "localGraph": "/tmp/aether-build25-release.jsonl"
+    }
+  ],
+  "python": {
+    "command": "python3 -B -m unittest discover -s scripts",
+    "run": 37,
+    "passed": 28,
+    "skipped": 9,
+    "log": "build25-python-tests.log"
+  },
+  "ui": {
+    "archive-ui": {
+      "passed": true,
+      "completed": 9,
+      "elapsedMs": 68152,
+      "report": "build25-archive-ui.json"
+    },
+    "archive-reload": {
+      "passed": true,
+      "completed": 1,
+      "elapsedMs": 16511,
+      "report": "build25-archive-reload.json"
+    },
+    "official-ui": {
+      "passed": true,
+      "completed": 6,
+      "elapsedMs": 141128,
+      "report": "build25-official-ui.json"
+    },
+    "platform-ui": {
+      "passed": true,
+      "completed": 13,
+      "elapsedMs": 42506,
+      "report": "build25-platform-ui.json"
+    },
+    "metadata-ui": {
+      "passed": true,
+      "completed": 4,
+      "elapsedMs": 14124,
+      "report": "build25-metadata-ui.json"
+    },
+    "recovery-ui": {
+      "passed": true,
+      "completed": 5,
+      "elapsedMs": 10728,
+      "report": "build25-recovery-ui.json"
+    }
+  },
+  "bundledHelper": {
+    "totalChecks": 29,
+    "currentChecks": 22,
+    "unrebuiltApi01CompatibilityChecks": 7,
+    "report": "build25-bundled-tests.json"
+  },
+  "newRegressionFixes": [
+    {
+      "issue": "Unconsumed bytes inside a Deflate member could hide in the declared compressed region",
+      "red": "build25-member-tail-red.log",
+      "green": "build25-member-tail-green.log",
+      "owner": "aether-core archive verifier"
+    },
+    {
+      "issue": "Rejected reentry could clear the active archive session owner",
+      "red": "build25-reentry-red.log",
+      "green": "build25-reentry-green.log",
+      "owner": "aether-plugin-runtime archive session lifetime"
+    },
+    {
+      "issue": "CLI inspect omitted replacement and archive contribution details",
+      "evidence": "External CLI red/green and five CLI tests; manifest JSON now fully displayed",
+      "owner": "aether-plugin-cli inspect"
+    }
+  ],
+  "architecture": {
+    "alignment": "aligned",
+    "adr": "../../aegis/adr/implemented/architecture/2026-12-06-plugin-archive-overrides.md",
+    "sourceOwner": "Core owns anchored inputs, transaction, integrity verification and commit; Wasm owns ZIP codec; Registry/Store remain canonical",
+    "retired": "Native production ZIP encoding and implicit compression fallback",
+    "retainedCompatibility": "API 0.1 world and non-archive operations; old Rust compression signatures fail explicitly without provider"
+  },
+  "uncovered": {
+    "macosExternalAx": "permission_denied on actual build25 package; system composition and real picker not accepted",
+    "windows": "all builds, packaging and native acceptance deferred by user; no VM recreated",
+    "distribution": "local ad-hoc build; Developer ID and notarization are release-stage work",
+    "largeLimits": "8 GiB member / 20 GiB input limits validated as contracts, not endurance-tested at maximum size"
+  }
+}

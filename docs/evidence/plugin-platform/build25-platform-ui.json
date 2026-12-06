@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "elapsed_ms": 42506,
+  "fixture": "/tmp/aether-build25-platform-lifecycle-profile/interaction-1796547697311",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "two-real-wasm-packages-install-disabled-explicit-grant-enable",
+    "configurable-plugin-shortcut-preserves-existing-overrides",
+    "multiselect-checksum-real-helper-broker-task-table-copy",
+    "navigation-restores-files-and-does-not-reopen-stale-plugin-result",
+    "late-real-helper-result-does-not-reopen-navigated-files",
+    "real-csv-10000-rows-virtual-scroll-keyboard-filter",
+    "external-sdk-only-developer-package-installs-and-modified-behavior-runs",
+    "preferred-preview-consumed-by-real-action-after-selection-change",
+    "built-in-preview-fallback-preserves-file-info-and-system-quick-look",
+    "two-windows-profile-broadcast-defers-and-settles-after-save-conflict",
+    "saved-sidebar-layout-survives-edit-default-apply-and-two-window-projection",
+    "window-release-cancels-all-owned-tasks-without-touching-other-window",
+    "revoke-permission-and-persist-composed-workbench-default-restore"
+  ],
+  "error": null
+}

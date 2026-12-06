@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "在plugins分支交付真正由插件编码的压缩功能及可确认、可撤销、可验证的第三方替代与互斥机制，并以独立插件开发/实际应用回修问题",
+  "goal": "在plugins分支交付真正由插件编码的压缩功能及可确认、可撤销、可验证的第三方替代与互斥机制，并以独立插件开发/实际应用回修问题",
+  "successEvidence": [
+    "公开合同审阅后RED→GREEN；SDK-only压缩和替代插件真实host/GPUI；手工与AI同一路由；文件事务/取消/恢复/跨窗口冲突；macOS签名包及精确清理"
+  ],
+  "stopCondition": "新公开合同先完成可审阅设计；审阅后实施与验收，权限或环境依赖独立记录；不声称穷尽全部问题",
+  "nonGoals": [
+    "Windows构建与VM、通用hook/中间件链、任意路径/网络/shell、插件管理其他插件、真实用户profile、push/merge"
+  ],
+  "scope": "manifest关系、Core仲裁/归档I/O、双WIT宿主与SDK、官方ZIP插件、GPUI和AI接线、独立开发验证、macOS交付与用户点名历史产物清理",
+  "changeKinds": [
+    "architecture"
+  ],
+  "riskHints": [
+    "首次写入型插件合同、贡献替代撤销、审阅状态并发、旧执行API压缩语义迁移"
+  ]
+}

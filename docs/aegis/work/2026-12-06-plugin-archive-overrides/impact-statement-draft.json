@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "protocol/Core/Store/runtime/host/SDK/GPUI/AI/official distribution"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "文件身份/计划/事务/任务/历史/Store保持唯一owner；声明不是授权；不可静默抢占或回退；API0.1继续可用"
+  ],
+  "compatBoundary": "旧七包不重建也继续运行；压缩签名兼容与provider缺失语义在设计中显式审阅；Windows全范围继续暂缓",
+  "nonGoals": [
+    "Windows构建与VM、通用hook/中间件链、任意路径/网络/shell、插件管理其他插件、真实用户profile、push/merge"
+  ]
+}

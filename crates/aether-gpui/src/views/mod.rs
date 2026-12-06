@@ -1,5 +1,6 @@
 pub(crate) mod ai_settings;
 pub mod appearance;
+pub(crate) mod archive;
 pub mod chrome;
 pub mod contextmenu;
 pub mod dialogs;

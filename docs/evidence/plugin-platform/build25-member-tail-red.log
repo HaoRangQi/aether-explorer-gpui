@@ -1,0 +1,24 @@
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.63s
+     Running tests/archive.rs (target/debug/deps/archive-54d4fe0f1ce816f8)
+
+running 1 test
+test deflate_member_tail_is_rejected_even_when_plaintext_and_zip_sizes_match ... FAILED
+
+failures:
+
+---- deflate_member_tail_is_rejected_even_when_plaintext_and_zip_sizes_match stdout ----
+
+thread 'deflate_member_tail_is_rejected_even_when_plaintext_and_zip_sizes_match' (139656516) panicked at crates/aether-core/tests/archive.rs:112:5:
+assertion `left == right` failed: OperationResult { operation_id: "04209800-f97f-4021-a5fc-ad806d7febf5", state: Succeeded, effects: [OperationEffect { operation_id: "04209800-f97f-4021-a5fc-ad806d7febf5", item_id: "0", action: Compress, source: None, requested_destination: Some("/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/.tmpaEdEMo/out.zip"), actual_destination: Some("/private/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/.tmpaEdEMo/out.zip"), source_before: None, source_after: None, destination_before: None, destination_after: Some(ObjectIdentity { device: 16777232, inode: 193527580, kind: File, size_bytes: 161, modified: Timestamp(1796544586709968448), changed: Timestamp(1796544586716208160), created: Some(Timestamp(1796544586708644647)) }), source_parent_identity: None, destination_parent_identity: Some(ObjectIdentity { device: 16777232, inode: 193527576, kind: Directory, size_bytes: 96, modified: Timestamp(1796544586707360472), changed: Timestamp(1796544586707360472), created: Some(Timestamp(1796544586707191179)) }), outcome: Created, source_retained: false, overwritten: false, error: None, undo: Available, undo_state: NotRequested, outputs: [OutputIdentity { path: "/private/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/.tmpaEdEMo/out.zip", identity: ObjectIdentity { device: 16777232, inode: 193527580, kind: File, size_bytes: 161, modified: Timestamp(1796544586709968448), changed: Timestamp(1796544586716208160), created: Some(Timestamp(1796544586708644647)) } }], warnings: [], undo_completed: [], undo_pending: None }], warnings: [] }
+  left: Succeeded
+ right: Failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    deflate_member_tail_is_rejected_even_when_plaintext_and_zip_sizes_match
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p aether-core --test archive`

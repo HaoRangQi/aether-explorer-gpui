@@ -1,0 +1,67 @@
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.36s
+     Running tests/ai_archive.rs (target/debug/deps/ai_archive-9148063781ebf396)
+
+running 3 tests
+test legacy_ai_compression_cannot_bypass_plugin_selection ... ok
+test ai_archive_rejects_invalid_guest_output_without_falling_back ... ok
+test ai_archive_uses_the_injected_encoder_and_the_existing_history_source ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/ai_boundaries.rs (target/debug/deps/ai_boundaries-26de57045f2fae5a)
+
+running 3 tests
+test model_cannot_name_an_unselected_source_or_escape_destination ... ok
+test strict_parser_rejects_markdown_unknown_fields_and_forward_results ... ok
+test valid_plan_previews_full_paths_and_detects_source_replacement ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/archive.rs (target/debug/deps/archive-360744e0afd457ab)
+
+running 23 tests
+test compression_rejects_empty_source_selection ... ok
+test deflate_member_tail_is_rejected_even_when_plaintext_and_zip_sizes_match ... ok
+test archive_inside_source_does_not_include_itself_or_staging_file ... ok
+test duplicates_existing_files_and_budget_overflow_are_rejected ... ok
+test cancellation_at_commit_barrier_cleans_stage_and_preserves_destination ... ok
+test depth_limit_duplicate_names_and_non_utf8_names_fail_without_outputs ... ok
+test altered_link_and_directory_reads_are_rejected ... ok
+test existing_parent_symlink_cannot_escape ... ok
+test legacy_zip_writer_cannot_bypass_the_selected_provider ... ok
+test compression_and_extraction_roundtrip_and_abort_preserves_existing_zip ... ok
+test legacy_compression_requires_an_explicit_provider_without_creating_output ... ok
+test extraction_replace_rejects_a_destination_changed_after_confirmation ... ok
+test execution_budget_is_enforced_before_commit ... ok
+test parent_segment_never_overwrites_victim ... ok
+test provider_archive_commits_only_a_complete_lossless_zip ... ok
+test output_and_stage_exclusions_do_not_consume_the_entry_budget ... ok
+test provider_keeps_empty_files_directories_unicode_and_safe_symlink_text ... ok
+test extraction_skip_and_replace_apply_to_whole_top_level_items ... ok
+test provider_lifetime_ends_after_commit_or_failure_cleanup ... ok
+test source_change_before_finish_and_provider_revocation_before_commit_are_rejected ... ok
+test extraction_keep_both_preserves_originals_and_undo_removes_only_new_outputs ... ok
+test sequential_zip_stream_and_zip64_data_descriptors_are_accepted ... ok
+test invalid_stream_or_output_never_commits_and_cleans_its_private_stage ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/operation_races.rs (target/debug/deps/operation_races-55331395f3533499)
+
+running 13 tests
+test compress_rejects_sources_replaced_after_confirmation ... ok
+test move_rejects_leaf_swapped_at_rename_and_restores_without_overwrite ... ok
+test confirmed_destination_parent_cannot_be_replaced_by_a_symlink ... ok
+test rename_rejects_leaf_swapped_at_capture ... ok
+test recovery_collision_preserves_both_the_foreign_occupant_and_staged_object ... ok
+test staged_file_replacement_is_neither_published_nor_deleted_by_cleanup ... ok
+test trash_captures_and_checks_the_actual_renamed_object ... ok
+test recursive_copy_never_opens_children_through_a_replaced_directory_path ... ok
+test old_native_history_without_parent_identity_is_readable_but_cannot_undo ... ok
+test zip_directory_swap_after_open_never_reads_private_descendants ... ok
+test undo_move_rejects_leaf_swapped_at_rename ... ok
+test undo_refuses_foreign_descendants_without_changing_the_output ... ok
+test undo_cannot_restore_into_a_replaced_original_parent ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s

@@ -13,6 +13,15 @@ pub use deletion::HistoryDeletion;
 mod trash;
 pub use destinations::RecentTransferDestination;
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PluginProvenance {
+    pub plugin_id: String,
+    pub contribution_id: String,
+    pub version: String,
+    pub package_hash: String,
+    pub slot: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct HistorySession {
     pub id: String,
@@ -29,6 +38,8 @@ pub struct HistorySession {
     pub effects: Vec<OperationEffect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub legacy_details: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugin_provenance: Option<PluginProvenance>,
 }
 #[derive(Clone, Debug)]
 pub struct HistoryQuery {
@@ -76,6 +87,16 @@ impl Store {
         result: &OperationResult,
         source: &str,
         title: &str,
+    ) -> Result<HistorySession> {
+        self.append_history_with_provenance(result, source, title, None)
+    }
+
+    pub fn append_history_with_provenance(
+        &self,
+        result: &OperationResult,
+        source: &str,
+        title: &str,
+        plugin_provenance: Option<PluginProvenance>,
     ) -> Result<HistorySession> {
         if !matches!(source, "manual" | "ai") {
             return Err(AppError::new(
@@ -138,6 +159,7 @@ impl Store {
                 .any(|e| e.undo == UndoEligibility::Available),
             effects: result.effects.clone(),
             legacy_details: None,
+            plugin_provenance,
         };
         self.with_transaction(|tx| {
             insert_history(tx, &session)?;

@@ -723,6 +723,7 @@ fn legacy_history(row: &Value, modern: bool) -> Result<HistorySession> {
         can_undo: false,
         effects,
         legacy_details: Some(details),
+        plugin_provenance: None,
     })
 }
 fn invalid(detail: &str) -> AppError {

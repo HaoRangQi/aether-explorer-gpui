@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-archive-overrides.md",
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-06-plugin-archive-overrides/impact-statement-draft.json",
+  "compatPlan": "旧七包不重建也继续运行；压缩签名兼容与provider缺失语义在设计中显式审阅；Windows全范围继续暂缓",
+  "retirementPlan": "生产Core ZipWriter和无provider隐式压缩已退役；build24 ZIP已删；最新成功图复核无过期根产物；保留API0.1兼容world",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-build25-delivery.json",
+    "docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-core-runtime.json",
+    "docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-external-sdk.json",
+    "docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-gpui-and-workspace.json"
+  ]
+}

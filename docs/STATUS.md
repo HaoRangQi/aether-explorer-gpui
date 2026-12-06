@@ -1,10 +1,12 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-06。完整插件版本在本地 **`plugins` 分支**开发，当前 macOS 开发包为 **0.1.0 build 24**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build24.zip`。包内包含独立 Component helper、七款可选官方代码插件及中国色 32 色主题；新增图像信息，CSV／JSON 0.1.1 修复 Excel BOM 输入。实际使用中修复表头挤压和随附补丁安装入口；七条完整 UI 流程、18 项包内 helper 组件测试、660 项 workspace 回归、release／ad-hoc 签名、隔离启动及独立进程重启均通过。旧 build 22／23 ZIP 已退役，最终精确清理后 `target` 约 13.87 GiB，所有目录保留。插件 SDK／CLI、组合方案、授权／撤权、更新回退、诊断及仓库外独立开发闭环已经落地；当前平台与验收边界见[插件平台验收](evidence/plugin-platform.md)。本轮未合并或推送远端。
+更新日期：2026-12-06。完整插件版本在本地 **`plugins` 分支**开发，当前 macOS 开发包为 **0.1.0 build 25**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build25.zip`。包内包含独立 Component helper、八款可选官方代码插件及中国色 32 色主题。ZIP 编码已迁为真实 Wasm 插件；手工与 AI 压缩使用审阅时冻结的提供方，Core 保留输入身份、完整性校验、事务与最终提交。第三方可显式声明准确贡献替代和包互斥，由用户确认影响后原子生效。仓库外 Stored ZIP／FNV 替代插件完成开发、安装、执行、更新回退及卸载闭环，并修复压缩成员尾部隐藏字节和失败重入释放会话的问题。730 项 workspace 回归、296 项 GPUI／SDK 补充检查、38 个 UI markers、29 项签名包内 helper 检查、release／ad-hoc 签名、schema 7 隔离启动与独立重启均通过；其中 7 项 helper 检查使用未经重建的 API 0.1 旧包。旧 build 24 ZIP 已退役；本轮 debug 清理移除约 12.93 GiB 过期文件，最终按最新成功图复核后 `target` 约 16.90 GiB，所有目录保留。当前能力与系统权限边界见[插件平台验收](evidence/plugin-platform.md)。本轮未合并或推送远端。
 
 正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 的历史事实及下文各轮数字继续按当时的候选和时间范围解释，不能据此推断当前插件分支已归并，或 Windows 原生桌面已验收。
 
 ## 开发分支
+
+2026-12-06，ZIP 插件、受管提供方、精确贡献替代和显式包互斥已随 build 25 完成交付；[设计](aegis/specs/2026-12-06-plugin-archive-overrides-design.md)、[实施计划](aegis/plans/2026-12-06-plugin-archive-overrides.md)、[架构决定](aegis/adr/implemented/architecture/2026-12-06-plugin-archive-overrides.md)与[开发指南](plugins/archive-and-overrides.md)已同步。macOS 包的外部 AX 实际调用仍返回 Accessibility `permission_denied`，系统合成和真实 picker 尚未验收；Windows 全部构建、打包与验收继续按用户要求暂缓。用户点名的旧 native／cleanroom／示例 target 已于 14:41 逐文件清理，回收约 11.05 GiB 文件占用，详见[历史清理证据](evidence/plugin-platform/artifact-cleanup-build24-external.json)；build 25 的最新清理量值见[当前验收](evidence/plugin-platform.md)。
 
 2026-12-06，`plugins` 在首版 13 项完整 GPUI 场景和独立重启证据上继续交付六款官方功能及主题。新官方功能 4 项完整流程、主题 7 项与另进程恢复、经典配色英文窄窗浅深 2 项均通过。真实使用修复了 IPC 本地拒绝后序号跳号、目录刷新失败保留旧安装缓存、结果末列不可见的问题；文本八列横向滚动已实际验证。全工作区 660 项通过、0 失败，15 项默认忽略中的 11 项组件夹具已用当前签名 helper 单独通过，另有 1 项仓库外组件通过；其余 4 项环境／性能检查未计为通过。GPUI／host／runtime／protocol／CLI all-targets Clippy、fmt 和 19 项 Python 夹具通过。macOS 外部 AX 最新为 Accessibility `permission_denied`，系统合成与真实选择器继续未验收。Windows 全部构建、打包和验收按用户最新要求暂缓，不重建已删除的 VM；前序原生 PowerShell 17 项与 Rust 78 项结果见[Windows 记录](evidence/plugin-platform-windows.md)。
 
@@ -16,6 +18,8 @@ Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core �
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 25 | 本地 `plugins`，以本轮验收记录定位 | 真正 ZIP 编码插件、API 0.2 受限流、准确贡献替代、显式互斥与仓库外开发回验 |
+| build 24 | `237e33b` | 第七款图像信息插件、Excel BOM CSV、表头与随附版本入口修复 |
 | build 23 | 本地 `plugins`，以本轮验收记录定位 | 六款独立代码插件、中国色主题、目录分发与 IPC／实际应用问题回修 |
 | build 22 | `4d43672` | 无读取权限 metadata 插件独立开发回验与前序平台验收 |
 | build 21 | 本地 `plugins`，以本轮验收记录定位 | 插件基座、SDK／CLI、两款独立代码插件、组合工作台与恢复 |

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 16511,
+  "fixture": "/tmp/aether-build25-archive-complete-profile/interaction-1796546791335",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-process-reload-preserves-and-executes-selected-zip-and-exact-override"
+  ],
+  "error": null
+}

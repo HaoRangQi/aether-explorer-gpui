@@ -1,0 +1,47 @@
+{
+  "task": "SDK-only independent developer plugin verification",
+  "date": "2026-12-06",
+  "workspace": "/tmp/aether-external-plugins-20261206-XZ4ta7",
+  "repository_test": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host/tests/archive_external.rs",
+  "ownership": "Only the independent temporary directory and the new archive_external.rs test were edited by this task. SDK, Core, Runtime, Host and CLI production owners stayed with root and the Core worker.",
+  "toolchain": {"rust": "1.99.1", "cargo_component": "0.21.1", "target": "wasm32-wasip1", "shared_target_dir": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-guests"},
+  "dependency_boundary": {"copied_public_sdk": "aether-plugin-sdk", "copied_wit": ["wit", "wit-v02"], "application_crate_dependencies": [], "stored_zip_codec": "zip =9.8.2, default-features=false", "checksum_codec": "independent streaming FNV-1a 64-bit"},
+  "packages": [
+    {"file": "packages/independent-stored-zip.aether-plugin", "id": "independent.stored-zip", "version": "0.1.0", "api": "0.2.0", "contribution": "stored-zip", "handler": "encode-stored", "bytes": 85668, "cli_package_identity": "fa0ec5771e1f400c00181c8d0f4e5ec3ca187a41c5303744fefb2fb2d37851f0", "source": "stored-zip-0.1.0-source"},
+    {"file": "packages/independent-checksum-marker.aether-plugin", "id": "independent.checksum-marker", "version": "0.1.0", "api": "0.1.0", "contribution": "fingerprint", "handler": "fnv1a", "bytes": 40575, "cli_package_identity": "9910a6691084e32d1598d1830ad440c36da17c49eeb82562507dad7e03fb0910", "replaces": "example.checksum / command / calculate", "one_sided_conflicts": ["independent.stored-zip"]},
+    {"file": "packages/independent-stored-zip-probes.aether-plugin", "id": "independent.stored-zip", "version": "0.1.1", "api": "0.2.0", "contributions": ["stored-zip", "token-probe", "unconsumed-probe"], "bytes": 86530, "cli_package_identity": "6878665603eead72fd1da8ed4122bdd0ca7b6e809ce58817b5688fb0df4b855e", "source": "stored-zip"}
+  ],
+  "tdd": {
+    "route": "strict",
+    "stored_algorithm": {"red": "logs/stored-red.log", "red_failed_tests": 4, "green": "logs/stored-green.log", "green_passed_tests": 4},
+    "checksum_algorithm": {"red": "logs/checksum-red.log", "red_failed_tests": 3, "command_red": "logs/checksum-command-red.log", "command_failed_tests": 4, "green": "logs/checksum-green.log", "green_passed_tests": 7},
+    "probe_source_regression": "logs/stored-probes-unit.log",
+    "probe_note": "The current production broker already rejected the malicious probes. Production was not reverted to manufacture RED. Prior Core RED is owned and retained by the Core/root workers."
+  },
+  "builds": [
+    {"command": "cargo component build --release --locked", "directory": "stored-zip", "version_at_build": "0.1.0", "retained_source_snapshot": "stored-zip-0.1.0-source", "exit": 0, "log": "logs/stored-component.log"},
+    {"command": "cargo component build --release --locked", "directory": "checksum-marker", "exit": 0, "log": "logs/checksum-component.log"},
+    {"command": "cargo component build --release --locked", "directory": "stored-zip", "exit": 0, "log": "logs/stored-probes-component.log"}
+  ],
+  "public_cli": {"manifest_validate": "passed for both original manifests", "pack": "passed for all three packages", "package_validate": "passed for all three packages", "inspect": "passed for all three packages", "logs": "logs/*manifest-validate.log, logs/*pack.log, logs/*package-validate.log, logs/*inspect.log, logs/stored-probes-validate.log"},
+  "clippy": {"command": "cargo clippy --locked --all-targets -- -D warnings (each external crate); cargo clippy -p aether-plugin-host --test archive_external --locked -- -D warnings", "exit": 0, "logs": ["logs/stored-clippy.log", "logs/checksum-clippy.log", "logs/stored-probes-clippy.log", "logs/runtime-test-clippy.log"]},
+  "native_runtime_e2e": {
+    "command": "cargo test -p aether-plugin-host --test archive_external -- --ignored --nocapture",
+    "environment": {"AETHER_PLUGIN_HOST": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/aether-plugin-host", "AETHER_EXTERNAL_PLUGIN_DIR": "/tmp/aether-external-plugins-20261206-XZ4ta7/packages", "AETHER_OFFICIAL_CHECKSUM_PACKAGE": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/plugins/code/checksum.aether-plugin"},
+    "exit": 0,
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0,
+    "log": "logs/runtime-final-e2e.log",
+    "stored_archive_bytes": 580763,
+    "stored_archive_members": 6,
+    "checks": ["native transaction / stream chunks / Unicode / empty directory / empty file / symlink / legitimate .aether input / output inside source", "exact checksum target executes third-party component and removal restores original", "one-sided package conflicts in both enable orders", "captured invalid token poisons task; legal empty ZIP without input consumption cannot commit", "real update / renewed grants and selection / normal updated encoder / rollback / uninstall / manual and AI provenance"],
+    "probe_results": {"token-probe": "TaskState::Failed, archive.invalid; final output absent; source preserved; stage absent", "unconsumed-probe": "TaskState::Failed, archive.invalid; final output absent; source preserved; stage absent"}
+  },
+  "known_findings": [
+    {"finding": "An old public CLI rejected archiveEncoders", "status": "resolved by root rebuilding the current CLI", "log": "logs/cli-stale-validate.log"},
+    {"finding": "CLI inspect lists only command/preview counts and omits archive encoder, slot, replacement and conflict details", "status": "reported to root CLI owner; observed output retained", "log": "logs/stored-probes-inspect.log"},
+    {"finding": "First integration attempt used a nonexistent official checksum package path", "status": "test configuration corrected; all five final E2E tests passed", "log": "logs/runtime-e2e.log"}
+  ],
+  "remaining_owner": {"root": "Actual GPUI install/grant/select/replace/conflict/cancel/update/rollback/uninstall visual acceptance and final macOS delivery", "windows": "User-paused; not claimed tested"}
+}

@@ -4,20 +4,29 @@ use thiserror::Error;
 pub mod catalog;
 pub mod ipc;
 pub mod package;
+mod relations;
+pub use relations::{ContributionKind, ContributionRef, ZIP_ARCHIVE_SLOT};
 
-pub const MANIFEST_VERSION: u32 = 1;
+pub const MANIFEST_VERSION: u32 = 2;
 pub const PLUGIN_API_VERSION: &str = "0.1.0";
+pub const ARCHIVE_PLUGIN_API_VERSION: &str = "0.2.0";
 pub const MAX_MANIFEST_BYTES: usize = 128 * 1024;
 const MAX_COMMANDS: usize = 32;
 const MAX_PREVIEWS: usize = 16;
 const MAX_FILE_EXTENSIONS: usize = 16;
 const MAX_CAPABILITIES: usize = 8;
+const MAX_ARCHIVE_ENCODERS: usize = 4;
+const MAX_RELATIONS: usize = 16;
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Capability {
     #[serde(rename = "selected-files.read")]
     SelectedFilesRead,
+    #[serde(rename = "archive-input.read")]
+    ArchiveInputRead,
+    #[serde(rename = "archive-output.write")]
+    ArchiveOutputWrite,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -31,6 +40,8 @@ pub struct PluginManifest {
     pub api_version: String,
     pub capabilities: Vec<Capability>,
     pub contributes: Contributions,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conflicts: Vec<String>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -38,6 +49,8 @@ pub struct PluginManifest {
 pub struct Contributions {
     pub commands: Vec<CommandContribution>,
     pub previews: Vec<PreviewContribution>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub archive_encoders: Vec<ArchiveEncoderContribution>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -46,6 +59,8 @@ pub struct CommandContribution {
     pub id: String,
     pub title: String,
     pub handler: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaces: Vec<ContributionRef>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -55,6 +70,19 @@ pub struct PreviewContribution {
     pub name: String,
     pub extensions: Vec<String>,
     pub handler: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaces: Vec<ContributionRef>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArchiveEncoderContribution {
+    pub id: String,
+    pub name: String,
+    pub handler: String,
+    pub slot: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaces: Vec<ContributionRef>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -69,15 +97,48 @@ struct RawManifest {
     #[serde(default)]
     capabilities: Vec<String>,
     contributes: RawContributions,
+    #[serde(default, deserialize_with = "present_vec")]
+    conflicts: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawContributions {
     #[serde(default)]
-    commands: Vec<CommandContribution>,
+    commands: Vec<RawCommandContribution>,
     #[serde(default)]
-    previews: Vec<PreviewContribution>,
+    previews: Vec<RawPreviewContribution>,
+    #[serde(default, deserialize_with = "present_vec")]
+    archive_encoders: Option<Vec<ArchiveEncoderContribution>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawCommandContribution {
+    id: String,
+    title: String,
+    handler: String,
+    #[serde(default, deserialize_with = "present_vec")]
+    replaces: Option<Vec<ContributionRef>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawPreviewContribution {
+    id: String,
+    name: String,
+    extensions: Vec<String>,
+    handler: String,
+    #[serde(default, deserialize_with = "present_vec")]
+    replaces: Option<Vec<ContributionRef>>,
+}
+
+fn present_vec<'de, D, T>(deserializer: D) -> Result<Option<Vec<T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Vec::deserialize(deserializer).map(Some)
 }
 
 #[derive(Debug, Error, Eq, PartialEq)]
@@ -115,7 +176,7 @@ impl PluginManifest {
 
         let raw: RawManifest = serde_json::from_slice(bytes)
             .map_err(|error| ManifestError::Json(error.to_string()))?;
-        if raw.manifest_version != MANIFEST_VERSION {
+        if !matches!(raw.manifest_version, 1 | 2) {
             return Err(ManifestError::UnsupportedManifestVersion(
                 raw.manifest_version,
             ));
@@ -126,7 +187,25 @@ impl PluginManifest {
         validate_text("name", &raw.name, 128)?;
         validate_text("description", &raw.description, 4096)?;
         parse_version(&raw.version)?;
-        validate_api_version(&raw.api_version)?;
+        validate_api_version(raw.manifest_version, &raw.api_version)?;
+        if raw.manifest_version == 1
+            && (raw.conflicts.is_some()
+                || raw.contributes.archive_encoders.is_some()
+                || raw
+                    .contributes
+                    .commands
+                    .iter()
+                    .any(|item| item.replaces.is_some())
+                || raw
+                    .contributes
+                    .previews
+                    .iter()
+                    .any(|item| item.replaces.is_some()))
+        {
+            return Err(ManifestError::InvalidContribution(
+                "manifest version 1 does not support relations or archive encoders".into(),
+            ));
+        }
 
         if raw.capabilities.len() > MAX_CAPABILITIES {
             return Err(ManifestError::InvalidContribution(format!(
@@ -141,11 +220,77 @@ impl PluginManifest {
             }
             capabilities.push(match capability.as_str() {
                 "selected-files.read" => Capability::SelectedFilesRead,
+                "archive-input.read"
+                    if raw.manifest_version == 2 && api_supports_archive(&raw.api_version) =>
+                {
+                    Capability::ArchiveInputRead
+                }
+                "archive-output.write"
+                    if raw.manifest_version == 2 && api_supports_archive(&raw.api_version) =>
+                {
+                    Capability::ArchiveOutputWrite
+                }
                 _ => return Err(ManifestError::UnknownCapability(capability)),
             });
         }
 
         validate_contributions(&raw.contributes)?;
+        let conflicts = raw.conflicts.unwrap_or_default();
+        validate_conflicts(&raw.id, &conflicts)?;
+        let contributes = Contributions {
+            commands: raw
+                .contributes
+                .commands
+                .into_iter()
+                .map(|item| CommandContribution {
+                    id: item.id,
+                    title: item.title,
+                    handler: item.handler,
+                    replaces: item.replaces.unwrap_or_default(),
+                })
+                .collect(),
+            previews: raw
+                .contributes
+                .previews
+                .into_iter()
+                .map(|item| PreviewContribution {
+                    id: item.id,
+                    name: item.name,
+                    extensions: item.extensions,
+                    handler: item.handler,
+                    replaces: item.replaces.unwrap_or_default(),
+                })
+                .collect(),
+            archive_encoders: raw.contributes.archive_encoders.unwrap_or_default(),
+        };
+        for (kind, id, replaces) in contributes
+            .commands
+            .iter()
+            .map(|item| (ContributionKind::Command, &item.id, &item.replaces))
+            .chain(
+                contributes
+                    .previews
+                    .iter()
+                    .map(|item| (ContributionKind::Preview, &item.id, &item.replaces)),
+            )
+            .chain(
+                contributes
+                    .archive_encoders
+                    .iter()
+                    .map(|item| (ContributionKind::ArchiveEncoder, &item.id, &item.replaces)),
+            )
+        {
+            validate_replaces(&raw.id, kind, id, replaces)?;
+        }
+        if !contributes.archive_encoders.is_empty()
+            && (!api_supports_archive(&raw.api_version)
+                || !capabilities.contains(&Capability::ArchiveInputRead)
+                || !capabilities.contains(&Capability::ArchiveOutputWrite))
+        {
+            return Err(ManifestError::InvalidContribution(
+                "archive encoders require API 0.2 and both archive capabilities".into(),
+            ));
+        }
         Ok(Self {
             manifest_version: raw.manifest_version,
             id: raw.id,
@@ -154,10 +299,8 @@ impl PluginManifest {
             version: raw.version,
             api_version: raw.api_version,
             capabilities,
-            contributes: Contributions {
-                commands: raw.contributes.commands,
-                previews: raw.contributes.previews,
-            },
+            contributes,
+            conflicts,
         })
     }
 
@@ -174,13 +317,16 @@ fn parse_version(value: &str) -> Result<semver::Version, ManifestError> {
     semver::Version::parse(value).map_err(|_| ManifestError::InvalidVersion(value.to_owned()))
 }
 
-fn validate_api_version(value: &str) -> Result<(), ManifestError> {
+fn validate_api_version(manifest_version: u32, value: &str) -> Result<(), ManifestError> {
     let api = parse_version(value)?;
-    let supported = parse_version(PLUGIN_API_VERSION).expect("static supported API version");
-    if api.major != supported.major || api.minor != supported.minor {
+    if api.major != 0 || (api.minor != 1 && !(manifest_version == 2 && api.minor == 2)) {
         return Err(ManifestError::IncompatibleApi(value.to_owned()));
     }
     Ok(())
+}
+
+fn api_supports_archive(value: &str) -> bool {
+    semver::Version::parse(value).is_ok_and(|version| version.major == 0 && version.minor == 2)
 }
 
 fn validate_text(label: &str, value: &str, max_len: usize) -> Result<(), ManifestError> {
@@ -210,9 +356,15 @@ fn valid_plugin_id(value: &str) -> bool {
 }
 
 fn validate_contributions(contributions: &RawContributions) -> Result<(), ManifestError> {
-    if contributions.commands.is_empty() && contributions.previews.is_empty() {
+    if contributions.commands.is_empty()
+        && contributions.previews.is_empty()
+        && contributions
+            .archive_encoders
+            .as_ref()
+            .is_none_or(Vec::is_empty)
+    {
         return Err(ManifestError::InvalidContribution(
-            "at least one command or preview provider is required".to_owned(),
+            "at least one command, preview provider or archive encoder is required".to_owned(),
         ));
     }
     if contributions.commands.len() > MAX_COMMANDS {
@@ -223,6 +375,15 @@ fn validate_contributions(contributions: &RawContributions) -> Result<(), Manife
     if contributions.previews.len() > MAX_PREVIEWS {
         return Err(ManifestError::InvalidContribution(format!(
             "at most {MAX_PREVIEWS} preview providers are allowed"
+        )));
+    }
+    if contributions
+        .archive_encoders
+        .as_ref()
+        .is_some_and(|items| items.len() > MAX_ARCHIVE_ENCODERS)
+    {
+        return Err(ManifestError::InvalidContribution(format!(
+            "at most {MAX_ARCHIVE_ENCODERS} archive encoders are allowed"
         )));
     }
 
@@ -262,6 +423,60 @@ fn validate_contributions(contributions: &RawContributions) -> Result<(), Manife
                     preview.id
                 )));
             }
+        }
+    }
+    for encoder in contributions.archive_encoders.iter().flatten() {
+        validate_local_id(&encoder.id)?;
+        if !ids.insert(encoder.id.as_str()) {
+            return Err(ManifestError::DuplicateContribution(encoder.id.clone()));
+        }
+        validate_text("archive encoder name", &encoder.name, 128)?;
+        validate_handler(&encoder.handler)?;
+        if encoder.slot != ZIP_ARCHIVE_SLOT {
+            return Err(ManifestError::InvalidContribution(format!(
+                "unknown archive slot: {}",
+                encoder.slot
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn validate_conflicts(plugin_id: &str, conflicts: &[String]) -> Result<(), ManifestError> {
+    let mut ids = std::collections::HashSet::new();
+    if conflicts.len() > MAX_RELATIONS
+        || conflicts
+            .iter()
+            .any(|id| id == plugin_id || !valid_plugin_id(id) || !ids.insert(id))
+    {
+        return Err(ManifestError::InvalidContribution(
+            "conflicts require at most 16 unique other plugin IDs".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_replaces(
+    plugin_id: &str,
+    kind: ContributionKind,
+    id: &str,
+    replaces: &[ContributionRef],
+) -> Result<(), ManifestError> {
+    if replaces.len() > MAX_RELATIONS {
+        return Err(ManifestError::InvalidContribution(
+            "at most 16 replacement targets are allowed per contribution".into(),
+        ));
+    }
+    let mut targets = std::collections::HashSet::new();
+    for target in replaces {
+        target.validate()?;
+        if target.kind != kind
+            || (target.plugin_id == plugin_id && target.contribution_id == id)
+            || !targets.insert(target)
+        {
+            return Err(ManifestError::InvalidContribution(
+                "replacement targets must be unique, same-kind and not self".into(),
+            ));
         }
     }
     Ok(())

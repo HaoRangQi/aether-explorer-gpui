@@ -4,6 +4,9 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-06 | spec | docs/aegis/specs/2026-12-06-plugin-archive-overrides-design.md | 压缩插件与显式功能替代（实施依据） |
+| 2026-12-06 | plan | docs/aegis/plans/2026-12-06-plugin-archive-overrides.md | 压缩插件与显式替代实施计划 |
+| 2026-12-06 | adr | docs/aegis/adr/implemented/architecture/2026-12-06-plugin-archive-overrides.md | ZIP 编码与显式替代仲裁（已实施） |
 | 2026-12-06 | plan | docs/aegis/plans/2026-12-06-plugin-image-info.md | 图像信息独立插件与真实输入回验（build 24 已完成） |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-sidebar-plugin.md | 首个侧栏布局插件与公开配置协议 |
 | 2026-12-05 | plan | docs/aegis/plans/2026-12-05-appearance-transparency.md | 全局零底色与高级颜色独立透明度 |
@@ -430,3 +433,19 @@
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/gate-input-pack.json | 2026-12-06-plugin-image-info gate input pack |
 | 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-image-info/proof-bundle.md | 2026-12-06-plugin-image-info proof bundle |
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-image-info/evidence-bundle-draft-build24-package-and-cleanup.json | 2026-12-06-plugin-image-info evidence build24-package-and-cleanup |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-archive-overrides/10-intent.md | 压缩插件与显式替代冲突机制 intent |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-archive-overrides/20-checkpoint.md | 压缩插件与显式替代冲突机制 checkpoint |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-archive-overrides/90-evidence.md | 压缩插件与显式替代冲突机制 evidence |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-archive-overrides/99-reflection.md | 压缩插件与显式替代冲突机制 reflection |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/task-intent-draft.json | 压缩插件与显式替代冲突机制 task intent draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/baseline-read-set-hint.json | 压缩插件与显式替代冲突机制 baseline read-set hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/impact-statement-draft.json | 压缩插件与显式替代冲突机制 impact statement draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/todo-checkpoint-draft.json | 压缩插件与显式替代冲突机制 todo checkpoint draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/drift-check-draft.json | 压缩插件与显式替代冲突机制 drift check draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/resume-state-hint.json | 2026-12-06-plugin-archive-overrides resume state hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-core-runtime.json | 2026-12-06-plugin-archive-overrides evidence core-runtime |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-external-sdk.json | 2026-12-06-plugin-archive-overrides evidence external-sdk |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-gpui-and-workspace.json | 2026-12-06-plugin-archive-overrides evidence gpui-and-workspace |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-build25-delivery.json | 2026-12-06-plugin-archive-overrides evidence build25-delivery |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/gate-input-pack.json | 2026-12-06-plugin-archive-overrides gate input pack |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-archive-overrides/proof-bundle.md | 2026-12-06-plugin-archive-overrides proof bundle |

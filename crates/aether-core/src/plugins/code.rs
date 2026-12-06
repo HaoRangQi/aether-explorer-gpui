@@ -1,5 +1,5 @@
 //! 代码包元数据与授权规则；组件文件由运行层按内容地址管理。
-use super::invalid;
+use super::{ContributionBinding, ContributionOverride, invalid};
 use crate::{AppError, AppErrorKind, Result};
 use aether_plugin_protocol::{Capability, PluginManifest};
 use serde::{Deserialize, Serialize};
@@ -34,18 +34,39 @@ pub struct InstalledCodePlugin {
     pub previous: Option<CodePluginVersion>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct CodePluginRegistry {
     /// CAS revision 属于 Store 行，不复制到 JSON payload。
     #[serde(skip)]
     pub revision: u64,
+    pub format_version: u32,
     pub installed: Vec<InstalledCodePlugin>,
     pub preferred_previews: BTreeMap<String, String>,
+    pub zip_provider: Option<ContributionBinding>,
+    pub overrides: Vec<ContributionOverride>,
+}
+
+impl Default for CodePluginRegistry {
+    fn default() -> Self {
+        Self {
+            revision: 0,
+            format_version: 2,
+            installed: Vec::new(),
+            preferred_previews: BTreeMap::new(),
+            zip_provider: None,
+            overrides: Vec::new(),
+        }
+    }
 }
 
 impl CodePluginRegistry {
     pub fn validate(&self) -> Result<()> {
+        if self.format_version != 2 {
+            return Err(invalid(
+                "Unsupported code plugin registry formatVersion; expected 2",
+            ));
+        }
         if self.installed.len() > MAX_PLUGINS {
             return Err(invalid("At most 16 code plugins can be installed"));
         }
@@ -76,6 +97,20 @@ impl CodePluginRegistry {
                 }
             }
         }
+        for (index, plugin) in self.installed.iter().enumerate().filter(|(_, p)| p.enabled) {
+            if self.installed[index + 1..].iter().any(|other| {
+                other.enabled
+                    && (plugin.manifest.conflicts.contains(&other.manifest.id)
+                        || other.manifest.conflicts.contains(&plugin.manifest.id))
+            }) {
+                return Err(AppError::new(
+                    AppErrorKind::Conflict,
+                    "Conflicting code plugins cannot be enabled together",
+                )
+                .with_code("plugin.package_conflict"));
+            }
+        }
+        self.validate_relations()?;
         if serde_json::to_vec(self)?.len() > MAX_REGISTRY_BYTES {
             return Err(invalid("Code plugin registry exceeds 4 MiB"));
         }
@@ -89,9 +124,18 @@ impl CodePluginRegistry {
         package_hash: String,
         source: PluginSource,
     ) -> Result<()> {
+        self.transact(|next| next.install_unchecked(manifest, package_hash, source))
+    }
+
+    pub(super) fn install_unchecked(
+        &mut self,
+        manifest: PluginManifest,
+        package_hash: String,
+        source: PluginSource,
+    ) -> Result<()> {
         validate_version(&manifest, &package_hash)?;
-        let mut next = self.clone();
-        let current = next
+        self.revoke_package_bindings(&manifest.id);
+        let current = self
             .installed
             .iter_mut()
             .find(|p| p.manifest.id == manifest.id);
@@ -115,14 +159,16 @@ impl CodePluginRegistry {
             };
             *current = plugin;
         } else {
-            next.installed.push(plugin);
+            self.installed.push(plugin);
         }
-        next.validate()?;
-        *self = next;
         Ok(())
     }
 
     pub fn grant(&mut self, id: &str, granted: Vec<Capability>) -> Result<()> {
+        self.transact(|next| next.grant_unchecked(id, granted))
+    }
+
+    pub(super) fn grant_unchecked(&mut self, id: &str, granted: Vec<Capability>) -> Result<()> {
         let plugin = self.plugin_mut(id)?;
         validate_grants(&plugin.manifest, &granted)?;
         plugin.granted = granted;
@@ -133,18 +179,23 @@ impl CodePluginRegistry {
     }
 
     pub fn set_enabled(&mut self, id: &str, enabled: bool) -> Result<()> {
-        let plugin = self.plugin_mut(id)?;
-        if enabled && !has_permissions(plugin) {
-            return Err(permission_denied());
-        }
-        plugin.enabled = enabled;
-        Ok(())
+        self.transact(|next| {
+            let plugin = next.plugin_mut(id)?;
+            if enabled && !has_permissions(plugin) {
+                return Err(permission_denied());
+            }
+            plugin.enabled = enabled;
+            Ok(())
+        })
     }
 
     /// 回退不恢复旧授权；重新启用前仍须审阅旧版本的能力请求。
     pub fn rollback(&mut self, id: &str) -> Result<()> {
-        let mut next = self.clone();
-        let plugin = next.plugin_mut(id)?;
+        self.transact(|next| next.rollback_unchecked(id))
+    }
+
+    pub(super) fn rollback_unchecked(&mut self, id: &str) -> Result<()> {
+        let plugin = self.plugin_mut(id)?;
         let previous = plugin.previous.take().ok_or_else(|| {
             AppError::new(
                 AppErrorKind::NotFound,
@@ -158,12 +209,15 @@ impl CodePluginRegistry {
         });
         plugin.enabled = false;
         plugin.granted.clear();
-        next.validate()?;
-        *self = next;
+        self.revoke_package_bindings(id);
         Ok(())
     }
 
     pub fn uninstall(&mut self, id: &str) -> Result<()> {
+        self.transact(|next| next.uninstall_unchecked(id))
+    }
+
+    pub(super) fn uninstall_unchecked(&mut self, id: &str) -> Result<()> {
         let index = self
             .installed
             .iter()
@@ -224,7 +278,29 @@ impl CodePluginRegistry {
             })
     }
 
-    fn plugin_mut(&mut self, id: &str) -> Result<&mut InstalledCodePlugin> {
+    pub(super) fn transact(&mut self, change: impl FnOnce(&mut Self) -> Result<()>) -> Result<()> {
+        let mut next = self.clone();
+        change(&mut next)?;
+        next.validate()?;
+        *self = next;
+        Ok(())
+    }
+
+    fn revoke_package_bindings(&mut self, id: &str) {
+        self.overrides.retain(|binding| {
+            binding.target.contribution.plugin_id != id
+                && binding.replacement.contribution.plugin_id != id
+        });
+        if self
+            .zip_provider
+            .as_ref()
+            .is_some_and(|binding| binding.contribution.plugin_id == id)
+        {
+            self.zip_provider = None;
+        }
+    }
+
+    pub(super) fn plugin_mut(&mut self, id: &str) -> Result<&mut InstalledCodePlugin> {
         self.installed
             .iter_mut()
             .find(|p| p.manifest.id == id)
@@ -261,6 +337,10 @@ fn validate_version(manifest: &PluginManifest, hash: &str) -> Result<()> {
     // Deserialize 本身不验证清单语义；落盘和读取均经过公共 parser。
     PluginManifest::parse_json(&serde_json::to_vec(manifest)?)
         .map_err(|error| invalid(format!("Invalid code plugin manifest: {error}")))?;
+    validate_package_hash(hash)
+}
+
+pub(super) fn validate_package_hash(hash: &str) -> Result<()> {
     if hash.len() != 64
         || !hash
             .bytes()
@@ -282,7 +362,7 @@ fn validate_grants(manifest: &PluginManifest, granted: &[Capability]) -> Result<
     Ok(())
 }
 
-fn has_permissions(plugin: &InstalledCodePlugin) -> bool {
+pub(super) fn has_permissions(plugin: &InstalledCodePlugin) -> bool {
     plugin
         .manifest
         .capabilities

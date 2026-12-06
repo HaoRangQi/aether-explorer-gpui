@@ -26,6 +26,7 @@ impl Explorer {
         self.ai_cancel = aether_core::CancelToken::new();
         self.ai_generation += 1;
         self.ai_plan = None;
+        self.archive_ui.ai = None;
         self.ai_settings.preview = None;
         self.dialog_busy = false;
         self.dialog_error = None;

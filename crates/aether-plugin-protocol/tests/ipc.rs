@@ -1,12 +1,12 @@
 use aether_plugin_protocol::ipc::{
-    Envelope, IpcMessage, MAX_IPC_FRAME_BYTES, PluginEvent, ProtocolError, decode_frame,
-    encode_frame,
+    Envelope, IPC_PROTOCOL_VERSION, IpcMessage, MAX_IPC_FRAME_BYTES, PluginEvent, ProtocolError,
+    decode_frame, encode_frame,
 };
 use std::io::Cursor;
 
 fn read_request() -> Envelope {
     Envelope {
-        protocol_version: 1,
+        protocol_version: IPC_PROTOCOL_VERSION,
         instance_id: "instance-01".to_owned(),
         epoch: 1,
         sequence: 2,
@@ -41,12 +41,12 @@ fn enum_payload_fields_follow_the_public_camel_case_wire_contract() {
 #[test]
 fn rejects_unknown_protocol_versions_stale_instance_metadata_and_missing_delimiter() {
     let mut unsupported = read_request();
-    unsupported.protocol_version = 2;
+    unsupported.protocol_version = IPC_PROTOCOL_VERSION + 1;
     let mut unsupported_frame = serde_json::to_vec(&unsupported).expect("JSON");
     unsupported_frame.push(b'\n');
     assert!(matches!(
         decode_frame(&unsupported_frame),
-        Err(ProtocolError::UnsupportedVersion(2))
+        Err(ProtocolError::UnsupportedVersion(version)) if version == IPC_PROTOCOL_VERSION + 1
     ));
 
     let mut invalid_epoch = read_request();

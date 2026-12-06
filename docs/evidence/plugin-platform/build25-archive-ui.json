@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 68152,
+  "fixture": "/tmp/aether-build25-archive-complete-profile/interaction-1796546694607",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "installation-impact-review-cancel-leaves-registry-identical",
+    "stale-confirmation-rejected-with-re-review-guidance",
+    "manual-independent-wasm-zip-uppercase-name-file-task-paths-and-history-provenance",
+    "frozen-manual-provider-rejects-selection-changed-after-name-review",
+    "ai-review-freezes-provider-and-keeps-ai-history-provenance",
+    "running-archive-cancel-waits-for-cleanup-and-never-commits-output",
+    "symmetric-conflict-cancel-confirm-and-exact-original-command-routes-to-replacement",
+    "missing-selection-manage-link-remove-override-reverse-conflict-update-rollback-uninstall",
+    "restart-fixture-persists-explicit-zip-selection-and-exact-command-binding"
+  ],
+  "error": null
+}

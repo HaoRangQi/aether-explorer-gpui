@@ -1,9 +1,12 @@
 //! 声明式插件管理。安装与用户配置共用既有 Settings/Store。
 mod actions;
+mod contributions;
 mod editor;
 mod packages;
 mod preview;
+mod relations;
 mod results;
+pub(crate) mod reviewed;
 pub(crate) mod runtime;
 mod session;
 mod themes;

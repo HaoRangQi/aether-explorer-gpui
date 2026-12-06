@@ -258,6 +258,7 @@ mod tests {
             can_undo: true,
             effects: vec![item],
             legacy_details: None,
+            plugin_provenance: None,
         };
         assert_eq!(
             record_summary(&record, Language::Chinese),
@@ -286,6 +287,7 @@ mod tests {
             can_undo: true,
             effects: vec![restored, failed],
             legacy_details: None,
+            plugin_provenance: None,
         };
         assert_eq!(
             result_counts(&record, Language::Chinese),

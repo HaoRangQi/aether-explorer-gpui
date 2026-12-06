@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "gpui-and-workspace",
+  "type": "integration",
+  "source": "/tmp/aether-build25-archive-complete-ui.json",
+  "summary": "GPUI主场景9组完整通过；workspace730/0/25；SDK archive与GPUI补充296/0/1；all-features Clippy通过。剩余新包内组件和独立重启",
+  "verifier": "root"
+}

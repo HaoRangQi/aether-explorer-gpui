@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("build_plugins", Path(__file__).with_name("build-plugins.py"))
 build_plugins = importlib.util.module_from_spec(spec)
@@ -59,6 +60,14 @@ class OfficialPluginInputs(unittest.TestCase):
         catalog = json.loads((output / "catalog.json").read_text(encoding="utf-8"))
         self.assertEqual([item["file"] for item in catalog["packages"]], ["report.aether-plugin"])
         self.assertEqual(catalog["packages"][0]["manifest"]["id"], "example.report")
+
+    def test_component_build_and_copy_share_one_explicit_target_directory(self):
+        entry = self.load()[0]
+        target = self.root / "target/plugin-guests"
+        with patch.object(build_plugins, "run") as run:
+            component = build_plugins.build_component(entry, target)
+        self.assertEqual(component, target / "wasm32-wasip1/release/report_component.wasm")
+        self.assertEqual(run.call_args.kwargs["env"]["CARGO_TARGET_DIR"], str(target))
 
 
 if __name__ == "__main__":

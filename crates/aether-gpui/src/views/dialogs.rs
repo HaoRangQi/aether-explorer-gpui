@@ -183,6 +183,7 @@ impl Explorer {
             }
             Dialog::Tag => self.t("文件标签", "File tags"),
             Dialog::Compress => self.t("压缩为 ZIP", "Compress to ZIP"),
+            Dialog::PluginReview => self.t("审阅插件变更", "Review plugin changes"),
             Dialog::Extract => self.t("解压缩", "Extract archive"),
             Dialog::BackupImport => self.t("导入设置", "Import settings"),
             Dialog::Extension => self.t("编辑扩展动作", "Edit extension action"),
@@ -194,6 +195,7 @@ impl Explorer {
             Dialog::Preference(edit) => self.preference_title(edit),
         };
         let content = match dialog {
+            Dialog::PluginReview => self.render_plugin_review(),
             Dialog::Preference(edit) => self.render_preference_editor(edit, cx),
             Dialog::PermanentDelete => self.render_permanent_delete(cx),
             Dialog::DeleteHistory => self.render_history_delete(),
@@ -257,6 +259,7 @@ impl Explorer {
                                 ),
                         ),
                 )
+                .when(dialog == Dialog::Compress, |view| view.child(self.render_archive_provider(false, cx)))
                 .into_any_element(),
             Dialog::Tag => div()
                 .child(
@@ -428,6 +431,16 @@ impl Explorer {
                             )
                             .disabled(
                                 self.dialog_busy
+                                    || (dialog == Dialog::PluginReview
+                                        && self.plugin_workbench.review.is_none())
+                                    || (dialog == Dialog::Compress
+                                        && self.archive_ui.manual.is_none())
+                                    || (dialog == Dialog::AI
+                                        && self
+                                            .ai_plan
+                                            .as_ref()
+                                            .is_some_and(crate::views::archive::ai_uses_archive)
+                                        && self.archive_ui.ai.is_none())
                                     || (dialog == Dialog::DeleteHistory
                                         && self
                                             .pending_history_delete
@@ -442,7 +455,9 @@ impl Explorer {
                                         && self.operation_plan.is_none()),
                             )
                             .loading(self.dialog_busy, tr("处理中"))
-                            .child(if dialog == Dialog::AI {
+                            .child(if dialog == Dialog::PluginReview {
+                                self.plugin_workbench.review_label.clone()
+                            } else if dialog == Dialog::AI {
                                 if self.ai_has_plan() {
                                     self.t("确认执行", "Confirm")
                                 } else {
@@ -509,6 +524,7 @@ impl Explorer {
             .map(|e| e.path.clone())
             .collect::<Vec<_>>();
         match self.dialog {
+            Some(Dialog::PluginReview) => self.confirm_plugin_review(cx),
             Some(Dialog::Preference(edit)) => self.save_preference_edit(edit, window, cx),
             Some(Dialog::PermanentDelete) => self.confirm_permanent_delete(window, cx),
             Some(Dialog::EjectVolume) => self.confirm_volume_eject(window, cx),
@@ -580,11 +596,7 @@ impl Explorer {
                     return;
                 }
                 if let Some(aether_core::Location::Local(parent)) = self.dialog_location.clone() {
-                    let name = if name.ends_with(".zip") {
-                        name
-                    } else {
-                        format!("{name}.zip")
-                    };
+                    let name = crate::views::archive::zip_name(name);
                     self.submit_name_operation(
                         FileOperation::Compress {
                             sources,

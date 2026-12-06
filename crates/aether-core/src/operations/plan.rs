@@ -219,6 +219,9 @@ pub fn prepare_operation(
         }
         FileOperation::Compress { sources, output } => {
             dedup(sources);
+            if sources.is_empty() {
+                return Err(invalid("No archive inputs selected"));
+            }
             require_directory(
                 output
                     .parent()

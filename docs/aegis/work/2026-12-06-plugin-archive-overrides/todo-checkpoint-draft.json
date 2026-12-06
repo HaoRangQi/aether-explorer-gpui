@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-06-plugin-archive-overrides",
+  "currentTodo": "build25 功能版、外部插件开发闭环与可执行验收完成；源码留在 plugins 本地分支",
+  "completedTodos": [
+    "ZIP 插件/API0.2、准确贡献替代与显式互斥、schema7、Core/Runtime/Host/SDK/CLI/GPUI/AI 全链路",
+    "独立 Stored ZIP/FNV 开发与应用回修：尾数据、重入会话和 CLI inspect 合同",
+    "workspace730/0/25、GPUI/SDK296/0/1、38 UI markers、签名helper29、默认release/签名/隔离重启",
+    "新ZIP验证、旧ZIP退役、历史产物清理和当前图最终复核；公开指南/ADR/STATUS/证据同步"
+  ],
+  "activeSlice": "完成；无剩余功能实现，交付留在 plugins 本地分支",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform.md",
+    "docs/evidence/plugin-platform/build25-development.json",
+    "docs/evidence/plugin-platform/build25-macos-package.json",
+    "docs/evidence/plugin-platform/artifact-cleanup-build25-final.json"
+  ],
+  "blockedOn": "无功能实现阻塞；外部AX/系统合成/真实picker依赖实际Accessibility恢复；Windows按用户暂缓",
+  "nextStep": "仅在外部Accessibility实际恢复后继续对应系统验收；Windows等待用户重新指定；不重复构建已完成切片",
+  "updatedAt": "2026-12-06"
+}

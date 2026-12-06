@@ -7,6 +7,7 @@
     {"project": "plugin-text-analysis", "file": "text-analysis.aether-plugin"},
     {"project": "plugin-file-compare", "file": "file-compare.aether-plugin"},
     {"project": "plugin-archive-preview", "file": "archive-preview.aether-plugin"},
-    {"project": "plugin-image-info", "file": "image-info.aether-plugin"}
+    {"project": "plugin-image-info", "file": "image-info.aether-plugin"},
+    {"project": "plugin-zip-archive", "file": "zip-archive.aether-plugin"}
   ]
 }

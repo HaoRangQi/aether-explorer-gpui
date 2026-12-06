@@ -1,5 +1,6 @@
 use super::*;
 use aether_core::{FileEntry, Location};
+use aether_plugin_protocol::{ContributionKind, ContributionRef};
 
 impl Explorer {
     pub(crate) fn open_data_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -35,14 +36,18 @@ impl Explorer {
                             .map(|preview| {
                                 (
                                     package.manifest.id.clone(),
-                                    preview.handler.clone(),
+                                    ContributionRef {
+                                        kind: ContributionKind::Preview,
+                                        plugin_id: package.manifest.id.clone(),
+                                        contribution_id: preview.id.clone(),
+                                    },
                                     preview.name.clone(),
                                 )
                             })
                     })
             });
-        if let Some((id, handler, title)) = provider {
-            self.run_plugin_handler(id, handler, title, window, cx);
+        if let Some((_id, reference, title)) = provider {
+            self.run_plugin_contribution(reference, title, window, cx);
         } else {
             self.dismiss_plugin_results();
             self.show_preview = true;
@@ -62,28 +67,39 @@ impl Explorer {
             .map(|ext| ext.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
         let preferred = self.plugin_workbench.registry.preferred_preview(&extension);
-        let mut providers = self
-            .plugin_workbench
-            .registry
-            .installed
-            .iter()
-            .filter(|p| p.enabled)
-            .flat_map(|p| {
-                p.manifest
-                    .contributes
-                    .previews
-                    .iter()
-                    .filter(|v| v.extensions.contains(&extension))
-                    .map(|v| {
-                        (
-                            p.manifest.id.clone(),
-                            p.manifest.qualified_preview_id(&v.id),
-                            v.handler.clone(),
-                            v.name.clone(),
-                        )
-                    })
-            })
-            .collect::<Vec<_>>();
+        let mut providers = super::contributions::contribution_entries(
+            &self.plugin_workbench.registry,
+            Some(&extension),
+        )
+        .into_iter()
+        .filter(|entry| entry.reference.kind == ContributionKind::Preview)
+        .filter_map(|entry| {
+            let package = self
+                .plugin_workbench
+                .registry
+                .installed
+                .iter()
+                .find(|package| package.manifest.id == entry.reference.plugin_id)?;
+            let name = if entry.replaced {
+                format!(
+                    "{} · {} {}",
+                    entry.title,
+                    self.t("由", "Provided by"),
+                    entry.provider
+                )
+            } else {
+                entry.title
+            };
+            Some((
+                entry.reference.plugin_id.clone(),
+                package
+                    .manifest
+                    .qualified_preview_id(&entry.reference.contribution_id),
+                entry.reference,
+                name,
+            ))
+        })
+        .collect::<Vec<_>>();
         providers.sort_by_key(|(_, qualified, _, _)| preferred != Some(qualified.as_str()));
         if providers.is_empty() {
             return div().into_any_element();
@@ -104,52 +120,59 @@ impl Explorer {
                     .text_size(px(13.))
                     .child(self.t("数据预览器", "Data preview provider")),
             )
-            .children(providers.into_iter().map(|(id, qualified, handler, name)| {
-                let extension = extension.clone();
-                let is_default = preferred == Some(qualified.as_str());
-                let preference_probe = format!("plugin-prefer:{qualified}");
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_1()
-                    .child(
-                        MaterialButton::new(format!("plugin-preview:{qualified}"))
-                            .variant(ButtonVariant::Tonal)
-                            .child(name.clone())
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.run_plugin_handler(
-                                    id.clone(),
-                                    handler.clone(),
-                                    name.clone(),
-                                    window,
-                                    cx,
-                                )
-                            })),
-                    )
-                    .child(
-                        MaterialButton::new(preference_probe.clone())
-                            .variant(ButtonVariant::Text)
-                            .child(if is_default {
-                                self.t("默认预览器 · 恢复内置", "Default · Use built-in")
-                            } else {
-                                self.t("设为默认预览器", "Set as default")
-                            })
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                let ext = extension.clone();
-                                let qualified = qualified.clone();
-                                this.change_code_plugins(
-                                    move |registry| {
-                                        registry.prefer_preview(
-                                            &ext,
-                                            if is_default { None } else { Some(&qualified) },
+            .children(
+                providers
+                    .into_iter()
+                    .map(|(_id, qualified, reference, name)| {
+                        let extension = extension.clone();
+                        let is_default = preferred == Some(qualified.as_str());
+                        let preference_probe = format!("plugin-prefer:{qualified}");
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_1()
+                            .child(
+                                MaterialButton::new(format!("plugin-preview:{qualified}"))
+                                    .variant(ButtonVariant::Tonal)
+                                    .child(name.clone())
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        this.run_plugin_contribution(
+                                            reference.clone(),
+                                            name.clone(),
+                                            window,
+                                            cx,
                                         )
-                                    },
-                                    cx,
-                                );
-                            }))
-                            .map(|v| crate::ui_test::probe(preference_probe, v)),
-                    )
-            }))
+                                    })),
+                            )
+                            .child(
+                                MaterialButton::new(preference_probe.clone())
+                                    .variant(ButtonVariant::Text)
+                                    .child(if is_default {
+                                        self.t("默认预览器 · 恢复内置", "Default · Use built-in")
+                                    } else {
+                                        self.t("设为默认预览器", "Set as default")
+                                    })
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        let ext = extension.clone();
+                                        let qualified = qualified.clone();
+                                        this.change_code_plugins(
+                                            move |registry| {
+                                                registry.prefer_preview(
+                                                    &ext,
+                                                    if is_default {
+                                                        None
+                                                    } else {
+                                                        Some(&qualified)
+                                                    },
+                                                )
+                                            },
+                                            cx,
+                                        );
+                                    }))
+                                    .map(|v| crate::ui_test::probe(preference_probe, v)),
+                            )
+                    }),
+            )
             .into_any_element()
     }
 }

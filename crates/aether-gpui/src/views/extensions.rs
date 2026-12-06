@@ -390,10 +390,19 @@ impl Explorer {
                     .commands
                     .iter()
                     .find(|c| c.id == "calculate")
-                    .map(|c| (p.manifest.id.clone(), c.handler.clone(), c.title.clone()))
+                    .map(|c| {
+                        (
+                            aether_plugin_protocol::ContributionRef {
+                                kind: aether_plugin_protocol::ContributionKind::Command,
+                                plugin_id: p.manifest.id.clone(),
+                                contribution_id: c.id.clone(),
+                            },
+                            c.title.clone(),
+                        )
+                    })
             });
-        if let Some((id, handler, title)) = command {
-            self.run_plugin_handler(id, handler, title, window, cx);
+        if let Some((reference, title)) = command {
+            self.run_plugin_contribution(reference, title, window, cx);
         } else {
             self.page = crate::state::Page::Settings;
             self.settings_section = 8;

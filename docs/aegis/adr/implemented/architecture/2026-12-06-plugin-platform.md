@@ -40,6 +40,8 @@ GPUI 仅记录本窗口所属任务 ID 以回选结果和关闭清理，任务�
 
 ## Consequences
 
+2026-12-06 的[压缩与显式替代增量](2026-12-06-plugin-archive-overrides.md)在保留本决定 owner 的基础上，增加第八款 ZIP 编码包、清单 v2／独立 API 0.2 world、schema 7、准确贡献替代与双向包互斥。普通命令／预览仍沿 API 0.1；归档采用独立受限输入和暂存输出权限，最终文件提交仍属于 Core。下文七包、schema 6 与初版 API 的描述按其建立时的范围解释，当前合同以该增量、`DESIGN.md` 和公开指南为准。
+
 公开 SDK 和独立工程构建已由外部副本验证；开发中暴露的 native export 链接错误、typed I/O 错误丢失、fuel 不足、帧大小与结果序列化配额不一致均在对应 owner 修复。安装和运行仍有真实编译成本，代码包默认可选；静态布局与基础浏览不启动 Wasmtime。
 
 macOS 将 helper 单独签名并授予 JIT entitlement，应用包按生成目录外置分发七款代码包，并带入独立中国色 JSON。Windows 原有 helper.exe 与两包的构建合同保留，本轮按用户决定暂缓全部 Windows 构建、打包和验收，不将 macOS 分发变化冒充 Windows 已验证。签名、包内执行、跨目标构建和原生窗口是不同证据，具体已覆盖与未覆盖范围由[插件验收入口](../../../../evidence/plugin-platform.md)维护。

@@ -1,0 +1,18 @@
+[package]
+name = "aether-plugin-zip-archive"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.98"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../sdk/aether-plugin-sdk", features = ["archive"] }
+zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }
+
+[package.metadata.component]
+package = "aether:plugin-zip-archive"
+
+[workspace]

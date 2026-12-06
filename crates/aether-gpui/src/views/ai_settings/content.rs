@@ -242,6 +242,9 @@ impl Explorer {
             ));
         }
         if let Some(plan) = &self.ai_plan {
+            if crate::views::archive::ai_uses_archive(plan) {
+                content = content.child(self.render_archive_provider(true, cx));
+            }
             content = content.child(
                 div()
                     .id("ai-plan-preview")

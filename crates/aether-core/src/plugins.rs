@@ -1,7 +1,17 @@
 //! 声明式插件包与配置；持久化仍由 Settings/Store 统一负责。
 mod code;
+mod resolution;
+mod reviewed;
 pub mod sidebar;
 pub use code::{CodePluginRegistry, CodePluginVersion, InstalledCodePlugin, PluginSource};
+pub use resolution::{
+    ContributionBinding, ContributionOverride, DormantReason, PluginRelationDiagnostic,
+    ResolvedContribution,
+};
+pub use reviewed::{
+    PluginChange, PluginChangePlan, PluginOverrideChange, PluginPackageImpact, PluginPackageState,
+    PluginZipProviderChange,
+};
 
 use crate::{AppError, AppErrorKind, Result, Settings};
 use serde::{Deserialize, Serialize};

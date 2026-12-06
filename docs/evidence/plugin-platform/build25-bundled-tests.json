@@ -1,0 +1,94 @@
+[
+  {
+    "suite": "old-api-compat",
+    "command": [
+      "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/official-3d1f8707b01875ec",
+      "--ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "exitStatus": 0,
+    "summary": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.88s",
+    "passed": 7,
+    "failed": 0,
+    "ignored": 0,
+    "environmentOverrides": {
+      "AETHER_OFFICIAL_PLUGIN_DIR": "/tmp/aether-build25-v01-compat/Packages"
+    },
+    "log": "/tmp/aether-build25-bundled-old-api-compat.log"
+  },
+  {
+    "suite": "official",
+    "command": [
+      "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/official-3d1f8707b01875ec",
+      "--ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "exitStatus": 0,
+    "summary": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s",
+    "passed": 7,
+    "failed": 0,
+    "ignored": 0,
+    "environmentOverrides": {},
+    "log": "/tmp/aether-build25-bundled-official.log"
+  },
+  {
+    "suite": "archive",
+    "command": [
+      "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/archive-df0131d876e135e7",
+      "--ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "exitStatus": 0,
+    "summary": "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s",
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0,
+    "environmentOverrides": {},
+    "log": "/tmp/aether-build25-bundled-archive.log"
+  },
+  {
+    "suite": "external",
+    "command": [
+      "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/archive_external-00c9850425a17747",
+      "--ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "exitStatus": 0,
+    "summary": "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s",
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0,
+    "environmentOverrides": {},
+    "log": "/tmp/aether-build25-bundled-external.log"
+  },
+  {
+    "suite": "recovery",
+    "command": [
+      "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/recovery-7205b38fa9fc2568",
+      "--ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "exitStatus": 0,
+    "summary": "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s",
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0,
+    "environmentOverrides": {},
+    "log": "/tmp/aether-build25-bundled-recovery.log"
+  },
+  {
+    "suite": "platform",
+    "command": [
+      "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/deps/platform-084b5da37c253c41",
+      "--include-ignored"
+    ],
+    "helper": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host",
+    "exitStatus": 0,
+    "summary": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s",
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0,
+    "environmentOverrides": {},
+    "log": "/tmp/aether-build25-bundled-platform.log"
+  }
+]

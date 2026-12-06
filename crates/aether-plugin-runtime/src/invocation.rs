@@ -190,12 +190,14 @@ pub struct Invocation {
     pub helper: PathBuf,
     pub component: PathBuf,
     pub plugin_id: String,
+    pub api_version: String,
     pub handler: String,
     pub pane_id: String,
     pub generation: u64,
     pub files: Vec<FileGrant>,
     pub read_allowed: bool,
     pub(crate) registry_revision: u64,
+    pub(crate) authorization: crate::authorization::ExecutionAuthorization,
 }
 
 impl Invocation {
@@ -220,9 +222,15 @@ impl Invocation {
         };
         check()?;
         let instance = uuid::Uuid::new_v4().to_string();
-        let mut process =
-            PluginProcess::start(&self.helper, &self.component, &self.plugin_id, &instance, 1)
-                .map_err(process_error)?;
+        let mut process = PluginProcess::start_api(
+            &self.helper,
+            &self.component,
+            &self.plugin_id,
+            &instance,
+            1,
+            &self.api_version,
+        )
+        .map_err(process_error)?;
         let startup_deadline = Instant::now() + Duration::from_secs(30);
         loop {
             check()?;
@@ -347,10 +355,10 @@ fn permission_denied() -> AppError {
         "Plugin permission was denied or revoked",
     )
 }
-fn process_error(error: PluginProcessError) -> AppError {
+pub(crate) fn process_error(error: PluginProcessError) -> AppError {
     AppError::new(AppErrorKind::Internal, format!("Plugin host: {error}"))
 }
-fn error_code(error: &AppError) -> PluginErrorCode {
+pub(crate) fn error_code(error: &AppError) -> PluginErrorCode {
     match error.kind {
         AppErrorKind::SourceChanged => PluginErrorCode::FileChanged,
         AppErrorKind::PermissionDenied => PluginErrorCode::PermissionDenied,

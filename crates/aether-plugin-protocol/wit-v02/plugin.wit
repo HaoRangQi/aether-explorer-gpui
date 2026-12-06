@@ -1,0 +1,65 @@
+package aether:plugin@0.2.0;
+
+interface types {
+    record selected-file { token: string, display-name: string, size: option<u64> }
+    record command-context {
+        pane-id: string,
+        request-generation: u64,
+        selected-files: list<selected-file>,
+    }
+    record read-chunk { bytes: list<u8>, end-of-file: bool }
+    record progress { request-id: u64, phase: string, completed: u64, total: option<u64> }
+    record table-column { id: string, title: string }
+    record table-row { id: string, cells: list<string> }
+    record table-update {
+        title: string,
+        columns: list<table-column>,
+        offset: u64,
+        rows: list<table-row>,
+        complete: bool,
+    }
+    variant error-code {
+        cancelled, permission-denied, file-changed, file-unavailable, resource-limit, failed,
+    }
+    record plugin-error { code: error-code, message: string }
+    enum archive-entry-kind { file, directory, symlink }
+    record archive-entry {
+        token: string,
+        name: string,
+        kind: archive-entry-kind,
+        size: u64,
+        mode: u32,
+        link-target: option<string>,
+    }
+    record archive-context { output-token: string }
+}
+
+interface host {
+    use types.{read-chunk, plugin-error, progress, table-update, archive-entry};
+    read-selected-file: func(request-id: u64, file-token: string, offset: u64, max-bytes: u32)
+        -> result<read-chunk, plugin-error>;
+    publish-progress: func(progress: progress) -> result<_, plugin-error>;
+    publish-table: func(request-id: u64, update: table-update) -> result<_, plugin-error>;
+    next-entry: func(request-id: u64) -> result<option<archive-entry>, plugin-error>;
+    read-entry: func(request-id: u64, entry-token: string, offset: u64, max-bytes: u32)
+        -> result<read-chunk, plugin-error>;
+    finish-entry: func(request-id: u64, entry-token: string) -> result<_, plugin-error>;
+    append-output: func(request-id: u64, output-token: string, offset: u64, bytes: list<u8>)
+        -> result<u64, plugin-error>;
+}
+
+interface extension {
+    use types.{command-context, archive-context, plugin-error};
+    activate: func() -> result<_, plugin-error>;
+    invoke: func(handler: string, request-id: u64, context: command-context)
+        -> result<_, plugin-error>;
+    invoke-archive: func(handler: string, request-id: u64, context: archive-context)
+        -> result<_, plugin-error>;
+    cancel: func(request-id: u64);
+    deactivate: func();
+}
+
+world archive-plugin {
+    import host;
+    export extension;
+}

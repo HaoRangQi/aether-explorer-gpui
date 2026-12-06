@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 10728,
+  "fixture": "/tmp/aether-build25-recovery-profile-v2/interaction-1796547583908",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "oversized-row-batch-recovers-to-129-native-rows",
+    "oversized-cell-rejection-does-not-break-plugin-session",
+    "oversized-frame-recovers-with-contiguous-batches",
+    "invalid-progress-recovers-with-valid-output",
+    "recovery-component-uninstalls-with-selected-file-intact"
+  ],
+  "error": null
+}

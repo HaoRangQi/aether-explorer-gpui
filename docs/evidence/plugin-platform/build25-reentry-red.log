@@ -1,0 +1,21 @@
+   Compiling aether-plugin-host v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.02s
+     Running tests/archive.rs (target/debug/deps/archive-7c47dbc5a68d7e8c)
+
+running 1 test
+
+thread 'rejected_reentry_cannot_release_the_active_archive_session' (139659736) panicked at crates/aether-plugin-host/tests/archive.rs:131:5:
+assertion `left != right` failed: reentry released the active cancellation registration
+  left: Succeeded
+ right: Succeeded
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test rejected_reentry_cannot_release_the_active_archive_session ... FAILED
+
+failures:
+
+failures:
+    rejected_reentry_cannot_release_the_active_archive_session
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 11.90s
+
+error: test failed, to rerun pass `-p aether-plugin-host --test archive`

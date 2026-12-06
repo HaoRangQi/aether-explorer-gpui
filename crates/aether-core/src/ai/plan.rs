@@ -1,7 +1,10 @@
 use crate::{
     AppError, AppErrorKind, ConflictStrategy, FileKind, ObjectIdentity, OperationContext,
     OperationResult, Result, TaskState,
-    operations::{FileOperation, execute_operation, execute_recorded_operation, prepare_operation},
+    operations::{
+        ArchiveEncoder, FileOperation, execute_operation, execute_operation_with_archive,
+        execute_recorded_operation, execute_recorded_operation_with_archive, prepare_operation,
+    },
     platform::{AtomicFs, TrashService},
 };
 use serde::{Deserialize, Serialize};
@@ -545,7 +548,7 @@ pub fn execute_plan<A: AtomicFs>(
     trash: &dyn TrashService,
     context: &OperationContext,
 ) -> Result<Vec<OperationResult>> {
-    execute_plan_inner(plan, atomic, trash, context, None)
+    execute_plan_inner(plan, atomic, trash, context, None, None)
 }
 
 /// Uses the manual-operation journal for every AI step and retains partial results.
@@ -556,7 +559,30 @@ pub fn execute_recorded_plan<A: AtomicFs>(
     trash: &dyn TrashService,
     context: &OperationContext,
 ) -> Result<Vec<OperationResult>> {
-    execute_plan_inner(plan, atomic, trash, context, Some(store))
+    execute_plan_inner(plan, atomic, trash, context, Some(store), None)
+}
+
+/// Executes using the archive provider frozen when the AI proposal was reviewed.
+pub fn execute_plan_with_archive<A: AtomicFs>(
+    plan: &ConfirmedAiPlan,
+    atomic: &A,
+    trash: &dyn TrashService,
+    context: &OperationContext,
+    encoder: &dyn ArchiveEncoder,
+) -> Result<Vec<OperationResult>> {
+    execute_plan_inner(plan, atomic, trash, context, None, Some(encoder))
+}
+
+/// Retains AI history attribution and the reviewed archive provider's provenance.
+pub fn execute_recorded_plan_with_archive<A: AtomicFs>(
+    store: &crate::Store,
+    plan: &ConfirmedAiPlan,
+    atomic: &A,
+    trash: &dyn TrashService,
+    context: &OperationContext,
+    encoder: &dyn ArchiveEncoder,
+) -> Result<Vec<OperationResult>> {
+    execute_plan_inner(plan, atomic, trash, context, Some(store), Some(encoder))
 }
 
 fn failed_step(error: AppError, store: Option<&crate::Store>, title: &str) -> OperationResult {
@@ -584,6 +610,7 @@ fn execute_plan_inner<A: AtomicFs>(
     trash: &dyn TrashService,
     context: &OperationContext,
     store: Option<&crate::Store>,
+    encoder: Option<&dyn ArchiveEncoder>,
 ) -> Result<Vec<OperationResult>> {
     context.cancel.check()?;
     plan.0.inputs.validate_current()?;
@@ -624,8 +651,21 @@ fn execute_plan_inner<A: AtomicFs>(
                 break;
             }
         };
-        let result = match store {
-            Some(store) => execute_recorded_operation(
+        let archive = encoder
+            .filter(|_| matches!(confirmed.plan.operation(), FileOperation::Compress { .. }));
+        let result = match (store, archive) {
+            (Some(store), Some(encoder)) => execute_recorded_operation_with_archive(
+                store,
+                &confirmed,
+                atomic,
+                trash,
+                context,
+                "ai",
+                &plan.0.summary,
+                encoder,
+            )
+            .unwrap_or_else(|error| failed_step(error, Some(store), &plan.0.summary)),
+            (Some(store), None) => execute_recorded_operation(
                 store,
                 &confirmed,
                 atomic,
@@ -635,7 +675,10 @@ fn execute_plan_inner<A: AtomicFs>(
                 &plan.0.summary,
             )
             .unwrap_or_else(|error| failed_step(error, Some(store), &plan.0.summary)),
-            None => execute_operation(&confirmed, atomic, trash, context),
+            (None, Some(encoder)) => {
+                execute_operation_with_archive(&confirmed, atomic, trash, context, encoder)
+            }
+            (None, None) => execute_operation(&confirmed, atomic, trash, context),
         };
         let succeeded = result.state == TaskState::Succeeded;
         if let Some(source) = operation.consumed_source() {

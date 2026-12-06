@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-06-plugin-archive-overrides",
+  "taskIntentRef": "docs/aegis/work/2026-12-06-plugin-archive-overrides/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-archive-overrides.md",
+    "DESIGN.md"
+  ],
+  "scopeStatus": "功能和开发应用闭环按原范围完成，仅macOS；未扩通用hook、任意路径写入或新任务/历史owner",
+  "compatStatus": "签名helper运行未经重建的七API0.1包通过；0.2独立world；schema7与旧writer屏障回归通过",
+  "retirementStatus": "生产Core ZipWriter和无provider隐式压缩已退役；build24 ZIP已删；最新成功图复核无过期根产物；保留API0.1兼容world",
+  "newRiskSignals": [
+    "外部Accessibility实际调用permission_denied，系统合成/真实picker待权限；最大输入额度未做满额耐久实测，Windows全暂缓"
+  ],
+  "decision": "continue"
+}

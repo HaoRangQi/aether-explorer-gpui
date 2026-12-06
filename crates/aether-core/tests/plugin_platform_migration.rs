@@ -11,7 +11,7 @@ fn fresh_store_has_independent_v6_code_registry_and_workbench_tables() {
         database
             .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        6
+        7
     );
     for table in ["code_plugin_registry", "workbench_profiles"] {
         let count: u32 = database
@@ -78,7 +78,7 @@ fn v5_upgrade_preserves_sidebar_data_revision_and_one_recoverable_backup() {
         database
             .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        6
+        7
     );
     let backup = backup_path(directory.path()).unwrap();
     let previous = Connection::open(&backup).unwrap();
@@ -156,7 +156,7 @@ fn higher_schema_is_rejected_without_overwriting_data() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("future.sqlite3");
     let database = Connection::open(&path).unwrap();
-    database.execute_batch("CREATE TABLE sentinel(value TEXT); INSERT INTO sentinel VALUES('keep'); PRAGMA user_version=7;").unwrap();
+    database.execute_batch("CREATE TABLE sentinel(value TEXT); INSERT INTO sentinel VALUES('keep'); PRAGMA user_version=8;").unwrap();
     assert_eq!(
         Store::open(&path).err().unwrap().kind,
         AppErrorKind::Unsupported

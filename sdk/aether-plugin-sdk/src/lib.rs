@@ -21,6 +21,9 @@ pub use bindings::exports::aether::plugin::extension::Guest;
 mod reader;
 pub use reader::{SelectedFileReader, reader_error};
 
+#[cfg(feature = "archive")]
+pub mod v02;
+
 pub type SelectedFile = types::SelectedFile;
 pub type CommandContext = types::CommandContext;
 pub type Progress = types::Progress;

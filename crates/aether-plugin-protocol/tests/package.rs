@@ -56,3 +56,32 @@ fn rejects_core_modules_and_fake_magic_instead_of_accepting_them_as_components()
         ));
     }
 }
+
+#[test]
+fn bundle_parser_uses_the_same_strict_v2_manifest_contract() {
+    let mut manifest: serde_json::Value = serde_json::from_slice(MANIFEST).unwrap();
+    manifest["manifestVersion"] = serde_json::json!(2);
+    manifest["conflicts"] = serde_json::json!(["example.other"]);
+    manifest["contributes"]["commands"][0]["replaces"] = serde_json::json!([{
+        "kind":"command", "pluginId":"example.other", "contributionId":"calculate"
+    }]);
+    let encoded = serde_json::to_vec(&manifest).unwrap();
+    let bytes = archive(&[
+        ("aether-plugin.json", &encoded),
+        ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
+    ]);
+    let parsed = PluginBundle::parse(&bytes).unwrap();
+    assert_eq!(parsed.manifest.contributes.commands[0].replaces.len(), 1);
+    assert_eq!(parsed.manifest.api_version, "0.1.0");
+    manifest["contributes"]["commands"][0]["replaces"][0]["pluginId"] =
+        serde_json::json!("example.checksum");
+    let encoded = serde_json::to_vec(&manifest).unwrap();
+    let bytes = archive(&[
+        ("aether-plugin.json", &encoded),
+        ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
+    ]);
+    assert!(matches!(
+        PluginBundle::parse(&bytes),
+        Err(PackageError::Manifest(_))
+    ));
+}

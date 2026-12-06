@@ -1,0 +1,11 @@
+    Checking aether-plugin-protocol v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-protocol)
+    Checking aether-plugin-sdk v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/sdk/aether-plugin-sdk)
+    Checking aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Checking aether-plugin-cli v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/tools/aether-plugin-cli)
+    Checking aether-plugin-host v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host)
+    Checking aether-platform-macos v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-macos)
+    Checking aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+    Checking aether-platform-windows v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-windows)
+    Checking aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+    Checking aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.15s

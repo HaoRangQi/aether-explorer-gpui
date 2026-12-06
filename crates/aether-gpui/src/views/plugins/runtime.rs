@@ -1,10 +1,10 @@
 use super::*;
 use aether_core::{
-    plugins::{CodePluginRegistry, PluginSource},
+    plugins::{CodePluginRegistry, PluginChange, PluginSource},
     workbench::WorkbenchProfiles,
 };
 use aether_plugin_protocol::{
-    Capability,
+    Capability, ContributionRef,
     catalog::{BundledCatalog, BundledPackage, MAX_CATALOG_BYTES},
     ipc::TableUpdate,
 };
@@ -33,6 +33,8 @@ pub(crate) struct PluginWorkbench {
     pub diagnostics: Vec<String>,
     pub available: Vec<BundledPackage>,
     pub available_theme: Option<aether_core::theme_plugins::ThemePackage>,
+    pub review: Option<super::reviewed::ReviewedPluginChange>,
+    pub review_label: String,
 }
 
 impl PluginWorkbench {
@@ -160,22 +162,23 @@ impl Explorer {
                 std::fs::File::open(&path)?
                     .take((aether_plugin_protocol::package::MAX_PACKAGE_BYTES + 1) as u64)
                     .read_to_end(&mut bytes)?;
-                service.install(&bytes, source).map_err(Into::into)
+                service
+                    .review_install(&bytes, source)
+                    .map(|prepared| {
+                        super::reviewed::ReviewedPluginChange::Install(std::sync::Arc::new(
+                            prepared,
+                        ))
+                    })
+                    .map_err(Into::into)
             },
             |this, result, cx| {
                 this.plugin_workbench.busy = false;
                 match result {
-                    Ok(registry) => {
-                        this.plugin_workbench.registry = registry;
-                        let _ = this.services.plugin_events.send(());
-                        this.show_notice(
-                            this.t(
-                                "插件已安装。检查插件信息和声明的权限后启用。",
-                                "Installed. Review the plugin and its declared permissions before enabling.",
-                            ),
-                            cx,
-                        );
-                    }
+                    Ok(review) => this.show_plugin_review(
+                        review,
+                        this.t("安装此版本", "Install this version"),
+                        cx,
+                    ),
                     Err(error) => {
                         this.plugin_workbench.diagnostics.push(error.clone());
                         this.error = Some(error);
@@ -212,10 +215,9 @@ impl Explorer {
         );
     }
 
-    pub(crate) fn run_plugin_handler(
+    pub(crate) fn run_plugin_contribution(
         &mut self,
-        plugin_id: String,
-        handler: String,
+        contribution: ContributionRef,
         title: String,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -228,9 +230,8 @@ impl Explorer {
             .collect::<aether_core::Result<Vec<_>>>();
         let outcome = files
             .and_then(|files| {
-                self.services.plugins.invocation(
-                    &plugin_id,
-                    &handler,
+                self.services.plugins.invocation_contribution(
+                    &contribution,
                     files,
                     self.tab().pane().id.to_string(),
                     self.preview_generation,
@@ -295,37 +296,14 @@ impl Explorer {
             .first()
             .and_then(|file| file.path.extension())
             .map(|ext| ext.to_string_lossy().to_ascii_lowercase());
-        let mut commands = Vec::new();
-        for package in self
-            .plugin_workbench
-            .registry
-            .installed
-            .iter()
-            .filter(|package| package.enabled)
-        {
-            for command in &package.manifest.contributes.commands {
-                commands.push((
-                    format!("{}:{}", package.manifest.id, command.id),
-                    package.manifest.id.clone(),
-                    command.handler.clone(),
-                    command.title.clone(),
-                ));
-            }
-            for preview in &package.manifest.contributes.previews {
-                if self.selected().len() == 1
-                    && extension
-                        .as_ref()
-                        .is_some_and(|ext| preview.extensions.contains(ext))
-                {
-                    commands.push((
-                        format!("{}:{}", package.manifest.id, preview.id),
-                        package.manifest.id.clone(),
-                        preview.handler.clone(),
-                        preview.name.clone(),
-                    ));
-                }
-            }
-        }
+        let mut commands = super::contributions::contribution_entries(
+            &self.plugin_workbench.registry,
+            if self.selected().len() == 1 {
+                extension.as_deref()
+            } else {
+                None
+            },
+        );
         let order = self
             .plugin_workbench
             .profiles
@@ -339,14 +317,18 @@ impl Explorer {
                     .find(|p| &p.id == id)
             })
             .map(|profile| &profile.command_order);
-        commands.sort_by_key(|(id, ..)| {
+        commands.sort_by_key(|entry| {
+            let id = format!(
+                "{}:{}",
+                entry.reference.plugin_id, entry.reference.contribution_id
+            );
             order
-                .and_then(|order| order.iter().position(|key| key == id))
+                .and_then(|order| order.iter().position(|key| key == &id))
                 .unwrap_or(usize::MAX)
         });
         let mut titles = std::collections::HashMap::new();
-        for (_, _, _, title) in &commands {
-            *titles.entry(title.clone()).or_insert(0usize) += 1;
+        for entry in &commands {
+            *titles.entry(entry.title.clone()).or_insert(0usize) += 1;
         }
         div()
             .flex()
@@ -363,9 +345,20 @@ impl Explorer {
                             "Enable a code plugin to see its commands here.",
                         ))
                     })
-                    .children(commands.into_iter().map(|(key, id, handler, title)| {
-                        let label = if titles[&title] > 1 {
-                            format!("{title} · {id}")
+                    .children(commands.into_iter().map(|entry| {
+                        let key = format!(
+                            "{}:{}",
+                            entry.reference.plugin_id, entry.reference.contribution_id
+                        );
+                        let title = entry.title;
+                        let label = if entry.replaced {
+                            format!(
+                                "{title} · {} {}",
+                                self.t("由", "Provided by"),
+                                entry.provider
+                            )
+                        } else if titles[&title] > 1 {
+                            format!("{title} · {}", entry.reference.plugin_id)
                         } else {
                             title.clone()
                         };
@@ -374,9 +367,8 @@ impl Explorer {
                             .disabled(self.selected().is_empty())
                             .child(label)
                             .on_click(cx.listener(move |this, _, window, cx| {
-                                this.run_plugin_handler(
-                                    id.clone(),
-                                    handler.clone(),
+                                this.run_plugin_contribution(
+                                    entry.reference.clone(),
                                     title.clone(),
                                     window,
                                     cx,
@@ -386,6 +378,13 @@ impl Explorer {
                                 crate::ui_test::probe(format!("plugin-command:{key}"), view)
                             })
                     })),
+            )
+            .child(
+                MaterialButton::new("plugin-archive-provider")
+                    .variant(ButtonVariant::Text)
+                    .child(self.t("ZIP 压缩插件…", "ZIP archive plugins…"))
+                    .on_click(cx.listener(|this, _, _, cx| this.open_archive_plugins(cx)))
+                    .map(|view| crate::ui_test::probe("plugin-archive-provider", view)),
             )
             .when(!self.plugin_workbench.owned_tasks.is_empty(), |d| {
                 d.child(self.render_plugin_task_history(cx))
@@ -397,8 +396,8 @@ impl Explorer {
         let category = self.plugin_editor.category;
         let mut content = div().flex().flex_col().gap_3().child(div().text_size(px(17.)).font_weight(FontWeight::MEDIUM).child(self.t("功能插件", "Code plugins")))
             .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t(
-                "插件只能读取本次明确选中的本地普通文件。不能访问其他路径、联网、运行命令或读取凭据。授权可随时撤回。",
-                "Plugins can only read explicitly selected local files. No other paths, network, shell or credentials. Revoke access at any time.")))
+                "按声明授权：所选文件读取；压缩插件只读取本次确认的输入树并写入受控归档。不能访问其他路径、网络、命令或凭据。授权可随时撤回。",
+                "Grant declared permissions: selected-file read, or the reviewed archive input and controlled output. No other paths, network, shell or credentials. Revoke access at any time.")))
             .when(!self.services.plugins.helper_available(), |d| d.child(div().text_color(color(ColorRole::ERROR)).child(self.t("未找到插件运行助手，请安装完整应用包；文件浏览不受影响。", "Plugin helper missing. Install the complete app package. File browsing is unaffected."))));
         for package in &self.plugin_workbench.registry.installed {
             if (package.source == PluginSource::Official) != (category == PluginCategory::Official)
@@ -409,7 +408,7 @@ impl Explorer {
             let disable = grant.clone();
             let rollback = grant.clone();
             let remove = grant.clone();
-            let granted = package.granted.contains(&Capability::SelectedFilesRead);
+            let granted = !package.granted.is_empty();
             let capabilities = package.manifest.capabilities.clone();
             content = content.child(
                 div()
@@ -454,22 +453,49 @@ impl Explorer {
                                 MaterialButton::new(format!("code-enable:{grant}"))
                                     .variant(ButtonVariant::Tonal)
                                     .disabled(self.plugin_workbench.busy || package.enabled)
-                                    .child(if capabilities.is_empty() {
-                                        self.t("启用", "Enable")
-                                    } else {
-                                        self.t(
-                                            "允许读取所选文件并启用",
-                                            "Grant selected-file read & enable",
-                                        )
-                                    })
+                                    .child(
+                                        if capabilities.contains(&Capability::ArchiveInputRead) {
+                                            self.t(
+                                                "授权归档输入/输出并启用",
+                                                "Grant archive input/output & enable",
+                                            )
+                                        } else if capabilities.is_empty() {
+                                            self.t("启用", "Enable")
+                                        } else {
+                                            self.t(
+                                                "允许读取所选文件并启用",
+                                                "Grant selected-file read & enable",
+                                            )
+                                        },
+                                    )
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         let id = grant.clone();
                                         let capabilities = capabilities.clone();
-                                        this.change_code_plugins(
-                                            move |r| {
-                                                r.grant(&id, capabilities)?;
-                                                r.set_enabled(&id, true)
-                                            },
+                                        let disable = super::reviewed::enable_conflicts(
+                                            &this.plugin_workbench.registry,
+                                            &id,
+                                        );
+                                        let label = if disable.is_empty() {
+                                            this.t("授权并启用", "Grant & enable")
+                                        } else {
+                                            this.t(
+                                                "停用列明的互斥插件并启用",
+                                                "Disable listed conflicts & enable",
+                                            )
+                                        };
+                                        this.review_code_plugins(
+                                            vec![
+                                                PluginChange::Grant {
+                                                    plugin_id: id.clone(),
+                                                    granted: capabilities,
+                                                },
+                                                PluginChange::SetEnabled {
+                                                    plugin_id: id,
+                                                    enabled: true,
+                                                },
+                                            ],
+                                            disable,
+                                            label,
                                             cx,
                                         );
                                     }))
@@ -490,11 +516,19 @@ impl Explorer {
                                     .child(self.t("停用并撤回权限", "Disable & revoke"))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         let id = disable.clone();
-                                        this.change_code_plugins(
-                                            move |r| {
-                                                r.set_enabled(&id, false)?;
-                                                r.grant(&id, vec![])
-                                            },
+                                        this.review_code_plugins(
+                                            vec![
+                                                PluginChange::SetEnabled {
+                                                    plugin_id: id.clone(),
+                                                    enabled: false,
+                                                },
+                                                PluginChange::Grant {
+                                                    plugin_id: id,
+                                                    granted: vec![],
+                                                },
+                                            ],
+                                            vec![],
+                                            this.t("停用并撤回权限", "Disable & revoke"),
                                             cx,
                                         );
                                     }))
@@ -512,8 +546,19 @@ impl Explorer {
                                         .child(self.t("恢复上一版本", "Restore previous version"))
                                         .on_click(cx.listener(move |this, _, _, cx| {
                                             let id = rollback.clone();
-                                            this.change_code_plugins(move |r| r.rollback(&id), cx);
-                                        })),
+                                            this.review_code_plugins(
+                                                vec![PluginChange::Rollback { plugin_id: id }],
+                                                vec![],
+                                                this.t("恢复上一版本", "Restore previous version"),
+                                                cx,
+                                            );
+                                        }))
+                                        .map(|view| {
+                                            crate::ui_test::probe(
+                                                format!("code-rollback:{}", package.manifest.id),
+                                                view,
+                                            )
+                                        }),
                                 )
                             })
                             .child(
@@ -523,7 +568,12 @@ impl Explorer {
                                     .child(self.t("卸载", "Uninstall"))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         let id = remove.clone();
-                                        this.change_code_plugins(move |r| r.uninstall(&id), cx);
+                                        this.review_code_plugins(
+                                            vec![PluginChange::Uninstall { plugin_id: id }],
+                                            vec![],
+                                            this.t("卸载此插件", "Uninstall this plugin"),
+                                            cx,
+                                        );
                                     }))
                                     .map(|v| {
                                         crate::ui_test::probe(
@@ -532,7 +582,8 @@ impl Explorer {
                                         )
                                     }),
                             ),
-                    ),
+                    )
+                    .child(self.render_plugin_relations(package, cx)),
             );
         }
         if category == PluginCategory::Official
@@ -550,7 +601,9 @@ impl Explorer {
                         .child(div().min_w_0().flex_1().flex().flex_col().gap_1()
                             .child(div().text_size(px(15.)).child(format!("{} · {}", package.manifest.name, package.manifest.version)))
                             .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(package.manifest.description.clone()))
-                            .child(div().text_size(px(13.)).child(if package.manifest.capabilities.is_empty() {
+                            .child(div().text_size(px(13.)).child(if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {
+                                self.t("读取归档输入并写入受控暂存输出 · 启用前需授权", "Read archive input and write controlled staging output · Permission required before enabling")
+                            } else if package.manifest.capabilities.is_empty() {
                                 self.t("无需文件内容读取权限", "No file-content access required")
                             } else { self.t("读取所选文件 · 启用前需授权", "Selected file access · Permission required before enabling") })))
                         .child(MaterialButton::new(format!("code-install:{id}"))
@@ -570,6 +623,7 @@ impl Explorer {
             }
         }
         content
+            .child(self.render_zip_providers(cx))
             .child(
                 MaterialButton::new("code-refresh")
                     .variant(ButtonVariant::Text)

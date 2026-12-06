@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 2,
+  "id": "example.zip-archive",
+  "name": "ZIP 压缩",
+  "description": "通过宿主受限输入与暂存输出流生成 ZIP，保留目录、链接文本与文件内容。",
+  "version": "0.1.0",
+  "apiVersion": "0.2.0",
+  "capabilities": ["archive-input.read", "archive-output.write"],
+  "contributes": {
+    "commands": [],
+    "previews": [],
+    "archiveEncoders": [{"id": "zip", "name": "ZIP / Deflate", "handler": "zip", "slot": "archive.create.zip.v1"}]
+  }
+}

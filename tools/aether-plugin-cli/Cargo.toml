@@ -13,6 +13,7 @@ path = "src/main.rs"
 aether-plugin-protocol = { path = "../../crates/aether-plugin-protocol" }
 anyhow.workspace = true
 clap.workspace = true
+serde_json.workspace = true
 sha2 = "0.10.9"
 walkdir.workspace = true
 zip.workspace = true

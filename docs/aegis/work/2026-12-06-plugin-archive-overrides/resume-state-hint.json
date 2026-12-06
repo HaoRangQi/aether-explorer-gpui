@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-06-plugin-archive-overrides",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-06-plugin-archive-overrides/todo-checkpoint-draft.json",
+  "resumeInstruction": "先读当前STATUS与验收入口；plugins本地提交定位当前版本，不重启只读原provider，不重新执行历史施工步骤",
+  "knownPartialWork": [],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-06-plugin-archive-overrides/10-intent.md",
+    "docs/aegis/work/2026-12-06-plugin-archive-overrides/20-checkpoint.md",
+    "docs/aegis/work/2026-12-06-plugin-archive-overrides/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "730项通过不包含25项ignored；其中21项组件已显式执行，4项环境性能仍未计通过",
+    "应用自有render及ad-hoc包不代表系统合成、真实picker或正式notarization通过"
+  ]
+}

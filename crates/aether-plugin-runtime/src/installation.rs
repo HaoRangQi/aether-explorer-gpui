@@ -1,10 +1,15 @@
 //! 包内容按摘要不可变存放；安装记录与授权仍只写入 Core Store。
-use crate::invocation::Invocation;
+use crate::{
+    authorization::{ExecutionAuthorization, RunningTask},
+    invocation::Invocation,
+};
 use aether_core::{
-    AppError, AppErrorKind, CancelToken, Result, Store,
+    AppError, AppErrorKind, Result, Store,
     plugins::{CodePluginRegistry, PluginSource},
 };
-use aether_plugin_protocol::{Capability, package::PluginBundle};
+use aether_plugin_protocol::{
+    Capability, ContributionKind, ContributionRef, package::PluginBundle,
+};
 use std::{
     collections::{HashMap, HashSet},
     io::{Read, Write},
@@ -16,9 +21,9 @@ use std::{
 pub struct PluginService {
     pub store: Arc<Store>,
     root: PathBuf,
-    helper: PathBuf,
-    running: Mutex<HashMap<String, CancelToken>>,
-    updates: Mutex<()>,
+    pub(crate) helper: PathBuf,
+    pub(crate) running: Mutex<HashMap<String, RunningTask>>,
+    pub(crate) updates: Mutex<()>,
 }
 
 impl PluginService {
@@ -37,15 +42,17 @@ impl PluginService {
     }
 
     pub fn install(&self, bytes: &[u8], source: PluginSource) -> Result<CodePluginRegistry> {
-        let _update = self
-            .updates
-            .lock()
-            .map_err(|_| AppError::internal("Plugin update lock poisoned"))?;
+        self.install_reviewed(&self.review_install(bytes, source)?)
+    }
+
+    pub(crate) fn install_prepared_locked(
+        &self,
+        bytes: &[u8],
+        registry: CodePluginRegistry,
+        revision: u64,
+    ) -> Result<CodePluginRegistry> {
         let bundle = PluginBundle::parse(bytes)
             .map_err(|error| AppError::new(AppErrorKind::InvalidPath, error.to_string()))?;
-        let mut registry = self.store.load_code_plugins()?;
-        let revision = registry.revision;
-        registry.install(bundle.manifest.clone(), bundle.sha256.clone(), source)?;
         std::fs::create_dir_all(&self.root)
             .map_err(|error| AppError::from_io(&error, &self.root))?;
         let destination = self.root.join(&bundle.sha256);
@@ -65,13 +72,14 @@ impl PluginService {
         }
         let result = (|| {
             self.verify(&bundle.sha256, &bundle.manifest)?;
-            let mut process = crate::PluginProcess::spawn(
+            let mut process = crate::PluginProcess::spawn_api(
                 &self.helper,
                 &destination.join("plugin.wasm"),
                 &bundle.manifest.id,
                 &uuid::Uuid::new_v4().to_string(),
                 1,
                 Duration::from_secs(30),
+                &bundle.manifest.api_version,
             )
             .map_err(|error| {
                 AppError::new(
@@ -115,15 +123,11 @@ impl PluginService {
         Ok(registry)
     }
 
-    fn stop_disabled(&self, registry: &CodePluginRegistry) {
+    pub(crate) fn stop_disabled(&self, registry: &CodePluginRegistry) {
         if let Ok(running) = self.running.lock() {
-            for (id, cancel) in running.iter() {
-                if !registry
-                    .installed
-                    .iter()
-                    .any(|p| p.manifest.id == *id && p.enabled)
-                {
-                    cancel.cancel();
+            for task in running.values() {
+                if !task.authorization.valid(registry) {
+                    task.cancel.cancel();
                 }
             }
         }
@@ -133,7 +137,11 @@ impl PluginService {
         self.root.join(hash).join("plugin.wasm")
     }
 
-    fn verify(&self, hash: &str, manifest: &aether_plugin_protocol::PluginManifest) -> Result<()> {
+    pub(crate) fn verify(
+        &self,
+        hash: &str,
+        manifest: &aether_plugin_protocol::PluginManifest,
+    ) -> Result<()> {
         let directory = self.root.join(hash);
         let read = |path: &Path| -> Result<Vec<u8>> {
             let metadata =
@@ -176,7 +184,7 @@ impl PluginService {
         Ok(())
     }
 
-    fn collect_unused(&self, registry: &CodePluginRegistry) {
+    pub(crate) fn collect_unused(&self, registry: &CodePluginRegistry) {
         if self.running.lock().is_ok_and(|running| !running.is_empty()) {
             return;
         }
@@ -221,24 +229,52 @@ impl PluginService {
             .ok_or_else(|| {
                 AppError::new(AppErrorKind::PermissionDenied, "Plugin is not enabled")
             })?;
-        if !package
+        let (kind, id) = package
             .manifest
             .contributes
             .commands
             .iter()
-            .any(|c| c.handler == handler)
-            && !package
-                .manifest
-                .contributes
-                .previews
-                .iter()
-                .any(|c| c.handler == handler)
-        {
+            .find(|c| c.handler == handler)
+            .map(|c| (ContributionKind::Command, c.id.clone()))
+            .or_else(|| {
+                package
+                    .manifest
+                    .contributes
+                    .previews
+                    .iter()
+                    .find(|c| c.handler == handler)
+                    .map(|c| (ContributionKind::Preview, c.id.clone()))
+            })
+            .ok_or_else(|| AppError::new(AppErrorKind::InvalidPath, "Unknown plugin handler"))?;
+        self.invocation_contribution(
+            &ContributionRef {
+                kind,
+                plugin_id: plugin_id.into(),
+                contribution_id: id,
+            },
+            files,
+            pane_id,
+            generation,
+        )
+    }
+
+    pub fn invocation_contribution(
+        &self,
+        requested: &ContributionRef,
+        files: Vec<crate::invocation::FileGrant>,
+        pane_id: String,
+        generation: u64,
+    ) -> Result<Invocation> {
+        if requested.kind == ContributionKind::ArchiveEncoder {
             return Err(AppError::new(
                 AppErrorKind::InvalidPath,
-                "Unknown plugin handler",
+                "Archive encoders require an archive task",
             ));
         }
+        let registry = self.store.load_code_plugins()?;
+        let authorization = ExecutionAuthorization::capture(&registry, requested.clone())?;
+        let actual = registry.effective_contribution(requested)?;
+        let package = actual.plugin;
         if !self.helper_available() {
             return Err(AppError::new(
                 AppErrorKind::NotFound,
@@ -248,13 +284,15 @@ impl PluginService {
         Ok(Invocation {
             helper: self.helper.clone(),
             component: self.component(&package.package_hash),
-            plugin_id: plugin_id.into(),
-            handler: handler.into(),
+            plugin_id: package.manifest.id.clone(),
+            api_version: package.manifest.api_version.clone(),
+            handler: actual.handler.into(),
             pane_id,
             generation,
             files,
             read_allowed: package.granted.contains(&Capability::SelectedFilesRead),
             registry_revision: registry.revision,
+            authorization,
         })
     }
 
@@ -264,6 +302,7 @@ impl PluginService {
         context: &aether_core::OperationContext,
     ) -> Result<aether_plugin_protocol::ipc::TableUpdate> {
         let id = invocation.plugin_id.clone();
+        let authorization = invocation.authorization.clone();
         let hash_directory = invocation
             .component
             .parent()
@@ -278,7 +317,8 @@ impl PluginService {
                 .lock()
                 .map_err(|_| AppError::internal("Plugin update lock poisoned"))?;
             let registry = self.store.load_code_plugins()?;
-            if registry.revision != invocation.registry_revision {
+            if registry.revision != invocation.registry_revision || !authorization.valid(&registry)
+            {
                 return Err(AppError::new(
                     AppErrorKind::SourceChanged,
                     "Plugin authorization changed before its task started",
@@ -305,37 +345,35 @@ impl PluginService {
                     "This plugin is already running a task",
                 ));
             }
-            running.insert(id.clone(), context.cancel.clone());
-        }
-        struct Running<'a>(&'a PluginService, String);
-        impl Drop for Running<'_> {
-            fn drop(&mut self) {
-                // 回收前串行读取最新 Store，避免与新安装互相删除包内容。
-                let update = self.0.updates.lock();
-                if let Ok(mut running) = self.0.running.lock() {
-                    running.remove(&self.1);
-                }
-                if update.is_ok()
-                    && let Ok(registry) = self.0.store.load_code_plugins()
-                {
-                    self.0.collect_unused(&registry);
-                }
-            }
+            running.insert(
+                id.clone(),
+                RunningTask {
+                    authorization: authorization.clone(),
+                    cancel: context.cancel.clone(),
+                },
+            );
         }
         let _running = Running(self, id.clone());
         invocation.run(context, || {
             let registry = self.store.load_code_plugins()?;
-            Ok(registry.installed.iter().any(|package| {
-                package.manifest.id == id
-                    && package.package_hash == hash_directory
-                    && package.enabled
-                    && package
-                        .manifest
-                        .capabilities
-                        .iter()
-                        .all(|capability| package.granted.contains(capability))
-            }))
+            Ok(authorization.valid(&registry))
         })
+    }
+}
+
+pub(crate) struct Running<'a>(pub &'a PluginService, pub String);
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        // 回收前串行读取最新 Store，避免与新安装互相删除包内容。
+        let update = self.0.updates.lock();
+        if let Ok(mut running) = self.0.running.lock() {
+            running.remove(&self.1);
+        }
+        if update.is_ok()
+            && let Ok(registry) = self.0.store.load_code_plugins()
+        {
+            self.0.collect_unused(&registry);
+        }
     }
 }
 

@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-12-06T17:00:15.472618+08:00",
+  "passed": true,
+  "build": 25,
+  "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-build25-preview-kcbe6vlc/profile",
+  "firstStart": {
+    "pid": 18479,
+    "log": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-build25-preview-kcbe6vlc/startup-1.log",
+    "schema": 7,
+    "databaseIntegrity": "ok",
+    "pluginTables": [
+      "plugin_registry",
+      "code_plugin_registry"
+    ],
+    "startupMarkers": [
+      "runtime initialized",
+      "application callback entered",
+      "first frame rendered",
+      "native window created"
+    ],
+    "aliveAfterWindowSeconds": 3,
+    "idleChildren": []
+  },
+  "independentRestart": {
+    "pid": 18495,
+    "log": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-build25-preview-kcbe6vlc/startup-2.log",
+    "schema": 7,
+    "databaseIntegrity": "ok",
+    "pluginTables": [
+      "plugin_registry",
+      "code_plugin_registry"
+    ],
+    "startupMarkers": [
+      "runtime initialized",
+      "application callback entered",
+      "first frame rendered",
+      "native window created"
+    ],
+    "aliveAfterWindowSeconds": 3,
+    "idleChildren": []
+  },
+  "pid": 18495,
+  "retiredIsolatedBuild24PreviewPid": 34636,
+  "scope": "Default-feature arm64 ad-hoc signed package. Isolated profile, schema7, first frame, native window, independent restart and no idle helper. External AX/system composition/picker are separate checks."
+}

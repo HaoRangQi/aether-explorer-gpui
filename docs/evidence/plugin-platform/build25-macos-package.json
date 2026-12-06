@@ -1,0 +1,122 @@
+{
+  "checkedAt": "2026-12-06T17:09:56.959241+08:00",
+  "passed": true,
+  "developmentBuild": 25,
+  "version": "0.1.0",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "archive": {
+    "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build25.zip",
+    "bytes": 50199475,
+    "entries": 429,
+    "crcCheck": "passed",
+    "requiredEntriesMatchAppBytes": true
+  },
+  "architecture": "arm64",
+  "signature": "ad-hoc",
+  "signatureChecks": [
+    {
+      "command": [
+        "codesign",
+        "--verify",
+        "--deep",
+        "--strict",
+        "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app"
+      ],
+      "exitStatus": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "codesign",
+        "--verify",
+        "--strict",
+        "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host"
+      ],
+      "exitStatus": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "file",
+        "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+        "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host"
+      ],
+      "exitStatus": 0,
+      "output": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui:        Mach-O 64-bit executable arm64\n/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-plugin-host: Mach-O 64-bit executable arm64"
+    }
+  ],
+  "helperEntitlements": {
+    "com.apple.security.cs.allow-jit": true
+  },
+  "officialPackages": [
+    {
+      "file": "checksum.aether-plugin",
+      "bytes": 45327,
+      "id": "example.checksum",
+      "version": "0.1.0",
+      "apiVersion": "0.1.0",
+      "manifestVersion": 1
+    },
+    {
+      "file": "data-preview.aether-plugin",
+      "bytes": 112516,
+      "id": "example.data-preview",
+      "version": "0.1.1",
+      "apiVersion": "0.1.0",
+      "manifestVersion": 1
+    },
+    {
+      "file": "selection-report.aether-plugin",
+      "bytes": 44883,
+      "id": "example.selection-report",
+      "version": "0.1.0",
+      "apiVersion": "0.1.0",
+      "manifestVersion": 1
+    },
+    {
+      "file": "text-analysis.aether-plugin",
+      "bytes": 45537,
+      "id": "example.text-analysis",
+      "version": "0.1.0",
+      "apiVersion": "0.1.0",
+      "manifestVersion": 1
+    },
+    {
+      "file": "file-compare.aether-plugin",
+      "bytes": 43641,
+      "id": "example.file-compare",
+      "version": "0.1.0",
+      "apiVersion": "0.1.0",
+      "manifestVersion": 1
+    },
+    {
+      "file": "archive-preview.aether-plugin",
+      "bytes": 112606,
+      "id": "example.archive-preview",
+      "version": "0.1.0",
+      "apiVersion": "0.1.0",
+      "manifestVersion": 1
+    },
+    {
+      "file": "image-info.aether-plugin",
+      "bytes": 268946,
+      "id": "example.image-info",
+      "version": "0.1.0",
+      "apiVersion": "0.1.0",
+      "manifestVersion": 1
+    },
+    {
+      "file": "zip-archive.aether-plugin",
+      "bytes": 224604,
+      "id": "example.zip-archive",
+      "version": "0.1.0",
+      "apiVersion": "0.2.0",
+      "manifestVersion": 2
+    }
+  ],
+  "theme": {
+    "path": "Themes/chinese-colors.json",
+    "matchesSource": true
+  },
+  "scope": "Default-feature local macOS development package; Developer ID and notarization are release-stage work; Windows deferred."
+}

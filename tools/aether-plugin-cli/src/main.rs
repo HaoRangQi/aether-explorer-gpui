@@ -79,6 +79,11 @@ fn inspect(path: &Path) -> Result<()> {
     println!("capabilities: {}", manifest.capabilities.len());
     println!("commands: {}", manifest.contributes.commands.len());
     println!("previews: {}", manifest.contributes.previews.len());
+    println!(
+        "archive encoders: {}",
+        manifest.contributes.archive_encoders.len()
+    );
+    println!("manifest:\n{}", serde_json::to_string_pretty(&manifest)?);
     if path.is_file() && path.extension().is_some_and(|ext| ext == "aether-plugin") {
         let mut archive = zip::ZipArchive::new(File::open(path)?)?;
         for index in 0..archive.len() {

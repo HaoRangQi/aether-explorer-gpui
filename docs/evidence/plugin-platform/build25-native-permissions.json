@@ -1,0 +1,24 @@
+{
+  "id": "8277f44f-8fd8-4ae8-8401-09b444888f03",
+  "ok": true,
+  "result": {
+    "platform": "darwin",
+    "helperAppPath": "/Applications/Orca.app/Contents/Resources/Orca Computer Use.app",
+    "openedSettings": false,
+    "launchedHelper": false,
+    "permissions": [
+      {
+        "id": "accessibility",
+        "status": "granted"
+      },
+      {
+        "id": "screenshots",
+        "status": "granted"
+      }
+    ],
+    "nextStep": null
+  },
+  "_meta": {
+    "runtimeId": "916d7286-0478-4ce1-a6f1-9b05e974ce00"
+  }
+}

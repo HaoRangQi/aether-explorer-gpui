@@ -127,6 +127,7 @@ dependencies = [
  "cap-fs-ext",
  "cap-std",
  "chrono",
+ "flate2",
  "hickory-resolver 0.25.2",
  "libc",
  "percent-encoding",
@@ -231,6 +232,7 @@ dependencies = [
  "aether-plugin-protocol",
  "anyhow",
  "clap",
+ "serde_json",
  "sha2 0.10.9",
  "tempfile",
  "walkdir",
@@ -242,6 +244,7 @@ name = "aether-plugin-host"
 version = "0.1.0"
 dependencies = [
  "aether-core",
+ "aether-platform",
  "aether-plugin-protocol",
  "aether-plugin-runtime",
  "anyhow",

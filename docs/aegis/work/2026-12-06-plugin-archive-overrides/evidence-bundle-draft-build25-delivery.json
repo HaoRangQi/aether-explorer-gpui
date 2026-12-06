@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build25-delivery",
+  "type": "integration",
+  "source": "docs/evidence/plugin-platform/build25-development.json",
+  "summary": "build25八官方包/主题、730工作区/296补充/38 UI markers/29签名helper全部通过，含未重建七旧包；新ZIP/签名/schema7独立重启和安全逐文件清理通过，系统外部AX仍拒绝",
+  "verifier": "root"
+}

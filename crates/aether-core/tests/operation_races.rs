@@ -1,3 +1,5 @@
+#[path = "archive/encoder.rs"]
+mod encoder;
 mod support;
 use aether_core::{history::undo_session, operations::*, platform::AtomicFs, *};
 use std::{
@@ -158,39 +160,23 @@ fn compress_rejects_sources_replaced_after_confirmation() {
     .confirm();
     std::fs::rename(&source, root.path().join("saved")).unwrap();
     std::fs::write(&source, b"unconfirmed").unwrap();
-    let result = execute_operation(&plan, &TestAtomic, &TestTrash::new(), &Default::default());
+    let result = execute_operation_with_archive(
+        &plan,
+        &TestAtomic,
+        &TestTrash::new(),
+        &Default::default(),
+        &encoder::TestEncoder::default(),
+    );
     assert_eq!(result.state, TaskState::Failed, "{result:?}");
+    assert_eq!(
+        result.effects[0].error.as_ref().unwrap().kind,
+        AppErrorKind::SourceChanged
+    );
     assert!(!output.exists());
 }
 
 #[test]
-fn zip_directory_swap_after_header_never_reads_private_descendants() {
-    use std::io::{Cursor, Read, Seek, SeekFrom, Write};
-    struct SwapWriter {
-        bytes: Cursor<Vec<u8>>,
-        source: PathBuf,
-        saved: PathBuf,
-        private: PathBuf,
-        armed: bool,
-    }
-    impl Write for SwapWriter {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            if self.armed {
-                self.armed = false;
-                std::fs::rename(&self.source, &self.saved)?;
-                symlink(&self.private, &self.source)?;
-            }
-            self.bytes.write(bytes)
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-    impl Seek for SwapWriter {
-        fn seek(&mut self, p: SeekFrom) -> std::io::Result<u64> {
-            self.bytes.seek(p)
-        }
-    }
+fn zip_directory_swap_after_open_never_reads_private_descendants() {
     let root = tempfile::tempdir().unwrap();
     let source = root.path().join("input");
     let private = root.path().join("private");
@@ -198,26 +184,37 @@ fn zip_directory_swap_after_header_never_reads_private_descendants() {
     std::fs::create_dir(&private).unwrap();
     std::fs::write(source.join("approved.txt"), b"approved").unwrap();
     std::fs::write(private.join("secret.txt"), b"private payload").unwrap();
-    let mut writer = SwapWriter {
-        bytes: Cursor::new(Vec::new()),
-        source: source.clone(),
-        saved: root.path().join("saved"),
-        private,
-        armed: true,
+    let output = root.path().join("out.zip");
+    let plan = prepare_operation(
+        FileOperation::Compress {
+            sources: vec![source.clone()],
+            output: output.clone(),
+        },
+        ConflictStrategy::Abort,
+    )
+    .unwrap()
+    .confirm();
+    let saved = root.path().join("saved");
+    let encoder = encoder::TestEncoder {
+        before_encode: Some(Box::new(move || {
+            std::fs::rename(&source, &saved).unwrap();
+            symlink(&private, &source).unwrap();
+        })),
+        ..Default::default()
     };
-    let result = archive::write_zip(&mut writer, &[source], &[], &Default::default());
-    if result.is_ok() {
-        let mut zip = zip::ZipArchive::new(Cursor::new(writer.bytes.into_inner())).unwrap();
-        for index in 0..zip.len() {
-            let mut entry = zip.by_index(index).unwrap();
-            let mut contents = Vec::new();
-            entry.read_to_end(&mut contents).unwrap();
-            assert_ne!(
-                contents, b"private payload",
-                "unconfirmed directory was read"
-            );
-        }
-    }
+    let result = execute_operation_with_archive(
+        &plan,
+        &TestAtomic,
+        &TestTrash::new(),
+        &Default::default(),
+        &encoder,
+    );
+    assert_eq!(result.state, TaskState::Failed, "{result:?}");
+    assert_eq!(
+        result.effects[0].error.as_ref().unwrap().kind,
+        AppErrorKind::SourceChanged
+    );
+    assert!(!output.exists());
 }
 
 #[test]

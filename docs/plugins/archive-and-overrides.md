@@ -1,0 +1,92 @@
+# 开发压缩插件与明确替代现有贡献
+
+更新日期：2026-12-06。本指南对应清单 v2、experimental API 0.2 `archive-plugin` world，以及同版本公共 SDK。旧清单 v1 与 API 0.1 的命令、预览接口继续可用；API 0.1 插件可使用清单 v2 声明替代和互斥关系。
+
+## 从官方 ZIP 改写自己的编码算法
+
+[ZIP 压缩示例](../../examples/plugin-zip-archive/README.md)是完整独立工程，只依赖公共 SDK 和 ZIP 库。将示例与 `sdk/aether-plugin-sdk` 复制到应用仓库外，保持相对目录，运行：
+
+```sh
+cargo test --locked
+cargo component build --release --locked
+```
+
+SDK 依赖需启用 `features = ["archive"]`。使用 `aether_plugin_sdk::v02::{Guest, ArchiveWriter, EntryReader}` 与 `export_archive_plugin!`，组件导出 `aether:plugin@0.2.0` 的 `archive-plugin` world。旧 `export_plugin!` 保持 API 0.1；一个组件只选择一个 world。
+
+将 release 组件命名为 `plugin.wasm`，连同清单交给公开 CLI 的 `validate → pack → inspect`。命令与[快速开始](README.md)相同；官方示例组件名为 `aether_plugin_zip_archive.wasm`。`inspect` 输出完整清单，包含贡献 ID、handler、slot、替代目标与互斥包 ID。
+
+```json
+{
+  "manifestVersion": 2,
+  "id": "my-team.stored-zip",
+  "name": "Stored ZIP",
+  "description": "使用 Stored 编码生成 ZIP。",
+  "version": "0.1.0",
+  "apiVersion": "0.2.0",
+  "capabilities": ["archive-input.read", "archive-output.write"],
+  "contributes": {
+    "commands": [],
+    "previews": [],
+    "archiveEncoders": [{
+      "id": "stored",
+      "name": "ZIP / Stored",
+      "handler": "encode",
+      "slot": "archive.create.zip.v1"
+    }]
+  }
+}
+```
+
+清单最多允许 4 个归档贡献，当前 slot 仅接受 `archive.create.zip.v1`。贡献 ID 与命令、预览共用包内命名空间。安装不自动授权、启用或选择提供方；在插件管理中审阅权限、启用，并明确选为 ZIP 提供方。多个 ZIP 插件可同时启用，只有选定提供方处理压缩。停用、更新或卸载后不会自动换用另一编码器。
+
+## 顺序消费输入，向唯一输出追加字节
+
+`Guest::invoke_archive(handler, request_id, ArchiveContext)` 接收本次调用的 output token。宿主不向组件提供源路径、暂存路径或最终路径。
+
+1. 调用 `host::next_entry(request_id)` 获取下一个 `ArchiveEntry`，直到返回 `None`。
+2. 普通文件通过 `EntryReader` 读到 EOF，再调用 `reader.finish()`。目录和链接按条目元数据编码后，调用 `host::finish_entry`；链接提供的是文本，不跟随目标。
+3. 使用 `ArchiveWriter` 的 `Write` 接口向本次 output token 顺序写入。ZIP 库使用 `ZipWriter::new_stream`，无需 Seek。
+4. 显式 finish 编码器以写出完整 ZIP 尾部；传播所有读取、写入和取消错误。
+
+输入 token、offset 与 finish 状态均受检查。每次传输至多 64 KiB，输出只允许顺序追加。吞掉 broker 错误后继续输出，也不能让失败任务变成成功。组件不能 rename、提交文件、修改其他插件或写入历史。
+
+Core 锚定已确认输入、检查文件身份、分配暂存文件，并解码输出逐项验证名称、类型、大小和内容。验证完成且最终授权仍有效时才提交；失败或取消清理暂存并保留源。手工压缩与 AI 计划都使用审阅时冻结的实际贡献与包 hash，排队期间提供方变化会要求重新审阅。
+
+默认执行预算：100000 项、128 层目录、每个名称 4096 UTF-8 字节、单文件 8 GiB、总输入 20 GiB、输出 24 GiB。组件还受 256 MiB 线性内存、fuel 和运行监督限制；这些数值是上限，不保证任意算法或输入都能在额度内完成。应使用 release 组件与实际数据测量。
+
+## 替代准确贡献，保留其他入口
+
+需要把现有入口路由到自己的实现时，在同 kind 贡献上声明 `replaces`：
+
+```json
+{
+  "id": "fast-checksum",
+  "title": "我的校验算法",
+  "handler": "calculate",
+  "replaces": [{
+    "kind": "command",
+    "pluginId": "example.checksum",
+    "contributionId": "calculate"
+  }]
+}
+```
+
+声明只产生可审阅候选。用户明确确认后，宿主绑定目标与替代贡献的准确 ID 和双方实际包 hash。匹配不使用显示标题、handler、文件后缀或安装顺序。原包的其他贡献不受影响；目标包仍需启用且获授权。解除替代后，原贡献在其权限仍有效时恢复。
+
+每个贡献最多声明 16 个目标。目标和替代者必须同 kind；预览需覆盖目标全部扩展名，归档需同 slot。当前拒绝自环、环、传递替代链和同目标多个活跃替代者。目标未安装时只显示诊断，不自动安装。更新、回退或重新安装不会复活旧 hash 的替代同意。
+
+仅想让用户选用另一 ZIP 编码器时，无需声明 `replaces`；同 slot 的手动选择已满足需求。
+
+## 互斥包需用户批准停用集合
+
+清单 v2 根级可声明 `"conflicts": ["other-team.incompatible-plugin"]`，至多 16 个准确插件 ID，拒绝自身、重复项和通配符。任一方声明就形成双向约束，与安装或启用顺序无关。
+
+宿主在启用前列出需停用的包、丢失的贡献、ZIP 提供方变化与失效关系。取消不改变状态；确认才将批准的停用集合与新启用一次提交。停用不等于撤销权限，也不自动重新启用以前因冲突而停用的包。另一个窗口改变注册表后，旧确认失败，需要重新审阅。
+
+同标题命令和同扩展名预览允许共存。互斥只用于确实不能同时启用的包；插件声明不会自行禁用其他包。
+
+## 用实际开发路径检验合同
+
+至少完成安装、取消审阅、授权拒绝、启用、选择、执行、取消、停用、重新安装、回退与卸载。替代插件还应验证准确目标与同 handler 的其他贡献；互斥应验证两种启用顺序。归档应覆盖空文件、Unicode、目录、链接、输出位于源目录内及源变化。
+
+构建成功后仍需通过真实 Host 和应用验证。仓库的 `aether-plugin-host/tests/archive.rs` 与 `archive_external.rs` 提供显式组件门控的真实集成测试；未提供组件而忽略的测试不算通过。独立开发不应依赖 GPUI、Core 或直接修改数据库完成正常操作。

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "external-sdk",
+  "type": "integration",
+  "source": "/tmp/aether-external-plugins-20261206-XZ4ta7/evidence.json",
+  "summary": "仓库外SDK-only Stored ZIP和FNV准确替代，三版本11算法tests、5真实Host/Runtime事务E2E通过；CLI inspect遗漏已回修并5testsGREEN",
+  "verifier": "root"
+}

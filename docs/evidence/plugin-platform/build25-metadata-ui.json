@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 14124,
+  "fixture": "/tmp/aether-build25-metadata-profile-v2/interaction-1796547567649",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "metadata-plugin-installs-and-enables-without-file-read-grant",
+    "public-sdk-metadata-component-returns-selected-name-and-size-in-real-app",
+    "metadata-token-does-not-authorize-file-content-read",
+    "metadata-plugin-stops-and-uninstalls-with-selected-file-intact"
+  ],
+  "error": null
+}

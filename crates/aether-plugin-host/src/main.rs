@@ -9,12 +9,16 @@ use aether_plugin_protocol::ipc::{
 };
 use wasmtime::{
     Config, Engine, Store, StoreLimits, StoreLimitsBuilder,
-    component::{Component, HasSelf, Linker, ResourceTable, bindgen},
+    component::{Component, Linker, ResourceTable, bindgen},
 };
 use wasmtime_wasi::{WasiCtx, WasiCtxView, WasiView};
 
 const MAX_GUEST_MEMORY_BYTES: usize = 256 * 1024 * 1024;
 const INVOCATION_FUEL: u64 = 1_000_000_000;
+const ARCHIVE_FUEL: u64 = 1_000_000_000_000;
+
+mod archive;
+mod guest;
 
 bindgen!({
     path: "../aether-plugin-protocol/wit",
@@ -30,6 +34,7 @@ struct HostState {
     outgoing_sequence: u64,
     incoming_sequence: u64,
     active_request: Option<u64>,
+    archive_output: Option<String>,
     limits: StoreLimits,
     wasi: WasiCtx,
     resources: ResourceTable,
@@ -109,6 +114,23 @@ impl HostState {
             message: message.into(),
         }
     }
+
+    fn complete(
+        &mut self,
+        request_id: u64,
+        result: Result<(), guest::GuestError>,
+    ) -> anyhow::Result<()> {
+        self.active_request = None;
+        self.archive_output = None;
+        match result {
+            Ok(()) => self.send(PluginEvent::Completed { request_id }),
+            Err(error) => self.send(PluginEvent::Failed {
+                request_id,
+                code: error.code,
+                message: error.message,
+            }),
+        }
+    }
 }
 
 impl aether::plugin::host::Host for HostState {
@@ -120,6 +142,7 @@ impl aether::plugin::host::Host for HostState {
         max_bytes: u32,
     ) -> Result<aether::plugin::types::ReadChunk, aether::plugin::types::PluginError> {
         if self.active_request != Some(request_id)
+            || self.archive_output.is_some()
             || file_token.is_empty()
             || file_token.len() > 128
             || max_bytes == 0
@@ -189,7 +212,7 @@ impl aether::plugin::host::Host for HostState {
         request_id: u64,
         update: aether::plugin::types::TableUpdate,
     ) -> Result<(), aether::plugin::types::PluginError> {
-        if self.active_request != Some(request_id) {
+        if self.active_request != Some(request_id) || self.archive_output.is_some() {
             return Err(Self::error(PluginErrorCode::Failed, "stale table event"));
         }
         self.send(PluginEvent::TableUpdate(
@@ -243,7 +266,7 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
     let mut input = BufReader::new(io::stdin());
     let output = BufWriter::new(io::stdout());
     let hello = read_frame(&mut input)?.ok_or_else(|| anyhow::anyhow!("missing plugin hello"))?;
-    let (instance_id, epoch, plugin_id) = match hello.message {
+    let (instance_id, epoch, plugin_id, archive_api) = match hello.message {
         IpcMessage::Host(HostRequest::Hello { plugin_id })
             if hello.protocol_version == aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION
                 && hello.epoch > 0
@@ -255,8 +278,17 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
                 && plugin_id == expected_plugin_id =>
         {
-            (hello.instance_id, hello.epoch, plugin_id)
+            (hello.instance_id, hello.epoch, plugin_id, false)
         }
+        IpcMessage::Host(HostRequest::HelloApi {
+            plugin_id,
+            api_version,
+        }) if plugin_id == expected_plugin_id => (
+            hello.instance_id,
+            hello.epoch,
+            plugin_id,
+            api_version.starts_with("0.2."),
+        ),
         _ => anyhow::bail!("invalid plugin hello"),
     };
     if hello.sequence != 1 {
@@ -273,6 +305,7 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
         outgoing_sequence: 0,
         incoming_sequence: 1,
         active_request: None,
+        archive_output: None,
         limits: StoreLimitsBuilder::new()
             .memory_size(MAX_GUEST_MEMORY_BYTES)
             .memories(1)
@@ -285,15 +318,11 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
     };
     let mut linker = Linker::new(&engine);
     wasmtime_wasi::p2::add_to_linker_sync(&mut linker)?;
-    Plugin::add_to_linker::<_, HasSelf<_>>(&mut linker, |state| state)?;
     let mut store = Store::new(&engine, state);
     store.limiter(|state| &mut state.limits);
     store.set_fuel(INVOCATION_FUEL)?;
-    let bindings = Plugin::instantiate(&mut store, &component, &linker)?;
-    if let Err(error) = bindings
-        .aether_plugin_extension()
-        .call_activate(&mut store)?
-    {
+    let bindings = guest::Guest::instantiate(&mut store, &component, &mut linker, archive_api)?;
+    if let Err(error) = bindings.activate(&mut store)? {
         anyhow::bail!("plugin activation failed: {}", error.message);
     }
     store.data_mut().send(PluginEvent::Ready)?;
@@ -306,43 +335,26 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
             } => {
                 store.data_mut().active_request = Some(request_id);
                 store.set_fuel(INVOCATION_FUEL)?;
-                let context = command_context(input);
-                let result = bindings
-                    .aether_plugin_extension()
-                    .call_invoke(&mut store, &handler, request_id, &context)?;
-                store.data_mut().active_request = None;
-                match result {
-                    Ok(()) => store
-                        .data_mut()
-                        .send(PluginEvent::Completed { request_id })?,
-                    Err(error) => store.data_mut().send(PluginEvent::Failed {
-                        request_id,
-                        code: match error.code {
-                            aether::plugin::types::ErrorCode::Cancelled => {
-                                PluginErrorCode::Cancelled
-                            }
-                            aether::plugin::types::ErrorCode::PermissionDenied => {
-                                PluginErrorCode::PermissionDenied
-                            }
-                            aether::plugin::types::ErrorCode::FileChanged => {
-                                PluginErrorCode::FileChanged
-                            }
-                            aether::plugin::types::ErrorCode::FileUnavailable => {
-                                PluginErrorCode::FileUnavailable
-                            }
-                            aether::plugin::types::ErrorCode::ResourceLimit => {
-                                PluginErrorCode::ResourceLimit
-                            }
-                            aether::plugin::types::ErrorCode::Failed => PluginErrorCode::Failed,
-                        },
-                        message: error.message,
-                    })?,
+                let result = bindings.invoke(&mut store, request_id, &handler, input)?;
+                store.data_mut().complete(request_id, result)?;
+            }
+            HostRequest::InvokeArchive {
+                request_id,
+                handler,
+                output_token,
+            } => {
+                if request_id == 0 {
+                    anyhow::bail!("invalid archive request identity");
                 }
+                store.data_mut().active_request = Some(request_id);
+                store.data_mut().archive_output = Some(output_token.clone());
+                store.set_fuel(ARCHIVE_FUEL)?;
+                let result =
+                    bindings.invoke_archive(&mut store, request_id, &handler, output_token)?;
+                store.data_mut().complete(request_id, result)?;
             }
             HostRequest::Shutdown => {
-                bindings
-                    .aether_plugin_extension()
-                    .call_deactivate(&mut store)?;
+                bindings.deactivate(&mut store)?;
                 break;
             }
             HostRequest::Cancel { request_id } => {
@@ -352,9 +364,7 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
                     message: "there is no active invocation".into(),
                 })?;
             }
-            HostRequest::Hello { .. }
-            | HostRequest::FileReadResult { .. }
-            | HostRequest::FileReadError { .. } => {
+            _ => {
                 anyhow::bail!("unexpected supervisor request outside a host call");
             }
         }

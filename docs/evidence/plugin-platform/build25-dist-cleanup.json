@@ -1,0 +1,39 @@
+{
+  "performedAt": "2026-12-06T17:12:37.627065+08:00",
+  "removed": [
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build24.zip",
+      "bytes": 49836954,
+      "reason": "Superseded by verified build25 archive"
+    }
+  ],
+  "generatedPythonCacheFilesRemoved": [
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/scripts/__pycache__/build-plugins.cpython-314.pyc",
+      "bytes": 6983
+    },
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/scripts/__pycache__/test_build_plugins.cpython-314.pyc",
+      "bytes": 7777
+    },
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/scripts/__pycache__/test_windows_build.cpython-314.pyc",
+      "bytes": 25741
+    },
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/scripts/__pycache__/test_check_docs.cpython-314.pyc",
+      "bytes": 8507
+    },
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/scripts/__pycache__/check-docs.cpython-314.pyc",
+      "bytes": 10064
+    },
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/scripts/__pycache__/test_platform_boundaries.cpython-314.pyc",
+      "bytes": 3302
+    }
+  ],
+  "directoriesPreserved": true,
+  "retainedArchive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build25.zip",
+  "retainedArchiveBytes": 50199475
+}

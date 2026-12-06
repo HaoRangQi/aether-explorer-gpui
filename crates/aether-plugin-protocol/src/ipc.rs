@@ -3,7 +3,10 @@ use std::io::{BufRead, Read, Write};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-pub const IPC_PROTOCOL_VERSION: u32 = 1;
+mod archive;
+pub use archive::{ArchiveEntry, ArchiveEntryKind, ArchiveReply};
+
+pub const IPC_PROTOCOL_VERSION: u32 = 2;
 pub const MAX_IPC_FRAME_BYTES: usize = 1024 * 1024;
 pub const MAX_FILE_CHUNK_BYTES: u32 = 64 * 1024;
 pub const MAX_TABLE_ROWS_PER_UPDATE: usize = 128;
@@ -36,6 +39,24 @@ pub enum HostRequest {
     Hello {
         plugin_id: String,
     },
+    HelloApi {
+        plugin_id: String,
+        api_version: String,
+    },
+    InvokeArchive {
+        request_id: u64,
+        handler: String,
+        output_token: String,
+    },
+    ArchiveReply {
+        request_id: u64,
+        reply: ArchiveReply,
+    },
+    ArchiveError {
+        request_id: u64,
+        code: PluginErrorCode,
+        message: String,
+    },
     InvokeCommand {
         request_id: u64,
         handler: String,
@@ -65,6 +86,25 @@ pub enum HostRequest {
 )]
 pub enum PluginEvent {
     Ready,
+    ArchiveNextEntry {
+        request_id: u64,
+    },
+    ArchiveReadEntry {
+        request_id: u64,
+        entry_token: String,
+        offset: u64,
+        max_bytes: u32,
+    },
+    ArchiveFinishEntry {
+        request_id: u64,
+        entry_token: String,
+    },
+    ArchiveAppend {
+        request_id: u64,
+        output_token: String,
+        offset: u64,
+        bytes: Vec<u8>,
+    },
     ReadSelectedFile {
         request_id: u64,
         file_token: String,
@@ -190,6 +230,55 @@ impl Envelope {
 impl IpcMessage {
     fn validate(&self) -> Result<(), ProtocolError> {
         match self {
+            Self::Host(HostRequest::ArchiveReply { reply, .. }) => reply.validate(),
+            Self::Host(HostRequest::HelloApi {
+                plugin_id,
+                api_version,
+            }) if plugin_id.is_empty()
+                || plugin_id.len() > 128
+                || !semver::Version::parse(api_version)
+                    .is_ok_and(|version| version.major == 0 && matches!(version.minor, 1 | 2)) =>
+            {
+                Err(archive::invalid("unsupported plugin API handshake"))
+            }
+            Self::Host(HostRequest::InvokeArchive {
+                output_token,
+                handler,
+                ..
+            }) if !archive::valid_token(output_token)
+                || handler.is_empty()
+                || handler.len() > 64 =>
+            {
+                Err(archive::invalid("invalid archive invocation"))
+            }
+            Self::Host(HostRequest::ArchiveError { message, .. }) if message.len() > 4096 => {
+                Err(archive::invalid("archive error exceeds 4096 bytes"))
+            }
+            Self::Plugin(PluginEvent::ArchiveReadEntry {
+                entry_token,
+                max_bytes,
+                ..
+            }) if !archive::valid_token(entry_token)
+                || *max_bytes == 0
+                || *max_bytes > MAX_FILE_CHUNK_BYTES =>
+            {
+                Err(archive::invalid("invalid archive read range or token"))
+            }
+            Self::Plugin(PluginEvent::ArchiveFinishEntry { entry_token, .. })
+                if !archive::valid_token(entry_token) =>
+            {
+                Err(archive::invalid("invalid archive entry token"))
+            }
+            Self::Plugin(PluginEvent::ArchiveAppend {
+                output_token,
+                bytes,
+                ..
+            }) if !archive::valid_token(output_token)
+                || bytes.is_empty()
+                || bytes.len() > MAX_FILE_CHUNK_BYTES as usize =>
+            {
+                Err(archive::invalid("invalid archive output token or chunk"))
+            }
             Self::Host(HostRequest::FileReadResult { result, .. })
                 if result.bytes.len() > MAX_FILE_CHUNK_BYTES as usize =>
             {

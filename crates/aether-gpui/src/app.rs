@@ -90,6 +90,7 @@ pub enum Dialog {
     EjectVolume,
     DeleteHistory,
     PermanentDelete,
+    PluginReview,
     Preference(crate::views::settings::PreferenceEdit),
 }
 
@@ -135,6 +136,7 @@ pub struct Explorer {
     pub sidebar: crate::views::chrome::sidebar::SidebarState,
     pub(crate) plugin_editor: crate::views::plugins::PluginEditor,
     pub(crate) plugin_workbench: crate::views::plugins::runtime::PluginWorkbench,
+    pub(crate) archive_ui: crate::views::archive::ArchiveUi,
     pub dark: bool,
     pub seed: u32,
     pub list_scroll: UniformListScrollHandle,
@@ -380,6 +382,7 @@ impl Explorer {
             sidebar: Default::default(),
             plugin_editor: Default::default(),
             plugin_workbench: Default::default(),
+            archive_ui: Default::default(),
             dark: theme::is_dark(window.appearance()),
             seed: theme::DEFAULT_SEED,
             list_scroll: UniformListScrollHandle::new(),
@@ -1009,6 +1012,13 @@ impl Explorer {
         }
         self.dialog_error = None;
         self.dialog_busy = false;
+        self.archive_ui.manual = None;
+        if dialog == Dialog::Compress {
+            match self.services.plugins.archive_encoder() {
+                Ok(encoder) => self.archive_ui.manual = Some(Arc::new(encoder)),
+                Err(error) => self.dialog_error = Some(crate::i18n::app_error(&error)),
+            }
+        }
         let name = self.operation_default_name(dialog);
         self.form["name"].update(cx, |s, cx| s.set_value(name, window, cx));
         cx.notify();
@@ -1055,6 +1065,8 @@ impl Explorer {
             self.ai_settings.input_resize = None;
         }
         self.dialog = None;
+        self.plugin_workbench.review = None;
+        self.archive_ui.manual = None;
         self.pending_volume_eject = None;
         self.pending_history_delete = None;
         self.dialog_error = None;

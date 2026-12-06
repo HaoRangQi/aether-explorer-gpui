@@ -65,23 +65,52 @@ impl Explorer {
             return;
         }
         if let Some(plan) = self.ai_plan.take() {
+            let encoder = if crate::views::archive::ai_uses_archive(&plan) {
+                let Some(encoder) = self.archive_ui.ai.take() else {
+                    self.ai_plan = Some(plan);
+                    self.dialog_error = Some(self.t(
+                        "压缩提供方不可用，请选择后重新生成计划。",
+                        "Archive provider unavailable. Choose one and generate the plan again.",
+                    ));
+                    cx.notify();
+                    return;
+                };
+                Some(encoder)
+            } else {
+                None
+            };
             let paths = plan.affected_paths();
             let confirmed = plan.confirm();
             let task_id = format!("ai:{}", uuid::Uuid::new_v4());
             let submitted_id = task_id.clone();
             let context_store = self.services.store.clone();
+            let title = crate::views::archive::provider_task_title(
+                &self.t("AI 文件整理", "AI file organization"),
+                encoder.as_ref().map(|encoder| encoder.provenance()),
+            );
             let submit = self.services.submit_task_with_paths(
                 task_id.clone(),
-                "AI 文件整理",
+                title,
                 paths,
                 move |context| {
-                    let results = aether_core::ai::execute_recorded_plan(
-                        &context_store,
-                        &confirmed,
-                        &NativeAtomicFs,
-                        &NativeTrash,
-                        context,
-                    )?;
+                    let results = if let Some(encoder) = &encoder {
+                        aether_core::ai::execute_recorded_plan_with_archive(
+                            &context_store,
+                            &confirmed,
+                            &NativeAtomicFs,
+                            &NativeTrash,
+                            context,
+                            encoder.as_ref(),
+                        )
+                    } else {
+                        aether_core::ai::execute_recorded_plan(
+                            &context_store,
+                            &confirmed,
+                            &NativeAtomicFs,
+                            &NativeTrash,
+                            context,
+                        )
+                    }?;
                     let state = if results
                         .iter()
                         .any(|result| result.state == TaskState::Failed)
@@ -183,7 +212,20 @@ impl Explorer {
                     return;
                 }
                 match result {
-                    Ok(plan) => this.ai_plan = Some(plan),
+                    Ok(plan) => {
+                        this.archive_ui.ai = None;
+                        if crate::views::archive::ai_uses_archive(&plan) {
+                            match this.services.plugins.archive_encoder() {
+                                Ok(encoder) => {
+                                    this.archive_ui.ai = Some(std::sync::Arc::new(encoder))
+                                }
+                                Err(error) => {
+                                    this.dialog_error = Some(crate::i18n::app_error(&error))
+                                }
+                            }
+                        }
+                        this.ai_plan = Some(plan);
+                    }
                     Err(error) => this.dialog_error = Some(error),
                 }
             },

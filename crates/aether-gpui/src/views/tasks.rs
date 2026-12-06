@@ -282,7 +282,7 @@ impl Explorer {
             .bg(color(ColorRole::SURFACE_CONTAINER)).flex().flex_col().gap_2()
             .child(div().flex().items_center().gap_2()
                 .child(super::expressive::task_ring(SharedString::from(format!("task-ring:{id}")), task.title.clone(), fraction))
-                .child(div().flex_1().min_w_0().child(div().truncate().child(task.title))
+                .child(div().flex_1().min_w_0().child(div().when(!task.title.contains('\n'), |view| view.truncate()).child(task.title))
                     .child(div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(status)))
                 .child(MaterialButton::new(SharedString::from(format!("stop-task:{id}"))).variant(ButtonVariant::Text)
                     .button_size(ButtonSize::Small).disabled(stopping)

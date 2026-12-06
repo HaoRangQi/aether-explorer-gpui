@@ -1,0 +1,11 @@
+
+running 7 tests
+test selection_report_preserves_unknown_size_without_any_read_grant ... ok
+test checksum_runs_after_explicit_grant_and_cleans_up ... ok
+test text_analysis_counts_unicode_and_retains_per_file_errors ... ok
+test archive_preview_keeps_duplicate_metadata_without_extracting_content ... ok
+test file_compare_reports_real_binary_sizes_and_first_difference ... ok
+test data_preview_parses_csv_and_json_through_the_real_broker ... ok
+test image_info_detects_content_handles_bad_files_and_removes_its_package ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s

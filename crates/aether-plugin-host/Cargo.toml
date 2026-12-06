@@ -13,6 +13,7 @@ wasmtime = { version = "=51.0.1", default-features = false, features = ["anyhow"
 wasmtime-wasi = { version = "=51.0.1", default-features = false, features = ["p2"] }
 
 [dev-dependencies]
+aether-platform = { path = "../aether-platform" }
 sha2 = "0.10.9"
 aether-plugin-runtime = { path = "../aether-plugin-runtime" }
 aether-core = { path = "../aether-core" }

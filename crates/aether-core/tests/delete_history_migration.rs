@@ -91,7 +91,7 @@ fn v2_upgrade_preserves_history_effects_collections_trays_and_wal_backup() {
         database
             .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
             .unwrap(),
-        6
+        7
     );
     assert_eq!(store.load_settings().unwrap().revision, 9);
     assert!(store.load_settings().unwrap().bool("showHiddenFiles"));
