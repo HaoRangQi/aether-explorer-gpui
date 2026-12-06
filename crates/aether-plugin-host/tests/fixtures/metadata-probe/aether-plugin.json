@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 1,
+  "id": "cleanroom.selection-metadata",
+  "name": "Selection metadata probe",
+  "description": "Public SDK verification of selection metadata without file-read permission.",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": [],
+  "contributes": {
+    "commands": [
+      {"id": "metadata", "title": "Selection metadata", "handler": "metadata"},
+      {"id": "probe-read", "title": "Verify denied file read", "handler": "probe-read"}
+    ]
+  }
+}

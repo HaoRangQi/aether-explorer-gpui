@@ -1,0 +1,16 @@
+[package]
+name = "aether-metadata-probe"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../../../../sdk/aether-plugin-sdk" }
+
+[package.metadata.component]
+package = "cleanroom:selection-metadata"
+
+[workspace]

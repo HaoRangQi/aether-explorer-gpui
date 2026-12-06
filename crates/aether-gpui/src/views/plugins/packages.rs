@@ -58,8 +58,8 @@ impl Explorer {
                     .text_size(px(14.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(
-                        "还没有自己的插件，选择 JSON 文件即可安装。",
-                        "No personal plugins yet. Install one from a JSON file.",
+                        "还没有自定义侧栏布局，选择 JSON 文件即可安装。",
+                        "No custom sidebar layouts yet. Install one from a JSON file.",
                     )),
             );
         } else {

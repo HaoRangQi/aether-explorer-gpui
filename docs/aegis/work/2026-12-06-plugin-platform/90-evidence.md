@@ -33,3 +33,19 @@
 - Source: docs/evidence/plugin-platform/artifact-cleanup.json
 - Summary: 当前6组Cargo JSON产物清单与根二进制副本均保留；无构建进程时逐文件复核并unlink11002过期文件，target27.26→19.60GiB，减少7.66GiB；5267当前产物及全部6016目录结构保留，无cargo clean。
 - Verifier: root dry-run列表审阅+路径/inode/mtime/大小校验；完成后当前文件存在性与目录集合一致
+
+## EvidenceBundleDraft
+
+- Artifact key: metadata-no-grants
+- Type: real-component-and-app
+- Source: docs/evidence/plugin-platform/metadata.json
+- Summary: 独立公共SDK metadata组件39,385bytes、真实host两项和GPUI四markers通过；修无capability停用状态、安装提示和侧栏空态，build22包内host2+preview3通过。
+- Verifier: root运行真实helper/broker并实际检查三张render；定向Clippy/fmt通过
+
+## EvidenceBundleDraft
+
+- Artifact key: native-tests-and-cleanup
+- Type: native-tests-and-build-cleanup
+- Source: docs/evidence/plugin-platform/windows-native-tests.json;docs/evidence/plugin-platform/windows-vm-cleanup.json;docs/evidence/plugin-platform/artifact-cleanup.json
+- Summary: Windows原生PS17/Rust78通过，VC++runtime修复后真实guest6项定向复验通过；用户要求移除x86-64 TCG验收环境已完成。target删除5124旧文件，当前8777文件和7629目录不变，可用约35.8GiB。Windowsrelease主程序/ZIP/GUI及macOS外部AX/系统合成/picker仍待目标环境。
+- Verifier: root读取原生逐suite结果；QMP/CLI移除并核对进程、占用及文件；Cargo最新成功图dry-run审阅，精确文件identity与目录集合复核

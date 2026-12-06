@@ -22,10 +22,12 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-core-review-repairs.json
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-final-build-and-package.json
 - docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-gpui-plugin-lifecycle.json
+- docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-metadata-no-grants.json
+- docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-native-tests-and-cleanup.json
 
 ## Drift Check
 
-- Scope status: 完整插件首版、公开开发和应用回修、最终本机包验证及精确产物清理完成；交付范围与平台待验分开记录
-- Compatibility status: Core Store/TransferManager/原快捷键registry唯一owner；v1/Settings JSON兼容；布局快照/DB旧writer屏障/多窗口真实消费已验证
-- Retirement status: 旧物理Settings写插件、workbench硬编码快捷键、late-result重开与通配包复制已退役；保留公开v1映射/内置默认/QuickLook，并由ADR说明退出条件
+- Scope status: 首版后metadata公开开发回验和build22完成；按最新用户要求清除WindowsVM及过期编译文件，原生系统终验单独保留
+- Compatibility status: capabilities空集沿用公开合同；Core Store/任务/权限唯一owner不变；当前debug/release/MSVC和测试/check所需产物保留
+- Retirement status: 误导授权/侧栏空态文案退役；失败Windowsrelease字节及残余移除；任务VM与daemon/cache退役，不自动重建
 - Advisory decision: continue

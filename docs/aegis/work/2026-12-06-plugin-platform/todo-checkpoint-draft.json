@@ -1,18 +1,20 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-06-plugin-platform",
-  "currentTodo": "插件首版实现、独立开发回修与macOS本地开发预览验收已完成；原生跨平台终验保留目标环境依赖",
+  "currentTodo": "metadata增量、build22交付与VM/target清理完成；原生系统终验待目标环境",
   "completedTodos": [
-    "Core/protocol/runtime/SDK/CLI/GPUI/两guest与cleanroom应用开发闭环；8项独立审查修复与复审",
-    "636 workspace tests、最终host真实集成、Clippy/fmt、GPUI13场景和独立进程恢复、macOS release/sign/包内helper/startup、Windows MSVC/包合同",
-    "target过期文件精确清理，文档索引gate、Aegis bundle/check与交付记录已完成"
+    "SDK-only metadata组件、真实host2tests、GPUI4markers及3处界面修正；build22签名/包内helper/隔离启动通过",
+    "Windows原生PS17与Rust78通过；按用户要求移除x86-64验收VM、专属daemon和缓存，保留导出证据",
+    "target精确unlink5124旧文件，27.575→24.559GiB；8777保留文件identity及7629目录未变"
   ],
-  "activeSlice": "本地plugins分支交付；最终源码与验收入口已齐备",
+  "activeSlice": "plugins本地增量交付，平台剩余依赖明确保留",
   "evidenceRefs": [
     "docs/evidence/plugin-platform.md",
-    "docs/evidence/plugin-platform-windows.md"
+    "docs/evidence/plugin-platform/windows-native-tests.json",
+    "docs/evidence/plugin-platform/windows-vm-cleanup.json",
+    "docs/evidence/plugin-platform/artifact-cleanup.json"
   ],
-  "blockedOn": "Windows原生PowerShell9项/releaseZIP/GUI需要Windows runner或桌面；macOS外部AX/系统合成/picker需要解锁桌面；Developer ID/notarization属于发行阶段",
-  "nextStep": "具备对应目标环境后按最终证据的复验入口完成原生终验；本轮本地提交用git log -1定位，不push或合并",
+  "blockedOn": "macOS系统AX/合成/picker最新permission_denied；Windowsrelease主程序/ZIP/GUI待后续可用目标环境",
+  "nextStep": "后续仅在可用目标环境继续原生终验，不自动重建本地Windows VM；Developer ID/notarization属于发行阶段",
   "updatedAt": "2026-12-06"
 }

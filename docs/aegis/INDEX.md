@@ -408,3 +408,5 @@
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-artifact-cleanup.json | 2026-12-06-plugin-platform evidence artifact-cleanup |
 | 2026-12-06 | evidence | docs/evidence/plugin-platform.md | 完整插件平台、独立开发闭环与 macOS build 21 验收 |
 | 2026-12-06 | evidence | docs/evidence/plugin-platform-windows.md | 插件平台 Windows MSVC、包合同与原生待验范围 |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-metadata-no-grants.json | 2026-12-06-plugin-platform evidence metadata-no-grants |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-platform/evidence-bundle-draft-native-tests-and-cleanup.json | 2026-12-06-plugin-platform evidence native-tests-and-cleanup |

@@ -1,0 +1,182 @@
+{
+  "environment": {
+    "candidate": "44691db + metadata-status correction",
+    "os": "Microsoft Windows Server 2022 Standard Evaluation",
+    "architecture": "AMD64",
+    "powershell": "5.1.20348.558",
+    "video": [
+      "Microsoft Basic Display Adapter"
+    ],
+    "verificationInputsOnly": true
+  },
+  "nativePowerShellContract": {
+    "name": "windows-build-contract-and-native-powershell",
+    "tests": 17,
+    "result": "OK",
+    "evidence": "completed unittest output and exited test process",
+    "stderr": "test_build_entry_is_present (test_windows_build.WindowsBuildContract.test_build_entry_is_present) ... ok\ntest_build_includes_plugin_helper_and_external_packages (test_windows_build.WindowsBuildContract.test_build_includes_plugin_helper_and_external_packages) ... ok\ntest_build_is_locked_release_msvc (test_windows_build.WindowsBuildContract.test_build_is_locked_release_msvc) ... ok\ntest_ci_runs_windows_native_checks (test_windows_build.WindowsBuildContract.test_ci_runs_windows_native_checks) ... ok\ntest_cleanup_checks_owned_tree_before_removal (test_windows_build.WindowsBuildContract.test_cleanup_checks_owned_tree_before_removal) ... ok\ntest_docs_distinguish_native_checks_from_gui_acceptance (test_windows_build.WindowsBuildContract.test_docs_distinguish_native_checks_from_gui_acceptance) ... ok\ntest_package_requires_both_current_optional_plugins (test_windows_build.WindowsBuildContract.test_package_requires_both_current_optional_plugins) ... ok\ntest_release_entry_uses_the_windows_gui_subsystem (test_windows_build.WindowsBuildContract.test_release_entry_uses_the_windows_gui_subsystem) ... ok\ntest_failed_compile_removes_partial_and_old_windows_artifacts (test_windows_build.WindowsBuildExecution.test_failed_compile_removes_partial_and_old_windows_artifacts) ... ok\ntest_failed_plugin_build_does_not_publish_a_package (test_windows_build.WindowsBuildExecution.test_failed_plugin_build_does_not_publish_a_package) ... ok\ntest_junction_output_parent_is_rejected_without_deleting_target (test_windows_build.WindowsBuildExecution.test_junction_output_parent_is_rejected_without_deleting_target) ... ok\ntest_latest_package_replaces_only_owned_artifacts (test_windows_build.WindowsBuildExecution.test_latest_package_replaces_only_owned_artifacts) ... ok\ntest_missing_executable_does_not_publish_a_package (test_windows_build.WindowsBuildExecution.test_missing_executable_does_not_publish_a_package) ... ok\ntest_missing_plugin_helper_does_not_publish_a_package (test_windows_build.WindowsBuildExecution.test_missing_plugin_helper_does_not_publish_a_package) ... ok\ntest_missing_plugin_package_does_not_publish_a_package (test_windows_build.WindowsBuildExecution.test_missing_plugin_package_does_not_publish_a_package) ... ok\ntest_nested_junction_in_old_output_is_not_traversed (test_windows_build.WindowsBuildExecution.test_nested_junction_in_old_output_is_not_traversed) ... ok\ntest_non_native_toolchain_is_rejected_before_cleanup (test_windows_build.WindowsBuildExecution.test_non_native_toolchain_is_rejected_before_cleanup) ... ok\n\n----------------------------------------------------------------------\nRan 17 tests in 373.857s\n\nOK\n"
+  },
+  "runtimePrerequisite": {
+    "name": "microsoft-vc-runtime-install",
+    "source": "https://aka.ms/vs/17/release/vc_redist.x64.exe",
+    "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+    "signature": "Valid",
+    "exit": 0,
+    "vcruntime140": "14.44.35211.0",
+    "vcruntime140_1": "14.44.35211.0"
+  },
+  "passed": 78,
+  "failed": 0,
+  "helperProfileForRealGuestTests": "release",
+  "suites": [
+    {
+      "name": "lifecycle",
+      "executable": "tests/lifecycle-4b7663e5971ebf5a.exe",
+      "exit": 0,
+      "stdout": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "",
+      "seconds": 1.265
+    },
+    {
+      "name": "aether_plugin_runtime",
+      "executable": "tests/aether_plugin_runtime-fe6cdbc39e18f507.exe",
+      "exit": 0,
+      "stdout": "\nrunning 2 tests\ntest tests::only_current_plugin_instance_events_are_accepted_in_sequence ... ok\ntest tests::rejects_empty_instances_and_zero_epochs_before_launch ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n",
+      "stderr": "",
+      "seconds": 5.859
+    },
+    {
+      "name": "broker",
+      "executable": "tests/broker-dd99710e80add697.exe",
+      "exit": 0,
+      "stdout": "\nrunning 3 tests\ntest selected_file_grant_is_opaque_bounded_and_rejects_changed_files ... ok\ntest selected_file_grant_rejects_directories_symlinks_and_remote_context ... ok\ntest table_stream_requires_contiguous_offsets_and_stable_columns ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s\n\n",
+      "stderr": "",
+      "seconds": 8.062
+    },
+    {
+      "name": "package",
+      "executable": "tests/package-697034522ae4fb14.exe",
+      "exit": 0,
+      "stdout": "\nrunning 3 tests\ntest parses_bounded_plugin_bundle_and_hashes_exact_package_bytes ... ok\ntest rejects_core_modules_and_fake_magic_instead_of_accepting_them_as_components ... ok\ntest rejects_traversal_and_packages_missing_the_component ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s\n\n",
+      "stderr": "",
+      "seconds": 2.656
+    },
+    {
+      "name": "manifest",
+      "executable": "tests/manifest-beffc5dc7c9cfee7.exe",
+      "exit": 0,
+      "stdout": "\nrunning 5 tests\ntest accepts_a_valid_namespaced_manifest_and_qualifies_contribution_ids ... ok\ntest rejects_duplicate_capabilities_and_plugins_without_any_contributions ... ok\ntest rejects_duplicate_contribution_ids_before_registration ... ok\ntest rejects_incompatible_api_versions_and_oversized_manifests ... ok\ntest rejects_unknown_capabilities_instead_of_silently_granting_them ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n",
+      "stderr": "",
+      "seconds": 1.563
+    },
+    {
+      "name": "ipc",
+      "executable": "tests/ipc-d3a0f05f1e7392db.exe",
+      "exit": 0,
+      "stdout": "\nrunning 5 tests\ntest enum_payload_fields_follow_the_public_camel_case_wire_contract ... ok\ntest frames_round_trip_and_never_expose_filesystem_paths ... ok\ntest reads_frames_with_a_hard_allocation_bound ... ok\ntest rejects_oversized_frames_and_file_read_requests ... ok\ntest rejects_unknown_protocol_versions_stale_instance_metadata_and_missing_delimiter ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n",
+      "stderr": "",
+      "seconds": 1.797
+    },
+    {
+      "name": "aether_plugin_protocol",
+      "executable": "tests/aether_plugin_protocol-e75a4f5cd556ee9c.exe",
+      "exit": 0,
+      "stdout": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "",
+      "seconds": 1.265
+    },
+    {
+      "name": "aether-plugin-host",
+      "executable": "tests/aether_plugin_host-2b6a09b2e288ce6f.exe",
+      "exit": 0,
+      "stdout": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "",
+      "seconds": 1.484
+    },
+    {
+      "name": "platform",
+      "executable": "tests/platform-8b8788dc09b4bd2e.exe",
+      "exit": 0,
+      "stdout": "\nrunning 2 tests\ntest metadata_only_component_runs_without_grants_but_cannot_read_selected_bytes ... ok\ntest real_package_permissions_run_update_rollback_and_tamper_rejection ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.60s\n\n",
+      "stderr": "",
+      "helperProfile": "release",
+      "seconds": 39.156
+    },
+    {
+      "name": "checksum_guest",
+      "executable": "tests/checksum_guest-3be0ff1508292a20.exe",
+      "exit": 0,
+      "stdout": "\nrunning 1 test\ntest independent_checksum_component_reads_only_brokered_bytes_and_returns_a_typed_result ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s\n\n",
+      "stderr": "",
+      "helperProfile": "release",
+      "seconds": 4.297
+    },
+    {
+      "name": "aether_plugin_data_preview",
+      "executable": "tests/aether_plugin_data_preview-29b0582f6c4b0e33.exe",
+      "exit": 0,
+      "stdout": "\nrunning 10 tests\ntest parser::tests::csv_and_json_stream_ten_thousand_rows_in_contiguous_bounded_updates ... ok\ntest parser::tests::csv_bad_width_utf8_and_unclosed_quotes_return_errors ... ok\ntest parser::tests::csv_preserves_quoted_commas_newlines_escaped_quotes_and_utf8 ... ok\ntest parser::tests::empty_json_containers_still_publish_complete_tables ... ok\ntest parser::tests::json_arrays_have_stable_columns_and_missing_values_are_blank ... ok\ntest parser::tests::json_rejects_bad_syntax_trailing_data_changed_shape_and_duplicate_keys ... ok\ntest parser::tests::json_root_objects_and_arrays_of_arrays_or_scalars_work ... ok\ntest parser::tests::large_cells_and_too_many_columns_are_typed_resource_errors ... ok\ntest parser::tests::publish_failure_and_reader_cancellation_preserve_error_codes ... ok\ntest parser::tests::row_and_total_text_budgets_reject_excess_without_marking_complete ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.34s\n\n",
+      "stderr": "",
+      "seconds": 8.532
+    },
+    {
+      "name": "component",
+      "executable": "tests/component-37e53399d133c7cc.exe",
+      "exit": 0,
+      "stdout": "\nrunning 3 tests\ntest large_fields_and_known_oversize_are_typed_errors ... ok\ntest root_object_uses_the_component_owned_table_schema ... ok\ntest ten_thousand_csv_and_json_rows_cross_the_real_component_boundary ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.73s\n\n",
+      "stderr": "",
+      "helperProfile": "release",
+      "seconds": 70.094
+    },
+    {
+      "name": "workbench_profiles",
+      "executable": "tests/workbench_profiles-d5427616f4f31e49.exe",
+      "exit": 0,
+      "stdout": "\nrunning 15 tests\ntest applying_workbench_is_one_transaction_with_both_settings_and_profile_cas ... ok\ntest capture_reads_only_safe_preferences_and_not_navigation_or_installed_code ... ok\ntest captured_package_default_is_a_snapshot_even_without_an_existing_override ... ok\ntest exported_profile_restores_sidebar_overrides_in_an_independent_store ... ok\ntest failed_profile_save_rolls_back_the_sidebar_snapshot_and_settings_together ... ok\ntest invalid_profile_identity_shortcuts_commands_and_counts_do_not_replace_valid_state ... ok\ntest legacy_profiles_without_layout_snapshots_keep_the_existing_configuration ... ok\ntest missing_layout_is_diagnostic_and_does_not_prevent_default_recovery ... ok\ntest missing_sidebar_retains_snapshot_until_install_and_default_stays_available ... ok\ntest profile_import_and_export_only_carry_validated_workbench_configuration ... ok\ntest profile_store_has_independent_cas_and_survives_reopen_without_grants_or_packages ... ok\ntest sidebar_snapshots_validate_before_import_and_require_a_sidebar_id ... ok\ntest store_application_reports_absent_command_packages_without_installing_or_granting_them ... ok\ntest switching_profiles_resets_previous_overrides_and_default_remains_available ... ok\ntest switching_saved_profiles_restores_each_sidebar_layout_in_the_store_transaction ... ok\n\ntest result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.59s\n\n",
+      "stderr": "",
+      "seconds": 20.578
+    },
+    {
+      "name": "shortcuts",
+      "executable": "tests/shortcuts-d9d3150c14b72515.exe",
+      "exit": 0,
+      "stdout": "\nrunning 4 tests\ntest legacy_refresh_override_remains_loadable_without_a_plugin_binding ... ok\ntest plugin_workbench_binding_round_trips_and_can_be_cleared ... ok\ntest plugin_workbench_conflicts_preserve_the_existing_shortcut_settings ... ok\ntest plugin_workbench_is_registered_without_default_shortcuts ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s\n\n",
+      "stderr": "",
+      "seconds": 10.812
+    },
+    {
+      "name": "storage",
+      "executable": "tests/storage-91982aa13b1672ab.exe",
+      "exit": 0,
+      "stdout": "\nrunning 4 tests\ntest collections_are_deduplicated_and_missing_paths_remain ... ok\ntest legacy_settings_keep_values_but_disable_commands_and_drop_secrets ... ok\ntest replacing_preferences_schedules_unreferenced_ai_credentials_for_cleanup ... ok\ntest settings_revision_and_secrets_are_enforced ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s\n\n",
+      "stderr": "",
+      "seconds": 11.875
+    },
+    {
+      "name": "plugin_storage",
+      "executable": "tests/plugin_storage-44df30741f008c9e.exe",
+      "exit": 0,
+      "stdout": "\nrunning 10 tests\ntest a_connection_opened_before_migration_cannot_write_the_legacy_plugin_payload ... ok\ntest fresh_store_keeps_plugin_registry_out_of_the_general_settings_row ... ok\ntest invalid_legacy_registry_rolls_back_schema_migration_without_touching_the_source_payload ... ok\ntest reopening_an_existing_v6_profile_restores_the_plugin_owner_write_barrier ... ok\ntest settings_import_cannot_forge_or_replace_trusted_bundled_provenance ... ok\ntest settings_owner_rejects_replacement_inserts_and_present_null_plugin_fields ... ok\ntest settings_plan_and_undo_preserve_sidebar_registry_without_embedding_a_second_copy ... ok\ntest settings_save_uses_one_cas_and_exports_the_canonical_plugin_registry ... ok\ntest v4_migration_moves_the_sidebar_registry_once_and_preserves_recoverable_data ... ok\ntest v4_migration_preserves_the_legacy_plugin_json_shape ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.09s\n\n",
+      "stderr": "",
+      "seconds": 18.672
+    },
+    {
+      "name": "plugin_platform_migration",
+      "executable": "tests/plugin_platform_migration-6ec2c2d3197b9a23.exe",
+      "exit": 0,
+      "stdout": "\nrunning 4 tests\ntest failed_v6_upgrade_leaves_the_v5_profile_usable_and_backup_intact ... ok\ntest fresh_store_has_independent_v6_code_registry_and_workbench_tables ... ok\ntest higher_schema_is_rejected_without_overwriting_data ... ok\ntest v5_upgrade_preserves_sidebar_data_revision_and_one_recoverable_backup ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.65s\n\n",
+      "stderr": "",
+      "seconds": 13.765
+    },
+    {
+      "name": "sidebar_plugins",
+      "executable": "tests/sidebar_plugins-e2d25a1225c857e8.exe",
+      "exit": 0,
+      "stdout": "\nrunning 7 tests\ntest installation_source_is_host_metadata_and_survives_settings_reload ... ok\ntest invalid_package_and_registry_changes_are_atomic ... ok\ntest layout_orders_sections_and_keeps_children_with_their_visible_parent ... ok\ntest old_settings_default_to_no_plugin_and_directory_targets_round_trip ... ok\ntest package_install_activation_update_uninstall_and_reinstall_preserve_user_configuration ... ok\ntest sidebar_plugin_configuration_uses_the_existing_settings_contract ... ok\ntest unsupported_fields_versions_invalid_targets_and_excessive_packages_are_rejected ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s\n\n",
+      "stderr": "",
+      "seconds": 10.218
+    }
+  ],
+  "scope": "Windows Server 2022 x64 under local QEMU TCG. Cross-built test executables execute in Windows; native PowerShell uses mock compilers. Unix-only lifecycle executable runs zero cases and is not native lifecycle proof.",
+  "initialAttempt": "Before installing the Microsoft VC++ prerequisite, real helper startup failed or timed out. After installation, only the 3 affected suites (6 tests) were rerun with the optimized delivery helper; all passed."
+}

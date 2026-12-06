@@ -6,7 +6,7 @@ pub fn is_running_smoke() -> bool {
     #[cfg(target_os = "macos")]
     {
         cfg!(feature = "visual-test")
-            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(),Ok("plugin-platform-lifecycle"|"plugin-platform-reload"))
+            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(),Ok("plugin-platform-lifecycle"|"plugin-platform-reload"|"plugin-metadata"))
             && std::env::args_os().any(|argument| argument == "--ui-smoke")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("duplicate-tab")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("liquid-glass-port")

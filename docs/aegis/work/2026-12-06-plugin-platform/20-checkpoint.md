@@ -1,6 +1,16 @@
 # 插件平台基座、框架与独立开发闭环 - Checkpoint
 
 - Task ID: 2026-12-06-plugin-platform
+- Current todo: 首版平台、第三款 metadata 插件开发回验、build 22 和磁盘清理已完成；系统桌面终验保留目标环境依赖。
+- Active slice: 本地 `plugins` 增量交付，提交由 `git log -1 -- docs/evidence/plugin-platform.md` 定位；不推送或合并。
+- Completed todos: 公开 SDK-only metadata 组件／真实 helper 两项／实际 GPUI 四 markers；三处状态与文案修正；macOS build 22 包内 helper、签名与隔离启动；Windows 原生 PowerShell 17 项和 Rust 78 项通过；按用户要求移除 x86-64 验收 VM 与专属缓存；最终 target 清理 5,124 个旧文件，27.575 → 24.559 GiB。
+- Evidence refs: `docs/evidence/plugin-platform.md`、`plugin-platform/windows-native-tests.json`、`plugin-platform/windows-vm-cleanup.json`、`plugin-platform/artifact-cleanup.json`。
+- Blocked on: macOS 外部 AX／系统合成／真实 picker 最新返回 Accessibility `permission_denied`；Windows release 主程序／ZIP／GUI 未完成，测试 VM 已按用户要求清除。
+- Next step: 后续仅在可用目标环境继续原生终验；不自动重建本地 Windows VM，不将已通过的 17／78 项原生测试重记为待做。Developer ID／notarization 属于正式发行阶段。
+
+## 历史检查点（以下按执行顺序保留，不作为当前待办）
+
+- Task ID: 2026-12-06-plugin-platform
 - Current todo: 在本地 `plugins` 分支完成可运作的插件平台，并用外部开发者流程和真实 app/plugin 使用继续找问题、修框架。
 - Active slice: Store v5 兼容切片已通过专测；正在编译 Wasmtime 51.0.1 Component 宿主。
 - Completed todos: 两个只读调查；架构/规格/完整分片计划；协议 crate 与 WIT；可恢复的 v4→v5 Registry 迁移、设置 CAS/import/export 接口；协议与 Core 兼容回归。
@@ -95,4 +105,62 @@
 - Retirement status: 旧物理Settings写插件、workbench硬编码快捷键、late-result重开与通配包复制已退役；保留公开v1映射/内置默认/QuickLook，并由ADR说明退出条件
 - New risk signals:
 - 无新增架构漂移；仅保留已公开的macOS锁屏和Windows原生目标环境依赖，正式签名留发行阶段
+- Advisory decision: continue
+
+## Checkpoint Update
+
+- Current todo: 无权限插件回验、原生跨平台终验与build22交付
+- Active slice: metadata场景通过；原生Windows测试输入消费；精确产物清理
+- Completed todos:
+- SDK-only metadata真实host2tests及GPUI4markers通过；1983旧target文件清理，目录/旧预览保留
+- Evidence refs:
+- /tmp/aether-plugin-metadata-ui-v3.json
+- /tmp/aether-plugin-platform-artifact-cleanup-round2.json
+- Blocked on: Mac fresh screen_locked；WindowsVM第三次以--no-spacesd启动，尚未执行原生测试/正式release
+- Next step: 原生PowerShell和18test exe实际运行；定向lint/最终UI与build22；记录再提交
+
+## Checkpoint Update
+
+- Current todo: 完成原生跨平台终验和metadata增量交付
+- Active slice: Windows官方运行库安装完成，72项非guest原生测试及17项PS通过；native shader16项已编译，接续release
+- Completed todos:
+- metadata公开组件/真实app4markers；macOS build22签名包与隔离启动；清理误删的4个deps副本由Cargo重建并补内容保护
+- Evidence refs:
+- docs/evidence/plugin-platform/metadata.json
+- /tmp/aether-plugin-windows-native-results.json
+- Blocked on: macOS fresh screen_locked，系统合成/AX/picker仍待解锁
+- Next step: 读取native shader供xwin release消费；优化helper复验受运行库/TCG影响的6项guest测试，运行Windows真实GUI；最终清理与记录/提交
+
+## DriftCheckDraft
+
+- Scope status: 首版后继续metadata公开开发回验与跨平台实用验收，未扩功能范围
+- Compatibility status: capabilities空集沿用已有合同；Core Store/任务/权限owner不变；release shader仅补目标环境验收产物，原生Windows构建脚本仍是公开入口
+- Retirement status: 误导授权/侧栏空态文案退役；清理根二进制副本误判已修正内容保护并Cargo重建；不保留产品fallback
+- New risk signals:
+- Mac锁屏仍阻系统合成/AX/picker；Windows首轮6guest失败尚在定向复验，不改成通过
+- Advisory decision: continue
+
+## Checkpoint Update
+
+- Current todo: metadata增量、build22交付与VM/target清理完成；原生系统终验待目标环境
+- Active slice: plugins本地增量交付，平台剩余依赖明确保留
+- Completed todos:
+- SDK-only metadata组件、真实host2tests、GPUI4markers及3处界面修正；build22签名/包内helper/隔离启动通过
+- Windows原生PS17与Rust78通过；按用户要求移除x86-64验收VM、专属daemon和缓存，保留导出证据
+- target精确unlink5124旧文件，27.575→24.559GiB；8777保留文件identity及7629目录未变
+- Evidence refs:
+- docs/evidence/plugin-platform.md
+- docs/evidence/plugin-platform/windows-native-tests.json
+- docs/evidence/plugin-platform/windows-vm-cleanup.json
+- docs/evidence/plugin-platform/artifact-cleanup.json
+- Blocked on: macOS系统AX/合成/picker最新permission_denied；Windowsrelease主程序/ZIP/GUI待后续可用目标环境
+- Next step: 后续仅在可用目标环境继续原生终验，不自动重建本地Windows VM；Developer ID/notarization属于发行阶段
+
+## DriftCheckDraft
+
+- Scope status: 首版后metadata公开开发回验和build22完成；按最新用户要求清除WindowsVM及过期编译文件，原生系统终验单独保留
+- Compatibility status: capabilities空集沿用公开合同；Core Store/任务/权限唯一owner不变；当前debug/release/MSVC和测试/check所需产物保留
+- Retirement status: 误导授权/侧栏空态文案退役；失败Windowsrelease字节及残余移除；任务VM与daemon/cache退役，不自动重建
+- New risk signals:
+- macOS最新Accessibility permission_denied；Windowsrelease主程序/ZIP/GUI尚无通过证据，已按要求移除目标环境
 - Advisory decision: continue

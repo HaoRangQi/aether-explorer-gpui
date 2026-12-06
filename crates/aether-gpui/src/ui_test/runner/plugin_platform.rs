@@ -1,20 +1,28 @@
 use super::*;
 use aether_core::Location;
 
-fn press(handle: AnyWindowHandle, id: impl Into<ElementId>, cx: &mut AsyncApp) -> Result<()> {
+pub(super) fn press(
+    handle: AnyWindowHandle,
+    id: impl Into<ElementId>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     let id = id.into();
     category_settings::reveal_setting(handle, 8, id.clone(), cx)?;
     click(handle, id, cx)
 }
 
-async fn idle(handle: AnyWindowHandle, entity: &Entity<Explorer>, cx: &mut AsyncApp) -> Result<()> {
+pub(super) async fn idle(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     wait(handle, entity, cx, "plugin install/grant", |this| {
         !this.plugin_workbench.busy
     })
     .await
 }
 
-async fn result(
+pub(super) async fn result(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,

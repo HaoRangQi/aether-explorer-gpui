@@ -6,7 +6,11 @@
 
 架构对齐为 aligned：Core Store／TransferManager／原快捷键 registry 保持唯一事实 owner，protocol／runtime／SDK／GPUI 分别持有公开边界、执行监督、开发接口和投影。已实施 ADR 与 DESIGN／开发指南同步；旧物理插件 Settings 写入路径退役，v1 JSON 兼容映射保留。没有为首版添加商店、后台 daemon 或任意 UI 注入。
 
-验证支持 macOS build 21 开发预览：workspace 636 passed／4 ignored，最终 Clippy、真实交互／重启、release 包签名、包内 helper 和隔离启动通过。Windows MSVC 与跨平台包合同通过，原生 PowerShell／release ZIP／GUI 需目标系统；锁屏仅影响系统窗口观察和外部交互。最终证据和明确依赖以 `docs/evidence/plugin-platform.md` 为入口，不能将交叉编译或应用自有渲染扩写成系统桌面验收。
+首版后从独立 SDK 工程开发第三款 `capabilities: []` 元数据组件，真实 helper／broker 和 GPUI 均证明：选区名称与大小可以返回，读取内容仍得到 typed `PermissionDenied`。实际开发修正了停用状态误报等待授权、安装提示一律要求授权，以及侧栏布局空态误称没有任何插件。权限模型与公开 API 沿用原合同。
+
+验证已推进至 macOS build 22 开发预览：首版 workspace 636 passed／4 ignored，增量 Clippy／fmt、metadata 实际应用 4 markers、平台 2 项和外部预览 3 项包内 helper 测试、release 签名与隔离启动通过。Windows 原生 PowerShell 17 项合同和 Rust 78 项测试均已通过；初始缺少 VC++ runtime 导致的 6 项真实 guest 失败在安装官方运行库后定向复验闭口。Windows release 主程序／ZIP／GUI 仍未验收；macOS 最新系统观察错误为 Accessibility `permission_denied`。最终证据与依赖以 `docs/evidence/plugin-platform.md` 为入口。
+
+用户随后要求清除本任务 Windows VM。它实际是 arm64 宿主上的 x86-64 TCG 模拟，已停止并清除实例／专属缓存，保留导出证据；不再自动重建。最终按各用途最新成功 Cargo 图精确清理 5,124 个过期文件，target 27.575 → 24.559 GiB，8,777 个保留文件及 7,629 个目录未变。依赖的时间戳较早不代表过期；根二进制与 deps 副本也可能内容相同而 inode 不同，清理必须保护这两种情况。
 
 复杂度增量用于版本化协议、监督边界和稳定数据模型；新增手写生产文件均少于 800 行，既有 app 仅保留适配。建议后续新贡献点继续先用独立 guest 验证公开合同，再增加最窄的 typed provider，而不是为潜在功能扩成通用 UI 平台。
 

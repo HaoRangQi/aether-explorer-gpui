@@ -1,0 +1,47 @@
+{
+  "completedAt": "2026-12-06T10:03:44.924490+08:00",
+  "requestedByUser": true,
+  "hostArchitecture": "arm64",
+  "guest": {
+    "os": "Microsoft Windows Server 2022 Standard Evaluation",
+    "architecture": "AMD64/x86-64",
+    "acceleration": "QEMU TCG"
+  },
+  "directInstance": {
+    "name": "aether-plugins-native-final",
+    "runtime": "/tmp/aether-plugin-native-direct",
+    "pidAtCleanup": 49191,
+    "stopMethod": "Process identity checked, then QMP quit",
+    "processAbsentAfterCleanup": true
+  },
+  "managedInstance": {
+    "ref": "local:aether-plugins-win-acceptance",
+    "home": "/tmp/aether-plugin-native-cua",
+    "deletedByCuaCli": true,
+    "sandboxListAfterDeletion": [],
+    "taskDaemonPidAtCleanup": 1075,
+    "taskDaemonStoppedByCuaCli": true
+  },
+  "cache": {
+    "scope": "Task-specific CUA_HOME and native kit/tools ISO files only",
+    "cliPruneAllocatedBytes": 7299960832,
+    "additionalFilesUnlinked": 266,
+    "additionalAllocatedBytesUnlinked": 5568081920,
+    "openFileCheckBeforeUnlink": "No holders in any task runtime or ISO",
+    "remainingDirectoryStructurePreserved": true,
+    "regularTaskRuntimeFilesRemaining": 0
+  },
+  "space": {
+    "freeBeforeBytes": 22830542848,
+    "freeAfterVmCleanupBytes": 35329634304,
+    "freeIncreaseBytes": 12499091456,
+    "targetCleanupRecordedSeparately": "artifact-cleanup.json"
+  },
+  "preserved": [
+    "Shared Cua daemon PID 64544 was still running after cleanup",
+    "Exported Windows native test evidence in windows-native-tests.json",
+    "macOS build22 application and ZIP",
+    "Current compiled artifacts; target cleanup has a separate retained-output inventory"
+  ],
+  "continuation": "Do not recreate this VM automatically. Windows release application/ZIP and GUI acceptance remain open for a future available target environment."
+}

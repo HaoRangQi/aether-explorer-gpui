@@ -1,0 +1,140 @@
+{
+  "dependency": "gpui-pre-windows 0.3.14",
+  "nativeCompiler": "Windows d3dcompiler_47.dll D3DCompileFromFile",
+  "optimization": "O3 (1 << 15)",
+  "source": "Unmodified upstream shaders.hlsl and alpha_correction.hlsl",
+  "entries": [
+    {
+      "name": "QUAD_VERTEX_BYTES",
+      "target": "vs_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "quad_vertex",
+      "bytes": 8396,
+      "diagnostics": "E:\\shaders.hlsl(156,12-44): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them\n\u0000"
+    },
+    {
+      "name": "QUAD_FRAGMENT_BYTES",
+      "target": "ps_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "quad_fragment",
+      "bytes": 11196,
+      "diagnostics": "E:\\shaders.hlsl(151,12-62): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them\n\u0000"
+    },
+    {
+      "name": "OPAQUE_QUAD_VERTEX_BYTES",
+      "target": "vs_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "opaque_quad_vertex",
+      "bytes": 4140,
+      "diagnostics": ""
+    },
+    {
+      "name": "OPAQUE_QUAD_FRAGMENT_BYTES",
+      "target": "ps_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "opaque_quad_fragment",
+      "bytes": 456,
+      "diagnostics": ""
+    },
+    {
+      "name": "SHADOW_VERTEX_BYTES",
+      "target": "vs_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "shadow_vertex",
+      "bytes": 4920,
+      "diagnostics": ""
+    },
+    {
+      "name": "SHADOW_FRAGMENT_BYTES",
+      "target": "ps_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "shadow_fragment",
+      "bytes": 4624,
+      "diagnostics": ""
+    },
+    {
+      "name": "PATH_TILE_VERTEX_BYTES",
+      "target": "vs_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "path_tile_vertex",
+      "bytes": 6756,
+      "diagnostics": "E:\\shaders.hlsl(156,12-44): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them\n\u0000"
+    },
+    {
+      "name": "PATH_TILE_FRAGMENT_BYTES",
+      "target": "ps_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "path_tile_fragment",
+      "bytes": 9048,
+      "diagnostics": "E:\\shaders.hlsl(151,12-62): warning X3571: pow(f, e) will not work for negative f, use abs(f) or conditionally handle negative values if you expect them\n\u0000"
+    },
+    {
+      "name": "UNDERLINE_VERTEX_BYTES",
+      "target": "vs_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "underline_vertex",
+      "bytes": 3120,
+      "diagnostics": ""
+    },
+    {
+      "name": "UNDERLINE_FRAGMENT_BYTES",
+      "target": "ps_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "underline_fragment",
+      "bytes": 1756,
+      "diagnostics": ""
+    },
+    {
+      "name": "MONOCHROME_SPRITE_VERTEX_BYTES",
+      "target": "vs_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "monochrome_sprite_vertex",
+      "bytes": 3636,
+      "diagnostics": ""
+    },
+    {
+      "name": "MONOCHROME_SPRITE_FRAGMENT_BYTES",
+      "target": "ps_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "monochrome_sprite_fragment",
+      "bytes": 1624,
+      "diagnostics": ""
+    },
+    {
+      "name": "SUBPIXEL_SPRITE_VERTEX_BYTES",
+      "target": "vs_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "subpixel_sprite_vertex",
+      "bytes": 3636,
+      "diagnostics": ""
+    },
+    {
+      "name": "SUBPIXEL_SPRITE_FRAGMENT_BYTES",
+      "target": "ps_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "subpixel_sprite_fragment",
+      "bytes": 1808,
+      "diagnostics": ""
+    },
+    {
+      "name": "POLYCHROME_SPRITE_VERTEX_BYTES",
+      "target": "vs_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "polychrome_sprite_vertex",
+      "bytes": 3164,
+      "diagnostics": ""
+    },
+    {
+      "name": "POLYCHROME_SPRITE_FRAGMENT_BYTES",
+      "target": "ps_4_1",
+      "compiler": "Windows d3dcompiler_47.dll D3DCompileFromFile /O3",
+      "entry": "polychrome_sprite_fragment",
+      "bytes": 2336,
+      "diagnostics": ""
+    }
+  ],
+  "scope": "Only gpui-pre-windows native shader compilation completed. gpui-fast-windows uses different rounded-clip HLSL; reusing pre bytecode was rejected, the partial cross-build was stopped, and the invalid generated file was removed during round5 cleanup. No successful release application or native Rust build is claimed.",
+  "releaseApplicationAccepted": false,
+  "fastWindowsNativeShadersCompleted": false,
+  "acceptanceVmRemovedAtUserRequest": true
+}

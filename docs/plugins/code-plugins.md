@@ -33,7 +33,7 @@
 | `version` | 插件 SemVer 版本；更新应递增。用户可以显式回退已保留版本。 |
 | `apiVersion` | 当前 `0.1.0`。宿主检查 major/minor，清单、包版本、IPC 版本与数据版本各自独立。 |
 | `name` / `description` | 非空 UTF-8 文本，分别至多 128 / 4096 字节，禁止 NUL。 |
-| `capabilities` | 当前仅 `selected-files.read`；未知或重复能力拒绝。声明能力后仍需用户授权。 |
+| `capabilities` | 可为空；当前仅支持 `selected-files.read`，未知或重复能力拒绝。声明能力后仍需用户授权。 |
 | `commands` | 至多 32 个，`id`、`title`、`handler` 必填。 |
 | `previews` | 至多 16 个，`id`、`name`、`extensions`、`handler` 必填；扩展名不带点，1～16 个，仅小写字母/数字，每项至多 16 字节。 |
 | 贡献 `id` | 1～48 个小写字母/数字/`-`，以字母开头，不能以 `-` 结尾；命令与预览共用包内命名空间。宿主完整 ID 为 `插件ID:贡献ID`。 |
@@ -78,7 +78,9 @@ pub struct SelectedFile {
 }
 ```
 
-`pane_id` 与 `request_generation` 标识请求来自哪个 Pane 及其代数；它们不是访问其他窗口或修改选区的 API。`token` 是本次调用可读资源的 opaque token，既不是路径，也不能由文件名推导。`display_name` 仅用于显示或扩展名选择。`size: None` 表示未知大小，不能据此报告确定百分比。
+`pane_id` 与 `request_generation` 标识请求来自哪个 Pane 及其代数；它们不是访问其他窗口或修改选区的 API。`token` 是本次选区对象的 opaque token，既不是路径，也不能由文件名推导。`display_name` 仅用于显示或扩展名选择。`size: None` 表示未知大小，不能据此报告确定百分比。
+
+只使用 `display_name` 和 `size` 的插件可声明 `capabilities: []`，无需申请文件内容读取权限。token 本身不授予读取权限；`SelectedFileReader` 与原始读取接口仍要求插件声明并获得 `selected-files.read`。无权限组件的完整回验步骤见[元数据夹具](../../crates/aether-plugin-host/tests/fixtures/metadata-probe/README.md)。
 
 宿主仅 broker 用户明确选择并允许访问的本地普通文件；目录、远程项、已失效对象或不满足权限的输入会拒绝。插件仍应检查自己支持的文件数量与类型，例如预览只接受单个 CSV/JSON，SHA-256 接受多选。
 

@@ -1,15 +1,40 @@
 {
-  "performed_at": "2026-12-06T07:16:49+0800",
-  "deleted_files": 11002,
-  "deleted_logical_bytes": 7938112978,
-  "target_before_kib": 28584272,
-  "target_after_kib": 20549020,
-  "target_reduction_kib": 8035252,
-  "filesystem_free_before_bytes": 40433598464,
-  "filesystem_free_after_bytes": 48544649216,
-  "current_artifact_files_preserved": 5267,
-  "directories_before": 6016,
+  "performed_at": "2026-12-06T10:06:19.356481+08:00",
+  "pass": "round5",
+  "deleted_files": 5124,
+  "deleted_logical_bytes": 3226662385,
+  "deleted_allocated_bytes": 3247734784,
+  "target_before_kib": 28914476,
+  "target_after_kib": 25752480,
+  "target_reduction_kib": 3161996,
+  "filesystem_free_before_bytes": 35300618240,
+  "filesystem_free_after_bytes": 38508253184,
+  "current_artifact_files_preserved": 8777,
+  "current_artifact_identity_unchanged": true,
+  "directories_before": 7629,
   "directory_structure_preserved": true,
-  "method": "Cargo JSON artifact graphs from current workspace tests (no-run), debug UI/tools, workspace/UI Clippy, macOS release and Windows MSVC; root-binary aliases retained; exact path/inode/mtime/size checked before unlink; no directories removed; no cargo clean.",
-  "inventory": "/tmp/aether-plugin-expired-artifacts-20261206.json"
+  "method": "Latest successful Cargo graphs for 13 build/check/test uses; failed Windows release application graphs excluded, successful release helper retained. Root binary aliases verified by inode or complete bytes. No build processes or target file holders. Exact device/inode/mtime/size checked before unlink and retained outputs checked unchanged afterward; all directories retained; no cargo clean.",
+  "inventory": "/tmp/aether-plugin-expired-artifacts-20261206-round5.json",
+  "vm_cleanup": "windows-vm-cleanup.json",
+  "earlier_passes": [
+    {
+      "performed_at": "2026-12-06T07:16:49+0800",
+      "deleted_files": 11002,
+      "target_before_kib": 28584272,
+      "target_after_kib": 20549020,
+      "current_artifact_files_preserved": 5267,
+      "directories_before": 6016
+    },
+    {
+      "pass": "round2",
+      "deleted_files": 1983,
+      "local_report": "/tmp/aether-plugin-platform-artifact-cleanup-round2.json"
+    },
+    {
+      "pass": "round3",
+      "deleted_files": 325,
+      "correction": "Four current root-binary deps copies were misclassified; Cargo rebuilt all four and their fingerprints before round5. Complete-content root-alias protection was added. Round5 verified every retained file identity unchanged.",
+      "local_report": "/tmp/aether-plugin-platform-artifact-cleanup-round3.json"
+    }
+  ]
 }

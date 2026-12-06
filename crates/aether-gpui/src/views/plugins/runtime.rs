@@ -111,8 +111,8 @@ impl Explorer {
                         let _ = this.services.plugin_events.send(());
                         this.show_notice(
                             this.t(
-                                "插件已安装。检查读取权限后，选择授权并启用。",
-                                "Installed. Review the read permission, then grant and enable.",
+                                "插件已安装。检查插件信息和声明的权限后启用。",
+                                "Installed. Review the plugin and its declared permissions before enabling.",
                             ),
                             cx,
                         );
@@ -379,7 +379,7 @@ impl Explorer {
                                 package.manifest.api_version,
                                 if package.enabled {
                                     self.t("已启用", "Enabled")
-                                } else if granted {
+                                } else if granted || package.manifest.capabilities.is_empty() {
                                     self.t("已停用", "Disabled")
                                 } else {
                                     self.t("等待授权", "Permission required")
@@ -465,7 +465,13 @@ impl Explorer {
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         let id = remove.clone();
                                         this.change_code_plugins(move |r| r.uninstall(&id), cx);
-                                    })),
+                                    }))
+                                    .map(|v| {
+                                        crate::ui_test::probe(
+                                            format!("code-uninstall:{}", package.manifest.id),
+                                            v,
+                                        )
+                                    }),
                             ),
                     ),
             );

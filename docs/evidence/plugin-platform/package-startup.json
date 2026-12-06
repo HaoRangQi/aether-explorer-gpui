@@ -1,13 +1,13 @@
 {
   "passed": true,
   "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
-  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-release-startup.7lfaq6ad/profile",
-  "pid": 24999,
-  "build": 21,
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-build22-startup-5m811tx1/profile",
+  "pid": 15545,
+  "build": 22,
   "schema": 6,
   "plugin_tables": [
-    "plugin_registry",
-    "code_plugin_registry"
+    "code_plugin_registry",
+    "plugin_registry"
   ],
   "startup_trace": [
     "AETHER_STARTUP runtime initialized",
@@ -17,6 +17,6 @@
   ],
   "alive_after_window_seconds": 3,
   "child_pids_after_idle_start": [],
-  "log": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-release-startup.7lfaq6ad/startup.log",
-  "scope": "Default-feature release package startup on copied isolated lifecycle profile; no GUI observation or interaction assertion."
+  "log": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-plugin-build22-startup-5m811tx1/startup.log",
+  "scope": "Default-feature signed build 22 package startup on a fresh isolated profile; external AX, system composition and picker interaction remain separate."
 }

@@ -1,17 +1,29 @@
 {
-  "id": "38e295fc-de92-4fe7-badc-8e9f94cbd108",
-  "ok": false,
-  "error": {
-    "code": "screen_locked",
-    "message": "The Mac's screen is locked or asleep, so Orca can't see or control windows. Wake and unlock the Mac, then retry.",
-    "data": {
-      "nextSteps": [
-        "Nothing is missing. Ask the user to wake and unlock the Mac.",
-        "Then run `orca computer get-app-state --app <app> --json` and check whether an earlier action already took effect before retrying it."
-      ]
+  "checkedAt": "2026-12-06T09:50:00+08:00",
+  "provider": "Orca Computer Use",
+  "result": {
+    "id": "86c3cf35-696a-495c-9fd9-2e9f08045f70",
+    "ok": false,
+    "error": {
+      "code": "permission_denied",
+      "message": "Accessibility permission is required for Orca Computer Use. Run `orca computer permissions` or open Settings > Computer Use, grant Accessibility to Orca Computer Use, then retry.",
+      "data": {
+        "nextSteps": [
+          "Run `orca computer permissions --json`, or `orca computer permissions --id accessibility --json` / `--id screenshots --json` when the message names one missing permission.",
+          "For remote or SSH targets, verify the command is running inside an active graphical desktop session."
+        ]
+      }
+    },
+    "_meta": {
+      "runtimeId": "916d7286-0478-4ce1-a6f1-9b05e974ce00"
     }
   },
-  "_meta": {
-    "runtimeId": "916d7286-0478-4ce1-a6f1-9b05e974ce00"
-  }
+  "previousBlocker": "screen_locked",
+  "currentBlocker": "Accessibility permission required",
+  "impact": [
+    "external accessibility tree and native interaction",
+    "system-composed screen observation",
+    "real system file picker flow"
+  ],
+  "applicationRenderEvidence": "metadata.json and lifecycle.json remain valid application-owned render evidence"
 }

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "metadata-no-grants",
+  "type": "real-component-and-app",
+  "source": "docs/evidence/plugin-platform/metadata.json",
+  "summary": "独立公共SDK metadata组件39,385bytes、真实host两项和GPUI四markers通过；修无capability停用状态、安装提示和侧栏空态，build22包内host2+preview3通过。",
+  "verifier": "root运行真实helper/broker并实际检查三张render；定向Clippy/fmt通过"
+}
