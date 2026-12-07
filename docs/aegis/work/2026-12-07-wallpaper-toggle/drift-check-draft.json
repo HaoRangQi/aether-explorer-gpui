@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-wallpaper-toggle",
+  "taskIntentRef": "docs/aegis/work/2026-12-07-wallpaper-toggle/task-intent-draft.json",
+  "baselineRefs": [],
+  "scopeStatus": "沿用户追加完成独立开关；Finder 服务另做只读评估",
+  "compatStatus": "默认 true；URL/blur 和原生玻璃保持；Settings CAS 与工作台原 owner",
+  "retirementStatus": "关闭不再通过移除实现；移除仍明确清空",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

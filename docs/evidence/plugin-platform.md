@@ -1,10 +1,10 @@
 # 插件平台首版与真实开发闭环
 
-<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-07" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build29-checks.json；本轮构建与签名命令">
+<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-07" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build32-checks.json；本轮构建与签名命令">
 
-`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 31、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款代码插件、中国色传统／撞色各 12 款、两款材质、系统菜单和法文／俄文 JSON。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版，原设置、代码插件与工作台记录不变。
+`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 32、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款代码插件、中国色传统／撞色各 12 款、两款材质、系统菜单和法文／俄文 JSON。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版，原设置、代码插件与工作台记录不变。
 
-可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build31.zip`，50,565,245 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内普通文件的逐字节比对通过，详见[build 31 包清单](plugin-platform/build31-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`，build 28 为 `45a70e4`，build 29 为 `d9829f8`；本轮增量可从 `plugins` 的 Git 历史和下方证据定位。
+可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build32.zip`，50,566,617 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内普通文件的逐字节比对通过，详见[build 32 包清单](plugin-platform/build32-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`，build 28 为 `45a70e4`，build 29 为 `d9829f8`，build 31 为 `6ad5669`；本轮增量可从 `plugins` 的 Git 历史和下方证据定位。
 
 ## 可以实际使用的版本
 
@@ -12,16 +12,24 @@
 - 设置 → 插件：六类包统一横向条目，安装后默认启用；默认空选，“启用所选／禁用所选”只处理勾选包，支持从目录安装缺失项及已安装第三方。统一审阅和双 CAS 保留；禁用撤回代码权限。本地包另可卸载。
 - 插件工作台：运行独立 SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息 guest；任务进入原 TransferManager，表格支持虚拟滚动、筛选、排序、列宽、横向滚动、键盘选择和复制；本窗口的旧结果可以回选。
 - 中国色主题：官方安装／本地 JSON 安装、传统色／传统色撞色各 12 款小卡片。0.3.0 拉开浅深背景色调；明确选主题或基础色清旧细节覆盖，后续细调继续优先，模式切换与工作台恢复保留。禁用或卸载本地包恢复基础色；小卡片集中在外观页，未安装时没有更多配色入口。保存的撞色保留背景种子，可恢复完整 Scheme。
-- 语言与菜单：中文、英文内置；法文、俄文各 1,093 条消息，安装后在外观中选择，禁用当前语言回英文。系统右键菜单独立安装和启停，旧布尔设置兼容。说明见[语言与菜单插件](../plugins/language-and-menu-plugins.md)。
+- 语言与菜单：中文、英文内置；法文、俄文各 1,096 条消息，安装后在外观中选择，禁用当前语言回英文。系统右键菜单独立安装和启停，旧布尔设置兼容。说明见[语言与菜单插件](../plugins/language-and-menu-plugins.md)。
 - 表面材质：原生玻璃和壁纸折射分别安装／启停，同源提供方冲突明确拒绝。禁用撤销实际效果和资源，安装记录与外观参数保留；第三方 JSON 可沿相同入口安装和卸载。
-- 文件区壁纸：模糊 0 无默认主题底色，随模糊增加逐渐显色；壁纸玻璃的表面不透明度作为底色上限，显式背景 alpha 优先。操作指南说明调节顺序与清晰度限制。
+- 文件区壁纸：“启用壁纸”关闭保留图片与模糊参数，重新开启恢复，原生玻璃独立。模糊 0 无默认主题底色，随模糊增加逐渐显色；壁纸玻璃的表面不透明度作为底色上限，显式背景 alpha 优先。操作指南说明开关、调节顺序与清晰度限制。
 - 数据预览：在文件信息页或文件动作中按扩展名消费已保存的提供方；提供方不可用时回到内置文件信息，系统 Quick Look 继续使用原入口。
 - 工作台方案：保存外观、文件区域、命令顺序／快捷键、侧栏包与实际布局快照、预览偏好；可导入／导出、切换和恢复内置默认。方案不携带权限或可执行包。
 - 独立开发：只用公共 SDK 与 WIT 编写 Component，经 CLI `validate → pack → inspect` 后本地安装。入口与限制见[插件指南](../plugins/README.md)和[API 0.1](../plugins/code-plugins.md)。
 - ZIP 压缩：第八款官方插件使用 API 0.2 归档流，真正编码 ZIP／Deflate／ZIP64。安装、授权、启用后明确“用于 ZIP 压缩”；手工和 AI 审阅冻结实际提供方，文件任务与历史显示来源。缺失或变更提供方要求重新选择／审阅，没有 native fallback。
 - 准确替代和互斥：清单 v2 声明 `replaces`／`conflicts`；用户审阅准确贡献、权限、失效关系和需停用的包后确认。取消零写入，陈旧确认拒绝；更新／回退不继承旧绑定。见[开发与使用指南](../plugins/archive-and-overrides.md)。
 
-## build 31 的壁纸与模糊度
+## build 32 的壁纸独立开关
+
+Settings 新增 `wallpaperEnabled`，默认 true 兼容旧 profile 和导入，工作台方案携带该状态。关闭仅清空运行时 source，沿原 generation 拒绝过期图片完成结果，并通过既有玻璃 owner 释放折射缓存；图片路径、模糊度、材质插件及玻璃参数保持。原生玻璃不依赖该开关。真实 MaterialSwitch 位于“壁纸与背景”顶部，中英法俄提示及中英操作指南已同步。
+
+[检查汇总](plugin-platform/build32-checks.json)：Settings **18 项**、Workbench **16 项**、GPUI lib **263 项**、[7 个实际 Window 场景共 38 个 markers](plugin-platform/build32-ui.json)通过。覆盖真实点击、普通与壁纸折射关闭／恢复、保留图片与 50% 模糊、资源撤销、深色窄窗、独立进程关闭状态与重开恢复，继续验证前版模糊／颜色、材质和指南。实际画面见[关闭开关](plugin-platform/build32-wallpaper-switch-off.png)、[关闭后的文件区](plugin-platform/build32-wallpaper-disabled-files.png)和[独立重启后恢复](plugin-platform/build32-wallpaper-reload-on.png)。
+
+全目标 visual-test／ui-profiler Clippy、fmt、默认 arm64 release、ad-hoc deep strict 签名、448 项 ZIP CRC 和普通文件逐字节检查通过。[隔离签名包两次启动](plugin-platform/build32-package-startup.json)保持完整设置与 schema 7；[20:26 用户默认 profile 重启](plugin-platform/build32-user-startup.json)为 PID 47065，下载文件区打开，设置、代码插件和工作台均不变。未重跑的 helper 合同沿用 build 31，Windows 与外部系统验收依赖继续保留。
+
+## build 31 的壁纸与模糊度（历史）
 
 文件面板原来完全覆盖壁纸，build 30 先在原 `panel_background` 和玻璃 Palette／probe 修正有效颜色，恢复连续背景。其后用户要求模糊 0 无默认底色：build 31 将普通根图和玻璃 Backdrop 的图像强度统一为 `1 − 0.82 × blur/100`，模糊 0／50／100 分别显示 100%／59%／18% 图像。壁纸玻璃的默认表面 alpha 为表面不透明度上限 × 模糊度；显式颜色、系统辅助功能和原生玻璃保持各自规则。派生强度参与现有请求相等判断，无新设置、图层或资源 owner。
 

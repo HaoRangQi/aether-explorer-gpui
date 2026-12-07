@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-wallpaper-toggle",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-07-wallpaper-toggle/todo-checkpoint-draft.json",
+  "resumeInstruction": "build32保持运行；不要重复壁纸实施或清空profile。",
+  "knownPartialWork": [
+    "build32壁纸开关、测试、签名包、用户原profile重启及证据归档完成",
+    "旧产物1639个普通文件精确退役，build31 ZIP退役，当前文件与目录保留"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-07-wallpaper-toggle/10-intent.md",
+    "docs/aegis/work/2026-12-07-wallpaper-toggle/20-checkpoint.md",
+    "docs/aegis/work/2026-12-07-wallpaper-toggle/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": []
+}

@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "elapsed_ms": 3523,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-wallpaper-panel-on9nu5o6/profile/interaction-1796645775664",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "ordinary-wallpaper-is-visible-through-default-file-panel"
+  ],
+  "error": "settings control left an error"
+}

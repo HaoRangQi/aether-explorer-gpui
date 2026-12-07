@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "toggle-red",
+  "type": "test",
+  "source": "/tmp/aether-build32-wallpaper-panel-red.json",
+  "summary": "真实 Window 已加载壁纸后新增开关设置被拒绝；Core 默认布尔回归同期 RED，确认缺少独立启用状态。",
+  "verifier": "root"
+}

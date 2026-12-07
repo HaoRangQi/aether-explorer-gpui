@@ -1,0 +1,131 @@
+[
+  {
+    "scenario": "wallpaper-toggle",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-wallpaper-toggle-3p9ut8ec/profile",
+    "report": "/tmp/aether-build32-wallpaper-toggle.json",
+    "captures": "/tmp/aether-build32-wallpaper-toggle-captures",
+    "log": "/tmp/aether-build32-wallpaper-toggle.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "real-switch-disables-wallpaper-and-keeps-image-and-blur",
+      "real-switch-restores-the-selected-wallpaper-with-its-blur",
+      "wallpaper-switch-releases-refraction-without-disabling-its-plugin-or-settings",
+      "narrow-dark-switch-restores-and-disables-wallpaper-refraction"
+    ],
+    "elapsedSeconds": 22.709,
+    "error": null
+  },
+  {
+    "scenario": "wallpaper-toggle-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-wallpaper-toggle-3p9ut8ec/profile",
+    "report": "/tmp/aether-build32-wallpaper-toggle-reload.json",
+    "captures": "/tmp/aether-build32-wallpaper-toggle-reload-captures",
+    "log": "/tmp/aether-build32-wallpaper-toggle-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "independent-restart-keeps-wallpaper-disabled-with-preferences-intact",
+      "independent-restart-can-restore-the-retained-wallpaper-and-refraction"
+    ],
+    "elapsedSeconds": 6.772,
+    "error": null
+  },
+  {
+    "scenario": "wallpaper-panel",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-wallpaper-panel-dehzkz2d/profile",
+    "report": "/tmp/aether-build32-wallpaper-panel.json",
+    "captures": "/tmp/aether-build32-wallpaper-panel-captures",
+    "log": "/tmp/aether-build32-wallpaper-panel.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "ordinary-wallpaper-is-visible-through-default-file-panel",
+      "wallpaper-switch-disables-rendering-without-clearing-preferences",
+      "wallpaper-switch-restores-the-retained-image",
+      "blur-progressively-adds-theme-tint-and-zero-restores-clear-wallpaper",
+      "grid-and-miller-columns-share-the-visible-wallpaper",
+      "accessibility-policies-restore-solid-file-surfaces",
+      "theme-mode-change-keeps-wallpaper-visible-without-writing-an-alpha-override",
+      "explicit-opaque-and-rgba-panel-colors-keep-their-alpha-priority",
+      "removing-wallpaper-restores-the-theme-panel",
+      "blur-controls-default-glass-tint-and-surface-opacity-caps-it",
+      "explicit-alpha-remains-independent-and-100-percent-glass-is-opaque"
+    ],
+    "elapsedSeconds": 37.306,
+    "error": null
+  },
+  {
+    "scenario": "appearance-transparency",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-appearance-transparency-oqwvrmyb/profile",
+    "report": "/tmp/aether-build32-appearance-transparency.json",
+    "captures": "/tmp/aether-build32-appearance-transparency-captures",
+    "log": "/tmp/aether-build32-appearance-transparency.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "background-glass-preset-enables-shared-material-and-saves-alpha",
+      "alpha-slider-keyboard-and-hue-edits-round-trip-without-alpha-loss",
+      "zero-opacity-file-panel-reveals-wallpaper-without-duplicate-fills",
+      "restore-theme-clears-color-and-alpha-override"
+    ],
+    "elapsedSeconds": 31.784,
+    "error": null
+  },
+  {
+    "scenario": "plugin-materials",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-plugin-materials-ihfqbf7v/profile",
+    "report": "/tmp/aether-build32-plugin-materials.json",
+    "captures": "/tmp/aether-build32-plugin-materials-captures",
+    "log": "/tmp/aether-build32-plugin-materials.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "uninstalled-materials-have-no-controls-effects-or-background-residency",
+      "two-public-material-packages-install-enabled-and-expose-only-installed-sources",
+      "disabled-installed-materials-retain-controls-without-effects",
+      "enabled-native-provider-reaches-native-owner-with-system-fallback-preserved",
+      "enabled-wallpaper-provider-reaches-refraction-owner-and-clears-native-material",
+      "disable-cancels-wallpaper-work-and-releases-cpu-cache-and-textures-with-preferences-intact",
+      "independent-json-import-rejects-conflicts-atomically-and-enables-new-source-on-update",
+      "official-disable-retains-disabled-controls-and-installation-without-effects-or-preference-reset",
+      "enabled-material-registry-and-surface-preferences-persist-for-independent-restart"
+    ],
+    "elapsedSeconds": 35.02,
+    "error": null
+  },
+  {
+    "scenario": "plugin-materials-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-plugin-materials-ihfqbf7v/profile",
+    "report": "/tmp/aether-build32-plugin-materials-reload.json",
+    "captures": "/tmp/aether-build32-plugin-materials-reload-captures",
+    "log": "/tmp/aether-build32-plugin-materials-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "independent-restart-restores-installed-enabled-providers-and-the-selected-surface"
+    ],
+    "elapsedSeconds": 9.005,
+    "error": null
+  },
+  {
+    "scenario": "operation-guide",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-operation-guide-py4a38t8/profile",
+    "report": "/tmp/aether-build32-operation-guide.json",
+    "captures": "/tmp/aether-build32-operation-guide-captures",
+    "log": "/tmp/aether-build32-operation-guide.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "guide-is-accessible-as-an-independent-settings-category",
+      "guide-chinese-light-wide-content-expansion-scroll-and-collapse",
+      "guide-chinese-dark-narrow-content-expansion-scroll-and-collapse",
+      "guide-english-light-narrow-content-expansion-scroll-and-collapse",
+      "guide-english-dark-wide-content-expansion-scroll-and-collapse",
+      "guide-shows-current-custom-bindings-and-opens-shortcut-settings",
+      "existing-settings-category-indices-retained"
+    ],
+    "elapsedSeconds": 44.524,
+    "error": null
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 15993,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-wallpaper-toggle-3p9ut8ec/profile/interaction-1796646130798",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "real-switch-disables-wallpaper-and-keeps-image-and-blur",
+    "real-switch-restores-the-selected-wallpaper-with-its-blur",
+    "wallpaper-switch-releases-refraction-without-disabling-its-plugin-or-settings",
+    "narrow-dark-switch-restores-and-disables-wallpaper-refraction"
+  ],
+  "error": null
+}

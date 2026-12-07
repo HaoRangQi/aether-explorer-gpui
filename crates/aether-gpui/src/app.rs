@@ -749,7 +749,7 @@ impl Explorer {
                 }
             }
             "showHiddenFiles" => self.load_active(cx),
-            "wallpaperUrl" | "wallpaperBlur" => self.load_wallpaper(cx),
+            "wallpaperEnabled" | "wallpaperUrl" | "wallpaperBlur" => self.load_wallpaper(cx),
             "aiOpsHistoryRetentionDays" | "maxHistorySessions" => {
                 let store = self.services.store.clone();
                 let days = self.settings.number("aiOpsHistoryRetentionDays") as u32;

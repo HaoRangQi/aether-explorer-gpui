@@ -20,6 +20,10 @@ Status: implemented; Windows desktop runtime verification pending
 
 </spec-entry>
 
+<spec-entry category="arch" keywords="wallpaper,toggle,settings,compatibility" date="2026-12-07" source="用户壁纸独立开关要求；crates/aether-core/src/settings.rs；crates/aether-gpui/src/views/appearance.rs::load_wallpaper">
+Settings 的 `wallpaperEnabled` 默认 true，旧 profile、设置导入与旧工作台继续显示原壁纸。关闭只撤销运行时 source 和壁纸折射、递增已有 generation 丢弃过期完成结果；`wallpaperUrl`、`wallpaperBlur`、材质插件及玻璃参数保持。重新开启复用已有图片缓存，关闭期间选择图片不隐式开启。原生玻璃不受此开关约束。开关沿既有 Settings CAS、工作台安全字段及窗口广播保存；没有第二份图片地址或启用状态。相比清空 URL 再备份，独立布尔值避免破坏图片引用与撤回语义，SQLite schema 不变。
+</spec-entry>
+
 <spec-entry category="arch" keywords="wallpaper,panel,opacity,glass" date="2026-12-07" source="用户文件区壁纸截图；crates/aether-gpui/src/views/appearance.rs::panel_background；docs/aegis/plans/2026-12-07-wallpaper-file-panel.md">
 默认文件底色曾完全覆盖普通壁纸，壁纸玻璃的全局不透明度也未传入文件区。现由原 `panel_background` 解析运行时有效颜色：已加载普通壁纸且无显式面板色时 alpha 为 0；显式六位／八位颜色继续优先，原生玻璃、无壁纸及系统辅助功能保持原合同。Glass Palette、中部槽几何、阅读区与行底色消费同一有效 alpha，不写入派生设置、不增加背景层或调度器。
 

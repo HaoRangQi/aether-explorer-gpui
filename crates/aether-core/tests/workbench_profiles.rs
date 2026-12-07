@@ -492,6 +492,36 @@ fn capture_reads_only_safe_preferences_and_not_navigation_or_installed_code() {
 }
 
 #[test]
+fn workbench_preserves_disabled_wallpaper_and_legacy_profiles_keep_wallpaper_enabled() {
+    let mut settings = Settings::default();
+    settings
+        .set("wallpaperUrl", json!("/tmp/wallpaper.png"))
+        .unwrap();
+    settings.set("wallpaperBlur", json!(50)).unwrap();
+    settings.set("wallpaperEnabled", json!(false)).unwrap();
+    let mut profiles = WorkbenchProfiles::default();
+    profiles
+        .upsert(
+            WorkbenchProfile::capture("wallpaper".into(), "Wallpaper".into(), &settings, vec![])
+                .unwrap(),
+        )
+        .unwrap();
+    let bytes = profiles.export("wallpaper").unwrap();
+    let mut imported = WorkbenchProfiles::default();
+    imported.import(&bytes).unwrap();
+    imported.activate(Some("wallpaper")).unwrap();
+    let restored = imported.apply(&Settings::default()).unwrap().settings;
+    assert!(!restored.bool("wallpaperEnabled"));
+    assert_eq!(restored.string("wallpaperUrl"), "/tmp/wallpaper.png");
+    assert_eq!(restored.number("wallpaperBlur"), 50.);
+
+    imported.profiles[0].settings.remove("wallpaperEnabled");
+    let legacy = imported.apply(&restored).unwrap().settings;
+    assert!(legacy.bool("wallpaperEnabled"));
+    assert_eq!(legacy.string("wallpaperUrl"), "/tmp/wallpaper.png");
+}
+
+#[test]
 fn profile_store_has_independent_cas_and_survives_reopen_without_grants_or_packages() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("workbench.sqlite3");

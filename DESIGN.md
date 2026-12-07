@@ -86,6 +86,10 @@ Miller 分栏边界提供可拖动的 9dp 命中带，拖动实时预览共同�
 15 项高级颜色沿用既有字段，接受 #RRGGBB 和 #RRGGBBAA，强调色 seed 保持六位。颜色按文字（4 项）、背景（5 项）、图标与标签（3 项）、边框与效果（3 项）分组；标题常驻，组内沿用宽窗三列、窄窗两列。颜色编辑器使用二维色盘、彩虹色相条和棋盘透明度条；背景保留不透明、全透明快捷入口，当前来源的材质插件启用后另提供透明玻璃。透明玻璃将所选颜色设为 16% 不透明度，启用现有玻璃源并清除根底色；数值可继续调整。null 恢复主题颜色和默认不透明度规则，配色库及公开导入导出保留 alpha。文件区同一底色只绘制一次，普通列表行和详情不重复覆盖，列头及交替行跟随面板不透明度。
 </spec-entry>
 
+<spec-entry category="arch" keywords="wallpaper,toggle,settings" date="2026-12-07" source="用户壁纸开关要求；crates/aether-gpui/src/views/appearance.rs；docs/aegis/plans/2026-12-07-wallpaper-toggle.md">
+外观的“启用壁纸”开关只控制普通壁纸与壁纸折射是否显示；关闭保留图片、模糊度和材质参数，重新开启恢复，原生玻璃独立。选择或编辑图片不隐式打开开关，移除仍明确清空图片。`wallpaperEnabled` 由既有 Settings 保存，默认 true 兼容旧 profile，工作台方案和设置导入导出携带该状态。
+</spec-entry>
+
 <spec-entry category="arch" keywords="wallpaper,panel,opacity" date="2026-12-07" source="crates/aether-gpui/src/views/appearance.rs::panel_background；docs/aegis/plans/2026-12-07-wallpaper-file-panel.md">
 已加载普通壁纸时，默认文件面板透明，显示连续根背景；模糊度为 0 时原图强度 100%、无默认底色，随模糊增加连续混入主题底色，模糊 100% 时保留 18% 图像。普通绘制与玻璃 BackdropSpec 消费同一派生图像强度。壁纸玻璃默认表面 alpha 为表面不透明度上限 × 模糊度，显式面板颜色使用自己的 alpha，系统减少透明度／高对比度强制实体表面。无壁纸和原生玻璃保持原行为。有效面板色由原 appearance owner 解析，玻璃 Palette／几何与普通绘制共用，不保存派生 alpha。
 </spec-entry>

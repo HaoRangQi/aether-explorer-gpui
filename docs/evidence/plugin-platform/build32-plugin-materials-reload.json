@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 3992,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-plugin-materials-ihfqbf7v/profile/interaction-1796646260849",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-restart-restores-installed-enabled-providers-and-the-selected-surface"
+  ],
+  "error": null
+}

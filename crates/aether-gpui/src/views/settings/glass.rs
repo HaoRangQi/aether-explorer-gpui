@@ -73,6 +73,11 @@ impl Explorer {
                 "此材质插件已停用，请先在插件中启用；外观参数已保留。",
                 "This material plugin is disabled. Enable it in Plugins; appearance preferences are preserved.",
             )
+        } else if selected == MaterialSource::Wallpaper && !self.settings.bool("wallpaperEnabled") {
+            (
+                "壁纸已关闭，请在下方启用壁纸以恢复折射。",
+                "Wallpaper is off. Enable it below to restore refraction.",
+            )
         } else {
             status_text(decision.reason, decision.effective)
         };

@@ -2,6 +2,59 @@ use aether_core::Settings;
 use serde_json::json;
 
 #[test]
+fn wallpaper_enabled_defaults_on_and_round_trips_without_losing_wallpaper_preferences() {
+    let mut settings = Settings::default();
+    assert!(settings.bool("wallpaperEnabled"));
+    settings
+        .set("wallpaperUrl", json!("/tmp/wallpaper.png"))
+        .unwrap();
+    settings.set("wallpaperBlur", json!(50)).unwrap();
+    settings.set("wallpaperEnabled", json!(false)).unwrap();
+    assert!(!settings.bool("wallpaperEnabled"));
+    assert_eq!(settings.string("wallpaperUrl"), "/tmp/wallpaper.png");
+    assert_eq!(settings.number("wallpaperBlur"), 50.);
+
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("settings.sqlite3");
+    let store = aether_core::Store::open(&path).unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    drop(store);
+    let loaded = aether_core::Store::open(&path)
+        .unwrap()
+        .load_settings()
+        .unwrap();
+    let (imported, _) = Settings::from_legacy(&json!(loaded.values)).unwrap();
+    for current in [&loaded, &imported] {
+        assert!(!current.bool("wallpaperEnabled"));
+        assert_eq!(current.string("wallpaperUrl"), "/tmp/wallpaper.png");
+        assert_eq!(current.number("wallpaperBlur"), 50.);
+    }
+
+    settings.values.remove("wallpaperEnabled");
+    let store = aether_core::Store::open_memory().unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    assert!(store.load_settings().unwrap().bool("wallpaperEnabled"));
+
+    let (legacy, _) = Settings::from_legacy(&json!({
+        "wallpaperUrl": "/tmp/legacy.png",
+        "wallpaperBlur": 25
+    }))
+    .unwrap();
+    assert!(legacy.bool("wallpaperEnabled"));
+    assert_eq!(legacy.string("wallpaperUrl"), "/tmp/legacy.png");
+}
+
+#[test]
+fn wallpaper_enabled_rejects_non_boolean_values_atomically() {
+    let mut settings = Settings::default();
+    for value in [json!("false"), json!(0), json!(null), json!({})] {
+        let before = settings.values.clone();
+        assert!(settings.set("wallpaperEnabled", value).is_err());
+        assert_eq!(settings.values, before);
+    }
+}
+
+#[test]
 fn list_columns_order_widths_and_checkboxes_round_trip_and_migrate() {
     let store = aether_core::Store::open_memory().unwrap();
     let mut previous = Settings::default();

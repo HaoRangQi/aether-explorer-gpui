@@ -537,3 +537,19 @@
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-build31-green.json | 2026-12-07-wallpaper-file-panel evidence build31-green |
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/gate-input-pack.json | 2026-12-07-wallpaper-file-panel gate input pack |
 | 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-file-panel/proof-bundle.md | 2026-12-07-wallpaper-file-panel proof bundle |
+| 2026-12-07 | plan | docs/aegis/plans/2026-12-07-wallpaper-toggle.md | 壁纸独立开关 |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-toggle/10-intent.md | 壁纸独立开关 intent |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-toggle/20-checkpoint.md | 壁纸独立开关 checkpoint |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-toggle/90-evidence.md | 壁纸独立开关 evidence |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-toggle/99-reflection.md | 壁纸独立开关 reflection |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/task-intent-draft.json | 壁纸独立开关 task intent draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/baseline-read-set-hint.json | 壁纸独立开关 baseline read-set hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/impact-statement-draft.json | 壁纸独立开关 impact statement draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/todo-checkpoint-draft.json | 壁纸独立开关 todo checkpoint draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/drift-check-draft.json | 壁纸独立开关 drift check draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/evidence-bundle-draft-toggle-red.json | 2026-12-07-wallpaper-toggle evidence toggle-red |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/resume-state-hint.json | 2026-12-07-wallpaper-toggle resume state hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/evidence-bundle-draft-toggle-green.json | 2026-12-07-wallpaper-toggle evidence toggle-green |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/evidence-bundle-draft-build32-delivery.json | 2026-12-07-wallpaper-toggle evidence build32-delivery |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/gate-input-pack.json | 2026-12-07-wallpaper-toggle gate input pack |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-toggle/proof-bundle.md | 2026-12-07-wallpaper-toggle proof bundle |

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 27639,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-appearance-transparency-oqwvrmyb/profile/interaction-1796646193802",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "background-glass-preset-enables-shared-material-and-saves-alpha",
+    "alpha-slider-keyboard-and-hue-edits-round-trip-without-alpha-loss",
+    "zero-opacity-file-panel-reveals-wallpaper-without-duplicate-fills",
+    "restore-theme-clears-color-and-alpha-override"
+  ],
+  "error": null
+}

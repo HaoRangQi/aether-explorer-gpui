@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "Settings持久行/Explorer::load_wallpaper/configured_glass"
+  ],
+  "invariants": [
+    "wallpaperUrl和wallpaperBlur不被开关改写"
+  ],
+  "compatBoundary": "旧profile缺字段默认true；原生玻璃不依赖应用壁纸；Windows仍暂缓",
+  "nonGoals": [
+    "不改图像分辨率、公共AI字段或插件执行合同"
+  ]
+}

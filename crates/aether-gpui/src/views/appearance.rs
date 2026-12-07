@@ -284,7 +284,8 @@ impl Explorer {
         self.assets.wallpaper = None;
         self.assets.wallpaper_source = None;
         self.assets.wallpaper_failed = false;
-        if source.is_empty() {
+        if !self.settings.bool("wallpaperEnabled") || source.is_empty() {
+            self.refresh_glass_material();
             return;
         }
         let blur = self.settings.number("wallpaperBlur") as u32;
@@ -415,6 +416,12 @@ impl Explorer {
         };
         let background = self
             .settings_group("wallpaper", "壁纸与背景", "Wallpaper & background")
+            .child(self.setting_switch(
+                "wallpaperEnabled",
+                "启用壁纸",
+                "关闭后保留已选图片和模糊设置",
+                cx,
+            ))
             .child(
                 div()
                     .flex()

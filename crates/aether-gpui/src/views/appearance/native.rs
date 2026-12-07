@@ -216,7 +216,8 @@ fn material_enabled(settings: &aether_core::Settings, source: GlassSource) -> bo
 }
 
 fn configured_glass(settings: &aether_core::Settings, mut input: GlassInputs) -> GlassDecision {
-    input.enabled &= material_enabled(settings, input.source);
+    input.enabled &= material_enabled(settings, input.source)
+        && (input.source != GlassSource::Wallpaper || settings.bool("wallpaperEnabled"));
     resolve_glass(input)
 }
 
@@ -278,6 +279,20 @@ mod tests {
                 .unwrap();
             assert_eq!(
                 configured_glass(&settings, inputs(source)).requested,
+                backend
+            );
+            settings.set("wallpaperEnabled", json!(false)).unwrap();
+            assert_eq!(
+                configured_glass(&settings, inputs(source)).effective,
+                if source == MaterialSource::Wallpaper {
+                    GlassBackend::Solid
+                } else {
+                    backend
+                }
+            );
+            settings.set("wallpaperEnabled", json!(true)).unwrap();
+            assert_eq!(
+                configured_glass(&settings, inputs(source)).effective,
                 backend
             );
             registry.set_enabled(&id, false).unwrap();

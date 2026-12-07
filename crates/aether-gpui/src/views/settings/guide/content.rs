@@ -387,8 +387,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "从清晰壁纸开始调节",
                 "Start with a sharp wallpaper",
-                "在外观的壁纸与背景中选择图片，先将壁纸模糊调到 0。需要折射时，在插件页安装并启用壁纸折射，再到外观开启 Liquid Glass、选择壁纸折射，最后调整折射范围和表面不透明度。原生玻璃采样系统窗口背景，与应用内壁纸折射是两种来源。",
-                "Choose an image in Appearance → Wallpaper & background and start with Blur at 0. For refraction, install and enable Wallpaper refraction in Plugins, then enable Liquid Glass in Appearance, choose Wallpaper refraction and adjust range and surface opacity. Native glass samples the system window background, a different source.",
+                "在外观的壁纸与背景中选择图片，打开启用壁纸，先将壁纸模糊调到 0。关闭启用壁纸会保留图片与模糊设置，再打开即可恢复；移除壁纸才会清空图片。需要折射时，在插件页安装并启用壁纸折射，再到外观开启 Liquid Glass、选择壁纸折射，最后调整折射范围和表面不透明度。原生玻璃使用系统窗口背景，独立于壁纸开关。",
+                "Choose an image in Appearance → Wallpaper & background, turn on Enable wallpaper and start with Blur at 0. Turning wallpaper off keeps the image and blur settings; turn it on to restore them. Remove wallpaper clears the image. For refraction, install and enable Wallpaper refraction in Plugins, then enable Liquid Glass in Appearance, choose Wallpaper refraction and adjust range and surface opacity. Native glass uses the system window background and works independently of the wallpaper switch.",
             ),
             (
                 "让文件区透出壁纸",

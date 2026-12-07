@@ -1,0 +1,32 @@
+{
+  "visual-final": {
+    "passed": true,
+    "source": "/tmp/aether-build32-visual-final.jsonl"
+  },
+  "lib": {
+    "passed": true,
+    "source": "/tmp/aether-build32-lib.jsonl"
+  },
+  "clippy": {
+    "passed": true,
+    "source": "/tmp/aether-build32-clippy.jsonl"
+  },
+  "release": {
+    "passed": true,
+    "source": "/tmp/aether-build32-release.jsonl"
+  },
+  "checkedAt": "2026-12-07T20:27:06.513062+08:00",
+  "passed": true,
+  "build": 32,
+  "coreSettingsTests": 18,
+  "coreWorkbenchTests": 16,
+  "gpuiLibraryTests": 263,
+  "realWindowScenarios": 7,
+  "realWindowMarkers": 38,
+  "fmt": true,
+  "signedDefaultFeatureBundle": true,
+  "knownLimits": [
+    "External AX/system composition and real picker pending existing permissions; Windows paused",
+    "Unchanged wallpaper resolution limits: 2048-pixel cache and 1x refraction"
+  ]
+}

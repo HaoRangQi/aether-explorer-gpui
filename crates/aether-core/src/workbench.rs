@@ -28,6 +28,7 @@ pub const WORKBENCH_SETTING_KEYS: &[&str] = &[
     "liquidGlassAutoContrast",
     "blurIntensity",
     "enableGradient",
+    "wallpaperEnabled",
     "wallpaperUrl",
     "wallpaperBlur",
     "listZoom",

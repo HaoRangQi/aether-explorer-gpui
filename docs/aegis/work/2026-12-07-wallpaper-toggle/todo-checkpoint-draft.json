@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-wallpaper-toggle",
+  "currentTodo": "done",
+  "completedTodos": [
+    "build32壁纸开关、测试、签名包、用户原profile重启及证据归档完成",
+    "旧产物1639个普通文件精确退役，build31 ZIP退役，当前文件与目录保留"
+  ],
+  "activeSlice": "completed",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build32-checks.json",
+    "docs/evidence/plugin-platform/build32-user-startup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "当前切片结束；用户追加的设置搜索与跳转另由root实施",
+  "updatedAt": "2026-12-07"
+}

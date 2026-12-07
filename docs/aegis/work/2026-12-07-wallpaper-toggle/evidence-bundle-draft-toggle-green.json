@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "toggle-green",
+  "type": "test",
+  "source": "/tmp/aether-build32-core-green.log",
+  "summary": "Settings18与Workbench16通过；263 GPUI库和全target visual-test/ui-profiler Clippy通过；真实开关4+独立重启2已通过，相关壁纸/材质回归继续。",
+  "verifier": "root"
+}

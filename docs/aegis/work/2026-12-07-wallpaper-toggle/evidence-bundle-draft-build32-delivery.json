@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build32-delivery",
+  "type": "test",
+  "source": "docs/evidence/plugin-platform/build32-checks.json",
+  "summary": "34项Core、263项GPUI、7个Window共38markers和Clippy/fmt/release/签名ZIP通过；隔离双启动及用户原profile重启build32，设置/插件/工作台保持。",
+  "verifier": "root"
+}

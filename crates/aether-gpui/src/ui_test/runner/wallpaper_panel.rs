@@ -2,7 +2,7 @@
 use super::*;
 use crate::{theme, views::glass::WallpaperPhase};
 
-async fn configure(
+pub(super) async fn configure(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     values: &[(&str, serde_json::Value)],
@@ -32,7 +32,7 @@ fn background_pixels(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<[[u8;
     })?
 }
 
-fn wallpaper_visible(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+pub(super) fn wallpaper_visible(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     let [left, right] = background_pixels(handle, cx)?;
     ensure!(
         left.iter().zip(right).any(|(a, b)| a.abs_diff(b) > 8),
@@ -41,7 +41,11 @@ fn wallpaper_visible(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     Ok(())
 }
 
-fn solid_matches(handle: AnyWindowHandle, expected: Rgba, cx: &mut AsyncApp) -> Result<()> {
+pub(super) fn solid_matches(
+    handle: AnyWindowHandle,
+    expected: Rgba,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     let expected = [expected.r, expected.g, expected.b].map(|v| (v * 255.).round() as u8);
     for actual in background_pixels(handle, cx)? {
         ensure!(
@@ -52,7 +56,7 @@ fn solid_matches(handle: AnyWindowHandle, expected: Rgba, cx: &mut AsyncApp) -> 
     Ok(())
 }
 
-async fn glass_ready(
+pub(super) async fn glass_ready(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
@@ -128,6 +132,32 @@ pub(super) async fn run(
         );
     }
     completed.push("ordinary-wallpaper-is-visible-through-default-file-panel");
+
+    configure(handle, entity, &[("wallpaperEnabled", json!(false))], cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.assets.wallpaper.is_none() && this.assets.wallpaper_source().is_none()
+        })?,
+        "disabling wallpaper left a rendered wallpaper source active"
+    );
+    solid_matches(
+        handle,
+        inspect(handle, entity, cx, |this, _, _| this.panel_background())?,
+        cx,
+    )?;
+    completed.push("wallpaper-switch-disables-rendering-without-clearing-preferences");
+
+    configure(handle, entity, &[("wallpaperEnabled", json!(true))], cx).await?;
+    wait(
+        handle,
+        entity,
+        cx,
+        "wallpaper restored after switch",
+        |this| this.assets.wallpaper.is_some(),
+    )
+    .await?;
+    wallpaper_visible(handle, cx)?;
+    completed.push("wallpaper-switch-restores-the-retained-image");
 
     let contrast = |pixels: [[u8; 3]; 2]| -> u32 {
         pixels[0]

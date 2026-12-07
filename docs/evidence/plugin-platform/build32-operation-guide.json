@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 41484,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build32-operation-guide-py4a38t8/profile/interaction-1796646269717",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "guide-is-accessible-as-an-independent-settings-category",
+    "guide-chinese-light-wide-content-expansion-scroll-and-collapse",
+    "guide-chinese-dark-narrow-content-expansion-scroll-and-collapse",
+    "guide-english-light-narrow-content-expansion-scroll-and-collapse",
+    "guide-english-dark-wide-content-expansion-scroll-and-collapse",
+    "guide-shows-current-custom-bindings-and-opens-shortcut-settings",
+    "existing-settings-category-indices-retained"
+  ],
+  "error": null
+}

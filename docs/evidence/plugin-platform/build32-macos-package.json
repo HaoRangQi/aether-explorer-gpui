@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-12-07T20:26:17.504743+08:00",
+  "passed": true,
+  "build": 32,
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "archive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build32.zip",
+  "archiveBytes": 50566617,
+  "archiveEntries": 448,
+  "verifiedOrdinaryBundleFiles": 110,
+  "binaries": {
+    "aether-gpui": {
+      "architecture": "arm64",
+      "bytes": 116251392
+    },
+    "aether-plugin-host": {
+      "architecture": "arm64",
+      "bytes": 20457568
+    }
+  },
+  "signature": "deep strict verification passed",
+  "helperJitEntitlement": true,
+  "codePlugins": 8,
+  "themeVersion": "0.3.0",
+  "themeCategories": {
+    "traditional": 12,
+    "contrast": 12
+  },
+  "materialPlugins": [
+    {
+      "id": "official.native-glass",
+      "version": "1.0.0",
+      "source": "native"
+    },
+    {
+      "id": "official.wallpaper-refraction",
+      "version": "1.0.0",
+      "source": "wallpaper"
+    }
+  ],
+  "languageAndMenuPlugins": [
+    {
+      "id": "official.system-context-menu",
+      "version": "0.1.0"
+    },
+    {
+      "id": "official.language-fr",
+      "version": "1.0.0",
+      "messages": 1096
+    },
+    {
+      "id": "official.language-ru",
+      "version": "1.0.0",
+      "messages": 1096
+    }
+  ],
+  "scope": "Default-feature arm64 local ad-hoc bundle. Actual bundle and ZIP CRC/content verified. No Developer ID/notarization or Windows acceptance claimed."
+}
