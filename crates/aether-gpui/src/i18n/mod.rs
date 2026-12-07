@@ -8,8 +8,12 @@ pub enum Language {
     English,
 }
 impl Language {
-    pub fn text(self, zh: &'static str, en: &'static str) -> &'static str {
-        if self == Self::Chinese { zh } else { en }
+    pub fn text(self, zh: &str, en: &str) -> String {
+        if self == current_language() {
+            text(zh, en)
+        } else {
+            if self == Self::Chinese { zh } else { en }.to_owned()
+        }
     }
 }
 
@@ -146,11 +150,22 @@ pub fn apply_settings(
     settings: &aether_core::Settings,
     system_language: &str,
 ) -> Result<Language, UiError> {
+    let normalized = system_language.replace('_', "-").to_ascii_lowercase();
     let code = if settings.bool("followSystemLanguage") {
-        if system_language.to_ascii_lowercase().starts_with("zh") {
+        if normalized.starts_with("zh") {
             "zh"
         } else {
-            "en"
+            aether_core::language_plugins::options(settings)
+                .iter()
+                .find(|p| {
+                    p["enabled"] == true
+                        && p["messages"].is_object()
+                        && p["code"].as_str().is_some_and(|code| {
+                            normalized == code || normalized.starts_with(&format!("{code}-"))
+                        })
+                })
+                .and_then(|p| p["code"].as_str())
+                .unwrap_or("en")
         }
     } else {
         settings.string("language")
@@ -174,7 +189,17 @@ pub fn apply_settings(
         let messages = option
             .get("messages")
             .ok_or_else(|| UiError::Context("语言包没有翻译内容", code.into()))?;
-        install_pack(serde_json::from_value(messages.clone()).map_err(UiError::from)?)?;
+        let messages: HashMap<String, String> =
+            serde_json::from_value(messages.clone()).map_err(UiError::from)?;
+        if option["source"] == "plugin" {
+            for (source, target) in &messages {
+                aether_core::language_plugins::validate_message(source, target)
+                    .map_err(UiError::from)?;
+            }
+            IMPORTED.with(|pack| *pack.borrow_mut() = messages);
+        } else {
+            install_pack(messages)?;
+        }
     }
     Ok(language)
 }
@@ -193,6 +218,45 @@ pub fn template() -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn bundled_languages_cover_dictionary_and_follow_enabled_locale() {
+        let mut settings = aether_core::Settings::default();
+        for package in aether_core::language_plugins::bundled_packages() {
+            for source in english().keys() {
+                assert!(
+                    package.contributes.language.messages.contains_key(*source),
+                    "{} missing {source}",
+                    package.id
+                );
+            }
+            aether_core::language_plugins::install(&mut settings, package, true).unwrap();
+        }
+        for (code, expected, missing) in [
+            ("fr", "Paramètres", "French fallback"),
+            ("ru", "Настройки", "Russian fallback"),
+        ] {
+            settings.set("language", code.into()).unwrap();
+            let language = apply_settings(&settings, "zh-Hans").unwrap();
+            assert_eq!(tr("设置"), expected);
+            assert_eq!(language.text("设置", "Settings"), expected);
+            assert_eq!(text("未注册提示", missing), missing);
+            assert_eq!(tr("我的文件.txt"), "我的文件.txt");
+            settings.set("followSystemLanguage", true.into()).unwrap();
+            apply_settings(&settings, &format!("{code}-FR")).unwrap();
+            assert_eq!(tr("设置"), expected);
+            aether_core::language_plugins::set_enabled(
+                &mut settings,
+                &format!("official.language-{code}"),
+                false,
+            )
+            .unwrap();
+            apply_settings(&settings, code).unwrap();
+            assert_eq!(tr("设置"), "Settings");
+            settings.set("followSystemLanguage", false.into()).unwrap();
+        }
+        clear_pack();
+        set_language(Language::Chinese);
+    }
     #[test]
     fn locale_switch_translates_controls_without_changing_unknown_file_names() {
         set_language(Language::English);

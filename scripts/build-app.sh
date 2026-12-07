@@ -41,6 +41,11 @@ shutil.copy2('plugins/themes/chinese-colors.json', output / 'Themes/chinese-colo
 (output / 'Materials').mkdir()
 for name in ['native-glass.json', 'wallpaper-refraction.json']:
     shutil.copy2(pathlib.Path('plugins/materials') / name, output / 'Materials' / name)
+(output / 'Menus').mkdir()
+shutil.copy2('plugins/menus/system-context-menu.json', output / 'Menus/system-context-menu.json')
+(output / 'Languages').mkdir()
+for language in ('fr', 'ru'):
+    shutil.copy2(f'plugins/languages/{language}.json', output / f'Languages/{language}.json')
 PY
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"

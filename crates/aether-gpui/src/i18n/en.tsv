@@ -470,3 +470,624 @@ macOS 辅助功能已开启“降低透明度”。	Reduce Transparency is enabl
 已处理 {completed}/{total} 项。	Processed {completed}/{total} items.
 搜索已知目录和标签	Search known folders and tags
 跳过无效项目	Invalid items skipped
+ / 页	 / page
+ · 已停用	 · Disabled
+ · 已选择 {count} 项	 · {count} selected
+ · 当前不可达	 · Unavailable
+ · 正在读取	 · Loading
+ · 跨卷源保留	 · sources kept
+ · 部分内容不可用	 · Some items unavailable
+ · 部分已删除，剩余项目保留	 · Partially deleted; remaining items kept
+0% 不添加底色，100% 不透明。文件区等背景可在高级颜色中单独调整。	0% adds no tint; 100% is opaque. Adjust individual backgrounds in Advanced colors.
+SMB 共享已连接	SMB share connected
+ZIP 压缩提供方	ZIP archive provider
+ZIP 压缩插件…	ZIP archive plugins…
+iCloud 云盘	iCloud Drive
+{count} 个任务进行中	{count} tasks running
+{count} 个标签	{count} tabs
+{count} 个进行中	{count} active
+{count} 项	{count} items
+{count} 项 · 拖入标签栏合并 / 松手新建窗口	{count} items · Drop on the tab bar to merge / Release to open a window
+{field}已复制	{field} copied
+{name}：向前移动	Move {name} earlier
+{name}：向后移动	Move {name} later
+… 预览已截断	… Preview truncated
+↑ ↓ 选择 · Enter 前往 · Esc 关闭	↑ ↓ Select · Enter Go · Esc Close
+上下移动调整顺序，关闭开关隐藏入口。功能和快捷键仍可使用，修改会自动保存。	Move entries up or down and switch them off to hide. Features and shortcuts remain available; changes save automatically.
+不能删除根目录；选择文件夹时，请勿同时选择其中的子项。	Roots cannot be deleted. Select a folder without also selecting its descendants.
+不能用文件替换自身，请选择同时保留或跳过。	A file cannot replace itself. Choose Keep both or Skip.
+不限时间	Any time
+与以下包互斥：	Conflicts with:
+个区	trays
+个子文件夹	subfolders
+个已选项目	selected items
+个文件	files
+中文与英文已内置。启用语言插件后，在外观中选择界面语言。	Chinese and English are built in. Enable a language plugin, then choose it in Appearance.
+为文件菜单添加终端、命令或网页动作。导入后先审阅，再启用。	Add terminal, command, or web actions to the file menu. Review imported actions before enabling them.
+主题插件	Theme plugins
+主题模式	Theme
+仅变更已安装的官方插件，第三方插件保持原状态。	Only installed official plugins will change; third-party plugins keep their state.
+仅在请求停止后磁盘仍无响应时使用。将请求停止所有文件任务，再强制弹出这块磁盘及其上的所有卷。尚未写入的数据可能丢失；系统确认成功前请勿拔盘。	Use only when stopping has not released the disk. All file tasks will be asked to stop, then all volumes on this disk will be force-ejected. Unwritten data may be lost. Do not unplug it until the system confirms success.
+仅在需要浏览邮件、备份等受保护数据且仍受阻时开启。普通文件夹可正常浏览时无需开启。	Enable this only when protected data such as Mail or backups remains blocked. It is unnecessary for folders you can already browse.
+今天	Today
+仍有文件任务或未保存的草稿。等待完成后退出，或取消任务后退出。	File tasks or unsaved drafts are still active. Wait for completion, or cancel tasks before quitting.
+仍然受阻？查看完整磁盘访问	Still blocked? Review Full Disk Access
+从收藏移除	Remove from Favorites
+从根目录查找	Search from the root
+以下尺寸对应 100% 缩放。	These dimensions apply at 100% zoom.
+以当前文件夹为首页	Use current folder
+以当前目录执行	Use current folder
+任务列表	Tasks
+传统色与传统色撞色 · 来自已安装的主题插件	Traditional and contrast colors · Installed theme plugins
+使用此 ZIP 提供方	Use this ZIP provider
+使用用户首页	Use home dashboard
+使用系统字体	Use system font
+使用默认设置	Using defaults
+例如：改成深色，字体加粗	For example: use dark mode and bolder text
+保存一套配色后，可在这里选择和切换。	Save a palette to select and switch it here.
+保存到	Save to
+保存当前外观、文件区域、侧栏和快捷键，随时切换。	Save your appearance, file regions, sidebar and shortcuts to switch back anytime.
+保存方案	Save profile
+修改快捷键	Customize shortcuts
+偏好设置已重置	Preferences reset
+停止	Stop
+停止任务	Stop task
+停用列明的互斥插件并启用	Disable listed conflicts & enable
+停用并撤回权限	Disable & revoke
+先在文件列表中选择文件，再运行命令。每项任务都可从统一任务面板停止。	Select files in the browser, then run a command. Stop running work from the shared task panel.
+先审阅差异，再确认执行。	Review the changes, then confirm.
+先通过系统选择框选中此文件夹。若仍无法访问，可检查“文件与文件夹”权限。	Choose this folder in the system picker first. If access is still blocked, review Files and Folders permissions.
+全盘 / · 按所在目录分组	All files / · Grouped by folder
+全部操作	All operations
+全部来源	All sources
+全部结果	All results
+共享…	Share…
+共享所选文件	Share selected files
+关闭任务列表	Close tasks
+关闭开关可隐藏入口，随时重新显示。删除文件夹入口不会删除文件。	Hide entries with the switch and restore them anytime. Removing a folder entry does not delete files.
+关闭提示	Dismiss notification
+其他位置…	Other location…
+其他窗口已更新设置，请重新检查并调整此项。	Settings changed in another window. Review this field and adjust it again.
+内容	Content
+创建后取消传送，也会保留新文件夹。	A created folder is kept if you cancel the transfer.
+删除	Delete
+删除入口	Remove entry
+删除操作历史？	Delete operation history?
+删除方案	Delete profile
+删除暂存区	Delete tray
+删除此区及其引用？原文件会保留。	Delete this tray and its references? Originals are kept.
+删除此行	Remove this row
+删除记录…	Delete records…
+删除配色	Delete palette
+到…	 to…
+刷新插件与诊断	Refresh plugins & diagnostics
+刷新首页	Refresh Home
+前往外观选择	Choose in Appearance
+功能插件	Code plugins
+加入暂存区…	Add to file tray…
+加入此区	Add to this tray
+加宽列	Widen column
+勾选多个区可统一传送。移出、清空或删除区均不删除原文件。	Select trays to transfer together. Removing references never deletes originals.
+勾选的行按顺序执行，空行跳过。导入的脚本需审阅后启用。	Checked rows run in order; blank rows are skipped. Review imported scripts before enabling them.
+包含	Contains
+卸载	Uninstall
+卸载此插件	Uninstall this plugin
+卸载，保留配置	Uninstall, keep configuration
+压缩	Compress
+压缩提供方不可用，请选择后重新生成计划。	Archive provider unavailable. Choose one and generate the plan again.
+压缩提供方：	Archive provider:
+双栏布局	Dual pane layout
+取消 ZIP 提供方选择	Clear ZIP provider selection
+取消 ZIP 选择	Clear ZIP selection
+取消收藏当前目录	Remove current folder from Favorites
+变更前配置已导出。	Previous settings exported.
+变量：{path} {dir} {name} {currentPath}。变量自动转义，请勿再加引号。	Variables: {path} {dir} {name} {currentPath}. Variables are escaped automatically; do not surround them with quotes.
+只选择需要浏览的文件夹，系统选择框可以随时取消。	Choose only the folder you need. You can cancel the system picker at any time.
+可用	Free
+可调整主题、字号、字重和壁纸。仅向所选提供商发送这些偏好的当前值和你的要求。	Change theme, font size, weight and wallpaper. Only these preferences and your request are sent to the selected provider.
+右栏	Right pane
+同一文件夹中已有这个名称，请换一个名称。	This folder already contains that name. Choose another name.
+同名项目处理	Name conflict handling
+名称与保存位置	Name and location
+向前移动	Move earlier
+向后移动	Move later
+启用	Enable
+启用前需授权	Permission required before enabling
+启用功能插件后，命令会出现在这里。	Enable a code plugin to see its commands here.
+启用动作	Enable action
+启用后可在外观中打开 Liquid Glass 并选择材质。同类材质需先停用当前提供方。	After enabling, open Liquid Glass in Appearance and choose the material. Disable the current provider before enabling another for the same source.
+启用所选插件	Enable selected plugins
+启用此行	Enable this row
+命令模板	Command template
+回退	Rollback
+在“外观 → 侧栏布局”中调整顺序和显示内容。	Arrange entries and visibility in Appearance → Sidebar layout.
+在外观中选择界面语言	Choose the interface language in Appearance
+在文件列表选中项目，再选择“加入暂存区…”	Select files, then choose Add to file tray…
+在新标签页中打开	Open in new tab
+在新窗口中打开	Open in new window
+壁纸	Wallpaper
+壁纸折射材质	Wallpaper refraction material
+复制{field}	Copy {field}
+复制到…	Copy to…
+复制到右栏	Copy to right pane
+复制到左栏	Copy to left pane
+复制到此处	Copy here
+复制当前路径	Copy current path
+复制文件名	Copy names
+复制文件路径	Copy file paths
+复制标签	Duplicate tab
+复制筛选结果	Copy filtered results
+复制还是移动？	Copy or move?
+复制选中行	Copy selected row
+外观、快捷行为、扩展、语言包和 AI 配置将恢复默认；收藏、历史和远程连接保留。	Appearance, behavior, extensions, language packs and AI configuration will reset. Favorites, history and remote connections remain.
+字号	Font size
+字节	bytes
+字重	Font weight
+安装	Install
+安装侧栏布局后，可在这里调整分组、入口顺序和显示内容。	Install a sidebar layout to arrange groups, reorder entries and choose what is shown here.
+安装并启用	Install & enable
+安装插件…	Install plugin…
+安装随附版本	Install bundled version
+完成	Done
+完整预览	Full preview
+审阅并编辑	Review and edit
+审阅插件变更	Review plugin changes
+导入 JSON	Import JSON
+导入方案…	Import profile…
+导出 JSON	Export JSON
+导出…	Export…
+导出变更前配置	Export previous settings
+导出布局…	Export layout…
+将此窗口并入…	Merge this window into…
+尚无设置变更记录。	No settings changes yet.
+尚未声明此替代关系	Replacement was not declared
+尚未检查	Not checked
+尚未设置壁纸	No wallpaper selected
+尚未选择有效的提供方。请安装、授权并选择压缩插件。	No available provider selected. Install, grant and choose an archive plugin.
+展开侧边栏	Expand sidebar
+展开颜色可调整不透明度；背景支持透明玻璃。随时可以恢复为主题颜色。	Expand a color to adjust opacity. Backgrounds also support glass. Restore the theme color at any time.
+工作台方案	Workbench profiles
+工作台方案已导出	Workbench profile exported
+左栏	Left pane
+已从收藏移除	Removed from Favorites
+已从根目录查找；可切换类型、清空名称搜索，或刷新重新查找。	Searched from the root. Try another type, clear the name search, or refresh.
+已保存的方案	Saved profiles
+已停止	Stopped
+已删除 {count} 条历史记录	Deleted {count} history records
+已启用	Enabled
+已启用 · 使用系统菜单	Enabled · system menus
+已启用 · 前往外观选择材质	Enabled · choose in Appearance
+已复制到剪贴板	Copied to clipboard
+已完成	Completed
+已导入，审阅后方可启用	Imported. Review each action before enabling it.
+已应用	Applied
+已恢复	Restored
+已打开	Open
+已撤回	Undone
+已撤销	Undone
+已替代	Replaces
+已用	Used
+已用于 ZIP	Used for ZIP
+已禁用	Disabled
+已禁用 · 使用应用菜单	Disabled · app menus
+已禁用 · 已保留外观参数	Disabled · preferences preserved
+已选	Selected
+已选中，点击移除	Selected, activate to remove
+应用	Apply
+应用此精确替代	Apply this exact override
+废纸篓	Trash
+弹出	Eject
+弹出磁盘	Eject volume
+弹出磁盘？	Eject volume?
+强制弹出	Force eject
+强制弹出磁盘？	Force eject disk?
+强调	Accent
+归档.zip	Archive.zip
+当前位置没有可显示的文件	No files to show in this location
+当前使用默认侧栏	Using the default sidebar
+当前侧栏：	Current sidebar:
+当前快捷键	Current shortcuts
+当前目录中显示的项目	Visible items in this directory
+当前筛选范围内	matching the current filters
+当前选区	Selected items
+当前配色	Current palette
+当前配色有未保存的更改	Current colors have unsaved changes
+当前默认	Current default
+快速前往	Quick jump
+快速前往…	Quick jump…
+总大小	Total size
+恢复上一版本	Restore previous version
+恢复内置工作台	Restore built-in workbench
+恢复布局默认	Reset layout defaults
+恢复此项默认快捷键	Restore this shortcut
+恢复磁盘…	Recover disk…
+恢复默认	Reset to default
+恢复默认列与宽度	Reset columns and widths
+恢复默认工具栏	Reset toolbar
+恢复默认快捷键	Restore defaults
+想调整什么？	What would you like to change?
+所有标签…	All tags…
+所选内容含挂载卷或特殊文件，无法在这里永久删除。	The selection includes a mounted volume or special file that cannot be permanently deleted here.
+所选内容超过 100,000 项或 128 层，请分批选择。	The selection exceeds 100,000 items or 128 levels. Select a smaller group.
+所选区有不可用或已变化的引用，请查看标记区中的原因，移出后可继续。	Some selected references are unavailable or changed. Open the marked tray for details and remove them to continue.
+所选项目已发生变化，请刷新后重试。	The selected items have changed. Refresh and try again.
+打开完整磁盘访问设置	Open Full Disk Access settings
+打开完整预览	Open full preview
+打开数据预览	Open data preview
+打开方式	Open with
+打开终端时会预览脚本，并由你确认执行。	Review and confirm the script when opening a terminal.
+打开过的文件和文件夹会显示在这里	Files and folders you open will appear here
+执行前确认	Confirm before running
+扩展动作已启动	Extension action started
+扩展动作已完成	Extension action completed
+扩展配置已导出	Extension configuration exported
+按下新快捷键…	Press a shortcut…
+按声明授权：所选文件读取；压缩插件只读取本次确认的输入树并写入受控归档。不能访问其他路径、网络、命令或凭据。授权可随时撤回。	Grant declared permissions: selected-file read, or the reviewed archive input and controlled output. No other paths, network, shell or credentials. Revoke access at any time.
+授权并启用	Grant & enable
+排队中	Queued
+提供方尚未获授权	Provider requires permission
+提供方已停用	Provider is disabled
+提示将在 3 秒后关闭	Notification closes after 3 seconds
+插件内容已变更，请重新审阅	Package changed; review again
+插件工作台	Plugin workbench
+插件已安装并启用	Plugin installed and enabled.
+插件已安装并启用。	Plugin installed and enabled.
+插件配置已导出	Plugin configuration exported
+搜索名称或路径	Search names or paths
+搜索字体名称	Search font names
+搜索文件夹、标签与最近位置	Search folders, tags and recent locations
+撤回…	Undo…
+撤销文件操作	Undo file operation
+操作类型	Operation
+收藏 / 取消收藏	Toggle favorite
+收藏 · 最近使用	Favorites · Recent
+收藏当前目录	Add current folder to Favorites
+收藏目录	Favorites
+收起侧边栏	Collapse sidebar
+收起字体	Close font list
+收起来源	Hide sources
+数据预览	Data preview
+数据预览器	Data preview provider
+文件与文件夹 · 清晰阅读 Aa 0123	Files and folders · Read comfortably Aa 0123
+文件与文件夹权限	Files and Folders
+文件与文件夹设置	Files and Folders settings
+文件列表	Files
+文件名已存在	File name already exists
+文件操作正在进行，请完成后再撤销。	Wait for the current file operation to finish before undoing.
+文件本身不会删除。历史记录删除后无法恢复，也无法再通过这些记录撤销操作。	Your files are kept. Deleted history cannot be restored or used to undo these operations.
+文件标签…	File tags…
+文件标签页	File tabs
+文件状态已变化，请重新选择	Files changed. Select them again.
+文本编辑、方向键、Escape 和视图缩放保持各自的系统操作。	Text editing, arrow keys, Escape and view zoom keep their contextual controls.
+新建	Create
+新建子文件夹	New subfolder
+新建文件.txt	New file.txt
+新建暂存区	New file tray
+新建标签（双击新建窗口）	New tab (double-click for a new window)
+方案名称	Profile name
+无	None
+无法完整检查所选内容，请先检查文件夹访问权限。	Cannot inspect all selected contents. Check folder access first.
+无法将所选项目移到废纸篓，请检查文件状态。	Could not move the selected items to Trash. Check their availability.
+无法应用本次审阅。插件状态可能已改变，请关闭并重新审阅。	Could not apply this review. Plugin state may have changed. Close and review again.
+无法撤销：	Undo unavailable:
+无法计算大小	Could not calculate size
+无需文件内容读取权限	No file-content access required
+时间	Time
+显示	Show
+显示分组	Show group
+显示目标	Show destination
+暂存区	File trays
+暂存区新名称	New tray name
+暂无可用驱动器	No drives available
+暂无自定义标签	No custom tags yet
+暂时不可用	Unavailable
+更多配色	More palettes
+更新即将安装，请稍候	An update is about to install. Please wait.
+替代准确贡献	Replace contribution
+替代贡献不兼容	Replacement is incompatible
+最近 · 待确认	Recent · verify
+最近使用已清空	Recent items cleared
+最近的文件操作无法撤销	The latest file operation cannot be undone
+最近目标	Recent
+最近目标随操作历史保留；常用目录可加入收藏。	Recent destinations follow history retention; favorite folders stay saved.
+未启用 · 调整仅保存到这套布局，在插件页启用后生效	Disabled · Changes are saved to this layout. Enable it in Plugins to apply.
+未安装（将安装）	Not installed (will install)
+未找到插件运行助手，请安装完整应用包；文件浏览不受影响。	Plugin helper missing. Install the complete app package. File browsing is unaffected.
+未设置	Unassigned
+未设置来源	No source set
+未连接外置磁盘	No external drives connected
+本批同名项目的处理	Name conflicts in this batch
+本窗口的插件任务与结果	This window’s plugin tasks & results
+材质提供方冲突，请先停用已启用的同类插件。	Material provider conflict. Disable the enabled plugin for this source first.
+来源	From
+查找完成	Search complete
+查看来源	Show sources
+查看简介	Get info
+查看详情	View details
+标签与窗口	Tabs and windows
+标签已更新：	Tags updated:
+标签读取失败，请重新展开重试	Could not load tags. Reopen to retry.
+检查此路径	Check path
+正在使用 · 调整会自动保存	In use · Changes save automatically
+正在保存设置，请稍后重试	Settings are saving. Try again shortly.
+正在停止 · 等待读写与清理结束	Stopping · waiting for I/O and cleanup
+正在停止任务，完成后退出…	Stopping tasks, then quitting…
+正在准备计划	Preparing your plan
+正在压缩	Compressing
+正在取消…	Cancelling…
+正在启动	Starting
+正在复制	Copying
+正在撤销，可在任务列表查看进度	Undo started. View progress in Tasks.
+正在查找	Searching
+正在查询…	Searching…
+正在核对引用…	Checking references…
+正在检查…	Checking…
+正在检查所选项目及文件夹内容…	Inspecting the selected items and folder contents…
+正在检查目标位置…	Checking destination…
+正在清理	Cleaning up
+正在精确计算…	Calculating exact size…
+正在精确计算文件夹大小	Calculating exact folder size
+正在解压	Extracting
+正在读取常用位置…	Loading destinations…
+正在读取收藏与最近位置…	Loading favorites and recent locations…
+正在读取最近使用…	Loading recent items…
+正在读取标签…	Loading tags…
+正在读取磁盘…	Loading drives…
+正在读取记录…	Reading history…
+此历史记录没有目录身份。请核对路径；本次确认将使用当前位置的文件夹。	This history entry has no folder identity. Verify the path; confirming uses the folder currently at this location.
+此操作无法撤销	This operation cannot be undone
+此磁盘不能安全弹出，请取消并刷新存储列表。	This volume cannot be safely ejected. Cancel and refresh Storage.
+此类型下没有匹配项	No matches for this type
+此记录已在撤销中	This operation is already being undone.
+永久删除	Delete permanently
+永久删除…	Delete permanently…
+永久删除？	Delete permanently?
+没有匹配的字体	No matching fonts
+没有匹配的已知目录或标签。试试名称或上级路径；这里不会搜索整块磁盘。	No known folder or tab matches. Try its name or parent path; this search does not scan the disk.
+没有匹配的已知目录，可输入路径或选择其他位置。	No known folder matches. Enter a path or browse.
+没有可撤销的文件操作	No file operation to undo
+没有权限在这个文件夹中创建项目，请检查文件夹访问权限。	You do not have permission to create an item here. Check folder access.
+没有权限将所选项目移到废纸篓。	You do not have permission to move the selected items to Trash.
+没有权限重命名这个项目，请检查文件夹访问权限。	You do not have permission to rename this item. Check folder access.
+没有符合筛选条件的操作	No operations match these filters
+没有进行中的任务	No active tasks
+添加动作	Add action
+添加启动脚本	Add startup script
+添加当前目录	Add current folder
+添加文件夹…	Add folder…
+添加时间	Added
+添加行	Add row
+清空搜索	Clear search
+清空暂存区	Clear tray
+清空最近使用	Clear recents
+清空此区的引用？原文件会保留。	Clear this tray? Originals are kept.
+清除筛选	Clear filters
+清除类型筛选	Clear type filter
+点击快捷键后按下新的组合键，Escape 取消。	Click a shortcut and press a new combination. Escape cancels.
+点击添加	Activate to add
+点击配色应用整套颜色；之后仍可单独调整细节。	Select a palette to apply all its colors, then adjust individual details.
+用于 ZIP 压缩	Use for ZIP
+用户首页	Home dashboard
+由	Provided by
+界面字体	Interface font
+目录名或绝对路径	Folder name or absolute path
+目标位置已有同名项目	The destination contains an item with the same name
+目标文件夹	Destination
+目标文件夹已发生变化，请关闭窗口并重新选择。	The destination folder has changed. Close this dialog and select it again.
+目标：	To:
+确认	Confirm
+确认当前 Windows 帐户有权访问此文件夹。	Check that the current Windows account can access this folder.
+确认执行扩展动作	Review extension action
+磁盘尚未响应。任务会保留到实际停止，请勿直接拔盘。	The disk has not responded. The task stays here until it stops. Do not unplug it yet.
+磁盘已弹出	Volume ejected
+磁盘挂载信息已变化，请取消并刷新存储列表后重试。	The mounted volume changed. Cancel, refresh Storage, and try again.
+禁用	Disable
+禁用所选并撤回授权	Disable selected & revoke
+种配色	palettes
+积木不可用，已恢复保存的配色或内置布局：	Unavailable blocks; restored saved colors or built-in layout:
+移出暂存区	Remove reference
+移到新窗口	Move to new window
+移到窗口…	Move to window…
+移动	Move
+移动到…	Move to…
+移动到右栏	Move to right pane
+移动到左栏	Move to left pane
+移动到此处	Move here
+移除壁纸	Remove wallpaper
+移除所选记录	Remove selected
+移除记录会保留原文件。	Removing records keeps the original files.
+移除选项	Remove option
+筛选	Filter
+筛选插件结果	Filter plugin results
+筛选最近、收藏与已打开目录；支持 ~/ 路径	Filters recent, favorite and open folders; supports ~/ paths
+管理侧栏插件	Manage sidebar plugins
+管理插件与方案	Manage plugins & profiles
+管理标签…	Manage tags…
+管理语言插件	Manage language plugins
+系统原生材质	System native material
+系统字体	System font
+细调 15 个工作台颜色 · 当前跟随主题	Fine-tune 15 workbench colors · Following theme
+结果	Result
+结果已复制	Results copied
+结果较多，继续输入名称或路径以缩小范围。	More results are available; type a name or path to narrow the list.
+编辑 AI 提供商	Edit AI provider
+编辑启动脚本	Edit startup script
+编辑扩展动作	Edit extension action
+缩窄列	Narrow column
+缺失的官方插件将安装并启用；已有包不自动更新。	Missing official plugins will be installed and enabled; existing packages will not update automatically.
+缺少目标插件	Target plugin is missing
+缺少目标贡献	Target contribution is missing
+网址模板	URL template
+背景	Background
+脚本列表已更改，请重新选择文件。	The script list changed. Choose the file again.
+脚本命令	Script command
+自定义	Custom
+自定义强调色	Custom accent
+自选应用仅打开目录；启动命令需要受支持的终端。	Custom applications open folders only; startup commands require a supported terminal.
+菜单名称	Menu label
+菜单插件	Menu plugins
+表面材质插件	Surface material plugins
+解压时的同名文件处理	Name conflicts during extraction
+解除替代：	Remove override:
+解除此替代	Remove this override
+计算 SHA-256	Calculate SHA-256
+设为默认预览器	Set as default
+设置变更和备份保存在此 profile 中，不受文件历史保留天数影响。	Settings changes and backups stay in this profile, independently of file history retention.
+设置已更新，备份已保存，可在设置记录中撤回。	Settings updated and backed up. Undo is available in settings history.
+设置记录	Settings history
+设置记录与回退	Settings history and undo
+访问权限	File access
+该收藏目录当前不可达，请检查磁盘或连接。	This favorite location is unavailable. Check the disk or connection.
+该标签已关闭，请重新搜索。	That tab has closed. Search again.
+该窗口已关闭。	That window has closed.
+语言插件	Language plugins
+请先保存并关闭此磁盘上的文件。弹出后，此磁盘及其上的其他卷可能暂时不可用，重新连接后可再次访问。	Save and close files on this disk first. Ejecting may disconnect this volume and other volumes on the same disk until you reconnect it.
+请先安装并授权 SHA-256 功能插件	Install and grant the SHA-256 plugin first
+请先完成其他窗口中的设置编辑。	Finish editing settings in the other window first.
+请先等待任务结束，再重置设置。	Wait for active tasks to finish before resetting preferences.
+请先选择压缩插件，再重新审阅压缩操作。	Select an archive plugin, then review the compression again.
+请在本地目标目录打开暂存区	Open trays from a local destination folder
+请打开包含文件的本地目录，或选择需要整理的项目。	Open a local directory with files or select items to organize.
+请描述要调整的软件设置。	Describe the application settings to change.
+请核对以下影响。取消将保留当前状态。	Review the following changes. Cancel keeps the current state.
+请检查完整命令与目标。保存即表示已审阅此动作。	Check the complete command and destination. Saving marks this action as reviewed.
+请输入有效名称，不能留空或包含路径分隔符。	Enter a valid name without path separators.
+请选择已知目录，或输入绝对路径	Choose a known folder or enter an absolute path
+请重新打开压缩窗口并选择有效的压缩提供方。	Open compression again and choose an available archive provider.
+读取归档输入并写入受控暂存输出 · 启用前需授权	Read archive input and write controlled staging output · Permission required before enabling
+读取所选文件 · 启用前需授权	Selected file access · Permission required before enabling
+调整列的显示与顺序。在文件表头拖动分隔线，列宽会自动记住。	Choose and reorder columns. Drag a header divider to resize; widths are saved automatically.
+调色盘 · 左右调整浓淡，上下调整明暗	Color palette · Left/right saturation, up/down brightness
+贡献已被其他替代关系覆盖	Contribution is already replaced
+超过 5,000 项，请核对来源和目标后确认。	More than 5,000 items. Review sources and destination before confirming.
+跟随主题	Use theme
+路径已复制	Path copied
+软件设置	App settings
+较早	Earlier
+输入主机地址可选择共享；认证由 macOS 处理，连接后在这里浏览文件。	Enter a server to choose shares. macOS handles authentication; browse connected files here.
+近 30 天	Last 30 days
+近 7 天	Last 7 days
+近 90 天	Last 90 days
+返回文件	Back to files
+还没有暂存区	No file trays yet
+还没有自定义侧栏布局，选择 JSON 文件即可安装。	No custom sidebar layouts yet. Install one from a JSON file.
+这个项目已发生变化，请关闭窗口并重新选择。	This item has changed. Close this dialog and select it again.
+这些项目将直接永久删除，不会移到废纸篓，无法撤销。	These items will be permanently deleted, bypassing Trash. This cannot be undone.
+这里显示你的实际按键配置。文件快捷键在文件区生效，文本输入框使用自己的编辑快捷键。	These are your current bindings. File shortcuts apply in the file area; text inputs retain their editing shortcuts.
+这里显示当前进程的读取能力；系统设置中的开关由 macOS 管理。返回 Aether 后会自动复查。	This shows what the current process can read. macOS manages the permission switch; Aether checks again when you return.
+连接 U 盘或外置硬盘后，点击刷新。	Connect a USB drive or external disk, then refresh.
+退出 Aether Explorer	Quit Aether Explorer
+选中	Selected
+选中效果	Selection
+选择	Select
+选择一种颜色，看看整个工作台的变化。	Pick a color and see your workspace change.
+选择全部最近记录	Select all recent records
+选择其他应用…	Choose another application…
+选择压缩插件	Choose archive plugin
+选择壁纸	Choose wallpaper
+选择字体	Choose font
+选择将应用于本次所有同名项目。替换会覆盖已有内容，无法撤销。	Your choice applies to all name conflicts in this operation. Replacing overwrites existing contents and cannot be undone.
+选择应用…	Choose app…
+选择当前目录全部文件	Select all files in this folder
+选择插件	Select plugin
+选择文件夹…	Choose folder…
+部分已删除，剩余项目保留	Partially deleted; remaining items kept
+部分统计	Partial total
+部分输出已变化或不可见，未选中其他文件；可在历史查看原位置。	Some outputs changed or are hidden. Check history for their recorded locations.
+配色	Palette
+重命名暂存区	Rename tray
+重新检查	Check again
+重新检查访问	Check access again
+重置全部偏好设置…	Reset all preferences…
+重置全部偏好设置？	Reset all preferences?
+重置设置	Reset
+需要访问这个文件夹	Folder access is needed
+项	items
+项已选择	items selected
+项无法读取	unreadable items
+项目已发生变化，请关闭窗口并重新选择。	Items changed. Close this dialog and select them again.
+项需处理	need attention
+项（跨区重复只处理一次）	items (duplicates handled once)
+项，选择一个区后加入；不会复制或移动原件。	items. Choose a tray to add references; originals stay in place.
+颜色标签	Color tags
+首页	Home
+驱动器	Drives
+高级颜色	Advanced colors
+默认应用已更新	Default application updated
+默认应用更改会应用于同一文件类型。	Changing the default app applies to this file type.
+默认预览器 · 恢复内置	Default · Use built-in
+启用所选	Enable selected
+禁用所选	Disable selected
+原生玻璃	Native glass
+壁纸折射	Wallpaper refraction
+优先使用已启用的系统语言；未安装对应语言时使用英文。	Use the enabled system language; fall back to English when its pack is not installed.
+此语言已有插件。请使用其他语言代码；更新已有插件请使用插件安装入口。	A plugin already provides this language. Use another language code, or update the plugin through plugin installation.
+法语	French
+俄语	Russian
+侧栏布局	Sidebar layout
+官方提供	Official
+我的插件	My plugins
+壁纸与背景	Wallpaper & background
+操作指南	Operation guide
+插件	Plugins
+个性化	Personalization
+工作台	Workspace
+系统	System
+界面语言	Interface language
+壁纸路径或 HTTPS 地址	Wallpaper path or HTTPS URL
+色彩氛围	Color atmosphere
+在工作台背景加入柔和的主题色层次	Add soft theme colors to the workspace background
+同时保留	Keep both
+个人收藏	FAVORITES
+设备	DEVICES
+远程访问	REMOTE ACCESS
+主题配色	Theme colors
+传统色	Traditional colors
+传统色撞色	Traditional contrast colors
+配色配置	Saved palettes
+表面材质	Surface material
+文件视图与布局	File views & layout
+列表密度	List density
+基础尺寸	Base dimensions
+文字与语言	Text & language
+文字	Text
+图标与标签	Icons & tags
+边框与效果	Borders & effects
+文件视图缩放	File view zoom
+预览与窗口	Preview & windows
+删除保护	Deletion safeguards
+色相	Hue
+不透明度	Opacity
+拖放	Drag and drop
+跨窗口拖放	Drag between windows
+每次询问	Ask each time
+已关闭	Off
+列表显示列	List columns
+新建标签／窗口	New tab / window
+更多文件操作	More file operations
+工具栏	Toolbar
+当前	Before
+变更后	After
+已停用	Disabled
+未安装	Not installed
+等待审阅	Awaiting review
+不透明	Opaque
+透明玻璃	Glass
+全透明	Clear
+多媒体	Media
+文档与阅读	Documents & reading
+设计与开发	Design & development
+归档与应用	Archives & apps
+文件夹与其他	Folders & other
+文字文档	Text documents
+电子表格	Spreadsheets
+演示文稿	Presentations
+电子书	Ebooks
+设计素材	Design assets
+三维模型	3D models
+源代码	Source code
+字体	Fonts
+数据库	Databases
+磁盘映像	Disk images
+应用与安装包	Apps & installers
+其他文件	Other files

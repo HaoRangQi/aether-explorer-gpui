@@ -168,12 +168,12 @@ pub(super) fn review_details(
                 .before
                 .as_ref()
                 .map(|binding| reference_label(&binding.contribution))
-                .unwrap_or_else(|| tr("无", "None").into()),
+                .unwrap_or_else(|| tr("无", "None")),
             change
                 .after
                 .as_ref()
                 .map(|binding| reference_label(&binding.contribution))
-                .unwrap_or_else(|| tr("无", "None").into())
+                .unwrap_or_else(|| tr("无", "None"))
         ));
     }
     for change in plan.override_changes() {
@@ -185,7 +185,7 @@ pub(super) fn review_details(
                 .after
                 .as_ref()
                 .map(|binding| reference_label(&binding.replacement.contribution))
-                .unwrap_or_else(|| tr("恢复原贡献", "Restore original").into())
+                .unwrap_or_else(|| tr("恢复原贡献", "Restore original"))
         ));
     }
     lines

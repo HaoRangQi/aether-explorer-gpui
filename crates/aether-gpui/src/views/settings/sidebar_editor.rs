@@ -1,5 +1,7 @@
 use super::*;
-use crate::views::chrome::sidebar::CatalogItem;
+use crate::views::chrome::sidebar::{CatalogItem, section_labels};
+use aether_core::plugins::sidebar::SidebarLayout;
+use gpui_kit::base::Scrollbar;
 
 fn toggle<T: PartialEq>(items: &mut Vec<T>, value: T, present: bool) {
     items.retain(|item| *item != value);
@@ -34,7 +36,7 @@ impl Explorer {
             .iter()
             .map(|item| self.plugin_item_editor(id, layout, item, &items, cx))
             .collect::<Vec<_>>();
-        div().min_w_0().flex().flex_col().gap_3()
+        div().min_w_0().w_full().max_w(px(680.)).flex().flex_col().gap_3()
             .child(div().flex().flex_wrap().gap_2().children(sections.iter().map(|candidate| {
                 let chosen = *candidate;
                 let (zh, en) = section_labels(chosen);
@@ -85,6 +87,7 @@ impl Explorer {
                     })).map(|view| crate::ui_test::probe("plugin-add-current", view))))
             .child(div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                 .child(self.t("关闭开关可隐藏入口，随时重新显示。删除文件夹入口不会删除文件。", "Hide entries with the switch and restore them anytime. Removing a folder entry does not delete files.")))
+            .map(|view| crate::ui_test::probe("sidebar-layout-editor", view))
             .into_any_element()
     }
 

@@ -4,9 +4,12 @@ use super::{
 };
 use crate::{
     AppError, AppErrorKind, Result, Settings,
+    language_plugins::{self, LanguagePackage},
     material_plugins::{MaterialPackage, MaterialRegistry},
+    menu_plugins::{MenuPackage, MenuRegistry},
     theme_plugins::{ThemePackage, ThemeRegistry},
 };
+use std::collections::BTreeSet;
 
 /// 仅由可信分发目录构造，代码包的真实字节仍由 runtime 的 prepared 对象持有。
 #[derive(Default)]
@@ -14,6 +17,8 @@ pub struct OfficialPluginCatalog {
     pub sidebar: Vec<PluginPackage>,
     pub themes: Vec<ThemePackage>,
     pub materials: Vec<MaterialPackage>,
+    pub menus: Vec<MenuPackage>,
+    pub languages: Vec<LanguagePackage>,
     pub code: Vec<(aether_plugin_protocol::PluginManifest, String)>,
 }
 
@@ -31,6 +36,25 @@ impl OfficialPluginChange {
         settings: &Settings,
         catalog: &OfficialPluginCatalog,
     ) -> Result<Self> {
+        Self::review_catalog_filtered(code, settings, catalog, None)
+    }
+
+    pub fn review_catalog_selection(
+        code: &CodePluginRegistry,
+        settings: &Settings,
+        catalog: &OfficialPluginCatalog,
+        selected: &BTreeSet<String>,
+    ) -> Result<Self> {
+        Self::review_catalog_filtered(code, settings, catalog, Some(selected))
+    }
+
+    fn review_catalog_filtered(
+        code: &CodePluginRegistry,
+        settings: &Settings,
+        catalog: &OfficialPluginCatalog,
+        selected: Option<&BTreeSet<String>>,
+    ) -> Result<Self> {
+        let includes = |id: &str| selected.is_none_or(|ids| ids.contains(id));
         let mut next = settings.clone();
         let mut installs = Vec::new();
         let occupied = |id: &str| {
@@ -42,7 +66,7 @@ impl OfficialPluginChange {
             )
         };
         let mut sidebar = PluginRegistry::from_settings(settings);
-        for package in &catalog.sidebar {
+        for package in catalog.sidebar.iter().filter(|p| includes(&p.id)) {
             if sidebar.packages.iter().any(|p| p.id == package.id) {
                 if !sidebar.is_bundled(&package.id) {
                     return Err(occupied(&package.id));
@@ -55,9 +79,11 @@ impl OfficialPluginChange {
                 installs.push(package.id.clone());
             }
         }
-        next.set("plugins", serde_json::to_value(sidebar)?)?;
+        if sidebar != PluginRegistry::from_settings(settings) {
+            next.set("plugins", serde_json::to_value(sidebar)?)?;
+        }
         let mut themes = ThemeRegistry::from_settings(settings);
-        for package in &catalog.themes {
+        for package in catalog.themes.iter().filter(|p| includes(&p.id)) {
             if let Some(installed) = themes.packages.iter().find(|p| p.package.id == package.id) {
                 if !installed.bundled {
                     return Err(occupied(&package.id));
@@ -67,9 +93,11 @@ impl OfficialPluginChange {
                 installs.push(package.id.clone());
             }
         }
-        next.set("themePlugins", serde_json::to_value(themes)?)?;
+        if themes != ThemeRegistry::from_settings(settings) {
+            next.set("themePlugins", serde_json::to_value(themes)?)?;
+        }
         let mut materials = MaterialRegistry::from_settings(settings);
-        for package in &catalog.materials {
+        for package in catalog.materials.iter().filter(|p| includes(&p.id)) {
             if let Some(installed) = materials
                 .packages
                 .iter()
@@ -83,10 +111,39 @@ impl OfficialPluginChange {
                 installs.push(package.id.clone());
             }
         }
-        next.set("materialPlugins", serde_json::to_value(materials)?)?;
+        if materials != MaterialRegistry::from_settings(settings) {
+            next.set("materialPlugins", serde_json::to_value(materials)?)?;
+        }
+        let mut menus = MenuRegistry::from_settings(settings);
+        for package in catalog.menus.iter().filter(|p| includes(&p.id)) {
+            if let Some(installed) = menus.packages.iter().find(|p| p.package.id == package.id) {
+                if !installed.bundled {
+                    return Err(occupied(&package.id));
+                }
+            } else {
+                menus.install(package.clone(), true)?;
+                installs.push(package.id.clone());
+            }
+        }
+        if menus != MenuRegistry::from_settings(settings) {
+            next.set("menuPlugins", serde_json::to_value(menus)?)?;
+        }
+        for package in catalog.languages.iter().filter(|p| includes(&p.id)) {
+            if let Some(installed) = language_plugins::options(&next)
+                .iter()
+                .find(|p| language_plugins::plugin_id(p) == package.id)
+            {
+                if installed["bundled"] != true {
+                    return Err(occupied(&package.id));
+                }
+            } else {
+                language_plugins::install(&mut next, package, true)?;
+                installs.push(package.id.clone());
+            }
+        }
         let mut projected = code.clone();
         let mut actions = Vec::new();
-        for (manifest, hash) in &catalog.code {
+        for (manifest, hash) in catalog.code.iter().filter(|(p, _)| includes(&p.id)) {
             if let Some(installed) = projected
                 .installed
                 .iter()
@@ -104,7 +161,7 @@ impl OfficialPluginChange {
                 });
             }
         }
-        let mut plan = Self::review(&projected, &next, true)?;
+        let mut plan = Self::review_filtered(&projected, &next, true, selected)?;
         actions.extend_from_slice(plan.code.actions());
         plan.code = code.plan_change(actions, vec![])?;
         for (id, before, _) in &mut plan.declarative {
@@ -117,14 +174,36 @@ impl OfficialPluginChange {
     }
 
     pub fn review(code: &CodePluginRegistry, settings: &Settings, enabled: bool) -> Result<Self> {
+        Self::review_filtered(code, settings, enabled, None)
+    }
+
+    pub fn review_selection(
+        code: &CodePluginRegistry,
+        settings: &Settings,
+        enabled: bool,
+        selected: &BTreeSet<String>,
+    ) -> Result<Self> {
+        Self::review_filtered(code, settings, enabled, Some(selected))
+    }
+
+    fn review_filtered(
+        code: &CodePluginRegistry,
+        settings: &Settings,
+        enabled: bool,
+        selected: Option<&BTreeSet<String>>,
+    ) -> Result<Self> {
         settings.validate()?;
+        if selected.is_some_and(BTreeSet::is_empty) {
+            return Err(super::invalid("Select at least one plugin"));
+        }
+        let includes = |id: &str, bundled: bool| selected.map_or(bundled, |ids| ids.contains(id));
         let mut next = settings.clone();
         let mut declarative = Vec::new();
         let mut sidebar = PluginRegistry::from_settings(settings);
         let official = sidebar
             .packages
             .iter()
-            .filter(|p| sidebar.is_bundled(&p.id))
+            .filter(|p| includes(&p.id, sidebar.is_bundled(&p.id)))
             .map(|p| p.id.clone())
             .collect::<Vec<_>>();
         if enabled && !official.is_empty() {
@@ -132,7 +211,7 @@ impl OfficialPluginChange {
                 || sidebar
                     .active
                     .as_ref()
-                    .is_some_and(|id| !sidebar.is_bundled(id))
+                    .is_some_and(|id| !official.contains(id))
             {
                 return Err(AppError::new(
                     AppErrorKind::Conflict,
@@ -140,10 +219,11 @@ impl OfficialPluginChange {
                 ));
             }
             sidebar.activate(Some(&official[0]))?;
-        } else if sidebar
-            .active
-            .as_ref()
-            .is_some_and(|id| sidebar.is_bundled(id))
+        } else if !enabled
+            && sidebar
+                .active
+                .as_ref()
+                .is_some_and(|id| official.contains(id))
         {
             sidebar.activate(None)?;
         }
@@ -151,32 +231,73 @@ impl OfficialPluginChange {
         for id in official {
             declarative.push((id.clone(), before.active.as_ref() == Some(&id), enabled));
         }
-        next.set("plugins", serde_json::to_value(sidebar)?)?;
+        if sidebar != PluginRegistry::from_settings(settings) {
+            next.set("plugins", serde_json::to_value(sidebar)?)?;
+        }
         let mut themes = ThemeRegistry::from_settings(settings);
-        for installed in themes.packages.clone().into_iter().filter(|p| p.bundled) {
+        for installed in themes
+            .packages
+            .clone()
+            .into_iter()
+            .filter(|p| includes(&p.package.id, p.bundled))
+        {
             let id = installed.package.id;
             declarative.push((id.clone(), installed.enabled, enabled));
             themes.set_enabled(&id, enabled)?;
         }
-        next.set("themePlugins", serde_json::to_value(themes)?)?;
+        if themes != ThemeRegistry::from_settings(settings) {
+            next.set("themePlugins", serde_json::to_value(themes)?)?;
+        }
         let mut materials = MaterialRegistry::from_settings(settings);
-        for installed in materials.packages.clone().into_iter().filter(|p| p.bundled) {
+        for installed in materials
+            .packages
+            .clone()
+            .into_iter()
+            .filter(|p| includes(&p.package.id, p.bundled))
+        {
             let id = installed.package.id;
             declarative.push((id.clone(), installed.enabled, enabled));
             materials.set_enabled(&id, enabled)?;
         }
-        next.set("materialPlugins", serde_json::to_value(materials)?)?;
+        if materials != MaterialRegistry::from_settings(settings) {
+            next.set("materialPlugins", serde_json::to_value(materials)?)?;
+        }
+        let mut menus = MenuRegistry::from_settings(settings);
+        for installed in menus
+            .packages
+            .clone()
+            .into_iter()
+            .filter(|p| includes(&p.package.id, p.bundled))
+        {
+            let id = installed.package.id;
+            declarative.push((id.clone(), installed.enabled, enabled));
+            menus.set_enabled(&id, enabled)?;
+        }
+        if menus != MenuRegistry::from_settings(settings) {
+            next.set("menuPlugins", serde_json::to_value(menus)?)?;
+        }
+        for installed in language_plugins::options(settings)
+            .iter()
+            .filter(|p| language_plugins::is_plugin(p))
+        {
+            let id = language_plugins::plugin_id(installed);
+            if includes(&id, installed["bundled"] == true) {
+                declarative.push((id.clone(), installed["enabled"] == true, enabled));
+                language_plugins::set_enabled(&mut next, &id, enabled)?;
+            }
+        }
         let mut actions = Vec::new();
         for package in code
             .installed
             .iter()
-            .filter(|p| p.source == PluginSource::Official)
+            .filter(|p| includes(&p.manifest.id, p.source == PluginSource::Official))
         {
             let id = package.manifest.id.clone();
             if enabled
                 && let Some(other) = code.installed.iter().find(|other| {
                     other.manifest.id != id
-                        && (other.enabled || other.source == PluginSource::Official)
+                        && (other.enabled
+                            || includes(&other.manifest.id, other.source == PluginSource::Official))
                         && (package.manifest.conflicts.contains(&other.manifest.id)
                             || other.manifest.conflicts.contains(&id))
                 })
@@ -198,6 +319,17 @@ impl OfficialPluginChange {
                 plugin_id: id,
                 enabled,
             });
+        }
+        if let Some(selected) = selected {
+            for id in selected {
+                if !declarative.iter().any(|(changed, _, _)| changed == id)
+                    && !code.installed.iter().any(|p| &p.manifest.id == id)
+                {
+                    return Err(super::invalid(format!(
+                        "Selected plugin is unavailable: {id}"
+                    )));
+                }
+            }
         }
         Ok(Self {
             code: code.plan_change(actions, vec![])?,

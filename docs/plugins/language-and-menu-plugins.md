@@ -1,0 +1,66 @@
+# 语言与系统菜单插件
+
+中文和英文随应用内置。需要法文或俄文时，在“设置 → 插件 → 官方提供”勾选对应语言，点击“启用所选”，再到“外观 → 文字与语言”选择它。安装只增加可选语言，不改变当前语言；禁用或卸载正在使用的语言会回到英文。未翻译的界面文案回退到英文，文件名和用户输入保持原样。
+
+“系统右键菜单”使用同一安装入口。启用后，文件和空白区右键使用系统菜单；禁用后使用应用菜单。菜单命令与文件操作仍由宿主执行。
+
+## 编写语言包
+
+保存以下内容为 UTF-8 JSON，使用“我的插件 → 安装插件…”导入。完整示例见 [法文](../../plugins/languages/fr.json)和[俄文](../../plugins/languages/ru.json)。
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "example.language.de",
+  "name": "Deutsch",
+  "version": "0.1.0",
+  "contributes": {
+    "language": {
+      "code": "de",
+      "nativeLabel": "Deutsch",
+      "messages": { "设置": "Einstellungen", "取消": "Abbrechen" }
+    }
+  }
+}
+```
+
+消息键使用宿主的中文源文案，可从[英文目录](../../crates/aether-gpui/src/i18n/en.tsv)查找。翻译必须保留源文案中的所有格式占位符，例如 `{name}`、`{0}` 或 `{}`；可以调整命名占位符的顺序。同一个语言代码只能有一个提供包；更新时保持包 ID 和语言代码，增加版本后重新安装。
+
+<spec-entry category="arch" keywords="plugins,language,i18n,settings,compatibility" date="2026-12-07" source="crates/aether-core/src/language_plugins.rs；crates/aether-core/src/settings/languages.rs；crates/aether-gpui/src/i18n/mod.rs">
+
+`LanguagePackage` schema 1 使用 `contributes.language`，只提供翻译数据，不执行代码。包上限 2 MiB，消息数为 1–10000，单条键和值各不超过 16 KiB；值不能为空或包含 NUL。语言代码最长 32 个 ASCII 字母、数字或横线，不能覆盖内置 `zh`、`en`。包 ID 最长 100 字符，名称和本地名称最长 120 UTF-8 字节，版本为三段数字。未知结构字段被拒绝。
+
+安装、启停和翻译数据复用 `Settings.languageOptions`，不建立第二份语言库。插件项记录 `source: plugin`、`pluginId`、`version`、`enabled` 和宿主来源 `bundled`；旧 `source: imported` 语言继续可用。来源由安装入口确认，导入备份不能自封官方。语言选择和插件启用分开；当前语言不可用时，统一设置归一化回到英文。旧语言导入器不能覆盖已经安装的同代码插件。
+
+</spec-entry>
+
+## 编写系统菜单包
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "example.system-menu",
+  "name": "系统菜单",
+  "version": "0.1.0",
+  "contributes": { "contextMenu": { "source": "system" } }
+}
+```
+
+<spec-entry category="arch" keywords="plugins,menu,settings,legacy,conflict" date="2026-12-07" source="crates/aether-core/src/menu_plugins.rs；crates/aether-core/tests/menu_plugins.rs">
+
+`MenuPackage` schema 1 当前仅接受 `source: system`，包上限 16 KiB。`Settings.menuPlugins` 至多保存 16 个包、序列化后至多 256 KiB，一次只能启用一个提供方；同源冲突整次拒绝，需先禁用原提供方。JSON 不提供自定义命令、脚本或文件权限；新增网页、命令和终端入口使用原扩展动作功能。
+
+旧设置 `useSystemContextMenu: true` 在首次读取时映射为已启用的官方包。旧布尔写入仍经 Settings 映射到插件状态，消费者读取有效菜单选择，保留已有设置备份和调用合同。菜单包与其他声明式包沿同一 Settings CAS 保存，底层系统菜单构造与动作分发仍由原宿主持有。
+
+</spec-entry>
+
+## 批量操作和验证
+
+默认没有勾选。“全选”只选择当前分类的包，“启用所选／禁用所选”统一审阅后提交；已安装第三方语言和菜单也参与。取消、冲突或过期保存不改变任何所选或未选状态。官方已安装包可禁用，第三方还可卸载。
+
+```sh
+cargo test -p aether-core --locked --test language_plugins --test menu_plugins --test official_plugins
+cargo test -p aether-gpui --locked --lib i18n
+```
+
+真实窗口验收使用 `localization`、`localization-reload`、`native-menus` 和 `plugin-bulk`，覆盖安装、四种语言的文件冲突弹窗、禁用回退、独立重启及原生菜单消费者。

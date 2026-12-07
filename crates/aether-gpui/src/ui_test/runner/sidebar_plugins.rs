@@ -27,14 +27,26 @@ fn projected(
     })
 }
 
-fn press(handle: AnyWindowHandle, id: impl Into<ElementId>, cx: &mut AsyncApp) -> Result<()> {
-    let id = id.into();
-    category_settings::reveal_setting(handle, 8, id.clone(), cx)?;
+fn press(handle: AnyWindowHandle, id: impl Into<String>, cx: &mut AsyncApp) -> Result<()> {
+    let id: String = id.into();
+    let section = if id.starts_with("plugin-group")
+        || id.starts_with("plugin-add")
+        || id.starts_with("sidebar-layout-select:")
+        || id == "plugin-export"
+        || id == "plugin-reset"
+    {
+        0
+    } else {
+        8
+    };
+    click(handle, ("settings-section", section), cx)?;
+    category_settings::reveal_setting(handle, section, id.clone(), cx)?;
     click(handle, id, cx)
 }
 
 fn press_item(handle: AnyWindowHandle, id: String, cx: &mut AsyncApp) -> Result<()> {
-    category_settings::reveal_setting(handle, 8, "plugin-items-scroll", cx)?;
+    click(handle, ("settings-section", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 0, "plugin-items-scroll", cx)?;
     for _ in 0..5 {
         let viewport = bounds(handle, "plugin-items-scroll")?;
         let item = bounds(handle, id.clone())?;
@@ -166,6 +178,17 @@ pub(super) async fn run(
         "package item order did not apply"
     );
     completed.push("independent-json-package-installs-and-activates-in-one-step");
+    ensure!(
+        !super::plugin_rows::present(handle, "plugin-items-scroll", cx)?,
+        "sidebar editor still lives in Plugins"
+    );
+    click(handle, ("settings-section", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-card-sidebar", cx)?;
+    ensure!(
+        bounds(handle, "sidebar-layout-editor")?.size.width <= px(681.),
+        "sidebar editor stretched across the settings page"
+    );
+    completed.push("sidebar-layout-editor-belongs-to-appearance-and-keeps-a-readable-width");
 
     press_item(handle, "plugin-item-up:downloads".into(), cx)?;
     press_item(handle, "plugin-item-visible:sidebar-home".into(), cx)?;
@@ -379,7 +402,6 @@ async fn lifecycle(
         "uninstall lost saved configuration"
     );
     install(handle, entity, path, cx).await?;
-    press(handle, format!("plugin-enable:{ID}"), cx)?;
     ensure!(
         registry(handle, entity, cx)?.active_layout() == Some(&configured),
         "reinstall failed to restore user configuration"
@@ -428,7 +450,7 @@ async fn selection(
     polish::frames(handle, cx, 24).await?;
     polish::capture(handle, "sidebar-plugin-official", cx)?;
     press(handle, "plugin-category:mine", cx)?;
-    press(handle, format!("plugin-select:{ID}"), cx)?;
+    press(handle, format!("sidebar-layout-select:{ID}"), cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this
             .plugin_editor
@@ -438,7 +460,7 @@ async fn selection(
             && registry(handle, entity, cx)?.active.as_deref() == Some(OFFICIAL),
         "selecting a configuration silently changed the active provider"
     );
-    category_settings::reveal_setting(handle, 8, "plugin-items-scroll", cx)?;
+    category_settings::reveal_setting(handle, 0, "plugin-items-scroll", cx)?;
     ensure!(
         bounds(handle, "plugin-item:downloads")?.top()
             < bounds(handle, "plugin-item:sidebar-home")?.top(),
@@ -471,14 +493,17 @@ async fn layouts(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    category_settings::reveal_setting(handle, 8, "settings-heading", cx)?;
+    workbench_layout(handle, "workbench-form-light-1200", cx).await?;
+    click(handle, ("settings-section", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-card-sidebar", cx)?;
     polish::move_pointer(handle, point(px(16.), px(16.)), cx)?;
     polish::frames(handle, cx, 24).await?;
     polish::capture(handle, "sidebar-plugin-editor-light", cx)?;
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
     entity.update(cx, |this, cx| this.set_setting("mode", "dark".into(), cx));
+    workbench_layout(handle, "workbench-form-dark-900", cx).await?;
     press(handle, "plugin-group:devices", cx)?;
-    category_settings::reveal_setting(handle, 8, "plugin-items-scroll", cx)?;
+    category_settings::reveal_setting(handle, 0, "plugin-items-scroll", cx)?;
     let before = bounds(handle, "plugin-item:custom:folder-00")?;
     ensure!(
         before.size.height >= px(43.)
@@ -500,9 +525,75 @@ async fn layouts(
         bounds(handle, "plugin-item:custom:folder-00")?.top() < before.top(),
         "wheel did not scroll the nested list"
     );
-    category_settings::reveal_setting(handle, 8, "settings-heading", cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-card-sidebar", cx)?;
     polish::capture(handle, "sidebar-plugin-editor-dark", cx)?;
     completed.push("light-1200-and-dark-900-layouts-keep-26-item-editor-bounded-and-scrollable");
+    completed
+        .push("workbench-name-is-labeled-aligned-with-save-and-separated-from-secondary-actions");
+    Ok(())
+}
+
+async fn workbench_layout(handle: AnyWindowHandle, capture: &str, cx: &mut AsyncApp) -> Result<()> {
+    click(handle, ("settings-section", 8usize), cx)?;
+    polish::frames(handle, cx, 24).await?;
+    category_settings::reveal_setting(handle, 8, "workbench-profiles", cx)?;
+    let input = bounds(handle, "workbench-name")?;
+    let save = bounds(handle, "workbench-save")?;
+    let label = bounds(handle, "workbench-name-label")?;
+    let import = bounds(handle, "workbench-import")?;
+    ensure!(
+        (input.size.height - px(48.)).abs() <= px(1.)
+            && input.size.width >= px(220.)
+            && (input.center().y - save.center().y).abs() <= px(1.)
+            && input.right() <= save.left()
+            && label.bottom() <= input.top()
+            && import.top() >= input.bottom(),
+        "workbench form is cramped or misaligned: {input:?} / {save:?}"
+    );
+    category_settings::reveal_setting(handle, 8, "workbench-profiles", cx)?;
+    polish::frames(handle, cx, 24).await?;
+    let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
+    ensure!(
+        bounds(handle, "workbench-name-label")?.top() >= px(0.)
+            && bounds(handle, "workbench-import")?.bottom() <= viewport.height,
+        "workbench form is not fully visible after scrolling"
+    );
+    polish::capture(handle, capture, cx)
+}
+
+pub(super) async fn settings_details(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    click(handle, "settings", cx)?;
+    click(handle, ("settings-section", 0usize), cx)?;
+    for (mode, index, width, height) in
+        [("light", 1usize, 1200., 800.), ("dark", 2usize, 900., 600.)]
+    {
+        handle.update(cx, |_, window, _| {
+            window.resize(size(px(width), px(height)))
+        })?;
+        category_settings::reveal_setting(handle, 0, ("appearance-mode", index), cx)?;
+        click(handle, ("appearance-mode", index), cx)?;
+        saved(handle, entity, cx).await?;
+        category_settings::reveal_setting(handle, 0, "settings-font-choose", cx)?;
+        click(handle, "settings-font-choose", cx)?;
+        category_settings::reveal_setting(handle, 0, "settings-font-search", cx)?;
+        click(handle, "settings-font-search", cx)?;
+        text(handle, "Helvetica", cx)?;
+        polish::frames(handle, cx, 24).await?;
+        polish::capture(handle, &format!("font-search-{mode}-{width:.0}"), cx)?;
+        category_settings::reveal_setting(handle, 0, "settings-font-choose", cx)?;
+        click(handle, "settings-font-choose", cx)?;
+        click(handle, ("settings-section", 8usize), cx)?;
+        press(handle, "plugin-category:mine", cx)?;
+        workbench_layout(handle, &format!("workbench-details-{mode}-{width:.0}"), cx).await?;
+        click(handle, ("settings-section", 0usize), cx)?;
+        polish::frames(handle, cx, 24).await?;
+    }
+    completed.push("font-search-and-workbench-form-visible-in-light-wide-and-dark-narrow-window");
     Ok(())
 }
 

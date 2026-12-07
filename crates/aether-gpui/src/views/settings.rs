@@ -22,6 +22,8 @@ mod palettes;
 mod presentation;
 mod scripts;
 mod shortcuts;
+mod sidebar;
+mod sidebar_editor;
 mod text_edit;
 pub(crate) use text_edit::PreferenceEdit;
 mod theme_preview;

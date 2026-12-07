@@ -41,6 +41,18 @@ pub(super) async fn run(
             "code-install:example.checksum",
             "code-uninstall:example.checksum",
         ),
+        (
+            "menu-install:official.system-context-menu",
+            "menu-uninstall:official.system-context-menu",
+        ),
+        (
+            "language-install:official.language-fr",
+            "language-uninstall:official.language-fr",
+        ),
+        (
+            "language-install:official.language-ru",
+            "language-uninstall:official.language-ru",
+        ),
     ] {
         press(handle, install, cx)?;
         idle(handle, entity, cx).await?;
@@ -56,7 +68,8 @@ pub(super) async fn run(
         "installed plugins must enable immediately"
     );
     completed.push("installing-any-official-kind-enables-it-in-the-same-flow");
-    press(handle, "plugins-official-disable-all", cx)?;
+    press(handle, "plugins-select-all", cx)?;
+    press(handle, "plugins-disable-selected", cx)?;
     wait(handle, entity, cx, "bulk disable review", |this| {
         this.dialog == Some(Dialog::PluginReview) && !this.plugin_workbench.busy
     })
@@ -67,7 +80,7 @@ pub(super) async fn run(
         official_enabled(handle, entity, cx)?,
         "cancelling bulk review changed plugins"
     );
-    press(handle, "plugins-official-disable-all", cx)?;
+    press(handle, "plugins-disable-selected", cx)?;
     idle(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
@@ -86,6 +99,11 @@ pub(super) async fn run(
                     .packages
                     .iter()
                     .all(|p| !p.enabled)
+                && !aether_core::menu_plugins::MenuRegistry::from_settings(&this.settings)
+                    .uses_system_menu()
+                && aether_core::language_plugins::options(&this.settings)
+                    .iter()
+                    .all(|p| p["enabled"] == false)
                 && this
                     .plugin_workbench
                     .registry
@@ -93,11 +111,11 @@ pub(super) async fn run(
                     .iter()
                     .all(|p| !p.enabled && p.granted.is_empty())
         })?,
-        "bulk disable failed to revoke all four official kinds"
+        "bulk disable failed to revoke all six official kinds"
     );
     completed
-        .push("one-bulk-review-can-cancel-or-disable-all-four-kinds-and-revoke-code-permissions");
-    press(handle, "plugins-official-enable-all", cx)?;
+        .push("one-bulk-review-can-cancel-or-disable-all-six-kinds-and-revoke-code-permissions");
+    press(handle, "plugins-enable-selected", cx)?;
     idle(handle, entity, cx).await?;
     ensure!(
         official_enabled(handle, entity, cx)?,
@@ -125,11 +143,44 @@ pub(super) async fn run(
     })
     .await?;
     settings_controls::saved(handle, entity, cx).await?;
+    press(handle, "plugin-check:example.row-layout", cx)?;
+    press(handle, "plugins-disable-selected", cx)?;
+    idle(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            aether_core::plugins::PluginRegistry::from_settings(&this.settings)
+                .active
+                .is_none()
+                && aether_core::language_plugins::options(&this.settings)
+                    .iter()
+                    .all(|p| p["enabled"] == true)
+                && this
+                    .plugin_workbench
+                    .registry
+                    .installed
+                    .iter()
+                    .all(|p| p.enabled)
+        })?,
+        "disabling selected third-party layout touched unselected plugins"
+    );
+    press(handle, "plugins-enable-selected", cx)?;
+    idle(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            aether_core::plugins::PluginRegistry::from_settings(&this.settings)
+                .active
+                .as_deref()
+                == Some("example.row-layout")
+        })?,
+        "selected third-party layout was not enabled"
+    );
+    completed.push("third-party-selection-bulk-disable-enable-preserves-unselected-packages");
     press(handle, "plugin-uninstall:example.row-layout", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     ensure!(!present(handle, "plugin-row:example.row-layout", cx)?);
     completed.push("third-party-plugin-still-installs-and-uninstalls-through-shared-row");
     press(handle, "plugin-category:official", cx)?;
+    press(handle, "plugins-select-all", cx)?;
     for (width, height, mode) in [(1200., 800., "light"), (900., 650., "dark")] {
         handle.update(cx, |_, window, cx| {
             window.resize(size(px(width), px(height)));
@@ -140,6 +191,9 @@ pub(super) async fn run(
             "aether.sidebar-customizer",
             "official.chinese-colors",
             "official.native-glass",
+            "official.system-context-menu",
+            "official.language-fr",
+            "official.language-ru",
             "example.checksum",
         ] {
             let key = format!("plugin-row:{id}");
@@ -162,11 +216,11 @@ pub(super) async fn run(
             );
         }
         polish::capture(handle, &format!("plugin-rows-{mode}-{width}"), cx)?;
-        category_settings::reveal_setting(handle, 8, "plugins-official-enable-all", cx)?;
+        category_settings::reveal_setting(handle, 8, "plugins-enable-selected", cx)?;
         polish::capture(handle, &format!("official-bulk-actions-{mode}-{width}"), cx)?;
     }
     completed.push("shared-horizontal-plugin-rows-fit-wide-and-narrow-light-and-dark");
-    press(handle, "plugins-official-enable-all", cx)?;
+    press(handle, "plugins-enable-selected", cx)?;
     idle(handle, entity, cx).await?;
     ensure!(official_enabled(handle, entity, cx)?);
     Ok(())
@@ -191,8 +245,43 @@ pub(super) async fn first_run(
         )
     })?;
     ensure!(before.1.installed.is_empty());
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .plugin_editor
+            .checked
+            .is_empty())?,
+        "plugins are selected by default"
+    );
+    press(handle, "plugins-enable-selected", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.dialog.is_none())?,
+        "empty selection opened a bulk review"
+    );
+    press(handle, "plugin-check:official.language-fr", cx)?;
+    press(handle, "plugins-enable-selected", cx)?;
+    idle(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.plugin_workbench.registry.installed.is_empty()
+                && aether_core::language_plugins::options(&this.settings).len() == 1
+                && aether_core::language_plugins::options(&this.settings)[0]["code"] == "fr"
+                && aether_core::theme_plugins::ThemeRegistry::from_settings(&this.settings)
+                    .packages
+                    .is_empty()
+        })?,
+        "choosing only French installed unselected plugins"
+    );
+    completed
+        .push("default-empty-selection-and-language-only-install-leave-other-packages-untouched");
+    press(handle, "plugins-select-all", cx)?;
+    let before = inspect(handle, entity, cx, |this, _, _| {
+        (
+            this.settings.values.clone(),
+            this.plugin_workbench.registry.clone(),
+        )
+    })?;
     polish::capture(handle, "official-first-run-before", cx)?;
-    press(handle, "plugins-official-enable-all", cx)?;
+    press(handle, "plugins-enable-selected", cx)?;
     wait(handle, entity, cx, "first-run install review", |this| {
         this.dialog == Some(Dialog::PluginReview) && !this.plugin_workbench.busy
     })
@@ -204,8 +293,8 @@ pub(super) async fn first_run(
         .values
         == before.0
         && this.plugin_workbench.registry == before.1)?);
-    completed.push("empty-install-enable-all-is-clickable-and-cancel-writes-nothing");
-    press(handle, "plugins-official-enable-all", cx)?;
+    completed.push("selected-install-review-cancel-writes-nothing");
+    press(handle, "plugins-enable-selected", cx)?;
     idle(handle, entity, cx).await?;
     ensure!(
         official_enabled(handle, entity, cx)?,
@@ -220,7 +309,7 @@ pub(super) async fn first_run(
     completed
         .push("one-confirmation-installs-and-enables-entire-official-catalog-with-exact-grants");
     polish::capture(handle, "official-first-run-after", cx)?;
-    press(handle, "plugins-official-disable-all", cx)?;
+    press(handle, "plugins-disable-selected", cx)?;
     idle(handle, entity, cx).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| this
         .plugin_workbench
@@ -229,7 +318,7 @@ pub(super) async fn first_run(
         .iter()
         .all(|p| !p.enabled && p.granted.is_empty()))?);
     completed.push("all-close-revokes-official-code-permissions");
-    press(handle, "plugins-official-enable-all", cx)?;
+    press(handle, "plugins-enable-selected", cx)?;
     idle(handle, entity, cx).await?;
     ensure!(official_enabled(handle, entity, cx)?);
     Ok(())
@@ -257,6 +346,12 @@ fn official_enabled(
                 .packages
                 .iter()
                 .all(|p| p.enabled)
+            && aether_core::menu_plugins::MenuRegistry::from_settings(&this.settings)
+                .uses_system_menu()
+            && aether_core::language_plugins::options(&this.settings).len() == 2
+            && aether_core::language_plugins::options(&this.settings)
+                .iter()
+                .all(|p| p["enabled"] == true)
             && !this.plugin_workbench.registry.installed.is_empty()
             && this
                 .plugin_workbench
@@ -281,7 +376,7 @@ pub(super) async fn reload(
         official_enabled(handle, entity, cx)?,
         "separate process lost bulk plugin states"
     );
-    completed.push("independent-process-restores-all-four-official-plugin-states-and-permissions");
+    completed.push("independent-process-restores-all-six-official-plugin-states-and-permissions");
     Ok(())
 }
 

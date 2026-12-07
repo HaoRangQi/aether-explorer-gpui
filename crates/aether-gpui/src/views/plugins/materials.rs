@@ -86,7 +86,7 @@ impl Explorer {
                         .map(|view| crate::ui_test::probe(probe, view)),
                 );
             }
-            section = section.child(row::plugin_row(
+            section = section.child(self.plugin_row(
                 &package.id,
                 "blur_on",
                 format!("{} · {}", package.name, package.version),
@@ -103,6 +103,7 @@ impl Explorer {
                     )
                 }),
                 actions,
+                cx,
             ));
         }
         if official {
@@ -115,28 +116,37 @@ impl Explorer {
                 }
                 let id = package.id.clone();
                 let install = package.clone();
-                section = section.child(row::plugin_row(
-                    &package.id,
-                    "blur_on",
-                    format!("{} · {}", package.name, package.version),
-                    package.description.clone(),
-                    Some(match package.contributes.material.source {
-                        MaterialSource::Native => self.t("系统原生材质", "System native material"),
-                        MaterialSource::Wallpaper => {
-                            self.t("壁纸折射材质", "Wallpaper refraction material")
-                        }
-                    }),
-                    MaterialButton::new(format!("material-install:{id}"))
-                        .variant(ButtonVariant::Tonal)
-                        .child(self.t("安装", "Install"))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.change_material_plugins(
-                                |registry| registry.install(install.clone(), true),
-                                cx,
-                            )
-                        }))
-                        .map(|view| crate::ui_test::probe(format!("material-install:{id}"), view)),
-                ));
+                section = section.child(
+                    div().id(format!("material-available:{id}")).child(
+                        self.plugin_row(
+                            &package.id,
+                            "blur_on",
+                            format!("{} · {}", package.name, package.version),
+                            package.description.clone(),
+                            Some(match package.contributes.material.source {
+                                MaterialSource::Native => {
+                                    self.t("系统原生材质", "System native material")
+                                }
+                                MaterialSource::Wallpaper => {
+                                    self.t("壁纸折射材质", "Wallpaper refraction material")
+                                }
+                            }),
+                            MaterialButton::new(format!("material-install:{id}"))
+                                .variant(ButtonVariant::Tonal)
+                                .child(self.t("安装", "Install"))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.change_material_plugins(
+                                        |registry| registry.install(install.clone(), true),
+                                        cx,
+                                    )
+                                }))
+                                .map(|view| {
+                                    crate::ui_test::probe(format!("material-install:{id}"), view)
+                                }),
+                            cx,
+                        ),
+                    ),
+                );
             }
         }
         section.into_any_element()

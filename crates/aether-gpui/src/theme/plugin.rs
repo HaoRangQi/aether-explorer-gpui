@@ -90,6 +90,41 @@ fn contrast_scheme(seed: u32, surface_seed: u32, dark: bool) -> Scheme {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn traditional_choices_have_distinct_reading_surfaces_in_both_modes() {
+        let package = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        let choices = package
+            .contributes
+            .palettes
+            .iter()
+            .filter(|p| p.category == aether_core::theme_plugins::ThemeCategory::Traditional)
+            .collect::<Vec<_>>();
+        let mut failures = Vec::new();
+        for dark in [false, true] {
+            for (i, a) in choices.iter().enumerate() {
+                let a_tokens = preview_theme_tokens(a, dark, &Settings::default());
+                for b in choices.iter().skip(i + 1) {
+                    let b_tokens = preview_theme_tokens(b, dark, &Settings::default());
+                    let delta = |a: Rgba, b: Rgba| {
+                        ((a.r - b.r).powi(2) + (a.g - b.g).powi(2) + (a.b - b.b).powi(2)).sqrt()
+                            * 255.
+                    };
+                    if delta(a_tokens.app, b_tokens.app) < 12. {
+                        failures.push(format!(
+                            "{} / {} dark={dark}: surface distance {}",
+                            a.id,
+                            b.id,
+                            delta(a_tokens.app, b_tokens.app)
+                        ));
+                    }
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
 
     #[test]
     fn active_traditional_palette_overrides_saved_surface_and_clearing_restores_it() {
@@ -120,7 +155,7 @@ mod tests {
         for dark in [false, true] {
             assert_eq!(
                 scheme_for_settings(seed(&settings), dark, &settings),
-                palette(0x789262, dark)
+                palette(0x257552, dark)
             );
         }
         registry.clear();

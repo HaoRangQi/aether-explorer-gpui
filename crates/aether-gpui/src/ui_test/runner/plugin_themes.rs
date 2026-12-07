@@ -64,7 +64,7 @@ pub(super) async fn run(
                     .plugin_workbench
                     .available_theme
                     .as_ref()
-                    .is_some_and(|p| p.version == "0.2.0")
+                    .is_some_and(|p| p.version == "0.3.0")
         })?,
         "old installed theme was silently upgraded"
     );
@@ -73,7 +73,7 @@ pub(super) async fn run(
     ensure!(inspect(handle, entity, cx, |this, _, _| {
         let registry = ThemeRegistry::from_settings(&this.settings);
         registry.packages.len() == 1
-            && registry.packages[0].package.version == "0.2.0"
+            && registry.packages[0].package.version == "0.3.0"
             && registry.packages[0].enabled
             && registry.active.is_none()
     })?);
@@ -136,10 +136,10 @@ pub(super) async fn run(
         inspect(handle, entity, cx, |this, _, _| {
             this.seed == 0xC04851
                 && this.settings.string("accentColor") == "#78D7C1"
-                && this.settings.string("colorIcon") == "#2468AC"
+                && this.settings.string("colorIcon").is_empty()
                 && this.settings.bool("showHiddenFiles")
         })?,
-        "theme selection overwrote base accent or unrelated settings"
+        "theme selection did not clear old colors while preserving base accent and unrelated settings"
     );
     click(handle, ("settings-section", 0usize), cx)?;
     theme_menus::reveal_palette(handle, entity, 0, cx).await?;
@@ -175,7 +175,7 @@ pub(super) async fn run(
         );
         polish::capture(handle, &format!("chinese-contrast-{mode}"), cx)?;
     }
-    completed.push("theme-palette-applies-in-light-and-dark-with-user-overrides");
+    completed.push("theme-palette-applies-complete-colors-in-light-and-dark");
     category_settings::reveal_setting(handle, 0, format!("theme-palette:{ID}:zhuqing-ouhe"), cx)?;
     click(handle, format!("theme-palette:{ID}:zhuqing-ouhe"), cx)?;
     theme_menus::saved(handle, entity, cx).await?;
@@ -217,7 +217,7 @@ pub(super) async fn run(
         snapshot.1["colors"]
             .as_object()
             .is_some_and(|colors| colors.len() == 15)
-            && snapshot.1["surfaceSeed"] == "#A7535A"
+            && snapshot.1["surfaceSeed"] == "#D7A3B4"
     );
     category_settings::reveal_setting(handle, 0, ("seed", 1usize), cx)?;
     click(handle, ("seed", 1usize), cx)?;
@@ -229,13 +229,13 @@ pub(super) async fn run(
         inspect(handle, entity, cx, |this, _, _| {
             theme::tokens() == snapshot.0
                 && theme::scheme_for_settings(this.seed, this.dark, &this.settings) == snapshot.2
-                && this.settings.string("surfaceSeed") == "#A7535A"
+                && this.settings.string("surfaceSeed") == "#D7A3B4"
                 && ThemeRegistry::from_settings(&this.settings)
                     .active
                     .is_none()
                 && this.services.store.load_settings().is_ok_and(|settings| {
                     settings.values["customColorPalettes"][0] == snapshot.1
-                        && settings.string("surfaceSeed") == "#A7535A"
+                        && settings.string("surfaceSeed") == "#D7A3B4"
                 })
         })?,
         "saved contrast palette lost its surface seed colors"
@@ -419,15 +419,15 @@ pub(super) async fn reload(
                 && registry.packages[0].enabled
                 && registry.packages[0].bundled
                 && registry.active_palette().is_some_and(|p| {
-                    p.id == "yanzhi-dailan" && p.surface_seed.as_deref() == Some("#425066")
+                    p.id == "yanzhi-dailan" && p.surface_seed.as_deref() == Some("#284877")
                 })
                 && this.settings.string("accentColor") == "#CFB8F4"
-                && this.settings.string("colorIcon") == "#2468AC"
+                && this.settings.string("colorIcon").is_empty()
                 && this.settings.bool("showHiddenFiles")
                 && this.settings.values["customColorPalettes"][0]["colors"]
                     .as_object()
                     .is_some_and(|colors| colors.len() == 15)
-                && this.settings.values["customColorPalettes"][0]["surfaceSeed"] == "#A7535A"
+                && this.settings.values["customColorPalettes"][0]["surfaceSeed"] == "#D7A3B4"
         })?,
         "restart lost theme package, selection or base preferences"
     );

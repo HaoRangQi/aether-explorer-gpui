@@ -1,4 +1,5 @@
 use super::*;
+use gpui_kit::test::TestWindowExt as _;
 
 pub(super) async fn run(
     handle: AnyWindowHandle,
@@ -651,6 +652,17 @@ pub(super) fn move_pointer(
     draw(handle, cx)
 }
 
+pub(super) async fn stability(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    click(handle, ("sidebar-section", 3usize), cx)?;
+    scrolling(handle, entity, root, completed, cx).await
+}
+
 async fn scrolling(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -674,6 +686,7 @@ async fn scrolling(
         )
     })?;
     if let Some(directory) = std::env::var_os("AETHER_UI_POLISH_CAPTURE_DIR") {
+        std::fs::create_dir_all(&directory)?;
         let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
         std::fs::write(
             PathBuf::from(directory).join("scrollbar-bounds.json"),
@@ -703,6 +716,68 @@ async fn scrolling(
         "hovering the scroll region shifted viewport layout"
     );
     completed.push("scrollbar-hover-keeps-sidebar-and-file-geometry-fixed");
+    let viewport = inspect(handle, entity, cx, |this, _, _| {
+        *this.pointer.viewport.borrow()
+    })?;
+    zoom::scroll(
+        handle,
+        viewport.center(),
+        ScrollDelta::Pixels(point(px(0.), px(-30.))),
+        false,
+        cx,
+    )?;
+    frames(handle, cx, 12).await?;
+    for step in 0..12 {
+        zoom::scroll(
+            handle,
+            viewport.center(),
+            ScrollDelta::Pixels(point(px(0.), px(-18.))),
+            false,
+            cx,
+        )?;
+        // 模拟触控板惯性阶段：指针已经离开文件区，滚动状态仍应保持可见。
+        if step >= 6 {
+            move_pointer(handle, point(px(900.), px(20.)), cx)?;
+        }
+        handle.update(cx, |_, window, cx| -> Result<()> {
+            window.render_frame(cx);
+            let image = window.render_to_image()?;
+            let scale = image.width() as f32 / f32::from(window.viewport_size().width);
+            let x = (f32::from(viewport.right() - px(5.)) * scale) as u32;
+            let adjacent = (f32::from(viewport.right() - px(1.)) * scale) as u32;
+            let mut visible = 0;
+            for y in (f32::from(viewport.top() + px(60.)) * scale) as u32
+                ..(f32::from(viewport.bottom() - px(20.)) * scale) as u32
+            {
+                let thumb = image.get_pixel(x, y).0;
+                let background = image.get_pixel(adjacent, y).0;
+                if thumb[..3]
+                    .iter()
+                    .zip(background)
+                    .any(|(a, b)| a.abs_diff(b) > 8)
+                {
+                    visible += 1;
+                }
+            }
+            ensure!(
+                visible >= 30,
+                "scrollbar disappeared during scrolling at frame {step}: {visible} painted pixels"
+            );
+            Ok(())
+        })??;
+    }
+    capture(handle, "scrollbar-continuous-scroll", cx)?;
+    completed.push("scrollbar-remains-painted-through-continuous-scroll-and-pointer-leave");
+    inspect(handle, entity, cx, |this, _, _| {
+        this.tab()
+            .pane()
+            .scroll
+            .0
+            .borrow()
+            .base_handle
+            .set_offset(Point::default())
+    })?;
+    frames(handle, cx, 3).await?;
     row(handle, entity, "item-00.txt", Modifiers::default(), 1, cx)?;
     key(handle, "cmd-i", cx)?;
     ensure!(

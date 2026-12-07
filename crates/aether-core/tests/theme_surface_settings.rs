@@ -149,7 +149,7 @@ fn missing_workbench_theme_uses_only_its_legacy_main_seed_snapshot() {
     current.set("surfaceSeed", json!("#A7535A")).unwrap();
     let applied = profiles.apply(&current).unwrap();
     assert_eq!(applied.missing_plugins, [package.id]);
-    assert_eq!(applied.settings.string("accentColor"), "#789262");
+    assert_eq!(applied.settings.string("accentColor"), "#257552");
     assert!(
         applied
             .settings

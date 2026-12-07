@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-07T16:23:46.027046+08:00",
+  "retiredZip": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build28.zip",
+  "retiredRecoveryFiles": "/tmp/aether-build28-recovery.app",
+  "deletedRegularFiles": 108,
+  "deletedLogicalBytes": 190574381,
+  "retainedBuild": 29,
+  "retainedUserPid": 91994,
+  "currentFilesPreserved": 111,
+  "recoveryDirectoriesAndSymlinksPreserved": true,
+  "policy": "Only audited regular files unlinked after build29 startup and absence of old-file holders. Recovery directory skeleton and symbolic links retained."
+}

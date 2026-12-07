@@ -544,7 +544,7 @@ impl Explorer {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(row::plugin_row(
+                    .child(self.plugin_row(
                         &package.manifest.id,
                         "extension",
                         format!("{} · {}", package.manifest.name, package.manifest.version),
@@ -557,6 +557,7 @@ impl Explorer {
                             self.t("启用前需授权", "Permission required before enabling")
                         }),
                         actions,
+                        cx,
                     ))
                     .child(self.render_plugin_relations(package, cx)),
             );
@@ -572,7 +573,8 @@ impl Explorer {
                     .offers_bundled_install(&package.manifest)
                 {
                     content = content.child(
-                        row::plugin_row(id, "extension",
+                        div().id(format!("code-available:{id}")).child(
+                        self.plugin_row(id, "extension",
                             format!("{} · {}", package.manifest.name, package.manifest.version),
                             package.manifest.description.clone(),
                             Some(if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {
@@ -591,7 +593,7 @@ impl Explorer {
                                     cx,
                                 )
                             }))
-                            .map(|v| crate::ui_test::probe(format!("code-install:{id}"), v))),
+                            .map(|v| crate::ui_test::probe(format!("code-install:{id}"), v)), cx)),
                     );
                 }
             }

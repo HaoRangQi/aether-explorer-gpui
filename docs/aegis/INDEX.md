@@ -507,3 +507,16 @@
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/evidence-bundle-draft-build28-delivery.json | 2026-12-07-toolbar-layout evidence build28-delivery |
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/gate-input-pack.json | 2026-12-07-toolbar-layout gate input pack |
 | 2026-12-07 | work | docs/aegis/work/2026-12-07-toolbar-layout/proof-bundle.md | 2026-12-07-toolbar-layout proof bundle |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-sidebar-settings/10-intent.md | 侧栏设置归位与工作台方案排版 intent |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-sidebar-settings/20-checkpoint.md | 侧栏设置归位与工作台方案排版 checkpoint |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-sidebar-settings/90-evidence.md | 侧栏设置归位与工作台方案排版 evidence |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-sidebar-settings/99-reflection.md | 侧栏设置归位与工作台方案排版 reflection |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/task-intent-draft.json | 侧栏设置归位与工作台方案排版 task intent draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/baseline-read-set-hint.json | 侧栏设置归位与工作台方案排版 baseline read-set hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/impact-statement-draft.json | 侧栏设置归位与工作台方案排版 impact statement draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/todo-checkpoint-draft.json | 侧栏设置归位与工作台方案排版 todo checkpoint draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/drift-check-draft.json | 侧栏设置归位与工作台方案排版 drift check draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/resume-state-hint.json | 2026-12-07-sidebar-settings resume state hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/evidence-bundle-draft-build29-candidate.json | 2026-12-07-sidebar-settings evidence build29-candidate |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/gate-input-pack.json | 2026-12-07-sidebar-settings gate input pack |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-sidebar-settings/proof-bundle.md | 2026-12-07-sidebar-settings proof bundle |

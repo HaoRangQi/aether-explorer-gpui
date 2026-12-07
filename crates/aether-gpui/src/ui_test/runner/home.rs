@@ -245,6 +245,30 @@ pub(super) async fn run(
                 "recent name and path lost their 32dp separation or overflowed: row={row:?}, name={name:?}, path={path:?}, open={open:?}, time={time:?}, section={recents:?}"
             );
         }
+        let unavailable = recent_index(handle, entity, &offline_location, cx)?;
+        let unavailable_bounds = theme_menus::bounds(handle, ("home-recent-open", unavailable))?;
+        polish::move_pointer(handle, unavailable_bounds.center(), cx)?;
+        frames(handle, cx).await?;
+        let panel = inspect(handle, entity, cx, |this, _, _| this.panel_background())?;
+        theme_menus::paint_matches(
+            handle,
+            point(
+                unavailable_bounds.center().x,
+                unavailable_bounds.top() + px(3.),
+            ),
+            panel,
+            "unavailable recent has no highlighted button background",
+            cx,
+        )?;
+        let before = inspect(handle, entity, cx, |this, _, _| {
+            this.tab().pane().location.clone()
+        })?;
+        click(handle, ("home-recent-open", unavailable), cx)?;
+        ensure!(
+            inspect(handle, entity, cx, |this, _, _| this.page == Page::Home
+                && this.tab().pane().location == before)?,
+            "unavailable recent accepted activation"
+        );
         if inspect(handle, entity, cx, |this, _, _| !this.volumes.is_empty())? {
             ensure!(
                 theme_menus::bounds(handle, ("home-drive", 0usize))?
@@ -259,6 +283,7 @@ pub(super) async fn run(
     completed
         .push("home-renders-seven-colors-and-all-tags-in-four-aligned-columns-at-900-and-1200");
     completed.push("recent-name-and-trailing-long-path-stay-on-one-line-before-the-timestamp");
+    completed.push("unavailable-recent-stays-unhighlighted-and-cannot-open-in-light-and-dark");
 
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
     frames(handle, cx).await?;

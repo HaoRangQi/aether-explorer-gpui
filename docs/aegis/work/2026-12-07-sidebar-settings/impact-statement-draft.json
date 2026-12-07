@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "Core Settings and plugin review", "GPUI", "macOS packaging", "public plugin documentation"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "Registry、激活、配置保存与工作台 CAS 保持唯一持久来源；停用包可编辑但不隐式激活",
+    "菜单保留 useSystemContextMenu 兼容映射；语言复用 languageOptions；未选包不变；批量仍一次审阅与双 CAS"
+  ],
+  "compatBoundary": "既有 JSON、导入和工作台恢复合同保持；显式选色按用户要求替换旧覆盖，后续细调优先；旧 imported 语言与菜单 bool 可继续消费",
+  "nonGoals": [
+    "Windows；外部 AX 权限；全局设置搜索实施；壁纸引擎重排"
+  ]
+}

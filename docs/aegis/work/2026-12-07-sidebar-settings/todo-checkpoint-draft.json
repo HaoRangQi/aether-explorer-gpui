@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-sidebar-settings",
+  "currentTodo": "实现与验收完成，Git 交付由本轮提交记录确认",
+  "completedTodos": [
+    "侧栏归位、工作台排版、语言与菜单插件、勾选批量、字体搜索、主题优先级与色差、禁用态、滚动条稳定性",
+    "设置搜索研究和壁纸操作指南；macOS build29 保留用户 profile 启动；旧产物精确清理"
+  ],
+  "activeSlice": "macos-build29",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build29-checks.json",
+    "docs/evidence/plugin-platform/build29-ui.json",
+    "docs/evidence/plugin-platform/build29-user-startup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "按已有授权提交推送；本轮实现无剩余，后续反馈另开切片",
+  "updatedAt": "2026-12-07"
+}

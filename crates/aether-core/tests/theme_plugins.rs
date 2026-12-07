@@ -80,13 +80,13 @@ fn official_data_has_twelve_traditional_and_twelve_contrast_palettes() {
         first,
         [
             ("yanzhi", "胭脂", "#C04851"),
-            ("dailan", "黛蓝", "#425066"),
-            ("zhuqing", "竹青", "#789262"),
-            ("xiangye", "缃叶", "#ECD452"),
+            ("dailan", "黛蓝", "#284877"),
+            ("zhuqing", "竹青", "#257552"),
+            ("xiangye", "缃叶", "#E5CA73"),
             ("jiqing", "霁青", "#63BBD0"),
-            ("zitang", "紫棠", "#56004F"),
-            ("ouhe", "藕荷", "#A7535A"),
-            ("qiuxiang", "秋香", "#D9B611"),
+            ("zitang", "紫棠", "#6C3B8C"),
+            ("ouhe", "藕荷", "#D7A3B4"),
+            ("qiuxiang", "秋香", "#6F7A35"),
         ]
     );
 }
@@ -96,7 +96,7 @@ fn optional_theme_category_and_surface_seed_are_typed_and_validated() {
     let mut value: Value = serde_json::from_slice(OFFICIAL).unwrap();
     let palette = &mut value["contributes"]["palettes"][0];
     palette["category"] = json!("contrast");
-    palette["surfaceSeed"] = json!("#425066");
+    palette["surfaceSeed"] = json!("#284877");
     assert!(ThemePackage::parse(&serde_json::to_vec(&value).unwrap()).is_ok());
     for (key, invalid) in [
         ("category", json!("rainbow")),
@@ -326,7 +326,7 @@ fn activation_and_clear_validate_references_without_changing_the_library() {
             palette_id: "dailan".into(),
         }))
         .unwrap();
-    assert_eq!(registry.active_palette().unwrap().seed, "#425066");
+    assert_eq!(registry.active_palette().unwrap().seed, "#284877");
     let before = registry.clone();
     assert!(
         registry

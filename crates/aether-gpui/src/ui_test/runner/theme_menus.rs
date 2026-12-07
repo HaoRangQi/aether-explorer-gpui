@@ -72,7 +72,7 @@ fn action_row(
         .with_context(|| format!("{action:?} has no rendered menu row"))
 }
 
-fn paint_matches(
+pub(super) fn paint_matches(
     handle: AnyWindowHandle,
     position: Point<Pixels>,
     expected: Rgba,

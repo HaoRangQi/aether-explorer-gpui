@@ -7,6 +7,7 @@ pub(super) fn press(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     let id = id.into();
+    click(handle, ("settings-section", 8usize), cx)?;
     category_settings::reveal_setting(handle, 8, id.clone(), cx)?;
     click(handle, id, cx)
 }
@@ -233,7 +234,8 @@ pub(super) async fn run(
     );
     click(handle, "plugin-back", cx)?;
     let large = root.join("late-checksum.bin");
-    std::fs::File::create(&large)?.set_len(16 * 1024 * 1024)?;
+    // 8 MiB 留在既有 invocation fuel 内，仍足以跨过导航，验证迟到成功结果。
+    std::fs::File::create(&large)?.set_len(8 * 1024 * 1024)?;
     go(handle, entity, root, cx).await?;
     row(
         handle,
@@ -248,14 +250,42 @@ pub(super) async fn run(
     let late_task = inspect(handle, entity, cx, |this, _, _| {
         this.plugin_workbench.task.clone().unwrap()
     })?;
+    ensure!(
+        late_task != checksum_task,
+        "late checksum did not start a new task"
+    );
+    let late_started = Instant::now();
     go(handle, entity, &root.join("destination"), cx).await?;
-    wait(handle, entity, cx, "late checksum completion", |this| {
-        this.services
-            .tasks
-            .task(&late_task)
-            .is_some_and(|task| task.state.is_terminal())
-    })
-    .await?;
+    let mut reported_slow = false;
+    loop {
+        let task = inspect(handle, entity, cx, |this, _, _| {
+            this.services.tasks.task(&late_task)
+        })?
+        .context("late checksum task disappeared")?;
+        if task.state.is_terminal() {
+            ensure!(
+                task.state == aether_core::TaskState::Succeeded,
+                "late checksum failed: {task:?}"
+            );
+            eprintln!(
+                "late checksum completed after {:?}: {task:?}",
+                late_started.elapsed()
+            );
+            break;
+        }
+        if !reported_slow && late_started.elapsed() >= Duration::from_secs(6) {
+            eprintln!("late checksum after six seconds: {task:?}");
+            reported_slow = true;
+        }
+        ensure!(
+            late_started.elapsed() < Duration::from_secs(40),
+            "late checksum timed out: {task:?}"
+        );
+        cx.background_executor()
+            .timer(Duration::from_millis(50))
+            .await;
+        draw(handle, cx)?;
+    }
     ensure!(
         inspect(handle, entity, cx, |this, _, _| !this
             .plugin_workbench
@@ -459,8 +489,11 @@ pub(super) async fn run(
     )?;
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "dismiss-notice", cx)?;
-    press(handle, "plugin-group:devices", cx)?;
-    press(handle, "plugin-group-up", cx)?;
+    click(handle, ("settings-section", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 0, "plugin-group:devices", cx)?;
+    click(handle, "plugin-group:devices", cx)?;
+    category_settings::reveal_setting(handle, 0, "plugin-group-up", cx)?;
+    click(handle, "plugin-group-up", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this
@@ -481,7 +514,9 @@ pub(super) async fn run(
     let id = inspect(handle, entity, cx, |this, _, _| {
         this.plugin_workbench.profiles.profiles[0].id.clone()
     })?;
-    press(handle, "plugin-group-down", cx)?;
+    click(handle, ("settings-section", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 0, "plugin-group-down", cx)?;
+    click(handle, "plugin-group-down", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this

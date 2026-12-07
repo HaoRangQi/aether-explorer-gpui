@@ -4,22 +4,22 @@ use gpui_kit_material::tokens::typography::TypeRole;
 use serde_json::Value;
 use settings_controls::{bounds, focus_slider, saved, visible_value};
 
-const COLORS: &[&str] = &[
-    "colorIcon",
-    "colorSelectedFg",
-    "colorSelectedBg",
-    "colorHoverFg",
-    "colorHoverBg",
-    "colorPanelBg",
-    "colorTextPrimary",
-    "colorTextSecondary",
-    "colorBorder",
-    "colorDivider",
-    "colorShadow",
-    "colorActiveIconBg",
-    "colorTagSelected",
-    "colorSearchBg",
-    "colorAppBg",
+const COLOR_GROUPS: &[&[&str]] = &[
+    &[
+        "colorTextPrimary",
+        "colorTextSecondary",
+        "colorSelectedFg",
+        "colorHoverFg",
+    ],
+    &[
+        "colorAppBg",
+        "colorPanelBg",
+        "colorSearchBg",
+        "colorSelectedBg",
+        "colorHoverBg",
+    ],
+    &["colorIcon", "colorActiveIconBg", "colorTagSelected"],
+    &["colorBorder", "colorDivider", "colorShadow"],
 ];
 
 fn focused_slider(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Value> {
@@ -164,7 +164,7 @@ async fn grid_geometry(
     probes.push("settings-navigation".into());
     let mut items = stable_bounds(handle, entity, &probes, cx).await?;
     let nav = items.pop().unwrap();
-    ensure!(items.len() > columns, "grid has too few choices to check");
+    ensure!(items.len() >= columns, "grid has too few choices to check");
     let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
     let scroll = super::super::SETTINGS_SCROLLS.with(|all| {
         all.borrow()
@@ -332,6 +332,11 @@ async fn font_choices(
         cx,
     )
     .await?;
+    polish::capture(
+        handle,
+        &format!("settings-font-chooser-{mode}-{width:.0}"),
+        cx,
+    )?;
     font_scroll_containment(handle, entity, cx).await?;
     click(handle, ("settings-font-option", 0usize), cx)?;
     saved(handle, entity, cx).await?;
@@ -366,6 +371,7 @@ async fn font_choices(
     saved(handle, entity, cx).await?;
     category_settings::reveal_setting(handle, 0, "settings-font-choose", cx)?;
     click(handle, "settings-font-choose", cx)?;
+    click(handle, "settings-font-choose", cx)?;
     Ok(())
 }
 
@@ -387,17 +393,25 @@ async fn layout_captures(
             })?;
             polish::frames(handle, cx, 35).await?;
             category_settings::reveal_setting(handle, 0, "settings-advanced-colors", cx)?;
-            grid_geometry(
-                handle,
-                entity,
-                COLORS
-                    .iter()
-                    .map(|key| format!("settings-color-{key}").into()),
-                columns,
-                90.,
-                cx,
-            )
-            .await?;
+            for group in COLOR_GROUPS {
+                category_settings::reveal_setting(
+                    handle,
+                    0,
+                    format!("settings-color-{}", group[0]),
+                    cx,
+                )?;
+                grid_geometry(
+                    handle,
+                    entity,
+                    group
+                        .iter()
+                        .map(|key| format!("settings-color-{key}").into()),
+                    columns,
+                    90.,
+                    cx,
+                )
+                .await?;
+            }
             polish::capture(
                 handle,
                 &format!("settings-density-colors-{mode}-{width:.0}"),

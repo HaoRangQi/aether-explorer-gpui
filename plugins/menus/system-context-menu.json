@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "official.system-context-menu",
+  "name": "系统右键菜单",
+  "version": "0.1.0",
+  "description": "在文件和空白区域使用系统原生右键菜单，保留相同的文件操作。",
+  "contributes": { "contextMenu": { "source": "system" } }
+}

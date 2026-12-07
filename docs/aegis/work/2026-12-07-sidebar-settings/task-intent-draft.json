@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "修正设置与插件布局、主题优先级和色差；菜单及法俄语言插件化；勾选批量启停；字体按需搜索；最近记录置灰和滚动条稳定；壁纸研究写入指南；交付并运行 macOS build29",
+  "goal": "完成同轮追加反馈，并保留原 profile 启动可验收的新包",
+  "successEvidence": [
+    "Core 合同、workspace 与 Clippy/fmt 通过；真实 Window 与独立重启验证各用户路径；浅深窄宽截图实看；包内 helper、签名 ZIP 和原 profile 启动",
+    "设置搜索仅研究；壁纸指南明确当前实现限制和建议顺序，不将引擎重排写成已实施"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "Windows；外部 AX 权限；全局设置搜索实施；壁纸合成引擎改造"
+  ],
+  "scope": "Core 菜单/语言包与选择子集合同、GPUI 设置与插件 UI、主题、操作指南、实际 Window 回归、macOS 打包",
+  "changeKinds": ["feature", "bug-fix", "documentation"],
+  "riskHints": [
+    "medium"
+  ]
+}

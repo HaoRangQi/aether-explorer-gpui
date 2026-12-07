@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-sidebar-settings",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-07-sidebar-settings/todo-checkpoint-draft.json",
+  "resumeInstruction": "读取本轮 Git 记录确认提交状态；不重复实现或重启当前用户应用。外部 AX 和 Windows 仍属独立待办。",
+  "knownPartialWork": [
+    "侧栏归位、工作台排版、语言与菜单插件、勾选批量、字体搜索、主题优先级与色差、禁用态、滚动条稳定性",
+    "设置搜索研究和壁纸操作指南；macOS build29 保留用户 profile 启动；旧产物精确清理"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-07-sidebar-settings/10-intent.md",
+    "docs/aegis/work/2026-12-07-sidebar-settings/20-checkpoint.md",
+    "docs/aegis/work/2026-12-07-sidebar-settings/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "全局搜索与壁纸引擎已实施；外部 AX 或 Windows 已通过"
+  ]
+}

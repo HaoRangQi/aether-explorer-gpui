@@ -145,6 +145,7 @@ pub struct Explorer {
     pub assets: crate::views::appearance::VisualAssets,
     pub search_generation: u64,
     pub fonts: Vec<String>,
+    pub(crate) font_scroll: ScrollHandle,
     pub open_with_applications: Vec<workspace::OpenWithApplication>,
     pub operation_plan: Option<aether_core::operations::OperationPlan>,
     pub operation_conflict: bool,
@@ -255,6 +256,7 @@ impl Explorer {
             "history-search",
             "plugin-filter",
             "workbench-name",
+            "font-search",
         ] {
             form.insert(
                 name,
@@ -391,6 +393,7 @@ impl Explorer {
             assets: Default::default(),
             search_generation: 0,
             fonts: Vec::new(),
+            font_scroll: ScrollHandle::new(),
             open_with_applications: Vec::new(),
             operation_plan: None,
             operation_conflict: false,
@@ -473,6 +476,16 @@ impl Explorer {
             },
         ));
         this.focus.focus(window, cx);
+        this.subscriptions.push(cx.subscribe_in(
+            &this.form["font-search"],
+            window,
+            |this, _, event, _, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.font_scroll.set_offset(point(px(0.), px(0.)));
+                    cx.notify();
+                }
+            },
+        ));
         this.subscriptions
             .push(cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {

@@ -263,7 +263,8 @@ fn alternating_rows(rows: &[Row]) -> Vec<bool> {
         .collect()
 }
 pub fn kind_label(entry: &FileEntry) -> String {
-    super::categories::classify(entry).info().label.zh.into()
+    let label = &super::categories::classify(entry).info().label;
+    crate::i18n::text(label.zh, label.en)
 }
 pub fn icon_name(entry: &FileEntry) -> &'static str {
     super::categories::classify(entry).info().label.icon

@@ -360,10 +360,17 @@ async fn color_controls(
         inspect(handle, entity, cx, |this, _, _| this
             .settings
             .string("colorSelectedBg")
-            == selected.0
+            .is_empty()
             && theme::tokens().selected_bg
-                == rgb(theme::parse_hex(&selected.0).unwrap()))?,
-        "seed selection discarded the explicit color override"
+                == gpui_kit_material::theme::color(
+                    gpui_kit_material::color::ColorRole::SECONDARY_CONTAINER
+                ))?,
+        "seed selection did not replace the old color override"
+    );
+    let detail = choose_color(handle, entity, "colorSelectedBg", 43, cx).await?;
+    ensure!(
+        theme::tokens().selected_bg == rgb(theme::parse_hex(&detail).unwrap()),
+        "detail edits after selecting a seed must override the theme"
     );
     category_settings::reveal_setting(handle, 0, "settings-color-reset-colorSelectedBg", cx)?;
     click(handle, "settings-color-reset-colorSelectedBg", cx)?;
@@ -383,9 +390,7 @@ async fn color_controls(
     no_text_inputs(handle, cx)?;
     category_settings::reveal_setting(handle, 0, "settings-advanced-colors-toggle", cx)?;
     click(handle, "settings-advanced-colors-toggle", cx)?;
-    completed.push(
-        "color-picker-drafts-save-on-release-overrides-survive-seed-change-and-reset-to-theme",
-    );
+    completed.push("color-picker-saves-on-release-seed-clears-old-overrides-and-later-edits-win");
     Ok(())
 }
 
@@ -513,12 +518,33 @@ async fn reload_and_navigation(
         "font chooser lost the saved font after reload"
     );
     category_settings::reveal_setting(handle, 0, "settings-font-choose", cx)?;
+    ensure!(
+        !plugin_rows::present(handle, "settings-font-search", cx)?,
+        "font search mounted before choosing a font"
+    );
     click(handle, "settings-font-choose", cx)?;
     let first_font = inspect(handle, entity, cx, |this, _, _| this.fonts.first().cloned())?
         .context("font chooser has no installed fonts")?;
+    category_settings::reveal_setting(handle, 0, "settings-font-search", cx)?;
+    click(handle, "settings-font-search", cx)?;
+    text(handle, "no-font-matches-123456789", cx)?;
+    ensure!(
+        plugin_rows::present(handle, "settings-font-empty", cx)?,
+        "font search did not show an empty result"
+    );
+    key(handle, "cmd-a", cx)?;
+    text(handle, &first_font.to_uppercase(), cx)?;
+    ensure!(
+        !plugin_rows::present(handle, "settings-font-empty", cx)?,
+        "font search is not case insensitive"
+    );
     category_settings::reveal_setting(handle, 0, ("settings-font-option", 0usize), cx)?;
     click(handle, ("settings-font-option", 0usize), cx)?;
     saved(handle, entity, cx).await?;
+    ensure!(
+        !plugin_rows::present(handle, "settings-font-search", cx)?,
+        "font search did not collapse after selection"
+    );
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this
             .services
@@ -539,6 +565,16 @@ async fn reload_and_navigation(
     );
     category_settings::reveal_setting(handle, 0, "settings-font-choose", cx)?;
     click(handle, "settings-font-choose", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, cx| this.form["font-search"]
+            .read(cx)
+            .value()
+            .is_empty())?,
+        "reopened font search retained the old filter"
+    );
+    click(handle, "settings-font-choose", cx)?;
+    completed
+        .push("font-search-is-hidden-until-open-filters-by-name-and-collapses-after-selection");
     category_settings::reveal_setting(handle, 0, "settings-color-accentColor", cx)?;
     ensure!(
         visible_value(handle, "settings-color-value-accentColor", cx)? == "#789262",

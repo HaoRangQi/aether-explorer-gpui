@@ -206,6 +206,7 @@ impl Explorer {
             .child(crate::ui_test::probe("settings-card-mode", mode))
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(layout)
+            .child(self.render_sidebar_settings(window, cx))
             .child(typography)
             .when(has_materials, |view| {
                 view.child(self.render_material_settings(window, cx))
@@ -214,7 +215,12 @@ impl Explorer {
             .into_any_element()
     }
 
-    fn appearance_section(&self, symbol: &str, zh: &'static str, en: &'static str) -> Div {
+    pub(super) fn appearance_section(
+        &self,
+        symbol: &str,
+        zh: &'static str,
+        en: &'static str,
+    ) -> Div {
         Self::settings_surface()
             .p_4()
             .rounded(px(22.))
@@ -447,11 +453,9 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let fonts_open = window.use_keyed_state("settings-fonts-open", cx, |_, _| false);
-        let font_scroll = window
-            .use_keyed_state("settings-fonts-scroll", cx, |_, _| ScrollHandle::new())
-            .read(cx)
-            .clone();
+        let font_scroll = self.font_scroll.clone();
         let open = *fonts_open.read(cx);
+        let toggle_fonts = fonts_open.clone();
         let family = self.settings.string("fontFamily");
         let system_font = matches!(family, "" | "system");
         let current_font = if system_font {
@@ -498,8 +502,12 @@ impl Explorer {
                         MaterialButton::new("load-fonts")
                             .variant(ButtonVariant::Tonal)
                             .icon(icon("font_download"))
-                            .child(self.t("选择字体", "Choose font"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
+                            .child(if open {
+                                self.t("收起字体", "Close font list")
+                            } else {
+                                self.t("选择字体", "Choose font")
+                            })
+                            .on_click(cx.listener(move |this, _, window, cx| {
                                 if this.fonts.is_empty() {
                                     match aether_platform::workspace::fonts() {
                                         Ok(fonts) => this.fonts = fonts,
@@ -510,10 +518,16 @@ impl Explorer {
                                         }
                                     }
                                 }
-                                fonts_open.update(cx, |open, cx| {
+                                toggle_fonts.update(cx, |open, cx| {
                                     *open = !*open;
                                     cx.notify();
                                 });
+                                if *toggle_fonts.read(cx) {
+                                    this.form["font-search"].update(cx, |input, cx| {
+                                        input.set_value("", window, cx);
+                                        input.focus(window, cx);
+                                    });
+                                }
                                 cx.notify();
                             }))
                             .map(|button| crate::ui_test::probe("settings-font-choose", button)),
@@ -530,6 +544,36 @@ impl Explorer {
                     ),
             );
         if open && !self.fonts.is_empty() {
+            let query = self.form["font-search"]
+                .read(cx)
+                .value()
+                .trim()
+                .to_lowercase();
+            let matching = self
+                .fonts
+                .iter()
+                .enumerate()
+                .filter(|(_, font)| font.to_lowercase().contains(&query))
+                .collect::<Vec<_>>();
+            typography = typography.child(
+                Self::settings_control().max_w(px(680.)).child(
+                    TextField::new("font-search-field", &self.form["font-search"])
+                        .hero(self.t("搜索字体名称", "Search font names"))
+                        .density(TextFieldDensity::Compact)
+                        .w_full()
+                        .map(|v| crate::ui_test::probe("settings-font-search", v)),
+                ),
+            );
+            if matching.is_empty() {
+                typography = typography.child(
+                    Self::settings_control().child(
+                        div()
+                            .py_3()
+                            .child(self.t("没有匹配的字体", "No matching fonts"))
+                            .map(|v| crate::ui_test::probe("settings-font-empty", v)),
+                    ),
+                );
+            }
             #[cfg(all(feature = "visual-test", target_os = "macos"))]
             crate::ui_test::FONT_SCROLLS.with(|all| {
                 all.borrow_mut()
@@ -545,8 +589,9 @@ impl Explorer {
                 .grid()
                 .grid_cols(3)
                 .gap_1()
-                .children(self.fonts.iter().enumerate().map(|(i, font)| {
+                .children(matching.into_iter().map(|(i, font)| {
                     let value = font.clone();
+                    let fonts_open = fonts_open.clone();
                     let selected = self.settings.string("fontFamily") == font;
                     MaterialButton::new(("font", i))
                         .variant(ButtonVariant::Tonal)
@@ -564,8 +609,13 @@ impl Explorer {
                         .accessibility_label(value.clone())
                         .child(div().flex_1().min_w_0().truncate().child(value.clone()))
                         .when(selected, |button| button.child(icon("check").size(px(18.))))
-                        .on_click(cx.listener(move |this, _, _, cx| {
+                        .on_click(cx.listener(move |this, _, window, cx| {
                             this.set_setting("fontFamily", value.clone().into(), cx);
+                            fonts_open.update(cx, |open, cx| {
+                                *open = false;
+                                cx.notify();
+                            });
+                            this.focus.focus(window, cx);
                         }))
                         .map(|button| crate::ui_test::probe(("settings-font-option", i), button))
                 }));
@@ -617,8 +667,9 @@ impl Explorer {
                         ]
                         .into_iter()
                         .enumerate()
-                        .map(|(i, (language, value, label))| {
-                            let selected = self.language == language;
+                        .map(|(i, (_, value, label))| {
+                            let selected = !self.settings.bool("followSystemLanguage")
+                                && self.settings.string("language") == value;
                             MaterialButton::new(("language", i))
                                 .variant(if selected {
                                     ButtonVariant::Tonal
@@ -643,13 +694,7 @@ impl Explorer {
     }
 
     pub(super) fn render_file_interaction_settings(&self, cx: &mut Context<Self>) -> AnyElement {
-        self.settings_section("touch_app", "菜单与拖放", "Menus & drag and drop")
-            .child(self.setting_switch(
-                "useSystemContextMenu",
-                "使用系统右键菜单",
-                "右键时显示 macOS 原生菜单",
-                cx,
-            ))
+        self.settings_section("touch_app", "拖放", "Drag and drop")
             .child(self.section_title("跨窗口拖放", "Drag between windows"))
             .child(
                 Self::settings_control()
@@ -712,7 +757,8 @@ mod tests {
         settings
             .set("themePlugins", serde_json::to_value(&registry).unwrap())
             .unwrap();
-        assert!(base_seed_selected(&settings, 0x789262));
+        assert!(base_seed_selected(&settings, 0x257552));
+        assert!(!base_seed_selected(&settings, 0x789262));
         settings.set("accentColor", "#789262".into()).unwrap();
         assert!(base_seed_selected(&settings, 0x789262));
     }

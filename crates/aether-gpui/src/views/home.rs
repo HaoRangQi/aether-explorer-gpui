@@ -100,7 +100,7 @@ fn recent_name(item: &HomeRecent) -> String {
 
 fn recent_time(milliseconds: Option<i64>, language: crate::i18n::Language) -> String {
     let Some(date) = milliseconds.and_then(chrono::DateTime::from_timestamp_millis) else {
-        return language.text("较早", "Earlier").into();
+        return language.text("较早", "Earlier");
     };
     let date = date.with_timezone(&chrono::Local);
     if date.date_naive() == chrono::Local::now().date_naive() {
@@ -675,6 +675,17 @@ impl Explorer {
         let path = location_display(&item.record.location);
         let selected_key = item.record.location.stable_key();
         let checked = self.home.selected.contains(&selected_key);
+        let muted = color(ColorRole::ON_SURFACE).opacity(0.38);
+        let name_color = if item.unavailable {
+            muted
+        } else {
+            color(ColorRole::ON_SURFACE)
+        };
+        let detail_color = if item.unavailable {
+            muted
+        } else {
+            color(ColorRole::ON_SURFACE_VARIANT)
+        };
         let open_item = item.clone();
         let height = (f32::from(theme::text_size(14.)) + 24.).max(44.);
         crate::ui_test::probe(
@@ -719,14 +730,18 @@ impl Explorer {
                                 "cloud"
                             })
                             .size(px(24.))
-                            .color(color(ColorRole::ON_SURFACE_VARIANT))
+                            .color(detail_color)
                             .into_any_element()
                         }),
                 )
                 .child(
-                    MaterialButton::new(("home-recent-open", index))
-                        .variant(ButtonVariant::Text)
-                        .button_size(ButtonSize::Small)
+                    gpui_kit::base::Button::new(("home-recent-open", index))
+                        .flex()
+                        .items_center()
+                        .px_4()
+                        .rounded_md()
+                        .cursor_pointer()
+                        .hover(|style| style.bg(theme::tokens().hover_bg))
                         .flex_1()
                         .min_w_0()
                         .overflow_hidden()
@@ -747,7 +762,7 @@ impl Explorer {
                                         .flex_shrink_0()
                                         .truncate()
                                         .text_size(theme::text_size(14.))
-                                        .text_color(color(ColorRole::ON_SURFACE))
+                                        .text_color(name_color)
                                         .child(name)
                                         .map(|element| {
                                             crate::ui_test::probe(
@@ -762,7 +777,7 @@ impl Explorer {
                                         .min_w_0()
                                         .truncate()
                                         .text_size(theme::text_size(12.))
-                                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                        .text_color(detail_color)
                                         .child(path)
                                         .map(|element| {
                                             crate::ui_test::probe(
@@ -798,7 +813,7 @@ impl Explorer {
                         .flex_shrink_0()
                         .text_right()
                         .text_size(theme::text_size(12.))
-                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                        .text_color(detail_color)
                         .child(if item.unavailable {
                             self.t("暂时不可用", "Unavailable")
                         } else {

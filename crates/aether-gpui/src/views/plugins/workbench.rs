@@ -1,7 +1,6 @@
 use super::*;
 use aether_core::workbench::{WorkbenchProfile, WorkbenchProfiles};
 use aether_platform::dialogs;
-use gpui_kit::component::{Sizable, Size, input::Input};
 use std::io::Read;
 
 impl Explorer {
@@ -182,25 +181,41 @@ impl Explorer {
 
     pub(super) fn render_workbench_profiles(&self, cx: &mut Context<Self>) -> AnyElement {
         let profiles = &self.plugin_workbench.profiles;
-        div().flex().flex_col().gap_3()
+        div().min_w_0().w_full().max_w(px(680.)).flex().flex_col().gap_4().pt_4()
+            .border_t_1().border_color(color(ColorRole::OUTLINE_VARIANT).opacity(0.35))
             .child(div().text_size(px(17.)).font_weight(FontWeight::MEDIUM).child(self.t("工作台方案", "Workbench profiles")))
-            .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("组合当前外观、文件区域、侧栏积木、入口顺序和键位。方案不携带文件选区、插件代码或授权。", "Combine appearance, file regions, sidebar blocks, command order and keys. Profiles never include selection, plugin code or permissions.")))
-            .child(div().flex().flex_wrap().gap_2()
-                .child(Input::new(&self.form["workbench-name"]).aria_label(self.t("方案名称", "Profile name")).with_size(Size::Small).w(px(200.)))
-                .child(MaterialButton::new("workbench-save").variant(ButtonVariant::Tonal).child(self.t("保存当前组合", "Save current composition")).on_click(cx.listener(|this,_,_,cx|this.save_workbench(cx))).map(|v|crate::ui_test::probe("workbench-save",v)))
-                .child(MaterialButton::new("workbench-import").variant(ButtonVariant::Text).child(self.t("导入方案…", "Import profile…")).on_click(cx.listener(|this,_,_,cx|this.import_workbench(cx))))
+            .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("保存当前外观、文件区域、侧栏和快捷键，随时切换。", "Save your appearance, file regions, sidebar and shortcuts to switch back anytime.")))
+            .child(div().flex().flex_col().gap_2()
+                .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(self.t("方案名称", "Profile name"))
+                    .map(|view| crate::ui_test::probe("workbench-name-label", view)))
+                .child(div().flex().items_center().gap_3()
+                    .child(div().flex_1().min_w_0()
+                        .child(TextField::new("workbench-name-field", &self.form["workbench-name"]).variant(TextFieldVariant::Outlined).placeholder(self.t("方案名称", "Profile name")).density(TextFieldDensity::Compact).w_full()
+                            .map(|view| crate::ui_test::probe("workbench-name", view))))
+                    .child(MaterialButton::new("workbench-save").variant(ButtonVariant::Filled).flex_shrink_0().icon(icon("save"))
+                        .child(self.t("保存方案", "Save profile")).on_click(cx.listener(|this,_,_,cx|this.save_workbench(cx))).map(|v|crate::ui_test::probe("workbench-save",v)))))
+            .child(div().flex().flex_wrap().items_center().gap_2()
+                .child(MaterialButton::new("workbench-import").variant(ButtonVariant::Text).icon(icon("file_open"))
+                    .child(self.t("导入方案…", "Import profile…")).on_click(cx.listener(|this,_,_,cx|this.import_workbench(cx)))
+                    .map(|view| crate::ui_test::probe("workbench-import", view)))
                 .child(MaterialButton::new("workbench-default").variant(ButtonVariant::Text).child(self.t("恢复内置工作台", "Restore built-in workbench"))
                     .on_click(cx.listener(|this,_,_,cx|this.change_workbench(|profiles|profiles.activate(None),true,cx))).map(|v|crate::ui_test::probe("workbench-default",v))))
+            .when(!profiles.profiles.is_empty(), |view| view.child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("已保存的方案", "Saved profiles"))))
             .children(profiles.profiles.iter().map(|profile| {
                 let activate=profile.id.clone();let export=profile.id.clone();let remove=profile.id.clone();
-                div().flex().flex_wrap().items_center().gap_2()
-                    .child(div().min_w(px(160.)).flex_1().child(format!("{}{}",profile.name,if profiles.active.as_ref()==Some(&profile.id){self.t(" · 使用中", " · Active")}else{String::new()})))
-                    .child(MaterialButton::new(format!("workbench-apply:{activate}")).variant(ButtonVariant::Tonal).child(self.t("应用", "Apply"))
+                div().min_w_0().flex().flex_wrap().items_center().gap_2().p_3().rounded(px(12.)).bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                    .child(div().min_w(px(120.)).flex_1().flex().flex_col().gap_1()
+                        .child(div().truncate().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(profile.name.clone()))
+                        .when(profiles.active.as_ref()==Some(&profile.id), |view| view.child(div().text_size(px(12.)).text_color(color(ColorRole::PRIMARY)).child(self.t("使用中", "Active")))))
+                    .child(div().flex().items_center().gap_1().flex_shrink_0()
+                    .child(MaterialButton::new(format!("workbench-apply:{activate}")).variant(ButtonVariant::Tonal).button_size(ButtonSize::Small).child(self.t("应用", "Apply"))
                         .on_click(cx.listener(move |this,_,_,cx| {let id=activate.clone();this.change_workbench(move |profiles|profiles.activate(Some(&id)),true,cx);})).map(|v|crate::ui_test::probe(format!("workbench-apply:{}",profile.id),v)))
                     .child(MaterialButton::new(format!("workbench-export:{export}")).variant(ButtonVariant::Text).child(self.t("导出…", "Export…"))
                         .on_click(cx.listener(move |this,_,_,cx|this.export_workbench(export.clone(),cx))))
-                    .child(MaterialButton::new(format!("workbench-remove:{remove}")).variant(ButtonVariant::Text).disabled(profiles.active.as_ref()==Some(&profile.id)).child(self.t("删除方案", "Delete profile"))
-                        .on_click(cx.listener(move |this,_,_,cx| {let id=remove.clone();this.change_workbench(move |profiles|profiles.remove(&id),false,cx);})))
-            })).into_any_element()
+                    .child(IconButton::new(format!("workbench-remove:{remove}"),icon("delete"),self.t("删除方案", "Delete profile")).button_size(ButtonSize::ExtraSmall).disabled(profiles.active.as_ref()==Some(&profile.id))
+                        .on_click(cx.listener(move |this,_,_,cx| {let id=remove.clone();this.change_workbench(move |profiles|profiles.remove(&id),false,cx);}))
+                        .map(|view| crate::ui_test::probe(format!("workbench-remove:{}", profile.id), view))))
+                    .map(|view| crate::ui_test::probe(format!("workbench-row:{}", profile.id), view))
+            })).map(|view| crate::ui_test::probe("workbench-profiles", view)).into_any_element()
     }
 }

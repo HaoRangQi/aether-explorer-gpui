@@ -141,24 +141,42 @@ pub fn init(seed: u32, dark: bool, font: Option<SharedString>, cx: &mut App) {
     sync_tokens(&Settings::default(), cx);
 }
 /// 强调色保留来源色特征，阅读表面以同色相和明度建立层次。
-/// 深色底布保持炭灰，浮层加入少量主题色以区分层级。
+/// 保留来源色的明暗与色度差异，深色阅读面也使用同色相。
 pub fn palette(seed: u32, dark: bool) -> Scheme {
     let hct = Hct::from_argb(0xff00_0000 | seed);
     let mut scheme = SeedScheme::new(seed)
         .variant(Variant::Content)
         .dark(dark)
         .scheme();
-    let surface_chroma = (hct.chroma() / 4.).clamp(4., 14.);
+    let surface_chroma = (hct.chroma() * 0.65).clamp(4., 36.);
+    let light_base = 78. + hct.tone() * 0.18;
+    let dark_base = 10. + hct.tone() * 0.12;
     let neutral = |tone| Color::argb(Hct::from_hct(hct.hue(), surface_chroma, tone).argb());
     for (role, light, dark_hex) in [
-        (ColorRole::SURFACE, 94., 0x292927),
+        (ColorRole::SURFACE, light_base, 0x292927),
         (ColorRole::SURFACE_DIM, 87., 0x252523),
         (ColorRole::SURFACE_BRIGHT, 98., 0x41413e),
-        (ColorRole::SURFACE_CONTAINER_LOWEST, 98., 0x292927),
-        (ColorRole::SURFACE_CONTAINER_LOW, 96., 0x30302e),
-        (ColorRole::SURFACE_CONTAINER, 94., 0x353533),
-        (ColorRole::SURFACE_CONTAINER_HIGH, 92., 0x3b3b38),
-        (ColorRole::SURFACE_CONTAINER_HIGHEST, 90., 0x42423f),
+        (
+            ColorRole::SURFACE_CONTAINER_LOWEST,
+            (light_base + 4.).min(98.),
+            0x292927,
+        ),
+        (
+            ColorRole::SURFACE_CONTAINER_LOW,
+            (light_base + 2.).clamp(90., 96.),
+            0x30302e,
+        ),
+        (ColorRole::SURFACE_CONTAINER, light_base, 0x353533),
+        (
+            ColorRole::SURFACE_CONTAINER_HIGH,
+            (light_base - 2.).max(88.),
+            0x3b3b38,
+        ),
+        (
+            ColorRole::SURFACE_CONTAINER_HIGHEST,
+            (light_base - 4.).max(86.),
+            0x42423f,
+        ),
         (ColorRole::ON_SURFACE, 10., 0xf1f0ea),
         (ColorRole::ON_SURFACE_VARIANT, 30., 0xcbcac4),
         (ColorRole::OUTLINE, 50., 0x96958e),
@@ -168,6 +186,24 @@ pub fn palette(seed: u32, dark: bool) -> Scheme {
             role,
             if dark {
                 match role {
+                    ColorRole::SURFACE
+                    | ColorRole::SURFACE_DIM
+                    | ColorRole::SURFACE_CONTAINER_LOWEST
+                    | ColorRole::SURFACE_CONTAINER_LOW
+                    | ColorRole::SURFACE_CONTAINER => Color::argb(
+                        Hct::from_hct(
+                            hct.hue(),
+                            surface_chroma,
+                            dark_base
+                                + match role {
+                                    ColorRole::SURFACE_DIM => -2.,
+                                    ColorRole::SURFACE_CONTAINER_LOW => 3.,
+                                    ColorRole::SURFACE_CONTAINER => 6.,
+                                    _ => 0.,
+                                },
+                        )
+                        .argb(),
+                    ),
                     ColorRole::SURFACE_BRIGHT
                     | ColorRole::SURFACE_CONTAINER_HIGH
                     | ColorRole::SURFACE_CONTAINER_HIGHEST => Color::argb(
@@ -181,7 +217,17 @@ pub fn palette(seed: u32, dark: bool) -> Scheme {
                     _ => Color::hex(dark_hex),
                 }
             } else {
-                neutral(light)
+                if matches!(
+                    role,
+                    ColorRole::SURFACE_BRIGHT
+                        | ColorRole::SURFACE_CONTAINER_LOW
+                        | ColorRole::SURFACE_CONTAINER_HIGH
+                        | ColorRole::SURFACE_CONTAINER_HIGHEST
+                ) {
+                    Color::argb(Hct::from_hct(hct.hue(), surface_chroma.min(14.), light).argb())
+                } else {
+                    neutral(light)
+                }
             },
         );
     }
@@ -330,10 +376,10 @@ mod tests {
         for dark in [false, true] {
             let scheme = scheme_for_settings(seed(&settings), dark, &settings);
             let accent = palette(0xC04851, dark);
-            let surface = palette(0x425066, dark);
+            let surface = palette(0x284877, dark);
             if dark {
                 let actual = Hct::from_argb(scheme.get(ColorRole::SURFACE).to_argb());
-                let expected = Hct::from_argb(0xff425066);
+                let expected = Hct::from_argb(0xff284877);
                 assert!((actual.hue() - expected.hue()).abs() < 8.);
                 assert!(actual.chroma() >= 8.);
             } else {
@@ -703,13 +749,17 @@ mod tests {
     }
 
     #[test]
-    fn dark_reading_surfaces_keep_the_charcoal_baseline() {
+    fn dark_reading_surfaces_keep_theme_hue_and_readable_depth() {
         for (_, seed) in SEEDS {
             let scheme = palette(*seed, true);
-            assert_eq!(scheme.get(ColorRole::SURFACE), Color::hex(0x292927));
+            let surface = Hct::from_argb(scheme.get(ColorRole::SURFACE).to_argb());
+            let source = Hct::from_argb(0xff00_0000 | *seed);
+            let hue_delta = (surface.hue() - source.hue()).abs();
+            assert!(hue_delta.min(360. - hue_delta) < 10.);
+            assert!((10. ..24.).contains(&surface.tone()));
             assert_eq!(
                 scheme.get(ColorRole::SURFACE_CONTAINER_LOWEST),
-                Color::hex(0x292927)
+                scheme.get(ColorRole::SURFACE)
             );
             assert_ne!(
                 scheme.get(ColorRole::SURFACE_CONTAINER_HIGH),

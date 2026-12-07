@@ -2,12 +2,62 @@ use aether_core::{
     Settings, Store,
     material_plugins::{MaterialPackage, MaterialRegistry},
     plugins::{
-        CodePluginRegistry, OfficialPluginChange, PluginPackage, PluginRegistry, PluginSource,
+        CodePluginRegistry, OfficialPluginCatalog, OfficialPluginChange, PluginPackage,
+        PluginRegistry, PluginSource,
     },
     theme_plugins::{ThemePackage, ThemeRegistry},
 };
 use aether_plugin_protocol::PluginManifest;
 use serde_json::json;
+
+#[test]
+fn selected_language_and_menu_install_atomically_without_touching_other_settings() {
+    use aether_core::{language_plugins, menu_plugins};
+    use std::collections::BTreeSet;
+    let store = Store::open_memory().unwrap();
+    let before = store.load_settings().unwrap();
+    let code = store.load_code_plugins().unwrap();
+    let catalog = OfficialPluginCatalog {
+        menus: vec![menu_plugins::bundled_package()],
+        languages: language_plugins::bundled_packages().to_vec(),
+        ..Default::default()
+    };
+    let chosen = BTreeSet::from([
+        "official.language-fr".to_owned(),
+        "official.system-context-menu".to_owned(),
+    ]);
+    let review =
+        OfficialPluginChange::review_catalog_selection(&code, &before, &catalog, &chosen).unwrap();
+    assert_eq!(store.load_settings().unwrap().values, before.values);
+    let (code, mut saved) = store.apply_official_plugin_change(&review).unwrap();
+    assert!(code.installed.is_empty());
+    assert_eq!(language_plugins::options(&saved).len(), 1);
+    assert_eq!(language_plugins::options(&saved)[0]["code"], "fr");
+    assert!(saved.bool("useSystemContextMenu"));
+    for (key, value) in &before.values {
+        if !matches!(
+            key.as_str(),
+            "languageOptions" | "menuPlugins" | "useSystemContextMenu"
+        ) {
+            assert_eq!(
+                &saved.values[key], value,
+                "unselected setting {key} changed"
+            );
+        }
+    }
+    saved.set("language", "fr".into()).unwrap();
+    let saved = store.save_settings(&saved, saved.revision).unwrap();
+    let disable = OfficialPluginChange::review_selection(
+        &code,
+        &saved,
+        false,
+        &BTreeSet::from(["official.language-fr".into()]),
+    )
+    .unwrap();
+    let (_, saved) = store.apply_official_plugin_change(&disable).unwrap();
+    assert_eq!(saved.string("language"), "en");
+    assert!(saved.bool("useSystemContextMenu"));
+}
 
 fn settings() -> Settings {
     let mut settings = Settings::default();
@@ -60,6 +110,79 @@ fn code() -> CodePluginRegistry {
 }
 
 #[test]
+fn selected_batch_changes_only_checked_packages_and_keeps_unchecked_permissions() {
+    let store = Store::open_memory().unwrap();
+    let settings = store.save_settings(&settings(), 0).unwrap();
+    let code = store.save_code_plugins(&code(), 0).unwrap();
+    let selected = [
+        "official.chinese-colors".to_owned(),
+        "local.independent".to_owned(),
+    ]
+    .into_iter()
+    .collect();
+    let plan = OfficialPluginChange::review_selection(&code, &settings, false, &selected).unwrap();
+    assert_eq!(store.load_settings().unwrap().values, settings.values);
+    let (saved_code, saved) = store.apply_official_plugin_change(&plan).unwrap();
+    assert!(!ThemeRegistry::from_settings(&saved).packages[0].enabled);
+    assert_eq!(saved.values["plugins"], settings.values["plugins"]);
+    assert_eq!(
+        saved.values["materialPlugins"],
+        settings.values["materialPlugins"]
+    );
+    assert_eq!(saved_code.installed[0], code.installed[0]);
+    assert!(!saved_code.installed[1].enabled);
+    assert!(saved_code.installed[1].granted.is_empty());
+    assert!(
+        OfficialPluginChange::review_selection(&code, &settings, true, &Default::default())
+            .is_err()
+    );
+    assert!(
+        OfficialPluginChange::review_selection(
+            &code,
+            &settings,
+            true,
+            &["missing".into()].into_iter().collect()
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn selected_first_install_does_not_install_or_enable_unchecked_catalog_entries() {
+    use aether_core::plugins::OfficialPluginCatalog;
+    let store = Store::open_memory().unwrap();
+    let settings = store.save_settings(&settings(), 0).unwrap();
+    let selected = ["official.system-context-menu".to_owned()]
+        .into_iter()
+        .collect();
+    let catalog = OfficialPluginCatalog {
+        menus: vec![aether_core::menu_plugins::bundled_package()],
+        ..Default::default()
+    };
+    let plan = OfficialPluginChange::review_catalog_selection(
+        &CodePluginRegistry::default(),
+        &settings,
+        &catalog,
+        &selected,
+    )
+    .unwrap();
+    let (_, saved) = store.apply_official_plugin_change(&plan).unwrap();
+    assert!(saved.bool("useSystemContextMenu"));
+    assert_eq!(
+        saved.values["themePlugins"],
+        settings.values["themePlugins"]
+    );
+    assert_eq!(
+        saved.values["materialPlugins"],
+        settings.values["materialPlugins"]
+    );
+    assert_eq!(
+        plan.declarative_installs(),
+        &["official.system-context-menu"]
+    );
+}
+
+#[test]
 fn first_run_bulk_enable_installs_missing_official_packages_in_one_review() {
     use aether_core::plugins::OfficialPluginCatalog;
     let store = Store::open_memory().unwrap();
@@ -80,13 +203,17 @@ fn first_run_bulk_enable_installs_missing_official_packages_in_one_review() {
             .map(|p| p.package)
             .collect(),
         code: vec![(manifest.clone(), "a".repeat(64))],
+        menus: vec![aether_core::menu_plugins::bundled_package()],
+        languages: vec![],
     };
     let plan = OfficialPluginChange::review_catalog(&code, &settings, &catalog).unwrap();
-    assert_eq!(plan.declarative_installs().len(), 4);
+    assert_eq!(plan.declarative_installs().len(), 5);
+    assert!(!settings.bool("useSystemContextMenu"));
     assert!(store.load_code_plugins().unwrap().installed.is_empty());
     assert_eq!(store.load_settings().unwrap().values, settings.values);
     let (saved, settings) = store.apply_official_plugin_change(&plan).unwrap();
     assert_eq!(saved.installed.len(), 1);
+    assert!(settings.bool("useSystemContextMenu"));
     assert!(saved.installed[0].enabled);
     assert_eq!(saved.installed[0].granted, manifest.capabilities);
     assert_eq!(saved.installed[0].source, PluginSource::Official);

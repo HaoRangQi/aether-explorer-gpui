@@ -1,8 +1,8 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-07。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 28**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build28.zip`。14 项工具栏支持排序、显隐、恢复默认和持久化；官方插件可一键全部开启／关闭，空安装状态也能一次审阅后安装并启用全部 12 款。用户安装默认启用，代码权限仍需准确审阅。主题双分类小卡片、独立材质插件与四类统一管理行一并交付。
+更新日期：2026-12-07。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 29**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build29.zip`。侧栏配置移到外观，工作台表单重新对齐；插件默认空勾选，只对所选统一审阅和启停，包含已安装第三方。新增法文、俄文和系统右键菜单包，共六类插件；中文、英文内置。选择主题立即替换整套颜色，之后细调优先，中国色 0.3.0 拉开浅深底色色调。字体按需展开搜索，不可用最近记录置灰，连续滚动保持滚动条稳定。
 
-工作区 776 项通过、0 失败；最后预览布局修改后补跑默认 GPUI 库 260 项通过。17 个真实 Window 场景共 85 个 markers、包内签名 helper 29 项、Clippy／fmt、arm64 release、签名与 ZIP 检查通过。新包完成隔离 profile 两次独立启动，并已替换用户默认 profile 的调试版；schema 7、数据库完整性、设置／插件／工作台保持。旧 build 27 ZIP 已退役，过期编译文件回收约 6.21 GiB。具体范围见[本轮证据](aegis/work/2026-12-07-toolbar-layout/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。外部 AX／系统合成／真实 picker 仍待权限，Windows 继续暂缓；本轮不合并其他分支。
+工作区 791 项通过、0 失败；最终默认 GPUI 库 262 项通过。包内签名 helper 29 项、Clippy、arm64 release、签名与 ZIP 检查通过；连续滚动检查包含 12 帧与鼠标移出。新包完成隔离 profile 两次独立启动，并已沿用户默认 profile 替换 build 28；schema 7、数据库完整性、设置／插件／工作台保持。具体场景和清理量值见[本轮证据](aegis/work/2026-12-07-sidebar-settings/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。全局设置搜索仅完成可行性研究；壁纸／玻璃／底色关系和现有限制已写入操作指南，合成引擎未重排。外部 AX／系统合成／真实 picker 仍待权限，Windows 继续暂缓；本轮不合并其他分支。
 
 正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 的历史事实及下文各轮数字继续按当时的候选和时间范围解释，不能据此推断当前插件分支已归并，或 Windows 原生桌面已验收。
 
@@ -20,6 +20,7 @@ Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core �
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 29 | `plugins`，以本轮验收记录定位 | 侧栏归位、勾选批量、法俄与菜单插件、字体搜索、主题完整切换、禁用态与滚动稳定性 |
 | build 28 | `plugins`，以本轮验收记录定位 | 工具栏排序显隐、官方首次使用批量装启、安装默认启用、多窗口设置广播与窄视口预览修复 |
 | build 27 | 本地 `plugins`，以本轮验收记录定位 | 四类插件统一横向条目，官方禁卸载，本地卸载和权限审阅／撤权保留 |
 | build 26 | 本地 `plugins`，以本轮验收记录定位 | 中国色传统／撞色各 12 款，独立材质 JSON 插件与完整 Scheme 保存恢复 |

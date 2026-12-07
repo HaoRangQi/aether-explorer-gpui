@@ -29,6 +29,24 @@ fn read_package(path: PathBuf) -> Result<ThemePackage, crate::i18n::UiError> {
 }
 
 impl Explorer {
+    fn select_theme_palette(&mut self, id: &str, palette: &str, cx: &mut Context<Self>) {
+        if self.reconcile_settings_draft(cx) {
+            return;
+        }
+        let mut next = self.settings.clone();
+        match next.select_theme_palette(id, palette) {
+            Ok(()) => {
+                let registry = next.values["themePlugins"].clone();
+                self.settings = next;
+                self.set_setting("themePlugins", registry, cx);
+            }
+            Err(error) => {
+                self.error = Some(crate::i18n::display_error(error));
+                cx.notify();
+            }
+        }
+    }
+
     pub(crate) fn change_theme_plugins(
         &mut self,
         change: impl FnOnce(&mut ThemeRegistry) -> aether_core::Result<()>,
@@ -98,7 +116,7 @@ impl Explorer {
                             }),
                     )
                 });
-            section = section.child(row::plugin_row(
+            section = section.child(self.plugin_row(
                 &package.id,
                 "palette",
                 format!("{} · {}", package.name, package.version),
@@ -115,6 +133,7 @@ impl Explorer {
                     self.t("前往外观选择", "Choose in Appearance")
                 )),
                 actions,
+                cx,
             ));
         }
         if official
@@ -126,24 +145,31 @@ impl Explorer {
         {
             let install = package.clone();
             let update = registry.packages.iter().any(|p| p.package.id == package.id);
-            section = section.child(row::plugin_row(
-                &package.id,
-                "palette",
-                format!("{} · {}", package.name, package.version),
-                package.description.clone(),
-                None,
-                MaterialButton::new(format!("theme-install:{}", package.id))
-                    .variant(ButtonVariant::Tonal)
-                    .child(if update {
-                        self.t("安装随附版本", "Install bundled version")
-                    } else {
-                        self.t("安装", "Install")
-                    })
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.change_theme_plugins(|r| r.install(install.clone(), true), cx)
-                    }))
-                    .map(|v| crate::ui_test::probe(format!("theme-install:{}", package.id), v)),
-            ));
+            section = section.child(
+                div().id(format!("theme-available:{}", package.id)).child(
+                    self.plugin_row(
+                        &package.id,
+                        "palette",
+                        format!("{} · {}", package.name, package.version),
+                        package.description.clone(),
+                        None,
+                        MaterialButton::new(format!("theme-install:{}", package.id))
+                            .variant(ButtonVariant::Tonal)
+                            .child(if update {
+                                self.t("安装随附版本", "Install bundled version")
+                            } else {
+                                self.t("安装", "Install")
+                            })
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.change_theme_plugins(|r| r.install(install.clone(), true), cx)
+                            }))
+                            .map(|v| {
+                                crate::ui_test::probe(format!("theme-install:{}", package.id), v)
+                            }),
+                        cx,
+                    ),
+                ),
+            );
         }
         section.into_any_element()
     }
@@ -245,7 +271,11 @@ impl Explorer {
             .active
             .as_ref()
             .is_some_and(|r| r.plugin_id == id && r.palette_id == palette_id);
-        let tokens = crate::theme::preview_theme_tokens(palette, self.dark, &self.settings);
+        let tokens = crate::theme::preview_theme_tokens(
+            palette,
+            self.dark,
+            &aether_core::Settings::default(),
+        );
         let key = format!("theme-palette:{id}:{palette_id}");
         MaterialButton::new(key.clone())
             .variant(if selected {
@@ -284,9 +314,9 @@ impl Explorer {
                     )
                     .when(selected, |v| v.child(icon("check").size(px(14.)))),
             )
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.change_theme_plugins(|r| r.select(&id, &palette_id), cx)
-            }))
+            .on_click(
+                cx.listener(move |this, _, _, cx| this.select_theme_palette(&id, &palette_id, cx)),
+            )
             .map(|v| crate::ui_test::probe(key, v))
     }
 }

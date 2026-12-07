@@ -194,27 +194,44 @@ pub(super) async fn run(
     })
     .await?;
     completed.push("native-file-menu-remains-live-and-cancels");
-    entity.update(cx, |this, cx| {
-        this.set_setting("useSystemContextMenu", true.into(), cx)
-    });
+    click(handle, "settings", cx)?;
+    plugin_platform::press(handle, "menu-install:official.system-context-menu", cx)?;
     wait(handle, entity, cx, "system menu preference", |this| {
         !this.settings_saving && !this.settings_dirty
     })
     .await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .bool("useSystemContextMenu"))?,
+        "menu plugin did not activate the native consumer"
+    );
+    plugin_platform::press(handle, "menu-disable:official.system-context-menu", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(
+        !inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .bool("useSystemContextMenu"))?,
+        "disabled menu plugin retained native routing"
+    );
+    plugin_platform::press(handle, "menu-enable:official.system-context-menu", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    click(handle, "settings-back-to-files", cx)?;
+    go(handle, entity, root, cx).await?;
     entity.update(cx, |this, cx| {
         this.show_preview = false;
         cx.notify();
     });
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     let bounds = inspect(handle, entity, cx, |this, _, _| {
-        let selected = this.selected().pop().unwrap();
+        let selected = this.selected().pop()?;
         this.pointer
             .rows
             .borrow()
             .get(&(this.tab().pane().id, selected.key))
             .copied()
-            .unwrap()
-    })?;
+    })?
+    .context("native menu fixture has no selected painted row")?;
     let entries = interact(
         handle,
         Some(crate::views::file_actions::FileAction::Info as i64),

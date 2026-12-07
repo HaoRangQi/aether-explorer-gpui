@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build29-candidate",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build29-checks.json",
+  "summary": "workspace791/0、最终GPUI262/0、Clippy/fmt、19个Window场景104markers、签名helper29/0、arm64签名ZIP、隔离双启动和默认profile替换通过；截图已实看，旧产物已精确清理",
+  "verifier": "root"
+}

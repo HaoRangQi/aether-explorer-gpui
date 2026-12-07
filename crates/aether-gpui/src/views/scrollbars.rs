@@ -1,4 +1,4 @@
-//! Scrollbars keep their reserved gutter and reveal with their owning viewport.
+//! 滚动条保留固定沟槽，由组件统一管理悬停、滚动保持和淡出。
 use gpui_kit::{
     base::{Scrollbar, ScrollbarMode},
     prelude::*,
@@ -48,33 +48,23 @@ pub(super) fn horizontal_on_hover(
 }
 
 pub(super) fn on_hover(scrollbar: Scrollbar, area: impl Into<SharedString>) -> AnyElement {
-    let area = area.into();
     div()
+        .id(area.into())
         .absolute()
         .inset_0()
-        // This passive hitbox is painted after row controls, which block parent hover.
-        // Later dialogs and menus still occlude the complete scroll area.
-        .group(area.clone())
         .child(
-            div()
-                .absolute()
-                .inset_0()
-                // 隐藏绘制时仍保留拖动和释放监听，避免悬停更新截断手势。
-                .opacity(0.)
-                .group_hover(area, |style| style.opacity(1.))
-                .child(
-                    scrollbar
-                        .styles(|styles| {
-                            styles
-                                .track(|track| track.width(px(GUTTER)))
-                                .track_hover(|track| track.width(px(GUTTER)))
-                                .track_active(|track| track.width(px(GUTTER)))
-                                .thumb(|thumb| thumb.width(px(4.)).inset(px(3.)))
-                                .thumb_hover(|thumb| thumb.width(px(6.)).inset(px(2.)))
-                                .thumb_active(|thumb| thumb.width(px(6.)).inset(px(2.)))
-                        })
-                        .mode(ScrollbarMode::Always),
-                ),
+            scrollbar
+                .styles(|styles| {
+                    styles
+                        .track(|track| track.width(px(GUTTER)))
+                        .track_hover(|track| track.width(px(GUTTER)))
+                        .track_active(|track| track.width(px(GUTTER)))
+                        .thumb(|thumb| thumb.width(px(4.)).inset(px(3.)))
+                        .thumb_hover(|thumb| thumb.width(px(6.)).inset(px(2.)))
+                        .thumb_active(|thumb| thumb.width(px(6.)).inset(px(2.)))
+                })
+                // 不再用父级 group_hover 瞬间切断透明度；惯性滚动和拖动均由同一状态保持显示。
+                .mode(ScrollbarMode::Hover),
         )
         .into_any_element()
 }

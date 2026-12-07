@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md",
+    "docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-07-sidebar-settings/impact-statement-draft.json",
+  "compatPlan": "既有 JSON、导入和工作台恢复合同保持；显式选色按用户要求替换旧覆盖，后续细调优先；旧 imported 语言与菜单 bool 可继续消费",
+  "retirementPlan": "插件页侧栏编辑、无勾选全开UI、滚动外层透明度已退役；2313过期构建文件、旧build28 ZIP和恢复副本普通文件已精确清理",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-07-sidebar-settings/evidence-bundle-draft-build29-candidate.json"
+  ]
+}

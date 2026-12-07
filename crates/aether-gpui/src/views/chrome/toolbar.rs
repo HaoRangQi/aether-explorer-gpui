@@ -400,7 +400,18 @@ impl Explorer {
             .into_any_element()
     }
 
-    pub fn render_toolbar(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+    pub fn render_toolbar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        for (input, source) in [
+            (&self.search_input, "搜索当前目录"),
+            (&self.path_input, "输入路径，按回车前往"),
+        ] {
+            let placeholder = crate::i18n::tr(source);
+            if input.read(cx).presentation().placeholder().as_ref() != placeholder {
+                input.update(cx, |input, cx| {
+                    input.set_placeholder(placeholder, window, cx)
+                });
+            }
+        }
         let location = self.tab().pane().location.clone();
         let scale = f32::from(theme::text_size(14.)) / 14.;
         let available = f32::from(window.viewport_size().width)

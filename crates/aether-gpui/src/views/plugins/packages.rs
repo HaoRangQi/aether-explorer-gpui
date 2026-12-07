@@ -16,7 +16,6 @@ impl Explorer {
     pub(super) fn render_plugin_packages(
         &self,
         registry: &PluginRegistry,
-        selected: Option<&str>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -37,7 +36,6 @@ impl Explorer {
                 self.installed_plugin_row(
                     p,
                     registry.active.as_deref() == Some(&p.id),
-                    selected == Some(&p.id),
                     registry.is_bundled(&p.id),
                     cx,
                 )
@@ -97,6 +95,15 @@ impl Explorer {
                 div()
                     .text_size(px(13.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t(
+                        "在“外观 → 侧栏布局”中调整顺序和显示内容。",
+                        "Arrange entries and visibility in Appearance → Sidebar layout.",
+                    )),
+            )
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(match active {
                         Some(p) => {
                             format!("{}{}", self.t("当前侧栏：", "Current sidebar: "), p.name)
@@ -110,25 +117,32 @@ impl Explorer {
     fn available_plugin_row(&self, package: &PluginPackage, cx: &mut Context<Self>) -> AnyElement {
         let install = package.clone();
         div()
-            .child(row::plugin_row(
-                &package.id,
-                "view_sidebar",
-                package.name.clone(),
-                package.description.clone(),
-                None,
-                MaterialButton::new(format!("plugin-install-bundled:{}", package.id))
-                    .variant(ButtonVariant::Tonal)
-                    .child(self.t("安装", "Install"))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.install_plugin_package(install.clone(), PluginCategory::Official, cx)
-                    }))
-                    .map(|view| {
-                        crate::ui_test::probe(
-                            format!("plugin-install-bundled:{}", package.id),
-                            view,
-                        )
-                    }),
-            ))
+            .child(
+                self.plugin_row(
+                    &package.id,
+                    "view_sidebar",
+                    package.name.clone(),
+                    package.description.clone(),
+                    None,
+                    MaterialButton::new(format!("plugin-install-bundled:{}", package.id))
+                        .variant(ButtonVariant::Tonal)
+                        .child(self.t("安装", "Install"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.install_plugin_package(
+                                install.clone(),
+                                PluginCategory::Official,
+                                cx,
+                            )
+                        }))
+                        .map(|view| {
+                            crate::ui_test::probe(
+                                format!("plugin-install-bundled:{}", package.id),
+                                view,
+                            )
+                        }),
+                    cx,
+                ),
+            )
             .map(|view| crate::ui_test::probe(format!("plugin-available:{}", package.id), view))
             .into_any_element()
     }
@@ -137,30 +151,15 @@ impl Explorer {
         &self,
         package: &PluginPackage,
         active: bool,
-        selected: bool,
         bundled: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let choose = package.id.clone();
         let activate = package.id.clone();
         let remove = package.id.clone();
-        row::plugin_row(
+        self.plugin_row(
             &package.id,
             "view_sidebar",
-            MaterialButton::new(format!("plugin-select:{}", package.id))
-                .variant(ButtonVariant::Text)
-                .justify_start()
-                .min_w_0()
-                .h(px(24.))
-                .px_0()
-                .toggle(true)
-                .selected(selected)
-                .child(package.name.clone())
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.plugin_editor.selected = Some(choose.clone());
-                    cx.notify();
-                }))
-                .map(|view| crate::ui_test::probe(format!("plugin-select:{}", package.id), view)),
+            package.name.clone(),
             package.description.clone(),
             Some(format!(
                 "{} · {}",
@@ -224,6 +223,7 @@ impl Explorer {
                         }),
                     )
                 }),
+            cx,
         )
     }
 }

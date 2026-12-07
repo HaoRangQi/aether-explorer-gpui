@@ -1,6 +1,8 @@
 use crate::{AppError, AppErrorKind, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+pub mod colors;
+mod languages;
 pub mod shortcuts;
 pub mod terminals;
 pub mod toolbar;
@@ -63,6 +65,7 @@ const FIELDS: &[&str] = &[
     "plugins",
     "themePlugins",
     "materialPlugins",
+    "menuPlugins",
     "terminalApp",
     "terminalOptions",
     "shortcutOverrides",
@@ -223,8 +226,32 @@ impl Settings {
     pub fn set(&mut self, key: &str, value: Value) -> Result<()> {
         let mut next = self.clone();
         next.values.insert(key.into(), value);
+        if key == "languageOptions"
+            && !matches!(next.string("language"), "zh" | "en")
+            && !crate::language_plugins::options(&next)
+                .iter()
+                .any(|p| p["code"] == next.string("language") && p["enabled"] == true)
+        {
+            next.values.insert("language".into(), "en".into());
+        }
+        if key == "menuPlugins" {
+            let menus = crate::menu_plugins::MenuRegistry::from_value(&next.values[key])?;
+            next.values.insert(
+                "useSystemContextMenu".into(),
+                menus.uses_system_menu().into(),
+            );
+        } else if key == "useSystemContextMenu" {
+            let mut menus = crate::menu_plugins::MenuRegistry::from_settings(self);
+            let enabled = next.values[key]
+                .as_bool()
+                .ok_or_else(|| invalid("useSystemContextMenu must be a boolean"))?;
+            menus.set_legacy_enabled(enabled)?;
+            next.values
+                .insert("menuPlugins".into(), serde_json::to_value(menus)?);
+        }
         next.validate()?;
         if key == "accentColor" {
+            next.clear_color_overrides();
             next.values.remove("surfaceSeed");
             let mut themes = crate::theme_plugins::ThemeRegistry::from_settings(&next);
             themes.clear();
@@ -303,6 +330,14 @@ impl Settings {
         if let Some(value) = self.values.get("materialPlugins") {
             crate::material_plugins::MaterialRegistry::from_value(value)?;
         }
+        if let Some(value) = self.values.get("menuPlugins") {
+            let menus = crate::menu_plugins::MenuRegistry::from_value(value)?;
+            if menus.uses_system_menu() != self.bool("useSystemContextMenu") {
+                return Err(invalid(
+                    "System menu preference must match the installed menu provider",
+                ));
+            }
+        }
         Ok(())
     }
     pub fn from_legacy(value: &Value) -> Result<(Self, Vec<String>)> {
@@ -374,6 +409,45 @@ impl Settings {
                 warnings.push(import_warning(
                     "settings.material_source_ignored",
                     "Imported material source is local; bundled authority belongs to the host",
+                ));
+            }
+        }
+        if let Some(value) = result.values.get("menuPlugins") {
+            let mut menus = crate::menu_plugins::MenuRegistry::from_value(value)?;
+            let claimed = menus.packages.iter().any(|p| p.bundled);
+            for installed in &mut menus.packages {
+                installed.bundled = false;
+            }
+            result.values.insert(
+                "useSystemContextMenu".into(),
+                menus.uses_system_menu().into(),
+            );
+            result
+                .values
+                .insert("menuPlugins".into(), serde_json::to_value(menus)?);
+            if claimed {
+                warnings.push(import_warning(
+                    "settings.menu_source_ignored",
+                    "Imported menu source is local; bundled authority belongs to the host",
+                ));
+            }
+        }
+        if let Some(entries) = result
+            .values
+            .get_mut("languageOptions")
+            .and_then(Value::as_array_mut)
+        {
+            let mut claimed = false;
+            for option in entries {
+                if option["bundled"] == true {
+                    claimed = true;
+                    option["bundled"] = false.into();
+                }
+            }
+            if claimed {
+                warnings.push(import_warning(
+                    "settings.language_source_ignored",
+                    "Imported language source is local; bundled authority belongs to the host",
                 ));
             }
         }
@@ -905,53 +979,7 @@ fn validate_nested(settings: &Settings) -> Result<()> {
             return Err(invalid("Palette contains an unknown role or invalid color"));
         }
     }
-    seen.clear();
-    for language in objects(settings, "languageOptions", 64)? {
-        unique(language, "code", &mut seen)?;
-        text(language, "label", 120, true)?;
-        text(language, "nativeLabel", 120, true)?;
-        boolean(language, "enabled", true)?;
-        if !matches!(
-            text(language, "source", 20, true)?,
-            "built-in" | "imported" | "available"
-        ) {
-            return Err(invalid("Invalid language source"));
-        }
-        if !language
-            .get("completeness")
-            .and_then(Value::as_u64)
-            .is_some_and(|n| n <= 100)
-        {
-            return Err(invalid("Language completeness must be 0..100"));
-        }
-        if let Some(messages) = language.get("messages") {
-            let messages = messages
-                .as_object()
-                .ok_or_else(|| invalid("Language messages must be an object"))?;
-            if messages.len() > 10000 {
-                return Err(invalid("Language pack exceeds 10000 messages"));
-            }
-            let mut bytes = 0;
-            for (key, value) in messages {
-                let value = value
-                    .as_str()
-                    .ok_or_else(|| invalid("Language messages must be text"))?;
-                if key.len() > 16384
-                    || value.len() > 16384
-                    || key.contains('\0')
-                    || value.contains('\0')
-                {
-                    return Err(invalid(
-                        "Invalid language message or message exceeds 16 KiB",
-                    ));
-                }
-                bytes += key.len() + value.len();
-            }
-            if bytes > 2 * 1024 * 1024 {
-                return Err(invalid("Language pack exceeds 2 MiB"));
-            }
-        }
-    }
+    languages::validate(settings)?;
     Ok(())
 }
 

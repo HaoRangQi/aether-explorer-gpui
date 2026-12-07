@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-sidebar-settings",
+  "taskIntentRef": "docs/aegis/work/2026-12-07-sidebar-settings/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md",
+    "docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md"
+  ],
+  "scopeStatus": "所有获准实施项已完成，设置搜索和壁纸合成保持研究边界，壁纸指南已交付",
+  "compatStatus": "Settings和双CAS唯一持久来源；旧菜单bool、imported语言、工作台恢复兼容；19个Window场景及重启通过",
+  "retirementStatus": "插件页侧栏编辑、无勾选全开UI、滚动外层透明度已退役；2313过期构建文件、旧build28 ZIP和恢复副本普通文件已精确清理",
+  "newRiskSignals": [
+    "外部AX仍依赖权限，Windows继续暂停；原16MiB迟到结果夹具的流关闭根因未证实，当前8MiB导航合同通过"
+  ],
+  "decision": "continue"
+}

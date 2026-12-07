@@ -2,7 +2,7 @@ use crate::i18n::Language;
 use aether_core::{ActionKind, ItemOutcome, OperationEffect, history::HistorySession};
 use std::path::Path;
 
-pub(super) fn category_label(category: &str, language: Language) -> &'static str {
+pub(super) fn category_label(category: &str, language: Language) -> String {
     let (zh, en) = match category {
         "copy" => ("复制", "Copy"),
         "move" => ("移动", "Move"),
@@ -33,7 +33,7 @@ pub(super) fn category_icon(category: &str) -> &'static str {
     }
 }
 
-pub(super) fn status_label(status: &str, language: Language) -> &'static str {
+pub(super) fn status_label(status: &str, language: Language) -> String {
     let (zh, en) = match status {
         "success" => ("已完成", "Completed"),
         "partial" => ("部分完成", "Partially completed"),
@@ -47,7 +47,7 @@ pub(super) fn status_label(status: &str, language: Language) -> &'static str {
     language.text(zh, en)
 }
 
-pub(super) fn outcome_label(outcome: ItemOutcome, language: Language) -> &'static str {
+pub(super) fn outcome_label(outcome: ItemOutcome, language: Language) -> String {
     use ItemOutcome::*;
     let (zh, en) = match outcome {
         Moved => ("已移动", "Moved"),
@@ -184,7 +184,7 @@ pub(super) fn result_counts(record: &HistorySession, language: Language) -> Stri
             .is_some_and(|error| error.code == "PartiallyDeleted")
     }) {
         message.push_str(" · ");
-        message.push_str(language.text(
+        message.push_str(&language.text(
             "部分已删除，剩余项目保留",
             "Partially deleted; remaining items kept",
         ));

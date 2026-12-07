@@ -1,8 +1,5 @@
 use super::*;
-use aether_core::plugins::{
-    MAX_PACKAGE_BYTES,
-    sidebar::{CustomItem, DirectoryTarget},
-};
+use aether_core::plugins::sidebar::{CustomItem, DirectoryTarget, SidebarLayout};
 use aether_platform::dialogs;
 use std::{io::Read, path::Path};
 
@@ -24,6 +21,35 @@ impl Explorer {
     }
 
     pub(crate) fn install_plugin_bytes(&mut self, bytes: &[u8], cx: &mut Context<Self>) {
+        if serde_json::from_slice::<serde_json::Value>(bytes)
+            .is_ok_and(|value| value["contributes"].get("language").is_some())
+        {
+            match aether_core::language_plugins::LanguagePackage::parse(bytes) {
+                Ok(package) => self.change_language_plugins(
+                    |settings| aether_core::language_plugins::install(settings, &package, false),
+                    cx,
+                ),
+                Err(error) => {
+                    self.error = Some(crate::i18n::display_error(error));
+                    cx.notify();
+                }
+            }
+            return;
+        }
+        if serde_json::from_slice::<serde_json::Value>(bytes)
+            .is_ok_and(|value| value["contributes"].get("contextMenu").is_some())
+        {
+            match aether_core::menu_plugins::MenuPackage::parse(bytes) {
+                Ok(package) => {
+                    self.change_menu_plugins(|registry| registry.install(package, false), cx)
+                }
+                Err(error) => {
+                    self.error = Some(crate::i18n::display_error(error));
+                    cx.notify();
+                }
+            }
+            return;
+        }
         if serde_json::from_slice::<serde_json::Value>(bytes)
             .is_ok_and(|value| value["contributes"].get("material").is_some())
         {
@@ -79,9 +105,12 @@ impl Explorer {
                                 let file = std::fs::File::open(path)
                                     .map_err(crate::i18n::UiError::from)?;
                                 let mut bytes = Vec::new();
-                                file.take((MAX_PACKAGE_BYTES + 1) as u64)
-                                    .read_to_end(&mut bytes)
-                                    .map_err(crate::i18n::UiError::from)?;
+                                file.take(
+                                    (aether_core::language_plugins::MAX_LANGUAGE_PACKAGE_BYTES + 1)
+                                        as u64,
+                                )
+                                .read_to_end(&mut bytes)
+                                .map_err(crate::i18n::UiError::from)?;
                                 Ok(bytes)
                             },
                             |this, result, cx| match result {
@@ -120,7 +149,7 @@ impl Explorer {
         }
     }
 
-    pub(super) fn edit_plugin_layout(
+    pub(crate) fn edit_plugin_layout(
         &mut self,
         id: &str,
         change: impl FnOnce(&mut SidebarLayout),
@@ -173,7 +202,7 @@ impl Explorer {
         self.edit_plugin_layout(id, |layout| layout.items.push(item), cx);
     }
 
-    pub(super) fn choose_plugin_directory(
+    pub(crate) fn choose_plugin_directory(
         &mut self,
         id: String,
         section: Section,
@@ -190,7 +219,7 @@ impl Explorer {
         );
     }
 
-    pub(super) fn export_plugin_package(&mut self, id: &str, cx: &mut Context<Self>) {
+    pub(crate) fn export_plugin_package(&mut self, id: &str, cx: &mut Context<Self>) {
         let registry = PluginRegistry::from_settings(&self.settings);
         let bytes = match registry.export(id) {
             Ok(bytes) => bytes,

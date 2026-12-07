@@ -1,0 +1,63 @@
+{
+  "workspace": {
+    "passed": true,
+    "source": "/tmp/aether-build29-workspace.jsonl",
+    "suites": 102,
+    "testsPassed": 791,
+    "testsFailed": 0,
+    "ignored": 25
+  },
+  "final-lib": {
+    "passed": true,
+    "source": "/tmp/aether-build29-final-lib.jsonl",
+    "suites": 1,
+    "testsPassed": 262,
+    "testsFailed": 0,
+    "ignored": 0
+  },
+  "clippy": {
+    "passed": true,
+    "source": "/tmp/aether-build29-clippy.jsonl"
+  },
+  "final-clippy": {
+    "passed": true,
+    "source": "/tmp/aether-build29-final-clippy.jsonl"
+  },
+  "visual": {
+    "passed": true,
+    "source": "/tmp/aether-build29-visual.jsonl"
+  },
+  "release": {
+    "passed": true,
+    "source": "/tmp/aether-build29-release.jsonl"
+  },
+  "ui": {
+    "scenarios": 19,
+    "markers": 104,
+    "passed": true
+  },
+  "bundledHelper": {
+    "testsPassed": 29,
+    "passed": true
+  },
+  "format": {
+    "command": "cargo fmt --all -- --check",
+    "exitStatus": 0,
+    "passed": true
+  },
+  "documentation": {
+    "command": "python3 scripts/check-docs.py",
+    "exitStatus": 0,
+    "passed": true
+  },
+  "aegisWorkspace": {
+    "command": "aegis-workspace.py bundle --root . --work 2026-12-07-sidebar-settings; aegis-workspace.py check --root .",
+    "exitStatus": 0,
+    "passed": true
+  },
+  "limits": [
+    "Windows builds and acceptance paused by user.",
+    "External Accessibility remains a separate permission dependency.",
+    "Settings search is feasibility only; wallpaper compositing was researched and documented, not changed."
+  ]
+}

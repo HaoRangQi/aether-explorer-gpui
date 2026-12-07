@@ -90,6 +90,7 @@ pub(super) async fn run(
                 "SMB / NAS",
                 "永久删除与撤销限制",
                 "当前快捷键",
+                "壁纸、玻璃与配色",
             ]
         } else {
             [
@@ -97,6 +98,7 @@ pub(super) async fn run(
                 "SMB / NAS",
                 "Permanent deletion and undo limits",
                 "Current shortcuts",
+                "Wallpaper, glass and colors",
             ]
         } {
             ensure!(
@@ -104,9 +106,11 @@ pub(super) async fn run(
                 "guide lost {expected}"
             );
         }
-        category_settings::reveal_setting(handle, 7, ("guide-topic", 14usize), cx)?;
+        category_settings::reveal_setting(handle, 7, ("guide-topic", 13usize), cx)?;
+        polish::capture(handle, &format!("guide-wallpaper-{language}-{mode}"), cx)?;
+        category_settings::reveal_setting(handle, 7, ("guide-topic", 15usize), cx)?;
         polish::frames(handle, cx, 4).await?;
-        let last = theme_menus::bounds(handle, ("guide-topic", 14usize))?;
+        let last = theme_menus::bounds(handle, ("guide-topic", 15usize))?;
         ensure!(
             last.top() >= px(0.) && last.bottom() <= px(height),
             "last topic unreachable by scrolling"

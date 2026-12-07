@@ -1,8 +1,9 @@
 //! 声明式插件管理。安装与用户配置共用既有 Settings/Store。
 mod actions;
 mod contributions;
-mod editor;
+mod languages;
 mod materials;
+mod menus;
 mod official;
 mod packages;
 mod preview;
@@ -15,14 +16,8 @@ mod session;
 mod themes;
 mod workbench;
 
-use crate::{
-    app::Explorer,
-    views::{chrome::sidebar::section_labels, icon},
-};
-use aether_core::plugins::{
-    PluginPackage, PluginRegistry,
-    sidebar::{Section, SidebarLayout},
-};
+use crate::{app::Explorer, views::icon};
+use aether_core::plugins::{PluginPackage, PluginRegistry, sidebar::Section};
 use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
 
@@ -51,30 +46,41 @@ pub(crate) struct PluginEditor {
     pub selected: Option<String>,
     pub section: Section,
     pub category: PluginCategory,
+    pub checked: std::collections::BTreeSet<String>,
 }
 
 impl Explorer {
-    fn selected_plugin<'a>(&self, registry: &'a PluginRegistry) -> Option<&'a str> {
-        let packages = registry
-            .packages
-            .iter()
-            .filter(|p| self.plugin_editor.category.contains(registry, &p.id));
-        packages
-            .clone()
-            .find(|p| self.plugin_editor.selected.as_deref() == Some(&p.id))
-            .or_else(|| {
-                packages
-                    .clone()
-                    .find(|p| registry.active.as_deref() == Some(&p.id))
-            })
-            .or_else(|| packages.clone().next())
-            .map(|p| p.id.as_str())
-    }
-
     pub(crate) fn render_plugins(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let registry = PluginRegistry::from_settings(&self.settings);
-        let selected = self.selected_plugin(&registry).map(str::to_owned);
-        let mut content =
+        let official = self.plugin_editor.category == PluginCategory::Official;
+        let has_themes = official
+            || aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
+                .packages
+                .iter()
+                .any(|p| !p.bundled);
+        let has_materials = official
+            || aether_core::material_plugins::MaterialRegistry::from_settings(&self.settings)
+                .packages
+                .iter()
+                .any(|p| !p.bundled);
+        let has_menus = official
+            || aether_core::menu_plugins::MenuRegistry::from_settings(&self.settings)
+                .packages
+                .iter()
+                .any(|p| !p.bundled);
+        let has_languages = official
+            || aether_core::language_plugins::options(&self.settings)
+                .iter()
+                .any(|p| aether_core::language_plugins::is_plugin(p) && p["bundled"] != true);
+        let has_code = official
+            || self
+                .plugin_workbench
+                .registry
+                .installed
+                .iter()
+                .any(|p| p.source != aether_core::plugins::PluginSource::Official)
+            || !self.plugin_workbench.diagnostics.is_empty();
+        let content =
             div()
                 .min_w_0()
                 .flex()
@@ -103,6 +109,7 @@ impl Explorer {
                                     .child(self.t(zh, en))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.plugin_editor.category = category;
+                                        this.plugin_editor.checked.clear();
                                         cx.notify();
                                     }))
                                     .map(|view| {
@@ -114,10 +121,6 @@ impl Explorer {
                             }),
                         )
                         .child(div().flex_1())
-                        .when(
-                            self.plugin_editor.category == PluginCategory::Official,
-                            |view| view.child(self.render_official_plugin_actions(cx)),
-                        )
                         .when(
                             self.plugin_editor.category == PluginCategory::Mine,
                             |view| {
@@ -134,87 +137,15 @@ impl Explorer {
                             },
                         ),
                 )
-                .child(self.render_plugin_packages(&registry, selected.as_deref(), window, cx));
-        content = content
-            .child(self.render_theme_plugins(cx))
-            .child(self.render_material_plugins(cx))
-            .child(self.render_code_plugins(cx))
-            .child(self.render_workbench_profiles(cx));
-        if let Some(id) = selected
-            && let Some(layout) = registry.layout(&id)
-        {
-            content = content.child(self.plugin_configuration(&registry, &id, layout, window, cx));
-        }
-        content.into_any_element()
-    }
-
-    fn plugin_configuration(
-        &self,
-        registry: &PluginRegistry,
-        id: &str,
-        layout: &SidebarLayout,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let active = registry.active.as_deref() == Some(id);
-        let export = id.to_owned();
-        let reset = id.to_owned();
-        div()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(px(13.))
-                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .child(if active {
-                                self.t(
-                                    "调整会立即应用并自动保存",
-                                    "Changes apply immediately and save automatically",
-                                )
-                            } else {
-                                self.t(
-                                    "尚未启用，调整仅保存到这套配置",
-                                    "Disabled — changes are saved to this configuration",
-                                )
-                            }),
-                    )
-                    .child(
-                        MaterialButton::new("plugin-export")
-                            .variant(ButtonVariant::Text)
-                            .button_size(ButtonSize::Small)
-                            .child(self.t("导出插件…", "Export plugin…"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.export_plugin_package(&export, cx)
-                            }))
-                            .map(|view| crate::ui_test::probe("plugin-export", view)),
-                    )
-                    .child(
-                        MaterialButton::new("plugin-reset")
-                            .variant(ButtonVariant::Text)
-                            .button_size(ButtonSize::Small)
-                            .child(self.t("恢复插件默认", "Reset plugin defaults"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.change_plugins(
-                                    |registry| {
-                                        registry.reset(&reset);
-                                        Ok(())
-                                    },
-                                    cx,
-                                );
-                            }))
-                            .map(|view| crate::ui_test::probe("plugin-reset", view)),
-                    ),
-            )
-            .child(self.render_sidebar_plugin_editor(id, layout, window, cx))
+                .child(self.render_official_plugin_actions(cx))
+                .child(self.render_plugin_packages(&registry, window, cx));
+        content
+            .when(has_themes, |v| v.child(self.render_theme_plugins(cx)))
+            .when(has_materials, |v| v.child(self.render_material_plugins(cx)))
+            .when(has_menus, |v| v.child(self.render_menu_plugins(cx)))
+            .when(has_languages, |v| v.child(self.render_language_plugins(cx)))
+            .when(has_code, |v| v.child(self.render_code_plugins(cx)))
+            .child(self.render_workbench_profiles(cx))
             .into_any_element()
     }
 }

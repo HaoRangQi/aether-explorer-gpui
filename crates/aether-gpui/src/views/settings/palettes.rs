@@ -3,18 +3,13 @@ use aether_core::Settings;
 use serde_json::json;
 
 pub(super) fn palette_updates(palette: &Value) -> Vec<(&'static str, Value)> {
-    COLOR_ROLES
-        .iter()
-        .map(|key| {
+    std::iter::once(("accentColor", palette["accentColor"].clone()))
+        .chain(COLOR_ROLES.iter().map(|key| {
             (
                 *key,
                 palette["colors"].get(*key).cloned().unwrap_or(Value::Null),
             )
-        })
-        .chain(std::iter::once((
-            "accentColor",
-            palette["accentColor"].clone(),
-        )))
+        }))
         .chain(std::iter::once((
             "surfaceSeed",
             palette["surfaceSeed"].clone(),

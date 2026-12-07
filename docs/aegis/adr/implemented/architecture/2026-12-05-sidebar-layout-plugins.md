@@ -19,3 +19,9 @@ Status: implemented
 核心合同通过 `sidebar_plugins` 集成测试；窗口场景 `sidebar-plugins` 和 `sidebar-plugins-reload` 负责真实点击、导航、长列表、分类、启停、导出与重启。验证范围和平台限制记入同轮侧栏插件验收记录。
 
 </spec-entry>
+
+<spec-entry category="arch" keywords="sidebar,settings,appearance,ownership" date="2026-12-07" source="crates/aether-gpui/src/views/settings/sidebar.rs；crates/aether-gpui/src/views/settings/sidebar_editor.rs；docs/aegis/work/2026-12-07-sidebar-settings/10-intent.md">
+
+侧栏配置入口迁入“外观 → 侧栏布局”，插件页只负责包安装、启停与本地卸载。外观编辑器可选择全部已安装布局，不受官方／我的插件分类限制；选择与激活仍独立，编辑停用包只保存配置。原 Registry、Store、projection 及导入导出合同保持不变，不创建第二份布局状态。原插件页内编辑器与名称选择按钮退役。
+
+</spec-entry>
