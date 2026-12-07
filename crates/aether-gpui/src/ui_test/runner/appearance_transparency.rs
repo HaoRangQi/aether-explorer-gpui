@@ -86,7 +86,7 @@ pub(super) async fn run(
         });
     })?;
     settled(handle, entity, cx).await?;
-    capture(handle, &directory, "opaque-panel", cx)?;
+    capture(handle, &directory, "default-transparent-panel", cx)?;
     key(handle, "cmd-,", cx)?;
     polish::frames(handle, cx, 25).await?;
     reveal_click(handle, "settings-advanced-colors-toggle", cx).await?;

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "GPUI appearance and existing glass renderer"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "Settings与GlassState保持唯一owner；显式RGBA、减少透明度/高对比度、无壁纸/失效回退保持"
+  ],
+  "compatBoundary": "普通壁纸默认去掉额外面板遮挡；壁纸玻璃只扩展现有中部槽；不改持久化schema、不自动改用户颜色或插件选择",
+  "nonGoals": [
+    "Windows、外部AX权限、原生玻璃引擎、壁纸缓存分辨率"
+  ]
+}

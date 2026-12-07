@@ -128,6 +128,7 @@ struct Inputs {
     permitted: bool,
     source: Option<WallpaperSource>,
     wallpaper_revision: u64,
+    wallpaper_opacity: f64,
     palette: Palette,
     gradient: bool,
     range: u32,
@@ -210,6 +211,7 @@ impl Inputs {
                 height: f32::from(layout.viewport.size.height) as f64,
                 scale: (layout.scale as f64).min(MAX_RASTER_SCALE),
                 base: material::rgb(self.palette.tokens.app),
+                wallpaper_opacity: self.wallpaper_opacity,
                 gradient_start: self.gradient.then(|| material::rgb(self.palette.gradient)),
             },
             backing_scale: layout.scale as f64,
@@ -293,6 +295,8 @@ impl Explorer {
         self.glass_decision().requested == super::GlassBackend::WallpaperLens
     }
     pub(crate) fn prepare_glass(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let mut palette = Palette::current(self.dark);
+        palette.tokens.panel = self.panel_background();
         let inputs = Inputs {
             wallpaper_mode: self.wallpaper_glass_mode(),
             permitted: !matches!(
@@ -301,11 +305,13 @@ impl Explorer {
             ),
             source: self.assets.wallpaper_source().cloned(),
             wallpaper_revision: self.assets.wallpaper_revision(),
-            palette: Palette::current(self.dark),
+            wallpaper_opacity: crate::theme::transparency::wallpaper_opacity(&self.settings),
+            palette,
             gradient: self.settings.bool("enableGradient"),
             range: self.settings.liquid_glass_range(),
-            opacities: ["colorAppBg", "colorPanelBg", "colorSelectedBg"]
-                .map(|key| crate::theme::transparency::surface_opacity(&self.settings, key)),
+            opacities: ["colorAppBg", "colorPanelBg", "colorSelectedBg"].map(|key| {
+                crate::theme::transparency::wallpaper_surface_opacity(&self.settings, key)
+            }),
             auto_contrast: self.settings.bool("liquidGlassAutoContrast"),
         };
         let ui = &mut self.assets.glass_ui;
@@ -329,7 +335,7 @@ impl Explorer {
     }
     pub(crate) fn glass_probe(&self, slot: Slot, id: u64) -> impl IntoElement {
         let frame = self.assets.glass_ui.frame.clone();
-        let panel_glass = slot == Slot::Toolbar && crate::theme::tokens().panel.a < 1.0;
+        let panel_glass = slot == Slot::Toolbar && self.panel_background().a < 1.0;
         canvas(
             move |bounds, window, _| {
                 let mut frame = frame.borrow_mut();
@@ -707,6 +713,7 @@ mod tests {
                 permitted: true,
                 source: Some(fixture.source.clone()),
                 wallpaper_revision: fixture.source.revision(),
+                wallpaper_opacity: 0.18,
                 palette: Palette {
                     tokens,
                     gradient: tokens.app,

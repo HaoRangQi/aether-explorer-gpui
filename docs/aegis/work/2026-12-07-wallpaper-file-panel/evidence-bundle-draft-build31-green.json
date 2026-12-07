@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build31-green",
+  "type": "test",
+  "source": "docs/evidence/plugin-platform/build31-checks.json",
+  "summary": "263库测试、6Window场景37markers、Clippy/fmt、release签名ZIP、官方helper7及隔离双启动通过；真实profile启动build31。",
+  "verifier": "root"
+}

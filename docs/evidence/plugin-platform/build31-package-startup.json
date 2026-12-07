@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "build": 31,
+  "checkedAt": "2026-12-07T17:49:41.118299+08:00",
+  "candidate": "/tmp/aether-build31-candidate/Aether Explorer GPUI.app",
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-package-profile-en06obm7",
+  "starts": [
+    {
+      "pid": 65876,
+      "markers": [
+        "runtime initialized",
+        "application callback entered",
+        "first frame rendered",
+        "native window created"
+      ],
+      "settingsUnchanged": true,
+      "log": "/tmp/aether-build31-package-startup-1.log"
+    },
+    {
+      "pid": 66168,
+      "markers": [
+        "runtime initialized",
+        "application callback entered",
+        "first frame rendered",
+        "native window created"
+      ],
+      "settingsUnchanged": true,
+      "log": "/tmp/aether-build31-package-startup-2.log"
+    }
+  ],
+  "schema": 7,
+  "databaseIntegrity": "ok",
+  "signedHelperOfficialTests": 7,
+  "helperLog": "/tmp/aether-build31-bundled-helper.log",
+  "scope": "Signed default-feature candidate, isolated copy, internal startup markers and helper. External AX/system composition remain separate."
+}

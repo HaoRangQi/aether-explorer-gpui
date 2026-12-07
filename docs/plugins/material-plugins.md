@@ -6,6 +6,10 @@
 
 两个来源可以同时启用，`liquidGlassSource` 只选择一个实际材质。同一来源的两个插件不能同时启用：错误会指出当前 provider ID，请先停用该插件，再启用另一个。
 
+选择壁纸后，普通模式的文件区默认显示连续壁纸。模糊为 0 时，原图以 100% 强度显示，没有默认主题底色；模糊越高，图像越柔和，主题底色越明显。开启壁纸折射时，「表面不透明度」控制玻璃底色上限，实际默认强度为上限 × 模糊度：模糊 50% 且上限 100% 时为 50%，上限 50% 时为 25%。单独设置「面板背景」后，该颜色自己的 alpha 优先；清除这项细节颜色即可恢复默认规则。六位颜色完全不透明，八位颜色的后两位控制 alpha。
+
+根背景的壁纸强度从模糊 0 时的 100% 连续降至模糊 100% 时的 18%，保留轮廓，剩余比例由主题底色补足。图片缓存最长边为 2048 像素，折射按 1× 绘制，大窗口或高分辨率屏幕仍会损失细节。自动文字对比度是显式选项，开启后可能增加底色；系统减少透明度或高对比度优先，使用实体表面。
+
 ## 不写代码也能制作材质包
 
 将下列内容保存为 UTF-8 的 `my-native-glass.json`，在「设置 → 插件 → 我的插件 → 安装插件…」选择此文件。它与官方包经过相同的 parser、Settings 验证和启停流程，不需要 SDK、Wasm 或原生代码。
@@ -42,7 +46,7 @@
 
 整个包最多 16 KiB；顶层、`contributes` 和 `material` 必须为 JSON object。未知字段、重复字段和其他贡献点均拒绝，包括 `script`、`shader`、`permissions`、`capabilities`、`sidebar`、`palettes`、`enabled` 和 `bundled`。安装状态属于宿主 Registry，不能写进包清单。
 
-最多安装 16 个材质包，材质 Registry 最多 256 KiB。相同 ID 的手动安装会替换该包，包括版本或来源更新，成功后默认启用；若新来源已有其他启用的 provider，整次安装／替换原子拒绝，保留原包与启用状态。请先停用错误中列明的 provider，再安装。没有自动更新或自动停用冲突 provider 的行为。官方页“全部开启／全部关闭”包含已安装的官方材质，第三方材质保持原状态。
+最多安装 16 个材质包，材质 Registry 最多 256 KiB。相同 ID 的手动安装会替换该包，包括版本或来源更新，成功后默认启用；若新来源已有其他启用的 provider，整次安装／替换原子拒绝，保留原包与启用状态。请先停用错误中列明的 provider，再安装。没有自动更新或自动停用冲突 provider 的行为。官方页勾选材质包后可批量开启或关闭所选包，第三方材质保持原状态。
 
 ## 停用、卸载与迁移
 
@@ -67,6 +71,7 @@ cargo test -p aether-core --test material_plugins --locked
 cargo test -p aether-gpui --lib material_provider_must_be_installed_and_enabled_before_real_decision_can_request_glass --locked
 AETHER_UI_SCENARIO=plugin-materials
 AETHER_UI_SCENARIO=plugin-materials-reload
+AETHER_UI_SCENARIO=wallpaper-panel
 ```
 
 UI 场景必须沿既有 `--ui-smoke` 隔离 profile 工具运行，设置 `AETHER_GPUI_DATA_DIR`，重启场景复用第一轮 profile；可用 `AETHER_UI_POLISH_CAPTURE_DIR` 保存实际 Window 截图。旧 `liquid-glass-port`、`appearance-transparency` 与 `settings-controls` 场景会显式安装材质 fixture，普通场景不被注入材质包。

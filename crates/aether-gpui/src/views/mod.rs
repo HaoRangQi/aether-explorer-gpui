@@ -345,7 +345,10 @@ impl Render for Explorer {
                             .absolute()
                             .size_full()
                             .object_fit(ObjectFit::Cover)
-                            .opacity(0.18),
+                            .opacity(
+                                crate::theme::transparency::wallpaper_opacity(&self.settings)
+                                    as f32,
+                            ),
                     )
                 },
             )

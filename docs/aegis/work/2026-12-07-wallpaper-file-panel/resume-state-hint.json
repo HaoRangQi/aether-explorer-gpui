@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-wallpaper-file-panel",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-07-wallpaper-file-panel/todo-checkpoint-draft.json",
+  "resumeInstruction": "保持build31运行并保留用户设置；只完成剩余收尾，不重跑有效测试",
+  "knownPartialWork": [
+    "模糊驱动混色及真实像素回归",
+    "build31签名包和真实profile启动"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-07-wallpaper-file-panel/10-intent.md",
+    "docs/aegis/work/2026-12-07-wallpaper-file-panel/20-checkpoint.md",
+    "docs/aegis/work/2026-12-07-wallpaper-file-panel/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "Windows和外部AX已验收"
+  ]
+}

@@ -520,3 +520,20 @@
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/evidence-bundle-draft-build29-candidate.json | 2026-12-07-sidebar-settings evidence build29-candidate |
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-sidebar-settings/gate-input-pack.json | 2026-12-07-sidebar-settings gate input pack |
 | 2026-12-07 | work | docs/aegis/work/2026-12-07-sidebar-settings/proof-bundle.md | 2026-12-07-sidebar-settings proof bundle |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-file-panel/10-intent.md | 文件区壁纸连续显示 intent |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-file-panel/20-checkpoint.md | 文件区壁纸连续显示 checkpoint |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-file-panel/90-evidence.md | 文件区壁纸连续显示 evidence |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-file-panel/99-reflection.md | 文件区壁纸连续显示 reflection |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/task-intent-draft.json | 文件区壁纸连续显示 task intent draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/baseline-read-set-hint.json | 文件区壁纸连续显示 baseline read-set hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/impact-statement-draft.json | 文件区壁纸连续显示 impact statement draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/todo-checkpoint-draft.json | 文件区壁纸连续显示 todo checkpoint draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/drift-check-draft.json | 文件区壁纸连续显示 drift check draft |
+| 2026-12-07 | plan | docs/aegis/plans/2026-12-07-wallpaper-file-panel.md | 文件区壁纸连续显示 |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-wallpaper-red.json | 2026-12-07-wallpaper-file-panel evidence wallpaper-red |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/resume-state-hint.json | 2026-12-07-wallpaper-file-panel resume state hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-wallpaper-green.json | 2026-12-07-wallpaper-file-panel evidence wallpaper-green |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-blur-zero-red.json | 2026-12-07-wallpaper-file-panel evidence blur-zero-red |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-build31-green.json | 2026-12-07-wallpaper-file-panel evidence build31-green |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-file-panel/gate-input-pack.json | 2026-12-07-wallpaper-file-panel gate input pack |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-file-panel/proof-bundle.md | 2026-12-07-wallpaper-file-panel proof bundle |

@@ -72,6 +72,7 @@ mod theme_sidebar;
 mod toolbar_layout;
 mod tooltips;
 mod ui_followups;
+mod wallpaper_panel;
 mod zoom;
 
 struct Started;
@@ -134,6 +135,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,
             Ok("liquid-glass-port") => liquid_glass_port::run(handle, &entity, &mut completed, cx).await,
             Ok("appearance-transparency") => appearance_transparency::run(handle, &entity, &mut completed, cx).await,
+            Ok("wallpaper-panel") => wallpaper_panel::run(handle, &entity, &mut completed, cx).await,
             Ok("appearance-color-editor") => appearance_color_editor::run(handle, &entity, &mut completed, cx).await,
             Ok("active-tasks") => active_tasks::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("history-delete") => history_delete::run(handle, &entity, &root, &mut completed, cx).await,

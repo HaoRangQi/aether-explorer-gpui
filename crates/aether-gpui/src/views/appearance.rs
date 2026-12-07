@@ -333,12 +333,6 @@ impl Explorer {
         }
         let alpha = if decision.effective == GlassBackend::Native {
             theme::transparency::surface_opacity(&self.settings, "colorAppBg") as f32 / 100.
-        } else if decision.requested == GlassBackend::Solid
-            && self.assets.wallpaper.is_some()
-            && !self.assets.glass_policy.reduce_transparency
-            && !self.assets.glass_policy.increase_contrast
-        {
-            0.92
         } else {
             1.
         };
@@ -348,10 +342,24 @@ impl Explorer {
         !self.assets.glass_policy.reduce_transparency && !self.assets.glass_policy.increase_contrast
     }
     pub(crate) fn panel_background(&self) -> Rgba {
-        if self.transparent_surfaces_allowed() {
-            theme::tokens().panel
-        } else {
-            theme::tokens().panel.alpha(1.0)
+        let panel = theme::tokens().panel;
+        if !self.transparent_surfaces_allowed() {
+            return panel.alpha(1.0);
+        }
+        if self.assets.wallpaper.is_none()
+            || theme::parse_rgba(self.settings.string("colorPanelBg")).is_some()
+        {
+            return panel;
+        }
+        // 默认面板与玻璃共用一次底色；显式颜色仍使用自己的 alpha。
+        match self.glass_decision().requested {
+            GlassBackend::Solid => panel.alpha(0.0),
+            GlassBackend::WallpaperLens => panel.alpha(
+                theme::transparency::wallpaper_surface_opacity(&self.settings, "colorPanelBg")
+                    as f32
+                    / 100.,
+            ),
+            GlassBackend::Native => panel,
         }
     }
     pub(crate) fn panel_overlay(&self, color: Rgba) -> Rgba {

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-07-wallpaper-file-panel/impact-statement-draft.json",
+  "compatPlan": "普通壁纸默认去掉额外面板遮挡；壁纸玻璃只扩展现有中部槽；不改持久化schema、不自动改用户颜色或插件选择",
+  "retirementPlan": "默认面板遮挡和固定18%混色已退役，旧ZIP已精确移除",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-blur-zero-red.json",
+    "docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-build31-green.json",
+    "docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-wallpaper-green.json",
+    "docs/aegis/work/2026-12-07-wallpaper-file-panel/evidence-bundle-draft-wallpaper-red.json"
+  ]
+}

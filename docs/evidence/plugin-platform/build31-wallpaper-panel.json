@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 31560,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-wallpaper-panel-h8sd64vu/profile/interaction-1796636540325",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "ordinary-wallpaper-is-visible-through-default-file-panel",
+    "blur-progressively-adds-theme-tint-and-zero-restores-clear-wallpaper",
+    "grid-and-miller-columns-share-the-visible-wallpaper",
+    "accessibility-policies-restore-solid-file-surfaces",
+    "theme-mode-change-keeps-wallpaper-visible-without-writing-an-alpha-override",
+    "explicit-opaque-and-rgba-panel-colors-keep-their-alpha-priority",
+    "removing-wallpaper-restores-the-theme-panel",
+    "blur-controls-default-glass-tint-and-surface-opacity-caps-it",
+    "explicit-alpha-remains-independent-and-100-percent-glass-is-opaque"
+  ],
+  "error": null
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-wallpaper-file-panel",
+  "currentTodo": "最终文档检查和提交推送",
+  "completedTodos": [
+    "模糊驱动混色及真实像素回归",
+    "build31签名包和真实profile启动"
+  ],
+  "activeSlice": "delivery-closeout",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build31-checks.json",
+    "docs/evidence/plugin-platform/build31-user-startup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "检查文档与staged差异后中文提交并正常推送origin/plugins",
+  "updatedAt": "2026-12-07"
+}

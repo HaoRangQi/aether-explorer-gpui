@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "blur-zero-red",
+  "type": "test",
+  "source": "docs/evidence/plugin-platform/build31-wallpaper-panel-red.json",
+  "summary": "模糊0原图225,70,35被固定混色为197,213,194；真实Window反例。",
+  "verifier": "root"
+}

@@ -228,6 +228,7 @@ pub(crate) struct BackdropSpec {
     pub height: f64,
     pub scale: f64,
     pub base: [f64; 3],
+    pub wallpaper_opacity: f64,
     pub gradient_start: Option<[f64; 3]>,
 }
 
@@ -240,6 +241,8 @@ impl BackdropSpec {
             || self.width <= 0.0
             || self.height <= 0.0
             || !(0.5..=2.0).contains(&self.scale)
+            || !self.wallpaper_opacity.is_finite()
+            || !(0.0..=1.0).contains(&self.wallpaper_opacity)
             || !self
                 .base
                 .iter()
@@ -330,7 +333,8 @@ impl Backdrop {
                 let base = spec.base_at(x, y);
                 let i = (py * allocation.width + px) * 4;
                 for ch in 0..3 {
-                    rgba[i + ch] = ((base[ch] * (1.0 - wallpaper[3] * 0.18) + wallpaper[ch] * 0.18)
+                    rgba[i + ch] = ((base[ch] * (1.0 - wallpaper[3] * spec.wallpaper_opacity)
+                        + wallpaper[ch] * spec.wallpaper_opacity)
                         .clamp(0.0, 1.0)
                         * 255.0)
                         .round() as u8;
@@ -605,22 +609,25 @@ mod tests {
     }
 
     #[test]
-    fn wallpaper_own_alpha_multiplies_the_original_eighteen_percent_strength() {
+    fn wallpaper_own_alpha_multiplies_the_requested_strength() {
         let source = Image {
             width: 1,
             height: 1,
             rgba: vec![0, 255, 128, 128],
         };
-        let spec = spec(4.3, 2.7, 1.5);
-        let backdrop = Backdrop::build_with_check(&source, spec, &mut || Ok(())).unwrap();
-        let alpha = 128.0 / 255.0 * 0.18;
-        let expected: [u8; 3] = std::array::from_fn(|ch| {
-            ((spec.base[ch] * (1.0 - alpha) + source.rgba[ch] as f64 / 255.0 * alpha) * 255.0)
-                .round() as u8
-        });
-        for p in backdrop.image.rgba.as_chunks::<4>().0.iter() {
-            assert_eq!(&p[..3], &expected);
-            assert_eq!(p[3], 255);
+        for strength in [1.0, 0.59, 0.18, 0.0] {
+            let mut spec = spec(4.3, 2.7, 1.5);
+            spec.wallpaper_opacity = strength;
+            let backdrop = Backdrop::build_with_check(&source, spec, &mut || Ok(())).unwrap();
+            let alpha = 128.0 / 255.0 * strength;
+            let expected: [u8; 3] = std::array::from_fn(|ch| {
+                ((spec.base[ch] * (1.0 - alpha) + source.rgba[ch] as f64 / 255.0 * alpha) * 255.0)
+                    .round() as u8
+            });
+            for p in backdrop.image.rgba.as_chunks::<4>().0.iter() {
+                assert_eq!(&p[..3], &expected);
+                assert_eq!(p[3], 255);
+            }
         }
     }
 
@@ -679,6 +686,7 @@ mod tests {
             height,
             scale,
             base: [0.2, 0.3, 0.4],
+            wallpaper_opacity: 0.18,
             gradient_start: None,
         }
     }

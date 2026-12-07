@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 3323,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build30-wallpaper-panel-i6xqn18z/profile/interaction-1796633832784",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "file area hides wallpaper behind a solid fill: [206, 255, 241] / [206, 255, 241]"
+}

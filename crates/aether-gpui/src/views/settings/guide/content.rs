@@ -381,8 +381,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "先分清清晰度和可见度",
                 "Sharpness and visibility",
-                "壁纸是背景图，玻璃改变图像的折射与观感，主题底色覆盖在图像上，文字和图标位于最上层。模糊控制细节清晰度，不透明度控制底色遮挡多少；50% 底色表示半透明混色，不等于把图片模糊一半。",
-                "Wallpaper supplies the image, glass refracts it, theme tint overlays it, and text and icons sit on top. Blur changes detail; opacity changes how much tint covers the image. A 50% tint blends colors rather than making the image half as sharp.",
+                "壁纸在最底层，玻璃改变折射观感，主题底色和文字图标依次在上方。模糊为 0 时，壁纸保持清晰，不叠加默认主题底色；调高模糊后，图片逐渐柔化，主题底色也逐渐显现。",
+                "Wallpaper sits underneath glass, theme tint, text and icons. At zero blur, the wallpaper stays clear with no default theme tint. Increasing blur softens the image and gradually introduces the theme background color.",
             ),
             (
                 "从清晰壁纸开始调节",
@@ -393,8 +393,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "让文件区透出壁纸",
                 "Reveal wallpaper behind files",
-                "文件区默认使用不透明面板，单独降低表面不透明度不会让文件区透出壁纸。展开细节颜色，找到面板背景，降低该颜色的不透明度；例如 #F0F4FF80 是约 50% 的淡蓝底色。壁纸折射启用时，半透明面板会使用同一层玻璃背景。",
-                "The file area uses an opaque panel by default; lowering surface opacity alone does not reveal wallpaper there. Expand detailed colors and lower Panel background opacity; for example, #F0F4FF80 is a pale blue tint at about 50%. With wallpaper refraction enabled, a translucent panel uses the same glass background.",
+                "选择壁纸后，普通文件区直接显示同一张壁纸。壁纸折射模式的表面不透明度是玻璃底色的上限，实际强度随模糊度增加：模糊 0 时无默认底色，模糊 50% 且上限 100% 时加 50% 面板底色，上限调到 50% 时则加 25%。单独设置的面板颜色使用自己的不透明度，清除后恢复默认规则。",
+                "The ordinary file area shows the same wallpaper. With wallpaper refraction, surface opacity caps glass tint, while blur controls its strength: zero blur adds no default tint; 50% blur with a 100% cap adds 50% panel tint, or 25% with a 50% cap. An explicit Panel background keeps its own opacity; clear it to restore the defaults.",
             ),
             (
                 "颜色设置的先后关系",
@@ -405,8 +405,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "当前效果的限制",
                 "Current rendering limits",
-                "当前壁纸会先以 18% 强度混入主题背景，再叠加玻璃和底色，所以底色设为 50% 并不代表最终能看到一半强度的原图。图片缓存最长边为 2048 像素，折射按 1 倍尺寸绘制，大窗口和高分辨率屏幕会损失细节。自动增强文字对比度还可能增加底色；系统减少透明度或高对比度会改用实体材质。",
-                "Wallpaper is currently blended into the theme background at 18% strength before glass and tint, so a 50% tint does not show the original image at half strength. The cache has a 2048-pixel maximum edge and refraction renders at 1×, reducing detail on large or high-resolution displays. Automatic text contrast may add tint; Reduce Transparency or High Contrast uses solid surfaces.",
+                "根背景的壁纸强度从模糊 0 时的 100% 渐变到模糊 100% 时的 18%，其余由主题底色补足；玻璃底色另受表面不透明度限制。图片缓存最长边为 2048 像素，折射按 1 倍尺寸绘制，大窗口和高分辨率屏幕仍会损失细节。自动增强文字对比度可能增加底色；系统减少透明度或高对比度会改用实体材质。",
+                "Root wallpaper strength decreases from 100% at zero blur to 18% at maximum blur, with theme color filling the rest. Glass tint is also limited by surface opacity. The cache has a 2048-pixel maximum edge and refraction renders at 1×, so large or high-resolution displays can still lose detail. Automatic text contrast may add tint; Reduce Transparency or High Contrast uses solid surfaces.",
             ),
         ],
     },

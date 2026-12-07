@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md",
+    "docs/aegis/plans/2026-12-05-appearance-transparency.md",
+    "DESIGN.md"
+  ],
+  "whyRelevant": "原面板默认不透明导致普通壁纸和全局玻璃透明度都无法透入文件区",
+  "missingAuthority": []
+}

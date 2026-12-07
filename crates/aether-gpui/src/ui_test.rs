@@ -13,6 +13,7 @@ pub fn is_running_smoke() -> bool {
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("liquid-glass-port")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("folder-size")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("appearance-transparency")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("wallpaper-panel")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("appearance-color-editor")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("ai-settings" | "ai-settings-reload"))
             // This scenario exercises the production AppKit tracking and hit-test path.

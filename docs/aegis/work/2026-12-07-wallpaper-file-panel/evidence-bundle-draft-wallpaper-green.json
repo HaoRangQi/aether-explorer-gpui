@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "wallpaper-green",
+  "type": "test",
+  "source": "/tmp/aether-build30-wallpaper-panel.json",
+  "summary": "8 markers：浅深/三视图真实壁纸像素、显式RGBA、无壁纸恢复、系统策略、玻璃全局0/50/100与单次alpha通过；实际用户壁纸隔离截图已查看。",
+  "verifier": "root"
+}

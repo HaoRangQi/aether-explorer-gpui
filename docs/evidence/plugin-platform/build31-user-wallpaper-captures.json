@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-user-wallpaper-h0oqunxj",
+  "captures": [
+    {
+      "blur": 0,
+      "capture": "/tmp/aether-build31-user-wallpaper.png"
+    },
+    {
+      "blur": 50,
+      "capture": "/tmp/aether-build31-user-wallpaper-50.png"
+    }
+  ],
+  "sourceProfileReadOnly": true,
+  "cacheReadyBeforeCapture": true
+}

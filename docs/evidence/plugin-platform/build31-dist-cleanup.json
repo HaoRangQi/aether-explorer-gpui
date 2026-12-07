@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checkedAt": "2026-12-07T17:52:05.099399+08:00",
+  "removedArchives": [
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build29.zip",
+      "bytes": 50567981
+    },
+    {
+      "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build30.zip",
+      "bytes": 50567850
+    }
+  ],
+  "currentArchive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build31.zip",
+  "recoveryBundleRetained": "/tmp/aether-build30-before-build31.app",
+  "runningPid": 67698
+}

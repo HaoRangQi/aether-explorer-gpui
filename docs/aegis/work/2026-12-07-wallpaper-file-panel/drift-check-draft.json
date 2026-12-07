@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-wallpaper-file-panel",
+  "taskIntentRef": "docs/aegis/work/2026-12-07-wallpaper-file-panel/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md"
+  ],
+  "scopeStatus": "用户追加模糊0无底色已并入同一背景链；build31已交付启动",
+  "compatStatus": "显式alpha、原生玻璃、系统偏好与原profile保持",
+  "retirementStatus": "默认面板遮挡和固定18%混色已退役，旧ZIP已精确移除",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

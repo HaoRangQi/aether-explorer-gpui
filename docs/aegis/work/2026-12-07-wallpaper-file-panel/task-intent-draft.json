@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "文件区壁纸可见，模糊0无默认主题底色；模糊升高逐渐混入底色，玻璃表面不透明度作为上限，显式alpha优先",
+  "goal": "文件区壁纸可见，模糊0无默认主题底色；模糊升高逐渐混入底色，玻璃表面不透明度作为上限，显式alpha优先",
+  "successEvidence": [
+    "实际Window RED与GREEN：普通壁纸文件区左右像素可见，三视图浅深、RGBA和玻璃0/50/100通过",
+    "模糊0原图像素、50/100逐渐底色、回零恢复；当前壁纸隔离截图、指南同步、build31签名包启动且保留设置"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "Windows、外部AX权限、原生玻璃引擎、壁纸缓存分辨率"
+  ],
+  "scope": "GPUI面板背景解析、根壁纸与玻璃Backdrop混色、操作指南和定向Window回归；macOS build31交付",
+  "changeKinds": [
+    "bug-fix"
+  ],
+  "riskHints": [
+    "medium"
+  ]
+}

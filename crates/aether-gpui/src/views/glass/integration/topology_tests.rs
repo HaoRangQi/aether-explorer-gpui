@@ -28,6 +28,7 @@ fn ui(source: &WallpaperSource) -> GlassUi {
             permitted: true,
             source: Some(source.clone()),
             wallpaper_revision: source.revision(),
+            wallpaper_opacity: 0.18,
             palette: Palette {
                 tokens,
                 gradient: tokens.app,

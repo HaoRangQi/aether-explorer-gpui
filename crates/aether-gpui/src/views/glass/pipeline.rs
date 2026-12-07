@@ -888,6 +888,7 @@ pub(crate) mod tests {
                     height: 48.0,
                     scale: 1.0,
                     base: [1.0; 3],
+                    wallpaper_opacity: 0.18,
                     gradient_start: None,
                 },
                 backing_scale: 1.0,
@@ -1142,6 +1143,7 @@ pub(crate) mod tests {
             height: 32.0,
             scale: 1.0,
             base: [1.0; 3],
+            wallpaper_opacity: 0.18,
             gradient_start: None,
         };
         let source = Image {
@@ -1209,6 +1211,7 @@ pub(crate) mod tests {
             height: 20.0,
             scale: 1.0,
             base: [1.0; 3],
+            wallpaper_opacity: 0.18,
             gradient_start: None,
         };
         let backdrop = Backdrop::build_with_check(
@@ -1303,6 +1306,7 @@ pub(crate) mod tests {
                 height: 20.0,
                 scale: 1.0,
                 base: [1.0; 3],
+                wallpaper_opacity: 0.18,
                 gradient_start: None,
             },
             &mut || Ok(()),

@@ -1,0 +1,99 @@
+[
+  {
+    "scenario": "wallpaper-panel",
+    "passed": true,
+    "elapsed_ms": 31560,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-wallpaper-panel-h8sd64vu/profile/interaction-1796636540325",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "ordinary-wallpaper-is-visible-through-default-file-panel",
+      "blur-progressively-adds-theme-tint-and-zero-restores-clear-wallpaper",
+      "grid-and-miller-columns-share-the-visible-wallpaper",
+      "accessibility-policies-restore-solid-file-surfaces",
+      "theme-mode-change-keeps-wallpaper-visible-without-writing-an-alpha-override",
+      "explicit-opaque-and-rgba-panel-colors-keep-their-alpha-priority",
+      "removing-wallpaper-restores-the-theme-panel",
+      "blur-controls-default-glass-tint-and-surface-opacity-caps-it",
+      "explicit-alpha-remains-independent-and-100-percent-glass-is-opaque"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "appearance-transparency",
+    "passed": true,
+    "elapsed_ms": 19499,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-appearance-transparency-b9wwoofe/profile/interaction-1796636574699",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "background-glass-preset-enables-shared-material-and-saves-alpha",
+      "alpha-slider-keyboard-and-hue-edits-round-trip-without-alpha-loss",
+      "zero-opacity-file-panel-reveals-wallpaper-without-duplicate-fills",
+      "restore-theme-clears-color-and-alpha-override"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "liquid-glass-port",
+    "passed": true,
+    "elapsed_ms": 13359,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-liquid-glass-port-umyn7bmq/profile/interaction-1796636597596",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "real-wallpaper-refraction-sidebar-toolbar-active-tab",
+      "range-extremes-theme-and-window-resize-rebuild-current-cohort",
+      "idle-reuse-sidebar-toggle-and-path-input",
+      "detached-window-inherits-glass-settings-and-retires-its-own-textures",
+      "source-controls-use-production-settings",
+      "disable-retires-image-reservations-and-gpu-textures-keeps-64kib-state",
+      "missing-and-unreadable-wallpapers-show-actionable-solid-fallback"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-materials",
+    "passed": true,
+    "elapsed_ms": 13968,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-plugin-materials-kh1w2u1n/profile/interaction-1796636615361",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "uninstalled-materials-have-no-controls-effects-or-background-residency",
+      "two-public-material-packages-install-enabled-and-expose-only-installed-sources",
+      "disabled-installed-materials-retain-controls-without-effects",
+      "enabled-native-provider-reaches-native-owner-with-system-fallback-preserved",
+      "enabled-wallpaper-provider-reaches-refraction-owner-and-clears-native-material",
+      "disable-cancels-wallpaper-work-and-releases-cpu-cache-and-textures-with-preferences-intact",
+      "independent-json-import-rejects-conflicts-atomically-and-enables-new-source-on-update",
+      "official-disable-retains-disabled-controls-and-installation-without-effects-or-preference-reset",
+      "enabled-material-registry-and-surface-preferences-persist-for-independent-restart"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-materials-reload",
+    "passed": true,
+    "elapsed_ms": 2932,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-plugin-materials-kh1w2u1n/profile/interaction-1796636633453",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "independent-restart-restores-installed-enabled-providers-and-the-selected-surface"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "operation-guide",
+    "passed": true,
+    "elapsed_ms": 19061,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-operation-guide-145b9ccs/profile/interaction-1796636641603",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "guide-is-accessible-as-an-independent-settings-category",
+      "guide-chinese-light-wide-content-expansion-scroll-and-collapse",
+      "guide-chinese-dark-narrow-content-expansion-scroll-and-collapse",
+      "guide-english-light-narrow-content-expansion-scroll-and-collapse",
+      "guide-english-dark-wide-content-expansion-scroll-and-collapse",
+      "guide-shows-current-custom-bindings-and-opens-shortcut-settings",
+      "existing-settings-category-indices-retained"
+    ],
+    "error": null
+  }
+]

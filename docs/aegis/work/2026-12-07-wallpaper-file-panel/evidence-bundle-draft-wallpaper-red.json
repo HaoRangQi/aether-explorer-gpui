@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "wallpaper-red",
+  "type": "test",
+  "source": "/tmp/aether-build30-wallpaper-panel-red.json",
+  "summary": "真实Window取样确认普通壁纸被不透明文件面板完全遮住；左右RGB均206,255,241。",
+  "verifier": "root"
+}

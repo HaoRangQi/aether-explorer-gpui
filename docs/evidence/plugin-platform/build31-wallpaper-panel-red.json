@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 4145,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build31-wallpaper-panel-uot8et4b/profile/interaction-1796636116946",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "zero blur must preserve wallpaper without theme tint: [197, 213, 194] / [225, 70, 35]"
+}

@@ -1,0 +1,43 @@
+{
+  "lib": {
+    "passed": true,
+    "summaries": [
+      "test result: ok. 262 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s"
+    ],
+    "log": "/tmp/aether-build30-lib.log"
+  },
+  "clippy": {
+    "passed": true,
+    "summaries": [],
+    "log": "/tmp/aether-build30-clippy.log"
+  },
+  "release": {
+    "passed": true,
+    "summaries": [],
+    "log": "/tmp/aether-build30-release.log"
+  },
+  "visual-current": {
+    "passed": true,
+    "summaries": [],
+    "log": "/tmp/aether-build30-visual-current.log"
+  },
+  "build": 30,
+  "gpuiLibraryPassed": 262,
+  "uiScenarios": 6,
+  "uiMarkers": 36,
+  "signedHelperOfficialTests": 7,
+  "scope": "Targeted wallpaper and material regression. Prior full-workspace and helper compatibility evidence remains build29; no new whole-workspace claim.",
+  "visualInspection": [
+    "red solid file panel",
+    "light/dark ordinary wallpaper",
+    "grid/Miller",
+    "actual user wallpaper in isolated profile",
+    "half-tint wallpaper glass"
+  ],
+  "knownLimits": [
+    "18% root wallpaper blend",
+    "2048-pixel cache edge",
+    "1x refraction raster",
+    "External Accessibility/system composition pending; Windows paused"
+  ]
+}

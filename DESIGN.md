@@ -80,10 +80,14 @@ Miller 分栏边界提供可拖动的 9dp 命中带，拖动实时预览共同�
 
 系统Reduce Motion由平台桥接到GPUI，空间变形直接到达目标，等待状态保持可辨识的静帧。大量文件行不逐行播放入场动画。文件扫描、排序、缩略图、壁纸与网络任务都在后台执行，动画不能占有文件I/O执行权。
 
-可选 Liquid Glass 默认关闭，由独立的原生玻璃和壁纸折射材质插件提供；两种来源可分别安装和启用，实际渲染仍互斥。未安装材质包时外观页不显示表面材质，停用或卸载撤销对应效果并保留参数。系统原生 Liquid Glass 不支持时明确提示。壁纸折射只消费应用已有 PNG，与根底布同源；每窗 GlassState 统一调度后台光学和 UI 纹理生命周期，CPU 上限 128 MiB、软截止 250 ms。Settings 继续拥有来源、0–100 折射范围和表面不透明度；0% 不添加着色，100% 不透明。侧边栏、工具栏和活动标签共用既有三个槽，文件面板颜色半透明时，中部槽覆盖整个面板，不新增调度器。macOS 原生采用 Clear 材质。减少透明度、高对比度和图像失败回到实体材质；自动增强文字对比度为显式选项，默认关闭，开启后允许增加壁纸底色。详见[材质插件指南](docs/plugins/material-plugins.md)和[玻璃移植决定](docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md)；原始研究和全部源提交见[归档入口](docs/research/liquid-glass/archive/README.md)。
+可选 Liquid Glass 默认关闭，由独立的原生玻璃和壁纸折射材质插件提供；两种来源可分别安装和启用，实际渲染仍互斥。未安装材质包时外观页不显示表面材质，停用或卸载撤销对应效果并保留参数。系统原生 Liquid Glass 不支持时明确提示。壁纸折射只消费应用已有 PNG，与根底布同源；每窗 GlassState 统一调度后台光学和 UI 纹理生命周期，CPU 上限 128 MiB、软截止 250 ms。Settings 继续拥有来源、0–100 折射范围和表面不透明度；原生模式沿用 0% 无着色、100% 不透明，壁纸模式将其作为底色上限，实际强度随模糊度增加。侧边栏、工具栏和活动标签共用既有三个槽，文件面板颜色半透明时，中部槽覆盖整个面板，不新增调度器。macOS 原生采用 Clear 材质。减少透明度、高对比度和图像失败回到实体材质；自动增强文字对比度为显式选项，默认关闭，开启后允许增加壁纸底色。详见[材质插件指南](docs/plugins/material-plugins.md)和[玻璃移植决定](docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md)；原始研究和全部源提交见[归档入口](docs/research/liquid-glass/archive/README.md)。
 
 <spec-entry category="arch" keywords="appearance,rgba,opacity,glass" date="2026-12-05" source="用户透明度追加要求；crates/aether-gpui/src/theme/transparency.rs；docs/aegis/plans/2026-12-05-appearance-transparency.md">
-15 项高级颜色沿用既有字段，接受 #RRGGBB 和 #RRGGBBAA，强调色 seed 保持六位。颜色按文字（4 项）、背景（5 项）、图标与标签（3 项）、边框与效果（3 项）分组；标题常驻，组内沿用宽窗三列、窄窗两列。颜色编辑器使用二维色盘、彩虹色相条和棋盘透明度条；背景保留不透明、全透明快捷入口，当前来源的材质插件启用后另提供透明玻璃。透明玻璃将所选颜色设为 16% 不透明度，启用现有玻璃源并清除根底色；数值可继续调整。null 同时恢复主题颜色和不透明度，配色库及公开导入导出保留 alpha。文件区同一底色只绘制一次，普通列表行和详情不重复覆盖，列头及交替行跟随面板不透明度。
+15 项高级颜色沿用既有字段，接受 #RRGGBB 和 #RRGGBBAA，强调色 seed 保持六位。颜色按文字（4 项）、背景（5 项）、图标与标签（3 项）、边框与效果（3 项）分组；标题常驻，组内沿用宽窗三列、窄窗两列。颜色编辑器使用二维色盘、彩虹色相条和棋盘透明度条；背景保留不透明、全透明快捷入口，当前来源的材质插件启用后另提供透明玻璃。透明玻璃将所选颜色设为 16% 不透明度，启用现有玻璃源并清除根底色；数值可继续调整。null 恢复主题颜色和默认不透明度规则，配色库及公开导入导出保留 alpha。文件区同一底色只绘制一次，普通列表行和详情不重复覆盖，列头及交替行跟随面板不透明度。
+</spec-entry>
+
+<spec-entry category="arch" keywords="wallpaper,panel,opacity" date="2026-12-07" source="crates/aether-gpui/src/views/appearance.rs::panel_background；docs/aegis/plans/2026-12-07-wallpaper-file-panel.md">
+已加载普通壁纸时，默认文件面板透明，显示连续根背景；模糊度为 0 时原图强度 100%、无默认底色，随模糊增加连续混入主题底色，模糊 100% 时保留 18% 图像。普通绘制与玻璃 BackdropSpec 消费同一派生图像强度。壁纸玻璃默认表面 alpha 为表面不透明度上限 × 模糊度，显式面板颜色使用自己的 alpha，系统减少透明度／高对比度强制实体表面。无壁纸和原生玻璃保持原行为。有效面板色由原 appearance owner 解析，玻璃 Palette／几何与普通绘制共用，不保存派生 alpha。
 </spec-entry>
 
 <spec-entry category="arch" keywords="appearance,color-editor,palettes" date="2026-12-05" source="用户调色盘与配置选择反馈；crates/aether-gpui/src/views/settings/colors/state.rs；crates/aether-gpui/src/views/settings/palettes.rs">

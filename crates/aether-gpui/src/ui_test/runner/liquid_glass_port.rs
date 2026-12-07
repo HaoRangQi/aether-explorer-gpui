@@ -144,7 +144,18 @@ fn verify_surfaces(
                 && !this.assets.native_applied
                 && this.glass_decision().effective == GlassBackend::WallpaperLens
         })?,
-        "real surfaces, clipping, foreground contrast or source exclusivity failed"
+        "real surfaces, clipping, foreground contrast or source exclusivity failed: {:?}",
+        inspect(handle, entity, cx, |this, _, _| {
+            let snapshot = this.assets.glass.snapshot();
+            (
+                (0..3)
+                    .map(|slot| (snapshot.frame_index(slot), snapshot.min_contrasts(slot)))
+                    .collect::<Vec<_>>(),
+                this.assets.glass_ui.placement(Slot::ActiveTab),
+                this.assets.glass_ui.tab_foregrounds(),
+                snapshot.request().cloned(),
+            )
+        })?
     );
     handle.update(cx, |_, window, _| -> Result<()> {
         let ledger = OwnerLedger::default();
