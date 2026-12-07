@@ -104,6 +104,7 @@ pub struct Explorer {
     pub language: Language,
     pub settings: Settings,
     pub settings_section: usize,
+    pub(crate) settings_search: crate::views::settings::search::SettingsSearch,
     pub(crate) file_access: crate::views::settings::diagnostics::FileAccessState,
     pub focus: FocusHandle,
     pub workspace_focus: FocusHandle,
@@ -257,11 +258,15 @@ impl Explorer {
             "plugin-filter",
             "workbench-name",
             "font-search",
+            "settings-search",
         ] {
             form.insert(
                 name,
                 cx.new(|cx| {
-                    InputState::new(window, cx).masked(name == "password" || name == "provider-key")
+                    let mut input = InputState::new(window, cx)
+                        .masked(name == "password" || name == "provider-key");
+                    input.set_clean_on_escape(name == "settings-search");
+                    input
                 }),
             );
         }
@@ -352,6 +357,7 @@ impl Explorer {
             // 继承快照从首帧参与布局；bootstrap 仍共用主题与资产消费入口。
             settings: initial_settings.clone().unwrap_or_default(),
             settings_section: 0,
+            settings_search: Default::default(),
             file_access: Default::default(),
             focus: cx.focus_handle(),
             workspace_focus: cx.focus_handle(),
@@ -464,6 +470,8 @@ impl Explorer {
         let dialog_history_subscriptions = this.dialog_history_subscriptions(window, cx);
         this.subscriptions.extend(dialog_history_subscriptions);
         this.subscriptions.push(Self::shortcut_recorder(window, cx));
+        let settings_search_subscription = this.settings_search_subscription(window, cx);
+        this.subscriptions.push(settings_search_subscription);
         this.subscriptions.push(cx.subscribe_in(
             &this.form["plugin-filter"],
             window,

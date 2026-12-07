@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "设置标题下可搜索并点击或键盘跳转到真实设置，折叠项自动展开并高亮",
+  "goal": "设置标题下可搜索并点击或键盘跳转到真实设置，折叠项自动展开并高亮",
+  "successEvidence": [
+    "真实输入、跨分类跳转、隐藏颜色展开、滚动锚点位置、键盘与窄窗；库测试与签名新包沿原profile重启"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "Finder Services仍仅评估，不纳入本轮实施；不增加网络、数据库索引或通用搜索引擎"
+  ],
+  "scope": "设置UI索引、输入与结果、产品锚点、分类展开和高亮；macOS构建交付",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": []
+}

@@ -14,6 +14,7 @@ pub fn is_running_smoke() -> bool {
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("folder-size")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("appearance-transparency")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("wallpaper-panel")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("settings-search")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("wallpaper-toggle" | "wallpaper-toggle-reload"))
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("appearance-color-editor")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("ai-settings" | "ai-settings-reload"))

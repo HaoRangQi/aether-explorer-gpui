@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 107375,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-settings-controls-3jozm5s5/profile/interaction-1796652708215",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "all-numeric-sliders-use-core-ranges-keyboard-steps-units-and-default-reset",
+    "drag-updates-visible-draft-clamps-outside-track-and-saves-one-revision-on-release",
+    "isolated-history-survives-retention-drag-and-is-purged-only-after-release",
+    "color-picker-saves-on-release-seed-clears-old-overrides-and-later-edits-win",
+    "font-search-is-hidden-until-open-filters-by-name-and-collapses-after-selection",
+    "section-navigation-and-external-reload-refresh-slider-color-and-font-values",
+    "ordinary-settings-explicit-editor-keeps-cancel-save-contract",
+    "native-light-dark-900-and-1200-captures-cover-dimensions-material-history-and-colors"
+  ],
+  "error": null
+}

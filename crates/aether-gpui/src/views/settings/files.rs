@@ -78,7 +78,7 @@ impl Explorer {
             );
         let terminal = self.settings_section("terminal", "终端", "Terminal").child(
             Self::settings_surface()
-                .child(self.render_terminal_picker(cx))
+                .child(self.setting_anchor("terminalApp", self.render_terminal_picker(cx)))
                 .child(self.setting_text_action("terminalArgs", "终端参数", window, cx))
                 .child(self.setting_text_action(
                     "customTerminalCommand",
@@ -139,8 +139,11 @@ impl Explorer {
                 self.settings_section("preview", "预览与窗口", "Preview & windows")
                     .child(preview),
             ))
-            .child(crate::ui_test::probe("settings-card-home", locations))
-            .child(self.render_list_column_settings(cx))
+            .child(self.setting_anchor(
+                "defaultHomePath",
+                crate::ui_test::probe("settings-card-home", locations),
+            ))
+            .child(self.setting_anchor("listColumns", self.render_list_column_settings(cx)))
             .child(crate::ui_test::probe("settings-card-terminal", terminal))
             .child(self.render_file_interaction_settings(cx))
             .child(
@@ -152,7 +155,10 @@ impl Explorer {
                         cx,
                     )),
             )
-            .child(crate::ui_test::probe("settings-card-backup", backup))
+            .child(self.setting_anchor(
+                "settings-backup",
+                crate::ui_test::probe("settings-card-backup", backup),
+            ))
             .into_any_element()
     }
 }

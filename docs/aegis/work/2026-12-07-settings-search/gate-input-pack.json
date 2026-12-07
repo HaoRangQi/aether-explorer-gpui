@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [],
+  "impactStatement": "docs/aegis/work/2026-12-07-settings-search/impact-statement-draft.json",
+  "compatPlan": "保留设置分类编号、现有控件与折叠行为；当前build32与用户profile保持",
+  "retirementPlan": "无效raw Escape、每帧强拉结果和旧ZIP已退役；原分类入口及build32恢复包保留",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-build33-delivery.json",
+    "docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-final-window-green.json",
+    "docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-window-green.json",
+    "docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-window-red.json"
+  ]
+}

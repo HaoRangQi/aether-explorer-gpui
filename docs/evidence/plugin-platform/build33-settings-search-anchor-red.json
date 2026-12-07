@@ -1,0 +1,13 @@
+{
+  "passed": false,
+  "elapsed_ms": 13044,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-settings-search-ddxud2k3/profile/interaction-1796650009796",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "settings-search-sits-under-the-sidebar-heading",
+    "real-chinese-query-jumps-to-wallpaper-without-saving",
+    "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+    "search-jumps-across-categories-without-changing-the-option"
+  ],
+  "error": "jump target copy is outside the content viewport: Bounds { origin: Point { x: 245px, y: 1612px }, size: Size { 447.5px × 41px } } / Bounds { origin: Point { x: 220.5px, y: 48px }, size: Size { 969px × 741.5px } }"
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "settings/search与search_catalog，沿Explorer持有非持久视图状态"
+  ],
+  "invariants": [
+    "搜索与跳转不保存Settings、不调用ui_test探针定位"
+  ],
+  "compatBoundary": "保留设置分类编号、现有控件与折叠行为；当前build32与用户profile保持",
+  "nonGoals": [
+    "Finder Services仍仅评估，不纳入本轮实施；不增加网络、数据库索引或通用搜索引擎"
+  ]
+}

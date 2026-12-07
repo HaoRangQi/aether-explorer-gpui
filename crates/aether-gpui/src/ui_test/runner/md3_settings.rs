@@ -258,16 +258,20 @@ async fn theme_controls(
     polish::frames(handle, cx, 50).await?;
     category_settings::reveal_setting(handle, 0, "settings-advanced-colors-toggle", cx)?;
     polish::capture(handle, "md3-advanced-colors", cx)?;
-    let selected =
-        settings_controls::choose_color(handle, entity, "colorSelectedBg", 62, cx).await?;
+    settings_controls::choose_color(handle, entity, "colorSelectedBg", 62, cx).await?;
     category_settings::reveal_setting(handle, 0, ("seed", 0usize), cx)?;
     click(handle, ("seed", 0usize), cx)?;
     polish::frames(handle, cx, 50).await?;
     ensure!(
-        inspect(handle, entity, cx, |_, _, _| theme::tokens().selected_bg
-            == rgb(theme::parse_hex(&selected).unwrap()))?,
-        "theme selection discarded the custom selection color"
+        inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .string("colorSelectedBg")
+            .is_empty()
+            && theme::tokens().selected_bg
+                == material::color(ColorRole::SECONDARY_CONTAINER))?,
+        "theme selection did not clear the old selection color"
     );
+    settings_controls::choose_color(handle, entity, "colorSelectedBg", 62, cx).await?;
     palette_library(handle, entity, completed, cx).await?;
     category_settings::reveal_setting(handle, 0, "settings-color-reset-colorSelectedBg", cx)?;
     click(handle, "settings-color-reset-colorSelectedBg", cx)?;
@@ -295,7 +299,8 @@ async fn theme_controls(
         bounds(handle, "settings-advanced-colors").is_err(),
         "advanced colors stayed mounted after closing"
     );
-    completed.push("advanced-color-edit-override-preservation-and-return-to-theme-remain-usable");
+    completed
+        .push("theme-selection-clears-old-colors-and-later-customization-and-reset-remain-usable");
     Ok(())
 }
 

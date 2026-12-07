@@ -1,0 +1,15 @@
+{
+  "passed": false,
+  "elapsed_ms": 12096,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-settings-search-_dizkvm0/profile/interaction-1796649417094",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "settings-search-sits-under-the-sidebar-heading",
+    "real-chinese-query-jumps-to-wallpaper-without-saving",
+    "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+    "search-jumps-across-categories-without-changing-the-option",
+    "shortcut-search-locates-the-specific-key-binding",
+    "down-and-enter-select-and-jump-to-a-search-result"
+  ],
+  "error": "Condition failed: `inspect(handle, entity, cx, |this, _, _|\nthis.settings_search.query.is_empty())?`"
+}

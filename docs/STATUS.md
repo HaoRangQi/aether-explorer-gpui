@@ -1,10 +1,10 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-07。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 32**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build32.zip`。外观的“壁纸与背景”新增“启用壁纸”：关闭保留图片与模糊参数，重新打开恢复；普通壁纸和壁纸折射共同遵守，原生玻璃独立。旧 profile 默认启用，工作台和设置导入导出携带状态。build 31 的模糊 0 无默认底色、随模糊渐显和显式 alpha 优先规则继续保留。
+更新日期：2026-12-07。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 33**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build33.zip`。设置标题下新增快速搜索：支持中英文、多词、当前语言及快捷键，点击或上下键选择后 Enter 跳到真实控件，自动展开、滚动并短暂高亮；Escape 清空，设置页 `⌘F` 聚焦。搜索与跳转不写配置。build 32 的壁纸独立开关和 build 31 的模糊／显式 alpha 规则继续保留。
 
-本轮 Settings 18 项、Workbench 16 项、GPUI 库 263 项和 7 个真实 Window 场景共 38 个 markers 通过；Clippy、fmt、arm64 release、签名与 ZIP 检查通过。实看关闭后的文件区、深色窄窗开关和独立进程恢复；签名包完成隔离 profile 两次启动，并于 20:26 沿用户默认 profile 替换 build 31，设置／插件／工作台保持。具体证据见[本轮记录](aegis/work/2026-12-07-wallpaper-toggle/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。build 31 的包内 helper 7 项、build 29 的工作区 791 项及广泛 helper 29 项保留为前序证据，不计作本轮重跑。图片缓存 2048 像素、折射 1× 的分辨率限制保留；外部 AX／系统合成／真实 picker 仍待权限，Windows 继续暂缓。
+本轮 GPUI 库 **268 项**、7 个真实 Window 场景共 **62 个 markers** 通过，逐项验证 **110 个可用搜索入口**的实际定位和零设置写入；全目标 visual-test／ui-profiler Clippy、fmt、arm64 release、签名与 ZIP 检查通过。已实看搜索结果、隐藏颜色展开和深色窄窗跳转。签名包完成隔离 profile 两次启动，并于 **22:19 沿用户默认 profile 启动 build 33**，设置／插件／工作台保持。具体证据见[本轮记录](aegis/work/2026-12-07-settings-search/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。未改变的 Core／Workbench 和包内 helper 合同沿用 build 32／31 的证据，不计作本轮重跑。图片缓存 2048 像素、折射 1× 的分辨率限制保留；外部 AX／系统合成／真实 picker 仍待权限，Windows 继续暂缓。
 
-build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体按需搜索、主题完整切换、禁用态和滚动稳定性继续保留。全局设置搜索仅完成可行性研究，尚未实施。
+build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体按需搜索、主题完整切换、禁用态和滚动稳定性继续保留。Finder Services 已给出可行性结论，仍未实施。
 
 正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 的历史事实及下文各轮数字继续按当时的候选和时间范围解释，不能据此推断当前插件分支已归并，或 Windows 原生桌面已验收。
 
@@ -22,6 +22,7 @@ Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core �
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 33 | `plugins`，以本轮验收记录定位 | 设置搜索、点击与键盘跳转、折叠展开／滚动／高亮，110 个入口零配置写入 |
 | build 32 | `plugins`，以本轮验收记录定位 | 壁纸独立开关保留图片与模糊参数，普通／折射停用恢复，工作台与重启持久化 |
 | build 31 | `plugins`，以本轮验收记录定位 | 模糊 0 无默认主题底色，模糊增加逐渐显色，玻璃上限与显式 alpha 保留 |
 | build 30 | 与 build 31 同轮增量 | 文件面板透出连续壁纸，玻璃消费有效面板色 |

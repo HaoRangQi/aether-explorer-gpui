@@ -115,11 +115,16 @@ pub(super) async fn run(
     .await?;
     key(handle, "cmd-f", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.page == Page::Files)?,
-        "search shortcut did not return from Settings to Files"
+        inspect(handle, entity, cx, |this, window, cx| this.page
+            == Page::Settings
+            && this.form["settings-search"]
+                .focus_handle(cx)
+                .is_focused(window))?,
+        "search shortcut did not focus settings search"
     );
     completed.push("alternating-row-setting-default-toggle-and-persistence");
 
+    click(handle, "settings-back-to-files", cx)?;
     click(handle, "toolbar-ai-assistant", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.dialog

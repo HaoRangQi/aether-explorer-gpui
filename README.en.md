@@ -83,12 +83,15 @@ Open a specific directory:
 | `Space` | Quick Look for the selected file |
 | `⌘⇧.` | Toggle hidden files |
 | `⌘,` | Open settings |
+| `⌘F` | Search the current folder, or search settings while in Settings |
 
 With the file area focused, use `+` / `-` to zoom the current view, or use `⌘` + scroll. Each view saves its own zoom level. Adjust or reset it in Settings → Appearance. `⌘N` follows the multi-window preference.
 
 `⌘`-click a folder to open it in a new tab, or `⌘`-double-click to open it in a new window. Single clicks wait for the system double-click interval; double clicks do not also create a tab. This works in List, Grid, Columns, sidebar folders and Home drives/recent folders. Use checkboxes or Shift-click to select folders; `⌘`-click still toggles file selection.
 
 Settings → Operation guide covers browsing, tabs and windows, views and search, file operations, undo and deletion, dual panes, trays, previews, networking, terminals, AI, backups and permissions in 14 expandable topics. Current shortcuts reads your actual bindings and links to shortcut customization. File menus place copy and transfer actions after the opening group, with selection commands near the bottom and no Selection heading.
+
+Search below the Settings heading using terms such as “wallpaper” or “font”. Results show their category. Click a result, or select it with the arrow keys and press Enter, to expand and reveal its control. Escape clears the search.
 
 In Settings → Features & shortcuts, click a shortcut pill to record a combination. Restore one shortcut with its row button, or restore all defaults. Checked startup rows are combined into one terminal launch, with semicolons between simple commands and blank rows skipped. Commands are displayed and run directly in the selected terminal, leaving an interactive prompt afterward. Custom Otty installations are supported. Script selection accepts any extension; scripts in the working directory appear as `./script-name`, and the terminal handles execution errors. Imported scripts require review before enabling.
 

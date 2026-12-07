@@ -553,3 +553,20 @@
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/evidence-bundle-draft-build32-delivery.json | 2026-12-07-wallpaper-toggle evidence build32-delivery |
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-wallpaper-toggle/gate-input-pack.json | 2026-12-07-wallpaper-toggle gate input pack |
 | 2026-12-07 | work | docs/aegis/work/2026-12-07-wallpaper-toggle/proof-bundle.md | 2026-12-07-wallpaper-toggle proof bundle |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-settings-search/10-intent.md | 设置快速搜索与定位跳转 intent |
+| 2026-12-07 | plan | docs/aegis/plans/2026-12-07-settings-search.md | 设置搜索目录、生产锚点与真实窗口交付 |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-settings-search/20-checkpoint.md | 设置快速搜索与定位跳转 checkpoint |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-settings-search/90-evidence.md | 设置快速搜索与定位跳转 evidence |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-settings-search/99-reflection.md | 设置快速搜索与定位跳转 reflection |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/task-intent-draft.json | 设置快速搜索与定位跳转 task intent draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/baseline-read-set-hint.json | 设置快速搜索与定位跳转 baseline read-set hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/impact-statement-draft.json | 设置快速搜索与定位跳转 impact statement draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/todo-checkpoint-draft.json | 设置快速搜索与定位跳转 todo checkpoint draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/drift-check-draft.json | 设置快速搜索与定位跳转 drift check draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/resume-state-hint.json | 2026-12-07-settings-search resume state hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-window-red.json | 2026-12-07-settings-search evidence window-red |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-window-green.json | 2026-12-07-settings-search evidence window-green |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-final-window-green.json | 2026-12-07-settings-search evidence final-window-green |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-build33-delivery.json | 2026-12-07-settings-search evidence build33-delivery |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/gate-input-pack.json | 2026-12-07-settings-search gate input pack |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-settings-search/proof-bundle.md | 2026-12-07-settings-search proof bundle |

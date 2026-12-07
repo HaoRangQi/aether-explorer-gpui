@@ -52,6 +52,10 @@ impl Explorer {
         }
         let expanded =
             window.use_keyed_state("settings-active-color", cx, |_, _| None::<&'static str>);
+        if self.settings_search.reveal == Some((super::search_catalog::Reveal::Advanced, key)) {
+            expanded.update(cx, |expanded, _| *expanded = Some(key));
+            self.settings_search.reveal = None;
+        }
         let open = *expanded.read(cx) == Some(key);
         let displayed = state.read(cx).draft.rgba();
         let hex = color_hex(displayed);
@@ -187,6 +191,6 @@ impl Explorer {
                 controls,
             ));
         }
-        row.into_any_element()
+        self.setting_anchor(key, row)
     }
 }

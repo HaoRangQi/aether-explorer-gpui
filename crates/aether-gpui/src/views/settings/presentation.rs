@@ -166,5 +166,6 @@ impl Explorer {
                 ),
             )
             .map(|row| crate::ui_test::probe(format!("settings-row-{key}"), row))
+            .map(|row| self.setting_anchor(key, row))
     }
 }

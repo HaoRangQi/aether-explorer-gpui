@@ -62,6 +62,7 @@ mod review_fixes;
 mod settings_controls;
 mod settings_customization;
 mod settings_density;
+mod settings_search;
 mod sidebar_plugins;
 mod storage;
 mod tab_windows;
@@ -173,6 +174,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("global-types") => global_types::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("md3-settings") => md3_settings::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("settings-controls") => settings_controls::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-search") => settings_search::run(handle, &entity, &mut completed, cx).await,
             Ok("settings-details-layout") => sidebar_plugins::settings_details(handle, &entity, &mut completed, cx).await,
             Ok("settings-customization") => settings_customization::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("settings-customization-reload") => settings_customization::reload(handle, &entity, &mut completed, cx).await,

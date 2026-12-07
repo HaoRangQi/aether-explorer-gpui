@@ -1,0 +1,370 @@
+//! 搜索目录只描述设置入口，不拥有或修改偏好值。
+use aether_core::{
+    Settings,
+    material_plugins::{MaterialRegistry, MaterialSource},
+    settings::shortcuts::SHORTCUTS,
+    theme_plugins::ThemeRegistry,
+};
+
+type Field = (&'static str, &'static str, &'static str, &'static str);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Reveal {
+    None,
+    Advanced,
+    Palettes,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Gate {
+    Always,
+    Materials,
+    Wallpaper,
+    Themes,
+    IndependentMedia,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Group {
+    pub section: usize,
+    pub zh: &'static str,
+    pub en: &'static str,
+    pub target: Option<&'static str>,
+    pub reveal: Reveal,
+    gate: Gate,
+    fields: &'static [Field],
+}
+
+#[rustfmt::skip]
+const GROUPS: &[Group] = &[
+    Group { section: 0, zh: "主题配色", en: "Theme colors", target: Some("mode"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("mode", "主题模式", "Theme mode", "浅色 深色 自动 light dark auto appearance"),
+    ]},
+    Group { section: 0, zh: "主题配色", en: "Theme colors", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("accentColor", "自定义强调色", "Custom accent", "主题 颜色 seed color"),
+        ("customColorPalettes", "保存的配色", "Saved palettes", "配色库 保存 删除 自定义 palette"),
+    ]},
+    Group { section: 0, zh: "主题配色", en: "Theme colors", target: Some("theme-library"), reveal: Reveal::Palettes, gate: Gate::Themes, fields: &[
+        ("themePlugins", "更多配色", "More palettes", "传统色 撞色 中国色 主题插件 theme palette"),
+    ]},
+    Group { section: 0, zh: "高级颜色", en: "Advanced colors", target: None, reveal: Reveal::Advanced, gate: Gate::Always, fields: &[
+        ("colorTextPrimary", "主要文字", "Primary text", "颜色 color"),
+        ("colorTextSecondary", "辅助文字", "Secondary text", "颜色 color"),
+        ("colorSelectedFg", "选中文字", "Selected text", "颜色 color"),
+        ("colorHoverFg", "悬停文字", "Hovered text", "颜色 color"),
+        ("colorAppBg", "应用背景", "App background", "底色 透明度 alpha opacity color"),
+        ("colorPanelBg", "文件区与面板背景", "Panel background", "文件背景 面板背景 底色 透明度 alpha opacity color"),
+        ("colorSearchBg", "搜索框背景", "Search background", "底色 透明度 alpha opacity color"),
+        ("colorSelectedBg", "选中背景", "Selected background", "底色 透明度 alpha opacity color"),
+        ("colorHoverBg", "悬停背景", "Hovered background", "底色 透明度 alpha opacity color"),
+        ("colorIcon", "图标", "Icons", "颜色 color"),
+        ("colorActiveIconBg", "活动图标背景", "Active icon background", "颜色 color"),
+        ("colorTagSelected", "标签选中", "Selected tags", "颜色 color"),
+        ("colorBorder", "边框", "Borders", "颜色 color"),
+        ("colorDivider", "分隔线", "Dividers", "颜色 color"),
+        ("colorShadow", "阴影", "Shadows", "颜色 color"),
+    ]},
+    Group { section: 0, zh: "文件布局", en: "File layout", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("gridWidth", "网格宽度", "Grid width", "卡片 尺寸 大小"),
+        ("gridHeight", "网格高度", "Grid height", "卡片 尺寸 大小"),
+        ("gridGap", "卡片间距", "Grid gap", "网格 spacing"),
+        ("columnWidth", "分栏宽度", "Column width", "Miller 尺寸 大小"),
+        ("columnHeight", "分栏行高", "Column row height", "Miller 尺寸 大小"),
+        ("mediaGridLinked", "媒体网格使用常规尺寸", "Use regular dimensions for media", "图片 视频 独立 网格 宽度 高度 media grid width height"),
+        ("listDensity", "列表密度", "List density", "紧凑 舒适 compact relaxed"),
+        ("listZoom", "列表缩放", "List zoom", "大小 比例"),
+        ("gridZoom", "网格缩放", "Grid zoom", "大小 比例"),
+        ("columnZoom", "分栏缩放", "Column zoom", "Miller 大小 比例"),
+    ]},
+    Group { section: 0, zh: "文件布局", en: "File layout", target: None, reveal: Reveal::None, gate: Gate::IndependentMedia, fields: &[
+        ("mediaGridWidth", "媒体卡片宽度", "Media card width", "图片 视频 大小"),
+        ("mediaGridHeight", "媒体卡片高度", "Media card height", "图片 视频 大小"),
+    ]},
+    Group { section: 0, zh: "侧栏布局", en: "Sidebar layout", target: Some("sidebar-layout"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("sidebarLayout", "侧栏内容与顺序", "Sidebar content and order", "侧边栏 收藏 项目 显隐 排序 sidebar"),
+    ]},
+    Group { section: 0, zh: "文字与语言", en: "Typography & language", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("fontFamily", "界面字体", "Interface font", "选择字体 搜索字体 font family"),
+        ("fontSize", "字体大小", "Font size", "字号 text typography"),
+        ("fontWeight", "字体粗细", "Font weight", "字重 text typography"),
+        ("language", "界面语言", "Interface language", "中文 英文 法文 俄文 跟随系统 followSystemLanguage language locale"),
+    ]},
+    Group { section: 0, zh: "表面材质", en: "Surface materials", target: None, reveal: Reveal::None, gate: Gate::Materials, fields: &[
+        ("enableLiquidGlass", "Liquid Glass", "Liquid Glass", "玻璃 材质 折射 开关 启用"),
+        ("liquidGlassSource", "玻璃来源", "Glass source", "原生 壁纸 折射 native wallpaper refraction"),
+        ("transparency", "表面不透明度", "Surface opacity", "玻璃 透明度 glass alpha transparency"),
+        ("liquidGlassAutoContrast", "自动增强文字对比度", "Automatic text contrast", "可读性 玻璃 glass readability"),
+    ]},
+    Group { section: 0, zh: "表面材质", en: "Surface materials", target: None, reveal: Reveal::None, gate: Gate::Wallpaper, fields: &[
+        ("liquidGlassRange", "折射范围", "Refraction range", "壁纸 玻璃 glass"),
+    ]},
+    Group { section: 0, zh: "壁纸与背景", en: "Wallpaper & background", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("wallpaperEnabled", "启用壁纸", "Enable wallpaper", "开启 关闭 开关 image background"),
+        ("wallpaperUrl", "壁纸路径或 HTTPS 地址", "Wallpaper path or HTTPS URL", "选择 图片 来源 image background"),
+        ("wallpaperBlur", "壁纸模糊", "Wallpaper blur", "清晰度 背景 background sharpness"),
+        ("enableGradient", "色彩氛围", "Color atmosphere", "渐变 背景 gradient background"),
+    ]},
+    Group { section: 1, zh: "浏览习惯", en: "Browsing preferences", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("alternatingFileRows", "交替高亮文件", "Alternating file rows", "斑马纹 条纹 底色 stripes"),
+        ("showHiddenFiles", "显示隐藏文件", "Show hidden files", "隐藏文件夹 dotfiles"),
+        ("showFolderSizeInList", "估算文件夹大小", "Estimate folder sizes", "统计 文件大小 folder size"),
+        ("showPreviewPanel", "显示预览面板", "Show preview panel", "信息 元数据 inspector metadata"),
+        ("enableSpacePreview", "空格快速查看", "Space Quick Look", "预览 系统 preview"),
+        ("enableMultiWindow", "多窗口模式", "Multiple windows", "独立 新建 窗口 new window"),
+        ("enablePermanentDelete", "允许永久删除", "Allow permanent deletion", "保护 删除 确认 安全 delete safeguard"),
+    ]},
+    Group { section: 1, zh: "默认首页", en: "Default home", target: Some("defaultHomePath"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("defaultHomePath", "默认首页", "Default home", "启动 默认文件夹 收藏 home startup favorites"),
+    ]},
+    Group { section: 1, zh: "列表列", en: "List columns", target: Some("listColumns"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("listColumns", "列表列与顺序", "List columns and order", "修改日期 创建日期 名称 标签 列宽 宽度 大小 类型 columns order widths"),
+    ]},
+    Group { section: 1, zh: "终端", en: "Terminal", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("terminalApp", "终端应用", "Terminal application", "Otty iTerm Rex 选择 terminal"),
+        ("terminalArgs", "终端参数", "Terminal arguments", "命令行 command line"),
+        ("customTerminalCommand", "自定义终端命令", "Custom terminal command", "命令行 command line"),
+    ]},
+    Group { section: 1, zh: "拖放", en: "Drag and drop", target: Some("file-interaction"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("crossWindowDropDefault", "跨窗口拖放", "Drag between windows", "复制 移动 询问 copy move ask"),
+    ]},
+    Group { section: 1, zh: "设置备份", en: "Settings backup", target: Some("settings-backup"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("settingsBackup", "导入、导出与重置设置", "Import, export and reset settings", "偏好 备份 恢复 JSON preferences backup restore"),
+    ]},
+    Group { section: 2, zh: "工具栏", en: "Toolbar", target: Some("toolbarLayout"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("toolbarLayout", "工具栏内容与顺序", "Toolbar content and order", "显隐 按钮 排序 恢复 toolbar"),
+    ]},
+    Group { section: 2, zh: "快捷键", en: "Keyboard shortcuts", target: Some("shortcuts"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("shortcutOverrides", "自定义快捷键", "Custom keyboard shortcuts", "按键 组合 冲突 恢复 shortcuts keybinding keyboard"),
+    ]},
+    Group { section: 2, zh: "终端启动脚本", en: "Terminal startup scripts", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("terminalCommandsEnabled", "启用终端自定义命令", "Enable terminal commands", "启动 执行 terminal script"),
+        ("terminalScripts", "终端启动脚本", "Terminal startup scripts", "添加 编辑 选择 删除 命令 shell script"),
+    ]},
+    Group { section: 3, zh: "扩展动作", en: "Extensions", target: Some("extensions"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("contextMenuExtensions", "自定义文件菜单动作", "Custom file menu actions", "右键 扩展 命令 脚本 URL extension context menu"),
+    ]},
+    Group { section: 4, zh: "AI 提供商", en: "AI providers", target: Some("aiProviders"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("aiProviders", "AI 服务与模型", "AI services and models", "Ollama OpenAI API 密钥 地址 模型 key model endpoint"),
+    ]},
+    Group { section: 4, zh: "AI 文件操作历史", en: "AI file operation history", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("aiOpsHistoryRetentionDays", "历史保留天数", "History retention", "AI 历史 记录 天数 days"),
+    ]},
+    Group { section: 5, zh: "权限与诊断", en: "Privacy & diagnostics", target: Some("diagnostics"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("diagnostics", "权限与诊断", "Privacy & diagnostics", "文件访问 允许 日志 故障 修复 permission access log"),
+    ]},
+    Group { section: 6, zh: "关于与更新", en: "About", target: Some("about"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("about", "版本与软件更新", "Version and software updates", "关于 检查 更新 version update about"),
+    ]},
+    Group { section: 7, zh: "操作指南", en: "Operation guide", target: Some("guide"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("guide", "操作指南", "Operation guide", "帮助 使用 说明 快捷 操作 手册 help manual"),
+    ]},
+    Group { section: 8, zh: "插件", en: "Plugins", target: Some("plugins"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("plugins", "安装与管理插件", "Install and manage plugins", "官方 我的 本地 批量 启用 停用 语言 壁纸 折射 原生 主题 plugin material refraction theme language"),
+    ]},
+    Group { section: 8, zh: "工作台方案", en: "Workbench profiles", target: Some("workbenchProfiles"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("workbenchProfiles", "工作台方案", "Workbench profiles", "保存 恢复 导入 导出 组合 workbench profile"),
+    ]},
+];
+
+#[rustfmt::skip]
+const SHORTCUT_GROUP: Group = Group { section: 2, zh: "快捷键", en: "Keyboard shortcuts", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[] };
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Hit {
+    pub key: &'static str,
+    pub zh: &'static str,
+    pub en: &'static str,
+    pub group: &'static Group,
+}
+
+impl Hit {
+    pub fn target(self) -> &'static str {
+        self.group.target.unwrap_or(self.key)
+    }
+}
+
+pub(super) fn search(query: &str, settings: &Settings) -> Vec<Hit> {
+    let query = query.trim().to_lowercase();
+    if query.is_empty() {
+        return Vec::new();
+    }
+    let terms = query.split_whitespace().collect::<Vec<_>>();
+    let registry = MaterialRegistry::from_settings(settings);
+    let materials = registry.has_installed();
+    let themes = !ThemeRegistry::from_settings(settings).packages.is_empty();
+    let mut ranked = Vec::new();
+    let mut add = |group: &'static Group, (key, zh, en, aliases): Field, extra: &str| {
+        let (_, section_zh, section_en) = super::SECTIONS[group.section];
+        let label = crate::i18n::text(zh, en);
+        let localized_path = format!(
+            "{} {}",
+            crate::i18n::text(section_zh, section_en),
+            crate::i18n::text(group.zh, group.en)
+        );
+        let text = format!("{key} {zh} {en} {aliases} {} {} {section_zh} {section_en} {localized_path} {label} {extra}", group.zh, group.en).to_lowercase();
+        if terms.iter().all(|term| text.contains(term)) {
+            let rank = if [
+                zh.to_lowercase(),
+                en.to_lowercase(),
+                label.to_lowercase(),
+                key.to_lowercase(),
+            ]
+            .contains(&query)
+            {
+                0
+            } else if zh.to_lowercase().starts_with(&query) || en.to_lowercase().starts_with(&query)
+            {
+                1
+            } else {
+                2
+            };
+            ranked.push((rank, Hit { key, zh, en, group }));
+        }
+    };
+    for group in GROUPS {
+        let visible = match group.gate {
+            Gate::Always => true,
+            Gate::Materials => materials,
+            Gate::Wallpaper => {
+                registry.is_source_installed(MaterialSource::Wallpaper)
+                    && settings.liquid_glass_source() == "wallpaper"
+            }
+            Gate::Themes => themes,
+            Gate::IndependentMedia => !settings.bool("mediaGridLinked"),
+        };
+        if visible {
+            for field in group.fields {
+                add(group, *field, "");
+            }
+        }
+    }
+    for command in SHORTCUTS {
+        add(
+            &SHORTCUT_GROUP,
+            (command.id, command.zh, command.en, command.id),
+            &command.keys(settings).join(" "),
+        );
+    }
+    ranked.sort_by_key(|(rank, _)| *rank);
+    ranked.into_iter().map(|(_, hit)| hit).collect()
+}
+
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+pub(crate) fn rendered_search_targets(
+    settings: &Settings,
+) -> Vec<(&'static str, &'static str, usize)> {
+    GROUPS
+        .iter()
+        .flat_map(|group| group.fields.iter().map(|field| field.0))
+        .chain(SHORTCUTS.iter().map(|command| command.id))
+        .filter_map(|key| {
+            search(key, settings)
+                .into_iter()
+                .find(|hit| hit.key == key)
+                .map(|hit| (hit.key, hit.target(), hit.group.section))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_search_matches_chinese_and_case_insensitive_english_words() {
+        for query in ["壁纸 模糊", "  WALLPAPER blur  ", "wallpaperBlur"] {
+            assert_eq!(
+                search(query, &Settings::default())
+                    .first()
+                    .map(|hit| hit.key),
+                Some("wallpaperBlur"),
+                "{query}"
+            );
+        }
+    }
+
+    #[test]
+    fn settings_search_has_empty_and_unique_stable_results() {
+        for query in ["", " \t ", "no-setting-by-this-name-923"] {
+            assert!(search(query, &Settings::default()).is_empty());
+        }
+        let first = search("壁纸", &Settings::default());
+        assert!(!first.is_empty());
+        assert_eq!(first, search("壁纸", &Settings::default()));
+        let keys = first
+            .iter()
+            .map(|hit| hit.key)
+            .collect::<std::collections::HashSet<_>>();
+        assert_eq!(keys.len(), first.len());
+    }
+
+    #[test]
+    fn missing_materials_offer_plugins_instead_of_a_hidden_setting() {
+        let results = search("折射", &Settings::default());
+        assert!(results.iter().any(|hit| hit.key == "plugins"));
+        assert!(!results.iter().any(|hit| hit.key == "transparency"));
+    }
+
+    #[test]
+    fn catalog_ids_are_unique_and_every_entry_names_a_real_category() {
+        let mut ids = std::collections::HashSet::new();
+        for group in GROUPS.iter().chain(std::iter::once(&SHORTCUT_GROUP)) {
+            assert!(group.section < super::super::SECTIONS.len());
+            for (key, zh, en, _) in group.fields {
+                assert!(ids.insert(*key), "duplicate search ID: {key}");
+                assert!(!zh.is_empty() && !en.is_empty());
+            }
+        }
+        for command in SHORTCUTS {
+            assert!(ids.insert(command.id), "duplicate shortcut: {}", command.id);
+        }
+    }
+
+    #[test]
+    fn installed_materials_and_independent_media_expose_only_rendered_controls() {
+        let mut settings = Settings::default();
+        let mut registry = MaterialRegistry::default();
+        registry
+            .install(
+                aether_core::material_plugins::MaterialPackage::parse(include_bytes!(
+                    "../../../../../plugins/materials/wallpaper-refraction.json"
+                ))
+                .unwrap(),
+                true,
+            )
+            .unwrap();
+        settings
+            .set("materialPlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        assert!(
+            search("surface opacity", &settings)
+                .iter()
+                .any(|hit| hit.key == "transparency")
+        );
+        settings.set("liquidGlassSource", "native".into()).unwrap();
+        assert!(
+            !search("refraction range", &settings)
+                .iter()
+                .any(|hit| hit.key == "liquidGlassRange")
+        );
+        settings
+            .set("liquidGlassSource", "wallpaper".into())
+            .unwrap();
+        assert!(
+            search("refraction range", &settings)
+                .iter()
+                .any(|hit| hit.key == "liquidGlassRange")
+        );
+        assert!(
+            !search("mediaGridWidth", &settings)
+                .iter()
+                .any(|hit| hit.key == "mediaGridWidth")
+        );
+        settings.set("mediaGridLinked", false.into()).unwrap();
+        assert!(
+            search("mediaGridWidth", &settings)
+                .iter()
+                .any(|hit| hit.key == "mediaGridWidth")
+        );
+    }
+}

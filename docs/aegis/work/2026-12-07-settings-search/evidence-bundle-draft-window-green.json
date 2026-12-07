@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "window-green",
+  "type": "window-test",
+  "source": "/tmp/aether-build33-settings-search.json",
+  "summary": "13个实际Window markers通过；110个可用目录目标逐项可视且零设置写入；覆盖Escape、录制退出、滚轮、窄窗和CmdF。lib268与Clippy通过，新增键盘回绕断言待最后场景。",
+  "verifier": "root"
+}

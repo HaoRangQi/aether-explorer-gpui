@@ -63,6 +63,7 @@ impl Explorer {
                     }))
                     .map(|button| crate::ui_test::probe(format!("settings-edit-{key}"), button)),
             )
+            .map(|row| self.setting_anchor(key, row))
             .into_any_element()
     }
 

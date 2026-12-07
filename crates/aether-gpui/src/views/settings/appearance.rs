@@ -13,6 +13,13 @@ impl Explorer {
         let mode = self.render_appearance_mode(cx);
         let single_color_base = base_seed_selected(&self.settings, self.seed);
         let advanced = window.use_keyed_state("settings-advanced-colors", cx, |_, _| false);
+        if self
+            .settings_search
+            .reveal
+            .is_some_and(|(reveal, _)| reveal == super::search_catalog::Reveal::Advanced)
+        {
+            advanced.update(cx, |open, _| *open = true);
+        }
         let advanced_open = *advanced.read(cx);
         let color_groups = [
             (
@@ -191,7 +198,8 @@ impl Explorer {
                 div().child(crate::ui_test::probe("settings-advanced-colors", details)),
             ));
         }
-        colors = colors.child(self.render_saved_palettes(window, cx));
+        let saved_palettes = self.render_saved_palettes(window, cx);
+        colors = colors.child(self.setting_anchor("customColorPalettes", saved_palettes));
         let layout = self.render_file_layout_settings(window, cx);
         let typography = self.render_typography_settings(window, cx);
         let has_materials =
@@ -203,11 +211,11 @@ impl Explorer {
             .flex()
             .flex_col()
             .gap_5()
-            .child(crate::ui_test::probe("settings-card-mode", mode))
+            .child(self.setting_anchor("mode", crate::ui_test::probe("settings-card-mode", mode)))
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(layout)
-            .child(self.render_sidebar_settings(window, cx))
-            .child(typography)
+            .child(self.setting_anchor("sidebar-layout", self.render_sidebar_settings(window, cx)))
+            .child(self.setting_anchor("fontFamily", typography))
             .when(has_materials, |view| {
                 view.child(self.render_material_settings(window, cx))
             })
@@ -296,6 +304,14 @@ impl Explorer {
             return div().into_any_element();
         }
         let state = window.use_keyed_state("settings-palette-library", cx, |_, _| false);
+        if self
+            .settings_search
+            .reveal
+            .is_some_and(|(reveal, _)| reveal == super::search_catalog::Reveal::Palettes)
+        {
+            state.update(cx, |open, _| *open = true);
+            self.settings_search.reveal = None;
+        }
         let open = *state.read(cx);
         let mut library = div().min_w_0().flex().flex_col().gap_3().child(
             MaterialButton::new("settings-palette-library-toggle")
@@ -346,7 +362,8 @@ impl Explorer {
                     });
                     cx.notify();
                 }))
-                .map(|button| crate::ui_test::probe("settings-palette-library-toggle", button)),
+                .map(|button| crate::ui_test::probe("settings-palette-library-toggle", button))
+                .map(|button| self.setting_anchor("theme-library", button)),
         );
         if open {
             library = library.child(gpui_kit_material::motion::disclosure(
@@ -409,7 +426,8 @@ impl Explorer {
                                     this.set_setting("listDensity", value.into(), cx)
                                 }))
                         }),
-                    ),
+                    )
+                    .map(|row| self.setting_anchor("listDensity", row)),
             )
             .child(self.section_title("基础尺寸", "Base dimensions"))
             .child(
@@ -687,7 +705,8 @@ impl Explorer {
                                     this.set_setting("language", value.into(), cx)
                                 }))
                         }),
-                    ),
+                    )
+                    .map(|row| self.setting_anchor("language", row)),
             )
             .child(self.render_language_settings(cx));
         crate::ui_test::probe("settings-card-typography", typography)
@@ -730,6 +749,7 @@ impl Explorer {
                     ),
             )
             .map(|card| crate::ui_test::probe("settings-card-interaction", card))
+            .map(|card| self.setting_anchor("file-interaction", card))
     }
 }
 

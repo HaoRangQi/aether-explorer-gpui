@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "window-red",
+  "type": "window-test",
+  "source": "/tmp/aether-build33-settings-search-anchor-red.json",
+  "summary": "真实Window显示首次分类定位会在父滚动区布局完成前丢失；另一次Escape RED保留。目录单测5项通过，不当作UI完成。",
+  "verifier": "root"
+}

@@ -226,6 +226,7 @@ impl Explorer {
                     .child(spec.format(spec.min, chinese))
                     .child(spec.format(spec.max, chinese)),
             )
+            .map(|row| self.setting_anchor(key, row))
             .into_any_element()
     }
 }

@@ -1,0 +1,155 @@
+[
+  {
+    "scenario": "settings-search",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-settings-search-vqxdrfvb/profile",
+    "report": "/tmp/aether-build33-settings-search.json",
+    "captures": "/tmp/aether-build33-settings-search-captures",
+    "log": "/tmp/aether-build33-settings-search.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "settings-search-sits-under-the-sidebar-heading",
+      "real-chinese-query-jumps-to-wallpaper-without-saving",
+      "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+      "search-jumps-across-categories-without-changing-the-option",
+      "shortcut-search-locates-the-specific-key-binding",
+      "search-focus-cancels-shortcut-recording-without-saving-a-binding",
+      "down-and-enter-select-and-jump-to-a-search-result",
+      "manual-results-scroll-remains-free-and-new-queries-start-at-the-top",
+      "empty-results-and-escape-preserve-the-current-settings",
+      "uninstalled-material-search-links-to-plugins",
+      "narrow-dark-search-and-cmd-f-remain-inside-settings",
+      "destination-highlight-expires-after-navigation",
+      "every-available-catalog-result-reaches-its-visible-production-anchor"
+    ],
+    "elapsedSeconds": 157.971,
+    "error": null
+  },
+  {
+    "scenario": "settings-controls",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-settings-controls-3jozm5s5/profile",
+    "report": "/tmp/aether-build33-settings-controls.json",
+    "captures": "/tmp/aether-build33-settings-controls-captures",
+    "log": "/tmp/aether-build33-settings-controls.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "all-numeric-sliders-use-core-ranges-keyboard-steps-units-and-default-reset",
+      "drag-updates-visible-draft-clamps-outside-track-and-saves-one-revision-on-release",
+      "isolated-history-survives-retention-drag-and-is-purged-only-after-release",
+      "color-picker-saves-on-release-seed-clears-old-overrides-and-later-edits-win",
+      "font-search-is-hidden-until-open-filters-by-name-and-collapses-after-selection",
+      "section-navigation-and-external-reload-refresh-slider-color-and-font-values",
+      "ordinary-settings-explicit-editor-keeps-cancel-save-contract",
+      "native-light-dark-900-and-1200-captures-cover-dimensions-material-history-and-colors"
+    ],
+    "elapsedSeconds": 115.821,
+    "error": null
+  },
+  {
+    "scenario": "wallpaper-toggle",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-wallpaper-toggle-4gpyz41j/profile",
+    "report": "/tmp/aether-build33-wallpaper-toggle.json",
+    "captures": "/tmp/aether-build33-wallpaper-toggle-captures",
+    "log": "/tmp/aether-build33-wallpaper-toggle.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "real-switch-disables-wallpaper-and-keeps-image-and-blur",
+      "real-switch-restores-the-selected-wallpaper-with-its-blur",
+      "wallpaper-switch-releases-refraction-without-disabling-its-plugin-or-settings",
+      "narrow-dark-switch-restores-and-disables-wallpaper-refraction"
+    ],
+    "elapsedSeconds": 18.834,
+    "error": null
+  },
+  {
+    "scenario": "wallpaper-toggle-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-wallpaper-toggle-4gpyz41j/profile",
+    "report": "/tmp/aether-build33-wallpaper-toggle-reload.json",
+    "captures": "/tmp/aether-build33-wallpaper-toggle-reload-captures",
+    "log": "/tmp/aether-build33-wallpaper-toggle-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "independent-restart-keeps-wallpaper-disabled-with-preferences-intact",
+      "independent-restart-can-restore-the-retained-wallpaper-and-refraction"
+    ],
+    "elapsedSeconds": 7.168,
+    "error": null
+  },
+  {
+    "scenario": "appearance-color-editor",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-appearance-color-editor-objhai7r/profile",
+    "report": "/tmp/aether-build33-appearance-color-editor.json",
+    "captures": "/tmp/aether-build33-appearance-color-editor-captures",
+    "log": "/tmp/aether-build33-appearance-color-editor.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "saved-palettes-available-below-advanced-colors-with-library-collapsed",
+      "two-dimensional-color-plane-previews-and-saves-once-with-alpha",
+      "save-select-restores-all-overrides-and-open-editor-current-state",
+      "plane-clamps-outside-retains-hue-at-black-and-recovers-lost-release",
+      "saved-palette-deletion-and-light-dark-narrow-color-editor",
+      "compact-palettes-3-10-20-wide-narrow-scroll-select-delete"
+    ],
+    "elapsedSeconds": 33.593,
+    "error": null
+  },
+  {
+    "scenario": "md3-settings",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-md3-settings-xuveyijs/profile",
+    "report": "/tmp/aether-build33-md3-settings.json",
+    "captures": "/tmp/aether-build33-md3-settings-captures",
+    "log": "/tmp/aether-build33-md3-settings.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-20-seed-choices",
+      "rapid-seed-and-mode-choices-settle-on-the-last-saved-painted-theme",
+      "custom-accent-picker-saves-and-survives-section-navigation-without-hex-input",
+      "palette-library-cancels-explicit-name-editor-and-saves-applies-deletes-seed-and-overrides",
+      "theme-selection-clears-old-colors-and-later-customization-and-reset-remain-usable",
+      "theme-preview-follows-empty-and-populated-directories-without-stale-file-rows",
+      "settings-navigation-exposes-intermediate-frames-retargets-and-respects-reduce-motion",
+      "file-preference-switch-supports-pointer-space-persistence-and-section-return",
+      "returning-from-settings-preserves-directory-view-and-dual-layout-toggle"
+    ],
+    "elapsedSeconds": 66.39,
+    "error": null
+  },
+  {
+    "scenario": "polish",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-polish-_zi_ydy2/profile",
+    "report": "/tmp/aether-build33-polish.json",
+    "captures": "/tmp/aether-build33-polish-captures",
+    "log": "/tmp/aether-build33-polish.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "view-shortcuts-work-after-sidebar-focus",
+      "refresh-and-view-shortcuts-from-sidebar-and-toolbar",
+      "first-down-shift-range-home-end-native-input",
+      "alternating-row-setting-default-toggle-and-persistence",
+      "toolbar-ai-assistant-opens-and-closes",
+      "new-file-dialog-layout-and-input-focus",
+      "open-with-long-path-layout-at-1200x800-and-900x600",
+      "provider-help-remote-ai-extension-dialog-layout-standard-and-narrow",
+      "cmd-t-cmd-w-tab-lifecycle",
+      "search-path-editing-does-not-trigger-file-commands",
+      "sidebar-spatial-intermediate-frames-retarget-settle-reduce-motion",
+      "scrollbar-hover-keeps-sidebar-and-file-geometry-fixed",
+      "scrollbar-remains-painted-through-continuous-scroll-and-pointer-leave",
+      "inspector-ten-buttons-export-accessible-names",
+      "900x600-inspector-and-table-vertical-horizontal-thumb-drag",
+      "grid-scrollbar-thumb-drag",
+      "miller-four-column-expansion-and-horizontal-thumb-drag",
+      "miller-divider-preview-and-single-persist-on-release",
+      "sidebar-thumb-drag-and-tag-display-title-native-consumers",
+      "workspace-storage-footer-navigation"
+    ],
+    "elapsedSeconds": 47.49,
+    "error": null
+  }
+]

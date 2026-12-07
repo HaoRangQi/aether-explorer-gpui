@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-settings-search",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-07-settings-search/todo-checkpoint-draft.json",
+  "resumeInstruction": "用户已可体验build33，不再启动旧版；后续仅收尾证据和提交。",
+  "knownPartialWork": [
+    "build33签名release已22:19启动PID49792；7Window62markers/110目标、lib268、Clippy/fmt、ZIP和双启动全部通过"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-07-settings-search/10-intent.md",
+    "docs/aegis/work/2026-12-07-settings-search/20-checkpoint.md",
+    "docs/aegis/work/2026-12-07-settings-search/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "外部AX权限和Windows暂缓不属于本轮通过范围。"
+  ]
+}

@@ -124,6 +124,7 @@ impl Explorer {
                         }))
                         .map(|button| crate::ui_test::probe(("shortcut-reset", index), button)))
                     .map(|row| crate::ui_test::probe(("shortcut-row", index), row))
+                    .map(|row| self.setting_anchor(command.id, row))
             })))
             .child(div().pt_2().text_size(theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                 .child(self.t("文本编辑、方向键、Escape 和视图缩放保持各自的系统操作。", "Text editing, arrow keys, Escape and view zoom keep their contextual controls.")));
@@ -132,6 +133,7 @@ impl Explorer {
             self.settings_section("keyboard", "快捷键", "Keyboard shortcuts")
                 .child(content),
         )
+        .map(|view| self.setting_anchor("shortcuts", view))
         .into_any_element()
     }
 }

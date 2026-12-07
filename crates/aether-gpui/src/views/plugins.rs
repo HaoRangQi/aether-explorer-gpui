@@ -145,7 +145,7 @@ impl Explorer {
             .when(has_menus, |v| v.child(self.render_menu_plugins(cx)))
             .when(has_languages, |v| v.child(self.render_language_plugins(cx)))
             .when(has_code, |v| v.child(self.render_code_plugins(cx)))
-            .child(self.render_workbench_profiles(cx))
+            .child(self.setting_anchor("workbenchProfiles", self.render_workbench_profiles(cx)))
             .into_any_element()
     }
 }

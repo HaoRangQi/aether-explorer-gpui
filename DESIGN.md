@@ -164,6 +164,12 @@ AI 设置记录为不可压缩的独立条目，16dp 内边距与条目间距，
 
 设置追加“操作指南”，原分类编号保持，按 14 个功能主题展开／收起，末尾读取当前实际快捷键。内容与渲染归 `settings/guide`，展开状态只保留在当前窗口，不写入偏好。
 
+<spec-entry category="arch" keywords="settings,search,navigation,anchor" date="2026-12-07" source="用户设置标题下搜索与跳转要求；crates/aether-gpui/src/views/settings/search.rs；crates/aether-gpui/src/views/settings/search_catalog.rs">
+设置分类栏标题下常驻搜索框，主区显示匹配设置、分类路径与数量。目录按中英文名称、当前翻译、关键词及实际快捷键过滤，多词同时匹配；材质、主题与独立媒体尺寸只纳入当前可呈现的控件，缺少材质时保留插件入口。点击或方向键选择后 Enter 切换到原分类，展开高级颜色／配色库，使用实际布局锚点滚动并高亮约 3 秒。Escape 和清空恢复分类页，设置页的 `⌘F` 聚焦设置搜索。
+
+`settings/search_catalog.rs` 只描述入口与匹配，`settings/search.rs` 持有当前窗口查询、选择、滚动和短暂定位状态。开关、数值、文本与颜色沿原控件提供生产锚点；定位不读取测试探针。搜索和跳转不保存 Settings，不建立数据库或磁盘索引；分类 0–8、原控件编辑与文件页搜索继续使用既有入口。
+</spec-entry>
+
 目录 Cmd 单击新标签、Cmd 双击新窗口，使用系统双击间隔；第二次按下即取消待开的标签，派发前复查源页面、标签、栏和位置。列表、网格、Miller、侧栏目录、首页驱动器／最近目录共用 `interaction/directory_open.rs`，文件 Cmd 多选和目录勾选／Shift 范围选择保留。文件菜单的复制与传送组紧接打开组，选择三项下移且无标题；双栏移动图标明确指向目标栏。
 
 2026-11-30打开方式：Material及系统菜单均为级联子菜单。LaunchServices提供唯一兼容应用列表，精确默认App先纳入并去重；默认应用是首行独立组，其余兼容应用在下组，底部管理入口保留选择其他应用和修改默认关联的原对话框。点应用直接打开当前选中的单个本地文件。`views/contextmenu/open_with.rs`统一应用项顺序与动作ID；级联状态携带Context/Operations来源，关闭中的另一入口不能撤销当前入口。MaterialContextMenu只桥接既有MenuPopup级联能力，不另建定位或键盘状态。

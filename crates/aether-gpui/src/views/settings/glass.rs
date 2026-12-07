@@ -93,37 +93,42 @@ impl Explorer {
                 cx,
             ))
             .child(
-                div().flex().flex_wrap().gap_2().children(
-                    [
-                        (MaterialSource::Native, "原生玻璃", "Native glass"),
-                        (
-                            MaterialSource::Wallpaper,
-                            "壁纸折射",
-                            "Wallpaper refraction",
-                        ),
-                    ]
-                    .into_iter()
-                    .filter(|(source, _, _)| registry.is_source_installed(*source))
-                    .map(|(source, zh, en)| {
-                        let value = source.id();
-                        MaterialButton::new(format!("settings-glass-source-{value}"))
-                            .variant(ButtonVariant::Tonal)
-                            .tone(ButtonTone::Neutral)
-                            .toggle(true)
-                            .selected(self.settings.liquid_glass_source() == value)
-                            .disabled(!registry.is_source_enabled(source))
-                            .child(self.t(zh, en))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_setting("liquidGlassSource", value.into(), cx)
-                            }))
-                            .map(|button| {
-                                crate::ui_test::probe(
-                                    format!("settings-glass-source-{value}"),
-                                    button,
-                                )
-                            })
-                    }),
-                ),
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(
+                        [
+                            (MaterialSource::Native, "原生玻璃", "Native glass"),
+                            (
+                                MaterialSource::Wallpaper,
+                                "壁纸折射",
+                                "Wallpaper refraction",
+                            ),
+                        ]
+                        .into_iter()
+                        .filter(|(source, _, _)| registry.is_source_installed(*source))
+                        .map(|(source, zh, en)| {
+                            let value = source.id();
+                            MaterialButton::new(format!("settings-glass-source-{value}"))
+                                .variant(ButtonVariant::Tonal)
+                                .tone(ButtonTone::Neutral)
+                                .toggle(true)
+                                .selected(self.settings.liquid_glass_source() == value)
+                                .disabled(!registry.is_source_enabled(source))
+                                .child(self.t(zh, en))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.set_setting("liquidGlassSource", value.into(), cx)
+                                }))
+                                .map(|button| {
+                                    crate::ui_test::probe(
+                                        format!("settings-glass-source-{value}"),
+                                        button,
+                                    )
+                                })
+                        }),
+                    )
+                    .map(|row| self.setting_anchor("liquidGlassSource", row)),
             )
             .child(crate::ui_test::probe(
                 "settings-glass-status",

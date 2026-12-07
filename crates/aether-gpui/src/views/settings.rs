@@ -21,6 +21,10 @@ mod numeric;
 mod palettes;
 mod presentation;
 mod scripts;
+pub(crate) mod search;
+mod search_catalog;
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+pub(crate) use search_catalog::rendered_search_targets;
 mod shortcuts;
 mod sidebar;
 mod sidebar_editor;
@@ -29,20 +33,37 @@ pub(crate) use text_edit::PreferenceEdit;
 mod theme_preview;
 mod toolbar;
 mod zoom;
+
+const SECTIONS: [(&str, &str, &str); 9] = [
+    ("palette", "外观", "Appearance"),
+    ("folder", "文件行为", "Files"),
+    ("keyboard", "功能与快捷键", "Features"),
+    ("extension", "扩展动作", "Extensions"),
+    ("auto_awesome", "AI 提供商", "AI providers"),
+    ("shield", "权限与诊断", "Privacy & diagnostics"),
+    ("info", "关于与更新", "About"),
+    ("menu_book", "操作指南", "Operation guide"),
+    ("extension", "插件", "Plugins"),
+];
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let navigation_scroll = window
             .use_keyed_state("settings-categories-scroll", cx, |_, _| ScrollHandle::new())
             .read(cx)
             .clone();
-        let content_scroll = window
-            .use_keyed_state(
-                ("settings-content-scroll", self.settings_section),
-                cx,
-                |_, _| ScrollHandle::new(),
-            )
-            .read(cx)
-            .clone();
+        let content_scroll = if self.settings_search.active() {
+            self.settings_search.results_scroll.clone()
+        } else {
+            window
+                .use_keyed_state(
+                    ("settings-content-scroll", self.settings_section),
+                    cx,
+                    |_, _| ScrollHandle::new(),
+                )
+                .read(cx)
+                .clone()
+        };
+        self.settings_search.scroll = content_scroll.clone();
         #[cfg(all(feature = "visual-test", target_os = "macos"))]
         crate::ui_test::SETTINGS_SCROLLS.with(|all| {
             all.borrow_mut().insert(
@@ -50,17 +71,7 @@ impl Explorer {
                 content_scroll.clone(),
             );
         });
-        let sections = [
-            ("palette", "外观", "Appearance"),
-            ("folder", "文件行为", "Files"),
-            ("keyboard", "功能与快捷键", "Features"),
-            ("extension", "扩展动作", "Extensions"),
-            ("auto_awesome", "AI 提供商", "AI providers"),
-            ("shield", "权限与诊断", "Privacy & diagnostics"),
-            ("info", "关于与更新", "About"),
-            ("menu_book", "操作指南", "Operation guide"),
-            ("extension", "插件", "Plugins"),
-        ];
+        let sections = SECTIONS;
         let mut body = div().w_full().min_w_0().flex().flex_col().gap_4();
         match self.settings_section {
             0 => {
@@ -95,9 +106,12 @@ impl Explorer {
                     .child(self.render_script_settings(window, cx));
                 body = body
                     .child(crate::ui_test::probe("settings-card-features", features))
-                    .child(self.render_toolbar_settings(cx))
+                    .child(self.setting_anchor("toolbarLayout", self.render_toolbar_settings(cx)))
                     .child(self.render_shortcut_settings(window, cx))
-                    .child(crate::ui_test::probe("settings-card-scripts", scripts));
+                    .child(self.setting_anchor(
+                        "terminalScripts",
+                        crate::ui_test::probe("settings-card-scripts", scripts),
+                    ));
             }
             3 => {
                 body = body.child(crate::ui_test::probe(
@@ -191,6 +205,22 @@ impl Explorer {
         }
         if self.settings_section == 6 {
             body = Self::settings_surface().child(body);
+        }
+        if let Some(key) = match self.settings_section {
+            3 => Some("extensions"),
+            4 => Some("aiProviders"),
+            5 => Some("diagnostics"),
+            6 => Some("about"),
+            7 => Some("guide"),
+            8 => Some("plugins"),
+            _ => None,
+        } {
+            body = div().w_full().child(self.setting_anchor(key, body));
+        }
+        if self.settings_search.active() {
+            body = div()
+                .w_full()
+                .child(self.render_settings_search_results(cx));
         }
         let descriptions = [
             (
@@ -311,9 +341,9 @@ impl Explorer {
                             }))
                             .child(self.t(zh, en)),
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .on_click(cx.listener(move |this, _, window, cx| {
                         this.settings_section = index;
-                        cx.notify();
+                        this.clear_settings_search(window, cx);
                     }))
                     .map(|element| crate::ui_test::probe(("settings-section", index), element)),
             );
@@ -346,7 +376,9 @@ impl Explorer {
                 .flex()
                 .flex_col()
                 .gap_4()
-                .child(crate::ui_test::probe("settings-heading", heading))
+                .when(!self.settings_search.active(), |view| {
+                    view.child(crate::ui_test::probe("settings-heading", heading))
+                })
                 .child(body),
             window,
             cx,
@@ -394,6 +426,7 @@ impl Explorer {
                             .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                             .child(self.t("设置", "Settings")),
                     )
+                    .child(self.render_settings_search(window, cx))
                     .child(
                         div()
                             .relative()

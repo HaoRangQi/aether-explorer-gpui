@@ -37,6 +37,35 @@ AI 文件助手	AI file assistant
 AI 助手	AI assistant
 操作历史	History
 设置	Settings
+搜索设置	Search settings
+找到 {count} 项设置	{count} settings found
+上下键选择，Enter 跳转，Escape 清空	Use ↑ ↓ to choose, Enter to jump, Escape to clear
+没有匹配的设置	No matching settings
+试试“壁纸”“字体”或“快捷键”	Try wallpaper, font or shortcuts
+保存的配色	Saved palettes
+卡片间距	Grid gap
+分栏行高	Column row height
+媒体网格使用常规尺寸	Use regular dimensions for media
+列表缩放	List zoom
+网格缩放	Grid zoom
+分栏缩放	Column zoom
+媒体卡片宽度	Media card width
+媒体卡片高度	Media card height
+侧栏内容与顺序	Sidebar content and order
+Liquid Glass	Liquid Glass
+玻璃来源	Glass source
+列表列与顺序	List columns and order
+导入、导出与重置设置	Import, export and reset settings
+工具栏内容与顺序	Toolbar content and order
+自定义快捷键	Custom keyboard shortcuts
+自定义文件菜单动作	Custom file menu actions
+AI 服务与模型	AI services and models
+版本与软件更新	Version and software updates
+安装与管理插件	Install and manage plugins
+文件布局	File layout
+列表列	List columns
+终端	Terminal
+AI 文件操作历史	AI file operation history
 新建文件夹	New folder
 新建文件	New file
 新建标签	New tab

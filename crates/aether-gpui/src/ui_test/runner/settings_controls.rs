@@ -50,12 +50,20 @@ fn focused_slider(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Value> {
 pub(super) fn no_text_inputs(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     let tree = ax_tree(handle, cx)?;
     let nodes = tree["nodes"].as_object().context("AX tree has no nodes")?;
+    let inputs = nodes
+        .values()
+        .filter(|node| {
+            matches!(
+                node["aria"]["role"].as_str(),
+                Some("TextInput" | "MultilineTextInput")
+            )
+        })
+        .collect::<Vec<_>>();
     ensure!(
-        !nodes.values().any(|node| matches!(
-            node["aria"]["role"].as_str(),
-            Some("TextInput" | "MultilineTextInput")
-        )),
-        "ordinary settings page still mounts a text input"
+        inputs.len() == 1
+            && inputs[0]["aria"]["role"] == "TextInput"
+            && inputs[0]["aria"]["placeholder"] == crate::i18n::tr("搜索设置"),
+        "ordinary settings page must mount only the settings search input: {inputs:?}"
     );
     Ok(())
 }
@@ -222,9 +230,10 @@ async fn numeric_controls(
         drag_start(handle, target_bounds.center(), target, cx)?;
         polish::frames(handle, cx, 4).await?;
         let draft = focused_slider(handle, cx)?;
+        let rendered = bounds(handle, format!("settings-slider-{setting}"))?;
         ensure!(
             draft["numeric_value"] == max,
-            "{setting} drag did not clamp to its upper bound: {draft}"
+            "{setting} drag did not clamp to its upper bound: {draft}; start={target_bounds:?}; target={target:?}; rendered={rendered:?}"
         );
         let displayed = visible_value(handle, &format!("settings-slider-value-{setting}"), cx)?;
         ensure!(

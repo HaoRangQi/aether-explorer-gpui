@@ -1,0 +1,37 @@
+{
+  "visual-final": {
+    "passed": true,
+    "source": "/tmp/aether-build33-visual-final.jsonl"
+  },
+  "lib": {
+    "passed": true,
+    "source": "/tmp/aether-build33-lib.jsonl"
+  },
+  "clippy": {
+    "passed": true,
+    "source": "/tmp/aether-build33-clippy.jsonl"
+  },
+  "release": {
+    "passed": true,
+    "source": "/tmp/aether-build33-release.jsonl"
+  },
+  "checkedAt": "2026-12-07T22:20:25.824655+08:00",
+  "passed": true,
+  "build": 33,
+  "gpuiLibraryTests": 268,
+  "realWindowScenarios": 7,
+  "realWindowMarkers": 62,
+  "settingsSearchTargets": 110,
+  "searchAndJumpSettingsWrites": 0,
+  "fmt": true,
+  "signedDefaultFeatureBundle": true,
+  "languages": {
+    "fr": 1125,
+    "ru": 1125
+  },
+  "previousEvidence": "Unchanged Core Settings/Workbench and plugin helper contracts retain build32/build31 evidence.",
+  "knownLimits": [
+    "External AX/system composition and real picker retain their existing permission dependency; Windows paused",
+    "Finder Services integration was assessed only; it is outside this implementation"
+  ]
+}

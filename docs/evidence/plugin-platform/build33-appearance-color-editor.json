@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 31170,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build33-appearance-color-editor-objhai7r/profile/interaction-1796650940811",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "saved-palettes-available-below-advanced-colors-with-library-collapsed",
+    "two-dimensional-color-plane-previews-and-saves-once-with-alpha",
+    "save-select-restores-all-overrides-and-open-editor-current-state",
+    "plane-clamps-outside-retains-hue-at-black-and-recovers-lost-release",
+    "saved-palette-deletion-and-light-dark-narrow-color-editor",
+    "compact-palettes-3-10-20-wide-narrow-scroll-select-delete"
+  ],
+  "error": null
+}

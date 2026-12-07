@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build33-delivery",
+  "type": "release",
+  "source": "docs/evidence/plugin-platform/build33-checks.json",
+  "summary": "lib268、7Window62markers、110真实目标零写入、Clippy/fmt/release与签名448项ZIP全部通过；隔离两次启动后22:19沿原profile启动build33 PID49792，设置/插件/工作台保持。",
+  "verifier": "root"
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-settings-search",
+  "taskIntentRef": "docs/aegis/work/2026-12-07-settings-search/task-intent-draft.json",
+  "baselineRefs": [],
+  "scopeStatus": "build33设置搜索交付已启动，剩余证据与提交收尾",
+  "compatStatus": "分类0–8和Settings保存owner不变，用户profile完整保留；Windows和外部AX边界保持",
+  "retirementStatus": "无效raw Escape、每帧强拉结果和旧ZIP已退役；原分类入口及build32恢复包保留",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "checkedAt": "2026-12-07T22:25:36.412054+08:00",
+  "removedArchive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build32.zip",
+  "removedBytes": 50566617,
+  "retainedArchive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build33.zip",
+  "recoveryBundle": "/tmp/aether-build32-before-build33.app",
+  "userPid": 49792,
+  "scope": "Only build32 ZIP removed; current app, build33 ZIP, recovery bundle and all directories retained."
+}

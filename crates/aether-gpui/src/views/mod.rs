@@ -167,6 +167,12 @@ impl Render for Explorer {
                 if this.dialog.is_some() {
                     return;
                 }
+                if this.page == Page::Settings {
+                    this.form["settings-search"]
+                        .focus_handle(cx)
+                        .focus(window, cx);
+                    return;
+                }
                 this.tab_mut().home = false;
                 this.page = Page::Files;
                 this.search_input.focus_handle(cx).focus(window, cx);
