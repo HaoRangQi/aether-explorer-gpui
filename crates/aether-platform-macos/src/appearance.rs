@@ -9,6 +9,9 @@ use objc2_app_kit::{NSApplication, NSWorkspace};
 use objc2_foundation::{NSArray, NSRect, NSString};
 use std::{ffi::c_void, marker::PhantomData, rc::Rc};
 
+#[cfg(feature = "test-support")]
+pub mod testing;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WindowMaterial {
     #[default]
@@ -49,7 +52,7 @@ pub fn system_appearance() -> Result<SystemAppearance> {
     let name: Option<Retained<NSString>> =
         unsafe { msg_send![&*appearance, bestMatchFromAppearancesWithNames:&*names] };
     let workspace = NSWorkspace::sharedWorkspace();
-    Ok(SystemAppearance {
+    let appearance = SystemAppearance {
         dark: name.is_some_and(|n| n.to_string() == "NSAppearanceNameDarkAqua"),
         reduce_transparency: unsafe {
             msg_send![&*workspace, accessibilityDisplayShouldReduceTransparency]
@@ -58,7 +61,10 @@ pub fn system_appearance() -> Result<SystemAppearance> {
             msg_send![&*workspace, accessibilityDisplayShouldIncreaseContrast]
         },
         reduce_motion: unsafe { msg_send![&*workspace, accessibilityDisplayShouldReduceMotion] },
-    })
+    };
+    #[cfg(feature = "test-support")]
+    let appearance = testing::apply(appearance);
+    Ok(appearance)
 }
 
 /// Holds a sibling behind the GPUI content view, leaving its native view tree,

@@ -1,5 +1,5 @@
 use super::*;
-use crate::{i18n::Language, theme};
+use crate::i18n::Language;
 use gpui_kit::test::TestWindowExt as _;
 use theme_menus::{bounds, reveal_palette, saved};
 
@@ -25,6 +25,7 @@ pub(super) async fn run(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    theme_menus::install_fixture(handle, entity, cx).await?;
     entity.update(cx, |this, cx| {
         this.set_setting("language", "en".into(), cx);
         this.set_setting("accentColor", "#4ADE80".into(), cx);
@@ -56,8 +57,9 @@ pub(super) async fn run(
             "{mode}: English settings require horizontal scrolling at 900x600"
         );
         let mut cards = Vec::new();
-        for index in 0..theme::PALETTES.len() {
-            let card = bounds(handle, ("legacy-palette", index))?;
+        let package = theme_menus::package();
+        for (index, palette) in package.contributes.palettes.iter().enumerate() {
+            let card = bounds(handle, theme_menus::palette_id(index))?;
             ensure!(
                 card.left() >= content.left()
                     && card.right() <= content.right()
@@ -65,13 +67,11 @@ pub(super) async fn run(
                     && card.size.height >= px(100.),
                 "{mode}: palette {index} overflows or collapses: {card:?}"
             );
-            for part in [
-                "palette-preview-app",
-                "palette-preview-panel",
-                "palette-preview-selected",
-                "palette-preview-accent",
-            ] {
-                let area = bounds(handle, (part, index))?;
+            for part in ["app", "panel", "selected", "accent"] {
+                let area = bounds(
+                    handle,
+                    format!("theme-preview-{part}:{}:{}", package.id, palette.id),
+                )?;
                 ensure!(
                     area.left() >= card.left()
                         && area.right() <= card.right()
@@ -83,13 +83,16 @@ pub(super) async fn run(
             for other in &cards {
                 ensure!(
                     !card.intersects(other),
-                    "{mode}: built-in palette cards overlap: {card:?} and {other:?}"
+                    "{mode}: theme palette cards overlap: {card:?} and {other:?}"
                 );
             }
             cards.push(card);
         }
-        for index in (0..theme::PALETTES.len()).step_by(4) {
-            category_settings::reveal_setting(handle, 0, ("legacy-palette", index), cx)?;
+        for category in ["traditional", "contrast"] {
+            ensure!(bounds(handle, format!("theme-category:{}:{category}", package.id)).is_ok());
+        }
+        for index in (0..package.contributes.palettes.len()).step_by(6) {
+            category_settings::reveal_setting(handle, 0, theme_menus::palette_id(index), cx)?;
             polish::frames(handle, cx, 10).await?;
             polish::capture(handle, &format!("theme-en-{mode}-900-palettes-{index}"), cx)?;
         }

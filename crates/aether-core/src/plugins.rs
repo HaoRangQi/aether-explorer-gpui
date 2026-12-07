@@ -1,9 +1,11 @@
 //! 声明式插件包与配置；持久化仍由 Settings/Store 统一负责。
 mod code;
+mod official;
 mod resolution;
 mod reviewed;
 pub mod sidebar;
 pub use code::{CodePluginRegistry, CodePluginVersion, InstalledCodePlugin, PluginSource};
+pub use official::{OfficialPluginCatalog, OfficialPluginChange};
 pub use resolution::{
     ContributionBinding, ContributionOverride, DormantReason, PluginRelationDiagnostic,
     ResolvedContribution,
@@ -139,6 +141,7 @@ impl PluginRegistry {
     fn install_from(&mut self, package: PluginPackage, bundled: bool) -> Result<()> {
         package.validate()?;
         let mut next = self.clone();
+        next.active = Some(package.id.clone());
         next.bundled.remove(&package.id);
         if bundled {
             next.bundled.insert(package.id.clone());

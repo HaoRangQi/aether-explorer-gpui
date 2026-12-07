@@ -1,8 +1,10 @@
 //! 确认对象持有已审阅的包字节；通用变更不能绕过包验证。
 use crate::installation::PluginService;
 use aether_core::{
-    AppError, AppErrorKind, Result,
-    plugins::{CodePluginRegistry, PluginChange, PluginChangePlan, PluginSource},
+    AppError, AppErrorKind, Result, Settings,
+    plugins::{
+        CodePluginRegistry, OfficialPluginChange, PluginChange, PluginChangePlan, PluginSource,
+    },
 };
 use aether_plugin_protocol::package::PluginBundle;
 
@@ -53,16 +55,60 @@ impl PluginService {
         bytes: &[u8],
         source: PluginSource,
     ) -> Result<PreparedPluginInstall> {
+        self.prepare_install(bytes, source, false)
+    }
+
+    /// 用户安装入口一次审阅安装、准确授权、启用及显式互斥影响。
+    pub fn review_install_enabled(
+        &self,
+        bytes: &[u8],
+        source: PluginSource,
+    ) -> Result<PreparedPluginInstall> {
+        self.prepare_install(bytes, source, true)
+    }
+
+    fn prepare_install(
+        &self,
+        bytes: &[u8],
+        source: PluginSource,
+        enabled: bool,
+    ) -> Result<PreparedPluginInstall> {
         let bundle = PluginBundle::parse(bytes)
             .map_err(|error| AppError::new(AppErrorKind::InvalidPath, error.to_string()))?;
-        let plan = self.store.load_code_plugins()?.plan_change(
-            vec![PluginChange::Install {
-                manifest: bundle.manifest,
-                package_hash: bundle.sha256,
-                source,
-            }],
-            Vec::new(),
-        )?;
+        let current = self.store.load_code_plugins()?;
+        let id = bundle.manifest.id.clone();
+        let capabilities = bundle.manifest.capabilities.clone();
+        let disable = if enabled {
+            current
+                .installed
+                .iter()
+                .filter(|p| {
+                    p.enabled
+                        && p.manifest.id != id
+                        && (bundle.manifest.conflicts.contains(&p.manifest.id)
+                            || p.manifest.conflicts.contains(&id))
+                })
+                .map(|p| p.manifest.id.clone())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let mut actions = vec![PluginChange::Install {
+            manifest: bundle.manifest,
+            package_hash: bundle.sha256,
+            source,
+        }];
+        if enabled {
+            actions.push(PluginChange::Grant {
+                plugin_id: id.clone(),
+                granted: capabilities,
+            });
+            actions.push(PluginChange::SetEnabled {
+                plugin_id: id,
+                enabled: true,
+            });
+        }
+        let plan = current.plan_change(actions, disable)?;
         Ok(PreparedPluginInstall {
             bytes: bytes.to_vec(),
             plan,
@@ -78,7 +124,26 @@ impl PluginService {
         let next = current.apply_change_plan(&prepared.plan)?;
         self.install_prepared_locked(&prepared.bytes, next, current.revision)
     }
+
+    pub fn review_official_plugins(&self, enabled: bool) -> Result<PreparedOfficialPlugins> {
+        OfficialPluginChange::review(
+            &self.store.load_code_plugins()?,
+            &self.store.load_settings()?,
+            enabled,
+        )
+        .map(PreparedOfficialPlugins::existing)
+    }
+
+    pub fn apply_official_plugins(
+        &self,
+        plan: &PreparedOfficialPlugins,
+    ) -> Result<(CodePluginRegistry, Settings)> {
+        self.apply_official_installations(plan)
+    }
 }
+
+mod official;
+pub use official::PreparedOfficialPlugins;
 
 fn reject_install(actions: &[PluginChange]) -> Result<()> {
     if actions

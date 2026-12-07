@@ -49,7 +49,9 @@ impl Explorer {
                     ("clear", "全透明", "Clear", 0.0),
                 ]
                 .into_iter()
-                .filter(|(id, _, _, _)| background || *id != "glass")
+                .filter(|(id, _, _, _)| {
+                    *id != "glass" || (background && self.material_glass_available())
+                })
                 .map(|(id, zh, en, alpha)| {
                     MaterialButton::new(format!("settings-color-{key}-{id}"))
                         .variant(ButtonVariant::Tonal)

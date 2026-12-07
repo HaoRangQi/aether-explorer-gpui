@@ -2,7 +2,7 @@ use super::{catalogs::COLOR_ROLES, *};
 use aether_core::Settings;
 use serde_json::json;
 
-fn palette_updates(palette: &Value) -> Vec<(&'static str, Value)> {
+pub(super) fn palette_updates(palette: &Value) -> Vec<(&'static str, Value)> {
     COLOR_ROLES
         .iter()
         .map(|key| {
@@ -15,15 +15,64 @@ fn palette_updates(palette: &Value) -> Vec<(&'static str, Value)> {
             "accentColor",
             palette["accentColor"].clone(),
         )))
+        .chain(std::iter::once((
+            "surfaceSeed",
+            palette["surfaceSeed"].clone(),
+        )))
         .collect()
 }
 
-fn palette_matches(settings: &Settings, palette: &Value) -> bool {
+pub(super) fn palette_colors(settings: &Settings, dark: bool) -> serde_json::Map<String, Value> {
+    let registry = aether_core::theme_plugins::ThemeRegistry::from_settings(settings);
+    if let Some(palette) = registry
+        .active_palette()
+        .filter(|p| p.surface_seed.is_some())
+    {
+        let tokens = theme::preview_theme_tokens(palette, dark, settings);
+        return COLOR_ROLES
+            .iter()
+            .zip([
+                tokens.icon,
+                tokens.selected_fg,
+                tokens.selected_bg,
+                tokens.hover_fg,
+                tokens.hover_bg,
+                tokens.panel,
+                tokens.text,
+                tokens.secondary,
+                tokens.border,
+                tokens.divider,
+                tokens.shadow,
+                tokens.active_icon,
+                tokens.selected_tag,
+                tokens.search,
+                tokens.app,
+            ])
+            .map(|(key, color)| ((*key).to_owned(), theme::color_hex(color).into()))
+            .collect();
+    }
+    COLOR_ROLES
+        .iter()
+        .filter_map(|key| {
+            settings
+                .values
+                .get(*key)
+                .filter(|value| value.is_string())
+                .map(|value| ((*key).to_owned(), value.clone()))
+        })
+        .collect()
+}
+
+fn palette_matches(settings: &Settings, palette: &Value, dark: bool) -> bool {
+    let colors = palette_colors(settings, dark);
     palette_updates(palette).iter().all(|(key, value)| {
         if *key == "accentColor" {
             return value.as_str().and_then(theme::parse_hex) == Some(theme::seed(settings));
         }
-        let current = settings.values.get(*key).unwrap_or(&Value::Null);
+        if *key == "surfaceSeed" {
+            return value.as_str().and_then(theme::parse_hex) == theme::surface_seed(settings);
+        }
+        let current = colors.get(*key).unwrap_or(&Value::Null);
         if current.is_null() || value.is_null() {
             current == value
         } else {
@@ -51,7 +100,7 @@ impl Explorer {
             .unwrap_or_default();
         let active = palettes
             .iter()
-            .position(|palette| palette_matches(&self.settings, palette));
+            .position(|palette| palette_matches(&self.settings, palette, self.dark));
         let status = active
             .map(|index| {
                 let name = palettes[index]["name"].as_str().unwrap_or_default();
@@ -258,28 +307,90 @@ mod tests {
     fn saved_selection_compares_every_override_and_alpha() {
         let mut settings = Settings::default();
         let mut palette = json!({"accentColor": settings.string("accentColor"), "colors": {}});
-        assert!(palette_matches(&settings, &palette));
+        assert!(palette_matches(&settings, &palette, false));
         for &role in COLOR_ROLES {
             settings.set(role, json!("#648BB94D")).unwrap();
-            assert!(!palette_matches(&settings, &palette), "{role}");
+            assert!(!palette_matches(&settings, &palette, false), "{role}");
             palette["colors"][role] = json!("#648bb94d");
-            assert!(palette_matches(&settings, &palette), "{role}");
+            assert!(palette_matches(&settings, &palette, false), "{role}");
             settings.set(role, json!("#648BB9FF")).unwrap();
-            assert!(!palette_matches(&settings, &palette), "alpha {role}");
+            assert!(!palette_matches(&settings, &palette, false), "alpha {role}");
             settings.set(role, Value::Null).unwrap();
             palette["colors"].as_object_mut().unwrap().remove(role);
         }
         settings.set("accentColor", json!("#AABBCC")).unwrap();
-        assert!(!palette_matches(&settings, &palette));
+        assert!(!palette_matches(&settings, &palette, false));
     }
 
     #[test]
     fn selecting_snapshot_clears_missing_overrides() {
         let palette = json!({"accentColor": "#648BB9", "colors": {"colorPanelBg":"#648BB94D"}});
         let updates = palette_updates(&palette);
-        assert_eq!(updates.len(), COLOR_ROLES.len() + 1);
+        assert_eq!(updates.len(), COLOR_ROLES.len() + 2);
         assert!(updates.contains(&("colorPanelBg", json!("#648BB94D"))));
         assert!(updates.contains(&("colorTextPrimary", Value::Null)));
         assert!(updates.contains(&("accentColor", json!("#648BB9"))));
+        assert!(updates.contains(&("surfaceSeed", Value::Null)));
+    }
+
+    #[test]
+    fn saved_palette_matching_includes_the_surface_seed() {
+        let mut settings = Settings::default();
+        let mut palette = json!({"accentColor":settings.string("accentColor"),
+            "surfaceSeed":"#425066", "colors":{}});
+        assert!(!palette_matches(&settings, &palette, false));
+        settings
+            .values
+            .insert("surfaceSeed".into(), json!("#425066"));
+        assert!(palette_matches(&settings, &palette, false));
+        palette["surfaceSeed"] = Value::Null;
+        assert!(!palette_matches(&settings, &palette, false));
+        settings.set("accentColor", json!("#78D7C1")).unwrap();
+        assert!(palette_matches(&settings, &palette, false));
+    }
+
+    #[test]
+    fn contrast_snapshots_match_live_colors_and_survive_provider_removal() {
+        use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
+        let package = ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        for dark in [false, true] {
+            let mut registry = ThemeRegistry::default();
+            registry.install(package.clone(), true).unwrap();
+            registry.set_enabled(&package.id, true).unwrap();
+            registry.select(&package.id, "yanzhi-dailan").unwrap();
+            let mut settings = Settings::default();
+            settings
+                .set("themePlugins", serde_json::to_value(registry).unwrap())
+                .unwrap();
+            settings.set("colorIcon", json!("#12345680")).unwrap();
+            let candidate = aether_core::theme_plugins::ThemeRegistry::from_settings(&settings)
+                .active_palette()
+                .unwrap()
+                .clone();
+            let expected = crate::theme::preview_theme_tokens(&candidate, dark, &settings);
+            let snapshot = json!({"accentColor":"#C04851", "surfaceSeed":candidate.surface_seed,
+                    "colors":super::palette_colors(&settings, dark)});
+            assert!(palette_matches(&settings, &snapshot, dark));
+            assert!(!palette_matches(&settings, &snapshot, !dark));
+            settings
+                .set(
+                    "themePlugins",
+                    serde_json::to_value(ThemeRegistry::default()).unwrap(),
+                )
+                .unwrap();
+            for (key, value) in palette_updates(&snapshot) {
+                settings.set(key, value).unwrap();
+            }
+            assert!(palette_matches(&settings, &snapshot, dark));
+            assert_eq!(
+                crate::theme::preview_tokens(crate::theme::seed(&settings), dark, &settings),
+                expected
+            );
+            settings.set("colorAppBg", json!("#ABCDEF")).unwrap();
+            assert!(!palette_matches(&settings, &snapshot, dark));
+        }
     }
 }

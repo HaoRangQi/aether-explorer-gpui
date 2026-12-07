@@ -31,11 +31,23 @@ pub struct ThemeContributions {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ThemePalette {
     pub id: String,
     pub name: String,
     pub seed: String,
+    #[serde(default)]
+    pub category: ThemeCategory,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_seed: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ThemeCategory {
+    #[default]
+    Traditional,
+    Contrast,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,6 +117,23 @@ impl ThemePackage {
             validate_id(&palette.id)?;
             validate_text(&palette.name, 120, "palette name")?;
             validate_seed(&palette.seed)?;
+            if let Some(surface) = &palette.surface_seed {
+                validate_seed(surface)?;
+            }
+            match palette.category {
+                ThemeCategory::Contrast
+                    if palette
+                        .surface_seed
+                        .as_ref()
+                        .is_none_or(|surface| surface.eq_ignore_ascii_case(&palette.seed)) =>
+                {
+                    return Err(invalid("Contrast theme requires a different surfaceSeed"));
+                }
+                ThemeCategory::Traditional if palette.surface_seed.is_some() => {
+                    return Err(invalid("surfaceSeed requires the contrast category"));
+                }
+                _ => {}
+            }
             if !ids.insert(&palette.id) {
                 return Err(invalid("Duplicate theme palette ID"));
             }
@@ -171,10 +200,11 @@ impl ThemeRegistry {
         {
             current.package = package;
             current.bundled = bundled;
+            current.enabled = true;
         } else {
             next.packages.push(InstalledThemePackage {
                 package,
-                enabled: false,
+                enabled: true,
                 bundled,
             });
         }

@@ -1,5 +1,7 @@
 use super::*;
-use aether_core::theme_plugins::{MAX_THEME_PACKAGE_BYTES, ThemePackage, ThemeRegistry};
+use aether_core::theme_plugins::{
+    MAX_THEME_PACKAGE_BYTES, ThemeCategory, ThemePackage, ThemePalette, ThemeRegistry,
+};
 use std::{io::Read, path::PathBuf};
 
 pub(super) fn available_package() -> Result<Option<ThemePackage>, crate::i18n::UiError> {
@@ -57,139 +59,91 @@ impl Explorer {
         );
         for installed in registry.packages.iter().filter(|p| p.bundled == official) {
             let package = &installed.package;
-            let enable = package.id.clone();
-            let disable = enable.clone();
-            let remove = enable.clone();
-            section = section.child(
-                div()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .p_3()
-                    .rounded(px(12.))
-                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(format!("{} · {}", package.name, package.version)),
+            let id = package.id.clone();
+            let enabled = installed.enabled;
+            let action = if enabled { "disable" } else { "enable" };
+            let probe = format!("theme-{action}:{id}");
+            let actions = div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    MaterialButton::new(probe.clone())
+                        .variant(if enabled {
+                            ButtonVariant::Text
+                        } else {
+                            ButtonVariant::Tonal
+                        })
+                        .child(if enabled {
+                            self.t("禁用", "Disable")
+                        } else {
+                            self.t("启用", "Enable")
+                        })
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.change_theme_plugins(|r| r.set_enabled(&id, !enabled), cx)
+                        }))
+                        .map(|view| crate::ui_test::probe(probe, view)),
+                )
+                .when(!installed.bundled, |actions| {
+                    let remove = package.id.clone();
+                    actions.child(
+                        MaterialButton::new(format!("theme-uninstall:{remove}"))
+                            .variant(ButtonVariant::Text)
+                            .child(self.t("卸载", "Uninstall"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.change_theme_plugins(|r| r.uninstall(&remove), cx)
+                            }))
+                            .map(|v| {
+                                crate::ui_test::probe(format!("theme-uninstall:{}", package.id), v)
+                            }),
                     )
-                    .child(div().text_size(px(13.)).child(package.description.clone()))
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .child(format!(
-                                "{} · {} {}",
-                                if installed.enabled {
-                                    self.t("已启用", "Enabled")
-                                } else {
-                                    self.t("已停用", "Disabled")
-                                },
-                                package.contributes.palettes.len(),
-                                self.t("种配色", "palettes")
-                            )),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .gap_2()
-                            .child(
-                                MaterialButton::new(format!("theme-enable:{enable}"))
-                                    .variant(ButtonVariant::Tonal)
-                                    .disabled(installed.enabled)
-                                    .child(self.t("启用", "Enable"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.change_theme_plugins(
-                                            |r| r.set_enabled(&enable, true),
-                                            cx,
-                                        )
-                                    }))
-                                    .map(|v| {
-                                        crate::ui_test::probe(
-                                            format!("theme-enable:{}", package.id),
-                                            v,
-                                        )
-                                    }),
-                            )
-                            .child(
-                                MaterialButton::new(format!("theme-disable:{disable}"))
-                                    .variant(ButtonVariant::Text)
-                                    .disabled(!installed.enabled)
-                                    .child(self.t("停用", "Disable"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.change_theme_plugins(
-                                            |r| r.set_enabled(&disable, false),
-                                            cx,
-                                        )
-                                    }))
-                                    .map(|v| {
-                                        crate::ui_test::probe(
-                                            format!("theme-disable:{}", package.id),
-                                            v,
-                                        )
-                                    }),
-                            )
-                            .child(
-                                MaterialButton::new(format!("theme-uninstall:{remove}"))
-                                    .variant(ButtonVariant::Text)
-                                    .child(self.t("卸载", "Uninstall"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.change_theme_plugins(|r| r.uninstall(&remove), cx)
-                                    }))
-                                    .map(|v| {
-                                        crate::ui_test::probe(
-                                            format!("theme-uninstall:{}", package.id),
-                                            v,
-                                        )
-                                    }),
-                            ),
-                    )
-                    .when(installed.enabled, |view| {
-                        view.child(self.theme_palette_choices(package, &registry, cx))
-                    }),
-            );
+                });
+            section = section.child(row::plugin_row(
+                &package.id,
+                "palette",
+                format!("{} · {}", package.name, package.version),
+                package.description.clone(),
+                Some(format!(
+                    "{} · {} {} · {}",
+                    if enabled {
+                        self.t("已启用", "Enabled")
+                    } else {
+                        self.t("已禁用", "Disabled")
+                    },
+                    package.contributes.palettes.len(),
+                    self.t("种配色", "palettes"),
+                    self.t("前往外观选择", "Choose in Appearance")
+                )),
+                actions,
+            ));
         }
         if official
             && let Some(package) = &self.plugin_workbench.available_theme
-            && !registry.packages.iter().any(|p| p.package.id == package.id)
+            && !registry
+                .packages
+                .iter()
+                .any(|p| p.package.id == package.id && p.package.version == package.version)
         {
             let install = package.clone();
-            section = section.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .p_3()
-                    .rounded(px(12.))
-                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .child(package.name.clone()),
-                            )
-                            .child(div().text_size(px(13.)).child(package.description.clone())),
-                    )
-                    .child(
-                        MaterialButton::new(format!("theme-install:{}", package.id))
-                            .variant(ButtonVariant::Tonal)
-                            .child(self.t("安装", "Install"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.change_theme_plugins(|r| r.install(install.clone(), true), cx)
-                            }))
-                            .map(|v| {
-                                crate::ui_test::probe(format!("theme-install:{}", package.id), v)
-                            }),
-                    ),
-            );
+            let update = registry.packages.iter().any(|p| p.package.id == package.id);
+            section = section.child(row::plugin_row(
+                &package.id,
+                "palette",
+                format!("{} · {}", package.name, package.version),
+                package.description.clone(),
+                None,
+                MaterialButton::new(format!("theme-install:{}", package.id))
+                    .variant(ButtonVariant::Tonal)
+                    .child(if update {
+                        self.t("安装随附版本", "Install bundled version")
+                    } else {
+                        self.t("安装", "Install")
+                    })
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.change_theme_plugins(|r| r.install(install.clone(), true), cx)
+                    }))
+                    .map(|v| crate::ui_test::probe(format!("theme-install:{}", package.id), v)),
+            ));
         }
         section.into_any_element()
     }
@@ -197,27 +151,28 @@ impl Explorer {
     pub(crate) fn render_theme_palette_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         let registry = ThemeRegistry::from_settings(&self.settings);
         let mut section = div().min_w_0().flex().flex_col().gap_3();
-        for installed in registry.packages.iter().filter(|p| p.enabled) {
+        for installed in &registry.packages {
             section = section
                 .child(
                     div()
                         .text_size(px(13.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child(installed.package.name.clone()),
+                        .child(format!(
+                            "{}{}",
+                            installed.package.name,
+                            if installed.enabled {
+                                String::new()
+                            } else {
+                                self.t(" · 已停用", " · Disabled")
+                            }
+                        )),
                 )
-                .child(self.theme_palette_choices(&installed.package, &registry, cx));
-        }
-        if registry.packages.iter().all(|p| !p.enabled) {
-            section = section.child(
-                MaterialButton::new("appearance-theme-plugins")
-                    .variant(ButtonVariant::Text)
-                    .icon(icon("extension"))
-                    .child(self.t("在插件中安装更多主题", "Install more themes in Plugins"))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.settings_section = 8;
-                        cx.notify();
-                    })),
-            );
+                .child(self.theme_palette_choices(
+                    &installed.package,
+                    &registry,
+                    installed.enabled,
+                    cx,
+                ));
         }
         section.into_any_element()
     }
@@ -226,72 +181,112 @@ impl Explorer {
         &self,
         package: &ThemePackage,
         registry: &ThemeRegistry,
+        enabled: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        div()
-            .min_w_0()
-            .flex()
-            .flex_wrap()
-            .gap_2()
-            .children(package.contributes.palettes.iter().map(|palette| {
-                let id = package.id.clone();
-                let palette_id = palette.id.clone();
-                let selected = registry
-                    .active
-                    .as_ref()
-                    .is_some_and(|r| r.plugin_id == id && r.palette_id == palette_id);
-                let seed =
-                    crate::theme::parse_hex(&palette.seed).unwrap_or(crate::theme::DEFAULT_SEED);
-                let tokens = crate::theme::preview_tokens(seed, self.dark, &self.settings);
-                MaterialButton::new(format!("theme-palette:{id}:{palette_id}"))
-                    .variant(if selected {
-                        ButtonVariant::Tonal
-                    } else {
-                        ButtonVariant::Text
-                    })
-                    .toggle(true)
-                    .selected(selected)
-                    .accessibility_label(palette.name.clone())
-                    .min_w(px(132.))
-                    .flex_1()
-                    .h_auto()
-                    .py_2()
-                    .px_3()
+        let mut groups = div().min_w_0().flex().flex_col().gap_5();
+        for (category, key, zh, en) in [
+            (
+                ThemeCategory::Traditional,
+                "traditional",
+                "传统色",
+                "Traditional colors",
+            ),
+            (
+                ThemeCategory::Contrast,
+                "contrast",
+                "传统色撞色",
+                "Traditional contrast colors",
+            ),
+        ] {
+            let palettes = package
+                .contributes
+                .palettes
+                .iter()
+                .filter(|p| p.category == category)
+                .collect::<Vec<_>>();
+            if palettes.is_empty() {
+                continue;
+            }
+            groups = groups.child(
+                div()
+                    .min_w_0()
+                    .flex()
                     .flex_col()
-                    .items_start()
+                    .gap_3()
+                    .child(crate::ui_test::probe(
+                        format!("theme-category:{}:{key}", package.id),
+                        div()
+                            .text_size(px(13.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(format!("{} · {}", self.t(zh, en), palettes.len())),
+                    ))
+                    .child(div().min_w_0().flex().flex_wrap().gap_3().children(
+                        palettes.into_iter().map(|palette| {
+                            self.theme_palette_card(&package.id, palette, registry, enabled, cx)
+                        }),
+                    )),
+            );
+        }
+        groups.into_any_element()
+    }
+
+    fn theme_palette_card(
+        &self,
+        package_id: &str,
+        palette: &ThemePalette,
+        registry: &ThemeRegistry,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let id = package_id.to_owned();
+        let palette_id = palette.id.clone();
+        let selected = registry
+            .active
+            .as_ref()
+            .is_some_and(|r| r.plugin_id == id && r.palette_id == palette_id);
+        let tokens = crate::theme::preview_theme_tokens(palette, self.dark, &self.settings);
+        let key = format!("theme-palette:{id}:{palette_id}");
+        MaterialButton::new(key.clone())
+            .variant(if selected {
+                ButtonVariant::Tonal
+            } else {
+                ButtonVariant::Text
+            })
+            .toggle(true)
+            .selected(selected)
+            .disabled(!enabled)
+            .tone(ButtonTone::Neutral)
+            .shape(ButtonShape::Square)
+            .accessibility_label(palette.name.clone())
+            .w(px(180.))
+            .min_w(px(180.))
+            .h_auto()
+            .p_3()
+            .flex_col()
+            .items_stretch()
+            .justify_center()
+            .gap_2()
+            .child(self.render_palette_preview(&format!("{id}:{palette_id}"), tokens))
+            .child(
+                div()
+                    .flex()
                     .gap_2()
-                    .child(
-                        div().flex().gap_1().children(
-                            [rgb(seed), tokens.panel, tokens.text, tokens.selected_bg]
-                                .into_iter()
-                                .map(|c| {
-                                    div()
-                                        .size(px(16.))
-                                        .rounded_full()
-                                        .border_1()
-                                        .border_color(color(ColorRole::OUTLINE_VARIANT))
-                                        .bg(c)
-                                }),
-                        ),
-                    )
+                    .items_center()
                     .child(
                         div()
-                            .flex()
-                            .gap_2()
-                            .items_center()
-                            .child(palette.name.clone())
-                            .when(selected, |v| v.child(icon("check").size(px(14.)))),
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(13.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(palette.name.clone()),
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.change_theme_plugins(|r| r.select(&id, &palette_id), cx)
-                    }))
-                    .map(|v| {
-                        crate::ui_test::probe(
-                            format!("theme-palette:{}:{}", package.id, palette.id),
-                            v,
-                        )
-                    })
+                    .when(selected, |v| v.child(icon("check").size(px(14.)))),
+            )
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.change_theme_plugins(|r| r.select(&id, &palette_id), cx)
             }))
-            .into_any_element()
+            .map(|v| crate::ui_test::probe(key, v))
     }
 }

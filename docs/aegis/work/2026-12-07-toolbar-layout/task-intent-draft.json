@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "截图常用工具栏逐项排序与隐藏；新增设置并交付可运行macOS版本",
+  "goal": "截图常用工具栏逐项排序与隐藏；新增设置并交付可运行macOS版本",
+  "successEvidence": [
+    "Core校验/Store/Workbench及真实Window排序隐藏恢复和独立重启通过，实际截图与macOS包启动"
+  ],
+  "stopCondition": "全部实现并验证后交付；真实外部权限阻塞则保留明确依赖",
+  "nonGoals": [
+    "不将内置动作伪装为插件；不扩展WIT或任意UI注入"
+  ],
+  "scope": "截图14项工具栏，Settings/Workbench局部接线，设置页与真实Window测试",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": [
+    "布局设置不能更改功能启停与权限，全部隐藏不能失去设置入口"
+  ]
+}

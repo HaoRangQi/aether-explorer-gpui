@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-06-material-plugins/impact-statement-draft.json",
+  "compatPlan": "原玻璃参数和文件操作保留；Workbench不安装/启用包；Windows仍暂停；不改原provider会话或transcript",
+  "retirementPlan": "硬编码顺序、重复色卡、官方卸载和空库禁用批量入口退役；低层staging与公开卸载API保留",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-06-material-plugins/evidence-bundle-draft-build28-delivery.json",
+    "docs/aegis/work/2026-12-06-material-plugins/evidence-bundle-draft-material-independent-review.json"
+  ]
+}

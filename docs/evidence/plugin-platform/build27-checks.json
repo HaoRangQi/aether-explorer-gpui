@@ -1,0 +1,41 @@
+{
+  "checkedAt": "2026-12-06T23:07:59.510412+08:00",
+  "passed": true,
+  "build": 27,
+  "gpuiDefaultLib": {
+    "command": "cargo test --locked -p aether-gpui --lib --message-format=json",
+    "passed": 260,
+    "failed": 0,
+    "log": "/tmp/aether-build27-gpui-lib.jsonl"
+  },
+  "clippy": {
+    "command": "cargo clippy --locked -p aether-gpui --features ui-profiler --lib --message-format=json -- -D warnings",
+    "exitStatus": 0,
+    "log": "/tmp/aether-build27-clippy.jsonl"
+  },
+  "format": {
+    "command": "cargo fmt --all --check",
+    "exitStatus": 0
+  },
+  "diffCheck": {
+    "command": "git diff --check",
+    "exitStatus": 0
+  },
+  "gui": {
+    "scenarios": 10,
+    "markers": 50,
+    "allPassed": true,
+    "report": "build27-ui.json"
+  },
+  "red": {
+    "report": "/tmp/aether-build27-rows-red.json",
+    "failure": "official plugin exposes uninstall: plugin-uninstall:aether.sidebar-customizer"
+  },
+  "scope": "GPUI management rows and directly affected lifecycles; earlier Core/platform/helper evidence remains scoped to its candidate. External AX, system composition and real picker are not newly verified; Windows acceptance remains paused.",
+  "docs": {
+    "command": "python3 scripts/check-docs.py",
+    "exitStatus": 0,
+    "indexView": "Temporary copied index with in-scope plans, three work records, material guide and build27 evidence marked intent-to-add. Existing ignored evidence paths explicitly included, consistent with earlier tracked proof files. Real index unchanged. Ordinary invocation reports untracked candidate files.",
+    "log": "/tmp/aether-build27-docs-candidate-check.log"
+  }
+}

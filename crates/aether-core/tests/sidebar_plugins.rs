@@ -90,7 +90,7 @@ fn package_install_activation_update_uninstall_and_reinstall_preserve_user_confi
     plugin.id = "thirdparty.my-layout".into();
     let id = plugin.id.clone();
     registry.install(plugin.clone()).unwrap();
-    assert!(registry.active_layout().is_none());
+    assert_eq!(registry.active_layout(), Some(&plugin.contributes.sidebar));
     registry.activate(Some(&id)).unwrap();
     assert_eq!(registry.active_layout(), Some(&plugin.contributes.sidebar));
     let mut customized = plugin.contributes.sidebar.clone();

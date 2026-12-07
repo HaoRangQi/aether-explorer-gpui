@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-toolbar-layout",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-07-toolbar-layout/todo-checkpoint-draft.json",
+  "resumeInstruction": "保留当前运行的build28和用户profile；不重复已通过验收，不恢复旧provider会话",
+  "knownPartialWork": [
+    "build28工作区776/0，最终GPUI260/0，17个Window场景85markers，签名helper29通过；实际用户profile已切换，过期文件清理完成"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-07-toolbar-layout/10-intent.md",
+    "docs/aegis/work/2026-12-07-toolbar-layout/20-checkpoint.md",
+    "docs/aegis/work/2026-12-07-toolbar-layout/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "内部Window截图不能证明外部系统合成和真实picker通过"
+  ]
+}

@@ -2,11 +2,14 @@
 mod actions;
 mod contributions;
 mod editor;
+mod materials;
+mod official;
 mod packages;
 mod preview;
 mod relations;
 mod results;
 pub(crate) mod reviewed;
+mod row;
 pub(crate) mod runtime;
 mod session;
 mod themes;
@@ -112,6 +115,10 @@ impl Explorer {
                         )
                         .child(div().flex_1())
                         .when(
+                            self.plugin_editor.category == PluginCategory::Official,
+                            |view| view.child(self.render_official_plugin_actions(cx)),
+                        )
+                        .when(
                             self.plugin_editor.category == PluginCategory::Mine,
                             |view| {
                                 view.child(
@@ -130,6 +137,7 @@ impl Explorer {
                 .child(self.render_plugin_packages(&registry, selected.as_deref(), window, cx));
         content = content
             .child(self.render_theme_plugins(cx))
+            .child(self.render_material_plugins(cx))
             .child(self.render_code_plugins(cx))
             .child(self.render_workbench_profiles(cx));
         if let Some(id) = selected

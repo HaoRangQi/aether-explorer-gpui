@@ -34,6 +34,7 @@ mod home;
 mod liquid_glass_port;
 mod list_columns;
 mod localization;
+mod material_plugins;
 mod md3_settings;
 mod native_experience;
 mod native_menus;
@@ -50,6 +51,7 @@ mod plugin_metadata;
 mod plugin_official;
 mod plugin_platform;
 mod plugin_recovery;
+mod plugin_rows;
 mod plugin_themes;
 mod polish;
 mod preview;
@@ -67,6 +69,7 @@ mod terminal_scripts;
 mod theme_layout;
 mod theme_menus;
 mod theme_sidebar;
+mod toolbar_layout;
 mod tooltips;
 mod ui_followups;
 mod zoom;
@@ -109,6 +112,12 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("toolbar-layout") => toolbar_layout::run(handle, &entity, &mut completed, cx).await,
+            Ok("toolbar-layout-reload") => toolbar_layout::reload(handle, &entity, &mut completed, cx).await,
+            Ok("plugin-bulk") => plugin_rows::first_run(handle,&entity,&mut completed,cx).await,
+            Ok("plugin-bulk-reload") => plugin_rows::reload(handle,&entity,&mut completed,cx).await,
+            Ok("plugin-rows") => plugin_rows::run(handle,&entity,&mut completed,cx).await,
+            Ok("plugin-rows-reload") => plugin_rows::reload(handle,&entity,&mut completed,cx).await,
             Ok("plugin-archive") => plugin_archive::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-archive-reload") => plugin_archive::reload(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-platform-lifecycle") => plugin_platform::run(handle,&entity,&root,&mut completed,cx).await,
@@ -118,6 +127,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("plugin-recovery") => plugin_recovery::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-themes") => plugin_themes::run(handle,&entity,&mut completed,cx).await,
             Ok("plugin-themes-reload") => plugin_themes::reload(handle,&entity,&mut completed,cx).await,
+            Ok("plugin-materials") => material_plugins::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("plugin-materials-reload") => material_plugins::reload(handle,&entity,&mut completed,cx).await,
             Ok("sidebar-plugins") => sidebar_plugins::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("sidebar-plugins-reload") => sidebar_plugins::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,

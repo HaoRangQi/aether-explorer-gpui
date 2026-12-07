@@ -47,11 +47,11 @@ pub(super) async fn run(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    let original_reduce = cx.update(|cx| cx.reduce_motion());
-    cx.update(|cx| cx.set_reduce_motion(false));
+    let system_motion = polish::system_reduce_motion(handle, false, cx)?;
     let result = run_settings(handle, entity, root, completed, cx).await;
-    cx.update(|cx| cx.set_reduce_motion(original_reduce));
-    result
+    drop(system_motion);
+    handle.update(cx, |_, window, _| window.refresh())?;
+    result.and(draw(handle, cx))
 }
 
 async fn run_settings(
@@ -305,6 +305,7 @@ async fn palette_library(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    theme_menus::install_fixture(handle, entity, cx).await?;
     let (original, seed, accent, selected) = inspect(handle, entity, cx, |this, _, _| {
         (
             this.settings.values["customColorPalettes"]
@@ -343,17 +344,17 @@ async fn palette_library(
     click(handle, "settings-palette-library-toggle", cx)?;
     super::super::BOUNDS.with(|all| {
         all.borrow_mut()
-            .remove(&(handle.window_id(), ("legacy-palette", 0usize).into()));
+            .remove(&(handle.window_id(), theme_menus::palette_id(0).into()));
     });
     entity.update(cx, |_, cx| cx.notify());
     draw(handle, cx)?;
     ensure!(
-        bounds(handle, ("legacy-palette", 0usize)).is_err(),
+        bounds(handle, theme_menus::palette_id(0)).is_err(),
         "palette library stayed mounted after closing"
     );
     ensure!(
         bounds(handle, "save-palette").is_ok(),
-        "saved palettes disappeared with the built-in library"
+        "saved palettes disappeared with the theme plugin library"
     );
     category_settings::reveal_setting(handle, 0, "save-palette", cx)?;
     click(handle, "save-palette", cx)?;
@@ -538,7 +539,7 @@ async fn page_motion(
             && this.page == Page::Settings)?,
         "visual and application destinations diverged"
     );
-    cx.update(|cx| cx.set_reduce_motion(true));
+    let reduced_policy = polish::system_reduce_motion(handle, true, cx)?;
     click(handle, ("settings-section", 0usize), cx)?;
     let reduced = motion(handle)?;
     ensure!(
@@ -560,7 +561,9 @@ async fn page_motion(
             )?,
         )?;
     }
-    cx.update(|cx| cx.set_reduce_motion(false));
+    drop(reduced_policy);
+    handle.update(cx, |_, window, _| window.refresh())?;
+    draw(handle, cx)?;
     completed.push(
         "settings-navigation-exposes-intermediate-frames-retargets-and-respects-reduce-motion",
     );

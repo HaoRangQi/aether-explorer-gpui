@@ -688,6 +688,7 @@ pub(super) async fn run(
         this.tab().pane().loading == LoadState::Ready
     })
     .await?;
+    material_plugins::install_fixture(handle, entity, cx).await?;
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 0usize), cx)?;

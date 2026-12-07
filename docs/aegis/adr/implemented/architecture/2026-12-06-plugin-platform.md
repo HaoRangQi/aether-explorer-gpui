@@ -10,6 +10,8 @@ Status: implemented
 
 ## Decision
 
+用户安装后另行启用的初版策略由[安装即启用与官方批量启停](../feature/2026-12-07-plugin-activation.md)取代；本记录保留初版取舍，当前用户流程按该增量执行。低层 staging、沙箱、明确权限和回退边界仍保持。
+
 公开 API 0.1 由 `aether-plugin-protocol` 的 manifest／IPC／WIT 定义，独立 `aether-plugin-sdk` 仅依赖公开 bindings。CLI 统一验证并生成包含 root manifest 和 Component 的 `.aether-plugin`。SHA-256 与 CSV／JSON 的算法都在独立 guest，官方与第三方走同一安装、授权和 broker 通路；官方来源标签没有隐式权限。
 
 Core Store schema v5 将侧栏 Registry 一次性迁出通用 settings payload，public Settings 导入导出保持兼容映射。schema v6 增加独立的代码插件 Registry 与工作台 profiles，保留 CAS。方案以双 revision 在单事务中更新 Settings、侧栏和活动方案，不携带权限或代码。文件身份、操作、任务、历史和 Store 继续各有原 owner；插件任务是 TransferManager 的 additive typed result。
@@ -38,7 +40,23 @@ GPUI 仅记录本窗口所属任务 ID 以回选结果和关闭清理，任务�
 
 直接增加内置色卡无法独立安装和停用；使用可执行主题则增加无需求的运行和权限成本。独立声明式包复用 Settings 唯一 owner，能以文本编辑器扩展，并经过同一安装／验证通路。设计基线 `DESIGN.md`、插件指南、主题格式及实际开发证据同步本合同。
 
+## 主题双分类与可安装材质增量
+
+主题扩展继续使用原 `ThemePackage` 和 `ThemeRegistry`。中国色 0.2.0 将原 32 色分发收敛为传统色、传统色撞色各 12 款，分类来自包数据；旧包缺少分类时仍按传统色解析。强调色使用 `seed`，撞色表面使用可选 `surfaceSeed`，预览与实际主题共用生成算法。未安装主题包时隐藏“更多配色”，安装后显示两类实际颜色小卡片，停用时保留禁用预览；旧内置经典八色库及安装提示退役。上节 32 色描述保留其建立时的历史范围，当前分发以本增量和 `DESIGN.md` 为准。
+
+保存撞色仍使用原自定义配色列表，除 15 个显式颜色角色外保留可选 `surfaceSeed`，由原 Settings owner 持久化并进入既有 Workbench 设置快照。只保存 15 色不能恢复 Material 的容器、状态等全部生成角色；从自定义列表反查活动背景又会引入隐式状态。显式可选种子使完整 Scheme 可重建，同时旧保存项缺字段保持兼容。活动主题优先使用自己的种子，基础手动改色清除旧表面种子，旧工作台与缺包主色快照恢复也清除前一配置残留。导入源显式携带基础主色而未携带背景种子时，原导入审阅 owner 将旧种子清除；没有主色的局部导入继续保留现状，仍受确认、排除和 CAS 约束。没有隐藏安装主题包或增加第二个持久 owner。
+
+原生玻璃与壁纸折射分别通过声明式 `MaterialPackage` schema 1 交付，包只选择宿主已有的 `native` 或 `wallpaper` 渲染来源。`MaterialRegistry` 沿原 Settings CAS 的 `materialPlugins` 保存安装、启停和宿主来源；没有新增数据库表、执行宿主或权限。安装及同 ID 替换均默认停用，同来源启用冲突明确拒绝，需先停用原提供方。未安装时不展示材质设置；停用、卸载或重载撤销请求，原平台窗口桥接和 GlassState 继续拥有实际效果、任务取消、迟到结果拒绝及纹理回收。已有总开关、来源与数值参数保留，工作台不携带材质安装状态。
+
+将两个既有渲染实现复制进可执行插件能容纳任意 shader，却会额外开放系统和 GPU 生命周期边界；只把原按钮藏进内置分支又无法独立安装、启停或验证第三方包。独立静态包保留原执行 owner，满足公开 JSON 扩展与明确冲突的需求；其代价是只能选择宿主已提供的来源。将来新增渲染协议应另有版本化设计，静态包不承担代码注入。
+
+macOS 分发同时携带两份公开材质 JSON，官方入口使用相同构建输入。Settings 导入清除官方来源标签，官方标记不能授予材质、文件或系统权限。当前合同同步于 `DESIGN.md`、[主题格式](../../../../plugins/theme-plugins.md)和[材质指南](../../../../plugins/material-plugins.md)；具体候选的构建与 GUI 证据由验收入口维护，静态审查不替代系统合成验收。
+
 ## Consequences
+
+2026-12-07 补记：本记录的“安装默认停用”描述保留首次实现历史，当前用户安装／更新的默认启用、首次使用批量装启、取消零写入与回退边界统一由[启用策略决定](../feature/2026-12-07-plugin-activation.md)解释。
+
+工具栏布局使用 `Settings.toolbarLayout` 的独立 `order`／`hidden`，不复用插件贡献的 `commandOrder`，因为入口隐藏与功能授权、工作台命令排列是不同合同。既有稳定 ID、缺省全显示及未列项目原序追加允许旧设置和以后新增动作兼容；旧工作台缺字段时恢复默认。原保存完成入口广播已提交 Settings，接收方复用工作台的单调 revision 与 pending 编辑规则，不建立第二套同步状态。该增量由 Core Store 测试和真实双窗口／重启验证，DESIGN 与插件指南已同步。
 
 2026-12-06 的[压缩与显式替代增量](2026-12-06-plugin-archive-overrides.md)在保留本决定 owner 的基础上，增加第八款 ZIP 编码包、清单 v2／独立 API 0.2 world、schema 7、准确贡献替代与双向包互斥。普通命令／预览仍沿 API 0.1；归档采用独立受限输入和暂存输出权限，最终文件提交仍属于 Core。下文七包、schema 6 与初版 API 的描述按其建立时的范围解释，当前合同以该增量、`DESIGN.md` 和公开指南为准。
 

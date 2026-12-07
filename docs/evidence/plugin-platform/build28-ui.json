@@ -1,0 +1,274 @@
+[
+  {
+    "scenario": "toolbar-layout",
+    "sourceReport": "/tmp/aether-build28-toolbar-layout.json",
+    "passed": true,
+    "elapsed_ms": 18109,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-toolbar-layout-7lmpf9n6/profile/interaction-1796575113411",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "default-toolbar-matches-all-fourteen-screenshot-entries",
+      "settings-reorder-and-hide-real-toolbar-with-original-actions",
+      "existing-second-window-receives-toolbar-layout-through-settings-broadcast",
+      "in-flight-edit-defers-toolbar-snapshot-and-stale-save-cannot-overwrite-it",
+      "manual-settings-broadcast-reloads-hidden-file-filter-in-existing-window",
+      "configured-toolbar-fits-wide-light-and-narrow-dark",
+      "large-type-keeps-every-visible-entry-within-toolbar-bounds",
+      "showing-an-entry-preserves-its-saved-position",
+      "all-hidden-removes-empty-group-and-retains-settings-and-keyboard-recovery",
+      "up-down-controls-save-layout-for-independent-restart"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "toolbar-layout-reload",
+    "sourceReport": "/tmp/aether-build28-toolbar-layout-reload.json",
+    "passed": true,
+    "elapsed_ms": 540,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-toolbar-layout-7lmpf9n6/profile/interaction-1796575133452",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "separate-process-restores-order-and-hidden-state-with-shortcut-working"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "quick-jump",
+    "sourceReport": "/tmp/aether-build28-quick-jump.json",
+    "passed": true,
+    "elapsed_ms": 7761,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-quick-jump-75ovkoq_/profile/interaction-1796575137044",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "quick-jump-opens-with-current-window-tabs-and-focuses-input",
+      "quick-jump-filters-by-path-and-activates-exact-tab",
+      "quick-jump-retains-unavailable-favorites-and-omits-stale-recents",
+      "quick-jump-escape-closes-without-navigation",
+      "quick-jump-activates-exact-tab-in-another-window",
+      "quick-jump-activates-a-saved-folder-through-existing-navigation"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "active-tasks",
+    "sourceReport": "/tmp/aether-build28-active-tasks.json",
+    "passed": true,
+    "elapsed_ms": 16111,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-active-tasks-wtletbyj/profile/interaction-1796575146662",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "tasks-popup-empty-escape-preserves-file-page",
+      "queue-stops-immediately-running-task-remains-until-cleanup",
+      "force-recovery-confirm-cancel-replacement-and-no-false-task-completion",
+      "twenty-tasks-scroll-dark-narrow-and-muted-settings-back"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-bulk",
+    "sourceReport": "/tmp/aether-build28-plugin-bulk.json",
+    "passed": true,
+    "elapsed_ms": 31207,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-bulk-hwspz5zl/profile/interaction-1796614269110",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "empty-install-enable-all-is-clickable-and-cancel-writes-nothing",
+      "one-confirmation-installs-and-enables-entire-official-catalog-with-exact-grants",
+      "all-close-revokes-official-code-permissions"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-bulk-reload",
+    "sourceReport": "/tmp/aether-build28-plugin-bulk-reload.json",
+    "passed": true,
+    "elapsed_ms": 105,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-bulk-hwspz5zl/profile/interaction-1796614303314",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "independent-process-restores-all-four-official-plugin-states-and-permissions"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-rows",
+    "sourceReport": "/tmp/aether-build28-plugin-rows.json",
+    "passed": true,
+    "elapsed_ms": 35569,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-rows-u6orn62l/profile/interaction-1796614378884",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "all-official-plugin-kinds-install-without-uninstall-actions",
+      "installing-any-official-kind-enables-it-in-the-same-flow",
+      "one-bulk-review-can-cancel-or-disable-all-four-kinds-and-revoke-code-permissions",
+      "one-bulk-review-enables-official-kinds-and-installs-missing-catalog-packages",
+      "third-party-plugin-still-installs-and-uninstalls-through-shared-row",
+      "shared-horizontal-plugin-rows-fit-wide-and-narrow-light-and-dark"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-rows-reload",
+    "sourceReport": "/tmp/aether-build28-plugin-rows-reload.json",
+    "passed": true,
+    "elapsed_ms": 96,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-rows-u6orn62l/profile/interaction-1796614416636",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "independent-process-restores-all-four-official-plugin-states-and-permissions"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-materials",
+    "sourceReport": "/tmp/aether-build28-plugin-materials.json",
+    "passed": true,
+    "elapsed_ms": 16904,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-materials-y3i4lhvd/profile/interaction-1796614305750",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "uninstalled-materials-have-no-controls-effects-or-background-residency",
+      "two-public-material-packages-install-enabled-and-expose-only-installed-sources",
+      "disabled-installed-materials-retain-controls-without-effects",
+      "enabled-native-provider-reaches-native-owner-with-system-fallback-preserved",
+      "enabled-wallpaper-provider-reaches-refraction-owner-and-clears-native-material",
+      "disable-cancels-wallpaper-work-and-releases-cpu-cache-and-textures-with-preferences-intact",
+      "independent-json-import-rejects-conflicts-atomically-and-enables-new-source-on-update",
+      "official-disable-retains-disabled-controls-and-installation-without-effects-or-preference-reset",
+      "enabled-material-registry-and-surface-preferences-persist-for-independent-restart"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-materials-reload",
+    "sourceReport": "/tmp/aether-build28-plugin-materials-reload.json",
+    "passed": true,
+    "elapsed_ms": 1916,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-materials-y3i4lhvd/profile/interaction-1796614325047",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "independent-restart-restores-installed-enabled-providers-and-the-selected-surface"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-themes",
+    "sourceReport": "/tmp/aether-build28-plugin-themes.json",
+    "passed": true,
+    "elapsed_ms": 39729,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-themes-4fmvlujm/profile/interaction-1796577024207",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "uninstalled-theme-has-no-more-palettes-or-install-prompt",
+      "old-official-theme-requires-explicit-bundled-version-install",
+      "official-theme-installs-enabled-without-selecting-a-palette",
+      "installed-disabled-theme-shows-two-categories-and-24-disabled-preview-cards",
+      "theme-palette-applies-in-light-and-dark-with-user-overrides",
+      "contrast-theme-does-not-select-the-different-single-color-base-palette",
+      "saved-contrast-palette-retains-every-scheme-role-without-provider",
+      "official-theme-disable-restores-original-accent-and-retains-installation-without-uninstall",
+      "manual-base-palette-clears-theme-provider",
+      "independent-json-theme-installs-as-local-and-uses-the-same-lifecycle",
+      "saved-workbench-composes-theme-provider-and-restores-after-built-in-default",
+      "theme-provider-and-base-accent-persist-for-independent-restart"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-themes-reload",
+    "sourceReport": "/tmp/aether-build28-plugin-themes-reload.json",
+    "passed": true,
+    "elapsed_ms": 397,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-themes-4fmvlujm/profile/interaction-1796577065953",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "independent-process-restores-theme-and-original-accent-on-disable"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "preview",
+    "sourceReport": "/tmp/aether-build28-preview.json",
+    "passed": true,
+    "elapsed_ms": 46622,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-preview-wtjz1tj5/profile/interaction-1796614995132",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "preview-landscape-and-portrait-fill-panel-width-with-bounded-natural-top-crop-at-wide-narrow-light-dark",
+      "preview-image-and-full-preview-button-open-the-complete-native-quick-look",
+      "preview-name-path-size-and-available-dates-copy-full-values-with-accessible-controls-and-feedback",
+      "preview-details-remain-compact-and-copy-controls-work-after-real-scrolling",
+      "preview-global-font-size-and-weight-keep-scaled-text-and-path-copy-usable",
+      "preview-close-remains-operable-after-scrolling-details"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-archive",
+    "sourceReport": "/tmp/aether-build28-plugin-archive.json",
+    "passed": true,
+    "elapsed_ms": 38819,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-archive-gffl063c/profile/interaction-1796615044844",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "installation-impact-review-cancel-leaves-registry-identical",
+      "stale-confirmation-rejected-with-re-review-guidance",
+      "manual-independent-wasm-zip-uppercase-name-file-task-paths-and-history-provenance",
+      "frozen-manual-provider-rejects-selection-changed-after-name-review",
+      "ai-review-freezes-provider-and-keeps-ai-history-provenance",
+      "running-archive-cancel-waits-for-cleanup-and-never-commits-output",
+      "symmetric-conflict-cancel-confirm-and-exact-original-command-routes-to-replacement",
+      "missing-selection-manage-link-remove-override-reverse-conflict-update-rollback-uninstall",
+      "restart-fixture-persists-explicit-zip-selection-and-exact-command-binding"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-archive-reload",
+    "sourceReport": "/tmp/aether-build28-plugin-archive-reload.json",
+    "passed": true,
+    "elapsed_ms": 8381,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-archive-gffl063c/profile/interaction-1796615086506",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "independent-process-reload-preserves-and-executes-selected-zip-and-exact-override"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-platform-lifecycle",
+    "sourceReport": "/tmp/aether-build28-plugin-platform-lifecycle.json",
+    "passed": true,
+    "elapsed_ms": 37716,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-platform-lifecycle-nebc4h3b/profile/interaction-1796615232456",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "two-real-wasm-packages-install-and-enable-in-one-reviewed-step",
+      "configurable-plugin-shortcut-preserves-existing-overrides",
+      "multiselect-checksum-real-helper-broker-task-table-copy",
+      "navigation-restores-files-and-does-not-reopen-stale-plugin-result",
+      "late-real-helper-result-does-not-reopen-navigated-files",
+      "real-csv-10000-rows-virtual-scroll-keyboard-filter",
+      "external-sdk-only-developer-package-installs-and-modified-behavior-runs",
+      "preferred-preview-consumed-by-real-action-after-selection-change",
+      "built-in-preview-fallback-preserves-file-info-and-system-quick-look",
+      "two-windows-profile-broadcast-defers-and-settles-after-save-conflict",
+      "saved-sidebar-layout-survives-edit-default-apply-and-two-window-projection",
+      "window-release-cancels-all-owned-tasks-without-touching-other-window",
+      "revoke-permission-and-persist-composed-workbench-default-restore"
+    ],
+    "error": null
+  },
+  {
+    "scenario": "plugin-platform-reload",
+    "sourceReport": "/tmp/aether-build28-plugin-platform-reload.json",
+    "passed": true,
+    "elapsed_ms": 3559,
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build28-plugin-platform-lifecycle-nebc4h3b/profile/interaction-1796615273747",
+    "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+    "completed": [
+      "independent-process-reload-package-permission-and-workbench"
+    ],
+    "error": null
+  }
+]

@@ -1,5 +1,9 @@
 use super::*;
 
+fn base_seed_selected(settings: &aether_core::Settings, seed: u32) -> bool {
+    theme::seed(settings) == seed && theme::surface_seed(settings).is_none()
+}
+
 impl Explorer {
     pub(super) fn render_appearance_settings(
         &mut self,
@@ -7,6 +11,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let mode = self.render_appearance_mode(cx);
+        let single_color_base = base_seed_selected(&self.settings, self.seed);
         let advanced = window.use_keyed_state("settings-advanced-colors", cx, |_, _| false);
         let advanced_open = *advanced.read(cx);
         let color_groups = [
@@ -74,7 +79,7 @@ impl Explorer {
                 div().min_w_0().flex().flex_wrap().gap_1().children(
                     theme::SEEDS.iter().enumerate().map(|(i, (name, seed))| {
                         let seed = *seed;
-                        let selected = self.seed == seed;
+                        let selected = single_color_base && self.seed == seed;
                         MaterialButton::new(("seed", i))
                             .variant(if selected {
                                 ButtonVariant::Tonal
@@ -189,6 +194,9 @@ impl Explorer {
         colors = colors.child(self.render_saved_palettes(window, cx));
         let layout = self.render_file_layout_settings(window, cx);
         let typography = self.render_typography_settings(window, cx);
+        let has_materials =
+            aether_core::material_plugins::MaterialRegistry::from_settings(&self.settings)
+                .has_installed();
         div()
             .w_full()
             .min_w_0()
@@ -199,7 +207,9 @@ impl Explorer {
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(layout)
             .child(typography)
-            .child(self.render_material_settings(window, cx))
+            .when(has_materials, |view| {
+                view.child(self.render_material_settings(window, cx))
+            })
             .child(self.render_appearance_extras(window, cx))
             .into_any_element()
     }
@@ -273,6 +283,12 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
+            .packages
+            .is_empty()
+        {
+            return div().into_any_element();
+        }
         let state = window.use_keyed_state("settings-palette-library", cx, |_, _| false);
         let open = *state.read(cx);
         let mut library = div().min_w_0().flex().flex_col().gap_3().child(
@@ -311,8 +327,8 @@ impl Explorer {
                                 .text_size(crate::theme::text_size(12.))
                                 .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                 .child(self.t(
-                                    "经典配色与已启用的主题插件",
-                                    "Classic palettes and enabled theme plugins",
+                                    "传统色与传统色撞色 · 来自已安装的主题插件",
+                                    "Traditional and contrast colors · Installed theme plugins",
                                 )),
                         ),
                 )
@@ -669,5 +685,35 @@ impl Explorer {
                     ),
             )
             .map(|card| crate::ui_test::probe("settings-card-interaction", card))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::base_seed_selected;
+    use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
+
+    #[test]
+    fn contrast_theme_does_not_select_a_different_single_color_base_palette() {
+        let package = ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        let mut registry = ThemeRegistry::default();
+        registry.install(package.clone(), true).unwrap();
+        registry.set_enabled(&package.id, true).unwrap();
+        registry.select(&package.id, "zhuqing-ouhe").unwrap();
+        let mut settings = aether_core::Settings::default();
+        settings
+            .set("themePlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        assert!(!base_seed_selected(&settings, 0x789262));
+        registry.select(&package.id, "zhuqing").unwrap();
+        settings
+            .set("themePlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        assert!(base_seed_selected(&settings, 0x789262));
+        settings.set("accentColor", "#789262".into()).unwrap();
+        assert!(base_seed_selected(&settings, 0x789262));
     }
 }

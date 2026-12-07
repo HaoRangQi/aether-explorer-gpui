@@ -386,14 +386,28 @@ pub(super) async fn frames(handle: AnyWindowHandle, cx: &mut AsyncApp, count: us
     Ok(())
 }
 
+pub(super) fn system_reduce_motion(
+    handle: AnyWindowHandle,
+    value: bool,
+    cx: &mut AsyncApp,
+) -> Result<aether_platform::appearance::testing::ReduceMotionOverride> {
+    let policy = aether_platform::appearance::testing::override_reduce_motion(value);
+    handle.update(cx, |_, window, _| window.refresh())?;
+    draw(handle, cx)?;
+    ensure!(
+        cx.update(|cx| cx.reduce_motion()) == value,
+        "system Reduce Motion fixture did not reach the native application policy"
+    );
+    Ok(policy)
+}
+
 async fn motion(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    let original_reduce = cx.update(|cx| cx.reduce_motion());
-    cx.update(|cx| cx.set_reduce_motion(false));
+    let system_motion = system_reduce_motion(handle, false, cx)?;
     click(handle, ("place", 2usize), cx)?;
     frames(handle, cx, 40).await?;
     crate::ui_test::SIDEBAR_MOTION.with(|samples| samples.borrow_mut().clear());
@@ -417,7 +431,7 @@ async fn motion(
         "retargeted sidebar did not settle"
     );
     capture(handle, "navigation-settled", cx)?;
-    cx.update(|cx| cx.set_reduce_motion(true));
+    let reduced_policy = system_reduce_motion(handle, true, cx)?;
     crate::ui_test::SIDEBAR_MOTION.with(|samples| samples.borrow_mut().clear());
     click(handle, ("place", 4usize), cx)?;
     frames(handle, cx, 2).await?;
@@ -435,7 +449,10 @@ async fn motion(
             serde_json::to_vec_pretty(&json!({"animated":animated,"reduced":reduced}))?,
         )?;
     }
-    cx.update(|cx| cx.set_reduce_motion(original_reduce));
+    drop(reduced_policy);
+    drop(system_motion);
+    handle.update(cx, |_, window, _| window.refresh())?;
+    draw(handle, cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.page == Page::Files)?,
         "navigation left files page"

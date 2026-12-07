@@ -1,6 +1,6 @@
 # 侧栏布局包格式 v1
 
-一个 UTF-8 JSON 文件即可安装。以[侧栏自定义包](../../plugins/sidebar-customizer/aether-plugin.json)为起点，在“设置 → 插件 → 我的插件”安装并启用。该格式目前只贡献侧栏布局，不加载执行代码。
+一个 UTF-8 JSON 文件即可安装。以[侧栏自定义包](../../plugins/sidebar-customizer/aether-plugin.json)为起点，在“设置 → 插件 → 我的插件”安装后默认启用，并切换到该布局。该格式目前只贡献侧栏布局，不加载执行代码。
 
 <spec-entry category="arch" keywords="plugins,sidebar,schema,public-api" date="2026-12-05" source="crates/aether-core/src/plugins.rs；crates/aether-core/src/plugins/sidebar.rs；crates/aether-gpui/src/views/chrome/sidebar/catalog.rs">
 

@@ -126,13 +126,17 @@ async fn image_ready(
             );
             let name = settings_controls::bounds(handle, "preview-name")?;
             let full_preview = settings_controls::bounds(handle, "preview-full-image")?;
+            if name.bottom() > image.top() {
+                polish::capture(handle, "preview-height-failure", cx)?;
+            }
             ensure!(
                 image.top() >= viewport.top()
                     && image.bottom() <= viewport.bottom()
-                    && name.bottom() <= viewport.bottom()
+                    && name.top() >= panel.top()
+                    && name.bottom() <= viewport.top()
                     && full_preview.top() >= image.top()
                     && full_preview.bottom() <= image.bottom(),
-                "preview hid its image, filename or full-preview action below the visible panel: image={image:?}, name={name:?}, full_preview={full_preview:?}, viewport={viewport:?}"
+                "preview hid its image, pinned filename or full-preview action: image={image:?}, name={name:?}, full_preview={full_preview:?}, viewport={viewport:?}"
             );
             return Ok(image);
         }
@@ -186,18 +190,32 @@ async fn reveal(
     id: &str,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    // 前一次复制的提示已完成断言；先关闭真实遮挡，不用固定 80px 虚构可用视口。
+    if inspect(handle, entity, cx, |this, _, _| {
+        this.notice.current.is_some()
+    })? {
+        click(handle, "dismiss-notice", cx)?;
+    }
     for _ in 0..6 {
         polish::frames(handle, cx, 2).await?;
         let target = settings_controls::bounds(handle, id.to_owned())?;
+        if id == "preview-copy-name" {
+            let panel = settings_controls::bounds(handle, "preview-panel")?;
+            ensure!(
+                target.top() >= panel.top() && target.bottom() <= panel.bottom(),
+                "pinned name copy control escaped the inspector"
+            );
+            return Ok(());
+        }
         let viewport = inspect(handle, entity, cx, |this, _, _| {
             this.assets.preview_scroll.bounds()
         })?;
         let visible_top = viewport.top() + px(4.);
-        let visible_bottom = viewport.bottom() - px(80.);
+        let visible_bottom = viewport.bottom() - px(4.);
         if target.top() >= visible_top && target.bottom() <= visible_bottom {
             return Ok(());
         }
-        // 对齐避开提示条后的可点击区，不能滚到包含底部预留区的整个视口中心。
+        // 对齐真实滚动视口，保留完整点击区域。
         let target_y = (visible_top + visible_bottom) / 2.;
         zoom::scroll(
             handle,
@@ -207,6 +225,7 @@ async fn reveal(
             cx,
         )?;
     }
+    polish::capture(handle, "preview-reveal-failure", cx)?;
     anyhow::bail!("could not reveal preview control {id}")
 }
 
@@ -331,8 +350,8 @@ pub(super) async fn run(
         );
         let name = settings_controls::bounds(handle, "preview-name")?;
         ensure!(
-            name.top() - landscape.bottom() <= px(16.),
-            "preview kept a large gap between image and filename"
+            name.bottom() <= landscape.top(),
+            "inspector filename must stay pinned above the scrolling image"
         );
         let size = settings_controls::bounds(handle, "preview-detail-size")?;
         let modified = settings_controls::bounds(handle, "preview-detail-modified")?;

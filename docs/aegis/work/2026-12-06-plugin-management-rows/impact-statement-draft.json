@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["GPUI 四类插件管理 renderer", "直接相关实际 Window fixtures", "macOS 开发包"],
+  "owners": ["row.rs 仅排版", "各 Registry 继续拥有来源和生命周期", "原 Settings CAS、权限和效果 owner"],
+  "invariants": ["本地卸载保留", "启用审阅和禁用撤权保留", "公共卸载 API 与 schema 保持"],
+  "compatBoundary": "仅管理 UI 禁止官方卸载；恢复、管理、测试工具继续使用原 API。",
+  "nonGoals": ["不合并 Registry", "不新增协议或存储 owner", "不恢复 Windows 验收"]
+}

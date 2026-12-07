@@ -16,6 +16,7 @@ const MAX_REGISTRY_BYTES: usize = 1024 * 1024;
 pub const WORKBENCH_SETTING_KEYS: &[&str] = &[
     "mode",
     "accentColor",
+    "surfaceSeed",
     "fontFamily",
     "fontSize",
     "fontWeight",
@@ -48,6 +49,7 @@ pub const WORKBENCH_SETTING_KEYS: &[&str] = &[
     "listColumnWidths",
     "listCheckboxes",
     "shortcutOverrides",
+    "toolbarLayout",
     "colorIcon",
     "colorSelectedFg",
     "colorSelectedBg",

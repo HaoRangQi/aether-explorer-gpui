@@ -1,0 +1,7 @@
+{
+  "retiredFiles": [
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build26.zip"
+  ],
+  "retained": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build27.zip",
+  "policy": "Only the verified build26 ZIP was unlinked after build27 package and independent restart passed."
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "移除安装提示和内置经典库，未装无入口，安装后传统色与传统色撞色各12款小卡片，实际配色与预览一致",
+  "goal": "移除安装提示和内置经典库，未装无入口，安装后传统色与传统色撞色各12款小卡片，实际配色与预览一致",
+  "successEvidence": [],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [],
+  "scope": "Core主题可选分类与背景种子、GPUI主题解析和原卡片复用、官方24配色、实际UI回验、macOS增量交付",
+  "changeKinds": [
+    "architecture"
+  ],
+  "riskHints": []
+}

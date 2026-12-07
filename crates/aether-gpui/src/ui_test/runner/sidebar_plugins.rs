@@ -158,17 +158,14 @@ pub(super) async fn run(
     std::fs::write(&path, serde_json::to_vec_pretty(&package)?)?;
     install(handle, entity, &path, cx).await?;
     ensure!(
-        registry(handle, entity, cx)?.active.is_none()
-            && projected(handle, entity, cx)? == original,
-        "install changed the sidebar before activation"
+        registry(handle, entity, cx)?.active.as_deref() == Some(ID),
+        "install did not activate the sidebar"
     );
-    press(handle, format!("plugin-enable:{ID}"), cx)?;
-    saved(handle, entity, cx).await?;
     ensure!(
         projected(handle, entity, cx)?[0].1[1] == "downloads",
         "package item order did not apply"
     );
-    completed.push("independent-json-package-installs-disabled-and-activates-through-settings");
+    completed.push("independent-json-package-installs-and-activates-in-one-step");
 
     press_item(handle, "plugin-item-up:downloads".into(), cx)?;
     press_item(handle, "plugin-item-visible:sidebar-home".into(), cx)?;
@@ -413,15 +410,14 @@ async fn selection(
     saved(handle, entity, cx).await?;
     ensure!(
         registry(handle, entity, cx)?.packages.len() == 2
-            && registry(handle, entity, cx)?.active.as_deref() == Some(ID),
-        "installing a second package replaced or activated it"
+            && registry(handle, entity, cx)?.active.as_deref() == Some(OFFICIAL),
+        "installing a second package did not activate it or removed another package"
     );
     ensure!(
         registry(handle, entity, cx)?.is_bundled(OFFICIAL)
             && !registry(handle, entity, cx)?.is_bundled(ID),
         "official and imported package sources were mixed"
     );
-    press(handle, format!("plugin-enable:{OFFICIAL}"), cx)?;
     ensure!(
         projected(handle, entity, cx)?[0].1[0] == "sidebar-home",
         "switching providers kept the previous layout"
@@ -450,15 +446,18 @@ async fn selection(
     );
     press(handle, format!("plugin-enable:{ID}"), cx)?;
     press(handle, "plugin-category:official", cx)?;
-    press(handle, format!("plugin-uninstall:{OFFICIAL}"), cx)?;
+    ensure!(!super::plugin_rows::present(
+        handle,
+        &format!("plugin-uninstall:{OFFICIAL}"),
+        cx
+    )?);
     ensure!(
-        registry(handle, entity, cx)?.active.as_deref() == Some(ID)
+        registry(handle, entity, cx)?.is_bundled(OFFICIAL)
+            && registry(handle, entity, cx)?.active.as_deref() == Some(ID)
             && projected(handle, entity, cx)?[0].1[0] == "downloads",
-        "switching back or uninstalling an inactive package changed the active layout"
+        "switching back did not retain the inactive official package and local layout"
     );
-    press(handle, format!("plugin-install-bundled:{OFFICIAL}"), cx)?;
     saved(handle, entity, cx).await?;
-    click(handle, "dismiss-notice", cx)?;
     press(handle, "plugin-category:mine", cx)?;
     completed.push(
         "official-and-my-plugins-separate-by-installation-source-with-explicit-provider-switch",

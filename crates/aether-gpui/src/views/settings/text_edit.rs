@@ -149,7 +149,7 @@ impl Explorer {
         let text = self.input("preference-value", cx);
         let update = match edit {
             PreferenceEdit::Text { key, .. } => Ok((key, Value::String(text))),
-            PreferenceEdit::Palette => palette_update(&self.settings, text.trim()),
+            PreferenceEdit::Palette => palette_update(&self.settings, text.trim(), self.dark),
             PreferenceEdit::Script(index) => script_update(&self.settings, index, &text),
         };
         let (key, value) = match update {
@@ -173,6 +173,7 @@ impl Explorer {
 fn palette_update(
     settings: &aether_core::Settings,
     name: &str,
+    dark: bool,
 ) -> Result<(&'static str, Value), &'static str> {
     if name.is_empty() {
         return Err("请输入配色名称");
@@ -195,21 +196,14 @@ fn palette_update(
                 .as_nanos()
         )
     });
-    let colors = super::catalogs::COLOR_ROLES
-        .iter()
-        .filter_map(|key| {
-            settings
-                .values
-                .get(*key)
-                .filter(|value| value.is_string())
-                .map(|value| ((*key).to_owned(), value.clone()))
-        })
-        .collect::<serde_json::Map<_, _>>();
+    let colors = super::palettes::palette_colors(settings, dark);
+    let mut palette = json!({"id":id,"name":name,
+        "accentColor":format!("#{:06X}",theme::seed(settings)),"colors":colors});
+    if let Some(surface) = theme::surface_seed(settings) {
+        palette["surfaceSeed"] = format!("#{surface:06X}").into();
+    }
     palettes.retain(|palette| palette["name"] != name);
-    palettes.insert(
-        0,
-        json!({"id":id,"name":name,"accentColor":format!("#{:06X}",theme::seed(settings)),"colors":colors}),
-    );
+    palettes.insert(0, palette);
     if palettes.len() > 24 {
         return Err("最多保存 24 套配色，请先删除一套。");
     }
@@ -260,14 +254,113 @@ mod tests {
     fn palette_replacement_keeps_identity_and_overrides() {
         let mut settings = aether_core::Settings::default();
         settings.set("colorIcon", "#AABBCC".into()).unwrap();
-        let (key, value) = palette_update(&settings, "My palette").unwrap();
+        let (key, value) = palette_update(&settings, "My palette", false).unwrap();
         settings.set(key, value).unwrap();
         let first = settings.values[key][0]["id"].clone();
-        let (_, value) = palette_update(&settings, "My palette").unwrap();
+        let (_, value) = palette_update(&settings, "My palette", false).unwrap();
         assert_eq!(value.as_array().unwrap().len(), 1);
         assert_eq!(value[0]["id"], first);
         assert_eq!(value[0]["colors"]["colorIcon"], "#AABBCC");
-        assert!(palette_update(&settings, "").is_err());
+        assert!(palette_update(&settings, "", false).is_err());
+    }
+
+    #[test]
+    fn saving_a_contrast_palette_snapshots_every_effective_color() {
+        use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
+        let package = ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        let mut registry = ThemeRegistry::default();
+        registry.install(package, true).unwrap();
+        registry
+            .set_enabled("official.chinese-colors", true)
+            .unwrap();
+        registry
+            .select("official.chinese-colors", "yanzhi-dailan")
+            .unwrap();
+        let mut settings = aether_core::Settings::default();
+        settings
+            .set("themePlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        settings.set("colorIcon", json!("#12345680")).unwrap();
+        let (_, value) = palette_update(&settings, "撞色快照", false).unwrap();
+        let colors = value[0]["colors"].as_object().unwrap();
+        assert_eq!(colors.len(), super::super::catalogs::COLOR_ROLES.len());
+        assert_eq!(colors["colorIcon"], "#12345680");
+        let original =
+            crate::theme::scheme_for_settings(crate::theme::seed(&settings), false, &settings);
+        assert_eq!(
+            colors["colorAppBg"],
+            crate::theme::color_hex(gpui_kit_material::theme::rgba(
+                original.get(gpui_kit_material::color::ColorRole::SURFACE)
+            ))
+        );
+    }
+
+    #[test]
+    fn saved_contrast_palette_restores_every_scheme_role_after_provider_removal() {
+        use aether_core::{
+            Settings, Store,
+            theme_plugins::{ThemePackage, ThemeRegistry},
+        };
+        use gpui_kit_material::color::ColorRole;
+        let package = ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        for candidate in package
+            .contributes
+            .palettes
+            .iter()
+            .filter(|p| p.surface_seed.is_some())
+        {
+            for dark in [false, true] {
+                let mut registry = ThemeRegistry::default();
+                registry.install(package.clone(), true).unwrap();
+                registry.set_enabled(&package.id, true).unwrap();
+                registry.select(&package.id, &candidate.id).unwrap();
+                let mut settings = Settings::default();
+                settings
+                    .set("themePlugins", serde_json::to_value(registry).unwrap())
+                    .unwrap();
+                settings.set("colorIcon", json!("#12345680")).unwrap();
+                let original = crate::theme::scheme_for_settings(
+                    crate::theme::seed(&settings),
+                    dark,
+                    &settings,
+                );
+                let (_, palettes) = palette_update(&settings, "Saved contrast", dark).unwrap();
+                let mut restored = Settings::default();
+                for (key, value) in super::super::palettes::palette_updates(&palettes[0]) {
+                    restored.set(key, value).unwrap();
+                }
+                let store = Store::open_memory().unwrap();
+                store.save_settings(&restored, 0).unwrap();
+                let restored = store.load_settings().unwrap();
+                let actual = crate::theme::scheme_for_settings(
+                    crate::theme::seed(&restored),
+                    dark,
+                    &restored,
+                );
+                for role in ColorRole::ALL {
+                    assert_eq!(
+                        actual.get(*role),
+                        original.get(*role),
+                        "{} dark={dark} {role:?}",
+                        candidate.id
+                    );
+                }
+                assert_eq!(
+                    palettes[0]["surfaceSeed"].as_str(),
+                    candidate.surface_seed.as_deref()
+                );
+                assert_eq!(
+                    crate::theme::preview_tokens(crate::theme::seed(&restored), dark, &restored),
+                    crate::theme::preview_theme_tokens(candidate, dark, &settings)
+                );
+            }
+        }
     }
 
     #[test]

@@ -1,10 +1,10 @@
 use super::{Store, now_ms, settings_io};
 use crate::{
-    AppError, AppErrorKind, Result,
-    plugins::{CodePluginRegistry, ContributionBinding},
+    AppError, AppErrorKind, Result, Settings,
+    plugins::{CodePluginRegistry, ContributionBinding, OfficialPluginChange},
     workbench::{WorkbenchApply, WorkbenchProfiles},
 };
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, Transaction, params};
 
 impl Store {
     /// 只允许最终文件提交闭包；闭包不能再次调用 Store 或执行编码／扫描。
@@ -39,21 +39,28 @@ impl Store {
         registry: &CodePluginRegistry,
         expected_revision: u64,
     ) -> Result<CodePluginRegistry> {
-        registry.validate()?;
-        let payload = serde_json::to_string(registry)?;
-        let revision = checked_revision(expected_revision)?;
         self.with_transaction(|transaction| {
-            if transaction.execute(
-                "UPDATE code_plugin_registry SET revision=revision+1,payload_json=?1,updated_at_ms=?2 WHERE id=1 AND revision=?3",
-                params![payload, now_ms(), revision],
-            )? != 1 {
-                return Err(conflict());
-            }
-            Ok(())
+            write_code_plugins(transaction, registry, expected_revision)
         })?;
         let mut saved = registry.clone();
         saved.revision = expected_revision + 1;
         Ok(saved)
+    }
+
+    pub fn apply_official_plugin_change(
+        &self,
+        plan: &OfficialPluginChange,
+    ) -> Result<(CodePluginRegistry, Settings)> {
+        self.with_transaction(|transaction| {
+            let current = load_code_plugins(transaction)?;
+            let mut code = current.apply_change_plan(plan.code_plan())?;
+            let mut settings = plan.settings.clone();
+            settings_io::write(transaction, &settings, settings.revision)?;
+            write_code_plugins(transaction, &code, current.revision)?;
+            code.revision = current.revision + 1;
+            settings.revision += 1;
+            Ok((code, settings))
+        })
     }
 
     pub fn load_workbench_profiles(&self) -> Result<WorkbenchProfiles> {
@@ -137,6 +144,22 @@ impl Store {
             Ok((profiles, applied))
         })
     }
+}
+
+fn write_code_plugins(
+    transaction: &Transaction<'_>,
+    registry: &CodePluginRegistry,
+    expected_revision: u64,
+) -> Result<()> {
+    registry.validate()?;
+    let revision = checked_revision(expected_revision)?;
+    if transaction.execute(
+        "UPDATE code_plugin_registry SET revision=revision+1,payload_json=?1,updated_at_ms=?2 WHERE id=1 AND revision=?3",
+        params![serde_json::to_string(registry)?, now_ms(), revision],
+    )? != 1 {
+        return Err(conflict());
+    }
+    Ok(())
 }
 
 fn load_code_plugins(connection: &Connection) -> Result<CodePluginRegistry> {

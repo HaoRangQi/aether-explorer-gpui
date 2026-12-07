@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-07-toolbar-layout/impact-statement-draft.json",
+  "compatPlan": "无旧字段时原顺序全显示；旧包和快捷键兼容；Windows暂缓",
+  "retirementPlan": "硬编码顺序、重复色卡、官方卸载和空库禁用批量入口退役；低层staging与公开卸载API保留",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-07-toolbar-layout/evidence-bundle-draft-build28-delivery.json"
+  ]
+}

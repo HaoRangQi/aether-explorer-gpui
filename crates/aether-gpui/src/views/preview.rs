@@ -108,12 +108,35 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(
-                        div()
+                    .child(match selected.as_slice() {
+                        [entry] => div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .items_center()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(theme::text_size(17.))
+                                    .line_height(theme::text_size(23.))
+                                    .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
+                                    .child(entry.display_name.clone()),
+                            )
+                            .child(self.preview_copy_button(
+                                "name",
+                                self.t("名称", "Name"),
+                                Some(entry.display_name.clone()),
+                                cx,
+                            ))
+                            .map(|element| crate::ui_test::probe("preview-name", element)),
+                        _ => div()
                             .text_size(theme::text_size(15.))
                             .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
-                            .child(self.t("文件信息", "File info")),
-                    )
+                            .child(self.t("文件信息", "File info"))
+                            .into_any_element(),
+                    })
                     .child(
                         IconButton::new(
                             "close-preview",
@@ -207,7 +230,7 @@ impl Explorer {
             } else {
                 f32::from(window.viewport_size().height) * 0.5
             };
-            // 以工具栏和信息标题之后的真实可用高度为准，为文件名及首条详情留白。
+            // 以固定文件名标题之后的真实可用高度为准，为可滚动详情留白。
             let maximum_height = (viewport_height - f32::from(theme::text_size(120.)))
                 .max(f32::from(theme::text_size(64.)))
                 .min(viewport_height)
@@ -296,39 +319,9 @@ impl Explorer {
             .child(hero)
             .child(
                 div()
-                    .flex()
-                    .items_start()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_size(theme::text_size(17.))
-                                    .line_height(theme::text_size(23.))
-                                    .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
-                                    .line_clamp(3)
-                                    .overflow_hidden()
-                                    .child(entry.display_name.clone()),
-                            )
-                            .child(
-                                div()
-                                    .text_size(theme::text_size(12.))
-                                    .text_color(theme::tokens().secondary)
-                                    .child(kind_label(entry)),
-                            ),
-                    )
-                    .child(self.preview_copy_button(
-                        "name",
-                        self.t("名称", "Name"),
-                        Some(entry.display_name.clone()),
-                        cx,
-                    ))
-                    .map(|element| crate::ui_test::probe("preview-name", element)),
+                    .text_size(theme::text_size(12.))
+                    .text_color(theme::tokens().secondary)
+                    .child(kind_label(entry)),
             )
             .child(
                 div()

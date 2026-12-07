@@ -119,95 +119,19 @@ impl Explorer {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let active_seed = self.seed;
-        let mut content = div().flex().flex_col().gap_5().child(
-            div()
-                .text_size(px(12.))
-                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t(
-                    "预览使用当前显示模式，并保留已自定义的细节颜色。",
-                    "Previews use the current display mode and keep your color overrides.",
-                )),
-        );
-        content = content.child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_3()
-                .child(
-                    div()
-                        .text_size(px(13.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(color(ColorRole::ON_SURFACE))
-                        .child(self.t("经典配色", "Classic palettes")),
-                )
-                .child(
-                    div().flex().flex_wrap().gap_3().children(
-                        theme::PALETTES
-                            .iter()
-                            .enumerate()
-                            .map(|(index, (name, seed))| {
-                                let seed = *seed;
-                                let selected = active_seed == seed;
-                                MaterialButton::new(("legacy-palette", index))
-                                    .accessibility_label(tr(name))
-                                    .variant(if selected {
-                                        ButtonVariant::Tonal
-                                    } else {
-                                        ButtonVariant::Text
-                                    })
-                                    .tone(ButtonTone::Neutral)
-                                    .shape(ButtonShape::Square)
-                                    .button_size(ButtonSize::Medium)
-                                    .toggle(true)
-                                    .selected(selected)
-                                    .w(px(180.))
-                                    .min_w(px(180.))
-                                    .flex_grow(1.)
-                                    .h_auto()
-                                    .p_3()
-                                    .flex_col()
-                                    .items_stretch()
-                                    .justify_center()
-                                    .gap_2()
-                                    .child(self.render_palette_preview(index, seed))
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .items_center()
-                                            .gap_2()
-                                            .child(
-                                                div()
-                                                    .flex_1()
-                                                    .min_w_0()
-                                                    .truncate()
-                                                    .text_size(px(13.))
-                                                    .font_weight(FontWeight::MEDIUM)
-                                                    .child(tr(name)),
-                                            )
-                                            .when(selected, |row| {
-                                                row.child(
-                                                    icon("check")
-                                                        .size(px(16.))
-                                                        .color(color(ColorRole::ON_SECONDARY)),
-                                                )
-                                            }),
-                                    )
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.set_setting(
-                                            "accentColor",
-                                            format!("#{seed:06X}").into(),
-                                            cx,
-                                        );
-                                    }))
-                                    .map(|button| {
-                                        crate::ui_test::probe(("legacy-palette", index), button)
-                                    })
-                            }),
-                    ),
-                ),
-        );
-        content
+        div()
+            .flex()
+            .flex_col()
+            .gap_5()
+            .child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t(
+                        "预览使用当前显示模式，并保留已自定义的细节颜色。",
+                        "Previews use the current display mode and keep your color overrides.",
+                    )),
+            )
             .child(self.render_theme_palette_settings(cx))
             .into_any_element()
     }

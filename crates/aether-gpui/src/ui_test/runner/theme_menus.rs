@@ -3,6 +3,40 @@ use crate::{theme, views::file_actions::FileAction};
 use gpui_kit::test::{ElementSnapshot, TestQueryExt as _, TestWindowExt as _};
 use gpui_kit_material::{color::ColorRole, theme::color, tokens::state};
 
+pub(super) fn package() -> aether_core::theme_plugins::ThemePackage {
+    aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+        "../../../../../plugins/themes/chinese-colors.json"
+    ))
+    .expect("valid official theme fixture")
+}
+
+pub(super) fn palette_id(index: usize) -> String {
+    let package = package();
+    format!(
+        "theme-palette:{}:{}",
+        package.id, package.contributes.palettes[index].id
+    )
+}
+
+pub(super) async fn install_fixture(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    entity.update(cx, |this, cx| {
+        this.change_theme_plugins(
+            |registry| {
+                let package = package();
+                let id = package.id.clone();
+                registry.install(package, true)?;
+                registry.set_enabled(&id, true)
+            },
+            cx,
+        );
+    });
+    saved(handle, entity, cx).await
+}
+
 pub(super) fn bounds(handle: AnyWindowHandle, id: impl Into<ElementId>) -> Result<Bounds<Pixels>> {
     let id = id.into();
     super::super::BOUNDS
@@ -309,7 +343,7 @@ pub(super) async fn reveal_palette(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     // 重新发布当前树的 bounds，避免拿已卸载的色板卡片判断展开状态。
-    let card = ElementId::from(("legacy-palette", index));
+    let card = ElementId::from(palette_id(index));
     super::super::BOUNDS.with(|all| {
         all.borrow_mut().remove(&(handle.window_id(), card.clone()));
     });
@@ -336,16 +370,21 @@ async fn choose_palette(
     click(handle, ("appearance-mode", 1 + usize::from(dark)), cx)?;
     saved(handle, entity, cx).await?;
     reveal_palette(handle, entity, index, cx).await?;
+    let package = package();
+    let palette = &package.contributes.palettes[index];
     let expected = inspect(handle, entity, cx, |this, _, _| {
-        theme::preview_tokens(theme::PALETTES[index].1, dark, &this.settings)
+        theme::preview_theme_tokens(palette, dark, &this.settings)
     })?;
     for (part, expected, offset) in [
-        ("palette-preview-app", expected.app, (4., 20.)),
-        ("palette-preview-panel", expected.panel, (2., 24.)),
-        ("palette-preview-selected", expected.selected_bg, (4., 14.)),
-        ("palette-preview-accent", expected.icon, (5., 5.)),
+        ("app", expected.app, (4., 20.)),
+        ("panel", expected.panel, (2., 24.)),
+        ("selected", expected.selected_bg, (4., 14.)),
+        ("accent", expected.icon, (5., 5.)),
     ] {
-        let area = bounds(handle, (part, index))?;
+        let area = bounds(
+            handle,
+            format!("theme-preview-{part}:{}:{}", package.id, palette.id),
+        )?;
         paint_matches(
             handle,
             area.origin + point(px(offset.0), px(offset.1)),
@@ -354,21 +393,17 @@ async fn choose_palette(
             cx,
         )?;
     }
-    click(handle, ("legacy-palette", index), cx)?;
+    click(handle, palette_id(index), cx)?;
     saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
-            this.seed == theme::PALETTES[index].1
+            this.seed == theme::parse_hex(&palette.seed).unwrap()
                 && this.dark == dark
                 && theme::tokens() == expected
         })?,
         "the real palette click diverged from its candidate preview"
     );
-    let name = format!(
-        "{}-{}",
-        theme::PALETTES[index].0.to_lowercase(),
-        if dark { "dark" } else { "light" }
-    );
+    let name = format!("{}-{}", palette.id, if dark { "dark" } else { "light" });
     polish::capture(handle, &format!("theme-{name}-palette"), cx)?;
     category_settings::reveal_setting(handle, 0, "settings-theme-preview", cx)?;
     let preview = bounds(handle, ("settings-preview-file", 0usize))?;
@@ -391,6 +426,7 @@ pub(super) async fn run(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    install_fixture(handle, entity, cx).await?;
     let directory = root.join("theme-colors");
     std::fs::create_dir_all(&directory)?;
     for name in ["alpha.txt", "beta.txt"] {
@@ -405,12 +441,12 @@ pub(super) async fn run(
             .bool("useSystemContextMenu"))?,
         "a fresh profile must default to the themed Material menu"
     );
-    for (dark, index) in [(false, 4usize), (false, 5), (true, 4), (true, 5)] {
+    for (dark, index) in [(false, 0usize), (false, 12), (true, 0), (true, 12)] {
         row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
         choose_palette(handle, entity, index, dark, cx).await?;
         let name = format!(
             "{}-{}",
-            theme::PALETTES[index].0.to_lowercase(),
+            package().contributes.palettes[index].id,
             if dark { "dark" } else { "light" }
         );
         selected_menu(handle, entity, cx).await?;

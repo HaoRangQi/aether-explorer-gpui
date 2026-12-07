@@ -8,6 +8,7 @@ use std::sync::Arc;
 pub(crate) enum ReviewedPluginChange {
     Install(Arc<PreparedPluginInstall>),
     Change(Box<PluginChangePlan>),
+    Official(Arc<aether_plugin_runtime::reviewed::PreparedOfficialPlugins>),
 }
 
 impl ReviewedPluginChange {
@@ -15,6 +16,7 @@ impl ReviewedPluginChange {
         match self {
             Self::Install(prepared) => prepared.plan(),
             Self::Change(plan) => plan,
+            Self::Official(plan) => plan.plan().code_plan(),
         }
     }
 }
@@ -250,6 +252,39 @@ impl Explorer {
                 "请核对以下影响。取消将保留当前状态。",
                 "Review the following changes. Cancel keeps the current state.",
             ))
+            .when(
+                matches!(review, ReviewedPluginChange::Official(_)),
+                |view| {
+                    let ReviewedPluginChange::Official(plan) = review else {
+                        unreachable!()
+                    };
+                    let installs = !plan.plan().declarative_installs().is_empty()
+                        || plan.plan().code_plan().actions().iter().any(|action| matches!(action, PluginChange::Install { .. }));
+                    view.child(if installs {
+                        self.t("缺失的官方插件将安装并启用；已有包不自动更新。", "Missing official plugins will be installed and enabled; existing packages will not update automatically.")
+                    } else {
+                        self.t("仅变更已安装的官方插件，第三方插件保持原状态。", "Only installed official plugins will change; third-party plugins keep their state.")
+                    })
+                    .children(
+                        plan.plan().declarative_changes()
+                            .iter()
+                            .map(|(id, before, after)| {
+                                let state = |enabled| {
+                                    if enabled {
+                                        self.t("已启用", "Enabled")
+                                    } else {
+                                        self.t("已禁用", "Disabled")
+                                    }
+                                };
+                                div().text_size(px(13.)).child(format!(
+                                    "{id} · {} → {}",
+                                    if plan.plan().declarative_installs().contains(id) { self.t("未安装（将安装）", "Not installed (will install)") } else { state(*before) },
+                                    state(*after)
+                                ))
+                            }),
+                    )
+                },
+            )
             .children(
                 review_details(review.plan(), self.language)
                     .into_iter()
@@ -277,18 +312,23 @@ impl Explorer {
         let installed = matches!(review, ReviewedPluginChange::Install(_));
         let service = self.services.plugins.clone();
         self.job(move || match review {
-            ReviewedPluginChange::Install(prepared) => service.install_reviewed(&prepared).map_err(Into::into),
-            ReviewedPluginChange::Change(plan) => service.apply_reviewed_change(&plan).map_err(Into::into),
+            ReviewedPluginChange::Install(prepared) => service.install_reviewed(&prepared).map(|registry| (registry, None)).map_err(Into::into),
+            ReviewedPluginChange::Change(plan) => service.apply_reviewed_change(&plan).map(|registry| (registry, None)).map_err(Into::into),
+            ReviewedPluginChange::Official(plan) => service.apply_official_plugins(&plan).map(|(registry, settings)| (registry, Some(settings))).map_err(Into::into),
         }, move |this, result, cx| {
             this.plugin_workbench.busy = false;
             this.dialog_busy = false;
             this.plugin_workbench.review = None;
             match result {
-                Ok(registry) => {
+                Ok((registry, settings)) => {
                     this.plugin_workbench.registry = registry;
+                    if let Some(settings) = settings {
+                        this.broadcast_settings(settings.clone(), cx);
+                        this.receive_workbench_settings(settings, cx);
+                    }
                     this.dialog = None;
                     let _ = this.services.plugin_events.send(());
-                    if installed { this.show_notice(this.t("插件已安装。检查声明权限后启用。", "Installed. Review the declared permissions before enabling."), cx); }
+                    if installed { this.show_notice(this.t("插件已安装并启用。", "Plugin installed and enabled."), cx); }
                 }
                 Err(error) => {
                     this.dialog_error = Some(format!("{}\n{}", this.t("无法应用本次审阅。插件状态可能已改变，请关闭并重新审阅。", "Could not apply this review. Plugin state may have changed. Close and review again."), error));

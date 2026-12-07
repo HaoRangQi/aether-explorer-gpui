@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "Core",
+    "GPUI"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "Settings唯一持久owner；动作和插件执行owner不变"
+  ],
+  "compatBoundary": "无旧字段时原顺序全显示；旧包和快捷键兼容；Windows暂缓",
+  "nonGoals": [
+    "不将内置动作伪装为插件；不扩展WIT或任意UI注入"
+  ]
+}

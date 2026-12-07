@@ -7,6 +7,7 @@ use crate::{
     theme,
     views::{file_actions::FileAction, icon},
 };
+use aether_core::settings::toolbar::ToolbarLayout;
 use aether_core::{Location, operations::FileOperation};
 use aether_platform::dialogs;
 use gpui_kit::{
@@ -15,6 +16,8 @@ use gpui_kit::{
     *,
 };
 use gpui_kit_material::prelude::*;
+
+mod actions;
 
 impl Explorer {
     fn quick_create(&mut self, clicks: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -382,142 +385,18 @@ impl Explorer {
             })
             .rounded(px(12.))
             .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-            .child(
-                IconButton::new(
-                    "quick-jump",
-                    icon("search").size(px(18.)),
-                    self.t("快速前往…", "Quick jump…"),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .on_click(cx.listener(|this, _, window, cx| this.show_quick_jump(window, cx)))
-                .map(|element| crate::ui_test::probe("quick-jump", element)),
+            .children(
+                ToolbarLayout::from_settings(&self.settings)
+                    .visible()
+                    .into_iter()
+                    .map(|item| {
+                        crate::ui_test::probe(
+                            format!("toolbar-item-{}", item.id()),
+                            self.render_toolbar_action(item, cx),
+                        )
+                    }),
             )
-            .child(
-                IconButton::new(
-                    "toolbar-ai-assistant",
-                    icon("auto_awesome"),
-                    self.t("AI 助手", "AI assistant"),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .disabled(!self.file_action_enabled(FileAction::AI))
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.run_file_action(FileAction::AI, window, cx)
-                }))
-                .map(|element| crate::ui_test::probe("toolbar-ai-assistant", element)),
-            )
-            .child(
-                IconButton::new(
-                    "file-trays",
-                    icon("inventory_2"),
-                    self.t("暂存区", "File trays"),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .disabled(self.dialog.is_some())
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.open_file_trays(false, window, cx);
-                }))
-                .map(|element| crate::ui_test::probe("file-trays", element)),
-            )
-            .child(
-                IconButton::new(
-                    "share-files",
-                    icon("ios_share"),
-                    self.t("共享所选文件", "Share selected files"),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .disabled(!self.file_action_enabled(FileAction::Share))
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.run_file_action(FileAction::Share, window, cx)
-                }))
-                .map(|element| crate::ui_test::probe("share-files", element)),
-            )
-            .child(self.render_task_trigger(cx))
-            .child(self.render_plugin_command_trigger(cx))
-            .child(
-                IconButton::new(
-                    "open-terminal",
-                    icon("terminal"),
-                    self.t("在终端中打开", "Open in Terminal"),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .disabled(self.local_directory().is_none() && self.selected().is_empty())
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.run_file_action(FileAction::Terminal, window, cx)
-                }))
-                .map(|button| crate::ui_test::probe("open-terminal", button)),
-            )
-            .child(
-                IconButton::new("tag-files", icon("label"), self.t("设置标签", "Tag files"))
-                    .button_size(ButtonSize::ExtraSmall)
-                    .disabled(self.selected().is_empty())
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.run_file_action(FileAction::Tag, window, cx)
-                    }))
-                    .map(|button| crate::ui_test::probe("tag-files", button)),
-            )
-            .child(self.render_sort_menu(cx))
-            .child(
-                IconButton::new(
-                    "preview-toggle",
-                    icon("right_panel_open"),
-                    self.t("预览", "Preview"),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .variant(if self.show_preview {
-                    IconButtonVariant::Tonal
-                } else {
-                    IconButtonVariant::Standard
-                })
-                .toggle(true)
-                .selected(self.show_preview)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.show_preview = !this.show_preview;
-                    this.load_preview(window, cx);
-                    cx.notify();
-                }))
-                .map(|button| crate::ui_test::probe("preview-toggle", button)),
-            )
-            .child(
-                IconButton::new(
-                    "hidden-toggle",
-                    icon("visibility"),
-                    self.t("显示隐藏文件", "Show hidden files"),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .variant(if self.settings.bool("showHiddenFiles") {
-                    IconButtonVariant::Tonal
-                } else {
-                    IconButtonVariant::Standard
-                })
-                .toggle(true)
-                .selected(self.settings.bool("showHiddenFiles"))
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.run_file_action(FileAction::Hidden, window, cx)
-                }))
-                .map(|button| crate::ui_test::probe("hidden-toggle", button)),
-            )
-            .child(
-                IconButton::new(
-                    "quick-new-tab",
-                    icon("add_to_queue"),
-                    self.t(
-                        "新建标签（双击新建窗口）",
-                        "New tab (double-click for a new window)",
-                    ),
-                )
-                .button_size(ButtonSize::ExtraSmall)
-                .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
-                    this.quick_create(event.click_count(), window, cx);
-                }))
-                .map(|button| crate::ui_test::probe("quick-new-tab", button)),
-            )
-            .child(
-                IconButton::new("refresh", icon("refresh"), self.t("刷新", "Refresh"))
-                    .button_size(ButtonSize::ExtraSmall)
-                    .on_click(cx.listener(|this, _, _, cx| this.load_active(cx)))
-                    .map(|button| crate::ui_test::probe("refresh", button)),
-            )
-            .child(self.operation_menu(cx))
+            .map(|actions| crate::ui_test::probe("toolbar-actions", actions))
             .into_any_element()
     }
 
@@ -532,7 +411,9 @@ impl Explorer {
             }
             - 48. * scale;
         // 常用动作与视图切换各自保留完整命中区；空间不足时按组换行。
-        let wrapped = available < 780. * scale;
+        let action_count = ToolbarLayout::from_settings(&self.settings).visible().len();
+        let has_actions = action_count > 0;
+        let wrapped = available < (action_count as f32 * 32. + 332.) * scale;
         div()
             .id("file-toolbar")
             .relative()
@@ -632,7 +513,7 @@ impl Explorer {
                             .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                             .child(location_title(&location)),
                     )
-                    .when(!wrapped, |row| {
+                    .when(has_actions && !wrapped, |row| {
                         row.child(self.render_toolbar_actions(false, cx))
                     })
                     .child(
@@ -696,7 +577,7 @@ impl Explorer {
                         .map(|button| crate::ui_test::probe("dual-layout", button)),
                     ),
             )
-            .when(wrapped, |toolbar| {
+            .when(has_actions && wrapped, |toolbar| {
                 toolbar.child(self.render_toolbar_actions(true, cx))
             })
             .map(|toolbar| crate::ui_test::probe("file-toolbar", toolbar))

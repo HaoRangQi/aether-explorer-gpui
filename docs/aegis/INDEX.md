@@ -449,3 +449,61 @@
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/evidence-bundle-draft-build25-delivery.json | 2026-12-06-plugin-archive-overrides evidence build25-delivery |
 | 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-archive-overrides/gate-input-pack.json | 2026-12-06-plugin-archive-overrides gate input pack |
 | 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-archive-overrides/proof-bundle.md | 2026-12-06-plugin-archive-overrides proof bundle |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-theme-collections/10-intent.md | 主题插件双分类与真实撞色小卡片 intent |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-theme-collections/20-checkpoint.md | 主题插件双分类与真实撞色小卡片 checkpoint |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-theme-collections/90-evidence.md | 主题插件双分类与真实撞色小卡片 evidence |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-theme-collections/99-reflection.md | 主题插件双分类与真实撞色小卡片 reflection |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-theme-collections/task-intent-draft.json | 主题插件双分类与真实撞色小卡片 task intent draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-theme-collections/baseline-read-set-hint.json | 主题插件双分类与真实撞色小卡片 baseline read-set hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-theme-collections/impact-statement-draft.json | 主题插件双分类与真实撞色小卡片 impact statement draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-theme-collections/todo-checkpoint-draft.json | 主题插件双分类与真实撞色小卡片 todo checkpoint draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-theme-collections/drift-check-draft.json | 主题插件双分类与真实撞色小卡片 drift check draft |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-material-plugins/10-intent.md | 材质插件与主题新版整合交付 intent |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-material-plugins/20-checkpoint.md | 材质插件与主题新版整合交付 checkpoint |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-material-plugins/90-evidence.md | 材质插件与主题新版整合交付 evidence |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-material-plugins/99-reflection.md | 材质插件与主题新版整合交付 reflection |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-material-plugins/task-intent-draft.json | 材质插件与主题新版整合交付 task intent draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-material-plugins/baseline-read-set-hint.json | 材质插件与主题新版整合交付 baseline read-set hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-material-plugins/impact-statement-draft.json | 材质插件与主题新版整合交付 impact statement draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-material-plugins/todo-checkpoint-draft.json | 材质插件与主题新版整合交付 todo checkpoint draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-material-plugins/drift-check-draft.json | 材质插件与主题新版整合交付 drift check draft |
+| 2026-12-06 | plan | docs/aegis/plans/2026-12-06-material-plugins.md | 原生玻璃与壁纸折射独立插件 |
+| 2026-12-06 | plan | docs/aegis/plans/2026-12-06-plugin-theme-collections.md | 传统色与撞色双分类小卡片 |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-material-plugins/resume-state-hint.json | 2026-12-06-material-plugins resume state hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-material-plugins/evidence-bundle-draft-material-independent-review.json | 2026-12-06-material-plugins evidence material-independent-review |
+| 2026-12-06 | plan | docs/aegis/plans/2026-12-06-plugin-management-rows.md | 插件统一横向行与官方禁卸载 |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-management-rows/10-intent.md | 插件统一横向行与官方禁卸载 intent |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-management-rows/20-checkpoint.md | 插件统一横向行与官方禁卸载 checkpoint |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-management-rows/90-evidence.md | 插件统一横向行与官方禁卸载 evidence |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-management-rows/99-reflection.md | 插件统一横向行与官方禁卸载 reflection |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-management-rows/task-intent-draft.json | 插件统一横向行与官方禁卸载 task intent draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-management-rows/baseline-read-set-hint.json | 插件统一横向行与官方禁卸载 baseline read-set hint |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-management-rows/impact-statement-draft.json | 插件统一横向行与官方禁卸载 impact statement draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-management-rows/todo-checkpoint-draft.json | 插件统一横向行与官方禁卸载 todo checkpoint draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-management-rows/drift-check-draft.json | 插件统一横向行与官方禁卸载 drift check draft |
+| 2026-12-06 | artifact | docs/aegis/work/2026-12-06-plugin-management-rows/gate-input-pack.json | 2026-12-06-plugin-management-rows gate input pack |
+| 2026-12-06 | work | docs/aegis/work/2026-12-06-plugin-management-rows/proof-bundle.md | 2026-12-06-plugin-management-rows proof bundle |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-toolbar-layout/10-intent.md | 工具栏顺序与显隐设置 intent |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-toolbar-layout/20-checkpoint.md | 工具栏顺序与显隐设置 checkpoint |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-toolbar-layout/90-evidence.md | 工具栏顺序与显隐设置 evidence |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-toolbar-layout/99-reflection.md | 工具栏顺序与显隐设置 reflection |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/task-intent-draft.json | 工具栏顺序与显隐设置 task intent draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/baseline-read-set-hint.json | 工具栏顺序与显隐设置 baseline read-set hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/impact-statement-draft.json | 工具栏顺序与显隐设置 impact statement draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/todo-checkpoint-draft.json | 工具栏顺序与显隐设置 todo checkpoint draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/drift-check-draft.json | 工具栏顺序与显隐设置 drift check draft |
+| 2026-12-07 | plan | docs/aegis/plans/2026-12-07-toolbar-layout.md | 工具栏顺序与显隐设置 |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/resume-state-hint.json | 2026-12-07-toolbar-layout resume state hint |
+| 2026-12-07 | adr | docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md | 安装即启用与官方插件批量启停 |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-06-plugin-theme-collections/resume-state-hint.json | 2026-12-06-plugin-theme-collections resume state hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-06-plugin-theme-collections/evidence-bundle-draft-build28-delivery.json | 2026-12-06-plugin-theme-collections evidence build28-delivery |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-06-plugin-theme-collections/gate-input-pack.json | 2026-12-06-plugin-theme-collections gate input pack |
+| 2026-12-07 | work | docs/aegis/work/2026-12-06-plugin-theme-collections/proof-bundle.md | 2026-12-06-plugin-theme-collections proof bundle |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-06-material-plugins/evidence-bundle-draft-build28-delivery.json | 2026-12-06-material-plugins evidence build28-delivery |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-06-material-plugins/gate-input-pack.json | 2026-12-06-material-plugins gate input pack |
+| 2026-12-07 | work | docs/aegis/work/2026-12-06-material-plugins/proof-bundle.md | 2026-12-06-material-plugins proof bundle |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-06-plugin-management-rows/resume-state-hint.json | 2026-12-06-plugin-management-rows resume state hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-06-plugin-management-rows/evidence-bundle-draft-build28-delivery.json | 2026-12-06-plugin-management-rows evidence build28-delivery |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/evidence-bundle-draft-build28-delivery.json | 2026-12-07-toolbar-layout evidence build28-delivery |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-toolbar-layout/gate-input-pack.json | 2026-12-07-toolbar-layout gate input pack |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-toolbar-layout/proof-bundle.md | 2026-12-07-toolbar-layout proof bundle |

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-06-plugin-management-rows/impact-statement-draft.json",
+  "compatPlan": "仅管理 UI 禁止官方卸载；恢复、管理、测试工具继续使用原 API。",
+  "retirementPlan": "硬编码顺序、重复色卡、官方卸载和空库禁用批量入口退役；低层staging与公开卸载API保留",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-06-plugin-management-rows/evidence-bundle-draft-build28-delivery.json"
+  ]
+}

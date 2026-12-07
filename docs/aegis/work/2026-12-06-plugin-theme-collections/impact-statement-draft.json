@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["Core ThemePackage", "GPUI theme", "Settings theme cards and saved palettes", "official theme JSON", "real Window scenarios"],
+  "owners": ["ThemeRegistry and Settings CAS", "theme scheme and preview", "existing customColorPalettes"],
+  "invariants": ["no new persisted owner", "preview equals applied colors", "user overrides win", "bundled updates remain explicit"],
+  "compatBoundary": "category defaults to traditional; old seed-only JSON and Workbench primary-seed fallback retained; contrast save uses 15 explicit colors in existing snapshot format",
+  "nonGoals": ["Windows verification", "external AX and OS-composited capture", "new Workbench snapshot schema", "changing material controls owned by material worker"]
+}

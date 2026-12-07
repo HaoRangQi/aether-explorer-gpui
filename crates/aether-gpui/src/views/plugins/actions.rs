@@ -25,6 +25,20 @@ impl Explorer {
 
     pub(crate) fn install_plugin_bytes(&mut self, bytes: &[u8], cx: &mut Context<Self>) {
         if serde_json::from_slice::<serde_json::Value>(bytes)
+            .is_ok_and(|value| value["contributes"].get("material").is_some())
+        {
+            match aether_core::material_plugins::MaterialPackage::parse(bytes) {
+                Ok(package) => {
+                    self.change_material_plugins(|registry| registry.install(package, false), cx)
+                }
+                Err(error) => {
+                    self.error = Some(crate::i18n::display_error(error));
+                    cx.notify();
+                }
+            }
+            return;
+        }
+        if serde_json::from_slice::<serde_json::Value>(bytes)
             .is_ok_and(|value| value["contributes"].get("palettes").is_some())
         {
             match aether_core::theme_plugins::ThemePackage::parse(bytes) {
@@ -100,10 +114,7 @@ impl Explorer {
             self.plugin_editor.selected = Some(id);
             self.plugin_editor.category = category;
             self.show_notice(
-                self.t(
-                    "插件已安装，可在列表中启用",
-                    "Plugin installed. Enable it in the list.",
-                ),
+                self.t("插件已安装并启用", "Plugin installed and enabled."),
                 cx,
             );
         }

@@ -2,6 +2,7 @@ use super::Explorer;
 use crate::views::glass::{
     GlassBackend, GlassDecision, GlassInputs, GlassSource, GlassSystemPolicy, resolve_glass,
 };
+use aether_core::material_plugins::{MaterialRegistry, MaterialSource};
 use aether_platform::appearance::{
     WindowAppearance as NativeAppearance, WindowEffects, WindowMaterial,
 };
@@ -47,7 +48,9 @@ impl Explorer {
                 if !matches!(
                     handle.update(cx, |_, window, cx| {
                         this.update(cx, |this, cx| {
-                            if window.is_visible() && this.settings.bool("enableLiquidGlass") {
+                            if window.is_visible()
+                                && this.glass_decision().requested != GlassBackend::Solid
+                            {
                                 let before = this.assets.native_revision.clone();
                                 this.update_window_effects(window, cx);
                                 if before != this.assets.native_revision {
@@ -171,22 +174,159 @@ impl Explorer {
     }
 
     pub(crate) fn glass_decision(&self) -> GlassDecision {
-        resolve_glass(GlassInputs {
-            enabled: self.settings.bool("enableLiquidGlass"),
-            source: if self.settings.liquid_glass_source() == "wallpaper" {
+        configured_glass(
+            &self.settings,
+            GlassInputs {
+                enabled: self.settings.bool("enableLiquidGlass"),
+                source: if self.settings.liquid_glass_source() == "wallpaper" {
+                    GlassSource::Wallpaper
+                } else {
+                    GlassSource::Native
+                },
+                policy: self.assets.glass_policy,
+                native_supported: self.assets.native_supported,
+                native_applied: self.assets.native_applied,
+                wallpaper_present: !self.settings.string("wallpaperUrl").is_empty(),
+                wallpaper_phase: if self.assets.wallpaper_failed {
+                    crate::views::glass::WallpaperPhase::ImageFailed
+                } else {
+                    self.assets.glass.phase()
+                },
+            },
+        )
+    }
+
+    pub(crate) fn material_glass_available(&self) -> bool {
+        material_enabled(
+            &self.settings,
+            if self.settings.liquid_glass_source() == "wallpaper" {
                 GlassSource::Wallpaper
             } else {
                 GlassSource::Native
             },
-            policy: self.assets.glass_policy,
-            native_supported: self.assets.native_supported,
-            native_applied: self.assets.native_applied,
-            wallpaper_present: !self.settings.string("wallpaperUrl").is_empty(),
-            wallpaper_phase: if self.assets.wallpaper_failed {
-                crate::views::glass::WallpaperPhase::ImageFailed
-            } else {
-                self.assets.glass.phase()
+        )
+    }
+}
+
+fn material_enabled(settings: &aether_core::Settings, source: GlassSource) -> bool {
+    MaterialRegistry::from_settings(settings).is_source_enabled(match source {
+        GlassSource::Native => MaterialSource::Native,
+        GlassSource::Wallpaper => MaterialSource::Wallpaper,
+    })
+}
+
+fn configured_glass(settings: &aether_core::Settings, mut input: GlassInputs) -> GlassDecision {
+    input.enabled &= material_enabled(settings, input.source);
+    resolve_glass(input)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::views::glass::WallpaperPhase;
+    use aether_core::{
+        Settings,
+        material_plugins::{MaterialPackage, MaterialRegistry, MaterialSource},
+    };
+    use serde_json::json;
+
+    fn inputs(source: MaterialSource) -> GlassInputs {
+        GlassInputs {
+            enabled: true,
+            source: match source {
+                MaterialSource::Native => GlassSource::Native,
+                MaterialSource::Wallpaper => GlassSource::Wallpaper,
             },
-        })
+            policy: GlassSystemPolicy::default(),
+            native_supported: true,
+            native_applied: true,
+            wallpaper_present: true,
+            wallpaper_phase: WallpaperPhase::Visible,
+        }
+    }
+
+    #[::core::prelude::v1::test]
+    fn material_provider_must_be_installed_and_enabled_before_real_decision_can_request_glass() {
+        for (source, bytes, backend) in [
+            (
+                MaterialSource::Native,
+                include_bytes!("../../../../../plugins/materials/native-glass.json").as_slice(),
+                GlassBackend::Native,
+            ),
+            (
+                MaterialSource::Wallpaper,
+                include_bytes!("../../../../../plugins/materials/wallpaper-refraction.json")
+                    .as_slice(),
+                GlassBackend::WallpaperLens,
+            ),
+        ] {
+            let mut settings = Settings::default();
+            settings.set("enableLiquidGlass", json!(true)).unwrap();
+            settings
+                .set("liquidGlassSource", json!(source.id()))
+                .unwrap();
+            assert_eq!(
+                configured_glass(&settings, inputs(source)).requested,
+                GlassBackend::Solid
+            );
+            let package = MaterialPackage::parse(bytes).unwrap();
+            let id = package.id.clone();
+            let mut registry = MaterialRegistry::default();
+            registry.install(package, true).unwrap();
+            settings
+                .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+                .unwrap();
+            assert_eq!(
+                configured_glass(&settings, inputs(source)).requested,
+                backend
+            );
+            registry.set_enabled(&id, false).unwrap();
+            settings
+                .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+                .unwrap();
+            assert_eq!(
+                configured_glass(&settings, inputs(source)).requested,
+                GlassBackend::Solid
+            );
+            registry.set_enabled(&id, true).unwrap();
+            settings
+                .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+                .unwrap();
+            assert_eq!(
+                configured_glass(&settings, inputs(source)).effective,
+                backend
+            );
+            let mut off = inputs(source);
+            off.enabled = false;
+            assert_eq!(
+                configured_glass(&settings, off).requested,
+                GlassBackend::Solid
+            );
+            let mut accessible = inputs(source);
+            accessible.policy.reduce_transparency = true;
+            assert_eq!(
+                configured_glass(&settings, accessible).effective,
+                GlassBackend::Solid
+            );
+            registry.set_enabled(&id, false).unwrap();
+            settings
+                .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+                .unwrap();
+            assert_eq!(
+                configured_glass(&settings, inputs(source)).requested,
+                GlassBackend::Solid
+            );
+            registry.set_enabled(&id, true).unwrap();
+            registry.uninstall(&id).unwrap();
+            settings
+                .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+                .unwrap();
+            assert_eq!(
+                configured_glass(&settings, inputs(source)).requested,
+                GlassBackend::Solid
+            );
+            assert!(settings.bool("enableLiquidGlass"));
+            assert_eq!(settings.liquid_glass_source(), source.id());
+        }
     }
 }

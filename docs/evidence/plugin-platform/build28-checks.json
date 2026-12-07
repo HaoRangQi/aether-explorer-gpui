@@ -1,0 +1,60 @@
+{
+  "checkedAt": "2026-12-07T14:00:46.337599+08:00",
+  "build": 28,
+  "baseCommit": "6e1e37a",
+  "tests": [
+    {
+      "scope": "workspace-tests",
+      "graph": "/tmp/aether-build28-workspace-tests.jsonl",
+      "suites": 99,
+      "passed": 776,
+      "failed": 0,
+      "ignored": 25
+    },
+    {
+      "scope": "gpui-final-tests",
+      "graph": "/tmp/aether-build28-gpui-final-tests.jsonl",
+      "suites": 1,
+      "passed": 260,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "buildAndLint": [
+    {
+      "scope": "clippy",
+      "graph": "/tmp/aether-build28-clippy.jsonl",
+      "buildFinishedSuccess": true
+    },
+    {
+      "scope": "ui-clippy",
+      "graph": "/tmp/aether-build28-ui-clippy.jsonl",
+      "buildFinishedSuccess": true
+    },
+    {
+      "scope": "ui-final-build",
+      "graph": "/tmp/aether-build28-ui-final-build.jsonl",
+      "buildFinishedSuccess": true
+    },
+    {
+      "scope": "release-build",
+      "graph": "/tmp/aether-build28-release-build.jsonl",
+      "buildFinishedSuccess": true
+    }
+  ],
+  "uiScenarios": 17,
+  "uiMarkers": 85,
+  "helperChecks": 29,
+  "sourceFreshness": "Workspace 776 passed before final preview edit; final default GPUI lib 260 passed after it. Final preview Window, Clippy and release all cover that edit. Remaining production sources predate the workspace test. No product code changed during closeout.",
+  "ignoredScope": "21 component-gated workspace cases exercised by signed-helper suites; 7 additional old API compatibility runs and one repeated non-ignored platform case make 29 helper checks. Four environment/performance checks remain excluded.",
+  "formatCheck": {
+    "command": "cargo fmt --all --check",
+    "exitStatus": 0
+  },
+  "nativeScope": "External Accessibility remains permission_denied; OS composition and real picker pending. Windows paused.",
+  "documentationChecks": [
+    { "command": "python3 -B scripts/check-docs.py", "exitStatus": 0 },
+    { "command": "python3 /Users/macos/.codex/aegis/scripts/aegis-workspace.py check --root .", "exitStatus": 0 },
+    { "command": "git diff --cached --check", "exitStatus": 0 }
+  ]
+}

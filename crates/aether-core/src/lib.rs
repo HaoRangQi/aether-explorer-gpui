@@ -6,6 +6,7 @@ pub mod file_trays;
 pub mod fs;
 pub mod history;
 pub mod import;
+pub mod material_plugins;
 pub mod operations;
 mod os;
 pub mod platform;

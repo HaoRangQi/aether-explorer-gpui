@@ -688,7 +688,7 @@ impl Explorer {
                 .map(|s| s.dark)
                 .unwrap_or(self.dark),
         };
-        self.assets.native_revision = None;
+        self.refresh_glass_material();
         let family = self.settings.string("fontFamily");
         let family = if family.is_empty() || family == "system" {
             ".AppleSystemUIFont"
@@ -714,13 +714,13 @@ impl Explorer {
             return;
         }
         match key {
-            "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "themePlugins" => {
-                self.apply_theme(cx)
-            }
+            "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "surfaceSeed"
+            | "themePlugins" => self.apply_theme(cx),
             key if key.starts_with("color") => self.apply_theme(cx),
             "language" | "languageOptions" | "followSystemLanguage" => self.apply_theme(cx),
-            "enableLiquidGlass" | "liquidGlassSource" | "enableMica" | "blurIntensity" => {
-                self.assets.native_revision = None;
+            "materialPlugins" | "enableLiquidGlass" | "liquidGlassSource" | "enableMica"
+            | "blurIntensity" => {
+                self.refresh_glass_material();
             }
             "showPreviewPanel" => {
                 self.show_preview = self.settings.bool(key);
@@ -765,13 +765,20 @@ impl Explorer {
         if settings.revision < self.settings.revision {
             return;
         }
+        let hidden_changed =
+            settings.bool("showHiddenFiles") != self.settings.bool("showHiddenFiles");
         self.settings = settings;
         self.show_preview = self.settings.bool("showPreviewPanel");
-        self.assets.native_revision = None;
+        self.refresh_glass_material();
         self.apply_theme(cx);
         self.load_wallpaper(cx);
         if let Err(error) = crate::views::shortcuts::apply_settings(&self.settings, cx) {
             self.error = Some(crate::i18n::display_error(error));
+        }
+        if hidden_changed {
+            for index in 0..self.tab().panes.len() {
+                self.load_pane(index, cx);
+            }
         }
         cx.notify();
     }
@@ -808,6 +815,7 @@ impl Explorer {
                     self.error = Some(crate::i18n::display_error(error));
                 }
                 self.settings.revision = saved.revision;
+                self.broadcast_settings(saved, cx);
                 self.flush_settings(cx);
             }
             Err(error) => self.error = Some(error),

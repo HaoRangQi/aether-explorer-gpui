@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-06-plugin-theme-collections/impact-statement-draft.json",
+  "compatPlan": "category defaults to traditional; old seed-only JSON and Workbench primary-seed fallback retained; contrast save uses 15 explicit colors in existing snapshot format",
+  "retirementPlan": "硬编码顺序、重复色卡、官方卸载和空库禁用批量入口退役；低层staging与公开卸载API保留",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-06-plugin-theme-collections/evidence-bundle-draft-build28-delivery.json"
+  ]
+}

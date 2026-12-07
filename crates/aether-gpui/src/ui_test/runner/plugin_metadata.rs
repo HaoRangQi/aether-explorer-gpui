@@ -40,17 +40,15 @@ pub(super) async fn run(
                 .iter()
                 .any(|package| {
                     package.manifest.id == PLUGIN
-                        && !package.enabled
+                        && package.enabled
                         && package.manifest.capabilities.is_empty()
                         && package.granted.is_empty()
                 })
         })?,
-        "metadata plugin did not install disabled without permissions"
+        "metadata plugin did not install enabled without unnecessary permissions"
     );
     click(handle, "dismiss-notice", cx)?;
-    polish::capture(handle, "plugin-metadata-disabled", cx)?;
-    press(handle, format!("code-enable:{PLUGIN}"), cx)?;
-    idle(handle, entity, cx).await?;
+    polish::capture(handle, "plugin-metadata-installed-enabled", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
             this.plugin_workbench

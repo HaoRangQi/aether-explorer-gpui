@@ -25,6 +25,7 @@ mod shortcuts;
 mod text_edit;
 pub(crate) use text_edit::PreferenceEdit;
 mod theme_preview;
+mod toolbar;
 mod zoom;
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -92,6 +93,7 @@ impl Explorer {
                     .child(self.render_script_settings(window, cx));
                 body = body
                     .child(crate::ui_test::probe("settings-card-features", features))
+                    .child(self.render_toolbar_settings(cx))
                     .child(self.render_shortcut_settings(window, cx))
                     .child(crate::ui_test::probe("settings-card-scripts", scripts));
             }

@@ -52,6 +52,7 @@ pub(super) async fn run(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    material_plugins::install_fixture(handle, entity, cx).await?;
     let directory = PathBuf::from(
         std::env::var_os("AETHER_UI_POLISH_CAPTURE_DIR").context("capture directory required")?,
     );

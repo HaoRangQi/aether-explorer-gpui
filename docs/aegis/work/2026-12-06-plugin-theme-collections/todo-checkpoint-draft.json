@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-06-plugin-theme-collections",
+  "currentTodo": "本轮功能、验收、打包与清理完成；源码交付归当前plugins分支",
+  "completedTodos": [
+    "build28工作区776/0，最终GPUI260/0，17个Window场景85markers，签名helper29通过；实际用户profile已切换，过期文件清理完成"
+  ],
+  "activeSlice": "delivery",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build28-checks.json",
+    "docs/evidence/plugin-platform/build28-user-startup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "外部AX/系统合成/真实picker等待系统权限恢复；Windows继续暂停。提交与远端状态以plugins Git历史及工作状态为准。",
+  "updatedAt": "2026-12-07"
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "material-independent-review",
+  "type": "review",
+  "source": "crates/aether-core/src/material_plugins.rs；crates/aether-gpui/src/views/appearance/native.rs；crates/aether-gpui/src/views/glass/integration.rs",
+  "summary": "独立review先规格再质量均PASS；同源冲突、JSON边界、真实gate、取消和迟到结果、Workbench不带安装状态均检查；未运行Cargo或GUI",
+  "verifier": "/root/theme_material_review 2026-12-06只读审查"
+}

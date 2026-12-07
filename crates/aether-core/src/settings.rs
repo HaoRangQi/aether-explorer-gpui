@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 pub mod shortcuts;
 pub mod terminals;
+pub mod toolbar;
 
 pub const FILE_ZOOM_MIN: i32 = 70;
 pub const FILE_GRID_ZOOM_MIN: i32 = 50;
@@ -20,6 +21,7 @@ pub struct Settings {
 const FIELDS: &[&str] = &[
     "mode",
     "accentColor",
+    "surfaceSeed",
     "blurIntensity",
     "transparency",
     "enableMica",
@@ -60,9 +62,11 @@ const FIELDS: &[&str] = &[
     "contextMenuExtensions",
     "plugins",
     "themePlugins",
+    "materialPlugins",
     "terminalApp",
     "terminalOptions",
     "shortcutOverrides",
+    "toolbarLayout",
     "terminalArgs",
     "terminalScripts",
     "customTerminalCommand",
@@ -147,8 +151,8 @@ impl Default for Settings {
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":false,
             "useSystemContextMenu":false,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"listDensity":"normal",
             "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180},"listCheckboxes":true,"enablePermanentDelete":false,
-            "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"themePlugins":{"packages":[],"active":null},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
-            "terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
+            "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"themePlugins":{"packages":[],"active":null},"materialPlugins":{"packages":[]},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
+            "toolbarLayout":{"order":[],"hidden":[]},"terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
             "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"language":"zh",
             "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
         else {
@@ -221,6 +225,7 @@ impl Settings {
         next.values.insert(key.into(), value);
         next.validate()?;
         if key == "accentColor" {
+            next.values.remove("surfaceSeed");
             let mut themes = crate::theme_plugins::ThemeRegistry::from_settings(&next);
             themes.clear();
             next.values
@@ -245,10 +250,10 @@ impl Settings {
             {
                 return Err(invalid(format!("{key} must be between {min} and {max}")));
             }
-            if (key.starts_with("color") || key == "accentColor")
+            if (key.starts_with("color") || matches!(key.as_str(), "accentColor" | "surfaceSeed"))
                 && !value.is_null()
                 && !value.as_str().is_some_and(|color| {
-                    valid_color(color) && (key != "accentColor" || color.len() == 7)
+                    valid_color(color) && (key.starts_with("color") || color.len() == 7)
                 })
             {
                 return Err(invalid(format!("{key} must be a hex color")));
@@ -279,6 +284,9 @@ impl Settings {
         }
         validate_list_columns(self)?;
         shortcuts::validate(self)?;
+        if let Some(value) = self.values.get("toolbarLayout") {
+            toolbar::ToolbarLayout::from_value(value)?;
+        }
         terminals::validate(self)?;
         validate_nested(self)?;
         if let Some(value) = self.values.get("plugins") {
@@ -291,6 +299,9 @@ impl Settings {
                 serde_json::from_value(value.clone())
                     .map_err(|error| invalid(format!("Invalid themePlugins settings: {error}")))?;
             registry.validate()?;
+        }
+        if let Some(value) = self.values.get("materialPlugins") {
+            crate::material_plugins::MaterialRegistry::from_value(value)?;
         }
         Ok(())
     }
@@ -349,6 +360,20 @@ impl Settings {
                 warnings.push(import_warning(
                     "settings.theme_source_ignored",
                     "Imported theme source is local; bundled authority belongs to the host",
+                ));
+            }
+        }
+        if let Some(value) = result.values.get_mut("materialPlugins") {
+            let mut registry = crate::material_plugins::MaterialRegistry::from_value(value)?;
+            let claimed_bundled = registry.packages.iter().any(|installed| installed.bundled);
+            for installed in &mut registry.packages {
+                installed.bundled = false;
+            }
+            *value = serde_json::to_value(registry)?;
+            if claimed_bundled {
+                warnings.push(import_warning(
+                    "settings.material_source_ignored",
+                    "Imported material source is local; bundled authority belongs to the host",
                 ));
             }
         }
@@ -862,6 +887,13 @@ fn validate_nested(settings: &Settings) -> Result<()> {
         text(palette, "name", 120, true)?;
         if !valid_color(text(palette, "accentColor", 7, true)?) {
             return Err(invalid("Invalid palette seed"));
+        }
+        if let Some(surface) = palette.get("surfaceSeed").filter(|value| !value.is_null())
+            && !surface
+                .as_str()
+                .is_some_and(|color| color.len() == 7 && valid_color(color))
+        {
+            return Err(invalid("Invalid palette surface seed"));
         }
         let colors = palette
             .get("colors")

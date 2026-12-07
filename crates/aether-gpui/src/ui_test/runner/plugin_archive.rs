@@ -204,12 +204,10 @@ pub(super) async fn run(
                 .installed
                 .iter()
                 .any(|package| package.manifest.id == id
-                    && !package.enabled
-                    && package.granted.is_empty()))?,
-            "install granted execution authority"
+                    && package.enabled
+                    && package.granted == package.manifest.capabilities))?,
+            "confirmed install did not use newly reviewed execution authority"
         );
-        review(handle, entity, format!("code-enable:{id}"), cx).await?;
-        confirm_review(handle, entity, cx).await?;
     }
     review(handle, entity, "code-zip:example.zip-archive:zip", cx).await?;
     let service = inspect(handle, entity, cx, |this, _, _| {
@@ -247,8 +245,6 @@ pub(super) async fn run(
         cx,
     )
     .await?;
-    review(handle, entity, format!("code-enable:{ZIP}"), cx).await?;
-    confirm_review(handle, entity, cx).await?;
     review(handle, entity, format!("code-zip:{ZIP}:stored-zip"), cx).await?;
     confirm_review(handle, entity, cx).await?;
     polish::capture(handle, "archive-selected-provider", cx)?;
@@ -434,15 +430,15 @@ pub(super) async fn run(
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 8usize), cx)?;
     plugin_platform::press(handle, "plugin-category:mine", cx)?;
-    install(
-        handle,
-        entity,
-        &packages.join("independent-checksum-marker.aether-plugin"),
-        cx,
-    )
-    .await?;
     let before = service.store.load_code_plugins()?;
-    review(handle, entity, format!("code-enable:{CHECKSUM}"), cx).await?;
+    entity.update(cx, |this, cx| {
+        this.install_code_plugin_path(
+            packages.join("independent-checksum-marker.aether-plugin"),
+            PluginSource::Local,
+            cx,
+        )
+    });
+    settled(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this
             .plugin_workbench
@@ -468,8 +464,13 @@ pub(super) async fn run(
         service.store.load_code_plugins()? == before,
         "cancelled conflict disabled the ZIP package"
     );
-    review(handle, entity, format!("code-enable:{CHECKSUM}"), cx).await?;
-    confirm_review(handle, entity, cx).await?;
+    install(
+        handle,
+        entity,
+        &packages.join("independent-checksum-marker.aether-plugin"),
+        cx,
+    )
+    .await?;
     ensure!(
         service
             .store
@@ -560,10 +561,10 @@ pub(super) async fn run(
         .unwrap();
     ensure!(
         package.manifest.version == "0.1.1"
-            && !package.enabled
-            && package.granted.is_empty()
+            && package.enabled
+            && package.granted == package.manifest.capabilities
             && updated.resolve_zip_provider().is_err(),
-        "update inherited authority"
+        "reviewed update did not enable or inherited the old provider binding"
     );
     review(handle, entity, format!("code-rollback:{ZIP}"), cx).await?;
     confirm_review(handle, entity, cx).await?;
@@ -601,8 +602,6 @@ pub(super) async fn run(
         cx,
     )
     .await?;
-    review(handle, entity, format!("code-enable:{CHECKSUM}"), cx).await?;
-    confirm_review(handle, entity, cx).await?;
     review(
         handle,
         entity,

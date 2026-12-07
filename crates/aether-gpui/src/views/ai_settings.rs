@@ -226,6 +226,10 @@ impl Explorer {
 
     fn broadcast_ai_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
         self.accept_ai_settings(settings.clone(), cx);
+        self.broadcast_settings(settings, cx);
+    }
+
+    pub(crate) fn broadcast_settings(&self, settings: Settings, cx: &mut Context<Self>) {
         let profile = self.paths.data.clone();
         let source = cx.entity_id();
         let windows = cx.global::<super::native::Windows>().0.clone();
@@ -235,14 +239,10 @@ impl Explorer {
                     continue;
                 }
                 let _ = weak.update(cx, |other, cx| {
-                    if other.paths.data != profile || other.settings.revision >= settings.revision {
+                    if other.paths.data != profile {
                         return;
                     }
-                    if other.settings_edit_in_progress() {
-                        other.ai_settings.pending = Some(settings.clone());
-                    } else {
-                        other.accept_ai_settings(settings.clone(), cx);
-                    }
+                    other.receive_workbench_settings(settings.clone(), cx);
                 });
             }
         });

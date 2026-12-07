@@ -33,8 +33,6 @@ pub(super) async fn run(
     .await?;
     idle(handle, entity, cx).await?;
     click(handle, "dismiss-notice", cx)?;
-    press(handle, format!("code-enable:{PLUGIN}"), cx)?;
-    idle(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     for (handler, marker) in [

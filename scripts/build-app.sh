@@ -38,6 +38,9 @@ for entry in catalog['packages']:
 shutil.copy2(source / 'catalog.json', output / 'catalog.json')
 (output / 'Themes').mkdir()
 shutil.copy2('plugins/themes/chinese-colors.json', output / 'Themes/chinese-colors.json')
+(output / 'Materials').mkdir()
+for name in ['native-glass.json', 'wallpaper-refraction.json']:
+    shutil.copy2(pathlib.Path('plugins/materials') / name, output / 'Materials' / name)
 PY
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"

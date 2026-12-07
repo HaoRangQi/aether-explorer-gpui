@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build28-delivery",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build28-checks.json；build28-ui.json；build28-macos-package.json；build28-user-startup.json；artifact-cleanup-build28.json",
+  "summary": "本连续任务已统一交付默认macOS build28；详细命令、范围、截图、原始证据及外部权限依赖见工具栏90-evidence.md",
+  "verifier": "root 2026-12-07：直接读回报告、执行签名helper和独立启动、最终GPUI测试与清理"
+}

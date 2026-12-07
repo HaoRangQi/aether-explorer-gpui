@@ -1,0 +1,339 @@
+use aether_core::material_plugins::{
+    MAX_MATERIAL_PACKAGE_BYTES, MaterialPackage, MaterialRegistry, MaterialSource,
+};
+use aether_core::{Settings, Store};
+use serde_json::json;
+
+fn material_value() -> serde_json::Value {
+    json!({"packages":[{"package":{
+        "schemaVersion":1,"id":"example.native-glass","name":"Native glass",
+        "version":"1.0.0","description":"Native surface",
+        "contributes":{"material":{"source":"native"}}
+    },"enabled":false,"bundled":false}]})
+}
+
+fn package() -> MaterialPackage {
+    serde_json::from_value(material_value()["packages"][0]["package"].clone()).unwrap()
+}
+
+#[test]
+fn public_material_schema_is_small_strict_data_without_host_authority() {
+    let good = material_value()["packages"][0]["package"].clone();
+    assert_eq!(
+        MaterialPackage::parse(&serde_json::to_vec(&good).unwrap()).unwrap(),
+        package()
+    );
+    for (pointer, value) in [
+        ("/schemaVersion", json!(2)),
+        ("/id", json!("../invalid")),
+        ("/name", json!("\n")),
+        ("/version", json!("1.0")),
+        ("/version", json!("1.0.beta")),
+        ("/description", json!("x".repeat(2049))),
+        ("/contributes/material/source", json!("code")),
+        ("/contributes/material/source", json!(null)),
+    ] {
+        let mut bad = good.clone();
+        *bad.pointer_mut(pointer).unwrap() = value;
+        assert!(
+            MaterialPackage::parse(&serde_json::to_vec(&bad).unwrap()).is_err(),
+            "{pointer}"
+        );
+    }
+    for pointer in ["", "/contributes", "/contributes/material"] {
+        for key in [
+            "script",
+            "permissions",
+            "capabilities",
+            "enabled",
+            "bundled",
+            "shader",
+            "palettes",
+            "sidebar",
+        ] {
+            let mut bad = good.clone();
+            bad.pointer_mut(pointer)
+                .unwrap()
+                .as_object_mut()
+                .unwrap()
+                .insert(key.into(), json!(true));
+            assert!(
+                MaterialPackage::parse(&serde_json::to_vec(&bad).unwrap()).is_err(),
+                "{pointer}/{key}"
+            );
+        }
+    }
+    let duplicate = br#"{"schemaVersion":1,"id":"x","name":"X","version":"1.0.0","contributes":{"material":{"source":"native","source":"wallpaper"}}}"#;
+    assert!(MaterialPackage::parse(duplicate).is_err());
+    let mut exact = serde_json::to_vec(&good).unwrap();
+    exact.resize(MAX_MATERIAL_PACKAGE_BYTES, b' ');
+    assert!(MaterialPackage::parse(&exact).is_ok());
+    exact.push(b' ');
+    assert!(MaterialPackage::parse(&exact).is_err());
+}
+
+#[test]
+fn install_enable_disable_uninstall_and_not_found_are_explicit() {
+    let mut registry = MaterialRegistry::default();
+    assert!(!registry.has_installed());
+    registry.install(package(), true).unwrap();
+    assert!(registry.has_installed());
+    assert!(registry.is_source_installed(MaterialSource::Native));
+    assert!(registry.is_source_enabled(MaterialSource::Native));
+    assert!(!registry.is_source_installed(MaterialSource::Wallpaper));
+    assert!(registry.packages[0].bundled);
+    registry.set_enabled("example.native-glass", true).unwrap();
+    assert!(registry.is_source_enabled(MaterialSource::Native));
+    registry.set_enabled("example.native-glass", false).unwrap();
+    assert!(!registry.is_source_enabled(MaterialSource::Native));
+    registry.set_enabled("example.native-glass", true).unwrap();
+    registry.uninstall("example.native-glass").unwrap();
+    assert!(!registry.has_installed());
+    assert!(registry.set_enabled("missing", true).is_err());
+    assert!(registry.uninstall("missing").is_err());
+}
+
+#[test]
+fn only_one_provider_per_source_may_be_enabled_and_conflict_is_atomic() {
+    let mut registry = MaterialRegistry::default();
+    registry.install(package(), true).unwrap();
+    let mut local = package();
+    local.id = "example.local-glass".into();
+    let before = registry.clone();
+    assert!(registry.install(local.clone(), false).is_err());
+    assert_eq!(registry, before);
+    registry.set_enabled("example.native-glass", false).unwrap();
+    registry.install(local, false).unwrap();
+    registry.set_enabled("example.local-glass", false).unwrap();
+    let mut wallpaper = package();
+    wallpaper.id = "example.wallpaper".into();
+    wallpaper.contributes.material.source = MaterialSource::Wallpaper;
+    registry.install(wallpaper, true).unwrap();
+    registry.set_enabled("example.native-glass", true).unwrap();
+    registry.set_enabled("example.wallpaper", true).unwrap();
+    let before = registry.clone();
+    let error = registry
+        .set_enabled("example.local-glass", true)
+        .unwrap_err();
+    assert_eq!(error.code, "material.conflict");
+    assert!(error.detail.contains("example.native-glass"));
+    assert_eq!(registry, before);
+    registry.set_enabled("example.native-glass", false).unwrap();
+    registry.set_enabled("example.local-glass", true).unwrap();
+    assert!(registry.is_source_enabled(MaterialSource::Native));
+    assert!(registry.is_source_enabled(MaterialSource::Wallpaper));
+}
+
+#[test]
+fn replacement_enables_the_new_source_without_inheriting_host_provenance() {
+    let mut registry = MaterialRegistry::default();
+    registry.install(package(), true).unwrap();
+    registry.set_enabled("example.native-glass", true).unwrap();
+    registry.install(package(), false).unwrap();
+    assert!(registry.packages[0].enabled && !registry.packages[0].bundled);
+    registry.set_enabled("example.native-glass", true).unwrap();
+    let mut update = package();
+    update.version = "1.1.0".into();
+    update.contributes.material.source = MaterialSource::Wallpaper;
+    registry.install(update, false).unwrap();
+    assert!(registry.is_source_enabled(MaterialSource::Wallpaper));
+    assert!(!registry.is_source_installed(MaterialSource::Native));
+    assert_eq!(registry.packages.len(), 1);
+}
+
+#[test]
+fn malformed_registry_and_install_limits_cannot_mutate_settings() {
+    let mut settings = Settings::default();
+    settings.set("materialPlugins", material_value()).unwrap();
+    let before = settings.values.clone();
+    let mut duplicate = material_value();
+    let repeated = duplicate["packages"][0].clone();
+    duplicate["packages"].as_array_mut().unwrap().push(repeated);
+    let mut conflict = material_value();
+    conflict["packages"][0]["enabled"] = json!(true);
+    let mut second = conflict["packages"][0].clone();
+    second["package"]["id"] = json!("example.other-native");
+    conflict["packages"].as_array_mut().unwrap().push(second);
+    let mut unknown = material_value();
+    unknown["packages"][0]["granted"] = json!([]);
+    for bad in [
+        json!(null),
+        json!([]),
+        json!({"packages":[],"active":"native"}),
+        duplicate,
+        conflict,
+        unknown,
+    ] {
+        assert!(settings.set("materialPlugins", bad).is_err());
+        assert_eq!(settings.values, before);
+    }
+    let mut registry = MaterialRegistry::default();
+    for index in 0..16 {
+        let mut package = package();
+        package.id = format!("example.material-{index}");
+        let id = package.id.clone();
+        registry.install(package, false).unwrap();
+        registry.set_enabled(&id, false).unwrap();
+    }
+    let before = registry.clone();
+    let mut extra = package();
+    extra.id = "example.seventeenth".into();
+    assert!(registry.install(extra, false).is_err());
+    assert_eq!(registry, before);
+}
+
+#[test]
+fn official_material_sources_are_public_json_packages() {
+    let native = MaterialPackage::parse(include_bytes!(
+        "../../../plugins/materials/native-glass.json"
+    ))
+    .unwrap();
+    let wallpaper = MaterialPackage::parse(include_bytes!(
+        "../../../plugins/materials/wallpaper-refraction.json"
+    ))
+    .unwrap();
+    assert_eq!(native.id, "official.native-glass");
+    assert_eq!(wallpaper.id, "official.wallpaper-refraction");
+    assert_eq!(native.contributes.material.source, MaterialSource::Native);
+    assert_eq!(
+        wallpaper.contributes.material.source,
+        MaterialSource::Wallpaper
+    );
+}
+
+#[test]
+fn material_registry_uses_the_existing_settings_cas_and_survives_restart() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("material.sqlite3");
+    let store = Store::open(&path).unwrap();
+    let stale = store.load_settings().unwrap();
+    let mut settings = stale.clone();
+    let mut value = material_value();
+    value["packages"][0]["enabled"] = json!(true);
+    assert!(
+        settings.set("materialPlugins", value.clone()).is_ok(),
+        "material registry must be accepted by Settings"
+    );
+    settings.set("enableLiquidGlass", json!(true)).unwrap();
+    settings.set("liquidGlassRange", json!(37)).unwrap();
+    store.save_settings(&settings, settings.revision).unwrap();
+    assert!(store.save_settings(&stale, stale.revision).is_err());
+    drop(store);
+    let loaded = Store::open(&path).unwrap().load_settings().unwrap();
+    assert_eq!(loaded.values["materialPlugins"], value);
+    assert!(loaded.bool("enableLiquidGlass"));
+    assert_eq!(loaded.liquid_glass_range(), 37);
+}
+
+#[test]
+fn workbench_profiles_keep_material_installation_and_enablement_outside_the_profile() {
+    use aether_core::workbench::WorkbenchProfile;
+    let store = Store::open_memory().unwrap();
+    let mut settings = store.load_settings().unwrap();
+    let mut registry = MaterialRegistry::default();
+    registry.install(package(), false).unwrap();
+    registry.set_enabled("example.native-glass", true).unwrap();
+    settings
+        .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+        .unwrap();
+    settings.set("enableLiquidGlass", json!(true)).unwrap();
+    let profile = WorkbenchProfile::capture(
+        "material-request".into(),
+        "Material request".into(),
+        &settings,
+        vec![],
+    )
+    .unwrap();
+    assert!(!profile.settings.contains_key("materialPlugins"));
+    let mut profiles = store.load_workbench_profiles().unwrap();
+    profiles.upsert(profile.clone()).unwrap();
+    let profiles = store
+        .save_workbench_profiles(&profiles, profiles.revision)
+        .unwrap();
+    registry.set_enabled("example.native-glass", false).unwrap();
+    settings
+        .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+        .unwrap();
+    settings.set("enableLiquidGlass", json!(false)).unwrap();
+    let settings = store.save_settings(&settings, settings.revision).unwrap();
+    let (_, applied) = store
+        .apply_workbench_profile(
+            Some("material-request"),
+            profiles.revision,
+            settings.revision,
+        )
+        .unwrap();
+    assert!(applied.settings.bool("enableLiquidGlass"));
+    assert_eq!(MaterialRegistry::from_settings(&applied.settings), registry);
+    let mut forged = profile;
+    forged
+        .settings
+        .insert("materialPlugins".into(), material_value());
+    let mut profiles = store.load_workbench_profiles().unwrap();
+    assert!(profiles.upsert(forged).is_err());
+}
+
+#[test]
+fn json_arrays_cannot_impersonate_material_objects_at_any_package_boundary() {
+    let good = material_value()["packages"][0]["package"].clone();
+    for (pointer, value) in [
+        ("/contributes/material", json!(["native"])),
+        ("/contributes", json!([{"source":"native"}])),
+        (
+            "",
+            json!([1,"example.native-glass","Native glass","1.0.0","",{"material":{"source":"native"}}]),
+        ),
+    ] {
+        let mut bad = good.clone();
+        *bad.pointer_mut(pointer).unwrap() = value;
+        assert!(
+            MaterialPackage::parse(&serde_json::to_vec(&bad).unwrap()).is_err(),
+            "{pointer}"
+        );
+    }
+    for installed in [
+        json!([good.clone(), false, false]),
+        json!({"package":[1,"example.native-glass","Native glass","1.0.0","",{"material":{"source":"native"}}],"enabled":false,"bundled":false}),
+    ] {
+        let mut settings = Settings::default();
+        assert!(
+            settings
+                .set("materialPlugins", json!({"packages":[installed]}))
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn old_settings_and_imports_do_not_install_any_material_package() {
+    let mut old = Settings::default();
+    old.values.remove("materialPlugins");
+    old.set("enableLiquidGlass", json!(true)).unwrap();
+    old.set("liquidGlassSource", json!("wallpaper")).unwrap();
+    old.set("transparency", json!(43)).unwrap();
+    old.validate().unwrap();
+    let (imported, _) = Settings::from_legacy(&serde_json::to_value(old.values).unwrap()).unwrap();
+    assert_eq!(
+        imported.values.get("materialPlugins"),
+        Some(&json!({"packages":[]}))
+    );
+    assert!(imported.bool("enableLiquidGlass"));
+    assert_eq!(imported.liquid_glass_source(), "wallpaper");
+    assert_eq!(imported.number("transparency"), 43.);
+}
+
+#[test]
+fn material_import_revokes_claimed_official_source() {
+    let mut value = material_value();
+    value["packages"][0]["bundled"] = json!(true);
+    let (imported, warnings) = Settings::from_legacy(&json!({"materialPlugins": value})).unwrap();
+    assert_eq!(
+        imported.values["materialPlugins"]["packages"][0]["bundled"],
+        json!(false)
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| warning.contains("material source"))
+    );
+}

@@ -52,19 +52,15 @@ pub(super) async fn run(
         idle(handle, entity, cx).await?;
         ensure!(
             inspect(handle, entity, cx, |this, _, _| {
-                this.plugin_workbench
-                    .registry
-                    .installed
-                    .iter()
-                    .any(|p| p.manifest.id == *id && !p.enabled && p.granted.is_empty())
+                this.plugin_workbench.registry.installed.iter().any(|p| {
+                    p.manifest.id == *id && p.enabled && p.granted == p.manifest.capabilities
+                })
             })?,
-            "official source implicitly granted access to {id}"
+            "confirmed installation did not enable {id} with reviewed permissions"
         );
         click(handle, "dismiss-notice", cx)?;
-        press(handle, format!("code-enable:{id}"), cx)?;
-        idle(handle, entity, cx).await?;
     }
-    completed.push("seven-catalog-packages-install-with-explicit-enable-and-permissions");
+    completed.push("eight-catalog-packages-install-and-enable-in-one-permission-review");
     if let Some(previous) = std::env::var_os("AETHER_PREVIOUS_DATA_PREVIEW_PACKAGE") {
         entity.update(cx, |this, cx| {
             this.install_code_plugin_path(
@@ -76,8 +72,6 @@ pub(super) async fn run(
         idle(handle, entity, cx).await?;
         click(handle, "dismiss-notice", cx)?;
         press(handle, "plugin-category:mine", cx)?;
-        press(handle, "code-enable:example.data-preview", cx)?;
-        idle(handle, entity, cx).await?;
         ensure!(
             inspect(handle, entity, cx, |this, _, _| {
                 this.plugin_workbench.registry.installed.iter().any(|p| {
@@ -100,18 +94,16 @@ pub(super) async fn run(
                     p.manifest.id == "example.data-preview"
                         && p.manifest.version == "0.1.1"
                         && p.source == aether_core::plugins::PluginSource::Official
-                        && !p.enabled
-                        && p.granted.is_empty()
+                        && p.enabled
+                        && p.granted == p.manifest.capabilities
                         && p.previous
                             .as_ref()
                             .is_some_and(|old| old.manifest.version == "0.1.0")
                 })
             })?,
-            "bundled replacement must clear enablement and permissions and retain rollback"
+            "bundled replacement must use newly reviewed permissions and retain rollback"
         );
         click(handle, "dismiss-notice", cx)?;
-        press(handle, "code-enable:example.data-preview", cx)?;
-        idle(handle, entity, cx).await?;
         completed.push("older-local-package-has-manual-bundled-replacement-and-requires-new-grant");
     }
     polish::capture(handle, "official-plugin-catalog", cx)?;
@@ -302,14 +294,16 @@ pub(super) async fn run(
     for id in IDS {
         press(handle, format!("code-disable:{id}"), cx)?;
         idle(handle, entity, cx).await?;
-        press(handle, format!("code-uninstall:{id}"), cx)?;
-        idle(handle, entity, cx).await?;
+        ensure!(!super::plugin_rows::present(
+            handle,
+            &format!("code-uninstall:{id}"),
+            cx
+        )?);
     }
-    ensure!(inspect(handle, entity, cx, |this, _, _| this
-        .plugin_workbench
-        .registry
-        .installed
-        .is_empty())?);
+    ensure!(inspect(handle, entity, cx, |this, _, _| {
+        let installed = &this.plugin_workbench.registry.installed;
+        installed.len() == IDS.len() && installed.iter().all(|p| !p.enabled && p.granted.is_empty())
+    })?);
     click(handle, "settings-back-to-files", cx)?;
     click(handle, "plugin-commands", cx)?;
     draw(handle, cx)?;
@@ -322,6 +316,8 @@ pub(super) async fn run(
             .count()
     })?;
     ensure!(enabled == 0 && std::fs::read(root.join("sample.zip"))? == zip);
-    completed.push("all-code-plugins-disable-uninstall-and-browsing-remains-usable");
+    completed.push(
+        "all-official-code-plugins-disable-revoke-and-retain-installation-with-browsing-usable",
+    );
     Ok(())
 }

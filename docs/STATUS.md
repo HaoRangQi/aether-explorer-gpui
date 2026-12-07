@@ -1,6 +1,8 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-06。完整插件版本在本地 **`plugins` 分支**开发，当前 macOS 开发包为 **0.1.0 build 25**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build25.zip`。包内包含独立 Component helper、八款可选官方代码插件及中国色 32 色主题。ZIP 编码已迁为真实 Wasm 插件；手工与 AI 压缩使用审阅时冻结的提供方，Core 保留输入身份、完整性校验、事务与最终提交。第三方可显式声明准确贡献替代和包互斥，由用户确认影响后原子生效。仓库外 Stored ZIP／FNV 替代插件完成开发、安装、执行、更新回退及卸载闭环，并修复压缩成员尾部隐藏字节和失败重入释放会话的问题。730 项 workspace 回归、296 项 GPUI／SDK 补充检查、38 个 UI markers、29 项签名包内 helper 检查、release／ad-hoc 签名、schema 7 隔离启动与独立重启均通过；其中 7 项 helper 检查使用未经重建的 API 0.1 旧包。旧 build 24 ZIP 已退役；本轮 debug 清理移除约 12.93 GiB 过期文件，最终按最新成功图复核后 `target` 约 16.90 GiB，所有目录保留。当前能力与系统权限边界见[插件平台验收](evidence/plugin-platform.md)。本轮未合并或推送远端。
+更新日期：2026-12-07。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 28**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build28.zip`。14 项工具栏支持排序、显隐、恢复默认和持久化；官方插件可一键全部开启／关闭，空安装状态也能一次审阅后安装并启用全部 12 款。用户安装默认启用，代码权限仍需准确审阅。主题双分类小卡片、独立材质插件与四类统一管理行一并交付。
+
+工作区 776 项通过、0 失败；最后预览布局修改后补跑默认 GPUI 库 260 项通过。17 个真实 Window 场景共 85 个 markers、包内签名 helper 29 项、Clippy／fmt、arm64 release、签名与 ZIP 检查通过。新包完成隔离 profile 两次独立启动，并已替换用户默认 profile 的调试版；schema 7、数据库完整性、设置／插件／工作台保持。旧 build 27 ZIP 已退役，过期编译文件回收约 6.21 GiB。具体范围见[本轮证据](aegis/work/2026-12-07-toolbar-layout/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。外部 AX／系统合成／真实 picker 仍待权限，Windows 继续暂缓；本轮不合并其他分支。
 
 正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 的历史事实及下文各轮数字继续按当时的候选和时间范围解释，不能据此推断当前插件分支已归并，或 Windows 原生桌面已验收。
 
@@ -18,6 +20,9 @@ Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core �
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 28 | `plugins`，以本轮验收记录定位 | 工具栏排序显隐、官方首次使用批量装启、安装默认启用、多窗口设置广播与窄视口预览修复 |
+| build 27 | 本地 `plugins`，以本轮验收记录定位 | 四类插件统一横向条目，官方禁卸载，本地卸载和权限审阅／撤权保留 |
+| build 26 | 本地 `plugins`，以本轮验收记录定位 | 中国色传统／撞色各 12 款，独立材质 JSON 插件与完整 Scheme 保存恢复 |
 | build 25 | 本地 `plugins`，以本轮验收记录定位 | 真正 ZIP 编码插件、API 0.2 受限流、准确贡献替代、显式互斥与仓库外开发回验 |
 | build 24 | `237e33b` | 第七款图像信息插件、Excel BOM CSV、表头与随附版本入口修复 |
 | build 23 | 本地 `plugins`，以本轮验收记录定位 | 六款独立代码插件、中国色主题、目录分发与 IPC／实际应用问题回修 |

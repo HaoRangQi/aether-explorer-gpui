@@ -1,0 +1,9 @@
+{
+  "checkedAt": "2026-12-07T14:00:21.142709+08:00",
+  "removedArchive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build27.zip",
+  "removedBytes": 50241251,
+  "retainedBuild": 28,
+  "retainedArchive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build28.zip",
+  "retainedApp": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "policy": "Remove previous ZIP only after build28 package validation, signed-helper tests and actual-profile startup passed."
+}

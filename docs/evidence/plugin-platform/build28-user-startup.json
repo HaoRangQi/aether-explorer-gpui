@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-12-07T13:58:09.655387+08:00",
+  "passed": true,
+  "build": 28,
+  "pid": 19570,
+  "previousDebugPid": 38362,
+  "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "log": "/tmp/aether-build28-default-profile-startup.log",
+  "startupMarkers": [
+    "runtime initialized",
+    "application callback entered",
+    "first frame rendered",
+    "native window created"
+  ],
+  "schema": 7,
+  "databaseIntegrity": "ok",
+  "settingsCodeAndWorkbenchUnchanged": true,
+  "launchMethod": "LaunchServices background open; existing default profile preserved",
+  "scope": "Actual user profile started into packaged build. No optional plugins installed or enabled without a user click. External AX permission remains separate."
+}

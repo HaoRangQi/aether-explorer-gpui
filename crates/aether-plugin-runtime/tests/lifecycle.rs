@@ -177,6 +177,140 @@ fn reviewed_change_rejects_a_stale_confirmation_without_disabling_the_plugin() {
 }
 
 #[test]
+fn official_bulk_disable_revokes_a_running_call_through_the_existing_owner() {
+    let fixture = Fixture::new();
+    fixture
+        .service
+        .change(|registry| {
+            registry.installed[0].source = PluginSource::Official;
+            Ok(())
+        })
+        .unwrap();
+    let service = fixture.service.clone();
+    let context = OperationContext {
+        progress: Some(Arc::new(move |_| {
+            let plan = service.review_official_plugins(false).unwrap();
+            service.apply_official_plugins(&plan).unwrap();
+        })),
+        ..Default::default()
+    };
+    let result = fixture.service.run(fixture.invocation(), &context);
+    assert_eq!(result.unwrap_err().kind, AppErrorKind::Cancelled);
+    let code = fixture.service.store.load_code_plugins().unwrap();
+    assert!(!code.installed[0].enabled && code.installed[0].granted.is_empty());
+    assert!(fixture.service.component(&fixture.hash).is_file());
+}
+
+#[test]
+fn official_bulk_install_is_reviewed_and_activation_failure_keeps_both_stores_unchanged() {
+    let fixture = Fixture::new();
+    let store = &fixture.service.store;
+    let before = store.load_code_plugins().unwrap();
+    let settings = store.load_settings().unwrap();
+    let mut manifest = before.installed[0].manifest.clone();
+    manifest.id = "official.bulk-first-run".into();
+    let catalog = aether_core::plugins::OfficialPluginCatalog::default();
+    let bytes = vec![pack(&manifest)];
+    let prepared = fixture
+        .service
+        .review_official_installations(&catalog, &bytes)
+        .unwrap();
+    assert_eq!(store.load_code_plugins().unwrap(), before);
+    assert_eq!(store.load_settings().unwrap().values, settings.values);
+    assert!(
+        !fixture
+            .service
+            .component(&PluginBundle::parse(&bytes[0]).unwrap().sha256)
+            .exists()
+    );
+    std::fs::write(fixture.path("fail-startup"), b"").unwrap();
+    assert!(
+        fixture
+            .service
+            .apply_official_installations(&prepared)
+            .is_err()
+    );
+    assert_eq!(store.load_code_plugins().unwrap(), before);
+    assert_eq!(store.load_settings().unwrap().values, settings.values);
+    std::fs::remove_file(fixture.path("fail-startup")).unwrap();
+    let (saved, _) = fixture
+        .service
+        .apply_official_installations(&prepared)
+        .unwrap();
+    assert_eq!(saved.installed.len(), 2);
+    assert_eq!(saved.installed[0], before.installed[0]);
+    assert!(saved.installed[1].enabled);
+    assert_eq!(saved.installed[1].granted, manifest.capabilities);
+    assert!(
+        fixture
+            .service
+            .apply_official_installations(&prepared)
+            .is_err()
+    );
+}
+
+#[test]
+fn official_bulk_install_rejects_stale_settings_and_preserves_local_package_provenance() {
+    let fixture = Fixture::new();
+    let store = &fixture.service.store;
+    let before = store.load_code_plugins().unwrap();
+    let catalog = aether_core::plugins::OfficialPluginCatalog::default();
+    assert!(
+        fixture
+            .service
+            .review_official_installations(&catalog, &[pack(&before.installed[0].manifest)])
+            .is_err()
+    );
+    let mut manifest = before.installed[0].manifest.clone();
+    manifest.id = "official.bulk-stale".into();
+    let bytes = pack(&manifest);
+    let hash = PluginBundle::parse(&bytes).unwrap().sha256;
+    let prepared = fixture
+        .service
+        .review_official_installations(&catalog, &[bytes])
+        .unwrap();
+    let settings = store.load_settings().unwrap();
+    let settings = store.save_settings(&settings, settings.revision).unwrap();
+    assert_eq!(
+        fixture
+            .service
+            .apply_official_installations(&prepared)
+            .unwrap_err()
+            .kind,
+        AppErrorKind::Conflict
+    );
+    assert_eq!(store.load_code_plugins().unwrap(), before);
+    assert_eq!(store.load_settings().unwrap().revision, settings.revision);
+    assert!(!fixture.service.component(&hash).exists());
+}
+
+#[test]
+fn reviewed_install_enables_only_after_confirming_exact_permissions_and_conflicts() {
+    let fixture = Fixture::new();
+    let before = fixture.service.store.load_code_plugins().unwrap();
+    let mut manifest = before.installed[0].manifest.clone();
+    manifest.id = "local.installed-enabled".into();
+    manifest.manifest_version = 2;
+    manifest.conflicts = vec![PLUGIN_ID.into()];
+    let prepared = fixture
+        .service
+        .review_install_enabled(&pack(&manifest), PluginSource::Local)
+        .unwrap();
+    assert_eq!(fixture.service.store.load_code_plugins().unwrap(), before);
+    assert_eq!(prepared.plan().disable_plugins(), &[PLUGIN_ID]);
+    let registry = fixture.service.install_reviewed(&prepared).unwrap();
+    let installed = registry
+        .installed
+        .iter()
+        .find(|p| p.manifest.id == manifest.id)
+        .unwrap();
+    assert!(installed.enabled);
+    assert_eq!(installed.granted, manifest.capabilities);
+    assert!(!registry.installed[0].enabled);
+    assert!(fixture.service.install_reviewed(&prepared).is_err());
+}
+
+#[test]
 fn reviewed_install_does_not_replace_a_package_after_the_review_becomes_stale() {
     let fixture = Fixture::new();
     let mut manifest = fixture.service.store.load_code_plugins().unwrap().installed[0]

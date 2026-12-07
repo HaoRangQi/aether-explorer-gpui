@@ -278,6 +278,17 @@ impl GlassUi {
 }
 
 impl Explorer {
+    pub(crate) fn refresh_glass_material(&mut self) {
+        self.assets.native_revision = None;
+        if !self.wallpaper_glass_mode() {
+            self.assets.glass.deactivate();
+            let ui = &mut self.assets.glass_ui;
+            ui.revision += 1;
+            ui.submitted = None;
+            ui.inputs = None;
+        }
+    }
+
     pub(crate) fn wallpaper_glass_mode(&self) -> bool {
         self.glass_decision().requested == super::GlassBackend::WallpaperLens
     }
@@ -456,6 +467,9 @@ impl Explorer {
             }
             let _ = handle.update(cx, |_, window, cx| {
                 let _ = this.update(cx, |this, cx| {
+                    if !this.wallpaper_glass_mode() {
+                        this.refresh_glass_material();
+                    }
                     let next = this.assets.glass.complete(completion, window);
                     if let Some(next) = next {
                         this.spawn_glass_work(next, window, cx);

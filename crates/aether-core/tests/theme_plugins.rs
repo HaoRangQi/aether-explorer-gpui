@@ -40,10 +40,32 @@ fn effective_seed(settings: &Settings) -> String {
 }
 
 #[test]
-fn official_data_has_32_unique_palettes_and_preserves_the_existing_eight() {
+fn official_data_has_twelve_traditional_and_twelve_contrast_palettes() {
     let package = ThemePackage::parse(OFFICIAL).unwrap();
     assert_eq!(package.id, "official.chinese-colors");
-    assert_eq!(package.contributes.palettes.len(), 32);
+    assert_eq!(package.contributes.palettes.len(), 24);
+    let document: Value = serde_json::from_slice(OFFICIAL).unwrap();
+    for category in ["traditional", "contrast"] {
+        assert_eq!(
+            document["contributes"]["palettes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|palette| palette["category"] == category)
+                .count(),
+            12
+        );
+    }
+    for palette in document["contributes"]["palettes"].as_array().unwrap() {
+        if palette["category"] == "contrast" {
+            assert_ne!(palette["seed"], palette["surfaceSeed"]);
+            assert!(
+                palette["surfaceSeed"]
+                    .as_str()
+                    .is_some_and(|seed| seed.len() == 7)
+            );
+        }
+    }
     let first = package.contributes.palettes[..8]
         .iter()
         .map(|palette| {
@@ -66,6 +88,41 @@ fn official_data_has_32_unique_palettes_and_preserves_the_existing_eight() {
             ("ouhe", "藕荷", "#A7535A"),
             ("qiuxiang", "秋香", "#D9B611"),
         ]
+    );
+}
+
+#[test]
+fn optional_theme_category_and_surface_seed_are_typed_and_validated() {
+    let mut value: Value = serde_json::from_slice(OFFICIAL).unwrap();
+    let palette = &mut value["contributes"]["palettes"][0];
+    palette["category"] = json!("contrast");
+    palette["surfaceSeed"] = json!("#425066");
+    assert!(ThemePackage::parse(&serde_json::to_vec(&value).unwrap()).is_ok());
+    for (key, invalid) in [
+        ("category", json!("rainbow")),
+        ("surfaceSeed", json!("red")),
+        ("surfaceSeed", json!("#12345678")),
+        ("surfaceSeed", json!("#C04851")),
+    ] {
+        let mut bad = value.clone();
+        bad["contributes"]["palettes"][0][key] = invalid;
+        assert!(
+            ThemePackage::parse(&serde_json::to_vec(&bad).unwrap()).is_err(),
+            "{key}"
+        );
+    }
+    value["contributes"]["palettes"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("surfaceSeed");
+    assert!(ThemePackage::parse(&serde_json::to_vec(&value).unwrap()).is_err());
+    for palette in value["contributes"]["palettes"].as_array_mut().unwrap() {
+        palette.as_object_mut().unwrap().remove("category");
+        palette.as_object_mut().unwrap().remove("surfaceSeed");
+    }
+    assert!(
+        ThemePackage::parse(&serde_json::to_vec(&value).unwrap()).is_ok(),
+        "legacy seed-only JSON must remain valid"
     );
 }
 
@@ -159,7 +216,10 @@ fn enabling_disabling_and_uninstalling_preserve_the_base_accent() {
     settings.set("accentColor", json!("#123456")).unwrap();
     let mut registry = ThemeRegistry::from_settings(&settings);
     registry.install(package(), true).unwrap();
-    assert!(!registry.packages[0].enabled);
+    assert!(registry.packages[0].enabled);
+    registry
+        .set_enabled("official.chinese-colors", false)
+        .unwrap();
     assert!(
         registry
             .select("official.chinese-colors", "yanzhi")
@@ -411,11 +471,9 @@ fn missing_disabled_or_removed_palette_uses_snapshot_without_installing_or_enabl
                 package.contributes.palettes.remove(0);
             }
             registry.install(package, false).unwrap();
-            if mode == 2 {
-                registry
-                    .set_enabled("official.chinese-colors", true)
-                    .unwrap();
-            }
+            registry
+                .set_enabled("official.chinese-colors", mode == 2)
+                .unwrap();
         }
         let packages = registry.packages.clone();
         saved_registry(&mut current, &registry);

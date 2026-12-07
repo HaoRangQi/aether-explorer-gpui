@@ -51,6 +51,25 @@ impl PluginService {
         registry: CodePluginRegistry,
         revision: u64,
     ) -> Result<CodePluginRegistry> {
+        let result = self
+            .stage_and_check(bytes)
+            .and_then(|()| self.store.save_code_plugins(&registry, revision));
+        let saved = match result {
+            Ok(saved) => saved,
+            Err(error) => {
+                if let Ok(registry) = self.store.load_code_plugins() {
+                    self.collect_unused(&registry);
+                }
+                return Err(error);
+            }
+        };
+        self.stop_disabled(&saved);
+        self.collect_unused(&saved);
+        Ok(saved)
+    }
+
+    /// 调用方持有更新锁；包全部预检成功后才能提交 Registry。
+    pub(crate) fn stage_and_check(&self, bytes: &[u8]) -> Result<()> {
         let bundle = PluginBundle::parse(bytes)
             .map_err(|error| AppError::new(AppErrorKind::InvalidPath, error.to_string()))?;
         std::fs::create_dir_all(&self.root)
@@ -70,40 +89,26 @@ impl PluginService {
             }
             result?;
         }
-        let result = (|| {
-            self.verify(&bundle.sha256, &bundle.manifest)?;
-            let mut process = crate::PluginProcess::spawn_api(
-                &self.helper,
-                &destination.join("plugin.wasm"),
-                &bundle.manifest.id,
-                &uuid::Uuid::new_v4().to_string(),
-                1,
-                Duration::from_secs(30),
-                &bundle.manifest.api_version,
+        self.verify(&bundle.sha256, &bundle.manifest)?;
+        let mut process = crate::PluginProcess::spawn_api(
+            &self.helper,
+            &destination.join("plugin.wasm"),
+            &bundle.manifest.id,
+            &uuid::Uuid::new_v4().to_string(),
+            1,
+            Duration::from_secs(30),
+            &bundle.manifest.api_version,
+        )
+        .map_err(|error| {
+            AppError::new(
+                AppErrorKind::InvalidPath,
+                format!("Plugin activation check failed: {error}"),
             )
-            .map_err(|error| {
-                AppError::new(
-                    AppErrorKind::InvalidPath,
-                    format!("Plugin activation check failed: {error}"),
-                )
-            })?;
-            process
-                .shutdown(Duration::from_secs(2))
-                .map_err(|error| AppError::internal(error.to_string()))?;
-            self.store.save_code_plugins(&registry, revision)
-        })();
-        let saved = match result {
-            Ok(saved) => saved,
-            Err(error) => {
-                if let Ok(registry) = self.store.load_code_plugins() {
-                    self.collect_unused(&registry);
-                }
-                return Err(error);
-            }
-        };
-        self.stop_disabled(&saved);
-        self.collect_unused(&saved);
-        Ok(saved)
+        })?;
+        process
+            .shutdown(Duration::from_secs(2))
+            .map_err(|error| AppError::internal(error.to_string()))?;
+        Ok(())
     }
 
     pub fn change(

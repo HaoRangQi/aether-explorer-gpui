@@ -126,16 +126,14 @@ pub(super) async fn run(
                 .installed
                 .iter()
                 .any(|p| p.manifest.id == id
-                    && !p.enabled
-                    && p.granted.is_empty()))?,
-            "install must not grant permission"
+                    && p.enabled
+                    && p.granted == p.manifest.capabilities))?,
+            "confirmed installation must enable with the reviewed permissions"
         );
         click(handle, "dismiss-notice", cx)?;
-        press(handle, format!("code-enable:{id}"), cx)?;
-        idle(handle, entity, cx).await?;
     }
     polish::capture(handle, "plugin-management", cx)?;
-    completed.push("two-real-wasm-packages-install-disabled-explicit-grant-enable");
+    completed.push("two-real-wasm-packages-install-and-enable-in-one-reviewed-step");
     let external = std::env::var_os("AETHER_EXTERNAL_PLUGIN_PACKAGE")
         .context("set AETHER_EXTERNAL_PLUGIN_PACKAGE to the clean-room package")?;
     press(handle, "plugin-category:mine", cx)?;
@@ -145,8 +143,6 @@ pub(super) async fn run(
     })
     .await?;
     click(handle, "dismiss-notice", cx)?;
-    press(handle, "code-enable:cleanroom.data-preview", cx)?;
-    idle(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
     entity.update(cx, |this, cx| {
         this.set_setting("shortcutOverrides", json!({"refresh":["cmd-alt-p"]}), cx)
@@ -463,8 +459,6 @@ pub(super) async fn run(
     )?;
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "dismiss-notice", cx)?;
-    press(handle, "plugin-enable:aether.sidebar-customizer", cx)?;
-    settings_controls::saved(handle, entity, cx).await?;
     press(handle, "plugin-group:devices", cx)?;
     press(handle, "plugin-group-up", cx)?;
     settings_controls::saved(handle, entity, cx).await?;

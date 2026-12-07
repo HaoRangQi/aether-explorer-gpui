@@ -2,8 +2,11 @@ use super::*;
 use crate::state::{location_title, projection, projection::Row};
 
 impl Explorer {
-    pub(super) fn render_palette_preview(&self, index: usize, seed: u32) -> AnyElement {
-        let tokens = theme::preview_tokens(seed, self.dark, &self.settings);
+    pub(crate) fn render_palette_preview(
+        &self,
+        id: &str,
+        tokens: theme::WorkbenchTokens,
+    ) -> AnyElement {
         div()
             .w_full()
             .min_w_0()
@@ -38,7 +41,7 @@ impl Explorer {
                                     .bg(tokens.icon)
                                     .map(|mark| {
                                         crate::ui_test::probe(
-                                            ("palette-preview-accent", index),
+                                            format!("theme-preview-accent:{id}"),
                                             mark,
                                         )
                                     }),
@@ -79,12 +82,12 @@ impl Explorer {
                             .child(icon("check").size(px(14.)).color(tokens.selected_fg))
                             .child(self.t("选中", "Selected"))
                             .map(|row| {
-                                crate::ui_test::probe(("palette-preview-selected", index), row)
+                                crate::ui_test::probe(format!("theme-preview-selected:{id}"), row)
                             }),
                     )
-                    .map(|panel| crate::ui_test::probe(("palette-preview-panel", index), panel)),
+                    .map(|panel| crate::ui_test::probe(format!("theme-preview-panel:{id}"), panel)),
             )
-            .map(|preview| crate::ui_test::probe(("palette-preview-app", index), preview))
+            .map(|preview| crate::ui_test::probe(format!("theme-preview-app:{id}"), preview))
     }
 
     pub(super) fn render_theme_preview(&self) -> AnyElement {
@@ -99,12 +102,6 @@ impl Explorer {
                     .iter()
                     .find(|(_, seed)| *seed == self.seed)
                     .map(|(name, _)| tr(name))
-                    .or_else(|| {
-                        theme::PALETTES
-                            .iter()
-                            .find(|(_, seed)| *seed == self.seed)
-                            .map(|(name, _)| tr(name))
-                    })
             })
             .unwrap_or_else(|| self.t("自定义", "Custom"));
         let location = tr(&location_title(&pane.location));

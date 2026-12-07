@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "四类插件统一紧凑行，官方只能启停、本地可卸载，打包并重启新版",
+  "goal": "四类插件统一紧凑行，官方只能启停、本地可卸载，打包并重启新版",
+  "successEvidence": ["四类真实 Window 管理行和官方无卸载、本地可卸载", "10 个 GUI 场景 50 markers 全部通过", "默认库 260、Clippy/fmt 通过", "build27 签名包及原 profile 两次独立启动"],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": ["不改公共卸载 API、存储 schema 或权限 owner", "不恢复 Windows 或外部 provider 会话"],
+  "scope": "GPUI管理行与直接相关fixtures，不改变公共卸载API/存储/权限owner",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": []
+}

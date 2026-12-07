@@ -125,7 +125,12 @@ fn cancelling_a_slow_ftp_banner_closes_the_socket_and_joins_worker() {
             .set_read_timeout(Some(Duration::from_secs(2)))
             .unwrap();
         let mut byte = [0];
-        assert_eq!(stream.read(&mut byte).unwrap(), 0);
+        // 取消可能在横幅读完前关闭连接，EOF 和 reset 都证明套接字已释放。
+        match stream.read(&mut byte) {
+            Ok(0) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::ConnectionReset => {}
+            result => panic!("socket did not close after cancellation: {result:?}"),
+        }
     });
     let mut connection = RemoteConnection::new("fixture", RemoteProtocol::Ftp, "127.0.0.1");
     connection.port = port;

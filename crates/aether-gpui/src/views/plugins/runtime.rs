@@ -85,7 +85,7 @@ pub(crate) fn bundled_directory() -> Option<PathBuf> {
     None
 }
 
-fn available_packages() -> Result<Vec<BundledPackage>, String> {
+pub(super) fn available_packages() -> Result<Vec<BundledPackage>, String> {
     let Some(directory) = bundled_directory() else {
         return Ok(Vec::new());
     };
@@ -163,7 +163,7 @@ impl Explorer {
                     .take((aether_plugin_protocol::package::MAX_PACKAGE_BYTES + 1) as u64)
                     .read_to_end(&mut bytes)?;
                 service
-                    .review_install(&bytes, source)
+                    .review_install_enabled(&bytes, source)
                     .map(|prepared| {
                         super::reviewed::ReviewedPluginChange::Install(std::sync::Arc::new(
                             prepared,
@@ -176,7 +176,7 @@ impl Explorer {
                 match result {
                     Ok(review) => this.show_plugin_review(
                         review,
-                        this.t("安装此版本", "Install this version"),
+                        this.t("安装并启用", "Install & enable"),
                         cx,
                     ),
                     Err(error) => {
@@ -410,179 +410,154 @@ impl Explorer {
             let remove = grant.clone();
             let granted = !package.granted.is_empty();
             let capabilities = package.manifest.capabilities.clone();
+            let actions = div()
+                .flex()
+                .items_center()
+                .flex_wrap()
+                .max_w(px(240.))
+                .gap_2()
+                .when(!package.enabled, |actions| {
+                    actions.child(
+                        MaterialButton::new(format!("code-enable:{grant}"))
+                            .variant(ButtonVariant::Tonal)
+                            .disabled(self.plugin_workbench.busy || package.enabled)
+                            .child(self.t("启用", "Enable"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let id = grant.clone();
+                                let capabilities = capabilities.clone();
+                                let disable = super::reviewed::enable_conflicts(
+                                    &this.plugin_workbench.registry,
+                                    &id,
+                                );
+                                let label = if disable.is_empty() {
+                                    this.t("授权并启用", "Grant & enable")
+                                } else {
+                                    this.t(
+                                        "停用列明的互斥插件并启用",
+                                        "Disable listed conflicts & enable",
+                                    )
+                                };
+                                this.review_code_plugins(
+                                    vec![
+                                        PluginChange::Grant {
+                                            plugin_id: id.clone(),
+                                            granted: capabilities,
+                                        },
+                                        PluginChange::SetEnabled {
+                                            plugin_id: id,
+                                            enabled: true,
+                                        },
+                                    ],
+                                    disable,
+                                    label,
+                                    cx,
+                                );
+                            }))
+                            .map(|v| {
+                                crate::ui_test::probe(
+                                    format!("code-enable:{}", package.manifest.id),
+                                    v,
+                                )
+                            }),
+                    )
+                })
+                .when(package.enabled || granted, |actions| {
+                    actions.child(
+                        MaterialButton::new(format!("code-disable:{disable}"))
+                            .variant(ButtonVariant::Text)
+                            .disabled(self.plugin_workbench.busy || (!package.enabled && !granted))
+                            .child(self.t("禁用", "Disable"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let id = disable.clone();
+                                this.review_code_plugins(
+                                    vec![
+                                        PluginChange::SetEnabled {
+                                            plugin_id: id.clone(),
+                                            enabled: false,
+                                        },
+                                        PluginChange::Grant {
+                                            plugin_id: id,
+                                            granted: vec![],
+                                        },
+                                    ],
+                                    vec![],
+                                    this.t("停用并撤回权限", "Disable & revoke"),
+                                    cx,
+                                );
+                            }))
+                            .map(|v| {
+                                crate::ui_test::probe(
+                                    format!("code-disable:{}", package.manifest.id),
+                                    v,
+                                )
+                            }),
+                    )
+                })
+                .when(package.previous.is_some(), |d| {
+                    d.child(
+                        MaterialButton::new(format!("code-rollback:{rollback}"))
+                            .variant(ButtonVariant::Text)
+                            .child(self.t("回退", "Rollback"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let id = rollback.clone();
+                                this.review_code_plugins(
+                                    vec![PluginChange::Rollback { plugin_id: id }],
+                                    vec![],
+                                    this.t("恢复上一版本", "Restore previous version"),
+                                    cx,
+                                );
+                            }))
+                            .map(|view| {
+                                crate::ui_test::probe(
+                                    format!("code-rollback:{}", package.manifest.id),
+                                    view,
+                                )
+                            }),
+                    )
+                })
+                .when(package.source != PluginSource::Official, |actions| {
+                    actions.child(
+                        MaterialButton::new(format!("code-uninstall:{remove}"))
+                            .variant(ButtonVariant::Text)
+                            .disabled(self.plugin_workbench.busy)
+                            .child(self.t("卸载", "Uninstall"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let id = remove.clone();
+                                this.review_code_plugins(
+                                    vec![PluginChange::Uninstall { plugin_id: id }],
+                                    vec![],
+                                    this.t("卸载此插件", "Uninstall this plugin"),
+                                    cx,
+                                );
+                            }))
+                            .map(|v| {
+                                crate::ui_test::probe(
+                                    format!("code-uninstall:{}", package.manifest.id),
+                                    v,
+                                )
+                            }),
+                    )
+                });
             content = content.child(
                 div()
+                    .min_w_0()
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .p_3()
-                    .rounded(px(12.))
-                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-                    .child(div().font_weight(FontWeight::MEDIUM).child(format!(
-                        "{} · {}",
-                        package.manifest.name, package.manifest.version
-                    )))
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .child(package.manifest.description.clone()),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(12.))
-                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .child(format!(
-                                "{} · API {} · {}",
-                                package.manifest.id,
-                                package.manifest.api_version,
-                                if package.enabled {
-                                    self.t("已启用", "Enabled")
-                                } else if granted || package.manifest.capabilities.is_empty() {
-                                    self.t("已停用", "Disabled")
-                                } else {
-                                    self.t("等待授权", "Permission required")
-                                }
-                            )),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .gap_2()
-                            .child(
-                                MaterialButton::new(format!("code-enable:{grant}"))
-                                    .variant(ButtonVariant::Tonal)
-                                    .disabled(self.plugin_workbench.busy || package.enabled)
-                                    .child(
-                                        if capabilities.contains(&Capability::ArchiveInputRead) {
-                                            self.t(
-                                                "授权归档输入/输出并启用",
-                                                "Grant archive input/output & enable",
-                                            )
-                                        } else if capabilities.is_empty() {
-                                            self.t("启用", "Enable")
-                                        } else {
-                                            self.t(
-                                                "允许读取所选文件并启用",
-                                                "Grant selected-file read & enable",
-                                            )
-                                        },
-                                    )
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let id = grant.clone();
-                                        let capabilities = capabilities.clone();
-                                        let disable = super::reviewed::enable_conflicts(
-                                            &this.plugin_workbench.registry,
-                                            &id,
-                                        );
-                                        let label = if disable.is_empty() {
-                                            this.t("授权并启用", "Grant & enable")
-                                        } else {
-                                            this.t(
-                                                "停用列明的互斥插件并启用",
-                                                "Disable listed conflicts & enable",
-                                            )
-                                        };
-                                        this.review_code_plugins(
-                                            vec![
-                                                PluginChange::Grant {
-                                                    plugin_id: id.clone(),
-                                                    granted: capabilities,
-                                                },
-                                                PluginChange::SetEnabled {
-                                                    plugin_id: id,
-                                                    enabled: true,
-                                                },
-                                            ],
-                                            disable,
-                                            label,
-                                            cx,
-                                        );
-                                    }))
-                                    .map(|v| {
-                                        crate::ui_test::probe(
-                                            format!("code-enable:{}", package.manifest.id),
-                                            v,
-                                        )
-                                    }),
-                            )
-                            .child(
-                                MaterialButton::new(format!("code-disable:{disable}"))
-                                    .variant(ButtonVariant::Text)
-                                    .disabled(
-                                        self.plugin_workbench.busy
-                                            || (!package.enabled && !granted),
-                                    )
-                                    .child(self.t("停用并撤回权限", "Disable & revoke"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let id = disable.clone();
-                                        this.review_code_plugins(
-                                            vec![
-                                                PluginChange::SetEnabled {
-                                                    plugin_id: id.clone(),
-                                                    enabled: false,
-                                                },
-                                                PluginChange::Grant {
-                                                    plugin_id: id,
-                                                    granted: vec![],
-                                                },
-                                            ],
-                                            vec![],
-                                            this.t("停用并撤回权限", "Disable & revoke"),
-                                            cx,
-                                        );
-                                    }))
-                                    .map(|v| {
-                                        crate::ui_test::probe(
-                                            format!("code-disable:{}", package.manifest.id),
-                                            v,
-                                        )
-                                    }),
-                            )
-                            .when(package.previous.is_some(), |d| {
-                                d.child(
-                                    MaterialButton::new(format!("code-rollback:{rollback}"))
-                                        .variant(ButtonVariant::Text)
-                                        .child(self.t("恢复上一版本", "Restore previous version"))
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            let id = rollback.clone();
-                                            this.review_code_plugins(
-                                                vec![PluginChange::Rollback { plugin_id: id }],
-                                                vec![],
-                                                this.t("恢复上一版本", "Restore previous version"),
-                                                cx,
-                                            );
-                                        }))
-                                        .map(|view| {
-                                            crate::ui_test::probe(
-                                                format!("code-rollback:{}", package.manifest.id),
-                                                view,
-                                            )
-                                        }),
-                                )
-                            })
-                            .child(
-                                MaterialButton::new(format!("code-uninstall:{remove}"))
-                                    .variant(ButtonVariant::Text)
-                                    .disabled(self.plugin_workbench.busy)
-                                    .child(self.t("卸载", "Uninstall"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let id = remove.clone();
-                                        this.review_code_plugins(
-                                            vec![PluginChange::Uninstall { plugin_id: id }],
-                                            vec![],
-                                            this.t("卸载此插件", "Uninstall this plugin"),
-                                            cx,
-                                        );
-                                    }))
-                                    .map(|v| {
-                                        crate::ui_test::probe(
-                                            format!("code-uninstall:{}", package.manifest.id),
-                                            v,
-                                        )
-                                    }),
-                            ),
-                    )
+                    .child(row::plugin_row(
+                        &package.manifest.id,
+                        "extension",
+                        format!("{} · {}", package.manifest.name, package.manifest.version),
+                        package.manifest.description.clone(),
+                        Some(if package.enabled {
+                            self.t("已启用", "Enabled")
+                        } else if granted || package.manifest.capabilities.is_empty() {
+                            self.t("已禁用", "Disabled")
+                        } else {
+                            self.t("启用前需授权", "Permission required before enabling")
+                        }),
+                        actions,
+                    ))
                     .child(self.render_plugin_relations(package, cx)),
             );
         }
@@ -597,19 +572,18 @@ impl Explorer {
                     .offers_bundled_install(&package.manifest)
                 {
                     content = content.child(
-                        div().min_w_0().p_3().rounded(px(12.)).bg(color(ColorRole::SURFACE_CONTAINER_LOW)).flex().items_center().gap_3()
-                        .child(div().min_w_0().flex_1().flex().flex_col().gap_1()
-                            .child(div().text_size(px(15.)).child(format!("{} · {}", package.manifest.name, package.manifest.version)))
-                            .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(package.manifest.description.clone()))
-                            .child(div().text_size(px(13.)).child(if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {
+                        row::plugin_row(id, "extension",
+                            format!("{} · {}", package.manifest.name, package.manifest.version),
+                            package.manifest.description.clone(),
+                            Some(if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {
                                 self.t("读取归档输入并写入受控暂存输出 · 启用前需授权", "Read archive input and write controlled staging output · Permission required before enabling")
                             } else if package.manifest.capabilities.is_empty() {
                                 self.t("无需文件内容读取权限", "No file-content access required")
-                            } else { self.t("读取所选文件 · 启用前需授权", "Selected file access · Permission required before enabling") })))
-                        .child(MaterialButton::new(format!("code-install:{id}"))
+                            } else { self.t("读取所选文件 · 启用前需授权", "Selected file access · Permission required before enabling") }),
+                         MaterialButton::new(format!("code-install:{id}"))
                             .variant(ButtonVariant::Tonal)
                             .disabled(self.plugin_workbench.busy)
-                            .child(self.t("安装随附版本", "Install bundled version"))
+                            .child(self.t("安装", "Install"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.install_code_plugin_path(
                                     path.clone(),

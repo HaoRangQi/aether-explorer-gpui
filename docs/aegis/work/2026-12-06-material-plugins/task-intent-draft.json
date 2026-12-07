@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "重启查看效果，将原生玻璃和壁纸折射分别作为插件提供，同时完成主题双分类小卡片",
+  "goal": "重启查看效果，将原生玻璃和壁纸折射分别作为插件提供，同时完成主题双分类小卡片",
+  "successEvidence": [
+    "Core包边界、同源冲突、Settings CAS和独立重启回归通过",
+    "真实GPUI窗口覆盖安装前后、启停卸载与第三方同源冲突",
+    "主题两类各12款、实际撞色和保存快照通过，浅深窄窗截图实看",
+    "macOS build26默认签名包、ZIP、原profile重启和当前图清理完成"
+  ],
+  "stopCondition": "本机成功证据满足后交付；外部AX和OS合成若被权限拒绝保留单独待办，Windows仍暂缓",
+  "nonGoals": [
+    "不开放任意原生代码、捕屏或系统权限；不创建Windows VM"
+  ],
+  "scope": "macOS材质包Core合同、Settings CAS、实际GPUI效果与插件管理、主题续作整合、build26包与当前产物清理",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": [
+    "材质停用后真实渲染与后台资源必须同步撤销；不隐式启用、更新或替代同源provider"
+  ]
+}

@@ -1,21 +1,45 @@
 # 插件平台首版与真实开发闭环
 
-<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-06" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；本轮构建与签名命令">
+<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-07" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build28-checks.json；本轮构建与签名命令">
 
-本地 `plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 25、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款独立代码插件和中国色 32 色主题。Windows 全部构建、打包和验收按用户最新决定暂缓。本轮没有推送、合并或改写用户真实 profile。
+`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 28、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款独立代码插件、中国色传统／撞色各 12 款和两款材质 JSON。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版，原设置、代码插件与工作台记录不变。
 
-可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build25.zip`，50,199,475 字节、429 entries，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内主程序、helper、八款代码包、catalog、中国色 JSON 和 Info.plist 的逐字节比对通过，详见[build 25 包清单](plugin-platform/build25-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`；本轮交付提交用 `git log -1 -- docs/evidence/plugin-platform.md` 定位。
+可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build28.zip`，50,313,607 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内普通文件的逐字节比对通过，详见[build 28 包清单](plugin-platform/build28-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`；build 26 至 28 的连续增量由本轮交付一起提交，具体提交可从 `plugins` 的 Git 历史定位。
 
 ## 可以实际使用的版本
 
-- 设置 → 插件：官方／本地包安装、明确读取授权、启停／撤权、卸载、版本回退与诊断。官方包没有额外权限。
+- 设置 → 功能与快捷键 → 工具栏：14 项入口独立排序与显隐，支持恢复默认、重启与工作台方案；隐藏不改变快捷键、功能或权限。
+- 设置 → 插件：四类包统一横向条目，安装后默认启用；官方页“全部开启”在空安装状态也能一次审阅并装启全部 12 款，“全部关闭”停用并撤回代码权限。本地包另可卸载。功能包保持准确授权、版本回退与诊断。
 - 插件工作台：运行独立 SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息 guest；任务进入原 TransferManager，表格支持虚拟滚动、筛选、排序、列宽、横向滚动、键盘选择和复制；本窗口的旧结果可以回选。
-- 中国色主题：官方安装／本地 JSON 安装、明确启用、32 色选择、浅深应用、停用／卸载恢复基础色；细节覆盖保留，手动基础色解除主题。工作台保存引用和 seed，缺包诊断后使用快照，不隐式安装或启用。
+- 中国色主题：官方安装／本地 JSON 安装、明确启用、传统色／传统色撞色各 12 款小卡片、浅深应用，禁用或卸载本地包恢复基础色；细节覆盖保留，手动基础色解除主题。小卡片集中在外观页，未安装时没有更多配色入口。保存的撞色保留背景种子，可恢复完整 Scheme。
+- 表面材质：原生玻璃和壁纸折射分别安装／启停，同源提供方冲突明确拒绝。禁用撤销实际效果和资源，安装记录与外观参数保留；第三方 JSON 可沿相同入口安装和卸载。
 - 数据预览：在文件信息页或文件动作中按扩展名消费已保存的提供方；提供方不可用时回到内置文件信息，系统 Quick Look 继续使用原入口。
 - 工作台方案：保存外观、文件区域、命令顺序／快捷键、侧栏包与实际布局快照、预览偏好；可导入／导出、切换和恢复内置默认。方案不携带权限或可执行包。
 - 独立开发：只用公共 SDK 与 WIT 编写 Component，经 CLI `validate → pack → inspect` 后本地安装。入口与限制见[插件指南](../plugins/README.md)和[API 0.1](../plugins/code-plugins.md)。
 - ZIP 压缩：第八款官方插件使用 API 0.2 归档流，真正编码 ZIP／Deflate／ZIP64。安装、授权、启用后明确“用于 ZIP 压缩”；手工和 AI 审阅冻结实际提供方，文件任务与历史显示来源。缺失或变更提供方要求重新选择／审阅，没有 native fallback。
 - 准确替代和互斥：清单 v2 声明 `replaces`／`conflicts`；用户审阅准确贡献、权限、失效关系和需停用的包后确认。取消零写入，陈旧确认拒绝；更新／回退不继承旧绑定。见[开发与使用指南](../plugins/archive-and-overrides.md)。
+
+## build 28 的工具栏、批量启停与交付
+
+`Settings.toolbarLayout` 保存顺序与显隐，复用现有 CAS、导入导出、工作台与多窗口投影。真实双窗口旅程发现普通手动保存缺少广播，已在原保存成功入口补齐；接收端仍遵守 revision 和编辑中 pending 规则。预览的文件名固定在信息面板顶部，大字号／矮窗口下图片和详情继续可达。
+
+官方“全部开启”从可信目录准备缺失包，统一审阅安装、准确授权和启用，预检全部成功后双 CAS 原子提交；取消、陈旧状态或冲突零写入。第三方状态不变，主题色、玻璃总开关与 ZIP 提供方仍由用户选择。安装即启用和批量合同见[架构决定](../aegis/adr/implemented/feature/2026-12-07-plugin-activation.md)。
+
+[检查汇总](plugin-platform/build28-checks.json)：工作区 **776 passed／0 failed／25 ignored**；最后预览调整后默认 GPUI 库 **260 passed**。21 项组件夹具已在签名 helper 中运行，另有旧 API 兼容 7 项及重复平台 1 项，共[29 项包内检查](plugin-platform/build28-bundled-tests.json)。其余 4 项环境／性能检查继续排除。最终 Clippy、fmt、默认 release 和签名通过。
+
+[17 个真实 Window 场景共 85 个 markers](plugin-platform/build28-ui.json)覆盖工具栏、首次批量装启、取消／启停、独立重启、四类安装、压缩与多窗口。实际查看了[首次使用入口](plugin-platform/build28-first-run.png)、[统一审阅](plugin-platform/build28-bulk-review.png)、[工具栏设置](plugin-platform/build28-toolbar-settings.png)及[大字号窄视口预览](plugin-platform/build28-preview.png)。截图来自应用自有 render。
+
+[隔离 profile 双启动](plugin-platform/build28-package-startup.json)保持 schema 7、revision 24 与完整设置；[用户默认 profile 启动](plugin-platform/build28-user-startup.json)确认调试版已退出，新包首帧和原生窗口完成，设置／插件／工作台记录未改变。包由 LaunchServices 启动，进程不依赖执行会话。
+
+清理使用最新成功构建图和占用复核，只移除 3,503 个过期普通文件，`target` 从 23,638,924 KiB 降至 17,127,236 KiB，回收约 **6.21 GiB**；6,287 个当前文件及 7,478 个目录保留，见[清理记录](plugin-platform/artifact-cleanup-build28.json)。新包启动后退役[旧 build 27 ZIP](plugin-platform/build28-dist-cleanup.json)。外部 AX 仍为[permission_denied](plugin-platform/build28-native-state.json)，系统合成与真实 picker 留待权限恢复；Windows 继续暂停。
+
+## build 27 的统一管理行与重启（历史）
+
+真实 Window 先在旧 UI 观察到官方侧栏卸载入口的 RED，再用一个仅排版的 `row.rs` 迁移四类 renderer。仍由各自 Registry 决定生命周期，官方身份取自宿主来源，不按 ID 前缀推断；公共卸载 API、权限审阅、停用撤权、冲突审阅、回退、Settings CAS 和 schema 保持。插件管理页的重复整库色卡退役，外观页继续完整选择配色。
+
+默认 GPUI 库 **260 passed／0 failed**，`ui-profiler` lib Clippy `-D warnings`、fmt 和差异空白检查通过。10 个实际 Window 场景共 **50 markers** 覆盖四类官方包无卸载、本地包真实卸载、宽窄浅深布局、侧栏／主题／材质和独立 reload、八官方功能的禁用撤权，以及仓库外压缩替代插件的安装、冲突、更新、回退、卸载和另进程执行。输入仍是实际 GPUI Window 事件，picker 使用测试夹具；见[本轮检查汇总](plugin-platform/build27-checks.json)和[界面场景](plugin-platform/build27-ui.json)。
+
+新版沿原隔离 preview profile 两次独立启动，schema 7、数据库完整性、revision 8 与完整设置不变，原生窗口／首帧日志和空闲无 helper 通过。见[启动记录](plugin-platform/build27-package-startup.json)。内部实际渲染截图已检查[浅色统一条目](plugin-platform/build27-plugin-rows-light.png)与[深色窄窗](plugin-platform/build27-plugin-rows-dark.png)；未把这类截图计为外部系统合成验收。更详细的范围、退役和残余依赖见[任务证据](../aegis/work/2026-12-06-plugin-management-rows/90-evidence.md)。下文 build 25 数量继续按当时范围解释，不冒充本轮重新运行的检查。
 
 ## build 25 的独立开发、实际使用与验收
 

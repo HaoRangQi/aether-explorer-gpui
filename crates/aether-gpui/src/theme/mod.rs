@@ -10,7 +10,9 @@ use gpui_kit_material::{
 };
 use std::cell::{Cell, RefCell};
 pub(crate) mod glass;
+mod plugin;
 pub(crate) mod transparency;
+pub use plugin::{preview_theme_tokens, scheme_for_settings, surface_seed};
 pub use transparency::{color_hex, parse_rgba};
 pub const DEFAULT_SEED: u32 = 0x78D7C1;
 pub const SEEDS: &[(&str, u32)] = &[
@@ -53,11 +55,13 @@ pub struct WorkbenchTokens {
     pub search: Rgba,
     pub app: Rgba,
 }
+type PreviewScheme = (u32, Option<u32>, bool, Scheme);
+
 thread_local! {
     static TOKENS:RefCell<Option<WorkbenchTokens>>=const{RefCell::new(None)};
     static THEME_GENERATION:Cell<u64>=const{Cell::new(0)};
     static TEXT_SCALE:Cell<f32>=const{Cell::new(1.)};
-    static PREVIEW_SCHEMES:RefCell<Vec<(u32, bool, Scheme)>>=const{RefCell::new(Vec::new())};
+    static PREVIEW_SCHEMES:RefCell<Vec<PreviewScheme>>=const{RefCell::new(Vec::new())};
 }
 pub fn tokens() -> WorkbenchTokens {
     TOKENS.with(|v| v.borrow().unwrap_or_else(|| resolve(&Settings::default())))
@@ -77,16 +81,6 @@ pub fn font_weight(base: FontWeight) -> FontWeight {
 fn text_scale(settings: &Settings) -> f32 {
     settings.number("fontSize").clamp(12., 20.) as f32 / 14.
 }
-pub const PALETTES: &[(&str, u32)] = &[
-    ("Default", 0x007aff),
-    ("Aurora", 0x5eead4),
-    ("Sunset", 0xfb923c),
-    ("Lavender", 0xa78bfa),
-    ("Forest", 0x4ade80),
-    ("Ocean", 0x38bdf8),
-    ("Midnight", 0x6366f1),
-    ("Ruby", 0xfb7185),
-];
 pub fn parse_hex(value: &str) -> Option<u32> {
     if value.len() != 7 || !value.starts_with('#') {
         return None;
@@ -106,19 +100,7 @@ pub fn resolve(settings: &Settings) -> WorkbenchTokens {
 
 /// 候选色板与工作台使用同一解析器，显式颜色覆盖继续优先。
 pub fn preview_tokens(seed: u32, dark: bool, settings: &Settings) -> WorkbenchTokens {
-    // 有界缓存同时服务内置和插件色板，避免每帧重新计算 HCT。
-    let scheme = PREVIEW_SCHEMES.with(|schemes| {
-        let mut schemes = schemes.borrow_mut();
-        if let Some((_, _, scheme)) = schemes.iter().find(|(s, d, _)| *s == seed && *d == dark) {
-            return *scheme;
-        }
-        let scheme = palette(seed, dark);
-        if schemes.len() == 128 {
-            schemes.remove(0);
-        }
-        schemes.push((seed, dark, scheme));
-        scheme
-    });
+    let scheme = plugin::cached_scheme(seed, parse_hex(settings.string("surfaceSeed")), dark);
     let scheme = with_overrides(scheme, settings);
     resolve_with(settings, |role| theme::rgba(scheme.get(role)))
 }
@@ -237,7 +219,7 @@ pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Setti
     gpui_kit_material::tokens::typography::set_font_family(font);
     gpui_kit_material::tokens::typography::set_font_weight(settings.number("fontWeight") as f32);
     TEXT_SCALE.with(|scale| scale.set(text_scale(settings)));
-    let scheme = with_overrides(palette(seed, dark), settings);
+    let scheme = scheme_for_settings(seed, dark, settings);
     let generation = THEME_GENERATION.with(|value| {
         let next = value.get().wrapping_add(1);
         value.set(next);
@@ -325,6 +307,68 @@ fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, dark: bool) -> MenuColors 
 #[cfg(test)]
 mod tests {
     #[test]
+    fn contrast_plugin_uses_real_surface_and_accent_roles_in_both_modes() {
+        use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
+        let package = ThemePackage::parse(include_bytes!(
+            "../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        let candidate = package
+            .contributes
+            .palettes
+            .iter()
+            .find(|p| p.id == "yanzhi-dailan")
+            .unwrap();
+        let mut registry = ThemeRegistry::default();
+        registry.install(package.clone(), true).unwrap();
+        registry.set_enabled(&package.id, true).unwrap();
+        registry.select(&package.id, &candidate.id).unwrap();
+        let mut settings = Settings::default();
+        settings
+            .set("themePlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        for dark in [false, true] {
+            let scheme = scheme_for_settings(seed(&settings), dark, &settings);
+            let accent = palette(0xC04851, dark);
+            let surface = palette(0x425066, dark);
+            if dark {
+                let actual = Hct::from_argb(scheme.get(ColorRole::SURFACE).to_argb());
+                let expected = Hct::from_argb(0xff425066);
+                assert!((actual.hue() - expected.hue()).abs() < 8.);
+                assert!(actual.chroma() >= 8.);
+            } else {
+                assert_eq!(
+                    scheme.get(ColorRole::SURFACE),
+                    surface.get(ColorRole::SURFACE)
+                );
+            }
+            assert_eq!(
+                scheme.get(ColorRole::SECONDARY_CONTAINER),
+                accent.get(ColorRole::SECONDARY_CONTAINER)
+            );
+            let preview = preview_theme_tokens(candidate, dark, &settings);
+            assert_eq!(
+                preview,
+                resolve_with(&settings, |role| theme::rgba(scheme.get(role)))
+            );
+            assert_ne!(preview.app, preview_tokens(0xC04851, dark, &settings).app);
+        }
+        settings.set("colorPanelBg", "#123456".into()).unwrap();
+        assert_eq!(
+            preview_theme_tokens(candidate, false, &settings).panel,
+            gpui_kit::rgb(0x123456)
+        );
+        registry.set_enabled(&package.id, false).unwrap();
+        settings
+            .set("themePlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        assert_eq!(
+            scheme_for_settings(seed(&settings), false, &settings).get(ColorRole::SURFACE),
+            palette(DEFAULT_SEED, false).get(ColorRole::SURFACE)
+        );
+    }
+
+    #[test]
     fn plugin_theme_seed_preserves_base_and_every_official_palette_is_readable() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
@@ -343,7 +387,7 @@ mod tests {
             assert_eq!(seed(&settings), parse_hex(&p.seed).unwrap());
             assert_eq!(settings.string("accentColor"), "#78D7C1");
             for dark in [false, true] {
-                let scheme = palette(seed(&settings), dark);
+                let scheme = scheme_for_settings(seed(&settings), dark, &settings);
                 for (text, background) in [
                     (ColorRole::ON_SURFACE, ColorRole::SURFACE),
                     (
@@ -439,7 +483,7 @@ mod tests {
             b: c.b,
             a: c.a,
         };
-        for (_, seed) in SEEDS.iter().chain(PALETTES) {
+        for (_, seed) in SEEDS {
             for dark in [false, true] {
                 let scheme = palette(*seed, dark);
                 let role = |role| theme::rgba(scheme.get(role));
@@ -513,7 +557,7 @@ mod tests {
     }
     #[test]
     fn selection_tracks_the_chosen_theme_hue() {
-        for (_, seed) in SEEDS.iter().chain(PALETTES) {
+        for (_, seed) in SEEDS {
             for dark in [false, true] {
                 let scheme = palette(*seed, dark);
                 let primary = Hct::from_argb(scheme.get(ColorRole::PRIMARY).to_argb()).hue();
@@ -530,7 +574,7 @@ mod tests {
 
     #[test]
     fn built_in_palettes_keep_text_readable_in_both_modes() {
-        for (_, seed) in SEEDS.iter().chain(PALETTES) {
+        for (_, seed) in SEEDS {
             for dark in [false, true] {
                 let scheme = palette(*seed, dark);
                 assert_ne!(
@@ -660,7 +704,7 @@ mod tests {
 
     #[test]
     fn dark_reading_surfaces_keep_the_charcoal_baseline() {
-        for (_, seed) in SEEDS.iter().chain(PALETTES) {
+        for (_, seed) in SEEDS {
             let scheme = palette(*seed, true);
             assert_eq!(scheme.get(ColorRole::SURFACE), Color::hex(0x292927));
             assert_eq!(
