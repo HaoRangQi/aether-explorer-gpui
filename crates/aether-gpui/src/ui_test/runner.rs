@@ -31,6 +31,7 @@ mod grid_media;
 mod grouped_grid;
 mod history_delete;
 mod home;
+mod inspiration_palettes;
 mod liquid_glass_port;
 mod list_columns;
 mod localization;
@@ -132,6 +133,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("plugin-recovery") => plugin_recovery::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-themes") => plugin_themes::run(handle,&entity,&mut completed,cx).await,
             Ok("plugin-themes-reload") => plugin_themes::reload(handle,&entity,&mut completed,cx).await,
+            Ok("inspiration-palettes") => inspiration_palettes::run(handle,&entity,&mut completed,cx).await,
+            Ok("inspiration-palettes-reload") => inspiration_palettes::reload(handle,&entity,&mut completed,cx).await,
             Ok("plugin-materials") => material_plugins::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-materials-reload") => material_plugins::reload(handle,&entity,&mut completed,cx).await,
             Ok("sidebar-plugins") => sidebar_plugins::run(handle, &entity, &root, &mut completed, cx).await,

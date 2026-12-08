@@ -1,0 +1,37 @@
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.76s
+     Running tests/toolbar_layout.rs (target/debug/deps/toolbar_layout-ecd811fcbc14cdcc)
+
+running 6 tests
+test legacy_hidden_more_is_always_visible_without_rewriting_the_saved_layout ... FAILED
+test partial_order_appends_remaining_items_and_hiding_preserves_position ... FAILED
+test default_and_legacy_layout_keep_all_original_items ... ok
+test invalid_toolbar_layout_is_rejected_atomically ... ok
+test workbench_captures_toolbar_and_old_profile_restores_default ... ok
+test toolbar_layout_uses_existing_store_and_public_import ... ok
+
+failures:
+
+---- legacy_hidden_more_is_always_visible_without_rewriting_the_saved_layout stdout ----
+
+thread 'legacy_hidden_more_is_always_visible_without_rewriting_the_saved_layout' (146741861) panicked at crates/aether-core/tests/toolbar_layout.rs:131:5:
+assertion `left == right` failed
+  left: Refresh
+ right: More
+
+---- partial_order_appends_remaining_items_and_hiding_preserves_position stdout ----
+
+thread 'partial_order_appends_remaining_items_and_hiding_preserves_position' (146741862) panicked at crates/aether-core/tests/toolbar_layout.rs:121:5:
+assertion `left == right` failed
+  left: []
+ right: [More]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    legacy_hidden_more_is_always_visible_without_rewriting_the_saved_layout
+    partial_order_appends_remaining_items_and_hiding_preserves_position
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p aether-core --test toolbar_layout`

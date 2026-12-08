@@ -536,7 +536,9 @@ iCloud 云盘	iCloud Drive
 {name}：向后移动	Move {name} later
 … 预览已截断	… Preview truncated
 ↑ ↓ 选择 · Enter 前往 · Esc 关闭	↑ ↓ Select · Enter Go · Esc Close
-上下移动调整顺序，关闭开关隐藏入口。功能和快捷键仍可使用，修改会自动保存。	Move entries up or down and switch them off to hide. Features and shortcuts remain available; changes save automatically.
+上下移动调整顺序。关闭开关后，工具会收纳到“更多文件操作”中；“更多文件操作”始终显示，不能关闭。功能和快捷键仍可使用，修改会自动保存。	Move entries up or down. Switching an entry off moves it into More file operations. More file operations is always shown and cannot be switched off. Features and shortcuts remain available; changes save automatically.
+始终显示	Always shown
+工具栏收纳	From the toolbar
 不能删除根目录；选择文件夹时，请勿同时选择其中的子项。	Roots cannot be deleted. Select a folder without also selecting its descendants.
 不能用文件替换自身，请选择同时保留或跳过。	A file cannot replace itself. Choose Keep both or Skip.
 不限时间	Any time
@@ -1090,6 +1092,8 @@ iCloud 云盘	iCloud Drive
 主题配色	Theme colors
 传统色	Traditional colors
 传统色撞色	Traditional contrast colors
+灵感配色	Inspiration palettes
+来自已安装的主题插件	From installed theme plugins
 配色配置	Saved palettes
 表面材质	Surface material
 文件视图与布局	File views & layout

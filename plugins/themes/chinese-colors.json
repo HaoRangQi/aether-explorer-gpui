@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "official.chinese-colors",
   "name": "中国色",
-  "version": "0.3.0",
-  "description": "传统色与传统色撞色，各 12 款工作台配色。",
+  "version": "0.4.1",
+  "description": "传统色与传统色撞色各 12 款，新增 6 组五色灵感配色。",
   "contributes": {
     "palettes": [
       { "id": "yanzhi", "name": "胭脂", "seed": "#C04851", "category": "traditional" },
@@ -29,7 +29,295 @@
       { "id": "qiuxiang-zitang", "name": "秋香 · 紫棠", "seed": "#6F7A35", "surfaceSeed": "#6C3B8C", "category": "contrast" },
       { "id": "dailan-tenghuang", "name": "黛蓝 · 藤黄", "seed": "#284877", "surfaceSeed": "#F0A020", "category": "contrast" },
       { "id": "zhusha-jiqing", "name": "朱砂 · 霁青", "seed": "#B64010", "surfaceSeed": "#63BBD0", "category": "contrast" },
-      { "id": "yanzhi-yuebai", "name": "胭脂 · 月白", "seed": "#C04851", "surfaceSeed": "#D6ECF0", "category": "contrast" }
+      { "id": "yanzhi-yuebai", "name": "胭脂 · 月白", "seed": "#C04851", "surfaceSeed": "#D6ECF0", "category": "contrast" },
+      {
+        "id": "sea-moonstone",
+        "name": "海盐月石",
+        "seed": "#5399A0",
+        "surfaceSeed": "#98C3C7",
+        "category": "inspiration",
+        "colors": {
+          "swatches": [
+            "#E0D7C7",
+            "#BE9F89",
+            "#98C3C7",
+            "#5399A0",
+            "#1B2A31"
+          ],
+          "light": {
+            "colorAppBg": "#98C3C7",
+            "colorPanelBg": "#E0D7C7",
+            "colorTextPrimary": "#1B2A31",
+            "colorTextSecondary": "#344F53",
+            "colorIcon": "#245B63",
+            "colorSelectedBg": "#98C3C7",
+            "colorSelectedFg": "#1B2A31",
+            "colorHoverBg": "#B1CFCE",
+            "colorHoverFg": "#1B2A31",
+            "colorBorder": "#7FA6A8",
+            "colorDivider": "#7FA6A8",
+            "colorActiveIconBg": "#98C3C7",
+            "colorTagSelected": "#BE9F89",
+            "colorSearchBg": "#B1CFCE"
+          },
+          "dark": {
+            "colorAppBg": "#1B2A31",
+            "colorPanelBg": "#22363D",
+            "colorTextPrimary": "#E0D7C7",
+            "colorTextSecondary": "#BECECA",
+            "colorIcon": "#98C3C7",
+            "colorSelectedBg": "#98C3C7",
+            "colorSelectedFg": "#1B2A31",
+            "colorHoverBg": "#2B4148",
+            "colorHoverFg": "#E0D7C7",
+            "colorBorder": "#47666B",
+            "colorDivider": "#47666B",
+            "colorActiveIconBg": "#30474D",
+            "colorTagSelected": "#BE9F89",
+            "colorSearchBg": "#2B4148"
+          }
+        }
+      },
+      {
+        "id": "silver-maize",
+        "name": "银灰麦金",
+        "seed": "#CD9409",
+        "surfaceSeed": "#D6D2D0",
+        "category": "inspiration",
+        "colors": {
+          "swatches": [
+            "#D6D2D0",
+            "#AFA59B",
+            "#70715F",
+            "#E4C04E",
+            "#CD9409"
+          ],
+          "light": {
+            "colorAppBg": "#D6D2D0",
+            "colorPanelBg": "#E7E3DD",
+            "colorTextPrimary": "#34362C",
+            "colorTextSecondary": "#4E5042",
+            "colorIcon": "#555747",
+            "colorSelectedBg": "#E4C04E",
+            "colorSelectedFg": "#34362C",
+            "colorHoverBg": "#DCD6C7",
+            "colorHoverFg": "#34362C",
+            "colorBorder": "#AFA59B",
+            "colorDivider": "#AFA59B",
+            "colorActiveIconBg": "#E4C04E",
+            "colorTagSelected": "#CD9409",
+            "colorSearchBg": "#DCD6C7"
+          },
+          "dark": {
+            "colorAppBg": "#2C2C28",
+            "colorPanelBg": "#34352F",
+            "colorTextPrimary": "#D6D2D0",
+            "colorTextSecondary": "#C4BDB2",
+            "colorIcon": "#E4C04E",
+            "colorSelectedBg": "#E4C04E",
+            "colorSelectedFg": "#2C2C28",
+            "colorHoverBg": "#424239",
+            "colorHoverFg": "#D6D2D0",
+            "colorBorder": "#70715F",
+            "colorDivider": "#70715F",
+            "colorActiveIconBg": "#494839",
+            "colorTagSelected": "#AFA59B",
+            "colorSearchBg": "#424239"
+          }
+        }
+      },
+      {
+        "id": "violet-forest-gold",
+        "name": "藏紫森金",
+        "seed": "#F8C662",
+        "surfaceSeed": "#41644A",
+        "category": "inspiration",
+        "colors": {
+          "swatches": [
+            "#F8C662",
+            "#595082",
+            "#2C263F",
+            "#41644A",
+            "#213722"
+          ],
+          "light": {
+            "colorAppBg": "#B4C3AE",
+            "colorPanelBg": "#E1E6D6",
+            "colorTextPrimary": "#2C263F",
+            "colorTextSecondary": "#384B36",
+            "colorIcon": "#595082",
+            "colorSelectedBg": "#595082",
+            "colorSelectedFg": "#F8C662",
+            "colorHoverBg": "#C9D5BF",
+            "colorHoverFg": "#2C263F",
+            "colorBorder": "#8C9D83",
+            "colorDivider": "#8C9D83",
+            "colorActiveIconBg": "#F8C662",
+            "colorTagSelected": "#595082",
+            "colorSearchBg": "#C9D5BF"
+          },
+          "dark": {
+            "colorAppBg": "#213722",
+            "colorPanelBg": "#1B2C1D",
+            "colorTextPrimary": "#E5DFC9",
+            "colorTextSecondary": "#B8C4AF",
+            "colorIcon": "#F8C662",
+            "colorSelectedBg": "#595082",
+            "colorSelectedFg": "#F8C662",
+            "colorHoverBg": "#2D4532",
+            "colorHoverFg": "#E5DFC9",
+            "colorBorder": "#41644A",
+            "colorDivider": "#41644A",
+            "colorActiveIconBg": "#595082",
+            "colorTagSelected": "#F8C662",
+            "colorSearchBg": "#2D4532"
+          }
+        }
+      },
+      {
+        "id": "olive-rose",
+        "name": "橄榄玫瑰",
+        "seed": "#896059",
+        "surfaceSeed": "#9EA98D",
+        "category": "inspiration",
+        "colors": {
+          "swatches": [
+            "#414C39",
+            "#9EA98D",
+            "#EEE8DA",
+            "#C7A19B",
+            "#896059"
+          ],
+          "light": {
+            "colorAppBg": "#9EA98D",
+            "colorPanelBg": "#EEE8DA",
+            "colorTextPrimary": "#2E3829",
+            "colorTextSecondary": "#2E3829",
+            "colorIcon": "#414C39",
+            "colorSelectedBg": "#C7A19B",
+            "colorSelectedFg": "#2E3829",
+            "colorHoverBg": "#E1DCCB",
+            "colorHoverFg": "#2E3829",
+            "colorBorder": "#AFAF95",
+            "colorDivider": "#AFAF95",
+            "colorActiveIconBg": "#C7A19B",
+            "colorTagSelected": "#896059",
+            "colorSearchBg": "#E1DCCB"
+          },
+          "dark": {
+            "colorAppBg": "#414C39",
+            "colorPanelBg": "#343F2D",
+            "colorTextPrimary": "#EEE8DA",
+            "colorTextSecondary": "#C4CCB4",
+            "colorIcon": "#C7A19B",
+            "colorSelectedBg": "#C7A19B",
+            "colorSelectedFg": "#2E3829",
+            "colorHoverBg": "#4B5941",
+            "colorHoverFg": "#EEE8DA",
+            "colorBorder": "#6B765B",
+            "colorDivider": "#6B765B",
+            "colorActiveIconBg": "#5B4540",
+            "colorTagSelected": "#C7A19B",
+            "colorSearchBg": "#4B5941"
+          }
+        }
+      },
+      {
+        "id": "lavender-dusk",
+        "name": "暮紫兰影",
+        "seed": "#AC78CB",
+        "surfaceSeed": "#654B7B",
+        "category": "inspiration",
+        "colors": {
+          "swatches": [
+            "#1C172A",
+            "#654B7B",
+            "#AC78CB",
+            "#BF7AB6",
+            "#AAB1AD"
+          ],
+          "light": {
+            "colorAppBg": "#C3A3D2",
+            "colorPanelBg": "#EEE1F0",
+            "colorTextPrimary": "#1C172A",
+            "colorTextSecondary": "#493956",
+            "colorIcon": "#654B7B",
+            "colorSelectedBg": "#BF7AB6",
+            "colorSelectedFg": "#1C172A",
+            "colorHoverBg": "#DBC7E3",
+            "colorHoverFg": "#1C172A",
+            "colorBorder": "#A88AB7",
+            "colorDivider": "#A88AB7",
+            "colorActiveIconBg": "#D9B4DC",
+            "colorTagSelected": "#654B7B",
+            "colorSearchBg": "#DBC7E3"
+          },
+          "dark": {
+            "colorAppBg": "#1C172A",
+            "colorPanelBg": "#2C2339",
+            "colorTextPrimary": "#DADBD5",
+            "colorTextSecondary": "#AAB1AD",
+            "colorIcon": "#AC78CB",
+            "colorSelectedBg": "#AC78CB",
+            "colorSelectedFg": "#1C172A",
+            "colorHoverBg": "#3B2E49",
+            "colorHoverFg": "#DADBD5",
+            "colorBorder": "#654B7B",
+            "colorDivider": "#654B7B",
+            "colorActiveIconBg": "#3E2C4D",
+            "colorTagSelected": "#AAB1AD",
+            "colorSearchBg": "#3B2E49"
+          }
+        }
+      },
+      {
+        "id": "moss-iris",
+        "name": "苔绿鸢尾",
+        "seed": "#7F89E9",
+        "surfaceSeed": "#658851",
+        "category": "inspiration",
+        "colors": {
+          "swatches": [
+            "#658851",
+            "#1A2E12",
+            "#D2D5DE",
+            "#A87CC7",
+            "#7F89E9"
+          ],
+          "light": {
+            "colorAppBg": "#94AD84",
+            "colorPanelBg": "#D2D5DE",
+            "colorTextPrimary": "#1A2E12",
+            "colorTextSecondary": "#2B3B24",
+            "colorIcon": "#1A2E12",
+            "colorSelectedBg": "#7F89E9",
+            "colorSelectedFg": "#1A2E12",
+            "colorHoverBg": "#BDCAB9",
+            "colorHoverFg": "#1A2E12",
+            "colorBorder": "#819577",
+            "colorDivider": "#819577",
+            "colorActiveIconBg": "#A87CC7",
+            "colorTagSelected": "#7F89E9",
+            "colorSearchBg": "#BDCAB9"
+          },
+          "dark": {
+            "colorAppBg": "#1A2E12",
+            "colorPanelBg": "#22311D",
+            "colorTextPrimary": "#D2D5DE",
+            "colorTextSecondary": "#B2C2A8",
+            "colorIcon": "#7F89E9",
+            "colorSelectedBg": "#7F89E9",
+            "colorSelectedFg": "#1A2E12",
+            "colorHoverBg": "#32452A",
+            "colorHoverFg": "#D2D5DE",
+            "colorBorder": "#4B6640",
+            "colorDivider": "#4B6640",
+            "colorActiveIconBg": "#31472A",
+            "colorTagSelected": "#7F89E9",
+            "colorSearchBg": "#32452A"
+          }
+        }
+      }
     ]
   }
 }

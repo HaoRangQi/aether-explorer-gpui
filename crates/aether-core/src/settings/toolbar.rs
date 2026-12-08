@@ -106,7 +106,14 @@ impl ToolbarLayout {
     pub fn visible(&self) -> Vec<ToolbarItem> {
         self.ordered()
             .into_iter()
-            .filter(|item| !self.hidden.contains(item))
+            .filter(|item| *item == ToolbarItem::More || !self.hidden.contains(item))
+            .collect()
+    }
+
+    pub fn overflow(&self) -> Vec<ToolbarItem> {
+        self.ordered()
+            .into_iter()
+            .filter(|item| *item != ToolbarItem::More && self.hidden.contains(item))
             .collect()
     }
 }

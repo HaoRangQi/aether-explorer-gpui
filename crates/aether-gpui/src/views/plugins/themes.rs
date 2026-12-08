@@ -224,6 +224,12 @@ impl Explorer {
                 "传统色撞色",
                 "Traditional contrast colors",
             ),
+            (
+                ThemeCategory::Inspiration,
+                "inspiration",
+                "灵感配色",
+                "Inspiration palettes",
+            ),
         ] {
             let palettes = package
                 .contributes
@@ -298,6 +304,21 @@ impl Explorer {
             .justify_center()
             .gap_2()
             .child(self.render_palette_preview(&format!("{id}:{palette_id}"), tokens))
+            .when_some(palette.colors.as_ref(), |card, colors| {
+                card.child(
+                    div()
+                        .flex()
+                        .gap_1()
+                        .children(colors.swatches.iter().enumerate().map(|(index, value)| {
+                            crate::ui_test::probe(
+                                format!("theme-swatch:{id}:{palette_id}:{index}"),
+                                div().flex_1().h(px(8.)).rounded(px(3.)).bg(gpui_kit::rgb(
+                                    crate::theme::parse_hex(value).expect("validated theme swatch"),
+                                )),
+                            )
+                        })),
+                )
+            })
             .child(
                 div()
                     .flex()

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-inspiration-palettes",
+  "taskIntentRef": "docs/aegis/work/2026-12-08-inspiration-palettes/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/plugins/theme-plugins.md"
+  ],
+  "scopeStatus": "第一张图6款已按原图底色修正并交付build36；工具栏收纳合并交付。原任务范围保持。",
+  "compatStatus": "旧24款、30源色样、Settings owner和快照合同保持；0.4.1显式更新不替用户切色；ToolbarLayout原JSON保持。",
+  "retirementStatus": "build35配色视觉结论撤回，历史功能证据保留；旧两类算法按用户冻结。More可隐藏与关闭即失去入口的有效行为已退役。",
+  "newRiskSignals": [
+    "六组实际颜色分配已直接查看；外部系统权限和Windows仍由原独立待办承接，未计入本轮通过。"
+  ],
+  "decision": "continue"
+}

@@ -318,7 +318,12 @@ async fn menu_toggle_tag(
     row(handle, entity, "destination", Modifiers::default(), 1, cx)?;
     native_menus::interact(handle, Some(action), cx, |cx| {
         handle.update(cx, |_, window, cx| {
-            entity.update(cx, |this, cx| this.native_context_menu(window, cx))
+            entity.update(cx, |this, cx| {
+                // 直接调用原生入口时补齐文件右键处理器负责设置的目标。
+                this.pointer.context_target =
+                    crate::views::file_actions::FileActionTarget::Selection;
+                this.native_context_menu(window, cx)
+            })
         })?;
         Ok(())
     })
@@ -491,7 +496,11 @@ pub(super) async fn run(
         })
         .detach();
         handle.update(cx, |_, window, cx| {
-            entity.update(cx, |this, cx| this.native_context_menu(window, cx))
+            entity.update(cx, |this, cx| {
+                this.pointer.context_target =
+                    crate::views::file_actions::FileActionTarget::Selection;
+                this.native_context_menu(window, cx)
+            })
         })?;
         Ok(())
     })

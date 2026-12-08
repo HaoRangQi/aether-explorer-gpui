@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 28391,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-theme-coherence-layout-k4d9a0gz/profile/interaction-1796704965302",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "english-light-900x600-palettes-fit-and-gradient-changes-real-background-pixels",
+    "english-dark-900x600-palettes-fit-and-gradient-changes-real-background-pixels"
+  ],
+  "error": null
+}

@@ -74,7 +74,7 @@ impl Explorer {
             IconButton::new(
                 "more-actions",
                 icon("more_horiz"),
-                self.t("文件操作", "File operations"),
+                self.t("更多文件操作", "More file operations"),
             )
             .button_size(ButtonSize::ExtraSmall)
             .map(|element| crate::ui_test::probe("more-actions", element)),

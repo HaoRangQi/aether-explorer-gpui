@@ -1,0 +1,2027 @@
+{
+  "root": "eq",
+  "gpui_focus": "ac",
+  "active_descendant_focus": null,
+  "frame": {
+    "rendered_at": "2026-12-08T11:31:57.877+08:00",
+    "frame_number": 1372,
+    "window_title": "Aether Explorer",
+    "node_count": 147,
+    "tab_stop_count": 101,
+    "viewport_size": {
+      "width": 900.0,
+      "height": 650.0
+    },
+    "scale_factor": 2.0
+  },
+  "nodes": {
+    "a": {
+      "accesskit_id": "11503048517072587359",
+      "element_id": "NamedInteger(\"close-tab\", 1)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "关闭标签"
+      }
+    },
+    "b": {
+      "accesskit_id": "7847300584192273117",
+      "children": [
+        "a"
+      ],
+      "element_id": "NamedInteger(\"tab\", 1)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "crates/aether-gpui/src/views/tabs/strip.rs:103:24",
+      "aria": {
+        "role": "Tab",
+        "on_action": [
+          "Click"
+        ],
+        "label": "interaction-1796700656203",
+        "selected": false
+      }
+    },
+    "c": {
+      "accesskit_id": "9399683301204093999",
+      "element_id": "NamedInteger(\"close-tab\", 3)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "关闭标签"
+      }
+    },
+    "d": {
+      "accesskit_id": "13716358749001127604",
+      "children": [
+        "c"
+      ],
+      "element_id": "NamedInteger(\"tab\", 3)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "crates/aether-gpui/src/views/tabs/strip.rs:103:24",
+      "aria": {
+        "role": "Tab",
+        "on_action": [
+          "Click"
+        ],
+        "label": "interaction-1796700656203",
+        "selected": false
+      }
+    },
+    "e": {
+      "accesskit_id": "9171069924350793871",
+      "element_id": "Name(\"new-tab\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "新建标签（双击新建窗口）"
+      }
+    },
+    "f": {
+      "accesskit_id": "13888950697448611057",
+      "children": [
+        "b",
+        "d",
+        "e"
+      ],
+      "element_id": "Name(\"tabs-strip-region\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "crates/aether-gpui/src/views/tabs/strip.rs:284:17",
+      "aria": {
+        "role": "TabList",
+        "label": "文件标签页"
+      }
+    },
+    "g": {
+      "accesskit_id": "10917341193042088648",
+      "element_id": "Name(\"tab-window-menu\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "标签与窗口"
+      }
+    },
+    "h": {
+      "accesskit_id": "12663744330813852579",
+      "element_id": "Name(\"toggle-sidebar\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "收起侧边栏"
+      }
+    },
+    "i": {
+      "accesskit_id": "1289482655889196020",
+      "element_id": "Name(\"settings-back-to-files\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "j": {
+      "accesskit_id": "9273435680773638082",
+      "element_id": "Name(\"input-state\")",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/input/base/state.rs:5476:23",
+      "synthetic": true,
+      "aria": {
+        "role": "TextRun",
+        "value": ""
+      }
+    },
+    "k": {
+      "accesskit_id": "1469247320379092692",
+      "children": [
+        "j"
+      ],
+      "element_id": "Name(\"input-state\")",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/input/base/state.rs:5476:23",
+      "aria": {
+        "role": "TextInput",
+        "on_action": [
+          "Focus",
+          "SetValue"
+        ],
+        "label": "搜索设置",
+        "value": "",
+        "placeholder": "搜索设置"
+      }
+    },
+    "l": {
+      "accesskit_id": "2888893114435866517",
+      "element_id": "NamedInteger(\"settings-section\", 0)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "外观"
+      }
+    },
+    "m": {
+      "accesskit_id": "15046794233762178432",
+      "element_id": "NamedInteger(\"settings-section\", 1)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "文件行为"
+      }
+    },
+    "n": {
+      "accesskit_id": "8757951279311829868",
+      "element_id": "NamedInteger(\"settings-section\", 2)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "功能与快捷键"
+      }
+    },
+    "o": {
+      "accesskit_id": "2469108324861481304",
+      "element_id": "NamedInteger(\"settings-section\", 3)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "扩展动作"
+      }
+    },
+    "p": {
+      "accesskit_id": "7918381700028841714",
+      "element_id": "NamedInteger(\"settings-section\", 8)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "插件"
+      }
+    },
+    "q": {
+      "accesskit_id": "14627009444120684355",
+      "element_id": "NamedInteger(\"settings-section\", 4)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "AI 提供商"
+      }
+    },
+    "r": {
+      "accesskit_id": "8338166489670335791",
+      "element_id": "NamedInteger(\"settings-section\", 5)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "权限与诊断"
+      }
+    },
+    "s": {
+      "accesskit_id": "2049323535219987227",
+      "element_id": "NamedInteger(\"settings-section\", 6)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "关于与更新"
+      }
+    },
+    "t": {
+      "accesskit_id": "14207224654479190278",
+      "element_id": "NamedInteger(\"settings-section\", 7)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "操作指南"
+      }
+    },
+    "u": {
+      "accesskit_id": "768923894187468556",
+      "element_id": "Name(\"reset-preferences-global\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "v": {
+      "accesskit_id": "10181984533713208977",
+      "element_id": "Name(\"enableSpacePreview\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "快速查看",
+        "toggled": "True"
+      }
+    },
+    "w": {
+      "accesskit_id": "15907523591265955149",
+      "element_id": "Name(\"enableMultiWindow\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "多窗口",
+        "toggled": "False"
+      }
+    },
+    "x": {
+      "accesskit_id": "17520427921090486134",
+      "element_id": "Name(\"toolbar-up-ai-assistant\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "AI 助手：向前移动"
+      }
+    },
+    "y": {
+      "accesskit_id": "14823079148579098586",
+      "element_id": "Name(\"toolbar-down-ai-assistant\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "AI 助手：向后移动"
+      }
+    },
+    "z": {
+      "accesskit_id": "14142453312803683375",
+      "element_id": "Name(\"toolbar-visible-ai-assistant\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "AI 助手",
+        "toggled": "True"
+      }
+    },
+    "aa": {
+      "accesskit_id": "5224064016585518460",
+      "element_id": "Name(\"toolbar-up-quick-jump\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "快速前往：向前移动"
+      }
+    },
+    "ab": {
+      "accesskit_id": "5134209664706013096",
+      "element_id": "Name(\"toolbar-down-quick-jump\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "快速前往：向后移动"
+      }
+    },
+    "ac": {
+      "accesskit_id": "4957085965391636922",
+      "element_id": "Name(\"toolbar-visible-quick-jump\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "快速前往",
+        "toggled": "False"
+      }
+    },
+    "ad": {
+      "accesskit_id": "12209699510494552618",
+      "element_id": "Name(\"toolbar-up-file-trays\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "暂存区：向前移动"
+      }
+    },
+    "ae": {
+      "accesskit_id": "10560115838073203638",
+      "element_id": "Name(\"toolbar-down-file-trays\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "暂存区：向后移动"
+      }
+    },
+    "af": {
+      "accesskit_id": "17246811833352893858",
+      "element_id": "Name(\"toolbar-visible-file-trays\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "暂存区",
+        "toggled": "True"
+      }
+    },
+    "ag": {
+      "accesskit_id": "18184443642014656193",
+      "element_id": "Name(\"toolbar-up-share\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "共享所选文件：向前移动"
+      }
+    },
+    "ah": {
+      "accesskit_id": "1803583071276453790",
+      "element_id": "Name(\"toolbar-down-share\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "共享所选文件：向后移动"
+      }
+    },
+    "ai": {
+      "accesskit_id": "17646336473114653526",
+      "element_id": "Name(\"toolbar-visible-share\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "共享所选文件",
+        "toggled": "True"
+      }
+    },
+    "aj": {
+      "accesskit_id": "18059970408818318775",
+      "element_id": "Name(\"toolbar-up-tasks\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "任务列表：向前移动"
+      }
+    },
+    "ak": {
+      "accesskit_id": "16545946868108799473",
+      "element_id": "Name(\"toolbar-down-tasks\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "任务列表：向后移动"
+      }
+    },
+    "al": {
+      "accesskit_id": "14737236396496294246",
+      "element_id": "Name(\"toolbar-visible-tasks\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "任务列表",
+        "toggled": "True"
+      }
+    },
+    "am": {
+      "accesskit_id": "13247254234338889313",
+      "element_id": "Name(\"toolbar-up-plugins\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "插件工作台：向前移动"
+      }
+    },
+    "an": {
+      "accesskit_id": "18023836452990762716",
+      "element_id": "Name(\"toolbar-down-plugins\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "插件工作台：向后移动"
+      }
+    },
+    "ao": {
+      "accesskit_id": "6808527360234342176",
+      "element_id": "Name(\"toolbar-visible-plugins\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "插件工作台",
+        "toggled": "True"
+      }
+    },
+    "ap": {
+      "accesskit_id": "6653890130201158690",
+      "element_id": "Name(\"toolbar-up-terminal\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "在终端中打开：向前移动"
+      }
+    },
+    "aq": {
+      "accesskit_id": "3684166834714269805",
+      "element_id": "Name(\"toolbar-down-terminal\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "在终端中打开：向后移动"
+      }
+    },
+    "ar": {
+      "accesskit_id": "15288681143510944852",
+      "element_id": "Name(\"toolbar-visible-terminal\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "在终端中打开",
+        "toggled": "True"
+      }
+    },
+    "as": {
+      "accesskit_id": "5176495849600183233",
+      "element_id": "Name(\"toolbar-up-tags\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "设置标签：向前移动"
+      }
+    },
+    "at": {
+      "accesskit_id": "9708880229550889272",
+      "element_id": "Name(\"toolbar-down-tags\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "设置标签：向后移动"
+      }
+    },
+    "au": {
+      "accesskit_id": "3215699992600212842",
+      "element_id": "Name(\"toolbar-visible-tags\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "设置标签",
+        "toggled": "True"
+      }
+    },
+    "av": {
+      "accesskit_id": "2304376572091352967",
+      "element_id": "Name(\"toolbar-up-sort\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "排序和分组：向前移动"
+      }
+    },
+    "aw": {
+      "accesskit_id": "14127972978991606423",
+      "element_id": "Name(\"toolbar-down-sort\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "排序和分组：向后移动"
+      }
+    },
+    "ax": {
+      "accesskit_id": "14562348882485090954",
+      "element_id": "Name(\"toolbar-visible-sort\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "排序和分组",
+        "toggled": "True"
+      }
+    },
+    "ay": {
+      "accesskit_id": "5815510403555720899",
+      "element_id": "Name(\"toolbar-up-preview\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "预览：向前移动"
+      }
+    },
+    "az": {
+      "accesskit_id": "18187050564474658420",
+      "element_id": "Name(\"toolbar-down-preview\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "预览：向后移动"
+      }
+    },
+    "ba": {
+      "accesskit_id": "16246106685308156197",
+      "element_id": "Name(\"toolbar-visible-preview\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "预览",
+        "toggled": "True"
+      }
+    },
+    "bb": {
+      "accesskit_id": "428595673587817909",
+      "element_id": "Name(\"toolbar-up-hidden-files\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "显示隐藏文件：向前移动"
+      }
+    },
+    "bc": {
+      "accesskit_id": "17000900999274534661",
+      "element_id": "Name(\"toolbar-down-hidden-files\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "显示隐藏文件：向后移动"
+      }
+    },
+    "bd": {
+      "accesskit_id": "14290478431160288560",
+      "element_id": "Name(\"toolbar-visible-hidden-files\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "显示隐藏文件",
+        "toggled": "True"
+      }
+    },
+    "be": {
+      "accesskit_id": "14079459950161996631",
+      "element_id": "Name(\"toolbar-up-new-tab\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "新建标签／窗口：向前移动"
+      }
+    },
+    "bf": {
+      "accesskit_id": "3392423681465292183",
+      "element_id": "Name(\"toolbar-down-new-tab\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "新建标签／窗口：向后移动"
+      }
+    },
+    "bg": {
+      "accesskit_id": "7058341749301094275",
+      "element_id": "Name(\"toolbar-visible-new-tab\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "新建标签／窗口",
+        "toggled": "True"
+      }
+    },
+    "bh": {
+      "accesskit_id": "3825485700636067411",
+      "element_id": "Name(\"toolbar-up-refresh\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "刷新：向前移动"
+      }
+    },
+    "bi": {
+      "accesskit_id": "5535987359438121937",
+      "element_id": "Name(\"toolbar-down-refresh\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "刷新：向后移动"
+      }
+    },
+    "bj": {
+      "accesskit_id": "9420923931981164613",
+      "element_id": "Name(\"toolbar-visible-refresh\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "刷新",
+        "toggled": "True"
+      }
+    },
+    "bk": {
+      "accesskit_id": "15960469366395429983",
+      "element_id": "Name(\"toolbar-up-more\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "更多文件操作：向前移动"
+      }
+    },
+    "bl": {
+      "accesskit_id": "8474408980825057810",
+      "element_id": "Name(\"toolbar-down-more\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "更多文件操作：向后移动"
+      }
+    },
+    "bm": {
+      "accesskit_id": "16742827433421457040",
+      "element_id": "Name(\"toolbar-layout-reset\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "bn": {
+      "accesskit_id": "13997249157439435196",
+      "element_id": "Name(\"shortcuts-reset-all\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "bo": {
+      "accesskit_id": "8258002852108164699",
+      "element_id": "NamedInteger(\"shortcut-key\", 0)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "bp": {
+      "accesskit_id": "18047269798535299248",
+      "element_id": "NamedInteger(\"shortcut-reset\", 0)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "bq": {
+      "accesskit_id": "12453102226056403332",
+      "element_id": "NamedInteger(\"shortcut-key\", 1)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "br": {
+      "accesskit_id": "2996765102923261072",
+      "element_id": "NamedInteger(\"shortcut-reset\", 1)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "bs": {
+      "accesskit_id": "123617349559199760",
+      "element_id": "NamedInteger(\"shortcut-key\", 2)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "bt": {
+      "accesskit_id": "6063880546972591435",
+      "element_id": "NamedInteger(\"shortcut-reset\", 2)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "bu": {
+      "accesskit_id": "13587607742799350390",
+      "element_id": "NamedInteger(\"shortcut-key\", 3)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "bv": {
+      "accesskit_id": "14622753553422294806",
+      "element_id": "NamedInteger(\"shortcut-reset\", 3)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "bw": {
+      "accesskit_id": "5952885593975276138",
+      "element_id": "NamedInteger(\"shortcut-key\", 4)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "bx": {
+      "accesskit_id": "3614477222871205160",
+      "element_id": "NamedInteger(\"shortcut-reset\", 4)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "by": {
+      "accesskit_id": "12756929597578749115",
+      "element_id": "NamedInteger(\"shortcut-key\", 5)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "bz": {
+      "accesskit_id": "13095484606367258100",
+      "element_id": "NamedInteger(\"shortcut-reset\", 5)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ca": {
+      "accesskit_id": "17727850378226866273",
+      "element_id": "NamedInteger(\"shortcut-key\", 6)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cb": {
+      "accesskit_id": "7215436472826691555",
+      "element_id": "NamedInteger(\"shortcut-reset\", 6)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "cc": {
+      "accesskit_id": "6730984260786517606",
+      "element_id": "NamedInteger(\"shortcut-key\", 7)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cd": {
+      "accesskit_id": "8310106709646396701",
+      "element_id": "NamedInteger(\"shortcut-reset\", 7)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ce": {
+      "accesskit_id": "6976798246222490104",
+      "element_id": "NamedInteger(\"shortcut-key\", 8)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cf": {
+      "accesskit_id": "15082304436693575000",
+      "element_id": "NamedInteger(\"shortcut-reset\", 8)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "cg": {
+      "accesskit_id": "1859740962361908690",
+      "element_id": "NamedInteger(\"shortcut-key\", 9)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "ch": {
+      "accesskit_id": "13152970652501663368",
+      "element_id": "NamedInteger(\"shortcut-reset\", 9)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ci": {
+      "accesskit_id": "14025499220112692008",
+      "element_id": "NamedInteger(\"shortcut-key\", 10)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cj": {
+      "accesskit_id": "6897444737994924602",
+      "element_id": "NamedInteger(\"shortcut-reset\", 10)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ck": {
+      "accesskit_id": "7056281796047351332",
+      "element_id": "NamedInteger(\"shortcut-key\", 11)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cl": {
+      "accesskit_id": "9579742888181028466",
+      "element_id": "NamedInteger(\"shortcut-reset\", 11)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "cm": {
+      "accesskit_id": "15182692480396558234",
+      "element_id": "NamedInteger(\"shortcut-key\", 12)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cn": {
+      "accesskit_id": "6723109485313762985",
+      "element_id": "NamedInteger(\"shortcut-reset\", 12)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "co": {
+      "accesskit_id": "6037662801989233842",
+      "element_id": "NamedInteger(\"shortcut-key\", 13)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cp": {
+      "accesskit_id": "14902305761227812379",
+      "element_id": "NamedInteger(\"shortcut-reset\", 13)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "cq": {
+      "accesskit_id": "13418819628509645498",
+      "element_id": "NamedInteger(\"shortcut-key\", 14)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cr": {
+      "accesskit_id": "12784696664204239765",
+      "element_id": "NamedInteger(\"shortcut-reset\", 14)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "cs": {
+      "accesskit_id": "6822214659650188727",
+      "element_id": "NamedInteger(\"shortcut-key\", 15)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "ct": {
+      "accesskit_id": "15494402455316896243",
+      "element_id": "NamedInteger(\"shortcut-reset\", 15)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "cu": {
+      "accesskit_id": "11859765071155483789",
+      "element_id": "NamedInteger(\"shortcut-key\", 16)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cv": {
+      "accesskit_id": "7923061128540902227",
+      "element_id": "NamedInteger(\"shortcut-reset\", 16)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "cw": {
+      "accesskit_id": "17234138860647366893",
+      "element_id": "NamedInteger(\"shortcut-key\", 17)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cx": {
+      "accesskit_id": "1185572562621558357",
+      "element_id": "NamedInteger(\"shortcut-reset\", 17)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "cy": {
+      "accesskit_id": "4845817014358045259",
+      "element_id": "NamedInteger(\"shortcut-key\", 18)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "cz": {
+      "accesskit_id": "1981735710424542066",
+      "element_id": "NamedInteger(\"shortcut-reset\", 18)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "da": {
+      "accesskit_id": "5827759015307016043",
+      "element_id": "NamedInteger(\"shortcut-key\", 19)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "db": {
+      "accesskit_id": "7755358595205312295",
+      "element_id": "NamedInteger(\"shortcut-reset\", 19)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "dc": {
+      "accesskit_id": "13372790487523245017",
+      "element_id": "NamedInteger(\"shortcut-key\", 20)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dd": {
+      "accesskit_id": "8966232153052777603",
+      "element_id": "NamedInteger(\"shortcut-reset\", 20)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "de": {
+      "accesskit_id": "14073830763321579394",
+      "element_id": "NamedInteger(\"shortcut-key\", 21)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "df": {
+      "accesskit_id": "15462516277665898132",
+      "element_id": "NamedInteger(\"shortcut-reset\", 21)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "dg": {
+      "accesskit_id": "17772613601624264004",
+      "element_id": "NamedInteger(\"shortcut-key\", 22)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dh": {
+      "accesskit_id": "4563848061598028434",
+      "element_id": "NamedInteger(\"shortcut-reset\", 22)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "di": {
+      "accesskit_id": "4866822137111019605",
+      "element_id": "NamedInteger(\"shortcut-key\", 23)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dj": {
+      "accesskit_id": "10159661166694886558",
+      "element_id": "NamedInteger(\"shortcut-reset\", 23)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "dk": {
+      "accesskit_id": "5444672523325018941",
+      "element_id": "NamedInteger(\"shortcut-key\", 24)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dl": {
+      "accesskit_id": "11812874045892179789",
+      "element_id": "NamedInteger(\"shortcut-reset\", 24)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "dm": {
+      "accesskit_id": "12031046654043161125",
+      "element_id": "NamedInteger(\"shortcut-key\", 25)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dn": {
+      "accesskit_id": "5196005547583719197",
+      "element_id": "NamedInteger(\"shortcut-reset\", 25)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "do": {
+      "accesskit_id": "14390158937172104737",
+      "element_id": "NamedInteger(\"shortcut-key\", 26)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dp": {
+      "accesskit_id": "18392976731753600243",
+      "element_id": "NamedInteger(\"shortcut-reset\", 26)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "dq": {
+      "accesskit_id": "2733440990270754613",
+      "element_id": "NamedInteger(\"shortcut-key\", 27)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dr": {
+      "accesskit_id": "7829830846092300063",
+      "element_id": "NamedInteger(\"shortcut-reset\", 27)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ds": {
+      "accesskit_id": "13055836246886013166",
+      "element_id": "NamedInteger(\"shortcut-key\", 28)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dt": {
+      "accesskit_id": "15137709021407107436",
+      "element_id": "NamedInteger(\"shortcut-reset\", 28)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "du": {
+      "accesskit_id": "1294427044743053676",
+      "element_id": "NamedInteger(\"shortcut-key\", 29)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dv": {
+      "accesskit_id": "11826525962774606752",
+      "element_id": "NamedInteger(\"shortcut-reset\", 29)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "dw": {
+      "accesskit_id": "5753555752889229554",
+      "element_id": "NamedInteger(\"shortcut-key\", 30)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dx": {
+      "accesskit_id": "2714967701614063057",
+      "element_id": "NamedInteger(\"shortcut-reset\", 30)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "dy": {
+      "accesskit_id": "13885230578983845797",
+      "element_id": "NamedInteger(\"shortcut-key\", 31)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "dz": {
+      "accesskit_id": "16901224956584626010",
+      "element_id": "NamedInteger(\"shortcut-reset\", 31)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ea": {
+      "accesskit_id": "5479155306860808194",
+      "element_id": "NamedInteger(\"shortcut-key\", 32)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "eb": {
+      "accesskit_id": "17322694706387038539",
+      "element_id": "NamedInteger(\"shortcut-reset\", 32)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ec": {
+      "accesskit_id": "7738890422655499013",
+      "element_id": "NamedInteger(\"shortcut-key\", 33)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "ed": {
+      "accesskit_id": "4980808363480182777",
+      "element_id": "NamedInteger(\"shortcut-reset\", 33)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ee": {
+      "accesskit_id": "998578105948454016",
+      "element_id": "NamedInteger(\"shortcut-key\", 34)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "ef": {
+      "accesskit_id": "14140506656294298661",
+      "element_id": "NamedInteger(\"shortcut-reset\", 34)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "eg": {
+      "accesskit_id": "711829591160807647",
+      "element_id": "NamedInteger(\"shortcut-key\", 35)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "eh": {
+      "accesskit_id": "5681224195081460256",
+      "element_id": "NamedInteger(\"shortcut-reset\", 35)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ei": {
+      "accesskit_id": "5074020874802947848",
+      "element_id": "NamedInteger(\"shortcut-key\", 36)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "ej": {
+      "accesskit_id": "5502458839993752447",
+      "element_id": "NamedInteger(\"shortcut-reset\", 36)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "ek": {
+      "accesskit_id": "7678410755392796835",
+      "element_id": "NamedInteger(\"shortcut-key\", 37)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "el": {
+      "accesskit_id": "2565189221674522723",
+      "element_id": "NamedInteger(\"shortcut-reset\", 37)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "em": {
+      "accesskit_id": "8922332874921067978",
+      "element_id": "NamedInteger(\"shortcut-key\", 38)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "en": {
+      "accesskit_id": "12597436500849376382",
+      "element_id": "NamedInteger(\"shortcut-reset\", 38)",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "label": "恢复此项默认快捷键"
+      }
+    },
+    "eo": {
+      "accesskit_id": "8115765869473636056",
+      "element_id": "Name(\"terminalCommandsEnabled\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "/Users/macos/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-base-0.11.0/src/switch.rs:247:19",
+      "aria": {
+        "role": "Switch",
+        "on_action": [
+          "Click",
+          "Focus"
+        ],
+        "label": "启用终端自定义命令",
+        "toggled": "True"
+      }
+    },
+    "ep": {
+      "accesskit_id": "2413657172933631815",
+      "element_id": "Name(\"script-add\")",
+      "view": "aether_gpui::app::Explorer",
+      "source_location": "vendor/gpui-kit-material/src/components/button/control.rs:37:26",
+      "aria": {
+        "role": "Button",
+        "on_action": [
+          "Click",
+          "Focus"
+        ]
+      }
+    },
+    "eq": {
+      "accesskit_id": "0",
+      "children": [
+        "f",
+        "g",
+        "h",
+        "i",
+        "k",
+        "l",
+        "m",
+        "n",
+        "o",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "u",
+        "v",
+        "w",
+        "x",
+        "y",
+        "z",
+        "aa",
+        "ab",
+        "ac",
+        "ad",
+        "ae",
+        "af",
+        "ag",
+        "ah",
+        "ai",
+        "aj",
+        "ak",
+        "al",
+        "am",
+        "an",
+        "ao",
+        "ap",
+        "aq",
+        "ar",
+        "as",
+        "at",
+        "au",
+        "av",
+        "aw",
+        "ax",
+        "ay",
+        "az",
+        "ba",
+        "bb",
+        "bc",
+        "bd",
+        "be",
+        "bf",
+        "bg",
+        "bh",
+        "bi",
+        "bj",
+        "bk",
+        "bl",
+        "bm",
+        "bn",
+        "bo",
+        "bp",
+        "bq",
+        "br",
+        "bs",
+        "bt",
+        "bu",
+        "bv",
+        "bw",
+        "bx",
+        "by",
+        "bz",
+        "ca",
+        "cb",
+        "cc",
+        "cd",
+        "ce",
+        "cf",
+        "cg",
+        "ch",
+        "ci",
+        "cj",
+        "ck",
+        "cl",
+        "cm",
+        "cn",
+        "co",
+        "cp",
+        "cq",
+        "cr",
+        "cs",
+        "ct",
+        "cu",
+        "cv",
+        "cw",
+        "cx",
+        "cy",
+        "cz",
+        "da",
+        "db",
+        "dc",
+        "dd",
+        "de",
+        "df",
+        "dg",
+        "dh",
+        "di",
+        "dj",
+        "dk",
+        "dl",
+        "dm",
+        "dn",
+        "do",
+        "dp",
+        "dq",
+        "dr",
+        "ds",
+        "dt",
+        "du",
+        "dv",
+        "dw",
+        "dx",
+        "dy",
+        "dz",
+        "ea",
+        "eb",
+        "ec",
+        "ed",
+        "ee",
+        "ef",
+        "eg",
+        "eh",
+        "ei",
+        "ej",
+        "ek",
+        "el",
+        "em",
+        "en",
+        "eo",
+        "ep"
+      ],
+      "aria": {
+        "role": "Window",
+        "label": "Aether Explorer"
+      }
+    }
+  }
+}

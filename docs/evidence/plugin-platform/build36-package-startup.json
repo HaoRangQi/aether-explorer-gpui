@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "build": 36,
+  "checkedAt": "2026-12-08T12:44:05.810866+08:00",
+  "candidate": "/tmp/aether-build36-candidate/Aether Explorer GPUI.app",
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-package-profile-61unryqf",
+  "starts": [
+    {
+      "pid": 40927,
+      "markers": [
+        "runtime initialized",
+        "application callback entered",
+        "first frame rendered",
+        "native window created"
+      ],
+      "settingsUnchanged": true,
+      "log": "/tmp/aether-build36-package-startup-1.log"
+    },
+    {
+      "pid": 41054,
+      "markers": [
+        "runtime initialized",
+        "application callback entered",
+        "first frame rendered",
+        "native window created"
+      ],
+      "settingsUnchanged": true,
+      "log": "/tmp/aether-build36-package-startup-2.log"
+    }
+  ],
+  "schema": 7,
+  "databaseIntegrity": "ok",
+  "scope": "Signed default-feature candidate, isolated profile copy and two internal startup passes. Unchanged helper contract uses build31 evidence. External AX/system composition remain separate."
+}

@@ -59,6 +59,127 @@ async fn settings(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     Ok(())
 }
 
+async fn overflow_item(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    item: &str,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    if !inspect(handle, entity, cx, |this, _, _| this.more_menu)? {
+        click(handle, "more-actions", cx)?;
+    }
+    polish::frames(handle, cx, 24).await?;
+    let id = format!("toolbar-overflow-{item}");
+    for _ in 0..12 {
+        draw(handle, cx)?;
+        ensure!(
+            inspect(handle, entity, cx, |this, _, _| this.more_menu)?,
+            "More closed before activating {item}"
+        );
+        let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
+        let target = theme_menus::bounds(handle, id.clone())?;
+        if target.top() >= px(8.) && target.bottom() <= viewport.height - px(8.) {
+            click(handle, id, cx)?;
+            polish::frames(handle, cx, 16).await?;
+            return Ok(());
+        }
+        let delta = if target.top() < px(8.) { 160. } else { -160. };
+        zoom::scroll(
+            handle,
+            point(target.center().x, viewport.height / 2.),
+            ScrollDelta::Pixels(point(px(0.), px(delta))),
+            false,
+            cx,
+        )?;
+        polish::frames(handle, cx, 8).await?;
+    }
+    anyhow::bail!("overflow item {item} remained clipped")
+}
+
+async fn overflow_actions(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    for (item, dialog) in [
+        ("quick-jump", Dialog::QuickJump),
+        ("file-trays", Dialog::FileTrays),
+    ] {
+        overflow_item(handle, entity, item, cx).await?;
+        ensure!(inspect(handle, entity, cx, |this, _, _| this.dialog
+            == Some(dialog)
+            && !this.more_menu)?);
+        key(handle, "escape", cx)?;
+        polish::frames(handle, cx, 24).await?;
+    }
+    completed.push("hidden-quick-jump-and-file-trays-open-their-original-dialogs-from-more");
+
+    overflow_item(handle, entity, "tasks", cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this.task_panel_open)?);
+    ensure!(plugin_rows::present(handle, "active-tasks-panel", cx)?);
+    click(handle, "close-tasks", cx)?;
+    polish::frames(handle, cx, 24).await?;
+    if inspect(handle, entity, cx, |this, _, _| this.more_menu)? {
+        key(handle, "escape", cx)?;
+        polish::frames(handle, cx, 24).await?;
+    }
+    overflow_item(handle, entity, "sort", cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this.sort_menu)?);
+    key(handle, "home", cx)?;
+    key(handle, "down", cx)?;
+    key(handle, "down", cx)?;
+    key(handle, "enter", cx)?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .tab()
+        .browser()
+        .sort
+        == crate::state::projection::Sort::Size)?);
+    polish::frames(handle, cx, 24).await?;
+    if inspect(handle, entity, cx, |this, _, _| this.more_menu)? {
+        key(handle, "escape", cx)?;
+        polish::frames(handle, cx, 24).await?;
+    }
+    completed.push("hidden-task-panel-and-sort-options-remain-live-inside-more");
+
+    overflow_item(handle, entity, "plugins", cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .plugin_workbench
+        .commands_open
+        && !this.more_menu)?);
+    click(handle, "plugin-back", cx)?;
+    polish::frames(handle, cx, 24).await?;
+    let preview = inspect(handle, entity, cx, |this, _, _| this.show_preview)?;
+    overflow_item(handle, entity, "preview", cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this.show_preview
+        != preview
+        && !this.more_menu)?);
+    overflow_item(handle, entity, "preview", cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this.show_preview
+        == preview)?);
+    overflow_item(handle, entity, "hidden-files", cx).await?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .settings
+        .bool("showHiddenFiles"))?);
+    overflow_item(handle, entity, "hidden-files", cx).await?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(!inspect(handle, entity, cx, |this, _, _| this
+        .settings
+        .bool("showHiddenFiles"))?);
+    completed
+        .push("hidden-plugin-workbench-preview-and-hidden-files-keep-original-state-and-actions");
+
+    let tabs = inspect(handle, entity, cx, |this, _, _| this.tabs.len())?;
+    overflow_item(handle, entity, "new-tab", cx).await?;
+    wait(handle, entity, cx, "new tab from overflow", |this| {
+        this.tabs.len() == tabs + 1
+    })
+    .await?;
+    completed.push("hidden-new-tab-action-retains-delayed-single-click-behavior");
+    Ok(())
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -244,17 +365,35 @@ pub(super) async fn run(
     completed.push("showing-an-entry-preserves-its-saved-position");
 
     settings(handle, cx).await?;
-    for id in ITEMS {
+    ensure!(!plugin_rows::present(handle, "toolbar-visible-more", cx)?);
+    ensure!(plugin_rows::present(
+        handle,
+        "toolbar-more-always-shown",
+        cx
+    )?);
+    for id in ITEMS.into_iter().filter(|id| *id != "more") {
         press_setting(handle, &format!("toolbar-visible-{id}"), cx)?;
         settings_controls::saved(handle, entity, cx).await?;
     }
     polish::capture(handle, "toolbar-settings-all-hidden", cx)?;
     click(handle, "settings-back-to-files", cx)?;
-    check_order(handle, &[], cx)?;
+    check_order(handle, &["more"], cx)?;
     ensure!(
-        !plugin_rows::present(handle, "toolbar-actions", cx)?,
-        "empty action group occupies space"
+        plugin_rows::present(handle, "toolbar-actions", cx)?,
+        "More must remain reachable when every other tool is hidden"
     );
+    click(handle, "more-actions", cx)?;
+    polish::frames(handle, cx, 24).await?;
+    for id in ITEMS.into_iter().filter(|id| *id != "more") {
+        ensure!(
+            plugin_rows::present(handle, &format!("toolbar-overflow-{id}"), cx)?,
+            "{id} was not moved into More"
+        );
+    }
+    polish::capture(handle, "toolbar-more-all-tools", cx)?;
+    key(handle, "escape", cx)?;
+    polish::frames(handle, cx, 24).await?;
+    overflow_actions(handle, entity, completed, cx).await?;
     key(handle, "cmd-k", cx)?;
     ensure!(inspect(handle, entity, cx, |this, _, _| this.dialog
         == Some(Dialog::QuickJump))?);
@@ -264,7 +403,8 @@ pub(super) async fn run(
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
     check_order(handle, &ITEMS, cx)?;
-    completed.push("all-hidden-removes-empty-group-and-retains-settings-and-keyboard-recovery");
+    completed
+        .push("all-hidden-keeps-more-with-every-tool-and-retains-settings-and-keyboard-recovery");
 
     settings(handle, cx).await?;
     press_setting(handle, "toolbar-up-ai-assistant", cx)?;

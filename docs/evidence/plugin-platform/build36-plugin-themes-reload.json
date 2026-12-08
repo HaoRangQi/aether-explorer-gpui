@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 740,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-plugin-themes-z93l5et2/profile/interaction-1796704962178",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-process-restores-theme-and-original-accent-on-disable"
+  ],
+  "error": null
+}

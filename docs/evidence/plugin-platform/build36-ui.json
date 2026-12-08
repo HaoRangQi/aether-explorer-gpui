@@ -1,0 +1,180 @@
+[
+  {
+    "scenario": "toolbar-layout",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build35-toolbar-layout-zk0uytod/profile",
+    "report": "/tmp/aether-build35-toolbar-layout.json",
+    "captures": "/tmp/aether-build35-toolbar-layout-captures",
+    "log": "/tmp/aether-build35-toolbar-layout.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "default-toolbar-matches-all-fourteen-screenshot-entries",
+      "settings-reorder-and-hide-real-toolbar-with-original-actions",
+      "existing-second-window-receives-toolbar-layout-through-settings-broadcast",
+      "in-flight-edit-defers-toolbar-snapshot-and-stale-save-cannot-overwrite-it",
+      "manual-settings-broadcast-reloads-hidden-file-filter-in-existing-window",
+      "configured-toolbar-fits-wide-light-and-narrow-dark",
+      "large-type-keeps-every-visible-entry-within-toolbar-bounds",
+      "showing-an-entry-preserves-its-saved-position",
+      "hidden-quick-jump-and-file-trays-open-their-original-dialogs-from-more",
+      "hidden-task-panel-and-sort-options-remain-live-inside-more",
+      "hidden-plugin-workbench-preview-and-hidden-files-keep-original-state-and-actions",
+      "hidden-new-tab-action-retains-delayed-single-click-behavior",
+      "all-hidden-keeps-more-with-every-tool-and-retains-settings-and-keyboard-recovery",
+      "up-down-controls-save-layout-for-independent-restart"
+    ],
+    "elapsedSeconds": 63.897,
+    "error": null,
+    "evidenceBuild": 35,
+    "reuseReason": "Toolbar, native menu and default theme production code unchanged by the six-palette data revision."
+  },
+  {
+    "scenario": "toolbar-layout-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build35-toolbar-layout-zk0uytod/profile",
+    "report": "/tmp/aether-build35-toolbar-layout-reload.json",
+    "captures": "/tmp/aether-build35-toolbar-layout-reload-captures",
+    "log": "/tmp/aether-build35-toolbar-layout-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "separate-process-restores-order-and-hidden-state-with-shortcut-working"
+    ],
+    "elapsedSeconds": 3.933,
+    "error": null,
+    "evidenceBuild": 35,
+    "reuseReason": "Toolbar, native menu and default theme production code unchanged by the six-palette data revision."
+  },
+  {
+    "scenario": "tooltips",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build35-tooltips-onlxkofl/profile",
+    "report": "/tmp/aether-build35-tooltips.json",
+    "captures": "/tmp/aether-build35-tooltips-captures",
+    "log": "/tmp/aether-build35-tooltips.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "terminal-tooltip",
+      "disabled-tag-tooltip",
+      "menu-tooltip",
+      "press-dismisses-tooltip-and-opens-menu"
+    ],
+    "elapsedSeconds": 11.681,
+    "error": null,
+    "evidenceBuild": 35,
+    "reuseReason": "Toolbar, native menu and default theme production code unchanged by the six-palette data revision."
+  },
+  {
+    "scenario": "native-experience",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build35-native-experience-wdt3751h/profile",
+    "report": "/tmp/aether-build35-native-experience.json",
+    "captures": "/tmp/aether-build35-native-experience-captures",
+    "log": "/tmp/aether-build35-native-experience.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "operation-menu-click-beside-visible-surface-closes-hidden-cascade-bounds",
+      "operation-menu-Escape-and-file-action-close",
+      "operation-menu-native-window-deactivation-closes",
+      "AppKit-seven-color-tags-have-real-nontemplate-images",
+      "real-tag-add-multicolor-remove-clear-updates-list-grid-Miller-icons-and-cache",
+      "typed-permission-denial-shows-local-help-cancel-preserves-path-and-retry-reloads",
+      "preserved-directory-refresh-retains-typed-permission-help-and-recovers",
+      "permission-recovery-keeps-path-shortcut-input-focus-and-enter-navigation",
+      "permission-picker-cancels-folder-access-distinct-from-FDA-settings-and-return-recheck"
+    ],
+    "elapsedSeconds": 78.889,
+    "error": null,
+    "evidenceBuild": 35,
+    "reuseReason": "Toolbar, native menu and default theme production code unchanged by the six-palette data revision."
+  },
+  {
+    "scenario": "inspiration-palettes",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-inspiration-palettes-ku5b3qjv/profile",
+    "report": "/tmp/aether-build36-inspiration-palettes.json",
+    "captures": "/tmp/aether-build36-inspiration-palettes-captures",
+    "log": "/tmp/aether-build36-inspiration-palettes.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "six-light-palettes-apply-real-colors-and-thirty-exact-swatch-pixels",
+      "six-dark-palettes-fit-narrow-window-and-thirty-exact-swatch-pixels",
+      "saved-inspiration-palette-restores-complete-colors-without-active-provider",
+      "inspiration-selection-is-saved-for-independent-restart"
+    ],
+    "elapsedSeconds": 118.864,
+    "error": null,
+    "evidenceBuild": 36
+  },
+  {
+    "scenario": "inspiration-palettes-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-inspiration-palettes-ku5b3qjv/profile",
+    "report": "/tmp/aether-build36-inspiration-palettes-reload.json",
+    "captures": "/tmp/aether-build36-inspiration-palettes-reload-captures",
+    "log": "/tmp/aether-build36-inspiration-palettes-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "independent-process-restores-inspiration-selection-and-full-colors"
+    ],
+    "elapsedSeconds": 3.378,
+    "error": null,
+    "evidenceBuild": 36
+  },
+  {
+    "scenario": "plugin-themes",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-plugin-themes-z93l5et2/profile",
+    "report": "/tmp/aether-build36-plugin-themes.json",
+    "captures": "/tmp/aether-build36-plugin-themes-captures",
+    "log": "/tmp/aether-build36-plugin-themes.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "uninstalled-theme-has-no-more-palettes-or-install-prompt",
+      "old-official-theme-requires-explicit-bundled-version-install",
+      "official-theme-installs-enabled-without-selecting-a-palette",
+      "installed-disabled-theme-shows-three-categories-and-30-disabled-preview-cards",
+      "theme-palette-applies-complete-colors-in-light-and-dark",
+      "contrast-theme-does-not-select-the-different-single-color-base-palette",
+      "saved-contrast-palette-retains-every-scheme-role-without-provider",
+      "official-theme-disable-restores-original-accent-and-retains-installation-without-uninstall",
+      "manual-base-palette-clears-theme-provider",
+      "independent-json-theme-installs-as-local-and-uses-the-same-lifecycle",
+      "saved-workbench-composes-theme-provider-and-restores-after-built-in-default",
+      "theme-provider-and-base-accent-persist-for-independent-restart"
+    ],
+    "elapsedSeconds": 42.18,
+    "error": null,
+    "evidenceBuild": 36
+  },
+  {
+    "scenario": "plugin-themes-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-plugin-themes-z93l5et2/profile",
+    "report": "/tmp/aether-build36-plugin-themes-reload.json",
+    "captures": "/tmp/aether-build36-plugin-themes-reload-captures",
+    "log": "/tmp/aether-build36-plugin-themes-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "independent-process-restores-theme-and-original-accent-on-disable"
+    ],
+    "elapsedSeconds": 3.104,
+    "error": null,
+    "evidenceBuild": 36
+  },
+  {
+    "scenario": "theme-coherence-layout",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-theme-coherence-layout-k4d9a0gz/profile",
+    "report": "/tmp/aether-build36-theme-coherence-layout.json",
+    "captures": "/tmp/aether-build36-theme-coherence-layout-captures",
+    "log": "/tmp/aether-build36-theme-coherence-layout.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "english-light-900x600-palettes-fit-and-gradient-changes-real-background-pixels",
+      "english-dark-900x600-palettes-fit-and-gradient-changes-real-background-pixels"
+    ],
+    "elapsedSeconds": 29.888,
+    "error": null,
+    "evidenceBuild": 36
+  }
+]

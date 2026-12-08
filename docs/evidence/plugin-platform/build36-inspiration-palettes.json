@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 113052,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-inspiration-palettes-ku5b3qjv/profile/interaction-1796705329281",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "six-light-palettes-apply-real-colors-and-thirty-exact-swatch-pixels",
+    "six-dark-palettes-fit-narrow-window-and-thirty-exact-swatch-pixels",
+    "saved-inspiration-palette-restores-complete-colors-without-active-provider",
+    "inspiration-selection-is-saved-for-independent-restart"
+  ],
+  "error": null
+}

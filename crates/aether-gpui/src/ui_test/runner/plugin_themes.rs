@@ -64,7 +64,7 @@ pub(super) async fn run(
                     .plugin_workbench
                     .available_theme
                     .as_ref()
-                    .is_some_and(|p| p.version == "0.3.0")
+                    .is_some_and(|p| p.version == "0.4.1")
         })?,
         "old installed theme was silently upgraded"
     );
@@ -73,7 +73,7 @@ pub(super) async fn run(
     ensure!(inspect(handle, entity, cx, |this, _, _| {
         let registry = ThemeRegistry::from_settings(&this.settings);
         registry.packages.len() == 1
-            && registry.packages[0].package.version == "0.3.0"
+            && registry.packages[0].package.version == "0.4.1"
             && registry.packages[0].enabled
             && registry.active.is_none()
     })?);
@@ -84,7 +84,7 @@ pub(super) async fn run(
     click(handle, ("settings-section", 0usize), cx)?;
     theme_menus::reveal_palette(handle, entity, 0, cx).await?;
     let package = theme_menus::package();
-    for category in ["traditional", "contrast"] {
+    for category in ["traditional", "contrast", "inspiration"] {
         ensure!(theme_menus::bounds(handle, format!("theme-category:{ID}:{category}")).is_ok());
     }
     for palette in &package.contributes.palettes {
@@ -111,7 +111,7 @@ pub(super) async fn run(
                 palette.id
             );
         }
-        ensure!(package.contributes.palettes.len() == 24);
+        ensure!(package.contributes.palettes.len() == 30);
         Ok(())
     })??;
     click(handle, format!("theme-palette:{ID}:yanzhi"), cx)?;
@@ -121,7 +121,7 @@ pub(super) async fn run(
             .is_none()
     })?);
     polish::capture(handle, "theme-disabled-traditional-cards", cx)?;
-    completed.push("installed-disabled-theme-shows-two-categories-and-24-disabled-preview-cards");
+    completed.push("installed-disabled-theme-shows-three-categories-and-30-disabled-preview-cards");
     click(handle, ("settings-section", 8usize), cx)?;
     press(handle, format!("theme-enable:{ID}"), cx)?;
     settings_controls::saved(handle, entity, cx).await?;

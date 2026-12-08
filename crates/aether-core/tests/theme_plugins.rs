@@ -43,7 +43,7 @@ fn effective_seed(settings: &Settings) -> String {
 fn official_data_has_twelve_traditional_and_twelve_contrast_palettes() {
     let package = ThemePackage::parse(OFFICIAL).unwrap();
     assert_eq!(package.id, "official.chinese-colors");
-    assert_eq!(package.contributes.palettes.len(), 24);
+    assert_eq!(package.contributes.palettes.len(), 30);
     let document: Value = serde_json::from_slice(OFFICIAL).unwrap();
     for category in ["traditional", "contrast"] {
         assert_eq!(
@@ -119,6 +119,7 @@ fn optional_theme_category_and_surface_seed_are_typed_and_validated() {
     for palette in value["contributes"]["palettes"].as_array_mut().unwrap() {
         palette.as_object_mut().unwrap().remove("category");
         palette.as_object_mut().unwrap().remove("surfaceSeed");
+        palette.as_object_mut().unwrap().remove("colors");
     }
     assert!(
         ThemePackage::parse(&serde_json::to_vec(&value).unwrap()).is_ok(),

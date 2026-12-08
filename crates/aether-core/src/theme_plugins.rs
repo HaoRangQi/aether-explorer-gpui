@@ -6,6 +6,8 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+mod colors;
+pub use colors::ThemeColors;
 
 pub const MAX_THEME_PACKAGE_BYTES: usize = 256 * 1024;
 const MAX_THEME_PACKAGES: usize = 16;
@@ -40,6 +42,8 @@ pub struct ThemePalette {
     pub category: ThemeCategory,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub surface_seed: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colors: Option<ThemeColors>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -48,6 +52,7 @@ pub enum ThemeCategory {
     #[default]
     Traditional,
     Contrast,
+    Inspiration,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -121,18 +126,30 @@ impl ThemePackage {
                 validate_seed(surface)?;
             }
             match palette.category {
-                ThemeCategory::Contrast
+                ThemeCategory::Contrast | ThemeCategory::Inspiration
                     if palette
                         .surface_seed
                         .as_ref()
                         .is_none_or(|surface| surface.eq_ignore_ascii_case(&palette.seed)) =>
                 {
-                    return Err(invalid("Contrast theme requires a different surfaceSeed"));
+                    return Err(invalid(
+                        "Contrast and inspiration themes require a different surfaceSeed",
+                    ));
                 }
                 ThemeCategory::Traditional if palette.surface_seed.is_some() => {
-                    return Err(invalid("surfaceSeed requires the contrast category"));
+                    return Err(invalid(
+                        "surfaceSeed requires the contrast or inspiration category",
+                    ));
                 }
                 _ => {}
+            }
+            match (&palette.colors, palette.category) {
+                (Some(colors), ThemeCategory::Inspiration) => colors.validate()?,
+                (None, ThemeCategory::Inspiration) => {
+                    return Err(invalid("Inspiration theme requires colors"));
+                }
+                (Some(_), _) => return Err(invalid("colors requires the inspiration category")),
+                (None, _) => {}
             }
             if !ids.insert(&palette.id) {
                 return Err(invalid("Duplicate theme palette ID"));

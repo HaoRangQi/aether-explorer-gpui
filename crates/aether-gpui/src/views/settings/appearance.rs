@@ -349,10 +349,9 @@ impl Explorer {
                             div()
                                 .text_size(crate::theme::text_size(12.))
                                 .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                .child(self.t(
-                                    "传统色与传统色撞色 · 来自已安装的主题插件",
-                                    "Traditional and contrast colors · Installed theme plugins",
-                                )),
+                                .child(
+                                    self.t("来自已安装的主题插件", "From installed theme plugins"),
+                                ),
                         ),
                 )
                 .child(icon(if open { "expand_less" } else { "expand_more" }).size(px(20.)))

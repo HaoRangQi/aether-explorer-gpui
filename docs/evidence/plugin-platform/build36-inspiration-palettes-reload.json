@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 1718,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-inspiration-palettes-ku5b3qjv/profile/interaction-1796705444148",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-process-restores-inspiration-selection-and-full-colors"
+  ],
+  "error": null
+}

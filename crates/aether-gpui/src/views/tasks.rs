@@ -55,7 +55,7 @@ impl Explorer {
         cx.notify();
     }
 
-    pub(crate) fn render_task_trigger(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(crate) fn render_task_trigger(&self, overflow: bool, cx: &mut Context<Self>) -> AnyElement {
         let tasks: Vec<_> = self
             .services
             .tasks
@@ -67,18 +67,16 @@ impl Explorer {
         let body = Rc::new(RefCell::new(Some(self.render_task_panel(tasks, cx))));
         let trigger = div()
             .relative()
+            .when(overflow, |trigger| trigger.w_full())
             .child(
-                IconButton::new(
+                self.toolbar_action_button(
                     "transfer-manager",
-                    icon("format_list_bulleted"),
-                    self.t("任务列表", "Tasks"),
+                    "format_list_bulleted",
+                    "任务列表",
+                    "Tasks",
+                    overflow,
+                    Some(self.task_panel_open),
                 )
-                .button_size(ButtonSize::ExtraSmall)
-                .variant(if self.task_panel_open {
-                    IconButtonVariant::Tonal
-                } else {
-                    IconButtonVariant::Standard
-                })
                 .disabled(self.dialog.is_some())
                 .on_click(
                     cx.listener(|this, _, _, cx| this.set_task_panel(!this.task_panel_open, cx)),

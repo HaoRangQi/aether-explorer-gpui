@@ -1,5 +1,6 @@
 //! The Material and native menu project the same action catalogue and groups.
 mod open_with;
+mod toolbar_overflow;
 use crate::{
     app::Explorer,
     views::{
@@ -8,6 +9,7 @@ use crate::{
         icon,
     },
 };
+use aether_core::settings::toolbar::ToolbarLayout;
 use aether_platform::menu::MenuEntry;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
@@ -109,9 +111,22 @@ impl Explorer {
         let groups = menu_groups(context, target);
         let actions = self.file_actions_for(target);
         let mut menu = themed_menu("file-actions").width(256.).max_height(640.);
+        let overflow = if context {
+            Vec::new()
+        } else {
+            ToolbarLayout::from_settings(&self.settings).overflow()
+        };
+        if !overflow.is_empty() {
+            menu = menu
+                .width(300.)
+                .group(self.toolbar_overflow_group(&overflow, cx));
+        }
         for group in groups {
             let mut section = MenuGroup::new();
             for action in group {
+                if toolbar_overflow::contains_file_action(&overflow, *action) {
+                    continue;
+                }
                 let Some((action, label, symbol, enabled)) = actions
                     .iter()
                     .find(|(candidate, _, _, _)| candidate == action)
@@ -201,6 +216,9 @@ impl Explorer {
         }
         let mut assistant = MenuGroup::new();
         for action in [AI, History] {
+            if toolbar_overflow::contains_file_action(&overflow, action) {
+                continue;
+            }
             let (_, label, symbol, enabled) = actions
                 .iter()
                 .find(|(candidate, _, _, _)| *candidate == action)

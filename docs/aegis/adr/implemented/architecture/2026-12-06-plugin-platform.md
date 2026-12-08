@@ -64,6 +64,10 @@ macOS 分发同时携带两份公开材质 JSON，官方入口使用相同构建
 
 工具栏布局使用 `Settings.toolbarLayout` 的独立 `order`／`hidden`，不复用插件贡献的 `commandOrder`，因为入口隐藏与功能授权、工作台命令排列是不同合同。既有稳定 ID、缺省全显示及未列项目原序追加允许旧设置和以后新增动作兼容；旧工作台缺字段时恢复默认。原保存完成入口广播已提交 Settings，接收方复用工作台的单调 revision 与 pending 编辑规则，不建立第二套同步状态。该增量由 Core Store 测试和真实双窗口／重启验证，DESIGN 与插件指南已同步。
 
+2026-12-08 工具栏收纳增量：关闭开关把入口从工具栏移入“更多文件操作”，More 始终显示，旧 hidden 中的 more 在有效投影中忽略，原 JSON 保持可读写。Core ToolbarLayout 拥有 visible／overflow 两个互补投影；收纳按钮复用原动作、任务 Popover 和排序 MenuPopup，功能权限与快捷键保持。只锁定 More 开关无法修复导入／工作台中的旧隐藏状态，也无法补齐被隐藏的功能；因此在原布局 owner 固定入口，并让原动作 renderer 服务两处。代价是更多菜单有可独立聚焦的带名称控件，避免建立第二套命令状态或通用子菜单框架。现行行为及退役范围见[本轮计划](../../../plans/2026-12-08-toolbar-overflow.md)和 `DESIGN.md`。
+
+2026-12-08 灵感配色增量：中国色 0.4.0 追加 6 款 inspiration 方案，用户实看后颜色位置修正为 0.4.1；旧两类 24 款由 0.3.0 fixture 冻结验证。ThemePalette 的可选 colors 限于五个 swatches 与浅深两份原 15 角色颜色映射；旧两类禁止携带它。只加两个 seed 无法保留参考图中的五色关系，而另建整套 Scheme 持久快照会扩大恢复合同，因此沿现有角色解析将包内颜色作为默认值，再叠加用户细调。surfaceSeed 与参考图主底色同色系，让生成容器与显式背景协调；0.4.1 只改新增配色数据，不增加算法或恢复机制。保存配色继续使用原 15 色快照与 surfaceSeed，全部 Scheme 角色和 WorkbenchTokens 可在缺包时恢复，Settings 仍是唯一持久 owner。旧包兼容，已安装包仍要求用户显式更新，不切换当前主题；源色、模式分配和公开字段见[主题格式](../../../../plugins/theme-plugins.md)。
+
 2026-12-06 的[压缩与显式替代增量](2026-12-06-plugin-archive-overrides.md)在保留本决定 owner 的基础上，增加第八款 ZIP 编码包、清单 v2／独立 API 0.2 world、schema 7、准确贡献替代与双向包互斥。普通命令／预览仍沿 API 0.1；归档采用独立受限输入和暂存输出权限，最终文件提交仍属于 Core。下文七包、schema 6 与初版 API 的描述按其建立时的范围解释，当前合同以该增量、`DESIGN.md` 和公开指南为准。
 
 公开 SDK 和独立工程构建已由外部副本验证；开发中暴露的 native export 链接错误、typed I/O 错误丢失、fuel 不足、帧大小与结果序列化配额不一致均在对应 owner 修复。安装和运行仍有真实编译成本，代码包默认可选；静态布局与基础浏览不启动 Wasmtime。

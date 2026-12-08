@@ -1,0 +1,39 @@
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.37s
+     Running tests/inspiration_themes.rs (target/debug/deps/inspiration_themes-b8e89b0725a89d1f)
+
+running 4 tests
+test official_adds_six_inspiration_palettes_without_changing_frozen_twenty_four ... FAILED
+test inspiration_json_accepts_five_swatches_and_both_appearances ... FAILED
+test inspiration_rejects_unbounded_colors_and_arbitrary_settings ... ok
+test explicit_upgrade_keeps_existing_selection_and_persists_new_palette ... FAILED
+
+failures:
+
+---- official_adds_six_inspiration_palettes_without_changing_frozen_twenty_four stdout ----
+
+thread 'official_adds_six_inspiration_palettes_without_changing_frozen_twenty_four' (147037437) panicked at crates/aether-core/tests/inspiration_themes.rs:59:5:
+assertion `left == right` failed
+  left: 24
+ right: 30
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- inspiration_json_accepts_five_swatches_and_both_appearances stdout ----
+
+thread 'inspiration_json_accepts_five_swatches_and_both_appearances' (147037435) panicked at crates/aether-core/tests/inspiration_themes.rs:24:77:
+called `Result::unwrap()` on an `Err` value: AppError { kind: InvalidPath, detail: "Invalid theme package: unknown variant `inspiration`, expected `traditional` or `contrast` at line 1 column 53", location: None, code: "plugin.invalid" }
+
+---- explicit_upgrade_keeps_existing_selection_and_persists_new_palette stdout ----
+
+thread 'explicit_upgrade_keeps_existing_selection_and_persists_new_palette' (147037434) panicked at crates/aether-core/tests/inspiration_themes.rs:76:65:
+called `Result::unwrap()` on an `Err` value: AppError { kind: InvalidPath, detail: "Theme palette is not installed or enabled", location: None, code: "plugin.invalid" }
+
+
+failures:
+    explicit_upgrade_keeps_existing_selection_and_persists_new_palette
+    inspiration_json_accepts_five_swatches_and_both_appearances
+    official_adds_six_inspiration_palettes_without_changing_frozen_twenty_four
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p aether-core --test inspiration_themes`

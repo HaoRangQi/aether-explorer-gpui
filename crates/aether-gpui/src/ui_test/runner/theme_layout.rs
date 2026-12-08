@@ -88,7 +88,7 @@ pub(super) async fn run(
             }
             cards.push(card);
         }
-        for category in ["traditional", "contrast"] {
+        for category in ["traditional", "contrast", "inspiration"] {
             ensure!(bounds(handle, format!("theme-category:{}:{category}", package.id)).is_ok());
         }
         for index in (0..package.contributes.palettes.len()).step_by(6) {

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "Settings保存权、文件动作权限、快捷键、工作台与旧JSON格式保持"
+  ],
+  "compatBoundary": "旧hidden中的more保留原始配置但不再隐藏入口；无schema变更。",
+  "nonGoals": [
+    "不实施Finder Services，不重建Windows，不改文件操作引擎。"
+  ]
+}

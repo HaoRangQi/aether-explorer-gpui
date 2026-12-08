@@ -162,7 +162,7 @@ fn disabled_trash_ink(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> 
     })?
 }
 
-async fn move_pointer(
+pub(super) async fn move_pointer(
     handle: AnyWindowHandle,
     position: Point<Pixels>,
     cx: &mut AsyncApp,

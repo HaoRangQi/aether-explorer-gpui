@@ -1,0 +1,18 @@
+{
+  "passed": false,
+  "elapsed_ms": 24815,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build35-toolbar-layout-_o1i0adp/profile/interaction-1796700538851",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "default-toolbar-matches-all-fourteen-screenshot-entries",
+    "settings-reorder-and-hide-real-toolbar-with-original-actions",
+    "existing-second-window-receives-toolbar-layout-through-settings-broadcast",
+    "in-flight-edit-defers-toolbar-snapshot-and-stale-save-cannot-overwrite-it",
+    "manual-settings-broadcast-reloads-hidden-file-filter-in-existing-window",
+    "configured-toolbar-fits-wide-light-and-narrow-dark",
+    "large-type-keeps-every-visible-entry-within-toolbar-bounds",
+    "showing-an-entry-preserves-its-saved-position",
+    "hidden-quick-jump-and-file-trays-open-their-original-dialogs-from-more"
+  ],
+  "error": "Condition failed: `plugin_rows::present(handle, \"active-tasks-panel\", cx)?`"
+}

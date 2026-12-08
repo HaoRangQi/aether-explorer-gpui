@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build35-delivery",
+  "type": "release",
+  "source": "docs/evidence/plugin-platform/build35-checks.json",
+  "summary": "Core368、GPUI272、Clippy/fmt/default release通过；448项ZIP CRC、110普通文件比对、签名隔离双启动通过；12:24原profile启动PID12092，Settings/代码Registry/工作台逐字不变。",
+  "verifier": "root"
+}

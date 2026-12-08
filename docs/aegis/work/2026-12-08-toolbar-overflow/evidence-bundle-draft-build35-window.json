@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build35-window",
+  "type": "window-test",
+  "source": "docs/evidence/plugin-platform/build35-ui.json",
+  "summary": "关闭13项按序收纳，More常驻；原动作、多窗、快捷键及独立重启通过。 合并9场景48markers，实际卡片、浅深文件区和收纳菜单已实看。",
+  "verifier": "root"
+}

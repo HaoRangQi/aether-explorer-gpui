@@ -41,7 +41,7 @@ The project is currently a development preview. See [project status](docs/STATUS
 - **Start from familiar places.** Eight compact Home tiles show seven color tags and All tags, followed by drives and single-line recent items. Successfully opened files join the recent list. Use `⌘K` to jump to favorites, recent locations, or open tabs.
 - **Media previews and macOS integration.** See image and video thumbnails directly in the grid, inspect and copy file details, preview a selection with Quick Look, open the system share sheet, or open a directory in your terminal.
 - **File organization workflows.** Copy, move, rename, create, and archive with conflict handling and an operation history. Named file trays keep local file references so you can collect items and transfer them together.
-- **Adjustable appearance.** Material Design 3 dynamic color, light and dark themes, fonts and weights, and independent zoom for each file view. Both Chinese and English interfaces are available.
+- **Adjustable appearance.** Material Design 3 dynamic color, light and dark themes, fonts and weights, and independent zoom for each file view. Theme plugins retain 12 traditional and 12 contrast palettes and add six five-color sets in a separate Inspiration category. Both Chinese and English interfaces are available.
 - **Custom shortcuts and terminals.** Record shortcuts, check conflicts, and restore defaults in two columns on wide windows or one on narrow windows. Keep or remove custom terminal choices and edit, select, enable, or delete startup scripts row by row.
 - **Optional remote access and AI.** Connect SMB shares through macOS and browse them in the app, or browse SFTP, FTP, and WebDAV directories in read-only mode. AI can propose file operations or changes to theme, font size, weight, and wallpaper. Review and confirm each plan; settings changes are backed up and can be undone.
 
@@ -92,6 +92,8 @@ With the file area focused, use `+` / `-` to zoom the current view, or use `⌘`
 Settings → Operation guide covers browsing, tabs and windows, views and search, file operations, undo and deletion, dual panes, trays, previews, networking, terminals, AI, backups and permissions in 14 expandable topics. Current shortcuts reads your actual bindings and links to shortcut customization. File menus place copy and transfer actions after the opening group, with selection commands near the bottom and no Selection heading.
 
 Search below the Settings heading using terms such as “wallpaper” or “font”. Results show their category. Click a result, or select it with the arrow keys and press Enter, to expand and reveal its control. Escape clears the search.
+
+Settings → Features & shortcuts → Toolbar controls the order of entries. Switching an entry off moves it into More file operations, where the feature remains available. Shortcuts keep working. More file operations is always shown and cannot be switched off.
 
 Settings → Appearance → Context menu offers “MD menu (default)” and “System menu”. Installing or enabling a system menu plugin makes it available without changing your choice. “Restore initial settings…” at the bottom of the settings sidebar reviews the reset scope before restoring preferences. Files on disk, favorites, tags, history, remote connections, saved workbench profiles and code plugins are kept.
 

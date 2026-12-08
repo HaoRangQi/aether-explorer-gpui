@@ -586,3 +586,37 @@
 | 2026-12-08 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/evidence-bundle-draft-build34-artifact-cleanup.json | 2026-12-07-menu-selection-reset evidence build34-artifact-cleanup |
 | 2026-12-08 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/gate-input-pack.json | 2026-12-07-menu-selection-reset gate input pack |
 | 2026-12-08 | work | docs/aegis/work/2026-12-07-menu-selection-reset/proof-bundle.md | 2026-12-07-menu-selection-reset proof bundle |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-toolbar-overflow/10-intent.md | 工具栏收纳与常驻更多入口 intent |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-toolbar-overflow/20-checkpoint.md | 工具栏收纳与常驻更多入口 checkpoint |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-toolbar-overflow/90-evidence.md | 工具栏收纳与常驻更多入口 evidence |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-toolbar-overflow/99-reflection.md | 工具栏收纳与常驻更多入口 reflection |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/task-intent-draft.json | 工具栏收纳与常驻更多入口 task intent draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/baseline-read-set-hint.json | 工具栏收纳与常驻更多入口 baseline read-set hint |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/impact-statement-draft.json | 工具栏收纳与常驻更多入口 impact statement draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/todo-checkpoint-draft.json | 工具栏收纳与常驻更多入口 todo checkpoint draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/drift-check-draft.json | 工具栏收纳与常驻更多入口 drift check draft |
+| 2026-12-08 | plan | docs/aegis/plans/2026-12-08-toolbar-overflow.md | 工具栏收纳与常驻更多入口 |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/resume-state-hint.json | 2026-12-08-toolbar-overflow resume state hint |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-inspiration-palettes/10-intent.md | 六组灵感配色独立分类 intent |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-inspiration-palettes/20-checkpoint.md | 六组灵感配色独立分类 checkpoint |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-inspiration-palettes/90-evidence.md | 六组灵感配色独立分类 evidence |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-inspiration-palettes/99-reflection.md | 六组灵感配色独立分类 reflection |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/task-intent-draft.json | 六组灵感配色独立分类 task intent draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/baseline-read-set-hint.json | 六组灵感配色独立分类 baseline read-set hint |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/impact-statement-draft.json | 六组灵感配色独立分类 impact statement draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/todo-checkpoint-draft.json | 六组灵感配色独立分类 todo checkpoint draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/drift-check-draft.json | 六组灵感配色独立分类 drift check draft |
+| 2026-12-08 | plan | docs/aegis/plans/2026-12-08-inspiration-palettes.md | 六组灵感配色独立分类 |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/resume-state-hint.json | 2026-12-08-inspiration-palettes resume state hint |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/evidence-bundle-draft-build35-window.json | 2026-12-08-inspiration-palettes evidence build35-window |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/evidence-bundle-draft-build35-delivery.json | 2026-12-08-inspiration-palettes evidence build35-delivery |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/evidence-bundle-draft-build35-window.json | 2026-12-08-toolbar-overflow evidence build35-window |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/evidence-bundle-draft-build35-delivery.json | 2026-12-08-toolbar-overflow evidence build35-delivery |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/gate-input-pack.json | 2026-12-08-inspiration-palettes gate input pack |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-inspiration-palettes/proof-bundle.md | 2026-12-08-inspiration-palettes proof bundle |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/gate-input-pack.json | 2026-12-08-toolbar-overflow gate input pack |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-toolbar-overflow/proof-bundle.md | 2026-12-08-toolbar-overflow proof bundle |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/evidence-bundle-draft-build36-delivery.json | 2026-12-08-inspiration-palettes evidence build36-delivery |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/evidence-bundle-draft-build36-delivery.json | 2026-12-08-toolbar-overflow evidence build36-delivery |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/evidence-bundle-draft-build36-window.json | 2026-12-08-inspiration-palettes evidence build36-window |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/evidence-bundle-draft-build36-window.json | 2026-12-08-toolbar-overflow evidence build36-window |

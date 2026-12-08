@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-toolbar-overflow",
+  "currentTodo": "build36已交付，完成文档检查与提交推送",
+  "completedTodos": [
+    "原图底色重分配为0.4.1，六款浅深卡片及移开鼠标的选中行已实看；Core368/GPUI272/Clippy/fmt/visual通过。",
+    "新跑5Window20markers，复用4Window28markers；签名ZIP和隔离双启动通过，12:44原profile启动build36 PID42496，配置保持。"
+  ],
+  "activeSlice": "git-delivery",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build36-checks.json",
+    "docs/evidence/plugin-platform/build36-ui.json",
+    "docs/evidence/plugin-platform/build36-user-startup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "精确暂存本轮源码、记录和证据，通过docs gate后正常提交推送origin/plugins。",
+  "updatedAt": "2026-12-08"
+}

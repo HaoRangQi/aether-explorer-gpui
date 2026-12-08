@@ -1,0 +1,87 @@
+use super::*;
+use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
+use serde_json::json;
+
+#[test]
+fn inspiration_defaults_reach_preview_application_and_remain_readable() {
+    let package = ThemePackage::parse(include_bytes!(
+        "../../../../plugins/themes/chinese-colors.json"
+    ))
+    .unwrap();
+    let mut registry = ThemeRegistry::default();
+    registry.install(package.clone(), true).unwrap();
+    for candidate in package
+        .contributes
+        .palettes
+        .iter()
+        .filter(|p| p.colors.is_some())
+    {
+        registry.select(&package.id, &candidate.id).unwrap();
+        let mut settings = Settings::default();
+        settings
+            .set("themePlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        for dark in [false, true] {
+            let colors = candidate.colors.as_ref().unwrap();
+            let source = if dark { &colors.dark } else { &colors.light };
+            let preview = preview_theme_tokens(candidate, dark, &settings);
+            assert_eq!(
+                preview.app,
+                parse_rgba(&source["colorAppBg"]).unwrap(),
+                "{} dark={dark}",
+                candidate.id
+            );
+            assert_eq!(preview.panel, parse_rgba(&source["colorPanelBg"]).unwrap());
+            assert_eq!(preview.icon, parse_rgba(&source["colorIcon"]).unwrap());
+            let scheme = scheme_for_settings(seed(&settings), dark, &settings);
+            if candidate.id == "sea-moonstone" {
+                // 青蓝底色必须覆盖整套容器，不能只改根背景而漏出米色种子的棕黄。
+                for role in [
+                    ColorRole::SURFACE,
+                    ColorRole::SURFACE_DIM,
+                    ColorRole::SURFACE_BRIGHT,
+                    ColorRole::SURFACE_CONTAINER_LOWEST,
+                    ColorRole::SURFACE_CONTAINER_LOW,
+                    ColorRole::SURFACE_CONTAINER,
+                    ColorRole::SURFACE_CONTAINER_HIGH,
+                    ColorRole::SURFACE_CONTAINER_HIGHEST,
+                ] {
+                    let color = scheme.get(role);
+                    assert!(
+                        color.b > color.r && color.g > color.r,
+                        "sea-moonstone dark={dark} {role:?} lost its cool reference base: {color:?}"
+                    );
+                }
+            }
+            assert_eq!(preview.app, theme::rgba(scheme.get(ColorRole::SURFACE)));
+            assert_eq!(preview.text, theme::rgba(scheme.get(ColorRole::ON_SURFACE)));
+            let c = |c: Rgba| Color {
+                r: c.r,
+                g: c.g,
+                b: c.b,
+                a: c.a,
+            };
+            for (ink, paper) in [
+                (preview.text, preview.app),
+                (preview.text, preview.panel),
+                (preview.secondary, preview.panel),
+                (preview.selected_fg, preview.selected_bg),
+                (preview.hover_fg, preview.hover_bg),
+            ] {
+                assert!(
+                    c(ink).contrast(c(paper)) >= 4.5,
+                    "{} dark={dark} contrast={}",
+                    candidate.id,
+                    c(ink).contrast(c(paper))
+                );
+            }
+        }
+        settings.set("colorIcon", json!("#12345680")).unwrap();
+        settings.set("colorAppBg", json!("#123456")).unwrap();
+        for dark in [false, true] {
+            let preview = preview_theme_tokens(candidate, dark, &settings);
+            assert_eq!(preview.icon, parse_rgba("#12345680").unwrap());
+            assert_eq!(preview.app, parse_rgba("#123456").unwrap());
+        }
+    }
+}

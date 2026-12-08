@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "关闭工具栏开关只收纳到更多，更多不可关闭，并明确说明；回顾Finder服务结论",
+  "goal": "关闭工具栏开关只收纳到更多，更多不可关闭，并明确说明；回顾Finder服务结论",
+  "successEvidence": [
+    "Core旧配置与常驻更多测试；真实Window关闭、收纳动作、恢复、重启；新版可体验"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "不实施Finder Services，不重建Windows，不改文件操作引擎。"
+  ],
+  "scope": "ToolbarLayout可见投影、原工具栏动作及更多菜单、设置说明；Services保持只读结论",
+  "changeKinds": [
+    "fix"
+  ],
+  "riskHints": []
+}

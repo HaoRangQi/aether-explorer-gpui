@@ -275,14 +275,21 @@ impl Explorer {
         }
     }
 
-    pub(crate) fn render_plugin_command_trigger(&self, cx: &mut Context<Self>) -> AnyElement {
-        IconButton::new(
+    pub(crate) fn render_plugin_command_trigger(
+        &self,
+        overflow: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.toolbar_action_button(
             "plugin-commands",
-            icon("extension"),
-            self.t("插件工作台", "Plugin workbench"),
+            "extension",
+            "插件工作台",
+            "Plugin workbench",
+            overflow,
+            None,
         )
-        .button_size(ButtonSize::ExtraSmall)
         .on_click(cx.listener(|this, _, _, cx| {
+            this.more_menu = false;
             this.plugin_workbench.commands_open = true;
             cx.notify();
         }))

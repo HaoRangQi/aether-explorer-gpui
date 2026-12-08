@@ -10,6 +10,8 @@ use gpui_kit_material::{
 };
 use std::cell::{Cell, RefCell};
 pub(crate) mod glass;
+#[cfg(test)]
+mod inspiration_tests;
 mod plugin;
 pub(crate) mod transparency;
 pub use plugin::{preview_theme_tokens, scheme_for_settings, surface_seed};
@@ -95,7 +97,10 @@ pub fn seed(settings: &Settings) -> u32 {
         .unwrap_or(DEFAULT_SEED)
 }
 pub fn resolve(settings: &Settings) -> WorkbenchTokens {
-    resolve_with(settings, color)
+    resolve_with(
+        &plugin::effective_settings(settings, theme::is_dark()),
+        color,
+    )
 }
 
 /// 候选色板与工作台使用同一解析器，显式颜色覆盖继续优先。

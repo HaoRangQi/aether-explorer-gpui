@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 8891,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build35-tooltips-onlxkofl/profile/interaction-1796700724219",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "terminal-tooltip",
+    "disabled-tag-tooltip",
+    "menu-tooltip",
+    "press-dismisses-tooltip-and-opens-menu"
+  ],
+  "error": null
+}

@@ -118,6 +118,58 @@ fn partial_order_appends_remaining_items_and_hiding_preserves_position() {
     assert_eq!(layout.visible()[1], ToolbarItem::Plugins);
     assert_eq!(layout.visible().len(), 14);
     layout.hidden = ToolbarItem::ALL.to_vec();
-    assert!(layout.visible().is_empty());
+    assert_eq!(layout.visible(), [ToolbarItem::More]);
     assert_eq!(layout.ordered().len(), 14);
+    let overflow = layout.overflow();
+    assert_eq!(overflow.len(), 13);
+    assert_eq!(overflow[0], ToolbarItem::Refresh);
+    assert_eq!(overflow[1], ToolbarItem::Plugins);
+    assert!(!overflow.contains(&ToolbarItem::More));
+}
+
+#[test]
+fn legacy_hidden_more_is_always_visible_without_rewriting_the_saved_layout() {
+    let value = json!({"order":["more","refresh"],"hidden":["more","quick-jump"]});
+    let mut settings = Settings::default();
+    settings.set("toolbarLayout", value.clone()).unwrap();
+    let layout = ToolbarLayout::from_settings(&settings);
+    assert_eq!(layout.visible()[0], ToolbarItem::More);
+    assert!(!layout.visible().contains(&ToolbarItem::QuickJump));
+    assert_eq!(layout.overflow(), [ToolbarItem::QuickJump]);
+    assert_eq!(settings.values["toolbarLayout"], value);
+    let (imported, warnings) = Settings::from_legacy(&json!({"toolbarLayout":value})).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(
+        ToolbarLayout::from_settings(&imported).visible(),
+        layout.visible()
+    );
+}
+
+#[test]
+fn visible_and_overflow_partition_the_saved_order_and_reshowing_removes_the_overflow_item() {
+    let mut layout = ToolbarLayout::from_value(&json!({
+        "order":["sort","tasks","more","quick-jump"],
+        "hidden":["tasks","quick-jump","more","refresh"]
+    }))
+    .unwrap();
+    assert_eq!(
+        layout.overflow(),
+        [
+            ToolbarItem::Tasks,
+            ToolbarItem::QuickJump,
+            ToolbarItem::Refresh
+        ]
+    );
+    for item in ToolbarItem::ALL {
+        assert_ne!(
+            layout.visible().contains(&item),
+            layout.overflow().contains(&item)
+        );
+    }
+    layout.hidden.retain(|item| *item != ToolbarItem::Tasks);
+    assert_eq!(layout.visible()[1], ToolbarItem::Tasks);
+    assert_eq!(
+        layout.overflow(),
+        [ToolbarItem::QuickJump, ToolbarItem::Refresh]
+    );
 }

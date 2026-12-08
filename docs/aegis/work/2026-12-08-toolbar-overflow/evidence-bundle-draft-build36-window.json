@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build36-window",
+  "type": "window-test",
+  "source": "docs/evidence/plugin-platform/build36-ui.json",
+  "summary": "build36六款浅深与卡片对照原图实看，移开鼠标显示选中背景；5个主题场景20 markers通过。原工具栏/tooltip/原生菜单4场景28 markers沿用build35，合计9场景48 markers并标明来源。旧24款与30源色样保持。",
+  "verifier": "root"
+}

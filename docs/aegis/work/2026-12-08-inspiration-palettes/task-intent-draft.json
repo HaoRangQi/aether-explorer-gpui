@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "新增第一张参考图的六组配色，原传统色和撞色分类及24款冻结",
+  "goal": "新增第一张参考图的六组配色，原传统色和撞色分类及24款冻结",
+  "successEvidence": [
+    "新增6款独立分类、30个色样；浅深真实窗口；保存缺包恢复和重启；冻结快照相等"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "第二组不处理；不实施Finder Services；Windows继续暂停"
+  ],
+  "scope": "ThemePackage新增可选灵感色样与浅深角色；原主题owner和卡片消费；保存恢复与macOS交付",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": []
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-toolbar-overflow",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-08-toolbar-overflow/todo-checkpoint-draft.json",
+  "resumeInstruction": "build36已运行，保留用户当前应用与profile；配色视觉依据使用build36，build35已被用户否定。仅完成Git收尾，不重复构建或重启。",
+  "knownPartialWork": [
+    "原图底色重分配为0.4.1，六款浅深卡片及移开鼠标的选中行已实看；Core368/GPUI272/Clippy/fmt/visual通过。",
+    "新跑5Window20markers，复用4Window28markers；签名ZIP和隔离双启动通过，12:44原profile启动build36 PID42496，配置保持。"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-08-toolbar-overflow/10-intent.md",
+    "docs/aegis/work/2026-12-08-toolbar-overflow/20-checkpoint.md",
+    "docs/aegis/work/2026-12-08-toolbar-overflow/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "build35视觉结论已撤回；Windows、第二组、Finder Services实施均不在本轮范围。"
+  ]
+}

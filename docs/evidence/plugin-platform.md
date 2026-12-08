@@ -1,20 +1,20 @@
 # 插件平台首版与真实开发闭环
 
-<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-08" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build34-checks.json；本轮构建与签名命令">
+<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-08" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build36-checks.json；本轮构建与签名命令">
 
-`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 34、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款代码插件、中国色传统／撞色各 12 款、两款材质、系统菜单和法文／俄文 JSON。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版。按明确要求仅将菜单切回 MD，其他偏好、代码插件与工作台记录不变。
+`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 36、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款代码插件、中国色传统／撞色各 12 款与新增灵感配色 6 款、两款材质、系统菜单和法文／俄文 JSON。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版，完整偏好、代码插件与工作台记录不变。
 
-可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build34.zip`，50,563,737 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内普通文件的逐字节比对通过，详见[build 34 包清单](plugin-platform/build34-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`，build 28 为 `45a70e4`，build 29 为 `d9829f8`，build 31 为 `6ad5669`，build 32 为 `44f8eab`，build 33 为 `5a799d7`；本轮增量可从 `plugins` 的 Git 历史和下方证据定位。
+可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build36.zip`，50,567,289 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内普通文件的逐字节比对通过，详见[build 36 包清单](plugin-platform/build36-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`，build 28 为 `45a70e4`，build 29 为 `d9829f8`，build 31 为 `6ad5669`，build 32 为 `44f8eab`，build 33 为 `5a799d7`，build 34 为 `8a5d6a3`；本轮增量可从 `plugins` 的 Git 历史和下方证据定位。
 
 ## 可以实际使用的版本
 
 - 设置 → 外观 → 右键菜单：明确选择 MD（默认）或系统菜单，插件安装／启用不再自动改样式；选择 MD 保留提供方状态。设置侧栏底部的“还原初始设置…”先确认范围，再沿 Store CAS 恢复软件偏好，多窗同步；真实文件和用户记录保留。
 - 设置 → 搜索设置：中英文、多词、当前语言与快捷键匹配；点击或上下键选择后 Enter 跳到真实设置，自动展开、滚动和短暂高亮。Escape 清空，设置页 `⌘F` 聚焦；查询和跳转不保存配置。
-- 设置 → 功能与快捷键 → 工具栏：14 项入口独立排序与显隐，支持恢复默认、重启与工作台方案；隐藏不改变快捷键、功能或权限。
+- 设置 → 功能与快捷键 → 工具栏：14 项入口可排序，其余 13 项关闭后按顺序收进“更多文件操作”；More 始终显示且不可关闭。原功能、快捷键、权限、重启与工作台方案保持。
 - 设置 → 插件：六类包统一横向条目，安装后默认启用；默认空选，“启用所选／禁用所选”只处理勾选包，支持从目录安装缺失项及已安装第三方。统一审阅和双 CAS 保留；禁用撤回代码权限。本地包另可卸载。
 - 插件工作台：运行独立 SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息 guest；任务进入原 TransferManager，表格支持虚拟滚动、筛选、排序、列宽、横向滚动、键盘选择和复制；本窗口的旧结果可以回选。
-- 中国色主题：官方安装／本地 JSON 安装、传统色／传统色撞色各 12 款小卡片。0.3.0 拉开浅深背景色调；明确选主题或基础色清旧细节覆盖，后续细调继续优先，模式切换与工作台恢复保留。禁用或卸载本地包恢复基础色；小卡片集中在外观页，未安装时没有更多配色入口。保存的撞色保留背景种子，可恢复完整 Scheme。
-- 语言与菜单：中文、英文内置；法文、俄文各 1,139 条消息，安装后在外观中选择，禁用当前语言回英文。系统右键菜单独立安装和启停，旧布尔设置兼容。说明见[语言与菜单插件](../plugins/language-and-menu-plugins.md)。
+- 中国色主题：`0.4.1` 保留传统色／传统色撞色各 12 款，独立“灵感配色”6 款按参考图底色分配浅深背景、内容面与强调色。旧版先在插件页“安装随附版本”，再到“外观 → 更多配色 → 灵感配色”选择；更新不替用户切色。明确选主题或基础色清旧细节覆盖，后续细调继续优先，模式切换与工作台恢复保留。保存配色保留背景种子与完整 Scheme；未安装时没有更多配色入口。
+- 语言与菜单：中文、英文内置；法文、俄文各 1,143 条消息，安装后在外观中选择，禁用当前语言回英文。系统右键菜单独立安装和启停，旧布尔设置兼容。说明见[语言与菜单插件](../plugins/language-and-menu-plugins.md)。
 - 表面材质：原生玻璃和壁纸折射分别安装／启停，同源提供方冲突明确拒绝。禁用撤销实际效果和资源，安装记录与外观参数保留；第三方 JSON 可沿相同入口安装和卸载。
 - 文件区壁纸：“启用壁纸”关闭保留图片与模糊参数，重新开启恢复，原生玻璃独立。模糊 0 无默认主题底色，随模糊增加逐渐显色；壁纸玻璃的表面不透明度作为底色上限，显式背景 alpha 优先。操作指南说明开关、调节顺序与清晰度限制。
 - 数据预览：在文件信息页或文件动作中按扩展名消费已保存的提供方；提供方不可用时回到内置文件信息，系统 Quick Look 继续使用原入口。
@@ -23,7 +23,31 @@
 - ZIP 压缩：第八款官方插件使用 API 0.2 归档流，真正编码 ZIP／Deflate／ZIP64。安装、授权、启用后明确“用于 ZIP 压缩”；手工和 AI 审阅冻结实际提供方，文件任务与历史显示来源。缺失或变更提供方要求重新选择／审阅，没有 native fallback。
 - 准确替代和互斥：清单 v2 声明 `replaces`／`conflicts`；用户审阅准确贡献、权限、失效关系和需停用的包后确认。取消零写入，陈旧确认拒绝；更新／回退不继承旧绑定。见[开发与使用指南](../plugins/archive-and-overrides.md)。
 
-## build 34 的菜单选择与初始设置还原
+## build 36 按参考图底色重新分配六组配色
+
+用户实看后否定 build 35 的颜色放置，要求先辨认每组主底色。重新直接查看原图后，六组按青蓝／骨白、暖银灰／麦金、森林绿／紫金、鼠尾草绿／象牙白与灰粉、葡萄紫／兰紫、苔绿／银灰与鸢尾蓝分工。`surfaceSeed` 与主底色同色系，避免根背景虽然已改色，工具栏和设置容器仍从另一种底色派生。藏紫森金的普通正文回到柔和中性色，金色留给强调和紫色选中面；完整分配见[主题指南](../plugins/theme-plugins.md)。本次只修新增 6 款 JSON，不改变主题算法、原 24 款或 30 个源色样，第二组仍暂缓。
+
+[海盐冷色表面 RED](plugin-platform/build36-base-tone-red.log)确认旧方案的 SURFACE 为米色；新增浅深 8 种容器角色的冷色回归后通过。[检查汇总](plugin-platform/build36-checks.json)记录 Core **368 passed／0 failed／0 ignored**、GPUI lib **272 passed／0 failed／0 ignored**，完整输出见 [Core](plugin-platform/build36-core-tests.log)和 [GPUI](plugin-platform/build36-lib-tests.log)。本轮重新执行主题相关 5 个真实 Window 场景、20 个 markers，覆盖六款浅深、60 个色样像素、保存与另进程恢复。工具栏、tooltip 和原生菜单生产代码未变，沿用 build 35 的 4 场景、28 个 markers；[合并报告](plugin-platform/build36-ui.json)逐项标明证据来源，共 9 场景、48 个有效检查。
+
+已对照原图实看[浅色文件区](plugin-platform/build36-inspiration-light-contact.png)、[深色文件区](plugin-platform/build36-inspiration-dark-contact.png)与[浅色卡片](plugin-platform/build36-inspiration-light-cards.png)、[深色卡片](plugin-platform/build36-inspiration-dark-cards.png)，检查背景色系、内容面、正文和强调位置。截图选择文件后移开鼠标，避免悬停色遮住选中背景。build 35 的数据与可读性测试通过仍是历史事实，其视觉结论已被用户否定，不作为本轮颜色分配的验收依据。
+
+Clippy `-D warnings`、fmt 与 visual 构建通过。生产 Rust 未变，复用 build 35 已验证的默认 release 主程序和 helper，更新包内中国色 `0.4.1`、bundle 版本并重新签名。[448 项 ZIP CRC 与 110 个普通文件比对](plugin-platform/build36-macos-package.json)、[签名候选双启动](plugin-platform/build36-package-startup.json)通过。**2026-12-08 12:44** 沿默认 profile [启动 build 36](plugin-platform/build36-user-startup.json)，PID **42496**，完整 Settings、代码 Registry 和工作台记录不变；build 35 恢复副本位于 `/tmp/aether-build35-before-build36.app`。已安装中国色需显式“安装随附版本”更新到 `0.4.1` 后选择配色。
+
+## build 35 的六组灵感配色与工具栏收纳（历史，配色视觉已撤回）
+
+第一张参考图的海盐月石、银灰麦金、藏紫森金、橄榄玫瑰、暮紫兰影、苔绿鸢尾加入独立 `inspiration` 分类；第二组暂缓。原两类 24 款与 `0.3.0` fixture 逐字段相等，原生成算法不变。每款保留五个参考色样，浅深颜色映射只接受现有 15 个颜色角色和 `#RRGGBB`。主题默认颜色在解析时与用户细调合成，不写入新的 Settings 字段；预览、实际应用和保存恢复使用同一路径。源图部分 HEX／RGB 不一致的取值与全部 30 色列于[主题指南](../plugins/theme-plugins.md)。
+
+工具栏关闭项由 Core `ToolbarLayout.overflow()` 按保存顺序投影到更多菜单，`visible()` 始终保留 More；旧 hidden 中的 more 可原样保存，但不再隐藏入口。收纳组复用原按钮、任务面板与排序菜单，同义文件动作去重。实用回归发现收纳的新建标签按钮消失后会丢焦点，已在原 `quick_create` 恢复文件区焦点，后续快捷键保持。设置文字明确说明收纳与常驻规则，见[设置画面](plugin-platform/build35-toolbar-settings.png)及[全部工具收纳](plugin-platform/build35-toolbar-more-all-tools.png)。
+
+[检查汇总](plugin-platform/build35-checks.json)为 Core **368 passed／0 failed／0 ignored**、GPUI lib **272 passed／0 failed／0 ignored**；完整测试文本分别保留在 [Core](plugin-platform/build35-core-tests.log)与 [GPUI](plugin-platform/build35-lib-tests.log)。[9 个真实 Window 场景共 48 个 markers](plugin-platform/build35-ui.json)全部通过，包括六款浅深应用、60 个精确色样像素、完整快照恢复、独立进程重启、窄窗布局、原 24 款主题生命周期、工具栏双窗／重启、tooltip 与原生菜单。已实看[六款浅色文件区](plugin-platform/build35-inspiration-light-contact.png)、[六款深色文件区](plugin-platform/build35-inspiration-dark-contact.png)及[浅色卡片](plugin-platform/build35-inspiration-light-cards.png)、[深色卡片](plugin-platform/build35-inspiration-dark-cards.png)。
+
+测试修正保持生产合同：原生标签场景直接调用菜单时补上 Selection 目标；配色页重新挂载后等待当前布局并重置当前滚动句柄，再揭示卡片。对应[原生目标 RED](plugin-platform/build35-native-target-red.json)与[滚动 RED](plugin-platform/build35-inspiration-scroll-red.json)保留。颜色对比检查曾发现银灰麦金深色次级文字不足 4.5，已调整为 `#C4BDB2`，原五色色样不变。最后移除测试中未使用的 import 后，Clippy 与 272 项库测试重新通过，未忽略警告或放宽断言。
+
+默认 arm64 release、全目标 `visual-test,ui-profiler` Clippy `-D warnings`、fmt、deep strict 签名、[448 项 ZIP CRC 和 110 个普通文件比对](plugin-platform/build35-macos-package.json)通过。签名候选[隔离 profile 两次启动](plugin-platform/build35-package-startup.json)保持 schema 7 与数据库完整；**2026-12-08 12:24** 经 LaunchServices 沿用户默认 profile [启动 build 35](plugin-platform/build35-user-startup.json)，PID **12092**，完整设置、代码 Registry 与工作台记录逐字不变。build 34 应用保留为 `/tmp/aether-build34-before-build35.app` 恢复副本。
+
+架构对齐：沿原 ThemeRegistry／Settings 和 ToolbarLayout owner，无新数据库 schema 或依赖。新颜色合同 33 行，收纳投影视图 37 行；生产文件无新增跨过 800 行。动作渲染器 131→203 行，增加两种呈现并共用回调，继续按具体动作维护。原 24 款路径按用户要求保留；“全部隐藏即移除整组”和 More 可关闭的有效语义已退役。设计、公开合同和原插件平台 ADR 同步。未改变的 helper 合同沿用 build 31；Finder Services 仅评估，Windows 暂缓，外部 AX／系统合成／真实 picker 的原权限依赖继续保留。
+
+## build 34 的菜单选择与初始设置还原（历史）
 
 菜单样式和提供方启用解耦：`useSystemContextMenu` 仍是唯一样式字段，安装／启用仅使提供方可用，明确选 MD 保留插件记录；提供方禁用或卸载回到 MD，再启用不改变样式。旧 profile 明确的系统选择和导入继续有效。外观首屏提供两种按钮，菜单与初始化均进入搜索目录，全部 **112 个搜索目标**实际可视且零设置写入。
 

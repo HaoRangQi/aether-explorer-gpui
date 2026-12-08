@@ -2,7 +2,35 @@
 
 一个 UTF-8 JSON 文件即可提供一组主题配色。安装主题包后默认启用，选择小卡片即可应用；应用由 `seed` 生成当前明暗模式的主题，撞色还使用 `surfaceSeed` 生成表面。安装不会自动选择色板。主题包无需 Rust 工具链、Wasm 组件或文件读取权限。
 
-官方[中国色](../../plugins/themes/chinese-colors.json) `0.3.0` 提供“传统色”和“传统色撞色”两类，各 12 款。胭脂、黛蓝、竹青、缃叶、霁青、紫棠、藕荷、秋香、朱砂、藤黄、月白、石青保留稳定 ID；新版调整色值及浅深表面的生成方式，让红、橙、黄、绿、青、蓝、紫和浅色有明显差异。开发目录使用 `plugins/themes/chinese-colors.json`，应用随包资源使用 `Resources/Plugins/Themes/chinese-colors.json`。
+官方[中国色](../../plugins/themes/chinese-colors.json) `0.4.1` 提供独立“灵感配色”分类，共 6 组，每组有五色色样和独立的浅深界面颜色。原“传统色”和“传统色撞色”各 12 款保持 `0.3.0` 的 ID、顺序、色值与生成逻辑。开发目录使用 `plugins/themes/chinese-colors.json`，应用随包资源使用 `Resources/Plugins/Themes/chinese-colors.json`。已安装旧版时，先在“插件 → 官方插件 → 中国色”点击“安装随附版本”，再到“外观 → 更多配色 → 灵感配色”选择；更新包会保留原来的主题选择。
+
+六组按参考图从左到右、从上到下排列：
+
+| 配色 | 五色色样 |
+| --- | --- |
+| 海盐月石 | `#E0D7C7`、`#BE9F89`、`#98C3C7`、`#5399A0`、`#1B2A31` |
+| 银灰麦金 | `#D6D2D0`、`#AFA59B`、`#70715F`、`#E4C04E`、`#CD9409` |
+| 藏紫森金 | `#F8C662`、`#595082`、`#2C263F`、`#41644A`、`#213722` |
+| 橄榄玫瑰 | `#414C39`、`#9EA98D`、`#EEE8DA`、`#C7A19B`、`#896059` |
+| 暮紫兰影 | `#1C172A`、`#654B7B`、`#AC78CB`、`#BF7AB6`、`#AAB1AD` |
+| 苔绿鸢尾 | `#658851`、`#1A2E12`、`#D2D5DE`、`#A87CC7`、`#7F89E9` |
+
+参考图存在 HEX 与 RGB 标注不一致：Moonstone、Gunmetal、Dim Gray、Cyber Grape、暮紫组 African Violet 和 Axolotl 采用与色块一致的 RGB 标注，其余采用可辨认的 HEX。浅深界面的文字、留白与悬停色按可读性分配或调节，色样条始终显示以上原始五色。
+
+<spec-entry category="arch" keywords="theme,inspiration,base-tone,roles" date="2026-12-08" source="用户对build35配色的实看反馈与原始六组参考图；plugins/themes/chinese-colors.json；crates/aether-gpui/src/theme/inspiration_tests.rs">
+
+`0.4.1` 按参考图的底色关系分配界面面积；`surfaceSeed` 与主底色保持同一色系，让工具栏、设置卡片和根背景一致。正文使用可读的深浅中性色，强调色集中在操作和选中态。
+
+| 配色 | 主底色（浅色／深色） | 浅色内容区 | 强调与选中 |
+| --- | --- | --- | --- |
+| 海盐月石 | 青蓝／枪灰蓝 | 骨白 | 月石青与浅蓝，砂褐作小面积辅助 |
+| 银灰麦金 | 暖银灰／烟灰 | 浅暖灰 | 麦金与金黄 |
+| 藏紫森金 | 浅森绿／深森绿 | 淡绿 | 紫色选中面配金色文字，金色操作强调 |
+| 橄榄玫瑰 | 鼠尾草绿／深橄榄 | 暖象牙白 | 灰粉选中，陶土色辅助 |
+| 暮紫兰影 | 兰紫／葡萄黑紫 | 浅紫 | 兰紫与淡玫紫，银灰次级文字 |
+| 苔绿鸢尾 | 苔绿／丛林深绿 | 冷银灰 | 鸢尾蓝选中，紫罗兰辅助 |
+
+</spec-entry>
 
 ## 写一个可以安装的主题
 
@@ -32,10 +60,10 @@
 
 <spec-entry category="arch" keywords="plugins,theme,json,schema,palettes,bounds" date="2026-12-06" source="crates/aether-core/src/theme_plugins.rs；plugins/themes/chinese-colors.json">
 
-主题使用独立 `ThemePackage` 合同。`schemaVersion` 必须为 `1`；`id`、`name`、`version` 和 `contributes.palettes` 必填，`description` 可省略。包、贡献和 palette 都拒绝未知字段与重复 JSON 字段。palette 包含 `id`、`name`、`seed`，以及可选的 `category` 和 `surfaceSeed`；两种 seed 都必须为 7 字符的 `#RRGGBB`，十六进制字母不区分大小写，不接受 alpha 通道或命名颜色。
+主题使用独立 `ThemePackage` 合同。`schemaVersion` 必须为 `1`；`id`、`name`、`version` 和 `contributes.palettes` 必填，`description` 可省略。包、贡献和 palette 都拒绝未知字段与重复 JSON 字段。palette 包含 `id`、`name`、`seed`，以及可选的 `category`、`surfaceSeed` 和按类别要求的 `colors`；两种 seed 都必须为 7 字符的 `#RRGGBB`，十六进制字母不区分大小写，不接受 alpha 通道或命名颜色。
 
-- `category` 只接受 `traditional`、`contrast`，省略时为 `traditional`，兼容旧版 JSON。
-- `traditional` 使用单一 seed，不接受 `surfaceSeed`；`contrast` 必须提供与主 seed 不同的 `surfaceSeed`。
+- `category` 接受 `traditional`、`contrast`、`inspiration`，省略时为 `traditional`，兼容旧版 JSON。
+- `traditional` 使用单一 seed，不接受 `surfaceSeed`；`contrast` 和 `inspiration` 必须提供与主 seed 不同的 `surfaceSeed`。
 - 撞色的阅读表面来自 `surfaceSeed`，强调、选中和图标角色来自 `seed`；明暗预览和实际应用共用同一个合成器。点击色卡应用整套主题并清除旧的 15 项细节颜色覆盖；随后修改的细节颜色优先于主题。
 
 - 一个 JSON 包至多 256 KiB，由 `ThemePackage::parse` 在反序列化前检查；直接构造的包也必须通过 `validate`。
@@ -46,6 +74,14 @@
 - 最多安装 16 个主题包，安装后的 registry 至多 1 MiB；包 ID 不得重复。
 
 此合同只声明主题配色。侧栏 `schemaVersion: 1` 包的 `contributes.sidebar` 和代码插件的 `manifestVersion`、`capabilities`、`commands` 等字段均不属于主题格式，不能混入主题 JSON。主题内容也不能包含 `enabled`、`bundled`、脚本或任意设置覆盖项。
+
+</spec-entry>
+
+<spec-entry category="arch" keywords="theme,inspiration,colors,swatches,compatibility" date="2026-12-08" source="crates/aether-core/src/theme_plugins/colors.rs；crates/aether-gpui/src/theme/plugin.rs；crates/aether-core/tests/inspiration_themes.rs">
+
+`inspiration` 必须携带 `colors`；旧两类不能携带它。`colors.swatches` 是恰好 5 个 `#RRGGBB` 字符串；`colors.light` 与 `colors.dark` 是非空颜色映射，只能使用原有 15 个颜色角色键，所有值均为 `#RRGGBB`。不接受 alpha、命名颜色或其他偏好键。可用键为 `colorIcon`、`colorSelectedFg`、`colorSelectedBg`、`colorHoverFg`、`colorHoverBg`、`colorPanelBg`、`colorTextPrimary`、`colorTextSecondary`、`colorBorder`、`colorDivider`、`colorShadow`、`colorActiveIconBg`、`colorTagSelected`、`colorSearchBg`、`colorAppBg`。
+
+包内角色颜色作为当前模式的默认值，用户后续细调优先；未提供的角色沿两个 seed 的既有合成规则。候选卡片、实际工作台和保存快照使用同一颜色解析，模式切换不写入颜色覆盖。保存配色仍通过原 15 项快照和 `surfaceSeed` 恢复保存模式下的全部颜色，无新增数据库字段；工作台仍按已安装包引用或原 seed 回退合同运行。
 
 </spec-entry>
 
@@ -96,9 +132,9 @@ JSON 主题可复制到应用仓库外编辑和分发。先安装一个最小包
 维护 Core 合同时运行：
 
 ```sh
-cargo test -p aether-core --locked --test theme_plugins --test theme_surface_settings --test workbench_profiles
+cargo test -p aether-core --locked --test theme_plugins --test inspiration_themes --test theme_surface_settings --test workbench_profiles
 cargo test -p aether-gpui --lib --locked
 cargo clippy -p aether-core --all-targets --locked -- -D warnings
 ```
 
-测试包含公开 JSON 解析、两类各 12 款数据、旧包兼容、分类和背景 seed 校验、输入限额、启停卸载、设置 CAS 和导入来源、显式基础色选择，以及有包、缺包、停用、缺 palette 和旧工作台的恢复。GPUI 测试逐项比较 12 款撞色在浅深两种模式下保存、持久化、缺包恢复前后的全部 `ColorRole::ALL`，并检查活动传统色优先与基础单色选中语义。真实 Window 场景还检查入口显隐、停用卡片、双色预览和应用、显式旧版更新、自定义配色完整 Scheme 与独立进程重启。
+测试包含公开 JSON 解析、原两类各 12 款与冻结快照相等、6 款灵感配色与受限颜色映射、旧包兼容、分类和背景 seed 校验、输入限额、启停卸载、设置 CAS 和导入来源、显式基础色选择，以及有包、缺包、停用、缺 palette 和旧工作台的恢复。GPUI 测试逐项比较 12 款撞色和 6 款灵感配色在浅深两种模式下保存、持久化、缺包恢复前后的全部 `ColorRole::ALL`，并检查活动传统色优先、文字对比与用户细调优先。真实 Window 场景还检查入口显隐、30 张停用卡片、六组色样像素、预览和应用、显式旧版更新、自定义配色完整 Scheme 与独立进程重启。

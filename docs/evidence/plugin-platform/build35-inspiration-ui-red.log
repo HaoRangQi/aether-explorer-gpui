@@ -1,0 +1,29 @@
+    Blocking waiting for file lock on build directory
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+   Compiling aether-platform-macos v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-macos)
+   Compiling aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+   Compiling aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+   Compiling aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.11s
+     Running unittests src/lib.rs (target/debug/deps/aether_gpui-25acb3445a2aed40)
+
+running 1 test
+test theme::inspiration_tests::inspiration_defaults_reach_preview_application_and_remain_readable ... FAILED
+
+failures:
+
+---- theme::inspiration_tests::inspiration_defaults_reach_preview_application_and_remain_readable stdout ----
+
+thread 'theme::inspiration_tests::inspiration_defaults_reach_preview_application_and_remain_readable' (147045500) panicked at crates/aether-gpui/src/theme/inspiration_tests.rs:18:13:
+assertion `left == right` failed: sea-moonstone dark=false
+  left: rgba(0xf3ece1ff)
+ right: rgba(0xe0d7c7ff)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    theme::inspiration_tests::inspiration_defaults_reach_preview_application_and_remain_readable
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 271 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p aether-gpui --lib`

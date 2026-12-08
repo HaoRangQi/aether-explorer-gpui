@@ -1,6 +1,38 @@
-//! 主题插件的双色合成；预览和真实应用使用同一组角色。
+//! 主题插件的双色合成与灵感默认颜色；预览和真实应用使用同一组角色。
 use super::*;
 use aether_core::theme_plugins::{ThemePalette, ThemeRegistry};
+use std::borrow::Cow;
+
+// 包内颜色作为默认值，用户后来设置的细节颜色继续优先。
+fn palette_settings<'a>(
+    palette: &ThemePalette,
+    settings: &'a Settings,
+    dark: bool,
+) -> Cow<'a, Settings> {
+    let Some(colors) = &palette.colors else {
+        return Cow::Borrowed(settings);
+    };
+    let appearance = if dark { &colors.dark } else { &colors.light };
+    let mut effective = settings.clone();
+    for (key, value) in appearance {
+        if !effective
+            .values
+            .get(key)
+            .is_some_and(|value| value.is_string())
+        {
+            effective.values.insert(key.clone(), value.clone().into());
+        }
+    }
+    Cow::Owned(effective)
+}
+
+pub(super) fn effective_settings(settings: &Settings, dark: bool) -> Cow<'_, Settings> {
+    let registry = ThemeRegistry::from_settings(settings);
+    match registry.active_palette() {
+        Some(palette) => palette_settings(palette, settings, dark),
+        None => Cow::Borrowed(settings),
+    }
+}
 
 pub fn surface_seed(settings: &Settings) -> Option<u32> {
     let registry = ThemeRegistry::from_settings(settings);
@@ -11,7 +43,8 @@ pub fn surface_seed(settings: &Settings) -> Option<u32> {
 }
 
 pub fn scheme_for_settings(seed: u32, dark: bool, settings: &Settings) -> Scheme {
-    with_overrides(cached_scheme(seed, surface_seed(settings), dark), settings)
+    let scheme = cached_scheme(seed, surface_seed(settings), dark);
+    with_overrides(scheme, &effective_settings(settings, dark))
 }
 
 pub fn preview_theme_tokens(
@@ -21,8 +54,9 @@ pub fn preview_theme_tokens(
 ) -> WorkbenchTokens {
     let seed = parse_hex(&candidate.seed).unwrap_or(DEFAULT_SEED);
     let surface = candidate.surface_seed.as_deref().and_then(parse_hex);
-    let scheme = with_overrides(cached_scheme(seed, surface, dark), settings);
-    resolve_with(settings, |role| theme::rgba(scheme.get(role)))
+    let effective = palette_settings(candidate, settings, dark);
+    let scheme = with_overrides(cached_scheme(seed, surface, dark), &effective);
+    resolve_with(&effective, |role| theme::rgba(scheme.get(role)))
 }
 
 pub(super) fn cached_scheme(seed: u32, surface: Option<u32>, dark: bool) -> Scheme {

@@ -25,6 +25,7 @@ impl Explorer {
         let generation = self.quick_create_generation;
         let location = self.tab().pane().location.clone();
         if clicks >= 2 {
+            self.more_menu = false;
             if clicks == 2
                 && let Err(error) =
                     crate::app::open_window(self.services.clone(), self.paths.clone(), location, cx)
@@ -43,7 +44,9 @@ impl Explorer {
             let _ = handle.update(cx, |_, window, cx| {
                 let _ = this.update(cx, |this, cx| {
                     if this.quick_create_generation == generation {
+                        this.more_menu = false;
                         this.new_tab(location, window, cx);
+                        this.focus.focus(window, cx);
                     }
                 });
             });
@@ -303,7 +306,7 @@ impl Explorer {
             .into_any_element()
     }
 
-    fn render_sort_menu(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn render_sort_menu(&self, overflow: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut menu = MaterialMenu::new("sort-options").width(230.);
         for (sort, label) in [
             (Sort::Name, "名称"),
@@ -352,12 +355,14 @@ impl Explorer {
         }
         MenuPopup::new(
             "sort-menu",
-            IconButton::new(
+            self.toolbar_action_button(
                 "sort",
-                icon("layers"),
-                self.t("排序和分组", "Sort and group"),
+                "layers",
+                "排序和分组",
+                "Sort and group",
+                overflow,
+                None,
             )
-            .button_size(ButtonSize::ExtraSmall)
             .map(|button| crate::ui_test::probe("sort", button)),
             menu,
         )
@@ -392,7 +397,7 @@ impl Explorer {
                     .map(|item| {
                         crate::ui_test::probe(
                             format!("toolbar-item-{}", item.id()),
-                            self.render_toolbar_action(item, cx),
+                            self.render_toolbar_action(item, false, cx),
                         )
                     }),
             )

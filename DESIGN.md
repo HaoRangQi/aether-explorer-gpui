@@ -17,7 +17,7 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 “色彩氛围”沿用原开关：关闭使用平坦底布，开启从 surface-container-low 过渡到 surface，使浅深模式都保留可见的背景明度变化。
 
 <spec-entry category="arch" keywords="theme,plugins,traditional,contrast,cards" date="2026-12-06" source="用户两类各12款小卡片要求；crates/aether-core/src/theme_plugins.rs；crates/aether-gpui/src/theme/plugin.rs">
-内置经典八色库已退役。“更多配色”仅在安装主题插件后出现，按包数据分为“传统色”和“传统色撞色”；官方中国色 0.3.0 两类各 12 款。卡片展示当前浅深模式下实际生成的底布、阅读面、选中与强调色，停用时保留禁用预览。撞色以 seed 生成强调角色，以 surfaceSeed 生成表面角色；候选与实际主题共用 Scheme 与 WorkbenchTokens。明确选色清除旧的 15 项细节覆盖，之后的细调继续优先；模式切换与工作台恢复保留细节。基础 Scheme 按 seed、可选 surfaceSeed 与明暗模式缓存，最多 128 项；取出后再应用用户覆盖。保存配色在原 colors 快照之外保留可选 surfaceSeed，恢复完整表面角色；Settings 仍为唯一持久 owner。活动主题优先使用包内背景种子，传统色不继承先前保存的撞色背景；手动基础色清除活动主题与保存背景种子。
+内置经典八色库已退役。“更多配色”仅在安装主题插件后出现，按包数据分类；官方中国色 0.4.1 保留“传统色”和“传统色撞色”各 12 款，新增“灵感配色”6 款，原 24 款数据与生成逻辑冻结。卡片展示当前浅深模式下实际生成的底布、阅读面、选中与强调色，灵感卡片另展示五个参考色样，停用时保留禁用预览。撞色以 seed 生成强调角色，以 surfaceSeed 生成表面角色；灵感配色再以包内 colors.light/dark 提供原 15 个颜色角色的默认值，用户细调优先，不能承载其他设置。六组先按参考图确定底色，再分配阅读面、文字和强调；surfaceSeed 跟随主底色的冷暖色系，避免其他容器露出异色。候选与实际主题共用 Scheme 与 WorkbenchTokens。明确选色清除旧的 15 项细节覆盖，之后的细调继续优先；模式切换与工作台恢复保留细节。基础 Scheme 按 seed、可选 surfaceSeed 与明暗模式缓存，最多 128 项；取出后再合成默认颜色与用户覆盖。保存配色在原 colors 快照之外保留可选 surfaceSeed，恢复完整表面角色；Settings 仍为唯一持久 owner。活动主题优先使用包内背景种子，传统色不继承先前保存的撞色背景；手动基础色清除活动主题与保存背景种子。
 </spec-entry>
 
 侧栏主动作是有明显按压反馈的filled按钮。品牌标志、当前导航、配色选择使用库内Cookie7Sided花瓣形；Circle到花瓣的变化表达选中状态。网格、列表和分栏仍按文件工作台的信息层级组织，文件区不变成展示组件的画廊。
@@ -34,7 +34,13 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 工具栏常用功能组从快速前往与 AI 助手入口开始；侧栏底部使用真实磁盘容量、已用比例与可用空间卡片，保留操作历史，AI 不再占据底部空间。文件行为设置提供默认开启的交替行底色；分组标题不占交替序号。修改日期与相对时间在同一行，行内主值使用统一字号与字重，选中与键盘焦点使用圆角轮廓。滚动区域固定预留 10dp 轨道，指针进入所属区域才显示滚动条，显隐不改变内容宽度。默认滑块宽 4dp、OUTLINE 35% 强度，悬停／拖动宽 6dp、ON_SURFACE_VARIANT 60% 强度。新建文件／文件夹、重命名与压缩对话框宽 480dp，正文与标题、操作区保持 24dp 对齐，名称输入填满正文宽度，路径提示单行省略。普通名称弹窗的 Enter 与主按钮共用提交路径；普通重命名和新建文件预检成功后直接执行，并在进行中阻止重复提交。同名冲突、无效名称和执行失败保留明确反馈；新建文件遇到同名项不会覆盖原件。
 
-常用工具栏的 14 个入口在“设置 → 功能与快捷键 → 工具栏”逐项调整显示与顺序，使用同义图标、上下箭头和显示开关，支持恢复默认。`Settings.toolbarLayout` 独立保存 `order` 和 `hidden`；重新显示保留位置，未列出的宿主项目按原顺序追加，旧配置保持全显示。全部隐藏时移除整组空容器，导航、视图和侧栏设置继续可用；隐藏入口不改变功能启停、权限或快捷键。布局沿用 Settings CAS、公开导入导出和工作台方案快照，`commandOrder` 仍只表示插件工作台内的命令顺序。
+<spec-entry category="arch" keywords="toolbar,overflow,menu,visibility" date="2026-12-08" source="用户工具栏收纳反馈；crates/aether-core/src/settings/toolbar.rs；crates/aether-gpui/src/views/contextmenu/toolbar_overflow.rs；docs/aegis/plans/2026-12-08-toolbar-overflow.md">
+
+常用工具栏的 14 个入口在“设置 → 功能与快捷键 → 工具栏”逐项调整顺序，使用同义图标和上下箭头，支持恢复默认。其余 13 项的开关只控制是否直接显示在工具栏；关闭后按保存顺序收纳到“更多文件操作”，显示后移出收纳组并恢复原位置。“更多文件操作”始终显示且不可关闭，设置行以“始终显示”代替开关。收纳入口复用原按钮、任务面板与排序菜单，同义文件动作不在更多中重复。
+
+`Settings.toolbarLayout` 独立保存 `order` 和 `hidden`；未列出的宿主项目按原顺序追加，旧配置保持全显示。旧 hidden 中的 more 可原样保存，但有效投影始终显示 More，全部工具收纳后仍保留该入口。隐藏不改变功能启停、权限或快捷键。布局沿用 Settings CAS、公开导入导出和工作台方案快照，`commandOrder` 仍只表示插件工作台内的命令顺序。
+
+</spec-entry>
 
 列表默认带勾选框列，表头支持全选／取消、部分选择状态；文件菜单独立提供全选、取消选择与反选。表头字号和字重高于行内数据，分隔线拖动实时预览列宽，松手保存，Escape 撤回本次拖动。文件行为设置管理名称、修改日期、大小、类型、创建日期、扩展名、所在目录、标签共 8 列的显示和顺序；名称可移动但始终保留，宽度按 100% 缩放保存，重启恢复。网格卡片与 Miller 复用同一勾选框偏好和 Pane 选区。每侧浏览区独立横向滚动，双栏及 Miller 不共用横滚位置。列表和 Miller 内容区只消费纵向滚轮分量，到达顶部或底部也不向横向容器传播；横向滚动仅在指针位于底部 10dp 轨道时接受滚轮，或直接拖动滑块。
 
@@ -122,7 +128,7 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 插件默认空选，提供“启用所选／禁用所选”，全选仅改变勾选。一次审阅所选缺失官方包的安装、准确权限和启用；禁用所选停用已安装的侧栏、主题、材质、菜单、语言和功能插件，撤回代码授权并取消相关运行。已安装第三方也可勾选，未选包与未变化的设置保持。Core 的只读批量审阅对象沿原 Store 事务双 CAS 提交 Settings 和代码 Registry，runtime 复用 prepared 字节与激活预检，取消、冲突、预检失败或过期均零部分写入。同名来源占用或其他冲突需先处理；不自动更新已有包、选择语言或配色、打开玻璃总开关或绑定 ZIP／override。声明式安装成功默认启用，侧栏仍单选，主题与语言仍需显式选择。见[启用策略决定](docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md)。
 
-主题使用独立声明式 `ThemePackage` schema 1，通过 `contributes.palettes` 提供命名配色、category 和可选 surfaceSeed；旧包缺新增字段时继续作为单种子传统色解析，不执行 Wasm，不承载 sidebar v1。Core `ThemeRegistry` 在原 Settings CAS 中保存包、宿主设置的来源、启停与一个当前选择，导入设置清除官方来源。明确选择主题或基础主色清除旧的 15 项细节覆盖，之后的细调继续优先；明暗切换、插件启停和工作台恢复不清除细节。主题不改基础 `accentColor`，停用／卸载恢复基础色。官方中国色 0.3.0 提供传统色与撞色两类各 12 款，调整种子与浅深表面生成以拉开色调差异；稳定 ID 和保存快照保持可用。已装异版本保留明确的随附版本安装入口，不静默更新。
+主题使用独立声明式 `ThemePackage` schema 1，通过 `contributes.palettes` 提供命名配色、category 和可选 surfaceSeed；旧包缺新增字段时继续作为单种子传统色解析，不执行 Wasm，不承载 sidebar v1。Core `ThemeRegistry` 在原 Settings CAS 中保存包、宿主设置的来源、启停与一个当前选择，导入设置清除官方来源。明确选择主题或基础主色清除旧的 15 项细节覆盖，之后的细调继续优先；明暗切换、插件启停和工作台恢复不清除细节。主题不改基础 `accentColor`，停用／卸载恢复基础色。官方中国色 0.4.1 保留原两类 24 款，追加独立 inspiration 分类的 6 款五色方案。inspiration 必须携带 5 个 swatches 和非空 light/dark 颜色映射，键限制为原 COLOR_ROLES，颜色为 #RRGGBB；原两类不接受该字段。稳定 ID 和保存快照保持可用。已装异版本保留明确的随附版本安装入口，不静默更新。
 
 <spec-entry category="arch" keywords="plugins,material,glass,settings,conflicts" date="2026-12-06" source="用户原生玻璃与壁纸折射插件要求；crates/aether-core/src/material_plugins.rs；crates/aether-gpui/src/views/plugins/materials.rs">
 材质使用独立 `MaterialPackage` schema 1，以 `contributes.material.source` 声明 native 或 wallpaper。`MaterialRegistry` 在原 Settings CAS 的 materialPlugins 中持有安装、启停和宿主来源；安装和替换更新默认启用，设置导入清除官方标记。同来源冲突原子拒绝整次安装／启用，用户需先停用原包；不按安装顺序抢占。原生窗口桥接和 GlassState 继续唯一拥有渲染与回收，实际效果同时要求插件启用、用户总开关和原系统安全条件满足。静态包不执行代码，也不授予捕屏、网络或文件权限。

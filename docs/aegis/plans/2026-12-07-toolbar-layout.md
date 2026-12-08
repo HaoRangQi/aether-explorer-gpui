@@ -1,5 +1,7 @@
 # 工具栏顺序与显隐
 
+2026-12-08：本记录中的“全部隐藏移除整组”与 More 可隐藏语义已由[工具栏收纳与常驻更多入口](2026-12-08-toolbar-overflow.md)取代。当前关闭表示收纳到更多，更多始终显示，原 order／hidden 格式保持。
+
 <spec-entry category="coding" keywords="toolbar,settings,order,visibility,workbench" date="2026-12-07" source="用户工具栏截图与排序显隐要求；crates/aether-gpui/src/views/chrome/toolbar.rs；crates/aether-gpui/src/views/settings/list_columns.rs">
 
 ## Goal

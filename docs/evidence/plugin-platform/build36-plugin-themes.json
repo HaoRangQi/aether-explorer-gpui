@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "elapsed_ms": 39876,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build36-plugin-themes-z93l5et2/profile/interaction-1796704919742",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "uninstalled-theme-has-no-more-palettes-or-install-prompt",
+    "old-official-theme-requires-explicit-bundled-version-install",
+    "official-theme-installs-enabled-without-selecting-a-palette",
+    "installed-disabled-theme-shows-three-categories-and-30-disabled-preview-cards",
+    "theme-palette-applies-complete-colors-in-light-and-dark",
+    "contrast-theme-does-not-select-the-different-single-color-base-palette",
+    "saved-contrast-palette-retains-every-scheme-role-without-provider",
+    "official-theme-disable-restores-original-accent-and-retains-installation-without-uninstall",
+    "manual-base-palette-clears-theme-provider",
+    "independent-json-theme-installs-as-local-and-uses-the-same-lifecycle",
+    "saved-workbench-composes-theme-provider-and-restores-after-built-in-default",
+    "theme-provider-and-base-accent-persist-for-independent-restart"
+  ],
+  "error": null
+}

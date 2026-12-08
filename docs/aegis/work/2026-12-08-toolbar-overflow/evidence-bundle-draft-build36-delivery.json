@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build36-delivery",
+  "type": "release",
+  "source": "docs/evidence/plugin-platform/build36-user-startup.json",
+  "summary": "build36于12:44沿原profile启动PID42496；完整设置/代码Registry/工作台保持。中国色0.4.1按原图底色修正；签名、448项ZIP CRC、110普通文件比对与隔离双启动通过，默认release复用build35。",
+  "verifier": "root"
+}

@@ -1,0 +1,62 @@
+{
+  "core": {
+    "passed": true,
+    "source": "/tmp/aether-build35-core.jsonl"
+  },
+  "lib": {
+    "passed": true,
+    "source": "/tmp/aether-build35-lib.jsonl"
+  },
+  "visual": {
+    "passed": true,
+    "source": "/tmp/aether-build35-visual.jsonl"
+  },
+  "clippy": {
+    "passed": true,
+    "source": "/tmp/aether-build35-clippy.jsonl"
+  },
+  "release": {
+    "passed": true,
+    "source": "/tmp/aether-build35-release.jsonl"
+  },
+  "checkedAt": "2026-12-08T12:25:23.306824+08:00",
+  "passed": true,
+  "build": 35,
+  "coreTests": 368,
+  "gpuiLibraryTests": 272,
+  "gpuiLibraryFeatures": [
+    "visual-test",
+    "ui-profiler"
+  ],
+  "realWindowScenarios": 9,
+  "realWindowMarkers": 48,
+  "fmt": true,
+  "signedDefaultFeatureBundle": true,
+  "toolbarItems": 14,
+  "movableToMore": 13,
+  "moreCanBeHidden": false,
+  "legacyHiddenMorePayloadPreserved": true,
+  "themeVersion": "0.4.0",
+  "themeCategories": {
+    "traditional": 12,
+    "contrast": 12,
+    "inspiration": 6
+  },
+  "frozenLegacyPalettes": 24,
+  "exactSwatchPixelChecks": 60,
+  "visualReview": "Inspected both six-palette light/dark file-area contact sheets, both color-card renders, toolbar settings and all-tools overflow menu; readable labels, intact swatches and no clipped cards.",
+  "subsequentVisualFeedback": "On 2026-12-08 the user rejected the palette appearance and requested background-led placement from the reference image. Palette visual acceptance is withdrawn; build36-checks.json records the revision. Functional and toolbar evidence above remains historical evidence.",
+  "testCorrections": "The AX root Menu is not registered in element queries, so overflow clicks use production bounds and the real viewport. Native tag fixtures now specify Selection. Reopened settings wait for remount and reset their current scroll handle before revealing cards. Candidate startup and Window input tests are serialized.",
+  "bugFoundInRealUse": "A hidden new-tab trigger disappears when More closes; quick_create now restores the existing file focus so subsequent shortcuts continue working.",
+  "knownLimits": [
+    "Finder Services feasibility reviewed only; implementation is outside this task",
+    "External AX/system composition/picker retain their permission dependency; Windows paused"
+  ],
+  "commands": {
+    "core": "cargo test -p aether-core --locked --message-format=json",
+    "lib": "cargo test -p aether-gpui --lib --features visual-test,ui-profiler --locked --message-format=json",
+    "visual": "cargo build -p aether-gpui --features visual-test,ui-profiler --locked --message-format=json",
+    "clippy": "cargo clippy -p aether-core -p aether-gpui --all-targets --features aether-gpui/visual-test,aether-gpui/ui-profiler --locked --message-format=json -- -D warnings",
+    "fmt": "cargo fmt --all -- --check"
+  }
+}
