@@ -62,6 +62,7 @@ mod review_fixes;
 mod settings_controls;
 mod settings_customization;
 mod settings_density;
+mod settings_maintenance;
 mod settings_search;
 mod sidebar_plugins;
 mod storage;
@@ -115,6 +116,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("settings-maintenance") => settings_maintenance::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("toolbar-layout") => toolbar_layout::run(handle, &entity, &mut completed, cx).await,
             Ok("toolbar-layout-reload") => toolbar_layout::reload(handle, &entity, &mut completed, cx).await,
             Ok("plugin-bulk") => plugin_rows::first_run(handle,&entity,&mut completed,cx).await,

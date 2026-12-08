@@ -1,0 +1,19 @@
+{
+  "performed_at": "2026-12-08T00:27:38.457139+08:00",
+  "deleted_files": 758,
+  "deleted_logical_bytes": 1617338119,
+  "deleted_allocated_bytes": 1621639168,
+  "target_before_kib": 13355052,
+  "target_after_kib": 11771420,
+  "filesystem_free_before_bytes": 54536462336,
+  "filesystem_free_after_bytes": 56143044608,
+  "current_files_preserved": 5415,
+  "directory_structure_preserved": true,
+  "directories_preserved": 7550,
+  "opened_files_preserved": [
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug/.cargo-lock",
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.cargo-lock"
+  ],
+  "policy": "Explicit current macOS build/check/test graphs only. Only regular files in root debug/release deps/build/.fingerprint/incremental are eligible. Root aliases checked by inode or exact bytes. All directories, in-use files and other target trees retained.",
+  "inventory": "/tmp/aether-build34-final-cleanup-dryrun.json"
+}

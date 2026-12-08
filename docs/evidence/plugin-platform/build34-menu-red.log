@@ -1,0 +1,142 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling stable_deref_trait v1.2.1
+   Compiling smallvec v1.16.6
+   Compiling serde_core v1.0.229
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling serde v1.0.229
+   Compiling futures-sink v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-io v0.3.34
+   Compiling tracing v0.1.44
+   Compiling form_urlencoded v1.2.3
+   Compiling num-traits v0.2.19
+   Compiling futures-channel v0.3.34
+   Compiling zerocopy v0.8.66
+   Compiling parking_lot_core v0.9.12
+   Compiling typenum v1.20.1
+   Compiling log v0.4.35
+   Compiling memchr v2.8.3
+   Compiling foldhash v0.2.0
+   Compiling parking_lot v0.12.5
+   Compiling hashbrown v0.17.2
+   Compiling aho-corasick v1.1.5
+   Compiling generic-array v0.14.7
+   Compiling either v1.19.0
+   Compiling semver v1.0.28
+   Compiling serde_json v1.0.154
+   Compiling libssh2-sys v0.3.4
+   Compiling crypto-common v0.1.7
+   Compiling quote v1.0.47
+   Compiling block-buffer v0.10.4
+   Compiling zlib-rs v0.6.9
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling regex-automata v0.4.19
+   Compiling simd-adler32 v0.3.10
+   Compiling zopfli v0.8.4
+   Compiling uuid v1.29.3
+   Compiling moka v0.12.16
+   Compiling ppv-lite86 v0.2.21
+   Compiling regex v1.13.2
+   Compiling rand_chacha v0.9.0
+   Compiling rand v0.9.5
+   Compiling digest v0.10.7
+   Compiling indexmap v2.14.2
+   Compiling jiff-core v1.1.0
+   Compiling rustix v1.1.6
+   Compiling synstructure v0.14.0
+   Compiling flate2 v1.1.11
+   Compiling sha2 v0.10.9
+   Compiling hashlink v0.12.2
+   Compiling errno v0.3.15
+   Compiling zeroize_derive v1.5.0
+   Compiling enum-as-inner v0.6.1
+   Compiling jiff v1.1.0
+   Compiling rusqlite v0.43.0
+   Compiling zeroize v1.9.2
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom v0.1.8
+   Compiling serde_derive v1.0.229
+   Compiling yoke v0.8.4
+   Compiling tokio-macros v2.7.2
+   Compiling futures-macro v0.3.34
+   Compiling thiserror-impl v2.0.21
+   Compiling rustls-pki-types v1.16.0
+   Compiling zerotrie v0.2.5
+   Compiling zerovec v0.11.9
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling aws-lc-rs v1.19.0
+   Compiling async-trait v0.1.92
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling thiserror v2.0.21
+   Compiling lazy-regex-proc_macros v3.6.2
+   Compiling zip v9.8.2
+   Compiling rustls-webpki v0.103.17
+   Compiling lazy-regex v3.6.2
+   Compiling ssh2 v0.9.7
+   Compiling icu_provider v2.4.0
+   Compiling rustls v0.23.48
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling suppaftp v13.0.0
+   Compiling ipnet v2.12.3
+   Compiling aether-plugin-protocol v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-protocol)
+   Compiling chrono v0.4.45
+   Compiling prefix-trie v0.10.2
+   Compiling tempfile v3.27.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling hyper v1.13.0
+   Compiling tower v0.5.3
+   Compiling url v2.5.9
+   Compiling hyper-util v0.1.21
+   Compiling hickory-proto v0.26.4
+   Compiling tower-http v0.6.11
+   Compiling hickory-proto v0.25.2
+   Compiling tokio-rustls v0.26.6
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling hyper-rustls v0.27.10
+   Compiling hickory-net v0.26.4
+   Compiling hickory-resolver v0.26.4
+   Compiling hickory-resolver v0.25.2
+   Compiling reqwest v0.13.5
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 39.30s
+     Running tests/menu_selection.rs (target/debug/deps/menu_selection-92a32497f80cae47)
+
+running 3 tests
+test installing_and_enabling_a_menu_provider_keeps_material_as_the_default ... FAILED
+test removing_or_disabling_the_selected_provider_returns_to_material ... ok
+test choosing_material_preserves_the_installed_enabled_provider_and_survives_reload ... FAILED
+
+failures:
+
+---- installing_and_enabling_a_menu_provider_keeps_material_as_the_default stdout ----
+
+thread 'installing_and_enabling_a_menu_provider_keeps_material_as_the_default' (145413696) panicked at crates/aether-core/tests/menu_selection.rs:11:5:
+installing a provider must not select its menu style
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- choosing_material_preserves_the_installed_enabled_provider_and_survives_reload stdout ----
+
+thread 'choosing_material_preserves_the_installed_enabled_provider_and_survives_reload' (145413695) panicked at crates/aether-core/tests/menu_selection.rs:22:5:
+assertion `left == right` failed
+  left: Object {"packages": Array [Object {"bundled": Bool(true), "enabled": Bool(false), "package": Object {"contributes": Object {"contextMenu": Object {"source": String("system")}}, "description": String("在文件和空白区域使用系统原生右键菜单，保留相同的文件操作。"), "id": String("official.system-context-menu"), "name": String("系统右键菜单"), "schemaVersion": Number(1), "version": String("0.1.0")}}]}
+ right: Object {"packages": Array [Object {"bundled": Bool(true), "enabled": Bool(true), "package": Object {"contributes": Object {"contextMenu": Object {"source": String("system")}}, "description": String("在文件和空白区域使用系统原生右键菜单，保留相同的文件操作。"), "id": String("official.system-context-menu"), "name": String("系统右键菜单"), "schemaVersion": Number(1), "version": String("0.1.0")}}]}
+
+
+failures:
+    choosing_material_preserves_the_installed_enabled_provider_and_survives_reload
+    installing_and_enabling_a_menu_provider_keeps_material_as_the_default
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p aether-core --test menu_selection`

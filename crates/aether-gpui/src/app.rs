@@ -82,6 +82,7 @@ pub enum Dialog {
     Extension,
     ExtensionRun,
     QuitConfirm,
+    ResetPreferences(u64),
     DropChoice,
     OpenWith,
     TransferTarget,

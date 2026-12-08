@@ -86,38 +86,95 @@ impl Explorer {
             .into_any_element()
     }
 
-    pub(super) fn render_reset_preferences(&self, cx: &mut Context<Self>) -> AnyElement {
-        MaterialButton::new("reset-preferences").variant(ButtonVariant::Text)
-            .icon(icon("restart_alt")).child(self.t("重置全部偏好设置…", "Reset all preferences…"))
-            .disabled(self.settings_saving || self.settings_dirty)
+    pub(super) fn render_reset_preferences(
+        &self,
+        id: &'static str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        MaterialButton::new(id)
+            .variant(ButtonVariant::Text)
+            .icon(icon("restart_alt"))
+            .child(self.t("还原初始设置…", "Restore initial settings…"))
+            .disabled(self.settings_edit_in_progress() || self.dialog_busy)
             .on_click(cx.listener(|this, _, window, cx| {
                 if crate::views::native::active_tasks(&this.services) {
-                    this.error = Some(this.t("请先等待任务结束，再重置设置。", "Wait for active tasks to finish before resetting preferences."));
-                    cx.notify(); return;
+                    this.error = Some(this.t(
+                        "请先等待任务结束，再重置设置。",
+                        "Wait for active tasks to finish before resetting preferences.",
+                    ));
+                    cx.notify();
+                    return;
                 }
-                let answer = window.prompt(PromptLevel::Warning,
-                    &this.t("重置全部偏好设置？", "Reset all preferences?"),
-                    Some(&this.t("外观、快捷行为、扩展、语言包和 AI 配置将恢复默认；收藏、历史和远程连接保留。", "Appearance, behavior, extensions, language packs and AI configuration will reset. Favorites, history and remote connections remain.")),
-                    &[PromptButton::cancel(this.t("取消", "Cancel")), PromptButton::new(this.t("重置设置", "Reset"))], cx);
-                cx.spawn(async move |this, cx| {
-                    if answer.await.ok() != Some(1) { return; }
-                    let _ = this.update(cx, |this, cx| {
-                        let store = this.services.store.clone();
-                        let ai = this.services.ai.clone();
-                        let revision = this.settings.revision;
-                        this.job(move || {
-                            store.save_settings(&aether_core::Settings::default(), revision).map_err(crate::i18n::UiError::from)?;
-                            Ok(ai.cleanup_credentials().err())
-                        }, |this, result, cx| match result {
-                            Ok(cleanup_error) => {
-                                this.reload_settings(cx);
-                                this.show_notice(this.t("偏好设置已重置", "Preferences reset"), cx);
-                                if let Some(error) = cleanup_error { this.error = Some(crate::i18n::app_error(&error)); }
-                            },
-                            Err(error) => this.error = Some(error),
-                        }, cx);
-                    });
-                }).detach();
-            })).into_any_element()
+                this.clear_settings_search(window, cx);
+                this.show_dialog(Dialog::ResetPreferences(this.settings.revision), window, cx);
+            }))
+            .map(|button| crate::ui_test::probe(id, button))
+            .into_any_element()
+    }
+
+    pub(crate) fn render_reset_preferences_review(&self) -> AnyElement {
+        div().flex().flex_col().gap_3()
+            .child(self.t(
+                "外观、壁纸、MD 菜单、字体、快捷键、终端、声明式插件和 AI 配置将还原为初始设置。",
+                "Appearance, wallpaper, MD menus, fonts, shortcuts, terminal, declarative plugins and AI configuration will return to their initial settings.",
+            ))
+            .child(self.t(
+                "实际文件、收藏、标签、历史、远程连接、已保存的工作台方案和已安装的代码插件保留。此操作不会删除磁盘文件。",
+                "Files, favorites, tags, history, remote connections, saved workbench profiles and installed code plugins are kept. No files on disk will be deleted.",
+            ))
+            .into_any_element()
+    }
+
+    pub(crate) fn confirm_reset_preferences(&mut self, revision: u64, cx: &mut Context<Self>) {
+        if self.dialog_busy {
+            return;
+        }
+        if crate::views::native::active_tasks(&self.services) || self.settings_edit_in_progress() {
+            self.dialog_error = Some(self.t(
+                "请先等待任务和设置编辑结束。",
+                "Wait for tasks and settings edits to finish.",
+            ));
+            cx.notify();
+            return;
+        }
+        if self.settings.revision != revision {
+            self.dialog_error = Some(self.t(
+                "设置已改变，请取消并重新确认还原。",
+                "Settings changed. Cancel and review the reset again.",
+            ));
+            cx.notify();
+            return;
+        }
+        self.dialog_busy = true;
+        self.settings_saving = true;
+        let store = self.services.store.clone();
+        let ai = self.services.ai.clone();
+        self.job(
+            move || {
+                let saved = store
+                    .save_settings(&aether_core::Settings::default(), revision)
+                    .map_err(crate::i18n::UiError::from)?;
+                Ok((saved, ai.cleanup_credentials().err()))
+            },
+            |this, result, cx| {
+                this.settings_saving = false;
+                this.dialog_busy = false;
+                match result {
+                    Ok((settings, cleanup_error)) => {
+                        this.apply_workbench_settings(settings.clone(), cx);
+                        this.broadcast_settings(settings, cx);
+                        this.dialog = None;
+                        this.show_notice(this.t("初始设置已还原", "Initial settings restored"), cx);
+                        if let Some(error) = cleanup_error {
+                            this.error = Some(crate::i18n::app_error(&error));
+                        }
+                    }
+                    Err(error) => this.dialog_error = Some(error),
+                }
+                this.settle_workbench_settings(cx);
+                cx.notify();
+            },
+            cx,
+        );
     }
 }

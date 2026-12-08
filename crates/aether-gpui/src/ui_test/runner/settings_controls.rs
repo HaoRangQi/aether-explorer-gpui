@@ -207,7 +207,8 @@ async fn numeric_controls(
 ) -> Result<()> {
     let defaults = aether_core::Settings::default();
     for &(setting, section, min, max, step, unit) in SLIDERS {
-        click(handle, ("settings-section", section), cx)?;
+        category_settings::select_section(handle, entity, section, cx).await?;
+        polish::frames(handle, cx, 24).await?;
         focus_slider(handle, section, setting, cx)?;
         key(handle, "home", cx)?;
         assert_persisted(handle, entity, setting, min, cx).await?;
@@ -228,7 +229,7 @@ async fn numeric_controls(
         let target_bounds = bounds(handle, format!("settings-slider-{setting}"))?;
         let target = point(target_bounds.right() + px(48.), target_bounds.center().y);
         drag_start(handle, target_bounds.center(), target, cx)?;
-        polish::frames(handle, cx, 4).await?;
+        // 在同一输入序列中读取并释放；异步让出会混入宿主原生指针事件。
         let draft = focused_slider(handle, cx)?;
         let rendered = bounds(handle, format!("settings-slider-{setting}"))?;
         ensure!(
@@ -659,7 +660,7 @@ async fn captures(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     for (mode, index) in [("light", 1usize), ("dark", 2usize)] {
-        click(handle, ("settings-section", 0usize), cx)?;
+        category_settings::select_section(handle, entity, 0, cx).await?;
         category_settings::reveal_setting(handle, 0, ("appearance-mode", index), cx)?;
         click(handle, ("appearance-mode", index), cx)?;
         saved(handle, entity, cx).await?;
@@ -672,7 +673,7 @@ async fn captures(
                 (0, "material", "transparency"),
                 (4, "history", "aiOpsHistoryRetentionDays"),
             ] {
-                click(handle, ("settings-section", section), cx)?;
+                category_settings::select_section(handle, entity, section, cx).await?;
                 // 分类切换会改变内容坐标；先等待实际布局，再定位要验收的滑块本身。
                 polish::frames(handle, cx, 20).await?;
                 category_settings::reveal_setting(
@@ -701,7 +702,7 @@ async fn captures(
                     cx,
                 )?;
             }
-            click(handle, ("settings-section", 0usize), cx)?;
+            category_settings::select_section(handle, entity, 0, cx).await?;
             category_settings::reveal_setting(handle, 0, "settings-color-accentColor", cx)?;
             click(handle, "settings-color-accentColor", cx)?;
             category_settings::reveal_setting(handle, 0, "settings-color-accentColor", cx)?;

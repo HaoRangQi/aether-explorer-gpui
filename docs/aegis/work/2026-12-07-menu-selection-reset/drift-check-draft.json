@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-menu-selection-reset",
+  "taskIntentRef": "docs/aegis/work/2026-12-07-menu-selection-reset/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "scopeStatus": "菜单和初始化已随build34交付，全部本轮检查通过",
+  "compatStatus": "原Settings/Store/字段/schema保持；仅用户菜单显式切MD，其余偏好/代码/工作台不变",
+  "retirementStatus": "启用强改样式与隐藏唯一重置入口已退役，无未闭合替代路径",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

@@ -12,6 +12,8 @@ fn installed_menu_controls_legacy_projection_and_rejects_invalid_updates_atomica
     let mut settings = Settings::default();
     let mut registry = json!({"packages":[{"package":package(),"enabled":true,"bundled":true}]});
     settings.set("menuPlugins", registry.clone()).unwrap();
+    assert!(!settings.bool("useSystemContextMenu"));
+    settings.set("useSystemContextMenu", true.into()).unwrap();
     assert!(settings.bool("useSystemContextMenu"));
     registry["packages"][0]["enabled"] = false.into();
     settings.set("menuPlugins", registry.clone()).unwrap();
@@ -23,7 +25,7 @@ fn installed_menu_controls_legacy_projection_and_rejects_invalid_updates_atomica
 }
 
 #[test]
-fn legacy_toggle_keeps_installed_menu_state_in_sync() {
+fn explicit_selection_keeps_the_provider_available_when_using_material() {
     let mut settings = Settings::default();
     settings.set("useSystemContextMenu", true.into()).unwrap();
     assert_eq!(
@@ -33,15 +35,17 @@ fn legacy_toggle_keeps_installed_menu_state_in_sync() {
     settings.set("useSystemContextMenu", false.into()).unwrap();
     assert_eq!(
         settings.values["menuPlugins"]["packages"][0]["enabled"],
-        false
+        true
     );
 }
 
 #[test]
 fn imported_menu_cannot_claim_official_origin() {
-    let (settings, warnings) = Settings::from_legacy(&json!({"menuPlugins":{"packages":[
-        {"package":package(),"enabled":true,"bundled":true}
-    ]}}))
+    let (settings, warnings) = Settings::from_legacy(
+        &json!({"useSystemContextMenu":true,"menuPlugins":{"packages":[
+            {"package":package(),"enabled":true,"bundled":true}
+        ]}}),
+    )
     .unwrap();
     assert!(settings.bool("useSystemContextMenu"));
     assert_eq!(
@@ -74,6 +78,7 @@ fn menu_lifecycle_conflict_and_restart_preserve_the_single_provider() {
     let stale = store.load_settings().unwrap();
     let mut settings = stale.clone();
     settings.set("menuPlugins", json!(registry)).unwrap();
+    settings.set("useSystemContextMenu", true.into()).unwrap();
     store.save_settings(&settings, settings.revision).unwrap();
     assert!(store.save_settings(&stale, stale.revision).is_err());
     drop(store);

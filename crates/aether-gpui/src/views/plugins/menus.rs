@@ -76,11 +76,18 @@ impl Explorer {
                 "touch_app",
                 format!("{} · {}", package.name, package.version),
                 package.description.clone(),
-                Some(if installed.enabled {
-                    self.t("已启用 · 使用系统菜单", "Enabled · system menus")
-                } else {
-                    self.t("已禁用 · 使用应用菜单", "Disabled · app menus")
-                }),
+                Some(
+                    if installed.enabled && self.settings.bool("useSystemContextMenu") {
+                        self.t("已启用 · 使用系统菜单", "Enabled · system menus")
+                    } else if installed.enabled {
+                        self.t(
+                            "已启用 · 当前使用 MD 菜单",
+                            "Enabled · currently using MD menus",
+                        )
+                    } else {
+                        self.t("已禁用 · 使用应用菜单", "Disabled · app menus")
+                    },
+                ),
                 actions,
                 cx,
             ));
@@ -110,6 +117,16 @@ impl Explorer {
                 ),
             );
         }
-        section.into_any_element()
+        section
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t(
+                        "菜单样式可在“外观 → 右键菜单”中切换。",
+                        "Choose your menu style in Appearance → Context menu.",
+                    )),
+            )
+            .into_any_element()
     }
 }

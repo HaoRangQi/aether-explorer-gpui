@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-07-menu-selection-reset/impact-statement-draft.json",
+  "compatPlan": "保留旧显式系统选择、插件安装启用合同与CAS；Windows继续暂停",
+  "retirementPlan": "启用强改样式与隐藏唯一重置入口已退役，无未闭合替代路径",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-07-menu-selection-reset/evidence-bundle-draft-build34-artifact-cleanup.json",
+    "docs/aegis/work/2026-12-07-menu-selection-reset/evidence-bundle-draft-build34-delivery.json",
+    "docs/aegis/work/2026-12-07-menu-selection-reset/evidence-bundle-draft-menu-reset-window.json"
+  ]
+}

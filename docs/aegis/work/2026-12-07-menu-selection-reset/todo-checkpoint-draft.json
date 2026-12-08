@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-menu-selection-reset",
+  "currentTodo": "实现、验收、启动与持久证据归档均完成，按用户授权提交推送",
+  "completedTodos": [
+    "Core 362、GPUI 268、9 个 Window 场景 54 markers、112 个搜索目标以及 Clippy/fmt/release/签名/双启动通过",
+    "菜单选择与提供方解耦，初始化确认与多窗同步完成；用户 profile 未执行初始化，build 34 持续运行",
+    "最终控件测试脚本修正和 RED 保留；文档、反思与精确产物清理证据归档"
+  ],
+  "activeSlice": "commit-and-push",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build34-checks.json",
+    "docs/evidence/plugin-platform/build34-ui.json",
+    "docs/evidence/plugin-platform/build34-user-startup.json",
+    "docs/evidence/plugin-platform/artifact-cleanup-build34.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "核验文档与暂存差异后，正常 git commit 和 git push origin plugins，再读回远端提交",
+  "updatedAt": "2026-12-08"
+}

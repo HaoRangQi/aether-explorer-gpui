@@ -1,0 +1,16 @@
+{
+  "passed": false,
+  "elapsed_ms": 54442,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-settings-controls-ljx2mw4_/profile/interaction-1796660076510",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "all-numeric-sliders-use-core-ranges-keyboard-steps-units-and-default-reset",
+    "drag-updates-visible-draft-clamps-outside-track-and-saves-one-revision-on-release",
+    "isolated-history-survives-retention-drag-and-is-purged-only-after-release",
+    "color-picker-saves-on-release-seed-clears-old-overrides-and-later-edits-win",
+    "font-search-is-hidden-until-open-filters-by-name-and-collapses-after-selection",
+    "section-navigation-and-external-reload-refresh-slider-color-and-font-values",
+    "ordinary-settings-explicit-editor-keeps-cancel-save-contract"
+  ],
+  "error": "aiOpsHistoryRetentionDays is clipped or too small at 900: Bounds { origin: Point { x: 255.5px, y: 416px }, size: Size { 895.5px × 44px } }"
+}

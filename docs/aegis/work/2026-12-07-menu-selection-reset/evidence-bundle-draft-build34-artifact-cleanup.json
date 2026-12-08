@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build34-artifact-cleanup",
+  "type": "cleanup",
+  "source": "docs/evidence/plugin-platform/artifact-cleanup-build34.json",
+  "summary": "已读回最终清理：758 个旧普通文件、1,621,639,168 字节文件占用；5,415 个当前文件及全部 7,550 个目录保留。运行中的 build 34 和交付包保持。",
+  "verifier": "root"
+}

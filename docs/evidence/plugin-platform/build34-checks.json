@@ -1,0 +1,44 @@
+{
+  "core-full": {
+    "passed": true,
+    "source": "/tmp/aether-build34-core-full.jsonl"
+  },
+  "visual-final": {
+    "passed": true,
+    "source": "/tmp/aether-build34-visual-final.jsonl"
+  },
+  "lib": {
+    "passed": true,
+    "source": "/tmp/aether-build34-lib.jsonl"
+  },
+  "clippy-final": {
+    "passed": true,
+    "source": "/tmp/aether-build34-clippy-final.jsonl"
+  },
+  "release": {
+    "passed": true,
+    "source": "/tmp/aether-build34-release.jsonl"
+  },
+  "checkedAt": "2026-12-08T00:27:18.273058+08:00",
+  "passed": true,
+  "build": 34,
+  "coreTests": 362,
+  "gpuiLibraryTests": 268,
+  "realWindowScenarios": 9,
+  "realWindowMarkers": 54,
+  "settingsSearchTargets": 112,
+  "searchAndJumpSettingsWrites": 0,
+  "fmt": true,
+  "signedDefaultFeatureBundle": true,
+  "languages": {
+    "fr": 1139,
+    "ru": 1139
+  },
+  "explicitUserMenuChoice": "MD; Settings::set and Store CAS, no initialization",
+  "testCorrections": "Slider upper-bound failures varied across controls while native events could enter an asynchronously suspended synthetic drag. Test now reads and releases within the same synchronous input sequence. Narrow category clicks also used clipped navigation and stale prior-page bounds; test now scrolls category into view and verifies selection. Final complete control scenario passes; production slider code unchanged.",
+  "previousEvidence": "Unchanged plugin helper contracts retain build31 evidence.",
+  "knownLimits": [
+    "External AX/system composition and real picker retain their existing permission dependency; Windows paused",
+    "Finder Services assessed only; outside implementation"
+  ]
+}

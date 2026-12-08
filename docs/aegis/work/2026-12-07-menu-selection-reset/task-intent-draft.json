@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "默认MD且明确可切换系统菜单；常驻还原初始设置入口与确认，完成新版交付",
+  "goal": "默认MD且明确可切换系统菜单；常驻还原初始设置入口与确认，完成新版交付",
+  "successEvidence": [
+    "Core选择/插件边界、真实Window切换与还原取消确认/多窗；签名release新包沿原profile启动"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "不删除收藏/历史/远程/代码插件/真实文件；不实施FinderServices"
+  ],
+  "scope": "Settings菜单选择语义、外观与搜索入口、既有维护确认与保存链；macOS build34",
+  "changeKinds": [
+    "fix"
+  ],
+  "riskHints": []
+}

@@ -201,11 +201,16 @@ pub(super) async fn run(
     })
     .await?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
+        !inspect(handle, entity, cx, |this, _, _| this
             .settings
             .bool("useSystemContextMenu"))?,
-        "menu plugin did not activate the native consumer"
+        "installing the menu plugin changed the menu style"
     );
+    click(handle, ("settings-section", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-menu-system", cx)?;
+    click(handle, "settings-menu-system", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    click(handle, ("settings-section", 8usize), cx)?;
     plugin_platform::press(handle, "menu-disable:official.system-context-menu", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     ensure!(
@@ -215,6 +220,10 @@ pub(super) async fn run(
         "disabled menu plugin retained native routing"
     );
     plugin_platform::press(handle, "menu-enable:official.system-context-menu", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    click(handle, ("settings-section", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-menu-system", cx)?;
+    click(handle, "settings-menu-system", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
     go(handle, entity, root, cx).await?;

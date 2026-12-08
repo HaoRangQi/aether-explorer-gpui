@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-07-menu-selection-reset",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-07-menu-selection-reset/todo-checkpoint-draft.json",
+  "resumeInstruction": "当前功能和交付验收已结束；不重复初始化或重启。先查看 Git 是否已经提交和推送，按最新用户授权完成远程保存。",
+  "knownPartialWork": [],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-07-menu-selection-reset/10-intent.md",
+    "docs/aegis/work/2026-12-07-menu-selection-reset/20-checkpoint.md",
+    "docs/aegis/work/2026-12-07-menu-selection-reset/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": []
+}

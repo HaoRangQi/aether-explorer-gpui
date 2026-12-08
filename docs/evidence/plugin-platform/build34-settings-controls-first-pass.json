@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 2113,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-settings-controls-jado6wx3/profile/interaction-1796659930747",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [],
+  "error": "transparency drag did not clamp to its upper bound: {\"role\":\"Slider\",\"on_action\":[\"Focus\",\"Decrement\",\"Increment\",\"SetValue\"],\"label\":\"表面不透明度\",\"orientation\":\"Horizontal\",\"numeric_value\":41.0,\"min_numeric_value\":0.0,\"max_numeric_value\":100.0,\"numeric_value_step\":1.0}; start=Bounds { origin: Point { x: 259px, y: 96px }, size: Size { 888.5px × 44px } }; target=Point { x: 1195.5px, y: 118px }; rendered=Bounds { origin: Point { x: 259px, y: 96px }, size: Size { 888.5px × 44px } }"
+}

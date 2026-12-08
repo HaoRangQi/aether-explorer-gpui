@@ -1,19 +1,20 @@
 # 插件平台首版与真实开发闭环
 
-<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-07" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build33-checks.json；本轮构建与签名命令">
+<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-08" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build34-checks.json；本轮构建与签名命令">
 
-`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 33、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款代码插件、中国色传统／撞色各 12 款、两款材质、系统菜单和法文／俄文 JSON。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版，原设置、代码插件与工作台记录不变。
+`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 34、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款代码插件、中国色传统／撞色各 12 款、两款材质、系统菜单和法文／俄文 JSON。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版。按明确要求仅将菜单切回 MD，其他偏好、代码插件与工作台记录不变。
 
-可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build33.zip`，50,593,925 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内普通文件的逐字节比对通过，详见[build 33 包清单](plugin-platform/build33-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`，build 28 为 `45a70e4`，build 29 为 `d9829f8`，build 31 为 `6ad5669`，build 32 为 `44f8eab`；本轮增量可从 `plugins` 的 Git 历史和下方证据定位。
+可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build34.zip`，50,563,737 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内普通文件的逐字节比对通过，详见[build 34 包清单](plugin-platform/build34-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`，build 28 为 `45a70e4`，build 29 为 `d9829f8`，build 31 为 `6ad5669`，build 32 为 `44f8eab`，build 33 为 `5a799d7`；本轮增量可从 `plugins` 的 Git 历史和下方证据定位。
 
 ## 可以实际使用的版本
 
+- 设置 → 外观 → 右键菜单：明确选择 MD（默认）或系统菜单，插件安装／启用不再自动改样式；选择 MD 保留提供方状态。设置侧栏底部的“还原初始设置…”先确认范围，再沿 Store CAS 恢复软件偏好，多窗同步；真实文件和用户记录保留。
 - 设置 → 搜索设置：中英文、多词、当前语言与快捷键匹配；点击或上下键选择后 Enter 跳到真实设置，自动展开、滚动和短暂高亮。Escape 清空，设置页 `⌘F` 聚焦；查询和跳转不保存配置。
 - 设置 → 功能与快捷键 → 工具栏：14 项入口独立排序与显隐，支持恢复默认、重启与工作台方案；隐藏不改变快捷键、功能或权限。
 - 设置 → 插件：六类包统一横向条目，安装后默认启用；默认空选，“启用所选／禁用所选”只处理勾选包，支持从目录安装缺失项及已安装第三方。统一审阅和双 CAS 保留；禁用撤回代码权限。本地包另可卸载。
 - 插件工作台：运行独立 SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息 guest；任务进入原 TransferManager，表格支持虚拟滚动、筛选、排序、列宽、横向滚动、键盘选择和复制；本窗口的旧结果可以回选。
 - 中国色主题：官方安装／本地 JSON 安装、传统色／传统色撞色各 12 款小卡片。0.3.0 拉开浅深背景色调；明确选主题或基础色清旧细节覆盖，后续细调继续优先，模式切换与工作台恢复保留。禁用或卸载本地包恢复基础色；小卡片集中在外观页，未安装时没有更多配色入口。保存的撞色保留背景种子，可恢复完整 Scheme。
-- 语言与菜单：中文、英文内置；法文、俄文各 1,125 条消息，安装后在外观中选择，禁用当前语言回英文。系统右键菜单独立安装和启停，旧布尔设置兼容。说明见[语言与菜单插件](../plugins/language-and-menu-plugins.md)。
+- 语言与菜单：中文、英文内置；法文、俄文各 1,139 条消息，安装后在外观中选择，禁用当前语言回英文。系统右键菜单独立安装和启停，旧布尔设置兼容。说明见[语言与菜单插件](../plugins/language-and-menu-plugins.md)。
 - 表面材质：原生玻璃和壁纸折射分别安装／启停，同源提供方冲突明确拒绝。禁用撤销实际效果和资源，安装记录与外观参数保留；第三方 JSON 可沿相同入口安装和卸载。
 - 文件区壁纸：“启用壁纸”关闭保留图片与模糊参数，重新开启恢复，原生玻璃独立。模糊 0 无默认主题底色，随模糊增加逐渐显色；壁纸玻璃的表面不透明度作为底色上限，显式背景 alpha 优先。操作指南说明开关、调节顺序与清晰度限制。
 - 数据预览：在文件信息页或文件动作中按扩展名消费已保存的提供方；提供方不可用时回到内置文件信息，系统 Quick Look 继续使用原入口。
@@ -22,7 +23,23 @@
 - ZIP 压缩：第八款官方插件使用 API 0.2 归档流，真正编码 ZIP／Deflate／ZIP64。安装、授权、启用后明确“用于 ZIP 压缩”；手工和 AI 审阅冻结实际提供方，文件任务与历史显示来源。缺失或变更提供方要求重新选择／审阅，没有 native fallback。
 - 准确替代和互斥：清单 v2 声明 `replaces`／`conflicts`；用户审阅准确贡献、权限、失效关系和需停用的包后确认。取消零写入，陈旧确认拒绝；更新／回退不继承旧绑定。见[开发与使用指南](../plugins/archive-and-overrides.md)。
 
-## build 33 的设置搜索与跳转
+## build 34 的菜单选择与初始设置还原
+
+菜单样式和提供方启用解耦：`useSystemContextMenu` 仍是唯一样式字段，安装／启用仅使提供方可用，明确选 MD 保留插件记录；提供方禁用或卸载回到 MD，再启用不改变样式。旧 profile 明确的系统选择和导入继续有效。外观首屏提供两种按钮，菜单与初始化均进入搜索目录，全部 **112 个搜索目标**实际可视且零设置写入。
+
+设置侧栏常驻“还原初始设置…”，文件行为原入口共用同一个 Material 确认。Core Settings／Store CAS 仍拥有保存权，确认前复核 revision 和任务／草稿状态；取消与 Escape 零写入，其他窗口已改设置则拒绝旧确认。还原后通过既有 apply_workbench_settings 和广播更新字体、快捷键、预览和壁纸资源；真实文件、收藏、标签、历史、远程连接、工作台记录和代码 Registry 保留。交付时未替用户执行初始化。实际画面见[MD 选择](plugin-platform/build34-context-menu-md-choice.png)、[窄窗入口](plugin-platform/build34-context-menu-narrow.png)和[范围确认](plugin-platform/build34-restore-initial-confirm.png)。
+
+[检查汇总](plugin-platform/build34-checks.json)记录 Core **362 passed／0 failed**、GPUI lib **268 passed／0 failed**及 [9 个实际 Window 场景、54 个 markers](plugin-platform/build34-ui.json)。新维护场景覆盖默认 MD、安装不改样式、显式切换保存、窄窗可见、取消／Escape、陈旧确认拒绝、多窗同步及壁纸释放；原生菜单、勾选批量、搜索、壁纸开关与独立重启和 MD3 布局继续回归。未改动的包内 helper 仍用 build 31 已有证据，不计为本轮重跑。
+
+控件测试保留[拖动 RED](plugin-platform/build34-settings-controls-drag-red.json)和[分类导航 RED](plugin-platform/build34-settings-controls-navigation-red.json)：合成拖动中异步等待会混入宿主原生指针事件，现同一同步输入序列中读取并释放；窄窗分类被裁切时先滚动揭示、点击并确认选中，再等待分类动画稳定。[最终完整控件场景](plugin-platform/build34-settings-controls.json)的 8 个 markers 通过，生产 slider 未改。
+
+签名默认 features arm64 release 的 [448 项 ZIP CRC 和普通文件比对](plugin-platform/build34-macos-package.json)通过；[隔离 profile 两次启动](plugin-platform/build34-package-startup.json)保持 schema 7 与数据库完整。**2026-12-08 00:21** 沿用户默认 profile [启动 build 34](plugin-platform/build34-user-startup.json)，PID **39128**，首帧、原生窗口与存活通过。按用户明确偏好，仅通过 Settings setter／Store CAS 将系统菜单切回 MD，revision **61→62**；完整其他偏好、代码插件与工作台不变。完整旧 profile 另有 SQLite backup，build 33 app 保留为恢复包。
+
+架构对齐：修复原 Settings owner 的自动投影，菜单 UI 放在独立 41 行文件，原维护入口升级为明确确认；app.rs 仅加一个 Dialog 变体。未新增 schema、依赖、持久字段或第二个菜单样式 owner，退役“启用即选系统”和唯一隐藏还原入口。设计、实施计划和语言／菜单指南同步。Finder Services 仍只评估，Windows 继续暂停，外部系统权限边界保持。
+
+[最终产物清理](plugin-platform/artifact-cleanup-build34.json)按五份最新成功 Cargo 图及占用审计，仅删除 758 个过期普通文件，回收约 **1.51 GiB 文件占用**；5,415 个当前文件及全部 7,550 个目录保留，`target` 13,355,052→11,771,420 KiB。当前 app、build 34 ZIP 和 build 33 恢复包保留。
+
+## build 33 的设置搜索与跳转（历史）
 
 查询、选择、滚动和高亮由窗口内 `SettingsSearch` 持有，静态目录按实际材质与控件可用性筛选；设置行和特殊区域共享生产布局锚点，沿原分类 0–8 定位，不读取 `ui_test::BOUNDS`，不新增 Settings 字段、数据库或网络。搜索聚焦会退出快捷键录制，避免将输入保存成快捷键；结果可自由滚轮滚动，新查询从顶部开始。隐藏颜色和主题库按需展开。
 

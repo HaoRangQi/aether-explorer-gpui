@@ -570,3 +570,19 @@
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/evidence-bundle-draft-build33-delivery.json | 2026-12-07-settings-search evidence build33-delivery |
 | 2026-12-07 | artifact | docs/aegis/work/2026-12-07-settings-search/gate-input-pack.json | 2026-12-07-settings-search gate input pack |
 | 2026-12-07 | work | docs/aegis/work/2026-12-07-settings-search/proof-bundle.md | 2026-12-07-settings-search proof bundle |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-menu-selection-reset/10-intent.md | MD 菜单选择与初始设置还原 intent |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-menu-selection-reset/20-checkpoint.md | MD 菜单选择与初始设置还原 checkpoint |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-menu-selection-reset/90-evidence.md | MD 菜单选择与初始设置还原 evidence |
+| 2026-12-07 | work | docs/aegis/work/2026-12-07-menu-selection-reset/99-reflection.md | MD 菜单选择与初始设置还原 reflection |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/task-intent-draft.json | MD 菜单选择与初始设置还原 task intent draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/baseline-read-set-hint.json | MD 菜单选择与初始设置还原 baseline read-set hint |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/impact-statement-draft.json | MD 菜单选择与初始设置还原 impact statement draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/todo-checkpoint-draft.json | MD 菜单选择与初始设置还原 todo checkpoint draft |
+| 2026-12-07 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/drift-check-draft.json | MD 菜单选择与初始设置还原 drift check draft |
+| 2026-12-07 | plan | docs/aegis/plans/2026-12-07-menu-selection-reset.md | MD 菜单选择与初始设置还原 |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/resume-state-hint.json | 2026-12-07-menu-selection-reset resume state hint |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/evidence-bundle-draft-menu-reset-window.json | 2026-12-07-menu-selection-reset evidence menu-reset-window |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/evidence-bundle-draft-build34-delivery.json | 2026-12-07-menu-selection-reset evidence build34-delivery |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/evidence-bundle-draft-build34-artifact-cleanup.json | 2026-12-07-menu-selection-reset evidence build34-artifact-cleanup |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-07-menu-selection-reset/gate-input-pack.json | 2026-12-07-menu-selection-reset gate input pack |
+| 2026-12-08 | work | docs/aegis/work/2026-12-07-menu-selection-reset/proof-bundle.md | 2026-12-07-menu-selection-reset proof bundle |

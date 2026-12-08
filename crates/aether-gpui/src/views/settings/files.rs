@@ -120,7 +120,7 @@ impl Explorer {
                         div()
                             .flex()
                             .flex_wrap()
-                            .child(self.render_reset_preferences(cx)),
+                            .child(self.render_reset_preferences("reset-preferences", cx)),
                     ),
             );
         div()

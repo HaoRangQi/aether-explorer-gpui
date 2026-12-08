@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "menu-reset-window",
+  "type": "window-test",
+  "source": "docs/evidence/plugin-platform/build34-settings-maintenance.json",
+  "summary": "真实Window5markers：默认MD、安装不改样式、窄窗显式切换、取消零写入、陈旧确认拒绝、多窗默认值及壁纸资源释放。截图已实看。",
+  "verifier": "root"
+}

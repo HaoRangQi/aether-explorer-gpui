@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build34-delivery",
+  "type": "release",
+  "source": "docs/evidence/plugin-platform/build34-checks.json",
+  "summary": "Core362、GPUI268、9Window54markers和112搜索目标通过；Clippy/fmt/release/签名ZIP/隔离双启动通过。00:21默认profile启动build34 PID39128，仅菜单经CAS切MD，其他偏好/代码/工作台不变；未初始化。",
+  "verifier": "root"
+}

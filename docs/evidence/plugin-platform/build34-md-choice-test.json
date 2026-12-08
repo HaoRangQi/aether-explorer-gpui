@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-md-choice-test-ec1qovoq/aether.sqlite3",
+  "changedSettings": [
+    "useSystemContextMenu"
+  ],
+  "codeAndWorkbenchUnchanged": true,
+  "result": "MD selected through Settings/Store CAS; revision 61 -> 62\n"
+}

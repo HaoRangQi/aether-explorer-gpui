@@ -38,6 +38,42 @@ pub(super) fn reveal_setting(
     draw(handle, cx)
 }
 
+pub(super) async fn select_section(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    section: usize,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    for _ in 0..8 {
+        draw(handle, cx)?;
+        let nav = bounds(handle, "settings-navigation").context("settings navigation missing")?;
+        let target =
+            bounds(handle, ("settings-section", section)).context("settings category missing")?;
+        if target.top() >= nav.top() && target.bottom() <= nav.bottom() {
+            click(handle, ("settings-section", section), cx)?;
+            wait(handle, entity, cx, "settings category selected", |this| {
+                this.settings_section == section
+            })
+            .await?;
+            return Ok(());
+        }
+        let delta = if target.top() < nav.top() {
+            200.
+        } else {
+            -200.
+        };
+        zoom::scroll(
+            handle,
+            nav.center(),
+            ScrollDelta::Pixels(point(px(0.), px(delta))),
+            false,
+            cx,
+        )?;
+        polish::frames(handle, cx, 2).await?;
+    }
+    anyhow::bail!("settings category {section} could not be revealed")
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,

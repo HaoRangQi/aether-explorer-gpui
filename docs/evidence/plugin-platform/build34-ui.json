@@ -1,0 +1,173 @@
+[
+  {
+    "scenario": "settings-maintenance",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-settings-maintenance-e_67t8zz/profile",
+    "report": "/tmp/aether-build34-settings-maintenance.json",
+    "captures": "/tmp/aether-build34-settings-maintenance-captures",
+    "log": "/tmp/aether-build34-settings-maintenance.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "fresh-profile-and-installed-menu-provider-retain-md-style",
+      "explicit-md-system-choice-persists-and-remains-discoverable-in-narrow-settings",
+      "initial-settings-review-escape-and-cancel-make-no-writes",
+      "stale-initialization-review-cannot-overwrite-another-window",
+      "confirmed-reset-restores-defaults-broadcasts-and-preserves-files-and-user-records"
+    ],
+    "elapsedSeconds": 14.595,
+    "error": null
+  },
+  {
+    "scenario": "native-menus",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-native-menus-3pxtxa4w/profile",
+    "report": "/tmp/aether-build34-native-menus.json",
+    "captures": "/tmp/aether-build34-native-menus-captures",
+    "log": "/tmp/aether-build34-native-menus.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "AppKit-ellipsis-click-remains-live-past-status-poll-and-Escape-cancels",
+      "ellipsis-menu-reopens-three-times",
+      "native-menu-moves-selected-tab-to-new-window",
+      "single-tab-menu-keeps-new-window-disabled-and-destination-submenus-enabled",
+      "destination-submenu-moves-one-tab-and-retains-siblings",
+      "native-file-menu-remains-live-and-cancels",
+      "system-context-right-click-dispatches-original-file-action",
+      "merge-submenu-transfers-all-tabs-and-closes-empty-owner"
+    ],
+    "elapsedSeconds": 25.237,
+    "error": null
+  },
+  {
+    "scenario": "plugin-bulk",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-plugin-bulk-402ehyep/profile",
+    "report": "/tmp/aether-build34-plugin-bulk.json",
+    "captures": "/tmp/aether-build34-plugin-bulk-captures",
+    "log": "/tmp/aether-build34-plugin-bulk.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "default-empty-selection-and-language-only-install-leave-other-packages-untouched",
+      "selected-install-review-cancel-writes-nothing",
+      "one-confirmation-installs-and-enables-entire-official-catalog-with-exact-grants",
+      "all-close-revokes-official-code-permissions"
+    ],
+    "elapsedSeconds": 48.575,
+    "error": null
+  },
+  {
+    "scenario": "plugin-bulk-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-plugin-bulk-402ehyep/profile",
+    "report": "/tmp/aether-build34-plugin-bulk-reload.json",
+    "captures": "/tmp/aether-build34-plugin-bulk-reload-captures",
+    "log": "/tmp/aether-build34-plugin-bulk-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "independent-process-restores-all-six-official-plugin-states-and-permissions"
+    ],
+    "elapsedSeconds": 2.491,
+    "error": null
+  },
+  {
+    "scenario": "settings-search",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-settings-search-8yadgunn/profile",
+    "report": "/tmp/aether-build34-settings-search.json",
+    "captures": "/tmp/aether-build34-settings-search-captures",
+    "log": "/tmp/aether-build34-settings-search.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "settings-search-sits-under-the-sidebar-heading",
+      "real-chinese-query-jumps-to-wallpaper-without-saving",
+      "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+      "search-jumps-across-categories-without-changing-the-option",
+      "shortcut-search-locates-the-specific-key-binding",
+      "search-focus-cancels-shortcut-recording-without-saving-a-binding",
+      "down-and-enter-select-and-jump-to-a-search-result",
+      "manual-results-scroll-remains-free-and-new-queries-start-at-the-top",
+      "empty-results-and-escape-preserve-the-current-settings",
+      "uninstalled-material-search-links-to-plugins",
+      "narrow-dark-search-and-cmd-f-remain-inside-settings",
+      "destination-highlight-expires-after-navigation",
+      "every-available-catalog-result-reaches-its-visible-production-anchor"
+    ],
+    "elapsedSeconds": 186.416,
+    "error": null
+  },
+  {
+    "scenario": "wallpaper-toggle",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-wallpaper-toggle-3qyc4g1i/profile",
+    "report": "/tmp/aether-build34-wallpaper-toggle.json",
+    "captures": "/tmp/aether-build34-wallpaper-toggle-captures",
+    "log": "/tmp/aether-build34-wallpaper-toggle.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "real-switch-disables-wallpaper-and-keeps-image-and-blur",
+      "real-switch-restores-the-selected-wallpaper-with-its-blur",
+      "wallpaper-switch-releases-refraction-without-disabling-its-plugin-or-settings",
+      "narrow-dark-switch-restores-and-disables-wallpaper-refraction"
+    ],
+    "elapsedSeconds": 41.924,
+    "error": null
+  },
+  {
+    "scenario": "wallpaper-toggle-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-wallpaper-toggle-3qyc4g1i/profile",
+    "report": "/tmp/aether-build34-wallpaper-toggle-reload.json",
+    "captures": "/tmp/aether-build34-wallpaper-toggle-reload-captures",
+    "log": "/tmp/aether-build34-wallpaper-toggle-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "independent-restart-keeps-wallpaper-disabled-with-preferences-intact",
+      "independent-restart-can-restore-the-retained-wallpaper-and-refraction"
+    ],
+    "elapsedSeconds": 6.117,
+    "error": null
+  },
+  {
+    "scenario": "settings-controls",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-settings-controls-fh7ve4f4/profile",
+    "report": "/tmp/aether-build34-settings-controls.json",
+    "captures": "/tmp/aether-build34-settings-controls-captures",
+    "log": "/tmp/aether-build34-settings-controls.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "all-numeric-sliders-use-core-ranges-keyboard-steps-units-and-default-reset",
+      "drag-updates-visible-draft-clamps-outside-track-and-saves-one-revision-on-release",
+      "isolated-history-survives-retention-drag-and-is-purged-only-after-release",
+      "color-picker-saves-on-release-seed-clears-old-overrides-and-later-edits-win",
+      "font-search-is-hidden-until-open-filters-by-name-and-collapses-after-selection",
+      "section-navigation-and-external-reload-refresh-slider-color-and-font-values",
+      "ordinary-settings-explicit-editor-keeps-cancel-save-contract",
+      "native-light-dark-900-and-1200-captures-cover-dimensions-material-history-and-colors"
+    ],
+    "elapsedSeconds": 85.577,
+    "error": null
+  },
+  {
+    "scenario": "md3-settings",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-md3-settings-16iug0hv/profile",
+    "report": "/tmp/aether-build34-md3-settings.json",
+    "captures": "/tmp/aether-build34-md3-settings-captures",
+    "log": "/tmp/aether-build34-md3-settings.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-20-seed-choices",
+      "rapid-seed-and-mode-choices-settle-on-the-last-saved-painted-theme",
+      "custom-accent-picker-saves-and-survives-section-navigation-without-hex-input",
+      "palette-library-cancels-explicit-name-editor-and-saves-applies-deletes-seed-and-overrides",
+      "theme-selection-clears-old-colors-and-later-customization-and-reset-remain-usable",
+      "theme-preview-follows-empty-and-populated-directories-without-stale-file-rows",
+      "settings-navigation-exposes-intermediate-frames-retargets-and-respects-reduce-motion",
+      "file-preference-switch-supports-pointer-space-persistence-and-section-return",
+      "returning-from-settings-preserves-directory-view-and-dual-layout-toggle"
+    ],
+    "elapsedSeconds": 71.967,
+    "error": null
+  }
+]

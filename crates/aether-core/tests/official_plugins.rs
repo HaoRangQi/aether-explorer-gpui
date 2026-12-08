@@ -33,7 +33,7 @@ fn selected_language_and_menu_install_atomically_without_touching_other_settings
     assert!(code.installed.is_empty());
     assert_eq!(language_plugins::options(&saved).len(), 1);
     assert_eq!(language_plugins::options(&saved)[0]["code"], "fr");
-    assert!(saved.bool("useSystemContextMenu"));
+    assert!(!saved.bool("useSystemContextMenu"));
     for (key, value) in &before.values {
         if !matches!(
             key.as_str(),
@@ -56,7 +56,7 @@ fn selected_language_and_menu_install_atomically_without_touching_other_settings
     .unwrap();
     let (_, saved) = store.apply_official_plugin_change(&disable).unwrap();
     assert_eq!(saved.string("language"), "en");
-    assert!(saved.bool("useSystemContextMenu"));
+    assert!(!saved.bool("useSystemContextMenu"));
 }
 
 fn settings() -> Settings {
@@ -167,7 +167,7 @@ fn selected_first_install_does_not_install_or_enable_unchecked_catalog_entries()
     )
     .unwrap();
     let (_, saved) = store.apply_official_plugin_change(&plan).unwrap();
-    assert!(saved.bool("useSystemContextMenu"));
+    assert!(!saved.bool("useSystemContextMenu"));
     assert_eq!(
         saved.values["themePlugins"],
         settings.values["themePlugins"]
@@ -213,7 +213,8 @@ fn first_run_bulk_enable_installs_missing_official_packages_in_one_review() {
     assert_eq!(store.load_settings().unwrap().values, settings.values);
     let (saved, settings) = store.apply_official_plugin_change(&plan).unwrap();
     assert_eq!(saved.installed.len(), 1);
-    assert!(settings.bool("useSystemContextMenu"));
+    assert!(!settings.bool("useSystemContextMenu"));
+    assert!(aether_core::menu_plugins::MenuRegistry::from_settings(&settings).uses_system_menu());
     assert!(saved.installed[0].enabled);
     assert_eq!(saved.installed[0].granted, manifest.capabilities);
     assert_eq!(saved.installed[0].source, PluginSource::Official);

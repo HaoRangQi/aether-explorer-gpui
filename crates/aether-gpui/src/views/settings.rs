@@ -10,6 +10,7 @@ use serde_json::Value;
 mod appearance;
 mod catalogs;
 mod colors;
+mod context_menu;
 pub(crate) mod diagnostics;
 mod files;
 mod glass;
@@ -440,6 +441,11 @@ impl Explorer {
                                     .id("settings-categories-scrollbar"),
                                 "settings-categories-scroll-area",
                             )),
+                    )
+                    .child(
+                        div()
+                            .pt_2()
+                            .child(self.render_reset_preferences("reset-preferences-global", cx)),
                     ),
             )
             .child(

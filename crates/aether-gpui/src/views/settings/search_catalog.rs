@@ -37,6 +37,12 @@ pub(super) struct Group {
 
 #[rustfmt::skip]
 const GROUPS: &[Group] = &[
+    Group { section: 0, zh: "右键菜单", en: "Context menu", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("useSystemContextMenu", "右键菜单", "Context menu", "MD Material Design 系统菜单 原生菜单 app native system menu style"),
+    ]},
+    Group { section: 1, zh: "设置备份", en: "Settings backup", target: Some("settings-backup"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("resetPreferences", "还原初始设置", "Restore initial settings", "一键 初始化 重置 恢复 默认 reset defaults initialize factory"),
+    ]},
     Group { section: 0, zh: "主题配色", en: "Theme colors", target: Some("mode"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("mode", "主题模式", "Theme mode", "浅色 深色 自动 light dark auto appearance"),
     ]},

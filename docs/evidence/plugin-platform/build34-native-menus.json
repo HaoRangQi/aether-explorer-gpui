@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 23264,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-native-menus-3pxtxa4w/profile/interaction-1796659619632",
+  "input": "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",
+  "completed": [
+    "AppKit-ellipsis-click-remains-live-past-status-poll-and-Escape-cancels",
+    "ellipsis-menu-reopens-three-times",
+    "native-menu-moves-selected-tab-to-new-window",
+    "single-tab-menu-keeps-new-window-disabled-and-destination-submenus-enabled",
+    "destination-submenu-moves-one-tab-and-retains-siblings",
+    "native-file-menu-remains-live-and-cancels",
+    "system-context-right-click-dispatches-original-file-action",
+    "merge-submenu-transfers-all-tabs-and-closes-empty-owner"
+  ],
+  "error": null
+}

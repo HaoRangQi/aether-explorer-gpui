@@ -226,17 +226,13 @@ impl MenuRegistry {
         self.packages.iter().any(|p| p.enabled)
     }
 
-    pub(crate) fn set_legacy_enabled(&mut self, enabled: bool) -> Result<()> {
-        if enabled && !self.uses_system_menu() {
+    pub(crate) fn enable_for_selection(&mut self) -> Result<()> {
+        if !self.uses_system_menu() {
             if let Some(first) = self.packages.first() {
                 let id = first.package.id.clone();
                 self.set_enabled(&id, true)?;
             } else {
                 self.install(bundled_package(), true)?;
-            }
-        } else if !enabled {
-            for p in &mut self.packages {
-                p.enabled = false;
             }
         }
         Ok(())

@@ -1,8 +1,8 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-07。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 33**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build33.zip`。设置标题下新增快速搜索：支持中英文、多词、当前语言及快捷键，点击或上下键选择后 Enter 跳到真实控件，自动展开、滚动并短暂高亮；Escape 清空，设置页 `⌘F` 聚焦。搜索与跳转不写配置。build 32 的壁纸独立开关和 build 31 的模糊／显式 alpha 规则继续保留。
+更新日期：2026-12-08。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 34**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build34.zip`。外观页直接提供 **MD 菜单（默认）／系统菜单** 选择；安装或批量启用系统菜单插件不再自动改变样式。设置侧栏底部常驻“还原初始设置…”，确认后恢复软件偏好，保留真实文件、收藏、标签、历史、远程连接、工作台方案与代码插件。原设置快速搜索与跳转、壁纸独立开关及模糊／显式 alpha 规则继续保留。
 
-本轮 GPUI 库 **268 项**、7 个真实 Window 场景共 **62 个 markers** 通过，逐项验证 **110 个可用搜索入口**的实际定位和零设置写入；全目标 visual-test／ui-profiler Clippy、fmt、arm64 release、签名与 ZIP 检查通过。已实看搜索结果、隐藏颜色展开和深色窄窗跳转。签名包完成隔离 profile 两次启动，并于 **22:19 沿用户默认 profile 启动 build 33**，设置／插件／工作台保持。具体证据见[本轮记录](aegis/work/2026-12-07-settings-search/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。未改变的 Core／Workbench 和包内 helper 合同沿用 build 32／31 的证据，不计作本轮重跑。图片缓存 2048 像素、折射 1× 的分辨率限制保留；外部 AX／系统合成／真实 picker 仍待权限，Windows 继续暂缓。
+本轮 Core **362 项**、GPUI 库 **268 项**通过；菜单选择、初始化取消／Escape／陈旧确认拒绝、多窗口广播和壁纸资源释放已通过真实 Window 验证，并实看窄窗入口与确认弹窗。搜索逐项验证 **112 个可用入口**定位且零设置写入。arm64 release、签名与 448 项 ZIP CRC 检查通过，签名包完成隔离 profile 两次启动，**2026-12-08 00:21 沿用户默认 profile 启动 build 34，PID 39128**。按用户明确要求，仅将菜单选择从系统切回 MD（Settings／Store CAS，revision 61→62），其他偏好、代码插件和工作台记录不变，未执行初始化。具体证据见[本轮记录](aegis/work/2026-12-07-menu-selection-reset/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。未改变的包内 helper 合同沿用 build 31 证据。图片缓存 2048 像素、折射 1× 的分辨率限制保留；外部 AX／系统合成／真实 picker 仍待权限，Windows 继续暂缓。
 
 build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体按需搜索、主题完整切换、禁用态和滚动稳定性继续保留。Finder Services 已给出可行性结论，仍未实施。
 
@@ -22,6 +22,7 @@ Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core �
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 34 | `plugins`，以本轮验收记录定位 | MD 默认菜单与显式切换、常驻初始设置还原和确认、多窗同步与用户数据保留 |
 | build 33 | `plugins`，以本轮验收记录定位 | 设置搜索、点击与键盘跳转、折叠展开／滚动／高亮，110 个入口零配置写入 |
 | build 32 | `plugins`，以本轮验收记录定位 | 壁纸独立开关保留图片与模糊参数，普通／折射停用恢复，工作台与重启持久化 |
 | build 31 | `plugins`，以本轮验收记录定位 | 模糊 0 无默认主题底色，模糊增加逐渐显色，玻璃上限与显式 alpha 保留 |

@@ -238,16 +238,18 @@ impl Settings {
         }
         if key == "menuPlugins" {
             let menus = crate::menu_plugins::MenuRegistry::from_value(&next.values[key])?;
-            next.values.insert(
-                "useSystemContextMenu".into(),
-                menus.uses_system_menu().into(),
-            );
+            if !menus.uses_system_menu() {
+                next.values
+                    .insert("useSystemContextMenu".into(), false.into());
+            }
         } else if key == "useSystemContextMenu" {
             let mut menus = crate::menu_plugins::MenuRegistry::from_settings(self);
             let enabled = next.values[key]
                 .as_bool()
                 .ok_or_else(|| invalid("useSystemContextMenu must be a boolean"))?;
-            menus.set_legacy_enabled(enabled)?;
+            if enabled {
+                menus.enable_for_selection()?;
+            }
             next.values
                 .insert("menuPlugins".into(), serde_json::to_value(menus)?);
         }
@@ -334,10 +336,8 @@ impl Settings {
         }
         if let Some(value) = self.values.get("menuPlugins") {
             let menus = crate::menu_plugins::MenuRegistry::from_value(value)?;
-            if menus.uses_system_menu() != self.bool("useSystemContextMenu") {
-                return Err(invalid(
-                    "System menu preference must match the installed menu provider",
-                ));
+            if self.bool("useSystemContextMenu") && !menus.uses_system_menu() {
+                return Err(invalid("System menus require an enabled menu provider"));
             }
         }
         Ok(())
@@ -422,7 +422,7 @@ impl Settings {
             }
             result.values.insert(
                 "useSystemContextMenu".into(),
-                menus.uses_system_menu().into(),
+                (result.bool("useSystemContextMenu") && menus.uses_system_menu()).into(),
             );
             result
                 .values

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "Settings保存与菜单样式；maintenance还原；现有Store CAS"
+  ],
+  "invariants": [
+    "新安装默认MD，插件批量不改样式；用户数据文件不删除，交付不执行初始化"
+  ],
+  "compatBoundary": "保留旧显式系统选择、插件安装启用合同与CAS；Windows继续暂停",
+  "nonGoals": [
+    "不删除收藏/历史/远程/代码插件/真实文件；不实施FinderServices"
+  ]
+}

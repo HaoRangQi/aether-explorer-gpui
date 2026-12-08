@@ -38,6 +38,20 @@ AI 助手	AI assistant
 操作历史	History
 设置	Settings
 搜索设置	Search settings
+右键菜单	Context menu
+MD 菜单（默认）	MD menu (default)
+系统菜单	System menu
+默认使用 MD 菜单。安装或启用系统菜单插件不会改变此选择。	MD menus are the default. Installing or enabling a system menu plugin does not change this choice.
+已启用 · 当前使用 MD 菜单	Enabled · currently using MD menus
+菜单样式可在“外观 → 右键菜单”中切换。	Choose your menu style in Appearance → Context menu.
+还原初始设置…	Restore initial settings…
+还原初始设置？	Restore initial settings?
+还原初始设置	Restore initial settings
+外观、壁纸、MD 菜单、字体、快捷键、终端、声明式插件和 AI 配置将还原为初始设置。	Appearance, wallpaper, MD menus, fonts, shortcuts, terminal, declarative plugins and AI configuration will return to their initial settings.
+实际文件、收藏、标签、历史、远程连接、已保存的工作台方案和已安装的代码插件保留。此操作不会删除磁盘文件。	Files, favorites, tags, history, remote connections, saved workbench profiles and installed code plugins are kept. No files on disk will be deleted.
+请先等待任务和设置编辑结束。	Wait for tasks and settings edits to finish.
+设置已改变，请取消并重新确认还原。	Settings changed. Cancel and review the reset again.
+初始设置已还原	Initial settings restored
 找到 {count} 项设置	{count} settings found
 上下键选择，Enter 跳转，Escape 清空	Use ↑ ↓ to choose, Enter to jump, Escape to clear
 没有匹配的设置	No matching settings

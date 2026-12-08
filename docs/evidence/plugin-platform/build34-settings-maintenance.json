@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 8253,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build34-settings-maintenance-e_67t8zz/profile/interaction-1796659608838",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "fresh-profile-and-installed-menu-provider-retain-md-style",
+    "explicit-md-system-choice-persists-and-remains-discoverable-in-narrow-settings",
+    "initial-settings-review-escape-and-cancel-make-no-writes",
+    "stale-initialization-review-cannot-overwrite-another-window",
+    "confirmed-reset-restores-defaults-broadcasts-and-preserves-files-and-user-records"
+  ],
+  "error": null
+}

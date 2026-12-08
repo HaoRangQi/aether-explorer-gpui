@@ -191,11 +191,13 @@ impl Explorer {
             Dialog::OpenWith => self.t("打开方式", "Open with"),
             Dialog::DropChoice => self.t("复制还是移动？", "Copy or move?"),
             Dialog::QuitConfirm => self.t("退出 Aether Explorer", "Quit Aether Explorer"),
+            Dialog::ResetPreferences(_) => self.t("还原初始设置？", "Restore initial settings?"),
             Dialog::QuickJump => self.t("快速前往", "Quick jump"),
             Dialog::Preference(edit) => self.preference_title(edit),
         };
         let content = match dialog {
             Dialog::PluginReview => self.render_plugin_review(),
+            Dialog::ResetPreferences(_) => self.render_reset_preferences_review(),
             Dialog::Preference(edit) => self.render_preference_editor(edit, cx),
             Dialog::PermanentDelete => self.render_permanent_delete(cx),
             Dialog::DeleteHistory => self.render_history_delete(),
@@ -425,8 +427,12 @@ impl Explorer {
                         MaterialButton::new("dialog-confirm")
                             .variant(ButtonVariant::Filled)
                             .when(
-                                matches!(dialog, Dialog::PermanentDelete | Dialog::DeleteHistory)
-                                    || dialog == Dialog::EjectVolume && self.force_volume_eject,
+                                matches!(
+                                    dialog,
+                                    Dialog::PermanentDelete
+                                        | Dialog::DeleteHistory
+                                        | Dialog::ResetPreferences(_)
+                                ) || dialog == Dialog::EjectVolume && self.force_volume_eject,
                                 |button| button.tone(ButtonTone::Danger),
                             )
                             .disabled(
@@ -465,6 +471,8 @@ impl Explorer {
                                 }
                             } else if matches!(dialog, Dialog::Preference(_)) {
                                 self.t("保存", "Save")
+                            } else if matches!(dialog, Dialog::ResetPreferences(_)) {
+                                self.t("还原初始设置", "Restore initial settings")
                             } else if dialog == Dialog::Transfer {
                                 self.transfer_labels().1
                             } else if dialog == Dialog::TransferTarget {
@@ -525,6 +533,9 @@ impl Explorer {
             .collect::<Vec<_>>();
         match self.dialog {
             Some(Dialog::PluginReview) => self.confirm_plugin_review(cx),
+            Some(Dialog::ResetPreferences(revision)) => {
+                self.confirm_reset_preferences(revision, cx)
+            }
             Some(Dialog::Preference(edit)) => self.save_preference_edit(edit, window, cx),
             Some(Dialog::PermanentDelete) => self.confirm_permanent_delete(window, cx),
             Some(Dialog::EjectVolume) => self.confirm_volume_eject(window, cx),

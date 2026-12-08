@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "build": 34,
+  "checkedAt": "2026-12-08T00:21:59.219373+08:00",
+  "pid": 39128,
+  "previousPid": null,
+  "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "log": "/tmp/aether-build34-user-startup.log",
+  "markers": [
+    "runtime initialized",
+    "application callback entered",
+    "first frame rendered",
+    "native window created"
+  ],
+  "settingsCodeAndWorkbenchUnchangedAfterExplicitMenuChoice": true,
+  "explicitMenuChoice": "MD",
+  "changedSettings": [
+    "useSystemContextMenu"
+  ],
+  "profileBackup": "/tmp/aether-build34-user-before-menu.sqlite3",
+  "menuChoiceResult": "MD selected through Settings/Store CAS; revision 61 -> 62",
+  "initializationExecuted": false,
+  "recoveryBundle": "/tmp/aether-build33-before-build34.app",
+  "launchMethod": "LaunchServices foreground; Downloads file area"
+}
