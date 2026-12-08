@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "文件视图显示颜色标签圆点；更多配色默认隐藏，可在插件设置重新打开；打包重启供用户体验。",
+  "goal": "文件视图显示颜色标签圆点；更多配色默认隐藏，可在插件设置重新打开；打包重启供用户体验。",
+  "successEvidence": [
+    "Core/GPUI回归、真实Window截图、release签名ZIP、原profile重启及正常push"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "Windows、Finder Services、第二组参考图、其他未提交文件。"
+  ],
+  "scope": "Settings/Workbench、共享文件标签显示、外观/插件/搜索入口、macOS交付",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": [
+    "medium"
+  ]
+}

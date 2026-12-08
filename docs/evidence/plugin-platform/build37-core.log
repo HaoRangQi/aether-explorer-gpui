@@ -1,0 +1,58 @@
+    Blocking waiting for file lock on build directory
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 09s
+     Running tests/palette_visibility.rs (target/debug/deps/palette_visibility-16636e90fca5554f)
+
+running 4 tests
+test visibility_rejects_non_boolean_values_atomically ... ok
+test more_palettes_default_hidden_and_legacy_profiles_remain_hidden ... ok
+test workbench_preserves_visibility_and_older_profiles_use_the_hidden_default ... ok
+test visibility_round_trips_and_does_not_change_the_selected_theme_or_custom_colors ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/settings_validation.rs (target/debug/deps/settings_validation-2e88fdffd50c0faa)
+
+running 18 tests
+test imported_public_config_cannot_rebind_existing_secret_ids ... ok
+test imported_scripts_and_extensions_cannot_execute_before_review ... ok
+test invalid_set_is_atomic_and_nested_secrets_are_rejected ... ok
+test language_pack_messages_are_bounded_plain_text ... ok
+test legacy_webview_wallpaper_is_converted_without_losing_other_settings ... ok
+test list_column_settings_reject_unknown_duplicate_hidden_name_and_invalid_width_atomically ... ok
+test nested_action_types_and_bounds_are_enforced ... ok
+test palettes_validate_every_color_and_capacity ... ok
+test provider_objects_have_unique_ids_and_safe_endpoints ... ok
+test file_view_zoom_is_independent_persisted_and_validated_atomically ... ok
+test file_view_grid_zoom_allows_a_smaller_minimum_without_widening_other_modes ... ok
+test wallpaper_enabled_rejects_non_boolean_values_atomically ... ok
+test list_columns_order_widths_and_checkboxes_round_trip_and_migrate ... ok
+test file_view_zoom_defaults_and_previous_settings_use_one_hundred_percent ... ok
+test local_file_urls_preserve_non_utf8_preference_paths ... ok
+test alternating_file_rows_is_enabled_by_default_and_old_settings_keep_it_enabled ... ok
+test typography_preferences_migrate_persist_and_reject_invalid_numbers_atomically ... ok
+test wallpaper_enabled_defaults_on_and_round_trips_without_losing_wallpaper_preferences ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/workbench_profiles.rs (target/debug/deps/workbench_profiles-d17f8406ae4bf7fd)
+
+running 16 tests
+test capture_reads_only_safe_preferences_and_not_navigation_or_installed_code ... ok
+test missing_layout_is_diagnostic_and_does_not_prevent_default_recovery ... ok
+test legacy_profiles_without_layout_snapshots_keep_the_existing_configuration ... ok
+test captured_package_default_is_a_snapshot_even_without_an_existing_override ... ok
+test sidebar_snapshots_validate_before_import_and_require_a_sidebar_id ... ok
+test profile_import_and_export_only_carry_validated_workbench_configuration ... ok
+test missing_sidebar_retains_snapshot_until_install_and_default_stays_available ... ok
+test switching_profiles_resets_previous_overrides_and_default_remains_available ... ok
+test workbench_preserves_disabled_wallpaper_and_legacy_profiles_keep_wallpaper_enabled ... ok
+test store_application_reports_absent_command_packages_without_installing_or_granting_them ... ok
+test exported_profile_restores_sidebar_overrides_in_an_independent_store ... ok
+test invalid_profile_identity_shortcuts_commands_and_counts_do_not_replace_valid_state ... ok
+test applying_workbench_is_one_transaction_with_both_settings_and_profile_cas ... ok
+test profile_store_has_independent_cas_and_survives_reopen_without_grants_or_packages ... ok
+test failed_profile_save_rolls_back_the_sidebar_snapshot_and_settings_together ... ok
+test switching_saved_profiles_restores_each_sidebar_layout_in_the_store_transaction ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s

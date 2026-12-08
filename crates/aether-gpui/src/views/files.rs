@@ -18,6 +18,7 @@ use gpui_kit_material::prelude::*;
 mod browser;
 mod grid;
 mod list;
+mod tags;
 mod zoom;
 
 pub(crate) struct ColumnResize {

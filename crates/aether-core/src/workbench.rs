@@ -16,6 +16,7 @@ const MAX_REGISTRY_BYTES: usize = 1024 * 1024;
 pub const WORKBENCH_SETTING_KEYS: &[&str] = &[
     "mode",
     "accentColor",
+    "showMorePalettes",
     "surfaceSeed",
     "fontFamily",
     "fontSize",

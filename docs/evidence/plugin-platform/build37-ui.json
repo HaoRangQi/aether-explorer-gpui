@@ -1,0 +1,109 @@
+{
+  "passed": true,
+  "build": 37,
+  "scenarios": [
+    {
+      "scenario": "file-tag-marks",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-file-tag-marks-jsgtpzar/profile",
+      "report": "/tmp/aether-build37-file-tag-marks.json",
+      "captures": "/tmp/aether-build37-file-tag-marks-captures",
+      "log": "/tmp/aether-build37-file-tag-marks.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "production-tag-additions-paint-exact-red-and-blue-without-coloring-custom-tags",
+        "grid-media-and-miller-show-all-assigned-colors-inside-each-file",
+        "seven-color-markers-fit-the-smallest-grid-in-dark-mode",
+        "removing-one-and-then-last-tag-removes-only-the-corresponding-markers",
+        "home-recents-reuse-the-same-colored-tag-markers"
+      ],
+      "elapsedSeconds": 21.85,
+      "error": null,
+      "persistentReport": "build37-file-tag-marks.json"
+    },
+    {
+      "scenario": "palette-visibility",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-palette-visibility-1b9kepq8/profile",
+      "report": "/tmp/aether-build37-palette-visibility.json",
+      "captures": "/tmp/aether-build37-palette-visibility-captures",
+      "log": "/tmp/aether-build37-palette-visibility.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "installed-theme-does-not-expose-more-palettes-by-default",
+        "plugin-switch-enables-real-palette-library-and-syncs-other-windows",
+        "switch-off-hides-library-and-preserves-complete-theme-and-overrides"
+      ],
+      "elapsedSeconds": 16.384,
+      "error": null,
+      "persistentReport": "build37-palette-visibility.json"
+    },
+    {
+      "scenario": "palette-visibility-reload",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-palette-visibility-1b9kepq8/profile",
+      "report": "/tmp/aether-build37-palette-visibility-reload.json",
+      "captures": "/tmp/aether-build37-palette-visibility-reload-captures",
+      "log": "/tmp/aether-build37-palette-visibility-reload.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "independent-restart-keeps-hidden-library-theme-and-overrides-and-can-show-again"
+      ],
+      "elapsedSeconds": 6.607,
+      "error": null,
+      "persistentReport": "build37-palette-visibility-reload.json"
+    },
+    {
+      "scenario": "settings-search",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-settings-search-vvzyfcoi/profile",
+      "report": "/tmp/aether-build37-settings-search.json",
+      "captures": "/tmp/aether-build37-settings-search-captures",
+      "log": "/tmp/aether-build37-settings-search.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "settings-search-sits-under-the-sidebar-heading",
+        "real-chinese-query-jumps-to-wallpaper-without-saving",
+        "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+        "search-jumps-across-categories-without-changing-the-option",
+        "shortcut-search-locates-the-specific-key-binding",
+        "search-focus-cancels-shortcut-recording-without-saving-a-binding",
+        "down-and-enter-select-and-jump-to-a-search-result",
+        "manual-results-scroll-remains-free-and-new-queries-start-at-the-top",
+        "empty-results-and-escape-preserve-the-current-settings",
+        "uninstalled-material-search-links-to-plugins",
+        "narrow-dark-search-and-cmd-f-remain-inside-settings",
+        "destination-highlight-expires-after-navigation",
+        "every-available-catalog-result-reaches-its-visible-production-anchor"
+      ],
+      "elapsedSeconds": 187.7,
+      "error": null,
+      "persistentReport": "build37-settings-search.json"
+    },
+    {
+      "scenario": "md3-settings",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-md3-settings-lsypxrcv/profile",
+      "report": "/tmp/aether-build37-md3-settings.json",
+      "captures": "/tmp/aether-build37-md3-settings-captures",
+      "log": "/tmp/aether-build37-md3-settings.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-20-seed-choices",
+        "rapid-seed-and-mode-choices-settle-on-the-last-saved-painted-theme",
+        "custom-accent-picker-saves-and-survives-section-navigation-without-hex-input",
+        "palette-library-cancels-explicit-name-editor-and-saves-applies-deletes-seed-and-overrides",
+        "theme-selection-clears-old-colors-and-later-customization-and-reset-remain-usable",
+        "theme-preview-follows-empty-and-populated-directories-without-stale-file-rows",
+        "settings-navigation-exposes-intermediate-frames-retargets-and-respects-reduce-motion",
+        "file-preference-switch-supports-pointer-space-persistence-and-section-return",
+        "returning-from-settings-preserves-directory-view-and-dual-layout-toggle"
+      ],
+      "elapsedSeconds": 74.085,
+      "error": null,
+      "persistentReport": "build37-md3-settings.json"
+    }
+  ],
+  "scenarioCount": 5,
+  "markers": 31
+}

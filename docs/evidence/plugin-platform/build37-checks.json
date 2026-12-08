@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "documentation": {
+    "command": "python3 scripts/check-docs.py",
+    "exitStatus": 0,
+    "passed": true
+  },
+  "aegisWorkspace": {
+    "bundleCommand": "python3 /Users/macos/.codex/aegis/scripts/aegis-workspace.py bundle --root . --work 2026-12-08-tag-dots-palette-visibility",
+    "checkCommand": "python3 /Users/macos/.codex/aegis/scripts/aegis-workspace.py check --root .",
+    "exitStatus": 0,
+    "passed": true
+  },
+  "build": 37,
+  "checkedAt": "2026-12-08T20:35:19.633317+08:00",
+  "coreTests": 38,
+  "coreSuites": [
+    "palette_visibility:4",
+    "settings_validation:18",
+    "workbench_profiles:16"
+  ],
+  "gpuiLibraryTests": 270,
+  "freshWindowScenarios": 5,
+  "freshWindowMarkers": 31,
+  "fmt": {
+    "command": "cargo fmt --all -- --check",
+    "exitStatus": 0
+  },
+  "clippy": {
+    "command": "cargo clippy -p aether-core -p aether-gpui --all-targets --features visual-test,ui-profiler --locked -- -D warnings",
+    "exitStatus": 0,
+    "log": "build37-clippy-final.log"
+  },
+  "release": {
+    "passed": true,
+    "features": "default",
+    "targets": [
+      "aether-gpui",
+      "aether-plugin-host"
+    ],
+    "log": "build37-release.log"
+  },
+  "visualBuild": {
+    "passed": true,
+    "log": "build37-visual-regression.log"
+  },
+  "themePackage": {
+    "version": "0.4.1",
+    "changed": false,
+    "frozenPalettes": 30
+  },
+  "visualReview": "实际查看 List、Grid、Miller、Home，含深色 50% 最小网格七色标记，以及默认隐藏、窄窗插件开关和隐藏后保留主题的实际截图。",
+  "firstPassFindings": [
+    "最小网格七色曾向左溢出并被勾选框遮挡，生产布局已修复。",
+    "设置搜索测试需要等待真实输入焦点和退出快捷键录制，再发送输入；生产逻辑未改。",
+    "MD3 主题测试在初始 fixture 显式启用库，避免切换设置分类使展开控件失效。"
+  ],
+  "knownLimits": [
+    "外部 AX、系统合成和真实 picker 保留既有权限依赖；Windows 暂缓。",
+    "第二组参考配色暂缓；Finder Services 仅研究。"
+  ]
+}

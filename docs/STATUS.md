@@ -1,8 +1,8 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-08。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 36**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build36.zip`。中国色 `0.4.1` 的独立“灵感配色”分类包含海盐月石、银灰麦金、藏紫森金、橄榄玫瑰、暮紫兰影和苔绿鸢尾六组。用户否定 build 35 的颜色放置后，已依据原图主底色重新分配背景、内容面和强调色，并使表面种子与底色同色系；原两类各 12 款的分类、数据和生成逻辑冻结，第二组参考图暂缓。工具栏开关关闭后将入口收进“更多文件操作”，More 始终显示，原动作、排序、快捷键和多窗同步保持。
+更新日期：2026-12-08。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 37**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build37.zip`。文件颜色标签在列表、Miller、网格和首页最近记录显示对应圆点，多个颜色同时排列；文字标签不生成颜色。“更多配色”默认隐藏，需要时在“设置 → 插件”打开“显示更多配色”，关闭保留当前主题、自定义颜色和安装包。原 24 款和灵感 6 款配色均冻结，第二组参考图暂缓。
 
-本轮 Core **368 项**、GPUI 库 **272 项**、Clippy 和 fmt 通过。build 36 新跑 **5 个真实 Window 场景、20 个 markers**；未改动的工具栏与原生菜单沿用 build 35 的 4 场景、28 个 markers，共 9 场景、48 个有效检查。六款浅深实际应用、60 个精确色样像素、完整快照恢复和独立重启通过，浅深文件区与卡片已实看。默认 arm64 release 主程序与 helper 复用 build 35，刷新主题资源和签名；448 项 ZIP CRC、110 个普通文件逐字节比对及隔离 profile 两次启动通过。**2026-12-08 12:44 沿用户默认 profile 启动 build 36，PID 42496**，完整设置、代码插件和工作台记录不变。已安装旧版中国色需先在插件页点击“安装随附版本”更新至 `0.4.1`，再到“外观 → 更多配色 → 灵感配色”选择。具体证据见[配色记录](aegis/work/2026-12-08-inspiration-palettes/90-evidence.md)、[工具栏记录](aegis/work/2026-12-08-toolbar-overflow/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。未改变的包内 helper 合同沿用 build 31 证据；外部 AX／系统合成／真实 picker 仍待权限，Windows 继续暂缓。
+本轮定向 Core **38 项**、GPUI 库 **270 项**、Clippy 和 fmt 通过。**5 个真实 Window 场景、31 个 markers** 覆盖标签增删、三种文件视图、首页、50% 深色网格七色边界、开关与多窗同步、独立重启、113 个设置搜索入口及配色保存恢复，实际截图已查看。新构建的默认 arm64 release 主程序与 helper 已签名，448 项 ZIP CRC、110 个普通文件逐字节比对及隔离 profile 两次启动通过。**2026-12-08 20:35 沿用户默认 profile 启动 build 37，PID 26220**，完整设置、代码插件和工作台记录不变。build 36 恢复包保留在 `/tmp/aether-build36-before-build37.app`。具体证据见[本轮记录](aegis/work/2026-12-08-tag-dots-palette-visibility/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。外部 AX／系统合成／真实 picker 仍待原有权限，Windows 继续暂缓。
 
 此前 MD 默认菜单与显式系统菜单选择、带确认的初始设置还原、设置快速搜索、壁纸独立开关，以及 build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体搜索和滚动稳定性继续保留。图片缓存 2048 像素、折射 1× 的限制保持。Finder Services 已给出可行性结论，仍未实施。
 
@@ -22,6 +22,7 @@ Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core �
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 37 | `plugins`，以本轮验收记录定位 | 文件颜色标签圆点、默认隐藏更多配色及插件页显示开关 |
 | build 36 | `plugins`，以本轮验收记录定位 | 中国色 0.4.1 按原图底色重配六组，保留独立分类、旧 24 款及工具栏收纳 |
 | build 35 | 与 build 36 同轮增量 | 独立灵感分类与工具栏收纳；配色视觉被用户否定，已由 build 36 修正 |
 | build 34 | `8a5d6a3` | MD 默认菜单与显式切换、常驻初始设置还原和确认、多窗同步与用户数据保留 |

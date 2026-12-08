@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "elapsed_ms": 14329,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-file-tag-marks-4zegol2k/profile/interaction-1796732380636",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "production-tag-additions-paint-exact-red-and-blue-without-coloring-custom-tags",
+    "grid-media-and-miller-show-all-assigned-colors-inside-each-file"
+  ],
+  "error": "file tag color painted [0, 55, 45], expected [255, 95, 86] at Point { x: 560.5px, y: 249.5px }"
+}

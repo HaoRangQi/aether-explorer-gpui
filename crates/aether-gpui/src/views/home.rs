@@ -760,10 +760,17 @@ impl Explorer {
                                         .min_w_0()
                                         .max_w(relative(0.5))
                                         .flex_shrink_0()
-                                        .truncate()
+                                        .flex()
+                                        .items_center()
+                                        .gap_2()
                                         .text_size(theme::text_size(14.))
                                         .text_color(name_color)
-                                        .child(name)
+                                        .child(div().min_w_0().truncate().child(name))
+                                        .children(self.file_tag_marks(
+                                            &item.record.location,
+                                            "home",
+                                            1.,
+                                        ))
                                         .map(|element| {
                                             crate::ui_test::probe(
                                                 ("home-recent-name", index),

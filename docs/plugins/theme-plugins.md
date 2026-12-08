@@ -1,8 +1,8 @@
 # 声明式主题包
 
-一个 UTF-8 JSON 文件即可提供一组主题配色。安装主题包后默认启用，选择小卡片即可应用；应用由 `seed` 生成当前明暗模式的主题，撞色还使用 `surfaceSeed` 生成表面。安装不会自动选择色板。主题包无需 Rust 工具链、Wasm 组件或文件读取权限。
+一个 UTF-8 JSON 文件即可提供一组主题配色。安装主题包后默认启用；在“设置 → 插件”打开“显示更多配色”，即可前往外观页选择配色卡片。应用由 `seed` 生成当前明暗模式的主题，撞色还使用 `surfaceSeed` 生成表面。安装不会自动选择色板或打开配色库。主题包无需 Rust 工具链、Wasm 组件或文件读取权限。
 
-官方[中国色](../../plugins/themes/chinese-colors.json) `0.4.1` 提供独立“灵感配色”分类，共 6 组，每组有五色色样和独立的浅深界面颜色。原“传统色”和“传统色撞色”各 12 款保持 `0.3.0` 的 ID、顺序、色值与生成逻辑。开发目录使用 `plugins/themes/chinese-colors.json`，应用随包资源使用 `Resources/Plugins/Themes/chinese-colors.json`。已安装旧版时，先在“插件 → 官方插件 → 中国色”点击“安装随附版本”，再到“外观 → 更多配色 → 灵感配色”选择；更新包会保留原来的主题选择。
+官方[中国色](../../plugins/themes/chinese-colors.json) `0.4.1` 提供独立“灵感配色”分类，共 6 组，每组有五色色样和独立的浅深界面颜色。原“传统色”和“传统色撞色”各 12 款保持 `0.3.0` 的 ID、顺序、色值与生成逻辑。开发目录使用 `plugins/themes/chinese-colors.json`，应用随包资源使用 `Resources/Plugins/Themes/chinese-colors.json`。已安装旧版时，先在“插件 → 官方插件 → 中国色”点击“安装随附版本”，打开“显示更多配色”，再到“外观 → 更多配色 → 灵感配色”选择；更新包会保留原来的主题选择。
 
 六组按参考图从左到右、从上到下排列：
 
@@ -52,7 +52,11 @@
 }
 ```
 
-进入“设置 → 插件 → 我的插件 → 安装插件…”，选择此 JSON 文件。安装后默认启用，可直接到外观页选择配色，选择才会成为当前主题。停用后的卡片仍可预览但不能应用。外观页仅在安装了主题包时显示“更多配色”，卸载最后一个主题包后隐藏。卡片按包内 `category` 分类，第三方包沿用相同路径。此统一安装入口根据 `contributes.palettes` 识别主题包，再按主题合同严格校验。安装同一个包 ID 会更新包内容，安装不同 ID 会增加一个独立包。
+进入“设置 → 插件 → 我的插件 → 安装插件…”，选择此 JSON 文件。安装后默认启用，打开“显示更多配色”后到外观页选择，选择才会成为当前主题。停用后的卡片仍可预览但不能应用。外观页仅在开关打开且安装了主题包时显示“更多配色”，卸载最后一个主题包后隐藏。卡片按包内 `category` 分类，第三方包沿用相同路径。此统一安装入口根据 `contributes.palettes` 识别主题包，再按主题合同严格校验。安装同一个包 ID 会更新包内容，安装不同 ID 会增加一个独立包。
+
+<spec-entry category="arch" keywords="theme,palettes,visibility,settings" date="2026-12-08" source="crates/aether-core/src/settings.rs；crates/aether-core/src/workbench.rs；crates/aether-gpui/src/views/settings/appearance.rs">
+`showMorePalettes` 是默认 false 的显示偏好，关闭只隐藏外观页入口，当前主题、细节覆盖和已安装包保持。该开关位于插件页，也可搜索“更多配色”定位；沿 Settings CAS、多窗口同步、公开导入导出和工作台快照保存。旧 profile 和旧工作台缺省时保持隐藏。
+</spec-entry>
 
 修改颜色后增加 `version`，再次安装该 JSON。保留已有 palette ID，保存过的工作台就可以继续引用它。停用或卸载当前主题会立即退出该主题，恢复基础主色；重新启用不会自动恢复之前的选择。
 

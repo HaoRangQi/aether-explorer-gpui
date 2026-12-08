@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-tag-dots-palette-visibility",
+  "currentTodo": "文档与证据完整性检查、精确提交推送",
+  "completedTodos": [
+    "功能、31项Window验证、release签名ZIP与原profile重启完成"
+  ],
+  "activeSlice": "git-delivery",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build37-checks.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "完成docs和Aegis检查后提交推送origin/plugins",
+  "updatedAt": "2026-12-08"
+}

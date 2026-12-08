@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-08-tag-dots-palette-visibility/impact-statement-draft.json",
+  "compatPlan": "showMorePalettes 是可选布尔偏好，旧 profile 与旧工作台缺字段默认 false；原主题解析、安装、选择与覆盖语义不变。文件标记只消费现有 Store 投影和 TAG_COLORS，不新增 schema、依赖或标签持久状态。",
+  "retirementPlan": "仅退役旧的常显条件与紧凑网格副标题；主题库保留供显式开启",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-08-tag-dots-palette-visibility/evidence-bundle-draft-build37-checks.json",
+    "docs/aegis/work/2026-12-08-tag-dots-palette-visibility/evidence-bundle-draft-build37-startup.json"
+  ]
+}

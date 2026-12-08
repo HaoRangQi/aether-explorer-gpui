@@ -8,6 +8,16 @@ async fn query(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     click(handle, "settings-search", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, cx| {
+            this.form["settings-search"]
+                .focus_handle(cx)
+                .is_focused(window)
+                && this.shortcut_edit.is_none()
+        })?,
+        "search click did not focus the input and leave shortcut recording"
+    );
     key(handle, "cmd-a", cx)?;
     text(handle, value, cx)?;
     wait(handle, entity, cx, "settings query received", |this| {
@@ -271,6 +281,7 @@ pub(super) async fn run(
         )?;
         this.set_setting("materialPlugins", serde_json::to_value(materials)?, cx);
         this.set_setting("themePlugins", serde_json::to_value(themes)?, cx);
+        this.set_setting("showMorePalettes", true.into(), cx);
         this.set_setting("liquidGlassSource", "wallpaper".into(), cx);
         this.set_setting("mediaGridLinked", false.into(), cx);
         Ok(())

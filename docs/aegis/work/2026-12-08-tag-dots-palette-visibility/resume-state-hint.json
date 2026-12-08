@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-tag-dots-palette-visibility",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-08-tag-dots-palette-visibility/todo-checkpoint-draft.json",
+  "resumeInstruction": "保持build37 PID26220运行，不重复有效测试；仅收尾证据与git交付",
+  "knownPartialWork": [
+    "功能、31项Window验证、release签名ZIP与原profile重启完成"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-08-tag-dots-palette-visibility/10-intent.md",
+    "docs/aegis/work/2026-12-08-tag-dots-palette-visibility/20-checkpoint.md",
+    "docs/aegis/work/2026-12-08-tag-dots-palette-visibility/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": []
+}

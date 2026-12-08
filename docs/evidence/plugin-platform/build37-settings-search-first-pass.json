@@ -1,0 +1,14 @@
+{
+  "passed": false,
+  "elapsed_ms": 32352,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-settings-search-al7f595q/profile/interaction-1796732585129",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "settings-search-sits-under-the-sidebar-heading",
+    "real-chinese-query-jumps-to-wallpaper-without-saving",
+    "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+    "search-jumps-across-categories-without-changing-the-option",
+    "shortcut-search-locates-the-specific-key-binding"
+  ],
+  "error": "timed out waiting for settings query received; state=(None, None, Ready)"
+}

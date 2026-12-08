@@ -298,9 +298,10 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
-            .packages
-            .is_empty()
+        if !self.settings.bool("showMorePalettes")
+            || aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
+                .packages
+                .is_empty()
         {
             return div().into_any_element();
         }

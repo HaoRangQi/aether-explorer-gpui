@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build37-checks",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build37-checks.json",
+  "summary": "Core38、GPUI270、5场景31markers、Clippy/fmt/release和实际截图通过",
+  "verifier": "root"
+}

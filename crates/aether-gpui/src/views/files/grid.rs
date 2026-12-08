@@ -245,7 +245,7 @@ impl Explorer {
         let caption_padding = (8. * zoom).max(6.);
         let name_height = theme::text_size((17. * zoom).max(17.));
         let detail_height = theme::text_size((12. * zoom).max(12.));
-        let show_detail = !media || !compact;
+        let show_detail = !compact;
         let caption_height = caption_padding * 2.
             + f32::from(name_height) * name_lines as f32
             + if show_detail {
@@ -253,6 +253,7 @@ impl Explorer {
             } else {
                 0.
             };
+        let tags = self.file_tag_marks(&entry.key.0, &format!("grid-{pane_id}"), zoom);
         let caption = crate::ui_test::probe(
             format!("grid-caption-{item_id}"),
             div()
@@ -308,6 +309,7 @@ impl Explorer {
                 .child(crate::ui_test::probe(
                     format!("grid-media-{item_id}"),
                     div()
+                        .relative()
                         .w_full()
                         .h(px(image_height))
                         .flex_shrink_0()
@@ -319,7 +321,10 @@ impl Explorer {
                             image_height,
                             ObjectFit::Cover,
                             cx,
-                        )),
+                        ))
+                        .children(tags.map(|marks| {
+                            div().absolute().bottom(px(6.)).left(px(6.)).child(marks)
+                        })),
                 ))
                 .child(caption)
                 .into_any_element()
@@ -332,6 +337,7 @@ impl Explorer {
                 .gap(px(8. * zoom))
                 .child(
                     div()
+                        .relative()
                         .size(px(((if compact { 34. } else { 52. }) * zoom).max(24.)))
                         .flex_shrink_0()
                         .rounded_full()
@@ -339,7 +345,15 @@ impl Explorer {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(self.thumbnail_element(&entry, icon_size, cx)),
+                        .child(self.thumbnail_element(&entry, icon_size, cx))
+                        .children(tags.map(|marks| {
+                            div()
+                                .absolute()
+                                .left(px(0.))
+                                .when(compact, |badge| badge.top(px(34.)))
+                                .when(!compact, |badge| badge.bottom(px(-2.)))
+                                .child(marks)
+                        })),
                 )
                 .child(caption)
                 .into_any_element()

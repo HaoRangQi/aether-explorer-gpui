@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 16336,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-file-tag-marks-jsgtpzar/profile/interaction-1796732821399",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "production-tag-additions-paint-exact-red-and-blue-without-coloring-custom-tags",
+    "grid-media-and-miller-show-all-assigned-colors-inside-each-file",
+    "seven-color-markers-fit-the-smallest-grid-in-dark-mode",
+    "removing-one-and-then-last-tag-removes-only-the-corresponding-markers",
+    "home-recents-reuse-the-same-colored-tag-markers"
+  ],
+  "error": null
+}

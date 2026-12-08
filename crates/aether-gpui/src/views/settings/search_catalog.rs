@@ -170,6 +170,9 @@ const GROUPS: &[Group] = &[
     Group { section: 8, zh: "工作台方案", en: "Workbench profiles", target: Some("workbenchProfiles"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("workbenchProfiles", "工作台方案", "Workbench profiles", "保存 恢复 导入 导出 组合 workbench profile"),
     ]},
+    Group { section: 8, zh: "主题插件", en: "Theme plugins", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("showMorePalettes", "显示更多配色", "Show more palettes", "开关 隐藏 主题 配色库 theme colors palette library visibility"),
+    ]},
 ];
 
 #[rustfmt::skip]
@@ -197,7 +200,8 @@ pub(super) fn search(query: &str, settings: &Settings) -> Vec<Hit> {
     let terms = query.split_whitespace().collect::<Vec<_>>();
     let registry = MaterialRegistry::from_settings(settings);
     let materials = registry.has_installed();
-    let themes = !ThemeRegistry::from_settings(settings).packages.is_empty();
+    let themes = settings.bool("showMorePalettes")
+        && !ThemeRegistry::from_settings(settings).packages.is_empty();
     let mut ranked = Vec::new();
     let mut add = |group: &'static Group, (key, zh, en, aliases): Field, extra: &str| {
         let (_, section_zh, section_en) = super::SECTIONS[group.section];
@@ -275,6 +279,42 @@ pub(crate) fn rendered_search_targets(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hidden_palettes_offer_the_plugin_switch_without_a_dead_appearance_target() {
+        let mut settings = Settings::default();
+        let mut registry = ThemeRegistry::default();
+        registry
+            .install(
+                aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+                    "../../../../../plugins/themes/chinese-colors.json"
+                ))
+                .unwrap(),
+                true,
+            )
+            .unwrap();
+        settings
+            .set("themePlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        let hits = search("更多配色", &settings);
+        assert!(
+            hits.iter()
+                .any(|hit| hit.key == "showMorePalettes" && hit.group.section == 8)
+        );
+        assert!(!hits.iter().any(|hit| hit.target() == "theme-library"));
+        settings.set("showMorePalettes", true.into()).unwrap();
+        assert!(
+            search("更多配色", &settings)
+                .iter()
+                .any(|hit| hit.target() == "theme-library")
+        );
+        settings.set("showMorePalettes", false.into()).unwrap();
+        assert!(
+            !search("themePlugins", &settings)
+                .iter()
+                .any(|hit| hit.target() == "theme-library")
+        );
+    }
 
     #[test]
     fn settings_search_matches_chinese_and_case_insensitive_english_words() {

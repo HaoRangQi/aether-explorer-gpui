@@ -620,3 +620,18 @@
 | 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/evidence-bundle-draft-build36-delivery.json | 2026-12-08-toolbar-overflow evidence build36-delivery |
 | 2026-12-08 | artifact | docs/aegis/work/2026-12-08-inspiration-palettes/evidence-bundle-draft-build36-window.json | 2026-12-08-inspiration-palettes evidence build36-window |
 | 2026-12-08 | artifact | docs/aegis/work/2026-12-08-toolbar-overflow/evidence-bundle-draft-build36-window.json | 2026-12-08-toolbar-overflow evidence build36-window |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/10-intent.md | 文件标签圆点与配色入口开关 intent |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/20-checkpoint.md | 文件标签圆点与配色入口开关 checkpoint |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/90-evidence.md | 文件标签圆点与配色入口开关 evidence |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/99-reflection.md | 文件标签圆点与配色入口开关 reflection |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/task-intent-draft.json | 文件标签圆点与配色入口开关 task intent draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/baseline-read-set-hint.json | 文件标签圆点与配色入口开关 baseline read-set hint |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/impact-statement-draft.json | 文件标签圆点与配色入口开关 impact statement draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/todo-checkpoint-draft.json | 文件标签圆点与配色入口开关 todo checkpoint draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/drift-check-draft.json | 文件标签圆点与配色入口开关 drift check draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/resume-state-hint.json | 2026-12-08-tag-dots-palette-visibility resume state hint |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/evidence-bundle-draft-build37-checks.json | 2026-12-08-tag-dots-palette-visibility evidence build37-checks |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/evidence-bundle-draft-build37-startup.json | 2026-12-08-tag-dots-palette-visibility evidence build37-startup |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/gate-input-pack.json | 2026-12-08-tag-dots-palette-visibility gate input pack |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/proof-bundle.md | 2026-12-08-tag-dots-palette-visibility proof bundle |
+| 2026-12-08 | plan | docs/aegis/plans/2026-12-08-tag-dots-palette-visibility.md | 文件标签圆点与配色入口开关 |

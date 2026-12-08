@@ -137,6 +137,12 @@ impl Explorer {
                             },
                         ),
                 )
+                .child(self.setting_switch(
+                    "showMorePalettes",
+                    "显示更多配色",
+                    "在外观中显示主题插件配色库，关闭不影响当前配色。",
+                    cx,
+                ))
                 .child(self.render_official_plugin_actions(cx))
                 .child(self.render_plugin_packages(&registry, window, cx));
         content

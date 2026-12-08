@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 4624,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-palette-visibility-1b9kepq8/profile/interaction-1796732855561",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-restart-keeps-hidden-library-theme-and-overrides-and-can-show-again"
+  ],
+  "error": null
+}

@@ -586,7 +586,12 @@ impl Explorer {
                 };
                 cell = cell
                     .child(self.thumbnail_element(entry, (icon_size * zoom).max(16.), cx))
-                    .child(div().min_w_0().truncate().child(entry.display_name.clone()));
+                    .child(div().min_w_0().truncate().child(entry.display_name.clone()))
+                    .children(self.file_tag_marks(
+                        &entry.key.0,
+                        &format!("list-{}", self.tab().panes[pane_index].id),
+                        zoom,
+                    ));
             }
             Column::Modified | Column::Created => {
                 let date = if column == Column::Modified {

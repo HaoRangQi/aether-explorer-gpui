@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 14884,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-palette-visibility-1b9kepq8/profile/interaction-1796732839176",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "installed-theme-does-not-expose-more-palettes-by-default",
+    "plugin-switch-enables-real-palette-library-and-syncs-other-windows",
+    "switch-off-hides-library-and-preserves-complete-theme-and-overrides"
+  ],
+  "error": null
+}

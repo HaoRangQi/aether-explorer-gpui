@@ -23,6 +23,7 @@ mod directory_gestures;
 mod directory_responsiveness;
 mod dual_pane;
 mod duplicate_tab;
+mod file_tag_marks;
 mod file_trays;
 mod file_windows;
 mod folder_sizes;
@@ -45,6 +46,7 @@ mod notices;
 mod open_with;
 mod operation_guide;
 mod operation_review;
+mod palette_visibility;
 mod paste_undo;
 mod permanent_delete;
 mod plugin_archive;
@@ -117,6 +119,9 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("file-tag-marks") => file_tag_marks::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("palette-visibility") => palette_visibility::run(handle, &entity, &mut completed, cx).await,
+            Ok("palette-visibility-reload") => palette_visibility::reload(handle, &entity, &mut completed, cx).await,
             Ok("settings-maintenance") => settings_maintenance::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("toolbar-layout") => toolbar_layout::run(handle, &entity, &mut completed, cx).await,
             Ok("toolbar-layout-reload") => toolbar_layout::reload(handle, &entity, &mut completed, cx).await,

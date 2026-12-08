@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build37-startup",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build37-user-startup.json",
+  "summary": "20:35原profile启动build37，PID26220，Settings/Registry/Workbench保持",
+  "verifier": "root"
+}

@@ -130,7 +130,11 @@ impl Explorer {
                     },
                     package.contributes.palettes.len(),
                     self.t("种配色", "palettes"),
-                    self.t("前往外观选择", "Choose in Appearance")
+                    if self.settings.bool("showMorePalettes") {
+                        self.t("前往外观选择", "Choose in Appearance")
+                    } else {
+                        self.t("更多配色已隐藏", "More palettes hidden")
+                    }
                 )),
                 actions,
                 cx,

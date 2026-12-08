@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-tag-dots-palette-visibility",
+  "taskIntentRef": "docs/aegis/work/2026-12-08-tag-dots-palette-visibility/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "scopeStatus": "标签圆点与显示开关已交付；原30款颜色冻结",
+  "compatStatus": "旧profile与工作台默认隐藏，主题选择/覆盖/CAS/导入导出/广播合同保持",
+  "retirementStatus": "仅退役旧的常显条件与紧凑网格副标题；主题库保留供显式开启",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

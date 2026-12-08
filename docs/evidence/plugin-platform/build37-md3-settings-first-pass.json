@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "elapsed_ms": 48833,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build37-md3-settings-ntjk1hrv/profile/interaction-1796732752559",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-20-seed-choices",
+    "rapid-seed-and-mode-choices-settle-on-the-last-saved-painted-theme",
+    "custom-accent-picker-saves-and-survives-section-navigation-without-hex-input"
+  ],
+  "error": "palette application fixture did not change both the seed and override"
+}

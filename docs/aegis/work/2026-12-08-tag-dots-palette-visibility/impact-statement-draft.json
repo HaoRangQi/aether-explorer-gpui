@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "Core Settings 与 Workbench 偏好快照",
+    "GPUI 文件项共享标签 renderer",
+    "插件、外观及设置搜索 UI"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "原主题包色值冻结；关闭配色入口不清主题或覆盖；Store为标签唯一owner。"
+  ],
+  "compatBoundary": "showMorePalettes 是可选布尔偏好，旧 profile 与旧工作台缺字段默认 false；原主题解析、安装、选择与覆盖语义不变。文件标记只消费现有 Store 投影和 TAG_COLORS，不新增 schema、依赖或标签持久状态。",
+  "nonGoals": [
+    "Windows、Finder Services、第二组参考图、其他未提交文件。"
+  ]
+}

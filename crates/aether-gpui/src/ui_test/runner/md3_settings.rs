@@ -80,6 +80,10 @@ async fn run_settings(
     std::fs::write(directory.join(".hidden-note"), "Hidden fixture\n")?;
     go(handle, entity, &directory, cx).await?;
     key(handle, "cmd-2", cx)?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("showMorePalettes", true.into(), cx)
+    });
+    saved(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 0usize), cx)?;
     layouts(handle, entity, completed, cx).await?;

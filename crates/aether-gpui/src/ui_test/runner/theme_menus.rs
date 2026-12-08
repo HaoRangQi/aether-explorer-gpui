@@ -336,12 +336,31 @@ async fn action_dialogs(
     Ok(())
 }
 
+pub(super) async fn enable_palette_library(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    if !inspect(handle, entity, cx, |this, _, _| {
+        this.settings.bool("showMorePalettes")
+    })? {
+        click(handle, ("settings-section", 8usize), cx)?;
+        category_settings::reveal_setting(handle, 8, "showMorePalettes", cx)?;
+        click(handle, "showMorePalettes", cx)?;
+        settings_controls::saved(handle, entity, cx).await?;
+        click(handle, ("settings-section", 0usize), cx)?;
+        polish::frames(handle, cx, 8).await?;
+    }
+    Ok(())
+}
+
 pub(super) async fn reveal_palette(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     index: usize,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    enable_palette_library(handle, entity, cx).await?;
     // 重新发布当前树的 bounds，避免拿已卸载的色板卡片判断展开状态。
     let card = ElementId::from(palette_id(index));
     super::super::BOUNDS.with(|all| {
