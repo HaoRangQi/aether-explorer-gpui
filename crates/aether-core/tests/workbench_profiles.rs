@@ -17,6 +17,7 @@ fn profile() -> WorkbenchProfile {
         )
         .unwrap(),
         theme: None,
+        icons: None,
         sidebar: Some("example.layout".into()),
         sidebar_layout: None,
         command_order: vec!["example.checksum:check".into()],

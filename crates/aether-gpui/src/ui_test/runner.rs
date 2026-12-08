@@ -32,6 +32,7 @@ mod grid_media;
 mod grouped_grid;
 mod history_delete;
 mod home;
+mod icon_plugins;
 mod inspiration_palettes;
 mod liquid_glass_port;
 mod list_columns;
@@ -119,6 +120,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("icon-plugins") => icon_plugins::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("icon-plugins-reload") => icon_plugins::reload(handle, &entity, &mut completed, cx).await,
             Ok("file-tag-marks") => file_tag_marks::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("palette-visibility") => palette_visibility::run(handle, &entity, &mut completed, cx).await,
             Ok("palette-visibility-reload") => palette_visibility::reload(handle, &entity, &mut completed, cx).await,

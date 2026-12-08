@@ -22,6 +22,18 @@ impl Explorer {
 
     pub(crate) fn install_plugin_bytes(&mut self, bytes: &[u8], cx: &mut Context<Self>) {
         if serde_json::from_slice::<serde_json::Value>(bytes)
+            .is_ok_and(|value| value["contributes"].get("fileIcons").is_some())
+        {
+            match aether_core::icon_plugins::IconPackage::parse(bytes) {
+                Ok(package) => self.change_icon_plugins(|r| r.install(package, false), cx),
+                Err(error) => {
+                    self.error = Some(crate::i18n::display_error(error));
+                    cx.notify();
+                }
+            }
+            return;
+        }
+        if serde_json::from_slice::<serde_json::Value>(bytes)
             .is_ok_and(|value| value["contributes"].get("language").is_some())
         {
             match aether_core::language_plugins::LanguagePackage::parse(bytes) {

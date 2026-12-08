@@ -68,6 +68,7 @@ const FIELDS: &[&str] = &[
     "showMorePalettes",
     "materialPlugins",
     "menuPlugins",
+    "iconPlugins",
     "terminalApp",
     "terminalOptions",
     "shortcutOverrides",
@@ -336,6 +337,9 @@ impl Settings {
         if let Some(value) = self.values.get("materialPlugins") {
             crate::material_plugins::MaterialRegistry::from_value(value)?;
         }
+        if let Some(value) = self.values.get("iconPlugins") {
+            crate::icon_plugins::IconRegistry::from_value(value)?;
+        }
         if let Some(value) = self.values.get("menuPlugins") {
             let menus = crate::menu_plugins::MenuRegistry::from_value(value)?;
             if self.bool("useSystemContextMenu") && !menus.uses_system_menu() {
@@ -413,6 +417,20 @@ impl Settings {
                 warnings.push(import_warning(
                     "settings.material_source_ignored",
                     "Imported material source is local; bundled authority belongs to the host",
+                ));
+            }
+        }
+        if let Some(value) = result.values.get_mut("iconPlugins") {
+            let mut registry = crate::icon_plugins::IconRegistry::from_value(value)?;
+            let claimed = registry.packages.iter().any(|p| p.bundled);
+            for entry in &mut registry.packages {
+                entry.bundled = false;
+            }
+            *value = serde_json::to_value(registry)?;
+            if claimed {
+                warnings.push(import_warning(
+                    "settings.icon_source_ignored",
+                    "Imported icon source is local; bundled authority belongs to the host",
                 ));
             }
         }

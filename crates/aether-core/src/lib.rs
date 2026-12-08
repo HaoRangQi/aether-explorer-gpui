@@ -5,6 +5,7 @@ pub mod domain;
 pub mod file_trays;
 pub mod fs;
 pub mod history;
+pub mod icon_plugins;
 pub mod import;
 pub mod language_plugins;
 pub mod material_plugins;

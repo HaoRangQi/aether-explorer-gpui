@@ -635,3 +635,19 @@
 | 2026-12-08 | artifact | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/gate-input-pack.json | 2026-12-08-tag-dots-palette-visibility gate input pack |
 | 2026-12-08 | work | docs/aegis/work/2026-12-08-tag-dots-palette-visibility/proof-bundle.md | 2026-12-08-tag-dots-palette-visibility proof bundle |
 | 2026-12-08 | plan | docs/aegis/plans/2026-12-08-tag-dots-palette-visibility.md | 文件标签圆点与配色入口开关 |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-plugins/10-intent.md | 文件图标插件与轻彩图标包 intent |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-plugins/20-checkpoint.md | 文件图标插件与轻彩图标包 checkpoint |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-plugins/90-evidence.md | 文件图标插件与轻彩图标包 evidence |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-plugins/99-reflection.md | 文件图标插件与轻彩图标包 reflection |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/task-intent-draft.json | 文件图标插件与轻彩图标包 task intent draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/baseline-read-set-hint.json | 文件图标插件与轻彩图标包 baseline read-set hint |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/impact-statement-draft.json | 文件图标插件与轻彩图标包 impact statement draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/todo-checkpoint-draft.json | 文件图标插件与轻彩图标包 todo checkpoint draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/drift-check-draft.json | 文件图标插件与轻彩图标包 drift check draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/resume-state-hint.json | 2026-12-08-icon-plugins resume state hint |
+| 2026-12-08 | plan | docs/aegis/plans/2026-12-08-icon-plugins.md | 文件图标插件与轻彩图标包 |
+| 2026-12-08 | adr | docs/aegis/adr/implemented/feature/2026-12-08-icon-plugins.md | 静态SVG文件图标包与原版恢复 |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/evidence-bundle-draft-build38-checks.json | 2026-12-08-icon-plugins evidence build38-checks |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/evidence-bundle-draft-build38-startup.json | 2026-12-08-icon-plugins evidence build38-startup |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/gate-input-pack.json | 2026-12-08-icon-plugins gate input pack |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-plugins/proof-bundle.md | 2026-12-08-icon-plugins proof bundle |

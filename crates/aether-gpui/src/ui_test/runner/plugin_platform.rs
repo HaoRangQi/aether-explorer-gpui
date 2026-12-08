@@ -18,7 +18,7 @@ pub(super) async fn idle(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     // 冷启动激活允许 30 秒；不要用普通控件的 6 秒等待提前判失败。
-    let deadline = Instant::now() + Duration::from_secs(40);
+    let mut deadline = Instant::now() + Duration::from_secs(40);
     while inspect(handle, entity, cx, |this, _, _| this.plugin_workbench.busy)? {
         ensure!(Instant::now() < deadline, "plugin install/grant timed out");
         cx.background_executor()
@@ -29,6 +29,20 @@ pub(super) async fn idle(
     if inspect(handle, entity, cx, |this, _, _| {
         this.dialog == Some(Dialog::PluginReview)
     })? {
+        // 批量首次安装逐包预检：每包的宿主启动上限 30 秒，关闭上限 2 秒。
+        let installs = inspect(handle, entity, cx, |this, _, _| {
+            this.plugin_workbench.review.as_ref().map_or(0, |review| {
+                review
+                    .plan()
+                    .actions()
+                    .iter()
+                    .filter(|action| {
+                        matches!(action, aether_core::plugins::PluginChange::Install { .. })
+                    })
+                    .count()
+            })
+        })?;
+        deadline = Instant::now() + Duration::from_secs(40 + 32 * installs as u64);
         draw(handle, cx)?;
         click(handle, "dialog-confirm", cx)?;
         while inspect(handle, entity, cx, |this, _, _| this.plugin_workbench.busy)? {

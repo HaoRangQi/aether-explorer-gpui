@@ -1,0 +1,22 @@
+   Compiling aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.52s
+     Running unittests src/lib.rs (target/debug/deps/aether_plugin_runtime-f480f29e3f9618a6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/broker.rs (target/debug/deps/broker-ff3fa4b66d496031)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/lifecycle.rs (target/debug/deps/lifecycle-1bb03c1c77e133de)
+
+running 3 tests
+test official_bulk_disable_revokes_a_running_call_through_the_existing_owner ... ok
+test official_bulk_install_is_reviewed_and_activation_failure_keeps_both_stores_unchanged ... ok
+test official_bulk_install_rejects_stale_settings_and_preserves_local_package_provenance ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.70s

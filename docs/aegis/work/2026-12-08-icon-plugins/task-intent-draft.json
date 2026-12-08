@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "保留原版文件图标，新增轻彩图标包，支持插件安装选择和恢复，macOS打包重启",
+  "goal": "保留原版文件图标，新增轻彩图标包，支持插件安装选择和恢复，macOS打包重启",
+  "successEvidence": [
+    "Core合同与持久回归、真实Window切换和重启、release签名ZIP、原profile启动、提交推送"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "操作图标、Windows构建、Finder Services、冻结配色、原5个DS_Store"
+  ],
+  "scope": "Core图标包、Settings/Workbench、统一文件renderer、插件管理与macOS资源分发",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": [
+    "high"
+  ]
+}

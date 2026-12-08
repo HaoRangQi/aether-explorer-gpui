@@ -1,6 +1,7 @@
 //! 声明式插件管理。安装与用户配置共用既有 Settings/Store。
 mod actions;
 mod contributions;
+mod icons;
 mod languages;
 mod materials;
 mod menus;
@@ -55,6 +56,11 @@ impl Explorer {
         let official = self.plugin_editor.category == PluginCategory::Official;
         let has_themes = official
             || aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
+                .packages
+                .iter()
+                .any(|p| !p.bundled);
+        let has_icons = official
+            || aether_core::icon_plugins::IconRegistry::from_settings(&self.settings)
                 .packages
                 .iter()
                 .any(|p| !p.bundled);
@@ -146,6 +152,7 @@ impl Explorer {
                 .child(self.render_official_plugin_actions(cx))
                 .child(self.render_plugin_packages(&registry, window, cx));
         content
+            .when(has_icons, |v| v.child(self.render_icon_plugins(cx)))
             .when(has_themes, |v| v.child(self.render_theme_plugins(cx)))
             .when(has_materials, |v| v.child(self.render_material_plugins(cx)))
             .when(has_menus, |v| v.child(self.render_menu_plugins(cx)))

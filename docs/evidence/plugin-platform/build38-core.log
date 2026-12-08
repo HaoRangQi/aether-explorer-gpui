@@ -1,0 +1,716 @@
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.49s
+     Running unittests src/lib.rs (target/debug/deps/aether_core-61babaddddd24e93)
+
+running 4 tests
+test remote::webdav::tests::base_path_is_encoded_once ... ok
+test operations::copy::tests::cancellation_during_read_prevents_the_next_write ... ok
+test remote::webdav::tests::href_xml_entities_are_preserved_in_the_filename ... ok
+test ai::magpie::tests::reads_only_port_and_uses_documented_default ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ai_archive.rs (target/debug/deps/ai_archive-9148063781ebf396)
+
+running 3 tests
+test legacy_ai_compression_cannot_bypass_plugin_selection ... ok
+test ai_archive_rejects_invalid_guest_output_without_falling_back ... ok
+test ai_archive_uses_the_injected_encoder_and_the_existing_history_source ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/ai_boundaries.rs (target/debug/deps/ai_boundaries-26de57045f2fae5a)
+
+running 3 tests
+test model_cannot_name_an_unselected_source_or_escape_destination ... ok
+test strict_parser_rejects_markdown_unknown_fields_and_forward_results ... ok
+test valid_plan_previews_full_paths_and_detects_source_replacement ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ai_models.rs (target/debug/deps/ai_models-9248c21fa56121d9)
+
+running 5 tests
+test magpie_discovery_checks_gateway_identity_and_never_sends_credentials ... ok
+test ollama_is_stably_first_without_replacing_explicit_active_provider ... ok
+test edit_refresh_keeps_bound_key_and_refuses_changed_identity ... ok
+test draft_refresh_uses_current_key_and_never_persists_draft_or_secret ... ok
+test refresh_reports_empty_auth_schema_redirect_and_cancellation ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/ai_settings.rs (target/debug/deps/ai_settings-fb26fa55d55e1b9e)
+
+running 7 tests
+test plans_reject_unknown_duplicate_out_of_range_and_local_wallpaper_fields ... ok
+test settings_change_journal_is_available_on_new_profiles ... ok
+test preview_cancel_commit_backup_and_duplicate_confirmation_are_atomic ... ok
+test undo_preserves_later_unrelated_settings_and_rejects_touched_field_conflicts ... ok
+test stale_review_and_journal_write_failure_leave_preferences_unchanged ... ok
+test wallpaper_assets_and_undo_survive_reopening_without_network ... ok
+test v3_upgrade_keeps_a_consistent_backup_and_public_snapshots_drop_credentials ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/appearance_transparency.rs (target/debug/deps/appearance_transparency-709eae3e8e7a9c35)
+
+running 4 tests
+test invalid_alpha_and_translucent_accent_seeds_are_rejected_atomically ... ok
+test automatic_glass_contrast_is_an_explicit_opt_in ... ok
+test translucent_colors_survive_store_export_import_and_saved_palettes ... ok
+test every_advanced_color_accepts_transparency_and_theme_reset ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/archive.rs (target/debug/deps/archive-360744e0afd457ab)
+
+running 23 tests
+test compression_rejects_empty_source_selection ... ok
+test duplicates_existing_files_and_budget_overflow_are_rejected ... ok
+test archive_inside_source_does_not_include_itself_or_staging_file ... ok
+test deflate_member_tail_is_rejected_even_when_plaintext_and_zip_sizes_match ... ok
+test cancellation_at_commit_barrier_cleans_stage_and_preserves_destination ... ok
+test compression_and_extraction_roundtrip_and_abort_preserves_existing_zip ... ok
+test existing_parent_symlink_cannot_escape ... ok
+test depth_limit_duplicate_names_and_non_utf8_names_fail_without_outputs ... ok
+test legacy_zip_writer_cannot_bypass_the_selected_provider ... ok
+test legacy_compression_requires_an_explicit_provider_without_creating_output ... ok
+test extraction_replace_rejects_a_destination_changed_after_confirmation ... ok
+test parent_segment_never_overwrites_victim ... ok
+test altered_link_and_directory_reads_are_rejected ... ok
+test output_and_stage_exclusions_do_not_consume_the_entry_budget ... ok
+test provider_archive_commits_only_a_complete_lossless_zip ... ok
+test execution_budget_is_enforced_before_commit ... ok
+test extraction_keep_both_preserves_originals_and_undo_removes_only_new_outputs ... ok
+test extraction_skip_and_replace_apply_to_whole_top_level_items ... ok
+test provider_keeps_empty_files_directories_unicode_and_safe_symlink_text ... ok
+test provider_lifetime_ends_after_commit_or_failure_cleanup ... ok
+test source_change_before_finish_and_provider_revocation_before_commit_are_rejected ... ok
+test sequential_zip_stream_and_zip64_data_descriptors_are_accepted ... ok
+test invalid_stream_or_output_never_commits_and_cleans_its_private_stage ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/code_plugins.rs (target/debug/deps/code_plugins-3d651b3545513bcd)
+
+running 7 tests
+test install_review_enable_revoke_and_update_have_no_implicit_authority ... ok
+test preferred_preview_requires_a_matching_contribution_and_survives_disable_but_not_uninstall ... ok
+test invalid_changes_are_atomic_and_unknown_or_unrequested_permissions_are_rejected ... ok
+test code_plugins_coexist_with_a_bounded_registry_and_uninstall_does_not_change_other_plugins ... ok
+test persisted_records_revalidate_manifests_grants_previous_versions_and_ids ... ok
+test stored_preview_preferences_are_bounded_and_missing_providers_do_not_break_loading ... ok
+test store_cas_reopen_validation_and_settings_writes_keep_code_registry_independent ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/contracts.rs (target/debug/deps/contracts-27b9fe1d07dc089c)
+
+running 3 tests
+test collection_is_not_local_path ... ok
+test cancel_clone_is_shared_and_idempotent ... ok
+test raw_local_path_roundtrips_and_display_is_not_authority ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/credential_binding.rs (target/debug/deps/credential_binding-5937e388e66614a2)
+
+running 5 tests
+test changing_remote_host_cannot_keep_or_read_the_old_password ... ok
+test imported_revision_zero_provider_can_save_its_first_new_key ... ok
+test clearing_and_replacing_credentials_updates_reference_and_cleans_old_account ... ok
+test changing_ai_origin_cannot_keep_or_test_with_the_old_key ... ok
+test provider_writes_preserve_the_sidebar_registry_as_a_single_canonical_record ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/credential_concurrency.rs (target/debug/deps/credential_concurrency-ae4496d76ab915c1)
+
+running 2 tests
+test remote_cleanup_cannot_collect_a_credential_during_save ... ok
+test ai_cleanup_cannot_collect_a_credential_during_save ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/delete_history_migration.rs (target/debug/deps/delete_history_migration-8b6bf7d235b9e279)
+
+running 3 tests
+test history_constraint_errors_are_reported_and_duplicate_ids_remain_idempotent ... ok
+test failed_v2_upgrade_rolls_back_without_losing_old_data ... ok
+test v2_upgrade_preserves_history_effects_collections_trays_and_wal_backup ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/directory_sizes.rs (target/debug/deps/directory_sizes-6f9d30ad3659bcbc)
+
+running 7 tests
+test empty_folder_is_an_exact_zero_and_cancelled_scan_is_not_a_success ... ok
+test unreadable_subfolder_marks_the_total_partial ... ok
+test missing_selection_is_partial_or_failed_instead_of_an_exact_zero ... ok
+test exact_statistics_never_follow_directory_links_or_count_their_allocations ... ok
+test selection_totals_include_folders_and_do_not_double_count_nested_selections ... ok
+test quick_scan_is_a_lower_bound_and_exact_scan_includes_nested_hidden_files ... ok
+test pending_budget_limits_queued_subdirectories ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/file_trays.rs (target/debug/deps/file_trays-06553db7fb355506)
+
+running 22 tests
+test backup_creation_failure_prevents_migration ... ok
+test migration_subprocess_entrypoint ... ok
+test edited_tray_source_prepares_current_content_without_rebinding_its_reference ... ok
+test delayed_cleanup_cannot_remove_readded_or_forged_references ... ok
+test names_limits_and_missing_trays_are_validated ... ok
+test migration_failure_rolls_back_and_keeps_a_recoverable_v1_backup ... ok
+test newer_schema_is_rejected_without_changes_or_backups ... ok
+test cleanup_checks_recorded_source_identity_and_undo_state ... ok
+test cleanup_uses_recorded_effects_and_preserves_copy_skip_failure_cancel_and_retained_source ... ok
+test named_trays_and_references_survive_reopen_and_do_not_touch_sources ... ok
+test migration_backup_includes_wal_settings_tags_and_history_and_remains_v1 ... ok
+test replaced_missing_or_relative_sources_reject_the_whole_add_batch ... ok
+test new_stores_use_current_schema_and_need_no_backup ... ok
+test real_recorded_move_removes_only_submitted_refs_across_trays_and_copy_preserves_them ... ok
+test profile_changes_are_shared_across_store_connections_and_deletion_cascades ... ok
+test transfer_sources_validates_all_items_and_deduplicates_by_path_and_object ... ok
+test offline_non_utf8_references_remain_lossless_across_restart ... ok
+test simultaneous_openers_migrate_once_and_existing_backup_files_are_untouched ... ok
+test independent_processes_recheck_version_after_the_migration_lock ... ok
+test v1_store_migrates_to_current_schema_without_losing_collections ... ok
+test profile_item_limit_is_atomic_and_idempotent_adds_at_limit_are_allowed ... ok
+test sqlite_write_lock_rechecks_schema_before_creating_tables ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/filesystem.rs (target/debug/deps/filesystem-7bfbbe91316e72f3)
+
+running 4 tests
+test size_does_not_follow_symlink_loops_and_hash_is_explicit ... ok
+test directory_keeps_raw_names_and_does_not_scan_hidden_items ... ok
+test text_preview_blocks_sensitive_symlink_and_preserves_utf8_prefix ... ok
+test cancelled_batch_does_not_emit_finished ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/history_concurrency.rs (target/debug/deps/history_concurrency-e619b74e475b2cb7)
+
+running 1 test
+test retention_does_not_delete_a_session_while_undo_is_committing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/history_import.rs (target/debug/deps/history_import-6fd387c7f90fffde)
+
+running 10 tests
+test import_never_rebinds_remote_secret_references ... ok
+test import_ignores_secrets_and_unknown_future_schema_without_mutating_store ... ok
+test legacy_import_is_read_only_deduplicated_and_source_revision_is_checked ... ok
+test shortcut_undo_does_not_cross_a_non_restorable_operation ... ok
+test shortcut_undo_finds_latest_available_record_and_advances_after_undo ... ok
+test trash_undo_refuses_a_replaced_receipt_item ... ok
+test trash_undo_restores_real_contents_and_refuses_original_path_conflicts ... ok
+test partially_undone_directory_can_resume_without_repeating_trashed_children ... ok
+test public_backup_roundtrips_collections_and_drops_secret_references ... ok
+test undo_refuses_replaced_inode_and_only_trashes_actual_keep_both_output ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/history_query.rs (target/debug/deps/history_query-b7c6681bdd256b29)
+
+running 5 tests
+test failed_requested_destination_remains_searchable_without_an_output ... ok
+test history_query_combines_search_source_status_category_and_dates ... ok
+test history_deletion_rejects_a_snapshot_changed_by_undo ... ok
+test history_page_counts_and_clamps_deleted_last_page_without_changing_history_api ... ok
+test confirmed_history_deletion_uses_full_filter_snapshot_and_leaves_files ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/icon_plugins.rs (target/debug/deps/icon_plugins-29bf421e744c8c41)
+
+running 7 tests
+test icon_preferences_are_accepted_without_changing_existing_appearance ... ok
+test folder_tints_are_simultaneous_and_never_change_file_icons ... ok
+test lifecycle_preserves_selection_until_explicit_use_and_recovers_original ... ok
+test malformed_registry_update_is_atomic_and_import_cannot_claim_official ... ok
+test svg_contract_rejects_external_dynamic_incomplete_and_oversize_packages ... ok
+test official_batch_installs_and_disables_icons_without_implicitly_selecting_them ... ok
+test settings_cas_restart_and_workbench_keep_selection_without_installing_dependencies ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/inspiration_themes.rs (target/debug/deps/inspiration_themes-b8e89b0725a89d1f)
+
+running 4 tests
+test inspiration_json_accepts_five_swatches_and_both_appearances ... ok
+test inspiration_rejects_unbounded_colors_and_arbitrary_settings ... ok
+test official_adds_six_inspiration_palettes_without_changing_frozen_twenty_four ... ok
+test explicit_upgrade_keeps_existing_selection_and_persists_new_palette ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/language_plugins.rs (target/debug/deps/language_plugins-2dd8fac48e627853)
+
+running 3 tests
+test imported_language_package_cannot_keep_official_authority ... ok
+test conflicting_locale_and_invalid_translation_do_not_replace_installed_data ... ok
+test language_plugin_lifecycle_preserves_builtin_languages_and_survives_restart ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/liquid_glass_settings.rs (target/debug/deps/liquid_glass_settings-a539e8aba802bd47)
+
+running 7 tests
+test tests::liquid_glass_range_uses_the_default_when_the_field_is_missing ... ok
+test tests::liquid_glass_source_default_only_applies_to_a_missing_field ... ok
+test tests::liquid_glass_defaults_keep_the_feature_disabled ... ok
+test tests::liquid_glass_invalid_settings_are_rejected_atomically ... ok
+test tests::liquid_glass_range_accepts_integer_and_float_integer_values ... ok
+test tests::liquid_glass_previous_json_and_legacy_import_remain_valid ... ok
+test tests::liquid_glass_settings_round_trip_through_existing_store_and_export ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/material_plugins.rs (target/debug/deps/material_plugins-0991f439103a612b)
+
+running 11 tests
+test official_material_sources_are_public_json_packages ... ok
+test install_enable_disable_uninstall_and_not_found_are_explicit ... ok
+test only_one_provider_per_source_may_be_enabled_and_conflict_is_atomic ... ok
+test replacement_enables_the_new_source_without_inheriting_host_provenance ... ok
+test public_material_schema_is_small_strict_data_without_host_authority ... ok
+test material_import_revokes_claimed_official_source ... ok
+test old_settings_and_imports_do_not_install_any_material_package ... ok
+test json_arrays_cannot_impersonate_material_objects_at_any_package_boundary ... ok
+test malformed_registry_and_install_limits_cannot_mutate_settings ... ok
+test workbench_profiles_keep_material_installation_and_enablement_outside_the_profile ... ok
+test material_registry_uses_the_existing_settings_cas_and_survives_restart ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/menu_plugins.rs (target/debug/deps/menu_plugins-aa54e3f56e7ce23d)
+
+running 5 tests
+test imported_menu_cannot_claim_official_origin ... ok
+test old_true_setting_migrates_without_losing_behavior_and_bad_shapes_are_rejected ... ok
+test installed_menu_controls_legacy_projection_and_rejects_invalid_updates_atomically ... ok
+test explicit_selection_keeps_the_provider_available_when_using_material ... ok
+test menu_lifecycle_conflict_and_restart_preserve_the_single_provider ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/menu_selection.rs (target/debug/deps/menu_selection-92a32497f80cae47)
+
+running 3 tests
+test installing_and_enabling_a_menu_provider_keeps_material_as_the_default ... ok
+test removing_or_disabling_the_selected_provider_returns_to_material ... ok
+test choosing_material_preserves_the_installed_enabled_provider_and_survives_reload ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/official_plugins.rs (target/debug/deps/official_plugins-7ea636832824c49f)
+
+running 9 tests
+test declarative_installs_and_reinstalls_enable_by_default ... ok
+test official_enable_does_not_silently_disable_conflicting_third_party ... ok
+test official_disable_keeps_all_local_declarative_states_and_enable_reports_sidebar_conflict ... ok
+test selected_first_install_does_not_install_or_enable_unchecked_catalog_entries ... ok
+test first_run_bulk_enable_installs_missing_official_packages_in_one_review ... ok
+test selected_batch_changes_only_checked_packages_and_keeps_unchecked_permissions ... ok
+test official_change_commits_all_kinds_and_preserves_local_plugins ... ok
+test official_change_rejects_either_stale_revision_without_partial_writes ... ok
+test selected_language_and_menu_install_atomically_without_touching_other_settings ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/operation_races.rs (target/debug/deps/operation_races-55331395f3533499)
+
+running 13 tests
+test compress_rejects_sources_replaced_after_confirmation ... ok
+test confirmed_destination_parent_cannot_be_replaced_by_a_symlink ... ok
+test move_rejects_leaf_swapped_at_rename_and_restores_without_overwrite ... ok
+test rename_rejects_leaf_swapped_at_capture ... ok
+test staged_file_replacement_is_neither_published_nor_deleted_by_cleanup ... ok
+test recovery_collision_preserves_both_the_foreign_occupant_and_staged_object ... ok
+test trash_captures_and_checks_the_actual_renamed_object ... ok
+test recursive_copy_never_opens_children_through_a_replaced_directory_path ... ok
+test zip_directory_swap_after_open_never_reads_private_descendants ... ok
+test old_native_history_without_parent_identity_is_readable_but_cannot_undo ... ok
+test undo_move_rejects_leaf_swapped_at_rename ... ok
+test undo_refuses_foreign_descendants_without_changing_the_output ... ok
+test undo_cannot_restore_into_a_replaced_original_parent ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/operations.rs (target/debug/deps/operations-b9d833a045b3902c)
+
+running 11 tests
+test cancelled_copy_does_not_publish_partial_file ... ok
+test changed_replace_target_is_not_overwritten ... ok
+test create_keep_both_preserves_existing_and_records_actual_path ... ok
+test abort_preflights_whole_batch_and_same_directory_move_is_skipped ... ok
+test cross_device_move_copies_and_retains_source ... ok
+test copy_symlink_does_not_follow_it_and_file_permissions_are_preserved ... ok
+test cancellation_after_first_item_preserves_committed_output ... ok
+test cross_device_replace_retains_source_and_replaces_confirmed_target ... ok
+test replace_commit_failure_restores_original_target ... ok
+test recorded_execution_clears_journal_only_after_history_and_rejects_replay ... ok
+test keep_both_exhaustion_does_not_overwrite_original ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/palette_visibility.rs (target/debug/deps/palette_visibility-16636e90fca5554f)
+
+running 4 tests
+test visibility_rejects_non_boolean_values_atomically ... ok
+test workbench_preserves_visibility_and_older_profiles_use_the_hidden_default ... ok
+test more_palettes_default_hidden_and_legacy_profiles_remain_hidden ... ok
+test visibility_round_trips_and_does_not_change_the_selected_theme_or_custom_colors ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/permanent_delete.rs (target/debug/deps/permanent_delete-d2c205a1c5d88a07)
+
+running 7 tests
+test stale_selection_roots_overlaps_and_unsnapshotted_delete_are_rejected ... ok
+test a_changed_descendant_rejects_the_whole_batch_before_any_delete ... ok
+test a_new_child_is_not_included_after_confirmation ... ok
+test leaf_swapped_at_capture_is_restored_without_deleting_replacement ... ok
+test cancel_before_execution_changes_nothing_and_cancel_mid_tree_reports_partial ... ok
+test permanently_delete_is_disabled_by_default_and_legacy_settings_migrate_safely ... ok
+test deletes_only_confirmed_inventory_and_never_follows_symlinks ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/permanent_delete_review.rs (target/debug/deps/permanent_delete_review-52e594f77edbceaa)
+
+running 5 tests
+test confirmed_hard_links_in_separate_selected_roots_share_only_known_identity_updates ... ok
+test nested_recovery_collision_reports_an_existing_path_after_parent_is_restored ... ok
+test confirmed_hard_links_inside_one_directory_delete_without_false_source_change ... ok
+test an_external_ctime_change_after_our_unlink_still_rejects_the_remaining_alias ... ok
+test unreadable_files_and_hard_linked_symlinks_do_not_require_reading_or_following_targets ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/plugin_archive_storage.rs (target/debug/deps/plugin_archive_storage-080a4b69270aa8e0)
+
+running 4 tests
+test archive_provenance_round_trips_without_changing_history_source ... ok
+test final_commit_requires_the_same_selected_authorized_provider ... ok
+test schema_six_migrates_with_backup_and_blocks_legacy_registry_writers ... ok
+test registry_revocation_cannot_interleave_between_final_check_and_commit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/plugin_platform_migration.rs (target/debug/deps/plugin_platform_migration-a569e4fb12dbe0a8)
+
+running 4 tests
+test higher_schema_is_rejected_without_overwriting_data ... ok
+test fresh_store_has_independent_v6_code_registry_and_workbench_tables ... ok
+test failed_v6_upgrade_leaves_the_v5_profile_usable_and_backup_intact ... ok
+test v5_upgrade_preserves_sidebar_data_revision_and_one_recoverable_backup ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/plugin_relations.rs (target/debug/deps/plugin_relations-9b61a94af30aa2a3)
+
+running 20 tests
+test legacy_registry_defaults_to_format_two_without_implicit_choices ... ok
+test missing_or_undeclared_override_cannot_be_approved_and_dormant_relations_are_diagnostic ... ok
+test invalid_review_disable_lists_and_permission_actions_fail_without_mutation ... ok
+test exact_override_only_routes_the_confirmed_contribution_not_its_shared_handler ... ok
+test declared_package_conflicts_are_symmetric_and_failed_enable_is_atomic ... ok
+test archive_override_is_exact_and_selection_remains_separate ... ok
+test ordinary_same_title_contributions_and_read_permission_do_not_conflict ... ok
+test active_override_graph_rejects_cycles_chains_and_multiple_replacements ... ok
+test dormant_chain_cannot_become_active_through_any_enable_mutation ... ok
+test reviewed_changes_reject_stale_revision_or_hash_and_never_partially_apply ... ok
+test override_authority_needs_both_enabled_authorized_and_unchanged_hashes ... ok
+test preview_replacement_must_support_all_original_extensions ... ok
+test reviewed_archive_replacement_and_slot_migration_are_explicit_and_atomic ... ok
+test selection_invalidation_is_an_impact_even_if_the_stored_ref_is_retained ... ok
+test reviewed_enable_requires_an_explicit_disable_set_and_preserves_grants ... ok
+test stored_bindings_allow_dormant_missing_targets_but_reject_structural_errors ... ok
+test reinstall_and_rollback_revoke_relation_consent_even_when_content_hash_reappears ... ok
+test reviewed_install_grant_enable_and_rollback_retain_original_authority_rules ... ok
+test zip_slot_has_explicit_selection_and_never_chooses_a_fallback ... ok
+test reviewed_override_removal_and_slot_clear_expose_the_actual_loss ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/plugin_storage.rs (target/debug/deps/plugin_storage-a4638adcfd064fe4)
+
+running 10 tests
+test fresh_store_keeps_plugin_registry_out_of_the_general_settings_row ... ok
+test settings_import_cannot_forge_or_replace_trusted_bundled_provenance ... ok
+test settings_owner_rejects_replacement_inserts_and_present_null_plugin_fields ... ok
+test settings_save_uses_one_cas_and_exports_the_canonical_plugin_registry ... ok
+test settings_plan_and_undo_preserve_sidebar_registry_without_embedding_a_second_copy ... ok
+test reopening_an_existing_v6_profile_restores_the_plugin_owner_write_barrier ... ok
+test invalid_legacy_registry_rolls_back_schema_migration_without_touching_the_source_payload ... ok
+test a_connection_opened_before_migration_cannot_write_the_legacy_plugin_payload ... ok
+test v4_migration_preserves_the_legacy_plugin_json_shape ... ok
+test v4_migration_moves_the_sidebar_registry_once_and_preserves_recoverable_data ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/plugin_tasks.rs (target/debug/deps/plugin_tasks-de2c99afc33cac8d)
+
+running 4 tests
+test queued_plugin_cancel_is_immediate_and_running_cancel_waits_for_real_cleanup ... ok
+test plugin_tasks_share_existing_registry_but_never_manufacture_file_operation_results ... ok
+test result_type_and_terminal_size_validation_protect_the_common_registry ... ok
+test aggregated_result_checks_encoded_bytes_and_accepts_more_than_one_ipc_page ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running tests/quick_transfer.rs (target/debug/deps/quick_transfer-06040f1743c597e3)
+
+running 3 tests
+test plan_can_be_bound_to_the_directory_the_user_chose ... ok
+test duplicate_names_inside_a_batch_require_a_conflict_choice_before_execution ... ok
+test transfer_uses_the_frozen_selection_and_rejects_a_replaced_source ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/recent_destinations.rs (target/debug/deps/recent_destinations-88cca6af3012d0f2)
+
+running 11 tests
+test latest_success_wins_across_sessions_without_merging_same_named_directories ... ok
+test deletion_falls_back_to_an_older_contribution_then_removes_the_destination ... ok
+test non_utf8_directories_with_the_same_display_name_remain_distinct ... ok
+test only_successfully_undone_effects_stop_contributing ... ok
+test native_manual_filter_ignores_newer_ai_and_imported_transfers ... ok
+test partial_history_uses_successful_copy_move_effects_only ... ok
+test real_undo_removes_the_last_successful_transfer_contribution ... ok
+test recorded_copy_deduplicates_outputs_and_preserves_actual_parent_identity ... ok
+test retention_removes_old_transfer_destinations_without_changing_schema ... ok
+test limit_zero_returns_nothing_and_large_limits_are_capped_at_32 ... ok
+test distinct_destinations_are_found_beyond_a_page_of_duplicate_sessions ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/recents.rs (target/debug/deps/recents-6608b821e3fa057b)
+
+running 3 tests
+test recent_entries_keep_order_and_times_when_a_location_is_reopened ... ok
+test clear_recents_and_invalid_batch_touch_only_recent_records ... ok
+test removing_selected_recents_keeps_files_favorites_tags_and_unselected_records ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/remote_boundaries.rs (target/debug/deps/remote_boundaries-ede16889f45cc3e1)
+
+running 6 tests
+test ftp_control_injection_rejected_before_connection ... ok
+test ftp_eof_during_multiline_banner_exits_worker ... ok
+test webdav_does_not_follow_cross_origin_redirect ... ok
+test webdav_lists_entities_unicode_and_encoded_leaf_exactly_once ... ok
+test ftp_uses_control_peer_for_pasv_and_parses_mlsd ... ok
+test cancelling_a_slow_ftp_banner_closes_the_socket_and_joins_worker ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/remote_draft.rs (target/debug/deps/remote_draft-6aebbf9ba52bfba4)
+
+running 5 tests
+test cancelled_draft_never_reads_or_writes_credentials ... ok
+test ssh_agent_is_sftp_only_and_cannot_persist_a_password ... ok
+test changed_identity_keep_is_rejected_before_reading_saved_credential ... ok
+test clear_draft_does_not_read_or_delete_the_saved_secret ... ok
+test unsaved_set_uses_only_the_supplied_secret_and_never_persists ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/settings_customization.rs (target/debug/deps/settings_customization-140dc628a79e5ed1)
+
+running 7 tests
+test terminal_choices_always_keep_the_system_terminal_and_reject_duplicates ... ok
+test shortcut_overrides_reject_conflicts_unknown_commands_and_unsafe_input ... ok
+test terminal_history_survives_switches_and_removes_selected_options_safely ... ok
+test default_shortcut_catalog_normalizes_and_restores_without_touching_other_settings ... ok
+test terminal_script_file_binding_requires_an_absolute_local_path ... ok
+test terminal_script_rows_allow_blank_drafts_and_preserve_review_rules ... ok
+test terminal_choices_and_shortcuts_round_trip_in_the_single_settings_document ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/settings_validation.rs (target/debug/deps/settings_validation-2e88fdffd50c0faa)
+
+running 18 tests
+test imported_scripts_and_extensions_cannot_execute_before_review ... ok
+test language_pack_messages_are_bounded_plain_text ... ok
+test invalid_set_is_atomic_and_nested_secrets_are_rejected ... ok
+test imported_public_config_cannot_rebind_existing_secret_ids ... ok
+test legacy_webview_wallpaper_is_converted_without_losing_other_settings ... ok
+test list_column_settings_reject_unknown_duplicate_hidden_name_and_invalid_width_atomically ... ok
+test nested_action_types_and_bounds_are_enforced ... ok
+test palettes_validate_every_color_and_capacity ... ok
+test provider_objects_have_unique_ids_and_safe_endpoints ... ok
+test file_view_zoom_defaults_and_previous_settings_use_one_hundred_percent ... ok
+test wallpaper_enabled_rejects_non_boolean_values_atomically ... ok
+test file_view_grid_zoom_allows_a_smaller_minimum_without_widening_other_modes ... ok
+test file_view_zoom_is_independent_persisted_and_validated_atomically ... ok
+test local_file_urls_preserve_non_utf8_preference_paths ... ok
+test alternating_file_rows_is_enabled_by_default_and_old_settings_keep_it_enabled ... ok
+test list_columns_order_widths_and_checkboxes_round_trip_and_migrate ... ok
+test typography_preferences_migrate_persist_and_reject_invalid_numbers_atomically ... ok
+test wallpaper_enabled_defaults_on_and_round_trips_without_losing_wallpaper_preferences ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/sftp_host_key.rs (target/debug/deps/sftp_host_key-e3e45e3cabc5d000)
+
+running 1 test
+test unknown_and_changed_host_keys_are_rejected_before_any_secret_read ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/shortcuts.rs (target/debug/deps/shortcuts-abf7b63ba3224bcf)
+
+running 4 tests
+test plugin_workbench_is_registered_without_default_shortcuts ... ok
+test plugin_workbench_conflicts_preserve_the_existing_shortcut_settings ... ok
+test plugin_workbench_binding_round_trips_and_can_be_cleared ... ok
+test legacy_refresh_override_remains_loadable_without_a_plugin_binding ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/sidebar_plugins.rs (target/debug/deps/sidebar_plugins-5f784b548cc88553)
+
+running 7 tests
+test layout_orders_sections_and_keeps_children_with_their_visible_parent ... ok
+test package_install_activation_update_uninstall_and_reinstall_preserve_user_configuration ... ok
+test old_settings_default_to_no_plugin_and_directory_targets_round_trip ... ok
+test installation_source_is_host_metadata_and_survives_settings_reload ... ok
+test invalid_package_and_registry_changes_are_atomic ... ok
+test unsupported_fields_versions_invalid_targets_and_excessive_packages_are_rejected ... ok
+test sidebar_plugin_configuration_uses_the_existing_settings_contract ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/smb_connection.rs (target/debug/deps/smb_connection-c3b9e3ac3ae7a34d)
+
+running 1 test
+test smb_address_retains_host_share_and_unicode_without_persisting_credentials ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/storage.rs (target/debug/deps/storage-f94621e1dd9790a7)
+
+running 4 tests
+test legacy_settings_keep_values_but_disable_commands_and_drop_secrets ... ok
+test collections_are_deduplicated_and_missing_paths_remain ... ok
+test replacing_preferences_schedules_unreferenced_ai_credentials_for_cleanup ... ok
+test settings_revision_and_secrets_are_enforced ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/tasks.rs (target/debug/deps/tasks-573846fcebffd0e7)
+
+running 6 tests
+test subscribers_can_recover_terminal_state_from_snapshot ... ok
+test queued_cancel_finishes_without_starting_or_waiting_for_a_slot ... ok
+test cancelling_retains_paths_and_first_request_time_until_worker_exits ... ok
+test cancellation_waits_for_worker_and_registration_is_idempotent ... ok
+test cancellation_wakes_waiters_and_observes_an_earlier_request ... ok
+test interrupted_journal_never_replays_a_filesystem_operation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/theme_plugins.rs (target/debug/deps/theme_plugins-a8d148ced2466712)
+
+running 18 tests
+test official_data_has_twelve_traditional_and_twelve_contrast_palettes ... ok
+test activation_and_clear_validate_references_without_changing_the_library ... ok
+test enabling_disabling_and_uninstalling_preserve_the_base_accent ... ok
+test parser_rejects_unknown_fields_and_other_plugin_formats ... ok
+test optional_theme_category_and_surface_seed_are_typed_and_validated ... ok
+test settings_without_the_new_field_keep_the_old_base_color ... ok
+test explicit_base_accent_even_the_same_value_clears_theme_only_after_validation ... ok
+test invalid_identity_version_seed_palette_count_and_duplicates_are_rejected ... ok
+test default_and_old_profiles_clear_active_theme_and_keep_the_installed_library ... ok
+test theme_profile_rejects_bad_fallbacks_and_package_payloads_without_changing_profiles ... ok
+test theme_settings_reject_unknown_fields_and_invalid_shapes_atomically ... ok
+test updating_retains_enablement_replaces_host_source_and_clears_removed_palettes ... ok
+test importing_unrelated_preferences_preserves_the_existing_trusted_theme_library ... ok
+test missing_disabled_or_removed_palette_uses_snapshot_without_installing_or_enabling ... ok
+test workbench_uses_the_installed_palette_after_an_update_and_keeps_snapshot_for_missing_package ... ok
+test workbench_captures_theme_reference_and_restores_installed_theme_in_one_transaction ... ok
+test settings_roundtrip_uses_the_existing_cas_and_import_removes_bundled_authority ... ok
+test registry_rejects_duplicates_invalid_active_and_oversized_libraries ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/theme_selection.rs (target/debug/deps/theme_selection-e8f0708f123e37a9)
+
+running 2 tests
+test selecting_base_color_replaces_previous_detail_overrides_but_later_edits_still_work ... ok
+test selecting_plugin_palette_clears_details_atomically_and_rejected_choice_preserves_them ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/theme_surface_settings.rs (target/debug/deps/theme_surface_settings-d636355ac9c9edf4)
+
+running 11 tests
+test explicitly_selecting_base_accent_clears_surface_only_after_validation ... ok
+test saved_palettes_validate_optional_surface_seeds ... ok
+test invalid_surface_seeds_are_rejected_by_set_and_import_atomically ... ok
+test missing_workbench_theme_uses_only_its_legacy_main_seed_snapshot ... ok
+test workbench_captures_base_surface_and_old_profiles_clear_it ... ok
+test partial_import_without_an_accent_keeps_the_existing_surface_seed ... ok
+test legacy_accent_only_import_clears_the_existing_surface_seed ... ok
+test surface_seeds_use_the_existing_settings_store_and_public_import ... ok
+test native_single_seed_backup_clears_a_later_surface_seed_after_confirmed_import ... ok
+test native_contrast_backup_preserves_its_explicit_surface_seed ... ok
+test imported_surface_normalization_respects_review_exclusion_and_settings_cas ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/toolbar_layout.rs (target/debug/deps/toolbar_layout-ecd811fcbc14cdcc)
+
+running 7 tests
+test legacy_hidden_more_is_always_visible_without_rewriting_the_saved_layout ... ok
+test visible_and_overflow_partition_the_saved_order_and_reshowing_removes_the_overflow_item ... ok
+test partial_order_appends_remaining_items_and_hiding_preserves_position ... ok
+test default_and_legacy_layout_keep_all_original_items ... ok
+test invalid_toolbar_layout_is_rejected_atomically ... ok
+test workbench_captures_toolbar_and_old_profile_restores_default ... ok
+test toolbar_layout_uses_existing_store_and_public_import ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/windows_paths.rs (target/debug/deps/windows_paths-bee73398ec69fba4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/workbench_profiles.rs (target/debug/deps/workbench_profiles-d17f8406ae4bf7fd)
+
+running 16 tests
+test capture_reads_only_safe_preferences_and_not_navigation_or_installed_code ... ok
+test missing_layout_is_diagnostic_and_does_not_prevent_default_recovery ... ok
+test captured_package_default_is_a_snapshot_even_without_an_existing_override ... ok
+test legacy_profiles_without_layout_snapshots_keep_the_existing_configuration ... ok
+test sidebar_snapshots_validate_before_import_and_require_a_sidebar_id ... ok
+test profile_import_and_export_only_carry_validated_workbench_configuration ... ok
+test missing_sidebar_retains_snapshot_until_install_and_default_stays_available ... ok
+test switching_profiles_resets_previous_overrides_and_default_remains_available ... ok
+test workbench_preserves_disabled_wallpaper_and_legacy_profiles_keep_wallpaper_enabled ... ok
+test exported_profile_restores_sidebar_overrides_in_an_independent_store ... ok
+test store_application_reports_absent_command_packages_without_installing_or_granting_them ... ok
+test profile_store_has_independent_cas_and_survives_reopen_without_grants_or_packages ... ok
+test invalid_profile_identity_shortcuts_commands_and_counts_do_not_replace_valid_state ... ok
+test applying_workbench_is_one_transaction_with_both_settings_and_profile_cas ... ok
+test failed_profile_save_rolls_back_the_sidebar_snapshot_and_settings_together ... ok
+test switching_saved_profiles_restores_each_sidebar_layout_in_the_store_transaction ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Doc-tests aether_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

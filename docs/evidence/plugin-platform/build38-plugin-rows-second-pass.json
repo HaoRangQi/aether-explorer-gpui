@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "elapsed_ms": 78247,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build38-plugin-rows-e2q8pxh_/profile/interaction-1796737507978",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "all-official-plugin-kinds-install-without-uninstall-actions",
+    "installing-any-official-kind-enables-it-in-the-same-flow",
+    "one-bulk-review-can-cancel-or-disable-all-seven-kinds-and-revoke-code-permissions"
+  ],
+  "error": "bulk enable did not enable all installed kinds"
+}

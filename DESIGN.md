@@ -1,5 +1,9 @@
 # Design
 
+<spec-entry category="arch" keywords="icons,plugins,svg,workbench" date="2026-12-08" source="用户图标插件要求；crates/aether-core/src/icon_plugins.rs；docs/aegis/adr/implemented/feature/2026-12-08-icon-plugins.md">
+文件图标由静态 SVG JSON 包提供，Settings 的 `iconPlugins` 是安装、启停与选择的唯一持久 owner。原版字节和扩展名映射保持，新增轻彩完整包；安装／启用不改变选择，显式“使用”切换，禁用／卸载活动包回原版。第三方包沿同一合同导入，公开导入去除 bundled，官方批量操作沿原双 CAS。每窗 `FileIconSet` 在设置同步点派生，内容变化即清除该包图像缓存；文件项不解析 JSON。真实缩略图、文件夹标签着色和七色圆点保留。工作台只保存 `icons` ID，不安装依赖。原版和轻彩随 macOS `Resources/Plugins/Icons` 分发，静态格式见图标插件指南。
+</spec-entry>
+
 <spec-entry category="arch" keywords="windows,platform,atomicfs,isolation" date="2026-12-05" source="用户 Windows 平台隔离要求；crates/aether-platform/src/lib.rs；crates/aether-core/src/platform.rs；crates/aether-core/src/fs/windows.rs">
 UI 与业务操作保持共享：`aether-gpui` 仅调用 `aether-platform`，门面在编译期选择 macOS 或 Windows crate；操作确认、任务、历史和撤销仍由 `aether-core` 唯一持有。Windows 原生服务位于 `aether-platform-windows`；core 的 Windows 路径与句柄原语使用独立文件，macOS 平台实现及打包入口不变。
 

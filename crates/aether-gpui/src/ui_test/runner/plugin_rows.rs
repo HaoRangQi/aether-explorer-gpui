@@ -53,6 +53,14 @@ pub(super) async fn run(
             "language-install:official.language-ru",
             "language-uninstall:official.language-ru",
         ),
+        (
+            "icons-install:official.icons-original",
+            "icons-uninstall:official.icons-original",
+        ),
+        (
+            "icons-install:official.icons-soft-color",
+            "icons-uninstall:official.icons-soft-color",
+        ),
     ] {
         press(handle, install, cx)?;
         idle(handle, entity, cx).await?;
@@ -104,6 +112,10 @@ pub(super) async fn run(
                 && aether_core::language_plugins::options(&this.settings)
                     .iter()
                     .all(|p| p["enabled"] == false)
+                && aether_core::icon_plugins::IconRegistry::from_settings(&this.settings)
+                    .packages
+                    .iter()
+                    .all(|p| !p.enabled)
                 && this
                     .plugin_workbench
                     .registry
@@ -111,15 +123,19 @@ pub(super) async fn run(
                     .iter()
                     .all(|p| !p.enabled && p.granted.is_empty())
         })?,
-        "bulk disable failed to revoke all six official kinds"
+        "bulk disable failed to revoke all seven official kinds"
     );
     completed
-        .push("one-bulk-review-can-cancel-or-disable-all-six-kinds-and-revoke-code-permissions");
+        .push("one-bulk-review-can-cancel-or-disable-all-seven-kinds-and-revoke-code-permissions");
     press(handle, "plugins-enable-selected", cx)?;
     idle(handle, entity, cx).await?;
     ensure!(
         official_enabled(handle, entity, cx)?,
-        "bulk enable did not enable all installed kinds"
+        "bulk enable did not enable all installed kinds; errors={:?}",
+        inspect(handle, entity, cx, |this, _, _| (
+            this.error.clone(),
+            this.dialog_error.clone(),
+        ))?
     );
     completed.push("one-bulk-review-enables-official-kinds-and-installs-missing-catalog-packages");
     press(handle, "plugin-category:mine", cx)?;
@@ -298,7 +314,11 @@ pub(super) async fn first_run(
     idle(handle, entity, cx).await?;
     ensure!(
         official_enabled(handle, entity, cx)?,
-        "first-run bulk enable failed"
+        "first-run bulk enable failed; errors={:?}",
+        inspect(handle, entity, cx, |this, _, _| (
+            this.error.clone(),
+            this.dialog_error.clone(),
+        ))?
     );
     ensure!(inspect(handle, entity, cx, |this, _, _| this
         .plugin_workbench
@@ -352,6 +372,14 @@ fn official_enabled(
             && aether_core::language_plugins::options(&this.settings)
                 .iter()
                 .all(|p| p["enabled"] == true)
+            && aether_core::icon_plugins::IconRegistry::from_settings(&this.settings)
+                .packages
+                .len()
+                == 2
+            && aether_core::icon_plugins::IconRegistry::from_settings(&this.settings)
+                .packages
+                .iter()
+                .all(|p| p.enabled)
             && !this.plugin_workbench.registry.installed.is_empty()
             && this
                 .plugin_workbench
@@ -376,7 +404,7 @@ pub(super) async fn reload(
         official_enabled(handle, entity, cx)?,
         "separate process lost bulk plugin states"
     );
-    completed.push("independent-process-restores-all-six-official-plugin-states-and-permissions");
+    completed.push("independent-process-restores-all-seven-official-plugin-states-and-permissions");
     Ok(())
 }
 

@@ -205,6 +205,7 @@ fn first_run_bulk_enable_installs_missing_official_packages_in_one_review() {
         code: vec![(manifest.clone(), "a".repeat(64))],
         menus: vec![aether_core::menu_plugins::bundled_package()],
         languages: vec![],
+        icons: vec![],
     };
     let plan = OfficialPluginChange::review_catalog(&code, &settings, &catalog).unwrap();
     assert_eq!(plan.declarative_installs().len(), 5);

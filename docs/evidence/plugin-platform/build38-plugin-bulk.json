@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 32317,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build38-plugin-bulk-6ghqlad2/profile/interaction-1796737899231",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "default-empty-selection-and-language-only-install-leave-other-packages-untouched",
+    "selected-install-review-cancel-writes-nothing",
+    "one-confirmation-installs-and-enables-entire-official-catalog-with-exact-grants",
+    "all-close-revokes-official-code-permissions"
+  ],
+  "error": null
+}

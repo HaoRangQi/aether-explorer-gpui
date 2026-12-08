@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "elapsed_ms": 184387,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build38-settings-search-olkv4znd/profile/interaction-1796738461779",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "settings-search-sits-under-the-sidebar-heading",
+    "real-chinese-query-jumps-to-wallpaper-without-saving",
+    "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+    "search-jumps-across-categories-without-changing-the-option",
+    "shortcut-search-locates-the-specific-key-binding",
+    "search-focus-cancels-shortcut-recording-without-saving-a-binding",
+    "down-and-enter-select-and-jump-to-a-search-result",
+    "manual-results-scroll-remains-free-and-new-queries-start-at-the-top",
+    "empty-results-and-escape-preserve-the-current-settings",
+    "uninstalled-material-search-links-to-plugins",
+    "icon-search-reveals-official-packages-from-the-empty-local-category",
+    "narrow-dark-search-and-cmd-f-remain-inside-settings",
+    "destination-highlight-expires-after-navigation",
+    "every-available-catalog-result-reaches-its-visible-production-anchor"
+  ],
+  "error": null
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "Core icon package, Settings, Workbench and official plugin plan",
+    "GPUI file renderer, plugin manager and settings search",
+    "macOS application resources and packaging"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "Original SVG bytes and file-role mapping remain available by default",
+    "Installing or enabling a package does not change the selected icon package",
+    "Disabling or uninstalling the active package restores original icons",
+    "Thumbnails and color tags retain their existing consumers",
+    "Settings and the existing Store CAS remain the only persistence owner"
+  ],
+  "compatBoundary": "原版字节和默认不变；缩略图、标签和主题独立；复用Settings CAS，无数据库schema变更",
+  "nonGoals": [
+    "操作图标、Windows构建、Finder Services、冻结配色、原5个DS_Store"
+  ]
+}

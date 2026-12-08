@@ -86,6 +86,10 @@ impl Explorer {
     fn jump_to_setting(&mut self, hit: Hit, window: &mut Window, cx: &mut Context<Self>) {
         self.clear_settings_search(window, cx);
         self.settings_section = hit.group.section;
+        if hit.key == "iconPlugins" {
+            self.plugin_editor.category = crate::views::plugins::PluginCategory::Official;
+            self.plugin_editor.checked.clear();
+        }
         self.settings_search.reveal = Some((hit.group.reveal, hit.key));
         self.settings_search.highlighted = Some(hit.target());
         self.settings_search.pending.set(Some(hit.target()));
@@ -188,6 +192,13 @@ impl Explorer {
             .w_full()
             .min_w_0()
             .pb_2()
+            .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                // 同一帧内离开并重新聚焦时，InputEvent::Focus 可能被合并。
+                if event.button == MouseButton::Left && this.shortcut_edit.take().is_some() {
+                    this.shortcut_error = None;
+                    cx.notify();
+                }
+            }))
             .child(field)
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.modifiers.modified() {

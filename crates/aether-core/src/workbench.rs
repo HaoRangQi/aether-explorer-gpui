@@ -77,6 +77,8 @@ pub struct WorkbenchProfile {
     pub settings: Map<String, Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<ThemeSelection>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icons: Option<String>,
     pub sidebar: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar_layout: Option<SidebarLayout>,
@@ -136,6 +138,7 @@ impl WorkbenchProfile {
                 .map(|(key, value)| (key.clone(), value.clone()))
                 .collect(),
             theme,
+            icons: crate::icon_plugins::IconRegistry::from_settings(current).active,
             sidebar_layout: sidebar.active_layout().cloned(),
             sidebar: sidebar.active,
             command_order,
@@ -152,6 +155,9 @@ impl WorkbenchProfile {
         }
         if let Some(sidebar) = &self.sidebar {
             validate_id(sidebar)?;
+        }
+        if let Some(icons) = &self.icons {
+            validate_id(icons)?;
         }
         if let Some(layout) = &self.sidebar_layout {
             if self.sidebar.is_none() {
@@ -312,6 +318,15 @@ impl WorkbenchProfiles {
         }
         settings.set("plugins", serde_json::to_value(sidebar)?)?;
         apply_theme(current, profile, &mut settings, &mut missing_plugins)?;
+        let mut icons = crate::icon_plugins::IconRegistry::from_settings(current);
+        let requested = profile.and_then(|p| p.icons.as_deref());
+        if icons.select(requested).is_err() {
+            if let Some(id) = requested {
+                missing_plugins.push(id.to_owned());
+            }
+            icons.select(None)?;
+        }
+        settings.set("iconPlugins", serde_json::to_value(icons)?)?;
         Ok(WorkbenchApply {
             settings,
             missing_plugins,

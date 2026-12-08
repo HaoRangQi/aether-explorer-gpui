@@ -10,6 +10,13 @@ impl Explorer {
         let official = self.plugin_editor.category == PluginCategory::Official;
         let accepts = |bundled| !visible_only || bundled == official;
         let mut ids = BTreeSet::new();
+        ids.extend(
+            aether_core::icon_plugins::IconRegistry::from_settings(&self.settings)
+                .packages
+                .into_iter()
+                .filter(|p| accepts(p.bundled))
+                .map(|p| p.package.id),
+        );
         let sidebar = PluginRegistry::from_settings(&self.settings);
         ids.extend(
             sidebar
@@ -54,6 +61,11 @@ impl Explorer {
                 .map(|p| p.manifest.id.clone()),
         );
         if visible_only && official {
+            ids.extend(
+                aether_core::icon_plugins::bundled_packages()
+                    .iter()
+                    .map(|p| p.id.clone()),
+            );
             ids.extend(packages::bundled_packages().iter().map(|p| p.id.clone()));
             ids.extend(
                 self.plugin_workbench
@@ -214,6 +226,11 @@ impl Explorer {
                         .cloned()
                         .collect(),
                     code: Vec::new(),
+                    icons: aether_core::icon_plugins::bundled_packages()
+                        .iter()
+                        .filter(|p| selected.contains(&p.id))
+                        .cloned()
+                        .collect(),
                 };
                 service
                     .review_selected_installations(&catalog, &packages, &selected)

@@ -8,16 +8,28 @@ async fn query(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     click(handle, "settings-search", cx)?;
-    polish::frames(handle, cx, 4).await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, window, cx| {
-            this.form["settings-search"]
-                .focus_handle(cx)
-                .is_focused(window)
-                && this.shortcut_edit.is_none()
-        })?,
-        "search click did not focus the input and leave shortcut recording"
-    );
+    let deadline = Instant::now() + Duration::from_secs(6);
+    loop {
+        let (focused, recording) = inspect(handle, entity, cx, |this, window, cx| {
+            (
+                this.form["settings-search"]
+                    .focus_handle(cx)
+                    .is_focused(window),
+                this.shortcut_edit,
+            )
+        })?;
+        if focused && recording.is_none() {
+            break;
+        }
+        ensure!(
+            Instant::now() < deadline,
+            "search click did not focus the input and leave shortcut recording: focused={focused}, recording={recording:?}"
+        );
+        cx.background_executor()
+            .timer(Duration::from_millis(40))
+            .await;
+        draw(handle, cx)?;
+    }
     key(handle, "cmd-a", cx)?;
     text(handle, value, cx)?;
     wait(handle, entity, cx, "settings query received", |this| {
@@ -235,6 +247,13 @@ pub(super) async fn run(
 
     jump(handle, entity, "折射", "plugins", "plugins", 8, cx).await?;
     completed.push("uninstalled-material-search-links-to-plugins");
+
+    plugin_platform::press(handle, "plugin-category:mine", cx)?;
+    jump(handle, entity, "图标", "iconPlugins", "iconPlugins", 8, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| {
+        this.plugin_editor.category == crate::views::plugins::PluginCategory::Official
+    })?);
+    completed.push("icon-search-reveals-official-packages-from-the-empty-local-category");
 
     entity.update(cx, |this, cx| this.set_setting("mode", "dark".into(), cx));
     settings_controls::saved(handle, entity, cx).await?;

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-icon-plugins",
+  "taskIntentRef": "docs/aegis/work/2026-12-08-icon-plugins/task-intent-draft.json",
+  "baselineRefs": [
+    "e388ef5",
+    "DESIGN.md",
+    "docs/plugins/icon-plugins.md",
+    "docs/evidence/plugin-platform/build38-checks.json"
+  ],
+  "scopeStatus": "aligned: requested icon packages delivered with necessary search focus repair",
+  "compatStatus": "verified: original icons, thumbnails, tags, Settings CAS, Workbench and restarts",
+  "retirementStatus": "original cache replaced; original SVG data and frozen themes retained",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

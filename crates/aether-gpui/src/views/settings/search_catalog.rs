@@ -170,6 +170,9 @@ const GROUPS: &[Group] = &[
     Group { section: 8, zh: "工作台方案", en: "Workbench profiles", target: Some("workbenchProfiles"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("workbenchProfiles", "工作台方案", "Workbench profiles", "保存 恢复 导入 导出 组合 workbench profile"),
     ]},
+    Group { section: 8, zh: "文件图标", en: "File icons", target: Some("iconPlugins"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("iconPlugins", "文件图标插件", "File icon plugins", "图标 文件夹 轻彩 原版 使用 切换 恢复 icon folder soft original"),
+    ]},
     Group { section: 8, zh: "主题插件", en: "Theme plugins", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("showMorePalettes", "显示更多配色", "Show more palettes", "开关 隐藏 主题 配色库 theme colors palette library visibility"),
     ]},

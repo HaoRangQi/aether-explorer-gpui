@@ -1,14 +1,57 @@
 //! The established file identities from the original FileTypeIcon component.
 use crate::state::tags::TAG_COLORS;
-use aether_core::FileEntry;
+use aether_core::{
+    FileEntry, Settings,
+    icon_plugins::{IconPackage, IconRegistry, original_package},
+};
 use gpui_kit::{prelude::*, *};
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
 type VectorCache = HashMap<(&'static str, Option<u32>), Arc<Image>>;
 
-thread_local! {
-    // One decoded image per fixed vector, rather than one allocation per row/frame.
-    static VECTORS: RefCell<VectorCache> = RefCell::new(HashMap::new());
+pub(crate) struct FileIconSet {
+    pub(crate) package: Arc<IconPackage>,
+    vectors: RefCell<VectorCache>,
+}
+
+impl Default for FileIconSet {
+    fn default() -> Self {
+        Self::new(original_package().clone())
+    }
+}
+
+impl FileIconSet {
+    pub(crate) fn new(package: IconPackage) -> Self {
+        Self {
+            package: Arc::new(package),
+            vectors: RefCell::new(HashMap::new()),
+        }
+    }
+
+    pub(crate) fn refresh(&mut self, settings: &Settings) {
+        let registry = IconRegistry::from_settings(settings);
+        let package = registry.active_package();
+        if self.package.as_ref() != package {
+            *self = Self::new(package.clone());
+        }
+    }
+
+    fn vector(&self, role: &'static str, folder_color: Option<u32>) -> Arc<Image> {
+        let folder_color = folder_color.filter(|_| role == "folder");
+        let mut vectors = self.vectors.borrow_mut();
+        if vectors.len() >= 64 {
+            vectors.clear();
+        }
+        vectors
+            .entry((role, folder_color))
+            .or_insert_with(|| {
+                Arc::new(Image::from_bytes(
+                    ImageFormat::Svg,
+                    self.package.svg_for(role, folder_color).into_bytes(),
+                ))
+            })
+            .clone()
+    }
 }
 
 pub(super) fn primary_folder_color(tags: &[String]) -> Option<u32> {
@@ -19,61 +62,51 @@ pub(super) fn primary_folder_color(tags: &[String]) -> Option<u32> {
         .map(|tag| tag.rgb)
 }
 
+#[cfg(test)]
 fn folder_vector(color: u32) -> Vec<u8> {
-    let mut source = include_str!("assets/folder.svg").to_owned();
-    for (original, white) in [
-        ("#9fc0ff", 0.40),
-        ("#5c90ff", 0.0),
-        ("#79a8ff", 0.18),
-        ("#c7dcff", 0.68),
-        ("#d9e7ff", 0.80),
-    ] {
-        let channel = |shift: u32| {
-            let value = ((color >> shift) & 0xff_u32) as f32;
-            (value + (255. - value) * white).round() as u8
-        };
-        source = source.replace(
-            original,
-            &format!("#{:02x}{:02x}{:02x}", channel(16), channel(8), channel(0)),
-        );
-    }
-    source.into_bytes()
+    original_package()
+        .svg_for("folder", Some(color))
+        .into_bytes()
 }
 
-pub(super) fn file_icon(entry: &FileEntry, size: f32, folder_color: Option<u32>) -> AnyElement {
+pub(super) fn file_icon(
+    set: &FileIconSet,
+    entry: &FileEntry,
+    size: f32,
+    folder_color: Option<u32>,
+) -> AnyElement {
     let extension = entry
         .path
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    let (name, bytes, badge) = icon_spec(&extension, entry.is_dir);
-    let folder_color = folder_color.filter(|_| name == "folder");
-    let vector = VECTORS.with(|cache| {
-        cache
-            .borrow_mut()
-            .entry((name, folder_color))
-            .or_insert_with(|| {
-                Arc::new(Image::from_bytes(
-                    ImageFormat::Svg,
-                    folder_color
-                        .map(folder_vector)
-                        .unwrap_or_else(|| bytes.to_vec()),
-                ))
-            })
-            .clone()
+    let (name, _, badge) = icon_spec(&extension, entry.is_dir);
+    let vector = set.vector(name, folder_color);
+    let badge = set.package.contributes.file_icons.icons[name]
+        .extension_badge
+        .then_some(badge.unwrap_or("FILE"));
+    let label = badge.map(|fallback| {
+        if extension.is_empty() {
+            fallback.to_owned()
+        } else {
+            extension.to_uppercase().chars().take(5).collect()
+        }
     });
-    let element = div()
+    let element = icon_element(vector, size, label);
+    #[cfg(feature = "visual-test")]
+    return crate::ui_test::probe(format!("file-icon-{}", entry.key.0.stable_key()), element);
+    #[cfg(not(feature = "visual-test"))]
+    element
+}
+
+fn icon_element(vector: Arc<Image>, size: f32, label: Option<String>) -> AnyElement {
+    div()
         .relative()
         .size(px(size))
         .flex_shrink_0()
         .child(img(vector).size_full().object_fit(ObjectFit::Contain))
-        .when_some(badge, |d, fallback| {
-            let label = if extension.is_empty() {
-                fallback.to_owned()
-            } else {
-                extension.to_uppercase().chars().take(5).collect()
-            };
+        .when_some(label, |d, label| {
             d.child(
                 div()
                     .absolute()
@@ -90,11 +123,35 @@ pub(super) fn file_icon(entry: &FileEntry, size: f32, folder_color: Option<u32>)
                     .child(label),
             )
         })
-        .into_any_element();
-    #[cfg(feature = "visual-test")]
-    return crate::ui_test::probe(format!("file-icon-{}", entry.key.0.stable_key()), element);
-    #[cfg(not(feature = "visual-test"))]
-    element
+        .into_any_element()
+}
+
+pub(crate) fn preview(package: &IconPackage, role: &'static str, size: f32) -> AnyElement {
+    thread_local! { static PREVIEWS: RefCell<HashMap<String, FileIconSet>> = RefCell::new(HashMap::new()); }
+    let vector = PREVIEWS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if cache.len() > 32 {
+            cache.clear();
+        }
+        let set = cache
+            .entry(package.id.clone())
+            .or_insert_with(|| FileIconSet::new(package.clone()));
+        if set.package.as_ref() != package {
+            *set = FileIconSet::new(package.clone());
+        }
+        set.vector(role, None)
+    });
+    let badge = package.contributes.file_icons.icons[role]
+        .extension_badge
+        .then(|| {
+            match role {
+                "document" => "DOC",
+                "archive" => "ZIP",
+                _ => "FILE",
+            }
+            .to_owned()
+        });
+    icon_element(vector, size, badge)
 }
 
 fn icon_spec(extension: &str, is_dir: bool) -> (&'static str, &'static [u8], Option<&'static str>) {
@@ -162,7 +219,67 @@ fn icon_spec(extension: &str, is_dir: bool) -> (&'static str, &'static [u8], Opt
 
 #[cfg(test)]
 mod tests {
-    use super::{folder_vector, icon_spec, primary_folder_color};
+    use super::{
+        Arc, FileIconSet, IconRegistry, Settings, folder_vector, icon_spec, original_package,
+        primary_folder_color,
+    };
+
+    #[test]
+    fn selection_refreshes_cached_images_even_for_same_version_and_restores_original() {
+        let mut set = FileIconSet::default();
+        let original = set.vector("folder", None);
+        assert!(Arc::ptr_eq(&original, &set.vector("folder", None)));
+        let mut settings = Settings::default();
+        let mut registry = IconRegistry::default();
+        let mut package = aether_core::icon_plugins::bundled_packages()[1].clone();
+        registry.install(package.clone(), true).unwrap();
+        registry.select(Some(&package.id)).unwrap();
+        settings
+            .set("iconPlugins", serde_json::json!(registry))
+            .unwrap();
+        set.refresh(&settings);
+        let soft = set.vector("folder", None);
+        assert!(!Arc::ptr_eq(&original, &soft));
+        set.refresh(&settings);
+        assert!(Arc::ptr_eq(&soft, &set.vector("folder", None)));
+        package
+            .contributes
+            .file_icons
+            .icons
+            .get_mut("folder")
+            .unwrap()
+            .svg
+            .push('\n');
+        registry.install(package, true).unwrap();
+        settings
+            .set("iconPlugins", serde_json::json!(registry))
+            .unwrap();
+        set.refresh(&settings);
+        assert!(!Arc::ptr_eq(&soft, &set.vector("folder", None)));
+        registry.select(None).unwrap();
+        settings
+            .set("iconPlugins", serde_json::json!(registry))
+            .unwrap();
+        set.refresh(&settings);
+        assert_eq!(set.package.as_ref(), original_package());
+    }
+
+    #[test]
+    fn original_package_keeps_exact_vectors_and_badges_for_every_role() {
+        for extension in [
+            "", "doc", "ppt", "xls", "apk", "dmg", "iso", "epub", "psd", "pdf", "zip", "json",
+            "png", "mp4", "mp3", "app", "rs", "txt",
+        ] {
+            let (role, bytes, badge) = icon_spec(extension, false);
+            let original = &original_package().contributes.file_icons.icons[role];
+            assert_eq!(original.svg.as_bytes(), bytes);
+            assert_eq!(original.extension_badge, badge.is_some());
+        }
+        assert_eq!(
+            original_package().svg_for("folder", None).as_bytes(),
+            include_bytes!("assets/folder.svg")
+        );
+    }
 
     #[test]
     fn folder_color_tracks_builtin_tags_and_has_a_stable_priority() {

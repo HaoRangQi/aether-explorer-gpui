@@ -379,6 +379,12 @@ pub(super) const TOPICS: &[Topic] = &[
         en: "Wallpaper, glass and colors",
         rows: &[
             (
+                "切换文件图标",
+                "Change file icons",
+                "在设置 → 插件 → 文件图标安装“轻彩”，点击“使用”切换。原版图标始终保留，点击“恢复原版”即可还原。禁用或卸载正在使用的图标包也会恢复原版；照片缩略图和颜色标签继续显示。",
+                "Install Soft color in Settings → Plugins → File icons, then choose Use. Original icons remain available through Restore original. Disabling or uninstalling the active pack also restores them; photo thumbnails and color tags remain visible.",
+            ),
+            (
                 "先分清清晰度和可见度",
                 "Sharpness and visibility",
                 "壁纸在最底层，玻璃改变折射观感，主题底色和文字图标依次在上方。模糊为 0 时，壁纸保持清晰，不叠加默认主题底色；调高模糊后，图片逐渐柔化，主题底色也逐渐显现。",

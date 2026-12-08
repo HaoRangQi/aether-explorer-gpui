@@ -4,6 +4,7 @@ use super::{
 };
 use crate::{
     AppError, AppErrorKind, Result, Settings,
+    icon_plugins::{IconPackage, IconRegistry},
     language_plugins::{self, LanguagePackage},
     material_plugins::{MaterialPackage, MaterialRegistry},
     menu_plugins::{MenuPackage, MenuRegistry},
@@ -19,6 +20,7 @@ pub struct OfficialPluginCatalog {
     pub materials: Vec<MaterialPackage>,
     pub menus: Vec<MenuPackage>,
     pub languages: Vec<LanguagePackage>,
+    pub icons: Vec<IconPackage>,
     pub code: Vec<(aether_plugin_protocol::PluginManifest, String)>,
 }
 
@@ -140,6 +142,20 @@ impl OfficialPluginChange {
                 language_plugins::install(&mut next, package, true)?;
                 installs.push(package.id.clone());
             }
+        }
+        let mut icons = IconRegistry::from_settings(settings);
+        for package in catalog.icons.iter().filter(|p| includes(&p.id)) {
+            if let Some(installed) = icons.packages.iter().find(|p| p.package.id == package.id) {
+                if !installed.bundled {
+                    return Err(occupied(&package.id));
+                }
+            } else {
+                icons.install(package.clone(), true)?;
+                installs.push(package.id.clone());
+            }
+        }
+        if icons != IconRegistry::from_settings(settings) {
+            next.set("iconPlugins", serde_json::to_value(icons)?)?;
         }
         let mut projected = code.clone();
         let mut actions = Vec::new();
@@ -285,6 +301,20 @@ impl OfficialPluginChange {
                 declarative.push((id.clone(), installed["enabled"] == true, enabled));
                 language_plugins::set_enabled(&mut next, &id, enabled)?;
             }
+        }
+        let mut icons = IconRegistry::from_settings(settings);
+        for installed in icons
+            .packages
+            .clone()
+            .into_iter()
+            .filter(|p| includes(&p.package.id, p.bundled))
+        {
+            let id = installed.package.id;
+            declarative.push((id.clone(), installed.enabled, enabled));
+            icons.set_enabled(&id, enabled)?;
+        }
+        if icons != IconRegistry::from_settings(settings) {
+            next.set("iconPlugins", serde_json::to_value(icons)?)?;
         }
         let mut actions = Vec::new();
         for package in code

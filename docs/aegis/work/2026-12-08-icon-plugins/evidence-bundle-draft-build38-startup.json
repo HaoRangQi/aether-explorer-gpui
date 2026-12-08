@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build38-startup",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build38-user-startup.json",
+  "summary": "22:05原profile启动build38，PID98585；Settings/Registry/Workbench不变，签名ZIP与隔离双启动通过",
+  "verifier": "root"
+}

@@ -1,0 +1,14 @@
+{
+  "passed": false,
+  "elapsed_ms": 20610,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build38-settings-search-7aa15u74/profile/interaction-1796738121141",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "settings-search-sits-under-the-sidebar-heading",
+    "real-chinese-query-jumps-to-wallpaper-without-saving",
+    "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+    "search-jumps-across-categories-without-changing-the-option",
+    "shortcut-search-locates-the-specific-key-binding"
+  ],
+  "error": "search click did not focus the input and leave shortcut recording: focused=true, recording=Some(\"copy\")"
+}

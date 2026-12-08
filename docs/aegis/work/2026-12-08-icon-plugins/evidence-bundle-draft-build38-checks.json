@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build38-checks",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build38-checks.json",
+  "summary": "Core379、runtime3、GPUI272、8场景40markers、114搜索入口及Clippy/fmt/release通过；实图已查看",
+  "verifier": "root"
+}

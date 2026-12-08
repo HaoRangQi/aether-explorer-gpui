@@ -1,0 +1,18 @@
+[
+  {
+    "scenario": "plugin-rows",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build38-plugin-rows-vsnerhfr/profile",
+    "report": "/tmp/aether-build38-plugin-rows.json",
+    "captures": "/tmp/aether-build38-plugin-rows-captures",
+    "log": "/tmp/aether-build38-plugin-rows.log",
+    "exitStatus": 0,
+    "passed": false,
+    "completed": [
+      "all-official-plugin-kinds-install-without-uninstall-actions",
+      "installing-any-official-kind-enables-it-in-the-same-flow",
+      "one-bulk-review-can-cancel-or-disable-all-seven-kinds-and-revoke-code-permissions"
+    ],
+    "elapsedSeconds": 49.553,
+    "error": "reviewed plugin update timed out"
+  }
+]

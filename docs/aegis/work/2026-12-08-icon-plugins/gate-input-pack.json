@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "e388ef5",
+    "DESIGN.md",
+    "docs/plugins/icon-plugins.md",
+    "docs/evidence/plugin-platform/build38-checks.json"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-08-icon-plugins/impact-statement-draft.json",
+  "compatPlan": "原版字节和默认不变；缩略图、标签和主题独立；复用Settings CAS，无数据库schema变更",
+  "retirementPlan": "original cache replaced; original SVG data and frozen themes retained",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-08-icon-plugins/evidence-bundle-draft-build38-checks.json",
+    "docs/aegis/work/2026-12-08-icon-plugins/evidence-bundle-draft-build38-startup.json"
+  ]
+}

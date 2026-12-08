@@ -1,0 +1,158 @@
+{
+  "build": 38,
+  "checkedAt": "2026-12-08T22:05:23.173984+08:00",
+  "passed": true,
+  "completed": [
+    {
+      "name": "core",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "aether-core",
+        "--locked"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build38-core.log",
+      "elapsedSeconds": 61.183,
+      "persistentLog": "build38-core.log"
+    },
+    {
+      "name": "runtime",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "aether-plugin-runtime",
+        "--locked",
+        "official"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build38-runtime.log",
+      "elapsedSeconds": 4.474,
+      "persistentLog": "build38-runtime.log"
+    },
+    {
+      "name": "gpui-lib",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "aether-gpui",
+        "--lib",
+        "--locked"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build38-gpui-lib.log",
+      "elapsedSeconds": 24.172,
+      "persistentLog": "build38-gpui-lib.log"
+    },
+    {
+      "name": "icon-resources",
+      "command": [
+        "python3",
+        "scripts/build-icon-packages.py",
+        "--check"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build38-icon-resources.log",
+      "elapsedSeconds": 0.14,
+      "persistentLog": "build38-icon-resources.log"
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "aether-core",
+        "-p",
+        "aether-plugin-runtime",
+        "-p",
+        "aether-gpui",
+        "--all-targets",
+        "--features",
+        "visual-test,ui-profiler",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build38-clippy.log",
+      "elapsedSeconds": 114.706,
+      "persistentLog": "build38-clippy.log"
+    },
+    {
+      "name": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build38-fmt.log",
+      "elapsedSeconds": 3.039,
+      "persistentLog": "build38-fmt.log"
+    },
+    {
+      "name": "release",
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "-p",
+        "aether-gpui",
+        "-p",
+        "aether-plugin-host"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build38-release.log",
+      "elapsedSeconds": 108.753,
+      "persistentLog": "build38-release.log"
+    }
+  ],
+  "tests": {
+    "core": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 0
+    },
+    "runtime": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "gpui-lib": {
+      "passed": 272,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "freshWindowScenarios": 8,
+  "freshWindowMarkers": 40,
+  "visualBuild": {
+    "passed": true,
+    "log": "build38-visual-final.log"
+  },
+  "themePackage": {
+    "version": "0.4.1",
+    "changed": false,
+    "frozenPalettes": 30
+  },
+  "visualReview": "实际查看原版与轻彩、浅深网格、深色列表与 Miller、标签着色和 900px 插件页。三视图以真实按钮切换并断言当前模式。",
+  "firstPassFindings": [
+    "RED 先确认 iconPlugins 未注册，后确认 serde 可接受数组冒充 FileIcon；新增严格对象校验。",
+    "首轮 Window 测试直接设置页面未恢复焦点，截图仍在网格；改走返回文件和真实视图按钮并断言模式，最终三视图截图通过。",
+    "批量逐包预检超过整批固定 40 秒等待；测试按实际安装包数量累计每包既有 30 秒启动和 2 秒关闭额度，产品超时未改。",
+    "另一次批量状态断言失败，持久 Registry 保持禁用快照；当次未记录底层错误。增加错误诊断后完整批量场景及独立重启通过，未针对这次失败修改生产逻辑。",
+    "搜索测试改为有界状态等待后仍发现 focused=true、recording=copy；输入框已聚焦但录制未取消。生产搜索框按下时立即退出录制，保留键盘焦点事件；补验从我的插件搜索并跳到官方图标包。"
+  ],
+  "knownLimits": [
+    "外部 AX、系统合成和真实 picker 保留既有权限依赖；Windows 暂缓。",
+    "第二组参考配色暂缓；Finder Services 仅研究。"
+  ]
+}

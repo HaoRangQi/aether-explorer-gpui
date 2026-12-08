@@ -104,6 +104,7 @@ pub struct Explorer {
     pub(crate) home: crate::views::home::HomeState,
     pub language: Language,
     pub settings: Settings,
+    pub(crate) file_icons: crate::views::appearance::file_icons::FileIconSet,
     pub settings_section: usize,
     pub(crate) settings_search: crate::views::settings::search::SettingsSearch,
     pub(crate) file_access: crate::views::settings::diagnostics::FileAccessState,
@@ -357,6 +358,7 @@ impl Explorer {
             language: Language::Chinese,
             // 继承快照从首帧参与布局；bootstrap 仍共用主题与资产消费入口。
             settings: initial_settings.clone().unwrap_or_default(),
+            file_icons: Default::default(),
             settings_section: 0,
             settings_search: Default::default(),
             file_access: Default::default(),
@@ -690,6 +692,7 @@ impl Explorer {
         );
     }
     pub fn apply_theme(&mut self, cx: &mut Context<Self>) {
+        self.file_icons.refresh(&self.settings);
         self.seed = theme::seed(&self.settings);
         self.language = crate::i18n::apply_settings(
             &self.settings,
@@ -737,7 +740,7 @@ impl Explorer {
         }
         match key {
             "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "surfaceSeed"
-            | "themePlugins" => self.apply_theme(cx),
+            | "themePlugins" | "iconPlugins" => self.apply_theme(cx),
             key if key.starts_with("color") => self.apply_theme(cx),
             "language" | "languageOptions" | "followSystemLanguage" => self.apply_theme(cx),
             "materialPlugins" | "enableLiquidGlass" | "liquidGlassSource" | "enableMica"

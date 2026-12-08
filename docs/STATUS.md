@@ -1,8 +1,8 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-08。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 37**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build37.zip`。文件颜色标签在列表、Miller、网格和首页最近记录显示对应圆点，多个颜色同时排列；文字标签不生成颜色。“更多配色”默认隐藏，需要时在“设置 → 插件”打开“显示更多配色”，关闭保留当前主题、自定义颜色和安装包。原 24 款和灵感 6 款配色均冻结，第二组参考图暂缓。
+更新日期：2026-12-08。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前 macOS 开发包为 **0.1.0 build 38**，位于 `dist/Aether Explorer GPUI.app`，归档为 `dist/Aether Explorer GPUI-plugins-build38.zip`。原版文件／文件夹图标默认保留，新增完整 19 类“轻彩”图标插件，在“设置 → 插件 → 文件图标”安装后点击“使用”；可恢复原版，也可导入第三方静态 SVG JSON 包。真实缩略图、文件夹标签着色和颜色标签圆点保持。“更多配色”继续默认隐藏，原 24 款和灵感 6 款配色均冻结，第二组参考图暂缓。
 
-本轮定向 Core **38 项**、GPUI 库 **270 项**、Clippy 和 fmt 通过。**5 个真实 Window 场景、31 个 markers** 覆盖标签增删、三种文件视图、首页、50% 深色网格七色边界、开关与多窗同步、独立重启、113 个设置搜索入口及配色保存恢复，实际截图已查看。新构建的默认 arm64 release 主程序与 helper 已签名，448 项 ZIP CRC、110 个普通文件逐字节比对及隔离 profile 两次启动通过。**2026-12-08 20:35 沿用户默认 profile 启动 build 37，PID 26220**，完整设置、代码插件和工作台记录不变。build 36 恢复包保留在 `/tmp/aether-build36-before-build37.app`。具体证据见[本轮记录](aegis/work/2026-12-08-tag-dots-palette-visibility/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。外部 AX／系统合成／真实 picker 仍待原有权限，Windows 继续暂缓。
+本轮 Core **379 项**、runtime 官方合同 **3 项**、GPUI 库 **272 项**及 Clippy／fmt 通过。**8 个真实 Window 场景、40 个 markers** 覆盖图标选择、三视图、浅深色、标签与缩略图、多窗、第三方导入、七类批量操作、独立重启及 **114 个设置搜索入口**，实际截图已查看。搜索框快速重新聚焦时未退出快捷键录制的问题也已修正。默认 arm64 release 主程序与 helper 已签名，455 项 ZIP CRC、112 个普通文件逐字节比对及最终包隔离 profile 两次启动通过。**2026-12-08 22:05 沿用户默认 profile 启动 build 38，PID 98585**，完整设置、代码插件和工作台记录不变。build 37 恢复包保留在 `/tmp/aether-build37-before-build38.app`。具体证据见[本轮记录](aegis/work/2026-12-08-icon-plugins/90-evidence.md)和[插件平台验收](evidence/plugin-platform.md)。外部 AX／系统合成／真实 picker 仍待原有权限，Windows 继续暂缓。
 
 此前 MD 默认菜单与显式系统菜单选择、带确认的初始设置还原、设置快速搜索、壁纸独立开关，以及 build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体搜索和滚动稳定性继续保留。图片缓存 2048 像素、折射 1× 的限制保持。Finder Services 已给出可行性结论，仍未实施。
 
@@ -22,6 +22,7 @@ Windows 移植在 `HaoRangQi/Windows` 分支开发，复用现有 UI 和 core �
 
 | 开发包 | 交付提交 | 范围 |
 | --- | --- | --- |
+| build 38 | `plugins`，以本轮验收记录定位 | 原版与轻彩文件图标插件、第三方静态 SVG 包、显式使用与恢复、搜索焦点修正 |
 | build 37 | `plugins`，以本轮验收记录定位 | 文件颜色标签圆点、默认隐藏更多配色及插件页显示开关 |
 | build 36 | `plugins`，以本轮验收记录定位 | 中国色 0.4.1 按原图底色重配六组，保留独立分类、旧 24 款及工具栏收纳 |
 | build 35 | 与 build 36 同轮增量 | 独立灵感分类与工具栏收纳；配色视觉被用户否定，已由 build 36 修正 |

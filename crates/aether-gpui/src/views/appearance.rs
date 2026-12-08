@@ -12,7 +12,7 @@ use std::{
     time::Duration,
 };
 
-mod file_icons;
+pub(crate) mod file_icons;
 mod native;
 use native::NativeRevision;
 
@@ -165,6 +165,7 @@ impl Explorer {
             .to_ascii_lowercase();
         let media = media_extension(&extension);
         let folder_color = self.folder_tag_color(entry);
+        let icon_set = &self.file_icons;
         let file_icon = || {
             div()
                 .w(px(width))
@@ -174,6 +175,7 @@ impl Explorer {
                 .items_center()
                 .justify_center()
                 .child(file_icons::file_icon(
+                    icon_set,
                     entry,
                     width.min(height).min(80.),
                     folder_color,
@@ -263,7 +265,7 @@ impl Explorer {
             .as_ref()
     }
     pub fn file_icon_element(&self, entry: &FileEntry, size: f32) -> AnyElement {
-        file_icons::file_icon(entry, size, self.folder_tag_color(entry))
+        file_icons::file_icon(&self.file_icons, entry, size, self.folder_tag_color(entry))
     }
     pub(crate) fn folder_tag_color(&self, entry: &FileEntry) -> Option<u32> {
         if !entry.is_dir

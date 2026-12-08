@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 125,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build38-plugin-bulk-6ghqlad2/profile/interaction-1796737933882",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-process-restores-all-seven-official-plugin-states-and-permissions"
+  ],
+  "error": null
+}

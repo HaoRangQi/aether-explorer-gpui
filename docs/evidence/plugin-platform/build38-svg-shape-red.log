@@ -1,0 +1,23 @@
+    Blocking waiting for file lock on build directory
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 55.12s
+     Running tests/icon_plugins.rs (target/debug/deps/icon_plugins-29bf421e744c8c41)
+
+running 1 test
+test svg_contract_rejects_external_dynamic_incomplete_and_oversize_packages ... FAILED
+
+failures:
+
+---- svg_contract_rejects_external_dynamic_incomplete_and_oversize_packages stdout ----
+
+thread 'svg_contract_rejects_external_dynamic_incomplete_and_oversize_packages' (148381408) panicked at crates/aether-core/tests/icon_plugins.rs:93:5:
+assertion failed: IconPackage::parse(&serde_json::to_vec(&sequence).unwrap()).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    svg_contract_rejects_external_dynamic_incomplete_and_oversize_packages
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p aether-core --test icon_plugins`

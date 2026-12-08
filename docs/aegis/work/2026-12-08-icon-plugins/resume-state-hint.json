@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-icon-plugins",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-08-icon-plugins/todo-checkpoint-draft.json",
+  "resumeInstruction": "先核对canonical工作状态和远端提交；已交付功能及有效检查不重复实施，build38保持运行",
+  "knownPartialWork": [
+    "原版与轻彩图标包、Core合同、插件UI、搜索与所有相关回归完成",
+    "build38签名ZIP、隔离双启动、22:05原profile重启完成"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-08-icon-plugins/10-intent.md",
+    "docs/aegis/work/2026-12-08-icon-plugins/20-checkpoint.md",
+    "docs/aegis/work/2026-12-08-icon-plugins/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "外部AX、系统合成和真实picker仍有既有权限依赖；Windows和第二组配色暂缓"
+  ]
+}

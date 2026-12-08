@@ -19,6 +19,7 @@ cleanup() {
 }
 trap cleanup EXIT
 python3 scripts/build-plugins.py
+python3 scripts/build-icon-packages.py --check
 cargo build --profile "$profile" --locked -p aether-gpui -p aether-plugin-host
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
@@ -46,6 +47,9 @@ shutil.copy2('plugins/menus/system-context-menu.json', output / 'Menus/system-co
 (output / 'Languages').mkdir()
 for language in ('fr', 'ru'):
     shutil.copy2(f'plugins/languages/{language}.json', output / f'Languages/{language}.json')
+(output / 'Icons').mkdir()
+for name in ('original', 'soft-color'):
+    shutil.copy2(f'plugins/icons/{name}.json', output / f'Icons/{name}.json')
 PY
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"

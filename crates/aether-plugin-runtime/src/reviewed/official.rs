@@ -66,6 +66,7 @@ impl PluginService {
             materials: catalog.materials.clone(),
             menus: catalog.menus.clone(),
             languages: catalog.languages.clone(),
+            icons: catalog.icons.clone(),
             code: Vec::new(),
         };
         let mut missing = Vec::new();

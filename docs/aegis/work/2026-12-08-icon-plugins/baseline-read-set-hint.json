@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "e388ef5",
+    "crates/aether-core/src/menu_plugins.rs",
+    "crates/aether-core/src/material_plugins.rs",
+    "crates/aether-core/src/language_plugins.rs",
+    "crates/aether-gpui/src/views/appearance/file_icons.rs"
+  ],
+  "whyRelevant": "Baseline read-set requires agent review.",
+  "missingAuthority": []
+}

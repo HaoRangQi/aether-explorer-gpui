@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 2652,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build38-icon-plugins-ktd7z5v4/profile/interaction-1796737139842",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "independent-restart-restores-selected-package-and-original-remains-recoverable"
+  ],
+  "error": null
+}
