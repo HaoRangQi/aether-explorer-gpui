@@ -49,10 +49,30 @@ for language in ('fr', 'ru'):
     shutil.copy2(f'plugins/languages/{language}.json', output / f'Languages/{language}.json')
 (output / 'Icons').mkdir()
 shutil.copy2('plugins/icons/soft-color.json', output / 'Icons/soft-color.json')
+(output / 'Integrations').mkdir()
+shutil.copy2('plugins/integrations/finder-services.json', output / 'Integrations/finder-services.json')
 PY
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"
 cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
+service="$app/Contents/Resources/FinderServices/Aether Finder Services.service"
+mkdir -p "$service/Contents/MacOS" "$service/Contents/Resources"
+xcrun clang -fobjc-arc -O2 -framework Cocoa -o "$service/Contents/MacOS/aether-finder-service" packaging/macos/finder-service/helper.m
+cp packaging/macos/finder-service/Info.plist "$service/Contents/Info.plist"
+for language in en zh-Hans fr ru; do
+  mkdir -p "$service/Contents/Resources/$language.lproj"
+  cp "packaging/macos/finder-service/Resources/$language.lproj/ServicesMenu.strings" "$service/Contents/Resources/$language.lproj/ServicesMenu.strings"
+done
+python3 - "$service/Contents/Info.plist" "${AETHER_BUILD_NUMBER:-1}" <<'PY'
+import pathlib, plistlib, sys
+path = pathlib.Path(sys.argv[1])
+build = sys.argv[2]
+if not build.isdecimal() or int(build) < 1:
+    raise SystemExit('AETHER_BUILD_NUMBER must be a positive integer')
+info = plistlib.loads(path.read_bytes())
+info['CFBundleVersion'] = build
+path.write_bytes(plistlib.dumps(info))
+PY
 ditto vendor/Sparkle/Sparkle.framework "$app/Contents/Frameworks/Sparkle.framework"
 python3 - "$app/Contents/Info.plist" <<'PY'
 import base64, json, os, pathlib, plistlib, subprocess, sys, urllib.parse
@@ -86,9 +106,13 @@ if [[ -n "${AETHER_SIGNING_IDENTITY:-}" ]]; then
     fi
   done
   codesign --force --options runtime --timestamp --sign "$AETHER_SIGNING_IDENTITY" "$app/Contents/Frameworks/Sparkle.framework"
+  codesign --force --options runtime --timestamp --sign "$AETHER_SIGNING_IDENTITY" "$service/Contents/MacOS/aether-finder-service"
+  codesign --force --options runtime --timestamp --sign "$AETHER_SIGNING_IDENTITY" "$service"
   codesign --force --options runtime --timestamp --entitlements packaging/macos/PluginHost.entitlements --sign "$AETHER_SIGNING_IDENTITY" "$app/Contents/MacOS/aether-plugin-host"
   codesign --force --options runtime --timestamp --entitlements packaging/macos/Entitlements.plist --sign "$AETHER_SIGNING_IDENTITY" "$app"
 else
+  codesign --force --sign - "$service/Contents/MacOS/aether-finder-service"
+  codesign --force --sign - "$service"
   codesign --force --entitlements packaging/macos/PluginHost.entitlements --sign - "$app/Contents/MacOS/aether-plugin-host"
   codesign --force --entitlements packaging/macos/Entitlements.plist --sign - "$app"
 fi

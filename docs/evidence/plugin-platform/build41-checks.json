@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "build": 41,
+  "gpuiLib": {
+    "passed": 278,
+    "failed": 0,
+    "log": "build41-gpui-green.log"
+  },
+  "coreLib": {
+    "passed": 9,
+    "failed": 0,
+    "log": "build41-core.log"
+  },
+  "platformLib": {
+    "passed": 39,
+    "failed": 0,
+    "ignored": 1,
+    "log": "build41-platform.log"
+  },
+  "clippy": "exit 0",
+  "fmt": "exit 0",
+  "windowScenarios": 2,
+  "windowMarkers": 5,
+  "finderServiceReal": {
+    "performExit": 0,
+    "appConsumedRequest": true,
+    "inboxRemaining": 0
+  },
+  "knownLimits": [
+    "Windows与外部系统权限验收沿原任务暂缓。",
+    "服务包使用 /tmp/aether-finder-inbox 作为跨进程交接目录。"
+  ]
+}

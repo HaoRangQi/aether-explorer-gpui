@@ -4,6 +4,10 @@
 文件图标由静态 SVG JSON 数据提供，Settings 的 `iconPlugins` 是插件安装、启停与选择的唯一持久 owner。默认图标为 Core 内置资产，不参与插件生命周期；外观 → 图标始终提供默认项，只为已启用插件增加选项。原版字节和扩展名映射保持；安装／启用轻彩不改变选择，用户在外观设置中切换，禁用／卸载活动包回默认。旧 `official.icons-original` 注册项读取时移除，旧选择与 Workbench 引用解释为默认，不在读取时改写设置。第三方包沿同一合同导入，公开导入去除 bundled，官方批量操作沿原双 CAS。每窗 `FileIconSet` 在设置同步点派生，内容变化即清除图像缓存；文件项不解析 JSON。真实缩略图、文件夹标签着色和七色圆点保留。工作台只保存 `icons` ID，不安装依赖。仅轻彩随 macOS `Resources/Plugins/Icons` 分发，静态格式见图标插件指南。
 </spec-entry>
 
+<spec-entry category="arch" keywords="finder,services,plugin,nsservices,settings" date="2026-12-09" source="crates/aether-core/src/finder_plugins.rs；crates/aether-platform-macos/src/finder_services.rs；packaging/macos/finder-service">
+访达服务是官方插件 `official.finder-services`，Settings 的 `finderPlugins` 是安装、启用与注入状态的唯一持久 owner。入口位于“设置 → 系统 → 访达服务”，不再出现在插件页作为独立集成块。宿主在应用包内携带签名服务包；开关把它安装到 `~/Library/Services` 并刷新 `pbs`，关闭开关或禁用插件时移除。服务只读取 Finder 选区文件 URL，写入 `/tmp/aether-finder-inbox` 后激活 Aether；应用主线程轮询消费，按父目录打开或复用标签页，最多 8 个目录、32 条路径。服务菜单标题由 `ServicesMenu.strings` 本地化。不做 Finder 全量菜单复制、Finder Sync、URL scheme 或第三方原生服务包。
+</spec-entry>
+
 <spec-entry category="arch" keywords="windows,platform,atomicfs,isolation" date="2026-12-05" source="用户 Windows 平台隔离要求；crates/aether-platform/src/lib.rs；crates/aether-core/src/platform.rs；crates/aether-core/src/fs/windows.rs">
 UI 与业务操作保持共享：`aether-gpui` 仅调用 `aether-platform`，门面在编译期选择 macOS 或 Windows crate；操作确认、任务、历史和撤销仍由 `aether-core` 唯一持有。Windows 原生服务位于 `aether-platform-windows`；core 的 Windows 路径与句柄原语使用独立文件，macOS 平台实现及打包入口不变。
 

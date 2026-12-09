@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-finder-services-plugin",
+  "currentTodo": "文档检查与精确提交推送",
+  "completedTodos": [
+    "官方插件与系统分区UI：安装/启用/加入开关/移除/禁用四条状态链通过",
+    "NSServices服务包：四语言标题、pbs注册、签名helper与/tmp收件箱写入",
+    "应用消费：多目录请求打开、去重、1MiB/32路径边界；GPUI278/Core9/平台39",
+    "真实服务：pbs中文“在 Aether 中显示”，NSPerformService写入并由运行中build41消费",
+    "build41 ZIP 502项、原profile PID4782、revision183/#C7EDCC保持"
+  ],
+  "activeSlice": "git-delivery",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build41-checks.json",
+    "docs/evidence/plugin-platform/build41-finder-services-ui.json",
+    "docs/evidence/plugin-platform/build41-finder-service-real.json",
+    "docs/evidence/plugin-platform/build41-user-startup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "检查文档、Aegis与暂存范围，中文提交并正常推送origin/plugins；保持build41运行",
+  "updatedAt": "2026-12-09"
+}

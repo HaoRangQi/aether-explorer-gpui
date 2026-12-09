@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running unittests src/lib.rs (target/debug/deps/aether_core-61babaddddd24e93)
+
+running 9 tests
+test operations::copy::tests::cancellation_during_read_prevents_the_next_write ... ok
+test finder_plugins::tests::service_bundle_must_be_a_single_service_component ... ok
+test remote::webdav::tests::base_path_is_encoded_once ... ok
+test finder_plugins::tests::bundled_package_declares_the_hosted_service_and_toggle ... ok
+test finder_plugins::tests::injection_requires_enabled_unique_packages ... ok
+test finder_plugins::tests::install_enable_and_inject_are_gated_by_state ... ok
+test finder_plugins::tests::registry_round_trips_and_rejects_unknown_fields ... ok
+test remote::webdav::tests::href_xml_entities_are_preserved_in_the_filename ... ok
+test ai::magpie::tests::reads_only_port_and_uses_documented_default ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

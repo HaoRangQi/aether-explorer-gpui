@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build41-startup",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build41-macos-package.json；build41-user-startup.json；build41-finder-service-real.json",
+  "summary": "build41签名ZIP 502项；pbs中文服务注册与NSPerformService通过；原profile PID4782、revision183保持",
+  "verifier": "root"
+}

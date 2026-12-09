@@ -3,6 +3,7 @@ pub mod ai;
 pub mod archive;
 pub mod domain;
 pub mod file_trays;
+pub mod finder_plugins;
 pub mod fs;
 pub mod history;
 pub mod icon_plugins;

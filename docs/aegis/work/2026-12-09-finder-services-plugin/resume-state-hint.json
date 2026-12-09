@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-finder-services-plugin",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-09-finder-services-plugin/todo-checkpoint-draft.json",
+  "resumeInstruction": "build41 PID4782保持运行；检查最新Git状态并完成本轮保存，不重复恢复旧provider会话",
+  "knownPartialWork": [
+    "官方插件与系统分区UI：安装/启用/加入开关/移除/禁用四条状态链通过",
+    "NSServices服务包：四语言标题、pbs注册、签名helper与/tmp收件箱写入",
+    "应用消费：多目录请求打开、去重、1MiB/32路径边界；GPUI278/Core9/平台39",
+    "真实服务：pbs中文“在 Aether 中显示”，NSPerformService写入并由运行中build41消费",
+    "build41 ZIP 502项、原profile PID4782、revision183/#C7EDCC保持"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-09-finder-services-plugin/10-intent.md",
+    "docs/aegis/work/2026-12-09-finder-services-plugin/20-checkpoint.md",
+    "docs/aegis/work/2026-12-09-finder-services-plugin/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "Windows与外部系统权限验收仍未完成",
+    "Finder菜单逐项视觉与Finder Sync未覆盖"
+  ]
+}

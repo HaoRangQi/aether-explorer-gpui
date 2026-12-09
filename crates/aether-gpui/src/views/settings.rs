@@ -13,6 +13,8 @@ mod colors;
 mod context_menu;
 pub(crate) mod diagnostics;
 mod files;
+#[cfg(target_os = "macos")]
+mod finder_services;
 mod glass;
 mod guide;
 mod icons;
@@ -36,7 +38,7 @@ mod theme_preview;
 mod toolbar;
 mod zoom;
 
-const SECTIONS: [(&str, &str, &str); 9] = [
+const SECTIONS: [(&str, &str, &str); 10] = [
     ("palette", "外观", "Appearance"),
     ("folder", "文件行为", "Files"),
     ("keyboard", "功能与快捷键", "Features"),
@@ -46,6 +48,7 @@ const SECTIONS: [(&str, &str, &str); 9] = [
     ("info", "关于与更新", "About"),
     ("menu_book", "操作指南", "Operation guide"),
     ("extension", "插件", "Plugins"),
+    ("settings", "访达服务", "Finder services"),
 ];
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -152,6 +155,10 @@ impl Explorer {
             8 => {
                 body = body.child(Self::settings_surface().child(self.render_plugins(window, cx)));
             }
+            9 => {
+                body = body
+                    .child(Self::settings_surface().child(self.render_finder_service_settings(cx)));
+            }
             _ => {
                 body = body
                     .child(
@@ -215,6 +222,7 @@ impl Explorer {
             6 => Some("about"),
             7 => Some("guide"),
             8 => Some("plugins"),
+            9 => Some("finderServices"),
             _ => None,
         } {
             body = div().w_full().child(self.setting_anchor(key, body));
@@ -261,6 +269,10 @@ impl Explorer {
                 "安装功能与布局积木，保存自己的工作台组合。",
                 "Install code and layout plugins, and save your workbench composition.",
             ),
+            (
+                "把“在 Aether 中显示”加入 Finder 的服务菜单。",
+                "Add “Show in Aether” to Finder services.",
+            ),
         ];
         let active = self.settings_section.min(sections.len() - 1);
         let (_, title_zh, title_en) = sections[active];
@@ -277,7 +289,7 @@ impl Explorer {
             .flex()
             .flex_col()
             .gap_1();
-        for index in [0, 1, 2, 3, 8, 4, 5, 6, 7] {
+        for index in [0, 1, 2, 3, 8, 4, 5, 9, 6, 7] {
             let (symbol, zh, en) = sections[index];
             let group = match index {
                 0 => Some(("个性化", "Personalization")),

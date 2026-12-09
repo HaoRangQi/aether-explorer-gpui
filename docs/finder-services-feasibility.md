@@ -1,3 +1,7 @@
+## 2026-12-09 实施记录
+
+已按本结论落地为官方插件 `official.finder-services`：宿主携带签名 `.service` 包，设置开关安装/移除到 `~/Library/Services` 并刷新 `pbs`；helper 读取 Finder 选区，把文件 URL 写入 `/tmp/aether-finder-inbox`，Aether 主线程消费并打开/复用标签页。验证覆盖 `pbs -dump` 中文标题、`NSPerformService` 调用和运行中应用消费。仍未接入 Finder Sync、第三方原生扩展或 Finder 全量菜单复制。
+
 # Finder 服务可以动态复用，但需要区分扩展类型
 
 2026-12-04，只读可行性研究。建议先接入 macOS 原生 **Services（服务）**：由系统维护可用菜单，Aether 提供当前选区的文件 URL。这样安装、移除或启停服务后的内容交给系统更新，无需手工维护一份服务名单。

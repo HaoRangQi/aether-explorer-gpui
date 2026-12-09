@@ -4,9 +4,9 @@ pub use aether_platform_macos::test_timing;
 #[cfg(target_os = "macos")]
 pub use aether_platform_macos::{
     AppPaths, MacAtomicFs as NativeAtomicFs, MacSecretStore as NativeSecretStore,
-    MacTrash as NativeTrash, appearance, clipboard, diagnostics, dialogs, menu, metadata, paths,
-    permissions, share, smb, status_item, task_io, terminal, thumbnails, updater, volumes, watcher,
-    window_drag, workspace,
+    MacTrash as NativeTrash, appearance, clipboard, diagnostics, dialogs, finder_services, menu,
+    metadata, paths, permissions, share, smb, status_item, task_io, terminal, thumbnails, updater,
+    volumes, watcher, window_drag, workspace,
 };
 #[cfg(target_os = "macos")]
 pub mod preview {

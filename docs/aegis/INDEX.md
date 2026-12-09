@@ -681,3 +681,18 @@
 | 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/evidence-bundle-draft-build40-startup.json | 2026-12-09-built-in-colors evidence build40-startup |
 | 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/gate-input-pack.json | 2026-12-09-built-in-colors gate input pack |
 | 2026-12-09 | work | docs/aegis/work/2026-12-09-built-in-colors/proof-bundle.md | 2026-12-09-built-in-colors proof bundle |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-finder-services-plugin/10-intent.md | 访达服务插件 intent |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-finder-services-plugin/20-checkpoint.md | 访达服务插件 checkpoint |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-finder-services-plugin/90-evidence.md | 访达服务插件 evidence |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-finder-services-plugin/99-reflection.md | 访达服务插件 reflection |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/task-intent-draft.json | 访达服务插件 task intent draft |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/baseline-read-set-hint.json | 访达服务插件 baseline read-set hint |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/impact-statement-draft.json | 访达服务插件 impact statement draft |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/todo-checkpoint-draft.json | 访达服务插件 todo checkpoint draft |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/drift-check-draft.json | 访达服务插件 drift check draft |
+| 2026-12-09 | plan | docs/aegis/plans/2026-12-09-finder-services-plugin.md | 访达服务插件 |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/evidence-bundle-draft-build41-ui.json | 2026-12-09-finder-services-plugin evidence build41-ui |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/evidence-bundle-draft-build41-startup.json | 2026-12-09-finder-services-plugin evidence build41-startup |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/resume-state-hint.json | 2026-12-09-finder-services-plugin resume state hint |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/gate-input-pack.json | 2026-12-09-finder-services-plugin gate input pack |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-finder-services-plugin/proof-bundle.md | 2026-12-09-finder-services-plugin proof bundle |

@@ -5,6 +5,7 @@ pub mod atomic_fs;
 pub mod clipboard;
 pub mod diagnostics;
 pub mod dialogs;
+pub mod finder_services;
 pub mod keychain;
 pub mod menu;
 pub mod metadata;

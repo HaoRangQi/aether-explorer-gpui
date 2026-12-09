@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build41-ui",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build41-finder-services-ui.json；docs/evidence/plugin-platform/build41-gpui-green.log",
+  "summary": "系统分区安装/启用/注入/移除/禁用四条状态链与 /tmp 收件箱多目录打开；2场景5markers，GPUI278",
+  "verifier": "root"
+}

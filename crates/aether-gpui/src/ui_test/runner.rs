@@ -26,6 +26,8 @@ mod duplicate_tab;
 mod file_tag_marks;
 mod file_trays;
 mod file_windows;
+mod finder_link;
+mod finder_services;
 mod folder_sizes;
 mod global_types;
 mod grid_media;
@@ -139,6 +141,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("plugin-metadata") => plugin_metadata::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-official") => plugin_official::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-recovery") => plugin_recovery::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("finder-link") => finder_link::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("finder-services") => finder_services::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-themes") => plugin_themes::run(handle,&entity,&mut completed,cx).await,
             Ok("plugin-themes-reload") => plugin_themes::reload(handle,&entity,&mut completed,cx).await,
             Ok("inspiration-palettes") => inspiration_palettes::run(handle,&entity,&mut completed,cx).await,

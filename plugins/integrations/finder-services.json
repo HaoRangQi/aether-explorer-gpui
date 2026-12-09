@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "official.finder-services",
+  "name": "访达服务",
+  "version": "0.1.0",
+  "description": "在 Finder 的“服务”菜单中加入“在 Aether 中显示”，用开关控制是否安装。",
+  "contributes": {
+    "finderServices": {
+      "serviceBundle": "Aether Finder Services.service",
+      "toggleTitle": "加入访达服务",
+      "toggleDescription": "启用后，在 Finder 中选择文件并打开“服务 → 在 Aether 中显示”；关闭会移除该服务。"
+    }
+  }
+}

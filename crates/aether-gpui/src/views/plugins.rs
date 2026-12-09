@@ -151,11 +151,12 @@ impl Explorer {
                 ))
                 .child(self.render_official_plugin_actions(cx))
                 .child(self.render_plugin_packages(&registry, window, cx));
-        content
+        let content = content
             .when(has_icons, |v| v.child(self.render_icon_plugins(cx)))
             .when(has_themes, |v| v.child(self.render_theme_plugins(cx)))
             .when(has_materials, |v| v.child(self.render_material_plugins(cx)))
-            .when(has_menus, |v| v.child(self.render_menu_plugins(cx)))
+            .when(has_menus, |v| v.child(self.render_menu_plugins(cx)));
+        content
             .when(has_languages, |v| v.child(self.render_language_plugins(cx)))
             .when(has_code, |v| v.child(self.render_code_plugins(cx)))
             .child(self.setting_anchor("workbenchProfiles", self.render_workbench_profiles(cx)))

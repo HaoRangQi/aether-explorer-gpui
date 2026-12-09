@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "packaging/macos/Info.plist",
+    "docs/finder-services-feasibility.md"
+  ],
+  "whyRelevant": "Services 公开接口与现有打包/签名路径",
+  "missingAuthority": []
+}

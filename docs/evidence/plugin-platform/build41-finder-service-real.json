@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-09T18:49:32+0800",
+  "build": 41,
+  "service_bundle": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/Resources/FinderServices/Aether Finder Services.service",
+  "pbs_registration": "    },\n        {\n        NSBundleIdentifier = \"com.aether.explorer.gpui.finder-service\";\n        NSBundlePath = \"/Users/macos/Library/Services/Aether Finder Services.service\";\n        NSKeyEquivalent =         {\n        };\n        NSMenuItem =         {\n            default = \"Show in Aether\";\n            \"zh_CN\" = \"\\U5728 Aether \\U4e2d\\U663e\\U793a\";\n        };\n        NSMessage = showInAether;\n        NSPortName = \"aether-finder-service\";\n        NSSendFileTypes =         (\n            \"public.item\"\n        );\n        NSSendTypes =         (\n            NSFilenamesPboardType,\n            \"public.file-url\"\n        );\n        NSUUID = {length = 20, bytes = 0xa6aef9c363197f89a602871f5e06c65e670b986d};\n    },\n        {\n        NSBundleIdentifier = \"com.apple.AppleSpell\";\n        NSBundlePath = \"/System/Library/Services/AppleSpell.service\";\n        NSKeyEquivalent =         {\n        };\n        NSLanguages =         (",
+  "perform": {
+    "exit": 0,
+    "output": "wrote=1 performed=1 service=Show in Aether"
+  },
+  "app_log_markers": [
+    "AETHER_FINDER_REQUEST /Users/macos/Downloads"
+  ],
+  "request_count_before": 0,
+  "request_count_after": 1,
+  "inbox_remaining": [],
+  "app_pid": "4782",
+  "note": "服务写入 /tmp 收件箱；运行中的 build41 消费 Downloads 请求；Downloads 标签已存在，因此复用而不新开。"
+}

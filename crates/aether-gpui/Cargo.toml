@@ -22,3 +22,6 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 [features]
 visual-test = ["gpui-kit/test-support", "aether-platform/test-support"]
 ui-profiler = ["visual-test", "gpui-kit/profiler"]
+
+[dev-dependencies]
+tempfile.workspace = true

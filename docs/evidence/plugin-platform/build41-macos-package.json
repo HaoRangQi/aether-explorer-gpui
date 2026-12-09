@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "build": 41,
+  "checkedAt": "2026-12-09T18:48:32.481371+08:00",
+  "archive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build41.zip",
+  "archiveBytes": 50771222,
+  "archiveEntries": 502,
+  "binaries": {
+    "Contents/MacOS/aether-gpui": {
+      "architecture": "arm64",
+      "bytes": 116937792
+    },
+    "Contents/MacOS/aether-plugin-host": {
+      "architecture": "arm64",
+      "bytes": 20457568
+    },
+    "Contents/Resources/FinderServices/Aether Finder Services.service/Contents/MacOS/aether-finder-service": {
+      "architecture": "arm64",
+      "bytes": 54528
+    }
+  },
+  "signature": "ad-hoc deep strict passed",
+  "service": "Aether Finder Services.service",
+  "inbox": "/tmp/aether-finder-inbox"
+}

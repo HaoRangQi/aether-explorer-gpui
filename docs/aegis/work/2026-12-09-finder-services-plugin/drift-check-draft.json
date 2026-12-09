@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-finder-services-plugin",
+  "taskIntentRef": "docs/aegis/work/2026-12-09-finder-services-plugin/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/finder-services-feasibility.md"
+  ],
+  "scopeStatus": "范围保持：官方访达服务插件、系统设置入口、服务包安装与收件箱回传",
+  "compatStatus": "Settings新键可选；原profile与现有插件/文件操作不变；Windows未改",
+  "retirementStatus": "URL scheme与插件页孤立集成块已退役；静态服务名单与Finder全量菜单假设不采用",
+  "newRiskSignals": [
+    "/tmp/aether-finder-inbox为用户级共享临时目录；已限制JSON大小、绝对路径与数量",
+    "NSServices标题与类型静态，Finder菜单逐项视觉仍需用户实机确认"
+  ],
+  "decision": "continue"
+}

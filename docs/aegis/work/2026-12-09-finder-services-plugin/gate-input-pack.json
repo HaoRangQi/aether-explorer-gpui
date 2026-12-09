@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/finder-services-feasibility.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-09-finder-services-plugin/impact-statement-draft.json",
+  "compatPlan": "macOS only；Windows、外部系统权限与现有插件包不变；服务包由宿主签名，不接收第三方原生代码",
+  "retirementPlan": "URL scheme与插件页孤立集成块已退役；静态服务名单与Finder全量菜单假设不采用",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-09-finder-services-plugin/evidence-bundle-draft-build41-startup.json",
+    "docs/aegis/work/2026-12-09-finder-services-plugin/evidence-bundle-draft-build41-ui.json"
+  ]
+}

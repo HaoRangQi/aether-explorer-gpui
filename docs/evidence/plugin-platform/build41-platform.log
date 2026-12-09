@@ -1,0 +1,46 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running unittests src/lib.rs (target/debug/deps/aether_platform_macos-79bea00e4ad0500c)
+
+running 40 tests
+test permissions::tests::privacy_targets_keep_folder_access_separate_from_full_disk_access ... ok
+test paths::tests::relative_profile_is_rejected ... ok
+test menu::tests::color_swatch_uses_the_tag_rgb_and_transparent_rounded_edges ... ok
+test paths::tests::explicit_profile_contains_all_persistent_app_paths ... ok
+test permissions::tests::current_directory_probe_does_not_claim_full_disk_access ... ok
+test share::tests::missing_reference_does_not_share_the_remaining_files ... ok
+test share::tests::selection_is_all_or_nothing_and_preserves_raw_paths ... ok
+test smb::tests::cancellation_and_native_failures_remain_distinct ... ok
+test terminal::extension::tests::placeholders_inside_user_quotes_are_rejected ... ok
+test terminal::extension::tests::shell_braces_and_variables_remain_unchanged ... ok
+test terminal::extension::tests::terminal_placeholders_remain_literal_without_inherited_environment ... ok
+test terminal::extension::tests::hostile_filename_is_data_in_shell_template ... ok
+test terminal::extension::tests::custom_application_is_bound_to_path_and_cannot_receive_scripts ... ok
+test finder_services::tests::refuses_to_replace_or_remove_a_foreign_bundle ... ok
+test terminal::startup::tests::configured_rows_keep_order_scope_and_executable_script_identity ... ok
+test terminal::extension::interactive_tests::selected_otty_application_accepts_startup_commands ... ok
+test terminal::extension::tests::cancellation_stops_owned_shell_and_descendant_processes ... ok
+test thumbnails::tests::concurrent_jobs_are_bounded_and_permits_recover ... ok
+test thumbnails::tests::cache_identity_changes_for_replacement_size_and_blur ... ok
+test volumes::device::tests::root_device_protocol_can_be_read_without_mounting_or_ejecting ... ignored, requires a host exposing the root volume's device protocol
+test finder_services::tests::installs_and_removes_a_matching_bundle ... ok
+test volumes::device::tests::missing_volume_has_no_device_protocol ... ok
+test volumes::recovery::tests::invalid_or_duplicate_disk_metadata_is_rejected ... ok
+test terminal::startup::tests::selected_files_have_no_extension_or_execution_permission_filter ... ok
+test volumes::recovery::tests::forced_eject_requires_same_uuid_device_and_external_mount ... ok
+test thumbnails::tests::clearing_cache_only_removes_service_completed_images ... ok
+test volumes::tests::eject_rechecks_mount_source_identity_and_eligibility ... ok
+test volumes::tests::external_classification_requires_physical_external_browsable_volume ... ok
+test volumes::tests::eligibility_uses_volume_metadata_and_never_the_display_name ... ok
+test window_drag::tests::window_drag_clamp_keeps_an_in_bounds_frame_unchanged ... ok
+test window_drag::tests::window_drag_clamp_preserves_oversized_minimum_window_dimensions ... ok
+test window_drag::tests::window_drag_clamp_uses_the_selected_secondary_work_area ... ok
+test window_drag::tests::window_drag_classifies_left_drag_release_and_escape_only ... ok
+test window_drag::tests::window_drag_points_use_primary_top_including_upper_and_left_screens ... ok
+test window_drag::tests::window_drag_queues_only_one_terminal_sample ... ok
+test window_drag::tests::window_drag_rectangles_flip_the_top_edge_without_scaling_points ... ok
+test terminal::startup::tests::rows_execute_in_one_shell_with_comments_failure_and_multiline_fragments ... ok
+test terminal::otty::tests::startup_rows_are_one_new_window_command_with_time_for_shell_initialization ... ok
+test volumes::recovery::tests::system_command_returns_success_failure_and_timeout_without_ejecting_a_disk ... ok
+test terminal::extension::interactive_tests::startup_displays_commands_and_keeps_the_same_interactive_shell_after_failure ... ok
+
+test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.89s

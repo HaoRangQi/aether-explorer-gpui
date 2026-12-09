@@ -1,16 +1,64 @@
 use crate::{app::*, i18n::tr, services::AppServices};
+use aether_core::domain::Location;
 use aether_platform::{
     AppPaths,
     status_item::{StatusAction, StatusItem},
 };
 use gpui_kit::*;
-use std::{rc::Rc, sync::Arc, time::Duration};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    rc::Rc,
+    sync::Arc,
+    time::Duration,
+};
 #[derive(Default)]
 pub(crate) struct Windows(
     pub Vec<(AnyWindowHandle, WeakEntity<Explorer>)>,
     pub Option<super::tabs::DragSession>,
 );
 impl Global for Windows {}
+
+fn open_external_paths(
+    paths: Vec<PathBuf>,
+    windows: &[(AnyWindowHandle, WeakEntity<Explorer>)],
+    cx: &mut App,
+) {
+    let mut directories = BTreeSet::new();
+    for path in paths {
+        let directory = if path.is_dir() {
+            Some(path)
+        } else {
+            path.parent().map(Path::to_path_buf)
+        };
+        if let Some(directory) = directory {
+            directories.insert(directory);
+        }
+        if directories.len() >= 8 {
+            break;
+        }
+    }
+    let Some((handle, entity)) = windows.last().cloned() else {
+        return;
+    };
+    for directory in directories {
+        let entity = entity.clone();
+        let _ = handle.update(cx, |_, window, cx| {
+            if let Some(entity) = entity.upgrade() {
+                entity.update(cx, |this, cx| {
+                    if this.tabs.iter().any(|tab| {
+                        matches!(&tab.pane().location, Location::Local(path) if path == &directory)
+                    }) {
+                        return;
+                    }
+                    eprintln!("AETHER_FINDER_OPEN {}", directory.display());
+                    window.activate_window();
+                    this.new_tab(Location::Local(directory.clone()), window, cx);
+                });
+            }
+        });
+    }
+}
 pub fn active_tasks(services: &AppServices) -> bool {
     services
         .tasks
@@ -94,6 +142,9 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
     let _ =
         aether_platform::updater::set_installation_guard(Rc::new(move || !active_tasks(&guard)));
     let status = StatusItem::new().ok();
+    let inbox = std::env::var_os("AETHER_FINDER_INBOX")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/tmp/aether-finder-inbox"));
     cx.spawn(async move |cx| {
         loop {
             cx.background_executor()
@@ -105,6 +156,21 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
                     .retain(|(_, entity)| entity.upgrade().is_some());
                 let _ = aether_platform::updater::poll_pending_install();
                 let windows = cx.global::<Windows>().0.clone();
+                if !windows.is_empty() {
+                    for request in crate::finder_links::pending_requests(&inbox) {
+                        match crate::finder_links::parse_request(&request) {
+                            Ok(paths) => {
+                                for path in &paths {
+                                    eprintln!("AETHER_FINDER_REQUEST {}", path.display());
+                                }
+                                open_external_paths(paths, &windows, cx);
+                            }
+                            Err(error) => {
+                                eprintln!("Aether Finder service request failed: {error}")
+                            }
+                        }
+                    }
+                }
                 for (_, entity) in windows {
                     let _ = entity.update(cx, |this, cx| {
                         if this.quit_when_idle

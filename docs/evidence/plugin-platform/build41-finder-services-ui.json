@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "build": 41,
+  "scenarios": [
+    {
+      "passed": true,
+      "elapsed_ms": 1338,
+      "fixture": "/tmp/aether-finder-ui2-j1PhaD/profile/interaction-1796812057739",
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+      "completed": [
+        "finder-service-plugin-installs-and-enables-without-injection",
+        "finder-service-toggle-installs-and-persists-the-service-bundle",
+        "finder-service-toggle-removes-the-service-bundle",
+        "finder-service-plugin-disable-clears-injection"
+      ],
+      "error": null
+    },
+    {
+      "passed": true,
+      "elapsed_ms": 321,
+      "fixture": "/tmp/aether-finder-link3-Jhy87b/profile/interaction-1796812756893",
+      "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+      "completed": [
+        "finder-service-link-opens-one-tab-per-selected-directory"
+      ],
+      "error": null
+    }
+  ],
+  "scenarioCount": 2,
+  "markers": 5,
+  "note": "finder-services 在“设置→系统→访达服务”完成安装/启用/注入/移除/禁用；finder-link 验证 /tmp 收件箱请求打开两个目录标签。"
+}

@@ -68,6 +68,7 @@ const FIELDS: &[&str] = &[
     "showMorePalettes",
     "materialPlugins",
     "menuPlugins",
+    "finderPlugins",
     "iconPlugins",
     "terminalApp",
     "terminalOptions",
@@ -346,6 +347,9 @@ impl Settings {
                 return Err(invalid("System menus require an enabled menu provider"));
             }
         }
+        if let Some(value) = self.values.get("finderPlugins") {
+            crate::finder_plugins::FinderServiceRegistry::from_value(value)?;
+        }
         Ok(())
     }
     pub fn from_legacy(value: &Value) -> Result<(Self, Vec<String>)> {
@@ -451,6 +455,23 @@ impl Settings {
                 warnings.push(import_warning(
                     "settings.menu_source_ignored",
                     "Imported menu source is local; bundled authority belongs to the host",
+                ));
+            }
+        }
+        if let Some(value) = result.values.get("finderPlugins") {
+            let mut finder = crate::finder_plugins::FinderServiceRegistry::from_value(value)?;
+            let claimed = finder.packages.iter().any(|p| p.bundled);
+            for installed in &mut finder.packages {
+                installed.bundled = false;
+                installed.injected = false;
+            }
+            result
+                .values
+                .insert("finderPlugins".into(), serde_json::to_value(finder)?);
+            if claimed {
+                warnings.push(import_warning(
+                    "settings.finder_source_ignored",
+                    "Imported Finder service source is local; bundled authority belongs to the host",
                 ));
             }
         }
