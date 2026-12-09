@@ -68,6 +68,8 @@ pub(super) async fn run(
 
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
     polish::frames(handle, cx, 12).await?;
+    category_settings::select_section(handle, entity, 5, cx).await?;
+    category_settings::reveal_setting(handle, 5, "reset-preferences-global", cx)?;
     let reset = theme_menus::bounds(handle, "reset-preferences-global")?;
     let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
     ensure!(
@@ -121,6 +123,7 @@ pub(super) async fn run(
     let code = services.store.load_code_plugins()?;
     let profiles = services.store.load_workbench_profiles()?;
     let before = services.store.load_settings()?;
+    category_settings::reveal_setting(handle, 5, "reset-preferences-global", cx)?;
     click(handle, "reset-preferences-global", cx)?;
     ensure!(inspect(handle, entity, cx, |this, _, _| matches!(
         this.dialog,
@@ -129,11 +132,13 @@ pub(super) async fn run(
     polish::capture(handle, "restore-initial-confirm", cx)?;
     key(handle, "escape", cx)?;
     ensure!(services.store.load_settings()?.values == before.values);
+    category_settings::reveal_setting(handle, 5, "reset-preferences-global", cx)?;
     click(handle, "reset-preferences-global", cx)?;
     click(handle, "dialog-cancel", cx)?;
     ensure!(services.store.load_settings()?.revision == before.revision);
     completed.push("initial-settings-review-escape-and-cancel-make-no-writes");
 
+    category_settings::reveal_setting(handle, 5, "reset-preferences-global", cx)?;
     click(handle, "reset-preferences-global", cx)?;
     other.update(cx, |this, cx| this.set_setting("fontSize", 16.into(), cx));
     settings_controls::saved(second, &other, cx).await?;
@@ -154,6 +159,7 @@ pub(super) async fn run(
     click(handle, "dialog-cancel", cx)?;
     completed.push("stale-initialization-review-cannot-overwrite-another-window");
 
+    category_settings::reveal_setting(handle, 5, "reset-preferences-global", cx)?;
     click(handle, "reset-preferences-global", cx)?;
     click(handle, "dialog-confirm", cx)?;
     wait(handle, entity, cx, "initial settings restored", |this| {

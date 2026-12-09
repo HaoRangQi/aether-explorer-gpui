@@ -361,12 +361,6 @@ impl Explorer {
                     .map(|element| crate::ui_test::probe(("settings-section", index), element)),
             );
         }
-        navigation = navigation.child(
-            div()
-                .pt_2()
-                .flex_shrink_0()
-                .child(self.render_reset_preferences("reset-preferences-global", true, cx)),
-        );
         // 滚动内容末尾也保留阴影空间，避免最后一项贴住裁切边界。
         navigation = navigation.child(div().h(px(8.)).flex_shrink_0());
         let heading = div()

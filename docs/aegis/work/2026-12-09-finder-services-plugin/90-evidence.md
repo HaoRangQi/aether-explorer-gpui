@@ -44,3 +44,9 @@ Windows、外部 AX／系统合成／真实 picker 依赖保持原任务暂缓�
 - “还原初始设置…”移入“系统”分组（权限与诊断／访达服务／关于与更新／操作指南之后），不再固定在侧栏底部；设置维护场景 5 markers 通过。
 - 真实服务端口名从 21 字符 `aether-finder-service` 缩短为 15 字符 `aetherfinder`。macOS 对 `NSPortName` 的长度限制会让超长端口在 `NSPerformService` 时挂起；缩短后 `wrote=1 performed=1`，运行中的 build42 收到 `AETHER_FINDER_REQUEST /Users/macos/Downloads`。
 - build42 ZIP 50,773,117 字节、502 项；原 profile PID 37221，Settings/Registry/Workbench 保持；服务包保留安装。
+
+## 还原入口最终位置
+
+- 按用户明确要求，“还原初始设置…”已放入“设置 → 系统 → 权限与诊断”页面底部“初始设置”分组，不再出现在侧栏。
+- 设置维护场景 5 markers 通过；build46 PID 46070 沿原 profile 启动，Settings/Registry/Workbench 保持。
+- 服务安装/移除刷新改为先 `pbs -flush` 再 `-update`，避免重装后缓存仍指向旧服务。

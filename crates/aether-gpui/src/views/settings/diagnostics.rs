@@ -251,6 +251,17 @@ impl Explorer {
                         Err(error) => this.error = Some(error),
                     }, cx);
                 })))
+            .child(self.section_title("初始设置", "Initial settings"))
+            .child(
+                div()
+                    .text_size(crate::theme::text_size(13.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t(
+                        "还原外观、壁纸、菜单、字体、快捷键、终端、声明式插件和 AI 配置。文件、收藏、标签和工作台方案保留。",
+                        "Restore appearance, wallpaper, menus, fonts, shortcuts, terminal, declarative plugins and AI configuration. Files, favorites, tags and workbench profiles are preserved.",
+                    )),
+            )
+            .child(self.render_reset_preferences("reset-preferences-global", false, cx))
             .into_any_element()
     }
 }

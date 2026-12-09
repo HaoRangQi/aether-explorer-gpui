@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 5208,
+  "fixture": "/tmp/aether-reset-diag-ZcvkSL/profile/interaction-1796819419927",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "fresh-profile-and-installed-menu-provider-retain-md-style",
+    "explicit-md-system-choice-persists-and-remains-discoverable-in-narrow-settings",
+    "initial-settings-review-escape-and-cancel-make-no-writes",
+    "stale-initialization-review-cannot-overwrite-another-window",
+    "confirmed-reset-restores-defaults-broadcasts-and-preserves-files-and-user-records"
+  ],
+  "error": null
+}

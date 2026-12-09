@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "build": 46,
+  "gpuiLib": {
+    "passed": 278,
+    "failed": 0
+  },
+  "clippy": "exit 0",
+  "fmt": "exit 0",
+  "settingsMaintenance": "5 markers；还原入口位于权限与诊断页“初始设置”",
+  "finderServiceRefresh": "install/remove 先 pbs -flush 再 -update",
+  "knownLimits": [
+    "Windows与外部系统权限验收沿原任务暂缓。"
+  ]
+}

@@ -86,6 +86,19 @@ impl Explorer {
             .into_any_element()
     }
 
+    fn request_reset_preferences(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if crate::views::native::active_tasks(&self.services) {
+            self.error = Some(self.t(
+                "请先等待任务结束，再重置设置。",
+                "Wait for active tasks to finish before resetting preferences.",
+            ));
+            cx.notify();
+            return;
+        }
+        self.clear_settings_search(window, cx);
+        self.show_dialog(Dialog::ResetPreferences(self.settings.revision), window, cx);
+    }
+
     pub(super) fn render_reset_preferences(
         &self,
         id: &'static str,
@@ -97,18 +110,9 @@ impl Explorer {
             .icon(icon("restart_alt"))
             .child(self.t("还原初始设置…", "Restore initial settings…"))
             .disabled(self.settings_edit_in_progress() || self.dialog_busy)
-            .on_click(cx.listener(|this, _, window, cx| {
-                if crate::views::native::active_tasks(&this.services) {
-                    this.error = Some(this.t(
-                        "请先等待任务结束，再重置设置。",
-                        "Wait for active tasks to finish before resetting preferences.",
-                    ));
-                    cx.notify();
-                    return;
-                }
-                this.clear_settings_search(window, cx);
-                this.show_dialog(Dialog::ResetPreferences(this.settings.revision), window, cx);
-            }));
+            .on_click(
+                cx.listener(|this, _, window, cx| this.request_reset_preferences(window, cx)),
+            );
         let button = if nav {
             button
                 .w_full()

@@ -80,18 +80,11 @@ pub fn is_installed() -> bool {
 }
 
 pub fn refresh() -> Result<()> {
-    match run(PBS, &["-update"]) {
-        Ok(()) => Ok(()),
-        Err(update) => run(PBS, &["-flush"]).map_err(|flush| {
-            AppError::new(
-                AppErrorKind::Internal,
-                format!(
-                    "Finder service refresh failed: {update}; fallback: {}",
-                    flush.detail
-                ),
-            )
-        }),
-    }
+    // Replacing an installed service bundle changes its registration UUID;
+    // `-update` can succeed while pbs keeps the old cache, so rebuild the
+    // services cache first and then refresh the dynamic menu information.
+    run(PBS, &["-flush"])?;
+    run(PBS, &["-update"])
 }
 
 pub(crate) fn install_bundle(

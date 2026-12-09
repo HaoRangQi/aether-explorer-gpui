@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "build": 46,
+  "checkedAt": "2026-12-09T20:33:45.635809+08:00",
+  "pid": 46070,
+  "previousPids": [
+    30034
+  ],
+  "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "log": "/tmp/aether-build46-user-startup.log",
+  "markers": [
+    "runtime initialized",
+    "application callback entered",
+    "first frame rendered",
+    "native window created"
+  ],
+  "settingsCodeAndWorkbenchUnchanged": true,
+  "recoveryBundle": "/tmp/aether-build45-before-build46.app"
+}
