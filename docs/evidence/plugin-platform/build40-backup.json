@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "created_at": "2026-12-09T17:13:29.781782+08:00",
+  "backup_path": "/Users/macos/Backups/Aether Explorer GPUI/build40-20261209-171255",
+  "backup_size_kib": 444876,
+  "build": 40,
+  "commit": "d9708feb610571748ce962310b80fff6c8a6aa57",
+  "remote_commit": "d9708feb610571748ce962310b80fff6c8a6aa57",
+  "remote_matches": true,
+  "contents": [
+    {
+      "path": "Aether Explorer GPUI-plugins-build40.zip",
+      "bytes": 50708922,
+      "sha256": "29bbc3c8510867bf98a0e1ffcf50b0f22f74c923a5c2635d4cacb58df94aa5cc"
+    },
+    {
+      "path": "Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+      "bytes": 116732976,
+      "sha256": "4f097976bba04aeb79e03e26272297edcc90df6da4306f8f7df52c95fa426fa6"
+    },
+    {
+      "path": "Aether Explorer GPUI-build39-rollback.app/Contents/MacOS/aether-gpui",
+      "bytes": 116717248,
+      "sha256": "7098262031de9bfe9eef2dbc359b413dc602d41c90806f603d7b9bc02d434c83"
+    },
+    {
+      "path": "aether-explorer-gpui-plugins.bundle",
+      "bytes": 107429525,
+      "sha256": "6e63426d2caaec366d768bd38ccc2e53a949b90670ba210b43cf5a2c61eb739b"
+    },
+    {
+      "path": "profile-snapshot/aether.sqlite3",
+      "bytes": 557056,
+      "sha256": "e66519fa2aee314f012a2d7a897a4bc8f0ce79f633fe6ebad77d8f93d9febdc3"
+    }
+  ],
+  "checks": {
+    "zip_test": true,
+    "codesign_build40": true,
+    "codesign_rollback": true,
+    "build40_version": "40",
+    "bundle_verify": true,
+    "profile_integrity": true,
+    "profile_settings_revision": 183,
+    "profile_accent": "#C7EDCC",
+    "profile_mode": "auto"
+  },
+  "profile_state": {
+    "settings_revision": 183,
+    "accent": "#C7EDCC",
+    "mode": "auto"
+  },
+  "sha256_file": "/Users/macos/Backups/Aether Explorer GPUI/build40-20261209-171255/SHA256SUMS",
+  "restore": {
+    "build40": "解压 ZIP 或直接使用备份中的 app；当前运行应用位于项目 dist/",
+    "rollback": "退出当前应用后将 build39 rollback app 放回 dist 并启动",
+    "source": "git clone aether-explorer-gpui-plugins.bundle，或在现有仓库 fetch 该 bundle",
+    "profile": "退出应用后，用 profile-snapshot/aether.sqlite3 替换原库；plugins 目录一并恢复"
+  },
+  "note": "备份时 build40 PID49650 保持运行；profile 使用 SQLite backup API 在线快照。"
+}

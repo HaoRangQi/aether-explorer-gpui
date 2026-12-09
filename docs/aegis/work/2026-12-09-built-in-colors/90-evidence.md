@@ -46,3 +46,11 @@ Windows、外部 AX／系统合成／真实 picker 的环境依赖保持原任�
 - 删除 17,994 个过期普通文件，逻辑 10,282,151,641 字节、分配 10,208,817,152 字节：`target` 内 4,226 个当前 build40 release／visual／lib-test 构建图之外的 deps 与旧示例文件，`/tmp` 旧应用副本、候选包与截图，以及 7 个 build 33–39 ZIP。
 - `target` 由 15,283,328 KiB 降至 9,207,388 KiB；`dist` 由 533,956 KiB 降至 187,948 KiB；文件系统净释放 7,522,127,872 字节。保留当前 build40 应用与 ZIP、build39 回退包、`target/*/build`、`.fingerprint`、插件 guest 与所有当前构建图文件。
 - 首次验证时 Cargo 因缺少本 crate 的 `.o` 中间对象重建了 release helper（224 秒）与 visual 主程序（133 秒）；重建后二次 release／visual／test 构建均为 fresh，build40 进程 PID 49650 未受影响。
+
+## Delivery Backup
+
+2026-12-09 17:12 生成可独立恢复的 build 40 交付[备份](../../../evidence/plugin-platform/build40-backup.json)，位于 `~/Backups/Aether Explorer GPUI/build40-20261209-171255/`，共 434 MiB：build40 ZIP、当前 app、build39 回退 app、`refs/heads/plugins` 完整历史 bundle、SQLite 在线 profile 快照与 `SHA256SUMS`。
+
+- 校验：ZIP 通过 `unzip -t`；两份 app 通过 `codesign --verify --deep --strict`；app 版本 40；bundle 记录完整历史且指向 d9708fe；profile 快照 `integrity_check=ok`。
+- 快照时用户 profile 为 revision 183、`accentColor=#C7EDCC`（豆芽绿）、`mode=auto`，应用 PID 49650 保持运行；说明新配色已在真实界面被选择。
+- 远端 `origin/plugins` 与本地 HEAD 均为 d9708fe，备份源码 bundle 与远端一致。

@@ -9,6 +9,7 @@
     "plugin-platform/build40-macos-package.json",
     "plugin-platform/build40-package-startup.json",
     "plugin-platform/build40-user-startup.json",
+    "plugin-platform/build40-backup.json",
     "plugin-platform/build40-dist-cleanup.json",
     "plugin-platform/artifact-cleanup-build40.json",
     "plugin-platform/build39-checks.json",
@@ -273,6 +274,7 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "plugin-platform/build40-backup.json",
     "plugin-platform/artifact-cleanup-build40.json",
     "plugin-platform/build40-dist-cleanup.json",
     "plugin-platform/build40-checks.json",
