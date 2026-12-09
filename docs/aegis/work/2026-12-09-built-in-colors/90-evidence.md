@@ -38,3 +38,11 @@ Windows、外部 AX／系统合成／真实 picker 的环境依赖保持原任�
 - Source: docs/evidence/plugin-platform/build40-macos-package.json；docs/evidence/plugin-platform/build40-package-startup.json；docs/evidence/plugin-platform/build40-user-startup.json
 - Summary: 签名ZIP 453项/111文件一致；两次隔离启动与原profile启动PID49650；Settings/Registry/Workbench不变
 - Verifier: root
+
+## Artifact Cleanup
+
+2026-12-09 17:03 按“只保留最新构建图与当前交付物”的既有规则清理：[编译产物报告](../../../evidence/plugin-platform/artifact-cleanup-build40.json)与[dist 退役记录](../../../evidence/plugin-platform/build40-dist-cleanup.json)。
+
+- 删除 17,994 个过期普通文件，逻辑 10,282,151,641 字节、分配 10,208,817,152 字节：`target` 内 4,226 个当前 build40 release／visual／lib-test 构建图之外的 deps 与旧示例文件，`/tmp` 旧应用副本、候选包与截图，以及 7 个 build 33–39 ZIP。
+- `target` 由 15,283,328 KiB 降至 9,207,388 KiB；`dist` 由 533,956 KiB 降至 187,948 KiB；文件系统净释放 7,522,127,872 字节。保留当前 build40 应用与 ZIP、build39 回退包、`target/*/build`、`.fingerprint`、插件 guest 与所有当前构建图文件。
+- 首次验证时 Cargo 因缺少本 crate 的 `.o` 中间对象重建了 release helper（224 秒）与 visual 主程序（133 秒）；重建后二次 release／visual／test 构建均为 fresh，build40 进程 PID 49650 未受影响。

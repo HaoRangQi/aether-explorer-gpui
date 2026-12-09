@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "performed_at": "2026-12-09T17:03:36+0800",
+  "build": 40,
+  "deleted_zips": [
+    {
+      "path": "Aether Explorer GPUI-plugins-build33.zip",
+      "bytes": 50593925,
+      "deleted": true
+    },
+    {
+      "path": "Aether Explorer GPUI-plugins-build34.zip",
+      "bytes": 50563737,
+      "deleted": true
+    },
+    {
+      "path": "Aether Explorer GPUI-plugins-build35.zip",
+      "bytes": 50567227,
+      "deleted": true
+    },
+    {
+      "path": "Aether Explorer GPUI-plugins-build36.zip",
+      "bytes": 50567289,
+      "deleted": true
+    },
+    {
+      "path": "Aether Explorer GPUI-plugins-build37.zip",
+      "bytes": 50591252,
+      "deleted": true
+    },
+    {
+      "path": "Aether Explorer GPUI-plugins-build38.zip",
+      "bytes": 50701619,
+      "deleted": true
+    },
+    {
+      "path": "Aether Explorer GPUI-plugins-build39.zip",
+      "bytes": 50710338,
+      "deleted": true
+    }
+  ],
+  "deleted_zip_count": 7,
+  "deleted_logical_bytes": 354295387,
+  "dist_before_kib": 533956,
+  "dist_after_kib": 187948,
+  "kept": [
+    "dist/Aether Explorer GPUI.app",
+    "dist/Aether Explorer GPUI-plugins-build40.zip"
+  ],
+  "kept_zip_bytes": 50708922,
+  "recovery_bundle": "/tmp/aether-build39-before-build40.app",
+  "note": "仅保留最新 build40 ZIP 与当前应用；build39 回退包在 /tmp 保留。"
+}

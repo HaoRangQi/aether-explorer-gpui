@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "performed_at": "2026-12-09T17:03:36+0800",
+  "build": 40,
+  "policy": "当前 build40 release/visual/lib-test 构建图 + 根别名 inode + .d 元数据；/tmp 保留 build39 回退包与 build40 启动证据；dist 保留 build40 ZIP 与当前 app",
+  "deleted_files": 17994,
+  "deleted_logical_bytes": 10282151641,
+  "deleted_allocated_bytes": 10208817152,
+  "deleted_by_scope": {
+    "deps": 4108,
+    "examples": 118,
+    "tmp": 13761,
+    "zips": 7
+  },
+  "logical_bytes_by_scope": {
+    "deps": 6718848374,
+    "examples": 286068583,
+    "tmp": 2922939297,
+    "zips": 354295387
+  },
+  "allocated_bytes_by_scope": {
+    "deps": 6739009536,
+    "examples": 286298112,
+    "tmp": 2829197312,
+    "zips": 354312192
+  },
+  "target_before_kib": 15283328,
+  "target_after_kib": 9207388,
+  "dist_before_kib": 533956,
+  "dist_after_kib": 187948,
+  "filesystem_free_before_bytes": 43007299584,
+  "filesystem_free_after_bytes": 50529427456,
+  "net_target_freed_kib": 6075940,
+  "net_filesystem_freed_bytes": 7522127872,
+  "current_files_preserved": 20356,
+  "directories_preserved": 7559,
+  "post_validation": "首次验证时 cargo 因清理掉本 crate 的 .o 中间对象重建了 release helper 与 visual 主程序；重建后二次构建均为 fresh。",
+  "rebuild_time_seconds": {
+    "release_helper": 224,
+    "visual_main": 133
+  },
+  "preserved": [
+    "dist/Aether Explorer GPUI.app",
+    "dist/Aether Explorer GPUI-plugins-build40.zip",
+    "/tmp/aether-build39-before-build40.app",
+    "/tmp/aether-build40-user-startup.json",
+    "/tmp/aether-build40-user-startup.log",
+    "target/{debug,release}/deps 当前构建图与 .d",
+    "target/*/build",
+    "target/*/.fingerprint",
+    "target/plugin-guests"
+  ],
+  "inventory": "/tmp/aether-build40-cleanup-dryrun.json"
+}
