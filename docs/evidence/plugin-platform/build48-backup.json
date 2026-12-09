@@ -2,7 +2,7 @@
   "passed": true,
   "backup": "/Users/macos/Backups/Aether Explorer GPUI/build48-20261210-0416",
   "build": 48,
-  "commit": "pending-final-commit",
+  "commit": "f5d3610",
   "contents": [
     "Aether Explorer GPUI.app",
     "Aether Explorer GPUI-plugins-build48.zip",
