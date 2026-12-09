@@ -29,7 +29,7 @@ impl Explorer {
                 }
             })
             .unwrap_or(&current);
-        let commands = match terminal::startup_commands(&self.settings, directory) {
+        let commands = match terminal::startup_commands_with_display(&self.settings, directory) {
             Ok(commands) => commands,
             Err(error) => {
                 self.error = Some(crate::i18n::terminal_error(&error));
@@ -42,7 +42,8 @@ impl Explorer {
             enabled: true,
             action_type: "terminal".into(),
             terminal_app: self.settings.string("terminalApp").into(),
-            terminal_args: commands,
+            terminal_args: commands.execution,
+            terminal_display_args: commands.display,
             command: String::new(),
             url_template: String::new(),
             working_directory: "selection".into(),

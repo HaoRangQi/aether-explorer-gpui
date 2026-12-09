@@ -1,5 +1,5 @@
 use super::archive::ArchiveExecution;
-use super::copy::{copy_object, write_owned};
+use super::copy::{copy_object, operation_progress, write_owned};
 use super::{ConfirmedPlan, FileOperation, OperationPlan, PlanItem, staging::PrivateStage};
 use crate::fs::anchored::{AnchoredDir, Source, after_rename, changed};
 use crate::{
@@ -94,7 +94,8 @@ pub(super) fn execute_inner<A: AtomicFs>(
         Err(error) => (super::delete::DeletionState::default(), Some(error)),
     };
     let mut warnings = Vec::new();
-    let mut completed_bytes = 0u64;
+    let mut progress = operation_progress(plan);
+    context.report(progress.clone());
     for (ordinal, item) in plan.items.iter().enumerate() {
         let mut effect = OperationEffect {
             operation_id: plan.id.clone(),
@@ -134,6 +135,7 @@ pub(super) fn execute_inner<A: AtomicFs>(
                     store,
                     &mut deletion_state,
                     archive,
+                    &mut progress,
                 )
             })
         };
@@ -175,8 +177,15 @@ pub(super) fn execute_inner<A: AtomicFs>(
             effect.source_after = ObjectIdentity::read(source).ok();
             effect.source_retained = effect.source_after.is_some();
         }
-        if effect.outcome.succeeded() {
-            completed_bytes = completed_bytes.saturating_add(
+        if effect.outcome.succeeded()
+            && !matches!(
+                plan.operation,
+                FileOperation::Copy { .. }
+                    | FileOperation::Move { .. }
+                    | FileOperation::CreateFile { .. }
+            )
+        {
+            progress.bytes_completed = progress.bytes_completed.saturating_add(
                 effect
                     .outputs
                     .iter()
@@ -185,6 +194,12 @@ pub(super) fn execute_inner<A: AtomicFs>(
                     .sum::<u64>(),
             );
         }
+        progress.phase = if matches!(effect.outcome, ItemOutcome::Moved | ItemOutcome::Renamed) {
+            "Moved"
+        } else {
+            "Committed"
+        }
+        .into();
         effects.push(effect);
         if let Some(store) = store
             && let Err(error) = store.update_active_operation(
@@ -196,13 +211,8 @@ pub(super) fn execute_inner<A: AtomicFs>(
             journal_error = Some(error.clone());
             warnings.push(error.with_code("OperationJournalFailed"));
         }
-        context.report(Progress {
-            bytes_completed: completed_bytes,
-            items_completed: effects.len(),
-            items_total: Some(plan.items.len()),
-            phase: "Committed".into(),
-            ..Default::default()
-        });
+        progress.items_completed = effects.len();
+        context.report(progress.clone());
     }
     let succeeded = effects
         .iter()
@@ -248,6 +258,7 @@ fn execute_item<A: AtomicFs>(
     store: Option<&Store>,
     deletion_state: &mut super::delete::DeletionState,
     archive: Option<ArchiveExecution<'_>>,
+    progress: &mut Progress,
 ) -> Result<()> {
     let operation = &plan.operation;
     if matches!(operation, FileOperation::Compress { .. }) && archive.is_none() {
@@ -436,6 +447,26 @@ fn execute_item<A: AtomicFs>(
                     source_identity = Some(current);
                 }
                 if error.code == "EXDEV" && matches!(operation, FileOperation::Move { .. }) {
+                    let target_device = AnchoredDir(atomic.clone_dir_file(&target)?)
+                        .identity()?
+                        .device;
+                    let source_is_cross_device = source_identity
+                        .as_ref()
+                        .is_some_and(|identity| identity.device != target_device);
+                    progress.bytes_total = source_is_cross_device
+                        .then(|| {
+                            plan.items.iter().try_fold(0u64, |total, candidate| {
+                                let identity = candidate.source_identity.as_ref()?;
+                                match identity.kind {
+                                    FileKind::File if identity.device != target_device => {
+                                        total.checked_add(identity.size_bytes)
+                                    }
+                                    FileKind::File | FileKind::Symlink => Some(total),
+                                    _ => None,
+                                }
+                            })
+                        })
+                        .flatten();
                     if let Some(expected) = &destination_identity {
                         let current = atomic.identity_at(&target, name)?;
                         if !after_rename(&current, expected) {
@@ -503,6 +534,7 @@ fn execute_item<A: AtomicFs>(
                     &stage_path,
                     context,
                     &mut outputs,
+                    progress,
                 )?;
             }
             FileOperation::CreateDirectory { .. } => {
@@ -520,6 +552,7 @@ fn execute_item<A: AtomicFs>(
                 atomic,
                 context,
                 &mut outputs,
+                progress,
             )?,
             FileOperation::Compress { .. } => {
                 archive.expect("compression execution").stage(

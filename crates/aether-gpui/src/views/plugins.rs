@@ -149,6 +149,16 @@ impl Explorer {
                     "在外观中显示主题插件配色库，关闭不影响当前配色。",
                     cx,
                 ))
+                .child(
+                    TextField::new("plugin-filter-settings", &self.form["plugin-filter"])
+                        .placeholder(self.t(
+                            "搜索插件名称、ID 或说明",
+                            "Search plugin name, ID or description",
+                        ))
+                        .outlined()
+                        .w_full()
+                        .map(|view| crate::ui_test::probe("plugin-filter-settings", view)),
+                )
                 .child(self.render_official_plugin_actions(cx))
                 .child(self.render_plugin_packages(&registry, window, cx));
         let content = content

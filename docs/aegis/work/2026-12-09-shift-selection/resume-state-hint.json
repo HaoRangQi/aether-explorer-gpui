@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-shift-selection",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-09-shift-selection/todo-checkpoint-draft.json",
+  "resumeInstruction": "读取意图、检查点和 git diff，从 GREEN 验证继续，不重置用户 profile",
+  "knownPartialWork": [
+    "精确复现只有 alpha/beta，漏选 apricot 的 RED"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-09-shift-selection/10-intent.md",
+    "docs/aegis/work/2026-12-09-shift-selection/20-checkpoint.md",
+    "docs/aegis/work/2026-12-09-shift-selection/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "不能把底层范围单测当作勾选框已修复"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["GPUI 文件勾选框"],
+  "owners": ["Pane.selection", "file_checkbox"],
+  "invariants": ["projected.keys 决定范围顺序；Pane 独立持有选区"],
+  "compatBoundary": "普通勾选、表头三态、目录打开和行/键盘范围行为保持",
+  "nonGoals": ["数据库迁移", "新依赖", "基础 Checkbox API 修改"]
+}

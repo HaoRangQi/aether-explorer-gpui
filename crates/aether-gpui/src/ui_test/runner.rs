@@ -70,6 +70,7 @@ mod settings_customization;
 mod settings_density;
 mod settings_maintenance;
 mod settings_search;
+mod shift_selection;
 mod sidebar_plugins;
 mod storage;
 mod tab_windows;
@@ -79,6 +80,7 @@ mod theme_menus;
 mod theme_sidebar;
 mod toolbar_layout;
 mod tooltips;
+mod transfer_tracking;
 mod ui_followups;
 mod wallpaper_panel;
 mod wallpaper_toggle;
@@ -122,6 +124,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("shift-selection") => shift_selection::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("transfer-tracking") => transfer_tracking::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("icon-plugins") => icon_plugins::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("icon-plugins-reload") => icon_plugins::reload(handle, &entity, &mut completed, cx).await,
             Ok("file-tag-marks") => file_tag_marks::run(handle, &entity, &root, &mut completed, cx).await,

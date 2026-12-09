@@ -1,12 +1,27 @@
 use aether_core::{Result, Settings};
-use std::{os::unix::ffi::OsStrExt, path::Path};
+use std::{
+    ffi::{OsStr, OsString},
+    io::Read,
+    os::unix::{ffi::OsStrExt, fs::PermissionsExt},
+    path::Path,
+};
+
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct StartupCommands {
+    pub execution: String,
+    pub display: String,
+}
 
 pub fn script_file_command(path: &Path, directory: Option<&Path>) -> String {
     let relative = directory
         .and_then(|directory| path.strip_prefix(directory).ok())
         .map(|path| Path::new(".").join(path));
     let visible = relative.as_deref().unwrap_or(path);
-    if let Some(value) = visible.to_str() {
+    shell_word(visible.as_os_str())
+}
+
+fn shell_word(word: &OsStr) -> String {
+    if let Some(value) = word.to_str() {
         if value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"/._-".contains(&byte))
@@ -16,19 +31,70 @@ pub fn script_file_command(path: &Path, directory: Option<&Path>) -> String {
             format!("'{}'", value.replace('\'', "'\\''"))
         }
     } else {
-        super::extension::shell_bytes(visible.as_os_str().as_bytes())
+        super::extension::shell_bytes(word.as_bytes())
     }
 }
 
+fn script_interpreter(path: &Path) -> Option<Vec<OsString>> {
+    let metadata = std::fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.permissions().mode() & 0o111 != 0 {
+        return None;
+    }
+    let mut prefix = Vec::new();
+    std::fs::File::open(path)
+        .ok()?
+        .take(8 * 1024)
+        .read_to_end(&mut prefix)
+        .ok()?;
+    if prefix
+        .iter()
+        .any(|byte| byte.is_ascii_control() && !b"\t\n\x0b\x0c\r".contains(byte))
+    {
+        return None;
+    }
+    let Some(header) = prefix.strip_prefix(b"#!") else {
+        return Some(vec!["/bin/zsh".into()]);
+    };
+    // macOS 的 shebang 仅按空白切分；逐个转义，不能把头行当作 shell 源码。
+    let arguments = header
+        .split(|byte| *byte == b'\n')
+        .next()?
+        .split(u8::is_ascii_whitespace)
+        .filter(|word| !word.is_empty())
+        .map(|word| OsStr::from_bytes(word).to_owned())
+        .collect::<Vec<_>>();
+    (!arguments.is_empty()).then_some(arguments)
+}
+
+fn startup_script_file_command(path: &Path, directory: &Path) -> String {
+    let command = script_file_command(path, Some(directory));
+    let Some(arguments) = script_interpreter(path) else {
+        return command;
+    };
+    let interpreter = arguments
+        .iter()
+        .map(|word| shell_word(word))
+        .collect::<Vec<_>>()
+        .join(" ");
+    format!("{interpreter} {command}")
+}
+
 pub fn startup_commands(settings: &Settings, directory: &Path) -> Result<String> {
+    Ok(startup_commands_with_display(settings, directory)?.execution)
+}
+
+pub fn startup_commands_with_display(
+    settings: &Settings,
+    directory: &Path,
+) -> Result<StartupCommands> {
     if !settings.bool("terminalCommandsEnabled") {
-        return Ok(String::new());
+        return Ok(StartupCommands::default());
     }
     let mut lines = ["customTerminalCommand", "terminalArgs"]
         .into_iter()
         .map(|key| settings.string(key))
         .filter(|line| !line.trim().is_empty())
-        .map(str::to_owned)
+        .map(|line| (line.to_owned(), line.to_owned()))
         .collect::<Vec<_>>();
     if let Some(rows) = settings.values["terminalScripts"].as_array() {
         for row in rows
@@ -40,26 +106,35 @@ pub fn startup_commands(settings: &Settings, directory: &Path) -> Result<String>
                 continue;
             }
             if let Some(path) = aether_core::settings::terminals::script_path(row) {
-                lines.push(script_file_command(&path, Some(directory)));
+                lines.push((
+                    startup_script_file_command(&path, directory),
+                    script_file_command(&path, Some(directory)),
+                ));
             } else {
-                lines.push(command.to_owned());
+                lines.push((command.to_owned(), command.to_owned()));
             }
         }
     }
     // 简单行用分号连接到同一次启动；多行 shell 片段保留换行，避免破坏 heredoc。
-    let mut commands = String::new();
-    for (index, line) in lines.iter().enumerate() {
-        if index > 0 {
-            let previous = lines[index - 1].trim_end();
-            if previous.contains('\n') || previous.ends_with([';', '&']) {
-                commands.push('\n');
-            } else {
-                commands.push_str(";\n");
+    fn combine(lines: impl Iterator<Item = String>) -> String {
+        let lines = lines.collect::<Vec<_>>();
+        let mut commands = String::new();
+        for (index, line) in lines.iter().enumerate() {
+            if index > 0 {
+                let previous = lines[index - 1].trim_end();
+                if previous.contains('\n') || previous.ends_with([';', '&']) {
+                    commands.push('\n');
+                } else {
+                    commands.push_str(";\n");
+                }
             }
+            commands.push_str(line);
         }
-        commands.push_str(line);
+        commands
     }
-    Ok(commands)
+    let execution = combine(lines.iter().map(|(execution, _)| execution.clone()));
+    let display = combine(lines.into_iter().map(|(_, display)| display));
+    Ok(StartupCommands { execution, display })
 }
 
 #[cfg(test)]

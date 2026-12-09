@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "build": 48,
+  "checkedAt": "2026-12-10T04:15:28+08:00",
+  "pid": 51301,
+  "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "settingsRevision": 243,
+  "accentColor": "#000000",
+  "mode": "auto",
+  "wallpaperEnabled": false,
+  "finderService": {
+    "pluginId": "official.finder-services",
+    "enabled": true,
+    "injected": true,
+    "installedPath": "/Users/macos/Library/Services/Aether Finder Services.service"
+  },
+  "codePluginCount": 8,
+  "startupMarkers": [
+    "process started",
+    "release binary loaded",
+    "profile opened",
+    "Downloads requested"
+  ],
+  "profileIntegrity": "sqlite PRAGMA integrity_check: ok",
+  "preserved": [
+    "settings revision and theme selection",
+    "Finder service plugin state",
+    "code plugin registry",
+    "profile database and workbench data"
+  ],
+  "knownLimit": "Window AX inspection was unavailable because the display was locked during this check; the process and profile readback were verified independently."
+}

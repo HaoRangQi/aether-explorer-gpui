@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "startedAt": "2026-12-10T03:59:52+08:00",
+  "finishedAt": "2026-12-10T03:59:59+08:00",
+  "beforeBytes": {
+    "target": 22160259072,
+    "dist": 601843420
+  },
+  "afterBytes": {
+    "target": 4262437043,
+    "dist": 195737239
+  },
+  "removed": {
+    "staleTargetDebugBytes": 17897822029,
+    "supersededArchives": 8,
+    "supersededArchiveBytes": 406329181,
+    "retained": [
+      "target/release",
+      "target/plugin-guests",
+      "dist/Aether Explorer GPUI.app",
+      "dist/Aether Explorer GPUI-plugins-build48.zip"
+    ]
+  },
+  "method": "Removed only the completed debug/test tree and build 40-47 archives after release and test gates passed; user profile and Finder service were untouched."
+}

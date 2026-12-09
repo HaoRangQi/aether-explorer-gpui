@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "build": 48,
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "archive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build48.zip",
+  "archiveBytes": 51056052,
+  "archiveEntries": 423,
+  "archiveFiles": 341,
+  "bundleVersion": "0.1.0",
+  "bundleBuild": "48",
+  "architecture": "arm64",
+  "signature": "ad-hoc deep strict passed",
+  "archiveCheck": "unzip -tq passed",
+  "warning": "NSFilenamesPboardType is deprecated in the Finder service helper; it does not affect this package verification."
+}

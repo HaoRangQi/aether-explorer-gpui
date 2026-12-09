@@ -8,6 +8,28 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub(super) fn operation_progress(plan: &super::OperationPlan) -> Progress {
+    let bytes_total = match plan.operation() {
+        super::FileOperation::Copy { .. } => plan.items().iter().try_fold(0u64, |total, item| {
+            let identity = item.source_identity.as_ref()?;
+            match identity.kind {
+                FileKind::File => total.checked_add(identity.size_bytes),
+                FileKind::Symlink => Some(total),
+                _ => None,
+            }
+        }),
+        super::FileOperation::CreateFile { contents, .. } => Some(contents.len() as u64),
+        _ => None,
+    };
+    Progress {
+        bytes_total,
+        items_total: Some(plan.items().len()),
+        phase: "Preparing".into(),
+        ..Default::default()
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn copy_object<A: AtomicFs>(
     source: &mut Source,
     parent: &A::Dir,
@@ -16,6 +38,7 @@ pub(super) fn copy_object<A: AtomicFs>(
     atomic: &A,
     context: &OperationContext,
     outputs: &mut Vec<OutputIdentity>,
+    progress: &mut Progress,
 ) -> Result<()> {
     context.cancel.check()?;
     if let Some(link) = &source.link {
@@ -56,6 +79,7 @@ pub(super) fn copy_object<A: AtomicFs>(
                     atomic,
                     context,
                     outputs,
+                    progress,
                 )?;
             }
             atomic.copy_directory_metadata(source.file.as_ref().expect("directory fd"), &child)?;
@@ -72,7 +96,7 @@ pub(super) fn copy_object<A: AtomicFs>(
     let input = source.file.as_mut().expect("source file");
     let result = atomic
         .copy_file_metadata(input, &target)
-        .and_then(|_| write_owned(&mut target, input, destination, context, outputs));
+        .and_then(|_| write_owned(&mut target, input, destination, context, outputs, progress));
     if outputs
         .last()
         .is_none_or(|output| output.path != destination)
@@ -99,10 +123,12 @@ pub(super) fn write_owned(
     path: &Path,
     context: &OperationContext,
     outputs: &mut Vec<OutputIdentity>,
+    progress: &mut Progress,
 ) -> Result<()> {
     let mut buffer = vec![0; 1024 * 1024];
-    let mut completed = 0;
     let mut last = Instant::now();
+    progress.phase = "Copying".into();
+    context.report(progress.clone());
     let result = (|| -> Result<()> {
         loop {
             context.cancel.check()?;
@@ -115,17 +141,15 @@ pub(super) fn write_owned(
             context.cancel.check()?;
             file.write_all(&buffer[..read])
                 .map_err(|e| AppError::from_io(&e, path))?;
-            completed += read as u64;
+            progress.bytes_completed = progress.bytes_completed.saturating_add(read as u64);
             if last.elapsed() >= Duration::from_millis(50) {
-                context.report(Progress {
-                    bytes_completed: completed,
-                    phase: "Copying".into(),
-                    ..Default::default()
-                });
+                context.report(progress.clone());
                 last = Instant::now();
             }
         }
         context.cancel.check()?;
+        progress.phase = "Syncing".into();
+        context.report(progress.clone());
         file.sync_all().map_err(|e| AppError::from_io(&e, path))?;
         Ok(())
     })();
@@ -159,6 +183,7 @@ mod tests {
             Path::new("owned-output"),
             &context,
             &mut outputs,
+            &mut Progress::default(),
         )
         .unwrap_err();
         assert_eq!(error.kind, AppErrorKind::Cancelled);

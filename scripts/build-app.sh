@@ -45,7 +45,7 @@ for name in ['native-glass.json', 'wallpaper-refraction.json']:
 (output / 'Menus').mkdir()
 shutil.copy2('plugins/menus/system-context-menu.json', output / 'Menus/system-context-menu.json')
 (output / 'Languages').mkdir()
-for language in ('fr', 'ru'):
+for language in ('fr', 'ru', 'ja', 'ko'):
     shutil.copy2(f'plugins/languages/{language}.json', output / f'Languages/{language}.json')
 (output / 'Icons').mkdir()
 shutil.copy2('plugins/icons/soft-color.json', output / 'Icons/soft-color.json')

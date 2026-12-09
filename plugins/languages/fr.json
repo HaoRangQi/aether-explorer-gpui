@@ -1169,7 +1169,10 @@
         "此语言已有插件。请使用其他语言代码；更新已有插件请使用插件安装入口。": "Une extension fournit déjà cette langue. Utilisez un autre code de langue ou mettez l’extension à jour depuis son installation.",
         "法语": "Français",
         "俄语": "Russe",
-        "侧栏布局": "Disposition de la barre latérale"
+        "侧栏布局": "Disposition de la barre latérale",
+        "滚轮缩放": "Zoom à la molette",
+        "按住修饰键并滚轮缩放": "Maintenez une touche de modification et faites défiler pour zoomer",
+        "按住 Command / Ctrl 并滚动调整文件视图大小；关闭后滚轮只负责滚动。": "Maintenez Commande / Ctrl et faites défiler pour redimensionner la vue des fichiers ; désactivé, la molette ne fait que défiler."
       }
     }
   }

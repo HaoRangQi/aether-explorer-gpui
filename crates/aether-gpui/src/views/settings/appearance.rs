@@ -395,6 +395,12 @@ impl Explorer {
         let mut layout = self
             .appearance_section("grid_view", "文件视图与布局", "File views & layout")
             .child(self.render_file_zoom_settings(window, cx))
+            .child(self.setting_switch(
+                "wheelZoomEnabled",
+                "按住修饰键并滚轮缩放",
+                "按住 Command / Ctrl 并滚动调整文件视图大小；关闭后滚轮只负责滚动。",
+                cx,
+            ))
             .child(self.section_title("列表密度", "List density"))
             .child(
                 Self::settings_control()

@@ -41,6 +41,22 @@ fn startup_preserves_schema_order_and_blocks_pending_review() {
 }
 
 #[test]
+fn windows_startup_display_matches_its_powershell_execution() {
+    let root = tempfile::tempdir().unwrap();
+    let mut settings = Settings::default();
+    settings
+        .set(
+            "terminalScripts",
+            json!([{"script":"Write-Output ready", "enabled":true}]),
+        )
+        .unwrap();
+
+    let commands = commands::startup_commands_with_display(&settings, root.path()).unwrap();
+    assert_eq!(commands.display, commands.execution);
+    assert_eq!(commands.execution, "Write-Output ready");
+}
+
+#[test]
 fn blank_script_rows_never_execute_a_stale_file_path() {
     let root = tempfile::tempdir().unwrap();
     let mut settings = Settings::default();

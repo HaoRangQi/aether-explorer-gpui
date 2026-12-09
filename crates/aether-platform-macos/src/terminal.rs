@@ -9,7 +9,9 @@ mod otty;
 mod startup;
 pub use extension::*;
 pub use otty::is_otty_application;
-pub use startup::{script_file_command, startup_commands};
+pub use startup::{
+    StartupCommands, script_file_command, startup_commands, startup_commands_with_display,
+};
 
 #[derive(Clone, Debug, Default)]
 pub enum Terminal {

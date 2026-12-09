@@ -20,6 +20,17 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let category = self.plugin_editor.category;
+        let filter = self.form["plugin-filter"]
+            .read(cx)
+            .value()
+            .trim()
+            .to_lowercase();
+        let matches = |id: &str, name: &str, description: &str| {
+            filter.is_empty()
+                || [id, name, description]
+                    .iter()
+                    .any(|value| value.to_lowercase().contains(&filter))
+        };
         let scroll = window
             .use_keyed_state(
                 format!("plugin-package-list:{}", category.id()),
@@ -31,7 +42,9 @@ impl Explorer {
         let mut rows = registry
             .packages
             .iter()
-            .filter(|p| category.contains(registry, &p.id))
+            .filter(|p| {
+                category.contains(registry, &p.id) && matches(&p.id, &p.name, &p.description)
+            })
             .map(|p| {
                 self.installed_plugin_row(
                     p,
@@ -45,7 +58,9 @@ impl Explorer {
             rows.extend(
                 bundled_packages()
                     .iter()
-                    .filter(|p| !registry.is_bundled(&p.id))
+                    .filter(|p| {
+                        !registry.is_bundled(&p.id) && matches(&p.id, &p.name, &p.description)
+                    })
                     .map(|p| self.available_plugin_row(p, cx)),
             );
         }

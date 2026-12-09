@@ -4,6 +4,14 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-09 | plan | docs/aegis/plans/2026-12-09-feedback-usability.md | 文件任务、终端与设置体验修正 |
+| 2026-12-09 | spec | docs/aegis/specs/2026-12-09-pinyin-typeahead-brief.md | 中文与中英混合名称键入定位规范（已实施） |
+| 2026-12-10 | guide | docs/release.md | 新电脑构建、签名、公证、更新、备份与回退流程 |
+| 2026-12-09 | plan | docs/aegis/plans/2026-12-09-shift-selection.md | Shift 勾选范围修复计划 |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-shift-selection/10-intent.md | Shift 勾选范围意图 |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-shift-selection/20-checkpoint.md | Shift 勾选范围检查点 |
+| 2026-12-09 | evidence | docs/aegis/work/2026-12-09-shift-selection/90-evidence.md | Shift 勾选范围验收 |
+| 2026-12-09 | reflection | docs/aegis/work/2026-12-09-shift-selection/99-reflection.md | Shift 勾选范围复盘 |
 | 2026-12-06 | spec | docs/aegis/specs/2026-12-06-plugin-archive-overrides-design.md | 压缩插件与显式功能替代（实施依据） |
 | 2026-12-06 | plan | docs/aegis/plans/2026-12-06-plugin-archive-overrides.md | 压缩插件与显式替代实施计划 |
 | 2026-12-06 | adr | docs/aegis/adr/implemented/architecture/2026-12-06-plugin-archive-overrides.md | ZIP 编码与显式替代仲裁（已实施） |
@@ -696,3 +704,4 @@
 | 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/resume-state-hint.json | 2026-12-09-finder-services-plugin resume state hint |
 | 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/gate-input-pack.json | 2026-12-09-finder-services-plugin gate input pack |
 | 2026-12-09 | work | docs/aegis/work/2026-12-09-finder-services-plugin/proof-bundle.md | 2026-12-09-finder-services-plugin proof bundle |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-shift-selection/resume-state-hint.json | 2026-12-09-shift-selection resume state hint |

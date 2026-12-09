@@ -1,9 +1,10 @@
 use super::*;
+use aether_core::Settings;
 use std::{
     cell::Cell,
     fs::File,
     io::{Read, Write},
-    os::fd::FromRawFd,
+    os::{fd::FromRawFd, unix::ffi::OsStrExt},
 };
 
 thread_local! {
@@ -22,6 +23,7 @@ fn action(app: &str, command: &str) -> ExtensionAction {
         action_type: "terminal".into(),
         terminal_app: app.into(),
         terminal_args: command.into(),
+        terminal_display_args: command.into(),
         command: String::new(),
         url_template: String::new(),
         working_directory: "current".into(),
@@ -47,6 +49,74 @@ fn selected_otty_application_accepts_startup_commands() {
             "selected Otty rejected startup commands: {result:?}"
         );
     }
+}
+
+#[test]
+fn selected_otty_displays_path_but_dispatches_interpreter_command() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempfile::tempdir().unwrap();
+    let script = root.path().join("文件 'a.sh");
+    std::fs::write(&script, "#!/bin/zsh -f\nprint -r -- executed:$0\n").unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let mut settings = Settings::default();
+    settings
+        .set(
+            "terminalScripts",
+            serde_json::json!([{
+                "script": super::super::script_file_command(&script, None),
+                "scriptPath": Settings::local_path_value(&script).unwrap(),
+                "enabled": true
+            }]),
+        )
+        .unwrap();
+    let startup = super::super::startup_commands_with_display(&settings, root.path()).unwrap();
+    assert_eq!(
+        startup.display,
+        super::super::script_file_command(&script, Some(root.path()))
+    );
+    assert!(startup.execution.starts_with("/bin/zsh -f "));
+
+    let app = root.path().join("Selected Otty.app");
+    std::fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
+    std::fs::write(
+        app.join("Contents/Info.plist"),
+        r#"<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>io.appmakes.otty</string><key>CFBundleExecutable</key><string>Otty</string></dict></plist>"#,
+    )
+    .unwrap();
+    let arguments = root.path().join("arguments");
+    let cli = app.join("Contents/MacOS/otty-cli");
+    std::fs::write(
+        &cli,
+        format!(
+            "#!/bin/sh\nprintf '%s\\0' \"$@\" > {}\n",
+            super::super::extension::shell_bytes(arguments.as_os_str().as_bytes())
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&cli, std::fs::Permissions::from_mode(0o700)).unwrap();
+
+    let mut action = action(app.to_str().unwrap(), &startup.execution);
+    action.terminal_display_args = startup.display.clone();
+    let plan = prepare_extension(&action, None, root.path()).unwrap();
+    assert!(
+        plan.preview()
+            .contains(&format!("Otty: {}", startup.display))
+    );
+    assert!(!plan.preview().contains(&startup.execution));
+    execute_confirmed(plan.confirm()).unwrap();
+
+    let argument_bytes = std::fs::read(arguments).unwrap();
+    let args = argument_bytes
+        .split(|byte| *byte == 0)
+        .filter(|value| !value.is_empty())
+        .map(|value| std::str::from_utf8(value).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(args.last(), Some(&startup.execution.as_str()));
+    assert_eq!(
+        std::fs::metadata(&script).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
 }
 
 struct Pty {
@@ -139,6 +209,89 @@ impl Drop for Pty {
             let _ = self.child.wait();
         }
     }
+}
+
+#[test]
+fn interactive_terminal_shows_and_remembers_path_but_executes_interpreter() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("home");
+    std::fs::create_dir(&home).unwrap();
+    std::fs::write(home.join(".zshrc"), "PROMPT='aether-ready> '\n").unwrap();
+    let script = root.path().join("文件 'a.sh");
+    std::fs::write(&script, "#!/bin/zsh -f\nprint -r -- executed:$0\n").unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let mut settings = Settings::default();
+    settings
+        .set(
+            "terminalScripts",
+            serde_json::json!([{
+                "script": super::super::script_file_command(&script, None),
+                "scriptPath": Settings::local_path_value(&script).unwrap(),
+                "enabled": true
+            }]),
+        )
+        .unwrap();
+    let startup = super::super::startup_commands_with_display(&settings, root.path()).unwrap();
+    assert_eq!(
+        startup.display,
+        super::super::script_file_command(&script, Some(root.path()))
+    );
+    assert!(startup.execution.starts_with("/bin/zsh -f "));
+
+    let mut configured = action("Terminal", &startup.execution);
+    configured.terminal_display_args = startup.display.clone();
+    CAPTURE.with(|value| value.set(true));
+    let result = execute_confirmed(
+        prepare_extension(&configured, None, root.path())
+            .unwrap()
+            .confirm(),
+    );
+    CAPTURE.with(|value| value.set(false));
+    let handle = result.unwrap();
+    let command_file = handle
+        .directory
+        .as_ref()
+        .unwrap()
+        .path()
+        .join("startup.zsh");
+    let startup_source = std::fs::read_to_string(&command_file).unwrap();
+    assert!(startup_source.contains(&format!(
+        "builtin print -r -- {}",
+        super::super::extension::shell_bytes(startup.display.as_bytes())
+    )));
+    assert!(startup_source.contains(&format!(
+        "eval -- {}",
+        super::super::extension::shell_bytes(startup.execution.as_bytes())
+    )));
+
+    let mut session = Pty::launch(
+        &handle
+            .directory
+            .as_ref()
+            .unwrap()
+            .path()
+            .join("action.command"),
+        &home,
+    );
+    session.wait_for(|output| {
+        output.contains(&startup.display)
+            && output.contains(&format!(
+                "executed:./{}",
+                script.file_name().unwrap().to_string_lossy()
+            ))
+            && output.matches("aether-ready> ").count() >= 2
+    });
+    assert!(
+        !session.output.contains(&startup.execution),
+        "the interpreter invocation was shown instead of the selected path"
+    );
+    assert_eq!(
+        std::fs::metadata(&script).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    session.master.write_all(b"exit\n").unwrap();
 }
 
 #[test]

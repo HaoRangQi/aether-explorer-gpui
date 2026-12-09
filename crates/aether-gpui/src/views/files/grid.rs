@@ -233,7 +233,7 @@ impl Explorer {
         let height = self.grid_geometry_for(pane_index).1;
         let zoom = self.file_zoom_factor_for(pane_index);
         let compact = height < 136.;
-        let icon_size = ((if compact { 26. } else { 40. }) * zoom).max(18.);
+        let icon_size = ((if compact { 36. } else { 64. }) * zoom).max(24.);
         let media = crate::views::appearance::media_thumbnail_supported(&entry);
         let pane_id = self.tab().panes[pane_index].id;
         let item_id = format!("{pane_id}-{}", entry.key.0.stable_key());
@@ -338,13 +338,12 @@ impl Explorer {
                 .child(
                     div()
                         .relative()
-                        .size(px(((if compact { 34. } else { 52. }) * zoom).max(24.)))
+                        .w_full()
+                        .h(px(((if compact { 42. } else { 76. }) * zoom).max(30.)))
                         .flex_shrink_0()
-                        .rounded_full()
-                        .bg(color(ColorRole::SURFACE_CONTAINER_HIGH))
                         .flex()
-                        .items_center()
-                        .justify_center()
+                        .items_start()
+                        .justify_start()
                         .child(self.thumbnail_element(&entry, icon_size, cx))
                         .children(tags.map(|marks| {
                             div()

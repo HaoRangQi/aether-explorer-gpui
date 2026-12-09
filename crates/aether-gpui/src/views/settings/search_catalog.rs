@@ -84,6 +84,7 @@ const GROUPS: &[Group] = &[
         ("listZoom", "列表缩放", "List zoom", "大小 比例"),
         ("gridZoom", "网格缩放", "Grid zoom", "大小 比例"),
         ("columnZoom", "分栏缩放", "Column zoom", "Miller 大小 比例"),
+        ("wheelZoomEnabled", "滚轮缩放", "Wheel zoom", "按住 Command Ctrl 修饰键 滚轮缩放 wheel zoom"),
     ]},
     Group { section: 0, zh: "文件布局", en: "File layout", target: None, reveal: Reveal::None, gate: Gate::IndependentMedia, fields: &[
         ("mediaGridWidth", "媒体卡片宽度", "Media card width", "图片 视频 大小"),

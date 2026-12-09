@@ -1,9 +1,13 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-09",
+  "asOf": "2026-12-10",
   "currentBuild": 8,
-  "developmentBuild": 46,
+  "developmentBuild": 48,
   "currentReports": [
+    "plugin-platform/build48-checks.json",
+    "plugin-platform/build48-macos-package.json",
+    "plugin-platform/build48-user-startup.json",
+    "plugin-platform/build48-dist-cleanup.json",
     "plugin-platform/build46-checks.json",
     "plugin-platform/build46-macos-package.json",
     "plugin-platform/build46-user-startup.json",
@@ -286,6 +290,10 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "plugin-platform/build48-checks.json",
+    "plugin-platform/build48-macos-package.json",
+    "plugin-platform/build48-user-startup.json",
+    "plugin-platform/build48-dist-cleanup.json",
     "plugin-platform/build46-checks.json",
     "plugin-platform/build46-macos-package.json",
     "plugin-platform/build46-user-startup.json",

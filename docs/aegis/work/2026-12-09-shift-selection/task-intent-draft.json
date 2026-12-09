@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "修复文件勾选框的 Shift 连选并交付最新应用",
+  "goal": "List/Grid/Miller 的勾选框复用已有范围选择行为",
+  "successEvidence": ["真实鼠标 RED/GREEN、相邻回归、测试/lint、签名包与原 profile 重启"],
+  "stopCondition": "实际主路径与交付通过；外部阻塞或范围超出时记录准确未完成项",
+  "scope": "共享 file_checkbox 修饰键分派、真实场景和 macOS 交付",
+  "changeKinds": ["bug-fix"],
+  "riskHints": ["已有普通勾选和目录手势必须保持"],
+  "nonGoals": ["Windows 验收", "更改选择算法", "更改持久设置"]
+}

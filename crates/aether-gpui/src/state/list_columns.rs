@@ -12,10 +12,11 @@ pub enum Column {
     Extension,
     Directory,
     Tags,
+    LastOpened,
 }
 
 impl Column {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Name,
         Self::Modified,
         Self::Size,
@@ -24,6 +25,7 @@ impl Column {
         Self::Extension,
         Self::Directory,
         Self::Tags,
+        Self::LastOpened,
     ];
     pub const DEFAULT_VISIBLE: [Self; 4] = [Self::Name, Self::Modified, Self::Size, Self::Kind];
 
@@ -37,6 +39,7 @@ impl Column {
             Self::Extension => "extension",
             Self::Directory => "directory",
             Self::Tags => "tags",
+            Self::LastOpened => "lastOpened",
         }
     }
 
@@ -54,6 +57,7 @@ impl Column {
             Self::Extension => ("扩展名", "Extension"),
             Self::Directory => ("所在目录", "Location"),
             Self::Tags => ("标签", "Tags"),
+            Self::LastOpened => ("上次打开", "Last opened"),
         }
     }
 
@@ -64,6 +68,7 @@ impl Column {
             Self::Kind => 120.,
             Self::Directory => 320.,
             Self::Tags => 180.,
+            Self::LastOpened => 220.,
         }
     }
 
@@ -81,6 +86,7 @@ impl Column {
             Self::Extension => Some(Sort::Extension),
             Self::Directory => Some(Sort::Directory),
             Self::Tags => Some(Sort::Tags),
+            Self::LastOpened => Some(Sort::LastOpened),
         }
     }
 
@@ -143,6 +149,7 @@ mod tests {
         );
         assert_eq!(Column::Created.sort(), Some(Sort::Created));
         assert_eq!(Column::Directory.sort(), Some(Sort::Directory));
+        assert_eq!(Column::LastOpened.sort(), Some(Sort::LastOpened));
         assert!(
             Column::ALL
                 .into_iter()

@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "backup": "/Users/macos/Backups/Aether Explorer GPUI/build48-20261210-0416",
+  "build": 48,
+  "commit": "pending-final-commit",
+  "contents": [
+    "Aether Explorer GPUI.app",
+    "Aether Explorer GPUI-plugins-build48.zip",
+    "Aether Explorer GPUI-build40-rollback.app",
+    "aether-explorer-gpui-plugins.bundle",
+    "profile-snapshot/",
+    "manifest.json",
+    "SHA256SUMS"
+  ],
+  "checks": [
+    "unzip -tq build48 ZIP passed",
+    "codesign --verify --deep --strict build48 app passed",
+    "codesign --verify --deep --strict copied build48 app passed",
+    "SHA256SUMS: 516 files OK",
+    "profile SQLite snapshot PRAGMA integrity_check: ok"
+  ],
+  "size": "470 MiB",
+  "note": "The backup is an ad-hoc preview recovery set; Developer ID, notarization and Gatekeeper claims remain outside this evidence."
+}

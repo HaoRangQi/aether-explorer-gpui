@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-shift-selection",
+  "taskIntentRef": "docs/aegis/work/2026-12-09-shift-selection/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md"
+  ],
+  "scopeStatus": "单一回调传递修饰键，范围保持",
+  "compatStatus": "普通勾选、表头和三视图已回归通过",
+  "retirementStatus": "Shift 单项切换有效路径退役，无 fallback",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

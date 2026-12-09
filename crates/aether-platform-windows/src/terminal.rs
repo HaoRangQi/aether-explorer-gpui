@@ -1,7 +1,8 @@
 mod commands;
 use aether_core::{AppError, AppErrorKind, Result};
+pub use commands::StartupCommands;
 use commands::compile_command;
-pub use commands::{script_file_command, startup_commands};
+pub use commands::{script_file_command, startup_commands, startup_commands_with_display};
 use serde::{Deserialize, Serialize};
 use std::{
     os::windows::process::CommandExt,
@@ -78,6 +79,8 @@ pub struct ExtensionAction {
     pub terminal_app: String,
     #[serde(default)]
     pub terminal_args: String,
+    #[serde(skip)]
+    pub terminal_display_args: String,
     #[serde(default)]
     pub command: String,
     #[serde(default)]
@@ -95,6 +98,7 @@ pub struct ExecutionPlan {
     directory: PathBuf,
     selection: PathBuf,
     command: String,
+    display: String,
     current: PathBuf,
 }
 pub struct ConfirmedExecution(ExecutionPlan);
@@ -107,7 +111,7 @@ impl ExecutionPlan {
             "{}\n{directory}: {}\n{}\n{selection}: {}",
             self.action.label,
             self.directory.display(),
-            self.command,
+            self.display,
             self.selection.display()
         )
     }
@@ -153,6 +157,12 @@ pub fn prepare_extension(
     } else {
         action.command.clone()
     };
+    let display =
+        if action.action_type == "terminal" && !action.terminal_display_args.trim().is_empty() {
+            compile_command(&action.terminal_display_args)?
+        } else {
+            command.clone()
+        };
     if action.action_type == "url" {
         for (key, value) in [
             ("{path}", selection.as_os_str()),
@@ -189,6 +199,7 @@ pub fn prepare_extension(
         directory: directory.into(),
         selection: selection.into(),
         command,
+        display,
         current: current.into(),
     })
 }

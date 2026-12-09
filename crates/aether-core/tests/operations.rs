@@ -217,11 +217,31 @@ fn cross_device_move_copies_and_retains_source() {
     )
     .unwrap()
     .confirm();
-    let result = execute_operation(&plan, &atomic, &TestTrash::new(), &Default::default());
+    let progress = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let observed = progress.clone();
+    let context = OperationContext {
+        progress: Some(std::sync::Arc::new(move |event| {
+            observed.lock().unwrap().push(event);
+        })),
+        ..Default::default()
+    };
+    let result = execute_operation(&plan, &atomic, &TestTrash::new(), &context);
     assert_eq!(result.effects[0].outcome, ItemOutcome::CopiedCrossDevice);
     assert!(result.effects[0].source_retained);
     assert_eq!(std::fs::read(&source).unwrap(), b"original");
     assert_eq!(std::fs::read(out.join("source")).unwrap(), b"original");
+    let progress = progress.lock().unwrap();
+    assert!(
+        progress
+            .iter()
+            .any(|event| event.phase == "Copying" && event.bytes_completed == 0)
+    );
+    assert!(
+        progress
+            .iter()
+            .any(|event| event.phase == "Syncing" && event.bytes_completed == 8)
+    );
+    assert_eq!(progress.last().unwrap().bytes_completed, 8);
 }
 #[test]
 fn cross_device_replace_retains_source_and_replaces_confirmed_target() {

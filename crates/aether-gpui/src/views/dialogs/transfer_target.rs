@@ -115,6 +115,15 @@ impl Explorer {
                         "Filters recent, favorite and open folders; supports ~/ paths",
                     )),
             ));
+        body = body.child(
+            div()
+                .text_size(px(12.))
+                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                .child(self.t(
+                    "这是可选的目标目录筛选／路径入口；已选目标后可以留空，不是必须填写的文件名。",
+                    "This is an optional destination filter or path entry. Leave it empty after choosing a destination; it is not a required file name.",
+                )),
+        );
         let candidates = div()
             .id("transfer-candidates")
             .max_h(px(156.))

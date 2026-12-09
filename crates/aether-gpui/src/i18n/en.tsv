@@ -63,6 +63,9 @@ MD 菜单（默认）	MD menu (default)
 列表缩放	List zoom
 网格缩放	Grid zoom
 分栏缩放	Column zoom
+滚轮缩放	Wheel zoom
+按住修饰键并滚轮缩放	Hold a modifier and scroll to zoom
+按住 Command / Ctrl 并滚动调整文件视图大小；关闭后滚轮只负责滚动。	Hold Command / Ctrl and scroll to resize file views. When off, the wheel only scrolls.
 媒体卡片宽度	Media card width
 媒体卡片高度	Media card height
 侧栏内容与顺序	Sidebar content and order

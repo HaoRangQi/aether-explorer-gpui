@@ -42,6 +42,7 @@ pub const WORKBENCH_SETTING_KEYS: &[&str] = &[
     "mediaGridWidth",
     "mediaGridHeight",
     "mediaGridLinked",
+    "wheelZoomEnabled",
     "columnWidth",
     "columnHeight",
     "alternatingFileRows",

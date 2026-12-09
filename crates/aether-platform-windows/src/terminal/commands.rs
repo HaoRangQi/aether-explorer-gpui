@@ -2,6 +2,12 @@
 use aether_core::{AppError, AppErrorKind, Result, Settings};
 use std::path::Path;
 
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct StartupCommands {
+    pub execution: String,
+    pub display: String,
+}
+
 pub fn script_file_command(path: &Path, _directory: Option<&Path>) -> String {
     #[cfg(windows)]
     {
@@ -63,6 +69,17 @@ pub fn startup_commands(settings: &Settings, directory: &Path) -> Result<String>
         prepared.push_str(command);
     }
     Ok(prepared)
+}
+
+pub fn startup_commands_with_display(
+    settings: &Settings,
+    directory: &Path,
+) -> Result<StartupCommands> {
+    let execution = startup_commands(settings, directory)?;
+    Ok(StartupCommands {
+        display: execution.clone(),
+        execution,
+    })
 }
 
 pub(crate) fn compile_command(template: &str) -> Result<String> {

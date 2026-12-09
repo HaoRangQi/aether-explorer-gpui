@@ -9,6 +9,7 @@ use gpui_kit::{
 };
 use gpui_kit_material::prelude::*;
 use std::{cell::RefCell, rc::Rc, time::Duration};
+mod presentation;
 
 #[derive(gpui_kit::IntoElement)]
 struct TaskTrigger(AnyElement, bool);
@@ -56,14 +57,11 @@ impl Explorer {
     }
 
     pub(crate) fn render_task_trigger(&self, overflow: bool, cx: &mut Context<Self>) -> AnyElement {
-        let tasks: Vec<_> = self
-            .services
-            .tasks
-            .snapshot()
-            .into_iter()
+        let tasks = presentation::visible_tasks(self.services.tasks.snapshot());
+        let count = tasks
+            .iter()
             .filter(|task| !task.state.is_terminal())
-            .collect();
-        let count = tasks.len();
+            .count();
         let body = Rc::new(RefCell::new(Some(self.render_task_panel(tasks, cx))));
         let trigger = div()
             .relative()
@@ -124,6 +122,10 @@ impl Explorer {
 
     fn render_task_panel(&self, tasks: Vec<TaskSnapshot>, cx: &mut Context<Self>) -> AnyElement {
         let count = tasks.len();
+        let active = tasks
+            .iter()
+            .filter(|task| !task.state.is_terminal())
+            .count();
         let scroll = self.task_panel_scroll.clone();
         let list = div()
             .id("active-tasks-scroll")
@@ -133,11 +135,20 @@ impl Explorer {
             .flex()
             .flex_col()
             .gap_2()
-            .children(
-                tasks
-                    .into_iter()
-                    .map(|task| self.render_active_task(task, cx)),
-            );
+            .children(tasks.into_iter().enumerate().map(|(index, task)| {
+                div()
+                    .flex_shrink_0()
+                    .when(index == active, |d| {
+                        d.child(
+                            div()
+                                .pb_2()
+                                .text_size(crate::theme::text_size(12.))
+                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                .child(self.t("最近完成", "Recently finished")),
+                        )
+                    })
+                    .child(self.render_task(task, cx))
+            }));
         div()
             .id("active-tasks-panel")
             .w(px(400.))
@@ -207,7 +218,7 @@ impl Explorer {
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child(
                                 self.t("{count} 个进行中", "{count} active")
-                                    .replace("{count}", &count.to_string()),
+                                    .replace("{count}", &active.to_string()),
                             ),
                     )
                     .child(
@@ -220,54 +231,21 @@ impl Explorer {
                                 this.page = Page::History;
                                 this.workspace_focus.focus(window, cx);
                                 this.refresh_history(cx);
-                            })),
+                            }))
+                            .map(|button| crate::ui_test::probe("tasks-history", button)),
                     ),
             )
             .map(|d| crate::ui_test::probe("active-tasks-panel", d))
             .into_any_element()
     }
 
-    fn render_active_task(&self, task: TaskSnapshot, cx: &mut Context<Self>) -> AnyElement {
+    fn render_task(&self, task: TaskSnapshot, cx: &mut Context<Self>) -> AnyElement {
         let id = task.id.clone();
         let stopping = task.state == TaskState::Cancelling;
-        let status = match task.state {
-            TaskState::Queued => self.t("排队中", "Queued"),
-            TaskState::Cancelling => self.t(
-                "正在停止 · 等待读写与清理结束",
-                "Stopping · waiting for I/O and cleanup",
-            ),
-            _ => self.t("进行中", "In progress"),
-        };
-        let fraction = task
-            .progress
-            .bytes_total
-            .filter(|n| *n > 0)
-            .map(|n| task.progress.bytes_completed as f32 / n as f32)
-            .or_else(|| {
-                task.progress
-                    .items_total
-                    .filter(|n| *n > 0)
-                    .map(|n| task.progress.items_completed as f32 / n as f32)
-            })
-            .map(|n| n.clamp(0., 1.));
-        let progress = task
-            .progress
-            .items_total
-            .map(|n| {
-                format!(
-                    "{} / {} {}",
-                    task.progress.items_completed,
-                    n,
-                    self.t("项", "items")
-                )
-            })
-            .unwrap_or_else(|| match task.progress.phase.as_str() {
-                "Copying" => self.t("正在复制", "Copying"),
-                "Compressing" => self.t("正在压缩", "Compressing"),
-                "Extracting" => self.t("正在解压", "Extracting"),
-                "Cleanup" => self.t("正在清理", "Cleaning up"),
-                _ => String::new(),
-            });
+        let terminal = task.state.is_terminal();
+        let status = presentation::task_status(&task, self.language);
+        let fraction = presentation::progress_fraction(&task);
+        let progress = presentation::progress_text(&task, self.language);
         let volumes: Vec<_> = self
             .volumes
             .iter()
@@ -279,18 +257,29 @@ impl Explorer {
         div().id(SharedString::from(format!("active-task:{id}"))).flex_shrink_0().p_3().rounded(px(12.))
             .bg(color(ColorRole::SURFACE_CONTAINER)).flex().flex_col().gap_2()
             .child(div().flex().items_center().gap_2()
-                .child(super::expressive::task_ring(SharedString::from(format!("task-ring:{id}")), task.title.clone(), fraction))
+                .child(if task.state == TaskState::Succeeded {
+                    super::expressive::complete_mark(SharedString::from(format!("task-complete:{id}"))).into_any_element()
+                } else if terminal {
+                    div().size(px(42.)).flex_none().flex().items_center().justify_center()
+                        .child(icon(if task.state == TaskState::Cancelled { "cancel" } else { "error_outline" })
+                            .size(px(28.)).color(color(if task.state == TaskState::Cancelled { ColorRole::ON_SURFACE_VARIANT } else { ColorRole::ERROR })))
+                        .into_any_element()
+                } else {
+                    super::expressive::task_ring(SharedString::from(format!("task-ring:{id}")), task.title.clone(), fraction).into_any_element()
+                })
                 .child(div().flex_1().min_w_0().child(div().when(!task.title.contains('\n'), |view| view.truncate()).child(task.title))
-                    .child(div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(status)))
-                .child(MaterialButton::new(SharedString::from(format!("stop-task:{id}"))).variant(ButtonVariant::Text)
+                    .child(crate::ui_test::probe(SharedString::from(format!("task-status:{id}")),
+                        div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(status))))
+                .when(!terminal, |row| row.child(MaterialButton::new(SharedString::from(format!("stop-task:{id}"))).variant(ButtonVariant::Text)
                     .button_size(ButtonSize::Small).disabled(stopping)
                     .child(self.t("停止", "Stop"))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if let Err(error) = this.services.cancel_task(&id) { this.error = Some(crate::i18n::display_error(error)); }
                         cx.notify();
                     }))
-                    .map(|button| crate::ui_test::probe(SharedString::from(format!("stop-task:{}", task.id)), button))))
-            .when(!progress.is_empty(), |d| d.child(div().text_size(crate::theme::text_size(12.)).child(progress)))
+                    .map(|button| crate::ui_test::probe(SharedString::from(format!("stop-task:{}", task.id)), button)))))
+            .when(!progress.is_empty(), |d| d.child(crate::ui_test::probe(SharedString::from(format!("task-progress:{}", task.id)),
+                div().text_size(crate::theme::text_size(12.)).child(progress))))
             .when_some(task.paths.first(), |d, path| d.child(div().truncate().text_size(crate::theme::text_size(12.))
                 .text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(path.display().to_string())))
             .when(stopping && !volumes.is_empty(), |d| d.children(volumes.into_iter().map(|volume| {
@@ -306,6 +295,7 @@ impl Explorer {
             .when(stopping && task.cancel_requested_at.is_some_and(|at| at.elapsed() >= Duration::from_secs(5)), |d| d.child(
                 div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t("磁盘尚未响应。任务会保留到实际停止，请勿直接拔盘。", "The disk has not responded. The task stays here until it stops. Do not unplug it yet."))))
+            .map(|d| crate::ui_test::probe(SharedString::from(format!("task-row:{}", task.id)), d))
             .into_any_element()
     }
 }

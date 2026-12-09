@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "build": 48,
+  "commands": {
+    "workspaceTests": "cargo test --workspace --locked --offline",
+    "gpuiLibTests": "cargo test -p aether-gpui --lib --locked --offline",
+    "clippy": "cargo clippy -p aether-gpui --all-targets --features visual-test,ui-profiler --locked --offline -- -D warnings",
+    "fmt": "cargo fmt --all -- --check",
+    "diffCheck": "git diff --cached --check && git diff --check",
+    "docs": "python3 scripts/check-docs.py"
+  },
+  "results": {
+    "workspaceTests": "exit 0",
+    "gpuiLibTests": "284 passed, 0 failed",
+    "clippy": "exit 0",
+    "fmt": "exit 0",
+    "diffCheck": "exit 0",
+    "docs": "exit 0"
+  },
+  "featureEvidence": [
+    "shift-selection: 7 markers passed in build 47 isolated Window scenario",
+    "transfer-tracking: 2 markers passed in build 47 isolated Window scenario",
+    "settings-maintenance: 5 markers passed",
+    "list-columns: 10 markers passed",
+    "pinyin typeahead: 3 unit tests passed",
+    "Japanese and Korean language packs: 1164/1164 baseline coverage each"
+  ],
+  "knownLimits": [
+    "Windows native GUI was not run; Windows source contracts and tests were run.",
+    "The package is ad-hoc signed; Developer ID, notarization, Gatekeeper and TCC/FDA continuity require a stable production identity.",
+    "External AX/system composition and real NAS/device validation remain environment-dependent."
+  ]
+}

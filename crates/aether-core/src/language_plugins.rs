@@ -14,6 +14,8 @@ pub fn bundled_packages() -> &'static [LanguagePackage] {
         [
             include_bytes!("../../../plugins/languages/fr.json").as_slice(),
             include_bytes!("../../../plugins/languages/ru.json").as_slice(),
+            include_bytes!("../../../plugins/languages/ja.json").as_slice(),
+            include_bytes!("../../../plugins/languages/ko.json").as_slice(),
         ]
         .into_iter()
         .map(|bytes| LanguagePackage::parse(bytes).expect("validated bundled language package"))

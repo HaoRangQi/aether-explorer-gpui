@@ -50,6 +50,7 @@ fn action(command: &str) -> ExtensionAction {
         action_type: "shell".into(),
         terminal_app: String::new(),
         terminal_args: String::new(),
+        terminal_display_args: String::new(),
         command: command.into(),
         url_template: String::new(),
         working_directory: "current".into(),

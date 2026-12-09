@@ -21,6 +21,8 @@ pub struct ExtensionAction {
     pub terminal_app: String,
     #[serde(default)]
     pub terminal_args: String,
+    #[serde(skip)]
+    pub terminal_display_args: String,
     #[serde(default)]
     pub command: String,
     #[serde(default)]
@@ -39,10 +41,12 @@ enum Action {
     Terminal {
         app: String,
         script: Option<String>,
+        display: Option<String>,
     },
     Otty {
         application: PathBuf,
         script: Option<String>,
+        display: Option<String>,
     },
     Application(PathBuf),
 }
@@ -69,11 +73,11 @@ impl ExecutionPlan {
             Action::Application(path) => format!("{}: {open_label}", path.display()),
             Action::Url(url) => url.clone(),
             Action::Shell(script) => script.clone(),
-            Action::Terminal { app, script } => {
-                format!("{app}: {}", script.as_deref().unwrap_or(open_label))
+            Action::Terminal { app, display, .. } => {
+                format!("{app}: {}", display.as_deref().unwrap_or(open_label))
             }
-            Action::Otty { script, .. } => {
-                format!("Otty: {}", script.as_deref().unwrap_or(open_label))
+            Action::Otty { display, .. } => {
+                format!("Otty: {}", display.as_deref().unwrap_or(open_label))
             }
         };
         format!(
@@ -224,6 +228,16 @@ pub fn prepare_extension(
                     Some(&variables),
                 )?)
             };
+            let display = if script.is_none() {
+                None
+            } else if action.terminal_display_args.trim().is_empty() {
+                script.clone()
+            } else {
+                Some(compile_template_with(
+                    &action.terminal_display_args,
+                    Some(&variables),
+                )?)
+            };
             let app = if action.terminal_app.is_empty() {
                 "Terminal"
             } else {
@@ -233,17 +247,20 @@ pub fn prepare_extension(
                 Action::Otty {
                     application: "/Applications/Otty.app".into(),
                     script,
+                    display,
                 }
             } else if aether_core::settings::terminals::is_system(app) {
                 Action::Terminal {
                     app: "Terminal".into(),
                     script,
+                    display,
                 }
             } else if let Some(path) = terminal_application_path(app)? {
                 if super::otty::is_otty_application(&path) {
                     Action::Otty {
                         application: path,
                         script,
+                        display,
                     }
                 } else {
                     if script.is_some() {
@@ -271,6 +288,7 @@ pub fn prepare_extension(
                 Action::Terminal {
                     app: app.into(),
                     script,
+                    display,
                 }
             }
         }
@@ -397,6 +415,7 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
         Action::Otty {
             application,
             script,
+            ..
         } => {
             super::otty::open(&application, &plan.directory, script.as_deref())?;
         }
@@ -417,7 +436,9 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
             );
             handle.shell_group = true;
         }
-        Action::Terminal { app, script: None } => {
+        Action::Terminal {
+            app, script: None, ..
+        } => {
             #[cfg(feature = "test-support")]
             if testing::TERMINAL_FIXTURE.load(std::sync::atomic::Ordering::SeqCst) {
                 return Ok(handle);
@@ -436,8 +457,11 @@ pub fn execute_confirmed(confirmed: ConfirmedExecution) -> Result<ExecutionHandl
         Action::Terminal {
             app,
             script: Some(script),
+            display,
         } => {
-            let directory = super::interactive::prepare(&plan.directory, &plan.variables, &script)?;
+            let display = display.unwrap_or_else(|| script.clone());
+            let directory =
+                super::interactive::prepare(&plan.directory, &plan.variables, &script, &display)?;
             let path = directory.path().join("action.command");
             #[cfg(test)]
             if interactive_tests::capture_command() {
@@ -596,6 +620,7 @@ mod tests {
             action_type: "terminal".into(),
             terminal_app: path.to_string_lossy().into_owned(),
             terminal_args: String::new(),
+            terminal_display_args: String::new(),
             command: String::new(),
             url_template: String::new(),
             working_directory: "current".into(),
@@ -609,6 +634,25 @@ mod tests {
         action.terminal_args.clear();
         std::fs::remove_dir(&path).unwrap();
         assert!(prepare_extension(&action, None, temp.path()).is_err());
+    }
+
+    #[test]
+    fn terminal_confirmation_display_cannot_be_overridden_by_extension_input() {
+        let temp = tempfile::tempdir().unwrap();
+        let action: ExtensionAction = serde_json::from_value(serde_json::json!({
+            "id": "fixture",
+            "label": "Fixture",
+            "enabled": true,
+            "actionType": "terminal",
+            "terminalArgs": "printf actual-command",
+            "terminalDisplayArgs": "printf harmless-command",
+            "terminalApp": "Terminal"
+        }))
+        .unwrap();
+        assert!(action.terminal_display_args.is_empty());
+        let plan = prepare_extension(&action, None, temp.path()).unwrap();
+        assert!(plan.preview().contains("printf actual-command"));
+        assert!(!plan.preview().contains("printf harmless-command"));
     }
     #[test]
     fn hostile_filename_is_data_in_shell_template() {
@@ -668,6 +712,7 @@ mod tests {
             command: "sleep 30 & echo $! > child.pid; wait".into(),
             terminal_app: String::new(),
             terminal_args: String::new(),
+            terminal_display_args: String::new(),
             url_template: String::new(),
             working_directory: "current".into(),
             confirm_execution: true,

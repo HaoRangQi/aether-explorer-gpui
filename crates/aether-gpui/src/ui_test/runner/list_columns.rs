@@ -585,6 +585,14 @@ async fn setting_click(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> 
     polish::frames(handle, cx, 3).await
 }
 
+async fn setting_double_click(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> Result<()> {
+    category_settings::reveal_setting(handle, 1, id.to_owned(), cx)?;
+    draw(handle, cx)?;
+    let bounds = bounds(handle, id.to_owned())?;
+    pointer(handle, bounds.center(), Modifiers::default(), 2, cx)?;
+    polish::frames(handle, cx, 3).await
+}
+
 async fn column_settings(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -593,7 +601,7 @@ async fn column_settings(
 ) -> Result<()> {
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 1usize), cx)?;
-    setting_click(handle, "list-columns-reset", cx).await?;
+    setting_double_click(handle, "list-columns-reset", cx).await?;
     saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {

@@ -171,18 +171,27 @@ impl Explorer {
                 .justify_center()
                 .cursor_pointer()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .on_change(move |state, _, window, cx| {
+                .on_change(move |state, event, window, cx| {
                     let _ = weak.update(cx, |this, cx| {
                         this.activate_file_pane(pane_index, window, cx);
                         let pane = &mut this.tab_mut().panes[pane_index];
                         if let Some(key) = &key {
-                            if state == CheckboxState::Checked {
-                                pane.selection.selected.insert(key.clone());
+                            if event.modifiers().shift {
+                                pane.selection.click(
+                                    key.clone(),
+                                    &pane.projected.keys,
+                                    event.modifiers().platform,
+                                    true,
+                                );
                             } else {
-                                pane.selection.selected.remove(key);
+                                if state == CheckboxState::Checked {
+                                    pane.selection.selected.insert(key.clone());
+                                } else {
+                                    pane.selection.selected.remove(key);
+                                }
+                                pane.selection.focused = Some(key.clone());
+                                pane.selection.anchor = Some(key.clone());
                             }
-                            pane.selection.focused = Some(key.clone());
-                            pane.selection.anchor = Some(key.clone());
                         } else if state == CheckboxState::Checked {
                             pane.selection.all(&pane.projected.keys);
                         } else {
@@ -649,6 +658,9 @@ impl Explorer {
                 } else {
                     tags.join(" · ")
                 }));
+            }
+            Column::LastOpened => {
+                cell = cell.child(div().truncate().child(format_date(entry.last_opened)));
             }
         }
         crate::ui_test::probe(

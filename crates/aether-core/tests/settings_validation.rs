@@ -71,13 +71,13 @@ fn list_columns_order_widths_and_checkboxes_round_trip_and_migrate() {
     settings
         .set(
             "listColumns",
-            json!(["created", "name", "directory", "tags"]),
+            json!(["created", "name", "directory", "tags", "lastOpened"]),
         )
         .unwrap();
     settings
         .set(
             "listColumnWidths",
-            json!({"name":360,"created":280,"directory":400,"tags":180}),
+            json!({"name":360,"created":280,"directory":400,"tags":180,"lastOpened":220}),
         )
         .unwrap();
     settings.set("listCheckboxes", json!(false)).unwrap();
@@ -242,6 +242,22 @@ fn alternating_file_rows_is_enabled_by_default_and_old_settings_keep_it_enabled(
     store.save_settings(&settings, settings.revision).unwrap();
     assert!(!store.load_settings().unwrap().bool("alternatingFileRows"));
     assert!(settings.set("alternatingFileRows", json!("yes")).is_err());
+}
+
+#[test]
+fn command_wheel_zoom_is_enabled_by_default_and_survives_settings_roundtrip() {
+    let mut settings = Settings::default();
+    assert!(settings.bool("wheelZoomEnabled"));
+
+    let (legacy, _) = Settings::from_legacy(&json!({"showHiddenFiles": true})).unwrap();
+    assert!(legacy.bool("wheelZoomEnabled"));
+
+    settings.set("wheelZoomEnabled", json!(false)).unwrap();
+    let store = aether_core::Store::open_memory().unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    let mut loaded = store.load_settings().unwrap();
+    assert!(!loaded.bool("wheelZoomEnabled"));
+    assert!(loaded.set("wheelZoomEnabled", json!("yes")).is_err());
 }
 
 #[test]

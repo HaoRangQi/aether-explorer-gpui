@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-shift-selection",
+  "currentTodo": "真实窗口 GREEN 与相邻回归",
+  "completedTodos": [
+    "精确复现只有 alpha/beta，漏选 apricot 的 RED"
+  ],
+  "activeSlice": "共享 Checkbox 回调 Shift 修饰键传递",
+  "evidenceRefs": [
+    "/tmp/aether-build47-red-shift-selection.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "编译后运行三视图与扩展回归；打包启动",
+  "updatedAt": "2026-12-09"
+}

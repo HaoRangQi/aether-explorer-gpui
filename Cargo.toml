@@ -29,6 +29,7 @@ walkdir = "=2.5.1"
 clap = { version = "=4.6.10", features = ["derive"] }
 gpui-kit = "=0.11.0"
 gpui-kit-material = "=0.3.0"
+pinyin = "0.11"
 
 [profile.dev]
 debug = 1

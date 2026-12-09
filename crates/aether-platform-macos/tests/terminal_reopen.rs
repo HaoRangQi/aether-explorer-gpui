@@ -92,6 +92,7 @@ fn custom_terminal_reopens_minimized_window_and_receives_directory() {
         action_type: "terminal".into(),
         terminal_app: app.to_str().unwrap().into(),
         terminal_args: String::new(),
+        terminal_display_args: String::new(),
         command: String::new(),
         url_template: String::new(),
         working_directory: "selection".into(),

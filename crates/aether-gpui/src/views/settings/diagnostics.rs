@@ -223,14 +223,8 @@ impl Explorer {
                 .child(self.t("这里显示当前进程的读取能力；系统设置中的开关由 macOS 管理。返回 Aether 后会自动复查。", "This shows what the current process can read. macOS manages the permission switch; Aether checks again when you return.")))
             .child(MaterialButton::new("open-privacy").variant(ButtonVariant::Outlined).child(self.t("打开完整磁盘访问设置", "Open Full Disk Access settings"))
                 .map(|button| crate::ui_test::probe("open-privacy", button.on_click(cx.listener(|this, _, _, cx| this.open_file_access_settings(None, true, cx))))));
-        div().flex().flex_col().gap_5()
-            .child(folder_access)
-            .when(cfg!(target_os = "macos"), |panel| panel.child(full_disk))
-            .child(MaterialButton::new("check-permission").variant(ButtonVariant::Tonal).icon(icon("refresh"))
-                .disabled(self.file_access.checking)
-                .child(if self.file_access.checking { self.t("正在检查…", "Checking…") } else { self.t("重新检查访问", "Check access again") })
-                .map(|button| crate::ui_test::probe("check-permission", button.on_click(cx.listener(|this, _, _, cx| this.check_file_access(None, cx))))))
-            .child(self.section_title("诊断", "Diagnostics"))
+        let diagnostics = self
+            .settings_group("diagnostic", "诊断", "Diagnostics")
             .child(self.setting_switch("enableDevTools", "显示性能诊断", "在状态栏显示当前目录、任务和窗口诊断数据。", cx))
             .child(MaterialButton::new("open-logs").variant(ButtonVariant::Text).icon(icon("folder_open")).child(tr("打开日志目录"))
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -250,18 +244,41 @@ impl Explorer {
                         Ok(_) => { this.show_notice(tr("缩略图缓存已清理"), cx); this.clear_visual_cache(cx); }
                         Err(error) => this.error = Some(error),
                     }, cx);
-                })))
-            .child(self.section_title("初始设置", "Initial settings"))
+                })));
+        let initial = self
+            .settings_group("restart_alt", "初始设置", "Initial settings")
+            .child(div().text_size(crate::theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t(
+                "还原外观、壁纸、菜单、字体、快捷键、终端、声明式插件和 AI 配置。文件、收藏、标签和工作台方案保留。",
+                "Restore appearance, wallpaper, menus, fonts, shortcuts, terminal, declarative plugins and AI configuration. Files, favorites, tags and workbench profiles are preserved.",
+            )))
+            .child(self.render_reset_preferences("reset-preferences-global", false, cx));
+        div()
+            .flex()
+            .flex_col()
+            .gap_5()
+            .child(folder_access)
+            .when(cfg!(target_os = "macos"), |panel| panel.child(full_disk))
             .child(
-                div()
-                    .text_size(crate::theme::text_size(13.))
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(
-                        "还原外观、壁纸、菜单、字体、快捷键、终端、声明式插件和 AI 配置。文件、收藏、标签和工作台方案保留。",
-                        "Restore appearance, wallpaper, menus, fonts, shortcuts, terminal, declarative plugins and AI configuration. Files, favorites, tags and workbench profiles are preserved.",
-                    )),
+                MaterialButton::new("check-permission")
+                    .variant(ButtonVariant::Tonal)
+                    .icon(icon("refresh"))
+                    .disabled(self.file_access.checking)
+                    .child(if self.file_access.checking {
+                        self.t("正在检查…", "Checking…")
+                    } else {
+                        self.t("重新检查访问", "Check access again")
+                    })
+                    .map(|button| {
+                        crate::ui_test::probe(
+                            "check-permission",
+                            button.on_click(
+                                cx.listener(|this, _, _, cx| this.check_file_access(None, cx)),
+                            ),
+                        )
+                    }),
             )
-            .child(self.render_reset_preferences("reset-preferences-global", false, cx))
+            .child(diagnostics)
+            .child(initial)
             .into_any_element()
     }
 }

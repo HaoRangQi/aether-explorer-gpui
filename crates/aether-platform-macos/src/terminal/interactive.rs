@@ -39,6 +39,7 @@ pub(super) fn prepare(
     directory: &Path,
     variables: &HashMap<&str, OsString>,
     script: &str,
+    display: &str,
 ) -> Result<tempfile::TempDir> {
     let resource = tempfile::Builder::new()
         .prefix("aether-terminal-")
@@ -47,6 +48,7 @@ pub(super) fn prepare(
     let root = resource.path();
     let root_word = super::extension::shell_bytes(root.as_os_str().as_bytes());
     let script_word = super::extension::shell_bytes(script.as_bytes());
+    let display_word = super::extension::shell_bytes(display.as_bytes());
     let mut launcher = format!(
         "#!/bin/zsh -f\ncd -- {} || exit\n",
         super::extension::shell_bytes(directory.as_os_str().as_bytes())
@@ -116,8 +118,8 @@ precmd_functions+=(_aether_startup)
 /bin/rm -- {root_word}/action.command {root_word}/.zshenv {root_word}/.zprofile {root_word}/.zshrc {root_word}/startup.zsh
 /bin/rmdir -- {root_word}
 builtin print -Pn -- "$PROMPT"
-builtin print -r -- {script_word}
-builtin print -sr -- {script_word}
+builtin print -r -- {display_word}
+builtin print -sr -- {display_word}
 eval -- {script_word}
 "#
         ),

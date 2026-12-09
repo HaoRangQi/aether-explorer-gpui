@@ -146,7 +146,7 @@ impl Explorer {
             5 => {
                 body = body.child(crate::ui_test::probe(
                     "settings-card-diagnostics",
-                    Self::settings_surface().child(self.render_diagnostics(cx)),
+                    self.render_diagnostics(cx),
                 ));
             }
             7 => {

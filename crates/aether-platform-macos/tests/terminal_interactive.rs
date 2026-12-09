@@ -49,6 +49,7 @@ fn configured_terminal_runs_visible_script_and_keeps_shell_alive() {
         action_type: "terminal".into(),
         terminal_app: app.clone(),
         terminal_args: commands.clone(),
+        terminal_display_args: commands.clone(),
         command: String::new(),
         url_template: String::new(),
         working_directory: "current".into(),

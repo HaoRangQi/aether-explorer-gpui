@@ -119,7 +119,7 @@ pub(super) async fn run(
     let file = root.join("startup's file.sh");
     std::fs::write(&file, "#!/bin/zsh\nprintf 'file\\n' >> script-output.txt\n")?;
     use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700))?;
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600))?;
     aether_platform::dialogs::testing::select_files_on_next_open(vec![file.clone()]);
     click(handle, ("script-file", 2usize), cx)?;
     wait(handle, entity, cx, "selected script file saved", |this| {
@@ -171,12 +171,17 @@ pub(super) async fn run(
         },
     )
     .await?;
+    ensure!(
+        std::fs::metadata(&file)?.permissions().mode() & 0o777 == 0o600,
+        "selected script execution changed its permissions"
+    );
     polish::frames(handle, cx, 12).await?;
     ensure!(
         std::fs::read_to_string(root.join("script-output.txt"))? == "first\nfile\n",
         "commands were not executed in order or disabled/blank row ran"
     );
     completed.push("startup-runs-without-confirmation-and-respects-row-order-and-enabled-state");
+    completed.push("selected-non-executable-script-runs-and-keeps-original-permissions");
 
     entity.update(cx, |this, cx| {
         this.set_setting("terminalCommandsEnabled", json!(false), cx)

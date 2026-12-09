@@ -54,6 +54,7 @@ impl Explorer {
     ) {
         if self.page != Page::Files
             || self.dialog.is_some()
+            || !self.settings.bool("wheelZoomEnabled")
             || !event.modifiers.platform
             || event.modifiers.control
             || event.modifiers.alt

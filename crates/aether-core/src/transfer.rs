@@ -23,6 +23,7 @@ pub struct TaskSnapshot {
     pub revision: u64,
     pub paths: Vec<PathBuf>,
     pub cancel_requested_at: Option<Instant>,
+    pub finished_at: Option<Instant>,
 }
 struct Task {
     snapshot: TaskSnapshot,
@@ -101,6 +102,7 @@ impl TransferManager {
             revision: registry.revision,
             paths,
             cancel_requested_at: None,
+            finished_at: None,
         };
         registry.tasks.insert(
             id,
@@ -169,6 +171,7 @@ impl TransferManager {
             return;
         }
         task.snapshot.state = result.state;
+        task.snapshot.finished_at = Some(Instant::now());
         task.snapshot.result = Some(result);
         task.snapshot.revision += 1;
         let snapshot = task.snapshot.clone();
@@ -195,6 +198,7 @@ impl TransferManager {
             return Ok(());
         }
         task.snapshot.state = result.state;
+        task.snapshot.finished_at = Some(Instant::now());
         task.snapshot.plugin_result = Some(result);
         task.snapshot.revision += 1;
         let snapshot = task.snapshot.clone();
@@ -215,6 +219,7 @@ impl TransferManager {
             task.snapshot.cancel_requested_at = Some(Instant::now());
             if task.snapshot.state == TaskState::Queued {
                 task.snapshot.state = TaskState::Cancelled;
+                task.snapshot.finished_at = Some(Instant::now());
                 if task.snapshot.plugin_id.is_some() {
                     task.snapshot.plugin_result = Some(PluginTaskResult {
                         state: TaskState::Cancelled,

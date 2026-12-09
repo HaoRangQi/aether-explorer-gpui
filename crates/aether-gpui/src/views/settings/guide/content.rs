@@ -38,8 +38,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "键盘选择",
                 "Keyboard selection",
-                "文件区聚焦时用方向键移动，输入名称前缀查找，Shift 扩展选区。右键菜单下方提供全选、取消选择和反选。",
-                "With the file area focused, use arrows, type a name prefix, or hold Shift to extend selection. Select all, Deselect all and Invert selection are near the bottom of the context menu.",
+                "文件区聚焦时用方向键移动，输入名称、英文、拼音全拼或首字母查找，Shift 扩展选区。中英混合名称可用混合输入定位；右键菜单下方提供全选、取消选择和反选。",
+                "With the file area focused, use arrows, type a name, English text, pinyin or pinyin initials, or hold Shift to extend selection. Mixed Chinese-English names accept mixed input. Select all, Deselect all and Invert selection are near the bottom of the context menu.",
             ),
         ],
     },
@@ -107,8 +107,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "列表",
                 "List",
-                "列表支持 8 种字段。设置中调整显隐和顺序，拖动表头边界调宽，点击列标题切换升降序。",
-                "List supports eight fields. Set visibility and order in settings, drag column edges to resize, and click headers to change sort direction.",
+                "列表支持 9 种字段，包括最近使用时间。设置中调整显隐和顺序，拖动表头边界调宽，点击列标题切换升降序；没有记录时显示 —。",
+                "List supports nine fields, including Last opened. Set visibility and order in settings, drag column edges to resize, and click headers to change sort direction; missing values show —.",
             ),
             (
                 "网格与 Miller 分栏",
@@ -119,8 +119,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "缩放",
                 "Zoom",
-                "文件区聚焦时按 + / − 或使用 ⌘ + 滚轮缩放；三种视图分别保存比例。外观设置可调整或恢复默认。",
-                "With the file area focused, press + / − or use ⌘-scroll. Each view keeps its own zoom; adjust or reset it in Appearance.",
+                "文件区聚焦时按 + / − 或使用 ⌘／Ctrl + 滚轮缩放；三种视图分别保存比例。滚轮缩放默认开启，可在外观设置关闭；滑条可调整或恢复默认。",
+                "With the file area focused, press + / − or use ⌘/Ctrl-scroll. Each view keeps its own zoom. Wheel zoom is on by default and can be disabled in Appearance; sliders can adjust or reset each view.",
             ),
             (
                 "排序边界",
@@ -169,8 +169,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "复制与剪切粘贴",
                 "Copy, cut and paste",
-                "复制或剪切后到目标目录粘贴，无冲突直接执行。文件剪贴板为空时粘贴禁用；文本框保留自己的文字剪贴板操作。",
-                "Copy or cut, then paste in the destination. Operations run directly when there is no conflict. Paste is disabled without file clipboard data; text fields keep their own clipboard behavior.",
+                "复制或剪切后到目标目录粘贴，无冲突直接执行；统一任务列表显示真实项目、字节和最近完成状态。目标框是可选的目录筛选／路径入口，选中目标后可以留空。文件剪贴板为空时粘贴禁用；文本框保留自己的文字剪贴板操作。",
+                "Copy or cut, then paste in the destination. The shared task list shows real items, bytes and recently completed work. The target field is an optional folder filter or path entry and can stay empty after choosing a destination. Paste is disabled without file clipboard data; text fields keep their own clipboard behavior.",
             ),
             (
                 "复制到和移动到",

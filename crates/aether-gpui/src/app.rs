@@ -195,6 +195,7 @@ pub struct Explorer {
     pub provider_editing: Option<aether_core::ai::ProviderConfig>,
     pub provider_kind: aether_core::ai::ProviderKind,
     pub provider_clear_secret: bool,
+    pub provider_key_visible: bool,
     pub(crate) provider_picker: crate::views::providers::ModelPicker,
     pub ai_cancel: aether_core::CancelToken,
     pub ai_generation: u64,
@@ -447,6 +448,7 @@ impl Explorer {
             provider_editing: None,
             provider_kind: aether_core::ai::ProviderKind::Ollama,
             provider_clear_secret: false,
+            provider_key_visible: false,
             provider_picker: Default::default(),
             ai_cancel: aether_core::CancelToken::new(),
             ai_generation: 0,
@@ -1033,6 +1035,7 @@ impl Explorer {
             self.provider_editing = None;
             self.provider_kind = aether_core::ai::ProviderKind::Ollama;
             self.provider_clear_secret = false;
+            self.provider_key_visible = false;
             self.provider_picker.reset();
             for key in [
                 "provider-name",

@@ -279,6 +279,31 @@ impl Explorer {
                     }))
                     .disabled(self.dialog_busy || self.provider_clear_secret)
                     .outlined()
+                    .input_type(if self.provider_key_visible {
+                        TextFieldInputType::Text
+                    } else {
+                        TextFieldInputType::Password
+                    })
+                    .trailing_icon(
+                        IconButton::new(
+                            "provider-key-visibility",
+                            icon(if self.provider_key_visible {
+                                "visibility_off"
+                            } else {
+                                "visibility"
+                            }),
+                            tr(if self.provider_key_visible {
+                                "隐藏 API Key"
+                            } else {
+                                "显示 API Key"
+                            }),
+                        )
+                        .button_size(ButtonSize::ExtraSmall)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.provider_key_visible = !this.provider_key_visible;
+                            cx.notify();
+                        })),
+                    )
                     .w_full(),
             )
             .when(self.provider_editing.is_some(), |d| {
