@@ -192,16 +192,17 @@ async fn layouts(
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
     click(handle, ("settings-section", 0usize), cx)?;
     polish::frames(handle, cx, 50).await?;
-    category_settings::reveal_setting(handle, 0, ("seed", 19usize), cx)?;
-    click(handle, ("seed", 19usize), cx)?;
+    let last = theme::SEEDS.len() - 1;
+    category_settings::reveal_setting(handle, 0, ("seed", last), cx)?;
+    click(handle, ("seed", last), cx)?;
     saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.seed
-            == theme::SEEDS[19].1)?,
+            == theme::SEEDS[last].1)?,
         "the last seed choice is not reachable"
     );
     completed
-        .push("appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-20-seed-choices");
+        .push("appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-23-seed-choices");
     Ok(())
 }
 

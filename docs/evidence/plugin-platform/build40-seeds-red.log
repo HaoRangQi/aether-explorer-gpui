@@ -1,0 +1,34 @@
+   Compiling aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.01s
+     Running unittests src/lib.rs (target/debug/deps/aether_gpui-9848601ce45a040b)
+
+running 3 tests
+test theme::seed_tests::new_choices_precede_all_original_colors_without_changing_the_default ... FAILED
+test theme::seed_tests::white_and_black_use_neutral_surfaces_text_and_selection_in_both_modes ... FAILED
+test theme::seed_tests::sprout_green_keeps_its_green_surface_and_saved_preview_in_both_modes ... ok
+
+failures:
+
+---- theme::seed_tests::new_choices_precede_all_original_colors_without_changing_the_default stdout ----
+
+thread 'theme::seed_tests::new_choices_precede_all_original_colors_without_changing_the_default' (150417363) panicked at crates/aether-gpui/src/theme/seed_tests.rs:5:5:
+assertion `left == right` failed
+  left: [("薄荷", 7919553), ("鸢尾", 13613300), ("樱粉", 15250125)]
+ right: [("白色", 16777215), ("黑色", 0), ("豆芽绿", 13102540)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- theme::seed_tests::white_and_black_use_neutral_surfaces_text_and_selection_in_both_modes stdout ----
+
+thread 'theme::seed_tests::white_and_black_use_neutral_surfaces_text_and_selection_in_both_modes' (150417365) panicked at crates/aether-gpui/src/theme/seed_tests.rs:40:17:
+assertion `left == right` failed: seed=FFFFFF dark=false role=SURFACE
+  left: (242, 244)
+ right: (244, 244)
+
+
+failures:
+    theme::seed_tests::new_choices_precede_all_original_colors_without_changing_the_default
+    theme::seed_tests::white_and_black_use_neutral_surfaces_text_and_selection_in_both_modes
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p aether-gpui --lib`

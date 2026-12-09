@@ -1,0 +1,95 @@
+[
+  {
+    "scenario": "theme-sidebar",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build40-theme-sidebar-ueymu2bq/profile",
+    "report": "/tmp/aether-build40-theme-sidebar.json",
+    "captures": "/tmp/aether-build40-theme-sidebar-captures",
+    "log": "/tmp/aether-build40-theme-sidebar.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "seed-controls-update-material-paint-in-light-and-dark",
+      "file-list-tabs-and-workbench-selection-share-the-painted-theme",
+      "rapid-theme-switching-keeps-only-the-latest-target",
+      "explicit-theme-selection-clears-previous-color-overrides",
+      "settings-reload-updates-seed-and-paint-together"
+    ],
+    "elapsedSeconds": 72.973,
+    "error": null
+  },
+  {
+    "scenario": "theme-sidebar-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build40-theme-sidebar-ueymu2bq/profile",
+    "report": "/tmp/aether-build40-theme-sidebar-reload.json",
+    "captures": "/tmp/aether-build40-theme-sidebar-reload-captures",
+    "log": "/tmp/aether-build40-theme-sidebar-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "saved-theme-restores-on-process-restart"
+    ],
+    "elapsedSeconds": 4.632,
+    "error": null
+  },
+  {
+    "scenario": "md3-settings",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build40-md3-settings-15clfdmo/profile",
+    "report": "/tmp/aether-build40-md3-settings.json",
+    "captures": "/tmp/aether-build40-md3-settings-captures",
+    "log": "/tmp/aether-build40-md3-settings.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-23-seed-choices",
+      "rapid-seed-and-mode-choices-settle-on-the-last-saved-painted-theme",
+      "custom-accent-picker-saves-and-survives-section-navigation-without-hex-input",
+      "palette-library-cancels-explicit-name-editor-and-saves-applies-deletes-seed-and-overrides",
+      "theme-selection-clears-old-colors-and-later-customization-and-reset-remain-usable",
+      "theme-preview-follows-empty-and-populated-directories-without-stale-file-rows",
+      "settings-navigation-exposes-intermediate-frames-retargets-and-respects-reduce-motion",
+      "file-preference-switch-supports-pointer-space-persistence-and-section-return",
+      "returning-from-settings-preserves-directory-view-and-dual-layout-toggle"
+    ],
+    "elapsedSeconds": 73.258,
+    "error": null
+  },
+  {
+    "scenario": "plugin-themes",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build40-plugin-themes-1kbl7o9i/profile",
+    "report": "/tmp/aether-build40-plugin-themes.json",
+    "captures": "/tmp/aether-build40-plugin-themes-captures",
+    "log": "/tmp/aether-build40-plugin-themes.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "uninstalled-theme-has-no-more-palettes-or-install-prompt",
+      "old-official-theme-requires-explicit-bundled-version-install",
+      "official-theme-installs-enabled-without-selecting-a-palette",
+      "installed-disabled-theme-shows-three-categories-and-30-disabled-preview-cards",
+      "theme-palette-applies-complete-colors-in-light-and-dark",
+      "contrast-theme-does-not-select-the-different-single-color-base-palette",
+      "saved-contrast-palette-retains-every-scheme-role-without-provider",
+      "official-theme-disable-restores-original-accent-and-retains-installation-without-uninstall",
+      "manual-base-palette-clears-theme-provider",
+      "independent-json-theme-installs-as-local-and-uses-the-same-lifecycle",
+      "saved-workbench-composes-theme-provider-and-restores-after-built-in-default",
+      "theme-provider-and-base-accent-persist-for-independent-restart"
+    ],
+    "elapsedSeconds": 48.762,
+    "error": null
+  },
+  {
+    "scenario": "plugin-themes-reload",
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build40-plugin-themes-1kbl7o9i/profile",
+    "report": "/tmp/aether-build40-plugin-themes-reload.json",
+    "captures": "/tmp/aether-build40-plugin-themes-reload-captures",
+    "log": "/tmp/aether-build40-plugin-themes-reload.log",
+    "exitStatus": 0,
+    "passed": true,
+    "completed": [
+      "independent-process-restores-theme-and-original-accent-on-disable"
+    ],
+    "elapsedSeconds": 3.78,
+    "error": null
+  }
+]

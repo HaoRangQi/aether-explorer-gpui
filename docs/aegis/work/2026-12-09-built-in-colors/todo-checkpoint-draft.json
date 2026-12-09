@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-built-in-colors",
+  "currentTodo": "文档检查与精确提交推送",
+  "completedTodos": [
+    "23色顺序与中英法俄翻译就位；白黑使用灰阶表面且浅色端点94、深色端点12保留层次；豆芽绿保持Content",
+    "RED→GREEN：新增顺序与灰阶合同先失败，修复后GPUI 275 passed、0 failed；Clippy与fmt exit 0",
+    "5个真实Window场景28 markers通过；六幅新色浅深、文件区、23色设置页与重启画面已实际查看",
+    "release/visual构建、ad-hoc签名ZIP（453项/111文件一致）与两次隔离启动通过",
+    "build40于2026-12-09 16:56沿原profile启动PID 49650；Settings/Registry/Workbench不变"
+  ],
+  "activeSlice": "git-delivery",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build40-checks.json",
+    "docs/evidence/plugin-platform/build40-ui.json",
+    "docs/evidence/plugin-platform/build40-macos-package.json",
+    "docs/evidence/plugin-platform/build40-user-startup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "检查文档、Aegis与精确暂存范围，中文提交后正常推送origin/plugins；保持build40运行",
+  "updatedAt": "2026-12-09"
+}

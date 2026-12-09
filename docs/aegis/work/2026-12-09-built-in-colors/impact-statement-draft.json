@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "Settings accentColor和mode仍是唯一设置；原20色与当前选择保持"
+  ],
+  "compatBoundary": "无schema迁移，无主题插件包变更",
+  "nonGoals": [
+    "Windows、Finder Services和更多配色插件不变"
+  ]
+}

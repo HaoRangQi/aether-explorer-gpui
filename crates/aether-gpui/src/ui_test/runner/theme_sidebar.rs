@@ -19,6 +19,9 @@ pub(super) async fn run(
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 0usize), cx)?;
     for dark in [false, true] {
+        handle.update(cx, |_, window, _| {
+            window.resize(size(px(if dark { 900. } else { 1200. }), px(800.)))
+        })?;
         category_settings::reveal_setting(
             handle,
             0,
@@ -30,7 +33,13 @@ pub(super) async fn run(
             ("appearance-mode", if dark { 2usize } else { 1 }),
             cx,
         )?;
-        for index in [5usize, 1, 4, 3] {
+        for seed in [
+            0xFFFFFF, 0x000000, 0xC7EDCC, 0x789262, 0xCFB8F4, 0xFFB98C, 0x91CBF7,
+        ] {
+            let index = theme::SEEDS
+                .iter()
+                .position(|(_, value)| *value == seed)
+                .context("missing theme choice")?;
             category_settings::reveal_setting(handle, 0, ("seed", index), cx)?;
             click(handle, ("seed", index), cx)?;
             polish::frames(handle, cx, 50).await?;
@@ -40,7 +49,7 @@ pub(super) async fn run(
                 (this.seed, material::scheme())
             })?;
             ensure!(
-                state == seed,
+                state == seed && inspect(handle, entity, cx, |this, _, _| this.dark == dark)?,
                 "seed click did not reach Explorer: {state:x}/{seed:x}"
             );
             ensure!(
@@ -80,7 +89,7 @@ pub(super) async fn run(
                 })?,
                 "workbench and Component selection diverged from Material paint"
             );
-            if index == 5 || index == 3 {
+            if matches!(seed, 0xFFFFFF | 0x000000 | 0xC7EDCC | 0x789262 | 0x91CBF7) {
                 click(handle, "settings-back-to-files", cx)?;
                 go(handle, entity, &root, cx).await?;
                 key(handle, "escape", cx)?;
@@ -94,7 +103,11 @@ pub(super) async fn run(
     completed.push("seed-controls-update-material-paint-in-light-and-dark");
     completed.push("file-list-tabs-and-workbench-selection-share-the-painted-theme");
 
-    for index in [1usize, 4, 5] {
+    for seed in [0xCFB8F4, 0xFFB98C, 0x789262] {
+        let index = theme::SEEDS
+            .iter()
+            .position(|(_, value)| *value == seed)
+            .context("missing rapid theme choice")?;
         category_settings::reveal_setting(handle, 0, ("seed", index), cx)?;
         click(handle, ("seed", index), cx)?;
     }
@@ -112,20 +125,24 @@ pub(super) async fn run(
             this.set_setting("colorAppBg", "#303336".into(), cx);
         })
     })?;
-    category_settings::reveal_setting(handle, 0, ("seed", 3usize), cx)?;
-    click(handle, ("seed", 3usize), cx)?;
+    let blue = theme::SEEDS
+        .iter()
+        .position(|(_, seed)| *seed == 0x91CBF7)
+        .context("missing blue theme choice")?;
+    category_settings::reveal_setting(handle, 0, ("seed", blue), cx)?;
+    click(handle, ("seed", blue), cx)?;
     polish::frames(handle, cx, 50).await?;
     ensure!(
         inspect(handle, entity, cx, |_, _, _| {
-            theme::tokens().selected_bg == rgb(0x234567)
-                && theme::tokens().app == rgb(0x303336)
-                && material::color(ColorRole::SURFACE) == rgb(0x303336)
+            theme::tokens().selected_bg == material::color(ColorRole::SECONDARY_CONTAINER)
+                && theme::tokens().app == material::color(ColorRole::SURFACE)
+                && theme::tokens().app != rgb(0x303336)
                 && material::color(ColorRole::PRIMARY)
                     == material::rgba(theme::palette(0x91cbf7, true).get(ColorRole::PRIMARY))
         })?,
-        "theme switch discarded explicit custom colors"
+        "theme selection did not clear previous custom colors"
     );
-    completed.push("explicit-color-overrides-survive-theme-switches");
+    completed.push("explicit-theme-selection-clears-previous-color-overrides");
     handle.update(cx, |_, _, cx| {
         entity.update(cx, |this, cx| {
             this.set_setting("colorSelectedBg", serde_json::Value::Null, cx);
@@ -139,7 +156,7 @@ pub(super) async fn run(
     .await?;
     let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
     let mut saved = store.load_settings()?;
-    saved.set("accentColor", "#789262".into())?;
+    saved.set("accentColor", "#C7EDCC".into())?;
     let saved = store.save_settings(&saved, saved.revision)?;
     handle.update(cx, |_, _, cx| {
         entity.update(cx, |this, cx| this.reload_settings(cx))
@@ -153,9 +170,9 @@ pub(super) async fn run(
         (this.seed, material::scheme())
     })?;
     ensure!(
-        seed == 0x789262
+        seed == 0xC7EDCC
             && painted.get(ColorRole::PRIMARY)
-                == theme::palette(0x789262, true).get(ColorRole::PRIMARY),
+                == theme::palette(0xC7EDCC, true).get(ColorRole::PRIMARY),
         "reloading theme settings retained stale seed {seed:x}"
     );
     completed.push("settings-reload-updates-seed-and-paint-together");
@@ -174,9 +191,9 @@ pub(super) async fn reload(
     .await?;
     polish::frames(handle, cx, 50).await?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.seed == 0x789262
+        inspect(handle, entity, cx, |this, _, _| this.seed == 0xC7EDCC
             && this.dark
-            && material::scheme() == theme::palette(0x789262, true))?,
+            && material::scheme() == theme::palette(0xC7EDCC, true))?,
         "process restart lost the saved theme"
     );
     polish::capture(handle, "theme-after-process-restart", cx)?;

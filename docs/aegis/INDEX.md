@@ -666,3 +666,18 @@
 | 2026-12-09 | artifact | docs/aegis/work/2026-12-08-icon-settings/evidence-bundle-draft-build39-startup.json | 2026-12-08-icon-settings evidence build39-startup |
 | 2026-12-09 | artifact | docs/aegis/work/2026-12-08-icon-settings/gate-input-pack.json | 2026-12-08-icon-settings gate input pack |
 | 2026-12-09 | work | docs/aegis/work/2026-12-08-icon-settings/proof-bundle.md | 2026-12-08-icon-settings proof bundle |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-built-in-colors/10-intent.md | 基础配色新增白黑豆芽绿 intent |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-built-in-colors/20-checkpoint.md | 基础配色新增白黑豆芽绿 checkpoint |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-built-in-colors/90-evidence.md | 基础配色新增白黑豆芽绿 evidence |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-built-in-colors/99-reflection.md | 基础配色新增白黑豆芽绿 reflection |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/task-intent-draft.json | 基础配色新增白黑豆芽绿 task intent draft |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/baseline-read-set-hint.json | 基础配色新增白黑豆芽绿 baseline read-set hint |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/impact-statement-draft.json | 基础配色新增白黑豆芽绿 impact statement draft |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/todo-checkpoint-draft.json | 基础配色新增白黑豆芽绿 todo checkpoint draft |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/drift-check-draft.json | 基础配色新增白黑豆芽绿 drift check draft |
+| 2026-12-09 | plan | docs/aegis/plans/2026-12-09-built-in-colors.md | 基础配色前三项 |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/resume-state-hint.json | 2026-12-09-built-in-colors resume state hint |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/evidence-bundle-draft-build40-checks.json | 2026-12-09-built-in-colors evidence build40-checks |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/evidence-bundle-draft-build40-startup.json | 2026-12-09-built-in-colors evidence build40-startup |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-09-built-in-colors/gate-input-pack.json | 2026-12-09-built-in-colors gate input pack |
+| 2026-12-09 | work | docs/aegis/work/2026-12-09-built-in-colors/proof-bundle.md | 2026-12-09-built-in-colors proof bundle |

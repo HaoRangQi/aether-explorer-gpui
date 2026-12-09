@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 67106,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build40-theme-sidebar-ueymu2bq/profile/interaction-1796801353137",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "seed-controls-update-material-paint-in-light-and-dark",
+    "file-list-tabs-and-workbench-selection-share-the-painted-theme",
+    "rapid-theme-switching-keeps-only-the-latest-target",
+    "explicit-theme-selection-clears-previous-color-overrides",
+    "settings-reload-updates-seed-and-paint-together"
+  ],
+  "error": null
+}

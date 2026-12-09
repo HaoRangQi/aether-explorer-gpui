@@ -18,6 +18,10 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 深色底布和阅读面同样保留 seed 色相与彩度，基础 tone 为 10 + seed tone × 0.12，低层和普通容器依次提高 3、6；高层容器保留原灰阶明度，彩度上限 8。原固定炭灰底色已由本次明确的颜色差异要求取代。主导航、设置分类栏与设置内容保持三级区域；设置正文居中并限制到 1280dp，相关控件按用途分组，普通标签使用中性文字，强调色主要用于当前选择与操作。
 </spec-entry>
 
+<spec-entry category="arch" keywords="theme,seeds,monochrome,compatibility" date="2026-12-09" source="crates/aether-gpui/src/theme/mod.rs::SEEDS；crates/aether-gpui/src/theme/mod.rs::palette">
+基础配色现为 23 项，前三项依次为白色 #FFFFFF、黑色 #000000、豆芽绿 #C7EDCC，原 20 项名称、颜色和相对顺序保持，默认仍为薄荷。仅白黑使用 Material Monochrome，表面与文字为灰阶；浅色基础 tone 最高 94，深色最低 12，避免端点量化让氛围层次重合。其余 seed 继续原 Content 算法。accentColor 与 mode 分别保存配色和浅深模式，选择白黑不替用户切换模式；预览、实际绘制与重启共用原主题 owner，无 schema 迁移。
+</spec-entry>
+
 “色彩氛围”沿用原开关：关闭使用平坦底布，开启从 surface-container-low 过渡到 surface，使浅深模式都保留可见的背景明度变化。
 
 <spec-entry category="arch" keywords="theme,plugins,traditional,contrast,cards" date="2026-12-06" source="用户两类各12款小卡片要求；crates/aether-core/src/theme_plugins.rs；crates/aether-gpui/src/theme/plugin.rs">

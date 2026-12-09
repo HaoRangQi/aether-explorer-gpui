@@ -9,6 +9,9 @@
       "code": "fr",
       "nativeLabel": "Français",
       "messages": {
+        "白色": "Blanc",
+        "黑色": "Noir",
+        "豆芽绿": "Vert tendre",
         "文件图标": "Icônes des fichiers",
         "文件图标插件": "Plugins d’icônes de fichiers",
         "默认图标": "Icônes par défaut",

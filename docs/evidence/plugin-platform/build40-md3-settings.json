@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 71324,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build40-md3-settings-15clfdmo/profile/interaction-1796801426769",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "appearance-and-files-fit-light-dark-wide-narrow-and-retain-all-23-seed-choices",
+    "rapid-seed-and-mode-choices-settle-on-the-last-saved-painted-theme",
+    "custom-accent-picker-saves-and-survives-section-navigation-without-hex-input",
+    "palette-library-cancels-explicit-name-editor-and-saves-applies-deletes-seed-and-overrides",
+    "theme-selection-clears-old-colors-and-later-customization-and-reset-remain-usable",
+    "theme-preview-follows-empty-and-populated-directories-without-stale-file-rows",
+    "settings-navigation-exposes-intermediate-frames-retargets-and-respects-reduce-motion",
+    "file-preference-switch-supports-pointer-space-persistence-and-section-return",
+    "returning-from-settings-preserves-directory-view-and-dual-layout-toggle"
+  ],
+  "error": null
+}

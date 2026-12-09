@@ -1,0 +1,5 @@
+AETHER_STARTUP runtime initialized
+sandbox_extension_issue_file_to_process failed for /tmp/aether-build40-candidate/Aether Explorer GPUI.app: 1 (Operation not permitted)
+AETHER_STARTUP application callback entered
+AETHER_STARTUP first frame rendered
+AETHER_STARTUP native window created

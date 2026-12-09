@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "crates/aether-gpui/src/theme/mod.rs"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-09-built-in-colors/impact-statement-draft.json",
+  "compatPlan": "无schema迁移，无主题插件包变更",
+  "retirementPlan": "固定20项/旧索引/以白色强调检查色相的假设已退役；灰阶由新合同覆盖",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-09-built-in-colors/evidence-bundle-draft-build40-checks.json",
+    "docs/aegis/work/2026-12-09-built-in-colors/evidence-bundle-draft-build40-startup.json"
+  ]
+}

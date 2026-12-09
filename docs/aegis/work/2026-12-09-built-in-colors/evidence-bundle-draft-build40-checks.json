@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build40-checks",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build40-checks.json；docs/evidence/plugin-platform/build40-ui.json；docs/evidence/plugin-platform/build40-gpui-green.log",
+  "summary": "23色与灰阶端点、GPUI275、Clippy/fmt、release/visual、5 Window 28 markers通过",
+  "verifier": "root"
+}

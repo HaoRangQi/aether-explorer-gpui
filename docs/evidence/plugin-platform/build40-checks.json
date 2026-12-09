@@ -1,0 +1,65 @@
+[
+  {
+    "name": "fmt",
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "exitStatus": 0,
+    "log": "/tmp/aether-build40-fmt.log",
+    "elapsedSeconds": 3.969
+  },
+  {
+    "name": "clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "-p",
+      "aether-gpui",
+      "--all-targets",
+      "--features",
+      "visual-test,ui-profiler",
+      "--locked",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exitStatus": 0,
+    "log": "/tmp/aether-build40-clippy.log",
+    "elapsedSeconds": 22.718
+  },
+  {
+    "name": "release",
+    "command": [
+      "cargo",
+      "build",
+      "--release",
+      "--locked",
+      "-p",
+      "aether-gpui",
+      "-p",
+      "aether-plugin-host"
+    ],
+    "exitStatus": 0,
+    "log": "/tmp/aether-build40-release.log",
+    "elapsedSeconds": 245.942
+  },
+  {
+    "name": "visual",
+    "command": [
+      "cargo",
+      "build",
+      "-p",
+      "aether-gpui",
+      "--features",
+      "visual-test",
+      "--locked"
+    ],
+    "exitStatus": 0,
+    "log": "/tmp/aether-build40-visual.log",
+    "elapsedSeconds": 116.989
+  }
+]

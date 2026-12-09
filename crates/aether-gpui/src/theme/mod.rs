@@ -13,11 +13,16 @@ pub(crate) mod glass;
 #[cfg(test)]
 mod inspiration_tests;
 mod plugin;
+#[cfg(test)]
+mod seed_tests;
 pub(crate) mod transparency;
 pub use plugin::{preview_theme_tokens, scheme_for_settings, surface_seed};
 pub use transparency::{color_hex, parse_rgba};
 pub const DEFAULT_SEED: u32 = 0x78D7C1;
 pub const SEEDS: &[(&str, u32)] = &[
+    ("白色", 0xFFFFFF),
+    ("黑色", 0x000000),
+    ("豆芽绿", 0xC7EDCC),
     ("薄荷", DEFAULT_SEED),
     ("鸢尾", 0xCFB8F4),
     ("樱粉", 0xE8B2CD),
@@ -149,13 +154,30 @@ pub fn init(seed: u32, dark: bool, font: Option<SharedString>, cx: &mut App) {
 /// 保留来源色的明暗与色度差异，深色阅读面也使用同色相。
 pub fn palette(seed: u32, dark: bool) -> Scheme {
     let hct = Hct::from_argb(0xff00_0000 | seed);
+    let monochrome = matches!(seed, 0xFFFFFF | 0x000000);
     let mut scheme = SeedScheme::new(seed)
-        .variant(Variant::Content)
+        .variant(if monochrome {
+            Variant::Monochrome
+        } else {
+            Variant::Content
+        })
         .dark(dark)
         .scheme();
-    let surface_chroma = (hct.chroma() * 0.65).clamp(4., 36.);
-    let light_base = 78. + hct.tone() * 0.18;
-    let dark_base = 10. + hct.tone() * 0.12;
+    let surface_chroma = if monochrome {
+        0.
+    } else {
+        (hct.chroma() * 0.65).clamp(4., 36.)
+    };
+    let light_base = if monochrome {
+        (78. + hct.tone() * 0.18).min(94.)
+    } else {
+        78. + hct.tone() * 0.18
+    };
+    let dark_base = if monochrome {
+        (10. + hct.tone() * 0.12).max(12.)
+    } else {
+        10. + hct.tone() * 0.12
+    };
     let neutral = |tone| Color::argb(Hct::from_hct(hct.hue(), surface_chroma, tone).argb());
     for (role, light, dark_hex) in [
         (ColorRole::SURFACE, light_base, 0x292927),
@@ -219,6 +241,7 @@ pub fn palette(seed: u32, dark: bool) -> Scheme {
                         )
                         .argb(),
                     ),
+                    _ if monochrome => neutral(Hct::from_argb(0xff00_0000 | dark_hex).tone()),
                     _ => Color::hex(dark_hex),
                 }
             } else {
@@ -608,13 +631,17 @@ mod tests {
     }
     #[test]
     fn selection_tracks_the_chosen_theme_hue() {
-        for (_, seed) in SEEDS {
+        for (_, seed) in SEEDS
+            .iter()
+            .filter(|(_, seed)| !matches!(seed, 0xFFFFFF | 0x000000))
+        {
             for dark in [false, true] {
                 let scheme = palette(*seed, dark);
-                let primary = Hct::from_argb(scheme.get(ColorRole::PRIMARY).to_argb()).hue();
+                // Content 可将浅色种子的深色主强调色提亮至纯白，色相应与来源比较。
+                let source = Hct::from_argb(0xff00_0000 | seed).hue();
                 let selected =
                     Hct::from_argb(scheme.get(ColorRole::SECONDARY_CONTAINER).to_argb()).hue();
-                let difference = ((primary - selected + 180.).rem_euclid(360.) - 180.).abs();
+                let difference = ((source - selected + 180.).rem_euclid(360.) - 180.).abs();
                 assert!(
                     difference < 20.,
                     "selection detached from theme {seed:x} dark={dark}: hue difference {difference}"
@@ -760,7 +787,9 @@ mod tests {
             let surface = Hct::from_argb(scheme.get(ColorRole::SURFACE).to_argb());
             let source = Hct::from_argb(0xff00_0000 | *seed);
             let hue_delta = (surface.hue() - source.hue()).abs();
-            assert!(hue_delta.min(360. - hue_delta) < 10.);
+            if !matches!(seed, 0xFFFFFF | 0x000000) {
+                assert!(hue_delta.min(360. - hue_delta) < 10.);
+            }
             assert!((10. ..24.).contains(&surface.tone()));
             assert_eq!(
                 scheme.get(ColorRole::SURFACE_CONTAINER_LOWEST),

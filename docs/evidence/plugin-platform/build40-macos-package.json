@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "build": 40,
+  "checkedAt": "2026-12-09T15:29:34.628787+08:00",
+  "candidate": "/tmp/aether-build40-candidate/Aether Explorer GPUI.app",
+  "archive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build40.zip",
+  "archiveBytes": 50708922,
+  "archiveEntries": 453,
+  "verifiedOrdinaryBundleFiles": 111,
+  "binaries": {
+    "aether-gpui": {
+      "architecture": "arm64",
+      "bytes": 116732976
+    },
+    "aether-plugin-host": {
+      "architecture": "arm64",
+      "bytes": 20457568
+    }
+  },
+  "signature": "ad-hoc deep strict passed"
+}

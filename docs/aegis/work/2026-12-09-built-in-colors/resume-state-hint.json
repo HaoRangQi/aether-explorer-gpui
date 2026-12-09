@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-built-in-colors",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-09-built-in-colors/todo-checkpoint-draft.json",
+  "resumeInstruction": "build40 PID49650保持运行；检查最新Git状态并完成本轮精确提交与推送，不重复恢复旧provider会话",
+  "knownPartialWork": [
+    "23色顺序与中英法俄翻译就位；白黑使用灰阶表面且浅色端点94、深色端点12保留层次；豆芽绿保持Content",
+    "RED→GREEN：新增顺序与灰阶合同先失败，修复后GPUI 275 passed、0 failed；Clippy与fmt exit 0",
+    "5个真实Window场景28 markers通过；六幅新色浅深、文件区、23色设置页与重启画面已实际查看",
+    "release/visual构建、ad-hoc签名ZIP（453项/111文件一致）与两次隔离启动通过",
+    "build40于2026-12-09 16:56沿原profile启动PID 49650；Settings/Registry/Workbench不变"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-09-built-in-colors/10-intent.md",
+    "docs/aegis/work/2026-12-09-built-in-colors/20-checkpoint.md",
+    "docs/aegis/work/2026-12-09-built-in-colors/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "提交与推送尚未执行",
+    "Windows与外部系统权限验收仍未完成"
+  ]
+}

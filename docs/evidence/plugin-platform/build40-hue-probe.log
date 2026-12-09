@@ -1,0 +1,21 @@
+   Compiling aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.17s
+     Running unittests src/lib.rs (target/debug/deps/aether_gpui-9848601ce45a040b)
+
+running 1 test
+seed=c7edcc dark=false primary=Hct { hue: 155.08773771113167, chroma: 24.566063533893697, tone: 40.004171976224555, argb: 4282672716 } selected=Hct { hue: 155.82599903305803, chroma: 12.541844090425002, tone: 90.09338410436459, argb: 4292339671 }
+seed=c7edcc dark=true primary=Hct { hue: 209.49195947383808, chroma: 2.8690352036773996, tone: 100.0, argb: 4294967295 } selected=Hct { hue: 153.29849830569498, chroma: 12.18888236996941, tone: 30.003819507463433, argb: 4282206782 }
+
+thread 'theme::tests::selection_tracks_the_chosen_theme_hue' (150478169) panicked at crates/aether-gpui/src/theme/mod.rs:645:17:
+selection detached from theme c7edcc dark=true: hue difference 56.1934611681431
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test theme::tests::selection_tracks_the_chosen_theme_hue ... FAILED
+
+failures:
+
+failures:
+    theme::tests::selection_tracks_the_chosen_theme_hue
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 274 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p aether-gpui --lib`

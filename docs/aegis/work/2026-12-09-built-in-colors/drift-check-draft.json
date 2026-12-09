@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-09-built-in-colors",
+  "taskIntentRef": "docs/aegis/work/2026-12-09-built-in-colors/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "crates/aether-gpui/src/theme/mod.rs"
+  ],
+  "scopeStatus": "范围保持：前三项新增、原20色顺延，未扩展配色插件",
+  "compatStatus": "原Content路径、Settings格式与当前用户选择保持；GPUI275与重启验证通过",
+  "retirementStatus": "固定20项/旧索引/以白色强调检查色相的假设已退役；灰阶由新合同覆盖",
+  "newRiskSignals": [
+    "mod.rs 804行含423行既有测试；保留canonical owner并monitor，后续新增生成规则再提取"
+  ],
+  "decision": "continue"
+}

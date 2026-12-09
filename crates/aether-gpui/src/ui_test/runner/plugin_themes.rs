@@ -35,6 +35,10 @@ pub(super) async fn run(
         this.plugin_workbench.available_theme.is_some()
     })
     .await?;
+    let iris = theme::SEEDS
+        .iter()
+        .position(|(_, seed)| *seed == 0xCFB8F4)
+        .context("missing iris base color")?;
     handle.update(cx, |_, window, _| window.resize(size(px(1250.), px(850.))))?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 0usize), cx)?;
@@ -219,8 +223,8 @@ pub(super) async fn run(
             .is_some_and(|colors| colors.len() == 15)
             && snapshot.1["surfaceSeed"] == "#D7A3B4"
     );
-    category_settings::reveal_setting(handle, 0, ("seed", 1usize), cx)?;
-    click(handle, ("seed", 1usize), cx)?;
+    category_settings::reveal_setting(handle, 0, ("seed", iris), cx)?;
+    click(handle, ("seed", iris), cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     category_settings::reveal_setting(handle, 0, ("apply-palette", 0usize), cx)?;
     click(handle, ("apply-palette", 0usize), cx)?;
@@ -312,12 +316,12 @@ pub(super) async fn run(
     choose_palette(handle, entity, ID, "yanzhi", cx).await?;
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, ("settings-section", 0usize), cx)?;
-    category_settings::reveal_setting(handle, 0, ("seed", 1usize), cx)?;
-    click(handle, ("seed", 1usize), cx)?;
+    category_settings::reveal_setting(handle, 0, ("seed", iris), cx)?;
+    click(handle, ("seed", iris), cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
-            this.seed == theme::SEEDS[1].1
+            this.seed == 0xCFB8F4
                 && ThemeRegistry::from_settings(&this.settings)
                     .active
                     .is_none()
@@ -364,8 +368,7 @@ pub(super) async fn run(
     click(handle, ("settings-section", 8usize), cx)?;
     press(handle, "theme-uninstall:example.my-theme", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
-    ensure!(inspect(handle, entity, cx, |this, _, _| this.seed
-        == theme::SEEDS[1].1)?);
+    ensure!(inspect(handle, entity, cx, |this, _, _| this.seed == 0xCFB8F4)?);
     completed.push("independent-json-theme-installs-as-local-and-uses-the-same-lifecycle");
     press(handle, "plugin-category:official", cx)?;
     choose_palette(handle, entity, ID, "yanzhi-dailan", cx).await?;
@@ -435,8 +438,7 @@ pub(super) async fn reload(
     click(handle, ("settings-section", 8usize), cx)?;
     press(handle, format!("theme-disable:{ID}"), cx)?;
     settings_controls::saved(handle, entity, cx).await?;
-    ensure!(inspect(handle, entity, cx, |this, _, _| this.seed
-        == theme::SEEDS[1].1)?);
+    ensure!(inspect(handle, entity, cx, |this, _, _| this.seed == 0xCFB8F4)?);
     completed.push("independent-process-restores-theme-and-original-accent-on-disable");
     Ok(())
 }

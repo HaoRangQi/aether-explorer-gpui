@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build40-startup",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build40-macos-package.json；docs/evidence/plugin-platform/build40-package-startup.json；docs/evidence/plugin-platform/build40-user-startup.json",
+  "summary": "签名ZIP 453项/111文件一致；两次隔离启动与原profile启动PID49650；Settings/Registry/Workbench不变",
+  "verifier": "root"
+}
