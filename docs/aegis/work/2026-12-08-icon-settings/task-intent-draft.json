@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "默认图标常驻外观设置，轻彩启用后增加可选项，默认不再作为插件",
+  "goal": "默认图标常驻外观设置，轻彩启用后增加可选项，默认不再作为插件",
+  "successEvidence": [],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "冻结配色、Windows、Finder Services"
+  ],
+  "scope": "Core图标旧ID兼容、GPUI设置和插件管理、搜索翻译、macOS交付",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": []
+}

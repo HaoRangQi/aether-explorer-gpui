@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-icon-settings",
+  "taskIntentRef": "docs/aegis/work/2026-12-08-icon-settings/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-08-icon-plugins.md"
+  ],
+  "scopeStatus": "默认图标内置与设置选择已交付，仅余Git保存",
+  "compatStatus": "Settings唯一持久owner保持；旧ID映射默认且读取零写入，原SVG与主题保持",
+  "retirementStatus": "默认包移出插件分发，插件页使用/恢复入口退役；旧ID兼容保留到旧格式结束支持",
+  "newRiskSignals": [
+    "设置搜索首轮绘制超时未复现，保留原报告与诊断"
+  ],
+  "decision": "continue"
+}

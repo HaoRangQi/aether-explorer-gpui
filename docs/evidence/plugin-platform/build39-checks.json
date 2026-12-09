@@ -1,0 +1,150 @@
+{
+  "build": 39,
+  "checkedAt": "2026-12-08T22:30:30.082411+08:00",
+  "passed": true,
+  "completed": [
+    {
+      "name": "core",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "aether-core",
+        "--locked"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build39-core.log",
+      "elapsedSeconds": 55.16,
+      "persistentLog": "build39-core.log"
+    },
+    {
+      "name": "runtime",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "aether-plugin-runtime",
+        "--locked",
+        "official"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build39-runtime.log",
+      "elapsedSeconds": 3.81,
+      "persistentLog": "build39-runtime.log"
+    },
+    {
+      "name": "gpui-lib",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "aether-gpui",
+        "--lib",
+        "--locked"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build39-gpui-lib.log",
+      "elapsedSeconds": 21.183,
+      "persistentLog": "build39-gpui-lib.log"
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "aether-core",
+        "-p",
+        "aether-plugin-runtime",
+        "-p",
+        "aether-gpui",
+        "--all-targets",
+        "--features",
+        "visual-test,ui-profiler",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build39-clippy.log",
+      "elapsedSeconds": 68.772,
+      "persistentLog": "build39-clippy.log"
+    },
+    {
+      "name": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build39-fmt.log",
+      "elapsedSeconds": 2.558,
+      "persistentLog": "build39-fmt.log"
+    },
+    {
+      "name": "icon-resources",
+      "command": [
+        "python3",
+        "scripts/build-icon-packages.py",
+        "--check"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build39-icon-resources.log",
+      "elapsedSeconds": 0.118,
+      "persistentLog": "build39-icon-resources.log"
+    },
+    {
+      "name": "release",
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "-p",
+        "aether-gpui",
+        "-p",
+        "aether-plugin-host"
+      ],
+      "exitStatus": 0,
+      "log": "/tmp/aether-build39-release.log",
+      "elapsedSeconds": 85.121,
+      "persistentLog": "build39-release.log"
+    }
+  ],
+  "tests": {
+    "core": {
+      "passed": 381,
+      "failed": 0,
+      "ignored": 0
+    },
+    "runtime": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "gpui-lib": {
+      "passed": 272,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "freshWindowScenarios": 7,
+  "freshWindowMarkers": 36,
+  "visualBuild": {
+    "passed": true,
+    "log": "build39-visual-final.log"
+  },
+  "visualReview": "实看浅色默认项、轻彩选中项、900px深色完整图标设置和插件页；两套真实预览清楚，默认项保留。",
+  "redEvidence": [
+    "默认图标仍在插件目录，旧ID未归一化；Core两项RED。",
+    "实际Window确认新设置控件缺失；实现后完整流程通过。"
+  ],
+  "unchangedBaseline": "原30款配色冻结；媒体、标签和图标几何未改，当前图标流程仍验证真实缩略图与标签像素。",
+  "knownLimits": [
+    "Windows暂停；外部AX、系统合成、真实picker沿原权限依赖。"
+  ]
+}

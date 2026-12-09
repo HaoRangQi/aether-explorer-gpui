@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "elapsed_ms": 3478,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-icon-plugins-kgsx7szh/profile/interaction-1796739606917",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "original-vectors-remain-default-and-paint-original-blue-folder"
+  ],
+  "error": "settings-icons-default has no layout bounds"
+}

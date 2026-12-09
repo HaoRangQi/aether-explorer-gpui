@@ -42,8 +42,15 @@ impl IconRegistry {
             }
             super::validate_shape(&entry["package"])?;
         }
-        let registry: Self = serde_json::from_value(value.clone())?;
+        let mut registry: Self = serde_json::from_value(value.clone())?;
         registry.validate()?;
+        // build 38 曾把默认图标列为插件；只投影旧数据，不在读取时写回设置。
+        registry
+            .packages
+            .retain(|p| p.package.id != original_package().id);
+        if registry.active.as_deref() == Some(original_package().id.as_str()) {
+            registry.active = None;
+        }
         Ok(registry)
     }
 
@@ -69,6 +76,11 @@ impl IconRegistry {
 
     pub fn install(&mut self, package: IconPackage, bundled: bool) -> Result<()> {
         package.validate()?;
+        if package.id == original_package().id {
+            return Err(invalid(
+                "Default icons are built in and cannot be installed",
+            ));
+        }
         let mut next = self.clone();
         if let Some(entry) = next
             .packages
@@ -94,6 +106,8 @@ impl IconRegistry {
     }
 
     pub fn select(&mut self, id: Option<&str>) -> Result<()> {
+        // 旧工作台的原版 ID 等价于默认项，不再要求安装插件。
+        let id = id.filter(|id| *id != original_package().id);
         if let Some(id) = id {
             self.require_enabled(id)?;
         }

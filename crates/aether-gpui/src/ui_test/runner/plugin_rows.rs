@@ -54,10 +54,6 @@ pub(super) async fn run(
             "language-uninstall:official.language-ru",
         ),
         (
-            "icons-install:official.icons-original",
-            "icons-uninstall:official.icons-original",
-        ),
-        (
             "icons-install:official.icons-soft-color",
             "icons-uninstall:official.icons-soft-color",
         ),
@@ -375,7 +371,7 @@ fn official_enabled(
             && aether_core::icon_plugins::IconRegistry::from_settings(&this.settings)
                 .packages
                 .len()
-                == 2
+                == 1
             && aether_core::icon_plugins::IconRegistry::from_settings(&this.settings)
                 .packages
                 .iter()

@@ -231,7 +231,7 @@ mod tests {
         assert!(Arc::ptr_eq(&original, &set.vector("folder", None)));
         let mut settings = Settings::default();
         let mut registry = IconRegistry::default();
-        let mut package = aether_core::icon_plugins::bundled_packages()[1].clone();
+        let mut package = aether_core::icon_plugins::bundled_packages()[0].clone();
         registry.install(package.clone(), true).unwrap();
         registry.select(Some(&package.id)).unwrap();
         settings

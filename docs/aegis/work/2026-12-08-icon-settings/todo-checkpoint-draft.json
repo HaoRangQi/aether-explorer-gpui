@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-icon-settings",
+  "currentTodo": "文档检查与精确提交推送",
+  "completedTodos": [
+    "默认非插件与外观设置选择实现",
+    "Core/GPUI/批量/搜索/真实Window与视觉验收",
+    "build39签名ZIP、隔离双启动和原profile交付"
+  ],
+  "activeSlice": "git-delivery",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build39-checks.json",
+    "docs/evidence/plugin-platform/build39-ui.json",
+    "docs/evidence/plugin-platform/build39-user-startup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "检查文档、Aegis和精确暂存范围，中文提交后正常推送origin/plugins",
+  "updatedAt": "2026-12-09"
+}

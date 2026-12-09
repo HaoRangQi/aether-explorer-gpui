@@ -1,4 +1,4 @@
-//! 静态文件图标包；选择和安装独立，原版始终可恢复。
+//! 静态文件图标插件；默认图标内置，选择和安装独立。
 mod registry;
 mod svg;
 use crate::{
@@ -69,19 +69,20 @@ pub struct FileIcon {
 
 pub fn bundled_packages() -> &'static [IconPackage] {
     static PACKAGES: LazyLock<Vec<IconPackage>> = LazyLock::new(|| {
-        [
-            include_bytes!("../../../plugins/icons/original.json").as_slice(),
-            include_bytes!("../../../plugins/icons/soft-color.json").as_slice(),
-        ]
-        .into_iter()
-        .map(|bytes| IconPackage::parse(bytes).expect("validated bundled icon package"))
-        .collect()
+        [include_bytes!("../../../plugins/icons/soft-color.json").as_slice()]
+            .into_iter()
+            .map(|bytes| IconPackage::parse(bytes).expect("validated bundled icon package"))
+            .collect()
     });
     &PACKAGES
 }
 
 pub fn original_package() -> &'static IconPackage {
-    &bundled_packages()[0]
+    static ORIGINAL: LazyLock<IconPackage> = LazyLock::new(|| {
+        IconPackage::parse(include_bytes!("icon_plugins/default.json"))
+            .expect("validated built-in icons")
+    });
+    &ORIGINAL
 }
 
 impl IconPackage {

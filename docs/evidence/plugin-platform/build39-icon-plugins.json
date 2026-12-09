@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 40847,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-icon-plugins-_8w6mfos/profile/interaction-1796739885685",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "original-vectors-remain-default-and-paint-original-blue-folder",
+    "appearance-always-offers-default-before-any-icon-plugin-is-installed",
+    "enabled-plugin-adds-appearance-choice-default-is-not-a-plugin-and-selection-changes-only-icons",
+    "soft-color-icons-paint-list-grid-and-miller-in-light-and-dark-windows",
+    "soft-folder-recolors-from-tags-and-file-tag-projection-remains",
+    "disable-restores-original-enable-keeps-choice-and-use-broadcasts-to-other-window",
+    "local-json-picker-installs-use-selects-invalid-svg-is-atomic-uninstall-restores-original",
+    "icon-manager-fits-narrow-window-and-keeps-soft-choice-for-restart"
+  ],
+  "error": null
+}

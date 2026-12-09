@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""构建可独立导入的文件图标包；--check 验证分发文件与源图一致。"""
+"""构建内置默认图标和独立插件；--check 验证资源与源图一致。"""
 import argparse
 import json
 from pathlib import Path
@@ -79,7 +79,8 @@ def main():
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     for style in ('original', 'soft-color'):
-        path = ROOT / f'plugins/icons/{style}.json'
+        path = ROOT / ('crates/aether-core/src/icon_plugins/default.json'
+                       if style == 'original' else f'plugins/icons/{style}.json')
         content = json.dumps(package(style), ensure_ascii=False, indent=2) + '\n'
         if args.check:
             if not path.exists() or path.read_text() != content:

@@ -1,0 +1,142 @@
+{
+  "passed": true,
+  "build": 39,
+  "scenarios": [
+    {
+      "scenario": "icon-plugins",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-icon-plugins-_8w6mfos/profile",
+      "report": "/tmp/aether-build39-icon-plugins.json",
+      "captures": "/tmp/aether-build39-icon-plugins-captures",
+      "log": "/tmp/aether-build39-icon-plugins.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "original-vectors-remain-default-and-paint-original-blue-folder",
+        "appearance-always-offers-default-before-any-icon-plugin-is-installed",
+        "enabled-plugin-adds-appearance-choice-default-is-not-a-plugin-and-selection-changes-only-icons",
+        "soft-color-icons-paint-list-grid-and-miller-in-light-and-dark-windows",
+        "soft-folder-recolors-from-tags-and-file-tag-projection-remains",
+        "disable-restores-original-enable-keeps-choice-and-use-broadcasts-to-other-window",
+        "local-json-picker-installs-use-selects-invalid-svg-is-atomic-uninstall-restores-original",
+        "icon-manager-fits-narrow-window-and-keeps-soft-choice-for-restart"
+      ],
+      "elapsedSeconds": 47.25,
+      "error": null,
+      "persistentReport": "build39-icon-plugins.json"
+    },
+    {
+      "scenario": "icon-plugins-reload",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-icon-plugins-_8w6mfos/profile",
+      "report": "/tmp/aether-build39-icon-plugins-reload.json",
+      "captures": "/tmp/aether-build39-icon-plugins-reload-captures",
+      "log": "/tmp/aether-build39-icon-plugins-reload.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "independent-restart-restores-selected-package-and-original-remains-recoverable"
+      ],
+      "elapsedSeconds": 4.245,
+      "error": null,
+      "persistentReport": "build39-icon-plugins-reload.json"
+    },
+    {
+      "scenario": "plugin-rows",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-plugin-rows-buft0748/profile",
+      "report": "/tmp/aether-build39-plugin-rows.json",
+      "captures": "/tmp/aether-build39-plugin-rows-captures",
+      "log": "/tmp/aether-build39-plugin-rows.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "all-official-plugin-kinds-install-without-uninstall-actions",
+        "installing-any-official-kind-enables-it-in-the-same-flow",
+        "one-bulk-review-can-cancel-or-disable-all-seven-kinds-and-revoke-code-permissions",
+        "one-bulk-review-enables-official-kinds-and-installs-missing-catalog-packages",
+        "third-party-selection-bulk-disable-enable-preserves-unselected-packages",
+        "third-party-plugin-still-installs-and-uninstalls-through-shared-row",
+        "shared-horizontal-plugin-rows-fit-wide-and-narrow-light-and-dark"
+      ],
+      "elapsedSeconds": 39.658,
+      "error": null,
+      "persistentReport": "build39-plugin-rows.json"
+    },
+    {
+      "scenario": "plugin-rows-reload",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-plugin-rows-buft0748/profile",
+      "report": "/tmp/aether-build39-plugin-rows-reload.json",
+      "captures": "/tmp/aether-build39-plugin-rows-reload-captures",
+      "log": "/tmp/aether-build39-plugin-rows-reload.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "independent-process-restores-all-seven-official-plugin-states-and-permissions"
+      ],
+      "elapsedSeconds": 1.786,
+      "error": null,
+      "persistentReport": "build39-plugin-rows-reload.json"
+    },
+    {
+      "scenario": "plugin-bulk",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-plugin-bulk-8rghc9mm/profile",
+      "report": "/tmp/aether-build39-plugin-bulk.json",
+      "captures": "/tmp/aether-build39-plugin-bulk-captures",
+      "log": "/tmp/aether-build39-plugin-bulk.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "default-empty-selection-and-language-only-install-leave-other-packages-untouched",
+        "selected-install-review-cancel-writes-nothing",
+        "one-confirmation-installs-and-enables-entire-official-catalog-with-exact-grants",
+        "all-close-revokes-official-code-permissions"
+      ],
+      "elapsedSeconds": 29.153,
+      "error": null,
+      "persistentReport": "build39-plugin-bulk.json"
+    },
+    {
+      "scenario": "plugin-bulk-reload",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-plugin-bulk-8rghc9mm/profile",
+      "report": "/tmp/aether-build39-plugin-bulk-reload.json",
+      "captures": "/tmp/aether-build39-plugin-bulk-reload-captures",
+      "log": "/tmp/aether-build39-plugin-bulk-reload.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "independent-process-restores-all-seven-official-plugin-states-and-permissions"
+      ],
+      "elapsedSeconds": 1.726,
+      "error": null,
+      "persistentReport": "build39-plugin-bulk-reload.json"
+    },
+    {
+      "scenario": "settings-search",
+      "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-settings-search-5uj86517/profile",
+      "report": "/tmp/aether-build39-settings-search.json",
+      "captures": "/tmp/aether-build39-settings-search-captures",
+      "log": "/tmp/aether-build39-settings-search.log",
+      "exitStatus": 0,
+      "passed": true,
+      "completed": [
+        "settings-search-sits-under-the-sidebar-heading",
+        "real-chinese-query-jumps-to-wallpaper-without-saving",
+        "hidden-color-search-expands-advanced-colors-and-the-real-editor",
+        "search-jumps-across-categories-without-changing-the-option",
+        "shortcut-search-locates-the-specific-key-binding",
+        "search-focus-cancels-shortcut-recording-without-saving-a-binding",
+        "down-and-enter-select-and-jump-to-a-search-result",
+        "manual-results-scroll-remains-free-and-new-queries-start-at-the-top",
+        "empty-results-and-escape-preserve-the-current-settings",
+        "uninstalled-material-search-links-to-plugins",
+        "icon-search-reveals-official-packages-from-the-empty-local-category",
+        "narrow-dark-search-and-cmd-f-remain-inside-settings",
+        "destination-highlight-expires-after-navigation",
+        "every-available-catalog-result-reaches-its-visible-production-anchor"
+      ],
+      "elapsedSeconds": 174.28,
+      "error": null,
+      "persistentReport": "build39-settings-search.json"
+    }
+  ],
+  "scenarioCount": 7,
+  "markers": 36
+}

@@ -53,12 +53,32 @@ async fn jump(
     })?;
     query(handle, entity, value, cx).await?;
     click(handle, format!("settings-search-hit-{key}"), cx)?;
-    wait(handle, entity, cx, "settings jump painted", |this| {
+    let painted = wait(handle, entity, cx, "settings jump painted", |this| {
         this.settings_section == section
             && this.settings_search.highlighted == Some(target)
             && this.settings_search.pending.get().is_none()
     })
-    .await?;
+    .await;
+    if let Err(error) = painted {
+        polish::capture(handle, "settings-search-failed-jump", cx)?;
+        let state = inspect(handle, entity, cx, |this, _, _| {
+            (
+                this.settings_section,
+                this.settings_search.query.clone(),
+                this.settings_search.highlighted,
+                this.settings_search.pending.get(),
+            )
+        })?;
+        let bounds = theme_menus::bounds(handle, format!("settings-target-{target}"));
+        let viewport = super::super::SETTINGS_SCROLLS.with(|all| {
+            all.borrow()
+                .get(&(handle.window_id(), section))
+                .map(|scroll| (scroll.bounds(), scroll.offset()))
+        });
+        anyhow::bail!(
+            "{error}; key={key}, state={state:?}, target={bounds:?}, viewport={viewport:?}"
+        );
+    }
     polish::frames(handle, cx, 28).await?;
     let bounds = theme_menus::bounds(handle, format!("settings-target-{target}"))?;
     let viewport = super::super::SETTINGS_SCROLLS
@@ -249,7 +269,17 @@ pub(super) async fn run(
     completed.push("uninstalled-material-search-links-to-plugins");
 
     plugin_platform::press(handle, "plugin-category:mine", cx)?;
-    jump(handle, entity, "图标", "iconPlugins", "iconPlugins", 8, cx).await?;
+    jump(handle, entity, "图标", "fileIcons", "fileIcons", 0, cx).await?;
+    jump(
+        handle,
+        entity,
+        "图标插件",
+        "iconPlugins",
+        "iconPlugins",
+        8,
+        cx,
+    )
+    .await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| {
         this.plugin_editor.category == crate::views::plugins::PluginCategory::Official
     })?);

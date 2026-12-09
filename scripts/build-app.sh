@@ -48,8 +48,7 @@ shutil.copy2('plugins/menus/system-context-menu.json', output / 'Menus/system-co
 for language in ('fr', 'ru'):
     shutil.copy2(f'plugins/languages/{language}.json', output / f'Languages/{language}.json')
 (output / 'Icons').mkdir()
-for name in ('original', 'soft-color'):
-    shutil.copy2(f'plugins/icons/{name}.json', output / f'Icons/{name}.json')
+shutil.copy2('plugins/icons/soft-color.json', output / 'Icons/soft-color.json')
 PY
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"

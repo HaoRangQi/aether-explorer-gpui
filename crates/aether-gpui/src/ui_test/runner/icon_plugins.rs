@@ -6,6 +6,23 @@ use aether_core::{
 
 const SOFT: &str = "official.icons-soft-color";
 
+async fn choose(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    id: Option<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    click(handle, ("settings-section", 0usize), cx)?;
+    let probe = id.map_or_else(
+        || "settings-icons-default".to_owned(),
+        |id| format!("settings-icons:{id}"),
+    );
+    category_settings::reveal_setting(handle, 0, probe.clone(), cx)?;
+    click(handle, probe, cx)?;
+    saved(handle, entity, cx).await?;
+    selected(handle, entity, id, cx)
+}
+
 async fn saved(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -101,15 +118,22 @@ pub(super) async fn run(
     completed.push("original-vectors-remain-default-and-paint-original-blue-folder");
 
     click(handle, "settings", cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-icons-default", cx)?;
+    ensure!(!plugin_rows::present(
+        handle,
+        &format!("settings-icons:{SOFT}"),
+        cx
+    )?);
+    polish::capture(handle, "icons-settings-default-only", cx)?;
+    completed.push("appearance-always-offers-default-before-any-icon-plugin-is-installed");
     plugin_platform::press(handle, format!("icons-install:{SOFT}"), cx)?;
     saved(handle, entity, cx).await?;
     selected(handle, entity, None, cx)?;
     let baseline = inspect(handle, entity, cx, |this, _, _| {
         this.settings.values.clone()
     })?;
-    plugin_platform::press(handle, format!("icons-use:{SOFT}"), cx)?;
-    saved(handle, entity, cx).await?;
-    selected(handle, entity, Some(SOFT), cx)?;
+    choose(handle, entity, Some(SOFT), cx).await?;
+    polish::capture(handle, "icons-settings-soft-selected", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| baseline
             .iter()
@@ -117,9 +141,20 @@ pub(super) async fn run(
             .all(|(k, v)| this.settings.values.get(k) == Some(v)))?,
         "icon selection changed unrelated settings"
     );
+    click(handle, ("settings-section", 8usize), cx)?;
     category_settings::reveal_setting(handle, 8, "settings-target-iconPlugins", cx)?;
+    ensure!(!plugin_rows::present(
+        handle,
+        "plugin-row:official.icons-original",
+        cx
+    )?);
+    ensure!(!plugin_rows::present(
+        handle,
+        &format!("icons-use:{SOFT}"),
+        cx
+    )?);
     polish::capture(handle, "icons-plugin-manager", cx)?;
-    completed.push("install-preserves-default-explicit-use-switches-only-icons-with-real-previews");
+    completed.push("enabled-plugin-adds-appearance-choice-default-is-not-a-plugin-and-selection-changes-only-icons");
 
     click(handle, "settings-back-to-files", cx)?;
     polish::frames(handle, cx, 16).await?;
@@ -216,11 +251,16 @@ pub(super) async fn run(
         this.file_icons.package.id == original_package().id
     })
     .await?;
+    choose(handle, entity, None, cx).await?;
+    ensure!(!plugin_rows::present(
+        handle,
+        &format!("settings-icons:{SOFT}"),
+        cx
+    )?);
     plugin_platform::press(handle, format!("icons-enable:{SOFT}"), cx)?;
     saved(handle, entity, cx).await?;
     selected(handle, entity, None, cx)?;
-    plugin_platform::press(handle, format!("icons-use:{SOFT}"), cx)?;
-    saved(handle, entity, cx).await?;
+    choose(handle, entity, Some(SOFT), cx).await?;
     wait(second, &other, cx, "icons use broadcast", |this| {
         this.file_icons.package.id == SOFT
     })
@@ -229,7 +269,7 @@ pub(super) async fn run(
     completed
         .push("disable-restores-original-enable-keeps-choice-and-use-broadcasts-to-other-window");
 
-    let mut local = bundled_packages()[1].clone();
+    let mut local = bundled_packages()[0].clone();
     local.id = "example.local-icons".into();
     local.name = "Local icon fixture".into();
     let path = root.join("local-icons.json");
@@ -246,9 +286,7 @@ pub(super) async fn run(
     .await?;
     saved(handle, entity, cx).await?;
     selected(handle, entity, Some(SOFT), cx)?;
-    plugin_platform::press(handle, "icons-use:example.local-icons", cx)?;
-    saved(handle, entity, cx).await?;
-    selected(handle, entity, Some("example.local-icons"), cx)?;
+    choose(handle, entity, Some("example.local-icons"), cx).await?;
     let before = inspect(handle, entity, cx, |this, _, _| {
         this.settings.values.clone()
     })?;
@@ -279,21 +317,32 @@ pub(super) async fn run(
     );
 
     plugin_platform::press(handle, "plugin-category:official", cx)?;
-    plugin_platform::press(handle, format!("icons-use:{SOFT}"), cx)?;
-    saved(handle, entity, cx).await?;
+    choose(handle, entity, Some(SOFT), cx).await?;
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(650.))))?;
     polish::frames(handle, cx, 16).await?;
-    category_settings::reveal_setting(handle, 8, "settings-target-iconPlugins", cx)?;
-    polish::capture(handle, "icons-plugin-manager-narrow", cx)?;
-    for id in [SOFT, "official.icons-original"] {
-        let row = theme_menus::bounds(handle, format!("plugin-row:{id}"))?;
-        let actions = theme_menus::bounds(handle, format!("plugin-row-actions:{id}"))?;
-        let title = theme_menus::bounds(handle, format!("plugin-row-title:{id}"))?;
+    category_settings::reveal_setting(handle, 0, "settings-target-fileIcons", cx)?;
+    polish::capture(handle, "icons-settings-narrow-dark", cx)?;
+    let section = theme_menus::bounds(handle, "settings-target-fileIcons")?;
+    for probe in [
+        "settings-icons-default".to_owned(),
+        format!("settings-icons:{SOFT}"),
+    ] {
+        let option = theme_menus::bounds(handle, probe)?;
         ensure!(
-            actions.right() <= row.right() && title.right() <= actions.left(),
-            "icon plugin row overflows"
+            option.left() >= section.left() && option.right() <= section.right(),
+            "icon option overflows"
         );
     }
+    click(handle, ("settings-section", 8usize), cx)?;
+    category_settings::reveal_setting(handle, 8, "settings-target-iconPlugins", cx)?;
+    polish::capture(handle, "icons-plugin-manager-narrow", cx)?;
+    let row = theme_menus::bounds(handle, format!("plugin-row:{SOFT}"))?;
+    let actions = theme_menus::bounds(handle, format!("plugin-row-actions:{SOFT}"))?;
+    let title = theme_menus::bounds(handle, format!("plugin-row-title:{SOFT}"))?;
+    ensure!(
+        actions.right() <= row.right() && title.right() <= actions.left(),
+        "icon plugin row overflows"
+    );
     completed.push("icon-manager-fits-narrow-window-and-keeps-soft-choice-for-restart");
     Ok(())
 }
@@ -306,12 +355,8 @@ pub(super) async fn reload(
 ) -> Result<()> {
     selected(handle, entity, Some(SOFT), cx)?;
     click(handle, "settings", cx)?;
-    plugin_platform::press(handle, "icons-restore-original", cx)?;
-    saved(handle, entity, cx).await?;
-    selected(handle, entity, None, cx)?;
-    plugin_platform::press(handle, format!("icons-use:{SOFT}"), cx)?;
-    saved(handle, entity, cx).await?;
-    selected(handle, entity, Some(SOFT), cx)?;
+    choose(handle, entity, None, cx).await?;
+    choose(handle, entity, Some(SOFT), cx).await?;
     polish::capture(handle, "icons-restored-after-restart", cx)?;
     completed
         .push("independent-restart-restores-selected-package-and-original-remains-recoverable");

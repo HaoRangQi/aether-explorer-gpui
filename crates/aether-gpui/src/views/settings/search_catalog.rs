@@ -37,6 +37,9 @@ pub(super) struct Group {
 
 #[rustfmt::skip]
 const GROUPS: &[Group] = &[
+    Group { section: 0, zh: "图标", en: "Icons", target: Some("fileIcons"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("fileIcons", "图标", "Icons", "默认 轻彩 青彩 文件夹 原版 切换 icon folder soft original default"),
+    ]},
     Group { section: 0, zh: "右键菜单", en: "Context menu", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("useSystemContextMenu", "右键菜单", "Context menu", "MD Material Design 系统菜单 原生菜单 app native system menu style"),
     ]},

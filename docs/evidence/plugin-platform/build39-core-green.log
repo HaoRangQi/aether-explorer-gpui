@@ -1,0 +1,16 @@
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.14s
+     Running tests/icon_plugins.rs (target/debug/deps/icon_plugins-29bf421e744c8c41)
+
+running 9 tests
+test icon_preferences_are_accepted_without_changing_existing_appearance ... ok
+test folder_tints_are_simultaneous_and_never_change_file_icons ... ok
+test default_icons_are_built_in_and_cannot_be_installed_as_a_plugin ... ok
+test svg_contract_rejects_external_dynamic_incomplete_and_oversize_packages ... ok
+test lifecycle_preserves_selection_until_explicit_use_and_recovers_original ... ok
+test malformed_registry_update_is_atomic_and_import_cannot_claim_official ... ok
+test legacy_original_registry_and_workbench_reference_resolve_to_default ... ok
+test official_batch_installs_and_disables_icons_without_implicitly_selecting_them ... ok
+test settings_cas_restart_and_workbench_keep_selection_without_installing_dependencies ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s

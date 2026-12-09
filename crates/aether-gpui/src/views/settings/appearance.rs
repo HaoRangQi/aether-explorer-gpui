@@ -213,6 +213,7 @@ impl Explorer {
             .gap_5()
             .child(self.setting_anchor("mode", crate::ui_test::probe("settings-card-mode", mode)))
             .child(self.render_context_menu_settings(cx))
+            .child(self.render_icon_settings(cx))
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(layout)
             .child(self.setting_anchor("sidebar-layout", self.render_sidebar_settings(window, cx)))

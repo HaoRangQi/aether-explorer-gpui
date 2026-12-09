@@ -651,3 +651,18 @@
 | 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/evidence-bundle-draft-build38-startup.json | 2026-12-08-icon-plugins evidence build38-startup |
 | 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-plugins/gate-input-pack.json | 2026-12-08-icon-plugins gate input pack |
 | 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-plugins/proof-bundle.md | 2026-12-08-icon-plugins proof bundle |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-settings/10-intent.md | 图标设置与内置默认图标 intent |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-settings/20-checkpoint.md | 图标设置与内置默认图标 checkpoint |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-settings/90-evidence.md | 图标设置与内置默认图标 evidence |
+| 2026-12-08 | work | docs/aegis/work/2026-12-08-icon-settings/99-reflection.md | 图标设置与内置默认图标 reflection |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-settings/task-intent-draft.json | 图标设置与内置默认图标 task intent draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-settings/baseline-read-set-hint.json | 图标设置与内置默认图标 baseline read-set hint |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-settings/impact-statement-draft.json | 图标设置与内置默认图标 impact statement draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-settings/todo-checkpoint-draft.json | 图标设置与内置默认图标 todo checkpoint draft |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-settings/drift-check-draft.json | 图标设置与内置默认图标 drift check draft |
+| 2026-12-08 | plan | docs/aegis/plans/2026-12-08-icon-settings.md | 图标设置与内置默认图标 |
+| 2026-12-08 | artifact | docs/aegis/work/2026-12-08-icon-settings/resume-state-hint.json | 2026-12-08-icon-settings resume state hint |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-08-icon-settings/evidence-bundle-draft-build39-checks.json | 2026-12-08-icon-settings evidence build39-checks |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-08-icon-settings/evidence-bundle-draft-build39-startup.json | 2026-12-08-icon-settings evidence build39-startup |
+| 2026-12-09 | artifact | docs/aegis/work/2026-12-08-icon-settings/gate-input-pack.json | 2026-12-08-icon-settings gate input pack |
+| 2026-12-09 | work | docs/aegis/work/2026-12-08-icon-settings/proof-bundle.md | 2026-12-08-icon-settings proof bundle |

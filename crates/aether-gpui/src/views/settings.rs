@@ -15,6 +15,7 @@ pub(crate) mod diagnostics;
 mod files;
 mod glass;
 mod guide;
+mod icons;
 mod list_columns;
 mod maintenance;
 mod motion;

@@ -1,10 +1,10 @@
 # 插件平台首版与真实开发闭环
 
-<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-08" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build38-checks.json；本轮构建与签名命令">
+<spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-09" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build39-checks.json；本轮构建与签名命令">
 
-`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 38、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款代码插件、中国色传统／撞色各 12 款与灵感配色 6 款、两款材质、系统菜单、法文／俄文以及原版／轻彩文件图标 JSON。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版，完整偏好、代码插件与工作台记录不变。
+`plugins` 分支从 `0a954ae` 继续完成基座、框架、SDK／CLI、真实插件与应用闭环。当前 macOS 交付物为 `dist/Aether Explorer GPUI.app`，**0.1.0 build 39、默认 features、arm64 release、ad-hoc 签名**；包内 `Contents/Resources/Plugins` 分发八款代码插件、中国色传统／撞色各 12 款与灵感配色 6 款、两款材质、系统菜单、法文／俄文及轻彩图标插件。默认图标已转为 Core 内置资源，不再作为可安装插件。Windows 全部构建、打包和验收继续暂缓。当前交付对应 `origin/plugins`，不合并其他分支；用户默认 profile 已启动新版，完整偏好、代码插件与工作台记录不变。
 
-可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build38.zip`，50,701,619 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内普通文件的逐字节比对通过，详见[build 38 包清单](plugin-platform/build38-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`，build 28 为 `45a70e4`，build 29 为 `d9829f8`，build 31 为 `6ad5669`，build 32 为 `44f8eab`，build 33 为 `5a799d7`，build 34 为 `8a5d6a3`，build 35／36 为 `437752b`，build 37 为 `e388ef5`；本轮增量可从 `plugins` 的 Git 历史和下方证据定位。
+可直接取用的 ZIP 为 `dist/Aether Explorer GPUI-plugins-build39.zip`，50,710,338 字节，使用 macOS `ditto --sequesterRsrc --keepParent` 保存应用包。签名、ZIP CRC 及归档内 111 个普通文件的逐字节比对通过，详见[build 39 包清单](plugin-platform/build39-macos-package.json)。首版功能提交为 `e73d451`，metadata 增量为 `4d43672`，build 23 为 `a989e68`，build 24 为 `237e33b`，build 25 为 `6e1e37a`，build 28 为 `45a70e4`，build 29 为 `d9829f8`，build 31 为 `6ad5669`，build 32 为 `44f8eab`，build 33 为 `5a799d7`，build 34 为 `8a5d6a3`，build 35／36 为 `437752b`，build 37 为 `e388ef5`，build 38 为 `d7f073a`；build 39 的源码提交见 Git 当前历史。
 
 ## 可以实际使用的版本
 
@@ -12,7 +12,7 @@
 - 设置 → 搜索设置：中英文、多词、当前语言与快捷键匹配；点击或上下键选择后 Enter 跳到真实设置，自动展开、滚动和短暂高亮。Escape 清空，设置页 `⌘F` 聚焦；查询和跳转不保存配置。
 - 设置 → 功能与快捷键 → 工具栏：14 项入口可排序，其余 13 项关闭后按顺序收进“更多文件操作”；More 始终显示且不可关闭。原功能、快捷键、权限、重启与工作台方案保持。
 - 设置 → 插件：七类包统一横向条目，安装后默认启用；默认空选，“启用所选／禁用所选”只处理勾选包，支持从目录安装缺失项及已安装第三方。统一审阅和双 CAS 保留；禁用撤回代码权限。本地包另可卸载。
-- 设置 → 插件 → 文件图标：原版默认保留，轻彩包安装后显式“使用”；禁用、卸载活动包或“恢复原版”恢复原图标。两套完整 19 类静态 SVG JSON 沿相同合同分发，可导入第三方包；缩略图与颜色标签保持。见[图标插件指南](../plugins/icon-plugins.md)。
+- 设置 → 外观 → 图标：默认图标始终可选；安装并启用轻彩后增加“图标－轻彩”，由用户显式选择。插件页只管理安装、启停和卸载；禁用或卸载活动包恢复默认图标。默认 SVG 作为 Core 资源编译，只有轻彩 JSON 随应用作为插件分发。完整 19 类静态 SVG 合同与第三方导入保持；缩略图与颜色标签保持。见[图标插件指南](../plugins/icon-plugins.md)。
 - 插件工作台：运行独立 SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息 guest；任务进入原 TransferManager，表格支持虚拟滚动、筛选、排序、列宽、横向滚动、键盘选择和复制；本窗口的旧结果可以回选。
 - 文件颜色标签：列表和 Miller 在名称后显示圆点，网格在图像边缘显示，首页最近文件复用；多色同时排列，无颜色标签不占位，文字标签保持原名。
 - 中国色主题：`0.4.1` 保留传统色／传统色撞色各 12 款，独立“灵感配色”6 款按参考图底色分配浅深背景、内容面与强调色。更多配色默认隐藏，在插件页打开“显示更多配色”后可到“外观 → 更多配色 → 灵感配色”选择；旧版需先明确“安装随附版本”，更新不替用户切色。关闭显示开关保留当前主题、覆盖和包。明确选主题或基础色清旧细节覆盖，后续细调继续优先，模式切换与工作台恢复保留。保存配色保留背景种子与完整 Scheme。
@@ -34,6 +34,14 @@
 [Settings RED](plugin-platform/build38-core-red.log)与[JSON 对象形状 RED](plugin-platform/build38-svg-shape-red.log)保留首次反例。三视图测试改走真实按钮并断言视图模式；批量预检测试由整批固定 40 秒改为按包数累计既有启动／关闭上限。另一次[批量状态失败](plugin-platform/build38-plugin-rows-second-pass.json)未捕获底层原因，补充诊断后完整批量与重启通过，没有据此更改生产逻辑。[搜索焦点 RED](plugin-platform/build38-settings-search-focus-red.json)则确认真实缺陷：有界等待后输入框已聚焦，快捷键录制仍未退出。搜索框左键按下现在立即取消录制，键盘 Focus 处理保留；最终真实输入与零设置写入检查通过。
 
 [最终签名与 ZIP](plugin-platform/build38-macos-package.json)包含 455 项，112 个普通文件逐字节一致；[隔离副本两次启动](plugin-platform/build38-package-startup.json)通过。**2026-12-08 22:05** 沿默认 profile [启动 build 38](plugin-platform/build38-user-startup.json)，PID **98585**，下载文件区打开，完整 Settings、代码 Registry 和工作台保持。恢复包为 `/tmp/aether-build37-before-build38.app`。架构决定与复杂度记录见[本轮反思](../aegis/work/2026-12-08-icon-plugins/99-reflection.md)。外部系统权限依赖、Windows 与第二组参考图暂缓范围保持。
+
+## build 39 默认图标内置与设置选择
+
+build 39 将原版图标迁入 `aether-core` 内置资源；旧 `official.icons-original` 注册项读取时被投影移除，活动引用及旧 Workbench ID 映射为默认，不在读取时回写 profile。设置 → 外观 → 图标总是显示默认选择；只有启用的图标插件提供额外选项。安装／启用轻彩不改变选择，插件页不再提供图标选择或恢复动作。
+
+[build 39 UI 证据](plugin-platform/build39-ui.json)记录 7 个真实 Window 场景、36 个通过标记；设置搜索遍历 115 个可用目录目标。Core 381、runtime 3、GPUI library 272 项测试通过，Clippy、fmt、资源一致性和 release 构建通过。设置选择浅色、窄深色、默认独占及轻彩选中截图均已归档。
+
+[build 39 包清单](plugin-platform/build39-macos-package.json)记录 453 项、111 个普通文件逐字节一致，arm64 双二进制与 ad-hoc 深层签名验证通过；候选隔离启动两次成功。**2026-12-09 11:27** 沿原 profile 启动 build 39，PID **14428**，下载文件区打开，Settings、代码插件 Registry 与 Workbench 状态不变；build 38 恢复包保存在 `/tmp/aether-build38-before-build39.app`。所有构建与运行证据见[build 39 checks](plugin-platform/build39-checks.json)和[启动记录](plugin-platform/build39-user-startup.json)。
 
 ## build 37 文件标签圆点与配色入口开关（历史）
 

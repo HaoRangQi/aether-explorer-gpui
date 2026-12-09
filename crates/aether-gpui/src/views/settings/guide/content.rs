@@ -381,8 +381,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "切换文件图标",
                 "Change file icons",
-                "在设置 → 插件 → 文件图标安装“轻彩”，点击“使用”切换。原版图标始终保留，点击“恢复原版”即可还原。禁用或卸载正在使用的图标包也会恢复原版；照片缩略图和颜色标签继续显示。",
-                "Install Soft color in Settings → Plugins → File icons, then choose Use. Original icons remain available through Restore original. Disabling or uninstalling the active pack also restores them; photo thumbnails and color tags remain visible.",
+                "在设置 → 外观 → 图标中选择。默认图标始终可用；在插件页安装并启用“轻彩”后，会增加“图标－轻彩”选项。禁用或卸载正在使用的图标插件会恢复默认图标；照片缩略图和颜色标签继续显示。",
+                "Choose icons in Settings → Appearance → Icons. Default icons are always available. Installing and enabling Soft color adds the Icons – Soft color option. Disabling or uninstalling the active plugin restores default icons; photo thumbnails and color tags remain visible.",
             ),
             (
                 "先分清清晰度和可见度",

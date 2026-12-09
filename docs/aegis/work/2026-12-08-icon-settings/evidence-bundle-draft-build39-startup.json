@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build39-startup",
+  "type": "verification",
+  "source": "docs/evidence/plugin-platform/build39-user-startup.json",
+  "summary": "2026-12-09 11:27原profile启动build39，PID14428；Settings/Registry/Workbench不变，签名ZIP与隔离双启动通过",
+  "verifier": "root"
+}

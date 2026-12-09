@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-08-icon-settings",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-08-icon-settings/todo-checkpoint-draft.json",
+  "resumeInstruction": "build39 PID14428保持运行；不重启用户应用，检查最新Git状态并完成本轮保存",
+  "knownPartialWork": [
+    "默认非插件与外观设置选择实现",
+    "Core/GPUI/批量/搜索/真实Window与视觉验收",
+    "build39签名ZIP、隔离双启动和原profile交付"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-08-icon-settings/10-intent.md",
+    "docs/aegis/work/2026-12-08-icon-settings/20-checkpoint.md",
+    "docs/aegis/work/2026-12-08-icon-settings/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "搜索首次超时原因未确认；Windows和外部系统权限验收仍未完成"
+  ]
+}

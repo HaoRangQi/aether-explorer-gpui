@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root"
+  ],
+  "invariants": [],
+  "compatBoundary": "iconPlugins仍为唯一持久owner；旧original ID映射默认；不自动切轻彩",
+  "nonGoals": [
+    "冻结配色、Windows、Finder Services"
+  ]
+}

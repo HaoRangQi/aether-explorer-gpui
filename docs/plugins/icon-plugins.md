@@ -1,8 +1,8 @@
 # 文件图标插件
 
-在“设置 → 插件 → 文件图标”安装“轻彩”，再点击“使用”。原版默认保留；“恢复原版”、禁用或卸载活动包都会恢复原图标。安装和启用只增加可选包，不改变当前选择。照片、视频和应用的真实缩略图继续优先显示；七色标签圆点与文件夹标签着色保留。
+在“设置 → 外观 → 图标”选择图标。**默认图标**是始终可用的内置项；在“设置 → 插件 → 文件图标”安装并启用“轻彩”后，外观设置增加 **图标－轻彩** 选项。安装和启用不改变当前选择；禁用或卸载活动插件会恢复默认图标。照片、视频和应用的真实缩略图继续优先显示；七色标签圆点与文件夹标签着色保留。
 
-两个官方包随 macOS 应用放在 `Contents/Resources/Plugins/Icons/`，也可以从仓库取得 [original.json](../../plugins/icons/original.json) 和 [soft-color.json](../../plugins/icons/soft-color.json)。官方包只能禁用，第三方包可以卸载。更新同 ID 包保持选择和启停状态，非法更新不会替换原包。官方行出现“安装随附版本”时，点击才应用随应用分发的版本。
+官方[轻彩包](../../plugins/icons/soft-color.json)随 macOS 应用放在 `Contents/Resources/Plugins/Icons/`。默认图标不在插件目录中，不参与安装、卸载和批量启停。官方包只能禁用，第三方包可以卸载。更新同 ID 包保持选择和启停状态，非法更新不会替换原包。官方行出现“安装随附版本”时，点击才应用随应用分发的版本。
 
 ## 从完整包开始修改
 
@@ -27,8 +27,8 @@
 
 每张 SVG 最大 32 KiB、512 个节点、16 层嵌套；单包最大 512 KiB；最多安装 16 个包，注册表最大 2 MiB。JSON 必须使用对象，拒绝未知字段、缺失角色与重复注册 ID。
 
-图标偏好由 `Settings.iconPlugins` 通过原有 Store CAS 保存和广播。外部设置导入不能保留 `bundled` 来源。工作台只记录 `icons` 包 ID；恢复工作台不会安装或启用缺失依赖，不可用时恢复原版并报告包 ID。旧工作台不含该字段时使用原版。
+图标偏好由 `Settings.iconPlugins` 通过原有 Store CAS 保存和广播，`active: null` 表示默认图标。外部设置导入不能保留 `bundled` 来源。工作台只记录 `icons` 包 ID；恢复工作台不会安装或启用缺失依赖，不可用时恢复默认并报告包 ID。旧工作台不含该字段时使用默认。build 38 的 `official.icons-original` 注册项读取时被移除，其选择与工作台引用映射为默认；读取不改写原设置，保留其他包及状态。该 ID 保留给内置资源，不能作为插件重新安装。
 
 ## 维护官方资源
 
-[构建脚本](../../scripts/build-icon-packages.py)从原 SVG 生成原版包，从原创几何生成轻彩包。执行 `python3 scripts/build-icon-packages.py` 更新 JSON，再执行 `python3 scripts/build-icon-packages.py --check` 核对。原版源文件保留在 `crates/aether-gpui/src/views/appearance/assets/`；回归测试核对每个角色的原始字节和徽标语义。
+[构建脚本](../../scripts/build-icon-packages.py)从原 SVG 生成 [Core 内置资源](../../crates/aether-core/src/icon_plugins/default.json)，从原创几何生成轻彩插件。执行 `python3 scripts/build-icon-packages.py` 更新 JSON，再执行 `python3 scripts/build-icon-packages.py --check` 核对。原版源文件保留在 `crates/aether-gpui/src/views/appearance/assets/`；回归测试核对每个角色的原始字节和徽标语义。

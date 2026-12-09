@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "build": 39,
+  "checkedAt": "2026-12-09T11:23:56.833107+08:00",
+  "candidate": "/tmp/aether-build39-candidate/Aether Explorer GPUI.app",
+  "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-package-profile-ms5ka9z4",
+  "starts": [
+    {
+      "pid": 11712,
+      "markers": [
+        "runtime initialized",
+        "application callback entered",
+        "first frame rendered",
+        "native window created"
+      ],
+      "settingsCodeAndWorkbenchUnchanged": true,
+      "log": "/tmp/aether-build39-package-startup-1.log"
+    },
+    {
+      "pid": 11730,
+      "markers": [
+        "runtime initialized",
+        "application callback entered",
+        "first frame rendered",
+        "native window created"
+      ],
+      "settingsCodeAndWorkbenchUnchanged": true,
+      "log": "/tmp/aether-build39-package-startup-2.log"
+    }
+  ]
+}

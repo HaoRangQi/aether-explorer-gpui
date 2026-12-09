@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "elapsed_ms": 9192,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-settings-search-plftib6r/profile/interaction-1796740005551",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "settings-search-sits-under-the-sidebar-heading"
+  ],
+  "error": "timed out waiting for settings jump painted; state=(None, None, Ready)"
+}

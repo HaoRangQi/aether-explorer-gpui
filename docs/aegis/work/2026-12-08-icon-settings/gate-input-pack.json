@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-08-icon-plugins.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-08-icon-settings/impact-statement-draft.json",
+  "compatPlan": "iconPlugins仍为唯一持久owner；旧original ID映射默认；不自动切轻彩",
+  "retirementPlan": "默认包移出插件分发，插件页使用/恢复入口退役；旧ID兼容保留到旧格式结束支持",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-08-icon-settings/evidence-bundle-draft-build39-checks.json",
+    "docs/aegis/work/2026-12-08-icon-settings/evidence-bundle-draft-build39-startup.json"
+  ]
+}

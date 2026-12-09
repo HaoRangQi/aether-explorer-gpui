@@ -21,10 +21,73 @@ use aether_core::{
 };
 
 #[test]
+fn default_icons_are_built_in_and_cannot_be_installed_as_a_plugin() {
+    assert!(
+        bundled_packages()
+            .iter()
+            .all(|p| p.id != original_package().id)
+    );
+    assert_eq!(bundled_packages().len(), 1);
+    let mut registry = IconRegistry::default();
+    for bundled in [true, false] {
+        assert!(
+            registry
+                .install(original_package().clone(), bundled)
+                .is_err()
+        );
+        assert_eq!(registry, IconRegistry::default());
+    }
+}
+
+#[test]
+fn legacy_original_registry_and_workbench_reference_resolve_to_default() {
+    let mut settings = Settings::default();
+    let soft = bundled_packages()
+        .iter()
+        .find(|p| p.id == "official.icons-soft-color")
+        .unwrap();
+    settings
+        .set(
+            "iconPlugins",
+            json!({
+                "packages": [
+                    {"package": original_package(), "enabled": true, "bundled": true},
+                    {"package": soft, "enabled": false, "bundled": true}
+                ],
+                "active": original_package().id
+            }),
+        )
+        .unwrap();
+    let before = settings.values.clone();
+    let registry = IconRegistry::from_settings(&settings);
+    assert_eq!(
+        settings.values, before,
+        "reading must not rewrite persisted preferences"
+    );
+    assert_eq!(registry.active, None);
+    assert_eq!(registry.packages.len(), 1);
+    assert_eq!(registry.packages[0].package, *soft);
+    assert!(!registry.packages[0].enabled);
+    assert_eq!(registry.active_package(), original_package());
+    let mut profile =
+        WorkbenchProfile::capture("legacy".into(), "Legacy".into(), &settings, vec![]).unwrap();
+    profile.icons = Some(original_package().id.clone());
+    let mut profiles = WorkbenchProfiles::default();
+    profiles.upsert(profile).unwrap();
+    profiles.activate(Some("legacy")).unwrap();
+    let applied = profiles.apply(&Settings::default()).unwrap();
+    assert!(applied.missing_plugins.is_empty());
+    assert_eq!(
+        IconRegistry::from_settings(&applied.settings),
+        IconRegistry::default()
+    );
+}
+
+#[test]
 fn lifecycle_preserves_selection_until_explicit_use_and_recovers_original() {
     let mut registry = IconRegistry::default();
     assert_eq!(registry.active_package(), original_package());
-    let package = bundled_packages()[1].clone();
+    let package = bundled_packages()[0].clone();
     registry.install(package.clone(), true).unwrap();
     assert_eq!(registry.active, None);
     registry.select(Some(&package.id)).unwrap();
@@ -52,7 +115,7 @@ fn lifecycle_preserves_selection_until_explicit_use_and_recovers_original() {
 
 #[test]
 fn svg_contract_rejects_external_dynamic_incomplete_and_oversize_packages() {
-    let good = bundled_packages()[1].clone();
+    let good = bundled_packages()[0].clone();
     for svg in [
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><script/></svg>",
         "<svg viewBox=\"0 0 64 64\"><image href=\"file:///tmp/icon.png\"/></svg>",
@@ -95,7 +158,7 @@ fn svg_contract_rejects_external_dynamic_incomplete_and_oversize_packages() {
 
 #[test]
 fn folder_tints_are_simultaneous_and_never_change_file_icons() {
-    let mut package = bundled_packages()[1].clone();
+    let mut package = bundled_packages()[0].clone();
     let icons = &mut package.contributes.file_icons;
     icons.icons.get_mut("folder").unwrap().svg = "<svg viewBox=\"0 0 64 64\"><path d=\"M0 0h64v64z\" fill=\"#000000\"/><path d=\"M0 0h32v32z\" fill=\"#ffffff\"/></svg>".into();
     icons.folder_tints = [("#000000".into(), 1.), ("#ffffff".into(), 0.)]
@@ -118,7 +181,7 @@ fn folder_tints_are_simultaneous_and_never_change_file_icons() {
 #[test]
 fn malformed_registry_update_is_atomic_and_import_cannot_claim_official() {
     let mut registry = IconRegistry::default();
-    let mut package = bundled_packages()[1].clone();
+    let mut package = bundled_packages()[0].clone();
     registry.install(package.clone(), true).unwrap();
     registry.select(Some(&package.id)).unwrap();
     let before = registry.clone();
@@ -154,7 +217,7 @@ fn settings_cas_restart_and_workbench_keep_selection_without_installing_dependen
     let store = Store::open(&path).unwrap();
     let mut settings = store.load_settings().unwrap();
     let mut registry = IconRegistry::default();
-    let package = bundled_packages()[1].clone();
+    let package = bundled_packages()[0].clone();
     registry.install(package.clone(), true).unwrap();
     registry.select(Some(&package.id)).unwrap();
     settings.set("iconPlugins", json!(registry)).unwrap();
@@ -192,7 +255,7 @@ fn official_batch_installs_and_disables_icons_without_implicitly_selecting_them(
     let store = Store::open_memory().unwrap();
     let settings = store.load_settings().unwrap();
     let code = store.load_code_plugins().unwrap();
-    let package = bundled_packages()[1].clone();
+    let package = bundled_packages()[0].clone();
     let selected = [package.id.clone()].into_iter().collect();
     let catalog = OfficialPluginCatalog {
         icons: vec![package.clone()],

@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 38376,
+  "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build39-plugin-rows-buft0748/profile/interaction-1796739933215",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "all-official-plugin-kinds-install-without-uninstall-actions",
+    "installing-any-official-kind-enables-it-in-the-same-flow",
+    "one-bulk-review-can-cancel-or-disable-all-seven-kinds-and-revoke-code-permissions",
+    "one-bulk-review-enables-official-kinds-and-installs-missing-catalog-packages",
+    "third-party-selection-bulk-disable-enable-preserves-unselected-packages",
+    "third-party-plugin-still-installs-and-uninstalls-through-shared-row",
+    "shared-horizontal-plugin-rows-fit-wide-and-narrow-light-and-dark"
+  ],
+  "error": null
+}
