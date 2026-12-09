@@ -53,11 +53,7 @@ pub(super) async fn run(
     category_settings::reveal_setting(handle, 0, "settings-menu-material", cx)?;
     polish::capture(handle, "context-menu-narrow", cx)?;
     let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
-    for id in [
-        "settings-menu-material",
-        "settings-menu-system",
-        "reset-preferences-global",
-    ] {
+    for id in ["settings-menu-material", "settings-menu-system"] {
         let b = theme_menus::bounds(handle, id)?;
         ensure!(
             b.left() >= px(0.)
@@ -69,6 +65,15 @@ pub(super) async fn run(
     }
     completed
         .push("explicit-md-system-choice-persists-and-remains-discoverable-in-narrow-settings");
+
+    handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
+    polish::frames(handle, cx, 12).await?;
+    let reset = theme_menus::bounds(handle, "reset-preferences-global")?;
+    let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
+    ensure!(
+        reset.bottom() <= viewport.height,
+        "restore initial settings is not visible in the system group: {reset:?}"
+    );
 
     let (services, paths, location) = inspect(handle, entity, cx, |this, _, _| {
         (

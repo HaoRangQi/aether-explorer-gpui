@@ -85,30 +85,30 @@
     [NSApp terminate:nil];
     return;
   }
-  BOOL activated = NO;
-  for (NSRunningApplication *running in
-       [[NSWorkspace sharedWorkspace] runningApplications]) {
-    if ([running.bundleURL.path isEqualToString:appURL.path]) {
-      activated = [running activateWithOptions:NSApplicationActivateIgnoringOtherApps];
-      break;
-    }
-  }
-  if (!activated) {
-    NSWorkspaceOpenConfiguration *configuration = [NSWorkspaceOpenConfiguration configuration];
-    configuration.activates = YES;
-    [[NSWorkspace sharedWorkspace] openApplicationAtURL:appURL
-                                          configuration:configuration
-                                      completionHandler:nil];
-  }
+  [[NSWorkspace sharedWorkspace] openApplicationAtURL:appURL
+                                        configuration:[NSWorkspaceOpenConfiguration configuration]
+                                    completionHandler:nil];
   [NSApp terminate:nil];
+}
+@end
+
+@interface AetherFinderAppDelegate : NSObject <NSApplicationDelegate>
+@property (strong) AetherFinderService *provider;
+@end
+
+@implementation AetherFinderAppDelegate
+- (void)applicationWillFinishLaunching:(NSNotification *)notification {
+  (void)notification;
+  self.provider = [AetherFinderService new];
+  NSApp.servicesProvider = self.provider;
 }
 @end
 
 int main(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
-    AetherFinderService *provider = [AetherFinderService new];
-    NSApp.servicesProvider = provider;
+    AetherFinderAppDelegate *delegate = [AetherFinderAppDelegate new];
+    NSApp.delegate = delegate;
     [NSApp run];
   }
   return 0;

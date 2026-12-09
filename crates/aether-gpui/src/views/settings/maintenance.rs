@@ -89,9 +89,10 @@ impl Explorer {
     pub(super) fn render_reset_preferences(
         &self,
         id: &'static str,
+        nav: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        MaterialButton::new(id)
+        let button = MaterialButton::new(id)
             .variant(ButtonVariant::Text)
             .icon(icon("restart_alt"))
             .child(self.t("还原初始设置…", "Restore initial settings…"))
@@ -107,7 +108,22 @@ impl Explorer {
                 }
                 this.clear_settings_search(window, cx);
                 this.show_dialog(Dialog::ResetPreferences(this.settings.revision), window, cx);
-            }))
+            }));
+        let button = if nav {
+            button
+                .w_full()
+                .min_w_0()
+                .h(px(36.))
+                .flex_shrink_0()
+                .justify_start()
+                .px_3()
+                .gap_3()
+                .rounded(px(26.))
+                .text_size(crate::theme::text_size(14.))
+        } else {
+            button
+        };
+        button
             .map(|button| crate::ui_test::probe(id, button))
             .into_any_element()
     }

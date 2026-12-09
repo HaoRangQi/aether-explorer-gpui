@@ -7,16 +7,17 @@
     "NSServices服务包：四语言标题、pbs注册、签名helper与/tmp收件箱写入",
     "应用消费：多目录请求打开、去重、1MiB/32路径边界；GPUI278/Core9/平台39",
     "真实服务：pbs中文“在 Aether 中显示”，NSPerformService写入并由运行中build41消费",
-    "build41 ZIP 502项、原profile PID4782、revision183/#C7EDCC保持"
+    "build41 ZIP 502项、原profile PID4782、revision183/#C7EDCC保持",
+    "build42：还原入口移入系统分组；服务端口名缩短后真实调用通过"
   ],
   "activeSlice": "git-delivery",
   "evidenceRefs": [
-    "docs/evidence/plugin-platform/build41-checks.json",
-    "docs/evidence/plugin-platform/build41-finder-services-ui.json",
-    "docs/evidence/plugin-platform/build41-finder-service-real.json",
-    "docs/evidence/plugin-platform/build41-user-startup.json"
+    "docs/evidence/plugin-platform/build42-checks.json",
+    "docs/evidence/plugin-platform/build42-macos-package.json",
+    "docs/evidence/plugin-platform/build42-user-startup.json",
+    "docs/evidence/plugin-platform/build42-finder-service-real.json"
   ],
   "blockedOn": null,
-  "nextStep": "检查文档、Aegis与暂存范围，中文提交并正常推送origin/plugins；保持build41运行",
+  "nextStep": "提交并推送 build42 修正；保持应用运行",
   "updatedAt": "2026-12-09"
 }

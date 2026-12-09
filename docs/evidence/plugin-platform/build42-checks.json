@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "build": 42,
+  "gpuiLib": {
+    "passed": 278,
+    "failed": 0
+  },
+  "clippy": "exit 0",
+  "fmt": "exit 0",
+  "resetPlacement": "还原初始设置移入系统分组，宽窗可见；维护场景5 markers通过",
+  "finderService": {
+    "port": "aetherfinder",
+    "performExit": 0,
+    "appConsumed": true
+  },
+  "knownLimits": [
+    "Windows与外部系统权限验收沿原任务暂缓。"
+  ]
+}

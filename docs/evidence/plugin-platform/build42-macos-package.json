@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "build": 42,
+  "checkedAt": "2026-12-09T19:47:18.737177+08:00",
+  "archive": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build42.zip",
+  "archiveBytes": 50773117,
+  "archiveEntries": 502,
+  "signature": "ad-hoc deep strict passed",
+  "service_port": "aetherfinder"
+}

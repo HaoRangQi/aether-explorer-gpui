@@ -1,0 +1,14 @@
+{
+  "perform": {
+    "exit": 0,
+    "output": "wrote=1 performed=1 service=Show in Aether"
+  },
+  "before": 0,
+  "after": 1,
+  "markers": [
+    "AETHER_FINDER_REQUEST /Users/macos/Downloads"
+  ],
+  "inbox": [],
+  "service_installed": true,
+  "pbs_entries": 1
+}

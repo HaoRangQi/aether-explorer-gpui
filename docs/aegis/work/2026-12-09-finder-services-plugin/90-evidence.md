@@ -38,3 +38,9 @@ Windows、外部 AX／系统合成／真实 picker 依赖保持原任务暂缓�
 - Source: docs/evidence/plugin-platform/build41-macos-package.json；build41-user-startup.json；build41-finder-service-real.json
 - Summary: build41签名ZIP 502项；pbs中文服务注册与NSPerformService通过；原profile PID4782、revision183保持
 - Verifier: root
+
+## Build 42 修正
+
+- “还原初始设置…”移入“系统”分组（权限与诊断／访达服务／关于与更新／操作指南之后），不再固定在侧栏底部；设置维护场景 5 markers 通过。
+- 真实服务端口名从 21 字符 `aether-finder-service` 缩短为 15 字符 `aetherfinder`。macOS 对 `NSPortName` 的长度限制会让超长端口在 `NSPerformService` 时挂起；缩短后 `wrote=1 performed=1`，运行中的 build42 收到 `AETHER_FINDER_REQUEST /Users/macos/Downloads`。
+- build42 ZIP 50,773,117 字节、502 项；原 profile PID 37221，Settings/Registry/Workbench 保持；服务包保留安装。

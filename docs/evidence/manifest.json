@@ -2,8 +2,12 @@
   "schemaVersion": 1,
   "asOf": "2026-12-09",
   "currentBuild": 8,
-  "developmentBuild": 41,
+  "developmentBuild": 42,
   "currentReports": [
+    "plugin-platform/build42-checks.json",
+    "plugin-platform/build42-macos-package.json",
+    "plugin-platform/build42-user-startup.json",
+    "plugin-platform/build42-finder-service-real.json",
     "plugin-platform/build41-checks.json",
     "plugin-platform/build41-finder-services-ui.json",
     "plugin-platform/build41-macos-package.json",
@@ -279,6 +283,11 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "plugin-platform/build42-checks.json",
+    "plugin-platform/build42-macos-package.json",
+    "plugin-platform/build42-user-startup.json",
+    "plugin-platform/build42-finder-service-real.json",
+    "plugin-platform/build42-settings-maintenance.json",
     "plugin-platform/build41-checks.json",
     "plugin-platform/build41-finder-services-ui.json",
     "plugin-platform/build41-finder-service-real.json",

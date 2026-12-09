@@ -285,10 +285,10 @@ impl Explorer {
             .track_scroll(&navigation_scroll)
             .pl_2()
             .pr(px(scrollbars::GUTTER))
-            .py_2()
+            .py_1()
             .flex()
             .flex_col()
-            .gap_1();
+            .gap(px(2.));
         for index in [0, 1, 2, 3, 8, 4, 5, 9, 6, 7] {
             let (symbol, zh, en) = sections[index];
             let group = match index {
@@ -301,8 +301,7 @@ impl Explorer {
                 navigation = navigation.child(
                     div()
                         .px_3()
-                        .pt_4()
-                        .pb_2()
+                        .pt_2()
                         .text_size(crate::theme::text_size(12.))
                         .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
@@ -362,6 +361,12 @@ impl Explorer {
                     .map(|element| crate::ui_test::probe(("settings-section", index), element)),
             );
         }
+        navigation = navigation.child(
+            div()
+                .pt_2()
+                .flex_shrink_0()
+                .child(self.render_reset_preferences("reset-preferences-global", true, cx)),
+        );
         // 滚动内容末尾也保留阴影空间，避免最后一项贴住裁切边界。
         navigation = navigation.child(div().h(px(8.)).flex_shrink_0());
         let heading = div()
@@ -408,7 +413,7 @@ impl Explorer {
                 div()
                     .w(px(210.))
                     .flex_shrink_0()
-                    .p_3()
+                    .p_2()
                     .flex()
                     .flex_col()
                     .bg(color(ColorRole::SURFACE_CONTAINER))
@@ -434,8 +439,7 @@ impl Explorer {
                     .child(
                         div()
                             .px_3()
-                            .pt_4()
-                            .pb_2()
+                            .pt_2()
                             .text_size(crate::theme::text_size(22.))
                             .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
                             .child(self.t("设置", "Settings")),
@@ -454,11 +458,6 @@ impl Explorer {
                                     .id("settings-categories-scrollbar"),
                                 "settings-categories-scroll-area",
                             )),
-                    )
-                    .child(
-                        div()
-                            .pt_2()
-                            .child(self.render_reset_preferences("reset-preferences-global", cx)),
                     ),
             )
             .child(

@@ -37,7 +37,7 @@
 			<key>NSMessage</key>
 			<string>showInAether</string>
 			<key>NSPortName</key>
-			<string>aether-finder-service</string>
+			<string>aetherfinder</string>
 			<key>NSSendFileTypes</key>
 			<array>
 				<string>public.item</string>
