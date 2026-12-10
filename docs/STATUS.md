@@ -4,11 +4,13 @@
 
 本轮完整 workspace 测试 **877 通过、0 失败、25 忽略**，workspace 与 `visual-test,ui-profiler` Clippy、fmt 通过；Python **28 通过、9 条件跳过**。12 个隔离窗口场景共 **61 个 marker** 通过，其中设置位置 6 项、组导航与拖动 6 项、精确搜索 14 项、指南 7 项、快捷键恢复 5 项、维护 5 项、媒体网格 7 项、最终原生菜单动作 5 项。四语言包与英文基线各 **1328 条**，版本 **1.0.1**。原生菜单此前的 `exitStatus -6` 已通过把 AppKit `menu.update` 移出 GPUI App 借用修复，最新场景 exit 0；虚拟列表标签探针也已修复。详见[检查汇总](evidence/plugin-platform/build51-checks.json)和[原 48 项逐项验收](aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md)。
 
-build 51 正常 release 构建、ad-hoc 深度签名与 ZIP 校验通过，沿原 profile 打开进程 **70394** 和 **1200×800** 窗口；采样时 Settings revision **270**，首次权限引导标记仍为 true，SQLite 检查为 ok，Finder 服务与插件／工作台记录保持。PID 22458 在 yh-2 接手时已不存在，没有提前终止用户进程。最初 `screen_locked` 拒绝外部 AX，后续正常窗口实图已显示 Downloads 的 **62 项文件**，AX 也可读回；用户原 profile 的文件浏览已确认。真实 Dock 指针点击尚未自动化验收；隔离共享动作、实际 AppKit 启用态及无窗口重开证据有效。
+build 51 正常 release 构建、ad-hoc 深度签名与 ZIP 校验通过，沿原 profile 打开进程 **70394** 和 **1200×800** 窗口；采样时 Settings revision **270**，首次权限引导标记仍为 true，SQLite 检查为 ok，Finder 服务与插件／工作台记录保持。PID 22458 在 yh-2 接手时已不存在，没有提前终止用户进程。最初 `screen_locked` 拒绝外部 AX，后续正常窗口实图已显示 Downloads 的 **62 项文件**，AX 也可读回；用户原 profile 的文件浏览已确认。后续真实右键 Aether Dock 图标，系统截图确认新建窗口／标签、前往和设置；对应动作、AppKit 启用态和无窗重开由隔离原生场景验证，不将两种输入证据混写。详见 [Dock 实际入口记录](evidence/plugin-platform/build51-native-dock-pointer.json)。
 
 过期编译缓存已移入回收站，`target` 从 **7.87 GiB** 降至 **132 MiB**，只留当前两个 release 主程序；`dist` 仅 build 51 App／ZIP，约 **185 MiB**。未清空回收站，不能将 workspace 减量等同于物理磁盘回收；采样可用空间约 **48 GiB**。完整恢复集位于 `/Users/macos/Backups/Aether Explorer GPUI/build51-20261210-170745`，含 build 50 回退包、在线 profile 快照、资源／插件与 Finder 服务；最终源码提交和 bundle 见[备份记录](evidence/plugin-platform/build51-backup.json)。
 
-剩余外部条件明确保留：原 Image #6／#7 未能唯一定位；真实 Dock 点击未验收；MSVC 目标检查因缺 Windows SDK `windows.h` 阻塞，按原要求不运行 Windows App；Developer ID、公证、TCC/FDA 连续性及公共 Sparkle 更新需正式发行身份和目标环境。本次 ad-hoc 包只用于本机体验。
+非拼音实现已精确提交 `30522ea` 并推送，`origin/plugins` 读回一致；完整 Git bundle、应用／ZIP 和在线 profile 恢复集验证通过。原 Image #6／#7 已从原始消息找回，是“终端参数／自定义终端命令”与“终端启动脚本”的区别，build 51 的执行顺序／共同开关说明已覆盖，原待定位项关闭。
+
+剩余外部条件明确保留：MSVC 目标检查因缺 Windows SDK `windows.h` 阻塞，按原要求不运行 Windows App；Developer ID、公证、TCC/FDA 连续性及公共 Sparkle 更新需正式发行身份和目标环境。本次 ad-hoc 包只用于本机体验，未重复用指针逐个选择已通过动作链检查的 Dock 菜单项。
 
 此前 MD 默认菜单与显式系统菜单选择、带确认的初始设置还原、设置快速搜索、壁纸独立开关，以及 build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体搜索和滚动稳定性继续保留。图片缓存 2048 像素、折射 1× 的限制保持。Finder Services 已按官方插件实现：设置 → 系统 → 访达服务，开关安装/移除 Finder 的“在 Aether 中显示”服务。
 

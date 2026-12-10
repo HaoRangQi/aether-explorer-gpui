@@ -14,7 +14,11 @@
 
 `grid-media` 的旧报告缺少虚拟列表 AX value，修复探针后最新报告 7 个 marker、exit 0。原生菜单旧场景在 GPUI App 借用内调用 AppKit `menu.update` 触发重入；调用移出借用后，最新 `native-menu-actions` 5 个 marker、exit 0。生产菜单仍按动作可用性控制永久删除，并复用原确认链。
 
-最初外部 AX 和 Dock 指针被 macOS `screen_locked` 拒绝；后续窗口截图已显示 Downloads 的 62 项文件，AX 可读，正常 profile 文件浏览完成。实图保留在本机备份，不将用户文件名入库。真实 Dock 指针点击没有接管用户桌面继续自动化验证，仍保留该缺口。Windows MSVC 目标检查止于 aws-lc-sys 缺 `windows.h`；本轮不运行 Windows App。Developer ID、公证、授权连续性和公共更新为正式发行依赖。
+最初外部 AX 和 Dock 指针被 macOS `screen_locked` 拒绝；后续窗口截图已显示 Downloads 的 62 项文件，AX 可读，正常 profile 文件浏览完成。后续真实右键 Dock 图标已显示新建窗口、新建标签、前往和设置，见 [实际入口记录](../../../evidence/plugin-platform/build51-native-dock-pointer.json)。对应动作及无窗重开由最终原生场景 5 项证明；指针选择遇到 capture-expired 的拒绝不计为执行。正常 profile 与桌面实图私存备份，避免把用户文件名或其他活动入库。
+
+原 prompt 2586 的 Image #6／#7 已从原始消息附件找回并查看：旧终端参数／自定义命令和逐行启动脚本，界面与双语 README 的执行顺序、总开关和新入口说明匹配，原待定位项关闭。
+
+Windows MSVC 目标检查止于 aws-lc-sys 缺 `windows.h`；本轮不运行 Windows App。Developer ID、公证、授权连续性和公共更新为正式发行依赖。
 
 全工作区 Aegis checker 会扫描未跟踪的暂停 WIP，因它不在本次索引而报告 4 个未索引 Markdown。对精确 Git 索引中的文档集运行同一 checker 已通过；没有为让门禁变绿而改动或提交暂停工作。正式文档链接／证据清单／Aegis 索引门禁在最终暂存树通过。
 
@@ -32,4 +36,12 @@
 - Type: delivery
 - Source: docs/evidence/plugin-platform/build51-macos-package.json
 - Summary: 正常release arm64 build51，ad-hoc深度签名/ZIP通过，原profile窗口已打开；真实输入受screen_locked阻塞
+- Verifier: yh-2
+
+## EvidenceBundleDraft
+
+- Artifact key: build51-remote-and-dock
+- Type: delivery
+- Source: docs/evidence/plugin-platform/build51-backup.json
+- Summary: 30522ea已推送且远端一致；bundle完整历史与回退/当前包/SQLite通过；原6/7图已恢复，真实Dock右键菜单已观察
 - Verifier: yh-2

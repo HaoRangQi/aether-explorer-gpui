@@ -1,15 +1,16 @@
 # build 50 之后的非拼音优化：build 51 - Checkpoint
 
-## yh-2 当前交付状态（2026-12-10）
+## yh-2 当前交付状态：非拼音本机交付完成（2026-12-10）
 
 - 源码与现有检查已对齐：完整 workspace 877／0／25；workspace 和 visual-test／ui-profiler Clippy、fmt 通过；12 场景 61 个 marker 通过。最新 grid-media 7 项、native-menu-actions 5 项均 exit 0，旧失败报告不再作为当前证据。
 - 正常 release build 51、ad-hoc 深度签名和 ZIP 校验完成。原 profile 的 PID 70394／窗口 163771 已打开，Settings revision 270；build 50 PID 22458 接手时已不存在，未被终止。
 - 历史 target 缓存已移入回收站，当前 target 132 MiB、dist 185 MiB；没有清空回收站或触碰 profile、Finder 服务和暂停 WIP。
-- 完整备份已有应用、ZIP、回退包及 SQLite 在线快照；当前下一步为精确源码提交、完整 git bundle、远端推送读回与最终治理门禁。
-- 实际外部缺口：screen_locked 阻塞真实 Dock／正常 profile 目录浏览；原 Image #6／#7 缺少可定位控件；Windows SDK 与正式发行身份尚不具备。逐项状态见 `80-item-acceptance.md`。
+- 完整备份应用／ZIP、build 50 回退包、SQLite 在线快照及完整 `refs/heads/plugins` bundle 均已验证；非拼音实现提交 `30522ea71a756364e2777f5012cf235d4fab6216` 已推送，远端读回一致。最终交付记录也纳入源码 bundle，具体 HEAD 见备份 manifest。
+- 后续正常窗口实图已显示 Downloads 62 项，AX 可读；真实右键 Dock 图标确认四个主要入口，动作／无窗重开由 5 项原生场景证明。原 Image #6／#7 已找回，是旧终端输入与逐行启动脚本，现有说明和测试覆盖，原待定位项关闭。
+- 实际外部边界只剩 Windows SDK 的目标编译、正式 Developer ID／公证／TCC 与公共 Sparkle 更新；本轮不运行 Windows App。没有本机非拼音实现待办。逐项状态见 `80-item-acceptance.md`。
 - 拼音增强继续硬暂停，独立 WIP 不纳入本次提交。
 
-## 以下为 yh-1 历史检查点
+## 以下为交付前的历史检查点（不作为当前待办）
 
 - Task ID: 2026-12-10-build50-non-pinyin-optimization
 - Current todo: 统一剩余非拼音代码WIP，纠正settings Dock menu integration并运行UI drag/reorder scenario。
@@ -93,4 +94,30 @@
 - Retirement status: 旧页面导航owner、逐字段侧栏、密度按钮组、重复还原入口、图标80px上限和Windows仅最大化路径已退役
 - New risk signals:
 - screen_locked、Windows SDK缺失和正式签名身份缺口保持外部待验
+- Advisory decision: continue
+
+## Checkpoint Update
+
+- Current todo: 非拼音 build51 本机交付完成；无本机实现待办
+- Active slice: 完成交付记录入库和最新源码bundle；原profile应用保持运行
+- Completed todos:
+- 原48项清单保留：全部本机非拼音实现/文案/指南已落实，原6/7截图已恢复并核实
+- workspace877/0/25、Clippy/fmt、四语言1328键、12场景61marker均通过；正常profile62项和真实Dock右键入口已观察
+- build51正常release/ad-hoc/ZIP、在线profile备份、build50回退、完整Git bundle通过；30522ea已推送且远端一致
+- target7.87GiB→132MiB，仅保留最新两程序；dist只留build51 App/ZIP，回收站未清空
+- Evidence refs:
+- docs/evidence/plugin-platform/build51-checks.json
+- docs/evidence/plugin-platform/build51-backup.json
+- docs/evidence/plugin-platform/build51-native-dock-pointer.json
+- docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md
+- Blocked on: none
+- Next step: 本机非拼音无剩余；正式发行时补Windows SDK目标检查及Developer ID/公证/TCC/Sparkle环境验证；拼音等待用户恢复
+
+## DriftCheckDraft
+
+- Scope status: 本机非拼音优化和交付完成，48项原范围保留；拼音增强暂停，正式环境项明确保留
+- Compatibility status: 原profile、Settings CAS、用户记录/Finder服务和旧显式偏好保持；实际文件视图和Dock入口已观察
+- Retirement status: 旧导航owner/密度按钮/重复还原/图标上限/Windows仅最大化路径退役；历史缓存移回收站
+- New risk signals:
+- MSVC需要Windows SDK；正式发行需要Developer ID/公证/TCC/Sparkle环境；没有本机产品阻断
 - Advisory decision: continue

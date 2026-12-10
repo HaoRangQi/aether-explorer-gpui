@@ -19,10 +19,11 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 
 - docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-native-and-regression.json
 - docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-package-and-profile.json
+- docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-remote-and-dock.json
 
 ## Drift Check
 
-- Scope status: 原48项清单保留；本轮仅非拼音优化；无法验收的原截图和外部条件逐项说明
-- Compatibility status: 原Settings CAS、列宽/排序/显隐、原密度字符串、原profile、Finder服务和暂停WIP保留；不新增依赖/迁移
-- Retirement status: 旧页面导航owner、逐字段侧栏、密度按钮组、重复还原入口、图标80px上限和Windows仅最大化路径已退役
+- Scope status: 本机非拼音优化和交付完成，48项原范围保留；拼音增强暂停，正式环境项明确保留
+- Compatibility status: 原profile、Settings CAS、用户记录/Finder服务和旧显式偏好保持；实际文件视图和Dock入口已观察
+- Retirement status: 旧导航owner/密度按钮/重复还原/图标上限/Windows仅最大化路径退役；历史缓存移回收站
 - Advisory decision: continue

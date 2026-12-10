@@ -2,17 +2,20 @@
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-10-build50-non-pinyin-optimization",
   "lastCheckpointRef": "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/todo-checkpoint-draft.json",
-  "resumeInstruction": "保持非拼音范围；独立暂停WIP不入提交；不重复有效检查，不结束用户进程",
-  "knownPartialWork": [
-    "workspace877/0/25、两组最终Clippy/fmt、12场景61marker、正常release签名包与ZIP已通过",
-    "原profile窗口70394已打开，在线备份完整性ok，target7.87GiB→132MiB并保留回收站"
-  ],
+  "resumeInstruction": "非拼音build51已交付，不重复实现或有效检查；独立拼音WIP保持暂停，用户应用不关闭",
+  "knownPartialWork": [],
   "mustReadBeforeContinuing": [
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/10-intent.md",
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/20-checkpoint.md",
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/todo-checkpoint-draft.json"
   ],
   "unsafeToAssume": [
-    "screen_locked下真实Dock输入/正常profile目录完成、缺Windows SDK目标编译和正式发行身份不算通过"
+    "MSVC缺Windows SDK，正式签名/公证/TCC和公共更新不在本机ad-hoc证据中"
+  ],
+  "completionStatus": "local-non-pinyin-delivered",
+  "externalContinuation": [
+    "Windows SDK MSVC cross-check",
+    "Developer ID/notarization/TCC/public Sparkle validation",
+    "Pinyin enhancement paused by user"
   ]
 }

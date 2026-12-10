@@ -38,5 +38,5 @@
   "observation": "Initial AX/input refused screen_locked. Later native screenshot shows the actual Downloads file list with 62 items; AX tree is readable. Screenshot retained privately in the backup, not committed with user filenames.",
   "visibleDirectory": "Downloads",
   "visibleItemCount": 62,
-  "nativeDockPointerTest": "not run; isolated shared actions and AppKit effective enablement passed"
+  "nativeDockPointerTest": "actual right-click and custom menu rendering confirmed; shared action selection and no-window reopening passed separately in isolated native windows"
 }

@@ -734,3 +734,4 @@
 | 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-package-and-profile.json | 2026-12-10-build50-non-pinyin-optimization evidence build51-package-and-profile |
 | 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/gate-input-pack.json | 2026-12-10-build50-non-pinyin-optimization gate input pack |
 | 2026-12-10 | work | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/proof-bundle.md | 2026-12-10-build50-non-pinyin-optimization proof bundle |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-remote-and-dock.json | 2026-12-10-build50-non-pinyin-optimization evidence build51-remote-and-dock |

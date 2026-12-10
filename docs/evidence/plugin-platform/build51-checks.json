@@ -134,7 +134,7 @@
     "native-menu-actions: AppKit menu.update runs outside the GPUI App borrow; latest report exits 0"
   ],
   "knownLimits": [
-    "Real Dock pointer input was initially blocked by macOS screen_locked and has not been automated; later normal-profile file view and AX are readable. Shared actions and AppKit effective enablement passed in isolated windows",
+    "Actual Dock right-click/menu rendering and later normal-profile file view are observed; menu option actions and no-window reopening passed separately in isolated native windows",
     "Windows MSVC cross-check stopped in aws-lc-sys because Windows SDK windows.h is absent; no Windows native App was run",
     "Developer ID, notarization, TCC continuity and public Sparkle upgrade remain formal-release checks",
     "Pinyin/typeahead enhancement remains paused and is not part of this delivery"

@@ -16,6 +16,8 @@ Settings revision／验证／CAS、列表列和 ToolbarLayout 仍是原持久化
 
 主要增长集中于原生菜单共享动作和窗口导航合同，新 reorder／navigation／window_controls 模块各有明确 owner。多个既有大文件仍超过 800 行，属于现有边界的维护信号；本轮不进行无关的大文件重构，不新设 fallback 状态源。
 
-不能关闭的项已有对象和继续条件：原截图入口缺定位资料；screen_locked 下真实 Dock／正常目录浏览待解锁；Windows SDK、Developer ID／公证／TCC 和公共更新待相应环境。原有 build 48／49 的有效证据保持，不用本轮通过数冒充正式发行或全部历史迁移完成。
+复杂度读回：core settings 1071 行（净 0），app 1538 行（净 +5），UI runner 945 行（净 +13），tab_windows 1041 行（净 0）；没有文件新越过 800 行。新维护逻辑留在原 owner，导航和 Windows 控件各独立模块；原生菜单有跨窗口与无窗分支，但没有第二套持久状态。建议关注既有大文件增长，不为本轮交付增加无关重构。
+
+原截图入口通过恢复原始消息附件准确定位；正常 profile 文件列表、真实 Dock 右键入口均取得后续实图，最初锁屏不是永久阻塞。Windows SDK、Developer ID／公证／TCC 和公共更新仍待相应环境。原有 build 48／49 的有效证据保持，不用本轮通过数冒充正式发行或全部历史迁移完成。
 
 Method Pack 记录组织证据和继续条件，不授予额外执行或发行权限。

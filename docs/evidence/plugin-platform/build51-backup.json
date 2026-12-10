@@ -1,13 +1,17 @@
 {
   "schemaVersion": 1,
   "build": 51,
-  "status": "profile-and-package-complete-source-bundle-pending",
+  "status": "passed",
+  "implementationCommit": "30522ea71a756364e2777f5012cf235d4fab6216",
+  "remote": "origin/plugins",
+  "remoteImplementationReadback": "30522ea71a756364e2777f5012cf235d4fab6216",
   "backup": "/Users/macos/Backups/Aether Explorer GPUI/build51-20261210-170745",
   "contents": [
     "Aether Explorer GPUI.app",
     "Aether Explorer GPUI-plugins-build51.zip",
     "Aether Explorer GPUI-build50-rollback.app",
     "Aether Explorer GPUI-plugins-build50.zip",
+    "aether-explorer-gpui-plugins.bundle",
     "profile-snapshot/",
     "FinderServices/",
     "paused-typeahead-wip/",
@@ -21,12 +25,15 @@
     "Normal build51 release app: CFBundleVersion51; arm64; ad-hoc deep signature passed",
     "Build51 ZIP: unzip -tq passed",
     "Build50 app and ZIP retained for rollback",
-    "Current profile, plugin/workbench resources and installed Finder service preserved"
+    "Current profile, plugin/workbench resources and installed Finder service preserved",
+    "git bundle verify: complete history at refs/heads/plugins, including implementation commit 30522ea",
+    "git push and git ls-remote: implementation commit matches origin/plugins",
+    "Original feedback images 6/7 recovered and inspected: legacy terminal inputs versus per-row startup scripts"
   ],
-  "nextStep": "Commit the exact non-pinyin source, create and verify a complete plugins Git bundle, then push and read back the remote ref.",
+  "sourceBundle": "Complete plugins history; refreshed with final delivery documentation. Exact final HEAD is recorded in backup manifest.json.",
   "knownLimits": [
     "OS Keychain is not exported; restoring credentials depends on the original macOS account or signing in again",
-    "Real Dock/AX input is blocked by screen_locked",
+    "Actual Dock right-click opened the custom menu; menu option actions and no-window reopening were validated separately through production GPUI dispatch",
     "Windows SDK and formal Developer ID/notarization/update environment are not available",
     "Independent pinyin enhancement remains paused and excluded from this release"
   ]
