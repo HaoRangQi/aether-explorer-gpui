@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "build": 49,
+  "status": "passed",
+  "backup": "/Users/macos/Backups/Aether Explorer GPUI/build49-20261210-0815",
+  "commit": "cdac0ee712b66a12ea20f38eecdbc889da2ef931",
+  "contents": [
+    "Aether Explorer GPUI.app",
+    "Aether Explorer GPUI-plugins-build49.zip",
+    "Aether Explorer GPUI-build48-rollback.app",
+    "aether-explorer-gpui-plugins.bundle",
+    "profile-snapshot/",
+    "manifest.json",
+    "SHA256SUMS"
+  ],
+  "checks": [
+    "SHA-256 manifest: 349 files verified",
+    "ZIP unzip -tq: passed",
+    "codesign --verify --deep --strict: build49 and build48 rollback passed (ad-hoc)",
+    "Git bundle verify: complete history at refs/heads/plugins",
+    "SQLite pragma integrity_check: ok",
+    "profile settings revision 244; permissionOnboardingShown=true"
+  ],
+  "knownLimits": [
+    "Developer ID/notarization unavailable on this keychain",
+    "Windows native GUI not run"
+  ]
+}
