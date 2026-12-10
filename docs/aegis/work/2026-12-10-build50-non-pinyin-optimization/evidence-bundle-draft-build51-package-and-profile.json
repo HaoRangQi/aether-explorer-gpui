@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build51-package-and-profile",
+  "type": "delivery",
+  "source": "docs/evidence/plugin-platform/build51-macos-package.json",
+  "summary": "正常release arm64 build51，ad-hoc深度签名/ZIP通过，原profile窗口已打开；真实输入受screen_locked阻塞",
+  "verifier": "yh-2"
+}

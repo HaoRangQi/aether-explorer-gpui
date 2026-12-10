@@ -12,6 +12,21 @@ use std::{
     sync::Arc,
     time::Duration,
 };
+
+actions!(
+    aether,
+    [
+        GoHomeDirectory,
+        GoDesktop,
+        GoDownloads,
+        PermanentDelete,
+        UnavailablePermanentDelete
+    ]
+);
+
+#[cfg(test)]
+mod tests;
+
 #[derive(Default)]
 pub(crate) struct Windows(
     pub Vec<(AnyWindowHandle, WeakEntity<Explorer>)>,
@@ -86,25 +101,53 @@ pub fn cancel_window_work(cx: &mut App) {
         });
     }
 }
-pub fn register_menus(cx: &mut App) {
+
+fn file_menu_items(permanent_delete_enabled: bool) -> Vec<MenuItem> {
+    vec![
+        MenuItem::action(tr("新建标签"), NewTab),
+        MenuItem::action(tr("新建窗口"), NewWindow),
+        MenuItem::action(tr("将标签移到新窗口"), MoveTabToNewWindow),
+        MenuItem::action(tr("标签与窗口"), ShowTabWindowMenu),
+        MenuItem::action(tr("打开"), OpenSelection),
+        MenuItem::action(tr("重命名"), Rename),
+        MenuItem::action(tr("关闭标签"), CloseTab),
+        MenuItem::action(tr("重新打开关闭的标签"), ReopenClosedTab),
+        MenuItem::separator(),
+        MenuItem::action(tr("移到废纸篓"), TrashFiles),
+        // AppKit 会按动作可用性重新校验；关闭偏好时不提供可执行动作。
+        if permanent_delete_enabled {
+            MenuItem::action(tr("永久删除…"), PermanentDelete)
+        } else {
+            MenuItem::action(tr("永久删除…"), UnavailablePermanentDelete).disabled(true)
+        },
+    ]
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn dock_menu_items() -> Vec<MenuItem> {
+    vec![
+        MenuItem::action(tr("新建窗口"), NewWindow),
+        MenuItem::action(tr("新建标签"), NewTab),
+        MenuItem::separator(),
+        MenuItem::submenu(Menu::new(tr("前往")).items([
+            MenuItem::action(tr("个人目录"), GoHomeDirectory),
+            MenuItem::action(tr("桌面"), GoDesktop),
+            MenuItem::action(tr("下载"), GoDownloads),
+            MenuItem::action(tr("快速前往"), ShowQuickJump),
+        ])),
+        MenuItem::separator(),
+        MenuItem::action(tr("设置"), ShowSettings),
+    ]
+}
+
+pub fn register_menus(permanent_delete_enabled: bool, cx: &mut App) {
     cx.set_menus([
         Menu::new("Aether Explorer").items([
             MenuItem::action(tr("设置"), ShowSettings),
             MenuItem::separator(),
             MenuItem::action(tr("退出"), Quit),
         ]),
-        Menu::new(tr("文件")).items([
-            MenuItem::action(tr("新建标签"), NewTab),
-            MenuItem::action(tr("新建窗口"), NewWindow),
-            MenuItem::action(tr("将标签移到新窗口"), MoveTabToNewWindow),
-            MenuItem::action(tr("标签与窗口"), ShowTabWindowMenu),
-            MenuItem::action(tr("打开"), OpenSelection),
-            MenuItem::action(tr("重命名"), Rename),
-            MenuItem::action(tr("关闭标签"), CloseTab),
-            MenuItem::action(tr("重新打开关闭的标签"), ReopenClosedTab),
-            MenuItem::separator(),
-            MenuItem::action(tr("移到废纸篓"), TrashFiles),
-        ]),
+        Menu::new(tr("文件")).items(file_menu_items(permanent_delete_enabled)),
         Menu::new(tr("编辑")).items([
             MenuItem::action(tr("复制"), CopyFiles),
             MenuItem::action(tr("剪切"), CutFiles),
@@ -133,11 +176,129 @@ pub fn register_menus(cx: &mut App) {
             MenuItem::action(tr("AI 助手"), ShowAI),
         ]),
     ]);
+    #[cfg(target_os = "macos")]
+    cx.set_dock_menu(dock_menu_items());
+}
+
+fn menu_window(cx: &App) -> Option<(AnyWindowHandle, WeakEntity<Explorer>)> {
+    let windows = cx.try_global::<Windows>()?;
+    let live = cx.windows();
+    let active = cx.active_window();
+    let eligible = |(handle, entity): &&(AnyWindowHandle, WeakEntity<Explorer>)| {
+        live.contains(handle) && entity.upgrade().is_some()
+    };
+    windows
+        .0
+        .iter()
+        .filter(eligible)
+        .find(|(handle, _)| Some(*handle) == active)
+        .or_else(|| windows.0.iter().rev().find(eligible))
+        .cloned()
+}
+
+fn register_window_menu_fallback<A: Action>(
+    services: Arc<AppServices>,
+    paths: AppPaths,
+    create_only: bool,
+    cx: &mut App,
+) {
+    cx.on_action(move |action: &A, cx| {
+        // 窗口动作先处理；Dock 未激活窗口时才补派发，避免重复执行。
+        if cx.active_window().is_some() {
+            return;
+        }
+        let action = action.boxed_clone();
+        let services = services.clone();
+        let paths = paths.clone();
+        // 全局冒泡仍可能借用窗口，下一轮再进入窗口更新边界。
+        cx.defer(move |cx| {
+            let mut target = menu_window(cx);
+            if target.is_none() {
+                if let Err(error) = crate::app::open_default_window(services, paths, cx) {
+                    eprintln!("Aether menu could not open a window: {error}");
+                    return;
+                }
+                cx.activate(true);
+                if create_only {
+                    return;
+                }
+                target = menu_window(cx);
+            }
+            if let Some((handle, _)) = target {
+                let _ = handle.update(cx, |_, window, cx| {
+                    window.activate_window();
+                    cx.activate(true);
+                    // 新窗的首帧先建立原动作树，再派发设置或快速前往。
+                    window.on_next_frame(move |window, cx| window.dispatch_action(action, cx));
+                });
+            }
+        });
+    });
+}
+
+fn register_location_menu_action<A: Action>(
+    services: Arc<AppServices>,
+    paths: AppPaths,
+    suffix: &'static str,
+    cx: &mut App,
+) {
+    cx.on_action(move |_: &A, cx| {
+        let location = Location::Local(paths.home.join(suffix));
+        let services = services.clone();
+        let paths = paths.clone();
+        cx.defer(move |cx| {
+            if let Some((handle, entity)) = menu_window(cx) {
+                let _ = handle.update(cx, |_, window, cx| {
+                    let _ = entity.update(cx, |this, cx| {
+                        if this.dialog.is_some() {
+                            return;
+                        }
+                        this.navigate(location, window, cx);
+                        this.focus.focus(window, cx);
+                        window.activate_window();
+                        cx.activate(true);
+                    });
+                });
+            } else if let Err(error) = crate::app::open_window(services, paths, location, cx) {
+                eprintln!("Aether menu could not open a location: {error}");
+            } else {
+                cx.activate(true);
+            }
+        });
+    });
+}
+
+fn register_menu_actions(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
+    register_window_menu_fallback::<NewWindow>(services.clone(), paths.clone(), true, cx);
+    register_window_menu_fallback::<NewTab>(services.clone(), paths.clone(), true, cx);
+    register_window_menu_fallback::<ShowQuickJump>(services.clone(), paths.clone(), false, cx);
+    register_window_menu_fallback::<ShowSettings>(services.clone(), paths.clone(), false, cx);
+    register_location_menu_action::<GoHomeDirectory>(services.clone(), paths.clone(), "", cx);
+    register_location_menu_action::<GoDesktop>(services.clone(), paths.clone(), "Desktop", cx);
+    register_location_menu_action::<GoDownloads>(services, paths, "Downloads", cx);
+    cx.on_action(|_: &PermanentDelete, cx| {
+        cx.defer(|cx| {
+            if let Some((handle, entity)) = menu_window(cx) {
+                let _ = handle.update(cx, |_, window, cx| {
+                    let _ = entity.update(cx, |this, cx| {
+                        if this.file_shortcuts_allowed(window) {
+                            this.run_file_action(
+                                super::file_actions::FileAction::PermanentDelete,
+                                window,
+                                cx,
+                            );
+                        }
+                    });
+                });
+            }
+        });
+    });
 }
 pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
     cx.set_global(Windows::default());
     cx.set_global(crate::state::closed_tabs::ClosedTabs::default());
-    register_menus(cx);
+    register_menu_actions(services.clone(), paths.clone(), cx);
+    register_menus(services.startup_settings.bool("enablePermanentDelete"), cx);
     let guard = services.clone();
     let _ =
         aether_platform::updater::set_installation_guard(Rc::new(move || !active_tasks(&guard)));
@@ -220,6 +381,44 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
     })
     .detach();
 }
+
+fn window_close_allowed(
+    has_tabs: bool,
+    has_dialog: bool,
+    settings_saving: bool,
+    settings_dirty: bool,
+    tasks_active: bool,
+) -> bool {
+    !has_tabs || !(has_dialog || settings_saving || settings_dirty || tasks_active)
+}
+
+fn can_close_window(this: &mut Explorer, cx: &mut Context<Explorer>) -> bool {
+    if window_close_allowed(
+        !this.tabs.is_empty(),
+        this.dialog.is_some(),
+        this.settings_saving,
+        this.settings_dirty,
+        active_tasks(&this.services),
+    ) {
+        true
+    } else {
+        this.dialog = Some(Dialog::QuitConfirm);
+        cx.notify();
+        false
+    }
+}
+
+#[cfg(windows)]
+pub(crate) fn request_close_window(
+    this: &mut Explorer,
+    window: &mut Window,
+    cx: &mut Context<Explorer>,
+) {
+    if can_close_window(this, cx) {
+        window.remove_window();
+    }
+}
+
 pub fn register_window(handle: AnyWindowHandle, entity: &Entity<Explorer>, cx: &mut App) {
     cx.global_mut::<Windows>()
         .0
@@ -227,19 +426,7 @@ pub fn register_window(handle: AnyWindowHandle, entity: &Entity<Explorer>, cx: &
     let weak = entity.downgrade();
     let _ = handle.update(cx, |_, window, cx| {
         window.on_window_should_close(cx, move |_, cx| {
-            weak.update(cx, |this, cx| {
-                if this.tabs.is_empty() {
-                    return true;
-                }
-                if this.dialog.is_some() || this.settings_saving || active_tasks(&this.services) {
-                    this.dialog = Some(Dialog::QuitConfirm);
-                    cx.notify();
-                    false
-                } else {
-                    true
-                }
-            })
-            .unwrap_or(true)
+            weak.update(cx, can_close_window).unwrap_or(true)
         })
     });
 }

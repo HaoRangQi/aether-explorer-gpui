@@ -132,7 +132,7 @@ fn fast_recorded_copy_is_retained_in_the_shared_registry_and_history() {
     let out = root.path().join("out");
     std::fs::create_dir(&out).unwrap();
     let source = fixture(root.path(), "file", 1024);
-    let store = Store::open(&root.path().join("history.sqlite3")).unwrap();
+    let store = Store::open(root.path().join("history.sqlite3")).unwrap();
     let plan = prepare_operation(
         FileOperation::Copy {
             sources: vec![source],

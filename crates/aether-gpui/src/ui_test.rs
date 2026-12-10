@@ -16,11 +16,15 @@ pub fn is_running_smoke() -> bool {
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("wallpaper-panel")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("settings-search")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("settings-maintenance")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("native-menu-actions")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("feedback-polish")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("language-update")
+            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("settings-position" | "settings-advanced-collapse" | "settings-position-palettes"))
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("wallpaper-toggle" | "wallpaper-toggle-reload"))
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("appearance-color-editor")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("ai-settings" | "ai-settings-reload"))
             // This scenario exercises the production AppKit tracking and hit-test path.
-            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "native-experience" | "dialog-history" | "permanent-delete" | "home" | "grid-media" | "preview" | "list-columns" | "list-columns-reload" | "settings-density" | "global-types" | "directory-responsiveness" | "closed-tabs" | "native-share" | "md3-settings" | "settings-controls" | "settings-customization" | "settings-customization-reload" | "terminal-scripts" | "terminal-scripts-reload" | "permission-onboarding" | "permission-onboarding-reload"))
+            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("single-tab-native" | "native-menus" | "native-experience" | "dialog-history" | "permanent-delete" | "home" | "grid-media" | "preview" | "list-columns" | "list-columns-reload" | "settings-density" | "global-types" | "directory-responsiveness" | "closed-tabs" | "native-share" | "md3-settings" | "settings-controls" | "settings-customization" | "settings-customization-reload" | "settings-navigation-reorder" | "terminal-scripts" | "terminal-scripts-reload" | "permission-onboarding" | "permission-onboarding-reload"))
     }
     #[cfg(not(target_os = "macos"))]
     {

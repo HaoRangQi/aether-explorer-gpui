@@ -129,6 +129,24 @@ pub unsafe fn view_geometry(view: *mut c_void) -> Result<WindowGeometry> {
 }
 /// # Safety
 /// view 必须属于当前线程并在调用期间有效。
+pub unsafe fn toggle_maximize(view: *mut c_void) -> Result<()> {
+    if unsafe { IsWindow(view) } == 0 {
+        return Err(AppError::new(
+            AppErrorKind::InvalidPath,
+            "A live window is required",
+        ));
+    }
+    let command = if unsafe { IsZoomed(view) } != 0 {
+        SW_RESTORE
+    } else {
+        SW_MAXIMIZE
+    };
+    // ShowWindow 返回旧可见态，0 不代表调用失败。
+    unsafe { ShowWindow(view, command) };
+    Ok(())
+}
+/// # Safety
+/// view 必须属于当前线程并在调用期间有效。
 pub unsafe fn set_frame(view: *mut c_void, frame: ScreenRect) -> Result<()> {
     let scale = scale(view);
     if unsafe {

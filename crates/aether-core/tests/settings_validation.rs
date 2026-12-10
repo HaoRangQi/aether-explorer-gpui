@@ -2,6 +2,13 @@ use aether_core::Settings;
 use serde_json::json;
 
 #[test]
+fn multi_window_defaults_on_without_overwriting_an_explicit_previous_choice() {
+    assert!(Settings::default().bool("enableMultiWindow"));
+    let (legacy, _) = Settings::from_legacy(&json!({"enableMultiWindow": false})).unwrap();
+    assert!(!legacy.bool("enableMultiWindow"));
+}
+
+#[test]
 fn permission_onboarding_is_first_launch_only_and_boolean() {
     let mut settings = Settings::default();
     assert!(!settings.bool("permissionOnboardingShown"));

@@ -15,6 +15,7 @@ impl NumericSetting {
         let (min, max, step, default, unit) = match key {
             "listZoom" | "columnZoom" => (70., 200., 10., 100., "%"),
             "gridZoom" => (50., 200., 10., 100., "%"),
+            "listDensity" => (0., 3., 1., 1., "density"),
             "gridWidth" => (100., 400., 1., 144., "px"),
             "gridHeight" => (100., 400., 1., 152., "px"),
             "gridGap" => (4., 64., 1., 12., "px"),
@@ -41,6 +42,7 @@ impl NumericSetting {
 
     fn format(self, value: f32, chinese: bool) -> String {
         match self.unit {
+            "density" => tr(["宽松", "标准", "紧凑", "极致"][value.round().clamp(0., 3.) as usize]),
             "weight" => match value as i32 {
                 300 => {
                     if chinese {
@@ -85,6 +87,25 @@ impl NumericSetting {
             unit => format!("{value:.0} {unit}"),
         }
     }
+
+    fn saved(self, settings: &aether_core::Settings, key: &str) -> f32 {
+        if self.unit == "density" {
+            ["relaxed", "normal", "compact", "ultra"]
+                .iter()
+                .position(|value| *value == settings.string(key))
+                .unwrap_or(1) as f32
+        } else {
+            settings.number(key) as f32
+        }
+    }
+
+    fn preference(self, value: f32) -> serde_json::Value {
+        if self.unit == "density" {
+            ["relaxed", "normal", "compact", "ultra"][value.round().clamp(0., 3.) as usize].into()
+        } else {
+            (value.round() as i32).into()
+        }
+    }
 }
 
 struct NumericControl {
@@ -103,7 +124,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let spec = NumericSetting::for_key(key);
-        let saved = self.settings.number(key) as f32;
+        let saved = spec.saved(&self.settings, key);
         let control = window.use_keyed_state(format!("settings-numeric-{key}"), cx, |_, cx| {
             NumericControl {
                 slider: cx.new(|_| {
@@ -132,15 +153,15 @@ impl Explorer {
                     }
                     SliderEvent::Release(value) => {
                         this.ai_settings.drafts.remove(key);
-                        let value = value.end().round() as i32;
+                        let value = spec.preference(value.end());
                         if !this.reconcile_settings_draft(cx)
-                            && this.settings.number(key) != f64::from(value)
+                            && this.settings.values.get(key) != Some(&value)
                         {
-                            this.set_setting(key, value.into(), cx);
+                            this.set_setting(key, value, cx);
                         }
                         state.update(cx, |state, _| {
                             state.dragging = false;
-                            state.saved_value = this.settings.number(key) as f32;
+                            state.saved_value = spec.saved(&this.settings, key);
                         });
                     }
                 }
@@ -202,7 +223,7 @@ impl Explorer {
                                 state.dragging = false;
                                 state.saved_value = spec.default;
                             });
-                            this.set_setting(key, (spec.default as i32).into(), cx);
+                            this.set_setting(key, spec.preference(spec.default), cx);
                         }))
                         .map(|button| {
                             crate::ui_test::probe(format!("settings-slider-reset-{key}"), button)
@@ -213,7 +234,7 @@ impl Explorer {
                 MaterialSlider::new(&slider, tr(label))
                     .id(format!("settings-slider-{key}"))
                     .size(SliderSize::XSmall)
-                    .stops(spec.step > 1.)
+                    .stops(spec.step > 1. || key == "listDensity")
                     .format(move |value| spec.format(value, chinese).into())
                     .map(|slider| crate::ui_test::probe(format!("settings-slider-{key}"), slider)),
             )
@@ -288,5 +309,22 @@ mod tests {
         assert_eq!(days.format(7., true), "7 天");
         assert_eq!(days.format(1., false), "1 day");
         assert_eq!(days.format(7., false), "7 days");
+    }
+
+    #[test]
+    fn density_slider_preserves_the_four_string_preferences() {
+        let mut settings = aether_core::Settings::default();
+        let spec = NumericSetting::for_key("listDensity");
+        assert_eq!(spec.saved(&settings, "listDensity"), spec.default);
+        for (index, name) in ["relaxed", "normal", "compact", "ultra"]
+            .into_iter()
+            .enumerate()
+        {
+            let value = spec.preference(index as f32);
+            assert_eq!(value, serde_json::json!(name));
+            settings.set("listDensity", value).unwrap();
+            assert_eq!(spec.saved(&settings, "listDensity"), index as f32);
+        }
+        assert_eq!(spec.preference(spec.default), serde_json::json!("normal"));
     }
 }

@@ -8,8 +8,10 @@
 访达服务是官方插件 `official.finder-services`，Settings 的 `finderPlugins` 是安装、启用与注入状态的唯一持久 owner。入口位于“设置 → 系统 → 访达服务”，不再出现在插件页作为独立集成块。宿主在应用包内携带签名服务包；开关把它安装到 `~/Library/Services` 并刷新 `pbs`，关闭开关或禁用插件时移除。服务只读取 Finder 选区文件 URL，写入 `/tmp/aether-finder-inbox` 后激活 Aether；应用主线程轮询消费，按父目录打开或复用标签页，最多 8 个目录、32 条路径。服务菜单标题由 `ServicesMenu.strings` 本地化。不做 Finder 全量菜单复制、Finder Sync、URL scheme 或第三方原生服务包。
 </spec-entry>
 
-<spec-entry category="arch" keywords="windows,platform,atomicfs,isolation" date="2026-12-05" source="用户 Windows 平台隔离要求；crates/aether-platform/src/lib.rs；crates/aether-core/src/platform.rs；crates/aether-core/src/fs/windows.rs">
+<spec-entry category="arch" keywords="windows,platform,atomicfs,isolation,window-controls" date="2026-12-10" source="用户 Windows 平台隔离要求；crates/aether-platform/src/lib.rs；crates/aether-core/src/platform.rs；crates/aether-core/src/fs/windows.rs；crates/aether-gpui/src/app.rs；crates/aether-gpui/src/views/tabs/window_controls.rs">
 UI 与业务操作保持共享：`aether-gpui` 仅调用 `aether-platform`，门面在编译期选择 macOS 或 Windows crate；操作确认、任务、历史和撤销仍由 `aether-core` 唯一持有。Windows 原生服务位于 `aether-platform-windows`；core 的 Windows 路径与句柄原语使用独立文件，macOS 平台实现及打包入口不变。
+
+Windows 窗口使用 client decorations，左上红黄绿按钮分别复用关闭协调器、最小化与平台最大化／还原入口；关闭仍检查对话框、未保存设置与活动任务。macOS 保留原生三灯。该实现的 Windows 实机行为由平台验收维护，本轮只记录源码合同。
 
 Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在调用期间通过原句柄 `ReOpenFile` 临时禁止目录删除／重命名。向 Shell 传递目录路径时，`AtomicFs::directory_path_guard` 必须覆盖身份检查、取路径及完整系统调用。目录符号链接的类型从已打开的 no-follow 源句柄传递，不根据目标是否存在推断；绝对链接内容原样保留。Unix 默认实现继续使用原有原语。理由与验证边界见 [Windows 平台决定](docs/aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md)。
 </spec-entry>
@@ -46,23 +48,33 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 工具栏常用功能组从快速前往与 AI 助手入口开始；侧栏底部使用真实磁盘容量、已用比例与可用空间卡片，保留操作历史，AI 不再占据底部空间。文件行为设置提供默认开启的交替行底色；分组标题不占交替序号。修改日期与相对时间在同一行，行内主值使用统一字号与字重，选中与键盘焦点使用圆角轮廓。滚动区域固定预留 10dp 轨道，指针进入所属区域才显示滚动条，显隐不改变内容宽度。默认滑块宽 4dp、OUTLINE 35% 强度，悬停／拖动宽 6dp、ON_SURFACE_VARIANT 60% 强度。新建文件／文件夹、重命名与压缩对话框宽 480dp，正文与标题、操作区保持 24dp 对齐，名称输入填满正文宽度，路径提示单行省略。普通名称弹窗的 Enter 与主按钮共用提交路径；普通重命名和新建文件预检成功后直接执行，并在进行中阻止重复提交。同名冲突、无效名称和执行失败保留明确反馈；新建文件遇到同名项不会覆盖原件。
 
-<spec-entry category="arch" keywords="toolbar,overflow,menu,visibility" date="2026-12-08" source="用户工具栏收纳反馈；crates/aether-core/src/settings/toolbar.rs；crates/aether-gpui/src/views/contextmenu/toolbar_overflow.rs；docs/aegis/plans/2026-12-08-toolbar-overflow.md">
+<spec-entry category="arch" keywords="toolbar,overflow,menu,visibility,reorder" date="2026-12-10" source="用户工具栏收纳反馈；crates/aether-core/src/settings/toolbar.rs；crates/aether-gpui/src/views/settings/toolbar.rs；crates/aether-gpui/src/views/settings/reorder.rs；crates/aether-gpui/src/views/contextmenu/toolbar_overflow.rs；docs/aegis/plans/2026-12-08-toolbar-overflow.md">
 
-常用工具栏的 14 个入口在“设置 → 功能与快捷键 → 工具栏”逐项调整顺序，使用同义图标和上下箭头，支持恢复默认。其余 13 项的开关只控制是否直接显示在工具栏；关闭后按保存顺序收纳到“更多文件操作”，显示后移出收纳组并恢复原位置。“更多文件操作”始终显示且不可关闭，设置行以“始终显示”代替开关。收纳入口复用原按钮、任务面板与排序菜单，同义文件动作不在更多中重复。
+常用工具栏的 14 个入口在“设置 → 功能与快捷键 → 工具栏”拖动左侧手柄重排，保留上下箭头与恢复默认。拖放只更新原顺序，保留各项显隐，沿 `set_setting` 和 Settings CAS 保存。其余 13 项的开关只控制是否直接显示在工具栏；关闭后按保存顺序收纳到“更多文件操作”，显示后移出收纳组并恢复原位置。“更多文件操作”始终显示且不可关闭，设置行以“始终显示”代替开关。收纳入口复用原按钮、任务面板与排序菜单，同义文件动作不在更多中重复。
 
 `Settings.toolbarLayout` 独立保存 `order` 和 `hidden`；未列出的宿主项目按原顺序追加，旧配置保持全显示。旧 hidden 中的 more 可原样保存，但有效投影始终显示 More，全部工具收纳后仍保留该入口。隐藏不改变功能启停、权限或快捷键。布局沿用 Settings CAS、公开导入导出和工作台方案快照，`commandOrder` 仍只表示插件工作台内的命令顺序。
 
 </spec-entry>
 
-列表默认带勾选框列，表头支持全选／取消、部分选择状态；文件菜单独立提供全选、取消选择与反选。表头字号和字重高于行内数据，分隔线拖动实时预览列宽，松手保存，Escape 撤回本次拖动。文件行为设置管理名称、修改日期、大小、类型、创建日期、扩展名、所在目录、标签共 8 列的显示和顺序；名称可移动但始终保留，宽度按 100% 缩放保存，重启恢复。网格卡片与 Miller 复用同一勾选框偏好和 Pane 选区。每侧浏览区独立横向滚动，双栏及 Miller 不共用横滚位置。列表和 Miller 内容区只消费纵向滚轮分量，到达顶部或底部也不向横向容器传播；横向滚动仅在指针位于底部 10dp 轨道时接受滚轮，或直接拖动滑块。
+<spec-entry category="arch" keywords="list,columns,reorder,width,last-opened,selection" date="2026-12-10" source="crates/aether-gpui/src/state/list_columns.rs；crates/aether-gpui/src/views/files/list.rs；crates/aether-gpui/src/views/settings/list_columns.rs；crates/aether-gpui/src/views/settings/reorder.rs">
+列表默认带勾选框列，表头支持全选／取消、部分选择状态；文件菜单独立提供全选、取消选择与反选。表头字号和字重高于行内数据，分隔线拖动实时预览列宽，松手保存，Escape 撤回本次拖动。文件行为设置管理名称、修改日期、大小、类型、创建日期、扩展名、所在目录、标签、上次打开共 9 列的显示和顺序；上次打开读取应用已有记录，没有记录时显示 `—`。设置中的列手柄与文件表头共用重排入口，箭头继续可用；顺序写回原 `listColumns`，列宽沿 `listColumnWidths` 保存，不另建布局状态。名称可移动但始终保留，宽度按 100% 缩放保存，重启恢复；“恢复默认列与宽度”需双击确认。网格卡片与 Miller 复用同一勾选框偏好和 Pane 选区。每侧浏览区独立横向滚动，双栏及 Miller 不共用横滚位置。列表和 Miller 内容区只消费纵向滚轮分量，到达顶部或底部也不向横向容器传播；横向滚动仅在指针位于底部 10dp 轨道时接受滚轮，或直接拖动滑块。
+</spec-entry>
 
+<spec-entry category="arch" keywords="tabs,windows,menu,dock,creation" date="2026-12-10" source="crates/aether-core/src/settings.rs；crates/aether-gpui/src/views/tabs/strip.rs；crates/aether-gpui/src/views/native.rs；docs/aegis/plans/2026-12-09-feedback-usability.md">
 顶栏“＋”单击新建默认标签，遵循首页或用户指定目录；双击新建当前活动位置的窗口，复用原生菜单和 `⌘⇧N` 的窗口创建路径。鼠标单击等待系统双击时限后提交，第二次按下立即取消首击，避免多留标签；快速三击不重复开窗。Enter、Space 和 `⌘T` 即时新建标签。
 
 标签右键“复制标签”复用轻量浏览快照：复制当前位置、模式、双栏与浏览条件，插入源标签右侧并激活；新标签有独立 ID、目录监听与任务，导航互不影响，不改变已关闭标签历史。
 
-文件区域的列表、网格、分栏各自记忆缩放比例，默认100%，范围分别为列表70%–200%、网格50%–200%、分栏70%–200%，步进10%。文件区聚焦时使用+/-（也支持Command组合），指针在文件区时使用Command+滚轮；设置→外观的“文件视图缩放”可分别调整和复位。现有密度、网格/媒体尺寸、分栏宽高仍是100%的基准；工具栏、设置和对话框不随文件视图缩放，全局字号则统一影响其文字与控件布局。条目几何、选区命中和虚拟滚动同步更新，保留可见条目与选择；文件名最小13dp、行高最小28dp。
+`enableMultiWindow` 在新安装时默认 true，控制 `⌘／Ctrl+N` 新建窗口还是标签；已有显式值保持，顶栏“＋”及明确的新标签／窗口动作不受此偏好影响。macOS Dock 菜单注册新建窗口、标签、个人目录、桌面、下载、快速前往和设置，复用原窗口与导航动作；系统文件菜单在废纸篓后提供按偏好禁用的“永久删除…”，执行仍沿原确认与任务链。Dock 的无窗口恢复和系统真实点击另做验收，当前源码登记不作为这些路径已经通过的证据。
+</spec-entry>
+
+<spec-entry category="arch" keywords="views,zoom,sliders,density,grid,icons" date="2026-12-10" source="crates/aether-gpui/src/views/settings/zoom.rs；crates/aether-gpui/src/views/settings/numeric.rs；crates/aether-gpui/src/views/files/grid.rs；crates/aether-gpui/src/views/appearance.rs">
+文件区域的列表、网格、分栏各自记忆缩放比例，默认 100%，范围分别为列表 70%–200%、网格 50%–200%、分栏 70%–200%，步进 10%。文件区聚焦时使用 +/-（也支持 Command 组合），指针在文件区时使用 Command／Ctrl＋滚轮；独立 `wheelZoomEnabled` 默认 true，关闭后仅停止该滚轮手势。外观中的文件布局按列表、网格、分栏分组，缩放与尺寸统一以 MaterialSlider 调整和复位；列表密度为 4 档滑条，仍保存 `relaxed`／`normal`／`compact`／`ultra` 字符串。现有密度、网格／媒体尺寸、分栏宽高仍是 100% 的基准；工具栏、设置和对话框不随文件视图缩放，全局字号则统一影响其文字与控件布局。条目几何、选区命中和虚拟滚动同步更新，保留可见条目与选择；文件名最小 13dp、行高最小 28dp。
 
 网格中的图片和视频以真实缩略图铺满卡片上部，下部独立放置文件名、类型和大小，不叠加角落小缩略图。紧凑尺寸只保留文件名，较大卡片允许两行名称。可见卡片均请求后台缩略图，加载不依赖选中状态；加载期间图标占据固定图片区域，完成后不改变卡片几何。图片区域使用 Cover 裁切，选中、悬停、键盘焦点和勾选框保留当前主题反馈。双栏及按目录分组的网格使用同一张卡片和每个 Pane 自己的布局。目录分组标题优先显示末级目录名，父路径作为可省略的辅助文字，悬停可查看完整路径；普通类型等非路径分组保留原名称。
+
+非媒体网格图标保持左上布局，移除圆形底板；可用大小由卡片宽高、文字与间距共同计算，类型图标直接消费该尺寸，内部不再另设 80dp 上限。媒体 Cover、勾选框、颜色标签与选区合同保持。
+</spec-entry>
 
 文件信息预览宽 336dp，图片利用 311px 内容宽度按原比例绘制。图框根据实际信息面板的可用高度受控裁切，上限为 420px，为文件名、详情和完整预览入口留出空间；较短图片保留自然高度。超高图片从顶部显示并裁切下部，点击图片或右下“完整预览”按钮沿用 Quick Look 查看完整内容。缩略图尺寸来自同一后台缓存。文件名和类型在图下方，大小、占用空间与各日期采用紧凑键值行，路径最多显示三行。名称、路径、大小和日期分别提供复制按钮，缺失值禁用；复制完整值后显示勾和短提示。预览跟随活动 Pane 的选区，切换对象时重置预览滚动位置。
 
@@ -165,27 +177,33 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 </spec-entry>
 
-设置独占页面导航并提供淡色 Tonal“返回文件”，与侧栏 Filled 设置入口区分：210dp 分类导航、1280dp 限宽正文，导航图标统一包裹底形，滚动区域留出选中胶囊和 hover 阴影的绘制空间。外观页按右键菜单、主题、文件布局、文字、已安装材质、壁纸分成独立表面：22dp 圆角、16dp 内边距、大类间 20dp 间隔，各自有图标和标题。组内保持紧凑，宽窗口三列、窄窗口两列，字体选择固定一行三列。主题区展示当前配色、真实工作台预览与模式选择，20 个 seed 直接可选，插件配色库与 15 项高级颜色分别展开，保存配置常驻其后；高级颜色同时只展开正在编辑的一项。预览只消费活动 Pane 已加载投影的最多 3 个条目、选区、交替行和当前主题；缩略图只复用已有缓存，未命中使用类型图标，不触发源文件读取、缩略图生成或修改选区。
+<spec-entry category="arch" keywords="settings,layout,appearance,surfaces" date="2026-12-10" source="crates/aether-gpui/src/views/settings.rs；crates/aether-gpui/src/views/settings/appearance.rs；crates/aether-gpui/src/views/settings/theme_preview.rs；crates/aether-gpui/src/theme/mod.rs">
+设置独占页面导航并提供淡色 Tonal“返回文件”，与侧栏 Filled 设置入口区分：210dp 分类导航、1280dp 限宽正文，导航图标统一包裹底形，滚动区域留出选中胶囊和 hover 阴影的绘制空间。外观页按图标、右键菜单、主题、文件布局、侧栏布局、文字、已安装材质、壁纸分成独立表面：22dp 圆角、16dp 内边距、大类间 20dp 间隔，各自有图标和标题。组内保持紧凑，宽窗口三列、窄窗口两列，字体选择固定一行三列。主题区展示当前配色、真实工作台预览与模式选择，23 个 seed 直接可选，插件配色库与 15 项高级颜色分别展开，保存配置常驻其后；高级颜色同时只展开正在编辑的一项。预览只消费活动 Pane 已加载投影的最多 3 个条目、选区、交替行和当前主题；缩略图只复用已有缓存，未命中使用类型图标，不触发源文件读取、缩略图生成或修改选区。
+</spec-entry>
 
-<spec-entry category="arch" keywords="settings,menu,reset,initialization" date="2026-12-08" source="crates/aether-core/src/settings.rs；crates/aether-gpui/src/views/settings/context_menu.rs；crates/aether-gpui/src/views/settings/maintenance.rs；docs/aegis/plans/2026-12-07-menu-selection-reset.md">
+<spec-entry category="arch" keywords="settings,menu,reset,initialization" date="2026-12-10" source="crates/aether-core/src/settings.rs；crates/aether-gpui/src/views/settings/context_menu.rs；crates/aether-gpui/src/views/settings/maintenance.rs；crates/aether-gpui/src/views/settings/diagnostics.rs；crates/aether-gpui/src/views/settings/files.rs；docs/aegis/plans/2026-12-07-menu-selection-reset.md">
 
 外观中的右键菜单显式提供 MD（默认）／系统选择，接入设置搜索；`useSystemContextMenu` 仍是唯一样式字段，`menuPlugins` 仅拥有提供方。安装／启用不自动选系统，选 MD 保留插件状态，禁用／卸载提供方回到 MD。旧 profile 明确的系统选择保持，不做强制迁移。
 
-设置侧栏常驻“还原初始设置…”，原文件行为入口共用同一确认与保存路径。Material 确认列明范围；取消和 Escape 零写入，提交前复核 revision、活动任务和本窗草稿，沿 Store CAS 写入默认 Settings，再通过既有 apply_workbench_settings 和广播更新所有窗口及壁纸资源。保留磁盘文件、收藏、标签、历史、远程连接、工作台记录和代码 Registry；声明式插件与 AI 配置随偏好还原。交付不会主动执行初始化。
+“还原初始设置…”只位于“设置 → 系统 → 权限与诊断”页面底部的“初始设置”卡片；侧栏和文件行为页的重复执行入口已移除。文件行为的设置备份只提供导入与导出；组导航和精确搜索可定位权限页的原 `resetPreferences` 锚点。文件夹访问、可选完整磁盘访问、诊断和初始设置使用独立分组。Material 确认列明范围；取消和 Escape 零写入，提交前复核 revision、活动任务和本窗草稿，沿 Store CAS 写入默认 Settings，再通过既有 apply_workbench_settings 和广播更新所有窗口及壁纸资源。保留磁盘文件、收藏、标签、历史、远程连接、工作台记录和代码 Registry；声明式插件与 AI 配置随偏好还原。“恢复内置工作台”仅切回默认组合，不等同于这项广泛还原。交付不会主动执行初始化。
 
 </spec-entry>
 
+<spec-entry category="arch" keywords="settings,controls,sliders,terminal,scripts,shortcuts" date="2026-12-10" source="crates/aether-gpui/src/views/settings/files.rs；crates/aether-gpui/src/views/settings/numeric.rs；crates/aether-gpui/src/views/settings/maintenance.rs；crates/aether-gpui/src/views/settings/scripts.rs；crates/aether-platform-macos/src/terminal/startup.rs；docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md">
 文件行为页把浏览习惯、预览与窗口分别组成连续设置行：24dp 外轮廓、2dp 行间隔，组标题放在表面之外；默认首页、终端和备份使用单层分组。设置页标题 32dp、常用开关主文字 15dp、辅助文字 13dp，以大小、留白和已有 tonal surface 建立层次。设置底布与导航使用 surface-container，内容分组使用 surface-container-lowest，强调色集中在当前数值、选中状态和操作。
 
 数值设置全部使用 MaterialSlider，展示当前值、单位、范围与恢复默认；三种视图缩放保留各自范围和 10% 步进，其他数字保持原整数范围。字号 12–20px、字重 300–700 同样由滑块调整，实际作用于 Material 控件、文件主值与布局测量，预览及复位共用主题链。拖动只更新窗口局部控件与数值，松手后经现有 set_setting 保存；键盘每步提交，历史保留天数只在提交后触发清理。导入、重载与其他入口变更会同步到非拖动控件，Settings 仍是唯一持久状态。
 
-强调色及 15 项颜色覆盖使用色块、只读 Hex 和可展开的二维调色盘；松手应用，覆盖可一键跟随主题。字体默认只显示当前值，点击选择才展开搜索与字体列表，按名称过滤、选中后收起，可恢复系统字体；首页与本地壁纸通过选择器设置。自定义命令和远程壁纸来源在编辑弹窗中输入，取消丢弃草稿，保存先验证再复用原链路。终端启动脚本按行常驻编辑，支持添加空行、选文件、独立勾选启停和删除；按勾选顺序合并为一次启动，简单命令以分号连接，跳过空行。配置入口直接执行，显示原命令并保留交互 shell；Otty 使用所选应用的 CLI。脚本文件不限后缀，不猜解释器，当前目录内显示 `./脚本名`，失败交给终端。导入待审阅脚本需先明确启用。保存配色提供不重名的默认名称，可直接确认；同名替换保留配色身份。控件与保存的原始验证见[设置控件证据](docs/evidence/settings-controls.md)，逐行脚本及新设置见[追加验收](docs/evidence/ui-feedback.md)。
+强调色及 15 项颜色覆盖使用色块、只读 Hex 和可展开的二维调色盘；松手应用，覆盖可一键跟随主题。字体默认只显示当前值，点击选择才展开搜索与字体列表，按名称过滤、选中后收起，可恢复系统字体；首页与本地壁纸通过选择器设置。自定义命令和远程壁纸来源在编辑弹窗中输入，取消丢弃草稿，保存先验证再复用原链路。终端启动脚本按行常驻编辑，支持添加空行、选文件、独立勾选启停和删除；按勾选顺序合并为一次启动，简单命令以分号连接，跳过空行。旧 `customTerminalCommand`、`terminalArgs` 仍依次作为命令在逐行脚本之前执行，共用 `terminalCommandsEnabled` 总开关。配置入口直接执行，显示原命令并保留交互 shell；Otty 使用所选应用的 CLI。脚本文件不限后缀，当前目录内显示 `./脚本名`；macOS startup owner 检查执行位，对无执行位的文本读取首部，按 shebang 解释器及字面参数执行，无 shebang 使用 `/bin/zsh`，可执行文件及二进制仍直接运行。程序不更改原文件内容或权限；导入待审阅脚本须自行审查内容和来源后明确启用。保存配色提供不重名的默认名称，可直接确认；同名替换保留配色身份。控件与保存的原始验证见[设置控件证据](docs/evidence/settings-controls.md)，逐行脚本及新设置见[追加验收](docs/evidence/ui-feedback.md)。
 
-快捷键卡片在窗口宽度达到 1100dp 时分两列，窄窗单列，行高 40dp、按键胶囊 112×32dp、正文 14dp。点击胶囊录制，支持冲突提示、Escape 取消及单项／全部恢复。自选终端名称和删除按钮位于同一胶囊内，系统 Terminal 不可删除，删除当前项回到 Terminal；“选择其他应用…”为全宽 tonal 按钮。终端历史、脚本和键位覆盖进入唯一 Settings 文档及统一 JSON 导入导出。见[设置定制决定](docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md)。
+快捷键卡片在窗口宽度达到 1100dp 时分两列，窄窗单列，行高 40dp、按键胶囊 112×32dp、正文 14dp。点击胶囊录制，支持冲突提示、Escape 取消及单项／全部恢复。自选终端名称和删除按钮位于同一胶囊内，系统 Terminal 不可删除，删除当前项回到 Terminal；“选择其他应用…”为全宽 tonal 按钮。Terminal、iTerm、Otty 及自选应用通过平台解析真实 App 路径，复用既有应用图标缓存显示 28dp 图标，解析或读取失败时保留终端符号及名称。终端历史、脚本和键位覆盖进入唯一 Settings 文档及统一 JSON 导入导出。见[设置定制决定](docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md)。
+</spec-entry>
 
 AI 助手默认操作当前选区，无选区时使用当前本地目录已显示候选；“软件设置”作用域仅开放主题模式、字号、字重、HTTP(S) 壁纸 URL。模型提出 typed patch，Host 捕获旧值、revision 与计划身份；输入／作用域变化撤销旧计划，审阅后确认才写入。schema 4 同事务保存设置、公开备份、差异记录和壁纸引用，按字段冲突检查后撤回。成功 AI 变更和撤回在“设置记录”展示，可导出变更前配置；普通手动保存沿用原 CAS。确认前准备并保留壁纸图像，支持断网回退和重启；JSON 不包含图像，完整备份需保留 profile 内的资源目录。多窗口同步已提交设置并保护未保存草稿。见[AI 设置决定](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
 
-AI 标题为 18px，路径单行省略；使用真正 `TextareaState`，默认 3 行、Enter 换行、拖动 3–12 行，编辑仍使旧计划失效。应用内取消统一 tonal 胶囊。空白右键保留选区；粘贴仅在真实文件剪贴板有内容且存在本地目标目录时启用。列表 8 列均提供排序标记与升降序，标签排序读取同一 Store 元数据。新建文件／文件夹、重命名和压缩从名称输入直接预检并提交，冲突留在输入框内；压缩单选默认 `原文件名.zip`、多选默认 `归档.zip`，存在同名时递增。废纸篓直接提交共享任务并记录系统回执，具备精确位置和身份的项目可在应用内恢复。系统服务动态复用处于[研究阶段](docs/finder-services-feasibility.md)。
+<spec-entry category="arch" keywords="ai,textarea,file-menu,list-sort" date="2026-12-10" source="crates/aether-gpui/src/views/ai_settings/instruction.rs；crates/aether-gpui/src/state/list_columns.rs；crates/aether-gpui/src/views/files/list.rs；docs/evidence/ui-feedback.md">
+AI 标题为 18px，路径单行省略；使用真正 `TextareaState`，默认 3 行、Enter 换行、拖动 3–12 行，编辑仍使旧计划失效。应用内取消统一 tonal 胶囊。空白右键保留选区；粘贴仅在真实文件剪贴板有内容且存在本地目标目录时启用。列表 9 列均提供排序标记与升降序，标签排序读取同一 Store 元数据，上次打开使用已有应用记录。新建文件／文件夹、重命名和压缩从名称输入直接预检并提交，冲突留在输入框内；压缩单选默认 `原文件名.zip`、多选默认 `归档.zip`，存在同名时递增。废纸篓直接提交共享任务并记录系统回执，具备精确位置和身份的项目可在应用内恢复。将其他系统服务动态消费到 Aether 菜单仍处于[研究阶段](docs/finder-services-feasibility.md)；向 Finder 提供“在 Aether 中显示”的官方插件已按本文上方 Finder Services 合同交付。
+</spec-entry>
 
 AI 设置记录为不可压缩的独立条目，16dp 内边距与条目间距，使用主题表面和细边界。标题／状态、时间版本、字段前后值和操作分别分组，差异按字段、旧值、箭头、新值对齐；长值单行省略，完整数据仍由原记录与导出保存。文件、软件设置、设置记录只有当前内容入口使用 Tonal，并暴露对应 aria_selected；切换复用现有 scope/history 状态，保存与撤回合同不变。
 
@@ -195,12 +213,12 @@ AI 设置记录为不可压缩的独立条目，16dp 内边距与条目间距，
 
 分类切换只挂载当前页面，位置使用 Material `DefaultSpatial`、透明度使用 `DefaultEffects`；静止后换页从 12dp 位移入场，连续改选沿用当前进度，立即响应当前页操作，不排队播放或保留旧表单。Reduce Motion 将空间位移直接就位，透明度保持有界并结束。动效状态只存窗口局部进度，保存仍由原有 Explorer/settings 链持有。见[本轮实施与验收计划](docs/aegis/plans/2026-12-03-md3-settings.md)。
 
-设置追加“操作指南”，原分类编号保持，按 14 个功能主题展开／收起，末尾读取当前实际快捷键。内容与渲染归 `settings/guide`，展开状态只保留在当前窗口，不写入偏好。
+<spec-entry category="arch" keywords="settings,search,navigation,anchor,window-state,guide" date="2026-12-10" source="crates/aether-gpui/src/app.rs:108；crates/aether-gpui/src/views/settings/search.rs:10；crates/aether-gpui/src/views/settings/search_catalog.rs:209；crates/aether-gpui/src/views/settings/navigation.rs；crates/aether-gpui/src/views/settings/guide.rs；crates/aether-gpui/src/ui_test/runner/settings_position.rs；docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md">
+设置追加“操作指南”，原分类编号保持，按 15 个功能主题展开／收起，末尾读取当前实际快捷键。内容与渲染归 `settings/guide`，展开实体由当前窗口的 `SettingsSearch.guide_expanded` 保留，离开设置仍保留，不写入偏好。
 
-<spec-entry category="arch" keywords="settings,search,navigation,anchor" date="2026-12-07" source="用户设置标题下搜索与跳转要求；crates/aether-gpui/src/views/settings/search.rs；crates/aether-gpui/src/views/settings/search_catalog.rs">
-设置分类栏标题下常驻搜索框，主区显示匹配设置、分类路径与数量。目录按中英文名称、当前翻译、关键词及实际快捷键过滤，多词同时匹配；材质、主题与独立媒体尺寸只纳入当前可呈现的控件，缺少材质时保留插件入口。点击或方向键选择后 Enter 切换到原分类，展开高级颜色／配色库，使用实际布局锚点滚动并高亮约 3 秒。Escape 和清空恢复分类页，设置页的 `⌘F` 聚焦设置搜索。
+设置分类栏的子项默认收起，展开后按设置组浏览。导航从既有可见搜索目录按组名去重，使用第一个可见入口的 target／reveal，不另建目录；具体字段继续通过精确搜索定位。标题下常驻搜索框，主区显示匹配设置、分类路径与数量。目录按中英文名称、当前翻译、关键词及实际快捷键过滤，多词同时匹配；材质、主题与独立媒体尺寸只纳入当前可呈现的控件，缺少材质时保留插件入口。点击或方向键选择后 Enter 切换到原分类，展开高级颜色／配色库，使用实际布局锚点滚动并高亮约 3 秒。展开请求消费后允许手动收起，不持续强制打开。Escape 和清空恢复分类页，设置页的 `⌘F` 聚焦设置搜索。
 
-`settings/search_catalog.rs` 只描述入口与匹配，`settings/search.rs` 持有当前窗口查询、选择、滚动和短暂定位状态。开关、数值、文本与颜色沿原控件提供生产锚点；定位不读取测试探针。搜索和跳转不保存 Settings，不建立数据库或磁盘索引；分类 0–8、原控件编辑与文件页搜索继续使用既有入口。
+`Explorer.settings_section` 保留本窗口当前分类；`settings/search.rs::SettingsSearch` 持有查询、结果选择、各分类 `content_scroll`、导航／结果／保存配色的滚动位置，以及分类、高级颜色、当前颜色、配色库、字体列表和指南的展开 Entity。页面只挂载当前分类，离开设置、返回或改选分类不会销毁这些窗口状态；新窗口从独立默认值开始。`settings/search_catalog.rs` 只描述入口与匹配，开关、数值、文本与颜色沿原控件提供生产锚点；定位不读取测试探针。搜索、跳转和展开不保存 Settings，不进入导出或工作台，不建立数据库或磁盘索引。`settings-position` 的指南深滚、分类往返、二窗隔离、高级区与更多配色路径由独立原生场景验证。
 </spec-entry>
 
 目录 Cmd 单击新标签、Cmd 双击新窗口，使用系统双击间隔；第二次按下即取消待开的标签，派发前复查源页面、标签、栏和位置。列表、网格、Miller、侧栏目录、首页驱动器／最近目录共用 `interaction/directory_open.rs`，文件 Cmd 多选和目录勾选／Shift 范围选择保留。文件菜单的复制与传送组紧接打开组，选择三项下移且无标题；双栏移动图标明确指向目标栏。
@@ -224,7 +242,7 @@ AI 设置记录为不可压缩的独立条目，16dp 内边距与条目间距，
 操作历史是可查询的紧凑列表：直接显示操作类别、文件名／来源与目标、数量和结果，支持搜索、状态与操作类型组合筛选及分页；详情继续展示完整路径和逐项结果。中文界面将状态、数量和已知不可撤销原因转为中文，保留用户文件名与自定义文本。
 
 <spec-entry category="arch" keywords="tasks,cancellation,volume-recovery,history-deletion" date="2026-12-05" source="用户任务面板与历史删除要求；crates/aether-core/src/transfer.rs；crates/aether-gpui/src/services/task_execution.rs；crates/aether-core/src/history/deletion.rs">
-工具栏列表图标打开 400dp 宽任务面板，显示活动数量、排队／执行／停止、进度和涉及路径；列表最高 340dp，内部滚动，完成项移出。左下操作历史入口保留。TransferManager 是任务事实的唯一 owner；AppServices 保留共享双槽执行限制，每个文件操作使用专属线程。Queued 取消立即完成且不调用操作；运行中保持 Cancelling 并占有槽位，直到真实读写和清理返回。Windows 通过线程句柄请求 CancelSynchronousIo，无待取消 I/O 时有界间隔重试，一旦请求接受即停止重试以免重复打断清理。目录枚举和详情统计继续由原 Pane 请求拥有，未合并到文件操作队列。
+工具栏列表图标打开 400dp 宽任务面板，显示活动数量、排队／执行／停止、进度和涉及路径；列表最高 340dp，内部滚动，保留全部活动任务和最近 10 条已完成、失败或取消任务。复制显示真实累计字节和已确认总量；目录总量未知时只显示已传字节／条目，同卷移动明确为元数据移动，不伪造百分比。左下操作历史入口保留。TransferManager 是任务事实的唯一 owner；AppServices 保留共享双槽执行限制，每个文件操作使用专属线程。Queued 取消立即完成且不调用操作；运行中保持 Cancelling 并占有槽位，直到真实读写和清理返回。Windows 通过线程句柄请求 CancelSynchronousIo，无待取消 I/O 时有界间隔重试，一旦请求接受即停止重试以免重复打断清理。目录枚举和详情统计继续由原 Pane 请求拥有，未合并到文件操作队列。
 
 macOS 的停止中任务可从已缓存的关联外置卷进入“恢复磁盘”。明确确认后请求停止所有文件操作，再独立执行强制弹出整盘；不等待文件任务槽位。平台只接受非系统物理外置卷，以带超时的 diskutil 查询重新核对 UUID、设备和挂载点，然后请求强制弹出。不再次 stat 无响应卷；失败或超时不宣称成功，也不替工作线程生成终态。确认框说明未写入数据可能丢失、系统确认前勿拔盘。Windows 目前提供线程 I/O 取消，设备级强制弹出仍不支持。
 

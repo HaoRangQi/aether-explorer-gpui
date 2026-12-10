@@ -41,6 +41,14 @@ pub fn is_otty_application(path: &Path) -> bool {
 pub fn installed() -> Vec<(String, Terminal)> {
     vec![("Terminal".into(), Terminal::System)]
 }
+pub fn application_path(value: &str) -> Option<PathBuf> {
+    let path = if value == "Terminal" {
+        powershell().ok()?
+    } else {
+        aether_core::settings::terminals::application_path(value)?
+    };
+    path.is_file().then_some(path)
+}
 pub fn open(directory: &Path, terminal: Terminal) -> Result<()> {
     if !directory.is_absolute() || !directory.is_dir() {
         return Err(invalid("Terminal requires a local directory"));

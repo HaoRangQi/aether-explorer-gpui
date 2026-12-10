@@ -725,7 +725,7 @@ impl Explorer {
             self.error = Some(crate::i18n::display_error(error));
             crate::i18n::current_language()
         });
-        crate::views::native::register_menus(cx);
+        crate::views::native::register_menus(self.settings.bool("enablePermanentDelete"), cx);
         self.dark = match self.settings.string("mode") {
             "dark" => true,
             "light" => false,
@@ -761,6 +761,9 @@ impl Explorer {
         match key {
             "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "surfaceSeed"
             | "themePlugins" | "iconPlugins" => self.apply_theme(cx),
+            "enablePermanentDelete" => {
+                crate::views::native::register_menus(self.settings.bool(key), cx)
+            }
             key if key.starts_with("color") => self.apply_theme(cx),
             "language" | "languageOptions" | "followSystemLanguage" => self.apply_theme(cx),
             "materialPlugins" | "enableLiquidGlass" | "liquidGlassSource" | "enableMica"
@@ -1418,6 +1421,8 @@ pub(crate) fn create_window_with_settings(
                 traffic_light_position: Some(point(px(12.), px(16.))),
             }),
             app_owns_titlebar_drag: true,
+            #[cfg(target_os = "windows")]
+            window_decorations: Some(WindowDecorations::Client),
             app_id: Some("com.aether.explorer.gpui".into()),
             ..Default::default()
         },

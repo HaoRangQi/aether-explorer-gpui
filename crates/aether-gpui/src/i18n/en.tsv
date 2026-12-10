@@ -1162,3 +1162,167 @@ iCloud 云盘	iCloud Drive
 柔和底色、简洁轮廓与彩色文件标识	Soft colors, clean outlines and colorful file labels
 切换文件图标	Change file icons
 在设置 → 外观 → 图标中选择。默认图标始终可用；在插件页安装并启用“轻彩”后，会增加“图标－轻彩”选项。禁用或卸载正在使用的图标插件会恢复默认图标；照片缩略图和颜色标签继续显示。	Choose icons in Settings → Appearance → Icons. Default icons are always available. Installing and enabling Soft color adds the Icons – Soft color option. Disabling or uninstalling the active plugin restores default icons; photo thumbnails and color tags remain visible.
+打开与选择	Opening and selection
+打开目录或文件	Open folders and files
+列表和网格双击打开；Miller 分栏单击目录展开下一列。文件使用系统默认应用打开。	Double-click in List or Grid. In Columns, click a folder to expand the next column. Files open in their default app.
+⌘ + 单击目录	⌘ + click a folder
+在新标签页打开该目录。为区分双击，单击会等待系统双击间隔后执行。侧栏目录、首页驱动器和最近目录也支持。	Open the folder in a new tab after the system double-click interval. Also works for sidebar folders, Home drives and recent folders.
+⌘ + 双击目录	⌘ + double-click a folder
+在独立窗口打开该目录，不额外创建标签页。	Open the folder in a separate window without also creating a tab.
+多选与范围选择	Multiple and range selection
+使用勾选框逐项选择，Shift + 单击连续选择，拖动空白区域框选。⌘ + 单击文件切换该文件的选中状态；目录使用勾选框多选。	Use checkboxes, Shift-click for a range, or drag an empty area for a marquee. ⌘-click toggles file selection; use checkboxes to select multiple folders.
+键盘选择	Keyboard selection
+文件区聚焦时用方向键移动，输入名称、英文、拼音全拼或首字母查找，Shift 扩展选区。中英混合名称可用混合输入定位；右键菜单下方提供全选、取消选择和反选。	With the file area focused, use arrows, type a name, English text, pinyin or pinyin initials, or hold Shift to extend selection. Mixed Chinese-English names accept mixed input. Select all, Deselect all and Invert selection are near the bottom of the context menu.
+标签页与窗口	Tabs and windows
+新建与恢复	Create and reopen
+顶栏 ＋ 单击新建标签，双击新建窗口。关闭标签后可重新打开；新建位置遵循默认首页设置，⌘N 遵循多窗口偏好。	Click + for a tab or double-click it for a window. Reopen closed tabs from the tab menu. New locations follow the default home setting; ⌘N follows the multi-window preference.
+复制标签页	Duplicate a tab
+右键标签选择复制标签页，保留当前位置与视图，之后独立导航。	Right-click a tab and choose Duplicate tab to keep its location and view while browsing independently.
+整理标签和窗口	Arrange tabs and windows
+拖动标签重排，拖出标签栏拆成窗口，拖到其他窗口合并。标签与窗口菜单也提供移到新窗口、目标窗口和合并入口。	Drag tabs to reorder, detach them into windows, or move them to another window. The tabs and windows menu also offers destination and merge actions.
+导航、搜索与筛选	Navigation, search and filters
+路径与历史	Paths and history
+使用后退、前进、上一级或路径面包屑导航；点击路径编辑按钮或使用编辑路径快捷键输入目录。	Use Back, Forward, Parent and breadcrumbs. Click the path edit button or use Edit path to enter a folder.
+快速前往可搜索收藏、最近位置和已打开标签，也可输入绝对路径或 ~/ 路径。	Quick jump searches favorites, recent locations and open tabs, and accepts absolute or ~/ paths.
+搜索和分类	Search and categories
+工具栏搜索筛选当前目录；侧栏按文档、图片、音视频、归档等类型浏览。显示隐藏文件按钮可随时切换点开头项目。	The toolbar search filters the current folder. Sidebar categories browse documents, images, media, archives and other types. Toggle hidden files to include dot-prefixed items.
+两种右键菜单	Two context menus
+右键文件显示文件操作；右键空白显示新建、粘贴、刷新等目录操作，保留已有选区。系统右键菜单插件提供 macOS 菜单；安装并启用后，还需在外观 → 右键菜单选择系统菜单。停用插件会回到 Material 菜单。	Right-click a file for file actions or empty space for folder actions, preserving selection. The System context menu plugin provides macOS menus. After installing and enabling it, choose System menu in Appearance → Context menu. Disabling the plugin returns to Material menus.
+视图、排序与缩放	Views, sorting and zoom
+列表支持 9 种字段，包括最近使用时间。设置中调整显隐和顺序，拖动表头边界调宽，点击列标题切换升降序；没有记录时显示 —。	List supports nine fields, including Last opened. Set visibility and order in settings, drag column edges to resize, and click headers to change sort direction; missing values show —.
+网格与 Miller 分栏	Grid and Columns
+网格适合图片与视频缩略图，并支持分组显示；Miller 分栏保持父子目录链，可横向滚动和拖动列宽。	Grid shows image and video thumbnails and supports grouping. Columns keeps the parent-child folder chain with horizontal scrolling and resizable columns.
+缩放	Zoom
+文件区聚焦时按 + / − 或使用 ⌘／Ctrl + 滚轮缩放；三种视图分别保存比例。滚轮缩放默认开启，可在外观设置关闭；滑条可调整或恢复默认。	With the file area focused, press + / − or use ⌘/Ctrl-scroll. Each view keeps its own zoom. Wheel zoom is on by default and can be disabled in Appearance; sliders can adjust or reset each view.
+列与工具栏排序	Reorder columns and toolbar
+列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存，上下箭头仍可键盘操作。	Drag the leading handle to reorder list columns or toolbar entries, or drag file headers to reorder columns. Changes save automatically, and arrow buttons remain available for keyboard use.
+排序边界	Sort behavior
+时间排序将文件和目录混排。未知大小 — 和缺失日期始终排在最后，不受升降序影响。文件夹大小可在文件行为中启用估算。	Time sorting mixes files and folders. Unknown sizes and missing dates stay last in either direction. Enable folder-size estimation in Files settings.
+首页、收藏与颜色标签	Home, favorites and tags
+首页提供七色标签及所有标签入口、驱动器容量和最近使用。成功打开文件或目录后会更新最近记录。	Home offers seven color tags, All tags, drive capacity and recent items. Successfully opened files and folders update recents.
+收藏和标签	Favorites and tags
+在文件菜单加入收藏、分配颜色或自定义标签；侧栏和首页提供对应集合入口。	Use the file menu to add favorites or assign color and custom tags. Open their collections from the sidebar and Home.
+管理最近使用	Manage recents
+勾选最近记录后可移除，也可清空记录。灰色文字表示原位置暂时不可用，仍可勾选移除记录；移除记录会保留原文件。默认启动位置可选首页、收藏或自选目录。	Select recent records to remove them, or clear the list. Dimmed text marks an unavailable location; its record can still be selected and removed without deleting the original file. Choose Home, Favorites or a folder as the startup location.
+复制、移动与归档	Copying, moving and archives
+新建和重命名	Create and rename
+新建文件、文件夹、重命名和压缩都提供可编辑名称。同名或无效名称在输入处提示。制作副本自动同时保留。	New file, New folder, Rename and Compress offer editable names and inline validation. Duplicate keeps both copies automatically.
+复制与剪切粘贴	Copy, cut and paste
+复制或剪切后到目标目录粘贴，无冲突直接执行；统一任务列表显示真实项目、字节和最近完成状态。目标框是可选的目录筛选／路径入口，选中目标后可以留空。文件剪贴板为空时粘贴禁用；文本框保留自己的文字剪贴板操作。	Copy or cut, then paste in the destination. The shared task list shows real items, bytes and recently completed work. The target field is an optional folder filter or path entry and can stay empty after choosing a destination. Paste is disabled without file clipboard data; text fields keep their own clipboard behavior.
+复制到和移动到	Copy to and Move to
+目标选择支持最近成功目标、收藏、已打开目录、搜索、手输路径、系统目录选择和新建子目录；检查目标后提交。	Choose recent destinations, favorites or open folders; search, enter a path, use the system picker or create a subfolder, then check and submit the destination.
+同名冲突和拖放	Conflicts and drag and drop
+同名时按本次选择同时保留、跳过、替换或取消。应用内拖放使用现有任务；跨窗口默认行为可选复制、移动或询问，Option 强制复制、Shift 强制移动，⌘ 切换意图。	For a name conflict choose Keep both, Skip, Replace or Cancel for that operation. Configure cross-window drops as Copy, Move or Ask; Option forces Copy, Shift forces Move and ⌘ toggles the intent.
+ZIP 压缩与解压	ZIP compression and extraction
+选中项目可压缩为 ZIP，压缩包可解压到当前目录；解压支持同时保留、跳过和替换。跨磁盘移动当前会复制并保留源，结果会说明。	Compress selected items to ZIP or extract an archive into the current folder with Keep both, Skip or Replace. Cross-volume moves currently copy and retain the source, as reported in the result.
+任务、撤销与删除	Tasks, undo and deletion
+进度和结果	Progress and results
+通知展示成功、跳过和失败，失败原因以红色放在最后。悬停关闭按钮暂停倒计时，移开继续；结果可定位输出或进入详情。	Notices show successes, skipped items and failures, with failure reasons last in red. Hover the close button to pause dismissal. Results link to outputs or details.
+操作历史与撤销	History and undo
+历史保留文件操作结果。⌘Z 撤销最近文件操作，文本框中撤销文字；进行中的任务完成后才能撤销。	History keeps file operation results. ⌘Z undoes the latest file operation, or text edits when a text field is focused. Wait for active tasks to finish first.
+移到废纸篓直接执行；带有效系统恢复回执的操作可撤销。原位置被占用或对象已变化时会说明失败，不覆盖现有文件。	Move to Trash runs directly. Operations with a valid system restore receipt can be undone; occupied paths or changed objects produce an error without overwriting files.
+永久删除与撤销限制	Permanent deletion and undo limits
+永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。	Permanent deletion is off by default and always requires a separate confirmation; Enter alone does not delete. Replacement, permanent deletion and old Trash records without receipts cannot be undone. Undo never skips the latest operation.
+独立双栏	Independent dual panes
+开启和切换	Enable and switch
+工具栏双栏按钮切换布局。点击目标栏使其活动；文件区聚焦时 Tab / Shift + Tab 切换左右栏。	Toggle dual panes in the toolbar. Click a pane to activate it, or use Tab / Shift-Tab while the file area is focused.
+独立浏览	Browse independently
+左右栏各自保留目录、视图、搜索、选区、导航历史和滚动。每栏都可使用列表、网格或 Miller 分栏。	Each pane keeps its folder, view, search, selection, history and scroll position. Either pane can use List, Grid or Columns.
+向对侧传送	Transfer to the other pane
+选中文件后用该栏底部复制／移动按钮，目标自动填入对侧目录，再沿原目标检查和冲突流程执行；移动箭头指向目标栏。	Select items and use the pane footer Copy or Move button. The opposite folder becomes the destination for the existing validation and conflict flow. The move arrow points toward the destination.
+文件暂存区	File trays
+分批收集	Collect in batches
+文件菜单的加入暂存区可将不同目录的本地文件收进多个命名暂存区。保存的是引用，原文件不会移动。	Add local files from different folders to named trays through the file menu. Trays store references without moving the originals.
+整理和传送	Organize and transfer
+在暂存区选择条目，统一复制或移动到目标。可管理暂存区名称、移除引用或清空；引用失效时先核对原位置。	Select tray entries and copy or move them together. Manage tray names, remove references or clear a tray. Check original locations for stale references.
+预览与 macOS 集成	Preview and macOS integration
+文件信息面板	File information panel
+工具栏开关详情面板，查看图片、名称、路径、大小、类型和日期；信息旁的复制按钮会复制完整值，面板可滚动。	Toggle the information panel in the toolbar for images, names, paths, size, type and dates. Copy buttons copy complete values; scroll for more details.
+Quick Look 和打开方式	Quick Look and Open with
+按空格、点击预览图片或完整预览打开系统 Quick Look。打开方式菜单选择应用，也可通过系统选择其他应用。	Press Space, click the preview image or choose Full preview for Quick Look. Open with lists applications and lets you choose another app.
+系统操作	System actions
+文件菜单可在 Finder 显示、打开系统共享面板、复制文件名或完整路径，并通过扩展动作计算 SHA-256。共享是否送达由系统服务负责。	Use the file menu to reveal in Finder, share through macOS, copy names or full paths, and calculate SHA-256 through an extension action. Delivery is handled by the sharing service.
+网络连接与磁盘	Network connections and disks
+SMB / NAS	SMB / NAS
+侧栏远程访问中连接 smb://server 或 smb://server/share，macOS 负责认证、钥匙串和共享选择。挂载后在应用内浏览操作，多个共享分别开标签。	Connect to smb://server or smb://server/share from Remote access. macOS handles authentication, Keychain and share selection. Mounted shares are browsable in the app, with one tab per share.
+保存与其他协议	Saved connections and other protocols
+已保存 SMB 连接保留地址和用户名，点击可重连，密码由系统管理。SFTP、FTP 和 WebDAV 当前为只读浏览，凭据存入 Keychain。	Saved SMB connections keep the address and username for reconnecting; macOS manages passwords. SFTP, FTP and WebDAV currently offer read-only browsing with credentials in Keychain.
+外置卷与容量	External volumes and capacity
+外置磁盘入口只显示系统确认为外置的已挂载卷；存储空间查看全部卷容量。可弹出的卷提供弹出入口，确认前请结束文件操作。	External disks lists mounted volumes identified by macOS as external. Storage shows all volume capacities. Eject is available for eligible volumes; finish file operations before confirming.
+终端与扩展动作	Terminal and extension actions
+选择终端	Choose a terminal
+文件菜单在终端中打开当前目录或所选项目所在目录。文件行为设置可选择终端、添加其他应用、填写参数和自定义命令。	Open the current folder or a selected item's containing folder in a terminal. Files settings lets you choose a terminal, add another app and set arguments or a custom command.
+启动脚本	Startup scripts
+功能与快捷键中逐行添加命令或选择脚本文件，勾选启停、编辑或删除。启用行按顺序执行，空行跳过，结束后终端仍可输入；导入脚本先审阅再启用。	In Features, add command lines or script files, enable, edit or delete them. Enabled nonempty lines run in order and leave an interactive terminal. Review imported scripts before enabling them.
+自定义文件菜单	Custom file actions
+扩展动作支持终端、命令、网页、AI 和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。	Extensions add terminal, command, URL, AI and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.
+AI 助手与设置回退	AI assistant and settings undo
+提供商与模型	Providers and models
+配置 Ollama、OpenAI 或 Claude，并明确选用一个提供商。Ollama 优先；第三方模型可接入 Magpie 网关。刷新模型后在可搜索下拉列表中单选。	Configure Ollama, OpenAI or Claude and select a provider explicitly. Ollama is listed first; use the Magpie gateway for third-party models. Refresh and choose a model from the searchable list.
+文件计划	File plans
+工具栏打开 AI 助手，文件作用域使用选区；没有选区时使用当前目录已显示项目。输入要求，审阅计划后确认执行；修改输入会使旧计划失效。	Open the AI assistant from the toolbar. File scope uses the selection, or visible items when nothing is selected. Enter a request, review the plan and confirm it; editing the request invalidates the old plan.
+切换软件设置作用域可调整浅深主题、字号、字重或 HTTP(S) 壁纸，先查看旧值到新值再确认。输入框 Enter 换行，右下角可拖动调高。	Switch to Software settings for theme, font size, weight or an HTTP(S) wallpaper. Review the before and after values before confirming. Enter adds a line; drag the lower-right corner to resize the input.
+记录与撤回	Records and undo
+设置记录可查看变更、导出变更前配置或撤回。只恢复该次涉及字段，保留其他偏好；字段又被修改时报告冲突。记录与备份保留在当前 profile。	Settings records let you inspect changes, export the prior configuration or undo a change. Only affected fields are restored; later edits to those fields cause a conflict. Records and backups remain in this profile.
+壁纸、玻璃与配色	Wallpaper, glass and colors
+先分清清晰度和可见度	Sharpness and visibility
+壁纸在最底层，玻璃改变折射观感，主题底色和文字图标依次在上方。模糊为 0 时，壁纸保持清晰，不叠加默认主题底色；调高模糊后，图片逐渐柔化，主题底色也逐渐显现。	Wallpaper sits underneath glass, theme tint, text and icons. At zero blur, the wallpaper stays clear with no default theme tint. Increasing blur softens the image and gradually introduces the theme background color.
+从清晰壁纸开始调节	Start with a sharp wallpaper
+在外观的壁纸与背景中选择图片，打开启用壁纸，先将壁纸模糊调到 0。关闭启用壁纸会保留图片与模糊设置，再打开即可恢复；移除壁纸才会清空图片。需要折射时，在插件页安装并启用壁纸折射，再到外观开启 Liquid Glass、选择壁纸折射，最后调整折射范围和表面不透明度。原生玻璃使用系统窗口背景，独立于壁纸开关。	Choose an image in Appearance → Wallpaper & background, turn on Enable wallpaper and start with Blur at 0. Turning wallpaper off keeps the image and blur settings; turn it on to restore them. Remove wallpaper clears the image. For refraction, install and enable Wallpaper refraction in Plugins, then enable Liquid Glass in Appearance, choose Wallpaper refraction and adjust range and surface opacity. Native glass uses the system window background and works independently of the wallpaper switch.
+让文件区透出壁纸	Reveal wallpaper behind files
+选择壁纸后，普通文件区直接显示同一张壁纸。壁纸折射模式的表面不透明度是玻璃底色的上限，实际强度随模糊度增加：模糊 0 时无默认底色，模糊 50% 且上限 100% 时加 50% 面板底色，上限调到 50% 时则加 25%。单独设置的面板颜色使用自己的不透明度，清除后恢复默认规则。	The ordinary file area shows the same wallpaper. With wallpaper refraction, surface opacity caps glass tint, while blur controls its strength: zero blur adds no default tint; 50% blur with a 100% cap adds 50% panel tint, or 25% with a 50% cap. An explicit Panel background keeps its own opacity; clear it to restore the defaults.
+颜色设置的先后关系	Color setting order
+点击主题会应用整套配色并清除旧的细节颜色；之后修改的细节颜色继续优先。背景颜色一旦单独设置，就使用该颜色自己的不透明度，不再跟随表面不透明度。六位颜色完全不透明；八位颜色最后两位表示透明度，00 全透明、80 约一半、FF 不透明。	Selecting a theme applies its full palette and clears previous detail overrides. Later detail edits take precedence. An explicit background uses its own opacity instead of the surface slider. Six-digit colors are opaque; the last two digits of an eight-digit color are alpha: 00 transparent, 80 about half, FF opaque.
+当前效果的限制	Current rendering limits
+根背景的壁纸强度从模糊 0 时的 100% 渐变到模糊 100% 时的 18%，其余由主题底色补足；玻璃底色另受表面不透明度限制。图片缓存最长边为 2048 像素，折射按 1 倍尺寸绘制，大窗口和高分辨率屏幕仍会损失细节。自动增强文字对比度可能增加底色；系统减少透明度或高对比度会改用实体材质。	Root wallpaper strength decreases from 100% at zero blur to 18% at maximum blur, with theme color filling the rest. Glass tint is also limited by surface opacity. The cache has a 2048-pixel maximum edge and refraction renders at 1×, so large or high-resolution displays can still lose detail. Automatic text contrast may add tint; Reduce Transparency or High Contrast uses solid surfaces.
+外观、备份与权限	Appearance, backups and permissions
+查找设置	Find settings
+设置侧栏默认收起子项；展开后按设置组浏览，点击可跳到该组。需要找具体控件时使用搜索，例如字体大小、主要文字或滚轮缩放。	Settings subitems start collapsed. Expand a category to browse setting groups and jump to a group. Search for individual controls, such as font size, primary text or wheel zoom.
+外观设置提供浅深模式、主题配色、材质、背景、字体、字号、字重和视图密度；界面支持中英文及导入语言包，动效遵循系统减少动态效果设置。	Appearance includes light and dark modes, palettes, materials, backgrounds, fonts, size, weight and view density. Use Chinese, English or an imported language pack; motion respects Reduce Motion.
+在文件行为中导入或导出设置；还原初始设置位于系统 → 权限与诊断。导出的 JSON 包含快捷键和终端配置，不包含密钥、暂存区或壁纸图片。	Import or export settings in Files. Restore initial settings is under System → Privacy & diagnostics. Exported JSON includes shortcuts and terminal settings, but excludes secrets, trays and wallpaper image files.
+权限和诊断	Permissions and diagnostics
+访问受保护目录时按 macOS 提示授权。权限与诊断页检查状态、日志和诊断入口；数据与凭据分别保存在本地 profile 和 Keychain。	Grant access through macOS when opening protected folders. Privacy and diagnostics provides status and diagnostic actions. App data stays in the local profile; credentials stay in Keychain.
+关于和更新	About and updates
+关于页查看版本、检查更新。当前开发构建若未配置更新渠道，会直接提示。	About shows the version and checks for updates. Development builds report when no update channel is configured.
+首次使用建议检查文件访问权限；可在设置的权限与诊断中查看并授权。	On first use, check file access in Settings → Permissions & diagnostics and grant access when needed.
+最近完成	Recently finished
+搜索插件名称、ID 或说明	Search plugin name, ID or description
+启用前请自行完成命令、脚本和网址的安全性审查。执行前确认只展示内容，不代表已通过安全检查。	Review commands, scripts and URLs for safety yourself before enabling them. The confirmation preview displays the content; it does not certify its safety.
+保存并启用后，打开终端会执行此脚本。请先自行完成内容和来源的安全性审查。	Once saved and enabled, this script runs when opening a terminal. Review its content and source for safety yourself first.
+还原外观、壁纸、菜单、字体、快捷键、终端、声明式插件和 AI 配置。文件、收藏、标签和工作台方案保留。	Restore appearance, wallpaper, menus, fonts, shortcuts, terminal, declarative plugins and AI configuration. Files, favorites, tags and workbench profiles are preserved.
+在 Finder 中选择文件，右键打开“服务 → 在 Aether 中显示”，即可把选区带回 Aether。	Select files in Finder, then choose Services → Show in Aether to bring the selection back to Aether.
+禁用插件	Disable plugin
+启用插件	Enable plugin
+已启用 · 已加入访达服务	Enabled · in Finder services
+已启用 · 尚未加入访达服务	Enabled · not in Finder services
+加入访达服务	Add to Finder services
+安装插件	Install plugin
+开关会安装或移除 Finder 的“在 Aether 中显示”服务；关闭插件也会移除。服务由 macOS 的“系统设置 → 键盘 → 键盘快捷键 → 服务”管理可见性。	The switch installs or removes the “Show in Aether” Finder service; disabling the plugin removes it too. macOS manages visibility in System Settings → Keyboard → Keyboard Shortcuts → Services.
+勾选的行在打开终端时按顺序执行，空行跳过。启用前请自行完成脚本内容和来源的安全性审查；程序不会判断脚本是否安全。	Checked rows run in order when opening a terminal; blank rows are skipped. Review the script content and source for safety yourself before enabling it; the app cannot determine whether a script is safe.
+拖动左侧手柄或文件表头调整列顺序；拖动表头分隔线调整宽度，修改自动保存。“上次打开”没有记录时显示 —。	Drag the leading handle or a file header to reorder columns. Drag a header divider to resize; changes save automatically. Last opened shows — without a recorded opening.
+（双击）	(double-click)
+拖动左侧手柄调整顺序，也可用上下箭头。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。	Drag the leading handle to reorder, or use the arrows. Switching an entry off moves it into More file operations; the feature and shortcut remain available. Changes save automatically.
+保存当前外观、文件区域、侧栏和快捷键，随时切换。恢复内置工作台只切回默认组合；“权限与诊断 → 还原初始设置”会重置更广的软件偏好。	Save your appearance, file regions, sidebar and shortcuts. Restore built-in workbench returns to the default composition; Restore initial settings under Privacy & diagnostics resets broader app preferences.
+打开权限设置	Open permission settings
+这是可选的目标目录筛选／路径入口；已选目标后可以留空，不是必须填写的文件名。	This is an optional destination filter or path entry. Leave it empty after choosing a destination; it is not a required file name.
+正在准备	Preparing
+正在同步到磁盘	Syncing to disk
+正在扫描	Scanning
+正在提交	Committing
+正在移动	Moving
+已快速完成 · 文件系统元数据移动	Completed quickly · filesystem metadata move
+部分完成	Partially completed
+新安装默认开启。按 ⌘／Ctrl+N 时新建独立窗口；关闭后新建标签。顶栏 ＋ 单击仍新建标签，双击仍新建窗口；Dock 图标右键也可新建窗口。	On by default for new installations. ⌘/Ctrl+N opens a separate window; turn this off to create a tab instead. Click the top + for a tab or double-click it for a window regardless of this setting. You can also create a window from the Dock icon’s context menu.
+展开子项	Expand subitems
+收起子项	Collapse subitems
+关闭窗口	Close window
+最小化窗口	Minimize window
+最大化窗口	Maximize window
+还原窗口	Restore window
+前往	Go
+将标签移到新窗口	Move tab to new window
+初始设置	Initial settings
+访达服务	Finder services
+这两个输入保留旧版启动命令；“终端参数”的内容也按命令执行。顺序是自定义终端命令、终端参数、已勾选的启动脚本，都受“启用终端自定义命令”开关控制。新配置建议在“功能与快捷键 → 终端启动脚本”中逐行管理。	These inputs retain legacy startup commands; Terminal arguments also runs as a command. Custom terminal command runs first, followed by Terminal arguments and checked startup scripts. Enable terminal commands controls all three. Manage new commands as rows under Features & shortcuts → Terminal startup scripts.
+导入与导出设置	Import and export settings
+关闭后为图片和视频使用独立的网格尺寸	Turn off to use separate grid dimensions for images and videos

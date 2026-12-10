@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "build": 51,
+  "status": "profile-and-package-complete-source-bundle-pending",
+  "backup": "/Users/macos/Backups/Aether Explorer GPUI/build51-20261210-170745",
+  "contents": [
+    "Aether Explorer GPUI.app",
+    "Aether Explorer GPUI-plugins-build51.zip",
+    "Aether Explorer GPUI-build50-rollback.app",
+    "Aether Explorer GPUI-plugins-build50.zip",
+    "profile-snapshot/",
+    "FinderServices/",
+    "paused-typeahead-wip/",
+    "pre-commit-worktree.patch",
+    "original-48-item-inventory.md",
+    "manifest.json",
+    "RESTORE.md"
+  ],
+  "checks": [
+    "SQLite online backup: integrity_check ok; settings revision 270",
+    "Normal build51 release app: CFBundleVersion51; arm64; ad-hoc deep signature passed",
+    "Build51 ZIP: unzip -tq passed",
+    "Build50 app and ZIP retained for rollback",
+    "Current profile, plugin/workbench resources and installed Finder service preserved"
+  ],
+  "nextStep": "Commit the exact non-pinyin source, create and verify a complete plugins Git bundle, then push and read back the remote ref.",
+  "knownLimits": [
+    "OS Keychain is not exported; restoring credentials depends on the original macOS account or signing in again",
+    "Real Dock/AX input is blocked by screen_locked",
+    "Windows SDK and formal Developer ID/notarization/update environment are not available",
+    "Independent pinyin enhancement remains paused and excluded from this release"
+  ]
+}

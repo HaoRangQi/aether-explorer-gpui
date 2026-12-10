@@ -118,3 +118,28 @@ pub fn installed() -> Vec<(String, Terminal)> {
     }
     result
 }
+
+pub fn application_path(value: &str) -> Option<PathBuf> {
+    if let Some(path) = aether_core::settings::terminals::application_path(value) {
+        return path.is_dir().then_some(path);
+    }
+    let bundle_id = match value {
+        "Terminal" => "com.apple.Terminal",
+        "iTerm" => "com.googlecode.iterm2",
+        "Warp" => "dev.warp.Warp-Stable",
+        "Ghostty" => "com.mitchellh.ghostty",
+        "Alacritty" => "org.alacritty",
+        "kitty" => "net.kovidgoyal.kitty",
+        "WezTerm" => "com.github.wez.wezterm",
+        "Otty" => {
+            return Path::new("/Applications/Otty.app")
+                .is_dir()
+                .then(|| "/Applications/Otty.app".into());
+        }
+        _ => return None,
+    };
+    super::main_thread().ok()?;
+    let url = objc2_app_kit::NSWorkspace::sharedWorkspace()
+        .URLForApplicationWithBundleIdentifier(&objc2_foundation::NSString::from_str(bundle_id))?;
+    super::workspace::url_path(&url).ok()
+}

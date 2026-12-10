@@ -182,7 +182,7 @@ impl Explorer {
                     })).map(|button| crate::ui_test::probe("script-add", button))))
             .child(rows)
             .child(div().text_size(theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t("勾选的行按顺序执行，空行跳过。导入的脚本需审阅后启用。", "Checked rows run in order; blank rows are skipped. Review imported scripts before enabling them.")))
+                .child(self.t("勾选的行在打开终端时按顺序执行，空行跳过。启用前请自行完成脚本内容和来源的安全性审查；程序不会判断脚本是否安全。", "Checked rows run in order when opening a terminal; blank rows are skipped. Review the script content and source for safety yourself before enabling it; the app cannot determine whether a script is safe.")))
             .into_any_element()
     }
 

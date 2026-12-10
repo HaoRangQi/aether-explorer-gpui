@@ -23,6 +23,7 @@ mod directory_gestures;
 mod directory_responsiveness;
 mod dual_pane;
 mod duplicate_tab;
+mod feedback_polish;
 mod file_tag_marks;
 mod file_trays;
 mod file_windows;
@@ -36,12 +37,14 @@ mod history_delete;
 mod home;
 mod icon_plugins;
 mod inspiration_palettes;
+mod language_update;
 mod liquid_glass_port;
 mod list_columns;
 mod localization;
 mod material_plugins;
 mod md3_settings;
 mod native_experience;
+mod native_menu_actions;
 mod native_menus;
 mod native_pickers;
 mod native_share;
@@ -70,6 +73,8 @@ mod settings_controls;
 mod settings_customization;
 mod settings_density;
 mod settings_maintenance;
+mod settings_navigation_reorder;
+mod settings_position;
 mod settings_search;
 mod shift_selection;
 mod sidebar_plugins;
@@ -125,6 +130,13 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("language-update") => language_update::run(handle, &entity, &mut completed, cx).await,
+            Ok("settings-position") => settings_position::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("settings-advanced-collapse") => settings_position::advanced_reveal(handle, &entity, &mut completed, cx).await,
+            Ok("settings-position-palettes") => settings_position::palettes(handle, &entity, &mut completed, cx).await,
+            Ok("feedback-polish") => feedback_polish::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("native-menu-actions") => native_menu_actions::run(handle, &entity, &mut completed, cx).await,
+            Ok("settings-navigation-reorder") => settings_navigation_reorder::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("shift-selection") => shift_selection::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("transfer-tracking") => transfer_tracking::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("icon-plugins") => icon_plugins::run(handle, &entity, &root, &mut completed, cx).await,
@@ -243,6 +255,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         let input = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("native-menu-actions") => "Production GPUI menu action dispatch into native windows; verifies new window, navigation and reopening Settings after all windows close; no Dock pointer automation",
             Ok("directory-responsiveness") => "Native macOS frame loop during directory navigation",
             Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
             Ok("native-menus") => "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",

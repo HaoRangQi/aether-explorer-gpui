@@ -42,6 +42,26 @@ impl Explorer {
             let id = language_plugins::plugin_id(entry);
             let enabled = entry["enabled"] == true;
             let mut actions = div().flex().items_center().gap_2();
+            if entry["bundled"] == true
+                && let Some(update) = available_packages()
+                    .iter()
+                    .find(|package| package.id == id && entry["version"] != package.version)
+            {
+                let update = update.clone();
+                let probe = format!("language-update:{id}");
+                actions = actions.child(
+                    MaterialButton::new(probe.clone())
+                        .variant(ButtonVariant::Text)
+                        .child(self.t("安装随附版本", "Install bundled version"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.change_language_plugins(
+                                |settings| language_plugins::install(settings, &update, true),
+                                cx,
+                            )
+                        }))
+                        .map(|button| crate::ui_test::probe(probe, button)),
+                );
+            }
             for action in [
                 Some(if enabled { "disable" } else { "enable" }),
                 (!official).then_some("uninstall"),
@@ -86,9 +106,13 @@ impl Explorer {
                 &id,
                 "language",
                 entry["nativeLabel"].as_str().unwrap_or_default().to_owned(),
-                self.t(
-                    "在外观中选择界面语言",
-                    "Choose the interface language in Appearance",
+                format!(
+                    "{} · {}",
+                    entry["version"].as_str().unwrap_or_default(),
+                    self.t(
+                        "在外观中选择界面语言",
+                        "Choose the interface language in Appearance",
+                    )
                 ),
                 Some(if enabled {
                     self.t("已启用", "Enabled")

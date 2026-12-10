@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-10-build50-non-pinyin-optimization",
+  "taskIntentRef": "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md"
+  ],
+  "scopeStatus": "原48项清单保留；本轮仅非拼音优化；无法验收的原截图和外部条件逐项说明",
+  "compatStatus": "原Settings CAS、列宽/排序/显隐、原密度字符串、原profile、Finder服务和暂停WIP保留；不新增依赖/迁移",
+  "retirementStatus": "旧页面导航owner、逐字段侧栏、密度按钮组、重复还原入口、图标80px上限和Windows仅最大化路径已退役",
+  "newRiskSignals": [
+    "screen_locked、Windows SDK缺失和正式签名身份缺口保持外部待验"
+  ],
+  "decision": "continue"
+}

@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 4790,
+  "fixture": "/tmp/aether-build51-final-ui/grid-media-1796893606021157000/profile/interaction-1796893608236",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "all-visible-landscape-portrait-and-square-images-fill-the-card-before-selection",
+    "large-image-cards-preserve-theme-checkboxes-keyboard-range-and-zoom-focus",
+    "large-images-remain-visible-in-dual-and-directory-grouped-grids",
+    "Miller-keyboard-expansion-visible-scrollbar-drag-and-last-column-click",
+    "Miller-content-wheel-stays-vertical-and-bottom-track-accepts-both-wheel-axes",
+    "Miller-horizontal-scrollbar-keeps-dual-browser-offsets-independent",
+    "narrow-default-and-large-type-toolbars-keep-all-actions-visible-and-view-dual-preview-quick-jump-menus-operable"
+  ],
+  "error": null
+}

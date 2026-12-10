@@ -94,8 +94,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "两种右键菜单",
                 "Two context menus",
-                "右键文件显示文件操作；右键空白显示新建、粘贴、刷新等目录操作，保留已有选区。在插件页安装并启用系统右键菜单插件可使用 macOS 菜单，禁用后恢复 Material 菜单。",
-                "Right-click a file for file actions or empty space for folder actions, preserving selection. Install and enable System context menu in Plugins for macOS menus; disable it to return to Material menus.",
+                "右键文件显示文件操作；右键空白显示新建、粘贴、刷新等目录操作，保留已有选区。系统右键菜单插件提供 macOS 菜单；安装并启用后，还需在外观 → 右键菜单选择系统菜单。停用插件会回到 Material 菜单。",
+                "Right-click a file for file actions or empty space for folder actions, preserving selection. The System context menu plugin provides macOS menus. After installing and enabling it, choose System menu in Appearance → Context menu. Disabling the plugin returns to Material menus.",
             ),
         ],
     },
@@ -121,6 +121,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Zoom",
                 "文件区聚焦时按 + / − 或使用 ⌘／Ctrl + 滚轮缩放；三种视图分别保存比例。滚轮缩放默认开启，可在外观设置关闭；滑条可调整或恢复默认。",
                 "With the file area focused, press + / − or use ⌘/Ctrl-scroll. Each view keeps its own zoom. Wheel zoom is on by default and can be disabled in Appearance; sliders can adjust or reset each view.",
+            ),
+            (
+                "列与工具栏排序",
+                "Reorder columns and toolbar",
+                "列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存，上下箭头仍可键盘操作。",
+                "Drag the leading handle to reorder list columns or toolbar entries, or drag file headers to reorder columns. Changes save automatically, and arrow buttons remain available for keyboard use.",
             ),
             (
                 "排序边界",
@@ -422,6 +428,12 @@ pub(super) const TOPICS: &[Topic] = &[
         en: "Appearance, backups and permissions",
         rows: &[
             (
+                "查找设置",
+                "Find settings",
+                "设置侧栏默认收起子项；展开后按设置组浏览，点击可跳到该组。需要找具体控件时使用搜索，例如字体大小、主要文字或滚轮缩放。",
+                "Settings subitems start collapsed. Expand a category to browse setting groups and jump to a group. Search for individual controls, such as font size, primary text or wheel zoom.",
+            ),
+            (
                 "个性化",
                 "Personalization",
                 "外观设置提供浅深模式、主题配色、材质、背景、字体、字号、字重和视图密度；界面支持中英文及导入语言包，动效遵循系统减少动态效果设置。",
@@ -430,8 +442,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "设置备份",
                 "Settings backup",
-                "文件行为中导入、导出或重置设置。导出的 JSON 包含快捷键和终端配置，不包含密钥、暂存区或壁纸图片。",
-                "Import, export or reset settings in Files. Exported JSON includes shortcuts and terminal settings, but excludes secrets, trays and wallpaper image files.",
+                "在文件行为中导入或导出设置；还原初始设置位于系统 → 权限与诊断。导出的 JSON 包含快捷键和终端配置，不包含密钥、暂存区或壁纸图片。",
+                "Import or export settings in Files. Restore initial settings is under System → Privacy & diagnostics. Exported JSON includes shortcuts and terminal settings, but excludes secrets, trays and wallpaper image files.",
             ),
             (
                 "权限和诊断",

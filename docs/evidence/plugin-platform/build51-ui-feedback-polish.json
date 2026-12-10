@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "elapsed_ms": 2702,
+  "fixture": "/tmp/aether-build51-ui/feedback-polish/profile/interaction-1796886978163",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "ordinary-grid-icons-fill-the-upper-left-card-area",
+    "view-layout-groups-use-sliders-including-four-stop-density",
+    "terminal-picker-displays-real-application-icons"
+  ],
+  "error": null
+}

@@ -50,12 +50,11 @@ impl Explorer {
         if !state.read(cx).interacting && state.read(cx).source != source {
             state.update(cx, |state, cx| state.sync(value, window, cx));
         }
-        let expanded =
-            window.use_keyed_state("settings-active-color", cx, |_, _| None::<&'static str>);
-        if self.settings_search.reveal == Some((super::search_catalog::Reveal::Advanced, key)) {
-            expanded.update(cx, |expanded, _| *expanded = Some(key));
-            self.settings_search.reveal = None;
-        }
+        let expanded = self
+            .settings_search
+            .active_color
+            .get_or_insert_with(|| cx.new(|_| None::<&'static str>))
+            .clone();
         let open = *expanded.read(cx) == Some(key);
         let displayed = state.read(cx).draft.rgba();
         let hex = color_hex(displayed);

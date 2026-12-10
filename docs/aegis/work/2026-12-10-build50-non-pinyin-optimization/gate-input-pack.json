@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/impact-statement-draft.json",
+  "compatPlan": "保持build49用户profile、Finder服务和操作历史；旧的显式 enableMultiWindow=false 继续尊重；packager ad-hoc signed，未配置Developer ID与公证时明确限制。",
+  "retirementPlan": "旧页面导航owner、逐字段侧栏、密度按钮组、重复还原入口、图标80px上限和Windows仅最大化路径已退役",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-native-and-regression.json",
+    "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-package-and-profile.json"
+  ]
+}

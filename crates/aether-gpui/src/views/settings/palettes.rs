@@ -83,12 +83,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let scroll = window
-            .use_keyed_state("settings-saved-palettes-scroll", cx, |_, _| {
-                ScrollHandle::new()
-            })
-            .read(cx)
-            .clone();
+        let scroll = self.settings_search.saved_palettes_scroll.clone();
         let palettes = self.settings.values["customColorPalettes"]
             .as_array()
             .cloned()

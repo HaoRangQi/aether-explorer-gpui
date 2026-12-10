@@ -125,6 +125,10 @@ impl Explorer {
             .child(MaterialSwitch::new("extension-cwd",self.t("以当前目录执行", "Use current folder")).show_label(true).checked(self.extension.current_directory).on_change(cx.listener(|this,on:&bool,_,cx|{this.extension.current_directory = *on;cx.notify();})))
             .child(MaterialSwitch::new("extension-confirm",self.t("执行前确认", "Confirm before running")).show_label(true).checked(self.extension.confirm).on_change(cx.listener(|this,on:&bool,_,cx|{this.extension.confirm = *on;cx.notify();})))
             .child(MaterialSwitch::new("extension-enabled-edit",self.t("启用动作", "Enable action")).show_label(true).checked(self.extension.enabled).on_change(cx.listener(|this,on:&bool,_,cx|{this.extension.enabled = *on;cx.notify();})))
+            .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t(
+                "启用前请自行完成命令、脚本和网址的安全性审查。执行前确认只展示内容，不代表已通过安全检查。",
+                "Review commands, scripts and URLs for safety yourself before enabling them. The confirmation preview displays the content; it does not certify its safety.",
+            )))
             .into_any_element()
     }
     pub fn save_extension(&mut self, cx: &mut Context<Self>) {

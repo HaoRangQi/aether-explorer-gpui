@@ -36,12 +36,17 @@ The project is currently a development preview. See [project status](docs/STATUS
 
 ## Features
 
-- **Multiple views and independent dual panes.** Switch between a list, image grid, and Miller columns. Each pane keeps its directory, selection, search, history, and scroll position. Choose, reorder, and resize eight available list columns.
-- **Tabs and multiple windows.** Duplicate a tab from its context menu to keep its location and view with independent navigation. Reorder tabs, detach or merge windows, and restore closed tabs. Click the top “+” for a tab, or double-click it for a window.
+- **Multiple views and independent dual panes.** Switch between a list, image grid, and Miller columns. Each pane keeps its directory, selection, search, history, and scroll position. Show, drag to reorder, and resize nine available list columns, including Last opened; missing opening records show `—`.
+- **Tabs and multiple windows.** Duplicate a tab from its context menu to keep its location and view with independent navigation. Drag tabs to reorder them, drag a tab out into a window, or drag a window back onto another tab bar to merge it. Restore closed tabs when needed. Click the top “+” for a tab, or double-click it for a window.
 - **Start from familiar places.** Eight compact Home tiles show seven color tags and All tags, followed by drives and single-line recent items. Successfully opened files join the recent list. Use `⌘K` to jump to favorites, recent locations, or open tabs.
 - **Media previews and macOS integration.** See image and video thumbnails directly in the grid, inspect and copy file details, preview a selection with Quick Look, open the system share sheet, or open a directory in your terminal.
+- **Finder services.** Install and enable the official plugin in Settings → System → Finder services, then turn on Add to Finder services. In Finder, choose Services → Show in Aether to send a selection to the app. Turning the switch off or disabling the plugin removes the service.
 - **File organization workflows.** Copy, move, rename, create, and archive with conflict handling and an operation history. Named file trays keep local file references so you can collect items and transfer them together.
-- **Adjustable appearance.** Material Design 3 dynamic color, light and dark themes, fonts and weights, and independent zoom for each file view. Theme plugins retain 12 traditional and 12 contrast palettes and add six five-color sets in a separate Inspiration category. Both Chinese and English interfaces are available.
+- **Real transfer feedback.** Copies, moves, and pastes share one task list with completed items, actual cumulative bytes, and an unknown-total state. Fast tasks remain in Recently finished; progress never invents a percentage.
+- **Appearance and custom colors.** Material Design 3 dynamic color, light and dark themes, fonts and weights, and independent zoom for each file view. Set an accent, save palettes, or fine-tune 15 colors for text, icons, backgrounds, and other elements, including background opacity. `⌘/Ctrl` + scroll zoom is on by default and can be disabled in Settings.
+- **Wallpaper and Liquid Glass.** Choose a local image or image URL in Settings → Appearance → Wallpaper & background, adjust blur, or turn wallpaper off while keeping the image and settings. Install Native glass or Wallpaper refraction, then enable Liquid Glass and choose its source in Surface materials. Native glass depends on system support; wallpaper refraction needs wallpaper enabled.
+- **Plugins and languages.** Default icons are built in; enable and select optional icon packs such as Soft color. Theme plugins retain 12 traditional and 12 contrast palettes, plus six five-color sets in the separate Inspiration category. Chinese and English are built in; official French, Russian, Japanese, and Korean language packs are available. Start third-party development in the [plugin developer guide](docs/plugins/README.md).
+- **Settings navigation and toolbar.** Settings subitems start collapsed and expand into setting groups; search jumps to individual controls. Drag to reorder list columns and toolbar entries. Switching a toolbar entry off moves it into the always-visible More file operations menu.
 - **Custom shortcuts and terminals.** Record shortcuts, check conflicts, and restore defaults in two columns on wide windows or one on narrow windows. Keep or remove custom terminal choices and edit, select, enable, or delete startup scripts row by row.
 - **Optional remote access and AI.** Connect SMB shares through macOS and browse them in the app, or browse SFTP, FTP, and WebDAV directories in read-only mode. AI can propose file operations or changes to theme, font size, weight, and wallpaper. Review and confirm each plan; settings changes are backed up and can be undone.
 
@@ -51,10 +56,10 @@ File management uses local data by default. Removing tray references or recent r
 
 You need macOS, [Xcode Command Line Tools](https://developer.apple.com/xcode/resources/), and [rustup](https://rustup.rs/). The repository pins Rust 1.99.1 in `rust-toolchain.toml`. Documentation checks need Python 3. Current development validation runs on Apple silicon Macs.
 
-Build the current development preview:
+Build the current development preview with the full plugin features:
 
 ```sh
-git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
+git clone --branch plugins https://github.com/HaoRangQi/aether-explorer-gpui.git
 cd aether-explorer-gpui
 ./scripts/run.sh
 ```
@@ -85,25 +90,33 @@ Open a specific directory:
 | `⌘,` | Open settings |
 | `⌘F` | Search the current folder, or search settings while in Settings |
 
-With the file area focused, use `+` / `-` to zoom the current view, or use `⌘` + scroll. Each view saves its own zoom level. Adjust or reset it in Settings → Appearance. `⌘N` follows the multi-window preference.
+With the file area focused, use `+` / `-` to zoom the current view, or use `⌘` + scroll. Wheel zoom is on by default and can be disabled in Settings → Appearance. Appearance groups List, Grid, and Columns settings, with sliders for zoom and dimensions. The list density slider keeps four levels: Relaxed, Normal, Compact, and Dense. Each view saves its own zoom and can be reset separately. Multi-window mode is on for new installations: `⌘N` opens a separate window, or a tab when this preference is off. Existing profiles keep their choice. The top “+” retains its single-click and double-click behavior.
 
 `⌘`-click a folder to open it in a new tab, or `⌘`-double-click to open it in a new window. Single clicks wait for the system double-click interval; double clicks do not also create a tab. This works in List, Grid, Columns, sidebar folders and Home drives/recent folders. Use checkboxes or Shift-click to select folders; `⌘`-click still toggles file selection.
 
-Settings → Operation guide covers browsing, tabs and windows, views and search, file operations, undo and deletion, dual panes, trays, previews, networking, terminals, AI, backups and permissions in 14 expandable topics. Current shortcuts reads your actual bindings and links to shortcut customization. File menus place copy and transfer actions after the opening group, with selection commands near the bottom and no Selection heading.
+Settings → Operation guide covers browsing, tabs and windows, views and search, file operations, undo and deletion, dual panes, trays, previews, networking, terminals, AI, wallpaper and colors, backups and permissions in 15 expandable topics. Current shortcuts reads your actual bindings and links to shortcut customization. File menus place copy and transfer actions after the opening group, with selection commands near the bottom and no Selection heading.
 
-Search below the Settings heading using terms such as “wallpaper” or “font”. Results show their category. Click a result, or select it with the arrow keys and press Enter, to expand and reveal its control. Escape clears the search.
+Search below the Settings heading using terms such as “wallpaper” or “font”. Results show their category. Click a result, or select it with the arrow keys and press Enter, to expand and reveal its control. Escape clears the search. Leaving Settings and returning in the same window preserves the category, expanded subitems, and scroll position.
+
+Installed official language packs show their current version in Settings → Plugins → Official. When the bundled version differs, choose Install bundled version to replace the translations. App upgrades and bulk enabling keep installed translations until you choose that action. Select the interface language in Appearance → Typography & language.
 
 Settings → Features & shortcuts → Toolbar controls the order of entries. Switching an entry off moves it into More file operations, where the feature remains available. Shortcuts keep working. More file operations is always shown and cannot be switched off.
 
-Settings → Appearance → Context menu offers “MD menu (default)” and “System menu”. Installing or enabling a system menu plugin makes it available without changing your choice. “Restore initial settings…” at the bottom of the settings sidebar reviews the reset scope before restoring preferences. Files on disk, favorites, tags, history, remote connections, saved workbench profiles and code plugins are kept.
+Settings → Appearance → Context menu offers “MD menu (default)” and “System menu”. Installing or enabling a system menu plugin makes it available without changing your choice. Settings → System → Privacy & diagnostics keeps separate permission, diagnostics and Initial settings cards; “Restore initial settings…” is at the bottom of that page and reviews the reset scope before restoring preferences. Files on disk, favorites, tags, history, remote connections, saved workbench profiles and code plugins are kept.
 
-In Settings → Features & shortcuts, click a shortcut pill to record a combination. Restore one shortcut with its row button, or restore all defaults. Checked startup rows are combined into one terminal launch, with semicolons between simple commands and blank rows skipped. Commands are displayed and run directly in the selected terminal, leaving an interactive prompt afterward. Custom Otty installations are supported. Script selection accepts any extension; scripts in the working directory appear as `./script-name`, and the terminal handles execution errors. Imported scripts require review before enabling.
+Settings subitems start collapsed. Expand a category to browse setting groups and click a group to reach its section; use search for individual controls such as primary text or font size. Drag the leading handle to reorder list columns and toolbar entries, or drag a file list header to reorder columns. Changes save automatically, and the arrow buttons remain available for keyboard use. The macOS Dock menu offers a new window, a new tab, common locations, Quick Jump and Settings. File menu “Permanent deletion…” sits directly after “Move to Trash”, stays off by default and keeps its separate confirmation.
 
-Right-clicking empty space preserves selected files and shows folder actions such as New, Paste, and Refresh. Right-click a file for file actions. Material and macOS menus use a more compact size. All eight list columns support ascending and descending header sorting. Date sorting mixes files and folders; unknown sizes shown as `—` stay last in either direction. Paste is gray and disabled when the clipboard has no files. Preview and Show hidden files use a filled selected pill while enabled. Create and archive dialogs offer editable default names; a single-file archive defaults to `filename.zip` and runs when the name is submitted. Extraction supports Keep both, Skip, and Replace. Operation notices put successful results first and failures with their reason last in red. Hovering the close button pauses dismissal and progress; leaving resumes the remaining time.
+Restore built-in workbench in Settings → Plugins → Workbench profiles returns to the default composition. Restore initial settings resets broader preferences, including appearance, shortcuts, terminals, declarative plugins, and AI configuration.
+
+In Settings → Features & shortcuts, click a shortcut pill to record a combination. Restore one shortcut with its row button, or restore all defaults. Checked startup rows are combined into one terminal launch, with semicolons between simple commands and blank rows skipped. Once saved and enabled, they are displayed and run when opening the selected terminal, leaving an interactive prompt afterward. Custom Otty installations are supported. Script selection accepts any extension; scripts in the working directory appear as `./script-name`. On macOS, executable files run directly; non-executable text scripts use their shebang interpreter, or zsh without a shebang, without changing file permissions. Review every script's content and source yourself before enabling it. Imported scripts remain pending review; the app does not determine whether they are safe.
+
+Custom terminal command and Terminal arguments in Files settings preserve older configurations; both run as commands. The order is Custom terminal command, Terminal arguments, then checked startup scripts. Enable terminal commands controls all three. For new configurations, manage commands as rows in Features & shortcuts → Terminal startup scripts.
+
+Right-clicking empty space preserves selected files and shows folder actions such as New, Paste, and Refresh. Right-click a file for file actions. Material and macOS menus use a more compact size. All nine list columns support ascending and descending header sorting; Last opened uses the app's opening records and shows `—` when none is available. Date sorting mixes files and folders; unknown sizes shown as `—` stay last in either direction. Paste is gray and disabled when the clipboard has no files. Preview and Show hidden files use a filled selected pill while enabled. Create and archive dialogs offer editable default names; a single-file archive defaults to `filename.zip` and runs when the name is submitted. Extraction supports Keep both, Skip, and Replace. Operation notices put successful results first and failures with their reason last in red. Hovering the close button pauses dismissal and progress; leaving resumes the remaining time.
 
 External volumes in the sidebar lists mounted external drives using macOS device metadata, with Open and Refresh actions and an empty state when no drives are connected. System and recovery volumes, local snapshots, network mounts, and disk images are excluded. Storage retains the capacity overview for all volumes.
 
-Copy, cut-and-paste, and drag-and-drop run directly after checking the files. Name conflicts show the source and destination with Keep both, Skip, Replace, and Cancel choices; a choice applies only to that operation. Move to Trash runs directly; permanent deletion requires a separate confirmation every time. `⌘Z` undoes copies, creation, renames, reversible moves, and Trash operations with a system restoration receipt. Restoration checks object identity and preserves both items if the original path is occupied. An irreversible latest operation reports why instead of undoing an older operation. Overwritten contents, permanent deletion, and older Trash records without a restoration receipt cannot be undone in the app.
+Copy, cut-and-paste, and drag-and-drop run directly after checking the files. Name conflicts show the source and destination with Keep both, Skip, Replace, and Cancel choices; a choice applies only to that operation. The destination field is an optional folder filter or path entry; leave it empty once a destination is selected. Move to Trash runs directly; permanent deletion requires a separate confirmation every time. `⌘Z` undoes copies, creation, renames, reversible moves, and Trash operations with a system restoration receipt. Restoration checks object identity and preserves both items if the original path is occupied. An irreversible latest operation reports why instead of undoing an older operation. Overwritten contents, permanent deletion, and older Trash records without a restoration receipt cannot be undone in the app.
 
 Under Remote access, choose Connect to server and enter `smb://server` or `smb://server/share`. macOS handles authentication, Keychain, and share selection. Multiple shares open in separate tabs and use the app's local browsing and file operations after mounting. Saved connections contain the address and username; the system manages passwords. Click a saved connection to mount it again. Isolated mount tests have passed; authentication and network compatibility with a real NAS still need validation.
 
@@ -161,7 +174,7 @@ Remote connections and AI services are optional. When enabled, requests go to th
 
 Report bugs and suggest improvements in [Issues](https://github.com/HaoRangQi/aether-explorer-gpui/issues), or send a Pull Request. For UI issues, include a screenshot, window size, and theme. For file operations, include reproduction steps and the expected result, with private paths and credentials removed.
 
-The workspace has three crates:
+The main application code is organized as follows. See the [plugin developer guide](docs/plugins/README.md) for the public SDK, CLI, and examples.
 
 ```text
 crates/
@@ -170,7 +183,7 @@ crates/
 └── aether-gpui              # UI, state, and native interaction checks
 ```
 
-`master` is the stable branch. `develop` is the integration branch and contains the current UI preview. Use `feature/*` or `fix/*` for larger changes, then delete them after validation and integration into `develop`. See the [design conventions](DESIGN.md) and [documentation index](docs/README.md) for implementation guidance.
+`master` is the stable branch and `develop` is the integration branch. The current full plugin preview is on `plugins`; see [project status](docs/STATUS.md) for delivery records. Use `feature/*` or `fix/*` for larger changes, then delete them after validation and integration. See the [design conventions](DESIGN.md) and [documentation index](docs/README.md) for implementation guidance.
 
 Common checks:
 
@@ -212,6 +225,7 @@ Replace these examples with your release configuration. Sparkle update signature
 
 - [Delivery and validation status](docs/STATUS.md)
 - [Documentation index](docs/README.md)
+- [Plugin developer guide and public APIs](docs/plugins/README.md)
 - [Product scope](PRODUCT.md) and [interface design](DESIGN.md)
 - [Architecture decisions and implementation records](docs/aegis/README.md)
 - [Native interaction and verification evidence](docs/evidence/README.md)

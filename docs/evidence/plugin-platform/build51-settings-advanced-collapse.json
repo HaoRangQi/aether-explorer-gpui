@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 1886,
+  "fixture": "/tmp/aether-build51-ui/settings-advanced-collapse/profile/interaction-1796886526683",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "group-and-precise-search-reveals-are-consumed-before-manual-collapse"
+  ],
+  "error": null
+}

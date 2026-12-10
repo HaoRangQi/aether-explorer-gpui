@@ -7,7 +7,7 @@ pub(super) mod new_tab_button;
 pub(super) mod single_tab_transfer;
 pub(super) mod window_landing;
 
-fn drag_events(
+pub(super) fn drag_events(
     handle: AnyWindowHandle,
     from: Point<Pixels>,
     to: Point<Pixels>,

@@ -278,7 +278,7 @@ impl Explorer {
                     }),
             )
             .child(diagnostics)
-            .child(initial)
+            .child(self.setting_anchor("resetPreferences", initial))
             .into_any_element()
     }
 }

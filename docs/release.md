@@ -9,7 +9,7 @@
 
    ```sh
    git clone --branch plugins https://github.com/HaoRangQi/aether-explorer-gpui.git
-   cd aether-explorer-gpui/Windows
+   cd aether-explorer-gpui
    cargo metadata --format-version 1 --locked --no-deps >/dev/null
    cargo fmt --all -- --check
    python3 scripts/check-docs.py

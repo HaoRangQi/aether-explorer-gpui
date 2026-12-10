@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build51-native-and-regression",
+  "type": "tests",
+  "source": "docs/evidence/plugin-platform/build51-checks.json",
+  "summary": "完整workspace877/0/25、Clippy/fmt和12隔离窗口场景61marker；已读取原始日志及最新报告",
+  "verifier": "yh-2"
+}

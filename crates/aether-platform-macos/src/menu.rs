@@ -194,6 +194,26 @@ pub mod testing {
         ACTIVE.with(|active| active.borrow().is_some())
     }
 
+    pub fn application_menu_enabled(title: &str) -> Result<Option<bool>> {
+        fn find(menu: &NSMenu, title: &str) -> Option<bool> {
+            menu.update();
+            for index in 0..menu.numberOfItems() {
+                let item = menu.itemAtIndex(index)?;
+                if item.title().to_string() == title {
+                    return Some(item.isEnabled());
+                }
+                if let Some(submenu) = item.submenu()
+                    && let Some(enabled) = find(&submenu, title)
+                {
+                    return Some(enabled);
+                }
+            }
+            None
+        }
+        let app = NSApplication::sharedApplication(super::super::main_thread()?);
+        Ok(app.mainMenu().and_then(|menu| find(&menu, title)))
+    }
+
     pub fn entries() -> Vec<(i64, bool)> {
         fn collect(menu: &NSMenu, parent_enabled: bool, entries: &mut Vec<(i64, bool)>) {
             for index in 0..menu.numberOfItems() {

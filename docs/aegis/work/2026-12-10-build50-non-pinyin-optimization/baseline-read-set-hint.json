@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "plugins@b82839795bb0c3d517144fab973274d1cfd34e67",
+    "docs/aegis/plans/2026-12-09-feedback-usability.md",
+    "crates/aether-gpui/src/views/settings.rs",
+    "crates/aether-gpui/src/views/settings/list_columns.rs",
+    "crates/aether-gpui/src/views/settings/toolbar.rs"
+  ],
+  "whyRelevant": "当前build49远端基线、用户全部反馈规划、设置导航与排序的既有实现及UI运行合同。",
+  "missingAuthority": []
+}

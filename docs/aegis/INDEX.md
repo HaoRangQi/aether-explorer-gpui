@@ -719,3 +719,18 @@
 | 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/gate-input-pack.json | 2026-12-10-permission-onboarding gate input pack |
 | 2026-12-10 | work | docs/aegis/work/2026-12-10-permission-onboarding/proof-bundle.md | 2026-12-10-permission-onboarding proof bundle |
 | 2026-12-10 | plan | docs/aegis/plans/2026-12-09-terminal-script-permissions.md | 终端脚本权限启动修复 |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/10-intent.md | 完成 build 50 非拼音体验优化收尾 intent |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/20-checkpoint.md | 完成 build 50 非拼音体验优化收尾 checkpoint |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/90-evidence.md | 完成 build 50 非拼音体验优化收尾 evidence |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/99-reflection.md | 完成 build 50 非拼音体验优化收尾 reflection |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/task-intent-draft.json | 完成 build 50 非拼音体验优化收尾 task intent draft |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/baseline-read-set-hint.json | 完成 build 50 非拼音体验优化收尾 baseline read-set hint |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/impact-statement-draft.json | 完成 build 50 非拼音体验优化收尾 impact statement draft |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/todo-checkpoint-draft.json | 完成 build 50 非拼音体验优化收尾 todo checkpoint draft |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/drift-check-draft.json | 完成 build 50 非拼音体验优化收尾 drift check draft |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/resume-state-hint.json | 2026-12-10-build50-non-pinyin-optimization resume state hint |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md | build 51 原 48 项清单逐项验收与外部条件 |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-native-and-regression.json | 2026-12-10-build50-non-pinyin-optimization evidence build51-native-and-regression |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-package-and-profile.json | 2026-12-10-build50-non-pinyin-optimization evidence build51-package-and-profile |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/gate-input-pack.json | 2026-12-10-build50-non-pinyin-optimization gate input pack |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/proof-bundle.md | 2026-12-10-build50-non-pinyin-optimization proof bundle |

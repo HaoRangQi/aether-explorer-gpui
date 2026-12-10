@@ -36,6 +36,7 @@ impl Explorer {
                 let label = self.t(zh, en);
                 let shown = layout.visible().contains(&item);
                 div()
+                    .id(format!("toolbar-setting-{id}"))
                     .min_w_0()
                     .flex()
                     .items_center()
@@ -44,6 +45,22 @@ impl Explorer {
                     .py_2()
                     .rounded(px(12.))
                     .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
+                    .drag_over::<ToolbarItem>(|style, _, _, _| {
+                        style.bg(color(ColorRole::SECONDARY_CONTAINER))
+                    })
+                    .on_drop(cx.listener(move |this, source: &ToolbarItem, _, cx| {
+                        let mut layout = ToolbarLayout::from_settings(&this.settings);
+                        let mut order = layout.ordered();
+                        if super::reorder::move_to(&mut order, source, &item) {
+                            layout.order = order;
+                            this.set_setting("toolbarLayout", serde_json::json!(layout), cx);
+                        }
+                    }))
+                    .child(super::reorder::drag_handle(
+                        format!("toolbar-drag-{id}"),
+                        label.clone(),
+                        item,
+                    ))
                     .child(
                         icon(symbol)
                             .size(px(22.))
@@ -119,7 +136,7 @@ impl Explorer {
             .collect::<Vec<_>>();
         self.settings_group("tune", "工具栏", "Toolbar")
             .child(div().text_size(theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t("上下移动调整顺序。关闭开关后，工具会收纳到“更多文件操作”中；“更多文件操作”始终显示，不能关闭。功能和快捷键仍可使用，修改会自动保存。", "Move entries up or down. Switching an entry off moves it into More file operations. More file operations is always shown and cannot be switched off. Features and shortcuts remain available; changes save automatically.")))
+                .child(self.t("拖动左侧手柄调整顺序，也可用上下箭头。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。", "Drag the leading handle to reorder, or use the arrows. Switching an entry off moves it into More file operations; the feature and shortcut remain available. Changes save automatically.")))
             .child(Self::settings_connected_rows().children(rows))
             .child(MaterialButton::new("toolbar-layout-reset").variant(ButtonVariant::Text)
                 .button_size(ButtonSize::Small).icon(icon("restart_alt"))

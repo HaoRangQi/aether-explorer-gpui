@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 1087,
+  "fixture": "/tmp/aether-build51-ui/language-update/profile/interaction-1796886983165",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "installed-language-update-replaces-messages-and-version-without-changing-selection"
+  ],
+  "error": null
+}

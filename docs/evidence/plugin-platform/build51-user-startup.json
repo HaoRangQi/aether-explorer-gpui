@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "build": 51,
+  "asOf": "2026-12-10T17:51:55.987010+08:00",
+  "status": "running-native-file-view-observed",
+  "pid": 70394,
+  "windowId": 163771,
+  "windowTitle": "Aether Explorer",
+  "windowSize": [
+    1200,
+    800
+  ],
+  "binary": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "settingsRevision": 270,
+  "permissionOnboardingShown": true,
+  "sqliteQuickCheck": "ok",
+  "tableRowCounts": {
+    "settings": 1,
+    "collection_items": 21,
+    "remote_connections": 0,
+    "host_trust": 0,
+    "operation_effects": 18,
+    "active_operations": 0,
+    "import_runs": 0,
+    "credential_cleanup": 0,
+    "file_trays": 0,
+    "file_tray_items": 0,
+    "operation_sessions": 9,
+    "settings_changes": 0,
+    "settings_wallpapers": 0,
+    "plugin_registry": 1,
+    "code_plugin_registry": 1,
+    "workbench_profiles": 1
+  },
+  "oldProcess": "PID 22458 was already absent at yh-2 takeover; no user process was terminated",
+  "finderServicePresent": true,
+  "observation": "Initial AX/input refused screen_locked. Later native screenshot shows the actual Downloads file list with 62 items; AX tree is readable. Screenshot retained privately in the backup, not committed with user filenames.",
+  "visibleDirectory": "Downloads",
+  "visibleItemCount": 62,
+  "nativeDockPointerTest": "not run; isolated shared actions and AppKit effective enablement passed"
+}

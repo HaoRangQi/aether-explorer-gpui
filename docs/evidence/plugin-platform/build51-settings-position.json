@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "elapsed_ms": 10711,
+  "fixture": "/tmp/aether-build51-ui/settings-position/profile/interaction-1796886507829",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "files-to-settings-restores-category-content-sidebar-and-disclosures",
+    "three-categories-keep-independent-wheel-positions-through-both-settings-entries",
+    "group-and-precise-search-reveals-are-consumed-before-manual-collapse",
+    "appearance-disclosure-and-offset-survive-leaving-settings",
+    "settings-position-and-disclosures-are-window-local",
+    "more-palettes-disclosure-and-scroll-survive-files-and-category-navigation"
+  ],
+  "error": null
+}

@@ -233,19 +233,30 @@ impl Explorer {
         let height = self.grid_geometry_for(pane_index).1;
         let zoom = self.file_zoom_factor_for(pane_index);
         let compact = height < 136.;
-        let icon_size = ((if compact { 36. } else { 64. }) * zoom).max(24.);
         let media = crate::views::appearance::media_thumbnail_supported(&entry);
         let pane_id = self.tab().panes[pane_index].id;
         let item_id = format!("{pane_id}-{}", entry.key.0.stable_key());
-        let name_lines = if compact || media && height < 200. {
-            1
-        } else {
-            2
-        };
+        let name_lines = if height < 200. { 1 } else { 2 };
         let caption_padding = (8. * zoom).max(6.);
         let name_height = theme::text_size((17. * zoom).max(17.));
         let detail_height = theme::text_size((12. * zoom).max(12.));
         let show_detail = !compact;
+        let show_modified = !compact && !media && height >= 200.;
+        let padding = ((if compact { 8. } else { 10. }) * zoom).max(6.);
+        let caption_content_height = f32::from(name_height) * name_lines as f32
+            + if show_detail {
+                (4. * zoom).max(4.) + f32::from(detail_height)
+            } else {
+                0.
+            }
+            + if show_modified {
+                (4. * zoom).max(4.) + f32::from(detail_height)
+            } else {
+                0.
+            };
+        let icon_size = (height - padding * 2. - 8. * zoom - caption_content_height)
+            .min(width - padding * 2.)
+            .max(24.);
         let caption_height = caption_padding * 2.
             + f32::from(name_height) * name_lines as f32
             + if show_detail {
@@ -289,7 +300,7 @@ impl Explorer {
                             }),
                     )
                 })
-                .when(!compact && !media, |caption| {
+                .when(show_modified, |caption| {
                     caption.child(
                         div()
                             .text_size(theme::text_size((10. * zoom).max(10.)))
@@ -339,12 +350,15 @@ impl Explorer {
                     div()
                         .relative()
                         .w_full()
-                        .h(px(((if compact { 42. } else { 76. }) * zoom).max(30.)))
+                        .h(px(icon_size))
                         .flex_shrink_0()
                         .flex()
                         .items_start()
                         .justify_start()
-                        .child(self.thumbnail_element(&entry, icon_size, cx))
+                        .child(crate::ui_test::probe(
+                            format!("grid-file-icon-{item_id}"),
+                            self.thumbnail_element(&entry, icon_size, cx),
+                        ))
                         .children(tags.map(|marks| {
                             div()
                                 .absolute()
@@ -427,9 +441,7 @@ impl Explorer {
             .h(px(height))
             .rounded(px(16.))
             .overflow_hidden()
-            .when(!media, |card| {
-                card.p(px(((if compact { 8. } else { 12. }) * zoom).max(6.)))
-            })
+            .when(!media, |card| card.p(px(padding)))
             .flex()
             .flex_col()
             .cursor_pointer()

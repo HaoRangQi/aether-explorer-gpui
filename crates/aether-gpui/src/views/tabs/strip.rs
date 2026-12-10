@@ -44,6 +44,10 @@ fn window_grip(element: Stateful<Div>, cx: &Context<Explorer>) -> impl IntoEleme
 }
 impl Explorer {
     pub(crate) fn render_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        #[cfg(target_os = "windows")]
+        let window_controls = Some(super::window_controls::render(self, window, cx));
+        #[cfg(not(target_os = "windows"))]
+        let window_controls = None::<AnyElement>;
         self.tab_ui
             .bounds
             .borrow_mut()
@@ -254,6 +258,7 @@ impl Explorer {
             children.push(crate::ui_test::probe(("tab", index), item));
         }
         div()
+            .relative()
             .h(px(48.))
             .flex_shrink_0()
             .flex()
@@ -261,6 +266,7 @@ impl Explorer {
             .gap_2()
             .pl(px(86.))
             .pr_3()
+            .children(window_controls)
             .child(window_grip(
                 div()
                     .id("window-drag-handle")

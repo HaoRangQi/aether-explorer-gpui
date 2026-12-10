@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "build": 51,
+  "asOf": "2026-12-10T17:51:55.987010+08:00",
+  "status": "passed-local-preview",
+  "version": "0.1.0",
+  "architecture": "arm64",
+  "bundleIdentifier": "com.aether.explorer.gpui",
+  "signature": "ad-hoc; no Team ID",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "zip": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build51.zip",
+  "buildCommand": "AETHER_BUILD_NUMBER=51 ./scripts/build-app.sh",
+  "buildLog": "plugin-platform/build51-package-build.log",
+  "checks": [
+    "Normal release build finished",
+    "codesign --verify --deep --strict: exit 0",
+    "unzip -tq: exit 0",
+    "CFBundleVersion 51; CFBundleShortVersionString 0.1.0"
+  ],
+  "buildWarning": "Existing Finder Services helper uses deprecated NSFilenamesPboardType; one Objective-C warning; Rust Clippy is warning-free",
+  "rollback": "/Users/macos/Backups/Aether Explorer GPUI/build51-20261210-170745/Aether Explorer GPUI-build50-rollback.app"
+}

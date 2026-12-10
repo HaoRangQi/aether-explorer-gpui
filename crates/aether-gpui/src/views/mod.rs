@@ -97,7 +97,11 @@ impl Render for Explorer {
             .text_size(crate::theme::text_size(14.))
             .font_weight(crate::theme::font_weight(FontWeight::NORMAL))
             .on_action(cx.listener(|this, _: &NewDefault, window, cx| this.new_default(window, cx)))
-            .on_action(cx.listener(|this, _: &NewTab, window, cx| this.new_default_tab(window, cx)))
+            .on_action(cx.listener(|this, _: &NewTab, window, cx| {
+                window.activate_window();
+                cx.activate(true);
+                this.new_default_tab(window, cx);
+            }))
             .on_action(cx.listener(|this, _: &NewWindow, _, cx| {
                 if let Err(e) = crate::app::open_window(
                     this.services.clone(),
@@ -299,6 +303,8 @@ impl Render for Explorer {
                     return;
                 }
                 this.page = Page::Settings;
+                window.activate_window();
+                cx.activate(true);
                 this.workspace_focus.focus(window, cx);
                 cx.notify();
             }))
@@ -314,6 +320,8 @@ impl Render for Explorer {
                 this.show_shortcut_settings(window, cx)
             }))
             .on_action(cx.listener(|this, _: &ShowQuickJump, window, cx| {
+                window.activate_window();
+                cx.activate(true);
                 this.show_quick_jump(window, cx);
             }))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "elapsed_ms": 3962,
+  "fixture": "/tmp/aether-build51-ui/settings-position-palettes/profile/interaction-1796886520649",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "more-palettes-disclosure-and-scroll-survive-files-and-category-navigation"
+  ],
+  "error": null
+}

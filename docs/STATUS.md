@@ -1,10 +1,14 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-10。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。**build 49 已完成本轮收口**：在 build 48 基础上增加 macOS 首次启动权限引导，提示用户检查文件访问权限并可直接跳转到“设置 → 系统 → 权限与诊断”；状态写入 profile，升级和重启不重复提示。build 49 同时保留 Shift 勾选范围、多语言文件定位、真实传输进度、滚轮缩放开关、插件搜索、API Key 显隐、列表“最近使用”列、双击恢复列默认、权限／诊断／初始设置分卡片和日语／韩语语言包。当前用户 profile、Finder 服务和既有插件保持不重置；Windows 只做源码合同与 CI 检查，不宣称 Windows 原生 GUI 已验收。
+更新日期：2026-12-10。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前正常包为 **arm64 build 51**，承接 build 50 之后的非拼音优化：设置列／文件表头与工具栏直接拖动、组级设置导航与精确搜索、窗口独立的设置位置／展开状态、放大的网格图标、三视图分组滑条与四档密度、终端 App 图标、永久删除系统菜单和 Dock 共享动作，以及法／俄／日／韩完整文案与显式随附包更新。恢复／还原、脚本审查、9 列和 15 组指南在界面与文档中统一。**拼音增强继续暂停**，既有基础能力不变。
 
-本轮新增的真实证据：Shift／传输隔离 UI 场景均通过；本次重新运行的 Core 传输进度 4 项、文件操作 11 项全部通过。build 49 的隔离传输任务面板实图显示 64 KiB 复制的累计字节和确认总量，同卷移动则明确标为元数据移动，不伪造字节进度。设置校验 19 项、拼音定位 3 项、macOS／Windows 终端启动测试各 7 项通过；日语与韩语语言包各覆盖英文基线 1164/1164，缺失、空译文与占位符错误均为 0。正式签名、公证和 TCC/FDA 连续性仍需稳定 Developer ID 候选包与目标机器验证，不能用 ad-hoc 包替代。
+本轮完整 workspace 测试 **877 通过、0 失败、25 忽略**，workspace 与 `visual-test,ui-profiler` Clippy、fmt 通过；Python **28 通过、9 条件跳过**。12 个隔离窗口场景共 **61 个 marker** 通过，其中设置位置 6 项、组导航与拖动 6 项、精确搜索 14 项、指南 7 项、快捷键恢复 5 项、维护 5 项、媒体网格 7 项、最终原生菜单动作 5 项。四语言包与英文基线各 **1328 条**，版本 **1.0.1**。原生菜单此前的 `exitStatus -6` 已通过把 AppKit `menu.update` 移出 GPUI App 借用修复，最新场景 exit 0；虚拟列表标签探针也已修复。详见[检查汇总](evidence/plugin-platform/build51-checks.json)和[原 48 项逐项验收](aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md)。
 
-本轮 Core **379 项**、runtime 官方合同 **3 项**、GPUI 库 **284 项**及 Clippy／fmt 通过；完整 workspace 测试与文档门禁均为 exit 0。build 47 的 Shift／传输隔离 UI 场景、build 46 的设置维护／列表列场景及本轮源码回归均保留证据。最终 arm64 build 49 app 与 ZIP 已通过 ad-hoc 深度签名和 ZIP 校验，并沿原 profile 运行于 PID **67301**；Settings revision **244**、首次权限引导已记录、Finder 服务插件、代码插件及 SQLite 完整性保持。定向清理后 `target` 为 **3.6 GiB**（仅保留当前 release 主程序与依赖缓存），`target/plugin-guests` 和过期 host／debug 产物已移除；`dist` 仅保留 build 49 app／ZIP，共 **186 MiB**，磁盘可用 **56 GiB/460 GiB（86% 已用）**。正式 Developer ID、公证和 TCC/FDA 连续性仍需生产身份与目标机器验证；Windows 继续只做源码合同与 CI 检查。
+build 51 正常 release 构建、ad-hoc 深度签名与 ZIP 校验通过，沿原 profile 打开进程 **70394** 和 **1200×800** 窗口；采样时 Settings revision **270**，首次权限引导标记仍为 true，SQLite 检查为 ok，Finder 服务与插件／工作台记录保持。PID 22458 在 yh-2 接手时已不存在，没有提前终止用户进程。最初 `screen_locked` 拒绝外部 AX，后续正常窗口实图已显示 Downloads 的 **62 项文件**，AX 也可读回；用户原 profile 的文件浏览已确认。真实 Dock 指针点击尚未自动化验收；隔离共享动作、实际 AppKit 启用态及无窗口重开证据有效。
+
+过期编译缓存已移入回收站，`target` 从 **7.87 GiB** 降至 **132 MiB**，只留当前两个 release 主程序；`dist` 仅 build 51 App／ZIP，约 **185 MiB**。未清空回收站，不能将 workspace 减量等同于物理磁盘回收；采样可用空间约 **48 GiB**。完整恢复集位于 `/Users/macos/Backups/Aether Explorer GPUI/build51-20261210-170745`，含 build 50 回退包、在线 profile 快照、资源／插件与 Finder 服务；最终源码提交和 bundle 见[备份记录](evidence/plugin-platform/build51-backup.json)。
+
+剩余外部条件明确保留：原 Image #6／#7 未能唯一定位；真实 Dock 点击未验收；MSVC 目标检查因缺 Windows SDK `windows.h` 阻塞，按原要求不运行 Windows App；Developer ID、公证、TCC/FDA 连续性及公共 Sparkle 更新需正式发行身份和目标环境。本次 ad-hoc 包只用于本机体验。
 
 此前 MD 默认菜单与显式系统菜单选择、带确认的初始设置还原、设置快速搜索、壁纸独立开关，以及 build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体搜索和滚动稳定性继续保留。图片缓存 2048 像素、折射 1× 的限制保持。Finder Services 已按官方插件实现：设置 → 系统 → 访达服务，开关安装/移除 Finder 的“在 Aether 中显示”服务。
 

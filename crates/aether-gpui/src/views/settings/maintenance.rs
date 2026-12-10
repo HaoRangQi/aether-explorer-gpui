@@ -32,10 +32,32 @@ impl Explorer {
         }
     }
 
-    pub(super) fn render_terminal_picker(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_terminal_picker(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let options = self
+            .settings
+            .terminal_options(&Self::terminal_catalog())
+            .into_iter()
+            .map(|value| {
+                let path = aether_platform::terminal::application_path(&value);
+                (value, path)
+            })
+            .collect::<Vec<_>>();
+        let applications = options
+            .iter()
+            .filter_map(|(value, path)| {
+                path.as_ref()
+                    .map(|path| aether_platform::workspace::OpenWithApplication {
+                        name: aether_core::settings::terminals::label(value),
+                        path: path.clone(),
+                        bundle_id: None,
+                        is_default: false,
+                    })
+            })
+            .collect::<Vec<_>>();
+        self.cache_application_icons(&applications);
         div().flex().flex_col().gap_2()
             .child(div().flex().flex_wrap().gap_2().children(
-                self.settings.terminal_options(&Self::terminal_catalog()).into_iter().enumerate().map(|(index, value)| {
+                options.into_iter().enumerate().map(|(index, (value, path))| {
                     let name = aether_core::settings::terminals::label(&value);
                     let selected = self.settings.string("terminalApp") == value
                         || (aether_core::settings::terminals::is_system(&value) && aether_core::settings::terminals::is_system(self.settings.string("terminalApp")));
@@ -45,7 +67,11 @@ impl Explorer {
                         .child(MaterialButton::new(("terminal-choice", index))
                         .variant(ButtonVariant::Text)
                         .text_color(color(if selected { ColorRole::ON_PRIMARY_CONTAINER } else { ColorRole::ON_SURFACE_VARIANT }))
-                        .button_size(ButtonSize::Small).min_h(px(40.)).child(name.clone()).accessibility_label(format!("{name} · {value}"))
+                        .button_size(ButtonSize::Small).min_h(px(44.)).gap_2()
+                        .child(path.as_ref().and_then(|path| self.application_icon(path, 28.))
+                            .map(|image| crate::ui_test::probe(format!("terminal-choice-icon-{index}"), image))
+                            .unwrap_or_else(|| icon("terminal").size(px(28.)).into_any_element()))
+                        .child(name.clone()).accessibility_label(format!("{name} · {value}"))
                         .disabled(self.settings_saving || self.settings_dirty)
                         .on_click(cx.listener(move |this, _, _, cx| this.select_terminal_option(&select, false, cx)))
                         .map(|button| crate::ui_test::probe(("terminal-choice", index), button)))

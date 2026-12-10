@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "Core Settings defaults; GPUI app, native menus, settings navigation and UI runner; macOS release packaging and evidence."
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "旧profile既有明确配置不可覆盖；多窗口仅影响默认新建路由；永久删除保留既有权限和确认流程；macOS原生三灯不改；Windows不做原生GUI验收；拼音定位本轮暂停。"
+  ],
+  "compatBoundary": "保持build49用户profile、Finder服务和操作历史；旧的显式 enableMultiWindow=false 继续尊重；packager ad-hoc signed，未配置Developer ID与公证时明确限制。",
+  "nonGoals": [
+    "不修改、验证或发布拼音定位增强；不运行Windows原生GUI；不改用户权限、Finder服务或原有app数据。"
+  ]
+}

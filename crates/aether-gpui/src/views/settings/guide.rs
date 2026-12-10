@@ -5,13 +5,15 @@ mod content;
 
 impl Explorer {
     pub(super) fn render_operation_guide(
-        &self,
-        window: &mut Window,
+        &mut self,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let expanded = window.use_keyed_state("settings-guide-expanded", cx, |_, _| {
-            BTreeSet::from([0usize])
-        });
+        let expanded = self
+            .settings_search
+            .guide_expanded
+            .get_or_insert_with(|| cx.new(|_| BTreeSet::from([0usize])))
+            .clone();
         let all_open = expanded.read(cx).len() == content::TOPICS.len() + 1;
         let all = expanded.clone();
         let mut guide = div().w_full().min_w_0().flex().flex_col().gap_3().child(

@@ -25,6 +25,7 @@ impl Explorer {
                 let label = self.t(zh, en);
                 let width = column.width(&self.settings);
                 div()
+                    .id(format!("list-column-setting-{id}"))
                     .min_w_0()
                     .px_3()
                     .py_1()
@@ -33,6 +34,19 @@ impl Explorer {
                     .gap_2()
                     .rounded(px(12.))
                     .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
+                    .drag_over::<Column>(|style, _, _, _| {
+                        style.bg(color(ColorRole::SECONDARY_CONTAINER))
+                    })
+                    .on_drop(cx.listener(move |this, source: &Column, _, cx| {
+                        this.reorder_list_column(*source, column, cx)
+                    }))
+                    .when(enabled, |row| {
+                        row.child(super::reorder::drag_handle(
+                            format!("list-column-drag-{id}"),
+                            label.clone(),
+                            column,
+                        ))
+                    })
                     .child(
                         div()
                             .flex_1()
@@ -116,7 +130,7 @@ impl Explorer {
             .collect::<Vec<_>>();
         self.settings_section("view_column", "列表显示列", "List columns")
             .child(div().text_size(theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t("调整列的显示与顺序。在文件表头拖动分隔线，列宽会自动记住；“最近使用”没有记录时显示 —。", "Choose and reorder columns. Drag a header divider to resize; Last opened shows — when no opening time is available.")))
+                .child(self.t("拖动左侧手柄或文件表头调整列顺序；拖动表头分隔线调整宽度，修改自动保存。“上次打开”没有记录时显示 —。", "Drag the leading handle or a file header to reorder columns. Drag a header divider to resize; changes save automatically. Last opened shows — without a recorded opening.")))
             .child(Self::settings_connected_rows().child(self.connected_setting_switch("listCheckboxes", "显示勾选框", "用勾选框选择文件，表头可全选或取消选择。", cx)))
             .child(Self::settings_connected_rows().children(rows))
             .child(MaterialButton::new("list-columns-reset").variant(ButtonVariant::Text).button_size(ButtonSize::Small)
@@ -153,6 +167,22 @@ impl Explorer {
             serde_json::json!(visible.into_iter().map(Column::id).collect::<Vec<_>>()),
             cx,
         );
+    }
+
+    pub(in crate::views) fn reorder_list_column(
+        &mut self,
+        source: Column,
+        target: Column,
+        cx: &mut Context<Self>,
+    ) {
+        let mut visible = Column::visible(&self.settings);
+        if super::reorder::move_to(&mut visible, &source, &target) {
+            self.set_setting(
+                "listColumns",
+                serde_json::json!(visible.into_iter().map(Column::id).collect::<Vec<_>>()),
+                cx,
+            );
+        }
     }
 }
 

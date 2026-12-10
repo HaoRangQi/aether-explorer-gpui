@@ -133,8 +133,8 @@ impl Explorer {
                         .text_size(px(13.))
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .child(self.t(
-                            "打开终端时会预览脚本，并由你确认执行。",
-                            "Review and confirm the script when opening a terminal.",
+                            "保存并启用后，打开终端会执行此脚本。请先自行完成内容和来源的安全性审查。",
+                            "Once saved and enabled, this script runs when opening a terminal. Review its content and source for safety yourself first.",
                         )),
                 )
             })

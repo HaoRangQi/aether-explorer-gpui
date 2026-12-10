@@ -21,9 +21,11 @@ mod icons;
 mod list_columns;
 mod maintenance;
 mod motion;
+mod navigation;
 mod numeric;
 mod palettes;
 mod presentation;
+mod reorder;
 mod scripts;
 pub(crate) mod search;
 mod search_catalog;
@@ -52,21 +54,11 @@ const SECTIONS: [(&str, &str, &str); 10] = [
 ];
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let navigation_scroll = window
-            .use_keyed_state("settings-categories-scroll", cx, |_, _| ScrollHandle::new())
-            .read(cx)
-            .clone();
+        let navigation_scroll = self.settings_search.navigation_scroll.clone();
         let content_scroll = if self.settings_search.active() {
             self.settings_search.results_scroll.clone()
         } else {
-            window
-                .use_keyed_state(
-                    ("settings-content-scroll", self.settings_section),
-                    cx,
-                    |_, _| ScrollHandle::new(),
-                )
-                .read(cx)
-                .clone()
+            self.settings_search.content_scroll[self.settings_section].clone()
         };
         self.settings_search.scroll = content_scroll.clone();
         #[cfg(all(feature = "visual-test", target_os = "macos"))]
@@ -77,6 +69,11 @@ impl Explorer {
             );
         });
         let sections = SECTIONS;
+        let expanded = self
+            .settings_search
+            .expanded_sections
+            .get_or_insert_with(|| cx.new(|_| std::collections::BTreeSet::<usize>::new()))
+            .clone();
         let mut body = div().w_full().min_w_0().flex().flex_col().gap_4();
         match self.settings_section {
             0 => {
@@ -97,7 +94,7 @@ impl Explorer {
                     .child(self.setting_switch(
                         "enableMultiWindow",
                         "多窗口",
-                        "同时管理不同文件夹",
+                        "新安装默认开启。按 ⌘／Ctrl+N 时新建独立窗口；关闭后新建标签。顶栏 ＋ 单击仍新建标签，双击仍新建窗口；Dock 图标右键也可新建窗口。",
                         cx,
                     ));
                 let scripts = self
@@ -290,7 +287,6 @@ impl Explorer {
             .flex_col()
             .gap(px(2.));
         for index in [0, 1, 2, 3, 8, 4, 5, 9, 6, 7] {
-            let (symbol, zh, en) = sections[index];
             let group = match index {
                 0 => Some(("个性化", "Personalization")),
                 2 => Some(("工作台", "Workspace")),
@@ -308,58 +304,8 @@ impl Explorer {
                         .child(self.t(zh, en)),
                 );
             }
-            let selected = index == self.settings_section;
-            let ink = if selected {
-                color(ColorRole::ON_SECONDARY_CONTAINER)
-            } else {
-                color(ColorRole::ON_SURFACE_VARIANT)
-            };
-            navigation = navigation.child(
-                MaterialButton::new(("settings-section", index))
-                    .variant(if selected {
-                        ButtonVariant::Tonal
-                    } else {
-                        ButtonVariant::Text
-                    })
-                    .w_full()
-                    .min_w_0()
-                    .h(px(40.))
-                    .flex_shrink_0()
-                    .justify_start()
-                    .px_3()
-                    .gap_3()
-                    .rounded(px(26.))
-                    .text_size(crate::theme::text_size(14.))
-                    .text_color(ink)
-                    .child(crate::ui_test::probe(
-                        ("settings-nav-mark", index),
-                        crate::views::expressive::nav_mark(
-                            ("settings-nav-mark-shape", index),
-                            symbol,
-                            selected,
-                            ColorRole::PRIMARY,
-                        ),
-                    ))
-                    .accessibility_label(self.t(zh, en))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .text_color(ink)
-                            .font_weight(crate::theme::font_weight(if selected {
-                                FontWeight::SEMIBOLD
-                            } else {
-                                FontWeight::NORMAL
-                            }))
-                            .child(self.t(zh, en)),
-                    )
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.settings_section = index;
-                        this.clear_settings_search(window, cx);
-                    }))
-                    .map(|element| crate::ui_test::probe(("settings-section", index), element)),
-            );
+            navigation =
+                navigation.children(self.settings_category_navigation(index, &expanded, cx));
         }
         // 滚动内容末尾也保留阴影空间，避免最后一项贴住裁切边界。
         navigation = navigation.child(div().h(px(8.)).flex_shrink_0());

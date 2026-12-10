@@ -184,7 +184,7 @@ impl Explorer {
         div().min_w_0().w_full().max_w(px(680.)).flex().flex_col().gap_4().pt_4()
             .border_t_1().border_color(color(ColorRole::OUTLINE_VARIANT).opacity(0.35))
             .child(div().text_size(px(17.)).font_weight(FontWeight::MEDIUM).child(self.t("工作台方案", "Workbench profiles")))
-            .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("保存当前外观、文件区域、侧栏和快捷键，随时切换。", "Save your appearance, file regions, sidebar and shortcuts to switch back anytime.")))
+            .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("保存当前外观、文件区域、侧栏和快捷键，随时切换。恢复内置工作台只切回默认组合；“权限与诊断 → 还原初始设置”会重置更广的软件偏好。", "Save your appearance, file regions, sidebar and shortcuts. Restore built-in workbench returns to the default composition; Restore initial settings under Privacy & diagnostics resets broader app preferences.")))
             .child(div().flex().flex_col().gap_2()
                 .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(self.t("方案名称", "Profile name"))
                     .map(|view| crate::ui_test::probe("workbench-name-label", view)))

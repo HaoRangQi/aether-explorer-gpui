@@ -12,13 +12,18 @@ impl Explorer {
     ) -> AnyElement {
         let mode = self.render_appearance_mode(cx);
         let single_color_base = base_seed_selected(&self.settings, self.seed);
-        let advanced = window.use_keyed_state("settings-advanced-colors", cx, |_, _| false);
-        if self
+        let advanced = self
             .settings_search
-            .reveal
-            .is_some_and(|(reveal, _)| reveal == super::search_catalog::Reveal::Advanced)
-        {
+            .advanced_colors
+            .get_or_insert_with(|| cx.new(|_| false))
+            .clone();
+        if let Some((super::search_catalog::Reveal::Advanced, key)) = self.settings_search.reveal {
             advanced.update(cx, |open, _| *open = true);
+            self.settings_search
+                .active_color
+                .get_or_insert_with(|| cx.new(|_| None))
+                .update(cx, |active, _| *active = Some(key));
+            self.settings_search.reveal = None;
         }
         let advanced_open = *advanced.read(cx);
         let color_groups = [
@@ -306,7 +311,11 @@ impl Explorer {
         {
             return div().into_any_element();
         }
-        let state = window.use_keyed_state("settings-palette-library", cx, |_, _| false);
+        let state = self
+            .settings_search
+            .palette_library
+            .get_or_insert_with(|| cx.new(|_| false))
+            .clone();
         if self
             .settings_search
             .reveal
@@ -392,84 +401,9 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut layout = self
+        let layout = self
             .appearance_section("grid_view", "文件视图与布局", "File views & layout")
-            .child(self.render_file_zoom_settings(window, cx))
-            .child(self.setting_switch(
-                "wheelZoomEnabled",
-                "按住修饰键并滚轮缩放",
-                "按住 Command / Ctrl 并滚动调整文件视图大小；关闭后滚轮只负责滚动。",
-                cx,
-            ))
-            .child(self.section_title("列表密度", "List density"))
-            .child(
-                Self::settings_control()
-                    .flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .children(
-                        [
-                            ("relaxed", "宽松"),
-                            ("normal", "标准"),
-                            ("compact", "紧凑"),
-                            ("ultra", "极致"),
-                        ]
-                        .into_iter()
-                        .enumerate()
-                        .map(|(i, (value, label))| {
-                            let selected = self.settings.string("listDensity") == value;
-                            MaterialButton::new(("density", i))
-                                .variant(if selected {
-                                    ButtonVariant::Tonal
-                                } else {
-                                    ButtonVariant::Text
-                                })
-                                .when(selected, |button| {
-                                    button
-                                        .bg(color(ColorRole::PRIMARY_CONTAINER))
-                                        .text_color(color(ColorRole::ON_PRIMARY_CONTAINER))
-                                })
-                                .child(tr(label))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.set_setting("listDensity", value.into(), cx)
-                                }))
-                        }),
-                    )
-                    .map(|row| self.setting_anchor("listDensity", row)),
-            )
-            .child(self.section_title("基础尺寸", "Base dimensions"))
-            .child(
-                div()
-                    .text_size(crate::theme::text_size(12.))
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(
-                        "以下尺寸对应 100% 缩放。",
-                        "These dimensions apply at 100% zoom.",
-                    )),
-            );
-        let mut dimensions = Self::settings_grid(window);
-        for (key, label) in [
-            ("gridWidth", "网格宽度"),
-            ("gridHeight", "网格高度"),
-            ("gridGap", "网格间距"),
-            ("columnWidth", "分栏宽度"),
-            ("columnHeight", "分栏条目高度"),
-        ] {
-            dimensions = dimensions.child(self.setting_slider(key, label, window, cx));
-        }
-        layout = layout.child(dimensions).child(self.setting_switch(
-            "mediaGridLinked",
-            "媒体网格使用常规尺寸",
-            "关闭后为图片和视频使用独立的网格尺寸",
-            cx,
-        ));
-        if !self.settings.bool("mediaGridLinked") {
-            layout = layout.child(
-                Self::settings_grid(window)
-                    .child(self.setting_slider("mediaGridWidth", "媒体网格宽度", window, cx))
-                    .child(self.setting_slider("mediaGridHeight", "媒体网格高度", window, cx)),
-            );
-        }
+            .child(self.render_file_zoom_settings(window, cx));
         crate::ui_test::probe("settings-card-layout", layout)
     }
 
@@ -478,7 +412,11 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let fonts_open = window.use_keyed_state("settings-fonts-open", cx, |_, _| false);
+        let fonts_open = self
+            .settings_search
+            .fonts_open
+            .get_or_insert_with(|| cx.new(|_| false))
+            .clone();
         let font_scroll = self.font_scroll.clone();
         let open = *fonts_open.read(cx);
         let toggle_fonts = fonts_open.clone();

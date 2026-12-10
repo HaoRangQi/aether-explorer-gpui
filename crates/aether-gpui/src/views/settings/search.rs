@@ -1,10 +1,10 @@
-//! 设置搜索的窗口内状态与定位；不读取测试探针，不修改 Settings。
+//! 设置搜索与导航的窗口内状态；不读取测试探针，不修改 Settings。
 use super::{
     search_catalog::{self, Hit, Reveal},
     *,
 };
 use gpui_kit::base::{ElementExt, input::InputEvent};
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{cell::Cell, collections::BTreeSet, rc::Rc, time::Duration};
 
 #[derive(Default)]
 pub(crate) struct SettingsSearch {
@@ -15,6 +15,16 @@ pub(crate) struct SettingsSearch {
     pub(super) reveal: Option<(Reveal, &'static str)>,
     pub(super) scroll: ScrollHandle,
     pub(super) results_scroll: ScrollHandle,
+    // 导航临时状态随当前窗口存活，离开设置页面也保留，不写入用户偏好。
+    pub(super) content_scroll: [ScrollHandle; super::SECTIONS.len()],
+    pub(super) navigation_scroll: ScrollHandle,
+    pub(super) saved_palettes_scroll: ScrollHandle,
+    pub(super) expanded_sections: Option<Entity<BTreeSet<usize>>>,
+    pub(super) advanced_colors: Option<Entity<bool>>,
+    pub(super) active_color: Option<Entity<Option<&'static str>>>,
+    pub(super) palette_library: Option<Entity<bool>>,
+    pub(super) fonts_open: Option<Entity<bool>>,
+    pub(super) guide_expanded: Option<Entity<BTreeSet<usize>>>,
     reveal_selected: Rc<Cell<bool>>,
     generation: u64,
 }
@@ -83,7 +93,12 @@ impl Explorer {
         cx.notify();
     }
 
-    fn jump_to_setting(&mut self, hit: Hit, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn jump_to_setting(
+        &mut self,
+        hit: Hit,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.clear_settings_search(window, cx);
         self.settings_section = hit.group.section;
         if hit.key == "iconPlugins" {

@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "build": 51,
+  "asOf": "2026-12-10T17:51:55.987010+08:00",
+  "status": "passed-with-stated-platform-limits",
+  "workspace": {
+    "command": "cargo test --workspace --release --locked --offline",
+    "testGroups": 109,
+    "passed": 877,
+    "failed": 0,
+    "ignored": 25,
+    "log": "plugin-platform/build51-workspace-tests.log"
+  },
+  "clippy": [
+    {
+      "command": "cargo clippy --workspace --all-targets --release --locked --offline -- -D warnings",
+      "result": "passed",
+      "log": "plugin-platform/build51-clippy.log"
+    },
+    {
+      "command": "cargo clippy -p aether-gpui --all-targets --features visual-test,ui-profiler --release --locked --offline -- -D warnings",
+      "result": "passed",
+      "log": "plugin-platform/build51-visual-clippy.log"
+    },
+    {
+      "command": "cargo clippy -p aether-gpui --all-targets --features visual-test,ui-profiler --release --locked --offline -- -D warnings",
+      "result": "passed after final test-probe repairs",
+      "log": "plugin-platform/build51-repaired-visual-clippy.log"
+    }
+  ],
+  "format": {
+    "command": "cargo fmt --all -- --check",
+    "exitStatus": 0,
+    "verifiedBy": "yh-2"
+  },
+  "python": {
+    "command": "python3 -B -m unittest discover -s scripts -p 'test_*.py'",
+    "ran": 37,
+    "passed": 28,
+    "skipped": 9,
+    "skipReason": "Conditional Windows SDK/toolchain checks on a macOS host",
+    "log": "plugin-platform/build51-python-tests.log"
+  },
+  "languages": {
+    "codes": [
+      "fr",
+      "ru",
+      "ja",
+      "ko"
+    ],
+    "messagesPerLanguage": 1328,
+    "version": "1.0.1",
+    "result": "key identity, nonempty translations and placeholders passed"
+  },
+  "uiEvidence": [
+    {
+      "scenario": "settings-navigation-reorder",
+      "report": "plugin-platform/build51-ui-settings-navigation-reorder.json",
+      "markers": 6,
+      "result": "passed"
+    },
+    {
+      "scenario": "settings-position",
+      "report": "plugin-platform/build51-ui-settings-position.json",
+      "markers": 6,
+      "result": "passed"
+    },
+    {
+      "scenario": "settings-position-palettes",
+      "report": "plugin-platform/build51-ui-settings-position-palettes.json",
+      "markers": 1,
+      "result": "passed"
+    },
+    {
+      "scenario": "settings-advanced-collapse",
+      "report": "plugin-platform/build51-ui-settings-advanced-collapse.json",
+      "markers": 1,
+      "result": "passed"
+    },
+    {
+      "scenario": "feedback-polish",
+      "report": "plugin-platform/build51-ui-feedback-polish.json",
+      "markers": 3,
+      "result": "passed"
+    },
+    {
+      "scenario": "settings-search",
+      "report": "plugin-platform/build51-ui-settings-search.json",
+      "markers": 14,
+      "result": "passed"
+    },
+    {
+      "scenario": "operation-guide",
+      "report": "plugin-platform/build51-ui-operation-guide.json",
+      "markers": 7,
+      "result": "passed"
+    },
+    {
+      "scenario": "settings-customization",
+      "report": "plugin-platform/build51-ui-settings-customization.json",
+      "markers": 5,
+      "result": "passed"
+    },
+    {
+      "scenario": "settings-maintenance",
+      "report": "plugin-platform/build51-ui-settings-maintenance.json",
+      "markers": 5,
+      "result": "passed"
+    },
+    {
+      "scenario": "language-update",
+      "report": "plugin-platform/build51-ui-language-update.json",
+      "markers": 1,
+      "result": "passed"
+    },
+    {
+      "scenario": "grid-media",
+      "report": "plugin-platform/build51-ui-grid-media.json",
+      "markers": 7,
+      "exitStatus": 0,
+      "result": "passed"
+    },
+    {
+      "scenario": "native-menu-actions",
+      "report": "plugin-platform/build51-ui-native-menu-actions.json",
+      "markers": 5,
+      "exitStatus": 0,
+      "result": "passed"
+    }
+  ],
+  "uiMarkers": 61,
+  "testRepair": [
+    "grid-media: virtualized label lookup now uses the accessible value rather than an absent element ID",
+    "native-menu-actions: AppKit menu.update runs outside the GPUI App borrow; latest report exits 0"
+  ],
+  "knownLimits": [
+    "Real Dock pointer input was initially blocked by macOS screen_locked and has not been automated; later normal-profile file view and AX are readable. Shared actions and AppKit effective enablement passed in isolated windows",
+    "Windows MSVC cross-check stopped in aws-lc-sys because Windows SDK windows.h is absent; no Windows native App was run",
+    "Developer ID, notarization, TCC continuity and public Sparkle upgrade remain formal-release checks",
+    "Pinyin/typeahead enhancement remains paused and is not part of this delivery"
+  ]
+}

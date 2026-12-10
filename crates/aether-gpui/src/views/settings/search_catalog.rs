@@ -43,7 +43,7 @@ const GROUPS: &[Group] = &[
     Group { section: 0, zh: "右键菜单", en: "Context menu", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("useSystemContextMenu", "右键菜单", "Context menu", "MD Material Design 系统菜单 原生菜单 app native system menu style"),
     ]},
-    Group { section: 1, zh: "设置备份", en: "Settings backup", target: Some("settings-backup"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+    Group { section: 5, zh: "初始设置", en: "Initial settings", target: Some("resetPreferences"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("resetPreferences", "还原初始设置", "Restore initial settings", "一键 初始化 重置 恢复 默认 reset defaults initialize factory"),
     ]},
     Group { section: 0, zh: "主题配色", en: "Theme colors", target: Some("mode"), reveal: Reveal::None, gate: Gate::Always, fields: &[
@@ -138,7 +138,7 @@ const GROUPS: &[Group] = &[
         ("crossWindowDropDefault", "跨窗口拖放", "Drag between windows", "复制 移动 询问 copy move ask"),
     ]},
     Group { section: 1, zh: "设置备份", en: "Settings backup", target: Some("settings-backup"), reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("settingsBackup", "导入、导出与重置设置", "Import, export and reset settings", "偏好 备份 恢复 JSON preferences backup restore"),
+        ("settingsBackup", "导入与导出设置", "Import and export settings", "偏好 备份 JSON preferences backup"),
     ]},
     Group { section: 2, zh: "工具栏", en: "Toolbar", target: Some("toolbarLayout"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("toolbarLayout", "工具栏内容与顺序", "Toolbar content and order", "显隐 按钮 排序 恢复 toolbar"),
@@ -180,6 +180,9 @@ const GROUPS: &[Group] = &[
     Group { section: 8, zh: "主题插件", en: "Theme plugins", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("showMorePalettes", "显示更多配色", "Show more palettes", "开关 隐藏 主题 配色库 theme colors palette library visibility"),
     ]},
+    Group { section: 9, zh: "访达服务", en: "Finder services", target: Some("finderServices"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("finderServices", "访达服务", "Finder services", "Finder service 在Aether中显示"),
+    ]},
 ];
 
 #[rustfmt::skip]
@@ -200,8 +203,26 @@ impl Hit {
 }
 
 pub(super) fn search(query: &str, settings: &Settings) -> Vec<Hit> {
+    matching(query, settings, false)
+}
+
+pub(super) fn section_items(section: usize, settings: &Settings) -> Vec<Hit> {
+    let mut groups = std::collections::HashSet::new();
+    matching("", settings, true)
+        .into_iter()
+        .filter(|hit| hit.group.section == section)
+        .filter(|hit| groups.insert((hit.group.zh, hit.group.en)))
+        .map(|hit| Hit {
+            zh: hit.group.zh,
+            en: hit.group.en,
+            ..hit
+        })
+        .collect()
+}
+
+fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
     let query = query.trim().to_lowercase();
-    if query.is_empty() {
+    if query.is_empty() && !browse {
         return Vec::new();
     }
     let terms = query.split_whitespace().collect::<Vec<_>>();
@@ -239,6 +260,9 @@ pub(super) fn search(query: &str, settings: &Settings) -> Vec<Hit> {
         }
     };
     for group in GROUPS {
+        if group.section == 9 && !cfg!(target_os = "macos") {
+            continue;
+        }
         let visible = match group.gate {
             Gate::Always => true,
             Gate::Materials => materials,
@@ -255,7 +279,7 @@ pub(super) fn search(query: &str, settings: &Settings) -> Vec<Hit> {
             }
         }
     }
-    for command in SHORTCUTS {
+    for command in SHORTCUTS.iter().filter(|_| !browse) {
         add(
             &SHORTCUT_GROUP,
             (command.id, command.zh, command.en, command.id),
@@ -288,6 +312,49 @@ mod tests {
     use super::*;
 
     #[test]
+    fn navigation_uses_setting_groups_while_search_keeps_individual_fields() {
+        let settings = Settings::default();
+        assert!(search("", &settings).is_empty());
+        let items = section_items(0, &settings);
+        assert_eq!(
+            items.iter().map(|hit| hit.zh).collect::<Vec<_>>(),
+            [
+                "图标",
+                "右键菜单",
+                "主题配色",
+                "高级颜色",
+                "文件布局",
+                "侧栏布局",
+                "文字与语言",
+                "壁纸与背景",
+            ]
+        );
+        assert!(items.iter().any(|hit| hit.key == "fontFamily"));
+        assert!(!items.iter().any(|hit| hit.key == "fontSize"));
+        for key in ["fontSize", "colorTextSecondary", "wheelZoomEnabled"] {
+            assert!(search(key, &settings).iter().any(|hit| hit.key == key));
+        }
+    }
+
+    #[test]
+    fn navigation_reuses_visible_targets_and_reset_belongs_to_privacy() {
+        let settings = Settings::default();
+        let reset = search("resetPreferences", &settings)
+            .into_iter()
+            .find(|hit| hit.key == "resetPreferences")
+            .unwrap();
+        assert_eq!(
+            (reset.group.section, reset.target()),
+            (5, "resetPreferences")
+        );
+        assert!(
+            !section_items(0, &settings)
+                .iter()
+                .any(|hit| hit.key == "liquidGlassRange")
+        );
+    }
+
+    #[test]
     fn hidden_palettes_offer_the_plugin_switch_without_a_dead_appearance_target() {
         let mut settings = Settings::default();
         let mut registry = ThemeRegistry::default();
@@ -310,6 +377,13 @@ mod tests {
         );
         assert!(!hits.iter().any(|hit| hit.target() == "theme-library"));
         settings.set("showMorePalettes", true.into()).unwrap();
+        assert_eq!(
+            section_items(0, &settings)
+                .iter()
+                .filter(|hit| hit.zh == "主题配色")
+                .count(),
+            1
+        );
         assert!(
             search("更多配色", &settings)
                 .iter()
@@ -419,5 +493,12 @@ mod tests {
                 .iter()
                 .any(|hit| hit.key == "mediaGridWidth")
         );
+        let groups = section_items(0, &settings);
+        for label in ["表面材质", "文件布局"] {
+            assert_eq!(groups.iter().filter(|hit| hit.zh == label).count(), 1);
+        }
+        let advanced = groups.iter().find(|hit| hit.zh == "高级颜色").unwrap();
+        assert_eq!(advanced.group.reveal, Reveal::Advanced);
+        assert_eq!(advanced.target(), "colorTextPrimary");
     }
 }

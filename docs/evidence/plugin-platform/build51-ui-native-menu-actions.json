@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 1108,
+  "fixture": "/tmp/aether-build51-final-ui/native-menu-actions-1796893613502865000/profile/interaction-1796893613529",
+  "input": "Production GPUI menu action dispatch into native windows; verifies new window, navigation and reopening Settings after all windows close; no Dock pointer automation",
+  "completed": [
+    "appkit-validation-keeps-permanent-delete-disabled-until-the-preference-is-enabled",
+    "dock-shared-new-window-and-go-downloads-actions",
+    "dock-new-window-and-new-tab-reopen-once-with-no-existing-window",
+    "dock-location-and-quick-jump-reopen-usable-windows",
+    "dock-settings-action-reopens-a-usable-window-after-all-windows-close"
+  ],
+  "error": null
+}

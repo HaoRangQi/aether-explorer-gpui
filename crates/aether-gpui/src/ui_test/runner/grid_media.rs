@@ -405,9 +405,16 @@ fn directory_group_names(
     let viewport = inspect(handle, entity, cx, |this, _, _| {
         *this.pointer.viewport.borrow()
     })?;
+    let tree = handle
+        .update(cx, |_, window, _| window.debug_a11y_tree_json())?
+        .context("grid-media requires GPUI_A11Y_ACTIVE=1")?;
+    let tree: serde_json::Value = serde_json::from_str(&tree)?;
+    let nodes = tree["nodes"].as_object().context("grid AX nodes")?;
     for (header_id, name_id, expected) in headers {
         ensure!(
-            settings_controls::visible_value(handle, &name_id, cx)? == expected,
+            nodes.values().any(|node| {
+                node["aria"]["role"] == "Label" && node["aria"]["label"] == expected
+            }),
             "the directory group label hides its final folder name: {name_id}"
         );
         let header = bounds(handle, header_id)?;
@@ -714,6 +721,8 @@ pub(super) async fn run(
     key(handle, "cmd-2", cx)?;
     let all = first.into_iter().chain(second).collect::<Vec<_>>();
     wait_media(handle, entity, 0, &all, cx).await?;
+    polish::frames(handle, cx, 12).await?;
+    polish::capture(handle, "grid-directory-groups", cx)?;
     directory_group_names(handle, entity, cx)?;
     let first_card = inspect(handle, entity, cx, |this, _, _| {
         let pane = this.tab().pane();

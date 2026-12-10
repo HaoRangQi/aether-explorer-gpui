@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-10-build50-non-pinyin-optimization",
+  "currentTodo": "完成 build51 源码提交、完整 bundle 和远端交付",
+  "completedTodos": [
+    "workspace877/0/25、两组最终Clippy/fmt、12场景61marker、正常release签名包与ZIP已通过",
+    "原profile窗口70394已打开，在线备份完整性ok，target7.87GiB→132MiB并保留回收站"
+  ],
+  "activeSlice": "yh-2 已接管并核验实际证据；源代码不再改动，整理最终治理、备份与Git交付",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build51-checks.json",
+    "docs/evidence/plugin-platform/build51-macos-package.json",
+    "docs/evidence/plugin-platform/build51-user-startup.json",
+    "docs/evidence/plugin-platform/build51-artifact-cleanup.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "精确暂存、文档/方法包门禁、提交、备份bundle、推送并读回远端",
+  "updatedAt": "2026-12-10"
+}

@@ -174,11 +174,12 @@ impl Explorer {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(file_icons::file_icon(
-                    icon_set,
-                    entry,
-                    width.min(height).min(80.),
-                    folder_color,
+                .child(crate::ui_test::probe(
+                    format!(
+                        "file-icon-content-{}-{width:.0}x{height:.0}",
+                        entry.key.0.stable_key()
+                    ),
+                    file_icons::file_icon(icon_set, entry, width.min(height), folder_color),
                 ))
                 .into_any_element()
         };

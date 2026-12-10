@@ -342,6 +342,15 @@ impl Explorer {
                 .flex()
                 .items_center()
                 .gap_1()
+                .on_drag(column, move |_, _, _, cx| {
+                    cx.new(|_| DragBadge(crate::i18n::text(zh, en)))
+                })
+                .drag_over::<Column>(|style, _, _, _| {
+                    style.bg(color(ColorRole::SECONDARY_CONTAINER))
+                })
+                .on_drop(cx.listener(move |this, source: &Column, _, cx| {
+                    this.reorder_list_column(*source, column, cx)
+                }))
                 .when(column == Column::Size, |cell| cell.justify_end())
                 .when_some(column.sort(), |cell, sort| {
                     cell.cursor_pointer()

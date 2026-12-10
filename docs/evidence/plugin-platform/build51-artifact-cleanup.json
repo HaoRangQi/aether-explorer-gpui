@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "build": 51,
+  "status": "passed",
+  "beforeKiB": 8251412,
+  "afterKiB": 135328,
+  "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423",
+  "moved": [
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/debug"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-guests",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/plugin-guests"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/x86_64-pc-windows-msvc",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/x86_64-pc-windows-msvc"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.fingerprint",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/.fingerprint"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/incremental",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/incremental"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/aether-plugin-host.d",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/aether-plugin-host.d"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/aether-plugin",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/aether-plugin"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.cargo-build-lock",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/.cargo-build-lock"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/libaether_gpui.rlib",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/libaether_gpui.rlib"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/aether-gpui.d",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/aether-gpui.d"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.cargo-lock",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/.cargo-lock"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/examples",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/examples"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/deps",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/deps"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/build",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/build"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/libaether_gpui.d",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/libaether_gpui.d"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.cargo-artifact-lock",
+      "trash": "/Users/macos/.Trash/aether-build51-expired-20261210-175423/release/.cargo-artifact-lock"
+    }
+  ],
+  "retained": [
+    "target/release/aether-gpui",
+    "target/release/aether-plugin-host",
+    "dist/Aether Explorer GPUI.app",
+    "dist/Aether Explorer GPUI-plugins-build51.zip"
+  ],
+  "preserved": "Running app PID70394, real profile, Finder service and source WIP untouched",
+  "diskFreeAfter": "Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s1   460Gi   353Gi    48Gi    89%    4.0M  499M    1%   /System/Volumes/Data",
+  "note": "Expired build caches moved to Trash; Trash was not emptied, so this reduces workspace usage, not physical disk usage."
+}
