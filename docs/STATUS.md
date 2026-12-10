@@ -4,7 +4,7 @@
 
 本轮新增的真实证据：Shift／传输隔离 UI 场景均通过；本次重新运行的 Core 传输进度 4 项、文件操作 11 项全部通过。build 49 的隔离传输任务面板实图显示 64 KiB 复制的累计字节和确认总量，同卷移动则明确标为元数据移动，不伪造字节进度。设置校验 19 项、拼音定位 3 项、macOS／Windows 终端启动测试各 7 项通过；日语与韩语语言包各覆盖英文基线 1164/1164，缺失、空译文与占位符错误均为 0。正式签名、公证和 TCC/FDA 连续性仍需稳定 Developer ID 候选包与目标机器验证，不能用 ad-hoc 包替代。
 
-本轮 Core **379 项**、runtime 官方合同 **3 项**、GPUI 库 **284 项**及 Clippy／fmt 通过；完整 workspace 测试与文档门禁均为 exit 0。build 47 的 Shift／传输隔离 UI 场景、build 46 的设置维护／列表列场景及本轮源码回归均保留证据。最终 arm64 build 49 app 与 ZIP 已通过 ad-hoc 深度签名和 ZIP 校验，并沿原 profile 运行于 PID **67301**；Settings revision **244**、首次权限引导已记录、Finder 服务插件、代码插件及 SQLite 完整性保持。定向清理后 `target` 为 **3.6 GiB**（仅保留当前 release 主程序与依赖缓存），`target/plugin-guests` 和过期 host／debug 产物已移除；`dist` 仅保留 build 49 app／ZIP，共 **186 MiB**，磁盘可用 **57 GiB/460 GiB（86% 已用）**。正式 Developer ID、公证和 TCC/FDA 连续性仍需生产身份与目标机器验证；Windows 继续只做源码合同与 CI 检查。
+本轮 Core **379 项**、runtime 官方合同 **3 项**、GPUI 库 **284 项**及 Clippy／fmt 通过；完整 workspace 测试与文档门禁均为 exit 0。build 47 的 Shift／传输隔离 UI 场景、build 46 的设置维护／列表列场景及本轮源码回归均保留证据。最终 arm64 build 49 app 与 ZIP 已通过 ad-hoc 深度签名和 ZIP 校验，并沿原 profile 运行于 PID **67301**；Settings revision **244**、首次权限引导已记录、Finder 服务插件、代码插件及 SQLite 完整性保持。定向清理后 `target` 为 **3.6 GiB**（仅保留当前 release 主程序与依赖缓存），`target/plugin-guests` 和过期 host／debug 产物已移除；`dist` 仅保留 build 49 app／ZIP，共 **186 MiB**，磁盘可用 **56 GiB/460 GiB（86% 已用）**。正式 Developer ID、公证和 TCC/FDA 连续性仍需生产身份与目标机器验证；Windows 继续只做源码合同与 CI 检查。
 
 此前 MD 默认菜单与显式系统菜单选择、带确认的初始设置还原、设置快速搜索、壁纸独立开关，以及 build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体搜索和滚动稳定性继续保留。图片缓存 2048 像素、折射 1× 的限制保持。Finder Services 已按官方插件实现：设置 → 系统 → 访达服务，开关安装/移除 Finder 的“在 Aether 中显示”服务。
 

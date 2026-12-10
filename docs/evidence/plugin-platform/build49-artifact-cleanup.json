@@ -32,7 +32,7 @@
       "dist/Aether Explorer GPUI.app and dist/Aether Explorer GPUI-plugins-build49.zip"
     ],
     "sizesAfter": {"target": "3.6G", "dist": "186M"},
-    "filesystemAfter": {"available": "57G", "capacity": "460G", "usedPercent": 86},
+    "filesystemAfter": {"available": "56G", "capacity": "460G", "usedPercent": 86},
     "profileUntouched": true,
     "appProcess": 67301
   }
