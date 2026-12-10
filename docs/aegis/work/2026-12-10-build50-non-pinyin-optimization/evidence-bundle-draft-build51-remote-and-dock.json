@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build51-remote-and-dock",
+  "type": "delivery",
+  "source": "docs/evidence/plugin-platform/build51-backup.json",
+  "summary": "30522ea已推送且远端一致；bundle完整历史与回退/当前包/SQLite通过；原6/7图已恢复，真实Dock右键菜单已观察",
+  "verifier": "yh-2"
+}

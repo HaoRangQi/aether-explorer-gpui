@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "build": 51,
+  "status": "passed-menu-opening-and-separate-action-chain",
+  "appPid": 70394,
+  "dockPid": 39335,
+  "input": "Cua Driver desktop right-click at the observed Aether app icon; system screenshot read back after input",
+  "observedMenuItems": [
+    "新建窗口",
+    "新建标签",
+    "前往",
+    "设置"
+  ],
+  "capture": "Private backup: native-dock-menu-private.png; full desktop capture is not committed because it contains other user activity",
+  "actionChainEvidence": "plugin-platform/build51-ui-native-menu-actions.json",
+  "actionChainChecks": 5,
+  "actionChainResult": "exitStatus 0; production GPUI actions open windows, navigate and reopen after all windows close",
+  "boundaries": [
+    "Actual right-click/menu rendering and production action dispatch are separate evidence",
+    "Pointer selection of every Dock menu item was not repeated; capture-expired refusals delivered no menu selection",
+    "No user file was deleted, no preference or OS permission was changed"
+  ]
+}
