@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-10-permission-onboarding",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-10-permission-onboarding/todo-checkpoint-draft.json",
+  "resumeInstruction": "保留 build48 回退包与用户 profile；不要触碰 5 个 DS_Store",
+  "knownPartialWork": [
+    "修复 serde_json 设置写入错误；Core/GPUI/workspace/Clippy/fmt 通过；首次启动与重启隔离场景通过；build49 ZIP 已生成；target/dist 已清理"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-10-permission-onboarding/10-intent.md",
+    "docs/aegis/work/2026-12-10-permission-onboarding/20-checkpoint.md",
+    "docs/aegis/work/2026-12-10-permission-onboarding/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "Developer ID、公证和 Windows 原生 GUI 仍不可用"
+  ]
+}

@@ -52,6 +52,7 @@ mod operation_review;
 mod palette_visibility;
 mod paste_undo;
 mod permanent_delete;
+mod permission_onboarding;
 mod plugin_archive;
 mod plugin_metadata;
 mod plugin_official;
@@ -170,6 +171,12 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,
             Ok("storage") => storage::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("paste-undo") => paste_undo::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("permission-onboarding") => {
+                permission_onboarding::run(handle, &entity, &mut completed, cx).await
+            }
+            Ok("permission-onboarding-reload") => {
+                permission_onboarding::reload(handle, &entity, &mut completed, cx).await
+            }
             Ok("provider-models") => provider_models::run(handle, &entity, &mut completed, cx).await,
             Ok("ai-wave") => ai_wave::run(handle, &entity, &mut completed, cx).await,
             Ok("provider-magpie") => provider_models::magpie(handle, &entity, &mut completed, cx).await,

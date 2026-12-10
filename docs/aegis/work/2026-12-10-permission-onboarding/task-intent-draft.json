@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "首次启动提示检查文件访问权限，点击后进入权限与诊断，升级和重启不重复提示。",
+  "goal": "在不重置用户 profile 的前提下，让首次使用者知道在哪里完成文件访问授权。",
+  "successEvidence": [
+    "Core 设置校验、首次启动隔离 UI 场景、重启隔离 UI 场景、GPUI/工作区回归、打包启动证据。"
+  ],
+  "stopCondition": "实现和验证完成；Developer ID、公证和 Windows 原生 GUI 继续作为外部环境边界。",
+  "nonGoals": [
+    "不伪造 Developer ID、公证、Gatekeeper、Windows GUI 验收。"
+  ],
+  "scope": "aether-core 设置字段与 GPUI bootstrap/notice/权限页跳转及测试证据。",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": [
+    "持久字段错误会重复提示或覆盖旧设置；权限提示不能误称授权一定缺失。"
+  ]
+}

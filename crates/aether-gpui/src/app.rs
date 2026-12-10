@@ -655,6 +655,24 @@ impl Explorer {
                     this.show_preview = this.settings.bool("showPreviewPanel");
                     this.apply_theme(cx);
                     this.load_wallpaper(cx);
+                    if cfg!(target_os = "macos")
+                        && !crate::ui_test::is_running_smoke()
+                        && !this.settings.bool("permissionOnboardingShown")
+                    {
+                        let _ = this
+                            .settings
+                            .set("permissionOnboardingShown", serde_json::Value::Bool(true));
+                        this.settings_dirty = true;
+                        this.flush_settings(cx);
+                        this.show_notice_with_action(
+                            this.t(
+                                "首次使用建议检查文件访问权限；可在设置的权限与诊断中查看并授权。",
+                                "On first use, check file access in Settings → Permissions & diagnostics and grant access when needed.",
+                            ),
+                            Some(crate::views::chrome::notice::NoticeAction::PermissionSettings),
+                            cx,
+                        );
+                    }
                     if this.services.recovered_operations > 0 {
                         this.show_notice(
                             crate::i18n::tr("有 {count} 项中断的操作，请在历史记录中查看。")

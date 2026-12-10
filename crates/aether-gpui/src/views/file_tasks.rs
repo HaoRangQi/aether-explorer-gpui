@@ -323,6 +323,13 @@ impl Explorer {
             NoticeAction::ShowResult(result) => {
                 self.reveal_operation_result((*result).clone(), window, cx)
             }
+            NoticeAction::PermissionSettings => {
+                self.page = crate::state::Page::Settings;
+                self.settings_section = 5;
+                self.workspace_focus.focus(window, cx);
+                self.check_file_access(None, cx);
+                cx.notify();
+            }
         }
     }
 

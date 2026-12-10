@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "build": 49,
+  "pid": 67301,
+  "launch": "open -n dist/Aether Explorer GPUI.app --args --open /Users/macos/Downloads",
+  "status": "running",
+  "startupPath": "/Users/macos/Downloads",
+  "profileRevision": 244,
+  "permissionOnboardingShown": true,
+  "finderPluginPresent": true,
+  "sqliteIntegrity": "ok"
+}

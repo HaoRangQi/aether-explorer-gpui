@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "build": 49,
+  "status": "passed",
+  "removed": [
+    "target/debug",
+    "target/x86_64-pc-windows-msvc",
+    "target/x86_64-pc-windows-gnu",
+    "target/tmp",
+    "dist/Aether Explorer GPUI-plugins-build48.zip"
+  ],
+  "retained": [
+    "target/release",
+    "target/plugin-guests",
+    "dist/Aether Explorer GPUI.app",
+    "dist/Aether Explorer GPUI-plugins-build49.zip",
+    "/tmp/aether-build48-before-build49.app"
+  ],
+  "sizes": {"target": "4.0G", "dist": "186M"},
+  "profileUntouched": true
+}

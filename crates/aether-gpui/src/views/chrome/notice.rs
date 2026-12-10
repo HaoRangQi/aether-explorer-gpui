@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 pub(crate) enum NoticeAction {
     ShowResult(Arc<aether_core::OperationResult>),
     History,
+    PermissionSettings,
 }
 
 const LIFETIME: Duration = Duration::from_secs(3);
@@ -38,13 +39,22 @@ pub(crate) fn remaining(deadline: Instant, now: Instant) -> f32 {
 
 impl Explorer {
     pub(crate) fn show_notice(&mut self, message: String, cx: &mut Context<Self>) {
+        self.show_notice_with_action(message, None, cx);
+    }
+
+    pub(crate) fn show_notice_with_action(
+        &mut self,
+        message: String,
+        action: Option<NoticeAction>,
+        cx: &mut Context<Self>,
+    ) {
         self.notice.serial = self.notice.serial.wrapping_add(1);
         let deadline = Instant::now() + LIFETIME;
         self.notice.current = Some(Notice {
             message: crate::i18n::tr(&message),
             deadline,
             serial: self.notice.serial,
-            action: None,
+            action,
             paused_remaining: None,
             failure: None,
         });
@@ -156,10 +166,12 @@ impl Explorer {
                         }),
                 )
                 .when_some(notice.action.clone(), |toast, action| {
-                    let label = if matches!(action, NoticeAction::ShowResult(_)) {
-                        self.t("显示目标", "Show destination")
-                    } else {
-                        self.t("查看详情", "View details")
+                    let label = match action {
+                        NoticeAction::ShowResult(_) => self.t("显示目标", "Show destination"),
+                        NoticeAction::PermissionSettings => {
+                            self.t("打开权限设置", "Open permission settings")
+                        }
+                        NoticeAction::History => self.t("查看详情", "View details"),
                     };
                     toast.child(probe(
                         "notice-action",

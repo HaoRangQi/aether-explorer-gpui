@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "permission-onboarding-ui",
+  "type": "ui-smoke",
+  "source": "/tmp/aether-permission-onboarding.EBZfGg/first.json; /tmp/aether-permission-onboarding.EBZfGg/reload.json",
+  "summary": "隔离 profile 首次启动提示出现并跳转到权限与诊断；第二次进程启动读取 true 后不再提示。两个场景均 PASS。",
+  "verifier": "target/debug/aether-gpui --ui-smoke + JSON report"
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "build": 49,
+  "app": "dist/Aether Explorer GPUI.app",
+  "zip": "dist/Aether Explorer GPUI-plugins-build49.zip",
+  "bundleVersion": "49",
+  "shortVersion": "0.1.0",
+  "zipIntegrity": "unzip -tq passed",
+  "codesign": "ad-hoc deep strict verification passed",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "profileRevision": 244,
+  "profileIntegrity": "sqlite pragma integrity_check = ok",
+  "preserved": ["Finder service plugin", "existing plugins", "user wallpaper and palette settings"]
+}

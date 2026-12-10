@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "build": 49,
+  "status": "passed",
+  "checks": [
+    {"command": "cargo test -p aether-core --test settings_validation --locked --offline", "result": "20 passed"},
+    {"command": "cargo test -p aether-gpui --lib --locked --offline", "result": "284 passed"},
+    {"command": "cargo test --workspace --locked --offline", "result": "passed"},
+    {"command": "cargo check -p aether-gpui --features visual-test --locked --offline", "result": "passed"},
+    {"command": "cargo clippy -p aether-gpui --all-targets --features visual-test,ui-profiler --locked --offline -- -D warnings", "result": "passed"},
+    {"command": "cargo fmt --all -- --check", "result": "passed"},
+    {"command": "git diff --check", "result": "passed"},
+    {"command": "python3 scripts/check-docs.py", "result": "passed before this evidence entry; workspace index updated"}
+  ],
+  "uiEvidence": [
+    {"scenario": "permission-onboarding", "report": "/tmp/aether-permission-onboarding.EBZfGg/first.json", "result": "passed", "markers": 2},
+    {"scenario": "permission-onboarding-reload", "report": "/tmp/aether-permission-onboarding.EBZfGg/reload.json", "result": "passed", "markers": 1}
+  ],
+  "knownLimits": ["Developer ID/notarization unavailable on this keychain", "Windows native GUI not run"]
+}

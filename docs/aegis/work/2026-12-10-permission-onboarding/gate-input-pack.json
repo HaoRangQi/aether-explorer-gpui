@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "plugins/cb9d804"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-10-permission-onboarding/impact-statement-draft.json",
+  "compatPlan": "不修改现有权限探针、文件操作语义、用户 profile 数据和服务插件。",
+  "retirementPlan": "not-yet-verified",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-10-permission-onboarding/evidence-bundle-draft-permission-onboarding-ui.json"
+  ]
+}

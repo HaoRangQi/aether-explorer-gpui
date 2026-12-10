@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "plugins/cb9d804"
+  ],
+  "whyRelevant": "build48 是当前交付基线，权限引导是唯一未收口的源码 WIP。",
+  "missingAuthority": [
+    "本机无 Developer ID 签名身份，Windows SDK/GUI 环境不可用。"
+  ]
+}

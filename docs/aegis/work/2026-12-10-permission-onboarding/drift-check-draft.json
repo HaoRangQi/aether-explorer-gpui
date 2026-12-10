@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-10-permission-onboarding",
+  "taskIntentRef": "docs/aegis/work/2026-12-10-permission-onboarding/task-intent-draft.json",
+  "baselineRefs": [
+    "plugins/cb9d804"
+  ],
+  "scopeStatus": "not-yet-verified",
+  "compatStatus": "not-yet-verified",
+  "retirementStatus": "not-yet-verified",
+  "newRiskSignals": [
+    "持久字段错误会重复提示或覆盖旧设置；权限提示不能误称授权一定缺失。"
+  ],
+  "decision": "needs-baseline-readback"
+}

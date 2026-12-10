@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-10-permission-onboarding",
+  "currentTodo": "首次启动权限引导与 build49 交付",
+  "completedTodos": [
+    "修复 serde_json 设置写入错误；Core/GPUI/workspace/Clippy/fmt 通过；首次启动与重启隔离场景通过；build49 ZIP 已生成；target/dist 已清理"
+  ],
+  "activeSlice": "补齐文档、提交、远程推送与原 profile 重启",
+  "evidenceRefs": [
+    "/tmp/aether-permission-onboarding.EBZfGg/first.json",
+    "/tmp/aether-permission-onboarding.EBZfGg/reload.json"
+  ],
+  "blockedOn": null,
+  "nextStep": "更新 STATUS/manifest，提交并推送，沿原 profile 重启 build49",
+  "updatedAt": "2026-12-10"
+}

@@ -106,6 +106,7 @@ const FIELDS: &[&str] = &[
     "windowBounds",
     "maxHistorySessions",
     "terminalCommandsEnabled",
+    "permissionOnboardingShown",
 ];
 const BOOLS: &[&str] = &[
     "enableMica",
@@ -128,6 +129,7 @@ const BOOLS: &[&str] = &[
     "showFolderSizeInList",
     "followSystemLanguage",
     "terminalCommandsEnabled",
+    "permissionOnboardingShown",
 ];
 const RANGES: &[(&str, f64, f64)] = &[
     ("fontSize", 12., 20.),
@@ -164,7 +166,7 @@ impl Default for Settings {
             "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180,"lastOpened":220},"listCheckboxes":true,"enablePermanentDelete":false,
             "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"themePlugins":{"packages":[],"active":null},"materialPlugins":{"packages":[]},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
             "toolbarLayout":{"order":[],"hidden":[]},"terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
-            "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"language":"zh",
+            "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"permissionOnboardingShown":false,"language":"zh",
             "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
         else {
             unreachable!()

@@ -705,3 +705,17 @@
 | 2026-12-09 | artifact | docs/aegis/work/2026-12-09-finder-services-plugin/gate-input-pack.json | 2026-12-09-finder-services-plugin gate input pack |
 | 2026-12-09 | work | docs/aegis/work/2026-12-09-finder-services-plugin/proof-bundle.md | 2026-12-09-finder-services-plugin proof bundle |
 | 2026-12-09 | artifact | docs/aegis/work/2026-12-09-shift-selection/resume-state-hint.json | 2026-12-09-shift-selection resume state hint |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-permission-onboarding/10-intent.md | 首次启动权限引导 intent |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-permission-onboarding/20-checkpoint.md | 首次启动权限引导 checkpoint |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-permission-onboarding/90-evidence.md | 首次启动权限引导 evidence |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-permission-onboarding/99-reflection.md | 首次启动权限引导 reflection |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/task-intent-draft.json | 首次启动权限引导 task intent draft |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/baseline-read-set-hint.json | 首次启动权限引导 baseline read-set hint |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/impact-statement-draft.json | 首次启动权限引导 impact statement draft |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/todo-checkpoint-draft.json | 首次启动权限引导 todo checkpoint draft |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/drift-check-draft.json | 首次启动权限引导 drift check draft |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/evidence-bundle-draft-permission-onboarding-ui.json | 2026-12-10-permission-onboarding evidence permission-onboarding-ui |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/resume-state-hint.json | 2026-12-10-permission-onboarding resume state hint |
+| 2026-12-10 | artifact | docs/aegis/work/2026-12-10-permission-onboarding/gate-input-pack.json | 2026-12-10-permission-onboarding gate input pack |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-permission-onboarding/proof-bundle.md | 2026-12-10-permission-onboarding proof bundle |
+| 2026-12-10 | plan | docs/aegis/plans/2026-12-09-terminal-script-permissions.md | 终端脚本权限启动修复 |

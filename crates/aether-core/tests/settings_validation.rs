@@ -2,6 +2,21 @@ use aether_core::Settings;
 use serde_json::json;
 
 #[test]
+fn permission_onboarding_is_first_launch_only_and_boolean() {
+    let mut settings = Settings::default();
+    assert!(!settings.bool("permissionOnboardingShown"));
+    settings
+        .set("permissionOnboardingShown", json!(true))
+        .unwrap();
+    assert!(settings.bool("permissionOnboardingShown"));
+    for value in [json!("true"), json!(0), json!(null), json!({})] {
+        let before = settings.values.clone();
+        assert!(settings.set("permissionOnboardingShown", value).is_err());
+        assert_eq!(settings.values, before);
+    }
+}
+
+#[test]
 fn wallpaper_enabled_defaults_on_and_round_trips_without_losing_wallpaper_preferences() {
     let mut settings = Settings::default();
     assert!(settings.bool("wallpaperEnabled"));
