@@ -1,5 +1,15 @@
 # 文件操作与设置体验修正
 
+<spec-entry category="debug" keywords="windows,archive,source,mode,xwin" date="2026-12-10" source="用户要求继续完成本机可做的非拼音剩余项；cargo xwin check：operations/archive.rs:382 E0609">
+本机续作使用已安装 cargo-xwin 0.24.2 与已缓存的 Windows SDK／CRT，不再把缺 windows.h 视为不可推进。目标检查已越过 aws-lc／reqwest，发现共享归档读取 Windows Source 缺失的 mode 字段。canonical owner 为 fs/anchored_windows.rs 的 Source::at：补齐与 Unix Source 相同的字段合同，Windows 文件映射为 0644／只读 0444、目录 0755、符号链接 0777；这是归档可移植权限，不冒充 Windows ACL，目录只读属性不等同子项写权限。权限从已有 anchored file handle 获取，不重新按用户路径打开，不修改原文件。
+
+TDD Route strict；ArchitectureReviewRequired yes。RED 为实际 MSVC 目标编译；先补 Windows Source::open 的普通／只读／目录模式回归和 macOS 归档权限兼容测试，再以最小字段初始化修复生产。Unix Source、归档 broker、ArchiveEntry IPC／Settings／DB 不改。依次执行 core archive 回归、cargo-xwin 平台与共享 UI 目标检查／Clippy；新发现的本仓库编译缺陷继续在其 owner 修复，缺少外部 SDK 工具的独立条件准确保留。独立 target/windows-local-check 保留本轮所需缓存，最后移入回收站，只留最新本机程序和包；不运行 Windows App，不终止 build51 原 profile 进程，不推进拼音。
+
+修改前已读取三种相邻模式：Unix Source 在 no-follow stat 时保存 0777 权限；ArchiveIo broker 只传 Source 的已捕获权限；平台 AtomicFs 仅在 Unix 复制真实权限。修复恢复已有跨平台合同，没有新 API owner／fallback／依赖。若正常程序需重新打包，递增 build52，先备份并验证再切换。真实 Dock 菜单选择补充独立原生输入证据，原 61 项有效隔离验收不重复。
+
+续跑共享 UI 的 MSVC all-targets 已发现第二组 RED：settings.rs 的分类9调用 macOS-only Finder Services renderer；Windows 窗口三灯 tests 的 super::* 间接导入 GPUI test 宏，造成属性递归。修复在 settings 原 owner 统一 section_available 给侧栏及搜索，renderer arm 添加原平台条件；tests 改用明确的常量／枚举导入，不提高 recursion_limit、不添加兼容 stub。新增平台可见性测试并复用三灯3项。macOS 分类编号和运行行为不变，Windows不再显示无实现的访达服务入口。
+</spec-entry>
+
 <spec-entry category="quality" keywords="feedback,icons,density,settings-position,language-update" date="2026-12-10" source="用户实际截图四项反证；ui_test/runner/feedback_polish.rs；ui_test/runner/settings_position.rs">
 build 51 最终以实际绘制和离页往返作为验收。普通图标按卡片可用宽高及标题空间计算，并移除 thumbnail 内部 80px 上限；媒体封面保留原合同。列表密度复用 NumericControl 的草稿、松手提交、复位和 Settings CAS，0–3 只作控件值，持久值仍为 relaxed/normal/compact/ultra。列表、网格、分栏用独立标题和分隔线。终端名字经平台 owner 解析已安装应用路径，复用现有 App 图标缓存；图片实际绘制后截图验收。
 

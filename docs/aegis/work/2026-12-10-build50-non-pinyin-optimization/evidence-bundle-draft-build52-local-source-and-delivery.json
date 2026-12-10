@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build52-local-source-and-delivery",
+  "type": "delivery",
+  "source": "docs/evidence/plugin-platform/build52-delivery.json",
+  "summary": "现成xwin关闭MSVC目标check/Clippy；3项owner修复、GPUI297/归档24、正常build52、profile274及最新产物/完整备份验证通过",
+  "verifier": "yh-2"
+}

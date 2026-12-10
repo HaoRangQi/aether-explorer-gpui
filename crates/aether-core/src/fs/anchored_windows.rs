@@ -59,6 +59,7 @@ impl AnchoredDir {
 pub(crate) struct Source {
     pub path: PathBuf,
     pub identity: ObjectIdentity,
+    pub mode: u32,
     pub file: Option<File>,
     pub link: Option<PathBuf>,
     parent: AnchoredDir,
@@ -80,7 +81,7 @@ impl Source {
         if expected.is_some_and(|e| e != &before) {
             return Err(changed(path));
         }
-        let (file, link) = match before.kind {
+        let (file, link, mode) = match before.kind {
             FileKind::File | FileKind::Directory => {
                 let file = native::open_child(
                     &parent.0,
@@ -90,7 +91,20 @@ impl Source {
                 if identity(&file)? != before {
                     return Err(changed(path));
                 }
-                (Some(file), None)
+                // ZIP 可移植权限不代表 Windows ACL；目录只读属性不限制子项写入。
+                let mode = if before.kind == FileKind::Directory {
+                    0o755
+                } else if file
+                    .metadata()
+                    .map_err(|e| AppError::from_io(&e, path))?
+                    .permissions()
+                    .readonly()
+                {
+                    0o444
+                } else {
+                    0o644
+                };
+                (Some(file), None, mode)
             }
             FileKind::Symlink => (
                 Some(native::open_child(
@@ -99,6 +113,7 @@ impl Source {
                     windows_sys::Win32::Storage::FileSystem::FILE_READ_ATTRIBUTES,
                 )?),
                 Some(native::read_link(&parent.0, name)?),
+                0o777,
             ),
             _ => {
                 return Err(AppError::new(
@@ -114,6 +129,7 @@ impl Source {
         Ok(Self {
             path: path.into(),
             identity: before,
+            mode,
             file,
             link,
             parent,
@@ -170,4 +186,28 @@ pub(crate) fn after_rename(actual: &ObjectIdentity, expected: &ObjectIdentity) -
         && actual.modified == expected.modified
         && actual.size_bytes == expected.size_bytes
         && actual.created == expected.created
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Source;
+    use std::fs;
+
+    #[test]
+    fn source_captures_portable_archive_modes_without_changing_permissions() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("input");
+        fs::write(&file, b"approved").unwrap();
+        assert_eq!(Source::open(&file, None).unwrap().mode, 0o644);
+
+        let original_permissions = fs::metadata(&file).unwrap().permissions();
+        let mut permissions = original_permissions.clone();
+        permissions.set_readonly(true);
+        fs::set_permissions(&file, permissions).unwrap();
+        assert_eq!(Source::open(&file, None).unwrap().mode, 0o444);
+        assert!(fs::metadata(&file).unwrap().permissions().readonly());
+
+        fs::set_permissions(&file, original_permissions).unwrap();
+        assert_eq!(Source::open(root.path(), None).unwrap().mode, 0o755);
+    }
 }

@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Checking aether-platform-windows v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-windows)
+    Checking aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+    Checking aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+    Checking aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Checking aether-plugin-host v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.16s

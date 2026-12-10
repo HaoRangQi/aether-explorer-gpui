@@ -20,10 +20,11 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 - docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-native-and-regression.json
 - docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-package-and-profile.json
 - docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-remote-and-dock.json
+- docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build52-local-source-and-delivery.json
 
 ## Drift Check
 
-- Scope status: 本机非拼音优化和交付完成，48项原范围保留；拼音增强暂停，正式环境项明确保留
-- Compatibility status: 原profile、Settings CAS、用户记录/Finder服务和旧显式偏好保持；实际文件视图和Dock入口已观察
-- Retirement status: 旧导航owner/密度按钮/重复还原/图标上限/Windows仅最大化路径退役；历史缓存移回收站
+- Scope status: 原48项不减，本机非拼音全部落实并交付build52，拼音仍暂停
+- Compatibility status: Windows Source恢复已有ArchiveEntry.mode合同；原Unix权限/SettingsCAS/用户profile/服务与分类编号保持，无新依赖或迁移
+- Retirement status: 删除Windows无renderer的访达导航入口和test通配导入；旧SDK阻塞说明被有效xwin证据替代，过期缓存/旧包移回收站
 - Advisory decision: continue

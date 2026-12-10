@@ -80,3 +80,22 @@ macOS 上运行 `cargo test -p aether-platform-windows --locked` 会执行 Windo
 8. 在临时解压副本中移走 helper 后启动应用，确认基本浏览和插件卸载仍可用、激活错误可诊断；恢复 helper 后重新启用。另用本地第三方 `.aether-plugin` 走“我的插件”的安装、升级失败保留旧版及卸载路径。
 
 本说明定义验收路径，不代表已获得 Windows 原生构建或 GUI 验收证据。
+
+## macOS 上的 MSVC 目标检查
+
+2026-12-10 的本机续作已复用现成 `cargo-xwin 0.24.2` 和缓存的 Windows SDK／CRT，关闭此前直接调用 Cargo 缺 `windows.h` 的阻塞。以下命令编译 Windows 平台、共享 UI 及 helper 的全部目标，不运行 Windows 程序，也不替代原生 release 包中的 `fxc.exe` shader 或 GUI 验收：
+
+```sh
+cargo xwin check --target x86_64-pc-windows-msvc --locked --offline \
+  -p aether-core -p aether-platform-windows -p aether-platform \
+  -p aether-gpui -p aether-plugin-host --all-targets \
+  --target-dir target/windows-local-check -j 4
+cargo xwin clippy --target x86_64-pc-windows-msvc --locked --offline \
+  -p aether-core -p aether-platform-windows -p aether-platform \
+  -p aether-gpui -p aether-plugin-host --all-targets \
+  --target-dir target/windows-local-check -j 4 -- -D warnings
+```
+
+目标检查发现并修复了 3 个真实源码缺口：Windows anchored Source 补齐归档 `mode` 合同；访达服务 renderer、分类导航和设置搜索使用相同平台可见性；Windows 三灯测试使用明确导入，避免引入 GPUI `test` 宏递归。Windows 归档权限只映射可移植 ZIP 权限，不表示 ACL；普通文件为 `0644`，只读文件为 `0444`，目录为 `0755`，符号链接为 `0777`，不修改源权限。macOS 归档原权限保持，24 项归档回归通过。
+
+检查与 Clippy 均已通过，相关 Windows 单元测试只编译、没有在 macOS 执行。独立 `target/windows-local-check` 在检查结束且没有构建使用后移入回收站，最新 macOS 运行包及 profile 保留；不清空回收站，不将 workspace 减量解释为物理磁盘回收。原生 Windows 构建入口及平台边界保持不变。

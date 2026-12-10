@@ -106,6 +106,51 @@ fn provider_archive_commits_only_a_complete_lossless_zip() {
     assert_eq!(contents, b"approved payload");
 }
 
+#[cfg(unix)]
+#[test]
+fn provider_archive_preserves_file_and_directory_permission_bits() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempfile::tempdir().unwrap();
+    let source = root.path().join("input");
+    std::fs::create_dir(&source).unwrap();
+    let file = source.join("readonly");
+    std::fs::write(&file, b"approved").unwrap();
+    std::fs::set_permissions(&source, std::fs::Permissions::from_mode(0o750)).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o440)).unwrap();
+    let output = root.path().join("out.zip");
+    let confirmed = prepare_operation(
+        FileOperation::Compress {
+            sources: vec![source],
+            output: output.clone(),
+        },
+        ConflictStrategy::Abort,
+    )
+    .unwrap()
+    .confirm();
+    let result = execute_operation_with_archive(
+        &confirmed,
+        &TestAtomic,
+        &TestTrash::new(),
+        &Default::default(),
+        &TestEncoder::default(),
+    );
+    assert_eq!(result.state, TaskState::Succeeded, "{result:?}");
+    let mut zip = zip::ZipArchive::new(File::open(output).unwrap()).unwrap();
+    assert_eq!(
+        zip.by_name("input/").unwrap().unix_mode().unwrap() & 0o777,
+        0o750
+    );
+    assert_eq!(
+        zip.by_name("input/readonly").unwrap().unix_mode().unwrap() & 0o777,
+        0o440
+    );
+    assert_eq!(
+        std::fs::metadata(file).unwrap().permissions().mode() & 0o777,
+        0o440
+    );
+}
+
 #[test]
 fn deflate_member_tail_is_rejected_even_when_plaintext_and_zip_sizes_match() {
     let (root, result) = compressed_fixture(Behavior::DeflateMemberTail);

@@ -1,6 +1,15 @@
-# build 50 之后的非拼音优化：build 51 - Checkpoint
+# build 50 之后的非拼音优化：build 51／52 - Checkpoint
 
-## yh-2 当前交付状态：非拼音本机交付完成（2026-12-10）
+## yh-2 当前交付状态：build 52（2026-12-11）
+
+- 用户再次要求先完成本机非拼音项。现成 cargo-xwin／SDK 已越过原 windows.h 阻塞，修复 Windows Source.mode、Finder Services 平台 renderer／导航／搜索，以及三灯 tests 的 GPUI test 宏递归。MSVC core／平台／GPUI／helper all-targets check 和 Windows Clippy 全部通过；Windows App 没有运行。
+- macOS GPUI 297 项、归档 24 项、workspace Clippy／fmt 通过。build 51 的完整 workspace 877／0／25、61 个 UI marker 与四语 1328 键仍对未改行为有效，没有重复或混报为新执行。
+- 正常 release build 52／0.1.0／arm64、ad-hoc 深度签名、ZIP 和完整恢复集已验证。原 profile 进程 95111／窗口 164559 实图显示 Downloads 62 项；切换时 revision 274、SQLite ok、活动操作 0。旧两份 build 51 进程正常退出。
+- 每次构建结束及时清理：Windows检查缓存、过期 release／debug／plugin-guests 和旧 App／ZIP均移回收站，target132MiB、dist185MiB仅最新两程序和新App／ZIP；回收站未清空。
+- 源码与最终交付记录提交到 plugins；远端与完整 Git bundle 的最终 HEAD 记录于 `/Users/macos/Backups/Aether Explorer GPUI/build52-20261210-225301/manifest.json`。本机非拼音无实现待办。外部正式 Developer ID／公证／TCC／Sparkle，以及 Windows 原生执行保留对应发行条件。
+- 拼音增强仍硬暂停，不修改、不验证、不打包；独立 WIP 保留。
+
+## build 51 的历史交付状态（2026-12-10）
 
 - 源码与现有检查已对齐：完整 workspace 877／0／25；workspace 和 visual-test／ui-profiler Clippy、fmt 通过；12 场景 61 个 marker 通过。最新 grid-media 7 项、native-menu-actions 5 项均 exit 0，旧失败报告不再作为当前证据。
 - 正常 release build 51、ad-hoc 深度签名和 ZIP 校验完成。原 profile 的 PID 70394／窗口 163771 已打开，Settings revision 270；build 50 PID 22458 接手时已不存在，未被终止。
@@ -120,4 +129,48 @@
 - Retirement status: 旧导航owner/密度按钮/重复还原/图标上限/Windows仅最大化路径退役；历史缓存移回收站
 - New risk signals:
 - MSVC需要Windows SDK；正式发行需要Developer ID/公证/TCC/Sparkle环境；没有本机产品阻断
+- Advisory decision: continue
+
+## Checkpoint Update
+
+- Current todo: 继续关闭本机非拼音目标编译和交付剩余项，递增build52
+- Active slice: workspace Clippy/fmt、build52普通包和备份切换，完成最终缓存清理与远端记录
+- Completed todos:
+- xwin已复用缓存SDK；Windows归档Source.mode、Finder Services平台gating与三灯test宏导入缺口已修
+- MSVC core/platform/GPUI/helper all-targets目标检查、Windows Clippy通过；macOS GPUI297与归档24项通过
+- 2.1GiB Windows检查缓存已移回收站，target3.0GiB仅当前release缓存；原build51PID70394保留
+- Evidence refs:
+- /tmp/aether-build52-windows-ui-green.log
+- /tmp/aether-build52-windows-clippy-final.log
+- /tmp/aether-build52-gpui-regression.log
+- /tmp/aether-build52-archive-regression.log
+- /tmp/aether-build52-windows-cache-retired.json
+- Blocked on: none
+- Next step: 普通包build52，切换前profile/App备份，签名/ZIP/实际窗口；最后release缓存清理、精确提交推送和bundle
+
+## Checkpoint Update
+
+- Current todo: build52本机非拼音功能与交付完成，最后精确提交推送和完整源码bundle
+- Active slice: 源代码不再改动；将最新记录入库，精确推送并生成最终Git bundle，保持新App运行
+- Completed todos:
+- MSVC core/平台/GPUI/helper all-targets check及Windows Clippy通过；3项源码缺口已按RED→GREEN修复
+- macOS GPUI297/0、归档24/0、workspace Clippy/fmt通过；原build51的61markers有效证据保留
+- build52正常release/ad-hoc深度签名/ZIP通过，原profilePID95111窗口164559实际显示62项；revision274/SQLiteok
+- 旧两份build51进程正常退出；旧App/ZIP与检查缓存移回收站，target132MiB/dist185MiB仅最新产物
+- 切换时SQLite/插件资源/Finder服务与build51回退完整备份验证通过，恢复说明已写
+- Evidence refs:
+- docs/evidence/plugin-platform/build52-checks.json
+- docs/evidence/plugin-platform/build52-delivery.json
+- docs/evidence/plugin-platform/build52-artifact-cleanup.json
+- docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md
+- Blocked on: none
+- Next step: 提交推送和bundle验证；随后本机非拼音无剩余，正式发行身份/Windows原生执行保持对应阶段条件，拼音仍暂停
+
+## DriftCheckDraft
+
+- Scope status: 原48项不减，本机非拼音全部落实并交付build52，拼音仍暂停
+- Compatibility status: Windows Source恢复已有ArchiveEntry.mode合同；原Unix权限/SettingsCAS/用户profile/服务与分类编号保持，无新依赖或迁移
+- Retirement status: 删除Windows无renderer的访达导航入口和test通配导入；旧SDK阻塞说明被有效xwin证据替代，过期缓存/旧包移回收站
+- New risk signals:
+- Windows原生App不运行，正式签名身份缺口归对应发行阶段，不阻塞本机非拼音交付
 - Advisory decision: continue

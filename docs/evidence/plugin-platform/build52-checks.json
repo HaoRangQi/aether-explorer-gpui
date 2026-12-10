@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "build": 52,
+  "status": "passed-local-non-pinyin-delivery",
+  "sourceBaseline": "3cdb6d1c50594456ff75051d83ce3c14c9e8a54c",
+  "fixes": [
+    {
+      "file": "crates/aether-core/src/fs/anchored_windows.rs",
+      "red": "MSVC E0609: Source has no mode field, required by the shared archive broker",
+      "repair": "Capture portable ZIP mode from the existing anchored handle; preserve original file permissions and Unix behavior",
+      "tests": "Windows Source mode test compiled for MSVC; macOS archive mode preservation test executed"
+    },
+    {
+      "file": "crates/aether-gpui/src/views/settings.rs",
+      "red": "MSVC E0599: macOS-only Finder Services renderer is called without platform gating",
+      "repair": "Gate the renderer and reuse section_available for both navigation and search",
+      "tests": "Platform visibility test compiled for MSVC and passed on macOS"
+    },
+    {
+      "file": "crates/aether-gpui/src/views/tabs/window_controls.rs",
+      "red": "MSVC lib test recursively expands GPUI test macro imported by super::*",
+      "repair": "Use explicit constant and enum imports; do not raise recursion_limit",
+      "tests": "Three control tests compiled for MSVC and passed on macOS"
+    }
+  ],
+  "checks": [
+    {
+      "command": "cargo xwin check --target x86_64-pc-windows-msvc --locked --offline -p aether-core -p aether-platform-windows -p aether-platform --all-targets --target-dir target/windows-local-check -j 4",
+      "exitStatus": 0,
+      "log": "plugin-platform/build52-windows-source-green.log"
+    },
+    {
+      "command": "cargo xwin check --target x86_64-pc-windows-msvc --locked --offline -p aether-gpui -p aether-plugin-host --all-targets --target-dir target/windows-local-check -j 4",
+      "exitStatus": 0,
+      "log": "plugin-platform/build52-windows-ui-green.log"
+    },
+    {
+      "command": "cargo xwin clippy --target x86_64-pc-windows-msvc --locked --offline -p aether-core -p aether-platform-windows -p aether-platform -p aether-gpui -p aether-plugin-host --all-targets --target-dir target/windows-local-check -j 4 -- -D warnings",
+      "exitStatus": 0,
+      "log": "plugin-platform/build52-windows-clippy-final.log"
+    },
+    {
+      "command": "cargo test -p aether-gpui --lib --release --locked --offline -j 4",
+      "passed": 297,
+      "failed": 0,
+      "exitStatus": 0,
+      "log": "plugin-platform/build52-gpui-regression.log"
+    },
+    {
+      "command": "cargo test -p aether-core --test archive --release --locked --offline -j 4",
+      "passed": 24,
+      "failed": 0,
+      "exitStatus": 0,
+      "log": "plugin-platform/build52-archive-regression.log"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets --release --locked --offline -j 4 -- -D warnings",
+      "exitStatus": 0,
+      "log": "plugin-platform/build52-workspace-clippy.log"
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exitStatus": 0
+    },
+    {
+      "command": "python3 -B -m unittest discover -s scripts -p test_platform_boundaries.py",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "command": "python3 -B -m unittest discover -s scripts -p test_windows_build.py",
+      "passed": 8,
+      "skipped": 9,
+      "skipReason": "Native Windows packaging subprocess tests are conditional on a Windows host"
+    }
+  ],
+  "retainedEvidence": "build51-checks.json: workspace 877/0/25 and 12 UI scenarios/61 markers remain historical applicable evidence; changed source received fresh targeted tests and both platform Clippy checks",
+  "package": {
+    "build": 52,
+    "version": "0.1.0",
+    "architecture": "arm64",
+    "signature": "ad-hoc",
+    "normalBuildExitStatus": 0,
+    "codesignDeepStrictExitStatus": 0,
+    "zipIntegrityExitStatus": 0,
+    "startupPid": 95111,
+    "nativeWindowId": 164559,
+    "visibleDirectory": "Downloads",
+    "visibleItemCount": 62,
+    "settingsRevision": 274,
+    "sqliteQuickCheck": "ok"
+  },
+  "environment": {
+    "host": "macOS arm64",
+    "rust": "1.99.1",
+    "cargoXwin": "0.24.2",
+    "sdk": "Existing cached Windows SDK/CRT; no installation or permission change",
+    "target": "x86_64-pc-windows-msvc"
+  },
+  "knownLimits": [
+    "Windows target tests compiled but Windows native App/API tests were not executed",
+    "Formal Developer ID/notarization/TCC continuity/public Sparkle upgrade still need release identity and environment",
+    "Pinyin enhancement remains paused and excluded from this work"
+  ]
+}

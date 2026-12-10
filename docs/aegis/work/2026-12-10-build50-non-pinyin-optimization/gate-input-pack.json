@@ -1,15 +1,16 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "baselineRefs": [
-    "DESIGN.md",
-    "docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md"
+    "docs/aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md",
+    "DESIGN.md"
   ],
   "impactStatement": "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/impact-statement-draft.json",
   "compatPlan": "保持build49用户profile、Finder服务和操作历史；旧的显式 enableMultiWindow=false 继续尊重；packager ad-hoc signed，未配置Developer ID与公证时明确限制。",
-  "retirementPlan": "旧导航owner/密度按钮/重复还原/图标上限/Windows仅最大化路径退役；历史缓存移回收站",
+  "retirementPlan": "删除Windows无renderer的访达导航入口和test通配导入；旧SDK阻塞说明被有效xwin证据替代，过期缓存/旧包移回收站",
   "evidenceBundle": [
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-native-and-regression.json",
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-package-and-profile.json",
-    "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-remote-and-dock.json"
+    "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-remote-and-dock.json",
+    "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build52-local-source-and-delivery.json"
   ]
 }

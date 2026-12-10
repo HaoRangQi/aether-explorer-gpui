@@ -1,4 +1,4 @@
-# build 51 非拼音优化 - Reflection
+# build 51／52 非拼音优化 - Reflection
 
 ## 范围与架构对齐
 
@@ -18,6 +18,10 @@ Settings revision／验证／CAS、列表列和 ToolbarLayout 仍是原持久化
 
 复杂度读回：core settings 1071 行（净 0），app 1538 行（净 +5），UI runner 945 行（净 +13），tab_windows 1041 行（净 0）；没有文件新越过 800 行。新维护逻辑留在原 owner，导航和 Windows 控件各独立模块；原生菜单有跨窗口与无窗分支，但没有第二套持久状态。建议关注既有大文件增长，不为本轮交付增加无关重构。
 
-原截图入口通过恢复原始消息附件准确定位；正常 profile 文件列表、真实 Dock 右键入口均取得后续实图，最初锁屏不是永久阻塞。Windows SDK、Developer ID／公证／TCC 和公共更新仍待相应环境。原有 build 48／49 的有效证据保持，不用本轮通过数冒充正式发行或全部历史迁移完成。
+原截图入口通过恢复原始消息附件准确定位；正常 profile 文件列表、真实 Dock 右键入口均取得后续实图，最初锁屏不是永久阻塞。build 52 进一步使用现成 cargo-xwin／缓存 SDK 关闭 Windows 目标检查，发现并修复 Source.mode、访达服务平台调用及 test 宏导入缺口；此前“缺 SDK”的判断只反映直接 Cargo 路线，不能替代检查现成工具。修复留在 Windows Source 与 settings 原 owner，未用 UI stub 或 recursion_limit 绕过错误。
+
+新增生产 Source 仅补齐归档已有字段，并从已锚定的句柄取得可移植模式；Windows ACL 不被冒充。section_available 统一已有平台条件，删除搜索中重复条件；显式测试导入移除 Windows GPUI 宏递归。没有新增持久状态、公开协议或依赖。新增 Windows 测试只有目标编译证据，macOS 归档／GPUI 实际执行分别 24／297，通过数不混淆。
+
+每次构建结束及时移出过期检查缓存和旧包，最终 target 132 MiB／dist 185 MiB。切换前刷新在线 profile 快照，旧进程正常退出；对切换间新出现的旧包进程读回实际执行文件后也正常退出，只保留 build 52。Developer ID／公证／TCC 和公共更新仍待实际发行身份，Windows 原生 App 不运行。原有有效证据保持，不用本轮通过数冒充正式发行或全部历史迁移完成。
 
 Method Pack 记录组织证据和继续条件，不授予额外执行或发行权限。

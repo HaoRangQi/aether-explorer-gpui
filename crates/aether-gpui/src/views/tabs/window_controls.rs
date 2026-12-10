@@ -141,7 +141,9 @@ pub(super) fn render(this: &Explorer, window: &mut Window, cx: &Context<Explorer
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{
+        HIT_HEIGHT, HIT_WIDTH, LIGHT_GAP, LIGHT_LEFT, LIGHT_SIZE, LIGHT_TOP, WindowButton,
+    };
 
     #[test]
     fn lights_match_the_native_macos_position() {

@@ -1,0 +1,99 @@
+{
+  "build": 52,
+  "status": "passed",
+  "beforeKiB": 6377240,
+  "afterKiB": 135328,
+  "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202",
+  "moved": [
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/debug"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-guests",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/plugin-guests"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/tmp",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/tmp"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.fingerprint",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/.fingerprint"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/incremental",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/incremental"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/aether-plugin-host.d",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/aether-plugin-host.d"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.cargo-build-lock",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/.cargo-build-lock"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/libaether_gpui.rlib",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/libaether_gpui.rlib"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/aether-gpui.d",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/aether-gpui.d"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.cargo-lock",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/.cargo-lock"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/examples",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/examples"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/deps",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/deps"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/build",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/build"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/libaether_gpui.d",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/libaether_gpui.d"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/release/.cargo-artifact-lock",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/target/release/.cargo-artifact-lock"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build51.zip",
+      "trash": "/Users/macos/.Trash/aether-build52-expired-20261210-231202/dist/Aether Explorer GPUI-plugins-build51.zip"
+    }
+  ],
+  "preserved": [
+    "target/release/aether-gpui",
+    "target/release/aether-plugin-host",
+    "Running build51 App PID70394 until switch",
+    "Verified build52 candidate",
+    "Real user profile and installed Finder service"
+  ],
+  "physicalDiskReclaimed": false,
+  "oldAppTrash": "/Users/macos/.Trash/aether-build52-switch-20261210-235322/Aether Explorer GPUI-build51.app",
+  "windowsCache": {
+    "build": 52,
+    "retired": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/windows-local-check",
+    "trash": "/Users/macos/.Trash/aether-build52-windows-check-20261210-224358",
+    "movedKiB": 2226040,
+    "windowsChecks": "core/platform and GPUI/helper all-targets check passed; final Clippy passed",
+    "preserved": "release cache for current native packaging, build51 live app PID70394, dist and user profile",
+    "physicalDiskReclaimed": false
+  },
+  "currentTargetKiB": 135328,
+  "currentDistKiB": 189792,
+  "retained": [
+    "target/release/aether-gpui",
+    "target/release/aether-plugin-host",
+    "dist/Aether Explorer GPUI.app",
+    "dist/Aether Explorer GPUI-plugins-build52.zip"
+  ]
+}

@@ -145,7 +145,7 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 ## 保留规则
 
-[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用历史记录 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为本地插件开发包 build 51。最新检查见 [build51-checks.json](plugin-platform/build51-checks.json)，逐项范围见[原 48 项验收](../aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md)。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
+[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用历史记录 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为本地插件开发包 build 52。最新检查见 [build52-checks.json](plugin-platform/build52-checks.json)，包／启动／备份见 [build52-delivery.json](plugin-platform/build52-delivery.json)；build 51 的 [完整检查](plugin-platform/build51-checks.json)保留为未改行为的对应证据，逐项范围见[原 48 项验收](../aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md)。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 

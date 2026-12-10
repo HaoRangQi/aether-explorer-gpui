@@ -1,6 +1,14 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-10。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前正常包为 **arm64 build 51**，承接 build 50 之后的非拼音优化：设置列／文件表头与工具栏直接拖动、组级设置导航与精确搜索、窗口独立的设置位置／展开状态、放大的网格图标、三视图分组滑条与四档密度、终端 App 图标、永久删除系统菜单和 Dock 共享动作，以及法／俄／日／韩完整文案与显式随附包更新。恢复／还原、脚本审查、9 列和 15 组指南在界面与文档中统一。**拼音增强继续暂停**，既有基础能力不变。
+更新日期：2026-12-11。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前正常包为 **arm64 build 52**，在 build 51 的完整非拼音优化基础上关闭本机 MSVC 目标检查并修复 3 项平台缺口。设置列／文件表头与工具栏直接拖动、组级设置导航与精确搜索、窗口独立的设置位置／展开状态、放大的网格图标、三视图分组滑条与四档密度、终端 App 图标、永久删除系统菜单和 Dock 共享动作，以及法／俄／日／韩完整文案与显式随附包更新均保留。恢复／还原、脚本审查、9 列和 15 组指南在界面与文档中统一。**拼音增强继续暂停**，既有基础能力不变。
+
+build 52 续作使用现成 `cargo-xwin 0.24.2` 和缓存 SDK／CRT，修复 Windows Source 缺归档 `mode`、Finder Services 的平台 renderer／导航／搜索可见性，以及 Windows 三灯测试引入 GPUI `test` 宏的递归。core／平台／共享 GPUI／helper 的 **MSVC all-targets check 和 Clippy 均通过**；macOS **GPUI 297 项、归档 24 项**通过，workspace Clippy／fmt 通过。没有运行 Windows App。build 51 的完整 workspace **877／0／25**、12 场景 **61 项**及四语言 **1328 键**继续作为对应未变行为的有效证据，不冒充本次重复全量执行。详见[build52 检查](evidence/plugin-platform/build52-checks.json)。
+
+build 52 正常 release、ad-hoc 深度签名和 ZIP 校验通过，原 profile 窗口 **164559**／进程 **95111** 已实看 Downloads **62 项文件**。切换时 profile 在线快照 revision **274**，SQLite 为 ok、活动操作为 0、首次权限引导标记仍为 true；两份 build 51 进程均正常退出后只保留新包。完整备份 `/Users/macos/Backups/Aether Explorer GPUI/build52-20261210-225301` 含 build 51 回退包、切换前 SQLite／资源／Finder 服务和最终源码 bundle。旧 App／ZIP、Windows 检查缓存和过期 release／debug／plugin-guests 已移入回收站；**target 132 MiB，dist 185 MiB**，只留最新两个程序和新 App／ZIP。没有清空回收站，不把 workspace 减量归因为物理磁盘回收。见[build52 备份与清理](evidence/plugin-platform/build52-delivery.json)。
+
+本机非拼音功能与交付无剩余；外部边界为 Windows 原生 API／App 执行，以及需要有效 Developer ID 的公证、TCC/FDA 连续授权和正式 Sparkle 更新。钥匙串当前有效签名身份为 0，ad-hoc 包不能替代这些发行条件。
+
+## build 51 的交付与有效历史证据
 
 本轮完整 workspace 测试 **877 通过、0 失败、25 忽略**，workspace 与 `visual-test,ui-profiler` Clippy、fmt 通过；Python **28 通过、9 条件跳过**。12 个隔离窗口场景共 **61 个 marker** 通过，其中设置位置 6 项、组导航与拖动 6 项、精确搜索 14 项、指南 7 项、快捷键恢复 5 项、维护 5 项、媒体网格 7 项、最终原生菜单动作 5 项。四语言包与英文基线各 **1328 条**，版本 **1.0.1**。原生菜单此前的 `exitStatus -6` 已通过把 AppKit `menu.update` 移出 GPUI App 借用修复，最新场景 exit 0；虚拟列表标签探针也已修复。详见[检查汇总](evidence/plugin-platform/build51-checks.json)和[原 48 项逐项验收](aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md)。
 
@@ -10,7 +18,7 @@ build 51 正常 release 构建、ad-hoc 深度签名与 ZIP 校验通过，沿�
 
 非拼音实现已精确提交 `30522ea` 并推送，`origin/plugins` 读回一致；完整 Git bundle、应用／ZIP 和在线 profile 恢复集验证通过。原 Image #6／#7 已从原始消息找回，是“终端参数／自定义终端命令”与“终端启动脚本”的区别，build 51 的执行顺序／共同开关说明已覆盖，原待定位项关闭。
 
-剩余外部条件明确保留：MSVC 目标检查因缺 Windows SDK `windows.h` 阻塞，按原要求不运行 Windows App；Developer ID、公证、TCC/FDA 连续性及公共 Sparkle 更新需正式发行身份和目标环境。本次 ad-hoc 包只用于本机体验，未重复用指针逐个选择已通过动作链检查的 Dock 菜单项。
+build 51 当时的 MSVC 目标检查缺 `windows.h` 已在 build 52 通过现成 cargo-xwin 关闭。Windows App 仍按原要求不运行；Developer ID、公证、TCC/FDA 连续性及公共 Sparkle 更新需正式发行身份和目标环境。ad-hoc 包只用于本机体验，未重复用指针逐个选择已有有效动作链检查的 Dock 菜单项。
 
 此前 MD 默认菜单与显式系统菜单选择、带确认的初始设置还原、设置快速搜索、壁纸独立开关，以及 build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体搜索和滚动稳定性继续保留。图片缓存 2048 像素、折射 1× 的限制保持。Finder Services 已按官方插件实现：设置 → 系统 → 访达服务，开关安装/移除 Finder 的“在 Aether 中显示”服务。
 

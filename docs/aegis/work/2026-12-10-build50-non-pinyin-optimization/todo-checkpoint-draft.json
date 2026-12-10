@@ -1,21 +1,22 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-10-build50-non-pinyin-optimization",
-  "currentTodo": "非拼音 build51 本机交付完成；无本机实现待办",
+  "currentTodo": "build52本机非拼音功能与交付完成；无实现待办",
   "completedTodos": [
-    "原48项清单保留：全部本机非拼音实现/文案/指南已落实，原6/7截图已恢复并核实",
-    "workspace877/0/25、Clippy/fmt、四语言1328键、12场景61marker均通过；正常profile62项和真实Dock右键入口已观察",
-    "build51正常release/ad-hoc/ZIP、在线profile备份、build50回退、完整Git bundle通过；30522ea已推送且远端一致",
-    "target7.87GiB→132MiB，仅保留最新两程序；dist只留build51 App/ZIP，回收站未清空"
+    "MSVC core/平台/GPUI/helper all-targets check及Windows Clippy通过；3项源码缺口已按RED→GREEN修复",
+    "macOS GPUI297/0、归档24/0、workspace Clippy/fmt通过；原build51的61markers有效证据保留",
+    "build52正常release/ad-hoc深度签名/ZIP通过，原profilePID95111窗口164559实际显示62项；revision274/SQLiteok",
+    "旧两份build51进程正常退出；旧App/ZIP与检查缓存移回收站，target132MiB/dist185MiB仅最新产物",
+    "切换时SQLite/插件资源/Finder服务与build51回退完整备份验证通过，恢复说明已写"
   ],
-  "activeSlice": "完成交付记录入库和最新源码bundle；原profile应用保持运行",
+  "activeSlice": "最终交付记录归档；源代码不再改动，新App保持运行，Git最终ref由备份manifest记录",
   "evidenceRefs": [
-    "docs/evidence/plugin-platform/build51-checks.json",
-    "docs/evidence/plugin-platform/build51-backup.json",
-    "docs/evidence/plugin-platform/build51-native-dock-pointer.json",
+    "docs/evidence/plugin-platform/build52-checks.json",
+    "docs/evidence/plugin-platform/build52-delivery.json",
+    "docs/evidence/plugin-platform/build52-artifact-cleanup.json",
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md"
   ],
   "blockedOn": null,
-  "nextStep": "本机非拼音无剩余；正式发行时补Windows SDK目标检查及Developer ID/公证/TCC/Sparkle环境验证；拼音等待用户恢复",
-  "updatedAt": "2026-12-10"
+  "nextStep": "本机非拼音无剩余；正式发行身份/Windows原生执行保留对应阶段条件，拼音仍暂停。最终Git bundle与远端读回见备份manifest。",
+  "updatedAt": "2026-12-11"
 }

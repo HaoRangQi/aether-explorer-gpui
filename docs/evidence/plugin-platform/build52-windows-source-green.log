@@ -1,0 +1,5 @@
+    Checking aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Checking tempfile v3.27.0
+    Checking aether-platform-windows v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-windows)
+    Checking aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.11s

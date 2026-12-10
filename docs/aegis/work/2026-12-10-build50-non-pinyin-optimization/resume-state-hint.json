@@ -2,20 +2,20 @@
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-10-build50-non-pinyin-optimization",
   "lastCheckpointRef": "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/todo-checkpoint-draft.json",
-  "resumeInstruction": "非拼音build51已交付，不重复实现或有效检查；独立拼音WIP保持暂停，用户应用不关闭",
+  "resumeInstruction": "用户要求非拼音先完成；本机SDK阻塞已通过cargo-xwin关闭，不重开旧定位或61markers；拼音不修改/验证/交付",
   "knownPartialWork": [],
+  "deliveryStatus": "本机非拼音功能、检查、签名包、原profile启动和恢复集已完成；Git最终ref见备份manifest",
+  "externalContinuation": [
+    "Windows原生App/API执行没有运行，不在本轮",
+    "正式Developer ID、公证、TCC和公共Sparkle升级需要发行身份与环境",
+    "拼音增强保持暂停，等待用户明确恢复"
+  ],
   "mustReadBeforeContinuing": [
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/10-intent.md",
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/20-checkpoint.md",
     "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/todo-checkpoint-draft.json"
   ],
   "unsafeToAssume": [
-    "MSVC缺Windows SDK，正式签名/公证/TCC和公共更新不在本机ad-hoc证据中"
-  ],
-  "completionStatus": "local-non-pinyin-delivered",
-  "externalContinuation": [
-    "Windows SDK MSVC cross-check",
-    "Developer ID/notarization/TCC/public Sparkle validation",
-    "Pinyin enhancement paused by user"
+    "Windows测试只有目标编译，不代表Windows原生执行；Developer ID身份0，不把ad-hoc包当正式公证/TCC/Sparkle证据"
   ]
 }

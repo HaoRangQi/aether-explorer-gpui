@@ -3,14 +3,14 @@
   "taskId": "2026-12-10-build50-non-pinyin-optimization",
   "taskIntentRef": "docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/task-intent-draft.json",
   "baselineRefs": [
-    "DESIGN.md",
-    "docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md"
+    "docs/aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md",
+    "DESIGN.md"
   ],
-  "scopeStatus": "本机非拼音优化和交付完成，48项原范围保留；拼音增强暂停，正式环境项明确保留",
-  "compatStatus": "原profile、Settings CAS、用户记录/Finder服务和旧显式偏好保持；实际文件视图和Dock入口已观察",
-  "retirementStatus": "旧导航owner/密度按钮/重复还原/图标上限/Windows仅最大化路径退役；历史缓存移回收站",
+  "scopeStatus": "原48项不减，本机非拼音全部落实并交付build52，拼音仍暂停",
+  "compatStatus": "Windows Source恢复已有ArchiveEntry.mode合同；原Unix权限/SettingsCAS/用户profile/服务与分类编号保持，无新依赖或迁移",
+  "retirementStatus": "删除Windows无renderer的访达导航入口和test通配导入；旧SDK阻塞说明被有效xwin证据替代，过期缓存/旧包移回收站",
   "newRiskSignals": [
-    "MSVC需要Windows SDK；正式发行需要Developer ID/公证/TCC/Sparkle环境；没有本机产品阻断"
+    "Windows原生App不运行，正式签名身份缺口归对应发行阶段，不阻塞本机非拼音交付"
   ],
   "decision": "continue"
 }

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "build": 52,
+  "asOf": "2026-12-11T00:25:52.026049+08:00",
+  "status": "package-profile-and-cleanup-verified-final-source-bundle-at-backup-manifest",
+  "version": "0.1.0",
+  "architecture": "arm64",
+  "signature": "ad-hoc; no Team ID",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "zip": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build52.zip",
+  "buildCommand": "AETHER_BUILD_NUMBER=52 CARGO_BUILD_JOBS=4 /tmp/aether-build52-candidate.sh",
+  "buildMethod": "Exact normal build-app.sh with only cwd and side-by-side candidate output paths changed; product code/features/signing unchanged",
+  "buildLog": "plugin-platform/build52-package-build.log",
+  "checks": [
+    "Normal release build exit 0",
+    "codesign --verify --deep --strict exit 0",
+    "unzip -tq exit 0",
+    "CFBundleVersion52 / 0.1.0 / arm64"
+  ],
+  "startup": {
+    "pid": 95111,
+    "windowId": 164559,
+    "directory": "Downloads",
+    "visibleFiles": 62,
+    "actualRender": "Private backup: native-file-view-private.png"
+  },
+  "profile": {
+    "path": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+    "switchRevision": 274,
+    "sqliteIntegrity": "ok",
+    "permissionOnboardingShown": true,
+    "activeOperationsAtSwitch": 0
+  },
+  "oldProcesses": "70394 and a newly appeared old-build51 process90559 exited through normal Cmd+Q; only build52 process95111 remains",
+  "cleanup": "plugin-platform/build52-artifact-cleanup.json",
+  "backup": {
+    "path": "/Users/macos/Backups/Aether Explorer GPUI/build52-20261210-225301",
+    "profileSnapshot": "profile-switch-snapshot",
+    "preparationSnapshot": "profile-snapshot",
+    "rollback": "Aether Explorer GPUI-build51-rollback.app",
+    "zipRollback": "Aether Explorer GPUI-plugins-build51.zip",
+    "gitBundle": "aether-explorer-gpui-plugins.bundle",
+    "sourceCommit": "The final commit containing this record; exact bundle and remote HEAD recorded in backup manifest.json",
+    "restoreGuide": "RESTORE.md"
+  },
+  "limits": [
+    "Windows target tests compiled but Windows App/API tests not executed",
+    "No valid Developer ID identity; notarization/TCC/public Sparkle upgrade remain formal release checks",
+    "Existing Finder Services helper emits one Objective-C deprecation warning; Rust Clippy is warning-free",
+    "Pinyin enhancement remains paused and was not modified or validated"
+  ]
+}

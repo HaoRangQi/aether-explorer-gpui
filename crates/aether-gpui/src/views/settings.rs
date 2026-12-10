@@ -52,6 +52,11 @@ const SECTIONS: [(&str, &str, &str); 10] = [
     ("extension", "插件", "Plugins"),
     ("settings", "访达服务", "Finder services"),
 ];
+
+fn section_available(index: usize) -> bool {
+    index != 9 || cfg!(target_os = "macos")
+}
+
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let navigation_scroll = self.settings_search.navigation_scroll.clone();
@@ -152,6 +157,7 @@ impl Explorer {
             8 => {
                 body = body.child(Self::settings_surface().child(self.render_plugins(window, cx)));
             }
+            #[cfg(target_os = "macos")]
             9 => {
                 body = body
                     .child(Self::settings_surface().child(self.render_finder_service_settings(cx)));
@@ -286,7 +292,10 @@ impl Explorer {
             .flex()
             .flex_col()
             .gap(px(2.));
-        for index in [0, 1, 2, 3, 8, 4, 5, 9, 6, 7] {
+        for index in [0, 1, 2, 3, 8, 4, 5, 9, 6, 7]
+            .into_iter()
+            .filter(|index| section_available(*index))
+        {
             let group = match index {
                 0 => Some(("个性化", "Personalization")),
                 2 => Some(("工作台", "Workspace")),
@@ -513,5 +522,31 @@ impl Explorer {
                 }
             },
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SECTIONS, search_catalog, section_available};
+
+    #[test]
+    fn finder_services_navigation_matches_the_platform_renderer() {
+        for index in 0..SECTIONS.len() {
+            assert_eq!(
+                section_available(index),
+                index != 9 || cfg!(target_os = "macos")
+            );
+        }
+        let settings = aether_core::Settings::default();
+        assert_eq!(
+            search_catalog::section_items(9, &settings).is_empty(),
+            !cfg!(target_os = "macos")
+        );
+        assert_eq!(
+            search_catalog::search("finderServices", &settings)
+                .iter()
+                .any(|hit| hit.group.section == 9),
+            cfg!(target_os = "macos")
+        );
     }
 }

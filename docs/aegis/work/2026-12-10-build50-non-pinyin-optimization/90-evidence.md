@@ -1,4 +1,11 @@
-# build 51 非拼音优化 - Evidence
+# build 51／52 非拼音优化 - Evidence
+
+## build 52 的新增有效证据
+
+- [build52-checks.json](../../../evidence/plugin-platform/build52-checks.json)：现成 cargo-xwin／SDK 的 MSVC core／平台／共享 UI／helper all-targets check 和 Clippy；macOS GPUI 297 项、归档 24 项、workspace Clippy／fmt。目标编译 RED 揭示 Source.mode、macOS-only Finder Services 调用、三灯 test 宏导入 3 项缺口，修复在原 owner，Unix 归档权限不变，无新依赖／迁移。
+- [build52-delivery.json](../../../evidence/plugin-platform/build52-delivery.json)：正常 release、ad-hoc 深度签名、ZIP、原 profile 窗口和完整恢复集。进程 95111／窗口 164559 实图显示 Downloads 62 项；revision 274／SQLite ok。旧两份 build 51 进程正常退出，不保留从回收站运行的旧包。
+- Windows 检查完成即移入回收站，正常包完成后将过期 release／debug／plugin-guests 移出，target 132 MiB、dist 185 MiB。回收站不清空，用户数据／服务保留。更新及恢复步骤保存在本轮完整备份中。
+- build 51 的 12 场景／61 marker 和完整 workspace 877／0／25 仍用于未改行为，不重复跑、不冒充新执行。
 
 ## 当前有效证据
 
@@ -18,7 +25,7 @@
 
 原 prompt 2586 的 Image #6／#7 已从原始消息附件找回并查看：旧终端参数／自定义命令和逐行启动脚本，界面与双语 README 的执行顺序、总开关和新入口说明匹配，原待定位项关闭。
 
-Windows MSVC 目标检查止于 aws-lc-sys 缺 `windows.h`；本轮不运行 Windows App。Developer ID、公证、授权连续性和公共更新为正式发行依赖。
+build 51 当时止于 aws-lc-sys 缺 `windows.h` 的目标检查，已由 build 52 现成 cargo-xwin／SDK 路线关闭；Windows 原生执行仍未运行。Developer ID、公证、授权连续性和公共更新为正式发行依赖。
 
 全工作区 Aegis checker 会扫描未跟踪的暂停 WIP，因它不在本次索引而报告 4 个未索引 Markdown。对精确 Git 索引中的文档集运行同一 checker 已通过；没有为让门禁变绿而改动或提交暂停工作。正式文档链接／证据清单／Aegis 索引门禁在最终暂存树通过。
 
@@ -44,4 +51,12 @@ Windows MSVC 目标检查止于 aws-lc-sys 缺 `windows.h`；本轮不运行 Win
 - Type: delivery
 - Source: docs/evidence/plugin-platform/build51-backup.json
 - Summary: 30522ea已推送且远端一致；bundle完整历史与回退/当前包/SQLite通过；原6/7图已恢复，真实Dock右键菜单已观察
+- Verifier: yh-2
+
+## EvidenceBundleDraft
+
+- Artifact key: build52-local-source-and-delivery
+- Type: delivery
+- Source: docs/evidence/plugin-platform/build52-delivery.json
+- Summary: 现成xwin关闭MSVC目标check/Clippy；3项owner修复、GPUI297/归档24、正常build52、profile274及最新产物/完整备份验证通过
 - Verifier: yh-2

@@ -1,8 +1,10 @@
-# build 51：原 48 项清单的逐项验收
+# build 51／52：原 48 项清单的逐项验收
 
 2026-12-10，yh-2 延续 yh-1 的原范围和编号。原清单快照保存在本次完整备份的 `original-48-item-inventory.md`；本表只更新实际处置与证据，不删除要求。拼音增强继续暂停。
 
-证据简称：**本轮检查**为 [build51-checks.json](../../../evidence/plugin-platform/build51-checks.json)，含完整 workspace 测试 877 通过、0 失败、25 忽略，Clippy、fmt 和 12 个隔离窗口场景、61 个 marker；**交付包**为 [打包记录](../../../evidence/plugin-platform/build51-macos-package.json)；历史项继续引用已交付的 build 48／49，不重跑仍有效的检查。
+证据简称：**build 51 检查**为 [build51-checks.json](../../../evidence/plugin-platform/build51-checks.json)，含完整 workspace 测试 877 通过、0 失败、25 忽略，Clippy、fmt 和 12 个隔离窗口场景、61 个 marker；最新 **build 52 交付**见[包、启动、清理与备份](../../../evidence/plugin-platform/build52-delivery.json)。历史项继续引用已交付的 build 48／49，不重跑仍有效的检查。
+
+后续本机核对已通过现成 `cargo-xwin` 关闭此前 SDK 目标检查阻塞，并修复 Source 归档权限、访达服务平台可见性和三灯测试宏导入 3 项缺口。MSVC 平台及共享 UI／helper all-targets check、Windows Clippy、macOS workspace Clippy／fmt、GPUI 297 项与归档 24 项均通过，见 [build52-checks.json](../../../evidence/plugin-platform/build52-checks.json)。原 48 项范围与拼音暂停指令不变，build 51 的有效交互证据不重复。
 
 | 编号 | 原要求 | 实际处置与验收 |
 | --- | --- | --- |
@@ -39,16 +41,16 @@
 | 31 | Dock 新建／前往／设置，无窗可重开 | 使用 GPUI Dock 菜单和共享动作；最终 `native-menu-actions` 5 项验证 AppKit 启用态、前往及关闭全部窗口后的重开。后续真实右键 Aether Dock 图标，系统截图已确认新建窗口、新建标签、前往、设置入口；菜单显示与动作链分别验收，不声称逐个菜单项均由指针选择。 |
 | 32 | 废纸篓下方增加永久删除 | 系统文件菜单紧邻废纸篓提供“永久删除…”，默认偏好关闭时无可执行 handler；AppKit 实际 `update` 后仍禁用。原身份检查和确认链保留，最终原生场景通过。 |
 | 33 | 多窗口默认和说明 | 新 profile 默认开启，旧显式 false 不覆盖；说明区分 Cmd／Ctrl+N、顶栏＋单／双击和 Dock。默认／旧值测试通过。 |
-| 34 | Windows 左上三灯与共享 UI 对齐 | Windows client decorations、红灯关闭协调器、黄灯最小化、绿灯即时 IsZoomed 最大化／还原；std-only 行为及共享测试通过。MSVC 目标检查因缺 Windows SDK `windows.h` 阻塞；按原要求不运行 Windows App。 |
+| 34 | Windows 左上三灯与共享 UI 对齐 | Windows client decorations、红灯关闭协调器、黄灯最小化、绿灯即时 IsZoomed 最大化／还原；std-only 行为及共享测试通过。build 52 续作使用现成 cargo-xwin／SDK，平台与 GPUI／helper 的 MSVC all-targets check、Clippy 均通过；修复 Source.mode、Finder Services 平台调用和三灯 test 宏递归，按原要求不运行 Windows App。 |
 | 35 | 首次权限提示只出现一次 | 保留 build 49 引导与 `permissionOnboardingShown`，原 profile 仍为 true；不重置、不强行重复提示。 |
 | 36 | 升级后保留 macOS 授权 | 正式发行流程要求稳定 Developer ID／Team ID／签名 requirement／路径。本次只有 ad-hoc 身份，TCC／FDA 连续性需正式候选包和目标机验证。 |
 | 37 | 版本、更新、新机发行流程 | `docs/release.md` 保留固定 toolchain、单调 build、签名／公证、Sparkle 与回退步骤；build 51 正常包已生成。公共更新源与正式端到端升级仍未配置和验收。 |
 | 38 | README 完整功能概览 | 双语明确壁纸、Liquid Glass、自定义色、标签拆窗／并窗、多视图／双栏、传输、服务和插件；统一 9 列与 15 组指南，平台限制清楚。 |
 | 39 | 软件内操作指南同步新功能 | 15 组指南覆盖拖动、Dock、滚轮、标签窗口、恢复范围和插件；`operation-guide` 7 项通过，静态内容四语齐全。 |
 | 40 | 文档治理与证据索引更新 | 本表、检查／UI／包／启动／清理／备份记录归档到 build 51；STATUS、manifest、Aegis checkpoint／proof bundle 与链接门禁统一，独立暂停 WIP 不入本次提交。 |
-| 41 | target／dist 只留最新产物 | 过期缓存移入本用户回收站，`target` 从 7.87 GiB 降至 132 MiB；`dist` 仅 build 51 App／ZIP。未清空回收站，不把 workspace 减量称为物理磁盘回收。 |
-| 42 | 打包当前源码并沿原 profile 启动 | 正常 release arm64 build 51 深度签名／ZIP通过，原 profile 进程 70394 和 1200×800 窗口可读回；后续实图显示 Downloads 62 项文件，AX 可读。PID 22458 接手时已不存在，未被终止。 |
-| 43 | 远端备份与完整恢复集 | 非拼音实现提交 `30522ea` 已推送，远端读回一致；完整 `refs/heads/plugins` Git bundle verify 通过，build 51 与 build 50 回退 App／ZIP、SQLite 在线快照、资源／插件和 Finder 服务验证完成。恢复方法见备份 `RESTORE.md`；最终交付文档也进入源码 bundle。 |
+| 41 | target／dist 只留最新产物 | 每次检查／构建完成后及时移出过期缓存。build 52 的 2.1 GiB Windows 检查缓存和 6.1 GiB target 旧闭包移入回收站，当前 target 132 MiB、dist 185 MiB，仅最新两个程序及 build 52 App／ZIP。旧 App／ZIP已移回收站，未清空回收站。 |
+| 42 | 打包当前源码并沿原 profile 启动 | 正常 release arm64 build 52 深度签名／ZIP通过，原 profile 进程 95111／窗口 164559 已实看 Downloads 62 项文件。切换时 revision 274、SQLite ok、活动操作 0，旧两份 build 51 进程通过正常退出关闭；PID 22458 接手时已不存在。 |
+| 43 | 远端备份与完整恢复集 | build 51 的非拼音实现 `30522ea` 和交付 `3cdb6d1` 已推送。build 52 完整恢复集保存新 App／ZIP、build 51 回退、切换前在线 SQLite／资源／服务及最终 Git bundle，远端与最终提交读回记录于 build52-delivery.json 和备份 manifest。 |
 | 44 | 默认图标内置而非必须安装插件 | 保留此前内置默认图标与可选轻彩图标包的启停合同。 |
 | 45 | 白／黑／豆芽绿基础配色 | 保留 #FFFFFF、#000000、#C7EDCC，原 20 项和值及浅深独立选择不变；正常 profile 实图仍使用原配色。 |
 | 46 | 文件七色标签圆点 | 保留列表／网格／分栏颜色标签，无标签不占位；媒体与网格回归通过。 |
@@ -58,6 +60,6 @@
 ## 外部待办的继续条件
 
 - 第 21 项原图定位和第 31 项真实右键入口已关闭；第 42 项正常 profile 文件浏览已取得后续实图。菜单动作链的隔离证据有效，不重复逐项指针选择。
-- 第 34 项：具备 Windows SDK 的构建环境运行 MSVC 目标检查；Windows 实机 App 仍不在本轮。
+- 第 34 项的本机 MSVC 目标检查已关闭；Windows 原生 API／App 执行仍不在本轮。
 - 第 36／37 项：正式发行时由持有 Developer ID／更新源的发行 owner 完成公证、授权连续性和 Sparkle N→N+1 验收。
 - 第 48 项：等待用户恢复拼音增强任务；本轮不继续。

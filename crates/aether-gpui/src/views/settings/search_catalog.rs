@@ -260,7 +260,7 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
         }
     };
     for group in GROUPS {
-        if group.section == 9 && !cfg!(target_os = "macos") {
+        if !super::section_available(group.section) {
             continue;
         }
         let visible = match group.gate {
