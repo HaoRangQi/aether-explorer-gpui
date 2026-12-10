@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 2064,
+  "fixture": "/tmp/aether-build49-transfer-tracking-1796862166/profile/interaction-1796862169843",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "actual-copy-progress-history-and-completed-panel",
+    "same-volume-move-completes-without-fake-byte-progress"
+  ],
+  "error": null
+}

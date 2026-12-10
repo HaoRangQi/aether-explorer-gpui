@@ -10,12 +10,30 @@
     "dist/Aether Explorer GPUI-plugins-build48.zip"
   ],
   "retained": [
-    "target/release",
-    "target/plugin-guests",
+    "target/release (current build49 aether-gpui and dependency cache)",
     "dist/Aether Explorer GPUI.app",
     "dist/Aether Explorer GPUI-plugins-build49.zip",
     "/tmp/aether-build48-before-build49.app"
   ],
   "sizes": {"target": "4.0G", "dist": "186M"},
-  "profileUntouched": true
+  "profileUntouched": true,
+  "followupPrune": {
+    "date": "2026-12-10",
+    "removed": [
+      "target/plugin-guests (old release cache plus regenerated guest outputs; packaged plugin components remain in build49 app)",
+      "target/release/aether-plugin-host (Dec 9 stale binary; build49 app contains the fresh host)",
+      "target/release/aether-plugin-host.d",
+      "target/release/deps and .fingerprint entries for the stale plugin-host build",
+      "target/release/examples and target/release/incremental (empty stale directories)",
+      "temporary visual-test build /tmp/aether-build49-ui (cargo clean: 4.9 GiB)"
+    ],
+    "retained": [
+      "target/release/aether-gpui and current release dependency cache",
+      "dist/Aether Explorer GPUI.app and dist/Aether Explorer GPUI-plugins-build49.zip"
+    ],
+    "sizesAfter": {"target": "3.6G", "dist": "186M"},
+    "filesystemAfter": {"available": "57G", "capacity": "460G", "usedPercent": 86},
+    "profileUntouched": true,
+    "appProcess": 67301
+  }
 }
