@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "elapsed_ms": 2014,
+  "fixture": "/private/tmp/aether-build57-pinyin-final-20261212/profile/interaction-1797025303521",
+  "input": "Production GPUI keystroke and pointer dispatch; TestInput preedit/commit protocol in the search input; no native IME candidate-window automation",
+  "completed": [],
+  "error": "native pinyin test window did not activate"
+}

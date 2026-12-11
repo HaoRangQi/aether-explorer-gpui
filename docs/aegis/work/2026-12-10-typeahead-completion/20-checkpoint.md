@@ -124,3 +124,13 @@
 - 拼音仍有 92 项既有 state 测试结果；build56 的 13-marker UI 结果仅是历史证据。build57 拼音 UI smoke 未验收；只有用户明确恢复拼音后再继续。
 - 当前非拼音本机实现与交付没有未完成项。真实 Developer ID／公证／公共 Sparkle 更新和 Windows 原生 GUI 是独立发行／平台环境依赖。
 - DriftCheckDraft：`pause-for-user`（仅拼音）；非拼音收尾已闭合。
+
+## 2026-12-12 用户恢复拼音验收
+
+- 用户明确要求继续未完成优化；拼音 UI 验收恢复，未新增或改动拼音源码。
+- 在 `/private/tmp/aether-build57-pinyin-visual-target` 以 `--features visual-test`、`--locked --offline --release` 编译当前源码；Cargo fingerprint 确认 runner 含 `visual-test`。
+- 隔离 smoke 生成报告，耗时约 2.0 秒，`completed=[]`，错误为 `native pinyin test window did not activate`。CUA 在同一桌面状态返回 `screen_locked`；截图是测试夹具初始窗口，不代表拼音交互通过。
+- 原 profile 未被 runner 使用；隔离 profile SQLite integrity 为 `ok`。build57 原 profile 应用 PID `36426` 仍单独运行。
+- Evidence：`docs/evidence/plugin-platform/build57-pinyin-smoke-20261212.json` 与同名 PNG；临时构建 target 保留用于解锁后的快速重跑。
+- Blocked on：用户解锁 macOS 桌面。解锁后用同一二进制和新隔离 profile 重跑完整场景，验收所有 markers 与 10k 测量；若 marker 断言失败再修 canonical owner。
+- DriftCheckDraft：`continue`；拼音未完成，不得把 active-window precondition failure 计为功能回归或通过。

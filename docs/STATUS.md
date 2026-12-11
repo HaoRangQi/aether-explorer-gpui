@@ -6,7 +6,7 @@
 
 build 57 交付记录见 [build57 交付检查](evidence/plugin-platform/build57-delivery.json)：App 约 144 MiB、ZIP 约 49 MiB，`codesign --verify --deep --strict` 和 ZIP 完整性通过；包内主题目录仅有 `chinese-elegance.json`，与源码一致，不含 `chinese-colors.json`。build 57 当前进程为 PID **36426**，原 profile SQLite integrity 为 **ok**、活动操作为 **0**，切换前快照和 build 56 回退包保存在 `/Users/macos/Backups/Aether Explorer GPUI/build57-20261212-0435`。本机桌面处于锁定状态：隔离 UI 证据仍有效，但当前 profile 窗口只能截图观察，不能执行 AX／键鼠操作；截图显示首页及“正在读取磁盘／最近使用”，这不计为交互验收。build 57 已留在原 profile 窗口供解锁后查看。
 
-最新用户指令将拼音定位暂停；不在本轮继续实现、测试或验收拼音。已完成的 92 项 state 测试及 build 56 的 13-marker 拼音 UI 结果是既有证据，不能替代 build 57 的新验收。当前仅保留 build 57 正常包与明确的 build 56 回退副本；`cargo clean --release` 清理了 **15,228 个文件、8.4 GiB**，`target` 约 **1.5 MiB**，磁盘可用空间由 **31 GiB** 增至 **39 GiB**。build 57 的最终运行状态和清理数据见上方交付记录。正式 Developer ID／公证／公共 Sparkle 更新仍依赖发行环境；Windows 原生 GUI 仍未在本机执行。
+拼音定位已按用户最新指令恢复收尾；既有 92 项 state 测试通过，build 56 的 13-marker UI 结果仅为历史证据。使用启用 `visual-test` 的独立 build57 runner 后，隔离 UI smoke 在起始激活阶段失败：`native pinyin test window did not activate`，没有执行任何 marker。CUA 同时确认 macOS 桌面处于锁定状态；报告与初始渲染截图见 [build57 拼音 smoke](evidence/plugin-platform/build57-pinyin-smoke-20261212.json) 和同名 `.png`。解锁后需用已编译 runner 重跑，不能把此次失败记作通过。上一段的磁盘清理记录保持有效。正式 Developer ID／公证／公共 Sparkle 更新仍依赖发行环境；Windows 原生 GUI 仍未在本机执行。
 
 build 55 阶段的排序导航 **8**／列表列 **10**／工具栏 **14**，共 **32 个 marker** 通过；build 54 的 GPUI **307 项**、Settings **23**／Workbench **17**，以及标签键盘 **4**／组 Enter **2**／垂直标签 **10**／指南 **7** 项继续有效。build 53 完整 workspace **891／0／25**及未变消费者证据保留，没有重复全套。普通与 `visual-test,ui-profiler` workspace Clippy、MSVC all-targets Clippy、fmt 均通过。法／俄／日／韩与英文各 **1364 键**，包版本 **1.0.4**；浅深隔离图及正常包两处设置实图确认箭头已退役。见 [build55 检查](evidence/plugin-platform/build55-checks.json)。
 

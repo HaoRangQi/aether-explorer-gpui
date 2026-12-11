@@ -64,3 +64,11 @@
 - The normal build57 App was launched from `dist/` with the original profile; its UI smoke was not run as part of this continuation. The profile database reports integrity `ok` and `active_operations=0`.
 - The macOS desktop is screen-locked, so accessibility/input inspection of the live profile window was refused. The screenshot showed the Home view, but is not treated as interaction evidence.
 - Current state: pinyin is paused by user; resume only after an explicit request.
+
+## 2026-12-12 resumed UI verification
+
+- User resumed the remaining optimization work. No pinyin source was changed.
+- Built the current `aether-gpui` runner with the `visual-test` feature in an isolated release target; Cargo fingerprint confirms the feature.
+- Smoke report: `passed: false`, elapsed 2,014 ms, `completed: []`, error `native pinyin test window did not activate`. The CUA window check concurrently returned `screen_locked`; the screenshot only shows the initial fixture window. This is an environment precondition failure, not an accepted pinyin UI run.
+- Report and screenshot: `docs/evidence/plugin-platform/build57-pinyin-smoke-20261212.json` and `.png`. The test used an isolated profile; its SQLite integrity is `ok`. The original profile remains untouched by this runner.
+- Next: after the desktop is unlocked, rerun this same full scenario and verify its markers and 10k-directory measurements.

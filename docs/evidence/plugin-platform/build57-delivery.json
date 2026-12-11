@@ -32,8 +32,8 @@
   },
   "pinyin": {
     "sourceTests": "92 state tests passed, including matcher and buffer",
-    "uiSmoke": "not accepted: the prior attempt produced no report; user has since paused pinyin verification, so no further pinyin work is in scope",
-    "scope": "no new pinyin code was added in this closeout"
+    "uiSmoke": "not accepted: the visual-test runner produced a report but could not activate its native window; no scenario markers ran. CUA independently reports screen_locked. See docs/evidence/plugin-platform/build57-pinyin-smoke-20261212.json",
+    "scope": "no new pinyin code was added in this closeout; user resumed final UI verification"
   },
   "runtime": {
     "protectedBuild56Pid": 24537,
