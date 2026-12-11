@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "build": 53,
+  "status": "source-and-normal-candidate-delivered-original-profile-switch-pending-screen-unlock",
+  "sourceCommit": "9a9d90840131a15e9d7f1b7f9f8e5b2b54dd146e",
+  "sourceRemoteReadback": "9a9d90840131a15e9d7f1b7f9f8e5b2b54dd146e",
+  "branch": "plugins",
+  "remote": "origin/plugins",
+  "finalDocumentationCommit": "Exact final source-history and remote ref recorded in backup manifest.json",
+  "version": "0.1.0",
+  "architecture": "arm64",
+  "signature": "ad-hoc local preview; no Developer ID",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-build53-candidate.app",
+  "zip": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build53.zip",
+  "checks": {
+    "normalReleaseBuild": "passed",
+    "codesignDeepStrict": "passed",
+    "zipIntegrityAndUnpackedSignature": "passed",
+    "normalIsolatedStartupFirstFrame": "passed",
+    "gpuiCurrentTests": "306 passed; 0 failed",
+    "priorFullWorkspace": "891 passed; 0 failed; 25 ignored; subsequent repairs have current targeted checks",
+    "relatedRealEventScenarios": "4 scenarios; 42 markers",
+    "macosNormalAndFeatureWorkspaceClippy": "passed with -D warnings",
+    "windowsMsvcAllTargetsClippy": "passed with -D warnings; native App not executed",
+    "fmt": "passed",
+    "i18n": "English and fr/ru/ja/ko each 1362 keys; packages 1.0.2; old values preserved",
+    "documentationLinksManifestAndIndex": "passed",
+    "aegisWorkspace": "passed for exact Git-index documentation image; independent paused WIP excluded"
+  },
+  "originalProfile": {
+    "path": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+    "currentBuild": 52,
+    "currentPid": 95111,
+    "switched": false,
+    "snapshotRevision": 274,
+    "sqliteIntegrity": "ok",
+    "activeOperationsAtPreparation": 0,
+    "permissionOnboardingShown": true,
+    "blocker": "Final Orca window query still returned screen_locked; original user process and active App retained",
+    "resume": "After the user wakes and unlocks the Mac, root verifies current tasks/drafts, normally exits build52, installs the verified candidate at the original path, starts along the original profile and inspects the actual file window"
+  },
+  "backup": {
+    "path": "/Users/macos/Backups/Aether Explorer GPUI/build53-20261211-081548",
+    "newApp": "Aether Explorer GPUI.app",
+    "newZip": "Aether Explorer GPUI-plugins-build53.zip",
+    "rollback": "Aether Explorer GPUI-build52-rollback.app",
+    "rollbackZip": "Aether Explorer GPUI-plugins-build52.zip",
+    "profile": "profile-snapshot",
+    "finderServices": "FinderServices",
+    "untrackedWork": "untracked-worktree",
+    "originalInventory": "original-48-item-inventory.md",
+    "gitBundle": "aether-explorer-gpui-plugins.bundle",
+    "restoreGuide": "RESTORE.md",
+    "finalGitEvidence": "manifest.json records final commit, remote readback and complete bundle verification"
+  },
+  "cleanup": {
+    "record": "plugin-platform/build53-artifact-cleanup.json",
+    "targetMiB": 132.3,
+    "distMiB": 321.7,
+    "retainedBinaries": ["aether-gpui", "aether-plugin-host"],
+    "method": "Completed release/MSVC/debug/plugin-guests caches and old ZIP moved to Trash; Trash not emptied",
+    "activeOldApp": "Only the still-running build52 App is retained additionally until safe normal switch",
+    "physicalDiskNote": "Moving to Trash reduces workspace inventory, not physical occupied space"
+  },
+  "remaining": [
+    "Original-profile normal switch and actual desktop inspection await wake/unlock; root remains owner",
+    "Formal Developer ID/notarization/TCC/public Sparkle require the release identity and environment",
+    "Windows native App/API execution excluded by the original task",
+    "Pinyin enhancement remains paused; independent WIP untouched and not submitted"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build53-source-remote",
+  "type": "delivery",
+  "source": "docs/evidence/plugin-platform/build53-delivery.json",
+  "summary": "源9a9d908已推送/readback一致；正常包/独立profile首帧/精确index文档通过，完整恢复集与最终Gitref由backupmanifest记录。只有原profile切换/实看待解锁，拼音仍暂停",
+  "verifier": "root"
+}

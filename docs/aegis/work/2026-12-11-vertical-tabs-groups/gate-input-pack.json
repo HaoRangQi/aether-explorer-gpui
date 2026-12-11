@@ -8,6 +8,7 @@
   "retirementPlan": "共享item替代重复描画；垂直顶栏重复ScrollHandle绑定与组内默认路径构造退役；过期缓存/旧ZIP移回收站",
   "evidenceBundle": [
     "docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-package-cleanup.json",
+    "docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-remote.json",
     "docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-ui.json"
   ]
 }

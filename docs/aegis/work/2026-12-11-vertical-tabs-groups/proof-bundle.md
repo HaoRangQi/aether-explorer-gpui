@@ -18,6 +18,7 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 ## Evidence Bundle Refs
 
 - docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-package-cleanup.json
+- docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-remote.json
 - docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-ui.json
 
 ## Drift Check

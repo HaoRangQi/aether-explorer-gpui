@@ -82,3 +82,21 @@
 - New risk signals:
 - screen_locked阻止最后原profile正常切换和桌面实看；用户解锁后root继续，不把候选视为已运行
 - Advisory decision: needs-verification
+
+## Checkpoint Update
+
+- Current todo: 本机源码和正常候选交付完成；最后原profile正常切换/桌面实看待用户唤醒解锁
+- Active slice: 源与可执行候选冻结，最后交付记录入库和完整源码bundle；正常用户桌面切换仍等待解锁
+- Completed todos:
+- 源实现9a9d908已精确提交推送，origin/plugins读回一致；原48项和追加49垂直标签/分组完整保留
+- 当前GPUI306、原完整workspace891/0/25、4场景42markers；普通/feature workspaceClippy、MSVCClippy/fmt、四语1362键、实际浅深/compact图均通过
+- 正常build53签名/ZIP/解包通过，正常release独立profile首帧3.25秒通过，QA子进程已停止；原build52PID95111保留
+- 完成缓存及旧ZIP移回收站，target132MiB；在线profile274/SQLiteok、52回退、新App/ZIP、资源/服务/原WIP和恢复说明已验证保存
+- 精确Git-index文档门禁通过；全树仅独立暂停WIP4份未索引，原文件不改；最终文档/完整bundle/remote准确ref见备份manifest
+- Evidence refs:
+- docs/evidence/plugin-platform/build53-checks.json
+- docs/evidence/plugin-platform/build53-delivery.json
+- docs/evidence/plugin-platform/build53-normal-startup.json
+- docs/evidence/plugin-platform/build53-artifact-cleanup.json
+- Blocked on: screen_locked：用户唤醒并解锁Mac后root完成最后正常退出/沿原profile启动与实际文件窗口验收；不绕过GUI拒绝
+- Next step: 解锁后只复查原窗口任务/草稿与当前profile，正常退出build52/安全切换build53原路径并实看；不用重跑有效源码/42markers或重建缓存；拼音仍暂停

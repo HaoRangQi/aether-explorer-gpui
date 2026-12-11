@@ -36,6 +36,12 @@
 
 Windows 原生 App／API不执行；Developer ID、公证、TCC/FDA 与公共 Sparkle 仍属于正式发行环境。包构建保留原 Finder helper 的 1 条 Objective-C 弃用告警，Rust Clippy 零告警。拼音增强独立暂停，未纳入本轮。
 
+## 精确文档与源交付
+
+源实现与候选验收提交 `9a9d90840131a15e9d7f1b7f9f8e5b2b54dd146e` 已推送，远端 `origin/plugins` 读回同一 ref。80 个精确暂存文件不含独立暂停 WIP、`.DS_Store` 或 `__pycache__`。文档链接／证据 manifest／Aegis index 均通过；全工作树扫描只报告暂停 WIP 的 4 份未索引 Markdown，故对真实 Git-index 文档影像执行同一 helper 并通过，没有修改或提交暂停文件。
+
+最后交付文档与完整 Git bundle 的准确 HEAD、remote readback 和 complete-history 验证保存在恢复集 manifest。源测试和 42 项场景对同一代码继续有效，不为文档收口重建已经回收的缓存。见 [交付记录](../../../evidence/plugin-platform/build53-delivery.json)。
+
 ## EvidenceBundleDraft
 
 - Artifact key: build53-source-ui
@@ -50,4 +56,12 @@ Windows 原生 App／API不执行；Developer ID、公证、TCC/FDA 与公共 Sp
 - Type: package
 - Source: docs/evidence/plugin-platform/build53-package.json
 - Summary: 正常build53签名App/ZIP/解包通过，完整profile与52回退备份；完成缓存移回收站，target132MiB，仅在用52App保留待安全切换
+- Verifier: root
+
+## EvidenceBundleDraft
+
+- Artifact key: build53-source-remote
+- Type: delivery
+- Source: docs/evidence/plugin-platform/build53-delivery.json
+- Summary: 源9a9d908已推送/readback一致；正常包/独立profile首帧/精确index文档通过，完整恢复集与最终Gitref由backupmanifest记录。只有原profile切换/实看待解锁，拼音仍暂停
 - Verifier: root

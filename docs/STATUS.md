@@ -8,6 +8,8 @@
 
 **尚未完成最后的原 profile 切换与正常桌面实看。** 当前 `orca computer list-windows` 返回 `screen_locked`，build 52 进程 **95111**保持运行，没有强制终止或覆盖使用中的包。用户唤醒并解锁 Mac 后，由实施者正常退出旧包、沿原 profile 启动 build 53，并检查实际文件窗口；不能把隔离 GPUI 场景通过写成这一步已完成。Windows 原生 App／API不运行，Developer ID／公证／TCC 与正式 Sparkle 保持原发行条件。
 
+build 53 实现与候选验收提交 **`9a9d908`**已推送，`origin/plugins` 读回一致；最后文档记录与完整 bundle 的准确 HEAD 保存在备份 manifest。交付、恢复入口和未完成运行步骤见 [build53 交付记录](evidence/plugin-platform/build53-delivery.json)。
+
 ## build 52 的已交付基线
 
 更新日期：2026-12-11。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前正常包为 **arm64 build 52**，在 build 51 的完整非拼音优化基础上关闭本机 MSVC 目标检查并修复 3 项平台缺口。设置列／文件表头与工具栏直接拖动、组级设置导航与精确搜索、窗口独立的设置位置／展开状态、放大的网格图标、三视图分组滑条与四档密度、终端 App 图标、永久删除系统菜单和 Dock 共享动作，以及法／俄／日／韩完整文案与显式随附包更新均保留。恢复／还原、脚本审查、9 列和 15 组指南在界面与文档中统一。**拼音增强继续暂停**，既有基础能力不变。

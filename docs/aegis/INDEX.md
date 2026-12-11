@@ -752,3 +752,4 @@
 | 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-package-cleanup.json | 2026-12-11-vertical-tabs-groups evidence build53-package-cleanup |
 | 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/gate-input-pack.json | 2026-12-11-vertical-tabs-groups gate input pack |
 | 2026-12-11 | work | docs/aegis/work/2026-12-11-vertical-tabs-groups/proof-bundle.md | 2026-12-11-vertical-tabs-groups proof bundle |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-remote.json | 2026-12-11-vertical-tabs-groups evidence build53-source-remote |
