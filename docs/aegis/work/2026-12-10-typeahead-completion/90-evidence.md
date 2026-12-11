@@ -82,3 +82,14 @@
 - Scope: fresh isolated profile; the build57 original profile and running application were not used by this runner. The temporary runner target and isolated profile were later moved to Trash without emptying it.
 - Next: rerun the full build57 UI scenario and 10k measurements after unlocking the desktop.
 - Verifier: root.
+
+## 2026-12-12 release state regression
+
+- Artifact key: pinyin-state-tests-build57.
+- Type: release unit-test suite.
+- Source: `docs/evidence/plugin-platform/build57-pinyin-state-tests-20261212.json`.
+- Command: `CARGO_TARGET_DIR=/tmp/aether-build57-pinyin-state-target cargo test --locked --offline --release -p aether-gpui --lib state:: -- --test-threads=1`.
+- Result: exit 0; 92 passed, 0 failed, 228 filtered out. Includes pinyin matching/buffer and directory shared-chunk caching, alongside the other GPUI state regressions.
+- Scope: state-level only; native UI interactions and 10k cold/warm measurements remain unverified until the desktop is unlocked.
+- Cleanup: the temporary target was moved to Trash without emptying it; the running build57 app/profile were not touched.
+- Verifier: root.

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "build": 57,
+  "asOf": "2026-12-12",
+  "command": "CARGO_TARGET_DIR=/tmp/aether-build57-pinyin-state-target cargo test --locked --offline --release -p aether-gpui --lib state:: -- --test-threads=1",
+  "exitCode": 0,
+  "passed": 92,
+  "failed": 0,
+  "ignored": 0,
+  "filteredOut": 228,
+  "scope": "All aether-gpui library state tests; includes filename matcher, typeahead buffer, directory entry cache and related state regressions. Does not cover native UI interactions or the 10k cold/warm keypress measurements.",
+  "cleanup": "The isolated CARGO_TARGET_DIR was moved to Trash without emptying it; the build57 app and original profile were not changed.",
+  "confidence": "state-tests-only; native pinyin UI and 10k acceptance remain pending desktop unlock"
+}

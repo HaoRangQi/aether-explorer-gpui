@@ -143,3 +143,11 @@
 - runner 构建缓存约 2.8 GiB 和临时 smoke profile 已移入废纸篓而未清空；`dist/` 仍仅有 build57，`target/` 约 1.5 MiB，可用磁盘约 39 GiB。PID 36426 的 build57 与原 profile 未被 smoke runner 使用。
 - 当前余项：解锁桌面后用新隔离 profile 重跑 build57 拼音全场景及 10k；本机源码／非拼音优化和文档收口无其他待办。Developer ID／公证／公共 feed 及 Windows 原生 GUI 仍属外部条件。
 - DriftCheckDraft：`needs-verification`（只针对拼音原生 UI／10k）；其余已核实范围没有偏离原需求。
+
+## 2026-12-12 锁屏期间的独立源码回归
+
+- 为避免重复执行无法启动的 UI smoke，使用 `/tmp/aether-build57-pinyin-state-target` 单独编译 release 测试目标，并运行 `cargo test --locked --offline --release -p aether-gpui --lib state:: -- --test-threads=1`。
+- 结果：92 passed、0 failed、228 filtered out；覆盖 matcher、多音字／混合名称、目录共享块缓存、键入缓冲、相关选择与投影 state 测试。见 `docs/evidence/plugin-platform/build57-pinyin-state-tests-20261212.json`。
+- 临时测试 target 已移入废纸篓（未清空），没有改源码；build57 应用及原 profile 保持不变。
+- 拼音真实窗口场景和 10k 冷暖按键测量仍需桌面解锁后执行；本回归不能替代 UI 验收。
+- DriftCheckDraft：continue；代码回归闭合，原生 UI／10k 处于 `needs-verification`，没有扩展功能范围。
