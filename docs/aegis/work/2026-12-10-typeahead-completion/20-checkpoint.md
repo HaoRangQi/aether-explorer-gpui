@@ -1,0 +1,115 @@
+# 补齐中文文件定位与交付收口 - Checkpoint
+
+## 最新：2026-12-11 恢复并推进 build 56
+
+用户最新明确“把拼音任务做完”。已核对 `plugins@07511d3` 与当前 tracked 工作树，`git apply --check` 通过后恢复本任务精确 patch 及 4 个新增文件；原未跟踪文件保留。
+
+- 当前任务：完整编译并检查 matcher、缓冲、共享缓存与生产键盘路径；随后真实三视图／双栏／10k 和输入焦点验收。
+- 正常用户应用仍为 build 55，安全切换前保持；第 36/37 项正式发行环境仅阻塞对应发行验收。
+- TDD Route：strict，复用本候选原 RED／GREEN，新增缺口先复现再修正。
+- ArchitectureReviewRequired：yes；匹配键归现有 DirectoryEntries，缓冲归窗口，不新增浏览模型。
+- 下一步：完整测试、定向 UI／性能证据、文档与四语，再交付 build 56、精确清理、提交推送和可恢复备份。
+- DriftCheckDraft：continue；最新恢复指令覆盖下方暂停历史。
+
+## 历史：2026-12-11 再次暂停
+
+用户最新要求“拼音定位先暂停，先做其他优化项”，立即停止拼音实现、验证、打包和交付。
+
+- 本轮 WIP 保存在 `/Users/macos/Backups/Aether Explorer GPUI/pinyin-paused-20261211-184923`，含精确 patch、11 个 tracked 文件的修改后副本、4 个新增源／计划及原任务记录、RED／GREEN 日志和 RESTORE。
+- 已仅逆向本任务 tracked patch，并移出本任务新增文件；生产源码回到 `07511d3`，原未跟踪任务记录和噪声保持。正常应用仍 build55／PID70703。
+- 暂停前独立 matcher／buffer 共 11 项通过；新增缓存／UI 路径未经过完整 GPUI 编译和验收，10k、四语和 build56 未执行，不能交付。
+- 继续条件：用户再次明确恢复后先读上述 RESTORE／manifest，对照届时源码逐段合并，不直接应用过期整包；旧恢复记录为历史。
+- DriftCheckDraft：paused-by-user；仅隔离保存，生产功能和用户 profile 保持。
+
+## 2026-12-11 已恢复
+
+用户明确“现在把拼音任务做完”，解除暂停。基线 `07511d3`，正常 build55／PID70703，只有本任务旧文档 WIP 和原未跟踪噪声。已找回暂停前 matcher／chunk-cache／consumer／runner 快照与 8 单测、7-marker 历史证据；不整批应用旧源，保留非拼音后续修改。
+
+当前执行[完成计划](../../plans/2026-12-11-pinyin-typeahead-completion.md)：先新增 RED，再复用原实现并修扩展名边界、后台缓存和输入缓冲生命周期，完成真实事件／10k 测量及 build56交付。原方案建议的 1秒窗口替换旧700ms；正式身份缺失不阻塞本机拼音，旧screen_locked只在实际GUI返回时处理。
+
+## 暂停前历史
+
+- Task ID: 2026-12-10-typeahead-completion
+- Current todo: 补齐已有拼音定位合同
+- Active slice: 实现多读音词段匹配与快照缓存
+- Blocked on: macOS screen_locked；Developer ID identities=0
+- Next step: 定向测试、冷暖测量、隔离窗口，再打包/清理/提交
+
+## Checkpoint Update
+
+- Current todo: 完成拼音定位与build56交付
+- Active slice: 隔离真实UI包、MSVC all-targets检查和文档四语同步
+- Completed todos:
+- 精确恢复原WIP；GPUI314项通过，补齐键盘不转换未准备缓存的RED→GREEN
+- Evidence refs:
+- /tmp/aether-build56-gpui-tests.log
+- Blocked on: none
+- Next step: 运行pinyin-typeahead、相邻键盘/双栏/刷新场景与10k测量
+
+## DriftCheckDraft
+
+- Scope status: 拼音第48项，匹配、缓存、焦点、真实事件和本机build56交付
+- Compatibility status: 保留原Tab/Pane/Selection/排序筛选和profile；1秒窗口按原批准方案
+- Retirement status: 已删除旧单读音contains与每键names Vec，统一filename_match owner
+- New risk signals:
+- none
+- Advisory decision: continue
+
+## Checkpoint Update
+
+- Current todo: 拼音与追加配色合并交付build56
+- Active slice: 活动窗口焦点诊断及国风雅色真实UI
+- Completed todos:
+- 三色色样Core解析和独立包保存恢复6项通过，10组浅深文字对比度通过
+- Evidence refs:
+- /tmp/aether-build56-theme-core-tests.log
+- /tmp/aether-build56-theme-color-tests.log
+- Blocked on: none
+- Next step: 完整活动窗口拼音场景及20种配色实际渲染后最终release
+
+## Checkpoint Update
+
+- Current todo: 完成拼音与新增国风雅色的最终UI及build56交付
+- Active slice: Escape根修复已通过，主题全容器对比度RED→GREEN
+- Completed todos:
+- 清理dev12.2GiB和MSVC1.7GiB缓存；磁盘可用34→47GiB；保留最新QA/release和55原profile
+- 真实拼音前三视图、重复与超时、焦点、Escape/导航、Tab返回、过滤排序、路径输入通过
+- Evidence refs:
+- /tmp/aether-build56-pinyin-green.json
+- /tmp/aether-build56-theme-surfaces-red2.log
+- Blocked on: none
+- Next step: 修正主题容器继承，完整GPUI与剩余UI、10k和配色重启；再打正常包
+
+## DriftCheckDraft
+
+- Scope status: 拼音增强及用户追加国风雅色均已有生产实现与真实窗口证据；继续正常包、原profile和源码恢复交付
+- Compatibility status: 选择/滚动/Tab/Pane与Settings CAS保持；旧五色完整JSON、传统Scheme、保存恢复通过；Windows仅目标静态检查
+- Retirement status: 旧单读音contains、每键名称复制和raw Escape重复清缓冲已退役；主题单包Option迁移Vec，未留第二registry；不可读容器的修复在同一Scheme owner
+- New risk signals:
+- none
+- Advisory decision: continue
+
+## Checkpoint Update
+
+- Current todo: 最新build56正常包和原profile交付
+- Active slice: 正常features编译已启动，优先供用户看效果
+- Completed todos:
+- release workspace908通过0失败25忽略，GPUI318通过；MSVC全目标Clippy通过
+- 拼音13markers/10k、国风雅色5+1、旧灵感4项、官方批量装启4+重启1通过
+- Evidence refs:
+- /tmp/aether-build56-workspace-final-tests.log
+- /tmp/aether-build56-bulk-green.json
+- /tmp/aether-build56-bulk-green-reload.json
+- Blocked on: none
+- Next step: 正常App签名/ZIP后沿原路径启动实看，之后macOS Clippy和清理/源码恢复推送收尾
+
+## Checkpoint Update
+
+- Current todo: 按用户实看反馈重做雅色并完成build57交付
+- Active slice: 完整三色Scheme和默认配色库RED验证
+- Completed todos:
+- build56正常包已交付启动；用户发现Material容器偏色
+- Evidence refs:
+- /tmp/aether-build57-exact-red.log
+- Blocked on: none
+- Next step: 显式exact策略及快照贯通、默认空态和20套真实渲染

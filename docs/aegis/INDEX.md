@@ -4,6 +4,11 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-11 | plan | docs/aegis/plans/2026-12-11-pinyin-typeahead-completion.md | 拼音定位增强恢复与完成 |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-typeahead-completion/10-intent.md | 拼音定位增强意图（已恢复） |
+| 2026-12-10 | work | docs/aegis/work/2026-12-10-typeahead-completion/20-checkpoint.md | 拼音定位增强检查点 |
+| 2026-12-10 | evidence | docs/aegis/work/2026-12-10-typeahead-completion/90-evidence.md | 拼音定位增强验收 |
+| 2026-12-10 | reflection | docs/aegis/work/2026-12-10-typeahead-completion/99-reflection.md | 拼音定位增强复盘 |
 | 2026-12-11 | plan | docs/aegis/plans/2026-12-11-macos-release-completion.md | 补齐公证与 Sparkle 发布入口 |
 | 2026-12-11 | work | docs/aegis/work/2026-12-11-macos-release-completion/10-intent.md | 正式发行剩余项意图 |
 | 2026-12-11 | work | docs/aegis/work/2026-12-11-macos-release-completion/20-checkpoint.md | 正式发行剩余项检查点 |
@@ -759,3 +764,13 @@
 | 2026-12-11 | work | docs/aegis/work/2026-12-11-vertical-tabs-groups/proof-bundle.md | 2026-12-11-vertical-tabs-groups proof bundle |
 | 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-remote.json | 2026-12-11-vertical-tabs-groups evidence build53-source-remote |
 | 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build55-local-delivery.json | 2026-12-11-vertical-tabs-groups evidence build55-local-delivery |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/resume-state-hint.json | 2026-12-10-typeahead-completion resume state hint |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-source-tests.json | 2026-12-10-typeahead-completion evidence source-tests |
+| 2026-12-11 | plan | docs/aegis/plans/2026-12-11-chinese-elegance-plugin.md | 国风雅色独立三色配色插件 |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-escape-root.json | 2026-12-10-typeahead-completion evidence escape-root |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-pinyin-ui.json | 2026-12-10-typeahead-completion evidence pinyin-ui |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-surface-contrast.json | 2026-12-10-typeahead-completion evidence surface-contrast |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-elegance-ui.json | 2026-12-10-typeahead-completion evidence elegance-ui |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/gate-input-pack.json | 2026-12-10-typeahead-completion gate input pack |
+| 2026-12-11 | work | docs/aegis/work/2026-12-10-typeahead-completion/proof-bundle.md | 2026-12-10-typeahead-completion proof bundle |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-final-source-tests.json | 2026-12-10-typeahead-completion evidence final-source-tests |

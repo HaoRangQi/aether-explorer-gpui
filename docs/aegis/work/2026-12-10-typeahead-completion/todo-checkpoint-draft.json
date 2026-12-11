@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-10-typeahead-completion",
+  "currentTodo": "按用户实看反馈重做雅色并完成build57交付",
+  "completedTodos": [
+    "build56正常包已交付启动；用户发现Material容器偏色"
+  ],
+  "activeSlice": "完整三色Scheme和默认配色库RED验证",
+  "evidenceRefs": [
+    "/tmp/aether-build57-exact-red.log"
+  ],
+  "blockedOn": null,
+  "nextStep": "显式exact策略及快照贯通、默认空态和20套真实渲染",
+  "updatedAt": "2026-12-11",
+  "paused": true,
+  "backup": "/Users/macos/Backups/Aether Explorer GPUI/pinyin-paused-20261211-184923",
+  "verificationAtPause": "11项独立matcher/buffer通过；完整GPUI编译、缓存/UI/10k/i18n和build56未运行"
+}

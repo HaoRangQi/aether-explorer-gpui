@@ -89,8 +89,8 @@ pub(super) async fn run(
     settings_controls::saved(handle, entity, cx).await?;
     let rail = settings_controls::bounds(handle, "vertical-tabs")?;
     ensure!(
-        rail.size.width == px(220.),
-        "vertical tab rail must be 220dp, got {rail:?}"
+        rail.size.width == px(180.),
+        "vertical tab rail must use its 180dp default, got {rail:?}"
     );
     ensure!(
         ids(handle, entity, cx)? == original_ids,
@@ -106,6 +106,22 @@ pub(super) async fn run(
         "layout switching changed the existing file selection"
     );
     completed.push("horizontal-to-vertical-keeps-original-tabs-selection-and-file-browser");
+
+    entity.update(cx, |this, cx| {
+        this.set_setting("verticalTabsWidth", 136.into(), cx);
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(
+        settings_controls::bounds(handle, "vertical-tabs")?
+            .size
+            .width
+            == px(136.),
+        "tab width setting did not change the live rail width"
+    );
+    entity.update(cx, |this, cx| {
+        this.set_setting("verticalTabsWidth", 180.into(), cx);
+    });
+    settings_controls::saved(handle, entity, cx).await?;
 
     click(handle, "vertical-new-group", cx)?;
     set_group_name(handle, "Cancelled group", cx)?;
@@ -351,8 +367,21 @@ pub(super) async fn run(
         settings_controls::bounds(handle, "vertical-tabs")?
             .size
             .width
-            == px(56.),
-        "compact rail is not 56dp"
+            == px(88.),
+        "compact rail is not 88dp"
+    );
+    ensure!(
+        settings_controls::bounds(
+            handle,
+            format!(
+                "vertical-tab-title-{}",
+                inspect(handle, entity, cx, |this, _, _| this.tabs[0].id)?
+            )
+        )?
+        .size
+        .width
+            > px(0.),
+        "compact rail hid the tab title instead of showing its first character"
     );
     polish::capture(handle, "vertical-tabs-compact", cx)?;
     click(handle, "vertical-tabs-collapse", cx)?;
@@ -372,7 +401,7 @@ pub(super) async fn run(
         polish::frames(handle, cx, 30).await?;
         polish::capture(handle, capture, cx)?;
     }
-    completed.push("expanded-and-compact-rails-remain-readable-in-light-dark-and-narrow-windows");
+    completed.push("adjustable-rail-width-and-compact-first-character-remain-readable");
 
     // 整组从原源窗口移动到新窗口，再从原菜单并回；不重建浏览会话。
     let expected = ids(handle, entity, cx)?;

@@ -2,13 +2,17 @@
   "schemaVersion": 1,
   "id": "official.language-fr",
   "name": "法语",
-  "version": "1.0.4",
+  "version": "1.0.6",
   "description": "法语界面翻译；启用后在“外观 → 文字与语言”中选择。",
   "contributes": {
     "language": {
       "code": "fr",
       "nativeLabel": "Français",
       "messages": {
+        "标签栏宽度": "Largeur de la barre d’onglets",
+        "窄栏仍显示标签或分组首字；悬停可查看全名，不关闭标签。": "La barre étroite garde la première lettre des onglets et groupes ; survolez pour voir le nom complet. Les onglets restent ouverts.",
+        "开启相关主题插件可展示内容": "Activez un plugin de thème pour afficher les palettes",
+        "当前仅支持国风雅色主题插件。": "Seul le plugin de thème Élégance chinoise est actuellement pris en charge.",
         "白色": "Blanc",
         "黑色": "Noir",
         "豆芽绿": "Vert tendre",
@@ -1183,7 +1187,7 @@
         "多选与范围选择": "Sélection multiple et par plage",
         "使用勾选框逐项选择，Shift + 单击连续选择，拖动空白区域框选。⌘ + 单击文件切换该文件的选中状态；目录使用勾选框多选。": "Utilisez les cases à cocher, Maj + clic pour une plage, ou faites glisser une zone vide pour tracer un rectangle de sélection. ⌘ + clic sélectionne ou désélectionne un fichier ; utilisez les cases pour sélectionner plusieurs dossiers.",
         "键盘选择": "Sélection au clavier",
-        "文件区聚焦时用方向键移动，输入名称、英文、拼音全拼或首字母查找，Shift 扩展选区。中英混合名称可用混合输入定位；右键菜单下方提供全选、取消选择和反选。": "Lorsque la zone de fichiers a le focus, déplacez-vous avec les flèches, saisissez un nom, du texte anglais, du pinyin ou ses initiales, ou maintenez Maj pour étendre la sélection. Les noms mêlant chinois et anglais acceptent une saisie mixte. Tout sélectionner, Désélectionner et Inverser la sélection figurent en bas du menu contextuel.",
+        "文件区聚焦时用方向键移动，Shift 扩展选区；输入英文、拼音全拼或首字母定位，原文名称前缀优先。项目说明可输入 xiangmu 或 xm，中英混合名称也可从词段开头输入。连续输入间隔为 1 秒，重复同一单字母循环；切入输入框或切换目录、标签和分栏会重新开始。右键菜单下方提供全选、取消选择和反选。": "Dans la zone de fichiers, utilisez les flèches et Maj pour étendre la sélection. Saisissez de l’anglais, du pinyin complet ou des initiales ; les préfixes du nom original sont prioritaires. Pour 项目说明, tapez xiangmu ou xm. Les noms mixtes correspondent aussi au début d’un segment. Poursuivez dans la seconde ; répétez une lettre pour parcourir les résultats. Un champ de texte ou un changement de dossier, d’onglet ou de volet relance la saisie. Tout sélectionner, Désélectionner et Inverser la sélection figurent en bas du menu contextuel.",
         "标签页与窗口": "Onglets et fenêtres",
         "新建与恢复": "Créer et rouvrir",
         "顶栏 ＋ 单击新建标签，双击新建窗口。关闭标签后可重新打开；新建位置遵循默认首页设置，⌘N 遵循多窗口偏好。": "Cliquez sur + pour un onglet, ou double-cliquez pour une fenêtre. Rouvrez les onglets fermés depuis leur menu. L’emplacement initial suit le réglage de l’accueil par défaut ; ⌘N suit la préférence multi-fenêtre.",

@@ -24,6 +24,7 @@ impl Settings {
         for key in COLOR_ROLES {
             self.values.remove(*key);
         }
+        self.values.remove("exactPaletteColors");
     }
 
     /// 显式选择整套主题时清除上一套细节；后续微调继续优先。

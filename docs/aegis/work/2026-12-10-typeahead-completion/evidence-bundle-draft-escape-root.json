@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "escape-root",
+  "type": "test",
+  "source": "/tmp/aether-build56-escape-red2.json",
+  "summary": "Escape动作抢先消费，prefix z残留RED；将clear移到canonical Escape动作后，真实UI对应marker通过",
+  "verifier": "root"
+}

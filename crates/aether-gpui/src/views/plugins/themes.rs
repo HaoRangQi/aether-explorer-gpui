@@ -1,23 +1,36 @@
 use super::*;
+use crate::theme;
 use aether_core::theme_plugins::{
     MAX_THEME_PACKAGE_BYTES, ThemeCategory, ThemePackage, ThemePalette, ThemeRegistry,
 };
 use std::{io::Read, path::PathBuf};
 
-pub(super) fn available_package() -> Result<Option<ThemePackage>, crate::i18n::UiError> {
+pub(super) fn available_packages() -> Result<Vec<ThemePackage>, crate::i18n::UiError> {
     let exe = std::env::current_exe()?;
     let parent = exe.parent().ok_or("Missing executable directory")?;
-    let path = parent.join("../Resources/Plugins/Themes/chinese-colors.json");
-    #[cfg(debug_assertions)]
-    let path = if path.is_file() {
-        path
+    let directory = theme_package_directory(parent);
+    ["chinese-elegance.json"]
+        .into_iter()
+        .map(|name| directory.join(name))
+        .filter(|path| path.is_file())
+        .map(read_package)
+        .collect()
+}
+
+pub(super) fn theme_package_directory(parent: &std::path::Path) -> PathBuf {
+    let directory = if cfg!(target_os = "macos") {
+        parent.join("../Resources/Plugins/Themes")
     } else {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/themes/chinese-colors.json")
+        parent.join("plugins/Themes")
     };
-    if !path.is_file() {
-        return Ok(None);
+    #[cfg(debug_assertions)]
+    {
+        let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/themes");
+        if source.is_dir() {
+            return source;
+        }
     }
-    read_package(path).map(Some)
+    directory
 }
 
 fn read_package(path: PathBuf) -> Result<ThemePackage, crate::i18n::UiError> {
@@ -53,12 +66,30 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         let mut registry = ThemeRegistry::from_settings(&self.settings);
+        let previous = registry
+            .packages
+            .iter()
+            .map(|installed| installed.package.id.clone())
+            .collect::<std::collections::HashSet<_>>();
         match change(&mut registry) {
-            Ok(()) => self.set_setting(
-                "themePlugins",
-                serde_json::to_value(registry).expect("serializable theme registry"),
-                cx,
-            ),
+            Ok(()) => {
+                if registry.packages.iter().any(|installed| {
+                    !theme::supports_theme_plugin(&installed.package.id)
+                        && !previous.contains(&installed.package.id)
+                }) {
+                    self.error = Some(self.t(
+                        "当前仅支持国风雅色主题插件。",
+                        "Only the Chinese Elegance theme plugin is currently supported.",
+                    ));
+                    cx.notify();
+                    return;
+                }
+                self.set_setting(
+                    "themePlugins",
+                    serde_json::to_value(registry).expect("serializable theme registry"),
+                    cx,
+                )
+            }
             Err(error) => {
                 self.error = Some(crate::i18n::display_error(error));
                 cx.notify();
@@ -75,7 +106,11 @@ impl Explorer {
                 .font_weight(FontWeight::MEDIUM)
                 .child(self.t("主题插件", "Theme plugins")),
         );
-        for installed in registry.packages.iter().filter(|p| p.bundled == official) {
+        for installed in registry
+            .packages
+            .iter()
+            .filter(|p| p.bundled == official && theme::supports_theme_plugin(&p.package.id))
+        {
             let package = &installed.package;
             let id = package.id.clone();
             let enabled = installed.enabled;
@@ -140,12 +175,17 @@ impl Explorer {
                 cx,
             ));
         }
-        if official
-            && let Some(package) = &self.plugin_workbench.available_theme
-            && !registry
-                .packages
+        for package in
+            self.plugin_workbench
+                .available_themes
                 .iter()
-                .any(|p| p.package.id == package.id && p.package.version == package.version)
+                .filter(|package| {
+                    official
+                        && theme::supports_theme_plugin(&package.id)
+                        && !registry.packages.iter().any(|p| {
+                            p.package.id == package.id && p.package.version == package.version
+                        })
+                })
         {
             let install = package.clone();
             let update = registry.packages.iter().any(|p| p.package.id == package.id);
@@ -181,7 +221,11 @@ impl Explorer {
     pub(crate) fn render_theme_palette_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         let registry = ThemeRegistry::from_settings(&self.settings);
         let mut section = div().min_w_0().flex().flex_col().gap_3();
-        for installed in &registry.packages {
+        for installed in registry
+            .packages
+            .iter()
+            .filter(|installed| theme::supports_theme_plugin(&installed.package.id))
+        {
             section = section
                 .child(
                     div()

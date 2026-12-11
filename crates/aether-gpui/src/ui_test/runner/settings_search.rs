@@ -324,7 +324,7 @@ pub(super) async fn run(
         let mut themes = ThemeRegistry::default();
         themes.install(
             ThemePackage::parse(include_bytes!(
-                "../../../../../plugins/themes/chinese-colors.json"
+                "../../../../../plugins/themes/chinese-elegance.json"
             ))?,
             true,
         )?;

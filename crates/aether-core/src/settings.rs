@@ -24,6 +24,7 @@ const FIELDS: &[&str] = &[
     "mode",
     "accentColor",
     "surfaceSeed",
+    "exactPaletteColors",
     "blurIntensity",
     "transparency",
     "enableMica",
@@ -55,6 +56,7 @@ const FIELDS: &[&str] = &[
     "enableMultiWindow",
     "verticalTabs",
     "verticalTabsCollapsed",
+    "verticalTabsWidth",
     "useSystemContextMenu",
     "enablePermanentDelete",
     "wallpaperEnabled",
@@ -111,6 +113,7 @@ const FIELDS: &[&str] = &[
     "permissionOnboardingShown",
 ];
 const BOOLS: &[&str] = &[
+    "exactPaletteColors",
     "enableMica",
     "enableLiquidGlass",
     "liquidGlassAutoContrast",
@@ -153,6 +156,7 @@ const RANGES: &[(&str, f64, f64)] = &[
     ("mediaGridHeight", 100., 800.),
     ("columnWidth", 200., 600.),
     ("columnHeight", 40., 120.),
+    ("verticalTabsWidth", 120., 300.),
     ("aiOpsHistoryRetentionDays", 1., 90.),
     ("maxHistorySessions", 1., 1000.),
 ];
@@ -165,8 +169,8 @@ impl Default for Settings {
         let Value::Object(values) = json!({"mode":"auto","accentColor":"#78D7C1","blurIntensity":0,"transparency":100,
             "enableMica":false,"enableLiquidGlass":false,"liquidGlassSource":default_liquid_glass_source(),"liquidGlassRange":60,"liquidGlassAutoContrast":false,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
             "gridGap":12,"mediaGridWidth":144,"mediaGridHeight":152,"mediaGridLinked":true,"wheelZoomEnabled":true,"columnWidth":260,"columnHeight":44,
-            "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":true,"verticalTabs":false,"verticalTabsCollapsed":false,
-            "useSystemContextMenu":false,"wallpaperEnabled":true,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"showMorePalettes":false,"listDensity":"normal",
+            "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":true,"verticalTabs":false,"verticalTabsCollapsed":false,"verticalTabsWidth":180,
+            "useSystemContextMenu":false,"wallpaperEnabled":true,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"showMorePalettes":true,"listDensity":"normal",
             "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180,"lastOpened":220},"listCheckboxes":true,"enablePermanentDelete":false,
             "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"themePlugins":{"packages":[],"active":null},"materialPlugins":{"packages":[]},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
             "toolbarLayout":{"order":[],"hidden":[]},"terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
@@ -1021,6 +1025,7 @@ fn validate_nested(settings: &Settings) -> Result<()> {
         {
             return Err(invalid("Invalid palette surface seed"));
         }
+        boolean(palette, "exactPaletteColors", false)?;
         let colors = palette
             .get("colors")
             .and_then(Value::as_object)

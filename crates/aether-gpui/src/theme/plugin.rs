@@ -3,7 +3,21 @@ use super::*;
 use aether_core::theme_plugins::{ThemePalette, ThemeRegistry};
 use std::borrow::Cow;
 
-// 包内颜色作为默认值，用户后来设置的细节颜色继续优先。
+pub(crate) const ENABLED_THEME_PLUGIN_ID: &str = "official.chinese-elegance";
+
+pub(crate) fn supports_theme_plugin(id: &str) -> bool {
+    id == ENABLED_THEME_PLUGIN_ID
+}
+
+pub(crate) fn active_palette(settings: &Settings) -> Option<ThemePalette> {
+    let registry = ThemeRegistry::from_settings(settings);
+    let active = registry.active.as_ref()?;
+    supports_theme_plugin(&active.plugin_id)
+        .then(|| registry.active_palette().cloned())
+        .flatten()
+}
+
+// 非精确色板允许用户细节色覆盖包内默认颜色。
 fn palette_settings<'a>(
     palette: &ThemePalette,
     settings: &'a Settings,
@@ -14,11 +28,15 @@ fn palette_settings<'a>(
     };
     let appearance = if dark { &colors.dark } else { &colors.light };
     let mut effective = settings.clone();
+    effective
+        .values
+        .insert("exactPaletteColors".into(), colors.exact.into());
     for (key, value) in appearance {
-        if !effective
-            .values
-            .get(key)
-            .is_some_and(|value| value.is_string())
+        if colors.exact
+            || !effective
+                .values
+                .get(key)
+                .is_some_and(|value| value.is_string())
         {
             effective.values.insert(key.clone(), value.clone().into());
         }
@@ -27,16 +45,24 @@ fn palette_settings<'a>(
 }
 
 pub(super) fn effective_settings(settings: &Settings, dark: bool) -> Cow<'_, Settings> {
-    let registry = ThemeRegistry::from_settings(settings);
-    match registry.active_palette() {
-        Some(palette) => palette_settings(palette, settings, dark),
+    match active_palette(settings) {
+        Some(palette) => palette_settings(&palette, settings, dark),
         None => Cow::Borrowed(settings),
     }
 }
 
+pub(crate) fn exact_palette_colors(settings: &Settings) -> bool {
+    active_palette(settings)
+        .as_ref()
+        .and_then(|palette| palette.colors.as_ref())
+        .map_or_else(
+            || settings.bool("exactPaletteColors"),
+            |colors| colors.exact,
+        )
+}
+
 pub fn surface_seed(settings: &Settings) -> Option<u32> {
-    let registry = ThemeRegistry::from_settings(settings);
-    match registry.active_palette() {
+    match active_palette(settings) {
         Some(palette) => palette.surface_seed.as_deref().and_then(parse_hex),
         None => parse_hex(settings.string("surfaceSeed")),
     }
@@ -57,6 +83,62 @@ pub fn preview_theme_tokens(
     let effective = palette_settings(candidate, settings, dark);
     let scheme = with_overrides(cached_scheme(seed, surface, dark), &effective);
     resolve_with(&effective, |role| theme::rgba(scheme.get(role)))
+}
+
+pub(super) fn with_overrides(mut scheme: Scheme, settings: &Settings) -> Scheme {
+    if settings.bool("exactPaletteColors") {
+        return super::exact::scheme(scheme, settings);
+    }
+    for (key, role) in [
+        ("colorTextPrimary", ColorRole::ON_SURFACE),
+        ("colorTextSecondary", ColorRole::ON_SURFACE_VARIANT),
+        ("colorAppBg", ColorRole::SURFACE),
+        ("colorSearchBg", ColorRole::SURFACE_CONTAINER_HIGH),
+    ] {
+        if let Some(value) = settings
+            .values
+            .get(key)
+            .and_then(|v| v.as_str())
+            .and_then(parse_rgba)
+        {
+            scheme = scheme.with_role(
+                role,
+                Color {
+                    r: value.r,
+                    g: value.g,
+                    b: value.b,
+                    a: value.a,
+                },
+            );
+        }
+    }
+    if let Some(panel) = settings
+        .values
+        .get("colorPanelBg")
+        .and_then(|value| value.as_str())
+        .and_then(parse_rgba)
+    {
+        let panel = Color {
+            r: panel.r,
+            g: panel.g,
+            b: panel.b,
+            a: panel.a,
+        };
+        // 显式正文改变明暗时，只替换无法承载正文的派生容器；原有可读层次继续保留。
+        for role in [
+            ColorRole::SURFACE_DIM,
+            ColorRole::SURFACE_BRIGHT,
+            ColorRole::SURFACE_CONTAINER_LOWEST,
+            ColorRole::SURFACE_CONTAINER_LOW,
+            ColorRole::SURFACE_CONTAINER,
+            ColorRole::SURFACE_CONTAINER_HIGHEST,
+        ] {
+            if scheme.get(ColorRole::ON_SURFACE).contrast(scheme.get(role)) < 4.5 {
+                scheme = scheme.with_role(role, panel);
+            }
+        }
+    }
+    scheme
 }
 
 pub(super) fn cached_scheme(seed: u32, surface: Option<u32>, dark: bool) -> Scheme {
@@ -124,6 +206,36 @@ fn contrast_scheme(seed: u32, surface_seed: u32, dark: bool) -> Scheme {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn runtime_ignores_other_installed_theme_plugins_without_removing_their_data() {
+        let legacy = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        let supported = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../plugins/themes/chinese-elegance.json"
+        ))
+        .unwrap();
+        let mut registry = ThemeRegistry::default();
+        registry.install(legacy.clone(), true).unwrap();
+        registry.install(supported.clone(), true).unwrap();
+        registry.select(&legacy.id, "zhuqing").unwrap();
+        let mut settings = Settings::default();
+        settings
+            .set("themePlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        assert!(active_palette(&settings).is_none());
+        assert_eq!(crate::theme::seed(&settings), 0x78D7C1);
+        registry
+            .select(&supported.id, "star-sage")
+            .expect("the enabled theme remains selectable");
+        settings
+            .set("themePlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        assert_eq!(active_palette(&settings).unwrap().id, "star-sage");
+        assert_eq!(registry.packages.len(), 2, "old settings are retained");
+    }
     #[test]
     fn traditional_choices_have_distinct_reading_surfaces_in_both_modes() {
         let package = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
@@ -161,11 +273,17 @@ mod tests {
     }
 
     #[test]
-    fn active_traditional_palette_overrides_saved_surface_and_clearing_restores_it() {
+    fn active_elegance_palette_overrides_saved_surface_and_clearing_restores_it() {
         let package = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-            "../../../../plugins/themes/chinese-colors.json"
+            "../../../../plugins/themes/chinese-elegance.json"
         ))
         .unwrap();
+        let candidate = package
+            .contributes
+            .palettes
+            .iter()
+            .find(|palette| palette.id == "star-sage")
+            .unwrap();
         let mut settings = Settings::default();
         settings
             .values
@@ -181,15 +299,20 @@ mod tests {
         let mut registry = ThemeRegistry::default();
         registry.install(package.clone(), true).unwrap();
         registry.set_enabled(&package.id, true).unwrap();
-        registry.select(&package.id, "zhuqing").unwrap();
+        registry.select(&package.id, &candidate.id).unwrap();
         settings.values.insert(
             "themePlugins".into(),
             serde_json::to_value(&registry).unwrap(),
         );
         for dark in [false, true] {
+            let colors = candidate.colors.as_ref().unwrap();
+            let mode = if dark { &colors.dark } else { &colors.light };
             assert_eq!(
-                scheme_for_settings(seed(&settings), dark, &settings),
-                palette(0x257552, dark)
+                scheme_for_settings(seed(&settings), dark, &settings)
+                    .get(ColorRole::SURFACE)
+                    .to_argb()
+                    & 0xffffff,
+                parse_hex(&mode["colorAppBg"]).unwrap()
             );
         }
         registry.clear();
@@ -201,5 +324,35 @@ mod tests {
             scheme_for_settings(seed(&settings), false, &settings),
             contrast_scheme(DEFAULT_SEED, 0x425066, false)
         );
+    }
+
+    #[test]
+    fn exact_elegance_roles_override_saved_color_details_without_deleting_them() {
+        let package = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../plugins/themes/chinese-elegance.json"
+        ))
+        .unwrap();
+        let palette = package
+            .contributes
+            .palettes
+            .iter()
+            .find(|palette| palette.id == "mist-slate")
+            .unwrap();
+        let mut registry = ThemeRegistry::default();
+        registry.install(package.clone(), true).unwrap();
+        registry.set_enabled(&package.id, true).unwrap();
+        registry.select(&package.id, &palette.id).unwrap();
+        let mut settings = Settings::default();
+        settings
+            .set("themePlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        settings.set("colorTextPrimary", "#ff0000".into()).unwrap();
+        settings.set("colorPanelBg", "#00ff00".into()).unwrap();
+
+        let effective = effective_settings(&settings, false);
+        assert_eq!(effective.string("colorTextPrimary"), "#36434A");
+        assert_eq!(effective.string("colorPanelBg"), "#BFC9CE");
+        assert_eq!(settings.string("colorTextPrimary"), "#ff0000");
+        assert_eq!(settings.string("colorPanelBg"), "#00ff00");
     }
 }

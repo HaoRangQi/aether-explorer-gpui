@@ -106,12 +106,15 @@ impl Explorer {
                 TabForeground::Icon,
                 icon(if tab.home { "home" } else { "folder" }).size(px(17.)),
             ))
-            .when(!compact, |d| {
+            .when(!compact || vertical, |d| {
                 d.child(self.glass_tab_foreground(
                     glass,
                     id,
                     TabForeground::Title,
-                    div().flex_1().min_w_0().truncate().child(title.clone()),
+                    crate::ui_test::probe(
+                        format!("vertical-tab-title-{id}"),
+                        div().flex_1().min_w_0().truncate().child(title.clone()),
+                    ),
                 ))
             })
             .when(!compact, |d| {

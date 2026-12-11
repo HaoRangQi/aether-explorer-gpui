@@ -9,6 +9,7 @@ use gpui_kit_material::{
     theme,
 };
 use std::cell::{Cell, RefCell};
+mod exact;
 pub(crate) mod glass;
 #[cfg(test)]
 mod inspiration_tests;
@@ -16,6 +17,9 @@ mod plugin;
 #[cfg(test)]
 mod seed_tests;
 pub(crate) mod transparency;
+pub(crate) use plugin::exact_palette_colors;
+use plugin::with_overrides;
+pub(crate) use plugin::{active_palette, supports_theme_plugin};
 pub use plugin::{preview_theme_tokens, scheme_for_settings, surface_seed};
 pub use transparency::{color_hex, parse_rgba};
 pub const DEFAULT_SEED: u32 = 0x78D7C1;
@@ -95,8 +99,7 @@ pub fn parse_hex(value: &str) -> Option<u32> {
     u32::from_str_radix(&value[1..], 16).ok()
 }
 pub fn seed(settings: &Settings) -> u32 {
-    aether_core::theme_plugins::ThemeRegistry::from_settings(settings)
-        .active_palette()
+    plugin::active_palette(settings)
         .and_then(|palette| parse_hex(&palette.seed))
         .or_else(|| parse_hex(settings.string("accentColor")))
         .unwrap_or(DEFAULT_SEED)
@@ -262,33 +265,6 @@ pub fn palette(seed: u32, dark: bool) -> Scheme {
     scheme
 }
 
-fn with_overrides(mut scheme: Scheme, settings: &Settings) -> Scheme {
-    for (key, role) in [
-        ("colorTextPrimary", ColorRole::ON_SURFACE),
-        ("colorTextSecondary", ColorRole::ON_SURFACE_VARIANT),
-        ("colorSearchBg", ColorRole::SURFACE_CONTAINER_HIGH),
-        ("colorAppBg", ColorRole::SURFACE),
-    ] {
-        if let Some(value) = settings
-            .values
-            .get(key)
-            .and_then(|v| v.as_str())
-            .and_then(parse_rgba)
-        {
-            scheme = scheme.with_role(
-                role,
-                Color {
-                    r: value.r,
-                    g: value.g,
-                    b: value.b,
-                    a: value.a,
-                },
-            );
-        }
-    }
-    scheme
-}
-
 pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Settings, cx: &mut App) {
     gpui_kit_material::tokens::typography::set_font_family(font);
     gpui_kit_material::tokens::typography::set_font_weight(settings.number("fontWeight") as f32);
@@ -381,17 +357,17 @@ fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, dark: bool) -> MenuColors 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn contrast_plugin_uses_real_surface_and_accent_roles_in_both_modes() {
+    fn elegance_palette_uses_its_declared_surface_and_accent_roles_in_both_modes() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../plugins/themes/chinese-colors.json"
+            "../../../../plugins/themes/chinese-elegance.json"
         ))
         .unwrap();
         let candidate = package
             .contributes
             .palettes
             .iter()
-            .find(|p| p.id == "yanzhi-dailan")
+            .find(|p| p.id == "star-sage")
             .unwrap();
         let mut registry = ThemeRegistry::default();
         registry.install(package.clone(), true).unwrap();
@@ -402,24 +378,16 @@ mod tests {
             .set("themePlugins", serde_json::to_value(&registry).unwrap())
             .unwrap();
         for dark in [false, true] {
+            let colors = candidate.colors.as_ref().unwrap();
+            let source = if dark { &colors.dark } else { &colors.light };
             let scheme = scheme_for_settings(seed(&settings), dark, &settings);
-            let accent = palette(0xC04851, dark);
-            let surface = palette(0x284877, dark);
-            if dark {
-                let actual = Hct::from_argb(scheme.get(ColorRole::SURFACE).to_argb());
-                let expected = Hct::from_argb(0xff284877);
-                assert!((actual.hue() - expected.hue()).abs() < 8.);
-                assert!(actual.chroma() >= 8.);
-            } else {
-                assert_eq!(
-                    scheme.get(ColorRole::SURFACE),
-                    surface.get(ColorRole::SURFACE)
-                );
-            }
+            let expected = |key: &str| Color::hex(parse_hex(&source[key]).unwrap());
+            assert_eq!(scheme.get(ColorRole::SURFACE), expected("colorAppBg"));
             assert_eq!(
                 scheme.get(ColorRole::SECONDARY_CONTAINER),
-                accent.get(ColorRole::SECONDARY_CONTAINER)
+                expected("colorSelectedBg")
             );
+            assert_eq!(scheme.get(ColorRole::PRIMARY), expected("colorIcon"));
             let preview = preview_theme_tokens(candidate, dark, &settings);
             assert_eq!(
                 preview,
@@ -430,8 +398,11 @@ mod tests {
         settings.set("colorPanelBg", "#123456".into()).unwrap();
         assert_eq!(
             preview_theme_tokens(candidate, false, &settings).panel,
-            gpui_kit::rgb(0x123456)
+            gpui_kit::rgb(
+                parse_hex(&candidate.colors.as_ref().unwrap().light["colorPanelBg"]).unwrap()
+            )
         );
+        assert_eq!(settings.string("colorPanelBg"), "#123456");
         registry.set_enabled(&package.id, false).unwrap();
         settings
             .set("themePlugins", serde_json::to_value(&registry).unwrap())
@@ -446,7 +417,7 @@ mod tests {
     fn plugin_theme_seed_preserves_base_and_every_official_palette_is_readable() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../plugins/themes/chinese-colors.json"
+            "../../../../plugins/themes/chinese-elegance.json"
         ))
         .unwrap();
         let mut registry = ThemeRegistry::default();
@@ -462,6 +433,24 @@ mod tests {
             assert_eq!(settings.string("accentColor"), "#78D7C1");
             for dark in [false, true] {
                 let scheme = scheme_for_settings(seed(&settings), dark, &settings);
+                let main = parse_hex(&p.colors.as_ref().unwrap().swatches[0]).unwrap();
+                for role in [
+                    ColorRole::SURFACE,
+                    ColorRole::SURFACE_DIM,
+                    ColorRole::SURFACE_BRIGHT,
+                    ColorRole::SURFACE_CONTAINER_LOWEST,
+                    ColorRole::SURFACE_CONTAINER_LOW,
+                    ColorRole::SURFACE_CONTAINER,
+                    ColorRole::SURFACE_CONTAINER_HIGH,
+                    ColorRole::SURFACE_CONTAINER_HIGHEST,
+                ] {
+                    assert_eq!(
+                        scheme.get(role).to_argb() & 0xffffff,
+                        main,
+                        "{} {role:?} dark={dark}",
+                        p.id
+                    );
+                }
                 for (text, background) in [
                     (ColorRole::ON_SURFACE, ColorRole::SURFACE),
                     (

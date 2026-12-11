@@ -112,6 +112,31 @@ pub(super) async fn run(
         key(handle, mode, cx)?;
         key(handle, "escape", cx)?;
         polish::frames(handle, cx, 8).await?;
+        row(handle, entity, "alpha.txt", plain, 1, cx)?;
+        expect(handle, entity, 0, &[], cx)?;
+        ensure!(
+            inspect(handle, entity, cx, |this, _, _| this
+                .tab()
+                .pane()
+                .selection
+                .focused
+                .as_ref()
+                == this
+                    .tab()
+                    .pane()
+                    .entries
+                    .iter()
+                    .find(|entry| entry.display_name == "alpha.txt")
+                    .map(|entry| &entry.key))?,
+            "single-click did not focus alpha.txt"
+        );
+        check(handle, entity, 0, "alpha.txt", plain, cx)?;
+        expect(handle, entity, 0, &["alpha.txt"], cx)?;
+        row(handle, entity, "beta.txt", plain, 1, cx)?;
+        expect(handle, entity, 0, &["alpha.txt"], cx)?;
+        check(handle, entity, 0, "beta.txt", plain, cx)?;
+        expect(handle, entity, 0, &["alpha.txt", "beta.txt"], cx)?;
+        key(handle, "escape", cx)?;
         ranges(handle, entity, cx)?;
         ensure!(
             inspect(handle, entity, cx, |this, _, _| {
@@ -132,7 +157,9 @@ pub(super) async fn run(
     row(handle, entity, "alpha.txt", plain, 1, cx)?;
     check(handle, entity, 0, "beta.txt", shift, cx)?;
     expect(handle, entity, 0, full, cx)?;
+    row(handle, entity, "alpha.txt", plain, 1, cx)?;
     key(handle, "escape", cx)?;
+    expect(handle, entity, 0, &[], cx)?;
     check(handle, entity, 0, "alpha.txt", plain, cx)?;
     row(handle, entity, "beta.txt", shift, 1, cx)?;
     expect(handle, entity, 0, full, cx)?;
@@ -191,6 +218,10 @@ pub(super) async fn run(
     completed.push("shift-range-uses-filtered-and-descending-visible-order");
 
     row(handle, entity, "alpha.txt", plain, 1, cx)?;
+    key(handle, "escape", cx)?;
+    expect(handle, entity, 0, &[], cx)?;
+    check(handle, entity, 0, "alpha.txt", plain, cx)?;
+    expect(handle, entity, 0, &["alpha.txt"], cx)?;
     click(handle, "dual-layout", cx)?;
     wait(handle, entity, cx, "dual pane shift range", |this| {
         this.tab().panes.len() == 2

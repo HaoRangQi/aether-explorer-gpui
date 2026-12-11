@@ -154,7 +154,11 @@ impl Explorer {
         crate::ui_test::probe(
             "vertical-tabs",
             div()
-                .w(px(if compact { 56. } else { 220. }))
+                .w(px(if compact {
+                    88.
+                } else {
+                    self.settings.number("verticalTabsWidth") as f32
+                }))
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
@@ -293,6 +297,14 @@ impl Explorer {
             )
             .when(compact, |d| {
                 d.child(div().size(px(8.)).rounded_full().bg(rgb(tint)))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .truncate()
+                            .text_size(theme::text_size(11.))
+                            .child(name.chars().next().unwrap_or(' ').to_string()),
+                    )
             })
             .when(!compact, |d| {
                 d.child(

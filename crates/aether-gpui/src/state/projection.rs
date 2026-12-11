@@ -96,6 +96,7 @@ pub fn project_directory_entries(
     group: Group,
     metadata: &ProjectionMetadata,
 ) -> Projection {
+    entries.prepare_typeahead();
     project_references(
         &entries.iter().collect::<Vec<_>>(),
         query,

@@ -18,7 +18,7 @@ pub(super) async fn run(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     wait(handle, entity, cx, "plugin rows catalog", |this| {
-        this.plugin_workbench.available_theme.is_some()
+        !this.plugin_workbench.available_themes.is_empty()
             && !this.plugin_workbench.available.is_empty()
     })
     .await?;
@@ -30,8 +30,8 @@ pub(super) async fn run(
             "plugin-uninstall:aether.sidebar-customizer",
         ),
         (
-            "theme-install:official.chinese-colors",
-            "theme-uninstall:official.chinese-colors",
+            "theme-install:official.chinese-elegance",
+            "theme-uninstall:official.chinese-elegance",
         ),
         (
             "material-install:official.native-glass",
@@ -201,7 +201,7 @@ pub(super) async fn run(
         settings_controls::saved(handle, entity, cx).await?;
         for id in [
             "aether.sidebar-customizer",
-            "official.chinese-colors",
+            "official.chinese-elegance",
             "official.native-glass",
             "official.system-context-menu",
             "official.language-fr",
@@ -248,6 +248,7 @@ pub(super) async fn first_run(
         !this.plugin_workbench.available.is_empty()
     })
     .await?;
+    settings_controls::saved(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 8usize), cx)?;
     let before = inspect(handle, entity, cx, |this, _, _| {
@@ -364,7 +365,8 @@ fn official_enabled(
                 .all(|p| p.enabled)
             && aether_core::menu_plugins::MenuRegistry::from_settings(&this.settings)
                 .uses_system_menu()
-            && aether_core::language_plugins::options(&this.settings).len() == 2
+            && aether_core::language_plugins::options(&this.settings).len()
+                == aether_core::language_plugins::bundled_packages().len()
             && aether_core::language_plugins::options(&this.settings)
                 .iter()
                 .all(|p| p["enabled"] == true)

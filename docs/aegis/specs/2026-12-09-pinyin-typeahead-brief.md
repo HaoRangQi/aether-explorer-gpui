@@ -1,7 +1,7 @@
 # 中文与中英混合文件名的键入定位方案
 
 <spec-entry category="arch" keywords="typeahead,pinyin,filename,mixed-language" date="2026-12-09" source="用户先想方案的要求；crates/aether-gpui/src/state/interaction.rs:41；crates/aether-gpui/src/views/interaction.rs:277；https://crates.io/crates/pinyin；https://github.com/mozillazg/rust-pinyin">
-状态：建议方案，等待用户决定是否实施。本轮只调查，不新增运行时代码或依赖。
+状态：用户已批准实施，当前 build 56 正在按本规范验收；最新交付和证据以 [STATUS](../../STATUS.md) 为准。下方“现状”记录 2026-12-09 调查基线。
 
 目的：文件区聚焦时输入英文字母，即可定位中文及中英混合名称。继续选中并滚动到项目，不隐藏其他文件、不改排序、不触发打开。
 

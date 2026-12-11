@@ -329,6 +329,7 @@ impl Render for Explorer {
                 this.show_quick_jump(window, cx);
             }))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
+                this.typeahead.clear();
                 if cx.global::<crate::views::native::Windows>().1.is_some() {
                     cx.defer(crate::views::tabs::cancel_drag);
                     return;

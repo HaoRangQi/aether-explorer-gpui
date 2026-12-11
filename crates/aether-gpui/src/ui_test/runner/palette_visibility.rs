@@ -30,14 +30,21 @@ pub(super) async fn run(
 ) -> Result<()> {
     entity.update(cx, |this, cx| this.set_setting("mode", "light".into(), cx));
     settings_controls::saved(handle, entity, cx).await?;
-    theme_menus::install_fixture(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
-    hidden(handle, entity, cx).await?;
-    ensure!(!inspect(handle, entity, cx, |this, _, _| this
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
         .settings
         .bool("showMorePalettes"))?);
-    polish::capture(handle, "palettes-hidden-by-default", cx)?;
-    completed.push("installed-theme-does-not-expose-more-palettes-by-default");
+    category_settings::reveal_setting(handle, 0, "settings-palette-library-empty", cx)?;
+    polish::capture(handle, "palettes-visible-default-empty", cx)?;
+    completed.push("palette-library-visible-by-default-with-theme-plugin-guidance");
+    theme_menus::install_fixture(handle, entity, cx).await?;
+    theme_menus::reveal_palette(handle, entity, 0, cx).await?;
+    completed.push("installing-theme-exposes-palettes-without-an-extra-visibility-step");
+    click(handle, ("settings-section", 8usize), cx)?;
+    category_settings::reveal_setting(handle, 8, "showMorePalettes", cx)?;
+    click(handle, "showMorePalettes", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    hidden(handle, entity, cx).await?;
 
     let (services, paths, location) = inspect(handle, entity, cx, |this, _, _| {
         (

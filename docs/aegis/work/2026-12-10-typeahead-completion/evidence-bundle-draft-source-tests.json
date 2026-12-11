@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "source-tests",
+  "type": "test",
+  "source": "/tmp/aether-build56-workspace-tests.log",
+  "summary": "workspace 899通过/0失败/25忽略；GPUI314；MSVC all-targets Clippy和feature workspace Clippy均通过；四语1364键/1.0.5和占位符一致",
+  "verifier": "root"
+}

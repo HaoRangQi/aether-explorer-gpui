@@ -32,7 +32,7 @@ pub(crate) struct PluginWorkbench {
     pub scroll: UniformListScrollHandle,
     pub diagnostics: Vec<String>,
     pub available: Vec<BundledPackage>,
-    pub available_theme: Option<aether_core::theme_plugins::ThemePackage>,
+    pub available_themes: Vec<aether_core::theme_plugins::ThemePackage>,
     pub review: Option<super::reviewed::ReviewedPluginChange>,
     pub review_label: String,
 }
@@ -49,16 +49,21 @@ impl PluginWorkbench {
     fn update_catalog(
         &mut self,
         available: Result<Vec<BundledPackage>, String>,
-        theme: Result<Option<aether_core::theme_plugins::ThemePackage>, crate::i18n::UiError>,
+        themes: Result<Vec<aether_core::theme_plugins::ThemePackage>, crate::i18n::UiError>,
     ) {
         self.available.clear();
-        self.available_theme = None;
+        self.available_themes.clear();
         match available {
             Ok(packages) => self.available = packages,
             Err(error) => self.diagnostics.push(error),
         }
-        match theme {
-            Ok(package) => self.available_theme = package,
+        match themes {
+            Ok(packages) => {
+                self.available_themes = packages
+                    .into_iter()
+                    .filter(|package| crate::theme::supports_theme_plugin(&package.id))
+                    .collect()
+            }
             Err(error) => self.diagnostics.push(crate::i18n::display_error(error)),
         }
     }
@@ -120,7 +125,7 @@ impl Explorer {
                     store.load_workbench_profiles()?,
                     store.load_settings()?,
                     available_packages(),
-                    super::themes::available_package(),
+                    super::themes::available_packages(),
                 ))
             },
             move |this, result, cx| {
@@ -633,6 +638,7 @@ impl Explorer {
 #[cfg(test)]
 mod tests {
     use super::{BundledPackage, PluginWorkbench};
+    use std::path::PathBuf;
 
     #[test]
     fn a_different_bundled_version_keeps_a_manual_install_path_without_changing_grants() {
@@ -680,19 +686,55 @@ mod tests {
             .unwrap(),
         };
         let theme = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-elegance.json"
+        ))
+        .unwrap();
+        let unsupported = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
             "../../../../../plugins/themes/chinese-colors.json"
         ))
         .unwrap();
-        workbench.update_catalog(Ok(vec![package.clone()]), Ok(Some(theme.clone())));
+        workbench.update_catalog(
+            Ok(vec![package.clone()]),
+            Ok(vec![unsupported, theme.clone()]),
+        );
         assert_eq!(workbench.available.len(), 1);
-        assert!(workbench.available_theme.is_some());
+        assert_eq!(workbench.available_themes, vec![theme.clone()]);
         workbench.update_catalog(Err("Invalid catalog".into()), Err("Invalid theme".into()));
         assert!(workbench.available.is_empty());
-        assert!(workbench.available_theme.is_none());
+        assert!(workbench.available_themes.is_empty());
         assert_eq!(workbench.diagnostics.len(), 2);
-        workbench.update_catalog(Ok(vec![package]), Ok(Some(theme)));
+        workbench.update_catalog(Ok(vec![package]), Ok(vec![theme]));
         assert_eq!(workbench.available.len(), 1);
-        assert!(workbench.available_theme.is_some());
+        assert_eq!(workbench.available_themes.len(), 1);
         assert!(workbench.registry.installed.is_empty());
+    }
+
+    #[test]
+    fn debug_theme_catalog_prefers_current_source_package_over_stale_resources() {
+        let executable_dir = PathBuf::from("/Aether Explorer.app/Contents/MacOS");
+        let directory = super::themes::theme_package_directory(&executable_dir);
+
+        #[cfg(debug_assertions)]
+        {
+            let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/themes");
+            assert_eq!(directory, source);
+            let package = aether_core::theme_plugins::ThemePackage::parse(
+                &std::fs::read(directory.join("chinese-elegance.json")).unwrap(),
+            )
+            .unwrap();
+            assert!(
+                package
+                    .contributes
+                    .palettes
+                    .iter()
+                    .all(|palette| palette.colors.as_ref().is_some_and(|colors| colors.exact))
+            );
+        }
+
+        #[cfg(not(debug_assertions))]
+        assert_eq!(
+            directory,
+            executable_dir.join("../Resources/Plugins/Themes")
+        );
     }
 }

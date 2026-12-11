@@ -17,6 +17,10 @@ PLUGIN_PACKAGES = {
     "checksum.aether-plugin": b"fresh checksum plugin\x00",
     "data-preview.aether-plugin": b"fresh data preview plugin\x00",
 }
+THEME_PACKAGES = {
+    name: (ROOT / "plugins/themes" / name).read_bytes()
+    for name in ["chinese-elegance.json"]
+}
 
 
 class WindowsBuildContract(unittest.TestCase):
@@ -63,6 +67,14 @@ class WindowsBuildContract(unittest.TestCase):
         self.assertIn("Built plugin package not found", script)
         self.assertNotIn('-Filter "*.aether-plugin"', script)
 
+    def test_package_includes_only_the_supported_theme_package(self):
+        script = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('Join-Path $plugins "Themes"', script)
+        self.assertIn('"chinese-elegance.json"', script)
+        self.assertNotIn('"chinese-colors.json"', script)
+        for name in THEME_PACKAGES:
+            self.assertIn(f'"{name}"', script)
+
     def test_ci_runs_windows_native_checks(self):
         self.assertTrue(WORKFLOW.is_file(), "Windows native CI is missing")
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -98,6 +110,10 @@ class WindowsBuildExecution(unittest.TestCase):
         (self.root / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
         for name in ["LICENSE", "THIRD_PARTY_NOTICES.md"]:
             (self.root / name).write_text(name, encoding="utf-8")
+        themes = self.root / "plugins/themes"
+        themes.mkdir(parents=True)
+        for name, data in THEME_PACKAGES.items():
+            (themes / name).write_bytes(data)
         self.bin = self.root / "fake tools"
         self.bin.mkdir()
         (self.bin / "rustc.cmd").write_text(
@@ -180,6 +196,7 @@ class WindowsBuildExecution(unittest.TestCase):
             "LICENSE": b"LICENSE",
             "THIRD_PARTY_NOTICES.md": b"THIRD_PARTY_NOTICES.md",
             **{f"plugins/{name}": data for name, data in PLUGIN_PACKAGES.items()},
+            **{f"plugins/Themes/{name}": data for name, data in THEME_PACKAGES.items()},
         }
         self.assertEqual({path.relative_to(package).as_posix()
                           for path in package.rglob("*") if path.is_file()}, set(expected))

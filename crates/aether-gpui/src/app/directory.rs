@@ -9,10 +9,15 @@ impl Explorer {
     #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn directory_event_for_test(
         &mut self,
-        event: aether_core::DirectoryEvent,
+        mut event: aether_core::DirectoryEvent,
         cx: &mut Context<Self>,
     ) {
-        self.receive_directory_event(event, cx);
+        let entries = if let aether_core::DirectoryEvent::Batch { entries, .. } = &mut event {
+            DirectoryEntries::from(std::mem::take(entries))
+        } else {
+            DirectoryEntries::default()
+        };
+        self.receive_directory_event(event, entries, cx);
     }
     #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn request_watcher_refresh_for_test(
@@ -239,6 +244,7 @@ impl Explorer {
             return;
         }
         crate::state::tab_transfer::suspend(self.tab_mut());
+        self.typeahead.clear();
         self.active_tab = index;
         self.resume_tab(window, cx);
     }
@@ -269,10 +275,21 @@ impl Explorer {
         });
         cx.spawn(async move |this, cx| {
             while let Some(event) = receiver.recv().await {
-                for event in crate::state::directory_delivery::split_event(event) {
+                for mut event in crate::state::directory_delivery::split_event(event) {
                     let is_batch = matches!(event, aether_core::DirectoryEvent::Batch { .. });
+                    let batch =
+                        if let aether_core::DirectoryEvent::Batch { entries, .. } = &mut event {
+                            let entries = std::mem::take(entries);
+                            cx.background_executor()
+                                .spawn(async move { DirectoryEntries::from(entries) })
+                                .await
+                        } else {
+                            DirectoryEntries::default()
+                        };
                     if this
-                        .update(cx, |this, cx| this.receive_directory_event(event, cx))
+                        .update(cx, |this, cx| {
+                            this.receive_directory_event(event, batch, cx)
+                        })
                         .ok()
                         != Some(true)
                     {
@@ -290,6 +307,7 @@ impl Explorer {
     fn receive_directory_event(
         &mut self,
         event: aether_core::DirectoryEvent,
+        batch: DirectoryEntries,
         cx: &mut Context<Self>,
     ) -> bool {
         use aether_core::DirectoryEvent;
@@ -316,17 +334,17 @@ impl Explorer {
         let query = tab.browser_for(pane_index).query.to_lowercase();
         let pane = &mut tab.panes[pane_index];
         let read_finished = match event {
-            DirectoryEvent::Batch { entries, .. } => {
+            DirectoryEvent::Batch { .. } => {
                 #[cfg(all(feature = "visual-test", target_os = "macos"))]
                 {
-                    delivered_entries = entries.len();
+                    delivered_entries = batch.len();
                 }
                 let start = pane.entries.len();
                 #[cfg(all(feature = "visual-test", target_os = "macos"))]
                 if Arc::strong_count(&pane.entries) > 1 {
                     crate::ui_test::responsiveness::shared_append(request, start);
                 }
-                Arc::make_mut(&mut pane.entries).extend(entries);
+                Arc::make_mut(&mut pane.entries).append_prepared(batch);
                 for index in start..pane.entries.len() {
                     let entry = &pane.entries[index];
                     let kind = crate::state::categories::classify(entry);

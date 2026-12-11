@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-10-typeahead-completion",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-10-typeahead-completion/todo-checkpoint-draft.json",
+  "resumeInstruction": "不要退回build56待编译状态；用户PID24537正在体验；旧pinyin证据有效，不重复实现。",
+  "knownPartialWork": [
+    "build56正常包已交付启动；用户发现Material容器偏色"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-10-typeahead-completion/10-intent.md",
+    "docs/aegis/work/2026-12-10-typeahead-completion/20-checkpoint.md",
+    "docs/aegis/work/2026-12-10-typeahead-completion/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "原色样与对比度通过不等于实际容器颜色正确"
+  ]
+}

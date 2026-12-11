@@ -1,0 +1,51 @@
+# 补齐中文文件定位与交付收口 - Evidence
+
+本轮证据按 matcher／缓冲／目录缓存、真实窗口事件、主题兼容与交付阶段记录。源码和独立 profile 的检查不替代正常包与原 profile 的最终验收。
+
+## EvidenceBundleDraft
+
+- Artifact key: source-tests
+- Type: test
+- Source: /tmp/aether-build56-workspace-tests.log
+- Summary: workspace 899通过/0失败/25忽略；GPUI314；MSVC all-targets Clippy和feature workspace Clippy均通过；四语1364键/1.0.5和占位符一致
+- Verifier: root
+
+## EvidenceBundleDraft
+
+- Artifact key: escape-root
+- Type: test
+- Source: /tmp/aether-build56-escape-red2.json
+- Summary: Escape动作抢先消费，prefix z残留RED；将clear移到canonical Escape动作后，真实UI对应marker通过
+- Verifier: root
+
+## EvidenceBundleDraft
+
+- Artifact key: pinyin-ui
+- Type: ui-test
+- Source: /tmp/aether-build56-pinyin-final.json
+- Summary: 完整13 markers通过，10k首键33.640ms/后续48.684ms，实看最后行选区与滚动正确；前三视图/焦点/Escape/Tab/过滤/改名/双栏及IME文本协议；后续主题修复不改此路径
+- Verifier: root
+
+## EvidenceBundleDraft
+
+- Artifact key: surface-contrast
+- Type: test
+- Source: /tmp/aether-build56-gpui-final2-tests.log
+- Summary: 新增全容器对比度RED复现mountain-coral浅色白字浅底；统一Scheme对比度替换不可读派生容器GREEN；GPUI318通过，旧主题完整Scheme保存恢复通过。原无条件替换造成海盐色与保存恢复回归，已撤回该配置。
+- Verifier: root
+
+## EvidenceBundleDraft
+
+- Artifact key: elegance-ui
+- Type: ui-test
+- Source: /tmp/aether-build56-elegance-final.json
+- Summary: 全部10浅10深、60参考色样像素、独立安装启停、保存完整Scheme恢复通过；同profile独立进程reload1marker通过；实际看深底浅色表头/隔行修复和深色窄窗。MSVC全目标Clippy退出0。
+- Verifier: root
+
+## EvidenceBundleDraft
+
+- Artifact key: final-source-tests
+- Type: test
+- Source: /tmp/aether-build56-workspace-final-tests.log
+- Summary: release workspace908通过/0失败/25忽略，GPUI318。最新WindowsMSVC全目标Clippy通过；Python45通过/9原生Windows跳过，四语1364/1.0.5占位符一致。
+- Verifier: root

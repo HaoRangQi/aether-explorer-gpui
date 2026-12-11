@@ -9,6 +9,7 @@ fn vertical_tab_preferences_default_to_horizontal_and_validate_boolean_values() 
         defaults.values.get("verticalTabsCollapsed"),
         Some(&json!(false))
     );
+    assert_eq!(defaults.values.get("verticalTabsWidth"), Some(&json!(180)));
     let (mut previous, _) = Settings::from_legacy(&json!({"enableMultiWindow": false})).unwrap();
     previous.set("verticalTabs", json!(true)).unwrap();
     previous.set("verticalTabsCollapsed", json!(true)).unwrap();
@@ -17,6 +18,11 @@ fn vertical_tab_preferences_default_to_horizontal_and_validate_boolean_values() 
     assert!(!previous.bool("enableMultiWindow"));
     assert!(previous.set("verticalTabs", json!("true")).is_err());
     assert!(previous.set("verticalTabsCollapsed", json!(1)).is_err());
+    for width in [json!(119), json!(301), json!(180.5), json!("180")] {
+        assert!(previous.set("verticalTabsWidth", width).is_err());
+    }
+    previous.set("verticalTabsWidth", json!(140)).unwrap();
+    assert_eq!(previous.number("verticalTabsWidth"), 140.);
 }
 
 #[test]
@@ -25,6 +31,7 @@ fn vertical_tab_preferences_survive_public_export_and_confirmed_import() {
     let mut settings = Settings::default();
     settings.set("verticalTabs", json!(true)).unwrap();
     settings.set("verticalTabsCollapsed", json!(true)).unwrap();
+    settings.set("verticalTabsWidth", json!(140)).unwrap();
     settings.set("enableMultiWindow", json!(false)).unwrap();
     source.save_settings(&settings, 0).unwrap();
     let directory = tempfile::tempdir().unwrap();
@@ -40,6 +47,7 @@ fn vertical_tab_preferences_survive_public_export_and_confirmed_import() {
     let restored = destination.load_settings().unwrap();
     assert!(restored.bool("verticalTabs"));
     assert!(restored.bool("verticalTabsCollapsed"));
+    assert_eq!(restored.number("verticalTabsWidth"), 140.);
     assert!(!restored.bool("enableMultiWindow"));
 }
 

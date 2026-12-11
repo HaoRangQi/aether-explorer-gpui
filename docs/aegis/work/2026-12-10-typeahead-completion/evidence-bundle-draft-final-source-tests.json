@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-source-tests",
+  "type": "test",
+  "source": "/tmp/aether-build56-workspace-final-tests.log",
+  "summary": "release workspace908通过/0失败/25忽略，GPUI318。最新WindowsMSVC全目标Clippy通过；Python45通过/9原生Windows跳过，四语1364/1.0.5占位符一致。",
+  "verifier": "root"
+}

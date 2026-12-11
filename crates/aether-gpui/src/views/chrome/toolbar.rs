@@ -274,6 +274,7 @@ impl Explorer {
                                         MaterialButton::new(("breadcrumb", index))
                                             .variant(ButtonVariant::Text)
                                             .button_size(ButtonSize::ExtraSmall)
+                                            .text_color(theme::tokens().text)
                                             .max_w(px(170.))
                                             .child(div().truncate().child(label))
                                             .on_click(cx.listener(move |this, _, window, cx| {

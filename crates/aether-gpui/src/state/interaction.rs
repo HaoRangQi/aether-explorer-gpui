@@ -1,3 +1,6 @@
+#[cfg(test)]
+pub use super::filename_match::{typeahead_index, typeahead_matches};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DropIntent {
     Copy,
@@ -38,62 +41,6 @@ pub fn drop_intent(
     }
 }
 
-pub fn typeahead_index(
-    names: &[&str],
-    current: Option<usize>,
-    prefix: &str,
-    cycling: bool,
-) -> Option<usize> {
-    let prefix = prefix.to_lowercase();
-    let start = if cycling {
-        current.map_or(0, |index| index + 1)
-    } else {
-        0
-    };
-    (0..names.len())
-        .map(|offset| (start + offset) % names.len())
-        .find(|index| typeahead_matches(names[*index], &prefix))
-}
-
-fn pinyin_forms(name: &str) -> (String, String) {
-    use pinyin::ToPinyin;
-    let mut full = String::new();
-    let mut initials = String::new();
-    for character in name.chars() {
-        if let Some(pinyin) = character.to_pinyin() {
-            let plain = pinyin.plain();
-            full.push_str(plain);
-            if let Some(initial) = plain.chars().next() {
-                initials.push(initial);
-            }
-        } else {
-            let lower = character.to_lowercase().collect::<String>();
-            full.push_str(&lower);
-            if character.is_alphanumeric() {
-                initials.push_str(&lower);
-            }
-        }
-    }
-    (full, initials)
-}
-
-pub fn typeahead_matches(name: &str, query: &str) -> bool {
-    let name_lower = name.to_lowercase();
-    let query_lower = query.to_lowercase();
-    if query_lower.is_empty() {
-        return false;
-    }
-    if name_lower.starts_with(&query_lower)
-        || (query_lower.chars().count() > 1 && name_lower.contains(&query_lower))
-    {
-        return true;
-    }
-    let (full, initials) = pinyin_forms(name);
-    full.starts_with(&query_lower)
-        || (query_lower.chars().count() > 1 && full.contains(&query_lower))
-        || initials.starts_with(&query_lower)
-        || (query_lower.chars().count() > 1 && initials.contains(&query_lower))
-}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,5 +91,40 @@ mod tests {
         assert!(typeahead_matches("项目Report.md", "xm"));
         assert!(typeahead_matches("项目Report.md", "report"));
         assert!(!typeahead_matches("项目报告.md", "zz"));
+    }
+
+    #[test]
+    fn original_prefix_wins_over_pinyin_and_cycling_still_visits_both() {
+        let names = ["项目说明.md", "xm-notes.md"];
+        assert_eq!(typeahead_index(&names, None, "xm", false), Some(1));
+        assert_eq!(typeahead_index(&names, Some(1), "xm", true), Some(0));
+    }
+
+    #[test]
+    fn polyphonic_names_accept_each_reading_and_umlaut_input() {
+        for query in ["chongqing", "zhongqing", "cqbg", "zqbg"] {
+            assert!(typeahead_matches("重庆报告.md", query), "{query}");
+        }
+        for query in ["lvreport", "lüreport", "LÜReport"] {
+            assert!(typeahead_matches("吕Report.md", query), "{query}");
+        }
+    }
+
+    #[test]
+    fn mixed_names_only_match_word_starts_and_keep_extension_literal() {
+        for query in ["2026xmaether", "xm", "aether", "xiangmuaether"] {
+            assert!(
+                typeahead_matches("2026_项目Aether说明.md", query),
+                "{query}"
+            );
+        }
+        assert!(typeahead_matches("alphaReport.md", "report"));
+        assert!(typeahead_matches("file.txt", "file.txt"));
+        assert!(!typeahead_matches("alphabet.txt", "pha"));
+        assert!(!typeahead_matches("项目说明.md", "iang"));
+        assert!(!typeahead_matches("file.txt", "txt"));
+        assert!(!typeahead_matches("file.txt", "filetxt"));
+        assert!(!typeahead_matches("file.txt", ""));
+        assert_eq!(typeahead_index(&[], None, "a", false), None);
     }
 }

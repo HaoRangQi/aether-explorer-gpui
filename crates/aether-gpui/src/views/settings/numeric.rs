@@ -21,6 +21,7 @@ impl NumericSetting {
             "gridGap" => (4., 64., 1., 12., "px"),
             "columnWidth" => (200., 600., 1., 260., "px"),
             "columnHeight" => (40., 120., 1., 44., "px"),
+            "verticalTabsWidth" => (120., 300., 4., 180., "dp"),
             "mediaGridWidth" => (100., 800., 1., 144., "px"),
             "mediaGridHeight" => (100., 800., 1., 152., "px"),
             "transparency" => (0., 100., 1., 100., "%"),
@@ -84,6 +85,7 @@ impl NumericSetting {
             "%" => format!("{value:.0}%"),
             "days" if chinese => format!("{value:.0} 天"),
             "days" if value == 1. => "1 day".into(),
+            "dp" if chinese => format!("{value:.0} dp"),
             unit => format!("{value:.0} {unit}"),
         }
     }

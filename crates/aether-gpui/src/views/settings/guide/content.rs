@@ -38,8 +38,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "键盘选择",
                 "Keyboard selection",
-                "文件区聚焦时用方向键移动，输入名称、英文、拼音全拼或首字母查找，Shift 扩展选区。中英混合名称可用混合输入定位；右键菜单下方提供全选、取消选择和反选。",
-                "With the file area focused, use arrows, type a name, English text, pinyin or pinyin initials, or hold Shift to extend selection. Mixed Chinese-English names accept mixed input. Select all, Deselect all and Invert selection are near the bottom of the context menu.",
+                "文件区聚焦时用方向键移动，Shift 扩展选区；输入英文、拼音全拼或首字母定位，原文名称前缀优先。项目说明可输入 xiangmu 或 xm，中英混合名称也可从词段开头输入。连续输入间隔为 1 秒，重复同一单字母循环；切入输入框或切换目录、标签和分栏会重新开始。右键菜单下方提供全选、取消选择和反选。",
+                "With the file area focused, use arrows and Shift to extend selection. Type English, full pinyin or initials to locate a name; literal name prefixes take priority. For 项目说明, type xiangmu or xm. Mixed names also match word starts. Continue typing within one second; repeat one letter to cycle. Entering a text field or switching folders, tabs or panes starts a new query. Select all, Deselect all and Invert selection are near the bottom of the context menu.",
             ),
         ],
     },

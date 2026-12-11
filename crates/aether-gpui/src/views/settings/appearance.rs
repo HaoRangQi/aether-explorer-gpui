@@ -210,6 +210,24 @@ impl Explorer {
         let has_materials =
             aether_core::material_plugins::MaterialRegistry::from_settings(&self.settings)
                 .has_installed();
+        let vertical_tab_width = self.setting_slider("verticalTabsWidth", "标签栏宽度", window, cx);
+        let tab_layout = self
+            .settings_section("view_sidebar", "标签布局", "Tab layout")
+            .child(self.setting_switch(
+                "verticalTabs",
+                "垂直标签",
+                "在左侧按组显示标签；关闭后恢复水平标签，分组保留。",
+                cx,
+            ))
+            .child(self.setting_switch(
+                "verticalTabsCollapsed",
+                "收起垂直标签栏",
+                "窄栏仍显示标签或分组首字；悬停可看全名，不关闭标签。",
+                cx,
+            ))
+            .when(self.settings.bool("verticalTabs"), |layout| {
+                layout.child(vertical_tab_width)
+            });
         div()
             .w_full()
             .min_w_0()
@@ -218,24 +236,7 @@ impl Explorer {
             .gap_5()
             .child(self.setting_anchor("mode", crate::ui_test::probe("settings-card-mode", mode)))
             .child(self.render_context_menu_settings(cx))
-            .child(
-                self.setting_anchor(
-                    "verticalTabs",
-                    self.settings_section("view_sidebar", "标签布局", "Tab layout")
-                        .child(self.setting_switch(
-                            "verticalTabs",
-                            "垂直标签",
-                            "在左侧按组显示标签；关闭后恢复水平标签，分组保留。",
-                            cx,
-                        ))
-                        .child(self.setting_switch(
-                            "verticalTabsCollapsed",
-                            "收起垂直标签栏",
-                            "仅显示图标，悬停查看名称；不关闭标签或分组。",
-                            cx,
-                        )),
-                ),
-            )
+            .child(self.setting_anchor("verticalTabs", tab_layout))
             .child(self.render_icon_settings(cx))
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(layout)
@@ -322,13 +323,13 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if !self.settings.bool("showMorePalettes")
-            || aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
-                .packages
-                .is_empty()
-        {
+        if !self.settings.bool("showMorePalettes") {
             return div().into_any_element();
         }
+        let has_palettes = aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
+            .packages
+            .iter()
+            .any(|package| package.enabled && theme::supports_theme_plugin(&package.package.id));
         let state = self
             .settings_search
             .palette_library
@@ -378,9 +379,14 @@ impl Explorer {
                             div()
                                 .text_size(crate::theme::text_size(12.))
                                 .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                .child(
-                                    self.t("来自已安装的主题插件", "From installed theme plugins"),
-                                ),
+                                .child(if has_palettes {
+                                    self.t("来自已安装的主题插件", "From installed theme plugins")
+                                } else {
+                                    self.t(
+                                        "开启相关主题插件可展示内容",
+                                        "Enable a theme plugin to show palettes",
+                                    )
+                                }),
                         ),
                 )
                 .child(icon(if open { "expand_less" } else { "expand_more" }).size(px(20.)))
@@ -394,12 +400,15 @@ impl Explorer {
                 .map(|button| crate::ui_test::probe("settings-palette-library-toggle", button))
                 .map(|button| self.setting_anchor("theme-library", button)),
         );
-        if open {
+        if open && has_palettes {
             library = library.child(gpui_kit_material::motion::disclosure(
                 "settings-palette-library-enter",
                 true,
                 div().px_1().child(self.render_palette_settings(window, cx)),
             ));
+        }
+        if !has_palettes {
+            return crate::ui_test::probe("settings-palette-library-empty", library);
         }
         library.into_any_element()
     }
@@ -725,25 +734,20 @@ mod tests {
     #[test]
     fn contrast_theme_does_not_select_a_different_single_color_base_palette() {
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-colors.json"
+            "../../../../../plugins/themes/chinese-elegance.json"
         ))
         .unwrap();
         let mut registry = ThemeRegistry::default();
         registry.install(package.clone(), true).unwrap();
         registry.set_enabled(&package.id, true).unwrap();
-        registry.select(&package.id, "zhuqing-ouhe").unwrap();
+        registry.select(&package.id, "star-sage").unwrap();
         let mut settings = aether_core::Settings::default();
         settings
             .set("themePlugins", serde_json::to_value(&registry).unwrap())
             .unwrap();
         assert!(!base_seed_selected(&settings, 0x789262));
-        registry.select(&package.id, "zhuqing").unwrap();
-        settings
-            .set("themePlugins", serde_json::to_value(&registry).unwrap())
-            .unwrap();
-        assert!(base_seed_selected(&settings, 0x257552));
-        assert!(!base_seed_selected(&settings, 0x789262));
         settings.set("accentColor", "#789262".into()).unwrap();
         assert!(base_seed_selected(&settings, 0x789262));
+        assert!(ThemeRegistry::from_settings(&settings).active.is_none());
     }
 }

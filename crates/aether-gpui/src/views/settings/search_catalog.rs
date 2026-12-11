@@ -40,6 +40,7 @@ const GROUPS: &[Group] = &[
     Group { section: 0, zh: "标签布局", en: "Tab layout", target: Some("verticalTabs"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("verticalTabs", "垂直标签", "Vertical tabs", "标签 分组 水平 左侧 竖向 tabs groups horizontal vertical"),
         ("verticalTabsCollapsed", "收起垂直标签栏", "Collapse vertical tab bar", "图标 标签栏 compact icons collapse"),
+        ("verticalTabsWidth", "标签栏宽度", "Tab bar width", "垂直 标签 宽度 调整 width resize rail"),
     ]},
     Group { section: 0, zh: "图标", en: "Icons", target: Some("fileIcons"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("fileIcons", "图标", "Icons", "默认 轻彩 青彩 文件夹 原版 切换 icon folder soft original default"),
@@ -233,7 +234,12 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
     let registry = MaterialRegistry::from_settings(settings);
     let materials = registry.has_installed();
     let themes = settings.bool("showMorePalettes")
-        && !ThemeRegistry::from_settings(settings).packages.is_empty();
+        && ThemeRegistry::from_settings(settings)
+            .packages
+            .iter()
+            .any(|package| {
+                package.enabled && crate::theme::supports_theme_plugin(&package.package.id)
+            });
     let mut ranked = Vec::new();
     let mut add = |group: &'static Group, (key, zh, en, aliases): Field, extra: &str| {
         let (_, section_zh, section_en) = super::SECTIONS[group.section];
@@ -361,12 +367,14 @@ mod tests {
 
     #[test]
     fn hidden_palettes_offer_the_plugin_switch_without_a_dead_appearance_target() {
+        use aether_core::theme_plugins::ThemeRegistry;
         let mut settings = Settings::default();
+        settings.set("showMorePalettes", false.into()).unwrap();
         let mut registry = ThemeRegistry::default();
         registry
             .install(
                 aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-                    "../../../../../plugins/themes/chinese-colors.json"
+                    "../../../../../plugins/themes/chinese-elegance.json"
                 ))
                 .unwrap(),
                 true,
@@ -397,6 +405,53 @@ mod tests {
         settings.set("showMorePalettes", false.into()).unwrap();
         assert!(
             !search("themePlugins", &settings)
+                .iter()
+                .any(|hit| hit.target() == "theme-library")
+        );
+    }
+
+    #[test]
+    fn palette_library_navigation_ignores_installed_but_disabled_theme_plugins() {
+        let mut settings = Settings::default();
+        let mut registry = ThemeRegistry::default();
+        let unsupported = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-elegance.json"
+        ))
+        .unwrap();
+        registry.install(unsupported, true).unwrap();
+        registry
+            .set_enabled("official.chinese-elegance", false)
+            .unwrap();
+        settings
+            .set("themePlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        settings.set("showMorePalettes", true.into()).unwrap();
+        assert!(
+            !search("更多配色", &settings)
+                .iter()
+                .any(|hit| hit.target() == "theme-library")
+        );
+    }
+
+    #[test]
+    fn palette_library_navigation_ignores_enabled_legacy_theme_plugins() {
+        let mut settings = Settings::default();
+        let mut registry = ThemeRegistry::default();
+        let legacy = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-colors.json"
+        ))
+        .unwrap();
+        registry.install(legacy, true).unwrap();
+        registry
+            .set_enabled("official.chinese-colors", true)
+            .unwrap();
+        settings
+            .set("themePlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        settings.set("showMorePalettes", true.into()).unwrap();
+
+        assert!(
+            !search("更多配色", &settings)
                 .iter()
                 .any(|hit| hit.target() == "theme-library")
         );

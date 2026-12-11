@@ -11,7 +11,7 @@ pub(super) async fn run(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     wait(handle, entity, cx, "theme catalog", |this| {
-        this.plugin_workbench.available_theme.is_some()
+        !this.plugin_workbench.available_themes.is_empty()
     })
     .await?;
     handle.update(cx, |_, window, _| window.resize(size(px(1250.), px(850.))))?;

@@ -88,9 +88,7 @@ pub(super) async fn run(
             }
             cards.push(card);
         }
-        for category in ["traditional", "contrast", "inspiration"] {
-            ensure!(bounds(handle, format!("theme-category:{}:{category}", package.id)).is_ok());
-        }
+        ensure!(bounds(handle, format!("theme-category:{}:inspiration", package.id)).is_ok());
         for index in (0..package.contributes.palettes.len()).step_by(6) {
             category_settings::reveal_setting(handle, 0, theme_menus::palette_id(index), cx)?;
             polish::frames(handle, cx, 10).await?;

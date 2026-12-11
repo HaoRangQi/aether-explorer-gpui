@@ -24,6 +24,13 @@ impl Explorer {
         if directory && command_click(event.modifiers) {
             self.activate_file_pane(pane_index, window, cx);
             self.focus.focus(window, cx);
+        } else if !event.modifiers.platform && !event.modifiers.shift {
+            self.activate_file_pane(pane_index, window, cx);
+            let pane = &mut self.tab_mut().panes[pane_index];
+            pane.selection.focused = Some(key.clone());
+            pane.selection.anchor = Some(key);
+            self.focus.focus(window, cx);
+            cx.notify();
         } else {
             self.select_entry(
                 pane_index,

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "修复原名优先、多音字与混合名定位残留，完成当前可执行优化并保留外部验收边界",
+  "goal": "修复原名优先、多音字与混合名定位残留，完成当前可执行优化并保留外部验收边界",
+  "successEvidence": [
+    "matcher、缓冲和缓存合同测试通过",
+    "三视图、过滤排序、双栏、改名、焦点和IME文本协议实际事件通过",
+    "10k首键和后续按键选择滚动测量；正常build56与原profile交付",
+    "文档四语、精确清理、提交推送与可恢复源码完整"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "不测试Windows原生GUI，不改系统权限，不发布未经公证的正式版本"
+  ],
+  "scope": "filename_match、目录块缓存、键盘consumer、定向场景、Clippy、文档、build56与产物治理",
+  "changeKinds": [
+    "bugfix"
+  ],
+  "riskHints": []
+}

@@ -29,6 +29,57 @@ fn inspiration_json_accepts_five_swatches_and_both_appearances() {
 }
 
 #[test]
+fn inspiration_accepts_three_swatches_and_rejects_out_of_range_counts() {
+    for count in [0, 1, 2, 3, 5, 6] {
+        let mut value = inspiration();
+        value["contributes"]["palettes"][0]["colors"]["swatches"] = json!(vec!["#123456"; count]);
+        assert_eq!(
+            ThemePackage::parse(&serde_json::to_vec(&value).unwrap()).is_ok(),
+            (3..=5).contains(&count),
+            "swatch count {count}"
+        );
+    }
+}
+
+#[test]
+fn exact_palettes_are_explicit_bounded_and_keep_the_main_color_on_all_surfaces() {
+    let mut value = inspiration();
+    let colors = &mut value["contributes"]["palettes"][0]["colors"];
+    colors["exact"] = json!(true);
+    colors["swatches"] = json!(["#DDDAC4", "#789262", "#53589A"]);
+    for mode in ["light", "dark"] {
+        colors[mode] = json!({
+            "colorAppBg":"#DDDAC4", "colorPanelBg":"#DDDAC4", "colorSearchBg":"#DDDAC4",
+            "colorTextPrimary":"#53589A", "colorTextSecondary":"#53589A", "colorIcon":"#53589A",
+            "colorSelectedBg":"#53589A", "colorSelectedFg":"#DDDAC4", "colorHoverBg":"#DDDAC4",
+            "colorHoverFg":"#53589A", "colorBorder":"#789262", "colorDivider":"#789262",
+            "colorShadow":"#000000", "colorActiveIconBg":"#789262", "colorTagSelected":"#789262"
+        });
+    }
+    let parse = |v: &Value| ThemePackage::parse(&serde_json::to_vec(v).unwrap());
+    let parsed = parse(&value).expect("complete exact palette must be accepted");
+    assert_eq!(serde_json::to_value(parsed).unwrap(), value);
+    for (pointer, invalid) in [
+        ("/exact", json!("true")),
+        ("/light/colorAppBg", json!("#123456")),
+        ("/dark/colorPanelBg", json!("#53589A")),
+        ("/light/colorIcon", json!("#ABCDEF")),
+    ] {
+        let mut invalid_value = value.clone();
+        *invalid_value["contributes"]["palettes"][0]["colors"]
+            .pointer_mut(pointer)
+            .unwrap() = invalid;
+        assert!(parse(&invalid_value).is_err(), "{pointer}");
+    }
+    let mut incomplete = value.clone();
+    incomplete["contributes"]["palettes"][0]["colors"]["light"]
+        .as_object_mut()
+        .unwrap()
+        .remove("colorShadow");
+    assert!(parse(&incomplete).is_err());
+}
+
+#[test]
 fn inspiration_rejects_unbounded_colors_and_arbitrary_settings() {
     for (pointer, invalid) in [
         ("/colors/swatches", json!(["#123456"])),
@@ -102,5 +153,71 @@ fn explicit_upgrade_keeps_existing_selection_and_persists_new_palette() {
     assert_eq!(
         ThemeRegistry::from_settings(&store.load_settings().unwrap()),
         registry
+    );
+}
+
+#[test]
+fn independent_elegance_package_preserves_ten_reference_trios_and_existing_selection() {
+    let package = ThemePackage::parse(include_bytes!(
+        "../../../plugins/themes/chinese-elegance.json"
+    ))
+    .unwrap();
+    assert_eq!(package.id, "official.chinese-elegance");
+    let expected = [
+        ["#BFC9CE", "#718391", "#36434A"],
+        ["#789262", "#2F4941", "#DDDAC4"],
+        ["#FBDC92", "#944523", "#0D4D76"],
+        ["#DDDAC4", "#789262", "#53589A"],
+        ["#F3F9F1", "#2F4941", "#69B0AC"],
+        ["#CAB49F", "#61101C", "#5A3D21"],
+        ["#435F87", "#E5D4C8", "#E36D47"],
+        ["#EABD9D", "#7E8283", "#F5E8E3"],
+        ["#6A4E23", "#FCE2C4", "#EFBC83"],
+        ["#2B5A6C", "#F7EAE2", "#9CA38E"],
+    ];
+    assert_eq!(package.contributes.palettes.len(), expected.len());
+    for (palette, trio) in package.contributes.palettes.iter().zip(expected) {
+        let colors = palette.colors.as_ref().unwrap();
+        assert_eq!(colors.swatches, trio);
+        assert_eq!(colors.light.len(), 15);
+        assert_eq!(colors.dark.len(), 15);
+        assert!(colors.exact);
+        assert_eq!(colors.light, colors.dark);
+    }
+    let mut registry = ThemeRegistry::default();
+    registry
+        .install(ThemePackage::parse(OFFICIAL).unwrap(), true)
+        .unwrap();
+    registry
+        .select("official.chinese-colors", "yanzhi")
+        .unwrap();
+    let old = registry.active.clone();
+    registry.install(package, true).unwrap();
+    assert_eq!(registry.packages.len(), 2);
+    assert_eq!(registry.active, old);
+    registry
+        .select("official.chinese-elegance", "star-sage")
+        .unwrap();
+    let mut settings = Settings::default();
+    settings
+        .set("themePlugins", serde_json::to_value(&registry).unwrap())
+        .unwrap();
+    let store = Store::open_memory().unwrap();
+    store.save_settings(&settings, 0).unwrap();
+    assert_eq!(
+        ThemeRegistry::from_settings(&store.load_settings().unwrap()),
+        registry
+    );
+    registry
+        .set_enabled("official.chinese-elegance", false)
+        .unwrap();
+    assert!(registry.active.is_none());
+    assert!(
+        registry
+            .packages
+            .iter()
+            .find(|p| p.package.id == "official.chinese-colors")
+            .unwrap()
+            .enabled
     );
 }

@@ -14,13 +14,19 @@ pub(super) fn palette_updates(palette: &Value) -> Vec<(&'static str, Value)> {
             "surfaceSeed",
             palette["surfaceSeed"].clone(),
         )))
+        .chain(std::iter::once((
+            "exactPaletteColors",
+            palette["exactPaletteColors"]
+                .as_bool()
+                .unwrap_or(false)
+                .into(),
+        )))
         .collect()
 }
 
 pub(super) fn palette_colors(settings: &Settings, dark: bool) -> serde_json::Map<String, Value> {
-    let registry = aether_core::theme_plugins::ThemeRegistry::from_settings(settings);
-    if let Some(palette) = registry
-        .active_palette()
+    if let Some(palette) = theme::active_palette(settings)
+        .as_ref()
         .filter(|p| p.surface_seed.is_some())
     {
         let tokens = theme::preview_theme_tokens(palette, dark, settings);
@@ -66,6 +72,9 @@ fn palette_matches(settings: &Settings, palette: &Value, dark: bool) -> bool {
         }
         if *key == "surfaceSeed" {
             return value.as_str().and_then(theme::parse_hex) == theme::surface_seed(settings);
+        }
+        if *key == "exactPaletteColors" {
+            return value.as_bool() == Some(theme::exact_palette_colors(settings));
         }
         let current = colors.get(*key).unwrap_or(&Value::Null);
         if current.is_null() || value.is_null() {
@@ -316,7 +325,7 @@ mod tests {
     fn selecting_snapshot_clears_missing_overrides() {
         let palette = json!({"accentColor": "#648BB9", "colors": {"colorPanelBg":"#648BB94D"}});
         let updates = palette_updates(&palette);
-        assert_eq!(updates.len(), COLOR_ROLES.len() + 2);
+        assert_eq!(updates.len(), COLOR_ROLES.len() + 3);
         assert!(updates.contains(&("colorPanelBg", json!("#648BB94D"))));
         assert!(updates.contains(&("colorTextPrimary", Value::Null)));
         assert!(updates.contains(&("accentColor", json!("#648BB9"))));
@@ -343,14 +352,14 @@ mod tests {
     fn contrast_snapshots_match_live_colors_and_survive_provider_removal() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-colors.json"
+            "../../../../../plugins/themes/chinese-elegance.json"
         ))
         .unwrap();
         for dark in [false, true] {
             let mut registry = ThemeRegistry::default();
             registry.install(package.clone(), true).unwrap();
             registry.set_enabled(&package.id, true).unwrap();
-            registry.select(&package.id, "yanzhi-dailan").unwrap();
+            registry.select(&package.id, "star-sage").unwrap();
             let mut settings = Settings::default();
             settings
                 .set("themePlugins", serde_json::to_value(registry).unwrap())
@@ -361,10 +370,11 @@ mod tests {
                 .unwrap()
                 .clone();
             let expected = crate::theme::preview_theme_tokens(&candidate, dark, &settings);
-            let snapshot = json!({"accentColor":"#C04851", "surfaceSeed":candidate.surface_seed,
+            let snapshot = json!({"accentColor":candidate.seed, "surfaceSeed":candidate.surface_seed,
+                    "exactPaletteColors":true,
                     "colors":super::palette_colors(&settings, dark)});
             assert!(palette_matches(&settings, &snapshot, dark));
-            assert!(!palette_matches(&settings, &snapshot, !dark));
+            assert!(palette_matches(&settings, &snapshot, !dark));
             settings
                 .set(
                     "themePlugins",

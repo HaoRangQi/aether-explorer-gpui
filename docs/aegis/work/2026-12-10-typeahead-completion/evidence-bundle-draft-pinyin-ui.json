@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "pinyin-ui",
+  "type": "ui-test",
+  "source": "/tmp/aether-build56-pinyin-final.json",
+  "summary": "完整13 markers通过，10k首键33.640ms/后续48.684ms，实看最后行选区与滚动正确；前三视图/焦点/Escape/Tab/过滤/改名/双栏及IME文本协议；后续主题修复不改此路径",
+  "verifier": "root"
+}

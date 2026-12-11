@@ -80,7 +80,16 @@ impl Explorer {
             .is_ok_and(|value| value["contributes"].get("palettes").is_some())
         {
             match aether_core::theme_plugins::ThemePackage::parse(bytes) {
-                Ok(package) => self.change_theme_plugins(|r| r.install(package, false), cx),
+                Ok(package) if crate::theme::supports_theme_plugin(&package.id) => {
+                    self.change_theme_plugins(|r| r.install(package, false), cx)
+                }
+                Ok(_) => {
+                    self.error = Some(self.t(
+                        "当前仅支持国风雅色主题插件。",
+                        "Only the Chinese Elegance theme plugin is currently supported.",
+                    ));
+                    cx.notify();
+                }
                 Err(error) => {
                     self.error = Some(crate::i18n::display_error(error));
                     cx.notify();

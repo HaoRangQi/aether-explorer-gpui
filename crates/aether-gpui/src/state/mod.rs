@@ -7,6 +7,7 @@ pub(crate) mod directory_sizes;
 pub mod dual_pane;
 pub mod extensions;
 pub(crate) mod file_trays;
+pub(crate) mod filename_match;
 pub mod interaction;
 pub mod layout;
 pub(crate) mod list_columns;
@@ -18,6 +19,7 @@ pub(crate) mod tab_groups;
 pub(crate) mod tab_transfer;
 pub(crate) mod tags;
 pub(crate) mod transfer_target;
+pub(crate) mod typeahead;
 pub(crate) mod view_zoom;
 
 use aether_core::{CancelToken, CollectionId, EntryKey, FileEntry, Location, RequestKey};

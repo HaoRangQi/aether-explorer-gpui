@@ -69,7 +69,7 @@ impl Explorer {
             ids.extend(packages::bundled_packages().iter().map(|p| p.id.clone()));
             ids.extend(
                 self.plugin_workbench
-                    .available_theme
+                    .available_themes
                     .iter()
                     .map(|p| p.id.clone()),
             );
@@ -176,7 +176,7 @@ impl Explorer {
         self.plugin_workbench.busy = true;
         let service = self.services.plugins.clone();
         let available = self.plugin_workbench.available.clone();
-        let theme = self.plugin_workbench.available_theme.clone();
+        let themes = self.plugin_workbench.available_themes.clone();
         self.job(
             move || {
                 if !needs_install {
@@ -208,9 +208,11 @@ impl Explorer {
                         .filter(|p| selected.contains(&p.id))
                         .cloned()
                         .collect(),
-                    themes: theme
+                    themes: themes
                         .into_iter()
-                        .filter(|p| selected.contains(&p.id))
+                        .filter(|p| {
+                            selected.contains(&p.id) && crate::theme::supports_theme_plugin(&p.id)
+                        })
                         .collect(),
                     materials: materials::available_packages()
                         .into_iter()

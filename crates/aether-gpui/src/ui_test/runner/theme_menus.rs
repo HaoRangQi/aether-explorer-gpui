@@ -5,7 +5,7 @@ use gpui_kit_material::{color::ColorRole, theme::color, tokens::state};
 
 pub(super) fn package() -> aether_core::theme_plugins::ThemePackage {
     aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-        "../../../../../plugins/themes/chinese-colors.json"
+        "../../../../../plugins/themes/chinese-elegance.json"
     ))
     .expect("valid official theme fixture")
 }

@@ -32,7 +32,7 @@ pub(super) async fn run(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     wait(handle, entity, cx, "theme catalog", |this| {
-        this.plugin_workbench.available_theme.is_some()
+        !this.plugin_workbench.available_themes.is_empty()
     })
     .await?;
     let iris = theme::SEEDS
@@ -66,9 +66,9 @@ pub(super) async fn run(
                 == "0.1.0"
                 && this
                     .plugin_workbench
-                    .available_theme
-                    .as_ref()
-                    .is_some_and(|p| p.version == "0.4.1")
+                    .available_themes
+                    .iter()
+                    .any(|p| p.id == ID && p.version == "0.4.1")
         })?,
         "old installed theme was silently upgraded"
     );
@@ -335,7 +335,12 @@ pub(super) async fn run(
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, ("settings-section", 8usize), cx)?;
     let mut local = inspect(handle, entity, cx, |this, _, _| {
-        this.plugin_workbench.available_theme.clone().unwrap()
+        this.plugin_workbench
+            .available_themes
+            .iter()
+            .find(|p| p.id == ID)
+            .cloned()
+            .unwrap()
     })?;
     local.id = "example.my-theme".into();
     local.name = "我的中国色".into();

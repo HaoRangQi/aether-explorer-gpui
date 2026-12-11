@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-10-typeahead-completion",
+  "taskIntentRef": "docs/aegis/work/2026-12-10-typeahead-completion/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-02-directory-delivery-and-paint.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md"
+  ],
+  "scopeStatus": "拼音增强及用户追加国风雅色均已有生产实现与真实窗口证据；继续正常包、原profile和源码恢复交付",
+  "compatStatus": "选择/滚动/Tab/Pane与Settings CAS保持；旧五色完整JSON、传统Scheme、保存恢复通过；Windows仅目标静态检查",
+  "retirementStatus": "旧单读音contains、每键名称复制和raw Escape重复清缓冲已退役；主题单包Option迁移Vec，未留第二registry；不可读容器的修复在同一Scheme owner",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

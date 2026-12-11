@@ -58,7 +58,7 @@ impl Explorer {
             || aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
                 .packages
                 .iter()
-                .any(|p| !p.bundled);
+                .any(|p| !p.bundled && crate::theme::supports_theme_plugin(&p.package.id));
         let has_icons = official
             || aether_core::icon_plugins::IconRegistry::from_settings(&self.settings)
                 .packages

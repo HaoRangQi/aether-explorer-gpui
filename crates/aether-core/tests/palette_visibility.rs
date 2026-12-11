@@ -6,20 +6,20 @@ use aether_core::{
 use serde_json::json;
 
 #[test]
-fn more_palettes_default_hidden_and_legacy_profiles_remain_hidden() {
+fn more_palettes_default_visible_and_missing_legacy_preferences_use_that_default() {
     assert_eq!(
         Settings::default().values.get("showMorePalettes"),
-        Some(&json!(false))
+        Some(&json!(true))
     );
     let (legacy, _) = Settings::from_legacy(&json!({"mode":"dark"})).unwrap();
-    assert_eq!(legacy.values["showMorePalettes"], false);
+    assert_eq!(legacy.values["showMorePalettes"], true);
     let mut old = Settings::default();
     old.values.remove("showMorePalettes");
     let store = Store::open_memory().unwrap();
     store.save_settings(&old, 0).unwrap();
     assert_eq!(
         store.load_settings().unwrap().values["showMorePalettes"],
-        false
+        true
     );
 }
 
@@ -74,7 +74,7 @@ fn visibility_rejects_non_boolean_values_atomically() {
 }
 
 #[test]
-fn workbench_preserves_visibility_and_older_profiles_use_the_hidden_default() {
+fn workbench_preserves_visibility_and_older_profiles_use_the_visible_default() {
     let mut settings = Settings::default();
     settings.set("showMorePalettes", json!(true)).unwrap();
     let mut profiles = WorkbenchProfiles::default();
@@ -92,7 +92,7 @@ fn workbench_preserves_visibility_and_older_profiles_use_the_hidden_default() {
     assert!(restored.bool("showMorePalettes"));
     imported.profiles[0].settings.remove("showMorePalettes");
     assert!(
-        !imported
+        imported
             .apply(&restored)
             .unwrap()
             .settings

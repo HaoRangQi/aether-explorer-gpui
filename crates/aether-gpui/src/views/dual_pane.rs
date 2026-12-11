@@ -35,6 +35,7 @@ impl Explorer {
         if index >= self.tab().panes.len() || index == self.tab().active_pane() {
             return;
         }
+        self.typeahead.clear();
         if self.tab().panes[index].browser_index != self.tab().active_browser {
             // 离开时提交尚在 debounce 中的查询，避免换栏丢掉这次搜索。
             self.reproject(cx);

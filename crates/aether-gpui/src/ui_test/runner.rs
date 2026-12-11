@@ -17,6 +17,7 @@ mod ai_wave;
 mod appearance_color_editor;
 mod appearance_transparency;
 mod category_settings;
+mod chinese_elegance;
 mod closed_tabs;
 mod dialog_history;
 mod directory_gestures;
@@ -36,7 +37,6 @@ mod grouped_grid;
 mod history_delete;
 mod home;
 mod icon_plugins;
-mod inspiration_palettes;
 mod language_update;
 mod liquid_glass_port;
 mod list_columns;
@@ -56,13 +56,13 @@ mod palette_visibility;
 mod paste_undo;
 mod permanent_delete;
 mod permission_onboarding;
+mod pinyin_typeahead;
 mod plugin_archive;
 mod plugin_metadata;
 mod plugin_official;
 mod plugin_platform;
 mod plugin_recovery;
 mod plugin_rows;
-mod plugin_themes;
 mod polish;
 mod preview;
 mod provider_models;
@@ -132,6 +132,9 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("chinese-elegance") => chinese_elegance::run(handle, &entity, &mut completed, cx).await,
+            Ok("chinese-elegance-reload") => chinese_elegance::reload(handle, &entity, &mut completed, cx).await,
+            Ok("pinyin-typeahead") => pinyin_typeahead::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tab-keyboard") => tab_keyboard::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tab-group-enter") => tab_keyboard::group_editor(handle, &entity, &root, &mut completed, cx).await,
             Ok("vertical-tabs") => vertical_tabs::run(handle, &entity, &root, &mut completed, cx).await,
@@ -165,10 +168,6 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("plugin-recovery") => plugin_recovery::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("finder-link") => finder_link::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("finder-services") => finder_services::run(handle,&entity,&root,&mut completed,cx).await,
-            Ok("plugin-themes") => plugin_themes::run(handle,&entity,&mut completed,cx).await,
-            Ok("plugin-themes-reload") => plugin_themes::reload(handle,&entity,&mut completed,cx).await,
-            Ok("inspiration-palettes") => inspiration_palettes::run(handle,&entity,&mut completed,cx).await,
-            Ok("inspiration-palettes-reload") => inspiration_palettes::reload(handle,&entity,&mut completed,cx).await,
             Ok("plugin-materials") => material_plugins::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-materials-reload") => material_plugins::reload(handle,&entity,&mut completed,cx).await,
             Ok("sidebar-plugins") => sidebar_plugins::run(handle, &entity, &root, &mut completed, cx).await,
@@ -260,6 +259,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         let input = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("pinyin-typeahead") => "Production GPUI keystroke and pointer dispatch; TestInput preedit/commit protocol in the search input; no native IME candidate-window automation",
+            Ok("chinese-elegance" | "chinese-elegance-reload") => "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
             Ok("native-menu-actions") => "Production GPUI menu action dispatch into native windows; verifies new window, navigation and reopening Settings after all windows close; no Dock pointer automation",
             Ok("directory-responsiveness") => "Native macOS frame loop during directory navigation",
             Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",

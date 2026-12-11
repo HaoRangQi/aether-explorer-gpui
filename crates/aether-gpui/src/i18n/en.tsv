@@ -836,6 +836,7 @@ iCloud 云盘	iCloud Drive
 显示更多配色	Show more palettes
 在外观中显示主题插件配色库，关闭不影响当前配色。	Show theme plugin palettes in Appearance. Turning this off keeps your current colors.
 更多配色已隐藏	More palettes hidden
+开启相关主题插件可展示内容	Enable a theme plugin to show palettes
 更新即将安装，请稍候	An update is about to install. Please wait.
 替代准确贡献	Replace contribution
 替代贡献不兼容	Replacement is incompatible
@@ -1172,7 +1173,7 @@ iCloud 云盘	iCloud Drive
 多选与范围选择	Multiple and range selection
 使用勾选框逐项选择，Shift + 单击连续选择，拖动空白区域框选。⌘ + 单击文件切换该文件的选中状态；目录使用勾选框多选。	Use checkboxes, Shift-click for a range, or drag an empty area for a marquee. ⌘-click toggles file selection; use checkboxes to select multiple folders.
 键盘选择	Keyboard selection
-文件区聚焦时用方向键移动，输入名称、英文、拼音全拼或首字母查找，Shift 扩展选区。中英混合名称可用混合输入定位；右键菜单下方提供全选、取消选择和反选。	With the file area focused, use arrows, type a name, English text, pinyin or pinyin initials, or hold Shift to extend selection. Mixed Chinese-English names accept mixed input. Select all, Deselect all and Invert selection are near the bottom of the context menu.
+文件区聚焦时用方向键移动，Shift 扩展选区；输入英文、拼音全拼或首字母定位，原文名称前缀优先。项目说明可输入 xiangmu 或 xm，中英混合名称也可从词段开头输入。连续输入间隔为 1 秒，重复同一单字母循环；切入输入框或切换目录、标签和分栏会重新开始。右键菜单下方提供全选、取消选择和反选。	With the file area focused, use arrows and Shift to extend selection. Type English, full pinyin or initials to locate a name; literal name prefixes take priority. For 项目说明, type xiangmu or xm. Mixed names also match word starts. Continue typing within one second; repeat one letter to cycle. Entering a text field or switching folders, tabs or panes starts a new query. Select all, Deselect all and Invert selection are near the bottom of the context menu.
 标签页与窗口	Tabs and windows
 新建与恢复	Create and reopen
 顶栏 ＋ 单击新建标签，双击新建窗口。关闭标签后可重新打开；新建位置遵循默认首页设置，⌘N 遵循多窗口偏好。	Click + for a tab or double-click it for a window. Reopen closed tabs from the tab menu. New locations follow the default home setting; ⌘N follows the multi-window preference.
@@ -1327,9 +1328,12 @@ AI 助手与设置回退	AI assistant and settings undo
 导入与导出设置	Import and export settings
 关闭后为图片和视频使用独立的网格尺寸	Turn off to use separate grid dimensions for images and videos
 标签布局	Tab layout
+标签栏宽度	Tab bar width
 垂直标签	Vertical tabs
 切换垂直标签	Toggle vertical tabs
 收起垂直标签栏	Collapse vertical tab bar
+窄栏仍显示标签或分组首字；悬停可查看全名，不关闭标签。	A compact rail keeps the first character of tabs and groups; hover for the full name. Tabs stay open.
+当前仅支持国风雅色主题插件。	Only the Chinese Elegance theme plugin is currently supported.
 展开标签栏	Expand tab bar
 收起标签栏	Collapse tab bar
 在左侧按组显示标签；关闭后恢复水平标签，分组保留。	Show grouped tabs on the left. Turn off to restore horizontal tabs without losing groups.

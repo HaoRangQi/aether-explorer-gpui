@@ -21,7 +21,7 @@ use gpui_kit::{
 };
 use gpui_kit_material::icons::Assets;
 use serde_json::Value;
-use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Instant};
+use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
 actions!(
     aether,
@@ -146,8 +146,7 @@ pub struct Explorer {
     pub dark: bool,
     pub seed: u32,
     pub list_scroll: UniformListScrollHandle,
-    pub typeahead: String,
-    pub typeahead_at: Instant,
+    pub(crate) typeahead: crate::state::typeahead::Typeahead,
     pub assets: crate::views::appearance::VisualAssets,
     pub search_generation: u64,
     pub fonts: Vec<String>,
@@ -401,8 +400,7 @@ impl Explorer {
             dark: theme::is_dark(window.appearance()),
             seed: theme::DEFAULT_SEED,
             list_scroll: UniformListScrollHandle::new(),
-            typeahead: String::new(),
-            typeahead_at: Instant::now(),
+            typeahead: Default::default(),
             assets: Default::default(),
             search_generation: 0,
             fonts: Vec::new(),
@@ -492,6 +490,8 @@ impl Explorer {
             },
         ));
         this.focus.focus(window, cx);
+        this.subscriptions
+            .push(cx.on_focus_out(&this.focus, window, |this, _, _, _| this.typeahead.clear()));
         this.subscriptions.push(cx.subscribe_in(
             &this.form["font-search"],
             window,
@@ -763,7 +763,7 @@ impl Explorer {
         }
         match key {
             "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "surfaceSeed"
-            | "themePlugins" | "iconPlugins" => self.apply_theme(cx),
+            | "themePlugins" | "iconPlugins" | "exactPaletteColors" => self.apply_theme(cx),
             "enablePermanentDelete" => {
                 crate::views::native::register_menus(self.settings.bool(key), cx)
             }

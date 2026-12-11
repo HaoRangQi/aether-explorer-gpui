@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["DirectoryEntries", "后台目录交付和投影", "窗口输入缓冲", "文件区键盘consumer", "指南和语言包"],
+  "owners": [
+    "root"
+  ],
+  "invariants": ["现有Tab和Pane唯一持有浏览状态", "同级匹配沿可见投影顺序", "按键路径不转换未准备缓存", "输入框和对话框保留文本owner"],
+  "compatBoundary": "Selection、循环、焦点、目录快照、原profile和Finder服务保留；按批准方案改为1000ms；搜索框拼音过滤不在本任务",
+  "nonGoals": [
+    "不测试Windows原生GUI，不改系统权限，不发布未经公证的正式版本"
+  ]
+}

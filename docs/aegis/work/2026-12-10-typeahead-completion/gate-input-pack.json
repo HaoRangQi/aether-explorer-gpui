@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-02-directory-delivery-and-paint.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-10-typeahead-completion/impact-statement-draft.json",
+  "compatPlan": "Selection、循环、焦点、目录快照、原profile和Finder服务保留；按批准方案改为1000ms；搜索框拼音过滤不在本任务",
+  "retirementPlan": "旧单读音contains、每键名称复制和raw Escape重复清缓冲已退役；主题单包Option迁移Vec，未留第二registry；不可读容器的修复在同一Scheme owner",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-elegance-ui.json",
+    "docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-escape-root.json",
+    "docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-pinyin-ui.json",
+    "docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-source-tests.json",
+    "docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-surface-contrast.json"
+  ]
+}

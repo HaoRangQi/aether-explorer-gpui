@@ -1,8 +1,25 @@
 # 声明式主题包
 
-一个 UTF-8 JSON 文件即可提供一组主题配色。安装主题包后默认启用；在“设置 → 插件”打开“显示更多配色”，即可前往外观页选择配色卡片。应用由 `seed` 生成当前明暗模式的主题，撞色还使用 `surfaceSeed` 生成表面。安装不会自动选择色板或打开配色库。主题包无需 Rust 工具链、Wasm 组件或文件读取权限。
+主题配色使用 UTF-8 JSON 格式。当前应用只提供国风雅色这一款主题插件；第三方主题包安装、旧主题启用和其他主题 UI 均已关闭。Core 仍保留 JSON parser 和 Registry 兼容，以便读取、导出既有设置数据。
 
-官方[中国色](../../plugins/themes/chinese-colors.json) `0.4.1` 提供独立“灵感配色”分类，共 6 组，每组有五色色样和独立的浅深界面颜色。原“传统色”和“传统色撞色”各 12 款保持 `0.3.0` 的 ID、顺序、色值与生成逻辑。开发目录使用 `plugins/themes/chinese-colors.json`，应用随包资源使用 `Resources/Plugins/Themes/chinese-colors.json`。已安装旧版时，先在“插件 → 官方插件 → 中国色”点击“安装随附版本”，打开“显示更多配色”，再到“外观 → 更多配色 → 灵感配色”选择；更新包会保留原来的主题选择。
+当前应用只开放[国风雅色](../../plugins/themes/chinese-elegance.json) `1.1.0`：在“插件 → 官方插件 → 国风雅色”安装，再到“外观 → 更多配色 → 国风雅色”选择。更多配色默认显示；没有可用主题时提示“开启相关主题插件可展示内容”。安装不会自动切换当前配色。每组第一个色样是浅深模式共同使用的主背景，另外两色只作点缀；完整角色映射只使用这三色及黑白，不派生其它色调。旧中国色设置可随设置文件读写并保留，但不会打包、提供插件导入入口、显示或应用。
+
+| 配色 | 三色色样 |
+| --- | --- |
+| 花白 · 墨灰 · 石板色 | `#BFC9CE`、`#718391`、`#36434A` |
+| 竹青 · 绿灰 · 天球 | `#789262`、`#2F4941`、`#DDDAC4` |
+| 亮金 · 棕红 · 碧城 | `#FBDC92`、`#944523`、`#0D4D76` |
+| 天球 · 竹青 · 长春花蓝 | `#DDDAC4`、`#789262`、`#53589A` |
+| 茶白 · 绿灰 · 青磁 | `#F3F9F1`、`#2F4941`、`#69B0AC` |
+| 苹果金 · 石竹紫 · 茶褐 | `#CAB49F`、`#61101C`、`#5A3D21` |
+| 蓝山 · 伪装沙 · 草莓红 | `#435F87`、`#E5D4C8`、`#E36D47` |
+| 扶光 · 莫兰迪灰 · 草朱红 | `#EABD9D`、`#7E8283`、`#F5E8E3` |
+| 褐色 · 肌色 · 蛋壳黄 | `#6A4E23`、`#FCE2C4`、`#EFBC83` |
+| 星蓝 · 鱼肚白 · 莫兰迪绿 | `#2B5A6C`、`#F7EAE2`、`#9CA38E` |
+
+三色值按参考图可辨认色号保存；伪装沙、莫兰迪灰和鱼肚白采用 RGB 标注对应的 HEX，分别为 `#E5D4C8`、`#7E8283`、`#F7EAE2`。参考图本身的颜色管理和缩放会改变取样值，包不对截图像素作重复校色。
+
+旧[中国色](../../plugins/themes/chinese-colors.json) `0.4.1` JSON 与 Core parser 仅用于兼容现存设置及迁移验证；当前应用不将它打包，也不提供安装、启用或配色选择入口。新主题仍沿用 `ThemePackage` / `ThemeRegistry` 格式，但产品运行入口只允许国风雅色。下文关于旧主题字段的记录解释兼容格式，不表示那些主题当前可用。
 
 六组按参考图从左到右、从上到下排列：
 
@@ -32,7 +49,9 @@
 
 </spec-entry>
 
-## 写一个可以安装的主题
+## 主题包格式示例
+
+以下 JSON 展示 Core parser 仍接受的基础主题包格式。它用于解释数据格式和兼容既有包；当前应用没有第三方主题安装入口，不能通过“我的插件”导入此示例。
 
 把下面内容保存为 `my-colors.json`，将 `id` 改为自己的稳定命名空间，并为每种颜色指定稳定 `id`：
 
@@ -52,10 +71,10 @@
 }
 ```
 
-进入“设置 → 插件 → 我的插件 → 安装插件…”，选择此 JSON 文件。安装后默认启用，打开“显示更多配色”后到外观页选择，选择才会成为当前主题。停用后的卡片仍可预览但不能应用。外观页仅在开关打开且安装了主题包时显示“更多配色”，卸载最后一个主题包后隐藏。卡片按包内 `category` 分类，第三方包沿用相同路径。此统一安装入口根据 `contributes.palettes` 识别主题包，再按主题合同严格校验。安装同一个包 ID 会更新包内容，安装不同 ID 会增加一个独立包。
+当前应用只显示并允许安装随包的国风雅色。第三方包、旧主题和其配色卡片不会出现在 UI；既有旧主题记录仍保留在设置数据中，但不会应用。产品侧校验还拒绝通过文件安装入口新增不支持的主题包。
 
 <spec-entry category="arch" keywords="theme,palettes,visibility,settings" date="2026-12-08" source="crates/aether-core/src/settings.rs；crates/aether-core/src/workbench.rs；crates/aether-gpui/src/views/settings/appearance.rs">
-`showMorePalettes` 是默认 false 的显示偏好，关闭只隐藏外观页入口，当前主题、细节覆盖和已安装包保持。该开关位于插件页，也可搜索“更多配色”定位；沿 Settings CAS、多窗口同步、公开导入导出和工作台快照保存。旧 profile 和旧工作台缺省时保持隐藏。
+`showMorePalettes` 默认是 `true`。没有可用配色时，外观页显示“开启相关主题插件可展示内容”；关闭开关只隐藏配色卡片，不影响当前主题或已保存数据。开关位于插件页，也可通过设置搜索定位；沿 Settings CAS、多窗口同步、公开导入导出和工作台快照保存。缺少该字段的旧 profile 也采用默认显示行为。
 </spec-entry>
 
 修改颜色后增加 `version`，再次安装该 JSON。保留已有 palette ID，保存过的工作台就可以继续引用它。停用或卸载当前主题会立即退出该主题，恢复基础主色；重新启用不会自动恢复之前的选择。
@@ -68,14 +87,14 @@
 
 - `category` 接受 `traditional`、`contrast`、`inspiration`，省略时为 `traditional`，兼容旧版 JSON。
 - `traditional` 使用单一 seed，不接受 `surfaceSeed`；`contrast` 和 `inspiration` 必须提供与主 seed 不同的 `surfaceSeed`。
-- 撞色的阅读表面来自 `surfaceSeed`，强调、选中和图标角色来自 `seed`；明暗预览和实际应用共用同一个合成器。点击色卡应用整套主题并清除旧的 15 项细节颜色覆盖；随后修改的细节颜色优先于主题。
+- 非精确撞色的阅读表面来自 `surfaceSeed`，强调、选中和图标角色来自 `seed`；明暗预览和实际应用共用同一个合成器。
 
 - 一个 JSON 包至多 256 KiB，由 `ThemePackage::parse` 在反序列化前检查；直接构造的包也必须通过 `validate`。
 - 一个包提供 `1..=128` 个 palette，同包的 palette ID 不得重复。
 - 包 ID 和 palette ID 为 `1..=100` 个 ASCII 字母、数字、点、横线或下划线。
 - 包名和颜色名为非空、无控制字符的文本，至多 120 个 UTF-8 字节；非空描述至多 2048 字节且无控制字符。
 - 版本为至多 32 字符的三段数字 `major.minor.patch`。
-- 最多安装 16 个主题包，安装后的 registry 至多 1 MiB；包 ID 不得重复。
+- Core Registry 格式最多保存 16 个主题包，至多 1 MiB；包 ID 不得重复。当前应用 UI 只开放国风雅色。
 
 此合同只声明主题配色。侧栏 `schemaVersion: 1` 包的 `contributes.sidebar` 和代码插件的 `manifestVersion`、`capabilities`、`commands` 等字段均不属于主题格式，不能混入主题 JSON。主题内容也不能包含 `enabled`、`bundled`、脚本或任意设置覆盖项。
 
@@ -83,9 +102,9 @@
 
 <spec-entry category="arch" keywords="theme,inspiration,colors,swatches,compatibility" date="2026-12-08" source="crates/aether-core/src/theme_plugins/colors.rs；crates/aether-gpui/src/theme/plugin.rs；crates/aether-core/tests/inspiration_themes.rs">
 
-`inspiration` 必须携带 `colors`；旧两类不能携带它。`colors.swatches` 是恰好 5 个 `#RRGGBB` 字符串；`colors.light` 与 `colors.dark` 是非空颜色映射，只能使用原有 15 个颜色角色键，所有值均为 `#RRGGBB`。不接受 alpha、命名颜色或其他偏好键。可用键为 `colorIcon`、`colorSelectedFg`、`colorSelectedBg`、`colorHoverFg`、`colorHoverBg`、`colorPanelBg`、`colorTextPrimary`、`colorTextSecondary`、`colorBorder`、`colorDivider`、`colorShadow`、`colorActiveIconBg`、`colorTagSelected`、`colorSearchBg`、`colorAppBg`。
+`inspiration` 必须携带 `colors`；旧两类不能携带它。`colors.swatches` 是 3—5 个 `#RRGGBB` 字符串，既有五色包保持兼容；`colors.light` 与 `colors.dark` 是非空颜色映射，只能使用原有 15 个颜色角色键，所有值均为 `#RRGGBB`。不接受 alpha、命名颜色或其他偏好键。可用键为 `colorIcon`、`colorSelectedFg`、`colorSelectedBg`、`colorHoverFg`、`colorHoverBg`、`colorPanelBg`、`colorTextPrimary`、`colorTextSecondary`、`colorBorder`、`colorDivider`、`colorShadow`、`colorActiveIconBg`、`colorTagSelected`、`colorSearchBg`、`colorAppBg`。
 
-包内角色颜色作为当前模式的默认值，用户后续细调优先；未提供的角色沿两个 seed 的既有合成规则。候选卡片、实际工作台和保存快照使用同一颜色解析，模式切换不写入颜色覆盖。保存配色仍通过原 15 项快照和 `surfaceSeed` 恢复保存模式下的全部颜色，无新增数据库字段；工作台仍按已安装包引用或原 seed 回退合同运行。
+非精确色板按包内角色作为默认值，用户细节色优先；未提供的角色沿两个 seed 的既有合成规则。`colors.exact: true` 则要求明暗模式都提供全部 15 个角色，所有值只能来自自身色样或黑白，且 `colorAppBg`、`colorPanelBg` 和 `colorSearchBg` 都必须使用第一色。精确色板完整覆盖 Material 角色，覆盖已保存的细节色，但不删除这些用户设置；停用或退出该色板后，旧设置仍在。精确映射不会从色样外派生新色调。
 
 </spec-entry>
 
@@ -95,7 +114,7 @@
 
 `Settings.themePlugins` 保存已安装包、每包的 `enabled` / `bundled` 状态及当前 `{pluginId, paletteId}` 引用，沿用已有 Settings revision 和 CAS 保存路径。主题库没有另一张持久化表。当前有效 seed 和可选背景种子来自已安装且已启用的 `active_palette()`；没有当前主题时使用 `Settings.accentColor` 与可选的 `Settings.surfaceSeed`。活动传统色明确使用单种子，不会回落到基础设置里保存的背景种子。自定义配色列表只保存可选方案，不能决定当前活动状态。
 
-`Settings::select_theme_palette` 选择主题并清除旧的 15 项细节颜色覆盖，不重写基础 `accentColor` 或 `surfaceSeed`。停用或卸载主题清除当前引用，基础颜色自然恢复。用户调用 `Settings::set("accentColor", ...)` 明确选择基础主色时，在颜色验证成功后同时清除主题引用、基础背景种子和旧细节覆盖；同值选择也应用整套基础色。之后再次微调颜色时，新的覆盖继续优先。切换明暗模式、启停插件和恢复工作台不清除细节。基础单色按钮只在有效主色相同且没有有效背景种子时显示选中。设置导入先统一规范化文档，因此可以同时恢复基础颜色、背景种子和当前主题。
+`Settings::select_theme_palette` 选择主题并清除旧的 15 项细节颜色覆盖，不重写基础 `accentColor` 或 `surfaceSeed`。停用或卸载主题清除当前引用，基础颜色自然恢复。用户调用 `Settings::set("accentColor", ...)` 明确选择基础主色时，在颜色验证成功后同时清除主题引用、基础背景种子和旧细节覆盖；同值选择也应用整套基础色。非精确主题后续的细节色覆盖继续优先；精确色板覆盖其显示值，但保留原设置。切换明暗模式、启停插件和恢复工作台不清除细节。基础单色按钮只在有效主色相同且没有有效背景种子时显示选中。设置导入先统一规范化文档，因此可以同时恢复基础颜色、背景种子和当前主题。
 
 `bundled` 来源由宿主可信安装入口传入，不读取主题文件中的身份声明。本地安装或同 ID 本地替换记录为本地来源；设置导入将所有导入主题的 `bundled` 归零，不能通过 JSON 把主题伪装成随包资源。普通设置保存和重启保留可信安装来源。
 
@@ -117,9 +136,9 @@
 
 ```json
 {
-  "pluginId": "official.chinese-colors",
-  "paletteId": "yanzhi",
-  "seed": "#C04851"
+  "pluginId": "official.chinese-elegance",
+  "paletteId": "star-sage",
+  "seed": "#9CA38E"
 }
 ```
 
@@ -131,7 +150,7 @@
 
 ## 修改后验证
 
-JSON 主题可复制到应用仓库外编辑和分发。先安装一个最小包，再验证改名、切色、同 ID 更新、停用和卸载；遇到错误先检查十六进制色值、重复 ID、未知字段和上面的限额。
+JSON 主题数据可在仓库外编辑，但当前应用只开放国风雅色，不提供第三方主题安装、启停或色卡选择 UI。改动随包主题时，先检查 JSON 字段、唯一 ID、色样与明暗角色，再运行 parser/Core 测试和对应的国风雅色 UI 验收。
 
 维护 Core 合同时运行：
 

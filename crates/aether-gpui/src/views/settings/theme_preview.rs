@@ -93,9 +93,7 @@ impl Explorer {
     pub(super) fn render_theme_preview(&self) -> AnyElement {
         let tokens = theme::tokens();
         let pane = self.tab().pane();
-        let registry = aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings);
-        let name = registry
-            .active_palette()
+        let name = theme::active_palette(&self.settings)
             .map(|palette| palette.name.clone())
             .or_else(|| {
                 theme::SEEDS

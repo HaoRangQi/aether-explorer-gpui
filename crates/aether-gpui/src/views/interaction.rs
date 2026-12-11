@@ -312,6 +312,8 @@ impl Explorer {
         });
         let index = match key {
             "up" | "left" | "down" | "right" | "home" | "end" => {
+                self.typeahead.clear();
+                let pane = self.tab().pane();
                 if pane.uses_grouped_grid() {
                     pane.grid_layout
                         .as_ref()
@@ -332,26 +334,13 @@ impl Explorer {
                 }
             }
             _ if key.chars().count() == 1 && key.chars().all(char::is_alphanumeric) => {
-                let cycling =
-                    self.typeahead_at.elapsed().as_millis() <= 700 && self.typeahead == key;
-                if self.typeahead_at.elapsed().as_millis() > 700 {
-                    self.typeahead.clear();
-                }
-                if !cycling {
-                    self.typeahead.push_str(key);
-                }
-                self.typeahead_at = std::time::Instant::now();
+                let scope = (self.tab().id, pane.id, pane.generation);
+                let cycling = self.typeahead.push(scope, key, std::time::Instant::now());
                 let pane = self.tab().pane();
-                let names = pane
-                    .projected
-                    .indices
-                    .iter()
-                    .map(|index| pane.entries[*index].display_name.as_str())
-                    .collect::<Vec<_>>();
-                crate::state::interaction::typeahead_index(
-                    &names,
+                pane.entries.typeahead_index(
+                    &pane.projected.indices,
                     current,
-                    &self.typeahead,
+                    self.typeahead.prefix(),
                     cycling,
                 )
             }

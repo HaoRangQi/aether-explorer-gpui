@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "surface-contrast",
+  "type": "test",
+  "source": "/tmp/aether-build56-gpui-final2-tests.log",
+  "summary": "新增全容器对比度RED复现mountain-coral浅色白字浅底；统一Scheme对比度替换不可读派生容器GREEN；GPUI318通过，旧主题完整Scheme保存恢复通过。原无条件替换造成海盐色与保存恢复回归，已撤回该配置。",
+  "verifier": "root"
+}

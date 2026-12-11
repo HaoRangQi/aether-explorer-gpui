@@ -205,6 +205,10 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
                 if object.contains_key("accentColor") && !object.contains_key("surfaceSeed") {
                     plan.settings.values.remove("surfaceSeed");
                 }
+                if object.contains_key("accentColor") && !object.contains_key("exactPaletteColors")
+                {
+                    plan.settings.values.remove("exactPaletteColors");
+                }
             }
             {
                 let key = "terminalCommandsEnabled";

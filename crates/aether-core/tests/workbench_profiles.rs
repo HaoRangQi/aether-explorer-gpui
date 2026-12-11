@@ -29,6 +29,7 @@ fn vertical_tab_layout_round_trips_and_restores_through_workbench_profiles() {
     let mut current = Settings::default();
     current.set("verticalTabs", json!(true)).unwrap();
     current.set("verticalTabsCollapsed", json!(true)).unwrap();
+    current.set("verticalTabsWidth", json!(148)).unwrap();
     current.set("enableMultiWindow", json!(false)).unwrap();
     let captured = WorkbenchProfile::capture(
         "vertical-tabs".into(),
@@ -39,6 +40,7 @@ fn vertical_tab_layout_round_trips_and_restores_through_workbench_profiles() {
     .unwrap();
     assert_eq!(captured.settings["verticalTabs"], json!(true));
     assert_eq!(captured.settings["verticalTabsCollapsed"], json!(true));
+    assert_eq!(captured.settings["verticalTabsWidth"], json!(148));
     let mut profiles = WorkbenchProfiles::default();
     profiles.upsert(captured).unwrap();
     let exported = profiles.export("vertical-tabs").unwrap();
@@ -48,6 +50,7 @@ fn vertical_tab_layout_round_trips_and_restores_through_workbench_profiles() {
     let applied = imported.apply(&current).unwrap();
     assert!(applied.settings.bool("verticalTabs"));
     assert!(applied.settings.bool("verticalTabsCollapsed"));
+    assert_eq!(applied.settings.number("verticalTabsWidth"), 148.);
     assert!(!applied.settings.bool("enableMultiWindow"));
     imported.activate(None).unwrap();
     let restored = imported.apply(&applied.settings).unwrap();

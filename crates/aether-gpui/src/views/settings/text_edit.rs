@@ -203,6 +203,9 @@ fn palette_update(
     if let Some(surface) = theme::surface_seed(settings) {
         palette["surfaceSeed"] = format!("#{surface:06X}").into();
     }
+    if theme::exact_palette_colors(settings) {
+        palette["exactPaletteColors"] = true.into();
+    }
     palettes.retain(|palette| palette["name"] != name);
     palettes.insert(0, palette);
     if palettes.len() > 24 {
@@ -269,16 +272,16 @@ mod tests {
     fn saving_a_contrast_palette_snapshots_every_effective_color() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-colors.json"
+            "../../../../../plugins/themes/chinese-elegance.json"
         ))
         .unwrap();
         let mut registry = ThemeRegistry::default();
         registry.install(package, true).unwrap();
         registry
-            .set_enabled("official.chinese-colors", true)
+            .set_enabled("official.chinese-elegance", true)
             .unwrap();
         registry
-            .select("official.chinese-colors", "yanzhi-dailan")
+            .select("official.chinese-elegance", "star-sage")
             .unwrap();
         let mut settings = aether_core::Settings::default();
         settings
@@ -288,7 +291,14 @@ mod tests {
         let (_, value) = palette_update(&settings, "撞色快照", false).unwrap();
         let colors = value[0]["colors"].as_object().unwrap();
         assert_eq!(colors.len(), super::super::catalogs::COLOR_ROLES.len());
-        assert_eq!(colors["colorIcon"], "#12345680");
+        let palette = crate::theme::active_palette(&settings).unwrap();
+        assert_eq!(
+            colors["colorIcon"],
+            crate::theme::color_hex(
+                crate::theme::preview_theme_tokens(&palette, false, &settings,).icon
+            )
+        );
+        assert_eq!(settings.string("colorIcon"), "#12345680");
         let original =
             crate::theme::scheme_for_settings(crate::theme::seed(&settings), false, &settings);
         assert_eq!(
@@ -307,7 +317,7 @@ mod tests {
         };
         use gpui_kit_material::color::ColorRole;
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-colors.json"
+            "../../../../../plugins/themes/chinese-elegance.json"
         ))
         .unwrap();
         for candidate in package

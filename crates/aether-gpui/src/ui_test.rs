@@ -18,6 +18,9 @@ pub fn is_running_smoke() -> bool {
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("settings-maintenance")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("native-menu-actions")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("feedback-polish")
+            // 焦点离开通知依赖真实活动窗口；隐藏窗口会抹去两侧焦点路径。
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("pinyin-typeahead")
+            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("chinese-elegance" | "chinese-elegance-reload"))
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("language-update")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("settings-position" | "settings-advanced-collapse" | "settings-position-palettes"))
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("wallpaper-toggle" | "wallpaper-toggle-reload"))

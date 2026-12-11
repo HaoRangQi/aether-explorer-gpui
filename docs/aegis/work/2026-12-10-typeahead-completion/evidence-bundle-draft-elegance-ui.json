@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "elegance-ui",
+  "type": "ui-test",
+  "source": "/tmp/aether-build56-elegance-final.json",
+  "summary": "全部10浅10深、60参考色样像素、独立安装启停、保存完整Scheme恢复通过；同profile独立进程reload1marker通过；实际看深底浅色表头/隔行修复和深色窄窗。MSVC全目标Clippy退出0。",
+  "verifier": "root"
+}
