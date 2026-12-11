@@ -72,3 +72,13 @@
 - Smoke report: `passed: false`, elapsed 2,014 ms, `completed: []`, error `native pinyin test window did not activate`. The CUA window check concurrently returned `screen_locked`; the screenshot only shows the initial fixture window. This is an environment precondition failure, not an accepted pinyin UI run.
 - Report and screenshot: `docs/evidence/plugin-platform/build57-pinyin-smoke-20261212.json` and `.png`. The test used an isolated profile; its SQLite integrity is `ok`. The original profile remains untouched by this runner.
 - Next: after the desktop is unlocked, rerun this same full scenario and verify its markers and 10k-directory measurements.
+
+## 2026-12-12 second UI verification attempt
+
+- Artifact key: pinyin-ui-rerun.
+- Type: isolated ui-test precondition result.
+- Source: `docs/evidence/plugin-platform/build57-pinyin-smoke-rerun-20261212.json`.
+- Summary: elapsed 2,037 ms, `completed=[]`, error `native pinyin test window did not activate`; CUA reported `screen_locked` during the attempt. No scenario marker or 10k measurement ran. This is not a feature assertion failure and is not an accepted pass.
+- Scope: fresh isolated profile; the build57 original profile and running application were not used by this runner. The temporary runner target and isolated profile were later moved to Trash without emptying it.
+- Next: rerun the full build57 UI scenario and 10k measurements after unlocking the desktop.
+- Verifier: root.

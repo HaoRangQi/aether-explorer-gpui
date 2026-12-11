@@ -134,3 +134,12 @@
 - Evidence：`docs/evidence/plugin-platform/build57-pinyin-smoke-20261212.json` 与同名 PNG；临时构建 target 保留用于解锁后的快速重跑。
 - Blocked on：用户解锁 macOS 桌面。解锁后用同一二进制和新隔离 profile 重跑完整场景，验收所有 markers 与 10k 测量；若 marker 断言失败再修 canonical owner。
 - DriftCheckDraft：`continue`；拼音未完成，不得把 active-window precondition failure 计为功能回归或通过。
+
+## 2026-12-12 第二次拼音 smoke 与收尾核对
+
+- 用户要求继续全部剩余工作并把拼音放到最后。先完成文档／交付记录收尾，再确认拼音环境前置条件。
+- build57 非拼音优化均有真实隔离窗口报告：雅色 6 markers、配色库 4、垂直标签 10、文件行/复选框及 Shift 选择 7；build57 正常 App／ZIP、回退包及原 profile 继续保留。
+- 第二次启用 `visual-test` runner 的隔离重跑耗时 2,037 ms，`completed=[]`，同样报 `native pinyin test window did not activate`；CUA 当前再次报告 `screen_locked`。报告：`docs/evidence/plugin-platform/build57-pinyin-smoke-rerun-20261212.json`。两次均未执行拼音 marker，因此不作为场景通过或失败回归。
+- runner 构建缓存约 2.8 GiB 和临时 smoke profile 已移入废纸篓而未清空；`dist/` 仍仅有 build57，`target/` 约 1.5 MiB，可用磁盘约 39 GiB。PID 36426 的 build57 与原 profile 未被 smoke runner 使用。
+- 当前余项：解锁桌面后用新隔离 profile 重跑 build57 拼音全场景及 10k；本机源码／非拼音优化和文档收口无其他待办。Developer ID／公证／公共 feed 及 Windows 原生 GUI 仍属外部条件。
+- DriftCheckDraft：`needs-verification`（只针对拼音原生 UI／10k）；其余已核实范围没有偏离原需求。

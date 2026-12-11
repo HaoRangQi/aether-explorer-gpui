@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "elapsed_ms": 2037,
+  "fixture": "/private/tmp/aether-build57-pinyin-rerun-20261212/profile/interaction-1797028053601",
+  "input": "Production GPUI keystroke and pointer dispatch; TestInput preedit/commit protocol in the search input; no native IME candidate-window automation",
+  "completed": [],
+  "error": "native pinyin test window did not activate",
+  "environment": "CUA independently reported screen_locked for the live desktop window during the run.",
+  "scope": "Isolated visual-test profile only; no application source or original user profile changed."
+}

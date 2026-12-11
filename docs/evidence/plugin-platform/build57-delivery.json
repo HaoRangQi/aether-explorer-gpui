@@ -32,7 +32,7 @@
   },
   "pinyin": {
     "sourceTests": "92 state tests passed, including matcher and buffer",
-    "uiSmoke": "not accepted: the visual-test runner produced a report but could not activate its native window; no scenario markers ran. CUA independently reports screen_locked. See docs/evidence/plugin-platform/build57-pinyin-smoke-20261212.json",
+    "uiSmoke": "not accepted: two isolated reruns failed before any scenario marker because the native test window could not activate; CUA independently reports screen_locked. Reports: docs/evidence/plugin-platform/build57-pinyin-smoke-20261212.json and docs/evidence/plugin-platform/build57-pinyin-smoke-rerun-20261212.json",
     "scope": "no new pinyin code was added in this closeout; user resumed final UI verification"
   },
   "runtime": {
