@@ -1,8 +1,10 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-12。build 57 的非拼音优化已完成源码与真实隔离窗口验收：国风雅色 `1.1.0` 仅保留第一色为全部主背景、两色点缀的精确映射；旧中国色数据保留但不显示、不应用，新增安装也会拒绝；配色库默认显示并在空内容时提示开启主题插件。垂直标签栏支持 `120—300 dp` 调整，默认 `180 dp`，收起后以首字辨认；文件行单击只聚焦，只有复选框改变选择集合，Shift／多选合同保持。build 56／PID **24537** 仍在运行，尚未切换新包；**拼音增强直到本轮末尾才做最后回归**。
+更新日期：2026-12-12。build 57 的非拼音优化已完成源码与真实隔离窗口验收：国风雅色 `1.1.0` 仅保留第一色为全部主背景、两色点缀的精确映射；旧中国色数据保留但不显示、不应用，新增安装也会拒绝；配色库默认显示并在空内容时提示开启主题插件。垂直标签栏支持 `120—300 dp` 调整，默认 `180 dp`，收起后以首字辨认；文件行单击只聚焦，只有复选框改变选择集合，Shift／多选合同保持。build 57 候选包已完成构建、签名校验和单主题资源检查；当前运行的 build 56／PID **24537** 在切换前保持不动。拼音增强已留到本轮末尾做最后回归。
 
 本轮真实窗口证据：雅色浅色／深色 10 组配色与 60 个色样像素、保存与独立重启、旧主题隐藏和导入拒绝均通过；配色库默认空态／启用／关闭／重启通过；垂直标签宽度、收起首字、分组拖动和跨窗身份通过；列表／网格／分栏三种视图的文件行与复选框语义通过。当前证据见 `/tmp/aether-build57-final-elegance/report.json`、`/tmp/aether-build57-final-palette-visibility/report.json`、`/tmp/aether-build57-final-vertical-visual/report.json` 和 `/tmp/aether-build57-final-shift-selection3/report.json`。
+
+build 57 候选包记录见 [build57 交付检查](evidence/plugin-platform/build57-delivery.json)：候选 App 约 144 MiB、ZIP 约 49 MiB，`codesign --verify --deep --strict` 通过；包内主题目录仅有 `chinese-elegance.json`，与源码字节一致，不含 `chinese-colors.json`。本机独立 UI smoke 在当前桌面会话未能产生新报告（窗口启动后保持等待，已终止测试进程），因此不把该次尝试冒充通过；既有 build57 隔离窗口证据仍有效。
 
 当前排序导航 **8**／列表列 **10**／工具栏 **14**，共 **32 个 marker** 通过；build 54 的 GPUI **307 项**、Settings **23**／Workbench **17**，以及标签键盘 **4**／组 Enter **2**／垂直标签 **10**／指南 **7** 项继续有效。build 53 完整 workspace **891／0／25**及未变消费者证据保留，没有重复全套。普通与 `visual-test,ui-profiler` workspace Clippy、MSVC all-targets Clippy、fmt 均通过。法／俄／日／韩与英文各 **1364 键**，包版本 **1.0.4**；浅深隔离图及正常包两处设置实图确认箭头已退役。见 [build55 检查](evidence/plugin-platform/build55-checks.json)。
 

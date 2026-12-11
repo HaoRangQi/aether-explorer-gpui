@@ -48,4 +48,11 @@
 - Type: test
 - Source: /tmp/aether-build56-workspace-final-tests.log
 - Summary: release workspace908通过/0失败/25忽略，GPUI318。最新WindowsMSVC全目标Clippy通过；Python45通过/9原生Windows跳过，四语1364/1.0.5占位符一致。
+
+## Build57 closeout update
+
+- Source commit: `e9b9784`.
+- Non-pinyin source, contract, formatting, documentation, Core/GPUI targeted tests and both requested Clippy checks passed.
+- Pinyin matcher and buffer tests passed as the final source check. A fresh `pinyin-typeahead` UI smoke was attempted last, but the current desktop session left the hidden smoke process waiting without a report; it was terminated and is not counted as passed.
+- Candidate package evidence: `docs/evidence/plugin-platform/build57-delivery.json`.
 - Verifier: root
