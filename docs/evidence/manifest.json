@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-11",
+  "asOf": "2026-12-12",
   "currentBuild": 8,
-  "developmentBuild": 55,
+  "developmentBuild": 57,
   "currentReports": [
     "release/sparkle-real-20261211.json",
     "release/tooling-20261211.json",
+    "plugin-platform/build57-delivery.json",
     "plugin-platform/build55-tmp-history-cleanup.json",
     "plugin-platform/build54-artifact-cleanup.json",
     "plugin-platform/build54-clippy-feature.log",
@@ -432,6 +433,7 @@
     "release/sparkle-real-20261211-tests.log",
     "release/tooling-20261211.json",
     "release/tooling-20261211-tests.log",
+    "plugin-platform/build57-delivery.json",
     "plugin-platform/build55-tmp-history-cleanup.json",
     "plugin-platform/build49-checks.json",
     "plugin-platform/build49-macos-package.json",
@@ -1735,6 +1737,6 @@
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",
-  "candidateBuild": 55,
-  "candidateStatus": "installed-original-profile-and-desktop-verified"
+  "candidateBuild": 57,
+  "candidateStatus": "running-from-dist-original-profile-screen-locked"
 }

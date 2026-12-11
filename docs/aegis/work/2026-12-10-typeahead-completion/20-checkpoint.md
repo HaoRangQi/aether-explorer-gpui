@@ -113,3 +113,14 @@
 - /tmp/aether-build57-exact-red.log
 - Blocked on: none
 - Next step: 显式exact策略及快照贯通、默认空态和20套真实渲染
+
+## 2026-12-12 续作：非拼音交付完成，拼音暂停
+
+- 用户最新指令：拼音定位暂停，先完成其他优化；本轮不再实现、测试或验收拼音。
+- build57 非拼音实现与隔离真实窗口验收已完成。正常 App／ZIP 为 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI-plugins-build57.zip`；优化源码提交 `e9b9784` 已推送。
+- build57 已沿原 profile 启动，进程 PID `36426`。启动前后 SQLite integrity 均为 `ok`，活动操作为 `0`；build56 回退 App 与 profile 快照保存在 `/Users/macos/Backups/Aether Explorer GPUI/build57-20261212-0435`。
+- 当前 macOS 桌面处于锁定状态。窗口截图可见首页，但 CUA 的 AX、鼠标和键盘输入均因锁定被拒绝；不将该截图计为交互验收，build57 窗口留给用户解锁后查看。
+- `cargo clean --release` 已移除 `15,228` 个文件、`8.4 GiB`；build57 正常 App／ZIP 和 build56 回退副本保留。
+- 拼音仍有 92 项既有 state 测试结果；build56 的 13-marker UI 结果仅是历史证据。build57 拼音 UI smoke 未验收；只有用户明确恢复拼音后再继续。
+- 当前非拼音本机实现与交付没有未完成项。真实 Developer ID／公证／公共 Sparkle 更新和 Windows 原生 GUI 是独立发行／平台环境依赖。
+- DriftCheckDraft：`pause-for-user`（仅拼音）；非拼音收尾已闭合。

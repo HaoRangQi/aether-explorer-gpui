@@ -56,3 +56,11 @@
 - Pinyin matcher and buffer tests passed as the final source check. A fresh `pinyin-typeahead` UI smoke was attempted last, but the current desktop session left the hidden smoke process waiting without a report; it was terminated and is not counted as passed.
 - Candidate package evidence: `docs/evidence/plugin-platform/build57-delivery.json`.
 - Verifier: root
+
+## 2026-12-12 continuation and user pause
+
+- The user asked to pause pinyin and complete other optimizations first. No pinyin implementation or verification was continued after that instruction.
+- The previous build57 `pinyin-typeahead` smoke still has no accepted report. Build56's 92 state tests and 13-marker UI result remain historical evidence only, not a build57 UI pass.
+- The normal build57 App was launched from `dist/` with the original profile; its UI smoke was not run as part of this continuation. The profile database reports integrity `ok` and `active_operations=0`.
+- The macOS desktop is screen-locked, so accessibility/input inspection of the live profile window was refused. The screenshot showed the Home view, but is not treated as interaction evidence.
+- Current state: pinyin is paused by user; resume only after an explicit request.
