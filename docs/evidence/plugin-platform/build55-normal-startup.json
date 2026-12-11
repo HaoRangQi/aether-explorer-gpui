@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "build": 55,
+  "asOf": "2026-12-11T14:26:21.744060+08:00",
+  "status": "normal-release-isolated-runtime-and-first-frame-passed",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-build55-candidate.app",
+  "qaPid": 67790,
+  "firstFrame": true,
+  "elapsedSeconds": 2.96,
+  "isolation": {
+    "profile": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build55-normal-startup-pgf6qiui/profile",
+    "inbox": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build55-normal-startup-pgf6qiui/inbox",
+    "fixture": "/var/folders/ms/jmdzxw6d0jxg51dmkxf84wgw0000gn/T/aether-build55-normal-startup-pgf6qiui/fixture"
+  },
+  "trace": [
+    "AETHER_STARTUP runtime initialized\n",
+    "AETHER_STARTUP application callback entered\n",
+    "AETHER_STARTUP first frame rendered\n"
+  ],
+  "qaStop": "SIGTERM to the isolated child after first frame; original user process untouched",
+  "scope": "Normal release binary, runtime callback and first frame only; original profile and actual desktop inspection remain pending unlock"
+}

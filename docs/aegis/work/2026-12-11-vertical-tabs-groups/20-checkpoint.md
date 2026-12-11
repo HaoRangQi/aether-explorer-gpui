@@ -1,5 +1,45 @@
 # 垂直标签与标签分组 - Checkpoint
 
+## build 55 正常运行与桌面实看完成（2026-12-11，最终状态）
+
+- 当前正常包为 build 55，原路径／原 profile，PID 70703／窗口 165362。旧 build 54 已经正常 Cmd+Q 退出，App／ZIP移入回收站；本接续未再次重启或终止用户进程。
+- 原窗口实看 Downloads 62 项；列表列与工具栏设置均只显示拖动手柄，无上下箭头。安装包 deep strict 签名再次核验 exit 0，英文及四语1364键、包1.0.4，随附资源与源码完全一致。
+- SQLite integrity ok／活动操作0／首次权限标记true；当前 revision275，切换前快照274。仅记录两时点差异，不用旧数据覆盖当前偏好；交付后另作在线快照。
+- 有效证据沿用当前32项排序交互、build54 GPUI307／Settings23／Workbench17／键盘4／组Enter2／垂直标签10／指南7及完整workspace891／0／25，不为收口重复构建。普通／feature／MSVC all-targets Clippy、fmt、四语检查通过。
+- `STATUS`、manifest、逐项清单、既有ADR／DESIGN、checkpoint／resume／proof bundle 随本轮交付统一；最终Git提交、远端读回与完整源码bundle由build55恢复集manifest记录。
+- 本机非拼音无剩余，拼音增强硬暂停；Windows原生执行、Developer ID／公证／TCC／公共Sparkle仍保留原发行条件。
+- 下方所有“待解锁切换53／54／55”的段落是历史检查点，不能重新执行。当前交付以 [build55记录](../../../evidence/plugin-platform/build55-delivery.json)为准。
+
+## 历史检查点（保留当时状态）
+
+## build 55 最终源码验收完成，正常包进行中（2026-12-11）
+
+- `settings-navigation-reorder` 8／`toolbar-layout` 14／`list-columns` 10 个 marker 全部通过，真实拖动及显隐／列宽／排序／Settings CAS 合同保留；列表浅色与工具栏深色实际图确认上下箭头已消失。
+- 旧列表场景两个前提缺口已关闭：GPUI 和宏 crate 仅测试启用 debug provenance 后 AX 元素定位正常；收藏通知会遮住窄窗底部滚动条，场景现在等待该通知自然结束。首次手动关闭通知会转移键盘焦点，故该尝试已退役；产品源码不为测试 provenance 改造。
+- 英文／法／俄／日／韩 1364 键、包 1.0.4、占位符／15 组指南／生产 `.t` literal 覆盖通过；仅替换 2 条退役箭头文案，其他原键值保持。当前源码 feature／normal Clippy、fmt 后构建正常候选 build 55。
+- 最新 GUI 读回又是 `screen_locked`，已通知 coordinator 请求用户唤醒解锁；原 profile PID 46603／窗口 165193 保持，不绕过拒绝或强退。新包／备份／文档工作继续，最后正常切换和桌面验收保留为同一交付的未完成步骤。
+- 下一步：候选签名、ZIP／解包和普通首帧；完成即退役缓存，归档 build 54／55 有效证据、更新 STATUS／manifest／恢复集并精确提交推送；解锁后沿原路径和原 profile 正常切换实看。
+
+## yh-3 接续：build 55 排序退役已 GREEN，补齐旧场景运行条件（2026-12-11）
+
+- 当前 owner：`orca_session_id:b3d07c72-3be4-49d6-8cd7-de620e5832ea`，任务 `task_279916fd747d`；承接同一完整任务，不缩减原 1—49 项。
+- 工作树与前序一致：build 54 的键盘／布局偏好源码及 build 55 的两个设置控件箭头退役、3 个事件场景迁移、双语 README／指南／四语文案为同一任务产出；其他未跟踪文件不改动。
+- 排序 RED：`/tmp/aether-build55-reorder-red.log` 明确因列表列箭头仍存在失败；GREEN：`/tmp/aether-build55-ui-green.log` 的 `settings-navigation-reorder` 8 个 marker 通过，保留列宽、排序、显隐与 Settings CAS。
+- MSVC all-targets Clippy 已完成，日志 `/tmp/aether-build55-windows-clippy.log`；检查缓存已移回收站，路径记录于 `/tmp/aether-build55-windows-cache-trash-path`。共享归档 mode／权限位的 build 52 有效证据直接复用，不运行 Windows App。
+- `list-columns` 的失败发生在旧 AX 夹具：GPUI `window/a11y/debug.rs` 只在 `debug_assertions` 下输出 `element_id`，普通 release 中实际 checkbox／toggled 正常。补 GPUI 及其宏 crate 的测试构建条件后运行两个受影响旧场景，不为调试 provenance 改产品代码。
+- 正常 build 54 原 profile PID `46603` 保持；build 55 切换前备份已在 `/tmp/aether-build55-backup-path`，revision 274／SQLite integrity ok／build 54 回退包签名通过。
+- 下一步：完成旧场景与实图、当前源码 Clippy／fmt，构建正常 build 55；签名／ZIP／在线 profile 最终快照、正常退出和安全切换；立即退役缓存及旧包，更新逐项清单／恢复集并精确提交推送。拼音/typeahead 持续硬暂停。
+
+## yh-3 接手：build 54 原 profile 已实看，继续关闭两项排序偏差（2026-12-11）
+
+- 当前 owner：`orca_session_id:80b5efbb-2fdb-499c-bc26-a52c12288b7b`，完整接手 yh-2；分支 `plugins`，接手 HEAD `7c2ae85`。13 个已跟踪文件与新增 `tab_keyboard.rs` 是授权前序产出，其他未跟踪文件和拼音 WIP 不修改、不验证、不提交。
+- 已读原 Intent、两份 checkpoint 和第 1—49 项验收表；原编号与要求不变。build 54 的 307 项 GPUI、Settings 23／Workbench 17、tab-keyboard 4／group-enter 2／vertical-tabs 10／operation-guide 7、普通／feature／MSVC Clippy、fmt、四语 1364 键与正常签名包证据都已在 `/tmp/aether-build54-*`，不重复有效检查。
+- 实际状态超过交接摘要：build 54 已在原路径、原 profile 运行，PID `46603`／窗口 `165193`；激活后真实文件窗口显示 Downloads 62 项。SQLite integrity `ok`、revision `274`、活动操作 `0`；语言资源 `fr/ja/ko/ru` 1.0.3 与源码完整一致。私有窗口截图保存在 `/tmp/aether-build54-yh3-downloads-ready.png`，不纳入公开仓库。
+- 新发现：第 11／22 项的列表列和工具栏设置仍绘制上下箭头，README／指南仍声称保留箭头，与本次追加全文“不再用上下箭头”不符。将删除两个设置控件的重复箭头及专属移动函数，保留拖动、显隐、排序、宽度和 Settings CAS；旧箭头测试迁移为真实拖动，补无箭头断言。
+- 当前 slice：排序退役 RED→GREEN 与文案同步；源码变化后递增下一正常包，不把已运行 build 54 误报为新源码。
+- 下一步：补真实场景 RED，最小删除及迁移消费者；复用最近完成缓存完成受影响场景和平台门禁，立即移回收站。随后正常新包、在线备份与原 profile 切换、文档／精确提交推送和完整恢复集。
+- 现有库存：target 132 MiB／dist 185 MiB，物理可用空间约 48 GiB。当前无权限 blocker；拼音/typeahead 增强持续硬暂停；Windows 原生 App／API和正式 Developer ID／公证／Sparkle 保持原阶段边界。
+
 - Task ID: 2026-12-11-vertical-tabs-groups
 - Current todo: 形成垂直标签与分组设计并确认布局/生命周期
 - Active slice: 只读探索与规格草案
@@ -100,3 +140,29 @@
 - docs/evidence/plugin-platform/build53-artifact-cleanup.json
 - Blocked on: screen_locked：用户唤醒并解锁Mac后root完成最后正常退出/沿原profile启动与实际文件窗口验收；不绕过GUI拒绝
 - Next step: 解锁后只复查原窗口任务/草稿与当前profile，正常退出build52/安全切换build53原路径并实看；不用重跑有效源码/42markers或重建缓存；拼音仍暂停
+
+## Checkpoint Update
+
+- Current todo: 本机非拼音实现、正常包和原profile实看完成；精确Git与恢复集最终收口
+- Active slice: 核对精确暂存内容、文档门禁和完整源码bundle；生产源码冻结，用户窗口保持运行
+- Completed todos:
+- build55正常包已沿原路径/原profile运行PID70703，Downloads62项和两处drag-only设置实际窗口已验收
+- 当前32项排序交互、build54 GPUI307/Settings23/Workbench17/键盘4/组Enter2/垂直标签10/指南7；原workspace891/0/25有效；普通/feature/MSVCClippy和fmt通过
+- 英文及四语1364键1.0.4，正常release签名/ZIP/解包/首帧通过；当前包及54回退签名已读回
+- 旧54正常退出后App/ZIP与完成缓存移回收站；target132MiB/dist186MiB仅最新；切换前274与交付275在线profile快照和恢复说明已保存
+- Evidence refs:
+- docs/evidence/plugin-platform/build55-checks.json
+- docs/evidence/plugin-platform/build55-user-startup.json
+- docs/evidence/plugin-platform/build55-delivery.json
+- docs/evidence/plugin-platform/build55-artifact-cleanup.json
+- Blocked on: none
+- Next step: 精确暂存和文档门禁后提交推送；远端读回并验证完整bundle，准确ref写本地备份manifest。完成后不重开历史锁屏任务，拼音仍暂停。
+
+## DriftCheckDraft
+
+- Scope status: 原1—49项保持；本机非拼音实现、正常build55及原profile实看完成；拼音硬暂停
+- Compatibility status: 同一Tab/Pane/Settings/任务owner，水平默认、组进程内；布局沿原导入/工作台保存；原profile当前revision275保留
+- Retirement status: 两处排序箭头与私有移动函数退役；共享drag/CAS/宽度/排序/显隐保持；旧App/ZIP和完成缓存移回收站
+- New risk signals:
+- none
+- Advisory decision: continue

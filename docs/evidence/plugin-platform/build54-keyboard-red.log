@@ -1,0 +1,3 @@
+{"scenario": "tab-keyboard", "exitStatus": 0, "elapsedSeconds": 4.29, "folder": "/tmp/aether-build54-ui/tab-keyboard-1796960330702232000", "passed": false, "elapsed_ms": 765, "fixture": "/tmp/aether-build54-ui/tab-keyboard-1796960330702232000/profile/interaction-1796960333369", "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)", "completed": ["forward-and-backward-tab-shortcuts-switch-file-pane-tabs"], "error": "ctrl-tab stole a file-search input: before=(2, \"alpha\"), after=(1, \"\")"}
+AETHER_UI_SMOKE FAIL /tmp/aether-build54-ui/tab-keyboard-1796960330702232000/report.json
+AETHER_UI_SMOKE_ERROR ctrl-tab stole a file-search input: before=(2, "alpha"), after=(1, "")

@@ -1,0 +1,57 @@
+   Compiling num-traits v0.2.19
+    Checking arrayvec v0.7.9
+    Checking gpui-pre-collections v0.3.14
+    Checking gpui-pre-http-client v0.3.14
+   Compiling gpui-pre v0.3.14
+    Checking polycool v0.4.0
+    Checking tiny-skia v0.11.4
+    Checking kurbo v0.13.1
+   Compiling gpui-fast v0.1.19
+    Checking fnv v1.0.7
+    Checking gimli v0.33.0
+    Checking svgtypes v0.16.2
+    Checking usvg v0.46.0
+    Checking resvg v0.46.0
+   Compiling gpui-fast-apple v0.1.19
+    Checking cranelift-codegen v0.138.1
+    Checking chrono v0.4.45
+    Checking prefix-trie v0.10.2
+    Checking moxcms v0.8.1
+    Checking euclid v0.22.14
+    Checking hickory-proto v0.26.4
+    Checking lyon_geom v1.0.20
+    Checking lyon_path v1.0.19
+    Checking etagere v0.2.15
+    Checking gpui-pre-scheduler v0.3.14
+    Checking hickory-net v0.26.4
+   Compiling gpui-pre-apple v0.3.14
+    Checking image v0.25.10
+    Checking hickory-resolver v0.26.4
+    Checking wasmtime-environ v51.0.1
+    Checking reqwest v0.13.5
+    Checking aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Checking aether-platform-macos v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-macos)
+    Checking aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+    Checking aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+   Compiling gpui-component v0.11.0
+    Checking wasmtime-internal-unwinder v51.0.1
+    Checking cranelift-frontend v0.138.1
+    Checking gpui-pre-macos v0.3.14
+    Checking cranelift-native v0.138.1
+    Checking wasmtime-internal-fiber v51.0.1
+    Checking wasmtime-internal-cranelift v51.0.1
+    Checking aether-platform-windows v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-windows)
+    Checking gpui-pre-platform v0.3.14
+    Checking wasmtime v51.0.1
+    Checking gpui-base v0.11.0
+    Checking gpui-kit-assets v0.11.0
+    Checking gpui-fast-macos v0.1.19
+    Checking wasmtime-wasi-io v51.0.1
+    Checking gpui-fast-platform v0.1.19
+    Checking wasmtime-wasi v51.0.1
+    Checking aether-plugin-host v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host)
+    Checking gpui-kit v0.11.0
+    Checking gpui-material-symbols v0.3.0
+    Checking gpui-kit-material v0.3.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/vendor/gpui-kit-material)
+    Checking aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Finished `release` profile [optimized] target(s) in 56.65s

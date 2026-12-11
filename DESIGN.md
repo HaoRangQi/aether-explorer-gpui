@@ -3,7 +3,7 @@
 <spec-entry category="arch" keywords="tabs,vertical,groups,layout,transfer" date="2026-12-11" source="主人追加垂直标签和垂直标签分组；state/tab_groups.rs；views/tabs；2026-11-28-tab-window-transfer.md">
 水平标签仍为默认；顶栏切换按钮、标签菜单和“外观 → 标签布局”启用垂直标签。两种布局只投影同一个 Explorer.tabs，不重建文件浏览。左侧独立标签栏展开220dp、图标栏56dp，与目录收藏侧栏互不混合；顶部保留原三灯、品牌拖窗抓手和新建。Settings 保存 verticalTabs/verticalTabsCollapsed，原CAS、导出导入、工作台与恢复默认包含这两个布尔偏好。
 
-一层标签组只有稳定ID、名称和颜色，Tab持有同一Rc组引用；成员来自真实Tab顺序，不维护第二列表。组名1–80字符，组颜色不改文件七色标签。标签菜单/组头支持创建、归组/移出、改名/颜色、折叠、组内新建和解散；解散保留所有标签和文件。每窗独立保存折叠集合，激活成员自动展开，Ctrl+Tab按真实标签顺序切换。标签和组头记录原数组插入边界与明确目标组，单标签可移组，整组拖动保留成员顺序与身份；文件drop仍沿FileDrag。单页/整组拆窗、并窗先验证后移动原会话，失败/取消不丢源；ClosedTab恢复保留组引用并生成fresh浏览身份。
+一层标签组只有稳定ID、名称和颜色，Tab持有同一Rc组引用；成员来自真实Tab顺序，不维护第二列表。组名1–80字符，组颜色不改文件七色标签。标签菜单/组头支持创建、归组/移出、改名/颜色、折叠、组内新建和解散；解散保留所有标签和文件。每窗独立保存折叠集合，激活成员自动展开，Ctrl+Tab／Ctrl+Shift+Tab 在非 Input 上下文按真实标签顺序切换，不打断搜索、路径或设置输入。分组名称 Enter 沿原 dialog 提交，非法名保留错误，Escape 取消。标签和组头记录原数组插入边界与明确目标组，单标签可移组，整组拖动保留成员顺序与身份；文件drop仍沿FileDrag。单页/整组拆窗、并窗先验证后移动原会话，失败/取消不丢源；ClosedTab恢复保留组引用并生成fresh浏览身份。
 
 水平/垂直共用tabs/item单卡片，布局与组头由tabs/vertical负责，编辑/菜单由tabs/groups负责；state/tab_groups仅投影/规范组关系，窗口转移和任务保持原owner。分组与打开标签沿当前进程生命周期，布局偏好跨重启；不把会话塞入Settings/工作台，不新增SQLite或平台分叉。详细合同见[标签窗口决定](docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md)。
 </spec-entry>
@@ -58,14 +58,14 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 <spec-entry category="arch" keywords="toolbar,overflow,menu,visibility,reorder" date="2026-12-10" source="用户工具栏收纳反馈；crates/aether-core/src/settings/toolbar.rs；crates/aether-gpui/src/views/settings/toolbar.rs；crates/aether-gpui/src/views/settings/reorder.rs；crates/aether-gpui/src/views/contextmenu/toolbar_overflow.rs；docs/aegis/plans/2026-12-08-toolbar-overflow.md">
 
-常用工具栏的 14 个入口在“设置 → 功能与快捷键 → 工具栏”拖动左侧手柄重排，保留上下箭头与恢复默认。拖放只更新原顺序，保留各项显隐，沿 `set_setting` 和 Settings CAS 保存。其余 13 项的开关只控制是否直接显示在工具栏；关闭后按保存顺序收纳到“更多文件操作”，显示后移出收纳组并恢复原位置。“更多文件操作”始终显示且不可关闭，设置行以“始终显示”代替开关。收纳入口复用原按钮、任务面板与排序菜单，同义文件动作不在更多中重复。
+常用工具栏的 14 个入口在“设置 → 功能与快捷键 → 工具栏”拖动左侧手柄重排，保留恢复默认；上下箭头和专属移动函数已退役。拖放只更新原顺序，保留各项显隐，沿 `set_setting` 和 Settings CAS 保存。其余 13 项的开关只控制是否直接显示在工具栏；关闭后按保存顺序收纳到“更多文件操作”，显示后移出收纳组并恢复原位置。“更多文件操作”始终显示且不可关闭，设置行以“始终显示”代替开关。收纳入口复用原按钮、任务面板与排序菜单，同义文件动作不在更多中重复。
 
 `Settings.toolbarLayout` 独立保存 `order` 和 `hidden`；未列出的宿主项目按原顺序追加，旧配置保持全显示。旧 hidden 中的 more 可原样保存，但有效投影始终显示 More，全部工具收纳后仍保留该入口。隐藏不改变功能启停、权限或快捷键。布局沿用 Settings CAS、公开导入导出和工作台方案快照，`commandOrder` 仍只表示插件工作台内的命令顺序。
 
 </spec-entry>
 
 <spec-entry category="arch" keywords="list,columns,reorder,width,last-opened,selection" date="2026-12-10" source="crates/aether-gpui/src/state/list_columns.rs；crates/aether-gpui/src/views/files/list.rs；crates/aether-gpui/src/views/settings/list_columns.rs；crates/aether-gpui/src/views/settings/reorder.rs">
-列表默认带勾选框列，表头支持全选／取消、部分选择状态；文件菜单独立提供全选、取消选择与反选。表头字号和字重高于行内数据，分隔线拖动实时预览列宽，松手保存，Escape 撤回本次拖动。文件行为设置管理名称、修改日期、大小、类型、创建日期、扩展名、所在目录、标签、上次打开共 9 列的显示和顺序；上次打开读取应用已有记录，没有记录时显示 `—`。设置中的列手柄与文件表头共用重排入口，箭头继续可用；顺序写回原 `listColumns`，列宽沿 `listColumnWidths` 保存，不另建布局状态。名称可移动但始终保留，宽度按 100% 缩放保存，重启恢复；“恢复默认列与宽度”需双击确认。网格卡片与 Miller 复用同一勾选框偏好和 Pane 选区。每侧浏览区独立横向滚动，双栏及 Miller 不共用横滚位置。列表和 Miller 内容区只消费纵向滚轮分量，到达顶部或底部也不向横向容器传播；横向滚动仅在指针位于底部 10dp 轨道时接受滚轮，或直接拖动滑块。
+列表默认带勾选框列，表头支持全选／取消、部分选择状态；文件菜单独立提供全选、取消选择与反选。表头字号和字重高于行内数据，分隔线拖动实时预览列宽，松手保存，Escape 撤回本次拖动。文件行为设置管理名称、修改日期、大小、类型、创建日期、扩展名、所在目录、标签、上次打开共 9 列的显示和顺序；上次打开读取应用已有记录，没有记录时显示 `—`。设置中的列手柄与文件表头共用重排入口，上下箭头和专属移动函数已退役；顺序写回原 `listColumns`，列宽沿 `listColumnWidths` 保存，不另建布局状态。名称可移动但始终保留，宽度按 100% 缩放保存，重启恢复；“恢复默认列与宽度”需双击确认。网格卡片与 Miller 复用同一勾选框偏好和 Pane 选区。每侧浏览区独立横向滚动，双栏及 Miller 不共用横滚位置。列表和 Miller 内容区只消费纵向滚轮分量，到达顶部或底部也不向横向容器传播；横向滚动仅在指针位于底部 10dp 轨道时接受滚轮，或直接拖动滑块。
 </spec-entry>
 
 <spec-entry category="arch" keywords="tabs,windows,menu,dock,creation" date="2026-12-10" source="crates/aether-core/src/settings.rs；crates/aether-gpui/src/views/tabs/strip.rs；crates/aether-gpui/src/views/native.rs；docs/aegis/plans/2026-12-09-feedback-usability.md">

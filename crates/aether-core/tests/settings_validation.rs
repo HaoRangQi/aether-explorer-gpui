@@ -1,4 +1,4 @@
-use aether_core::Settings;
+use aether_core::{Settings, Store};
 use serde_json::json;
 
 #[test]
@@ -17,6 +17,30 @@ fn vertical_tab_preferences_default_to_horizontal_and_validate_boolean_values() 
     assert!(!previous.bool("enableMultiWindow"));
     assert!(previous.set("verticalTabs", json!("true")).is_err());
     assert!(previous.set("verticalTabsCollapsed", json!(1)).is_err());
+}
+
+#[test]
+fn vertical_tab_preferences_survive_public_export_and_confirmed_import() {
+    let source = Store::open_memory().unwrap();
+    let mut settings = Settings::default();
+    settings.set("verticalTabs", json!(true)).unwrap();
+    settings.set("verticalTabsCollapsed", json!(true)).unwrap();
+    settings.set("enableMultiWindow", json!(false)).unwrap();
+    source.save_settings(&settings, 0).unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("settings.json");
+    std::fs::write(
+        &path,
+        serde_json::to_vec(&source.export_public().unwrap()).unwrap(),
+    )
+    .unwrap();
+    let destination = Store::open_memory().unwrap();
+    let plan = aether_core::import::inspect_import(&destination, &[path]).unwrap();
+    aether_core::import::commit_import(&destination, plan.confirm()).unwrap();
+    let restored = destination.load_settings().unwrap();
+    assert!(restored.bool("verticalTabs"));
+    assert!(restored.bool("verticalTabsCollapsed"));
+    assert!(!restored.bool("enableMultiWindow"));
 }
 
 #[test]

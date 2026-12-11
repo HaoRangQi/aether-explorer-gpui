@@ -1,0 +1,27 @@
+{
+  "build": 54,
+  "asOf": "2026-12-11T12:24:13.554233+08:00",
+  "releaseBeforeKiB": 7964940,
+  "releaseTrash": "/Users/macos/.Trash/aether-build54-release-cache-20261211-122413",
+  "retired": [
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-build53-candidate.app",
+      "trash": "/Users/macos/.Trash/aether-build54-retired-20261211-122413-Aether Explorer GPUI-build53-candidate.app"
+    },
+    {
+      "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build53.zip",
+      "trash": "/Users/macos/.Trash/aether-build54-retired-20261211-122413-Aether Explorer GPUI-plugins-build53.zip"
+    }
+  ],
+  "currentTargetKiB": 135480,
+  "currentDistKiB": 329112,
+  "msvcCache": {
+    "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/windows-local-check",
+    "trash": "/Users/macos/.Trash/aether-build54-msvc-cache-20261211-115435",
+    "retiredKiB": 1763952,
+    "check": "MSVC all-targets Clippy exit 0",
+    "method": "move to Trash; not emptied"
+  },
+  "method": "move to Trash; Trash not emptied",
+  "activeOldApp": "build52 PID95111 retained until safe normal switch"
+}

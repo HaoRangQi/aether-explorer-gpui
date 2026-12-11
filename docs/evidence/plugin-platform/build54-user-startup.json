@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "build": 54,
+  "asOf": "2026-12-11",
+  "status": "original-profile-normal-launch-and-file-window-inspected",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "pid": 46603,
+  "windowId": 165193,
+  "bundleVersionReadback": "54",
+  "launch": "Inherited normal launch is confirmed by the live process command and exact native window; no second launch or forced termination",
+  "inspection": {
+    "route": "Cua Driver exact window activation and Accessibility sidebar navigation",
+    "directory": "Downloads",
+    "visibleItemCount": 62,
+    "windowSize": "1200x801",
+    "fileListAccessible": true,
+    "imageInspected": true,
+    "privateScreenshot": "/tmp/aether-build54-yh3-downloads-ready.png",
+    "publicScreenshot": null
+  },
+  "profileReadback": {
+    "sqliteIntegrity": "ok",
+    "settingsRevision": 274,
+    "permissionOnboardingShown": true,
+    "activeOperations": 0
+  },
+  "bundledLanguages": {
+    "version": "1.0.3",
+    "languages": ["fr", "ja", "ko", "ru"],
+    "completeJsonEqualToSource": true
+  },
+  "backup": "/Users/macos/Backups/Aether Explorer GPUI/build54-20261211-121717",
+  "next": "Two settings-order arrow controls still violate the drag-only requirement; they are being retired and the changed source will receive a higher build number"
+}

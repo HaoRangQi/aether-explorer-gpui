@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "elapsed_ms": 25339,
+  "fixture": "/tmp/aether-build55-ui/toolbar-layout-1796968720093398000/profile/interaction-1796968720137",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "default-toolbar-matches-all-fourteen-screenshot-entries",
+    "settings-reorder-and-hide-real-toolbar-with-original-actions",
+    "existing-second-window-receives-toolbar-layout-through-settings-broadcast",
+    "in-flight-edit-defers-toolbar-snapshot-and-stale-save-cannot-overwrite-it",
+    "manual-settings-broadcast-reloads-hidden-file-filter-in-existing-window",
+    "configured-toolbar-fits-wide-light-and-narrow-dark",
+    "large-type-keeps-every-visible-entry-within-toolbar-bounds",
+    "showing-an-entry-preserves-its-saved-position",
+    "hidden-quick-jump-and-file-trays-open-their-original-dialogs-from-more",
+    "hidden-task-panel-and-sort-options-remain-live-inside-more",
+    "hidden-plugin-workbench-preview-and-hidden-files-keep-original-state-and-actions",
+    "hidden-new-tab-action-retains-delayed-single-click-behavior",
+    "all-hidden-keeps-more-with-every-tool-and-retains-settings-and-keyboard-recovery",
+    "drag-controls-save-layout-for-independent-restart"
+  ],
+  "error": null
+}

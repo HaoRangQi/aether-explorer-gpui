@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "build": 55,
+  "asOf": "2026-12-11",
+  "status": "local-non-pinyin-delivery-complete",
+  "branch": "plugins",
+  "remote": "origin/plugins",
+  "sourceCommit": "Exact commit and remote readback recorded in the backup manifest.json",
+  "finalDocumentationCommit": "Exact final source history and complete bundle verification recorded in the backup manifest.json",
+  "version": "0.1.0",
+  "architecture": "arm64",
+  "signature": "ad-hoc local preview; no Developer ID",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "zip": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build55.zip",
+  "checks": {
+    "report": "plugin-platform/build55-checks.json",
+    "normalReleaseBuild": "passed; production features only",
+    "codesignDeepStrict": "passed; installed package checked again during continuation",
+    "zipIntegrityAndUnpackedSignature": "passed",
+    "normalIsolatedFirstFrame": "passed; 2.96 seconds",
+    "originalProfileAndActualDesktop": "passed; Downloads 62 items and both drag-only settings inspected",
+    "currentRealEventScenarios": "settings-navigation-reorder 8; list-columns 10; toolbar-layout 14",
+    "retainedBuild54Tests": "GPUI 307; Settings 23; Workbench 17; all passed",
+    "retainedBuild54RealEvents": "tab-keyboard 4; tab-group-enter 2; vertical-tabs 10; operation-guide 7",
+    "priorFullWorkspace": "build53: 891 passed; 0 failed; 25 ignored; subsequent changes covered by current targeted checks",
+    "macosNormalAndFeatureWorkspaceClippy": "passed with -D warnings",
+    "windowsMsvcAllTargetsClippy": "passed with -D warnings; no Windows native execution",
+    "fmt": "passed",
+    "i18n": "English and fr/ru/ja/ko each 1364 keys; language packages 1.0.4",
+    "documentation": "Links, evidence manifest and exact Git-index Aegis workspace checked before final commit"
+  },
+  "originalProfile": {
+    "record": "plugin-platform/build55-user-startup.json",
+    "currentBuild": 55,
+    "currentPid": 70703,
+    "windowId": 165362,
+    "switched": true,
+    "preSwitchRevision": 274,
+    "currentRevision": 275,
+    "sqliteIntegrity": "ok",
+    "activeOperations": 0,
+    "permissionOnboardingShown": true
+  },
+  "backup": {
+    "path": "/Users/macos/Backups/Aether Explorer GPUI/build55-20261211-133614",
+    "newApp": "Aether Explorer GPUI.app",
+    "newZip": "Aether Explorer GPUI-plugins-build55.zip",
+    "rollback": "Aether Explorer GPUI-build54-rollback.app",
+    "rollbackZip": "Aether Explorer GPUI-plugins-build54.zip",
+    "preSwitchProfile": "profile-switch-snapshot",
+    "deliveredProfile": "profile-delivered-snapshot",
+    "finderServices": "FinderServices",
+    "untrackedWork": "untracked-worktree",
+    "gitBundle": "aether-explorer-gpui-plugins.bundle",
+    "restoreGuide": "RESTORE.md",
+    "privateCaptures": "private-captures",
+    "finalGitEvidence": "manifest.json records final commit, remote readback and full-history bundle verification"
+  },
+  "cleanup": {
+    "record": "plugin-platform/build55-artifact-cleanup.json",
+    "targetMiB": 132.3,
+    "distMiB": 185.7,
+    "retained": ["latest aether-gpui", "latest aether-plugin-host", "build55 App", "build55 ZIP"],
+    "method": "Completed caches and outdated App/ZIP moved to Trash; Trash not emptied"
+  },
+  "architecture": {
+    "alignment": "aligned",
+    "adrAction": "amend existing tab-transfer and settings-customization records; DESIGN synchronized",
+    "retired": ["list-column ordering arrows and private movement helper", "toolbar ordering arrows and private movement helper"],
+    "retained": "Existing drag, Settings CAS, sort, width, visibility, input and dialog owners",
+    "newDependenciesOrFallbacks": false
+  },
+  "remainingLocalNonPinyinWork": [],
+  "externalContinuation": [
+    "Formal Developer ID/notarization/TCC continuity/public Sparkle require release identity and environment",
+    "Windows native App/API execution excluded by the original task",
+    "Pinyin enhancement remains paused; independent WIP preserved and excluded"
+  ]
+}

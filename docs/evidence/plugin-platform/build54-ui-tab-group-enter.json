@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 292,
+  "fixture": "/tmp/aether-build54-ui/tab-group-enter-1796961530683956000/profile/interaction-1796961530971",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "name-input-enter-saves-one-group-without-replacing-the-tab",
+    "invalid-enter-stays-in-editor-and-cancel-keeps-the-existing-group"
+  ],
+  "error": null
+}

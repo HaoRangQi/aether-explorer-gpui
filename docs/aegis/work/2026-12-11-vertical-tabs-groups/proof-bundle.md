@@ -20,10 +20,11 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 - docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-package-cleanup.json
 - docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-remote.json
 - docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-ui.json
+- docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build55-local-delivery.json
 
 ## Drift Check
 
-- Scope status: 原48项与追加49垂直标签/组保持；源码/包/相关验收已完成，拼音仍暂停
-- Compatibility status: 同一Tab/Pane/任务与Settings owner；默认水平，分组进程内；正常userprofile/PID95111保留至切换
-- Retirement status: 共享item替代重复描画；垂直顶栏重复ScrollHandle绑定与组内默认路径构造退役；过期缓存/旧ZIP移回收站
-- Advisory decision: needs-verification
+- Scope status: 原1—49项保持；本机非拼音实现、正常build55及原profile实看完成；拼音硬暂停
+- Compatibility status: 同一Tab/Pane/Settings/任务owner，水平默认、组进程内；布局沿原导入/工作台保存；原profile当前revision275保留
+- Retirement status: 两处排序箭头与私有移动函数退役；共享drag/CAS/宽度/排序/显隐保持；旧App/ZIP和完成缓存移回收站
+- Advisory decision: continue

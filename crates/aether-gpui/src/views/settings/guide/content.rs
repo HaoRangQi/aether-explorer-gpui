@@ -78,6 +78,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "拖动标签可在组间移动，拖动组头移动整组；拆窗、并窗和重新打开已关闭标签会保留分组。Ctrl+Tab 切换标签，所属组自动展开。布局偏好跨重启保存，分组与打开标签属于当前进程。",
                 "Drag tabs between groups or drag a header to move the whole group. Detach, merge and reopen retain group membership. Ctrl+Tab switches tabs and reveals their group. Layout preferences persist across restarts; groups and open tabs belong to the current process.",
             ),
+            (
+                "标签键盘操作",
+                "Tab keyboard controls",
+                "文件区使用 Ctrl+Tab／Ctrl+Shift+Tab 前后切换标签；搜索框、路径框或设置输入框获得焦点时不切换。编辑分组名称后按 Enter 保存，非法名称会保留编辑框并显示错误；Escape 取消。",
+                "Use Ctrl+Tab / Ctrl+Shift+Tab in the workspace to cycle tabs. Search, path and settings text inputs keep their focus. Press Enter to save a group name; invalid names stay in the editor with an error. Escape cancels.",
+            ),
         ],
     },
     Topic {
@@ -137,8 +143,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "列与工具栏排序",
                 "Reorder columns and toolbar",
-                "列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存，上下箭头仍可键盘操作。",
-                "Drag the leading handle to reorder list columns or toolbar entries, or drag file headers to reorder columns. Changes save automatically, and arrow buttons remain available for keyboard use.",
+                "列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存。",
+                "Drag the leading handle to reorder list columns or toolbar entries, or drag file headers to reorder columns. Changes save automatically.",
             ),
             (
                 "排序边界",

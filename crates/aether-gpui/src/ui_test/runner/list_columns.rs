@@ -244,6 +244,15 @@ async fn wheel_axes(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    // 前一项收藏操作的通知会遮住窄窗底部滚动条；等待它自然结束再测滚动。
+    wait(
+        handle,
+        entity,
+        cx,
+        "previous favorite notice expiry",
+        |this| this.notice.current.is_none(),
+    )
+    .await?;
     let directory = root.join("wheel-axes");
     std::fs::create_dir_all(&directory)?;
     for index in 0..50 {
@@ -615,7 +624,13 @@ async fn column_settings(
         setting_click(handle, &format!("list-column-visible-{id}"), cx).await?;
     }
     setting_click(handle, "list-column-visible-size", cx).await?;
-    setting_click(handle, "list-column-down-name", cx).await?;
+    category_settings::reveal_setting(handle, 1, "list-column-setting-name", cx)?;
+    settings_navigation_reorder::drag(
+        handle,
+        "list-column-drag-name",
+        "list-column-setting-modified",
+        cx,
+    )?;
     setting_click(handle, "list-column-visible-name", cx).await?;
     saved(handle, entity, cx).await?;
     ensure!(

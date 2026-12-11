@@ -26,11 +26,9 @@ impl Explorer {
     pub(super) fn render_toolbar_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         let layout = ToolbarLayout::from_settings(&self.settings);
         let items = layout.ordered();
-        let count = items.len();
         let rows = items
             .into_iter()
-            .enumerate()
-            .map(|(index, item)| {
+            .map(|item| {
                 let id = item.id();
                 let (symbol, zh, en) = Self::toolbar_presentation(item);
                 let label = self.t(zh, en);
@@ -74,31 +72,6 @@ impl Explorer {
                             .text_size(theme::text_size(14.))
                             .child(label.clone()),
                     )
-                    .children(
-                        [(-1, "up", "arrow_upward"), (1, "down", "arrow_downward")]
-                            .into_iter()
-                            .map(|(direction, action, symbol)| {
-                                let key = format!("toolbar-{action}-{id}");
-                                let tooltip = if direction < 0 {
-                                    self.t("{name}：向前移动", "Move {name} earlier")
-                                        .replace("{name}", &label)
-                                } else {
-                                    self.t("{name}：向后移动", "Move {name} later")
-                                        .replace("{name}", &label)
-                                };
-                                IconButton::new(key.clone(), icon(symbol), tooltip)
-                                    .button_size(ButtonSize::ExtraSmall)
-                                    .disabled(if direction < 0 {
-                                        index == 0
-                                    } else {
-                                        index + 1 == count
-                                    })
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.move_toolbar_item(item, direction, cx)
-                                    }))
-                                    .map(|button| crate::ui_test::probe(key, button))
-                            }),
-                    )
                     .when(item == ToolbarItem::More, |row| {
                         row.child(
                             div()
@@ -136,7 +109,7 @@ impl Explorer {
             .collect::<Vec<_>>();
         self.settings_group("tune", "工具栏", "Toolbar")
             .child(div().text_size(theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t("拖动左侧手柄调整顺序，也可用上下箭头。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。", "Drag the leading handle to reorder, or use the arrows. Switching an entry off moves it into More file operations; the feature and shortcut remain available. Changes save automatically.")))
+                .child(self.t("拖动左侧手柄调整顺序。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。", "Drag the leading handle to reorder. Switching an entry off moves it into More file operations; the feature and shortcut remain available. Changes save automatically.")))
             .child(Self::settings_connected_rows().children(rows))
             .child(MaterialButton::new("toolbar-layout-reset").variant(ButtonVariant::Text)
                 .button_size(ButtonSize::Small).icon(icon("restart_alt"))
@@ -145,22 +118,5 @@ impl Explorer {
                 .map(|button| crate::ui_test::probe("toolbar-layout-reset", button)))
             .map(|section| crate::ui_test::probe("settings-toolbar-layout", section))
             .into_any_element()
-    }
-
-    fn move_toolbar_item(&mut self, item: ToolbarItem, direction: isize, cx: &mut Context<Self>) {
-        let mut layout = ToolbarLayout::from_settings(&self.settings);
-        let mut order = layout.ordered();
-        let Some(index) = order.iter().position(|candidate| *candidate == item) else {
-            return;
-        };
-        let Some(next) = index
-            .checked_add_signed(direction)
-            .filter(|next| *next < order.len())
-        else {
-            return;
-        };
-        order.swap(index, next);
-        layout.order = order;
-        self.set_setting("toolbarLayout", serde_json::json!(layout), cx);
     }
 }

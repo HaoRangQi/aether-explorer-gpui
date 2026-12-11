@@ -1,5 +1,27 @@
 # 垂直标签与标签分组 - Evidence
 
+## build 55 原 profile 实看与最终交付（2026-12-11）
+
+正常 build 55 已在原路径 `dist/Aether Explorer GPUI.app` 运行，PID 70703／窗口 165362。旧 build 54 经正常 Cmd+Q 退出后完成切换；本次接续通过 cua-driver 在该窗口查看列表列、工具栏设置和真实 Downloads 62 项，两个设置仅保留拖动手柄，文件浏览正常。截图保存在本地恢复集，不提交原 profile 私有文件名。安装包 `codesign --verify --deep --strict` exit 0，资源四语与当前源码 JSON 相同。见 [原 profile 验收](../../../evidence/plugin-platform/build55-user-startup.json)。
+
+当前 SQLite integrity ok、活动操作 0、首次权限引导 true，revision 275。切换前快照 revision 274；两时点差异键为 `enableLiquidGlass`、`verticalTabs`、`verticalTabsCollapsed`，本接续只操作分类导航和文件浏览，没有修改偏好，当前值原样保留并另作交付后在线快照。正常包／ZIP／回退 App、两时点快照、Finder 服务、暂停 WIP 副本、完整 Git bundle 和恢复说明位于 `/Users/macos/Backups/Aether Explorer GPUI/build55-20261211-133614`；准确提交与远端读回由该目录 manifest 记录。
+
+32 项排序交互、build 54 GPUI307／Settings23／Workbench17／标签键盘4／组 Enter2／垂直标签10／指南7，以及 build 53 未变完整 workspace891／0／25 的有效证据继续消费。当前普通／feature／MSVC all-targets Clippy、fmt 和四语1364键通过；没有重建已回收缓存。过期缓存及旧 App／ZIP移入回收站后，target132 MiB／dist186 MiB仅最新产物。见 [build55 交付](../../../evidence/plugin-platform/build55-delivery.json)。下方 build 53／54 的锁屏等待是历史状态，已经由这次实际运行验收关闭。
+
+## build 54／55 续作：键盘、布局偏好与 drag-only 排序
+
+build 54 已沿原 profile 正常启动并实看真实 Downloads 62 项文件，进程 46603／窗口 165193；revision 274、SQLite integrity ok、活动任务 0，首次权限引导标记保持。见 [原 profile 验收](../../../evidence/plugin-platform/build54-user-startup.json)。下方 build 53 的锁屏／旧运行包信息是当时历史状态，不能作为当前待办继续执行。
+
+build 54 的键盘修正沿原 keymap 与 dialog owner：Ctrl+Tab／Ctrl+Shift+Tab 排除 Input；组名称 Enter 保存，非法名称留在编辑器并显示错误，Escape 取消。GPUI 307／Settings 23／Workbench 17、tab-keyboard 4／tab-group-enter 2／vertical-tabs 10／operation-guide 7 均通过。布局布尔偏好的公开导入导出与工作台恢复有直接测试；不把标签组写进新数据库。
+
+build 55 删除列表列和工具栏设置中的上下箭头及私有移动函数，复用既有 drag handle／`reorder_list_column`／`move_to`／Settings CAS。补无箭头断言先 RED 后 GREEN；3 个旧箭头消费者转为真实拖动。当前排序导航 8／列表列 10／工具栏 14，共 32 个 marker 通过。浅色列表与深色工具栏实图已查看，显隐、列宽、排序、原动作、多窗广播和 stale-save 保护均保留。见 [build55 检查](../../../evidence/plugin-platform/build55-checks.json)。
+
+列表旧 AX 场景依赖 GPUI 仅 debug 输出的 `element_id`；仅该测试构建对 GPUI 和宏 crate 启用 debug assertions，普通包不带这项 override。列表场景前一项收藏通知遮住了窄窗底部滚动条，等待通知自然结束后原滚动断言通过；没有改产品 hit testing 或放宽断言。
+
+当前普通／feature workspace Clippy、MSVC all-targets Clippy 与 fmt 均通过；build 52 的 Source.mode／原权限恢复与归档 24 项、build 53 完整 workspace 891／0／25 和未变消费者证据继续有效，不重复全套。英文和法／俄／日／韩 1364 键、语言包 1.0.4、占位符与 15 组指南覆盖通过；仅退役两条箭头说明，其余旧值不改。
+
+源码验收时 Mac 再次锁屏，原 build 54 运行包曾保留；后续正常退出及 build 55 原 profile 切换／实看已完成，见本页最上方。Windows 原生 App／API 不执行，正式 Developer ID／公证／TCC／公共 Sparkle 由发行身份和环境提供。拼音/typeahead 增强持续硬暂停。
+
 ## 源码、相关消费者与正常包已验证
 
 - 正常 arm64 build 53／0.1.0 的 App、ad-hoc 深度签名、ZIP 完整性和解包签名通过。候选保存在 `dist/Aether Explorer GPUI-build53-candidate.app`，ZIP 根目录为 `Aether Explorer GPUI.app`。见 [包记录](../../../evidence/plugin-platform/build53-package.json)。
@@ -64,4 +86,12 @@ Windows 原生 App／API不执行；Developer ID、公证、TCC/FDA 与公共 Sp
 - Type: delivery
 - Source: docs/evidence/plugin-platform/build53-delivery.json
 - Summary: 源9a9d908已推送/readback一致；正常包/独立profile首帧/精确index文档通过，完整恢复集与最终Gitref由backupmanifest记录。只有原profile切换/实看待解锁，拼音仍暂停
+- Verifier: root
+
+## EvidenceBundleDraft
+
+- Artifact key: build55-local-delivery
+- Type: delivery
+- Source: docs/evidence/plugin-platform/build55-delivery.json
+- Summary: build55原profile实际窗口、drag-only32markers、build54键盘/布局与有效回归、普通/feature/MSVCClippy/fmt、四语1364和正常包/备份/清理完成；最终Gitref/remote/bundle由恢复集manifest记录，拼音暂停
 - Verifier: root

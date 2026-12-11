@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 1436,
+  "fixture": "/tmp/aether-build55-ui/settings-navigation-reorder-1796967531983716000/profile/interaction-1796967534055",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "collapsed-subitems-show-groups-and-jump-to-typography",
+    "group-navigation-preserves-precise-field-search-and-advanced-reveal",
+    "list-column-settings-use-drag-handles-without-arrow-buttons",
+    "list-columns-drag-reorders-through-settings-cas",
+    "file-header-drag-saves-order-without-changing-sort-or-widths",
+    "toolbar-settings-use-drag-handles-without-arrow-buttons",
+    "toolbar-drag-keeps-visibility-and-saves-order",
+    "reset-search-and-subitem-target-privacy-page"
+  ],
+  "error": null
+}

@@ -1195,7 +1195,7 @@ iCloud 云盘	iCloud Drive
 缩放	Zoom
 文件区聚焦时按 + / − 或使用 ⌘／Ctrl + 滚轮缩放；三种视图分别保存比例。滚轮缩放默认开启，可在外观设置关闭；滑条可调整或恢复默认。	With the file area focused, press + / − or use ⌘/Ctrl-scroll. Each view keeps its own zoom. Wheel zoom is on by default and can be disabled in Appearance; sliders can adjust or reset each view.
 列与工具栏排序	Reorder columns and toolbar
-列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存，上下箭头仍可键盘操作。	Drag the leading handle to reorder list columns or toolbar entries, or drag file headers to reorder columns. Changes save automatically, and arrow buttons remain available for keyboard use.
+列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存。	Drag the leading handle to reorder list columns or toolbar entries, or drag file headers to reorder columns. Changes save automatically.
 排序边界	Sort behavior
 时间排序将文件和目录混排。未知大小 — 和缺失日期始终排在最后，不受升降序影响。文件夹大小可在文件行为中启用估算。	Time sorting mixes files and folders. Unknown sizes and missing dates stay last in either direction. Enable folder-size estimation in Files settings.
 首页、收藏与颜色标签	Home, favorites and tags
@@ -1301,7 +1301,7 @@ AI 助手与设置回退	AI assistant and settings undo
 勾选的行在打开终端时按顺序执行，空行跳过。启用前请自行完成脚本内容和来源的安全性审查；程序不会判断脚本是否安全。	Checked rows run in order when opening a terminal; blank rows are skipped. Review the script content and source for safety yourself before enabling it; the app cannot determine whether a script is safe.
 拖动左侧手柄或文件表头调整列顺序；拖动表头分隔线调整宽度，修改自动保存。“上次打开”没有记录时显示 —。	Drag the leading handle or a file header to reorder columns. Drag a header divider to resize; changes save automatically. Last opened shows — without a recorded opening.
 （双击）	(double-click)
-拖动左侧手柄调整顺序，也可用上下箭头。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。	Drag the leading handle to reorder, or use the arrows. Switching an entry off moves it into More file operations; the feature and shortcut remain available. Changes save automatically.
+拖动左侧手柄调整顺序。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。	Drag the leading handle to reorder. Switching an entry off moves it into More file operations; the feature and shortcut remain available. Changes save automatically.
 保存当前外观、文件区域、侧栏和快捷键，随时切换。恢复内置工作台只切回默认组合；“权限与诊断 → 还原初始设置”会重置更广的软件偏好。	Save your appearance, file regions, sidebar and shortcuts. Restore built-in workbench returns to the default composition; Restore initial settings under Privacy & diagnostics resets broader app preferences.
 打开权限设置	Open permission settings
 这是可选的目标目录筛选／路径入口；已选目标后可以留空，不是必须填写的文件名。	This is an optional destination filter or path entry. Leave it empty after choosing a destination; it is not a required file name.
@@ -1360,3 +1360,5 @@ AI 助手与设置回退	AI assistant and settings undo
 橙色	Orange
 红色	Red
 紫色	Purple
+标签键盘操作	Tab keyboard controls
+文件区使用 Ctrl+Tab／Ctrl+Shift+Tab 前后切换标签；搜索框、路径框或设置输入框获得焦点时不切换。编辑分组名称后按 Enter 保存，非法名称会保留编辑框并显示错误；Escape 取消。	Use Ctrl+Tab / Ctrl+Shift+Tab in the workspace to cycle tabs. Search, path and settings text inputs keep their focus. Press Enter to save a group name; invalid names stay in the editor with an error. Escape cancels.

@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 6010,
+  "fixture": "/tmp/aether-build54-ui/operation-guide-1796962637268406000/profile/interaction-1796962637346",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "guide-is-accessible-as-an-independent-settings-category",
+    "guide-chinese-light-wide-content-expansion-scroll-and-collapse",
+    "guide-chinese-dark-narrow-content-expansion-scroll-and-collapse",
+    "guide-english-light-narrow-content-expansion-scroll-and-collapse",
+    "guide-english-dark-wide-content-expansion-scroll-and-collapse",
+    "guide-shows-current-custom-bindings-and-opens-shortcut-settings",
+    "existing-settings-category-indices-retained"
+  ],
+  "error": null
+}

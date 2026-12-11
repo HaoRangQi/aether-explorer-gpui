@@ -1,14 +1,17 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "baselineRefs": [
-    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md"
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md"
   ],
   "impactStatement": "docs/aegis/work/2026-12-11-vertical-tabs-groups/impact-statement-draft.json",
   "compatPlan": "打开标签与分组沿原进程内会话生命周期；垂直布局偏好沿原Settings跨重启保存；保持原Tab/Pane/关闭恢复和拆并窗合同，不新增打开会话数据库",
-  "retirementPlan": "共享item替代重复描画；垂直顶栏重复ScrollHandle绑定与组内默认路径构造退役；过期缓存/旧ZIP移回收站",
+  "retirementPlan": "两处排序箭头与私有移动函数退役；共享drag/CAS/宽度/排序/显隐保持；旧App/ZIP和完成缓存移回收站",
   "evidenceBundle": [
     "docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-package-cleanup.json",
     "docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-remote.json",
-    "docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-ui.json"
+    "docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-ui.json",
+    "docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build55-local-delivery.json"
   ]
 }

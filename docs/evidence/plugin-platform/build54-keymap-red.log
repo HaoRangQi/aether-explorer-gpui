@@ -1,0 +1,19 @@
+   Compiling aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Finished `release` profile [optimized] target(s) in 51.42s
+     Running unittests src/lib.rs (target/release/deps/aether_gpui-559c10b600ce49c1)
+
+running 1 test
+
+thread 'views::shortcuts::bindings::tests::tab_navigation_keymap_excludes_input_before_and_after_rebinding' (161257888) panicked at crates/aether-gpui/src/views/shortcuts/bindings.rs:115:25:
+tab shortcut matched FilePane Input after_rebinding=false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test views::shortcuts::bindings::tests::tab_navigation_keymap_excludes_input_before_and_after_rebinding ... FAILED
+
+failures:
+
+failures:
+    views::shortcuts::bindings::tests::tab_navigation_keymap_excludes_input_before_and_after_rebinding
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 306 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p aether-gpui --lib`

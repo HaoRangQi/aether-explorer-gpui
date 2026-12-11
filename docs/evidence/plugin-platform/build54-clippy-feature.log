@@ -1,0 +1,8 @@
+    Checking aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Checking aether-platform-macos v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-macos)
+    Checking aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+    Checking aether-platform-windows v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-windows)
+    Checking aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+    Checking aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+    Checking aether-plugin-host v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host)
+    Finished `release` profile [optimized] target(s) in 18.62s

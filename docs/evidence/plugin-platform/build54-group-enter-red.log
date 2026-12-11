@@ -1,0 +1,3 @@
+{"scenario": "tab-group-enter", "exitStatus": 0, "elapsedSeconds": 0.73, "folder": "/tmp/aether-build54-ui/tab-group-enter-1796960335589507000", "passed": false, "elapsed_ms": 276, "fixture": "/tmp/aether-build54-ui/tab-group-enter-1796960335589507000/profile/interaction-1796960335625", "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)", "completed": [], "error": "Enter did not save exactly one group through the name input"}
+AETHER_UI_SMOKE FAIL /tmp/aether-build54-ui/tab-group-enter-1796960335589507000/report.json
+AETHER_UI_SMOKE_ERROR Enter did not save exactly one group through the name input

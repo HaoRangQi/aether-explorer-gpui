@@ -1,0 +1,14 @@
+{
+  "build": 55,
+  "asOf": "2026-12-11T14:27:29.376590+08:00",
+  "releaseBeforeKiB": 6589136,
+  "releaseTrash": "/Users/macos/.Trash/aether-build55-release-cache-20261211-142729",
+  "oldZipTrash": "/Users/macos/.Trash/aether-build55-retired-build54-20261211-142729.zip",
+  "msvcCacheTrash": "/Users/macos/.Trash/aether-build55-msvc-cache-20261211-134357",
+  "targetKiB": 135476,
+  "method": "Move completed caches and outdated ZIP to Trash; Trash not emptied",
+  "protectedRuntime": "build54 PID46603 exited normally before the safe switch; build55 PID70703 retained",
+  "oldAppTrash": "/Users/macos/.Trash/aether-build55-retired-build54-20261211-142958.app",
+  "distKiB": 190184,
+  "latestCandidate": "build55 normal App and ZIP retained; candidate installed at the original App path"
+}

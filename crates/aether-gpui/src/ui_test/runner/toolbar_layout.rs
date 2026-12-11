@@ -23,6 +23,26 @@ fn press_setting(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> Result
     click(handle, id.to_owned(), cx)
 }
 
+fn drag_setting(
+    handle: AnyWindowHandle,
+    source: &str,
+    target: &str,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    draw(handle, cx)?;
+    let source_row = format!("toolbar-setting-{source}");
+    let target_row = format!("toolbar-setting-{target}");
+    let from = settings_controls::bounds(handle, source_row.clone())?;
+    let to = settings_controls::bounds(handle, target_row.clone())?;
+    let first_row = if from.top() < to.top() {
+        source_row
+    } else {
+        target_row.clone()
+    };
+    category_settings::reveal_setting(handle, 2, first_row, cx)?;
+    settings_navigation_reorder::drag(handle, &format!("toolbar-drag-{source}"), &target_row, cx)
+}
+
 fn check_order(handle: AnyWindowHandle, expected: &[&str], cx: &mut AsyncApp) -> Result<()> {
     let mut previous: Option<Bounds<Pixels>> = None;
     for id in ITEMS {
@@ -214,8 +234,8 @@ pub(super) async fn run(
     .await?;
 
     settings(handle, cx).await?;
-    for _ in 0..12 {
-        press_setting(handle, "toolbar-up-refresh", cx)?;
+    for target in ITEMS[..12].iter().rev() {
+        drag_setting(handle, "refresh", target, cx)?;
         settings_controls::saved(handle, entity, cx).await?;
     }
     press_setting(handle, "toolbar-visible-ai-assistant", cx)?;
@@ -407,17 +427,17 @@ pub(super) async fn run(
         .push("all-hidden-keeps-more-with-every-tool-and-retains-settings-and-keyboard-recovery");
 
     settings(handle, cx).await?;
-    press_setting(handle, "toolbar-up-ai-assistant", cx)?;
+    drag_setting(handle, "ai-assistant", "quick-jump", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
-    press_setting(handle, "toolbar-down-ai-assistant", cx)?;
+    drag_setting(handle, "ai-assistant", "quick-jump", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
-    press_setting(handle, "toolbar-up-ai-assistant", cx)?;
+    drag_setting(handle, "ai-assistant", "quick-jump", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     press_setting(handle, "toolbar-visible-quick-jump", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     category_settings::reveal_setting(handle, 2, "settings-toolbar-layout", cx)?;
     polish::capture(handle, "toolbar-settings", cx)?;
-    completed.push("up-down-controls-save-layout-for-independent-restart");
+    completed.push("drag-controls-save-layout-for-independent-restart");
     Ok(())
 }
 

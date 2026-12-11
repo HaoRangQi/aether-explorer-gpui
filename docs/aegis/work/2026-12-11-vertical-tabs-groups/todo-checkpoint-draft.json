@@ -1,22 +1,21 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-11-vertical-tabs-groups",
-  "currentTodo": "本机源码和正常候选交付完成；最后原profile正常切换/桌面实看待用户唤醒解锁",
+  "currentTodo": "本机非拼音实现、正常包和原profile实看完成；精确Git与恢复集最终收口",
   "completedTodos": [
-    "源实现9a9d908已精确提交推送，origin/plugins读回一致；原48项和追加49垂直标签/分组完整保留",
-    "当前GPUI306、原完整workspace891/0/25、4场景42markers；普通/feature workspaceClippy、MSVCClippy/fmt、四语1362键、实际浅深/compact图均通过",
-    "正常build53签名/ZIP/解包通过，正常release独立profile首帧3.25秒通过，QA子进程已停止；原build52PID95111保留",
-    "完成缓存及旧ZIP移回收站，target132MiB；在线profile274/SQLiteok、52回退、新App/ZIP、资源/服务/原WIP和恢复说明已验证保存",
-    "精确Git-index文档门禁通过；全树仅独立暂停WIP4份未索引，原文件不改；最终文档/完整bundle/remote准确ref见备份manifest"
+    "build55正常包已沿原路径/原profile运行PID70703，Downloads62项和两处drag-only设置实际窗口已验收",
+    "当前32项排序交互、build54 GPUI307/Settings23/Workbench17/键盘4/组Enter2/垂直标签10/指南7；原workspace891/0/25有效；普通/feature/MSVCClippy和fmt通过",
+    "英文及四语1364键1.0.4，正常release签名/ZIP/解包/首帧通过；当前包及54回退签名已读回",
+    "旧54正常退出后App/ZIP与完成缓存移回收站；target132MiB/dist186MiB仅最新；切换前274与交付275在线profile快照和恢复说明已保存"
   ],
-  "activeSlice": "源与可执行候选冻结，最后交付记录入库和完整源码bundle；正常用户桌面切换仍等待解锁",
+  "activeSlice": "核对精确暂存内容、文档门禁和完整源码bundle；生产源码冻结，用户窗口保持运行",
   "evidenceRefs": [
-    "docs/evidence/plugin-platform/build53-checks.json",
-    "docs/evidence/plugin-platform/build53-delivery.json",
-    "docs/evidence/plugin-platform/build53-normal-startup.json",
-    "docs/evidence/plugin-platform/build53-artifact-cleanup.json"
+    "docs/evidence/plugin-platform/build55-checks.json",
+    "docs/evidence/plugin-platform/build55-user-startup.json",
+    "docs/evidence/plugin-platform/build55-delivery.json",
+    "docs/evidence/plugin-platform/build55-artifact-cleanup.json"
   ],
-  "blockedOn": "screen_locked：用户唤醒并解锁Mac后root完成最后正常退出/沿原profile启动与实际文件窗口验收；不绕过GUI拒绝",
-  "nextStep": "解锁后只复查原窗口任务/草稿与当前profile，正常退出build52/安全切换build53原路径并实看；不用重跑有效源码/42markers或重建缓存；拼音仍暂停",
+  "blockedOn": null,
+  "nextStep": "精确暂存和文档门禁后提交推送；远端读回并验证完整bundle，准确ref写本地备份manifest。完成后不重开历史锁屏任务，拼音仍暂停。",
   "updatedAt": "2026-12-11"
 }

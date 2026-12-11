@@ -1,14 +1,14 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-11。`plugins` 已完成 **arm64 build 53 的垂直标签与一层分组源码、隔离窗口验收和正常 release 签名包**。水平仍默认；左标签栏展开 220 dp、收起 56 dp，支持命名／颜色／折叠、组内新建、跨组与整组拖动、拆并窗和关闭恢复。布局偏好跨重启保存，组沿原打开标签的进程内生命周期；原 48 项范围保持，**拼音增强仍暂停**。
+更新日期：2026-12-11。`plugins` 的 **arm64 build 55 已沿原路径、原 profile 正常运行并完成桌面实看**，进程 **70703**／窗口 **165362** 显示 Downloads **62 项文件**。垂直标签与一层分组、输入框不抢 Ctrl+Tab、分组名称 Enter 保存均已交付；列表列和工具栏设置仅用手柄拖动排序，上下箭头及重复移动函数已删除。水平仍默认；布局偏好跨重启保存，组沿原打开标签的进程内生命周期。原 1—49 项保持，**拼音增强继续暂停**。
 
-最终 GPUI **306 项**通过，4 个相关真实事件场景 **42 个 marker** 通过；此前完整 workspace **891／0／25**仍作为对应未变行为的证据，后续修正用当前 GPUI、窗口消费者和平台检查闭合，没有重复全套。macOS 普通／`visual-test,ui-profiler` workspace Clippy、MSVC all-targets Clippy 和 fmt 通过。三处反证已修：双元素追踪同一 ScrollHandle、Home 取消弹窗后的焦点、组内新建未遵守默认首页。法／俄／日／韩与英文各 **1362 键**，包版本 **1.0.2**；浅色、深色窄窗和紧凑栏实图已查看。见 [build53 检查](evidence/plugin-platform/build53-checks.json)。
+当前排序导航 **8**／列表列 **10**／工具栏 **14**，共 **32 个 marker** 通过；build 54 的 GPUI **307 项**、Settings **23**／Workbench **17**，以及标签键盘 **4**／组 Enter **2**／垂直标签 **10**／指南 **7** 项继续有效。build 53 完整 workspace **891／0／25**及未变消费者证据保留，没有重复全套。普通与 `visual-test,ui-profiler` workspace Clippy、MSVC all-targets Clippy、fmt 均通过。法／俄／日／韩与英文各 **1364 键**，包版本 **1.0.4**；浅深隔离图及正常包两处设置实图确认箭头已退役。见 [build55 检查](evidence/plugin-platform/build55-checks.json)。
 
-正常 build 53／0.1.0／arm64、ad-hoc 深度签名、ZIP 完整性及解包签名通过；正常 release 程序在独立 profile 启动并输出首帧，隔离 QA 进程已停止，不触碰原用户进程。ZIP 为 `dist/Aether Explorer GPUI-plugins-build53.zip`，旁路候选为 `dist/Aether Explorer GPUI-build53-candidate.app`。备份目录为 `/Users/macos/Backups/Aether Explorer GPUI/build53-20261211-081548`，含新 App／ZIP、build 52 回退、在线 SQLite／资源／Finder 服务、原未跟踪工作和最终源码 bundle；具体源提交与远端读回由 manifest 记录。过期检查缓存和旧 ZIP 已移入回收站，target **132 MiB**仅最新两程序；dist 另外保留仍在用的 build 52 App，直到安全切换。回收站未清空，未将工作区减量说成物理空间回收。见 [build53 包](evidence/plugin-platform/build53-package.json)、[正常程序隔离启动](evidence/plugin-platform/build53-normal-startup.json)和[清理](evidence/plugin-platform/build53-artifact-cleanup.json)。
+正常 release **0.1.0／build 55／arm64** 的深度签名、ZIP 完整性、解包签名和独立 profile 首帧通过；本次接续又核验实际安装包签名。App 为 `dist/Aether Explorer GPUI.app`，ZIP 为 `dist/Aether Explorer GPUI-plugins-build55.zip`。旧 build 54 经正常 Cmd+Q 退出后切换，旧 App／ZIP与过期缓存移入回收站，未清空回收站；当前 target **132 MiB**、dist **186 MiB**，仅保留最新程序与包。见 [包](evidence/plugin-platform/build55-package.json)、[原 profile 运行](evidence/plugin-platform/build55-user-startup.json)及[清理](evidence/plugin-platform/build55-artifact-cleanup.json)。
 
-**尚未完成最后的原 profile 切换与正常桌面实看。** 当前 `orca computer list-windows` 返回 `screen_locked`，build 52 进程 **95111**保持运行，没有强制终止或覆盖使用中的包。用户唤醒并解锁 Mac 后，由实施者正常退出旧包、沿原 profile 启动 build 53，并检查实际文件窗口；不能把隔离 GPUI 场景通过写成这一步已完成。Windows 原生 App／API不运行，Developer ID／公证／TCC 与正式 Sparkle 保持原发行条件。
+恢复集为 `/Users/macos/Backups/Aether Explorer GPUI/build55-20261211-133614`，含最新 App／ZIP、build 54 回退、切换前及交付后在线 SQLite／资源、Finder 服务、原未跟踪工作、完整源码 bundle 和 `RESTORE.md`。当前 SQLite integrity 为 **ok**、活动操作 **0**、首次权限引导标记保持 **true**，revision 为 **275**；切换前快照为 **274**，两时点偏好差异如实记录，不用旧快照覆盖当前设置。准确提交／远端读回与 bundle 以恢复集 manifest 为准，见 [build55 交付](evidence/plugin-platform/build55-delivery.json)。
 
-build 53 实现与候选验收提交 **`9a9d908`**已推送，`origin/plugins` 读回一致；最后文档记录与完整 bundle 的准确 HEAD 保存在备份 manifest。交付、恢复入口和未完成运行步骤见 [build53 交付记录](evidence/plugin-platform/build53-delivery.json)。
+本机非拼音实现与交付无剩余。Windows 原生 App／API按原要求未运行；Developer ID／公证、TCC/FDA 连续授权和公共 Sparkle 升级由正式发行身份与环境提供。build 53／54 的锁屏等待已被后续实际运行验收关闭，历史报告保留当时状态。
 
 ## build 52 的已交付基线
 

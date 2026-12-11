@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "elapsed_ms": 14091,
+  "fixture": "/tmp/aether-build54-ui/vertical-tabs-1796961531852489000/profile/interaction-1796961531874",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "horizontal-to-vertical-keeps-original-tabs-selection-and-file-browser",
+    "group-editor-cancel-is-inert-and-save-creates-named-color-group",
+    "native-group-menu-renames-colors-and-keyboard-reveals-collapsed-members",
+    "real-drag-joins-collapsed-group-removes-membership-and-reorders-whole-group",
+    "cancelled-drag-is-inert-and-cross-group-drag-and-native-move-preserve-identities",
+    "group-member-close-reopen-keeps-membership-and-in-group-new-tab-is-explicit",
+    "expanded-and-compact-rails-remain-readable-in-light-dark-and-narrow-windows",
+    "whole-group-detach-and-window-merge-preserve-tab-identities-and-group-metadata",
+    "ungroup-keeps-all-tabs-and-horizontal-layout-restores-without-file-effects",
+    "long-tab-list-scroll-and-settings-layout-toggle-use-one-geometry-owner"
+  ],
+  "error": null
+}

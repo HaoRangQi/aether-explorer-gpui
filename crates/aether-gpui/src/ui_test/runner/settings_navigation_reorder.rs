@@ -1,7 +1,12 @@
 //! 设置子项导航与直接拖动重排的完整事件路径。
 use super::*;
 
-fn drag(handle: AnyWindowHandle, source: &str, target: &str, cx: &mut AsyncApp) -> Result<()> {
+pub(super) fn drag(
+    handle: AnyWindowHandle,
+    source: &str,
+    target: &str,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     draw(handle, cx)?;
     let from = settings_controls::bounds(handle, source.to_owned())?.center();
     let to = settings_controls::bounds(handle, target.to_owned())?.center();
@@ -56,6 +61,12 @@ pub(super) async fn run(
 
     category_settings::select_section(handle, entity, 1, cx).await?;
     category_settings::reveal_setting(handle, 1, "settings-target-listColumns", cx)?;
+    ensure!(
+        !plugin_rows::present(handle, "list-column-up-name", cx)?
+            && !plugin_rows::present(handle, "list-column-down-name", cx)?,
+        "list-column settings still expose arrow buttons instead of drag-only ordering"
+    );
+    completed.push("list-column-settings-use-drag-handles-without-arrow-buttons");
     drag(
         handle,
         "list-column-drag-name",
@@ -102,6 +113,12 @@ pub(super) async fn run(
 
     category_settings::select_section(handle, entity, 2, cx).await?;
     category_settings::reveal_setting(handle, 2, "settings-target-toolbarLayout", cx)?;
+    ensure!(
+        !plugin_rows::present(handle, "toolbar-up-quick-jump", cx)?
+            && !plugin_rows::present(handle, "toolbar-down-quick-jump", cx)?,
+        "toolbar settings still expose arrow buttons instead of drag-only ordering"
+    );
+    completed.push("toolbar-settings-use-drag-handles-without-arrow-buttons");
     entity.update(cx, |this, cx| {
         this.set_setting("toolbarLayout", json!({"hidden":["share","refresh"]}), cx)
     });

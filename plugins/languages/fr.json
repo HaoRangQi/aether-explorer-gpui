@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "official.language-fr",
   "name": "法语",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "description": "法语界面翻译；启用后在“外观 → 文字与语言”中选择。",
   "contributes": {
     "language": {
@@ -1206,7 +1206,7 @@
         "缩放": "Zoom",
         "文件区聚焦时按 + / − 或使用 ⌘／Ctrl + 滚轮缩放；三种视图分别保存比例。滚轮缩放默认开启，可在外观设置关闭；滑条可调整或恢复默认。": "Lorsque la zone de fichiers a le focus, utilisez + / − ou ⌘/Ctrl + défilement. Chaque vue garde son zoom. Le zoom à la molette est activé par défaut et peut être désactivé dans Apparence ; les curseurs permettent de régler ou rétablir le zoom.",
         "列与工具栏排序": "Réordonner les colonnes et la barre d’outils",
-        "列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存，上下箭头仍可键盘操作。": "Faites glisser la poignée de gauche pour réordonner les colonnes ou la barre d’outils ; les en-têtes de fichiers peuvent aussi être déplacés. Les modifications sont enregistrées automatiquement. Les flèches restent accessibles au clavier.",
+        "列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存。": "Faites glisser la poignée de gauche pour réordonner les colonnes ou la barre d’outils ; les en-têtes de fichiers peuvent aussi être déplacés. Les modifications sont enregistrées automatiquement.",
         "排序边界": "Règles de tri",
         "时间排序将文件和目录混排。未知大小 — 和缺失日期始终排在最后，不受升降序影响。文件夹大小可在文件行为中启用估算。": "Le tri par date mélange fichiers et dossiers. Les tailles inconnues — et les dates absentes restent à la fin dans les deux sens. L’estimation de la taille des dossiers s’active dans les réglages des fichiers.",
         "首页、收藏与颜色标签": "Accueil, favoris et étiquettes",
@@ -1312,7 +1312,7 @@
         "勾选的行在打开终端时按顺序执行，空行跳过。启用前请自行完成脚本内容和来源的安全性审查；程序不会判断脚本是否安全。": "Les lignes cochées s’exécutent dans l’ordre à l’ouverture du terminal ; les lignes vides sont ignorées. Vérifiez vous-même la sécurité du contenu et de la source des scripts avant de les activer ; l’application ne détermine pas s’ils sont sûrs.",
         "拖动左侧手柄或文件表头调整列顺序；拖动表头分隔线调整宽度，修改自动保存。“上次打开”没有记录时显示 —。": "Faites glisser la poignée de gauche ou un en-tête de fichier pour réordonner les colonnes. Déplacez un séparateur d’en-tête pour régler la largeur ; les changements sont enregistrés automatiquement. La dernière ouverture affiche — sans date enregistrée.",
         "（双击）": "(double-clic)",
-        "拖动左侧手柄调整顺序，也可用上下箭头。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。": "Faites glisser la poignée de gauche pour réordonner les entrées, ou utilisez les flèches. Désactiver une entrée la range dans Autres opérations sur les fichiers ; sa fonction et son raccourci restent disponibles. Les changements sont enregistrés automatiquement.",
+        "拖动左侧手柄调整顺序。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。": "Faites glisser la poignée de gauche pour réordonner les entrées. Désactiver une entrée la range dans Autres opérations sur les fichiers ; sa fonction et son raccourci restent disponibles. Les changements sont enregistrés automatiquement.",
         "保存当前外观、文件区域、侧栏和快捷键，随时切换。恢复内置工作台只切回默认组合；“权限与诊断 → 还原初始设置”会重置更广的软件偏好。": "Enregistrez l’apparence, les zones de fichiers, la barre latérale et les raccourcis pour les retrouver à tout moment. Restaurer l’espace de travail intégré revient à la composition par défaut ; Rétablir les réglages initiaux, dans Autorisations et diagnostics, réinitialise davantage de préférences.",
         "打开权限设置": "Ouvrir les réglages d’autorisation",
         "这是可选的目标目录筛选／路径入口；已选目标后可以留空，不是必须填写的文件名。": "Ce champ facultatif sert à filtrer les dossiers cibles ou à saisir un chemin. Vous pouvez le laisser vide après avoir choisi la destination ; aucun nom de fichier n’est requis.",
@@ -1370,6 +1370,8 @@
         "橙色": "Orange",
         "红色": "Rouge",
         "紫色": "Violet",
+        "标签键盘操作": "Commandes clavier des onglets",
+        "文件区使用 Ctrl+Tab／Ctrl+Shift+Tab 前后切换标签；搜索框、路径框或设置输入框获得焦点时不切换。编辑分组名称后按 Enter 保存，非法名称会保留编辑框并显示错误；Escape 取消。": "Dans l’espace de travail, utilisez Ctrl+Tab / Ctrl+Shift+Tab pour changer d’onglet. Les champs de recherche, de chemin et des paramètres conservent le focus. Appuyez sur Entrée pour enregistrer un nom de groupe ; un nom invalide laisse l’éditeur ouvert avec une erreur. Échap annule.",
         "拖动标签可在组间移动，拖动组头移动整组；拆窗、并窗和重新打开已关闭标签会保留分组。Ctrl+Tab 切换标签，所属组自动展开。布局偏好跨重启保存，分组与打开标签属于当前进程。": "Faites glisser les onglets entre les groupes ou un en-tête pour déplacer un groupe entier. Détacher, fusionner et rouvrir les onglets conserve leur groupe. Ctrl+Tab change d’onglet et développe son groupe. La disposition est conservée après redémarrage ; les groupes et onglets ouverts appartiennent au processus en cours."
       }
     }

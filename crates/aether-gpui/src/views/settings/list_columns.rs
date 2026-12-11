@@ -14,7 +14,6 @@ impl Explorer {
                 .into_iter()
                 .filter(|column| !visible.contains(column)),
         );
-        let count = visible.len();
         let rows = columns
             .into_iter()
             .enumerate()
@@ -70,38 +69,6 @@ impl Explorer {
                             }),
                     )
                     .child(
-                        IconButton::new(
-                            ("list-column-up", index),
-                            icon("arrow_upward"),
-                            self.t("向前移动", "Move earlier"),
-                        )
-                        .button_size(ButtonSize::ExtraSmall)
-                        .disabled(!enabled || index == 0)
-                        .on_click(
-                            cx.listener(move |this, _, _, cx| {
-                                this.move_list_column(column, -1, cx)
-                            }),
-                        )
-                        .map(|button| {
-                            crate::ui_test::probe(format!("list-column-up-{id}"), button)
-                        }),
-                    )
-                    .child(
-                        IconButton::new(
-                            ("list-column-down", index),
-                            icon("arrow_downward"),
-                            self.t("向后移动", "Move later"),
-                        )
-                        .button_size(ButtonSize::ExtraSmall)
-                        .disabled(!enabled || index + 1 >= count)
-                        .on_click(
-                            cx.listener(move |this, _, _, cx| this.move_list_column(column, 1, cx)),
-                        )
-                        .map(|button| {
-                            crate::ui_test::probe(format!("list-column-down-{id}"), button)
-                        }),
-                    )
-                    .child(
                         MaterialSwitch::new(("list-column-visible", index), label)
                             .checked(enabled)
                             .disabled(column == Column::Name)
@@ -148,25 +115,6 @@ impl Explorer {
                 .map(|button| crate::ui_test::probe("list-columns-reset", button)))
             .map(|section| crate::ui_test::probe("settings-list-columns", section))
             .into_any_element()
-    }
-
-    fn move_list_column(&mut self, column: Column, direction: isize, cx: &mut Context<Self>) {
-        let mut visible = Column::visible(&self.settings);
-        let Some(index) = visible.iter().position(|value| *value == column) else {
-            return;
-        };
-        let Some(next) = index
-            .checked_add_signed(direction)
-            .filter(|next| *next < visible.len())
-        else {
-            return;
-        };
-        visible.swap(index, next);
-        self.set_setting(
-            "listColumns",
-            serde_json::json!(visible.into_iter().map(Column::id).collect::<Vec<_>>()),
-            cx,
-        );
     }
 
     pub(in crate::views) fn reorder_list_column(

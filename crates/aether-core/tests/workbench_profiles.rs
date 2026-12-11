@@ -24,6 +24,38 @@ fn profile() -> WorkbenchProfile {
     }
 }
 
+#[test]
+fn vertical_tab_layout_round_trips_and_restores_through_workbench_profiles() {
+    let mut current = Settings::default();
+    current.set("verticalTabs", json!(true)).unwrap();
+    current.set("verticalTabsCollapsed", json!(true)).unwrap();
+    current.set("enableMultiWindow", json!(false)).unwrap();
+    let captured = WorkbenchProfile::capture(
+        "vertical-tabs".into(),
+        "Vertical tabs".into(),
+        &current,
+        vec![],
+    )
+    .unwrap();
+    assert_eq!(captured.settings["verticalTabs"], json!(true));
+    assert_eq!(captured.settings["verticalTabsCollapsed"], json!(true));
+    let mut profiles = WorkbenchProfiles::default();
+    profiles.upsert(captured).unwrap();
+    let exported = profiles.export("vertical-tabs").unwrap();
+    let mut imported = WorkbenchProfiles::default();
+    let id = imported.import(&exported).unwrap();
+    imported.activate(Some(&id)).unwrap();
+    let applied = imported.apply(&current).unwrap();
+    assert!(applied.settings.bool("verticalTabs"));
+    assert!(applied.settings.bool("verticalTabsCollapsed"));
+    assert!(!applied.settings.bool("enableMultiWindow"));
+    imported.activate(None).unwrap();
+    let restored = imported.apply(&applied.settings).unwrap();
+    assert!(!restored.settings.bool("verticalTabs"));
+    assert!(!restored.settings.bool("verticalTabsCollapsed"));
+    assert!(!restored.settings.bool("enableMultiWindow"));
+}
+
 fn sidebar_package() -> PluginPackage {
     let mut package = PluginPackage::parse(include_bytes!(
         "../../../plugins/sidebar-customizer/aether-plugin.json"

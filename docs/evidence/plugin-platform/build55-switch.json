@@ -1,0 +1,15 @@
+{
+  "asOf": "2026-12-11T14:29:58.616621+08:00",
+  "oldBuild": 54,
+  "oldPid": 46603,
+  "oldProcessExit": "Normal foreground Cmd+Q after background menu had no effect; process absence confirmed",
+  "installedBuild": 55,
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "oldAppTrash": "/Users/macos/.Trash/aether-build55-retired-build54-20261211-142958.app",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "profileSnapshot": "profile-switch-snapshot",
+  "status": "installed-normal-runtime-and-desktop-verified",
+  "currentPid": 70703,
+  "windowId": 165362,
+  "inspection": "build55-user-startup.json"
+}

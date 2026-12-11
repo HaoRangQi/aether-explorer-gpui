@@ -1,0 +1,53 @@
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `release` profile [optimized] target(s) in 31.52s
+     Running tests/settings_validation.rs (target/release/deps/settings_validation-f1268aa92933353e)
+
+running 23 tests
+test invalid_set_is_atomic_and_nested_secrets_are_rejected ... ok
+test imported_public_config_cannot_rebind_existing_secret_ids ... ok
+test imported_scripts_and_extensions_cannot_execute_before_review ... ok
+test language_pack_messages_are_bounded_plain_text ... ok
+test legacy_webview_wallpaper_is_converted_without_losing_other_settings ... ok
+test list_column_settings_reject_unknown_duplicate_hidden_name_and_invalid_width_atomically ... ok
+test multi_window_defaults_on_without_overwriting_an_explicit_previous_choice ... ok
+test nested_action_types_and_bounds_are_enforced ... ok
+test palettes_validate_every_color_and_capacity ... ok
+test permission_onboarding_is_first_launch_only_and_boolean ... ok
+test provider_objects_have_unique_ids_and_safe_endpoints ... ok
+test file_view_zoom_is_independent_persisted_and_validated_atomically ... ok
+test command_wheel_zoom_is_enabled_by_default_and_survives_settings_roundtrip ... ok
+test vertical_tab_preferences_default_to_horizontal_and_validate_boolean_values ... ok
+test file_view_zoom_defaults_and_previous_settings_use_one_hundred_percent ... ok
+test wallpaper_enabled_rejects_non_boolean_values_atomically ... ok
+test file_view_grid_zoom_allows_a_smaller_minimum_without_widening_other_modes ... ok
+test list_columns_order_widths_and_checkboxes_round_trip_and_migrate ... ok
+test typography_preferences_migrate_persist_and_reject_invalid_numbers_atomically ... ok
+test local_file_urls_preserve_non_utf8_preference_paths ... ok
+test alternating_file_rows_is_enabled_by_default_and_old_settings_keep_it_enabled ... ok
+test vertical_tab_preferences_survive_public_export_and_confirmed_import ... ok
+test wallpaper_enabled_defaults_on_and_round_trips_without_losing_wallpaper_preferences ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/workbench_profiles.rs (target/release/deps/workbench_profiles-19830c572b8b716e)
+
+running 17 tests
+test capture_reads_only_safe_preferences_and_not_navigation_or_installed_code ... ok
+test legacy_profiles_without_layout_snapshots_keep_the_existing_configuration ... ok
+test missing_layout_is_diagnostic_and_does_not_prevent_default_recovery ... ok
+test captured_package_default_is_a_snapshot_even_without_an_existing_override ... ok
+test sidebar_snapshots_validate_before_import_and_require_a_sidebar_id ... ok
+test profile_import_and_export_only_carry_validated_workbench_configuration ... ok
+test missing_sidebar_retains_snapshot_until_install_and_default_stays_available ... ok
+test switching_profiles_resets_previous_overrides_and_default_remains_available ... ok
+test vertical_tab_layout_round_trips_and_restores_through_workbench_profiles ... ok
+test workbench_preserves_disabled_wallpaper_and_legacy_profiles_keep_wallpaper_enabled ... ok
+test invalid_profile_identity_shortcuts_commands_and_counts_do_not_replace_valid_state ... ok
+test exported_profile_restores_sidebar_overrides_in_an_independent_store ... ok
+test store_application_reports_absent_command_packages_without_installing_or_granting_them ... ok
+test profile_store_has_independent_cas_and_survives_reopen_without_grants_or_packages ... ok
+test applying_workbench_is_one_transaction_with_both_settings_and_profile_cas ... ok
+test failed_profile_save_rolls_back_the_sidebar_snapshot_and_settings_together ... ok
+test switching_saved_profiles_restores_each_sidebar_layout_in_the_store_transaction ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s

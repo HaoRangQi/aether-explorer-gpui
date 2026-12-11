@@ -51,11 +51,15 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), crate::i18n
         }
     }
     bindings.push(KeyBinding::new("escape", Escape, Some("Explorer")));
-    bindings.push(KeyBinding::new("ctrl-tab", NextTab, Some("Explorer")));
+    bindings.push(KeyBinding::new(
+        "ctrl-tab",
+        NextTab,
+        Some("Explorer && !Input"),
+    ));
     bindings.push(KeyBinding::new(
         "ctrl-shift-tab",
         PreviousTab,
-        Some("Explorer"),
+        Some("Explorer && !Input"),
     ));
     bindings.push(KeyBinding::new(
         if cfg!(target_os = "macos") {
@@ -70,4 +74,57 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), crate::i18n
     cx.bind_keys(bindings);
     cx.global_mut::<KeymapState>().applied = Some(overrides.clone());
     Ok(())
+}
+
+#[cfg(all(test, feature = "visual-test"))]
+mod tests {
+    use super::{apply, register};
+    use crate::app::{NextTab, PreviousTab};
+    use aether_core::Settings;
+    use gpui_kit::{KeyContext, TestAppContext};
+    use serde_json::json;
+
+    #[gpui_kit::test]
+    fn tab_navigation_keymap_excludes_input_before_and_after_rebinding(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            register(cx);
+            for changed in [false, true] {
+                let mut settings = Settings::default();
+                if changed {
+                    settings
+                        .set("shortcutOverrides", json!({"newTab":["cmd-alt-y"]}))
+                        .unwrap();
+                    apply(&settings, cx).unwrap();
+                }
+                let keymap_handle = cx.key_bindings();
+                let keymap = keymap_handle.borrow();
+                let bindings: Vec<_> = keymap
+                    .bindings()
+                    .filter(|binding| {
+                        binding.action().as_any().is::<NextTab>()
+                            || binding.action().as_any().is::<PreviousTab>()
+                    })
+                    .collect();
+                assert_eq!(bindings.len(), 2);
+                let workspace = KeyContext::parse("Explorer").unwrap();
+                for binding in bindings {
+                    let predicate = binding.predicate().unwrap();
+                    assert!(
+                        predicate
+                            .depth_of(std::slice::from_ref(&workspace))
+                            .is_some()
+                    );
+                    let file_pane = [workspace.clone(), KeyContext::parse("FilePane").unwrap()];
+                    assert!(predicate.depth_of(&file_pane).is_some());
+                    for leaf in ["FilePane Input", "Settings Input", "Input"] {
+                        let contexts = [workspace.clone(), KeyContext::parse(leaf).unwrap()];
+                        assert!(
+                            predicate.depth_of(&contexts).is_none(),
+                            "tab shortcut matched {leaf} after_rebinding={changed}"
+                        );
+                    }
+                }
+            }
+        });
+    }
 }

@@ -1,0 +1,7 @@
+{
+  "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/windows-local-check",
+  "trash": "/Users/macos/.Trash/aether-build54-msvc-cache-20261211-115435",
+  "retiredKiB": 1763952,
+  "check": "MSVC all-targets Clippy exit 0",
+  "method": "move to Trash; not emptied"
+}

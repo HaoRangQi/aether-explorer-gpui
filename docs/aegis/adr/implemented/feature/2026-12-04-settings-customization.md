@@ -42,7 +42,7 @@ Status: implemented
 
 “还原初始设置…”仅位于系统 → 权限与诊断页面底部的初始设置卡片，Files 的备份组只保留导入／导出；侧栏与 Files 的重复执行入口已删除。确认复用原 revision、草稿、活动任务检查与 Store CAS，保留文件、收藏、标签、历史、远程连接、工作台记录及代码 Registry。“恢复内置工作台”只切回默认组合，两个操作的范围分开说明。
 
-列表／网格／分栏按原数值 owner 分组使用 MaterialSlider。密度从按钮组改为 4 档滑条，仍保存 `relaxed`、`normal`、`compact`、`ultra`，不迁移为数值偏好。拖动先修改本地草稿，松手经原 `set_setting` 和 Settings CAS 保存；其他入口的已保存变化继续同步到非拖动控件。9 个列表字段包含已有记录派生的“上次打开”，缺记录显示 `—`；设置列手柄与文件表头共用 `reorder_list_column`，工具栏拖柄复用同一 `move_to` 模型，分别写回 `listColumns` 和 `toolbarLayout`，保留列宽、工具栏显隐及箭头操作。
+列表／网格／分栏按原数值 owner 分组使用 MaterialSlider。密度从按钮组改为 4 档滑条，仍保存 `relaxed`、`normal`、`compact`、`ultra`，不迁移为数值偏好。拖动先修改本地草稿，松手经原 `set_setting` 和 Settings CAS 保存；其他入口的已保存变化继续同步到非拖动控件。9 个列表字段包含已有记录派生的“上次打开”，缺记录显示 `—`；设置列手柄与文件表头共用 `reorder_list_column`，工具栏拖柄复用同一 `move_to` 模型，分别写回 `listColumns` 和 `toolbarLayout`，保留列宽与工具栏显隐。2026-12-11 按拖动排序要求删除两处上下箭头及私有移动函数，原箭头场景改用真实拖动；Settings CAS、必需名称列、排序、宽度与显隐合同不变。
 
 ## Alternatives considered
 

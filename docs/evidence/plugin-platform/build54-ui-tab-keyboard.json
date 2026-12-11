@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 904,
+  "fixture": "/tmp/aether-build54-ui/tab-keyboard-1796961526770683000/profile/interaction-1796961528929",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "forward-and-backward-tab-shortcuts-switch-file-pane-tabs",
+    "file-search-retains-tab-text-and-focus-for-both-chords",
+    "path-editing-keeps-its-existing-tab-and-input-boundary",
+    "settings-search-retains-page-category-text-and-tab"
+  ],
+  "error": null
+}

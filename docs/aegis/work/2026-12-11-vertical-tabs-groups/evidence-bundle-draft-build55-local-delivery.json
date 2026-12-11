@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build55-local-delivery",
+  "type": "delivery",
+  "source": "docs/evidence/plugin-platform/build55-delivery.json",
+  "summary": "build55原profile实际窗口、drag-only32markers、build54键盘/布局与有效回归、普通/feature/MSVCClippy/fmt、四语1364和正常包/备份/清理完成；最终Gitref/remote/bundle由恢复集manifest记录，拼音暂停",
+  "verifier": "root"
+}

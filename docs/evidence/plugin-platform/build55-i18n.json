@@ -1,0 +1,41 @@
+{
+  "build": 55,
+  "status": "passed",
+  "englishKeys": 1364,
+  "languages": {
+    "fr": {
+      "keys": 1364,
+      "version": "1.0.4",
+      "placeholders": "passed",
+      "retiredArrowCopy": 2,
+      "otherPreviousValues": "unchanged"
+    },
+    "ru": {
+      "keys": 1364,
+      "version": "1.0.4",
+      "placeholders": "passed",
+      "retiredArrowCopy": 2,
+      "otherPreviousValues": "unchanged"
+    },
+    "ja": {
+      "keys": 1364,
+      "version": "1.0.4",
+      "placeholders": "passed",
+      "retiredArrowCopy": 2,
+      "otherPreviousValues": "unchanged"
+    },
+    "ko": {
+      "keys": 1364,
+      "version": "1.0.4",
+      "placeholders": "passed",
+      "retiredArrowCopy": 2,
+      "otherPreviousValues": "unchanged"
+    }
+  },
+  "guideTopics": 15,
+  "retiredCopy": [
+    "列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存，上下箭头仍可键盘操作。",
+    "拖动左侧手柄调整顺序，也可用上下箭头。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。"
+  ],
+  "productionLiteralCoverage": "passed"
+}

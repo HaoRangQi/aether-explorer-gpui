@@ -44,7 +44,7 @@ Tab 的 `group` 引用轻量 `Rc<RefCell<TabGroup>>`，组只有稳定 ID、名�
 
 当前布局只有一个标签滚动元素绑定 TabUi 的 ScrollHandle；垂直模式的顶栏保留新建与菜单，但不再追踪横向标签滚动。切换布局由 render_tabs 的 prepare_layout 统一清除旧轴几何和偏移，覆盖顶栏、设置与工作台入口。任意弹窗取消后，Files 返回文件列表焦点，其他页面返回持续存在的 workspace 焦点，避免 Home／Settings 聚焦未渲染的文件列表而失去标签快捷键。
 
-垂直行记录对应原 Tab 的 before／after 插入边界和明确目标组，不能把可见行序号当原数组下标。拖动单标签可明确移入／移出组；组头先确定 `group_drag` 意图，整组含一页时也保留原组。水平 At 插入仍按原合同保持组归属；跨窗同样先验证目标后提取原会话。边缘滚动按栏方向计算，文件drop继续沿原 FileDrag。编辑菜单与 MaterialDialog 复用原取消、输入和任务／草稿保护；Ctrl+Tab／Ctrl+Shift+Tab 激活真实 Tab 顺序，不把文件分组或文件七色标签混为标签组。
+垂直行记录对应原 Tab 的 before／after 插入边界和明确目标组，不能把可见行序号当原数组下标。拖动单标签可明确移入／移出组；组头先确定 `group_drag` 意图，整组含一页时也保留原组。水平 At 插入仍按原合同保持组归属；跨窗同样先验证目标后提取原会话。边缘滚动按栏方向计算，文件drop继续沿原 FileDrag。编辑菜单与 MaterialDialog 复用原取消、输入和任务／草稿保护；Ctrl+Tab／Ctrl+Shift+Tab 在 `Explorer && !Input` 上下文激活真实 Tab 顺序，重绑快捷键后仍排除搜索、路径及设置文本输入。组名称 Enter 沿既有 name 输入提交，非法名称保留编辑错误，Escape 取消；不新增键盘或弹窗状态 owner。`tab-keyboard` 4 项、`tab-group-enter` 2 项和 keymap 回归覆盖这些合同。
 
 分组和打开标签继续当前进程会话；布局偏好跨重启，组成员不写入普通 Settings 或数据库。若以后要求跨重启恢复整个打开会话，应另行定义会话持久化，并复用当前轻量关闭快照，不能保存空组标题来冒充恢复。原最近关闭记录49项及新fresh Tab/Pane ID合同保持。
 

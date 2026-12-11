@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "build": 55,
+  "asOf": "2026-12-11",
+  "status": "original-profile-normal-runtime-and-file-window-inspected",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "pid": 70703,
+  "windowId": 165362,
+  "bundleVersionReadback": "55",
+  "launch": "Normal launch inherited from the completed build54-to-build55 switch; current process command, bundle and exact window verified without another restart",
+  "switch": {
+    "oldBuild": 54,
+    "oldPid": 46603,
+    "normalExit": "Foreground Cmd+Q, then process absence confirmed by prior switch owner",
+    "oldAppTrash": "/Users/macos/.Trash/aether-build55-retired-build54-20261211-142958.app"
+  },
+  "inspection": {
+    "route": "Cua Driver exact-window AX navigation; screenshot inspection of the normal package",
+    "directory": "Downloads",
+    "visibleItemCount": 62,
+    "windowSize": "1200x801",
+    "fileListAccessible": true,
+    "imageInspected": true,
+    "listColumnSettings": "Leading drag handles and visibility switches; no ordering arrows",
+    "toolbarSettings": "Leading drag handles and visibility switches; no ordering arrows",
+    "finalWindow": "Downloads file list left open for the user",
+    "privateScreenshot": "/tmp/aether-build55-live-downloads.png",
+    "publicScreenshot": null
+  },
+  "profileReadback": {
+    "sqliteIntegrity": "ok",
+    "settingsRevision": 275,
+    "preSwitchRevision": 274,
+    "permissionOnboardingShown": true,
+    "activeOperations": 0,
+    "changedKeysBetweenSnapshots": ["enableLiquidGlass", "verticalTabs", "verticalTabsCollapsed"],
+    "handling": "Current preferences preserved; this continuation used navigation only and did not restore or change settings"
+  },
+  "finderServicePresent": true,
+  "bundledLanguages": {
+    "version": "1.0.4",
+    "languages": ["fr", "ja", "ko", "ru"],
+    "completeJsonEqualToSource": true
+  },
+  "installedCodesignDeepStrictExit": 0,
+  "backup": "/Users/macos/Backups/Aether Explorer GPUI/build55-20261211-133614"
+}

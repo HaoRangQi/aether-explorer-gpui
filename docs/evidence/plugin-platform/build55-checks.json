@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "build": 55,
+  "asOf": "2026-12-11T06:22:43.469Z",
+  "status": "non-pinyin-source-and-real-event-regressions-passed",
+  "sourceBaseline": "7c2ae85",
+  "scope": "Original items 1–49 retained; pinyin enhancement paused",
+  "changes": [
+    "Tab shortcuts exclude Input context; Enter submits group name through the existing dialog owner",
+    "Vertical layout preferences round-trip through public import/export and workbench profiles",
+    "List-column and toolbar arrow buttons plus duplicate movement functions retired; original drag/CAS contracts retained"
+  ],
+  "retainedChecks": {
+    "workspace": {
+      "build": 53,
+      "passed": 891,
+      "failed": 0,
+      "ignored": 25,
+      "report": "plugin-platform/build53-checks.json"
+    },
+    "gpui": {
+      "build": 54,
+      "passed": 307,
+      "failed": 0,
+      "log": "plugin-platform/build54-gpui-tests.log"
+    },
+    "settings": {
+      "build": 54,
+      "passed": 23,
+      "failed": 0
+    },
+    "workbench": {
+      "build": 54,
+      "passed": 17,
+      "failed": 0,
+      "log": "plugin-platform/build54-settings-workbench.log"
+    },
+    "ui": {
+      "build": 54,
+      "markers": {
+        "tab-keyboard": 4,
+        "tab-group-enter": 2,
+        "vertical-tabs": 10,
+        "operation-guide": 7
+      }
+    },
+    "windowsArchive": {
+      "build": 52,
+      "report": "plugin-platform/build52-checks.json",
+      "note": "Source.mode and original-permissions restoration retained; MSVC test targets compiled, no Windows native execution"
+    }
+  },
+  "checks": [
+    {
+      "command": "cargo clippy --workspace --all-targets --features aether-gpui/visual-test,aether-gpui/ui-profiler --release --locked --offline -j 4 -- -D warnings",
+      "exitStatus": 0,
+      "log": "plugin-platform/build55-clippy-feature.log"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets --release --locked --offline -j 4 -- -D warnings",
+      "exitStatus": 0,
+      "log": "plugin-platform/build55-clippy-normal.log"
+    },
+    {
+      "command": "cargo xwin clippy --target x86_64-pc-windows-msvc --locked --offline -p aether-core -p aether-platform-windows -p aether-platform -p aether-gpui -p aether-plugin-host --all-targets --target-dir target/windows-local-check -j 4 -- -D warnings",
+      "exitStatus": 0,
+      "log": "plugin-platform/build55-windows-clippy.log"
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exitStatus": 0,
+      "log": "plugin-platform/build55-fmt.log"
+    }
+  ],
+  "ui": {
+    "markers": {
+      "settings-navigation-reorder": 8,
+      "list-columns": 10,
+      "toolbar-layout": 14
+    },
+    "total": 32,
+    "input": "GPUI real MouseDown/MouseMove/MouseUp and keystroke dispatch; Settings save and store readback",
+    "buildCommand": "cargo build --release --locked --offline -j 4 -p aether-gpui --features visual-test,ui-profiler --config profile.release.package.gpui-fast.debug-assertions=true --config profile.release.package.gpui-fast-macros.debug-assertions=true",
+    "testOnlyBuildCondition": "GPUI release omits element_id provenance. Debug assertions enabled only for GPUI and its macro crate during AX fixture validation; not in normal package.",
+    "fixtureRepair": "Wait for the preceding favorite toast to expire before narrow-window scrollbar drag; manual dismissal attempt retired because it changed focus."
+  },
+  "tdd": {
+    "red": "plugin-platform/build55-reorder-red.log",
+    "green": "plugin-platform/build55-ui-settings-navigation-reorder.json"
+  },
+  "i18n": "plugin-platform/build55-i18n.json",
+  "visual": {
+    "inspected": [
+      "Light list-column settings, no arrow buttons",
+      "Dark toolbar settings, no arrow buttons"
+    ],
+    "files": [
+      "plugin-platform/build55-list-columns-drag-only.png",
+      "plugin-platform/build55-toolbar-drag-only.png"
+    ]
+  },
+  "limits": [
+    "Windows native App/API not executed per task boundary",
+    "Developer ID/notarization/TCC/public Sparkle require formal release identity",
+    "Build55 original-profile normal runtime and desktop inspection completed; see build55-user-startup.json",
+    "Pinyin enhancement paused and excluded"
+  ]
+}

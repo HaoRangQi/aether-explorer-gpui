@@ -96,7 +96,11 @@ impl Explorer {
                     }
                     let accepts = match this.dialog {
                         Some(
-                            Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress,
+                            Dialog::NewFolder
+                            | Dialog::NewFile
+                            | Dialog::Rename
+                            | Dialog::Compress
+                            | Dialog::TabGroup,
                         ) => field == "name",
                         Some(Dialog::Tag) => field == "tag",
                         Some(Dialog::Provider) => field.starts_with("provider-"),

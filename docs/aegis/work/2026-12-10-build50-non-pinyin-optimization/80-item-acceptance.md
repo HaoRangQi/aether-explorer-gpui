@@ -1,4 +1,4 @@
-# build 51／52／53：原 48 项与追加垂直标签的逐项验收
+# build 51—55：原 48 项与追加垂直标签的逐项验收
 
 2026-12-10，yh-2 延续 yh-1 的原范围和编号。原清单快照保存在本次完整备份的 `original-48-item-inventory.md`；本表只更新实际处置与证据，不删除要求。拼音增强继续暂停。
 
@@ -6,7 +6,9 @@
 
 后续本机核对已通过现成 `cargo-xwin` 关闭此前 SDK 目标检查阻塞，并修复 Source 归档权限、访达服务平台可见性和三灯测试宏导入 3 项缺口。MSVC 平台及共享 UI／helper all-targets check、Windows Clippy、macOS workspace Clippy／fmt、GPUI 297 项与归档 24 项均通过，见 [build52-checks.json](../../../evidence/plugin-platform/build52-checks.json)。原 48 项范围与拼音暂停指令不变，build 51 的有效交互证据不重复。
 
-2026-12-11 追加项列为第 49 项，不替换原编号。build 53 源码与相关隔离窗口验收完成，正常签名 App／ZIP 已验证；当前屏幕锁定，最后原 profile 切换与正常窗口实看尚未完成，build 52 PID 95111 保留。最新 [build53 检查](../../../evidence/plugin-platform/build53-checks.json)包含此前完整 workspace 891／0／25、当前 GPUI 306 项、4 场景 42 marker 和最终 Clippy／fmt；四语与英文增至 1362 键、版本 1.0.2。
+2026-12-11 追加项列为第 49 项，不替换原编号。build 53 源码与相关隔离窗口验收完成，正常签名 App／ZIP 已验证；当时锁屏等待的原 profile 切换已由后续 build 54／55 的实际窗口验收关闭。[build53 检查](../../../evidence/plugin-platform/build53-checks.json)包含此前完整 workspace 891／0／25、GPUI 306 项、4 场景 42 marker 和当时 Clippy／fmt；这些未变行为的证据继续保留。
+
+最终状态：build 55 已在原路径／原 profile 运行，PID 70703／窗口 165362 实看 Downloads 62 项。第 11／22 项“不再用上下箭头”已落实，手柄拖动／表头拖动、显隐、排序、宽度与 Settings CAS 保留。两项键盘修正与布局偏好导入／工作台测试随 build 54 保留；四语和英文 1364 键、语言包 1.0.4，旧箭头说明被替换，其他已有键值不变。见 [build55 检查](../../../evidence/plugin-platform/build55-checks.json)和[交付／恢复集](../../../evidence/plugin-platform/build55-delivery.json)。
 
 | 编号 | 原要求 | 实际处置与验收 |
 | --- | --- | --- |
@@ -20,7 +22,7 @@
 | 8 | 修饰键＋滚轮说明和独立开关 | 默认开启、可关闭；不影响键盘缩放和滑条。操作指南及精确设置搜索通过。 |
 | 9 | 三种视图分组和统一滑条 | 列表／网格／分栏独立标题与分隔；列表密度使用四档滑条，仍保存原字符串值。全部四档、复位与分组几何通过，实图已查看。 |
 | 10 | 显示“上次打开”列 | 9 个列表字段保留应用记录的打开时间，无记录显示 `—`；不冒充系统使用时间。README、指南和列控件统一。 |
-| 11 | 列顺序直接拖动 | 设置页手柄与文件表头共用 `reorder_list_column`，保留箭头；`settings-navigation-reorder` 验证真实拖动、保存及排序／宽度不变。 |
+| 11 | 列顺序直接拖动 | 设置页手柄与文件表头共用 `reorder_list_column`；build 55 删除上下箭头及重复移动函数。无箭头断言先 RED 后 GREEN，真实拖动验证自动保存及排序／宽度不变，显隐、必需名称列和双击恢复仍保留。 |
 | 12 | 双击恢复默认列，避免误触 | 保留显式“双击”按钮，单击不恢复，双击恢复默认列及宽度；已有判定测试和本轮回归通过。 |
 | 13 | 应用选择显示 App 图标 | 保留“打开方式”图标；终端选项新增平台安装路径解析并复用 App 图标缓存，Terminal／iTerm／Otty 实图已查看。 |
 | 14 | 返回设置保留分类、位置和展开 | 分类与各类 ScrollHandle／展开 Entity 由当前窗口持有，不写入 Settings；`settings-position` 6 项、配色往返和高级颜色消费场景通过，二窗独立。 |
@@ -31,34 +33,34 @@
 | 19 | 权限、诊断、初始设置独立底色卡片 | 三个真实设置组保留独立背景、间距；导航／维护场景通过，最新权限页实图已查看。 |
 | 20 | 还原初始设置位于权限页底部 | 唯一执行入口位于系统 → 权限与诊断 → 初始设置；移除 Files 中重复执行入口，保留对应搜索锚点。确认、取消和任务保护通过。 |
 | 21 | 原截图 Image #6／#7 的两处功能区别 | 已从原始用户消息（2026-12-09T14:21:40.809Z，prompt 2586）找回并查看两图：#6 是“终端参数／自定义终端命令”，#7 是逐行终端启动脚本。界面与 README 明确旧配置兼容、三者执行顺序、共同总开关和新配置推荐入口；当前 build 51 实图、四语文案与原启动测试覆盖，已关闭。原图私存完整备份。 |
-| 22 | 工具栏手柄拖动排序 | 复用 `move_to` 和 `ToolbarLayout`；拖动保存顺序，保留显隐及箭头。导航／重排场景通过。 |
+| 22 | 工具栏手柄拖动排序 | 复用 `move_to` 和 `ToolbarLayout`；build 55 删除上下箭头及专属移动函数，保留拖动自动保存、显隐与“更多文件操作”。导航／重排 8 项及工具栏 14 项真实事件通过，浅深设置实图已查看。 |
 | 23 | 隐藏工具栏入口仍可访问 | 保留常驻“更多文件操作”和原快捷键，排序不改变显隐；场景验证可用性。 |
 | 24 | 快捷键单项／全部恢复默认 | 自定义后可恢复，默认状态禁用无效果操作；`settings-customization` 5 项覆盖修改后恢复，指南读取实际键位。 |
 | 25 | 脚本／扩展安全审查文案准确 | 明确保存并启用后打开终端会执行，需用户自行审查内容和来源；扩展确认只展示内容，不代表审核通过。界面、指南及四语言同步。 |
 | 26 | 插件搜索 | 保留名称／ID／描述筛选、官方／我的分类及批量生命周期；本轮回归通过。 |
-| 27 | 日语与韩语语言插件 | ja／ko 官方包随 build 51 交付；版本 1.0.1，与英文及法俄各 1328 条键完全对齐。 |
+| 27 | 日语与韩语语言插件 | ja／ko 官方包随 build 51 起交付；最新版本 1.0.4，与英文及法俄各 1364 条键完全对齐，覆盖垂直标签、分组键盘操作与 drag-only 排序说明。 |
 | 28 | 新文案覆盖四种语言，已有包可更新 | 补齐法／俄／日／韩及英文基线，旧键值不改；已安装官方包提供“安装随附版本”，更新仍保留所选语言，`language-update` 通过。 |
 | 29 | 第三方插件单一开发入口与 API 指南 | `docs/plugins/README.md` 与语言／菜单子指南统一，串起 SDK、API、示例、CLI、授权、调试与更新边界；文档门禁在最终暂存树验收。 |
 | 30 | Finder Services 插件及开关 | 保留既有安装／移除和 pbs 刷新合同；正常 profile 的服务仍存在，服务包已纳入备份，不重新改权限或安装状态。 |
 | 31 | Dock 新建／前往／设置，无窗可重开 | 使用 GPUI Dock 菜单和共享动作；最终 `native-menu-actions` 5 项验证 AppKit 启用态、前往及关闭全部窗口后的重开。后续真实右键 Aether Dock 图标，系统截图已确认新建窗口、新建标签、前往、设置入口；菜单显示与动作链分别验收，不声称逐个菜单项均由指针选择。 |
 | 32 | 废纸篓下方增加永久删除 | 系统文件菜单紧邻废纸篓提供“永久删除…”，默认偏好关闭时无可执行 handler；AppKit 实际 `update` 后仍禁用。原身份检查和确认链保留，最终原生场景通过。 |
 | 33 | 多窗口默认和说明 | 新 profile 默认开启，旧显式 false 不覆盖；说明区分 Cmd／Ctrl+N、顶栏＋单／双击和 Dock。默认／旧值测试通过。 |
-| 34 | Windows 左上三灯与共享 UI 对齐 | Windows client decorations、红灯关闭协调器、黄灯最小化、绿灯即时 IsZoomed 最大化／还原；std-only 行为及共享测试通过。build 52 续作使用现成 cargo-xwin／SDK，平台与 GPUI／helper 的 MSVC all-targets check、Clippy 均通过；修复 Source.mode、Finder Services 平台调用和三灯 test 宏递归，按原要求不运行 Windows App。 |
+| 34 | Windows 左上三灯与共享 UI 对齐 | Windows client decorations、红灯关闭协调器、黄灯最小化、绿灯即时 IsZoomed 最大化／还原；std-only 行为及共享测试通过。build 52 使用现成 cargo-xwin／SDK 关闭 Source.mode、Finder Services 平台调用和三灯 test 宏递归缺口；权限测试恢复捕获的原权限，不使用 `set_readonly(false)`。build 54／55 MSVC all-targets Clippy 均通过，目标测试完成编译；按原要求不运行 Windows App／API。 |
 | 35 | 首次权限提示只出现一次 | 保留 build 49 引导与 `permissionOnboardingShown`，原 profile 仍为 true；不重置、不强行重复提示。 |
 | 36 | 升级后保留 macOS 授权 | 正式发行流程要求稳定 Developer ID／Team ID／签名 requirement／路径。本次只有 ad-hoc 身份，TCC／FDA 连续性需正式候选包和目标机验证。 |
-| 37 | 版本、更新、新机发行流程 | `docs/release.md` 保留固定 toolchain、单调 build、签名／公证、Sparkle 与回退步骤；build 51 正常包已生成。公共更新源与正式端到端升级仍未配置和验收。 |
+| 37 | 版本、更新、新机发行流程 | `docs/release.md` 保留固定 toolchain、单调 build、签名／公证、Sparkle 与回退步骤；最新正常包为 build 55。公共更新源与正式端到端升级仍未配置和验收。 |
 | 38 | README 完整功能概览 | 双语明确壁纸、Liquid Glass、自定义色、标签拆窗／并窗、多视图／双栏、传输、服务和插件；统一 9 列与 15 组指南，平台限制清楚。 |
 | 39 | 软件内操作指南同步新功能 | 15 组指南覆盖拖动、Dock、滚轮、标签窗口、恢复范围和插件；`operation-guide` 7 项通过，静态内容四语齐全。 |
-| 40 | 文档治理与证据索引更新 | 本表、检查／UI／包／启动／清理／备份记录归档到 build 51；STATUS、manifest、Aegis checkpoint／proof bundle 与链接门禁统一，独立暂停 WIP 不入本次提交。 |
-| 41 | target／dist 只留最新产物 | 每次检查／构建完成后及时移出过期缓存。build 52 的 2.1 GiB Windows 检查缓存和 6.1 GiB target 旧闭包移入回收站，当前 target 132 MiB、dist 185 MiB，仅最新两个程序及 build 52 App／ZIP。旧 App／ZIP已移回收站，未清空回收站。 |
-| 42 | 打包当前源码并沿原 profile 启动 | 正常 release arm64 build 52 深度签名／ZIP通过，原 profile 进程 95111／窗口 164559 已实看 Downloads 62 项文件。切换时 revision 274、SQLite ok、活动操作 0，旧两份 build 51 进程通过正常退出关闭；PID 22458 接手时已不存在。 |
-| 43 | 远端备份与完整恢复集 | build 51 的非拼音实现 `30522ea` 和交付 `3cdb6d1` 已推送。build 52 完整恢复集保存新 App／ZIP、build 51 回退、切换前在线 SQLite／资源／服务及最终 Git bundle，远端与最终提交读回记录于 build52-delivery.json 和备份 manifest。 |
+| 40 | 文档治理与证据索引更新 | 本表及 build 54／55 检查／UI／包／启动／清理／备份均归档；STATUS、manifest、Aegis checkpoint／proof bundle 与链接门禁统一，独立暂停 WIP 不入本次提交。 |
+| 41 | target／dist 只留最新产物 | 每次检查／构建完成后及时移出过期缓存。build 55 的 release 约 6.3 GiB 与 MSVC 缓存、旧 build 54 App／ZIP已移回收站；当前 target 132 MiB、dist 186 MiB，仅最新两个程序及 build 55 App／ZIP。未清空回收站。 |
+| 42 | 打包当前源码并沿原 profile 启动 | 正常 release arm64 build 55 深度签名／ZIP通过，原 profile 进程 70703／窗口 165362 已实看 Downloads 62 项，列表列与工具栏设置无箭头。旧 build 54 正常退出后切换；切换前 revision 274、交付读回 275，SQLite ok、活动操作 0、首次权限标记 true，当前偏好不回写旧快照。 |
+| 43 | 远端备份与完整恢复集 | 非拼音源码及本轮交付精确提交到 `plugins` 并推送；build 55 恢复集保存最新 App／ZIP、build 54 回退、切换前及交付后在线 SQLite／资源／服务、暂停 WIP 副本及最终完整 Git bundle。准确提交和远端读回见 build55-delivery.json 及本地备份 manifest。 |
 | 44 | 默认图标内置而非必须安装插件 | 保留此前内置默认图标与可选轻彩图标包的启停合同。 |
 | 45 | 白／黑／豆芽绿基础配色 | 保留 #FFFFFF、#000000、#C7EDCC，原 20 项和值及浅深独立选择不变；正常 profile 实图仍使用原配色。 |
 | 46 | 文件七色标签圆点 | 保留列表／网格／分栏颜色标签，无标签不占位；媒体与网格回归通过。 |
 | 47 | 扩展配色默认隐藏并独立分类 | 保留传统／撞色各 12 款、6 款灵感分类及启停合同；更多配色离页／换分类返回展开保持，专项通过。 |
 | 48 | 拼音／typeahead 增强 | **按用户硬指令暂停**；已交付基础能力保留，独立 WIP 在工作树和备份保留。本次不修改、不验证、不交付增强。 |
-| 49 | 垂直标签与垂直标签分组 | 水平默认，同一 Tab 模型支持 220／56 dp 左栏；一层组的创建／编辑／颜色／折叠／加入移出／组内新建／解散、跨组与整组拖动、拆并窗及关闭恢复通过真实事件场景。Ctrl+Tab／Ctrl+Shift+Tab 展开所属组；布局偏好参与 Settings／工作台，组沿原进程内生命周期。三处反证按 TDD 修正，浅深与紧凑实图已查看，README／指南／ADR／四语已同步。正常 build 53 签名 App／ZIP、清理与备份完成；原 profile 切换／实看待屏幕解锁，未冒充已交付到当前进程。 |
+| 49 | 垂直标签与垂直标签分组 | 水平默认，同一 Tab 模型支持 220／56 dp 左栏；一层组的创建／编辑／颜色／折叠／加入移出／组内新建／解散、跨组与整组拖动、拆并窗及关闭恢复通过真实事件场景。Ctrl+Tab／Ctrl+Shift+Tab 展开所属组，文本输入聚焦时不抢占；组名称 Enter 保存／非法名称保留错误／Escape 取消均通过。布局偏好导入导出及工作台恢复有完整测试，组沿原进程内生命周期。GPUI 307 项、标签键盘 4 项／组 Enter 2 项／垂直标签 10 项、Settings 23／Workbench 17 项通过；浅深和紧凑实图已查看，README／指南／ADR／四语同步。build 55 已完成原 profile 切换及实际文件窗口验收。 |
 
 ## 外部待办的继续条件
 
@@ -66,4 +68,4 @@
 - 第 34 项的本机 MSVC 目标检查已关闭；Windows 原生 API／App 执行仍不在本轮。
 - 第 36／37 项：正式发行时由持有 Developer ID／更新源的发行 owner 完成公证、授权连续性和 Sparkle N→N+1 验收。
 - 第 48 项：等待用户恢复拼音增强任务；本轮不继续。
-- 第 49 项及第 42 项的最新包切换：用户唤醒并解锁 Mac 后，由实施者正常退出仍在用的 build 52，再沿原 profile 启动 build 53、实看窗口。候选与恢复集已经准备，不重跑仍有效的源码／隔离场景检查。
+- 第 49 项及第 42 项的 build 55 原 profile 切换和实际文件窗口已完成，本机非拼音实现无剩余。继续条件仅保留第 36／37 项的正式发行环境以及已明确暂停的第 48 项，不重跑仍有效的源码／隔离场景检查。
