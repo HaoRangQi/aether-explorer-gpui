@@ -69,7 +69,13 @@ Sparkle feed、Ed25519 公钥和最终归档是三件独立的东西。`package`
 
 候选发布至少验证：旧版本启动、下载 N+1、应用重启、数据库／Keychain 可读、文件操作继续可用、取消下载和网络中断不破坏当前版本。相同 build 不应重复安装。
 
-2026-12-11 的实际环境：有效 Developer ID 签名身份为 0，尚未提供本项目的公证 profile、独立更新 account／公钥和真实 feed 配置；未枚举其他 Keychain 项。发布编排与隔离回归已实现；真实公证、公开候选源、升级及授权连续性仍未完成。当前运行包仍为 ad-hoc build 55。
+发布回归在具备 OpenSSL 和 Xcode Command Line Tools 的 macOS 上自动执行真实 Sparkle 工具检查：临时编译自有最小 App，用一次性私有测试密钥生成 ZIP／签名 appcast，调用生产校验器，再验证篡改 feed、篡改归档和错误密钥被拒绝。测试不访问用户 Keychain；测试密钥、App、归档及其独占 generator cache 会清理。单独运行：
+
+```sh
+python3 -B -m unittest discover -s scripts -p 'test_release_macos.py' -k real_archives -v
+```
+
+2026-12-11 的实际环境：有效 Developer ID 签名身份为 0，尚未提供本项目的公证 profile、独立更新 account／公钥和真实 feed 配置；未枚举其他 Keychain 项。发布编排、隔离回归及真实 Sparkle 签名正反例已验证；产品公证、公开候选源、升级及授权连续性仍未完成。当前运行包仍为 ad-hoc build 55。
 
 <spec-entry category="arch" keywords="release,notarization,sparkle,identity,artifacts" date="2026-12-11" source="scripts/release-macos.py；scripts/build-app.sh；scripts/test_release_macos.py；docs/migration/06-platform-and-release.md:155">
 公证与 feed 编排由 release-macos.py 消费现有签名候选；build-app.sh 继续负责构建／代码签名，Sparkle 继续负责客户端下载和安装。选择官方工具及单一最终 ZIP，避免手填签名或加入第二安装器。输出 receipt 绑定候选身份和最终归档，并保留真实升级／TCC 验收状态；单元夹具不构成正式发行证据。

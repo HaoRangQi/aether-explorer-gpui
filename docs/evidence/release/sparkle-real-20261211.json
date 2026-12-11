@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-11",
+  "sourceBaseline": "3612ce0116a3d6a2ed1df6ce27afda84a474874b",
+  "status": "real-Sparkle-process-contract-verified-formal-release-pending",
+  "scope": "Original item 37: actual fixed Sparkle archive/feed signing and production validator compatibility",
+  "tools": {
+    "Sparkle": "2.9.6 vendored official generate_appcast and sign_update",
+    "keyDerivation": "OpenSSL Ed25519, one-time random 32-byte fixture seed",
+    "fixtureExecutable": "Own minimal C program compiled with Xcode clang in a private temporary directory",
+    "fixtureSignature": "ad-hoc; not a Developer ID candidate",
+    "keychainAccessed": false,
+    "notaryServiceAccessed": false,
+    "updateFeedPublished": false
+  },
+  "verified": [
+    "Official generate_appcast produces archive and feed signatures from the fixture key",
+    "Production verify_feed accepts the real archive, version, minimum OS, URL, length and signed feed",
+    "Official verifier rejects changed feed content with otherwise matching archive metadata",
+    "Official verifier rejects changed archive bytes even after the enclosure length is updated",
+    "Official verifier rejects a different signing key"
+  ],
+  "checks": {
+    "targetedCommand": "python3 -B -m unittest discover -s scripts -p 'test_release_macos.py' -k real_archives -v",
+    "targetedExitStatus": 0,
+    "regressionCommand": "python3 -B -m unittest discover -s scripts -p 'test_*.py' -v",
+    "regressionExitStatus": 0,
+    "totalTests": 53,
+    "passed": 44,
+    "skipped": 9,
+    "skipReason": "Native Windows PowerShell execution cases",
+    "releaseTargetedCases": 16,
+    "log": "release/sparkle-real-20261211-tests.log"
+  },
+  "cleanup": "Private test key, temporary fixture app/archive and matching generated Sparkle cache removed; unrelated cache entries preserved",
+  "runtime": {
+    "productCodeChanged": false,
+    "productBuild": 55,
+    "pid": 70703,
+    "restarted": false,
+    "pinyinChanged": false
+  },
+  "remaining": {
+    "validCodesigningIdentities": 0,
+    "formalNotarization": "pending Developer ID and project notarytool profile",
+    "actualNtoNPlus1AndTccContinuity": "pending project signing/update environment and target-machine evidence",
+    "pinyin": "paused by user"
+  }
+}

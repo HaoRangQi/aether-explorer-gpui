@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -246,6 +248,93 @@ class MacOSRelease(unittest.TestCase):
         receipt = self.release.package(self.args, self.tool)
         self.assertEqual(receipt["previousBuild"], "55")
         self.assertEqual(receipt["manualAcceptance"]["tccContinuity"], "pending")
+
+
+@unittest.skipUnless(sys.platform == "darwin" and shutil.which("openssl") and shutil.which("xcrun"),
+                     "requires native macOS, OpenSSL and Xcode command-line tools")
+class SparkleToolsIntegration(unittest.TestCase):
+    def test_real_archives_signed_feed_and_tamper_rejection(self):
+        spec = importlib.util.spec_from_file_location("release_macos", SCRIPT)
+        release = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(release)
+        temporary = tempfile.TemporaryDirectory(prefix="aether-sparkle-real-")
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        tools = ROOT / "vendor/Sparkle/bin"
+
+        def execute(command, **kwargs):
+            result = subprocess.run([str(value) for value in command], capture_output=True, **kwargs)
+            self.assertEqual(result.returncode, 0, f"{Path(command[0]).name} failed (exit {result.returncode})")
+            return result.stdout
+
+        # 一次性夹具密钥只保存在私有临时文件，不使用用户 Keychain。
+        seed = secrets.token_bytes(32)
+        public = execute(["openssl", "pkey", "-inform", "DER", "-pubout", "-outform", "DER"],
+                         input=bytes.fromhex("302e020100300506032b657004220420") + seed)
+        self.assertEqual(public[:12], bytes.fromhex("302a300506032b6570032100"))
+        key = root / "ephemeral-key"
+        with os.fdopen(os.open(key, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:
+            stream.write(base64.b64encode(seed))
+        app = root / "Aether Sparkle Fixture.app"
+        (app / "Contents/MacOS").mkdir(parents=True)
+        execute(["xcrun", "clang", "-mmacosx-version-min=12.0", "-x", "c", "-o",
+                 app / "Contents/MacOS/fixture", "-"], input=b"int main(void) { return 0; }\n")
+        identity = "com.aether.explorer.gpui.fixture." + secrets.token_hex(8)
+        info = {"CFBundleIdentifier": identity, "CFBundleExecutable": "fixture",
+                "CFBundleName": "Aether Sparkle Fixture", "CFBundlePackageType": "APPL",
+                "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "56",
+                "LSMinimumSystemVersion": "12.0", "SUPublicEDKey": base64.b64encode(public[12:]).decode(),
+                "SURequireSignedFeed": True, "SUVerifyUpdateBeforeExtraction": True}
+        (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
+        execute(["codesign", "--force", "--sign", "-", app])
+        archives = root / "archives"
+        archives.mkdir()
+        archive = archives / "Aether-Explorer-GPUI-0.1.0-build56.zip"
+        execute(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", app, archive])
+
+        def cleanup_cache():
+            cache = Path.home() / "Library/Caches/Sparkle_generate_appcast"
+            if cache.exists():
+                for entry in cache.iterdir():
+                    metadata = entry / "Aether Sparkle Fixture.app/Contents/Info.plist"
+                    if metadata.is_file() and plistlib.loads(metadata.read_bytes()).get("CFBundleIdentifier") == identity:
+                        entry.rename(root / "owned-generator-cache")
+
+        self.addCleanup(cleanup_cache)
+        prefix = "https://updates.aether.test/builds/"
+        execute([tools / "generate_appcast", "--ed-key-file", key, "--download-url-prefix", prefix,
+                 "--maximum-deltas", "0", archives])
+        feed = archives / "appcast.xml"
+        original_feed = feed.read_bytes()
+        original_archive = archive.read_bytes()
+
+        def actual_tool(command):
+            command = [str(value) for value in command]
+            self.assertEqual(Path(command[0]).name, "sign_update")
+            command[1:3] = ["--ed-key-file", str(key)]
+            return release.run_tool(command)
+
+        candidate = {"version": "0.1.0", "build": "56", "minimumSystemVersion": "12.0"}
+
+        def verify():
+            release.verify_feed(feed, archive, candidate, prefix, "ephemeral-test-account", actual_tool)
+
+        verify()
+        feed.write_bytes(original_feed.replace(b"<title>0.1.0</title>", b"<title>tampered</title>"))
+        with self.assertRaisesRegex(release.ReleaseError, "sign_update failed"):
+            verify()
+        feed.write_bytes(original_feed)
+        archive.write_bytes(original_archive + b"tampered")
+        tree = ET.parse(feed)
+        tree.find("./channel/item/enclosure").set("length", str(archive.stat().st_size))
+        tree.write(feed, encoding="utf-8")
+        with self.assertRaisesRegex(release.ReleaseError, "sign_update failed"):
+            verify()
+        archive.write_bytes(original_archive)
+        feed.write_bytes(original_feed)
+        key.write_bytes(base64.b64encode(secrets.token_bytes(32)))
+        with self.assertRaisesRegex(release.ReleaseError, "sign_update failed"):
+            verify()
 
 
 class BundleUpdateConfiguration(unittest.TestCase):

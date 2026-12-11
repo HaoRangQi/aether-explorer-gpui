@@ -48,7 +48,7 @@
 | 34 | Windows 左上三灯与共享 UI 对齐 | Windows client decorations、红灯关闭协调器、黄灯最小化、绿灯即时 IsZoomed 最大化／还原；std-only 行为及共享测试通过。build 52 使用现成 cargo-xwin／SDK 关闭 Source.mode、Finder Services 平台调用和三灯 test 宏递归缺口；权限测试恢复捕获的原权限，不使用 `set_readonly(false)`。build 54／55 MSVC all-targets Clippy 均通过，目标测试完成编译；按原要求不运行 Windows App／API。 |
 | 35 | 首次权限提示只出现一次 | 保留 build 49 引导与 `permissionOnboardingShown`，原 profile 仍为 true；不重置、不强行重复提示。 |
 | 36 | 升级后保留 macOS 授权 | 正式发行流程要求稳定 Developer ID／Team ID／签名 requirement／路径。2026-12-11 新发布入口已实现旧版／候选 bundle、Team、designated requirement、公钥和 build 检查；当前有效身份仍为 0，只有 ad-hoc 包，真实 TCC／FDA 连续性需正式候选包和目标机验证，保持未完成。 |
-| 37 | 版本、更新、新机发行流程 | `release-macos.py` 已补候选检查、Apple 公证／票据装订、最终 ZIP、官方 appcast 生成和双重验签，CI 与发布文档已接入；更新配置显式关闭自动安装并启用签名 feed／提取前验签。最新正常包仍为 build 55；有效签名身份为 0，尚未提供本项目公证 profile、独立更新 key account／feed 配置，真实公证和端到端升级保持未完成。 |
+| 37 | 版本、更新、新机发行流程 | `release-macos.py` 已补候选检查、Apple 公证／票据装订、最终 ZIP、官方 appcast 生成和双重验签，CI 与发布文档已接入；更新配置显式关闭自动安装并启用签名 feed／提取前验签。已用临时 App／一次性测试密钥实际运行 Sparkle 2.9.6，生产校验器接受真实产物，篡改 feed／归档及错误密钥均被官方验签拒绝；发布专项 16 项，全 Python 44 通过／9 条件跳过。最新正常包仍为 build 55；有效签名身份为 0，尚未提供本项目公证 profile、独立更新 key account／feed 配置，真实产品公证和端到端升级保持未完成。 |
 | 38 | README 完整功能概览 | 双语明确壁纸、Liquid Glass、自定义色、标签拆窗／并窗、多视图／双栏、传输、服务和插件；统一 9 列与 15 组指南，平台限制清楚。 |
 | 39 | 软件内操作指南同步新功能 | 15 组指南覆盖拖动、Dock、滚轮、标签窗口、恢复范围和插件；`operation-guide` 7 项通过，静态内容四语齐全。 |
 | 40 | 文档治理与证据索引更新 | 本表及 build 54／55 检查／UI／包／启动／清理／备份均归档；STATUS、manifest、Aegis checkpoint／proof bundle 与链接门禁统一，独立暂停 WIP 不入本次提交。 |

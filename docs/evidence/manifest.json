@@ -4,6 +4,7 @@
   "currentBuild": 8,
   "developmentBuild": 55,
   "currentReports": [
+    "release/sparkle-real-20261211.json",
     "release/tooling-20261211.json",
     "plugin-platform/build55-tmp-history-cleanup.json",
     "plugin-platform/build54-artifact-cleanup.json",
@@ -427,6 +428,8 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "release/sparkle-real-20261211.json",
+    "release/sparkle-real-20261211-tests.log",
     "release/tooling-20261211.json",
     "release/tooling-20261211-tests.log",
     "plugin-platform/build55-tmp-history-cleanup.json",

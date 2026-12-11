@@ -1,5 +1,14 @@
 # 发布工具验收与正式环境缺口
 
+## 最新：真实 Sparkle 工具与生产消费者
+
+- [真实工具记录](../../../evidence/release/sparkle-real-20261211.json)：原生产 verify_feed 接受官方工具从临时 App 生成的 ZIP／签名 feed；官方 sign_update 实际拒绝篡改 feed、篡改归档（同步长度后仍拒绝）和错误密钥。
+- 最新 Python 53 项中 44 通过、9 项 Windows 原生跳过，发布专项累计 16 项。新检查默认由原 macOS CI 的 test_release_macos.py 发现执行。
+- 私钥为一次性随机测试种子，0600 私有临时文件，不操作用户 Keychain；测试 App／归档／匹配的 Sparkle generator cache 已清理。当前产品仍为 build 55／PID 70703。
+- 生产发布代码未变，未发现新的工具格式缺陷；架构仍 aligned，ADR action 为 skip（tests-only）。原 215 行发布入口及其 82.6% 行覆盖证据不变。真实公证和升级仍缺发行环境，不能以测试 App 代替产品验收。
+
+## 前一轮编排与夹具证据
+
 - [检查记录](../../../evidence/release/tooling-20261211.json)：Python 回归 52 项中 43 通过、9 项 Windows 原生执行按环境跳过；发布专项 15 项全部通过。stdlib trace 对新发布脚本的可执行行覆盖为 157／190，82.6%。
 - RED：新增入口不存在、配置生产者没有签名 feed／提取前验签／自动安装策略，最初 13 项全部失败。实现后 GREEN；再补工具失败保护和认证输出不回显，最终专项 15 项及全套 Python 回归通过。
 - 真实 `check --app 'dist/Aether Explorer GPUI.app'` exit 1，原因是 build 55 为 ad-hoc，缺 timestamped Developer ID／hardened runtime；这是正式入口的预期拒绝，不是用户 App 运行失败。
