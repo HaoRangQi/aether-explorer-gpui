@@ -69,7 +69,7 @@
     "count": 8,
     "totalMiB": 880.8,
     "contents": "build39/40/46/48 before-build Apps; build49/50 bundles; build50 gpui/helper binaries",
-    "result": "Exact paths absent; verified present in Trash; latest build55 and complete backup retained"
+    "result": "8 original paths absent. Trash targets were verified after the move; a later final read found that Trash directory absent. Latest build55, build54 rollback and complete backup retained; see cleanup finalAudit."
   },
   "architecture": {
     "alignment": "aligned",

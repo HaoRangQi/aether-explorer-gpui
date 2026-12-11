@@ -55,5 +55,12 @@
   "latestSourceBundle": "/Users/macos/Backups/Aether Explorer GPUI/build55-20261211-133614/aether-explorer-gpui-plugins.bundle",
   "protectedRuntimePid": 70703,
   "physicalDiskNote": "Moving to Trash retires active /tmp inventory; it does not claim physical disk reclamation",
-  "pausedWork": "Pinyin source, reports and paused work directory unchanged"
+  "pausedWork": "Pinyin source, reports and paused work directory unchanged",
+  "finalAudit": {
+    "asOf": "2026-12-11T16:20:48+08:00",
+    "originalPathsAbsent": 8,
+    "trashTargetsPresent": 0,
+    "observation": "All targets were present immediately after rename and during the pre-commit check. A later final read found the task Trash directory absent; cause unknown, no Trash-empty command was run by this agent.",
+    "recovery": "Historical /tmp copies are no longer recoverable from the recorded Trash paths. Latest build55, explicit build54 rollback and final complete-history source bundle remain in the verified backup."
+  }
 }

@@ -10,6 +10,8 @@
 
 非拼音源码及交付提交 **`f7ad616`** 已推送，远端读回一致；最终文档 ref 与完整 bundle 由恢复集 manifest 记录。追加清理 `/tmp` 的 build 39／40／46／48 四个旧 App、build 49／50 两个旧 bundle 和 build 50 两个旧二进制，共 **8 项、880.8 MiB**，已逐项移入回收站，原路径均已消失；最新 build 55 与恢复集保留，见 [清理记录](evidence/plugin-platform/build55-tmp-history-cleanup.json)。
 
+最后复查时，上述8项的回收站目录也已不存在，原因未确认；本会话未执行清空回收站。历史副本不能再按记录的回收站路径恢复，最新55、明确保留的54回退及最终完整源码bundle仍在恢复集中。
+
 本机非拼音实现与交付无剩余。Windows 原生 App／API按原要求未运行；Developer ID／公证、TCC/FDA 连续授权和公共 Sparkle 升级由正式发行身份与环境提供。build 53／54 的锁屏等待已被后续实际运行验收关闭，历史报告保留当时状态。
 
 ## build 52 的已交付基线
