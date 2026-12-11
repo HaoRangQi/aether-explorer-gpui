@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-11",
+  "status": "local-release-tooling-verified-formal-environment-pending",
+  "sourceBaseline": "befd01f5d2e6ee226722b9cdc6c30bd1f2d03707",
+  "scope": "Original items 36 and 37: executable notarization and Sparkle artifact pipeline",
+  "entry": "scripts/release-macos.py",
+  "tests": {
+    "command": "python3 -B -m unittest discover -s scripts -p 'test_*.py' -v",
+    "instrumentation": "Same suite executed under stdlib trace to measure release script executable lines",
+    "exitStatus": 0,
+    "total": 52,
+    "passed": 43,
+    "skipped": 9,
+    "skipReason": "Native Windows PowerShell execution cases",
+    "releaseTargetedCases": 15,
+    "releaseExecutableLinesCovered": 157,
+    "releaseExecutableLinesTotal": 190,
+    "releaseLineCoveragePercent": 82.6,
+    "log": "release/tooling-20261211-tests.log",
+    "externalServices": "Apple, Keychain and Sparkle success/failure routes use synthetic tool fixtures; no actual notarization or signing claim"
+  },
+  "realCandidatePreflight": {
+    "command": "python3 -B scripts/release-macos.py check --app 'dist/Aether Explorer GPUI.app'",
+    "exitStatus": 1,
+    "expected": true,
+    "message": "Release blocked: A timestamped Developer ID Application signature with hardened runtime is required",
+    "candidateBuild": 55,
+    "interpretation": "Existing ad-hoc preview is correctly rejected as a formal candidate"
+  },
+  "environment": {
+    "identityCommand": "security find-identity -v -p codesigning",
+    "validCodesigningIdentities": 0,
+    "providedConfiguration": {
+      "AETHER_SIGNING_IDENTITY": false,
+      "AETHER_GPUI_FEED_URL": false,
+      "AETHER_GPUI_SPARKLE_PUBLIC_KEY": false,
+      "AETHER_NOTARY_PROFILE": false,
+      "AETHER_SPARKLE_ACCOUNT": false
+    },
+    "note": "Missing environment configuration does not establish whether unrelated Keychain profiles or accounts exist; none were searched or exported"
+  },
+  "otherChecks": {
+    "bashSyntax": "passed: bash -n scripts/build-app.sh",
+    "cliHelp": "passed: python3 -B scripts/release-macos.py --help",
+    "fixedSparkle": "2.9.6; official tool help and framework policy keys checked",
+    "documentation": "links, evidence manifest and Aegis index checked before commit"
+  },
+  "runtime": {
+    "build": 55,
+    "pid": 70703,
+    "restarted": false,
+    "targetMiB": 132,
+    "distMiB": 186,
+    "newProductBuild": false
+  },
+  "remaining": [
+    "Developer ID identity and notarytool Keychain profile for actual signing and notarization",
+    "Independent Sparkle Keychain account/public key and actual HTTPS candidate feed/download target",
+    "Actual N to N+1 upgrade, cancellation/interruption and TCC/FDA continuity evidence",
+    "Pinyin enhancement remains explicitly paused"
+  ],
+  "published": false
+}

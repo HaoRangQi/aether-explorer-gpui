@@ -16,29 +16,64 @@
    ```
 
 3. `[workspace.package].version` 是用户可见版本号；`AETHER_BUILD_NUMBER` 必须是单调递增的正整数。版本号不因换电脑而改变，build number 也不能复用已经发布的值。
-4. 本机体验使用 `./scripts/build-app.sh --debug`。发布候选使用 `AETHER_BUILD_NUMBER=N ./scripts/build-app.sh`，不要在签名后修改 `.app` 内容。
+4. 本机体验使用 `./scripts/build-app.sh --debug`。发布候选使用 `AETHER_BUILD_NUMBER=N ./scripts/build-app.sh`。在独立 checkout 构建候选，避免替换正在运行的 `dist` App；不要在签名后修改 `.app` 内容。
 
 ## 签名和公证
 
 正式包必须使用稳定的 Developer ID Application identity 和 hardened runtime。签名身份由钥匙串／CI secret 提供，不写入仓库：
 
 ```sh
-export AETHER_BUILD_NUMBER=48
+export AETHER_BUILD_NUMBER=56
 export AETHER_SIGNING_IDENTITY='Developer ID Application: Example (TEAMID)'
 export AETHER_GPUI_FEED_URL='https://updates.example.com/aether/appcast.xml'
 export AETHER_GPUI_SPARKLE_PUBLIC_KEY='base64-ed25519-public-key'
 ./scripts/build-app.sh
 codesign --verify --deep --strict 'dist/Aether Explorer GPUI.app'
-spctl --assess --type execute 'dist/Aether Explorer GPUI.app'
 ```
 
 如果没有真实签名身份，只能交付本机 ad-hoc 预览，不能声称通过 Gatekeeper、公证或权限连续性验收。Apple TCC/FDA 授权取决于 bundle ID、Team ID、签名 requirement、安装路径和系统状态；更新时保持这些身份和 `/Applications` 路径，仍应由用户在候选包上实际复核。
 
+### 检查候选身份，再生成公证归档
+
+[`release-macos.py`](../scripts/release-macos.py) 消费现有构建入口生成的签名候选，不修改源 App。先做只读检查：
+
+```sh
+python3 scripts/release-macos.py check \
+  --app 'dist/Aether Explorer GPUI.app'
+```
+
+已有正式安装版时，加 `--previous-app '/Applications/Aether Explorer GPUI.app'`。检查会比较 bundle ID、Team ID、designated requirement 和 Sparkle 公钥，并要求 build 递增；这些是授权连续性的前提，实际 TCC/FDA 结果仍需在原安装路径验证。首次正式发布可以省略旧版；ad-hoc 旧版无法充当身份连续性证据。
+
+发行环境还需准备 notarytool 已保存的 Keychain profile，以及本产品独立的 Sparkle Keychain account。私钥只由官方工具在钥匙串中使用，不导出、不传入命令参数；`vendor/Sparkle/bin/generate_keys --account ACCOUNT -p` 只读取既有公钥。将其与 `AETHER_GPUI_SPARKLE_PUBLIC_KEY` 对齐后构建候选。
+
+配置真实地址及既有 account／profile 名称后执行：
+
+```sh
+python3 scripts/release-macos.py package \
+  --app 'dist/Aether Explorer GPUI.app' \
+  --output "dist/release-build${AETHER_BUILD_NUMBER}" \
+  --notary-profile "${AETHER_NOTARY_PROFILE:?}" \
+  --sparkle-account "${AETHER_SPARKLE_ACCOUNT:?}" \
+  --download-url-prefix "${AETHER_GPUI_RELEASE_BASE_URL:?}"
+```
+
+该命令依次执行：验证候选与公钥 → 在独占临时目录复制 App → 提交 Apple 公证并等待 Accepted → 装订和验证票据 → 检查签名与 Gatekeeper → 生成最终 ZIP → 官方 Sparkle 生成 appcast → 对照最终 ZIP 校验版本／最低系统／URL／长度，并验签归档和 feed。只有全部通过才交付输出目录；已有输出不会被覆盖。Apple 或签名步骤失败时清理本次临时产物，源 App 保持原样。公证等待最多 30 分钟；超时后 Apple 可能仍在处理，可通过该 profile 的 notarytool history／info 查询。
+
+输出包括装订后的 App、版本化 ZIP、`appcast.xml` 和 `release.json`。receipt 记录真实公证 request ID 与工具结果，同时把 TCC 连续性和 N→N+1 标为 pending。脚本只准备本地候选，不上传 feed 或替换已安装应用。
+
 ## Sparkle 更新
 
-Sparkle feed、Ed25519 公钥和最终归档是三件独立的东西。先上传不可变的版本归档，再用同一签名归档生成 appcast；客户端下载、校验并安装后才切换正式 feed。`SUAutomaticallyUpdate` 保持关闭，由用户确认安装；传输任务运行时由退出协调器决定等待或取消。
+Sparkle feed、Ed25519 公钥和最终归档是三件独立的东西。`package` 使用固定的 Sparkle 2.9.6 官方工具和本产品 Keychain account，从装订后最终 ZIP 生成签名 appcast；同时核对该 account 的公钥与候选内 `SUPublicEDKey` 一致。正式入口拒绝示例域名、带凭据地址和旧 `latest.json` 端点。
+
+先上传不可变的版本归档，再上传匹配的候选 feed；客户端下载、校验并安装后才推广正式 feed。配置更新源时，构建入口显式设置 `SUAutomaticallyUpdate=false`、`SUEnableAutomaticChecks=false`、`SURequireSignedFeed=true` 和 `SUVerifyUpdateBeforeExtraction=true`。自动检查是首次安装默认值，运行时不覆盖用户选择；安装仍由用户确认，传输任务运行时由既有退出协调器决定等待或取消。
 
 候选发布至少验证：旧版本启动、下载 N+1、应用重启、数据库／Keychain 可读、文件操作继续可用、取消下载和网络中断不破坏当前版本。相同 build 不应重复安装。
+
+2026-12-11 的实际环境：有效 Developer ID 签名身份为 0，尚未提供本项目的公证 profile、独立更新 account／公钥和真实 feed 配置；未枚举其他 Keychain 项。发布编排与隔离回归已实现；真实公证、公开候选源、升级及授权连续性仍未完成。当前运行包仍为 ad-hoc build 55。
+
+<spec-entry category="arch" keywords="release,notarization,sparkle,identity,artifacts" date="2026-12-11" source="scripts/release-macos.py；scripts/build-app.sh；scripts/test_release_macos.py；docs/migration/06-platform-and-release.md:155">
+公证与 feed 编排由 release-macos.py 消费现有签名候选；build-app.sh 继续负责构建／代码签名，Sparkle 继续负责客户端下载和安装。选择官方工具及单一最终 ZIP，避免手填签名或加入第二安装器。输出 receipt 绑定候选身份和最终归档，并保留真实升级／TCC 验收状态；单元夹具不构成正式发行证据。
+</spec-entry>
 
 ## 备份与回退
 

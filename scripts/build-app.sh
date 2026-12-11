@@ -95,7 +95,9 @@ if feed:
         raise SystemExit('Sparkle feed must be HTTPS without credentials')
     if len(base64.b64decode(public_key, validate=True)) != 32:
         raise SystemExit('Sparkle public key must encode 32 bytes')
-    info.update(SUFeedURL=feed, SUPublicEDKey=public_key, SUEnableAutomaticChecks=False)
+    info.update(SUFeedURL=feed, SUPublicEDKey=public_key, SUEnableAutomaticChecks=False,
+                SUAutomaticallyUpdate=False, SURequireSignedFeed=True,
+                SUVerifyUpdateBeforeExtraction=True)
 p.write_bytes(plistlib.dumps(info, sort_keys=False))
 PY
 if [[ -n "${AETHER_SIGNING_IDENTITY:-}" ]]; then

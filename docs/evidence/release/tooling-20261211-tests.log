@@ -1,0 +1,58 @@
+test_component_artifact_name_comes_from_cargo_package_not_directory (test_build_plugins.OfficialPluginInputs.test_component_artifact_name_comes_from_cargo_package_not_directory) ... ok
+test_component_build_and_copy_share_one_explicit_target_directory (test_build_plugins.OfficialPluginInputs.test_component_build_and_copy_share_one_explicit_target_directory) ... ok
+test_duplicate_package_id_or_filename_is_rejected (test_build_plugins.OfficialPluginInputs.test_duplicate_package_id_or_filename_is_rejected) ... ok
+test_missing_manifest_and_unsafe_paths_fail_before_building (test_build_plugins.OfficialPluginInputs.test_missing_manifest_and_unsafe_paths_fail_before_building) ... ok
+test_output_catalog_is_generated_only_from_explicit_current_inputs (test_build_plugins.OfficialPluginInputs.test_output_catalog_is_generated_only_from_explicit_current_inputs) ... ok
+test_broken_link (test_check_docs.DocumentationChecks.test_broken_link) ... ok
+test_code_fences_external_links_and_fragments (test_check_docs.DocumentationChecks.test_code_fences_external_links_and_fragments) ... ok
+test_duplicate_index_path (test_check_docs.DocumentationChecks.test_duplicate_index_path) ... ok
+test_invalid_json_report (test_check_docs.DocumentationChecks.test_invalid_json_report) ... ok
+test_links_cannot_depend_on_parent_checkout (test_check_docs.DocumentationChecks.test_links_cannot_depend_on_parent_checkout) ... ok
+test_manifest_covers_all_retained_evidence (test_check_docs.DocumentationChecks.test_manifest_covers_all_retained_evidence) ... ok
+test_missing_index_path (test_check_docs.DocumentationChecks.test_missing_index_path) ... ok
+test_missing_manifest_asset (test_check_docs.DocumentationChecks.test_missing_manifest_asset) ... ok
+test_reference_links_and_encoded_spaces (test_check_docs.DocumentationChecks.test_reference_links_and_encoded_spaces) ... ok
+test_untracked_link_target (test_check_docs.DocumentationChecks.test_untracked_link_target) ... ok
+test_untracked_manifest_asset (test_check_docs.DocumentationChecks.test_untracked_manifest_asset) ... ok
+test_valid_repository (test_check_docs.DocumentationChecks.test_valid_repository) ... ok
+test_native_handle_bridge_is_shared (test_platform_boundaries.PlatformBoundaries.test_native_handle_bridge_is_shared) ... ok
+test_platform_dependencies_are_target_specific (test_platform_boundaries.PlatformBoundaries.test_platform_dependencies_are_target_specific) ... ok
+test_ui_uses_platform_facade (test_platform_boundaries.PlatformBoundaries.test_ui_uses_platform_facade) ... ok
+test_build_producer_emits_the_required_sparkle_policy (test_release_macos.BundleUpdateConfiguration.test_build_producer_emits_the_required_sparkle_policy) ... ok
+test_ad_hoc_candidate_is_rejected (test_release_macos.MacOSRelease.test_ad_hoc_candidate_is_rejected) ... ok
+test_bad_feed_metadata_is_rejected_without_releasing (test_release_macos.MacOSRelease.test_bad_feed_metadata_is_rejected_without_releasing) ... ok
+test_existing_output_is_preserved (test_release_macos.MacOSRelease.test_existing_output_is_preserved) ... ok
+test_external_failure_does_not_echo_sensitive_tool_output (test_release_macos.MacOSRelease.test_external_failure_does_not_echo_sensitive_tool_output) ... ok
+test_failed_notarization_leaves_source_and_output_untouched (test_release_macos.MacOSRelease.test_failed_notarization_leaves_source_and_output_untouched) ... ok
+test_final_archive_contains_ticket_and_is_the_signed_feed_input (test_release_macos.MacOSRelease.test_final_archive_contains_ticket_and_is_the_signed_feed_input) ... ok
+test_key_mismatch_fails_before_notarization_or_output (test_release_macos.MacOSRelease.test_key_mismatch_fails_before_notarization_or_output) ... ok
+test_output_cannot_be_inside_candidate_app (test_release_macos.MacOSRelease.test_output_cannot_be_inside_candidate_app) ... ok
+test_previous_identity_and_monotonic_build_are_checked (test_release_macos.MacOSRelease.test_previous_identity_and_monotonic_build_are_checked) ... ok
+test_real_https_configuration_and_exact_public_key_are_required (test_release_macos.MacOSRelease.test_real_https_configuration_and_exact_public_key_are_required) ... ok
+test_same_identity_upgrade_is_recorded_without_claiming_tcc (test_release_macos.MacOSRelease.test_same_identity_upgrade_is_recorded_without_claiming_tcc) ... ok
+test_signature_rejection_does_not_leave_a_release (test_release_macos.MacOSRelease.test_signature_rejection_does_not_leave_a_release) ... ok
+test_stapler_gatekeeper_and_generator_failures_do_not_release (test_release_macos.MacOSRelease.test_stapler_gatekeeper_and_generator_failures_do_not_release) ... ok
+test_unsigned_feed_and_automatic_install_are_rejected (test_release_macos.MacOSRelease.test_unsigned_feed_and_automatic_install_are_rejected) ... ok
+test_build_entry_is_present (test_windows_build.WindowsBuildContract.test_build_entry_is_present) ... ok
+test_build_includes_plugin_helper_and_external_packages (test_windows_build.WindowsBuildContract.test_build_includes_plugin_helper_and_external_packages) ... ok
+test_build_is_locked_release_msvc (test_windows_build.WindowsBuildContract.test_build_is_locked_release_msvc) ... ok
+test_ci_runs_windows_native_checks (test_windows_build.WindowsBuildContract.test_ci_runs_windows_native_checks) ... ok
+test_cleanup_checks_owned_tree_before_removal (test_windows_build.WindowsBuildContract.test_cleanup_checks_owned_tree_before_removal) ... ok
+test_docs_distinguish_native_checks_from_gui_acceptance (test_windows_build.WindowsBuildContract.test_docs_distinguish_native_checks_from_gui_acceptance) ... ok
+test_package_requires_both_current_optional_plugins (test_windows_build.WindowsBuildContract.test_package_requires_both_current_optional_plugins) ... ok
+test_release_entry_uses_the_windows_gui_subsystem (test_windows_build.WindowsBuildContract.test_release_entry_uses_the_windows_gui_subsystem) ... ok
+test_failed_compile_removes_partial_and_old_windows_artifacts (test_windows_build.WindowsBuildExecution.test_failed_compile_removes_partial_and_old_windows_artifacts) ... skipped 'requires native Windows PowerShell'
+test_failed_plugin_build_does_not_publish_a_package (test_windows_build.WindowsBuildExecution.test_failed_plugin_build_does_not_publish_a_package) ... skipped 'requires native Windows PowerShell'
+test_junction_output_parent_is_rejected_without_deleting_target (test_windows_build.WindowsBuildExecution.test_junction_output_parent_is_rejected_without_deleting_target) ... skipped 'requires native Windows PowerShell'
+test_latest_package_replaces_only_owned_artifacts (test_windows_build.WindowsBuildExecution.test_latest_package_replaces_only_owned_artifacts) ... skipped 'requires native Windows PowerShell'
+test_missing_executable_does_not_publish_a_package (test_windows_build.WindowsBuildExecution.test_missing_executable_does_not_publish_a_package) ... skipped 'requires native Windows PowerShell'
+test_missing_plugin_helper_does_not_publish_a_package (test_windows_build.WindowsBuildExecution.test_missing_plugin_helper_does_not_publish_a_package) ... skipped 'requires native Windows PowerShell'
+test_missing_plugin_package_does_not_publish_a_package (test_windows_build.WindowsBuildExecution.test_missing_plugin_package_does_not_publish_a_package) ... skipped 'requires native Windows PowerShell'
+test_nested_junction_in_old_output_is_not_traversed (test_windows_build.WindowsBuildExecution.test_nested_junction_in_old_output_is_not_traversed) ... skipped 'requires native Windows PowerShell'
+test_non_native_toolchain_is_rejected_before_cleanup (test_windows_build.WindowsBuildExecution.test_non_native_toolchain_is_rejected_before_cleanup) ... skipped 'requires native Windows PowerShell'
+
+----------------------------------------------------------------------
+Ran 52 tests in 1.684s
+
+OK (skipped=9)
+Release script executable lines: 157/190 (82.6%)

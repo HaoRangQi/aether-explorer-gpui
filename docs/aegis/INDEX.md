@@ -4,6 +4,11 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-11 | plan | docs/aegis/plans/2026-12-11-macos-release-completion.md | 补齐公证与 Sparkle 发布入口 |
+| 2026-12-11 | work | docs/aegis/work/2026-12-11-macos-release-completion/10-intent.md | 正式发行剩余项意图 |
+| 2026-12-11 | work | docs/aegis/work/2026-12-11-macos-release-completion/20-checkpoint.md | 正式发行剩余项检查点 |
+| 2026-12-11 | evidence | docs/aegis/work/2026-12-11-macos-release-completion/90-evidence.md | 发布工具验收与正式环境缺口 |
+| 2026-12-11 | reflection | docs/aegis/work/2026-12-11-macos-release-completion/99-reflection.md | 发布链路续作复盘 |
 | 2026-12-09 | plan | docs/aegis/plans/2026-12-09-feedback-usability.md | 文件任务、终端与设置体验修正 |
 | 2026-12-09 | spec | docs/aegis/specs/2026-12-09-pinyin-typeahead-brief.md | 中文与中英混合名称键入定位规范（已实施） |
 | 2026-12-10 | guide | docs/release.md | 新电脑构建、签名、公证、更新、备份与回退流程 |
