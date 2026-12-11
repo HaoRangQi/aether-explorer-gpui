@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "GPUI标签状态、标签布局、原生拖动与窗口转移；Settings布局偏好；指南/i18n与发布验收"
+  ],
+  "owners": [
+    "root"
+  ],
+  "invariants": [
+    "保持现有Tab/Pane/任务/选区/前进后退/拆并窗原合同，水平默认不自动覆盖",
+    "拼音增强暂停，不修改/验证/纳入新包；磁盘产物每轮结束清理只移回收站"
+  ],
+  "compatBoundary": "打开标签与分组沿原进程内会话生命周期；垂直布局偏好沿原Settings跨重启保存；保持原Tab/Pane/关闭恢复和拆并窗合同，不新增打开会话数据库",
+  "nonGoals": [
+    "不新增另一套文件浏览器，不改文件标签颜色语义，不自动推进拼音，不运行Windows App、不改权限"
+  ]
+}

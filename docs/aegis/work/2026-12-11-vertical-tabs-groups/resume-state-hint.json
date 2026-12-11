@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-11-vertical-tabs-groups",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-11-vertical-tabs-groups/todo-checkpoint-draft.json",
+  "resumeInstruction": "先读当前checkpoint/json与STATUS；不重复有效42markers/Clippy/fmt或重建缓存。用户解锁后复查实际窗口和任务/设置状态，再正常切换；没有解锁不绕过GUI拒绝或强制终止。拼音仍暂停。",
+  "knownPartialWork": [
+    "当前GPUI306、原完整workspace891/0/25、四真实场景42markers；普通与feature workspaceClippy、MSVCClippy/fmt均通过",
+    "三处反证按RED→GREEN修正，浅深220dp/56dp及900x600实图已查看；四语/en1362键1.0.2完整且旧值保持",
+    "正常build53/0.1.0/arm64、ad-hoc深度签名、ZIP完整性及解包签名通过；profile274在线备份与build52回退已验证",
+    "全部完成检查的release/MSVC/debug/plugin-guests缓存及旧ZIP移回收站，target132MiB仅最新两程序；在用build52App保留"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-11-vertical-tabs-groups/10-intent.md",
+    "docs/aegis/work/2026-12-11-vertical-tabs-groups/20-checkpoint.md",
+    "docs/aegis/work/2026-12-11-vertical-tabs-groups/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "build53候选与签名ZIP通过不表示当前用户进程已切换；原profile仍build52/PID95111，正常桌面未验收"
+  ]
+}

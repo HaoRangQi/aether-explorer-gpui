@@ -33,6 +33,8 @@ actions!(
         ShowTabWindowMenu,
         CloseTab,
         ReopenClosedTab,
+        NextTab,
+        PreviousTab,
         Quit,
         Refresh,
         Back,
@@ -93,6 +95,7 @@ pub enum Dialog {
     PermanentDelete,
     PluginReview,
     Preference(crate::views::settings::PreferenceEdit),
+    TabGroup,
 }
 
 pub struct Explorer {
@@ -978,7 +981,7 @@ impl Explorer {
         crate::state::tab_transfer::suspend(self.tab_mut());
         self.tabs.push(tab);
         self.active_tab = self.tabs.len() - 1;
-        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
+        self.scroll_active_tab();
         self.page = Page::Files;
         self.search_input
             .update(cx, |s, cx| s.set_value("", window, cx));
@@ -1081,6 +1084,9 @@ impl Explorer {
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Some(Dialog::TabGroup) {
+            self.cancel_tab_group_edit();
+        }
         if self.dialog == Some(Dialog::Remote) && self.smb_connecting {
             self.remote_cancel.cancel();
             self.dialog_busy = false;
@@ -1131,7 +1137,11 @@ impl Explorer {
         self.operation_plan = None;
         self.pending_operation = None;
         self.operation_generation = self.operation_generation.wrapping_add(1);
-        self.focus.focus(window, cx);
+        if self.page == Page::Files {
+            self.focus.focus(window, cx);
+        } else {
+            self.workspace_focus.focus(window, cx);
+        }
         cx.notify();
     }
     pub fn input(&self, name: &'static str, cx: &App) -> String {

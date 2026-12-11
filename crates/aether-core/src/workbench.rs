@@ -51,6 +51,8 @@ pub const WORKBENCH_SETTING_KEYS: &[&str] = &[
     "listColumns",
     "listColumnWidths",
     "listCheckboxes",
+    "verticalTabs",
+    "verticalTabsCollapsed",
     "shortcutOverrides",
     "toolbarLayout",
     "colorIcon",

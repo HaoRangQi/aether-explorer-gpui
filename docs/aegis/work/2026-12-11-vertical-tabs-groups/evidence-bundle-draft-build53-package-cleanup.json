@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build53-package-cleanup",
+  "type": "package",
+  "source": "docs/evidence/plugin-platform/build53-package.json",
+  "summary": "正常build53签名App/ZIP/解包通过，完整profile与52回退备份；完成缓存移回收站，target132MiB，仅在用52App保留待安全切换",
+  "verifier": "root"
+}

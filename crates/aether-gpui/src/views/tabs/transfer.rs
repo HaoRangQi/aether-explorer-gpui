@@ -4,6 +4,7 @@ use aether_platform::menu::MenuEntry;
 
 pub(super) enum Insertion {
     At(usize),
+    IntoGroup(usize, Option<GroupRef>),
     NewWindow,
 }
 
@@ -16,8 +17,8 @@ pub(super) fn commit(
     insertion: Insertion,
     cx: &mut App,
 ) -> bool {
-    let boundary = match insertion {
-        Insertion::At(boundary) => boundary,
+    let boundary = match &insertion {
+        Insertion::At(boundary) | Insertion::IntoGroup(boundary, _) => *boundary,
         Insertion::NewWindow => 0,
     };
     if source.entity_id() == target.entity_id() {
@@ -25,15 +26,32 @@ pub(super) fn commit(
             .update(cx, |_, _, cx| {
                 source
                     .update(cx, |this, cx| {
-                        if !this.can_transfer_tabs() || ids.len() != 1 {
+                        if !this.can_transfer_tabs()
+                            || ids.is_empty()
+                            || ids.iter().collect::<HashSet<_>>().len() != ids.len()
+                            || !ids
+                                .iter()
+                                .all(|id| this.tabs.iter().any(|tab| tab.id == *id))
+                        {
                             return false;
                         }
-                        tab_transfer::reorder(
+                        if let Insertion::IntoGroup(_, group) = &insertion
+                            && ids.len() == 1
+                        {
+                            let Some(tab) = this.tabs.iter_mut().find(|tab| tab.id == ids[0])
+                            else {
+                                return false;
+                            };
+                            tab.group = group.clone();
+                        }
+                        if !tab_transfer::reorder_batch(
                             &mut this.tabs,
                             &mut this.active_tab,
-                            ids[0],
+                            ids,
                             boundary,
-                        );
+                        ) {
+                            return false;
+                        }
                         cx.notify();
                         true
                     })
@@ -76,9 +94,14 @@ pub(super) fn commit(
                     })
                     .ok()
                     .flatten();
-                let Some(batch) = batch else {
+                let Some(mut batch) = batch else {
                     return false;
                 };
+                if let Insertion::IntoGroup(_, group) = &insertion
+                    && batch.tabs.len() == 1
+                {
+                    batch.tabs[0].group = group.clone();
+                }
                 if matches!(insertion, Insertion::NewWindow) {
                     destination.tabs.clear();
                 } else {
@@ -298,7 +321,7 @@ impl Explorer {
                 children: vec![],
             })
             .collect::<Vec<_>>();
-        let entries = vec![
+        let mut entries = vec![
             MenuEntry {
                 id: 6,
                 title: self.t("复制标签", "Duplicate tab"),
@@ -348,6 +371,65 @@ impl Explorer {
                 children: closed_children,
             },
         ];
+        let tab_groups = crate::state::tab_groups::groups(&self.tabs);
+        entries.extend([
+            MenuEntry {
+                id: 7,
+                title: self.t("切换垂直标签", "Toggle vertical tabs"),
+                enabled: available,
+                icon_path: None,
+                color_swatch: None,
+                children: vec![],
+            },
+            MenuEntry {
+                id: 8,
+                title: self.t("新建分组", "New group"),
+                enabled: available,
+                icon_path: None,
+                color_swatch: None,
+                children: vec![],
+            },
+            MenuEntry {
+                id: 9,
+                title: self.t("移入分组", "Move to group"),
+                enabled: available && !tab_groups.is_empty(),
+                icon_path: None,
+                color_swatch: None,
+                children: tab_groups
+                    .iter()
+                    .enumerate()
+                    .map(|(index, group)| MenuEntry {
+                        id: 2000 + index as i64,
+                        title: group.borrow().name.clone(),
+                        enabled: available,
+                        icon_path: None,
+                        color_swatch: None,
+                        children: vec![],
+                    })
+                    .collect(),
+            },
+            MenuEntry {
+                id: 10,
+                title: self.t("移出分组", "Remove from group"),
+                enabled: available
+                    && self
+                        .tabs
+                        .iter()
+                        .find(|tab| tab.id == id)
+                        .is_some_and(|tab| tab.group.is_some()),
+                icon_path: None,
+                color_swatch: None,
+                children: vec![],
+            },
+            MenuEntry {
+                id: 11,
+                title: self.t("关闭标签", "Close tab"),
+                enabled: available,
+                icon_path: None,
+                color_swatch: None,
+                children: vec![],
+            },
+        ]);
         let Some(view) = ns_view(window) else {
             return;
         };
@@ -360,7 +442,24 @@ impl Explorer {
                 Ok(Some(1)) => this.move_tab_to_new_window(id, window, cx),
                 Ok(Some(4)) => this.reopen_closed_tab(None, window, cx),
                 Ok(Some(6)) => this.duplicate_tab(id, window, cx),
+                Ok(Some(7)) => this.toggle_vertical_tabs(cx),
+                Ok(Some(8)) => this.edit_tab_group(id, None, window, cx),
+                Ok(Some(10)) => this.assign_tab_group(id, None, cx),
+                Ok(Some(11)) => {
+                    if let Some(index) = this.tabs.iter().position(|tab| tab.id == id) {
+                        this.active_tab = index;
+                        this.request_close_tab(window, cx);
+                    }
+                }
                 Ok(Some(action)) => {
+                    if action >= 2000 && action < 2000 + tab_groups.len() as i64 {
+                        this.assign_tab_group(
+                            id,
+                            Some(tab_groups[(action - 2000) as usize].clone()),
+                            cx,
+                        );
+                        return;
+                    }
                     if let Some(record) = closed_tabs::parse_menu_action(action) {
                         this.reopen_closed_tab(Some(record), window, cx);
                         return;

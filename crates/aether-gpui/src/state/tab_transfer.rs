@@ -52,6 +52,41 @@ pub(crate) fn insert(tabs: &mut Vec<Tab>, active: &mut usize, batch: TabBatch, b
     let active_id = batch.active_id;
     tabs.splice(boundary..boundary, batch.tabs);
     *active = tabs.iter().position(|tab| tab.id == active_id).unwrap();
+    super::tab_groups::normalize(tabs, active);
+}
+
+pub(crate) fn reorder_batch(
+    tabs: &mut Vec<Tab>,
+    active: &mut usize,
+    ids: &[u64],
+    boundary: usize,
+) -> bool {
+    if ids.len() == 1 {
+        if !tabs.iter().any(|tab| tab.id == ids[0]) {
+            return false;
+        }
+        reorder(tabs, active, ids[0], boundary);
+        super::tab_groups::normalize(tabs, active);
+        return true;
+    }
+    let Some(active_id) = tabs.get(*active).map(|tab| tab.id) else {
+        return false;
+    };
+    let boundary = boundary.min(tabs.len());
+    let preceding = tabs
+        .iter()
+        .take(boundary)
+        .filter(|tab| ids.contains(&tab.id))
+        .count();
+    let Some(batch) = take(tabs, active, ids) else {
+        return false;
+    };
+    insert(tabs, active, batch, boundary - preceding);
+    *active = tabs
+        .iter()
+        .position(|tab| tab.id == active_id)
+        .expect("active tab retained");
+    true
 }
 
 pub(crate) fn suspend(tab: &mut Tab) {

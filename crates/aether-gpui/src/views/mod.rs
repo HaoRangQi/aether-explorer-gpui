@@ -121,6 +121,10 @@ impl Render for Explorer {
             .on_action(cx.listener(|this, _: &ShowTabWindowMenu, window, cx| {
                 this.tab_menu(this.tab().id, window, cx)
             }))
+            .on_action(cx.listener(|this, _: &NextTab, window, cx| this.cycle_tab(1, window, cx)))
+            .on_action(
+                cx.listener(|this, _: &PreviousTab, window, cx| this.cycle_tab(-1, window, cx)),
+            )
             .on_action(cx.listener(|this, _: &Quit, _, cx| this.request_quit(cx)))
             .on_action(cx.listener(|this, _: &Rename, window, cx| {
                 if this.file_shortcuts_allowed(window) {
@@ -388,6 +392,9 @@ impl Render for Explorer {
                     .px_3()
                     .pb_3()
                     .gap_3()
+                    .when(self.settings.bool("verticalTabs"), |d| {
+                        d.child(self.render_vertical_tabs(cx))
+                    })
                     .when(self.sidebar_visible && self.page != Page::Settings, |d| {
                         d.child(self.render_sidebar(cx))
                     })

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "build53-source-ui",
+  "type": "checks",
+  "source": "docs/evidence/plugin-platform/build53-checks.json",
+  "summary": "源门禁通过：GPUI306；原workspace891/0/25；4场景42markers；两种macOS与MSVCClippy/fmt；四语1362键；三处反证GREEN，原桌面单列待解锁",
+  "verifier": "root"
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "build": 53,
+  "asOf": "2026-12-11T08:47:37.113562+08:00",
+  "status": "normal-release-package-verified-awaiting-original-profile-switch",
+  "app": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-build53-candidate.app",
+  "zip": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build53.zip",
+  "zipAppRoot": "Aether Explorer GPUI.app",
+  "version": "0.1.0",
+  "architecture": "arm64",
+  "signature": "ad-hoc local preview; no Developer ID",
+  "command": "AETHER_BUILD_NUMBER=53 CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true /tmp/aether-build53-candidate.sh",
+  "method": "Existing build-app.sh normal-feature path with side-by-side output and move-to-Trash cleanup; no product feature override",
+  "checks": [
+    "normal release build exit 0",
+    "candidate and backup codesign deep strict exit 0",
+    "ZIP integrity exit 0",
+    "unpacked ZIP codesign deep strict exit 0",
+    "CFBundleVersion 53 / version 0.1.0 / arm64"
+  ],
+  "backup": "/Users/macos/Backups/Aether Explorer GPUI/build53-20261211-081548",
+  "unpackTrash": "/Users/macos/.Trash/aether-build53-zip-verification-20261211-084737",
+  "runtime": {
+    "originalBuild": 52,
+    "originalPid": 95111,
+    "switched": false,
+    "blocker": "screen_locked; original user process retained until safe switch and actual window acceptance"
+  }
+}

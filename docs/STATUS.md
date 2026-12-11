@@ -1,12 +1,22 @@
 # 当前交付与验收状态
 
+更新日期：2026-12-11。`plugins` 已完成 **arm64 build 53 的垂直标签与一层分组源码、隔离窗口验收和正常 release 签名包**。水平仍默认；左标签栏展开 220 dp、收起 56 dp，支持命名／颜色／折叠、组内新建、跨组与整组拖动、拆并窗和关闭恢复。布局偏好跨重启保存，组沿原打开标签的进程内生命周期；原 48 项范围保持，**拼音增强仍暂停**。
+
+最终 GPUI **306 项**通过，4 个相关真实事件场景 **42 个 marker** 通过；此前完整 workspace **891／0／25**仍作为对应未变行为的证据，后续修正用当前 GPUI、窗口消费者和平台检查闭合，没有重复全套。macOS 普通／`visual-test,ui-profiler` workspace Clippy、MSVC all-targets Clippy 和 fmt 通过。三处反证已修：双元素追踪同一 ScrollHandle、Home 取消弹窗后的焦点、组内新建未遵守默认首页。法／俄／日／韩与英文各 **1362 键**，包版本 **1.0.2**；浅色、深色窄窗和紧凑栏实图已查看。见 [build53 检查](evidence/plugin-platform/build53-checks.json)。
+
+正常 build 53／0.1.0／arm64、ad-hoc 深度签名、ZIP 完整性及解包签名通过；正常 release 程序在独立 profile 启动并输出首帧，隔离 QA 进程已停止，不触碰原用户进程。ZIP 为 `dist/Aether Explorer GPUI-plugins-build53.zip`，旁路候选为 `dist/Aether Explorer GPUI-build53-candidate.app`。备份目录为 `/Users/macos/Backups/Aether Explorer GPUI/build53-20261211-081548`，含新 App／ZIP、build 52 回退、在线 SQLite／资源／Finder 服务、原未跟踪工作和最终源码 bundle；具体源提交与远端读回由 manifest 记录。过期检查缓存和旧 ZIP 已移入回收站，target **132 MiB**仅最新两程序；dist 另外保留仍在用的 build 52 App，直到安全切换。回收站未清空，未将工作区减量说成物理空间回收。见 [build53 包](evidence/plugin-platform/build53-package.json)、[正常程序隔离启动](evidence/plugin-platform/build53-normal-startup.json)和[清理](evidence/plugin-platform/build53-artifact-cleanup.json)。
+
+**尚未完成最后的原 profile 切换与正常桌面实看。** 当前 `orca computer list-windows` 返回 `screen_locked`，build 52 进程 **95111**保持运行，没有强制终止或覆盖使用中的包。用户唤醒并解锁 Mac 后，由实施者正常退出旧包、沿原 profile 启动 build 53，并检查实际文件窗口；不能把隔离 GPUI 场景通过写成这一步已完成。Windows 原生 App／API不运行，Developer ID／公证／TCC 与正式 Sparkle 保持原发行条件。
+
+## build 52 的已交付基线
+
 更新日期：2026-12-11。完整插件版本的交付分支为 **`plugins`**，对应远端 `origin/plugins`。当前正常包为 **arm64 build 52**，在 build 51 的完整非拼音优化基础上关闭本机 MSVC 目标检查并修复 3 项平台缺口。设置列／文件表头与工具栏直接拖动、组级设置导航与精确搜索、窗口独立的设置位置／展开状态、放大的网格图标、三视图分组滑条与四档密度、终端 App 图标、永久删除系统菜单和 Dock 共享动作，以及法／俄／日／韩完整文案与显式随附包更新均保留。恢复／还原、脚本审查、9 列和 15 组指南在界面与文档中统一。**拼音增强继续暂停**，既有基础能力不变。
 
 build 52 续作使用现成 `cargo-xwin 0.24.2` 和缓存 SDK／CRT，修复 Windows Source 缺归档 `mode`、Finder Services 的平台 renderer／导航／搜索可见性，以及 Windows 三灯测试引入 GPUI `test` 宏的递归。core／平台／共享 GPUI／helper 的 **MSVC all-targets check 和 Clippy 均通过**；macOS **GPUI 297 项、归档 24 项**通过，workspace Clippy／fmt 通过。没有运行 Windows App。build 51 的完整 workspace **877／0／25**、12 场景 **61 项**及四语言 **1328 键**继续作为对应未变行为的有效证据，不冒充本次重复全量执行。详见[build52 检查](evidence/plugin-platform/build52-checks.json)。
 
 build 52 正常 release、ad-hoc 深度签名和 ZIP 校验通过，原 profile 窗口 **164559**／进程 **95111** 已实看 Downloads **62 项文件**。切换时 profile 在线快照 revision **274**，SQLite 为 ok、活动操作为 0、首次权限引导标记仍为 true；两份 build 51 进程均正常退出后只保留新包。完整备份 `/Users/macos/Backups/Aether Explorer GPUI/build52-20261210-225301` 含 build 51 回退包、切换前 SQLite／资源／Finder 服务和最终源码 bundle。旧 App／ZIP、Windows 检查缓存和过期 release／debug／plugin-guests 已移入回收站；**target 132 MiB，dist 185 MiB**，只留最新两个程序和新 App／ZIP。没有清空回收站，不把 workspace 减量归因为物理磁盘回收。见[build52 备份与清理](evidence/plugin-platform/build52-delivery.json)。
 
-本机非拼音功能与交付无剩余；外部边界为 Windows 原生 API／App 执行，以及需要有效 Developer ID 的公证、TCC/FDA 连续授权和正式 Sparkle 更新。钥匙串当前有效签名身份为 0，ad-hoc 包不能替代这些发行条件。
+build 52 已完成前一轮本机非拼音功能与交付；本轮追加的垂直标签与分组状态见上方 build 53 记录。外部边界为 Windows 原生 API／App 执行，以及需要有效 Developer ID 的公证、TCC/FDA 连续授权和正式 Sparkle 更新。build 52 核对时有效签名身份为 0，ad-hoc 包不能替代这些发行条件。
 
 ## build 51 的交付与有效历史证据
 

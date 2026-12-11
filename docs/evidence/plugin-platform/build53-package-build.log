@@ -1,0 +1,337 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling version_check v0.9.5
+   Compiling libc v0.2.191
+   Compiling generic-array v0.14.7
+   Compiling rustversion v1.0.23
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling syn v3.0.10
+   Compiling serde_core v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling cfg_aliases v0.2.2
+   Compiling nix v0.32.0
+   Compiling constant_time_eq v0.6.2
+   Compiling syn v2.0.119
+   Compiling getrandom v0.4.3
+   Compiling utf8parse v0.2.2
+   Compiling zmij v1.0.23
+   Compiling anstyle-parse v1.0.1
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling equivalent v1.0.3
+   Compiling serde v1.0.229
+   Compiling zlib-rs v0.6.9
+   Compiling thiserror v2.0.21
+   Compiling simd-adler32 v0.3.10
+   Compiling log v0.4.35
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling bumpalo v3.20.4
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-query v1.1.6
+   Compiling anstyle v1.0.15
+   Compiling serde_json v1.0.154
+   Compiling memchr v2.8.3
+   Compiling bitflags v2.13.2
+   Compiling zeroize_derive v1.5.0
+   Compiling hashbrown v0.17.2
+   Compiling zeroize v1.9.2
+   Compiling indexmap v2.14.2
+   Compiling anstream v1.0.1
+   Compiling zopfli v0.8.4
+   Compiling digest v0.10.7
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cpufeatures v0.2.17
+   Compiling heck v0.5.0
+   Compiling flate2 v1.1.11
+   Compiling strsim v0.11.1
+   Compiling clap_lex v1.1.2
+   Compiling typed-path v0.13.0
+   Compiling anyhow v1.0.105
+   Compiling itoa v1.0.19
+   Compiling zip v9.8.2
+   Compiling clap_builder v4.6.10
+   Compiling clap_derive v4.6.9
+   Compiling sha2 v0.10.9
+   Compiling semver v1.0.28
+   Compiling same-file v1.0.6
+   Compiling walkdir v2.5.1
+   Compiling clap v4.6.10
+   Compiling aether-plugin-protocol v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-protocol)
+   Compiling aether-plugin-cli v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/tools/aether-plugin-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.30s
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling stable_deref_trait v1.2.1
+   Compiling serde_core v1.0.229
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling zmij v1.0.23
+   Compiling icu_properties_data v2.4.0
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling syn v3.0.10
+   Compiling smallvec v1.16.6
+   Compiling wasmparser v0.227.1
+   Compiling foldhash v0.1.5
+   Compiling serde_json v1.0.154
+   Compiling serde v1.0.229
+   Compiling semver v1.0.28
+   Compiling indexmap v2.14.2
+   Compiling hashbrown v0.15.5
+   Compiling bitflags v2.13.2
+   Compiling memchr v2.8.3
+   Compiling anyhow v1.0.105
+   Compiling itoa v1.0.19
+   Compiling synstructure v0.14.0
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling cfg-if v1.0.5
+   Compiling prettyplease v0.2.37
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom v0.1.8
+   Compiling serde_derive v1.0.229
+   Compiling simd-adler32 v0.3.10
+   Compiling yoke v0.8.4
+   Compiling percent-encoding v2.3.2
+   Compiling wasm-encoder v0.227.1
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling form_urlencoded v1.2.3
+   Compiling miniz_oxide v0.9.1
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling futures-core v0.3.34
+   Compiling topological-sort v0.2.2
+   Compiling leb128fmt v0.1.0
+   Compiling id-arena v2.3.0
+   Compiling futures-sink v0.3.34
+   Compiling unicode-xid v0.2.6
+   Compiling version_check v0.9.5
+   Compiling idna_adapter v1.2.2
+   Compiling log v0.4.35
+   Compiling idna v1.1.0
+   Compiling wit-parser v0.227.1
+   Compiling generic-array v0.14.7
+   Compiling futures-channel v0.3.34
+   Compiling url v2.5.9
+   Compiling auditable-serde v0.8.0
+   Compiling flate2 v1.1.11
+   Compiling futures-macro v0.3.34
+   Compiling spdx v0.10.9
+   Compiling futures-io v0.3.34
+   Compiling pin-project-lite v0.2.19
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling wasm-metadata v0.227.1
+   Compiling futures-util v0.3.34
+   Compiling syn v2.0.119
+   Compiling heck v0.5.0
+   Compiling typenum v1.20.1
+   Compiling wit-bindgen-rust v0.41.0
+   Compiling wit-bindgen-core v0.41.0
+   Compiling wit-component v0.227.1
+   Compiling wit-bindgen-rt v0.41.0
+   Compiling futures-executor v0.3.34
+   Compiling wit-bindgen-rust-macro v0.41.0
+   Compiling futures v0.3.34
+   Compiling wit-bindgen-rt v0.44.0
+   Compiling once_cell v1.21.4
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling wit-bindgen v0.41.0
+   Compiling aether-plugin-sdk v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/sdk/aether-plugin-sdk)
+   Compiling aether-plugin-checksum v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-checksum)
+    Finished `release` profile [optimized] target(s) in 13.58s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_checksum.wasm
+packed example.checksum 45327 bytes sha256=d993d10df2698e55c952f4da5f78712186ec22139c0eff65cd11a130bc002bb8
+valid example.checksum 0.1.0 0.1.0
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling itoa v1.0.19
+   Compiling csv-core v0.1.13
+   Compiling serde_json v1.0.154
+   Compiling ryu v1.0.23
+   Compiling csv v1.4.0
+   Compiling aether-plugin-data-preview v0.1.1 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-data-preview)
+    Finished `release` profile [optimized] target(s) in 2.95s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_data_preview.wasm
+packed example.data-preview 112516 bytes sha256=4cb986af17f12f3bd00544c21e8129731e9db8df11260667e97ff777cc1839da
+valid example.data-preview 0.1.1 0.1.0
+   Compiling aether-plugin-selection-report v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-selection-report)
+    Finished `release` profile [optimized] target(s) in 0.26s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_selection_report.wasm
+packed example.selection-report 44883 bytes sha256=6017e1fb780ed9a1b83af86335bdd64ed104ca4248e6d34be7360b81eef484c1
+valid example.selection-report 0.1.0 0.1.0
+   Compiling aether-plugin-text-analysis v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-text-analysis)
+    Finished `release` profile [optimized] target(s) in 0.33s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_text_analysis.wasm
+packed example.text-analysis 45537 bytes sha256=b2e5a10f0718a4ca1553fbab2b4be9321a28aac048a065e2c127a438abea3bd4
+valid example.text-analysis 0.1.0 0.1.0
+   Compiling aether-plugin-file-compare v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-file-compare)
+    Finished `release` profile [optimized] target(s) in 0.27s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_file_compare.wasm
+packed example.file-compare 43641 bytes sha256=43d4892f3e25ed0be89e9d213a4f786684f8653b1690234d74dd0c02ae040151
+valid example.file-compare 0.1.0 0.1.0
+   Compiling syn v2.0.119
+   Compiling rustversion v1.0.23
+   Compiling crc32fast v1.5.6
+   Compiling getrandom v0.4.3
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling typed-path v0.13.0
+   Compiling constant_time_eq v0.6.2
+   Compiling indexmap v2.14.2
+   Compiling prettyplease v0.2.37
+   Compiling wit-bindgen-rust v0.41.0
+   Compiling zeroize_derive v1.5.0
+   Compiling zeroize v1.9.2
+   Compiling wit-bindgen-rust-macro v0.41.0
+   Compiling zip v9.8.2
+   Compiling wit-bindgen v0.41.0
+   Compiling aether-plugin-sdk v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/sdk/aether-plugin-sdk)
+   Compiling aether-plugin-archive-preview v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-archive-preview)
+    Finished `release` profile [optimized] target(s) in 4.62s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_archive_preview.wasm
+packed example.archive-preview 112606 bytes sha256=6581d768a82221957b94fe68acc6b355cca4507830a74bd5adcfa5c0604a45eb
+valid example.archive-preview 0.1.0 0.1.0
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling autocfg v1.5.1
+   Compiling color_quant v1.1.0
+   Compiling miniz_oxide v0.9.1
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling num-traits v0.2.19
+   Compiling flate2 v1.1.11
+   Compiling pxfm v0.1.30
+   Compiling zune-core v0.5.4
+   Compiling quick-error v2.0.1
+   Compiling weezl v0.1.12
+   Compiling byteorder-lite v0.1.0
+   Compiling gif v0.14.2
+   Compiling image-webp v0.2.5
+   Compiling zune-jpeg v0.5.15
+   Compiling moxcms v0.8.1
+   Compiling png v0.18.1
+   Compiling bytemuck v1.25.2
+   Compiling image v0.25.10
+   Compiling aether-plugin-image-info v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-image-info)
+    Finished `release` profile [optimized] target(s) in 11.89s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_image_info.wasm
+packed example.image-info 268946 bytes sha256=5482b9d503bbc903e24320128055cbf9c78098ed5558b7894e2c16ad50ecf3f5
+valid example.image-info 0.1.0 0.1.0
+   Compiling simd-adler32 v0.3.10
+   Compiling bumpalo v3.20.4
+   Compiling log v0.4.35
+   Compiling zlib-rs v0.6.9
+   Compiling aether-plugin-sdk v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/sdk/aether-plugin-sdk)
+   Compiling zopfli v0.8.4
+   Compiling flate2 v1.1.11
+   Compiling zip v9.8.2
+   Compiling aether-plugin-zip-archive v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-zip-archive)
+    Finished `release` profile [optimized] target(s) in 4.46s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_zip_archive.wasm
+packed example.zip-archive 224604 bytes sha256=039a867d02a090690ed1bd90ae92be36303e896bf3de5c615ffe7b23cf58682e
+valid example.zip-archive 0.1.0 0.2.0
+Built optional plugin packages: /Users/macos/orca/workspaces/aether-explorer-gpui/Windows/plugins/code
+original: 19 icons; 13874 bytes
+soft-color: 19 icons; 12704 bytes
+   Compiling num-traits v0.2.19
+   Compiling arrayvec v0.7.9
+   Compiling gpui-pre-collections v0.3.14
+   Compiling gpui-pre-http-client v0.3.14
+   Compiling gpui-pre v0.3.14
+   Compiling polycool v0.4.0
+   Compiling kurbo v0.13.1
+   Compiling tiny-skia v0.11.4
+   Compiling gpui-fast v0.1.19
+   Compiling svgtypes v0.16.2
+   Compiling moxcms v0.8.1
+   Compiling euclid v0.22.14
+   Compiling usvg v0.46.0
+   Compiling lyon_geom v1.0.20
+   Compiling chrono v0.4.45
+   Compiling lyon_path v1.0.19
+   Compiling resvg v0.46.0
+   Compiling image v0.25.10
+   Compiling etagere v0.2.15
+   Compiling gpui-pre-scheduler v0.3.14
+   Compiling fnv v1.0.7
+   Compiling gimli v0.33.0
+   Compiling anyhow v1.0.105
+   Compiling prefix-trie v0.10.2
+   Compiling wasmparser v0.263.0
+   Compiling hickory-proto v0.26.4
+   Compiling gpui-pre-apple v0.3.14
+   Compiling gpui-fast-apple v0.1.19
+   Compiling cranelift-codegen v0.138.1
+   Compiling rust-i18n-support v4.2.4
+   Compiling wasm-encoder v0.263.0
+   Compiling hickory-net v0.26.4
+   Compiling id-arena v2.3.0
+   Compiling rust-i18n-macro v4.2.4
+   Compiling wit-parser v0.263.0
+   Compiling wasmtime-environ v51.0.1
+   Compiling hickory-resolver v0.26.4
+   Compiling wasm-metadata v0.263.0
+   Compiling gpui-component v0.11.0
+   Compiling gpui-base v0.11.0
+   Compiling reqwest v0.13.5
+   Compiling wit-component v0.263.0
+   Compiling gpui-fast-macos v0.1.19
+   Compiling gpui-pre-macos v0.3.14
+   Compiling gpui-kit-assets v0.11.0
+   Compiling ssh2 v0.9.7
+   Compiling rust-i18n v4.2.4
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+   Compiling gpui-pre-platform v0.3.14
+   Compiling gpui-fast-platform v0.1.19
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling wasmtime-internal-unwinder v51.0.1
+   Compiling cranelift-frontend v0.138.1
+   Compiling cranelift-native v0.138.1
+   Compiling wasmtime-internal-component-macro v51.0.1
+   Compiling wasmtime-internal-cranelift v51.0.1
+   Compiling gpui-kit v0.11.0
+   Compiling wasmtime-internal-fiber v51.0.1
+   Compiling gpui-material-symbols v0.3.0
+   Compiling aether-platform-macos v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-macos)
+   Compiling wasmtime v51.0.1
+   Compiling gpui-kit-material v0.3.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/vendor/gpui-kit-material)
+   Compiling wasmtime-wasi-io v51.0.1
+   Compiling aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+   Compiling aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+   Compiling wasmtime-wasi v51.0.1
+   Compiling aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+   Compiling aether-plugin-host v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host)
+    Finished `release` profile [optimized] target(s) in 4m 05s
+packaging/macos/finder-service/helper.m:26:66: warning: 'NSFilenamesPboardType' is deprecated: first deprecated in macOS 10.14 - Create multiple pasteboard items with NSPasteboardTypeFileURL or kUTTypeFileURL instead [-Wdeprecated-declarations]
+   26 |     NSArray<NSString *> *filenames = [pboard propertyListForType:NSFilenamesPboardType];
+      |                                                                  ^
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/AppKit.framework/Headers/NSPasteboard.h:505:32: note: 'NSFilenamesPboardType' has been explicitly marked deprecated here
+  505 | APPKIT_EXTERN NSPasteboardType NSFilenamesPboardType API_DEPRECATED("Create multiple pasteboard items with NSPasteboardTypeFileURL or kUTTypeFileURL instead", macos(10.0,10.14));
+      |                                ^
+1 warning generated.
+dist/.Aether Explorer GPUI.build53-building.app/Contents/Resources/FinderServices/Aether Finder Services.service/Contents/MacOS/aether-finder-service: replacing existing signature
+dist/.Aether Explorer GPUI.build53-building.app/Contents/Resources/FinderServices/Aether Finder Services.service: replacing existing signature
+dist/.Aether Explorer GPUI.build53-building.app/Contents/MacOS/aether-plugin-host: replacing existing signature
+dist/.Aether Explorer GPUI.build53-building.app: replacing existing signature
+Built: /Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-build53-candidate.app

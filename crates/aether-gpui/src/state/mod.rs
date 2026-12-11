@@ -14,6 +14,7 @@ pub mod projection;
 pub mod quick_jump;
 pub mod remotes;
 pub mod selection;
+pub(crate) mod tab_groups;
 pub(crate) mod tab_transfer;
 pub(crate) mod tags;
 pub(crate) mod transfer_target;
@@ -376,6 +377,7 @@ impl Drop for Pane {
 
 pub struct Tab {
     pub id: u64,
+    pub(crate) group: Option<tab_groups::GroupRef>,
     pub home: bool,
     pub panes: Vec<Pane>,
     pub browsers: Vec<dual_pane::Browser>,
@@ -389,6 +391,7 @@ impl Tab {
         let id = NEXT_TAB.fetch_add(1, Ordering::Relaxed);
         Self {
             id,
+            group: None,
             home: false,
             panes: vec![Pane::new(1, location.clone())],
             browsers: vec![dual_pane::Browser::new(location, 1, ViewMode::List)],

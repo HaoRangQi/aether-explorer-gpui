@@ -1,17 +1,30 @@
 //! Browser sessions move between windows; native handles never become tab state.
 use crate::{
     app::Explorer,
-    state::{Page, closed_tabs::ClosedTabs, tab_transfer},
+    state::{
+        Page,
+        closed_tabs::ClosedTabs,
+        tab_groups::{self, GroupColor, GroupRef},
+        tab_transfer,
+    },
     views::native::Windows,
 };
 use aether_platform::window_drag::{self as native, ScreenPoint, ScreenRect};
 use gpui_kit::{prelude::*, *};
-use std::{cell::RefCell, rc::Rc, time::Instant};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashSet,
+    rc::Rc,
+    time::Instant,
+};
 
 mod create;
 mod gestures;
+mod groups;
+mod item;
 mod strip;
 mod transfer;
+mod vertical;
 #[cfg(any(target_os = "windows", test))]
 mod window_controls;
 pub(crate) use gestures::cancel as cancel_drag;
@@ -27,10 +40,41 @@ pub(crate) struct TabUi {
     suppress_click: bool,
     new_tab_generation: u64,
     pub indicator: Option<usize>,
+    collapsed_groups: HashSet<u64>,
+    drop_rows: Rc<RefCell<Vec<DropRow>>>,
+    editor: Option<groups::GroupEditor>,
+    layout_vertical: Cell<Option<bool>>,
+}
+
+impl TabUi {
+    // 所有设置入口在渲染owner清除旧轴几何，不另存一套标签状态。
+    fn prepare_layout(&self, vertical: bool) -> bool {
+        if self.layout_vertical.replace(Some(vertical)) == Some(vertical) {
+            return false;
+        }
+        self.bounds.borrow_mut().clear();
+        self.drop_rows.borrow_mut().clear();
+        self.scroll.set_offset(Point::default());
+        true
+    }
+}
+
+#[derive(Clone)]
+struct TabLanding {
+    boundary: usize,
+    group: Option<GroupRef>,
+}
+struct DropRow {
+    id: (bool, u64),
+    bounds: Bounds<Pixels>,
+    before: usize,
+    after: usize,
+    group: Option<GroupRef>,
 }
 struct Pressed {
     ids: Vec<u64>,
     whole_window: bool,
+    group_drag: bool,
     start: ScreenPoint,
 }
 pub(crate) struct DragSession {
@@ -38,11 +82,13 @@ pub(crate) struct DragSession {
     source_window: AnyWindowHandle,
     ids: Vec<u64>,
     whole_window: bool,
+    group_drag: bool,
     origin: native::WindowGeometry,
     start: ScreenPoint,
     position: ScreenPoint,
     tracker: Option<native::DragTracker>,
     target: Option<(AnyWindowHandle, WeakEntity<Explorer>, usize)>,
+    target_group: Option<Option<GroupRef>>,
     hovered_at: Instant,
     raised: bool,
     pub(crate) preview: Option<AnyWindowHandle>,
@@ -95,6 +141,21 @@ fn point_in_rect(p: ScreenPoint, rect: ScreenRect) -> bool {
     p.x >= rect.x && p.x < rect.x + rect.width && p.y >= rect.y && p.y < rect.y + rect.height
 }
 impl Explorer {
+    pub(crate) fn scroll_active_tab(&mut self) {
+        if let Some(id) = tab_groups::group_id(self.tab()) {
+            self.tab_ui.collapsed_groups.remove(&id);
+        }
+        let index = if self.settings.bool("verticalTabs") {
+            tab_groups::rows(&self.tabs, &self.tab_ui.collapsed_groups)
+                .iter()
+                .position(|row| *row == tab_groups::TabRow::Tab(self.active_tab))
+                .unwrap_or(0)
+        } else {
+            self.active_tab * 2 + 1
+        };
+        self.tab_ui.scroll.scroll_to_item(index);
+    }
+
     pub(crate) fn can_transfer_tabs(&self) -> bool {
         !self.tabs.is_empty()
             && self.dialog.is_none()
@@ -114,7 +175,7 @@ impl Explorer {
         let query = self.tab().browser().query.clone();
         self.search_input
             .update(cx, |input, cx| input.set_value(query, window, cx));
-        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
+        self.scroll_active_tab();
         if self.tab().home {
             self.show_home(window, cx);
             return;
@@ -151,13 +212,37 @@ impl Explorer {
             tab_transfer::suspend(self.tab_mut());
         }
         self.path_editing = false;
+        let active_id = tab.id;
         self.tabs.push(tab);
         self.active_tab = self.tabs.len() - 1;
-        self.tab_ui.scroll.scroll_to_item(self.active_tab * 2 + 1);
+        tab_groups::normalize(&mut self.tabs, &mut self.active_tab);
+        self.active_tab = self
+            .tabs
+            .iter()
+            .position(|tab| tab.id == active_id)
+            .expect("restored tab retained");
+        self.scroll_active_tab();
         self.resume_tab(window, cx);
     }
 
     fn reopen_closed_tab_allowed(&self) -> bool {
         self.dialog.is_none() && !self.path_editing && !self.settings_saving && !self.settings_dirty
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TabUi;
+    use gpui_kit::{point, px};
+
+    #[test]
+    fn layout_changes_reset_scroll_axis_but_same_layout_keeps_position() {
+        let state = TabUi::default();
+        assert!(state.prepare_layout(true));
+        state.scroll.set_offset(point(px(0.), px(-160.)));
+        assert!(!state.prepare_layout(true));
+        assert_eq!(state.scroll.offset().y, px(-160.));
+        assert!(state.prepare_layout(false));
+        assert_eq!(state.scroll.offset(), point(px(0.), px(0.)));
     }
 }

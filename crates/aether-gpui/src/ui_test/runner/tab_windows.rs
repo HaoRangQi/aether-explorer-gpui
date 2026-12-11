@@ -393,6 +393,8 @@ pub(super) async fn run(
     })
     .await?;
     key(second, "cmd-t", cx)?;
+    // 默认新标签是首页；本段验合并后的目录加载，先进入真实目录夹具。
+    go(second, &second_entity, root, cx).await?;
     let source_ids = ids(second, &second_entity, cx)?;
     let active = inspect(second, &second_entity, cx, |this, _, _| this.tab().id)?;
     place(
@@ -793,6 +795,12 @@ pub(super) async fn run(
     key(guarded, "cmd-n", cx)?;
     ensure!(windows(cx).len() == 3, "CmdN must preserve modal input");
     click(guarded, "dialog-cancel", cx)?;
+    ensure!(
+        inspect(guarded, &guarded_entity, cx, |this, window, _| {
+            this.page == Page::Home && this.workspace_focus.is_focused(window)
+        })?,
+        "cancelling a Home dialog must restore the visible workspace focus"
+    );
     completed.push("CmdN respects multi-window preference and modal draft protection");
 
     let (single, single_entity) = windows(cx)
@@ -885,7 +893,16 @@ pub(super) async fn run(
         ids(guarded, &guarded_entity, cx)? == before_ids
             && windows(cx).len() == 3
             && !crate::ui_test::FAIL_NEXT_TAB_WINDOW.with(|flag| flag.get()),
-        "failed window construction must retain all source tabs"
+        "failed window construction must retain all source tabs: before={before_ids:?}, after={:?}, windows={}, armed={}, state={:?}",
+        ids(guarded, &guarded_entity, cx)?,
+        windows(cx).len(),
+        crate::ui_test::FAIL_NEXT_TAB_WINDOW.with(|flag| flag.get()),
+        inspect(guarded, &guarded_entity, cx, |this, _, _| (
+            this.tabs.len(),
+            this.can_transfer_tabs(),
+            this.dialog,
+            this.tab().home
+        ))?
     );
     completed.push("failed window creation leaves source tab ownership intact");
 

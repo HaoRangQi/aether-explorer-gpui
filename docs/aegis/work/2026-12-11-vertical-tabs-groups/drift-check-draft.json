@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-11-vertical-tabs-groups",
+  "taskIntentRef": "docs/aegis/work/2026-12-11-vertical-tabs-groups/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md"
+  ],
+  "scopeStatus": "原48项与追加49垂直标签/组保持；源码/包/相关验收已完成，拼音仍暂停",
+  "compatStatus": "同一Tab/Pane/任务与Settings owner；默认水平，分组进程内；正常userprofile/PID95111保留至切换",
+  "retirementStatus": "共享item替代重复描画；垂直顶栏重复ScrollHandle绑定与组内默认路径构造退役；过期缓存/旧ZIP移回收站",
+  "newRiskSignals": [
+    "screen_locked阻止最后原profile正常切换和桌面实看；用户解锁后root继续，不把候选视为已运行"
+  ],
+  "decision": "needs-verification"
+}

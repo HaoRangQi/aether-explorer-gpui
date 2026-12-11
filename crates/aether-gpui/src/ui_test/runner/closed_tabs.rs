@@ -94,6 +94,8 @@ pub(super) async fn run(
 
     // Moving a tab between windows must not create a closed-tab record.
     key(handle, "cmd-t", cx)?;
+    // 默认新页是 Home；文件浏览恢复夹具须先明确进入目录。
+    go(handle, entity, root, cx).await?;
     key(handle, "cmd-alt-shift-n", cx)?;
     let (target_handle, target_entity) = other_window(&[handle.window_id()], cx).await?;
     wait(
@@ -319,6 +321,7 @@ pub(super) async fn run(
     key(target_handle, "cmd-shift-n", cx)?;
     let (last_handle, last_entity) =
         other_window(&[handle.window_id(), target_handle.window_id()], cx).await?;
+    go(last_handle, &last_entity, root, cx).await?;
     wait(last_handle, &last_entity, cx, "last-tab window", |this| {
         this.tab().pane().loading == LoadState::Ready
     })
@@ -347,6 +350,7 @@ pub(super) async fn run(
     key(target_handle, "cmd-shift-n", cx)?;
     let (fresh_handle, fresh_entity) =
         other_window(&[handle.window_id(), target_handle.window_id()], cx).await?;
+    go(fresh_handle, &fresh_entity, root, cx).await?;
     wait(fresh_handle, &fresh_entity, cx, "fresh window", |this| {
         this.tab().pane().loading == LoadState::Ready
     })

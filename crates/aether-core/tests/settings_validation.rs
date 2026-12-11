@@ -2,6 +2,24 @@ use aether_core::Settings;
 use serde_json::json;
 
 #[test]
+fn vertical_tab_preferences_default_to_horizontal_and_validate_boolean_values() {
+    let defaults = Settings::default();
+    assert_eq!(defaults.values.get("verticalTabs"), Some(&json!(false)));
+    assert_eq!(
+        defaults.values.get("verticalTabsCollapsed"),
+        Some(&json!(false))
+    );
+    let (mut previous, _) = Settings::from_legacy(&json!({"enableMultiWindow": false})).unwrap();
+    previous.set("verticalTabs", json!(true)).unwrap();
+    previous.set("verticalTabsCollapsed", json!(true)).unwrap();
+    assert!(previous.bool("verticalTabs"));
+    assert!(previous.bool("verticalTabsCollapsed"));
+    assert!(!previous.bool("enableMultiWindow"));
+    assert!(previous.set("verticalTabs", json!("true")).is_err());
+    assert!(previous.set("verticalTabsCollapsed", json!(1)).is_err());
+}
+
+#[test]
 fn multi_window_defaults_on_without_overwriting_an_explicit_previous_choice() {
     assert!(Settings::default().bool("enableMultiWindow"));
     let (legacy, _) = Settings::from_legacy(&json!({"enableMultiWindow": false})).unwrap();

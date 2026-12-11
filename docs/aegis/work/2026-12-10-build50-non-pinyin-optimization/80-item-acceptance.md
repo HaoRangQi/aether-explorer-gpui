@@ -1,10 +1,12 @@
-# build 51／52：原 48 项清单的逐项验收
+# build 51／52／53：原 48 项与追加垂直标签的逐项验收
 
 2026-12-10，yh-2 延续 yh-1 的原范围和编号。原清单快照保存在本次完整备份的 `original-48-item-inventory.md`；本表只更新实际处置与证据，不删除要求。拼音增强继续暂停。
 
 证据简称：**build 51 检查**为 [build51-checks.json](../../../evidence/plugin-platform/build51-checks.json)，含完整 workspace 测试 877 通过、0 失败、25 忽略，Clippy、fmt 和 12 个隔离窗口场景、61 个 marker；最新 **build 52 交付**见[包、启动、清理与备份](../../../evidence/plugin-platform/build52-delivery.json)。历史项继续引用已交付的 build 48／49，不重跑仍有效的检查。
 
 后续本机核对已通过现成 `cargo-xwin` 关闭此前 SDK 目标检查阻塞，并修复 Source 归档权限、访达服务平台可见性和三灯测试宏导入 3 项缺口。MSVC 平台及共享 UI／helper all-targets check、Windows Clippy、macOS workspace Clippy／fmt、GPUI 297 项与归档 24 项均通过，见 [build52-checks.json](../../../evidence/plugin-platform/build52-checks.json)。原 48 项范围与拼音暂停指令不变，build 51 的有效交互证据不重复。
+
+2026-12-11 追加项列为第 49 项，不替换原编号。build 53 源码与相关隔离窗口验收完成，正常签名 App／ZIP 已验证；当前屏幕锁定，最后原 profile 切换与正常窗口实看尚未完成，build 52 PID 95111 保留。最新 [build53 检查](../../../evidence/plugin-platform/build53-checks.json)包含此前完整 workspace 891／0／25、当前 GPUI 306 项、4 场景 42 marker 和最终 Clippy／fmt；四语与英文增至 1362 键、版本 1.0.2。
 
 | 编号 | 原要求 | 实际处置与验收 |
 | --- | --- | --- |
@@ -56,6 +58,7 @@
 | 46 | 文件七色标签圆点 | 保留列表／网格／分栏颜色标签，无标签不占位；媒体与网格回归通过。 |
 | 47 | 扩展配色默认隐藏并独立分类 | 保留传统／撞色各 12 款、6 款灵感分类及启停合同；更多配色离页／换分类返回展开保持，专项通过。 |
 | 48 | 拼音／typeahead 增强 | **按用户硬指令暂停**；已交付基础能力保留，独立 WIP 在工作树和备份保留。本次不修改、不验证、不交付增强。 |
+| 49 | 垂直标签与垂直标签分组 | 水平默认，同一 Tab 模型支持 220／56 dp 左栏；一层组的创建／编辑／颜色／折叠／加入移出／组内新建／解散、跨组与整组拖动、拆并窗及关闭恢复通过真实事件场景。Ctrl+Tab／Ctrl+Shift+Tab 展开所属组；布局偏好参与 Settings／工作台，组沿原进程内生命周期。三处反证按 TDD 修正，浅深与紧凑实图已查看，README／指南／ADR／四语已同步。正常 build 53 签名 App／ZIP、清理与备份完成；原 profile 切换／实看待屏幕解锁，未冒充已交付到当前进程。 |
 
 ## 外部待办的继续条件
 
@@ -63,3 +66,4 @@
 - 第 34 项的本机 MSVC 目标检查已关闭；Windows 原生 API／App 执行仍不在本轮。
 - 第 36／37 项：正式发行时由持有 Developer ID／更新源的发行 owner 完成公证、授权连续性和 Sparkle N→N+1 验收。
 - 第 48 项：等待用户恢复拼音增强任务；本轮不继续。
+- 第 49 项及第 42 项的最新包切换：用户唤醒并解锁 Mac 后，由实施者正常退出仍在用的 build 52，再沿原 profile 启动 build 53、实看窗口。候选与恢复集已经准备，不重跑仍有效的源码／隔离场景检查。

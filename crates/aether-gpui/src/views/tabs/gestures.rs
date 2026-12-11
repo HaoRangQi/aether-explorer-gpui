@@ -18,8 +18,20 @@ impl Explorer {
             self.tab_ui.pressed = Some(Pressed {
                 ids,
                 whole_window,
+                group_drag: false,
                 start,
             });
+        }
+    }
+    pub(super) fn press_tab_group(
+        &mut self,
+        ids: Vec<u64>,
+        position: Point<Pixels>,
+        window: &Window,
+    ) {
+        self.press_tab(ids, false, position, window);
+        if let Some(pressed) = &mut self.tab_ui.pressed {
+            pressed.group_drag = true;
         }
     }
     pub(super) fn tab_pointer_move(
@@ -70,11 +82,13 @@ impl Explorer {
                 source_window: Window::window_handle(window),
                 ids: pressed.ids,
                 whole_window: pressed.whole_window,
+                group_drag: pressed.group_drag,
                 origin,
                 start: pressed.start,
                 position,
                 tracker,
                 target: None,
+                target_group: None,
                 hovered_at: Instant::now(),
                 raised: false,
                 preview,
@@ -248,7 +262,15 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
             .source
             .update(cx, |this, _| {
                 let strip = *this.tab_ui.strip.borrow();
-                event.position.y < session.origin.content.y + f32::from(strip.top()) - 24.
+                let horizontal_escape = if this.settings.bool("verticalTabs") {
+                    event.position.x < session.origin.content.x + f32::from(strip.left()) - 24.
+                        || event.position.x
+                            > session.origin.content.x + f32::from(strip.right()) + 24.
+                } else {
+                    false
+                };
+                horizontal_escape
+                    || event.position.y < session.origin.content.y + f32::from(strip.top()) - 24.
                     || event.position.y > session.origin.content.y + f32::from(strip.bottom()) + 24.
                     || event.position.x < session.origin.frame.x
                     || event.position.x > session.origin.frame.x + session.origin.frame.width
@@ -285,6 +307,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
             .flatten()
     };
     let mut target = None;
+    let mut target_group = None;
     let mut invalid_landing = false;
     for (handle, weak) in cx.global::<Windows>().0.clone().into_iter().rev() {
         if session.whole_window && weak.entity_id() == session.source.entity_id() {
@@ -306,27 +329,37 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
                     px(event.position.y - g.content.y),
                 );
                 let over_strip = state.tab_ui.strip.borrow().contains(&local);
-                let boundary = if over_strip && state.can_transfer_tabs() {
-                    let boundary = state
-                        .tab_ui
-                        .bounds
-                        .borrow()
-                        .iter()
-                        .filter(|(_, b)| local.x > b.center().x)
-                        .count();
-                    Some(boundary)
+                let vertical = state.settings.bool("verticalTabs");
+                let landing = if over_strip && state.can_transfer_tabs() {
+                    if vertical {
+                        state.vertical_tab_landing(local)
+                    } else {
+                        Some(TabLanding {
+                            boundary: state
+                                .tab_ui
+                                .bounds
+                                .borrow()
+                                .iter()
+                                .filter(|(_, b)| local.x > b.center().x)
+                                .count(),
+                            group: None,
+                        })
+                    }
                 } else {
                     None
                 };
-                Some((over_strip, boundary))
+                Some((over_strip, landing, vertical))
             })
             .ok()
             .flatten();
-        if let Some((over_strip, boundary)) = hit {
+        if let Some((over_strip, landing, vertical)) = hit {
             // Content rejects tab drops, but is an ordinary window-move landing.
-            invalid_landing = boundary.is_none() && (over_strip || !session.whole_window);
-            if let Some(boundary) = boundary {
-                target = Some((handle, weak, boundary));
+            invalid_landing = landing.is_none() && (over_strip || !session.whole_window);
+            if let Some(landing) = landing {
+                if vertical {
+                    target_group = Some(landing.group);
+                }
+                target = Some((handle, weak, landing.boundary));
             }
             break;
         }
@@ -343,25 +376,36 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
         let _ = weak.update(cx, |this, cx| {
             this.tab_ui.indicator = Some(*boundary);
             let g = this.tab_ui.strip.borrow();
-            let local_x = handle
+            let local = handle
                 .update(cx, |_, window, _| {
-                    geometry(window).map(|g| event.position.x - g.content.x)
+                    geometry(window).map(|g| {
+                        point(
+                            px(event.position.x - g.content.x),
+                            px(event.position.y - g.content.y),
+                        )
+                    })
                 })
                 .ok()
                 .flatten();
-            if let Some(x) = local_x {
-                let delta = if x < f32::from(g.left()) + 30. {
+            if let Some(local) = local {
+                let vertical = this.settings.bool("verticalTabs");
+                let position = f32::from(if vertical { local.y } else { local.x });
+                let start = f32::from(if vertical { g.top() } else { g.left() });
+                let end = f32::from(if vertical { g.bottom() } else { g.right() });
+                let delta = if position < start + 30. {
                     12.
-                } else if x > f32::from(g.right()) - 30. {
+                } else if position > end - 30. {
                     -12.
                 } else {
                     0.
                 };
                 if delta != 0. {
                     let scroll = this.tab_ui.scroll.offset();
-                    this.tab_ui
-                        .scroll
-                        .set_offset(point((scroll.x + px(delta)).min(px(0.)), px(0.)));
+                    this.tab_ui.scroll.set_offset(if vertical {
+                        point(px(0.), (scroll.y + px(delta)).min(px(0.)))
+                    } else {
+                        point((scroll.x + px(delta)).min(px(0.)), px(0.))
+                    });
                 }
             }
             cx.notify();
@@ -378,6 +422,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
         session.target_lost = false;
     }
     session.target = target;
+    session.target_group = target_group;
     session.invalid = invalid_landing;
     if session.whole_window && event.phase == DragPhase::Moved {
         let frame = ScreenRect {
@@ -433,7 +478,12 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
                 target,
                 *target_window,
                 &session.ids,
-                transfer::Insertion::At(*boundary),
+                match &session.target_group {
+                    Some(group) if !session.group_drag => {
+                        transfer::Insertion::IntoGroup(*boundary, group.clone())
+                    }
+                    _ => transfer::Insertion::At(*boundary),
+                },
                 cx,
             );
         } else if !session.whole_window

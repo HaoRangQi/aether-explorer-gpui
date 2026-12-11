@@ -66,6 +66,18 @@ pub(super) const TOPICS: &[Topic] = &[
                 "拖动标签重排，拖出标签栏拆成窗口，拖到其他窗口合并。标签与窗口菜单也提供移到新窗口、目标窗口和合并入口。",
                 "Drag tabs to reorder, detach them into windows, or move them to another window. The tabs and windows menu also offers destination and merge actions.",
             ),
+            (
+                "垂直标签与分组",
+                "Vertical tabs and groups",
+                "用顶栏切换按钮或外观 → 标签布局启用垂直标签。右键标签可新建、加入或移出分组；组头可折叠、改名、换色或解散，解散会保留全部标签。",
+                "Enable vertical tabs with the top-bar toggle or Appearance → Tab layout. Right-click a tab to create, join or leave a group. Group headers can collapse, rename, recolor or ungroup; ungrouping keeps every tab.",
+            ),
+            (
+                "分组与会话",
+                "Groups and sessions",
+                "拖动标签可在组间移动，拖动组头移动整组；拆窗、并窗和重新打开已关闭标签会保留分组。Ctrl+Tab 切换标签，所属组自动展开。布局偏好跨重启保存，分组与打开标签属于当前进程。",
+                "Drag tabs between groups or drag a header to move the whole group. Detach, merge and reopen retain group membership. Ctrl+Tab switches tabs and reveals their group. Layout preferences persist across restarts; groups and open tabs belong to the current process.",
+            ),
         ],
     },
     Topic {

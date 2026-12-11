@@ -1,0 +1,14 @@
+{
+  "passed": false,
+  "elapsed_ms": 8047,
+  "fixture": "/tmp/aether-build53-ui/vertical-tabs-1796948358490714000/profile/interaction-1796948360877",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "horizontal-to-vertical-keeps-original-tabs-selection-and-file-browser",
+    "group-editor-cancel-is-inert-and-save-creates-named-color-group",
+    "native-group-menu-renames-colors-and-keyboard-reveals-collapsed-members",
+    "real-drag-joins-collapsed-group-removes-membership-and-reorders-whole-group",
+    "cancelled-drag-is-inert-and-cross-group-drag-and-native-move-preserve-identities"
+  ],
+  "error": "in-group new tab ignored the default Home preference: (Files, false)"
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "englishKeys": 1362,
+  "addedKeys": 34,
+  "languages": {
+    "fr": {
+      "keys": 1362,
+      "version": "1.0.2",
+      "oldValuesPreserved": true
+    },
+    "ru": {
+      "keys": 1362,
+      "version": "1.0.2",
+      "oldValuesPreserved": true
+    },
+    "ja": {
+      "keys": 1362,
+      "version": "1.0.2",
+      "oldValuesPreserved": true
+    },
+    "ko": {
+      "keys": 1362,
+      "version": "1.0.2",
+      "oldValuesPreserved": true
+    }
+  },
+  "duplicateNonemptyAndPlaceholderChecks": "passed"
+}

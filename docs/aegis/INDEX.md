@@ -736,3 +736,19 @@
 | 2026-12-10 | work | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/proof-bundle.md | 2026-12-10-build50-non-pinyin-optimization proof bundle |
 | 2026-12-10 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build51-remote-and-dock.json | 2026-12-10-build50-non-pinyin-optimization evidence build51-remote-and-dock |
 | 2026-12-11 | artifact | docs/aegis/work/2026-12-10-build50-non-pinyin-optimization/evidence-bundle-draft-build52-local-source-and-delivery.json | 2026-12-10-build50-non-pinyin-optimization evidence build52-local-source-and-delivery |
+| 2026-12-11 | work | docs/aegis/work/2026-12-11-vertical-tabs-groups/10-intent.md | 垂直标签与标签分组 intent |
+| 2026-12-11 | work | docs/aegis/work/2026-12-11-vertical-tabs-groups/20-checkpoint.md | 垂直标签与标签分组 checkpoint |
+| 2026-12-11 | work | docs/aegis/work/2026-12-11-vertical-tabs-groups/90-evidence.md | 垂直标签与标签分组 evidence |
+| 2026-12-11 | work | docs/aegis/work/2026-12-11-vertical-tabs-groups/99-reflection.md | 垂直标签与标签分组 reflection |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/task-intent-draft.json | 垂直标签与标签分组 task intent draft |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/baseline-read-set-hint.json | 垂直标签与标签分组 baseline read-set hint |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/impact-statement-draft.json | 垂直标签与标签分组 impact statement draft |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/todo-checkpoint-draft.json | 垂直标签与标签分组 todo checkpoint draft |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/drift-check-draft.json | 垂直标签与标签分组 drift check draft |
+| 2026-12-11 | spec | docs/aegis/specs/2026-12-11-vertical-tabs-groups-design.md | 垂直标签与标签分组已实施设计 |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/resume-state-hint.json | 2026-12-11-vertical-tabs-groups resume state hint |
+| 2026-12-11 | plan | docs/aegis/plans/2026-12-11-vertical-tabs-groups.md | 垂直标签/一层分组实施与验收计划 |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-source-ui.json | 2026-12-11-vertical-tabs-groups evidence build53-source-ui |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/evidence-bundle-draft-build53-package-cleanup.json | 2026-12-11-vertical-tabs-groups evidence build53-package-cleanup |
+| 2026-12-11 | artifact | docs/aegis/work/2026-12-11-vertical-tabs-groups/gate-input-pack.json | 2026-12-11-vertical-tabs-groups gate input pack |
+| 2026-12-11 | work | docs/aegis/work/2026-12-11-vertical-tabs-groups/proof-bundle.md | 2026-12-11-vertical-tabs-groups proof bundle |

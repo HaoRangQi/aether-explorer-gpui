@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "crates/aether-gpui/src/state/mod.rs",
+    "crates/aether-gpui/src/views/tabs/strip.rs",
+    "crates/aether-gpui/src/state/tab_transfer.rs",
+    "docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md",
+    "docs/aegis/adr/implemented/feature/2026-12-03-recently-closed-tabs.md",
+    "DESIGN.md"
+  ],
+  "whyRelevant": "标签所有权、实时状态/窗口转移和关闭恢复已有明确基线；垂直布局不能另建浏览模型",
+  "missingAuthority": []
+}

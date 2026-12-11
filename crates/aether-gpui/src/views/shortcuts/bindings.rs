@@ -51,6 +51,12 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), crate::i18n
         }
     }
     bindings.push(KeyBinding::new("escape", Escape, Some("Explorer")));
+    bindings.push(KeyBinding::new("ctrl-tab", NextTab, Some("Explorer")));
+    bindings.push(KeyBinding::new(
+        "ctrl-shift-tab",
+        PreviousTab,
+        Some("Explorer"),
+    ));
     bindings.push(KeyBinding::new(
         if cfg!(target_os = "macos") {
             "cmd-c"

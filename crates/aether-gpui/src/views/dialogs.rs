@@ -157,6 +157,7 @@ impl Explorer {
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress
         );
         let title = match dialog {
+            Dialog::TabGroup => self.t("编辑标签分组", "Edit tab group"),
             Dialog::NewFolder => self.t("新建文件夹", "New folder"),
             Dialog::NewFile => self.t("新建文件", "New file"),
             Dialog::Rename => self.t("重命名", "Rename"),
@@ -196,6 +197,7 @@ impl Explorer {
             Dialog::Preference(edit) => self.preference_title(edit),
         };
         let content = match dialog {
+            Dialog::TabGroup => self.render_tab_group_editor(cx),
             Dialog::PluginReview => self.render_plugin_review(),
             Dialog::ResetPreferences(_) => self.render_reset_preferences_review(),
             Dialog::Preference(edit) => self.render_preference_editor(edit, cx),
@@ -305,6 +307,7 @@ impl Explorer {
             ));
         let weak = cx.entity().downgrade();
         let initial_field = match dialog {
+            Dialog::TabGroup => Some("name"),
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => Some("name"),
             Dialog::Tag => Some("tag"),
             Dialog::Remote => Some("remote-name"),
@@ -469,7 +472,7 @@ impl Explorer {
                                 } else {
                                     self.t("生成操作计划", "Generate plan")
                                 }
-                            } else if matches!(dialog, Dialog::Preference(_)) {
+                            } else if matches!(dialog, Dialog::Preference(_) | Dialog::TabGroup) {
                                 self.t("保存", "Save")
                             } else if matches!(dialog, Dialog::ResetPreferences(_)) {
                                 self.t("还原初始设置", "Restore initial settings")
@@ -532,6 +535,7 @@ impl Explorer {
             .map(|e| e.path.clone())
             .collect::<Vec<_>>();
         match self.dialog {
+            Some(Dialog::TabGroup) => self.save_tab_group(window, cx),
             Some(Dialog::PluginReview) => self.confirm_plugin_review(cx),
             Some(Dialog::ResetPreferences(revision)) => {
                 self.confirm_reset_preferences(revision, cx)

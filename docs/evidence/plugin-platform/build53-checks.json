@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "build": 53,
+  "asOf": "2026-12-11T08:52:49.277118+08:00",
+  "status": "non-pinyin-source-and-isolated-window-checks-passed",
+  "sourceBaseline": "274301d3248998d9a15f0398be1d1e14c3dcb4bd",
+  "implementationRef": "The commit containing this record; final source and remote ref recorded in backup manifest",
+  "workspace": {
+    "command": "cargo test --workspace --features aether-gpui/visual-test,aether-gpui/ui-profiler --release --locked --offline -j 4",
+    "passed": 891,
+    "failed": 0,
+    "ignored": 25,
+    "groups": 109,
+    "log": "plugin-platform/build53-workspace-tests.log",
+    "validity": "Prior full source sweep; subsequent changes received fresh GPUI 306 tests, real-event regressions and both platform Clippy checks"
+  },
+  "gpui": {
+    "command": "cargo test -p aether-gpui --lib --features visual-test,ui-profiler --release --locked --offline -j 4",
+    "exitStatus": 0,
+    "passed": 306,
+    "failed": 0,
+    "log": "plugin-platform/build53-gpui-tests-final.log"
+  },
+  "checks": [
+    {
+      "command": "cargo clippy --workspace --all-targets --features aether-gpui/visual-test,aether-gpui/ui-profiler --release --locked --offline -j 4 -- -D warnings",
+      "exitStatus": 0,
+      "log": "plugin-platform/build53-clippy-feature.log"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets --release --locked --offline -j 4 -- -D warnings",
+      "exitStatus": 0,
+      "log": "plugin-platform/build53-clippy-normal.log"
+    },
+    {
+      "command": "cargo xwin clippy --target x86_64-pc-windows-msvc --locked --offline -p aether-core -p aether-platform-windows -p aether-platform -p aether-gpui -p aether-plugin-host --all-targets --target-dir target/windows-local-check -j 4 -- -D warnings",
+      "exitStatus": 0,
+      "log": "plugin-platform/build53-windows-clippy.log"
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exitStatus": 0,
+      "log": "plugin-platform/build53-fmt.log"
+    }
+  ],
+  "ui": {
+    "markers": {
+      "vertical-tabs": 10,
+      "tab-windows": 21,
+      "closed-tabs": 5,
+      "settings-navigation-reorder": 6
+    },
+    "total": 42,
+    "input": "Real GPUI mouse/keyboard dispatch plus native menus and production window transfer"
+  },
+  "visual": {
+    "inspected": [
+      "220 dp light rail",
+      "56 dp compact rail",
+      "900x600 dark rail"
+    ],
+    "fixture": "Synthetic directory; no private profile screenshot"
+  },
+  "tddRepairs": [
+    {
+      "red": "Long list y offset did not scroll",
+      "owner": "tabs/strip.rs",
+      "repair": "Only the current layout binds TabUi ScrollHandle"
+    },
+    {
+      "red": "Failed detach flag remained armed after Home dialog cancel",
+      "owner": "app.rs::close_dialog",
+      "repair": "Restore Files pane focus only on Files, otherwise persistent workspace focus"
+    },
+    {
+      "red": "Group new-tab returned (Files,false) instead of default Home",
+      "owner": "tabs/groups.rs::new_tab_in_group",
+      "repair": "Reuse original new_default_tab before assigning group membership"
+    }
+  ],
+  "i18n": "plugin-platform/build53-i18n.json",
+  "retainedOriginalScope": "Original 48 items preserved; unchanged build51/52 evidence remains applicable",
+  "limits": [
+    "Original profile switch and actual desktop inspection await wake/unlock; build52 PID95111 retained",
+    "Windows target checks passed; Windows native App/API not executed",
+    "Developer ID/notarization/TCC/public Sparkle require formal release identity",
+    "Existing Finder Services helper produces one Objective-C deprecation warning; Rust Clippy is warning-free",
+    "Independent pinyin enhancement remains paused and excluded"
+  ]
+}

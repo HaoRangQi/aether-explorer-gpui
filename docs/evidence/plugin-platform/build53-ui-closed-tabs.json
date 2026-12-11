@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 5273,
+  "fixture": "/tmp/aether-build53-ui/closed-tabs-1796948092074634000/profile/interaction-1796948093919",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "completed": [
+    "transfer is silent and the empty closed-tab menu is disabled",
+    "real close-button probe records exactly one tab",
+    "native submenu restores path, query, Miller columns, active column and selection focus once",
+    "closing again records again and Cmd-Shift-T restores the newest state",
+    "closing the last tab is recorded and Cmd-Shift-T recovers it in a new window"
+  ],
+  "error": null
+}

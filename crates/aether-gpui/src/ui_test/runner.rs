@@ -88,6 +88,7 @@ mod toolbar_layout;
 mod tooltips;
 mod transfer_tracking;
 mod ui_followups;
+mod vertical_tabs;
 mod wallpaper_panel;
 mod wallpaper_toggle;
 mod zoom;
@@ -130,6 +131,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("vertical-tabs") => vertical_tabs::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("language-update") => language_update::run(handle, &entity, &mut completed, cx).await,
             Ok("settings-position") => settings_position::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("settings-advanced-collapse") => settings_position::advanced_reveal(handle, &entity, &mut completed, cx).await,

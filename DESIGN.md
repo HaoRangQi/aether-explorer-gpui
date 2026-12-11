@@ -1,5 +1,13 @@
 # Design
 
+<spec-entry category="arch" keywords="tabs,vertical,groups,layout,transfer" date="2026-12-11" source="主人追加垂直标签和垂直标签分组；state/tab_groups.rs；views/tabs；2026-11-28-tab-window-transfer.md">
+水平标签仍为默认；顶栏切换按钮、标签菜单和“外观 → 标签布局”启用垂直标签。两种布局只投影同一个 Explorer.tabs，不重建文件浏览。左侧独立标签栏展开220dp、图标栏56dp，与目录收藏侧栏互不混合；顶部保留原三灯、品牌拖窗抓手和新建。Settings 保存 verticalTabs/verticalTabsCollapsed，原CAS、导出导入、工作台与恢复默认包含这两个布尔偏好。
+
+一层标签组只有稳定ID、名称和颜色，Tab持有同一Rc组引用；成员来自真实Tab顺序，不维护第二列表。组名1–80字符，组颜色不改文件七色标签。标签菜单/组头支持创建、归组/移出、改名/颜色、折叠、组内新建和解散；解散保留所有标签和文件。每窗独立保存折叠集合，激活成员自动展开，Ctrl+Tab按真实标签顺序切换。标签和组头记录原数组插入边界与明确目标组，单标签可移组，整组拖动保留成员顺序与身份；文件drop仍沿FileDrag。单页/整组拆窗、并窗先验证后移动原会话，失败/取消不丢源；ClosedTab恢复保留组引用并生成fresh浏览身份。
+
+水平/垂直共用tabs/item单卡片，布局与组头由tabs/vertical负责，编辑/菜单由tabs/groups负责；state/tab_groups仅投影/规范组关系，窗口转移和任务保持原owner。分组与打开标签沿当前进程生命周期，布局偏好跨重启；不把会话塞入Settings/工作台，不新增SQLite或平台分叉。详细合同见[标签窗口决定](docs/aegis/adr/implemented/architecture/2026-11-28-tab-window-transfer.md)。
+</spec-entry>
+
 <spec-entry category="arch" keywords="icons,plugins,svg,workbench" date="2026-12-08" source="用户图标插件要求；crates/aether-core/src/icon_plugins.rs；docs/aegis/adr/implemented/feature/2026-12-08-icon-plugins.md">
 文件图标由静态 SVG JSON 数据提供，Settings 的 `iconPlugins` 是插件安装、启停与选择的唯一持久 owner。默认图标为 Core 内置资产，不参与插件生命周期；外观 → 图标始终提供默认项，只为已启用插件增加选项。原版字节和扩展名映射保持；安装／启用轻彩不改变选择，用户在外观设置中切换，禁用／卸载活动包回默认。旧 `official.icons-original` 注册项读取时移除，旧选择与 Workbench 引用解释为默认，不在读取时改写设置。第三方包沿同一合同导入，公开导入去除 bundled，官方批量操作沿原双 CAS。每窗 `FileIconSet` 在设置同步点派生，内容变化即清除图像缓存；文件项不解析 JSON。真实缩略图、文件夹标签着色和七色圆点保留。工作台只保存 `icons` ID，不安装依赖。仅轻彩随 macOS `Resources/Plugins/Icons` 分发，静态格式见图标插件指南。
 </spec-entry>

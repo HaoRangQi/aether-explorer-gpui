@@ -52,6 +52,7 @@ pub struct ClosedBrowser {
 #[derive(Clone, Debug)]
 pub struct ClosedTab {
     pub id: u64,
+    pub(crate) group: Option<super::tab_groups::GroupRef>,
     pub home: bool,
     pub panes: Vec<ClosedPane>,
     pub browsers: Vec<ClosedBrowser>,
@@ -80,6 +81,7 @@ impl ClosedTab {
             .collect();
         Self {
             id,
+            group: tab.group.clone(),
             home: tab.home,
             panes,
             browsers: tab
@@ -108,6 +110,7 @@ impl ClosedTab {
     pub fn restore(&self) -> Tab {
         let primary = self.location().clone();
         let mut tab = Tab::new(primary);
+        tab.group = self.group.clone();
         tab.home = self.home;
         let pane_count = self.panes.len().max(1);
         tab.panes = self

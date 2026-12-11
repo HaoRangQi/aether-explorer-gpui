@@ -218,6 +218,24 @@ impl Explorer {
             .gap_5()
             .child(self.setting_anchor("mode", crate::ui_test::probe("settings-card-mode", mode)))
             .child(self.render_context_menu_settings(cx))
+            .child(
+                self.setting_anchor(
+                    "verticalTabs",
+                    self.settings_section("view_sidebar", "标签布局", "Tab layout")
+                        .child(self.setting_switch(
+                            "verticalTabs",
+                            "垂直标签",
+                            "在左侧按组显示标签；关闭后恢复水平标签，分组保留。",
+                            cx,
+                        ))
+                        .child(self.setting_switch(
+                            "verticalTabsCollapsed",
+                            "收起垂直标签栏",
+                            "仅显示图标，悬停查看名称；不关闭标签或分组。",
+                            cx,
+                        )),
+                ),
+            )
             .child(self.render_icon_settings(cx))
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(layout)

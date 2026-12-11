@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-11-vertical-tabs-groups",
+  "currentTodo": "完成精确提交推送与完整源码bundle；最后原profile切换和正常桌面实看待用户解锁",
+  "completedTodos": [
+    "当前GPUI306、原完整workspace891/0/25、四真实场景42markers；普通与feature workspaceClippy、MSVCClippy/fmt均通过",
+    "三处反证按RED→GREEN修正，浅深220dp/56dp及900x600实图已查看；四语/en1362键1.0.2完整且旧值保持",
+    "正常build53/0.1.0/arm64、ad-hoc深度签名、ZIP完整性及解包签名通过；profile274在线备份与build52回退已验证",
+    "全部完成检查的release/MSVC/debug/plugin-guests缓存及旧ZIP移回收站，target132MiB仅最新两程序；在用build52App保留"
+  ],
+  "activeSlice": "源码与正常候选包已冻结；归档证据、完整恢复集和精确Git，屏幕锁定仅影响最后原用户窗口切换/实看",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build53-checks.json",
+    "docs/evidence/plugin-platform/build53-package.json",
+    "docs/evidence/plugin-platform/build53-artifact-cleanup.json"
+  ],
+  "blockedOn": "screen_locked：原profile正常切换与桌面实看需用户唤醒并解锁Mac，PID95111保留",
+  "nextStep": "精确提交推送/readback和完整Gitbundle；解锁后由root正常退出build52并启动build53原profile，实看后更新运行证据",
+  "updatedAt": "2026-12-11"
+}

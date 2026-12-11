@@ -1326,3 +1326,37 @@ AI 助手与设置回退	AI assistant and settings undo
 这两个输入保留旧版启动命令；“终端参数”的内容也按命令执行。顺序是自定义终端命令、终端参数、已勾选的启动脚本，都受“启用终端自定义命令”开关控制。新配置建议在“功能与快捷键 → 终端启动脚本”中逐行管理。	These inputs retain legacy startup commands; Terminal arguments also runs as a command. Custom terminal command runs first, followed by Terminal arguments and checked startup scripts. Enable terminal commands controls all three. Manage new commands as rows under Features & shortcuts → Terminal startup scripts.
 导入与导出设置	Import and export settings
 关闭后为图片和视频使用独立的网格尺寸	Turn off to use separate grid dimensions for images and videos
+标签布局	Tab layout
+垂直标签	Vertical tabs
+切换垂直标签	Toggle vertical tabs
+收起垂直标签栏	Collapse vertical tab bar
+展开标签栏	Expand tab bar
+收起标签栏	Collapse tab bar
+在左侧按组显示标签；关闭后恢复水平标签，分组保留。	Show grouped tabs on the left. Turn off to restore horizontal tabs without losing groups.
+仅显示图标，悬停查看名称；不关闭标签或分组。	Show icons with names on hover, without closing tabs or groups.
+标签页	Tabs
+新分组	New group
+新建分组	New group
+编辑标签分组	Edit tab group
+分组名称	Group name
+管理分组	Manage group
+编辑分组	Edit group
+在组内新建标签	New tab in group
+移入分组	Move to group
+移出分组	Remove from group
+解散分组（保留标签）	Ungroup and keep tabs
+将分组移到新窗口	Move group to new window
+分组只整理打开的标签，不移动或删除文件。	Groups organize open tabs without moving or deleting files.
+分组名称须为 1–80 个字符，不能包含控制字符。	Group names must contain 1–80 characters without control characters.
+此标签已不在当前窗口。	This tab is no longer in this window.
+垂直标签与分组	Vertical tabs and groups
+用顶栏切换按钮或外观 → 标签布局启用垂直标签。右键标签可新建、加入或移出分组；组头可折叠、改名、换色或解散，解散会保留全部标签。	Enable vertical tabs with the top-bar toggle or Appearance → Tab layout. Right-click a tab to create, join or leave a group. Group headers can collapse, rename, recolor or ungroup; ungrouping keeps every tab.
+分组与会话	Groups and sessions
+拖动标签可在组间移动，拖动组头移动整组；拆窗、并窗和重新打开已关闭标签会保留分组。Ctrl+Tab 切换标签，所属组自动展开。布局偏好跨重启保存，分组与打开标签属于当前进程。	Drag tabs between groups or drag a header to move the whole group. Detach, merge and reopen retain group membership. Ctrl+Tab switches tabs and reveals their group. Layout preferences persist across restarts; groups and open tabs belong to the current process.
+灰色	Grey
+蓝色	Blue
+绿色	Green
+黄色	Yellow
+橙色	Orange
+红色	Red
+紫色	Purple

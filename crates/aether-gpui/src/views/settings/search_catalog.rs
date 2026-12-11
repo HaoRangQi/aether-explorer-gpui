@@ -37,6 +37,10 @@ pub(super) struct Group {
 
 #[rustfmt::skip]
 const GROUPS: &[Group] = &[
+    Group { section: 0, zh: "标签布局", en: "Tab layout", target: Some("verticalTabs"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("verticalTabs", "垂直标签", "Vertical tabs", "标签 分组 水平 左侧 竖向 tabs groups horizontal vertical"),
+        ("verticalTabsCollapsed", "收起垂直标签栏", "Collapse vertical tab bar", "图标 标签栏 compact icons collapse"),
+    ]},
     Group { section: 0, zh: "图标", en: "Icons", target: Some("fileIcons"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("fileIcons", "图标", "Icons", "默认 轻彩 青彩 文件夹 原版 切换 icon folder soft original default"),
     ]},
@@ -319,6 +323,7 @@ mod tests {
         assert_eq!(
             items.iter().map(|hit| hit.zh).collect::<Vec<_>>(),
             [
+                "标签布局",
                 "图标",
                 "右键菜单",
                 "主题配色",

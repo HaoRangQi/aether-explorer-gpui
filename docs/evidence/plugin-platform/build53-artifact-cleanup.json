@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-11T08:47:37.398433+08:00",
+  "method": "Move completed caches and old ZIP to Trash; Trash not emptied",
+  "releaseBeforeKiB": 7964680,
+  "releaseTrash": "/Users/macos/.Trash/aether-build53-release-check-cache-20261211-084737",
+  "oldZipTrash": "/Users/macos/.Trash/Aether Explorer GPUI-build52-zip-20261211-084737.zip",
+  "currentTargetKiB": 135480,
+  "currentDistKiB": 329384,
+  "retained": [
+    "target/release/aether-gpui",
+    "target/release/aether-plugin-host",
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-build53-candidate.app",
+    "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build53.zip"
+  ],
+  "activeOldApp": {
+    "path": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+    "build": 52,
+    "pid": 95111,
+    "reason": "Active user package; preserve until unlocked normal switch. Verified rollback exists in backup."
+  },
+  "msvcCache": {
+    "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/windows-local-check",
+    "trash": "/Users/macos/.Trash/aether-build53-final-msvc-cache-20261211-082126",
+    "retiredKiB": 1768352,
+    "check": "final MSVC all-targets Clippy exit 0",
+    "method": "move to Trash; not emptied",
+    "asOf": "2026-12-11T08:21:26.631529+08:00"
+  },
+  "pluginCaches": {
+    "asOf": "2026-12-11T08:33:42.884008+08:00",
+    "method": "move to Trash; not emptied",
+    "records": [
+      {
+        "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/debug",
+        "trash": "/Users/macos/.Trash/aether-build53-debug-20261211-083342",
+        "retiredKiB": 204380,
+        "reason": "official plugin packaging completed; current Rust product build uses release only"
+      },
+      {
+        "source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-guests",
+        "trash": "/Users/macos/.Trash/aether-build53-plugin-guests-20261211-083342",
+        "retiredKiB": 384744,
+        "reason": "official plugin packaging completed; current Rust product build uses release only"
+      }
+    ]
+  },
+  "physicalFreeGiB": 38.82,
+  "diskNote": "Moving to Trash reduces workspace inventory, not occupied physical disk space"
+}
