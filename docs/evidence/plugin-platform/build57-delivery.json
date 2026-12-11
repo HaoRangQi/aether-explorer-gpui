@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "build": 57,
+  "asOf": "2026-12-12",
+  "status": "candidate-built-source-and-contract-checks-passed",
+  "sourceCommit": "e9b9784",
+  "candidate": {
+    "app": "/tmp/aether-build57-candidate-1797019736/dist/Aether Explorer GPUI.app",
+    "zip": "/tmp/aether-build57-candidate-1797019736/dist/Aether Explorer GPUI-plugins-build57.zip",
+    "appBytes": 144143477,
+    "zipBytes": 51007306,
+    "codesignDeepStrict": true,
+    "themes": ["chinese-elegance.json"],
+    "legacyChineseColorsBundled": false,
+    "themeMatchesSource": true
+  },
+  "checks": {
+    "windowsBuildContract": "18 passed; 9 Windows-only checks skipped",
+    "fmt": "passed",
+    "diffCheck": "passed",
+    "docs": "passed",
+    "releaseTooling": "16 passed",
+    "coreThemeAndSettings": "7 inspiration, 4 palette visibility, 23 settings, 17 workbench passed",
+    "gpuiTheme": "27 passed",
+    "gpuiSettings": "30 passed",
+    "gpuiI18n": "9 passed",
+    "gpuiState": "92 passed",
+    "coreClippy": "passed with -D warnings",
+    "gpuiClippyVisualTest": "passed with -D warnings",
+    "fullCoreSuite": "one concurrent Magpie gateway test hit WouldBlock; exact rerun passed"
+  },
+  "pinyin": {
+    "sourceTests": "92 state tests passed, including matcher and buffer",
+    "uiSmoke": "not accepted: current desktop session left the smoke process waiting without a report; process was terminated",
+    "scope": "no new pinyin code was added in this closeout"
+  },
+  "runtime": {
+    "protectedBuild56Pid": 24537,
+    "switched": false,
+    "reason": "candidate backup and final profile handoff remain separate from the currently running user app"
+  },
+  "limits": [
+    "Developer ID/notarization and public Sparkle feed require release credentials",
+    "Windows native GUI was not executed",
+    "New candidate was not installed over the live build56 process in this session"
+  ]
+}
