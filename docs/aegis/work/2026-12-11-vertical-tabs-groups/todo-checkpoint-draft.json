@@ -1,21 +1,21 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-11-vertical-tabs-groups",
-  "currentTodo": "本机非拼音实现、正常包和原profile实看完成；精确Git与恢复集最终收口",
+  "currentTodo": "build55本机非拼音交付及追加/tmp历史产物清理完成",
   "completedTodos": [
-    "build55正常包已沿原路径/原profile运行PID70703，Downloads62项和两处drag-only设置实际窗口已验收",
-    "当前32项排序交互、build54 GPUI307/Settings23/Workbench17/键盘4/组Enter2/垂直标签10/指南7；原workspace891/0/25有效；普通/feature/MSVCClippy和fmt通过",
-    "英文及四语1364键1.0.4，正常release签名/ZIP/解包/首帧通过；当前包及54回退签名已读回",
-    "旧54正常退出后App/ZIP与完成缓存移回收站；target132MiB/dist186MiB仅最新；切换前274与交付275在线profile快照和恢复说明已保存"
+    "源码与交付f7ad616已push/readback一致，完整Gitbundle验证complete history",
+    "build55原profile PID70703/window165362 Downloads62项和两处drag-only设置实看完成；32markers与build54 GPUI307等有效检查已归档",
+    "正常release签名/ZIP/解包/首帧，普通/feature/MSVCClippy/fmt，四语1364键1.0.4与文档链接/manifest/精确index检查通过",
+    "在线profile274/275、Finder服务、新包/54回退、完整源码bundle和RESTORE已保存；target132MiB/dist186MiB仅最新",
+    "用户点名/tmp四旧App、两旧bundle及50两二进制共8项880.8MiB已移回收站，逐项读回；最新55、运行进程和恢复集保留"
   ],
-  "activeSlice": "核对精确暂存内容、文档门禁和完整源码bundle；生产源码冻结，用户窗口保持运行",
+  "activeSlice": "最终交付文档入库；准确最终Gitref/远端/bundle由build55备份manifest记录",
   "evidenceRefs": [
-    "docs/evidence/plugin-platform/build55-checks.json",
-    "docs/evidence/plugin-platform/build55-user-startup.json",
     "docs/evidence/plugin-platform/build55-delivery.json",
-    "docs/evidence/plugin-platform/build55-artifact-cleanup.json"
+    "docs/evidence/plugin-platform/build55-user-startup.json",
+    "docs/evidence/plugin-platform/build55-tmp-history-cleanup.json"
   ],
   "blockedOn": null,
-  "nextStep": "精确暂存和文档门禁后提交推送；远端读回并验证完整bundle，准确ref写本地备份manifest。完成后不重开历史锁屏任务，拼音仍暂停。",
+  "nextStep": "本机非拼音无剩余；等待用户新指令。拼音持续暂停；Windows原生执行/正式发行身份与环境进入对应阶段。最终文档ref见备份manifest。",
   "updatedAt": "2026-12-11"
 }

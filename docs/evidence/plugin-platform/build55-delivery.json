@@ -5,7 +5,8 @@
   "status": "local-non-pinyin-delivery-complete",
   "branch": "plugins",
   "remote": "origin/plugins",
-  "sourceCommit": "Exact commit and remote readback recorded in the backup manifest.json",
+  "sourceCommit": "f7ad6169c54f5b85bc1559a0840b85d86a2da300",
+  "sourceRemoteReadback": "f7ad6169c54f5b85bc1559a0840b85d86a2da300",
   "finalDocumentationCommit": "Exact final source history and complete bundle verification recorded in the backup manifest.json",
   "version": "0.1.0",
   "architecture": "arm64",
@@ -62,6 +63,13 @@
     "distMiB": 185.7,
     "retained": ["latest aether-gpui", "latest aether-plugin-host", "build55 App", "build55 ZIP"],
     "method": "Completed caches and outdated App/ZIP moved to Trash; Trash not emptied"
+  },
+  "additionalTmpCleanup": {
+    "record": "plugin-platform/build55-tmp-history-cleanup.json",
+    "count": 8,
+    "totalMiB": 880.8,
+    "contents": "build39/40/46/48 before-build Apps; build49/50 bundles; build50 gpui/helper binaries",
+    "result": "Exact paths absent; verified present in Trash; latest build55 and complete backup retained"
   },
   "architecture": {
     "alignment": "aligned",

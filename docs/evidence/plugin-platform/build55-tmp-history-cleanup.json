@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "build": 55,
+  "asOf": "2026-12-11T15:58:48.038327+08:00",
+  "status": "explicit-historical-tmp-artifacts-moved-to-trash",
+  "authorization": "User explicitly requested four before-build apps, two bundles and build50 old binaries be cleaned; retain latest only",
+  "entries": [
+    {
+      "source": "/tmp/aether-build39-before-build40.app",
+      "trash": "/Users/macos/.Trash/aether-explicit-tmp-history-20261211-155848/aether-build39-before-build40.app",
+      "sizeKiB": 138408
+    },
+    {
+      "source": "/tmp/aether-build40-before-build41.app",
+      "trash": "/Users/macos/.Trash/aether-explicit-tmp-history-20261211-155848/aether-build40-before-build41.app",
+      "sizeKiB": 138424
+    },
+    {
+      "source": "/tmp/aether-build46-before-build47.app",
+      "trash": "/Users/macos/.Trash/aether-explicit-tmp-history-20261211-155848/aether-build46-before-build47.app",
+      "sizeKiB": 138720
+    },
+    {
+      "source": "/tmp/aether-build48-before-build49.app",
+      "trash": "/Users/macos/.Trash/aether-explicit-tmp-history-20261211-155848/aether-build48-before-build49.app",
+      "sizeKiB": 139900
+    },
+    {
+      "source": "/tmp/aether-build49.bundle",
+      "trash": "/Users/macos/.Trash/aether-explicit-tmp-history-20261211-155848/aether-build49.bundle",
+      "sizeKiB": 104964
+    },
+    {
+      "source": "/tmp/aether-build50.bundle",
+      "trash": "/Users/macos/.Trash/aether-explicit-tmp-history-20261211-155848/aether-build50.bundle",
+      "sizeKiB": 105436
+    },
+    {
+      "source": "/tmp/aether-build50-aether-gpui",
+      "trash": "/Users/macos/.Trash/aether-explicit-tmp-history-20261211-155848/aether-build50-aether-gpui",
+      "sizeKiB": 115980
+    },
+    {
+      "source": "/tmp/aether-build50-aether-plugin-host",
+      "trash": "/Users/macos/.Trash/aether-explicit-tmp-history-20261211-155848/aether-build50-aether-plugin-host",
+      "sizeKiB": 20096
+    }
+  ],
+  "count": 8,
+  "totalKiB": 901928,
+  "totalMiB": 880.8,
+  "method": "Exact paths moved to Trash after confirming no running process and a verified latest complete-history bundle; Trash not emptied",
+  "latestApp": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app",
+  "latestZip": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI-plugins-build55.zip",
+  "latestSourceBundle": "/Users/macos/Backups/Aether Explorer GPUI/build55-20261211-133614/aether-explorer-gpui-plugins.bundle",
+  "protectedRuntimePid": 70703,
+  "physicalDiskNote": "Moving to Trash retires active /tmp inventory; it does not claim physical disk reclamation",
+  "pausedWork": "Pinyin source, reports and paused work directory unchanged"
+}

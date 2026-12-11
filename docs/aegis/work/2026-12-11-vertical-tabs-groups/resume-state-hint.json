@@ -2,14 +2,20 @@
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-11-vertical-tabs-groups",
   "lastCheckpointRef": "docs/aegis/work/2026-12-11-vertical-tabs-groups/todo-checkpoint-draft.json",
-  "resumeInstruction": "先读本checkpoint、STATUS和build55交付及备份manifest。原profile已运行build55，历史53/54锁屏等待已关闭；不得再次切换或重跑有效矩阵。只按尚未完成的Git/恢复集状态续作。",
-  "knownPartialWork": ["最终Git提交、远端读回与完整bundle状态以build55备份manifest为准；产品/原profile实看无剩余"],
+  "resumeInstruction": "本任务本机非拼音交付已关闭。先读STATUS、build55交付与备份manifest；原profile已运行build55，不重开历史锁屏/切换任务，不重复有效矩阵。拼音仅用户明确恢复后继续。",
+  "knownPartialWork": [],
+  "deliveryStatus": "本机非拼音交付和追加/tmp历史产物清理完成；最终Gitref/远端/bundle见build55备份manifest",
+  "externalContinuation": [
+    "Windows原生App/API不在本轮",
+    "正式Developer ID/公证/TCC连续授权/公共Sparkle需发行身份与环境",
+    "拼音增强硬暂停，等待用户明确恢复"
+  ],
   "mustReadBeforeContinuing": [
     "docs/aegis/work/2026-12-11-vertical-tabs-groups/10-intent.md",
     "docs/aegis/work/2026-12-11-vertical-tabs-groups/20-checkpoint.md",
     "docs/aegis/work/2026-12-11-vertical-tabs-groups/todo-checkpoint-draft.json"
   ],
   "unsafeToAssume": [
-    "Windows只有MSVC目标编译，不代表原生App/API运行；ad-hoc不代表正式公证/TCC/Sparkle；拼音暂停。"
+    "Windows目标编译不代表原生运行；ad-hoc不代表公证/TCC/Sparkle；回收站未清空，移动不代表物理空间回收。"
   ]
 }

@@ -52,9 +52,9 @@
 | 38 | README 完整功能概览 | 双语明确壁纸、Liquid Glass、自定义色、标签拆窗／并窗、多视图／双栏、传输、服务和插件；统一 9 列与 15 组指南，平台限制清楚。 |
 | 39 | 软件内操作指南同步新功能 | 15 组指南覆盖拖动、Dock、滚轮、标签窗口、恢复范围和插件；`operation-guide` 7 项通过，静态内容四语齐全。 |
 | 40 | 文档治理与证据索引更新 | 本表及 build 54／55 检查／UI／包／启动／清理／备份均归档；STATUS、manifest、Aegis checkpoint／proof bundle 与链接门禁统一，独立暂停 WIP 不入本次提交。 |
-| 41 | target／dist 只留最新产物 | 每次检查／构建完成后及时移出过期缓存。build 55 的 release 约 6.3 GiB 与 MSVC 缓存、旧 build 54 App／ZIP已移回收站；当前 target 132 MiB、dist 186 MiB，仅最新两个程序及 build 55 App／ZIP。未清空回收站。 |
+| 41 | target／dist 只留最新产物 | 每次检查／构建完成后及时移出过期缓存。build 55 的 release 约 6.3 GiB 与 MSVC 缓存、旧 build 54 App／ZIP已移回收站；当前 target 132 MiB、dist 186 MiB，仅最新两个程序及 build 55 App／ZIP。用户追加点名的 `/tmp` 四个旧 App、两个旧 bundle 与两个旧二进制共 8 项880.8 MiB也已移回收站，最新55及完整恢复集保留。未清空回收站。 |
 | 42 | 打包当前源码并沿原 profile 启动 | 正常 release arm64 build 55 深度签名／ZIP通过，原 profile 进程 70703／窗口 165362 已实看 Downloads 62 项，列表列与工具栏设置无箭头。旧 build 54 正常退出后切换；切换前 revision 274、交付读回 275，SQLite ok、活动操作 0、首次权限标记 true，当前偏好不回写旧快照。 |
-| 43 | 远端备份与完整恢复集 | 非拼音源码及本轮交付精确提交到 `plugins` 并推送；build 55 恢复集保存最新 App／ZIP、build 54 回退、切换前及交付后在线 SQLite／资源／服务、暂停 WIP 副本及最终完整 Git bundle。准确提交和远端读回见 build55-delivery.json 及本地备份 manifest。 |
+| 43 | 远端备份与完整恢复集 | 非拼音源码及本轮交付 `f7ad616` 已推送到 `origin/plugins` 并读回一致；build 55 恢复集保存最新 App／ZIP、build 54 回退、切换前及交付后在线 SQLite／资源／服务、暂停 WIP 副本及最终完整 Git bundle。最终文档提交和远端读回见 build55-delivery.json 及本地备份 manifest。 |
 | 44 | 默认图标内置而非必须安装插件 | 保留此前内置默认图标与可选轻彩图标包的启停合同。 |
 | 45 | 白／黑／豆芽绿基础配色 | 保留 #FFFFFF、#000000、#C7EDCC，原 20 项和值及浅深独立选择不变；正常 profile 实图仍使用原配色。 |
 | 46 | 文件七色标签圆点 | 保留列表／网格／分栏颜色标签，无标签不占位；媒体与网格回归通过。 |

@@ -6,7 +6,8 @@
 - 原窗口实看 Downloads 62 项；列表列与工具栏设置均只显示拖动手柄，无上下箭头。安装包 deep strict 签名再次核验 exit 0，英文及四语1364键、包1.0.4，随附资源与源码完全一致。
 - SQLite integrity ok／活动操作0／首次权限标记true；当前 revision275，切换前快照274。仅记录两时点差异，不用旧数据覆盖当前偏好；交付后另作在线快照。
 - 有效证据沿用当前32项排序交互、build54 GPUI307／Settings23／Workbench17／键盘4／组Enter2／垂直标签10／指南7及完整workspace891／0／25，不为收口重复构建。普通／feature／MSVC all-targets Clippy、fmt、四语检查通过。
-- `STATUS`、manifest、逐项清单、既有ADR／DESIGN、checkpoint／resume／proof bundle 随本轮交付统一；最终Git提交、远端读回与完整源码bundle由build55恢复集manifest记录。
+- `STATUS`、manifest、逐项清单、既有ADR／DESIGN、checkpoint／resume／proof bundle 随本轮交付统一；源码与交付提交f7ad616已push/readback一致，完整bundle验证含全部历史；最终文档ref及更新bundle由build55恢复集manifest记录。
+- 用户追加点名的/tmp四个before-build App（39/40/46/48）、两个bundle（49/50）及build50两二进制，共8项880.8MiB已逐项移回收站；最新build55、运行PID70703和恢复集保留，拼音源/报告不动。
 - 本机非拼音无剩余，拼音增强硬暂停；Windows原生执行、Developer ID／公证／TCC／公共Sparkle仍保留原发行条件。
 - 下方所有“待解锁切换53／54／55”的段落是历史检查点，不能重新执行。当前交付以 [build55记录](../../../evidence/plugin-platform/build55-delivery.json)为准。
 
@@ -166,3 +167,20 @@
 - New risk signals:
 - none
 - Advisory decision: continue
+
+## Checkpoint Update
+
+- Current todo: build55本机非拼音交付及追加/tmp历史产物清理完成
+- Active slice: 最终交付文档入库；准确最终Gitref/远端/bundle由build55备份manifest记录
+- Completed todos:
+- 源码与交付f7ad616已push/readback一致，完整Gitbundle验证complete history
+- build55原profile PID70703/window165362 Downloads62项和两处drag-only设置实看完成；32markers与build54 GPUI307等有效检查已归档
+- 正常release签名/ZIP/解包/首帧，普通/feature/MSVCClippy/fmt，四语1364键1.0.4与文档链接/manifest/精确index检查通过
+- 在线profile274/275、Finder服务、新包/54回退、完整源码bundle和RESTORE已保存；target132MiB/dist186MiB仅最新
+- 用户点名/tmp四旧App、两旧bundle及50两二进制共8项880.8MiB已移回收站，逐项读回；最新55、运行进程和恢复集保留
+- Evidence refs:
+- docs/evidence/plugin-platform/build55-delivery.json
+- docs/evidence/plugin-platform/build55-user-startup.json
+- docs/evidence/plugin-platform/build55-tmp-history-cleanup.json
+- Blocked on: none
+- Next step: 本机非拼音无剩余；等待用户新指令。拼音持续暂停；Windows原生执行/正式发行身份与环境进入对应阶段。最终文档ref见备份manifest。

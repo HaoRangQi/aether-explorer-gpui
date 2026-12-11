@@ -8,6 +8,8 @@
 
 32 项排序交互、build 54 GPUI307／Settings23／Workbench17／标签键盘4／组 Enter2／垂直标签10／指南7，以及 build 53 未变完整 workspace891／0／25 的有效证据继续消费。当前普通／feature／MSVC all-targets Clippy、fmt 和四语1364键通过；没有重建已回收缓存。过期缓存及旧 App／ZIP移入回收站后，target132 MiB／dist186 MiB仅最新产物。见 [build55 交付](../../../evidence/plugin-platform/build55-delivery.json)。下方 build 53／54 的锁屏等待是历史状态，已经由这次实际运行验收关闭。
 
+源码与交付提交 `f7ad6169c54f5b85bc1559a0840b85d86a2da300` 已推送，`origin/plugins` 读回一致；完整 bundle 验证为 complete history，包含同一 ref。追加清理的 `/tmp` build39／40／46／48 四个 before-build App、build49／50 两个 bundle 和 build50 两个旧二进制，共8项880.8 MiB已移回收站，逐项确认原路径消失和回收站存在。最新55及恢复集保留；最后文档提交纳入的完整bundle和准确远端ref由备份manifest记录。见 [追加清理](../../../evidence/plugin-platform/build55-tmp-history-cleanup.json)。
+
 ## build 54／55 续作：键盘、布局偏好与 drag-only 排序
 
 build 54 已沿原 profile 正常启动并实看真实 Downloads 62 项文件，进程 46603／窗口 165193；revision 274、SQLite integrity ok、活动任务 0，首次权限引导标记保持。见 [原 profile 验收](../../../evidence/plugin-platform/build54-user-startup.json)。下方 build 53 的锁屏／旧运行包信息是当时历史状态，不能作为当前待办继续执行。

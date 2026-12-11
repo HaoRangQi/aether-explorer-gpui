@@ -8,6 +8,8 @@
 
 恢复集为 `/Users/macos/Backups/Aether Explorer GPUI/build55-20261211-133614`，含最新 App／ZIP、build 54 回退、切换前及交付后在线 SQLite／资源、Finder 服务、原未跟踪工作、完整源码 bundle 和 `RESTORE.md`。当前 SQLite integrity 为 **ok**、活动操作 **0**、首次权限引导标记保持 **true**，revision 为 **275**；切换前快照为 **274**，两时点偏好差异如实记录，不用旧快照覆盖当前设置。准确提交／远端读回与 bundle 以恢复集 manifest 为准，见 [build55 交付](evidence/plugin-platform/build55-delivery.json)。
 
+非拼音源码及交付提交 **`f7ad616`** 已推送，远端读回一致；最终文档 ref 与完整 bundle 由恢复集 manifest 记录。追加清理 `/tmp` 的 build 39／40／46／48 四个旧 App、build 49／50 两个旧 bundle 和 build 50 两个旧二进制，共 **8 项、880.8 MiB**，已逐项移入回收站，原路径均已消失；最新 build 55 与恢复集保留，见 [清理记录](evidence/plugin-platform/build55-tmp-history-cleanup.json)。
+
 本机非拼音实现与交付无剩余。Windows 原生 App／API按原要求未运行；Developer ID／公证、TCC/FDA 连续授权和公共 Sparkle 升级由正式发行身份与环境提供。build 53／54 的锁屏等待已被后续实际运行验收关闭，历史报告保留当时状态。
 
 ## build 52 的已交付基线
