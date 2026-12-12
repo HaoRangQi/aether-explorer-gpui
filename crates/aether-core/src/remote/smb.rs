@@ -15,7 +15,9 @@ impl RemoteConnection {
             return Err(invalid("SMB requires a host and separate credentials")
                 .with_code("smb.invalid_address"));
         }
-        let host = match url.host().unwrap() {
+        let host = match url.host().ok_or_else(|| {
+            invalid("SMB requires a host and separate credentials").with_code("smb.invalid_address")
+        })? {
             url::Host::Ipv6(host) => host.to_string(),
             host => host.to_string(),
         };

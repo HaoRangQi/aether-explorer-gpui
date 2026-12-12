@@ -1,5 +1,5 @@
 use aether_core::{
-    CancelToken, Result,
+    AppError, AppErrorKind, CancelToken, Result,
     plugins::{CodePluginRegistry, ContributionBinding},
 };
 use aether_plugin_protocol::ContributionRef;
@@ -18,7 +18,13 @@ impl ExecutionAuthorization {
             .installed
             .iter()
             .find(|package| package.manifest.id == requested.plugin_id)
-            .expect("resolved requested package")
+            .ok_or_else(|| {
+                AppError::new(
+                    AppErrorKind::Conflict,
+                    "The requested plugin package disappeared while resolving its contribution",
+                )
+                .with_code("plugins.requested_package_missing")
+            })?
             .package_hash
             .clone();
         Ok(Self {

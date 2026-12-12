@@ -60,6 +60,11 @@ fn response(status: &str, headers: &str, body: &str) -> (String, thread::JoinHan
                 Err(error) => panic!("HTTP fixture: {error}"),
             }
         };
+        // A socket accepted from a nonblocking listener inherits that mode on
+        // macOS. Switch the connection back before using read timeouts so the
+        // fixture waits for the complete request instead of failing with a
+        // transient WouldBlock under parallel test load.
+        stream.set_nonblocking(false).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(3)))
             .unwrap();

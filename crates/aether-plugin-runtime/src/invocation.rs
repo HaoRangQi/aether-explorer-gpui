@@ -80,7 +80,11 @@ impl FileGrant {
             }
             self.file = Some(file);
         }
-        let file = self.file.as_mut().expect("opened grant");
+        let Some(file) = self.file.as_mut() else {
+            return Err(AppError::internal(
+                "Selected-file grant was not opened after identity verification",
+            ));
+        };
         if ObjectIdentity::from_file(file)? != self.identity {
             return Err(AppError::new(
                 AppErrorKind::SourceChanged,
