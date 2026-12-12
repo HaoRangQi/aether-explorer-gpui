@@ -172,3 +172,13 @@
 - Residual：native window activation 与生产 GPUI dispatch 已覆盖；runner 的 IME preedit／commit 走 `TestInput`，真实系统输入法候选窗口尚未自动化验收。正式 Developer ID／notary／Sparkle 生产凭据仍缺。
 - Next：跑 docs checker 与 diff 检查、精确提交推送；把本次 3 GiB 临时 target 移入 Trash（不清空），保留最新 build58 App／ZIP 与隔离报告。
 - DriftCheckDraft：continue；只扩展了已授权的原生窗口验收范围，没有改动产品实现或用户 profile。
+
+## 2026-12-12 native runner 归档与清理完成
+
+- Native runner 报告、测量及快照已加入 `docs/evidence/plugin-platform/`，`docs/evidence/manifest.json` 和状态入口已同步；快照目视核对为最终 10k 列表、重庆报告末行已选中。
+- 文档检查：`python3 -B -m unittest discover -s scripts -p 'test_check_docs.py'` 为 12/12 通过；`python3 scripts/check-docs.py` 通过 links、evidence manifest 和 Aegis index；`git diff --check` 通过。
+- 文档提交并推送：`d420c7d docs: 归档 build58 原生拼音验收`，`d18e9e9 docs: 标注系统输入法验收边界`；远端 `origin/plugins` 已读回 `d18e9e9ab302ad1ac2eb81148c611ae666e85375`，工作树干净。
+- 清理：Cargo target 已移除 **2.9 GiB**；isolated runner profile、fixture 与临时报告目录均移入 `~/.Trash/`、未清空；`/tmp` 中本轮 runner target/profile/output 已不存在。`dist/` 只保留 build58 App／ZIP，原运行 PID `79652` 仍在。
+- 磁盘：可用空间从 23 GiB 上升至 25 GiB；Trash 未清空，物理释放量以后续清空为准。
+- Residual：native window activation、13 markers 与 10k 测量已通过；宿主 CUA 前台按键测试只在隔离 App 搜索中写入普通 `zhongqing`，没有可确认的系统 IME 候选窗口证据，无法据此判定产品缺陷或通过；真实系统输入法组合仍待可靠硬件／IME 路径复测。正式 Developer ID／notary／Sparkle 生产配置也仍缺。
+- DriftCheckDraft：needs-verification（仅真实系统 IME 候选窗与正式发行依赖）；native runner 与本次证据收尾已闭合。
