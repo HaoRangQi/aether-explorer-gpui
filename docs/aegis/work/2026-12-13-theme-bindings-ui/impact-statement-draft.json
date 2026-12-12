@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["Core Settings", "GPUI theme scheduling", "appearance settings UI", "file list view zoom", "documentation and local packaging"],
+  "owners": ["Settings remains the only persisted theme-binding owner", "shared theme resolver owns palette rendering", "view-mode zoom range remains the view setting owner"],
+  "invariants": ["binding stores complete palette snapshots", "palette appearance does not vary by light/dark slot", "legacy profile values are preserved", "list minimum is 50%, grid 50%, columns 70%"],
+  "compatBoundary": "Retain existing color fields and migration path; do not reset existing profiles or plugin selection; no pinyin changes.",
+  "nonGoals": ["formal signed release", "real-profile switch while screen-locked", "Windows native GUI", "pinyin behavior changes"]
+}

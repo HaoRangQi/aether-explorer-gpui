@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 36878,
+  "fixture": "/tmp/aether-ui-bindings/acceptance-profile/interaction-1797104255286",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "default-light-white-dark-black-switch-with-real-buttons",
+    "independent-bindings-and-identical-palette-paint-across-slots",
+    "elegance-whole-palette-binding-does-not-recolor",
+    "saved-custom-palette-binds-with-complete-color-snapshot",
+    "schedule-controls-validate-and-cross-midnight-preferences-persist",
+    "fifty-percent-list-renders-and-remains-interactive-in-light-dark-elegance"
+  ],
+  "error": null
+}

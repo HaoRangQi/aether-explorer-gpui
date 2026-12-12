@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "DESIGN.md",
+    "docs/aegis/plans/2026-12-13-theme-bindings-ui.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-13-theme-bindings.md",
+    "crates/aether-core/src/settings.rs",
+    "crates/aether-core/src/settings/theme_bindings.rs",
+    "crates/aether-gpui/src/theme/mod.rs",
+    "crates/aether-gpui/src/views/settings/theme_bindings.rs",
+    "crates/aether-gpui/src/state/view_zoom.rs"
+  ],
+  "whyRelevant": [
+    "明确 Settings 的单一持久 owner、旧配置兼容及浅深槽语义",
+    "确认主题只调度配色且列表缩放范围覆盖保存、几何和真实窗口交互"
+  ],
+  "missingAuthority": []
+}

@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 1741,
+  "fixture": "/tmp/aether-ui-bindings/acceptance-profile/interaction-1797104384997",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "independent-process-reload-preserves-both-bindings-schedule-and-list-floor"
+  ],
+  "error": null
+}

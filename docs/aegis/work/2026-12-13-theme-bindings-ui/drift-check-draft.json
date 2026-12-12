@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-13-theme-bindings-ui",
+  "taskIntentRef": "docs/aegis/work/2026-12-13-theme-bindings-ui/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/aegis/plans/2026-12-13-theme-bindings-ui.md"
+  ],
+  "scopeStatus": "Feature scope complete; no pinyin work added; package and evidence archived",
+  "compatStatus": "Settings remains canonical owner; original profile unchanged; existing migration path preserved",
+  "retirementStatus": "build59 distribution ZIP moved to Trash; old debug cache removed or moved to Trash; build60 release and plugin guests retained",
+  "newRiskSignals": [
+    "screen_locked prevents actual build60 start with the real profile; Developer ID/notary/Sparkle production inputs remain unavailable"
+  ],
+  "decision": "needs-verification"
+}

@@ -1,0 +1,81 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+   Compiling aether-plugin-sdk v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/sdk/aether-plugin-sdk)
+   Compiling aether-plugin-checksum v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-checksum)
+    Finished `release` profile [optimized] target(s) in 1.08s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_checksum.wasm
+packed example.checksum 45327 bytes sha256=d993d10df2698e55c952f4da5f78712186ec22139c0eff65cd11a130bc002bb8
+valid example.checksum 0.1.0 0.1.0
+   Compiling aether-plugin-data-preview v0.1.1 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-data-preview)
+    Finished `release` profile [optimized] target(s) in 0.59s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_data_preview.wasm
+packed example.data-preview 112516 bytes sha256=4cb986af17f12f3bd00544c21e8129731e9db8df11260667e97ff777cc1839da
+valid example.data-preview 0.1.1 0.1.0
+   Compiling aether-plugin-selection-report v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-selection-report)
+    Finished `release` profile [optimized] target(s) in 0.27s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_selection_report.wasm
+packed example.selection-report 44883 bytes sha256=6017e1fb780ed9a1b83af86335bdd64ed104ca4248e6d34be7360b81eef484c1
+valid example.selection-report 0.1.0 0.1.0
+   Compiling aether-plugin-text-analysis v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-text-analysis)
+    Finished `release` profile [optimized] target(s) in 0.33s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_text_analysis.wasm
+packed example.text-analysis 45537 bytes sha256=b2e5a10f0718a4ca1553fbab2b4be9321a28aac048a065e2c127a438abea3bd4
+valid example.text-analysis 0.1.0 0.1.0
+   Compiling aether-plugin-file-compare v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-file-compare)
+    Finished `release` profile [optimized] target(s) in 0.27s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_file_compare.wasm
+packed example.file-compare 43641 bytes sha256=43d4892f3e25ed0be89e9d213a4f786684f8653b1690234d74dd0c02ae040151
+valid example.file-compare 0.1.0 0.1.0
+   Compiling aether-plugin-sdk v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/sdk/aether-plugin-sdk)
+   Compiling aether-plugin-archive-preview v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-archive-preview)
+    Finished `release` profile [optimized] target(s) in 0.79s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_archive_preview.wasm
+packed example.archive-preview 112606 bytes sha256=6581d768a82221957b94fe68acc6b355cca4507830a74bd5adcfa5c0604a45eb
+valid example.archive-preview 0.1.0 0.1.0
+   Compiling aether-plugin-image-info v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-image-info)
+    Finished `release` profile [optimized] target(s) in 1.05s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_image_info.wasm
+packed example.image-info 268946 bytes sha256=5482b9d503bbc903e24320128055cbf9c78098ed5558b7894e2c16ad50ecf3f5
+valid example.image-info 0.1.0 0.1.0
+   Compiling aether-plugin-sdk v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/sdk/aether-plugin-sdk)
+   Compiling aether-plugin-zip-archive v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/examples/plugin-zip-archive)
+    Finished `release` profile [optimized] target(s) in 2.15s
+    Creating component target/plugin-guests/wasm32-wasip1/release/aether_plugin_zip_archive.wasm
+packed example.zip-archive 224604 bytes sha256=039a867d02a090690ed1bd90ae92be36303e896bf3de5c615ffe7b23cf58682e
+valid example.zip-archive 0.1.0 0.2.0
+Built optional plugin packages: /Users/macos/orca/workspaces/aether-explorer-gpui/Windows/plugins/code
+original: 19 icons; 13874 bytes
+soft-color: 19 icons; 12704 bytes
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+   Compiling aether-plugin-host v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host)
+   Compiling aether-platform-macos v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-macos)
+   Compiling aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+   Compiling aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+   Compiling aether-gpui v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-gpui)
+warning: function `is_inactive_pinyin_direct_dispatch` is never used
+  --> crates/aether-gpui/src/ui_test.rs:39:15
+   |
+39 | pub(crate) fn is_inactive_pinyin_direct_dispatch(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inactive_pinyin_direct_dispatch_enabled` is never used
+  --> crates/aether-gpui/src/ui_test.rs:46:15
+   |
+46 | pub(crate) fn inactive_pinyin_direct_dispatch_enabled() -> bool {
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `aether-gpui` (lib) generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 2m 30s
+packaging/macos/finder-service/helper.m:26:66: warning: 'NSFilenamesPboardType' is deprecated: first deprecated in macOS 10.14 - Create multiple pasteboard items with NSPasteboardTypeFileURL or kUTTypeFileURL instead [-Wdeprecated-declarations]
+   26 |     NSArray<NSString *> *filenames = [pboard propertyListForType:NSFilenamesPboardType];
+      |                                                                  ^
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/AppKit.framework/Headers/NSPasteboard.h:505:32: note: 'NSFilenamesPboardType' has been explicitly marked deprecated here
+  505 | APPKIT_EXTERN NSPasteboardType NSFilenamesPboardType API_DEPRECATED("Create multiple pasteboard items with NSPasteboardTypeFileURL or kUTTypeFileURL instead", macos(10.0,10.14));
+      |                                ^
+1 warning generated.
+dist/.Aether Explorer GPUI.building.app/Contents/Resources/FinderServices/Aether Finder Services.service/Contents/MacOS/aether-finder-service: replacing existing signature
+dist/.Aether Explorer GPUI.building.app/Contents/Resources/FinderServices/Aether Finder Services.service: replacing existing signature
+dist/.Aether Explorer GPUI.building.app/Contents/MacOS/aether-plugin-host: replacing existing signature
+dist/.Aether Explorer GPUI.building.app: replacing existing signature
+Built: /Users/macos/orca/workspaces/aether-explorer-gpui/Windows/dist/Aether Explorer GPUI.app

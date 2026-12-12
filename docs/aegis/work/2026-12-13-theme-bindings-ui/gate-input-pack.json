@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "docs/aegis/plans/2026-12-13-theme-bindings-ui.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-13-theme-bindings-ui/impact-statement-draft.json",
+  "compatPlan": "Retain existing color fields and migration path; do not reset existing profiles or plugin selection; no pinyin changes.",
+  "retirementPlan": "build59 distribution ZIP moved to Trash; old debug cache removed or moved to Trash; build60 release and plugin guests retained",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-13-theme-bindings-ui/evidence-bundle-draft-build60-delivery-and-theme-acceptance.json"
+  ]
+}

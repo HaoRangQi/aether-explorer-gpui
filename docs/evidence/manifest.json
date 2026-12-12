@@ -1,9 +1,20 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-12",
+  "asOf": "2026-12-13",
   "currentBuild": 8,
-  "developmentBuild": 59,
+  "developmentBuild": 60,
   "currentReports": [
+    "plugin-platform/build60-delivery.json",
+    "plugin-platform/build60-theme-acceptance.json",
+    "plugin-platform/build60-theme-reload-acceptance.json",
+    "plugin-platform/build60-zoom-acceptance.json",
+    "plugin-platform/build60-build.log",
+    "plugin-platform/build60-startup-isolated-20261213.png",
+    "plugin-platform/build60-theme-light-list-50.png",
+    "plugin-platform/build60-theme-dark-list-50.png",
+    "plugin-platform/build60-theme-elegance-list-50.png",
+    "plugin-platform/build60-theme-bindings-settings.png",
+    "plugin-platform/build60-theme-schedule-settings.png",
     "plugin-platform/build59-delivery.json",
     "plugin-platform/build59-startup-20261212.png",
     "release/sparkle-real-20261211.json",
@@ -447,6 +458,17 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "plugin-platform/build60-delivery.json",
+    "plugin-platform/build60-theme-acceptance.json",
+    "plugin-platform/build60-theme-reload-acceptance.json",
+    "plugin-platform/build60-zoom-acceptance.json",
+    "plugin-platform/build60-build.log",
+    "plugin-platform/build60-startup-isolated-20261213.png",
+    "plugin-platform/build60-theme-light-list-50.png",
+    "plugin-platform/build60-theme-dark-list-50.png",
+    "plugin-platform/build60-theme-elegance-list-50.png",
+    "plugin-platform/build60-theme-bindings-settings.png",
+    "plugin-platform/build60-theme-schedule-settings.png",
     "plugin-platform/build59-delivery.json",
     "plugin-platform/build59-startup-20261212.png",
     "release/sparkle-real-20261211.json",
@@ -1774,6 +1796,6 @@
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",
-  "candidateBuild": 59,
-  "candidateStatus": "build59-running-from-dist-original-profile-startup-verified"
+  "candidateBuild": 60,
+  "candidateStatus": "build60-packaged-and-isolated-window-started; real-profile-switch-pending-screen-unlock"
 }

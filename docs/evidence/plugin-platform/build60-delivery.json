@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-13",
+  "build": 60,
+  "sourceCommit": "2e608ec081effe28a9fd35d9c1e56b805e93fb83",
+  "status": "build60-packaged-and-isolated-window-started; real-profile-switch-pending-screen-unlock",
+  "candidate": {
+    "app": "dist/Aether Explorer GPUI.app",
+    "appRegularFileBytes": 142627084,
+    "zip": "dist/Aether Explorer GPUI-plugins-build60.zip",
+    "zipBytes": 51066844,
+    "version": "0.1.0",
+    "architecture": "arm64",
+    "profile": "release",
+    "features": "default",
+    "codesignDeepStrict": true,
+    "plistLint": true,
+    "zipIntegrity": true,
+    "signature": "ad-hoc",
+    "themes": ["chinese-elegance.json"]
+  },
+  "buildDetails": {
+    "command": "AETHER_BUILD_NUMBER=60 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true ./scripts/build-app.sh",
+    "exitStatus": 0,
+    "log": "build60-build.log",
+    "warnings": [
+      "Two unused pinyin direct-dispatch helpers in the default-feature build",
+      "Finder Services helper uses deprecated NSFilenamesPboardType compatibility API"
+    ]
+  },
+  "featureAcceptance": {
+    "coreAndGpuiTests": "passed; GPUI primary test target 322 passed, one optional benchmark ignored",
+    "clippy": "aether-core and aether-gpui all targets and all features passed with -D warnings",
+    "format": "cargo fmt --all -- --check passed",
+    "themeRunner": {
+      "report": "build60-theme-acceptance.json",
+      "passed": true,
+      "scenarios": 6
+    },
+    "themeReloadRunner": {
+      "report": "build60-theme-reload-acceptance.json",
+      "passed": true,
+      "scenarios": 1
+    },
+    "zoomRunner": {
+      "report": "build60-zoom-acceptance.json",
+      "passed": true,
+      "scenarios": 7
+    },
+    "visualEvidence": [
+      "build60-theme-light-list-50.png",
+      "build60-theme-dark-list-50.png",
+      "build60-theme-elegance-list-50.png",
+      "build60-theme-bindings-settings.png",
+      "build60-theme-schedule-settings.png"
+    ]
+  },
+  "runtime": {
+    "isolatedProfile": "/tmp/aether-build60-isolated",
+    "build60Pid": 13155,
+    "window": "Aether Explorer",
+    "windowCapture": "ScreenCaptureKit; actual first-window screenshot captured",
+    "accessibility": "screen_locked; AX tree and interaction were refused",
+    "existingBuild59Pid": 20693,
+    "originalProfile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+    "originalProfileIntegrity": "ok",
+    "originalProfileChangedByBuild60": false,
+    "recovery": "/Users/macos/Backups/Aether Explorer GPUI/build60-recovery-20261213"
+  },
+  "cleanup": {
+    "dist": "Only build60 App and ZIP retained; build59 ZIP moved to Trash (Trash not emptied)",
+    "targetDebug": "cargo clean --profile dev reclaimed 2.6 GiB; remaining 5.0 GiB unregistered debug tree moved to Trash; Trash not emptied",
+    "targetRelease": "Retained current build60 release cache",
+    "diskSpace": "41 GiB available, 90% capacity after cleanup; Trash contents still occupy disk"
+  },
+  "formalRelease": {
+    "status": "blocked",
+    "requiredInputs": [
+      "Developer ID Application certificate and private key",
+      "Saved notarytool profile",
+      "Product Sparkle account and matching public key",
+      "Production HTTPS feed and download URL configuration"
+    ]
+  }
+}

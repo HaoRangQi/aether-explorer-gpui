@@ -780,3 +780,12 @@
 | 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/gate-input-pack.json | 2026-12-10-typeahead-completion gate input pack |
 | 2026-12-11 | work | docs/aegis/work/2026-12-10-typeahead-completion/proof-bundle.md | 2026-12-10-typeahead-completion proof bundle |
 | 2026-12-11 | artifact | docs/aegis/work/2026-12-10-typeahead-completion/evidence-bundle-draft-final-source-tests.json | 2026-12-10-typeahead-completion evidence final-source-tests |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/resume-state-hint.json | 2026-12-13-theme-bindings-ui resume state hint |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/evidence-bundle-draft-build60-delivery-and-theme-acceptance.json | 2026-12-13-theme-bindings-ui evidence build60-delivery-and-theme-acceptance |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/task-intent-draft.json | 配色绑定与列表缩放任务意图侧车 |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/baseline-read-set-hint.json | 配色绑定与列表缩放基线读取提示 |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/impact-statement-draft.json | 配色绑定与列表缩放影响说明 |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/todo-checkpoint-draft.json | 配色绑定与列表缩放待办检查点 |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/drift-check-draft.json | 配色绑定与列表缩放偏移检查 |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/gate-input-pack.json | 2026-12-13-theme-bindings-ui gate input pack |
+| 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-bindings-ui/proof-bundle.md | 2026-12-13-theme-bindings-ui proof bundle |

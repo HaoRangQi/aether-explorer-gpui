@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-13-theme-bindings-ui",
+  "currentTodo": "主题回归与 build60 本机交付收尾；解锁后切换真实 profile 运行进程",
+  "completedTodos": [
+    "浅深独立完整配色绑定、配色所见所得与浅深默认白黑",
+    "对比度文字颜色、定时模式／跨午夜、兼容迁移及 Workbench 往返",
+    "列表缩放下限 50%，网格 50%，分栏 70%；三种视图端到端与缩放 runner",
+    "Core／GPUI 测试、全目标全 feature Clippy、fmt、build60 App／ZIP、截图证据归档",
+    "build59 ZIP 移入废纸篓；过期 target/debug 缓存清理并保留 build60 release"
+  ],
+  "activeSlice": "记录 build60 产物、主题 runner、隔离启动和磁盘收尾证据",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build60-delivery.json",
+    "docs/evidence/plugin-platform/build60-theme-acceptance.json",
+    "docs/evidence/plugin-platform/build60-theme-reload-acceptance.json",
+    "docs/evidence/plugin-platform/build60-zoom-acceptance.json"
+  ],
+  "blockedOn": "系统当前 screen_locked；不能安全退出真实 profile 上的 build59 PID 20693 或读取新窗口 AX",
+  "nextStep": "系统解锁后观察 build60 隔离窗口；安全退出 PID 20693 并用 build60 沿原 profile 启动，验证设置页后更新 docs/STATUS.md",
+  "updatedAt": "2026-12-13"
+}
