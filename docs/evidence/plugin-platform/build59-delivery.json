@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-12",
+  "build": 59,
+  "sourceCommit": "5a8a39ce726c0ae8aee854d008c3fb65b037e70b",
+  "status": "build59-delivered-and-running",
+  "candidate": {
+    "app": "dist/Aether Explorer GPUI.app",
+    "appRegularFileBytes": 142439563,
+    "zip": "dist/Aether Explorer GPUI-plugins-build59.zip",
+    "zipBytes": 51008229,
+    "version": "0.1.0",
+    "architecture": "arm64",
+    "profile": "release",
+    "features": "default",
+    "codesignDeepStrict": true,
+    "plistLint": true,
+    "zipIntegrity": true,
+    "signature": "ad-hoc",
+    "themes": ["chinese-elegance.json"]
+  },
+  "buildDetails": {
+    "number": 59,
+    "command": "AETHER_BUILD_NUMBER=59 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true ./scripts/build-app.sh",
+    "sourceCheckout": "isolated detached worktree at sourceCommit; removed after delivery",
+    "python": "Homebrew Python 3.14.5 selected through PATH",
+    "releaseDuration": "8m 55s",
+    "exitStatus": 0,
+    "warnings": [
+      "Two unused pinyin direct-dispatch test helpers in the default-feature build",
+      "Finder Services helper uses deprecated NSFilenamesPboardType compatibility API"
+    ]
+  },
+  "runtime": {
+    "pid": 20693,
+    "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+    "profileSqliteIntegrity": "ok",
+    "activeOperations": 0,
+    "firstFrameRendered": true,
+    "windowCapture": "screenCaptureKit",
+    "isolatedProfileStartup": "passed; file listing rendered and inspected",
+    "originalProfileStartup": "passed; settings and vertical tabs rendered and inspected",
+    "backup": "/Users/macos/Backups/Aether Explorer GPUI/build59-20261212-230956",
+    "rollbackApp": "/Users/macos/Backups/Aether Explorer GPUI/build59-20261212-230956/Aether Explorer GPUI-build58-rollback.app"
+  },
+  "cleanup": {
+    "dist": "Only build59 App and ZIP retained",
+    "historicalArtifacts": "build58 ZIP and prior build58 recovery set moved to Trash; Trash not emptied",
+    "temporaryCheckout": "removed",
+    "smokeProfile": "moved to Trash after graceful exit",
+    "latestBuildCache": "target/ contains only the latest build59 cache, approximately 3.9 GiB, retained for incremental packaging"
+  },
+  "verificationScope": "New artifact signature, plist, architecture, ZIP integrity and normal startup checked. Existing regression evidence remains in build58 and b76972b records; full suites not rerun for packaging.",
+  "formalRelease": {
+    "status": "blocked",
+    "candidateBuild": 59,
+    "requiredInputs": [
+      "Developer ID Application certificate and private key",
+      "Saved notarytool profile",
+      "Product Sparkle Keychain account and matching public key",
+      "Production HTTPS feed and download URL configuration"
+    ]
+  },
+  "evidenceFiles": ["build59-startup-20261212.png"]
+}

@@ -2,8 +2,10 @@
   "schemaVersion": 1,
   "asOf": "2026-12-12",
   "currentBuild": 8,
-  "developmentBuild": 58,
+  "developmentBuild": 59,
   "currentReports": [
+    "plugin-platform/build59-delivery.json",
+    "plugin-platform/build59-startup-20261212.png",
     "release/sparkle-real-20261211.json",
     "release/tooling-20261211.json",
     "plugin-platform/build57-delivery.json",
@@ -445,6 +447,8 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "plugin-platform/build59-delivery.json",
+    "plugin-platform/build59-startup-20261212.png",
     "release/sparkle-real-20261211.json",
     "release/sparkle-real-20261211-tests.log",
     "release/tooling-20261211.json",
@@ -1770,6 +1774,6 @@
   ],
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",
-  "candidateBuild": 58,
-  "candidateStatus": "running-from-dist-original-profile-native-window-verified-system-ime-pending"
+  "candidateBuild": 59,
+  "candidateStatus": "build59-running-from-dist-original-profile-startup-verified"
 }
