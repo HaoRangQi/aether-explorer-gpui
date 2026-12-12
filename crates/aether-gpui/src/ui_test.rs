@@ -35,6 +35,41 @@ pub fn is_running_smoke() -> bool {
     }
 }
 
+pub(crate) fn is_inactive_pinyin_direct_dispatch(
+    scenario: Option<&str>,
+    mode: Option<&str>,
+) -> bool {
+    scenario == Some("pinyin-typeahead") && mode == Some("direct-dispatch")
+}
+
+pub(crate) fn inactive_pinyin_direct_dispatch_enabled() -> bool {
+    is_inactive_pinyin_direct_dispatch(
+        std::env::var("AETHER_UI_SCENARIO").ok().as_deref(),
+        std::env::var("AETHER_UI_WINDOW_MODE").ok().as_deref(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_inactive_pinyin_direct_dispatch;
+
+    #[test]
+    fn inactive_window_dispatch_is_explicit_and_scoped_to_pinyin() {
+        assert!(is_inactive_pinyin_direct_dispatch(
+            Some("pinyin-typeahead"),
+            Some("direct-dispatch")
+        ));
+        assert!(!is_inactive_pinyin_direct_dispatch(
+            Some("pinyin-typeahead"),
+            Some("native")
+        ));
+        assert!(!is_inactive_pinyin_direct_dispatch(
+            Some("vertical-tabs"),
+            Some("direct-dispatch")
+        ));
+    }
+}
+
 #[cfg(all(feature = "visual-test", target_os = "macos"))]
 pub(crate) static HOLD_PREVIEW_SIZE_SCAN: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);

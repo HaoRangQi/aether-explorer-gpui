@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "elapsed_ms": 3922,
+  "fixture": "/tmp/aether-build57-pinyin-direct/profile-final2/interaction-1797035590843",
+  "input": "GPUI direct keystroke/pointer dispatch in an inactive window; native activation and IME candidate-window automation are not exercised",
+  "nativeWindowActivationExercised": false,
+  "completed": [
+    "list-original-pinyin-initials-polyphonic-and-mixed-word-prefixes",
+    "grid-original-pinyin-initials-polyphonic-and-mixed-word-prefixes",
+    "miller-original-pinyin-initials-polyphonic-and-mixed-word-prefixes",
+    "repeated-letter-cycle-and-one-second-timeout",
+    "text-focus-round-trip-clears-the-file-buffer",
+    "unmatched-query-keeps-selection-and-escape-navigation-reset-the-prefix",
+    "tab-activation-and-return-start-a-fresh-query",
+    "matching-uses-filtered-descending-projection",
+    "path-input-keeps-file-selection-and-does-not-typeahead",
+    "rename-input-isolated-and-refreshed-name-cache-selects-new-name",
+    "ime-preedit-and-commit-use-the-existing-text-input-owner",
+    "dual-panes-and-directory-changes-use-their-own-name-keys",
+    "ten-thousand-entries-first-and-warm-key-selection-and-scroll-measured"
+  ],
+  "error": null
+}

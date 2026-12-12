@@ -151,3 +151,13 @@
 - 临时测试 target 已移入废纸篓（未清空），没有改源码；build57 应用及原 profile 保持不变。
 - 拼音真实窗口场景和 10k 冷暖按键测量仍需桌面解锁后执行；本回归不能替代 UI 验收。
 - DriftCheckDraft：continue；代码回归闭合，原生 UI／10k 处于 `needs-verification`，没有扩展功能范围。
+
+## 2026-12-12 非激活窗口完整场景与测量
+
+- 用户继续要求修复焦点离开／返回场景，完成 10k 测量，并归档、提交、推送 runner 改动。
+- 根因：direct-dispatch 下 `cmd-l` 已设置路径编辑并聚焦路径输入；GPUI 只在窗口原先活动时附带焦点离开路径，故非激活窗口不发送既有 `on_focus_out` 通知。将缓冲同步清理加入 `begin_path_edit`，文件区转搜索的 `FocusSearch` 路径也同步清理；正常活动窗口的焦点监听保持不变。
+- runner 断言路径输入实际得焦及前缀立即清空，随后通过真实 GPUI 行点击返回文件区并确认拼音定位有效。
+- 独立 release `visual-test` runner 完成 **13/13 markers**；全套 GPUI lib 测试 **322 passed／0 failed**。10k 测量：首键 **37.408 ms**、暖键 **50.543 ms**；选中重庆报告且滚动位置 `-399454.5 px`。
+- 证据：`docs/evidence/plugin-platform/build57-pinyin-direct-dispatch-20261212.json`、`.measurements.json`、`.png`。运行方式是非激活窗口 GPUI 直接派发；报告标记未验证原生窗口激活、系统 IME 候选窗。
+- Active slice：更新 STATUS、证据 manifest 和本工作记录；运行格式／文档门禁，精确提交并推送；随后清理 `/tmp/aether-build57-pinyin-direct-target` 临时 target。
+- DriftCheckDraft：continue；修复位于路径编辑和搜索各自的焦点转移入口，未改变焦点状态源或 native runner 默认路径。

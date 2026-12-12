@@ -259,6 +259,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         let input = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("pinyin-typeahead") if crate::ui_test::inactive_pinyin_direct_dispatch_enabled() => "GPUI direct keystroke/pointer dispatch in an inactive window; native activation and IME candidate-window automation are not exercised",
             Ok("pinyin-typeahead") => "Production GPUI keystroke and pointer dispatch; TestInput preedit/commit protocol in the search input; no native IME candidate-window automation",
             Ok("chinese-elegance" | "chinese-elegance-reload") => "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
             Ok("native-menu-actions") => "Production GPUI menu action dispatch into native windows; verifies new window, navigation and reopening Settings after all windows close; no Dock pointer automation",
@@ -269,7 +270,12 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("file-windows") => "Two native GPUI windows; dispatch_keystroke uses the macOS clipboard; dispatch_event drives application-local file dragging across windows; no OS dragging-session or hardware-pointer simulation",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
         };
-        let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":input, "completed":completed, "error":error});
+        let native_window_activation = if std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("pinyin-typeahead") {
+            Some(!crate::ui_test::inactive_pinyin_direct_dispatch_enabled())
+        } else {
+            None
+        };
+        let report = json!({"passed":error.is_none(), "elapsed_ms":started.elapsed().as_millis(), "fixture":root, "input":input, "nativeWindowActivationExercised":native_window_activation, "completed":completed, "error":error});
         if let Some(parent) = output.parent() { let _ = std::fs::create_dir_all(parent); }
         let _ = std::fs::write(&output, serde_json::to_vec_pretty(&report).unwrap());
         let _ = handle.update(cx, |_, window, cx| {

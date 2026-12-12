@@ -93,3 +93,14 @@
 - Scope: state-level only; native UI interactions and 10k cold/warm measurements remain unverified until the desktop is unlocked.
 - Cleanup: the temporary target was moved to Trash without emptying it; the running build57 app/profile were not touched.
 - Verifier: root.
+
+## 2026-12-12 direct-dispatch full pinyin scenario
+
+- Artifact key: pinyin-ui-direct-dispatch-build57.
+- Type: isolated GPUI UI runner; non-activating direct key/pointer dispatch.
+- Source: `docs/evidence/plugin-platform/build57-pinyin-direct-dispatch-20261212.json`; measurements: `docs/evidence/plugin-platform/build57-pinyin-direct-dispatch-20261212.measurements.json`; `render_to_image` snapshot: `docs/evidence/plugin-platform/build57-pinyin-direct-dispatch-20261212.png`.
+- Command: `AETHER_UI_SCENARIO=pinyin-typeahead AETHER_UI_WINDOW_MODE=direct-dispatch AETHER_GPUI_DATA_DIR=<isolated-profile> <visual-test-runner> --ui-smoke <report.json>`.
+- Result: `passed: true`, 13/13 markers, including file-focus leave/return, text/IME protocol, all three layouts, dual panes and 10k selection/scroll. Release GPUI lib suite with `visual-test`: 322 passed, 0 failed.
+- Measurement: 10,000 entries; first key 37.408167 ms, warm key 50.542542 ms; selected `重庆报告.md`; `scroll_y=-399454.5`.
+- Limits: GPUI dispatch and app-rendered snapshot only; `nativeWindowActivationExercised=false`; no AppKit activation or system IME candidate-window automation. Does not replace those native checks.
+- Verifier: root.

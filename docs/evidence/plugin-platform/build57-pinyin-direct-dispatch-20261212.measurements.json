@@ -1,0 +1,8 @@
+{
+  "count": 10000,
+  "first_key_ms": 37.408167,
+  "warm_key_ms": 50.542542000000005,
+  "timing": "GPUI key dispatch through selection, preview request and synchronous draw; prepared directory keys, no filesystem cache flush",
+  "selected": "重庆报告.md",
+  "scroll_y": -399454.5
+}

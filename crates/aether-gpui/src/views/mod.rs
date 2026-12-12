@@ -181,6 +181,7 @@ impl Render for Explorer {
                         .focus(window, cx);
                     return;
                 }
+                this.typeahead.clear();
                 this.tab_mut().home = false;
                 this.page = Page::Files;
                 this.search_input.focus_handle(cx).focus(window, cx);

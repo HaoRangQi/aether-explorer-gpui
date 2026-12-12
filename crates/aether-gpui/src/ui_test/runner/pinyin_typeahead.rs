@@ -2,6 +2,9 @@
 use super::*;
 
 async fn activate(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+    if crate::ui_test::inactive_pinyin_direct_dispatch_enabled() {
+        return Ok(());
+    }
     handle.update(cx, |_, window, cx| {
         cx.activate(true);
         window.activate_window();
@@ -127,10 +130,29 @@ pub(super) async fn run(
     activate(handle, cx).await?;
     select(handle, entity, "a", "alpha.txt", cx)?;
     key(handle, "cmd-l", cx)?;
+    let (path_editing, path_focused, prefix, window_active) =
+        inspect(handle, entity, cx, |this, window, cx| {
+            (
+                this.path_editing,
+                this.path_input.focus_handle(cx).is_focused(window),
+                this.typeahead.prefix().to_owned(),
+                window.is_window_active(),
+            )
+        })?;
     ensure!(
-        inspect(handle, entity, cx, |_, window, _| window.is_window_active())?,
-        "focus regression requires a native active window"
+        path_editing && path_focused,
+        "cmd-l did not transfer GPUI focus to the path input; state=(path_editing={path_editing}, path_focused={path_focused}, prefix={prefix:?}, active={window_active})"
     );
+    ensure!(
+        prefix.is_empty(),
+        "entering path edit retained the file typeahead prefix {prefix:?}"
+    );
+    if !crate::ui_test::inactive_pinyin_direct_dispatch_enabled() {
+        ensure!(
+            inspect(handle, entity, cx, |_, window, _| window.is_window_active())?,
+            "focus regression requires a native active window"
+        );
+    }
     wait(handle, entity, cx, "file-prefix blur callback", |this| {
         this.path_editing && this.typeahead.prefix().is_empty()
     })

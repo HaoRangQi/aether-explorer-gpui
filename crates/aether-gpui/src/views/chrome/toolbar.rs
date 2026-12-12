@@ -55,6 +55,7 @@ impl Explorer {
     }
 
     pub fn begin_path_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.typeahead.clear();
         let value = location_display(&self.tab().pane().location);
         self.path_input
             .update(cx, |state, cx| state.set_value(value, window, cx));
