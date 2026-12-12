@@ -1,12 +1,14 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-12。build 57 的非拼音优化已完成源码与真实隔离窗口验收：国风雅色 `1.1.0` 仅保留第一色为全部主背景、两色点缀的精确映射；旧中国色数据保留但不显示、不应用，新增安装也会拒绝；配色库默认显示并在空内容时提示开启主题插件。垂直标签栏支持 `120—300 dp` 调整，默认 `180 dp`，收起后以首字辨认；文件行单击只聚焦，只有复选框改变选择集合，Shift／多选合同保持。build 57 已更新到 `dist/Aether Explorer GPUI.app` 和 `dist/Aether Explorer GPUI-plugins-build57.zip`，并已用原 profile 启动。
+更新日期：2026-12-12。当前交付为 **build 58**，在已验收的 build 57 非拼音体验优化基础上包含拼音焦点离开／返回修复。国风雅色 `1.1.0` 保留第一色作为主背景、两色作点缀的精确映射；旧中国色数据保留但不显示、不应用，新增安装也会拒绝；配色库默认显示并在空内容时提示开启主题插件。垂直标签栏支持 `120—300 dp` 调整，默认 `180 dp`，收起后可用首字辨认；文件行单击只聚焦，只有复选框改变选择集合，Shift／多选合同保持。当前 App 和 ZIP 为 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI-plugins-build58.zip`，已沿用原 profile 启动。
 
-本轮真实窗口证据：雅色浅色／深色 10 组配色与 60 个色样像素、保存与独立重启、旧主题隐藏和导入拒绝均通过；配色库默认空态／启用／关闭／重启通过；垂直标签宽度、收起首字、分组拖动和跨窗身份通过；列表／网格／分栏三种视图的文件行与复选框语义通过。当前证据见 `/tmp/aether-build57-final-elegance/report.json`、`/tmp/aether-build57-final-palette-visibility/report.json`、`/tmp/aether-build57-final-vertical-visual/report.json` 和 `/tmp/aether-build57-final-shift-selection3/report.json`。
+先前 build 57 的真实隔离窗口证据仍适用于未变的非拼音界面：雅色浅色／深色 10 组配色与 60 个色样像素、保存与独立重启、旧主题隐藏和导入拒绝均通过；配色库默认空态／启用／关闭／重启通过；垂直标签宽度、收起首字、分组拖动和跨窗身份通过；列表／网格／分栏三种视图的文件行与复选框语义通过。原始隔离场景报告保留在对应 `/tmp/aether-build57-final-*` 目录中。
 
-build 57 交付记录见 [build57 交付检查](evidence/plugin-platform/build57-delivery.json)：App 约 144 MiB、ZIP 约 49 MiB，`codesign --verify --deep --strict` 和 ZIP 完整性通过；包内主题目录仅有 `chinese-elegance.json`，与源码一致，不含 `chinese-colors.json`。build 57 当前进程为 PID **36426**，原 profile SQLite integrity 为 **ok**、活动操作为 **0**，切换前快照和 build 56 回退包保存在 `/Users/macos/Backups/Aether Explorer GPUI/build57-20261212-0435`。本机桌面处于锁定状态：隔离 UI 证据仍有效，但当前 profile 窗口只能截图观察，不能执行 AX／键鼠操作；截图显示首页及“正在读取磁盘／最近使用”，这不计为交互验收。build 57 已留在原 profile 窗口供解锁后查看。
+build 58 交付检查见 [build58 交付记录](evidence/plugin-platform/build58-delivery.json)：App 普通文件合计 **142,439,584 bytes**，ZIP **51,007,921 bytes**；深度签名、Info.plist、ZIP 完整性均通过，签名类型为本机 ad-hoc。`dist/` 仅保留该 App／ZIP；当前运行进程 PID **79652**，从 `dist/` 启动，原 profile SQLite integrity 为 **ok**、活动操作为 **0**。build 57 回退 App 与 profile 快照在 `/Users/macos/Backups/Aether Explorer GPUI/build58-20261212-0922`。当前 macOS 桌面为 `screen_locked`；CUA 已确认窗口存在，但 AX、键盘和鼠标操作被系统拒绝，须由主人解锁后才能做原生交互验收。
 
-拼音剩余场景已完成修复与隔离 GPUI 验收：`cmd-l` 路径编辑入口及 `cmd-f` 搜索入口现在同步清空文件定位前缀；真实文件焦点离开／返回 marker 已通过。完整 `pinyin-typeahead` runner 的 **13/13 markers** 通过，包括列表、网格、分栏、重复字母／1 秒超时、Tab、过滤排序、路径编辑、重命名、IME 文本协议、双栏及 10k 场景；GPUI release `visual-test` 全部 **322 项测试**通过。10,000 项目录首键 **37.408 ms**、暖键 **50.543 ms**，正确选中“重庆报告.md”并滚动到末行。报告与测量：[完整 runner](evidence/plugin-platform/build57-pinyin-direct-dispatch-20261212.json)、[10k 数据](evidence/plugin-platform/build57-pinyin-direct-dispatch-20261212.measurements.json)、[隔离窗口渲染快照](evidence/plugin-platform/build57-pinyin-direct-dispatch-20261212.png)。该验收使用非激活窗口 GPUI 直接事件派发，确认 `nativeWindowActivationExercised=false`；原生 AppKit 窗口激活和系统 IME 候选窗未覆盖。桌面锁定时此前两次普通启动失败报告仍保留为历史环境结果，不覆盖本次有效场景结果。临时 runner target 完成验收后清理；`dist/` 中既有 build57 App／ZIP与运行中进程未替换。
+build 58 的拼音焦点修复与 release-profile 复验已完成：`cmd-l` 路径编辑及 `cmd-f` 搜索入口同步清除文件定位前缀；完整 `pinyin-typeahead` runner 的 **13/13 markers** 通过，包含列表、网格、分栏、重复字母／超时、焦点往返、Tab、过滤排序、路径输入、重命名、IME 文本协议、双栏及 10k 场景；GPUI release `visual-test` **322 项测试通过**。10,000 项目录首键 **35.071 ms**、暖键 **47.418 ms**，选中“重庆报告.md”并滚动到末行。报告与测量：[build58 runner](evidence/plugin-platform/build58-pinyin-direct-dispatch-20261212.json)、[10k 数据](evidence/plugin-platform/build58-pinyin-direct-dispatch-20261212.measurements.json)、[release 渲染快照](evidence/plugin-platform/build58-pinyin-direct-dispatch-20261212.png)。该场景使用非激活窗口 GPUI 事件直派发，明确未覆盖原生 AppKit 激活和系统 IME 候选窗；后两项因 `screen_locked` 不能执行，不能以直派发结果替代。
+
+正式发行仍有外部前置条件：本机 `security find-identity -v -p codesigning` 返回 0 个有效签名身份，`release-macos.py check` 拒绝 ad-hoc 包；notary profile、产品 Sparkle account／公钥及真实 HTTPS feed／下载地址未配置。真实 Sparkle 工具集成与篡改拒绝测试通过，但产品公证、真实 N→N+1 更新及 TCC 连续性不能在缺少这些输入时验收。Windows 原生 App／API 未运行，仍需 Windows 实机环境。
 
 build 55 阶段的排序导航 **8**／列表列 **10**／工具栏 **14**，共 **32 个 marker** 通过；build 54 的 GPUI **307 项**、Settings **23**／Workbench **17**，以及标签键盘 **4**／组 Enter **2**／垂直标签 **10**／指南 **7** 项继续有效。build 53 完整 workspace **891／0／25**及未变消费者证据保留，没有重复全套。普通与 `visual-test,ui-profiler` workspace Clippy、MSVC all-targets Clippy、fmt 均通过。法／俄／日／韩与英文各 **1364 键**，包版本 **1.0.4**；浅深隔离图及正常包两处设置实图确认箭头已退役。见 [build55 检查](evidence/plugin-platform/build55-checks.json)。
 
@@ -16,7 +18,7 @@ build 55 历史恢复集位于 `/Users/macos/Backups/Aether Explorer GPUI/build5
 
 build 55 的非拼音源码提交 **`f7ad616`** 和 build 57 优化提交 **`e9b9784`** 均已推送至 `origin/plugins`。此前清理 `/tmp` 的 build 39／40／46／48 四个旧 App、build 49／50 两个旧 bundle 和 build 50 两个旧二进制，共 **8 项、880.8 MiB**，原路径均已消失；记录见 [build55 临时产物清理](evidence/plugin-platform/build55-tmp-history-cleanup.json)。
 
-最后复查时，上述 8 项的回收站目录也已不存在，原因未确认；本会话未清空回收站。build 57 与 build 56 回退包及 build 57 前的 profile 快照仍在本轮恢复集中。
+build 58 收尾时，14 份历史 build 备份及本次临时构建物均已移入废纸篓、未清空；恢复集只保留 build 58 与 build 57 回退 App／profile 快照。废纸篓未清空前，不将移入视为物理空间已释放。
 
 本机非拼音实现与交付无剩余。Windows 原生 App／API按原要求未运行；Developer ID／公证、TCC/FDA 连续授权和公共 Sparkle 升级由正式发行身份与环境提供。build 53／54 的锁屏等待已被后续实际运行验收关闭，历史报告保留当时状态。
 

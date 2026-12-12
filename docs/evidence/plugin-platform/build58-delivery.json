@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-12",
+  "build": 58,
+  "sourceCommit": "1804b69804f7477887d2a00aa236090500115b65",
+  "status": "build58-delivered-and-running",
+  "candidate": {
+    "app": "dist/Aether Explorer GPUI.app",
+    "appRegularFileBytes": 142439584,
+    "zip": "dist/Aether Explorer GPUI-plugins-build58.zip",
+    "zipBytes": 51007921,
+    "codesignDeepStrict": true,
+    "plistLint": true,
+    "zipIntegrity": true,
+    "signature": "ad-hoc",
+    "themes": ["chinese-elegance.json"]
+  },
+  "runtime": {
+    "pid": 79652,
+    "executable": "dist/Aether Explorer GPUI.app/Contents/MacOS/aether-gpui",
+    "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+    "profileSqliteIntegrity": "ok",
+    "activeOperations": 0,
+    "backup": "/Users/macos/Backups/Aether Explorer GPUI/build58-20261212-0922",
+    "rollbackApp": "/Users/macos/Backups/Aether Explorer GPUI/build58-20261212-0922/Aether Explorer GPUI-build57-rollback.app"
+  },
+  "checks": {
+    "releaseVisualTestBuild": "passed",
+    "releaseVisualTestLibrary": "322 passed; 0 failed; 0 ignored",
+    "pinyinDirectDispatch": "13/13 markers passed",
+    "pinyinNativeWindowActivationExercised": false,
+    "pinyinSystemImeCandidateWindowExercised": false,
+    "tenThousandEntryFirstKeyMs": 35.071083,
+    "tenThousandEntryWarmKeyMs": 47.417625,
+    "tenThousandEntrySelected": "重庆报告.md",
+    "tenThousandEntryScrollY": -399454.5,
+    "sparkleRealArchiveIntegration": "passed",
+    "formalReleasePreflight": "blocked: no Developer ID Application identity"
+  },
+  "blockers": [
+    {
+      "scope": "macOS native AppKit and system IME acceptance",
+      "evidence": "CUA reports screen_locked for the build58 window; AX, keyboard and pointer routes are refused until macOS is unlocked."
+    },
+    {
+      "scope": "Developer ID signing, notarization, Sparkle upgrade and TCC continuity",
+      "evidence": "security find-identity -v -p codesigning reports 0 valid identities; notary profile, product Sparkle account/public key and production feed configuration are unavailable."
+    }
+  ],
+  "evidenceFiles": [
+    "build58-pinyin-direct-dispatch-20261212.json",
+    "build58-pinyin-direct-dispatch-20261212.measurements.json",
+    "build58-pinyin-direct-dispatch-20261212.png"
+  ],
+  "backupEvidence": "/Users/macos/Backups/Aether Explorer GPUI/build58-20261212-0922"
+}
