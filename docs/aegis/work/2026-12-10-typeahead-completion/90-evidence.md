@@ -115,4 +115,5 @@
 - Measurement: 10,000 entries; first key **33.129125 ms**, warm key **49.373625 ms**; selected `重庆报告.md`; `scroll_y=-399454.5`.
 - Snapshot review: the archived PNG shows the native test window on the final 10k fixture, final-row selection and scroll status.
 - Limits: native window activation and GPUI production dispatch were exercised, but the IME scenario uses `TestInput`; a real macOS system input-method candidate window was not automated or verified.
+- Separate host-input probe: started the packaged build58 executable against an isolated profile and synthetic directory, while the host's configured selected input source was Tencent Wetype Pinyin. Foreground CUA key events for `zhongqing` appeared as literal search text and produced no candidate-window evidence. This is inconclusive because the input injection route may bypass the system IME; it is neither a product-failure finding nor a system-IME pass. The isolated app process was closed and its temporary profile/fixture were moved to Trash.
 - Verifier: root.
