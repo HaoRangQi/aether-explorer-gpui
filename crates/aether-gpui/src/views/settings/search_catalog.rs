@@ -22,6 +22,7 @@ enum Gate {
     Wallpaper,
     Themes,
     IndependentMedia,
+    ThemeSchedule,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -52,7 +53,12 @@ const GROUPS: &[Group] = &[
         ("resetPreferences", "还原初始设置", "Restore initial settings", "一键 初始化 重置 恢复 默认 reset defaults initialize factory"),
     ]},
     Group { section: 0, zh: "主题配色", en: "Theme colors", target: Some("mode"), reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("mode", "主题模式", "Theme mode", "浅色 深色 自动 light dark auto appearance"),
+        ("mode", "主题模式", "Theme mode", "浅色 深色 自动 定时 跟随系统 light dark auto schedule appearance"),
+        ("themeBindings", "主题绑定", "Theme bindings", "浅色 深色 配色 绑定 白色 黑色 light dark palette binding"),
+    ]},
+    Group { section: 0, zh: "主题配色", en: "Theme colors", target: Some("mode"), reveal: Reveal::None, gate: Gate::ThemeSchedule, fields: &[
+        ("themeLightTime", "浅色开始时间", "Light theme start", "定时 时间 schedule time"),
+        ("themeDarkTime", "深色开始时间", "Dark theme start", "定时 时间 schedule time"),
     ]},
     Group { section: 0, zh: "主题配色", en: "Theme colors", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("accentColor", "自定义强调色", "Custom accent", "主题 颜色 seed color"),
@@ -282,6 +288,7 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
             }
             Gate::Themes => themes,
             Gate::IndependentMedia => !settings.bool("mediaGridLinked"),
+            Gate::ThemeSchedule => settings.string("mode") == "schedule",
         };
         if visible {
             for field in group.fields {

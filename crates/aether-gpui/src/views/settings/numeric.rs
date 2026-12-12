@@ -13,8 +13,8 @@ struct NumericSetting {
 impl NumericSetting {
     fn for_key(key: &str) -> Self {
         let (min, max, step, default, unit) = match key {
-            "listZoom" | "columnZoom" => (70., 200., 10., 100., "%"),
-            "gridZoom" => (50., 200., 10., 100., "%"),
+            "columnZoom" => (70., 200., 10., 100., "%"),
+            "listZoom" | "gridZoom" => (50., 200., 10., 100., "%"),
             "listDensity" => (0., 3., 1., 1., "density"),
             "gridWidth" => (100., 400., 1., 144., "px"),
             "gridHeight" => (100., 400., 1., 152., "px"),

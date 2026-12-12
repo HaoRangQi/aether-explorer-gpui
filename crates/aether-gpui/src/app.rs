@@ -1,6 +1,7 @@
 mod categories;
 mod directory;
 mod directory_sizes;
+mod theme_schedule;
 
 use crate::{
     i18n::Language,
@@ -144,6 +145,7 @@ pub struct Explorer {
     pub(crate) plugin_workbench: crate::views::plugins::runtime::PluginWorkbench,
     pub(crate) archive_ui: crate::views::archive::ArchiveUi,
     pub dark: bool,
+    pub(crate) theme_binding_slot: Option<bool>,
     pub seed: u32,
     pub list_scroll: UniformListScrollHandle,
     pub(crate) typeahead: crate::state::typeahead::Typeahead,
@@ -398,6 +400,7 @@ impl Explorer {
             plugin_workbench: Default::default(),
             archive_ui: Default::default(),
             dark: theme::is_dark(window.appearance()),
+            theme_binding_slot: None,
             seed: theme::DEFAULT_SEED,
             list_scroll: UniformListScrollHandle::new(),
             typeahead: Default::default(),
@@ -506,6 +509,7 @@ impl Explorer {
             .push(cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
                     this.resume_file_access_check(cx);
+                    this.refresh_scheduled_theme(cx);
                 }
             }));
         this.subscriptions
@@ -547,6 +551,7 @@ impl Explorer {
         })
         .detach();
         this.bootstrap(initial_settings, cx);
+        this.start_theme_schedule(cx);
         this.reload_code_plugins(cx);
         let mut plugin_events = this.services.plugin_events.subscribe();
         cx.spawn(async move |this, cx| {
@@ -716,6 +721,7 @@ impl Explorer {
     }
     pub fn apply_theme(&mut self, cx: &mut Context<Self>) {
         self.file_icons.refresh(&self.settings);
+        self.prepare_theme_binding(cx);
         self.seed = theme::seed(&self.settings);
         self.language = crate::i18n::apply_settings(
             &self.settings,
@@ -729,13 +735,6 @@ impl Explorer {
             crate::i18n::current_language()
         });
         crate::views::native::register_menus(self.settings.bool("enablePermanentDelete"), cx);
-        self.dark = match self.settings.string("mode") {
-            "dark" => true,
-            "light" => false,
-            _ => aether_platform::appearance::system_appearance()
-                .map(|s| s.dark)
-                .unwrap_or(self.dark),
-        };
         self.refresh_glass_material();
         let family = self.settings.string("fontFamily");
         let family = if family.is_empty() || family == "system" {
@@ -761,9 +760,23 @@ impl Explorer {
             cx.notify();
             return;
         }
+        if self.theme_binding_slot.is_some()
+            && (key.starts_with("color")
+                || matches!(
+                    key,
+                    "accentColor" | "surfaceSeed" | "exactPaletteColors" | "themePlugins"
+                ))
+            && let Err(error) = self.remember_current_theme()
+        {
+            self.error = Some(crate::i18n::display_error(error));
+        }
+        if key == "themeBindings" {
+            self.theme_binding_slot = None;
+        }
         match key {
             "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "surfaceSeed"
-            | "themePlugins" | "iconPlugins" | "exactPaletteColors" => self.apply_theme(cx),
+            | "themePlugins" | "iconPlugins" | "exactPaletteColors" | "themeBindings"
+            | "themeLightTime" | "themeDarkTime" => self.apply_theme(cx),
             "enablePermanentDelete" => {
                 crate::views::native::register_menus(self.settings.bool(key), cx)
             }
@@ -818,6 +831,9 @@ impl Explorer {
         }
         let hidden_changed =
             settings.bool("showHiddenFiles") != self.settings.bool("showHiddenFiles");
+        if settings.values.get("themeBindings") != self.settings.values.get("themeBindings") {
+            self.theme_binding_slot = None;
+        }
         self.settings = settings;
         self.show_preview = self.settings.bool("showPreviewPanel");
         self.refresh_glass_material();

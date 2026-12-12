@@ -5,9 +5,11 @@ pub mod colors;
 mod languages;
 pub mod shortcuts;
 pub mod terminals;
+pub mod theme_bindings;
 pub mod toolbar;
 
 pub const FILE_ZOOM_MIN: i32 = 70;
+pub const FILE_LIST_ZOOM_MIN: i32 = 50;
 pub const FILE_GRID_ZOOM_MIN: i32 = 50;
 pub const FILE_ZOOM_MAX: i32 = 200;
 pub const FILE_ZOOM_STEP: i32 = 10;
@@ -22,6 +24,9 @@ pub struct Settings {
 
 const FIELDS: &[&str] = &[
     "mode",
+    "themeBindings",
+    "themeLightTime",
+    "themeDarkTime",
     "accentColor",
     "surfaceSeed",
     "exactPaletteColors",
@@ -145,7 +150,7 @@ const RANGES: &[(&str, f64, f64)] = &[
     ("transparency", 0., 100.),
     ("liquidGlassRange", 0., 100.),
     ("wallpaperBlur", 0., 100.),
-    ("listZoom", FILE_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
+    ("listZoom", FILE_LIST_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
     ("gridZoom", FILE_GRID_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
     ("columnZoom", FILE_ZOOM_MIN as f64, FILE_ZOOM_MAX as f64),
     ("gridSize", 100., 400.),
@@ -166,7 +171,7 @@ fn default_liquid_glass_source() -> &'static str {
 
 impl Default for Settings {
     fn default() -> Self {
-        let Value::Object(values) = json!({"mode":"auto","accentColor":"#78D7C1","blurIntensity":0,"transparency":100,
+        let Value::Object(mut values) = json!({"mode":"auto","accentColor":"#FFFFFF","themeLightTime":"07:00","themeDarkTime":"19:00","blurIntensity":0,"transparency":100,
             "enableMica":false,"enableLiquidGlass":false,"liquidGlassSource":default_liquid_glass_source(),"liquidGlassRange":60,"liquidGlassAutoContrast":false,"fontFamily":"system","fontSize":14,"fontWeight":400,"listZoom":100,"gridZoom":100,"columnZoom":100,"gridSize":144,"gridWidth":144,"gridHeight":152,
             "gridGap":12,"mediaGridWidth":144,"mediaGridHeight":152,"mediaGridLinked":true,"wheelZoomEnabled":true,"columnWidth":260,"columnHeight":44,
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":true,"verticalTabs":false,"verticalTabsCollapsed":false,"verticalTabsWidth":180,
@@ -179,6 +184,11 @@ impl Default for Settings {
         else {
             unreachable!()
         };
+        values.insert(
+            "themeBindings".into(),
+            serde_json::to_value(theme_bindings::ThemeBindings::default())
+                .expect("default bindings serialize"),
+        );
         Self {
             revision: 0,
             values,
@@ -307,7 +317,7 @@ impl Settings {
             }
         }
         for (key, allowed) in [
-            ("mode", &["light", "dark", "auto"][..]),
+            ("mode", &["light", "dark", "auto", "schedule"][..]),
             ("listDensity", &["relaxed", "normal", "compact", "ultra"]),
             ("crossWindowDropDefault", &["copy", "move", "ask"]),
         ] {
@@ -330,6 +340,7 @@ impl Settings {
             }
         }
         validate_list_columns(self)?;
+        theme_bindings::validate(self)?;
         shortcuts::validate(self)?;
         if let Some(value) = self.values.get("toolbarLayout") {
             toolbar::ToolbarLayout::from_value(value)?;
@@ -376,6 +387,9 @@ impl Settings {
             .as_object()
             .ok_or_else(|| invalid("Settings must be an object"))?;
         let mut result = Self::default();
+        if !object.contains_key("themeBindings") {
+            result.values.remove("themeBindings");
+        }
         let mut warnings = Vec::new();
         for (key, value) in object {
             if is_secret_key(key) {

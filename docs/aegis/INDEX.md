@@ -4,6 +4,12 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-13 | plan | docs/aegis/plans/2026-12-13-theme-bindings-ui.md | 浅深配色绑定与工作台视觉收敛 |
+| 2026-12-13 | adr | docs/aegis/adr/implemented/architecture/2026-12-13-theme-bindings.md | 明暗主题调度完整配色绑定 |
+| 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-bindings-ui/10-intent.md | 配色绑定与列表缩放优化意图 |
+| 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-bindings-ui/20-checkpoint.md | 配色绑定与列表缩放检查点 |
+| 2026-12-13 | evidence | docs/aegis/work/2026-12-13-theme-bindings-ui/90-evidence.md | 配色绑定与列表缩放验收证据 |
+| 2026-12-13 | reflection | docs/aegis/work/2026-12-13-theme-bindings-ui/99-reflection.md | 配色绑定与列表缩放收尾复盘 |
 | 2026-12-11 | plan | docs/aegis/plans/2026-12-11-pinyin-typeahead-completion.md | 拼音定位增强恢复与完成 |
 | 2026-12-10 | work | docs/aegis/work/2026-12-10-typeahead-completion/10-intent.md | 拼音定位增强意图（已恢复） |
 | 2026-12-10 | work | docs/aegis/work/2026-12-10-typeahead-completion/20-checkpoint.md | 拼音定位增强检查点 |

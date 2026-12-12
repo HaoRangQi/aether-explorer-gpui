@@ -13,7 +13,7 @@ const SLIDERS: &[(&str, usize, f64, f64, f64, &str)] = &[
     ("columnHeight", 0, 40., 120., 1., "px"),
     ("mediaGridWidth", 0, 100., 800., 1., "px"),
     ("mediaGridHeight", 0, 100., 800., 1., "px"),
-    ("listZoom", 0, 70., 200., 10., "%"),
+    ("listZoom", 0, 50., 200., 10., "%"),
     ("gridZoom", 0, 50., 200., 10., "%"),
     ("columnZoom", 0, 70., 200., 10., "%"),
     ("aiOpsHistoryRetentionDays", 4, 1., 90., 1., "天"),

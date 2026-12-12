@@ -82,6 +82,7 @@ mod storage;
 mod tab_keyboard;
 mod tab_windows;
 mod terminal_scripts;
+mod theme_bindings;
 mod theme_layout;
 mod theme_menus;
 mod theme_sidebar;
@@ -132,6 +133,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let started = Instant::now();
         let mut completed = Vec::new();
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+            Ok("theme-bindings") => theme_bindings::run(handle, &entity, &mut completed, cx).await,
+            Ok("theme-bindings-reload") => theme_bindings::reload(handle, &entity, &mut completed, cx).await,
             Ok("chinese-elegance") => chinese_elegance::run(handle, &entity, &mut completed, cx).await,
             Ok("chinese-elegance-reload") => chinese_elegance::reload(handle, &entity, &mut completed, cx).await,
             Ok("pinyin-typeahead") => pinyin_typeahead::run(handle, &entity, &root, &mut completed, cx).await,

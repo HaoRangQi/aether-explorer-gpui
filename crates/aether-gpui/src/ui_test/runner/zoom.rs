@@ -311,6 +311,7 @@ async fn input_scope(
         })?,
         "new-folder dialog was not opened and focused before input test"
     );
+    key(handle, "cmd-a", cx)?;
     text(handle, "+-", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, cx| this.input("name", cx)
@@ -356,7 +357,7 @@ async fn settings_controls(
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 0usize), cx)?;
     for (setting, minimum, target) in [
-        ("listZoom", 70., 110.),
+        ("listZoom", 50., 110.),
         ("gridZoom", 50., 120.),
         ("columnZoom", 70., 130.),
     ] {

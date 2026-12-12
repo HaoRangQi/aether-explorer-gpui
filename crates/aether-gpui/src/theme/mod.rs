@@ -127,12 +127,47 @@ fn resolve_with(settings: &Settings, role_color: impl Fn(ColorRole) -> Rgba) -> 
             .and_then(parse_rgba)
             .unwrap_or_else(|| role_color(role))
     };
+    let readable = |key: &str, foreground: Rgba, background: Rgba| {
+        if settings
+            .values
+            .get(key)
+            .is_some_and(serde_json::Value::is_string)
+        {
+            return foreground;
+        }
+        let to_color = |c: Rgba| Color {
+            r: c.r,
+            g: c.g,
+            b: c.b,
+            a: c.a,
+        };
+        if to_color(foreground).contrast(to_color(background)) >= 4.5 {
+            return foreground;
+        }
+        if Color::hex(0).contrast(to_color(background))
+            >= Color::hex(0xffffff).contrast(to_color(background))
+        {
+            gpui_kit::rgb(0)
+        } else {
+            gpui_kit::rgb(0xffffff)
+        }
+    };
+    let selected_bg = override_role("colorSelectedBg", ColorRole::SECONDARY_CONTAINER);
+    let hover_bg = override_role("colorHoverBg", ColorRole::SURFACE_CONTAINER);
     WorkbenchTokens {
         icon: override_role("colorIcon", ColorRole::PRIMARY),
-        selected_fg: override_role("colorSelectedFg", ColorRole::ON_SECONDARY_CONTAINER),
-        selected_bg: override_role("colorSelectedBg", ColorRole::SECONDARY_CONTAINER),
-        hover_fg: override_role("colorHoverFg", ColorRole::ON_SURFACE),
-        hover_bg: override_role("colorHoverBg", ColorRole::SURFACE_CONTAINER),
+        selected_fg: readable(
+            "colorSelectedFg",
+            override_role("colorSelectedFg", ColorRole::ON_SECONDARY_CONTAINER),
+            selected_bg,
+        ),
+        selected_bg,
+        hover_fg: readable(
+            "colorHoverFg",
+            override_role("colorHoverFg", ColorRole::ON_SURFACE),
+            hover_bg,
+        ),
+        hover_bg,
         panel: override_role("colorPanelBg", ColorRole::SURFACE_CONTAINER_LOWEST),
         text: override_role("colorTextPrimary", ColorRole::ON_SURFACE),
         secondary: override_role("colorTextSecondary", ColorRole::ON_SURFACE_VARIANT),
@@ -155,8 +190,9 @@ pub fn init(seed: u32, dark: bool, font: Option<SharedString>, cx: &mut App) {
 }
 /// 强调色保留来源色特征，阅读表面以同色相和明度建立层次。
 /// 保留来源色的明暗与色度差异，深色阅读面也使用同色相。
-pub fn palette(seed: u32, dark: bool) -> Scheme {
+pub fn palette(seed: u32, _dark: bool) -> Scheme {
     let hct = Hct::from_argb(0xff00_0000 | seed);
+    let dark = palette_is_dark(seed);
     let monochrome = matches!(seed, 0xFFFFFF | 0x000000);
     let mut scheme = SeedScheme::new(seed)
         .variant(if monochrome {
@@ -169,7 +205,7 @@ pub fn palette(seed: u32, dark: bool) -> Scheme {
     let surface_chroma = if monochrome {
         0.
     } else {
-        (hct.chroma() * 0.65).clamp(4., 36.)
+        (hct.chroma() * 0.35).clamp(2., 14.)
     };
     let light_base = if monochrome {
         (78. + hct.tone() * 0.18).min(94.)
@@ -265,6 +301,11 @@ pub fn palette(seed: u32, dark: bool) -> Scheme {
     scheme
 }
 
+/// 配色的明暗来自自身色样，不来自浅／深主题的调度槽。
+pub(super) fn palette_is_dark(seed: u32) -> bool {
+    Hct::from_argb(0xff00_0000 | seed).tone() < 65.
+}
+
 pub fn apply(seed: u32, dark: bool, font: Option<SharedString>, settings: &Settings, cx: &mut App) {
     gpui_kit_material::tokens::typography::set_font_family(font);
     gpui_kit_material::tokens::typography::set_font_weight(settings.number("fontWeight") as f32);
@@ -335,7 +376,15 @@ pub fn menu_colors() -> MenuColors {
     menu_colors_with(color, theme::is_dark())
 }
 
-fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, dark: bool) -> MenuColors {
+fn menu_colors_with(role: impl Fn(ColorRole) -> Rgba, _dark: bool) -> MenuColors {
+    let background = role(ColorRole::SURFACE);
+    let background = Color {
+        r: background.r,
+        g: background.g,
+        b: background.b,
+        a: background.a,
+    };
+    let dark = Color::hex(0xffffff).contrast(background) > Color::hex(0).contrast(background);
     let base = role(if dark {
         ColorRole::SURFACE_CONTAINER_HIGH
     } else {
@@ -409,7 +458,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             scheme_for_settings(seed(&settings), false, &settings).get(ColorRole::SURFACE),
-            palette(DEFAULT_SEED, false).get(ColorRole::SURFACE)
+            palette(seed(&settings), false).get(ColorRole::SURFACE)
         );
     }
 
@@ -430,7 +479,7 @@ mod tests {
                 .set("themePlugins", serde_json::to_value(&registry).unwrap())
                 .unwrap();
             assert_eq!(seed(&settings), parse_hex(&p.seed).unwrap());
-            assert_eq!(settings.string("accentColor"), "#78D7C1");
+            assert_eq!(settings.string("accentColor"), "#FFFFFF");
             for dark in [false, true] {
                 let scheme = scheme_for_settings(seed(&settings), dark, &settings);
                 let main = parse_hex(&p.colors.as_ref().unwrap().swatches[0]).unwrap();
@@ -564,11 +613,15 @@ mod tests {
                 );
                 assert_eq!(
                     menu.surface,
-                    role(if dark {
-                        ColorRole::SURFACE_CONTAINER_HIGH
-                    } else {
-                        ColorRole::SURFACE_CONTAINER_LOW
-                    })
+                    role(
+                        if Color::hex(0xffffff).contrast(scheme.get(ColorRole::SURFACE))
+                            > Color::hex(0).contrast(scheme.get(ColorRole::SURFACE))
+                        {
+                            ColorRole::SURFACE_CONTAINER_HIGH
+                        } else {
+                            ColorRole::SURFACE_CONTAINER_LOW
+                        }
+                    )
                 );
                 let tone = |c: Color| Hct::from_argb(c.to_argb()).tone();
                 let difference = (tone(surface) - tone(selected)).abs();
@@ -599,6 +652,14 @@ mod tests {
             };
             assert_ne!(surface(0x4ade80), surface(0x38bdf8));
             assert_ne!(surface(0x4ade80), surface(0xe8b2cd));
+        }
+        for (_, seed) in SEEDS {
+            let scheme = palette(*seed, false);
+            let role = |role| theme::rgba(scheme.get(role));
+            assert_eq!(
+                menu_colors_with(role, false).surface,
+                menu_colors_with(role, true).surface
+            );
         }
     }
 
@@ -771,7 +832,7 @@ mod tests {
 
     #[test]
     fn dark_reading_surfaces_keep_theme_hue_and_readable_depth() {
-        for (_, seed) in SEEDS {
+        for (_, seed) in SEEDS.iter().filter(|(_, seed)| palette_is_dark(*seed)) {
             let scheme = palette(*seed, true);
             let surface = Hct::from_argb(scheme.get(ColorRole::SURFACE).to_argb());
             let source = Hct::from_argb(0xff00_0000 | *seed);

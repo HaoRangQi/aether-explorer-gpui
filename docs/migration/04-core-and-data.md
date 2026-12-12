@@ -216,7 +216,7 @@ schema使用历史状态 `success/partial/failed/cancelled/undone/undo_partial/u
 
 | 旧字段（`src/types.ts:106` 起） | 新 settings owner / 转换 |
 |---|---|
-| `mode/accentColor/customColorPalettes` 与 15 个 `color*` | `appearance`；mode=light/dark/auto。保留颜色和自定义覆盖值；具体 Material token 映射由 UI 章执行 |
+| `mode/accentColor/customColorPalettes` 与 15 个 `color*` | `appearance`；mode=light/dark/auto/schedule。保留颜色和自定义覆盖值；浅深配色快照与本地时间调度由 Settings 持久化；具体 Material token 映射由 UI 章执行 |
 | `blurIntensity/transparency/enableMica/enableLiquidGlass/wallpaperUrl/wallpaperBlur/enableGradient` | `appearance.effects`；读取值但只有平台声明支持时应用。`enableMica` 标记为 legacy preference，不能假称 macOS 有 Mica；wallpaper 仅存 location/受控 URL，不搬旧 asset URL |
 | `fontFamily` | `appearance.font_family`；旧 `system-ui, sans-serif` 转为系统默认枚举；用户指定字体保留名称，不可用时 UI 显示未安装 |
 | `gridSize/gridWidth/gridHeight/gridGap/mediaGridWidth/mediaGridHeight/mediaGridLinked/columnWidth/columnHeight/listDensity` | `layout`；缺 width/height 时用旧 gridSize。拒绝 NaN/无穷/负值，按 UI 章范围夹取并记录导入提示，不藏掉不支持值 |

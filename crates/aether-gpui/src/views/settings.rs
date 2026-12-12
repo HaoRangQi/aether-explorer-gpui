@@ -36,6 +36,7 @@ mod sidebar;
 mod sidebar_editor;
 mod text_edit;
 pub(crate) use text_edit::PreferenceEdit;
+mod theme_bindings;
 mod theme_preview;
 mod toolbar;
 mod zoom;

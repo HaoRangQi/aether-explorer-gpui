@@ -1,5 +1,7 @@
 use super::ViewMode;
-use aether_core::settings::{FILE_GRID_ZOOM_MIN, FILE_ZOOM_MAX, FILE_ZOOM_MIN, FILE_ZOOM_STEP};
+use aether_core::settings::{
+    FILE_GRID_ZOOM_MIN, FILE_LIST_ZOOM_MIN, FILE_ZOOM_MAX, FILE_ZOOM_MIN, FILE_ZOOM_STEP,
+};
 
 impl ViewMode {
     pub fn zoom_key(self) -> &'static str {
@@ -13,7 +15,8 @@ impl ViewMode {
     pub fn minimum_zoom_percent(self) -> i32 {
         match self {
             Self::Grid => FILE_GRID_ZOOM_MIN,
-            Self::List | Self::Columns => FILE_ZOOM_MIN,
+            Self::List => FILE_LIST_ZOOM_MIN,
+            Self::Columns => FILE_ZOOM_MIN,
         }
     }
 }
@@ -74,14 +77,16 @@ mod tests {
     #[test]
     fn view_zoom_steps_clamp_without_overflow() {
         assert_eq!(ViewMode::Grid.minimum_zoom_percent(), 50);
-        assert_eq!(ViewMode::List.minimum_zoom_percent(), 70);
+        assert_eq!(ViewMode::List.minimum_zoom_percent(), 50);
         assert_eq!(ViewMode::Columns.minimum_zoom_percent(), 70);
         assert_eq!(next_percent(ViewMode::Grid, 100, 1), 110);
         assert_eq!(next_percent(ViewMode::Grid, 100, -1), 90);
         assert_eq!(next_percent(ViewMode::Grid, 200, 1), 200);
         assert_eq!(next_percent(ViewMode::Grid, 70, -1), 60);
         assert_eq!(next_percent(ViewMode::Grid, 50, -1), 50);
-        assert_eq!(next_percent(ViewMode::List, 70, -1), 70);
+        assert_eq!(next_percent(ViewMode::List, 70, -1), 60);
+        assert_eq!(next_percent(ViewMode::List, 60, -1), 50);
+        assert_eq!(next_percent(ViewMode::List, 50, -1), 50);
         assert_eq!(next_percent(ViewMode::Columns, 70, -1), 70);
         assert_eq!(next_percent(ViewMode::Grid, 100, i32::MAX), 200);
         assert_eq!(next_percent(ViewMode::Grid, 100, i32::MIN), 50);

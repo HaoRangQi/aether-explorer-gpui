@@ -244,11 +244,11 @@ fn file_view_zoom_defaults_and_previous_settings_use_one_hundred_percent() {
 #[test]
 fn file_view_zoom_is_independent_persisted_and_validated_atomically() {
     let mut settings = Settings::default();
-    for (key, value) in [("listZoom", 70), ("gridZoom", 130), ("columnZoom", 200)] {
+    for (key, value) in [("listZoom", 50), ("gridZoom", 130), ("columnZoom", 200)] {
         settings.set(key, json!(value)).unwrap();
         let before = serde_json::to_value(&settings).unwrap();
         for invalid in [
-            json!(if key == "gridZoom" { 49 } else { 69 }),
+            json!(if key == "columnZoom" { 69 } else { 49 }),
             json!(201),
             json!(100.5),
             json!("110"),
@@ -261,7 +261,7 @@ fn file_view_zoom_is_independent_persisted_and_validated_atomically() {
     let store = aether_core::Store::open_memory().unwrap();
     store.save_settings(&settings, 0).unwrap();
     let loaded = store.load_settings().unwrap();
-    assert_eq!(loaded.number("listZoom"), 70.);
+    assert_eq!(loaded.number("listZoom"), 50.);
     assert_eq!(loaded.number("gridZoom"), 130.);
     assert_eq!(loaded.number("columnZoom"), 200.);
     assert_eq!(loaded.number("gridWidth"), 144.);
@@ -270,17 +270,21 @@ fn file_view_zoom_is_independent_persisted_and_validated_atomically() {
 }
 
 #[test]
-fn file_view_grid_zoom_allows_a_smaller_minimum_without_widening_other_modes() {
+fn file_view_list_and_grid_zoom_allow_fifty_percent_without_widening_columns() {
     let mut settings = Settings::default();
     settings.set("gridZoom", json!(50)).unwrap();
     assert!(settings.set("gridZoom", json!(49)).is_err());
-    for key in ["listZoom", "columnZoom"] {
-        assert!(settings.set(key, json!(69)).is_err(), "{key}");
-        settings.set(key, json!(70)).unwrap();
+    for value in [50, 60, 70] {
+        settings.set("listZoom", json!(value)).unwrap();
     }
+    assert!(settings.set("listZoom", json!(49)).is_err());
+    assert!(settings.set("columnZoom", json!(69)).is_err());
+    settings.set("columnZoom", json!(70)).unwrap();
 
-    let (legacy, warnings) = Settings::from_legacy(&json!({"gridZoom": 50})).unwrap();
+    let (legacy, warnings) =
+        Settings::from_legacy(&json!({"gridZoom": 50, "listZoom": 50})).unwrap();
     assert_eq!(legacy.number("gridZoom"), 50.);
+    assert_eq!(legacy.number("listZoom"), 50.);
     assert!(warnings.is_empty());
 
     let store = aether_core::Store::open_memory().unwrap();

@@ -13,9 +13,11 @@ pub(crate) fn load(connection: &Connection) -> Result<Settings> {
         revision: u64::try_from(revision).map_err(|_| conflict())?,
         ..Settings::default()
     };
-    settings.values.extend(serde_json::from_str::<
-        serde_json::Map<String, serde_json::Value>,
-    >(&payload)?);
+    let payload = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&payload)?;
+    if !payload.contains_key("themeBindings") {
+        settings.values.remove("themeBindings");
+    }
+    settings.values.extend(payload);
     let registry: String = connection.query_row(
         "SELECT payload_json FROM plugin_registry WHERE id=1",
         [],

@@ -146,7 +146,7 @@ impl Explorer {
                     .bg(if selected {
                         tokens.selected_bg
                     } else if alternate {
-                        color(ColorRole::SURFACE_CONTAINER_LOW)
+                        gpui_kit_material::tokens::state::layer(tokens.panel, tokens.text, 0.035)
                     } else {
                         tokens.panel
                     })

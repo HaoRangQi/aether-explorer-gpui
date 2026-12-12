@@ -24,16 +24,16 @@ Windows 窗口使用 client decorations，左上红黄绿按钮分别复用关�
 Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在调用期间通过原句柄 `ReOpenFile` 临时禁止目录删除／重命名。向 Shell 传递目录路径时，`AtomicFs::directory_path_guard` 必须覆盖身份检查、取路径及完整系统调用。目录符号链接的类型从已打开的 no-follow 源句柄传递，不根据目标是否存在推断；绝对链接内容原样保留。Unix 默认实现继续使用原有原语。理由与验证边界见 [Windows 平台决定](docs/aegis/adr/implemented/architecture/2026-12-05-windows-platform-isolation.md)。
 </spec-entry>
 
-这是一款每天反复使用的文件工作台：白天和夜间都要清楚可读，又要有 Pixel Material 3 Expressive 的轻快感。浅深色跟随系统，用户可以固定模式。用户在2026-11-27给出的 Material Gallery 两张参考图是形态、色彩与动效的当前视觉依据。
+这是一款每天反复使用的文件工作台：白天和夜间都要清楚可读，又要有 Pixel Material 3 Expressive 的轻快感。主题模式默认跟随系统，也可固定浅色、固定深色或按本地时间切换；浅色与深色分别绑定完整配色，默认白色与黑色。绑定槽只决定配色何时显示，不改变配色本身。用户在2026-11-27给出的 Material Gallery 两张参考图是形态、色彩与动效的当前视觉依据。
 
 <spec-entry category="arch" keywords="theme,hct,surface,contrast" date="2026-12-07" source="用户传统色差异与底色反馈；crates/aether-gpui/src/theme/mod.rs::palette">
-默认主色为薄荷 #78D7C1。基础配色使用所选 seed 的 Material Content 方案；主题包可以声明显式角色映射。主题应用统一从当前 Settings 解析有效配色，启动、重载和交互切换共用同一路径；配色按钮同步刷新自定义强调色拾色器。当前只启用国风雅色，其主背景与两种点缀严格取自包内三色色样，角色映射不生成其他色调，正文保持至少 4.5:1 对比度。
+基础配色使用所选 seed 的 Material Content 方案；主题包可以声明显式角色映射。主题应用统一从当前 Settings 解析有效配色，启动、重载和交互切换共用同一路径；配色按钮同步刷新自定义强调色拾色器。当前只启用国风雅色，其主背景与两种点缀严格取自包内三色色样，角色映射不生成其他色调，正文保持至少 4.5:1 对比度。`DEFAULT_SEED` 保留薄荷作为无效/缺失值的渲染回退；新设置的默认配色由浅深绑定决定，为白色与黑色。
 
 深色底布和阅读面同样保留 seed 色相与彩度，基础 tone 为 10 + seed tone × 0.12，低层和普通容器依次提高 3、6；高层容器保留原灰阶明度，彩度上限 8。原固定炭灰底色已由本次明确的颜色差异要求取代。主导航、设置分类栏与设置内容保持三级区域；设置正文居中并限制到 1280dp，相关控件按用途分组，普通标签使用中性文字，强调色主要用于当前选择与操作。
 </spec-entry>
 
 <spec-entry category="arch" keywords="theme,seeds,monochrome,compatibility" date="2026-12-09" source="crates/aether-gpui/src/theme/mod.rs::SEEDS；crates/aether-gpui/src/theme/mod.rs::palette">
-基础配色现为 23 项，前三项依次为白色 #FFFFFF、黑色 #000000、豆芽绿 #C7EDCC，原 20 项名称、颜色和相对顺序保持，默认仍为薄荷。仅白黑使用 Material Monochrome，表面与文字为灰阶；浅色基础 tone 最高 94，深色最低 12，避免端点量化让氛围层次重合。其余 seed 继续原 Content 算法。accentColor 与 mode 分别保存配色和浅深模式，选择白黑不替用户切换模式；预览、实际绘制与重启共用原主题 owner，无 schema 迁移。
+基础配色现为 23 项，前三项依次为白色 #FFFFFF、黑色 #000000、豆芽绿 #C7EDCC，原 20 项名称、颜色和相对顺序保持。主题模式与配色解耦：默认跟随系统，也支持固定浅色、固定深色和本地时间定时；浅色、深色各绑定一份完整配色快照，默认分别为白色和黑色。基础色、国风雅色和自定义配色所见所得，绑定槽只决定何时显示，不二次改变颜色；配色文字按自身背景对比度选择黑／白。自定义时间支持跨午夜且只在定时模式显示；启动、系统外观变化、窗口激活和唤醒都会校正当前绑定。列表和网格缩放下限 50%，分栏下限 70%；列表行高最小 24dp、文件名最小 13dp。
 </spec-entry>
 
 “色彩氛围”沿用原开关：关闭使用平坦底布，开启从 surface-container-low 过渡到 surface，使浅深模式都保留可见的背景明度变化。
@@ -77,7 +77,7 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 </spec-entry>
 
 <spec-entry category="arch" keywords="views,zoom,sliders,density,grid,icons" date="2026-12-10" source="crates/aether-gpui/src/views/settings/zoom.rs；crates/aether-gpui/src/views/settings/numeric.rs；crates/aether-gpui/src/views/files/grid.rs；crates/aether-gpui/src/views/appearance.rs">
-文件区域的列表、网格、分栏各自记忆缩放比例，默认 100%，范围分别为列表 70%–200%、网格 50%–200%、分栏 70%–200%，步进 10%。文件区聚焦时使用 +/-（也支持 Command 组合），指针在文件区时使用 Command／Ctrl＋滚轮；独立 `wheelZoomEnabled` 默认 true，关闭后仅停止该滚轮手势。外观中的文件布局按列表、网格、分栏分组，缩放与尺寸统一以 MaterialSlider 调整和复位；列表密度为 4 档滑条，仍保存 `relaxed`／`normal`／`compact`／`ultra` 字符串。现有密度、网格／媒体尺寸、分栏宽高仍是 100% 的基准；工具栏、设置和对话框不随文件视图缩放，全局字号则统一影响其文字与控件布局。条目几何、选区命中和虚拟滚动同步更新，保留可见条目与选择；文件名最小 13dp、行高最小 28dp。
+文件区域的列表、网格、分栏各自记忆缩放比例，默认 100%，范围分别为列表 50%–200%、网格 50%–200%、分栏 70%–200%，步进 10%。文件区聚焦时使用 +/-（也支持 Command 组合），指针在文件区时使用 Command／Ctrl＋滚轮；独立 `wheelZoomEnabled` 默认 true，关闭后仅停止该滚轮手势。外观中的文件布局按列表、网格、分栏分组，缩放与尺寸统一以 MaterialSlider 调整和复位；列表密度为 4 档滑条，仍保存 `relaxed`／`normal`／`compact`／`ultra` 字符串。现有密度、网格／媒体尺寸、分栏宽高仍是 100% 的基准；工具栏、设置和对话框不随文件视图缩放，全局字号则统一影响其文字与控件布局。条目几何、选区命中和虚拟滚动同步更新，保留可见条目与选择；文件名最小 13dp、行高最小 28dp。
 
 网格中的图片和视频以真实缩略图铺满卡片上部，下部独立放置文件名、类型和大小，不叠加角落小缩略图。紧凑尺寸只保留文件名，较大卡片允许两行名称。可见卡片均请求后台缩略图，加载不依赖选中状态；加载期间图标占据固定图片区域，完成后不改变卡片几何。图片区域使用 Cover 裁切，选中、悬停、键盘焦点和勾选框保留当前主题反馈。双栏及按目录分组的网格使用同一张卡片和每个 Pane 自己的布局。目录分组标题优先显示末级目录名，父路径作为可省略的辅助文字，悬停可查看完整路径；普通类型等非路径分组保留原名称。
 

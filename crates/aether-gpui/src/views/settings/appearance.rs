@@ -10,7 +10,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mode = self.render_appearance_mode(cx);
+        let mode = self.render_appearance_mode(window, cx);
         let single_color_base = base_seed_selected(&self.settings, self.seed);
         let advanced = self
             .settings_search
@@ -83,8 +83,8 @@ impl Explorer {
                     .text_size(crate::theme::text_size(13.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(
-                        "选择一种颜色，看看整个工作台的变化。",
-                        "Pick a color and see your workspace change.",
+                        "选择即应用，并自动绑定到当前主题；配色不随主题二次变色。",
+                        "Choose a palette to apply and bind it to the current theme. Its colors stay unchanged.",
                     )),
             )
             .child(
@@ -94,7 +94,7 @@ impl Explorer {
                         let selected = single_color_base && self.seed == seed;
                         MaterialButton::new(("seed", i))
                             .variant(if selected {
-                                ButtonVariant::Tonal
+                                ButtonVariant::Outlined
                             } else {
                                 ButtonVariant::Text
                             })
@@ -275,26 +275,26 @@ impl Explorer {
             )
     }
 
-    fn render_appearance_mode(&mut self, cx: &mut Context<Self>) -> Div {
+    fn render_appearance_mode(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         div()
             .w_full()
             .min_w_0()
             .p_3()
-            .rounded(px(22.))
+            .rounded(px(14.))
             .bg(color(ColorRole::SURFACE_CONTAINER_LOWEST))
             .flex()
             .flex_col()
             .gap_3()
             .child(self.render_theme_preview())
             .child(
-                div().flex().gap_2().children(
-                    [("auto", "跟随系统"), ("light", "浅色"), ("dark", "深色")]
+                div().flex().flex_wrap().gap_2().children(
+                    [("auto", "跟随系统"), ("light", "浅色"), ("dark", "深色"), ("schedule", "自定义时间")]
                         .into_iter()
                         .enumerate()
                         .map(|(i, (value, label))| {
                             let selected = self.settings.string("mode") == value;
                             MaterialButton::new(("appearance-mode", i))
-                                .variant(ButtonVariant::Tonal)
+                                .variant(if selected { ButtonVariant::Tonal } else { ButtonVariant::Text })
                                 .tone(ButtonTone::Neutral)
                                 .shape(ButtonShape::Square)
                                 .toggle(true)
@@ -306,6 +306,7 @@ impl Explorer {
                                 .icon(icon(match value {
                                     "light" => "light_mode",
                                     "dark" => "dark_mode",
+                                    "schedule" => "schedule",
                                     _ => "brightness_auto",
                                 }))
                                 .child(tr(label))
@@ -316,6 +317,16 @@ impl Explorer {
                         }),
                 ),
             )
+            .when(self.settings.string("mode") == "schedule", |view| {
+                view.child(
+                    div().flex().flex_col().gap_2()
+                        .child(self.setting_text_action("themeLightTime", "浅色开始时间（HH:MM）", window, cx))
+                        .child(self.setting_text_action("themeDarkTime", "深色开始时间（HH:MM）", window, cx))
+                        .child(div().text_size(theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                            .child(self.t("按电脑本地时间切换，支持跨午夜；休眠唤醒后自动校正。", "Uses local time, including overnight schedules. Corrects on wake.")))
+                )
+            })
+            .child(self.render_theme_bindings(cx))
     }
 
     fn render_palette_library(
@@ -330,6 +341,18 @@ impl Explorer {
             .packages
             .iter()
             .any(|package| package.enabled && theme::supports_theme_plugin(&package.package.id));
+        let installed = aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings);
+        let update =
+            self.plugin_workbench
+                .available_themes
+                .iter()
+                .find(|package| {
+                    theme::supports_theme_plugin(&package.id)
+                        && installed.packages.iter().any(|p| {
+                            p.package.id == package.id && p.package.version != package.version
+                        })
+                })
+                .cloned();
         let state = self
             .settings_search
             .palette_library
@@ -400,6 +423,26 @@ impl Explorer {
                 .map(|button| crate::ui_test::probe("settings-palette-library-toggle", button))
                 .map(|button| self.setting_anchor("theme-library", button)),
         );
+        if open && let Some(package) = update {
+            library = library.child(
+                MaterialButton::new("theme-update-bundled")
+                    .variant(ButtonVariant::Outlined)
+                    .tone(ButtonTone::Neutral)
+                    .justify_start()
+                    .icon(icon("update"))
+                    .child(self.t(
+                        "更新雅色配色，修复旧版颜色映射",
+                        "Update Elegance to fix legacy color mappings",
+                    ))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.change_theme_plugins(
+                            |registry| registry.install(package.clone(), true),
+                            cx,
+                        );
+                    }))
+                    .map(|button| crate::ui_test::probe("theme-update-bundled", button)),
+            );
+        }
         if open && has_palettes {
             library = library.child(gpui_kit_material::motion::disclosure(
                 "settings-palette-library-enter",

@@ -1,6 +1,25 @@
 use super::*;
 
 #[test]
+fn every_base_palette_is_identical_in_both_theme_slots_and_readable() {
+    for (name, seed) in SEEDS {
+        let light = palette(*seed, false);
+        let dark = palette(*seed, true);
+        assert_eq!(
+            light, dark,
+            "{name}: theme slots must not recolor a palette"
+        );
+        assert!(
+            light
+                .get(ColorRole::ON_SURFACE)
+                .contrast(light.get(ColorRole::SURFACE))
+                >= 4.5,
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn new_choices_precede_all_original_colors_without_changing_the_default() {
     assert_eq!(
         &SEEDS[..3],
@@ -31,7 +50,7 @@ fn new_choices_precede_all_original_colors_without_changing_the_default() {
             ("月白", 0xA6BBC2),
         ]
     );
-    assert_eq!(seed(&Settings::default()), 0x78D7C1);
+    assert_eq!(seed(&Settings::default()), 0xFFFFFF);
 }
 
 #[test]

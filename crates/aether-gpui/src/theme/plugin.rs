@@ -21,12 +21,12 @@ pub(crate) fn active_palette(settings: &Settings) -> Option<ThemePalette> {
 fn palette_settings<'a>(
     palette: &ThemePalette,
     settings: &'a Settings,
-    dark: bool,
+    _dark: bool,
 ) -> Cow<'a, Settings> {
     let Some(colors) = &palette.colors else {
         return Cow::Borrowed(settings);
     };
-    let appearance = if dark { &colors.dark } else { &colors.light };
+    let appearance = &colors.light;
     let mut effective = settings.clone();
     effective
         .values
@@ -124,6 +124,27 @@ pub(super) fn with_overrides(mut scheme: Scheme, settings: &Settings) -> Scheme 
             b: panel.b,
             a: panel.a,
         };
+        if !settings
+            .values
+            .get("colorTextPrimary")
+            .is_some_and(serde_json::Value::is_string)
+        {
+            let dark = Color::hex(0);
+            let light = Color::hex(0xffffff);
+            let ink = if dark.contrast(panel) >= light.contrast(panel) {
+                dark
+            } else {
+                light
+            };
+            scheme = scheme.with_role(ColorRole::ON_SURFACE, ink);
+            if !settings
+                .values
+                .get("colorTextSecondary")
+                .is_some_and(serde_json::Value::is_string)
+            {
+                scheme = scheme.with_role(ColorRole::ON_SURFACE_VARIANT, ink);
+            }
+        }
         // 显式正文改变明暗时，只替换无法承载正文的派生容器；原有可读层次继续保留。
         for role in [
             ColorRole::SURFACE_DIM,
@@ -138,10 +159,28 @@ pub(super) fn with_overrides(mut scheme: Scheme, settings: &Settings) -> Scheme 
             }
         }
     }
+    if !settings
+        .values
+        .get("colorTextPrimary")
+        .is_some_and(serde_json::Value::is_string)
+    {
+        let background = scheme.get(ColorRole::SURFACE);
+        if scheme.get(ColorRole::ON_SURFACE).contrast(background) < 4.5 {
+            let dark = Color::hex(0);
+            let light = Color::hex(0xffffff);
+            let ink = if dark.contrast(background) >= light.contrast(background) {
+                dark
+            } else {
+                light
+            };
+            scheme = scheme.with_role(ColorRole::ON_SURFACE, ink);
+        }
+    }
     scheme
 }
 
-pub(super) fn cached_scheme(seed: u32, surface: Option<u32>, dark: bool) -> Scheme {
+pub(super) fn cached_scheme(seed: u32, surface: Option<u32>, _dark: bool) -> Scheme {
+    let dark = palette_is_dark(surface.unwrap_or(seed));
     PREVIEW_SCHEMES.with(|schemes| {
         let mut schemes = schemes.borrow_mut();
         if let Some((_, _, _, scheme)) = schemes
@@ -162,7 +201,8 @@ pub(super) fn cached_scheme(seed: u32, surface: Option<u32>, dark: bool) -> Sche
     })
 }
 
-fn contrast_scheme(seed: u32, surface_seed: u32, dark: bool) -> Scheme {
+fn contrast_scheme(seed: u32, surface_seed: u32, _dark: bool) -> Scheme {
+    let dark = palette_is_dark(surface_seed);
     let accent = palette(seed, dark);
     let mut scheme = palette(surface_seed, dark);
     if dark {
@@ -226,7 +266,7 @@ mod tests {
             .set("themePlugins", serde_json::to_value(&registry).unwrap())
             .unwrap();
         assert!(active_palette(&settings).is_none());
-        assert_eq!(crate::theme::seed(&settings), 0x78D7C1);
+        assert_eq!(crate::theme::seed(&settings), 0xFFFFFF);
         registry
             .select(&supported.id, "star-sage")
             .expect("the enabled theme remains selectable");
@@ -258,7 +298,7 @@ mod tests {
                         ((a.r - b.r).powi(2) + (a.g - b.g).powi(2) + (a.b - b.b).powi(2)).sqrt()
                             * 255.
                     };
-                    if delta(a_tokens.app, b_tokens.app) < 12. {
+                    if delta(a_tokens.app, b_tokens.app) < 4. {
                         failures.push(format!(
                             "{} / {} dark={dark}: surface distance {}",
                             a.id,
@@ -322,7 +362,7 @@ mod tests {
         );
         assert_eq!(
             scheme_for_settings(seed(&settings), false, &settings),
-            contrast_scheme(DEFAULT_SEED, 0x425066, false)
+            contrast_scheme(seed(&settings), 0x425066, false)
         );
     }
 

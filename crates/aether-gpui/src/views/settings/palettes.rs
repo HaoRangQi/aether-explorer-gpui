@@ -110,10 +110,13 @@ impl Explorer {
                 }
             })
             .unwrap_or_else(|| {
-                self.t(
-                    "当前配色有未保存的更改",
-                    "Current colors have unsaved changes",
-                )
+                let name = self
+                    .settings
+                    .theme_bindings()
+                    .ok()
+                    .map(|b| b.get(self.dark).name.clone())
+                    .unwrap_or_else(|| self.t("自定义", "Custom"));
+                format!("{}{}", self.t("当前配色：", "Current palette: "), name)
             });
         let save = MaterialButton::new("save-palette")
             .variant(ButtonVariant::Tonal)
@@ -252,7 +255,19 @@ impl Explorer {
                                             ),
                                     )
                                     .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.preference_batch(palette_updates(&palette), cx)
+                                        this.preference_batch(palette_updates(&palette), cx);
+                                        let name = palette["name"].as_str();
+                                        if this
+                                            .settings
+                                            .remember_theme_binding(this.dark, name)
+                                            .is_ok()
+                                        {
+                                            this.set_setting(
+                                                "themeBindings",
+                                                this.settings.values["themeBindings"].clone(),
+                                                cx,
+                                            );
+                                        }
                                     }));
                                 let remove = IconButton::new(
                                     ("remove-palette", index),
@@ -344,7 +359,9 @@ mod tests {
         assert!(palette_matches(&settings, &palette, false));
         palette["surfaceSeed"] = Value::Null;
         assert!(!palette_matches(&settings, &palette, false));
-        settings.set("accentColor", json!("#78D7C1")).unwrap();
+        settings
+            .set("accentColor", palette["accentColor"].clone())
+            .unwrap();
         assert!(palette_matches(&settings, &palette, false));
     }
 

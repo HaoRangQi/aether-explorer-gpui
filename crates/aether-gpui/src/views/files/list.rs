@@ -419,6 +419,7 @@ impl Explorer {
         };
         let entry = pane.entries[index].clone();
         let alternate = self.settings.bool("alternatingFileRows")
+            && !theme::exact_palette_colors(&self.settings)
             && pane
                 .projected
                 .alternating_rows
@@ -507,7 +508,7 @@ impl Explorer {
             .items_center()
             .text_size(theme::text_size((13. * zoom).max(13.)))
             .font_weight(theme::font_weight(FontWeight::NORMAL))
-            .rounded(px(12.))
+            .rounded(px(6.))
             .cursor_pointer()
             .border_1()
             .border_color(if focused {
@@ -518,13 +519,19 @@ impl Explorer {
             .bg(if selected {
                 theme::tokens().selected_bg
             } else if alternate {
-                self.panel_overlay(color(ColorRole::SURFACE_CONTAINER_LOW))
+                // 隔行仅辅助横向阅读，不让表面角色变成高对比条纹。
+                theme::tokens().text.opacity(0.035)
             } else {
                 gpui_kit::rgba(0)
             })
             .hover(|s| {
-                s.bg(theme::tokens().hover_bg)
-                    .text_color(theme::tokens().hover_fg)
+                if selected {
+                    s.bg(theme::tokens().selected_bg)
+                        .text_color(theme::tokens().selected_fg)
+                } else {
+                    s.bg(theme::tokens().hover_bg)
+                        .text_color(theme::tokens().hover_fg)
+                }
             })
             .text_color(if selected {
                 theme::tokens().selected_fg
@@ -624,7 +631,17 @@ impl Explorer {
                             .min_w_0()
                             .truncate()
                             .text_size(theme::text_size(11. * zoom.max(1.)))
-                            .text_color(theme::tokens().secondary)
+                            .text_color(
+                                if self.tab().panes[pane_index]
+                                    .selection
+                                    .selected
+                                    .contains(&entry.key)
+                                {
+                                    theme::tokens().selected_fg
+                                } else {
+                                    theme::tokens().secondary
+                                },
+                            )
                             .child(format_relative_date(
                                 date,
                                 crate::i18n::current_language() == crate::i18n::Language::English,

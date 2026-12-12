@@ -44,8 +44,8 @@ impl Explorer {
         };
         let zoom = self.file_zoom_factor_for(pane);
         (base * zoom)
-            .max(f32::from(theme::text_size(14. * zoom)) + 16.)
-            .max(28.)
+            .max(f32::from(theme::text_size((13. * zoom).max(12.))) + 10.)
+            .max(24.)
     }
     pub fn grid_geometry(&self) -> (f32, f32) {
         self.grid_geometry_for(self.tab().active_pane())
