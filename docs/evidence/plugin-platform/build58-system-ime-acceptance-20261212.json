@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-12",
+  "build": 58,
+  "status": "passed",
+  "inputSource": "com.apple.inputmethod.SCIM.ITABC",
+  "application": "dist/Aether Explorer GPUI.app",
+  "fixture": "/tmp/aether-ime-search-acceptance/重庆报告.md",
+  "steps": [
+    "Activated macOS built-in Simplified Pinyin input source",
+    "Focused the Aether directory search field",
+    "Sent real foreground keyboard events for c h o n g q i n g",
+    "Verified the macOS candidate window was visible",
+    "Pressed Space to commit the selected Chinese candidate",
+    "Verified the search field AX value was 重庆",
+    "Verified the filtered result list contained 重庆报告.md"
+  ],
+  "candidateWindowVisible": true,
+  "committedText": "重庆",
+  "matchedResult": "重庆报告.md",
+  "evidenceFiles": [
+    "build58-system-ime-candidates-20261212.png",
+    "build58-system-ime-committed-20261212.png"
+  ],
+  "notes": "This is a host-level macOS IME acceptance using the built-in Simplified Pinyin source. It is separate from the TestInput-based runner evidence."
+}

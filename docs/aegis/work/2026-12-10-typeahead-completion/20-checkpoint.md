@@ -182,3 +182,13 @@
 - 磁盘：可用空间从 23 GiB 上升至 25 GiB；Trash 未清空，物理释放量以后续清空为准。
 - Residual：native window activation、13 markers 与 10k 测量已通过；宿主 CUA 前台按键测试只在隔离 App 搜索中写入普通 `zhongqing`，没有可确认的系统 IME 候选窗口证据，无法据此判定产品缺陷或通过；真实系统输入法组合仍待可靠硬件／IME 路径复测。正式 Developer ID／notary／Sparkle 生产配置也仍缺。
 - DriftCheckDraft：needs-verification（仅真实系统 IME 候选窗与正式发行依赖）；native runner 与本次证据收尾已闭合。
+
+## 2026-12-12 真实系统 IME 与 build58 收尾
+
+- Current todo：归档真实系统 IME 验收截图、更新 build58 正式发行状态并清理临时 fixture。
+- Result：macOS 内置简体拼音候选窗实际可见；提交后搜索框为“重庆”，结果命中“重庆报告.md”。截图、JSON 报告已归档，`docs/STATUS.md`、`docs/release.md` 与 evidence manifest 已同步。
+- Evidence refs：`docs/evidence/plugin-platform/build58-system-ime-acceptance-20261212.json`、`build58-system-ime-candidates-20261212.png`、`build58-system-ime-committed-20261212.png`。
+- Formal release：本机 0 个有效 Developer ID 身份；仍缺 Developer ID Application 证书／私钥、notarytool profile、Sparkle account／匹配公钥与 production HTTPS feed／下载地址。build58 仍是本机 ad-hoc 交付，不宣称已正式发行。
+- Cleanup：已删除临时 fixture `/tmp/aether-ime-search-acceptance/重庆报告.md` 及其空目录。
+- Verification：`scripts/test_check_docs.py` 12/12 通过；`scripts/check-docs.py` 的链接、证据 manifest 与 Aegis index 检查通过；JSON 校验及 staged `git diff --check` 通过。精确归档和文档变更已暂存，未提交或推送。
+- DriftCheckDraft：continue；归档的是已完成的 build58 系统 IME 验收事实，没有扩大为正式发行通过或用户数据变更。

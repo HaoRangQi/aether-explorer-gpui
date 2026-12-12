@@ -126,3 +126,23 @@
 - Test boundary: `crates/aether-gpui/src/ui_test/runner/pinyin_typeahead.rs:294-319` constructs `gpui_kit::test::TestInput` around an `ElementInputHandler` and calls `compose_text` / `commit_text` directly. This explicitly exercises the text-input handler's marked-text and commit behavior without asking macOS to open or operate an input-method candidate window. The build58 native-window runner consequently proves AppKit window activation and the GPUI input protocol, not system IME candidate UI.
 - Live probe: with Tencent Wetype Pinyin selected, CUA foreground key injection produced literal `zhongqing` in the isolated build58 search field, with no verifiable candidate-window evidence. Since that outcome does not establish whether CUA delivered keys through the host IME, the real candidate-window/selection behavior remains unverified; this is a test-path limitation, not evidence of a source-level product wiring defect.
 - Verifier: root; source review against the locked Cargo registry versions and the archived build58 runner report.
+
+## 2026-12-12 真实 macOS 系统 IME 验收
+
+- Artifact key: system-ime-build58.
+- Type: host-level native IME acceptance.
+- Source: `docs/evidence/plugin-platform/build58-system-ime-acceptance-20261212.json`.
+- Input source: macOS built-in Simplified Pinyin, `com.apple.inputmethod.SCIM.ITABC`.
+- Procedure: focused the directory search field in build58, sent real foreground keyboard events `c h o n g q i n g`, verified the macOS candidate window, then pressed Space to commit.
+- Result: candidate window visible; the search field AX value became `重庆`; the filtered file list contained `重庆报告.md`.
+- Screenshots: `docs/evidence/plugin-platform/build58-system-ime-candidates-20261212.png` shows the candidate UI; `docs/evidence/plugin-platform/build58-system-ime-committed-20261212.png` shows committed Chinese text and the matching result.
+- Boundary: this is separate from the `TestInput`-based UI runner, and confirms the host system IME candidate/commit path for this build and search field. It does not establish formal code signing, notarization, public update, or TCC continuity.
+- Verifier: root; screenshots reviewed after archive.
+
+## 2026-12-12 build58 formal release status
+
+- Current local delivery remains ad-hoc build58, recorded in `docs/evidence/plugin-platform/build58-delivery.json`.
+- Formal release preflight remains blocked: `security find-identity -v -p codesigning` reports 0 valid identities and `release-macos.py check` rejects ad-hoc signing.
+- Required external release inputs: Developer ID Application certificate/private key, saved notarytool profile, product Sparkle account and matching public key, and production HTTPS feed/download URLs.
+- Verified but not equivalent to a production release: real Sparkle archive/signature integration including tamper rejection. Product notarization, N→N+1 update, and TCC continuity remain unverified.
+- Verifier: root; current build58 release record and existing preflight/integration evidence.

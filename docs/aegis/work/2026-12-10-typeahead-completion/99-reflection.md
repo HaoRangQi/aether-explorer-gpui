@@ -1,5 +1,5 @@
 # 补齐中文文件定位与交付收口 - Reflection
 
-build57 的非拼音优化与拼音定位均已完成本机可执行验收。非激活 GPUI runner 覆盖了全部 13 个拼音场景并跑完 10k 测量；遇到锁屏环境不派发焦点离开通知后，将清理补到路径编辑和搜索各自入口。322 项 GPUI 测试通过，测量与覆盖边界已归档。原生 AppKit 激活、系统 IME 候选窗以及正式发行身份仍是各自环境下的独立验收，不在这次直派发结果中。
+build58 的拼音焦点往返修复已由 direct-dispatch 与 native-window runner 覆盖，13 个场景通过并完成 10k 目录测量；322 项 GPUI 测试通过。后续真实 macOS 内置简体拼音验收确认 Aether 搜索框可显示系统候选窗、提交“重庆”并定位到“重庆报告.md”。正式发行仍依赖 Developer ID Application 证书／私钥、notary profile、Sparkle 产品配置和真实 HTTPS 更新地址；当前 build58 是本机 ad-hoc 交付，不等同正式发行。
 
 Method Pack output does not grant completion authority.

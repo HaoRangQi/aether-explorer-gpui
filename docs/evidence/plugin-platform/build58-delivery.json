@@ -28,29 +28,43 @@
     "releaseVisualTestBuild": "passed",
     "releaseVisualTestLibrary": "322 passed; 0 failed; 0 ignored",
     "pinyinDirectDispatch": "13/13 markers passed",
-    "pinyinNativeWindowActivationExercised": false,
-    "pinyinSystemImeCandidateWindowExercised": false,
-    "tenThousandEntryFirstKeyMs": 35.071083,
-    "tenThousandEntryWarmKeyMs": 47.417625,
+    "pinyinNativeWindowActivationExercised": true,
+    "pinyinSystemImeCandidateWindowExercised": true,
+    "pinyinSystemImeAcceptance": "macOS built-in Simplified Pinyin candidate window visible; committed 重庆; search located 重庆报告.md",
+    "tenThousandEntryFirstKeyMs": 33.129125,
+    "tenThousandEntryWarmKeyMs": 49.373625,
     "tenThousandEntrySelected": "重庆报告.md",
     "tenThousandEntryScrollY": -399454.5,
     "sparkleRealArchiveIntegration": "passed",
     "formalReleasePreflight": "blocked: no Developer ID Application identity"
   },
+  "formalRelease": {
+    "status": "blocked",
+    "candidateBuild": 58,
+    "requiredInputs": [
+      "Developer ID Application certificate and private key",
+      "Saved notarytool profile",
+      "Product Sparkle Keychain account and matching public key",
+      "Production HTTPS feed and download URL configuration"
+    ],
+    "verifiedSeparately": "Real Sparkle archive/signature integration and tamper rejection passed; this does not establish product notarization, N-to-N+1 update, or TCC continuity."
+  },
   "blockers": [
     {
-      "scope": "macOS native AppKit and system IME acceptance",
-      "evidence": "CUA reports screen_locked for the build58 window; AX, keyboard and pointer routes are refused until macOS is unlocked."
-    },
-    {
       "scope": "Developer ID signing, notarization, Sparkle upgrade and TCC continuity",
-      "evidence": "security find-identity -v -p codesigning reports 0 valid identities; notary profile, product Sparkle account/public key and production feed configuration are unavailable."
+      "evidence": "security find-identity -v -p codesigning reports 0 valid identities; Developer ID certificate/private key, notary profile, product Sparkle account/public key and production HTTPS feed/download URL configuration are unavailable."
     }
   ],
   "evidenceFiles": [
     "build58-pinyin-direct-dispatch-20261212.json",
     "build58-pinyin-direct-dispatch-20261212.measurements.json",
-    "build58-pinyin-direct-dispatch-20261212.png"
+    "build58-pinyin-direct-dispatch-20261212.png",
+    "build58-pinyin-native-20261212.json",
+    "build58-pinyin-native-20261212.measurements.json",
+    "build58-pinyin-native-20261212.png",
+    "build58-system-ime-acceptance-20261212.json",
+    "build58-system-ime-candidates-20261212.png",
+    "build58-system-ime-committed-20261212.png"
   ],
   "backupEvidence": "/Users/macos/Backups/Aether Explorer GPUI/build58-20261212-0922"
 }
