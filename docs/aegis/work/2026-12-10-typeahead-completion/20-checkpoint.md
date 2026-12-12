@@ -161,3 +161,14 @@
 - 证据：`docs/evidence/plugin-platform/build57-pinyin-direct-dispatch-20261212.json`、`.measurements.json`、`.png`。运行方式是非激活窗口 GPUI 直接派发；报告标记未验证原生窗口激活、系统 IME 候选窗。
 - Active slice：更新 STATUS、证据 manifest 和本工作记录；运行格式／文档门禁，精确提交并推送；随后清理 `/tmp/aether-build57-pinyin-direct-target` 临时 target。
 - DriftCheckDraft：continue；修复位于路径编辑和搜索各自的焦点转移入口，未改变焦点状态源或 native runner 默认路径。
+
+## 2026-12-12 native-window 拼音重跑与归档
+
+- Current todo：完成 build58 native-window runner 重跑、归档报告／测量／快照并更新状态文档；系统 IME 候选窗和正式发行凭据仍分别单列。
+- Active slice：native `pinyin-typeahead` smoke 已执行并通过，文档与证据 manifest 已更新；随后验证文档门禁、提交推送并清理临时 runner target。
+- Result：先创建 `/tmp/aether-build58-native-pinyin/` 再复用既有隔离 release runner。报告为 `passed: true`、`nativeWindowActivationExercised: true`、13/13 markers、无错误。10k 首键 **33.129125 ms**、暖键 **49.373625 ms**，选中 `重庆报告.md`，`scroll_y=-399454.5`。
+- Evidence refs：`docs/evidence/plugin-platform/build58-pinyin-native-20261212.json`、`.measurements.json`、`.png`。
+- Snapshot：归档图像是最终 10k 文件列表窗口，选中末行“重庆报告.md”且显示 10,000 项；已目视检查。
+- Residual：native window activation 与生产 GPUI dispatch 已覆盖；runner 的 IME preedit／commit 走 `TestInput`，真实系统输入法候选窗口尚未自动化验收。正式 Developer ID／notary／Sparkle 生产凭据仍缺。
+- Next：跑 docs checker 与 diff 检查、精确提交推送；把本次 3 GiB 临时 target 移入 Trash（不清空），保留最新 build58 App／ZIP 与隔离报告。
+- DriftCheckDraft：continue；只扩展了已授权的原生窗口验收范围，没有改动产品实现或用户 profile。

@@ -104,3 +104,15 @@
 - Measurement: 10,000 entries; first key 37.408167 ms, warm key 50.542542 ms; selected `重庆报告.md`; `scroll_y=-399454.5`.
 - Limits: GPUI dispatch and app-rendered snapshot only; `nativeWindowActivationExercised=false`; no AppKit activation or system IME candidate-window automation. Does not replace those native checks.
 - Verifier: root.
+
+## 2026-12-12 native-window pinyin scenario
+
+- Artifact key: pinyin-ui-native-build58.
+- Type: isolated release `visual-test` runner in native window mode.
+- Source: `docs/evidence/plugin-platform/build58-pinyin-native-20261212.json`; measurements: `docs/evidence/plugin-platform/build58-pinyin-native-20261212.measurements.json`; `render_to_image` snapshot: `docs/evidence/plugin-platform/build58-pinyin-native-20261212.png`.
+- Command: `AETHER_UI_SCENARIO=pinyin-typeahead AETHER_UI_WINDOW_MODE=native AETHER_GPUI_DATA_DIR=/tmp/aether-build58-native-pinyin-profile /tmp/aether-build58-native-pinyin-target/release/aether-gpui --ui-smoke /tmp/aether-build58-native-pinyin/native-report.json` (created the output directory before launch).
+- Result: `passed: true`, `nativeWindowActivationExercised: true`, 13/13 markers, no error. Includes list/grid/Miller modes, repeated letters and timeout, file-focus leave/return, Tab, filtered descending projection, path and rename isolation, the existing `TestInput` preedit/commit protocol, dual panes and 10k selection/scroll.
+- Measurement: 10,000 entries; first key **33.129125 ms**, warm key **49.373625 ms**; selected `重庆报告.md`; `scroll_y=-399454.5`.
+- Snapshot review: the archived PNG shows the native test window on the final 10k fixture, final-row selection and scroll status.
+- Limits: native window activation and GPUI production dispatch were exercised, but the IME scenario uses `TestInput`; a real macOS system input-method candidate window was not automated or verified.
+- Verifier: root.

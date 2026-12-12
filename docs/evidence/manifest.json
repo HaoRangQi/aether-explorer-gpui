@@ -11,6 +11,9 @@
     "plugin-platform/build58-pinyin-direct-dispatch-20261212.json",
     "plugin-platform/build58-pinyin-direct-dispatch-20261212.measurements.json",
     "plugin-platform/build58-pinyin-direct-dispatch-20261212.png",
+    "plugin-platform/build58-pinyin-native-20261212.json",
+    "plugin-platform/build58-pinyin-native-20261212.measurements.json",
+    "plugin-platform/build58-pinyin-native-20261212.png",
     "plugin-platform/build57-pinyin-state-tests-20261212.json",
     "plugin-platform/build57-pinyin-direct-dispatch-20261212.json",
     "plugin-platform/build57-pinyin-direct-dispatch-20261212.measurements.json",
@@ -448,6 +451,9 @@
     "plugin-platform/build58-pinyin-direct-dispatch-20261212.json",
     "plugin-platform/build58-pinyin-direct-dispatch-20261212.measurements.json",
     "plugin-platform/build58-pinyin-direct-dispatch-20261212.png",
+    "plugin-platform/build58-pinyin-native-20261212.json",
+    "plugin-platform/build58-pinyin-native-20261212.measurements.json",
+    "plugin-platform/build58-pinyin-native-20261212.png",
     "plugin-platform/build57-pinyin-state-tests-20261212.json",
     "plugin-platform/build57-pinyin-direct-dispatch-20261212.json",
     "plugin-platform/build57-pinyin-direct-dispatch-20261212.measurements.json",
@@ -1759,5 +1765,5 @@
   "implementationBaseCommit": "c7f9f24",
   "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",
   "candidateBuild": 58,
-  "candidateStatus": "running-from-dist-original-profile-screen-locked"
+  "candidateStatus": "running-from-dist-original-profile-native-window-verified-system-ime-pending"
 }

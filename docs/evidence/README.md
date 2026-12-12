@@ -149,7 +149,7 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 build 57 拼音全场景直派发记录与 10k 测量见 [完整 runner 报告](plugin-platform/build57-pinyin-direct-dispatch-20261212.json) 和[测量 JSON](plugin-platform/build57-pinyin-direct-dispatch-20261212.measurements.json)，渲染快照见[报告图像](plugin-platform/build57-pinyin-direct-dispatch-20261212.png)。报告明确记录非激活窗口 GPUI 事件派发边界，不代表原生 AppKit 激活或系统 IME 候选窗验收。
 
-build 58 为当前本机交付包；其签名、ZIP、运行进程、profile、release `visual-test` 及 release-profile 拼音 13 场景／10k 记录见[build58 交付证据](plugin-platform/build58-delivery.json)。原生 AppKit／IME 验收因桌面锁定而未覆盖，正式公证与产品更新仍依赖发行凭据和项目配置。
+build 58 为当前本机交付包；其签名、ZIP、运行进程、profile 与 release `visual-test` 见[build58 交付证据](plugin-platform/build58-delivery.json)。拼音原生窗口 runner 的 13/13 markers、10k 测量与渲染快照见[报告](plugin-platform/build58-pinyin-native-20261212.json)、[测量](plugin-platform/build58-pinyin-native-20261212.measurements.json)及[快照](plugin-platform/build58-pinyin-native-20261212.png)；报告确认 native window activation。测试使用 `TestInput` 的 preedit／commit 协议，未自动化真实 macOS 系统 IME 候选窗。正式公证与产品更新仍依赖发行凭据和项目配置。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 
