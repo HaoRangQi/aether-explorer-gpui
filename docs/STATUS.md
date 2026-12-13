@@ -1,6 +1,6 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-13。最新主题验证包为 **build 62**，使用默认 features 的 macOS arm64 release。当前 App 与 ZIP 为 `dist/Aether Explorer GPUI.app` 和 `dist/Aether Explorer GPUI-plugins-build62.zip`；[build62 交付证据](evidence/plugin-platform/build62-delivery.json)记录包、测试、隔离 runner 和真实 profile 检查。App 普通文件合计 **144,885,116 bytes**，ZIP **51,232,742 bytes**，代码签名为本机 ad-hoc；`dist/` 只保留 build62 App／ZIP。
+更新日期：2026-12-14。最近一次发行候选仍为 **build 62**，使用默认 features 的 macOS arm64 release；其包、测试、隔离 runner 和真实 profile 检查见 [build62 交付证据](evidence/plugin-platform/build62-delivery.json)。本次分支整理后的源码入口为 `develop`，并已退役“中国雅色 1.x”；build62 真实 profile 中同时存在 1.x 与 2.x 的记录属于当时验收快照，不代表当前源码仍发现或应用 1.x。`dist/` 的历史包尺寸与 ad-hoc 签名仍按 build62 证据解释。
 
 主题模式支持跟随系统、固定浅／深和本地定时；浅／深绑定完整配色快照，默认白／黑，配色在任一槽保持所见所得。列表与网格缩放下限为 **50%**，分栏仍为 70%。全 workspace all-features 检查：**931 项通过、0 失败、25 项忽略（105 个测试目标）**，GPUI 主目标 **327 项通过**；Clippy `-D warnings`、fmt、Windows 构建合同测试及 12 项文档测试通过。主题绑定／时间 runner 8 项、独立进程 reload 1 项、雅色 2.0 runner 4 项和 reload 1 项均通过。
 
@@ -64,9 +64,15 @@ build 51 当时的 MSVC 目标检查缺 `windows.h` 已在 build 52 通过现成
 
 此前 MD 默认菜单与显式系统菜单选择、带确认的初始设置还原、设置快速搜索、壁纸独立开关，以及 build 29 的侧栏配置归位、工作台排版、勾选批量启停、法俄及系统菜单插件、字体搜索和滚动稳定性继续保留。图片缓存 2048 像素、折射 1× 的限制保持。Finder Services 已按官方插件实现：设置 → 系统 → 访达服务，开关安装/移除 Finder 的“在 Aether 中显示”服务。
 
-正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 的历史事实及下文各轮数字继续按当时的候选和时间范围解释，不能据此推断当前插件分支已归并，或 Windows 原生桌面已验收。
+正常应用的既有交付记录仍为 **build 8**，快捷传送另有 **build 9 候选包**。此前 build 20 的交付包括目录 Cmd 手势、操作指南、菜单优先级与双栏方向，保留 build 19 及更早的累计功能；该轮默认包曾沿隔离预览 profile 启动并实看，schema 4、revision 130 与完整设置保持。`931f7e2` 归并至 `develop` 与下文各轮数字仍是历史记录，按当时的候选和时间范围解释；本地／远端唯一分支的最新状态见下文 **2026-12-14** 记录。这不代表 Windows 原生桌面已验收。
 
 ## 开发分支
+
+### 当前入口（2026-12-14）
+
+按用户要求，本仓库本地和 GitHub 只保留 `develop`，并将 GitHub 默认分支设为 `develop`。完整插件预览与本轮“中国雅色 1.x”退役已进入 `develop`；此前的本地与远端分支已经归并或验证归档后删除。液态玻璃的原始分支与 7 个提交由[版本化 bundle](research/liquid-glass/archive/lgp-28126b5.bundle)保存；用基线加 bundle 独立恢复的检查通过。历史工作区保留并转为 detached，不清理其目录或文件。
+
+分支尖端清单、合并检查、删除和默认分支核对见[分支治理证据](evidence/documentation-governance.md#2026-12-14-仅保留-develop)。该整理不代表 Windows 原生运行和 GUI 已验收，也不改变 Developer ID、公证和产品更新发行验收的状态。
 
 2026-12-06，ZIP 插件、受管提供方、精确贡献替代和显式包互斥已随 build 25 完成交付；[设计](aegis/specs/2026-12-06-plugin-archive-overrides-design.md)、[实施计划](aegis/plans/2026-12-06-plugin-archive-overrides.md)、[架构决定](aegis/adr/implemented/architecture/2026-12-06-plugin-archive-overrides.md)与[开发指南](plugins/archive-and-overrides.md)已同步。macOS 包的外部 AX 实际调用仍返回 Accessibility `permission_denied`，系统合成和真实 picker 尚未验收；Windows 全部构建、打包与验收继续按用户要求暂缓。用户点名的旧 native／cleanroom／示例 target 已于 14:41 逐文件清理，回收约 11.05 GiB 文件占用，详见[历史清理证据](evidence/plugin-platform/artifact-cleanup-build24-external.json)；build 25 的最新清理量值见[当前验收](evidence/plugin-platform.md)。
 

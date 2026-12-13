@@ -60,7 +60,7 @@ You need macOS, [Xcode Command Line Tools](https://developer.apple.com/xcode/res
 Build the current development preview with the full plugin features:
 
 ```sh
-git clone --branch plugins https://github.com/HaoRangQi/aether-explorer-gpui.git
+git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
 cd aether-explorer-gpui
 ./scripts/run.sh
 ```
@@ -188,7 +188,7 @@ crates/
 └── aether-gpui              # UI, state, and native interaction checks
 ```
 
-`master` is the stable branch and `develop` is the integration branch. The current full plugin preview is on `plugins`; see [project status](docs/STATUS.md) for delivery records. Use `feature/*` or `fix/*` for larger changes, then delete them after validation and integration. See the [design conventions](DESIGN.md) and [documentation index](docs/README.md) for implementation guidance.
+`develop` is the only current local and GitHub branch, and the default entry point for development; the plugin preview is now integrated there. Larger changes can still use a temporary `feature/*` or `fix/*` branch, which should be deleted after validation and integration into `develop`. The former stable/integration branch arrangement is retained as historical context in [project status](docs/STATUS.md). See the [design conventions](DESIGN.md) and [documentation index](docs/README.md) for implementation guidance.
 
 Common checks:
 

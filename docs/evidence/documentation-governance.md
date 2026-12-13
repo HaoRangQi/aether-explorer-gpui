@@ -50,6 +50,43 @@ README 中英的克隆命令与开发说明、STATUS、证据首页均改指 `de
 
 本次未操作用户数据库或重启应用。旧 `develop` 只支持 schema 1，当前源码支持 schema 4；回退代码不能代替数据恢复，旧二进制须配迁移前备份的独立 profile。真实 NAS、外置硬件、系统鼠标路径和整体性能等既有验收缺口保持；没有以分支归并宣称产品整体验收完成。
 
+## 2026-12-14：本地与 GitHub 只保留 develop
+
+用户最终要求本轮收拢后只留下 `develop`，不再保留稳定分支或其他历史开发分支。该要求替代旧记录中的 `master` 稳定分支安排。分支删除范围是 `aether-explorer-gpui` 这个 GitHub 项目及其本地仓库引用；其他 Tauri 仓库不属于此范围。干净的旧 worktree 文件不因分支整理而删除。
+
+### 整理前尖端与恢复检查
+
+操作前重新读取本地分支、全部 worktree、远端 `ls-remote` 和 GitHub 当前默认分支；此前独立 root worktree 检查确认 `HaoRangQi/docs-branch-status-summary` 指向旧 `master` 同一个 `0ee9bf0`，未发现未归档的额外提交。干净的 `master` 及 `HaoRangQi/lgp` worktree会保留为 detached，不移除目录。
+
+| 分支／引用 | 操作前尖端 | 覆盖／恢复依据 |
+| --- | --- | --- |
+| `develop` | `f3848ef63ce851fc2173251bc954604ac7bcd837` | 原集成目标；后续接收 `plugins` 快进 |
+| `plugins` | `f5252f02583dc0c3af479a2f99fb010b614bdf60` | 当前有 2 条未推送提交及 34 个主题退役工作区文件；已纳入本轮有测提交 |
+| `HaoRangQi/Windows` | `0a954ae0c50e8015002eb153b7d6452c31ee504e` | 全部成为 `plugins` 的祖先；本地尖端另含 5 个未推送提交 |
+| `master`、`HaoRangQi/docs-branch-status-summary` | `0ee9bf0bb59eea96927c9bc4d7e872d3ffd31fb7` | 两分支指向相同提交，均为 `develop` 的祖先 |
+| `HaoRangQi/lgp` | `28126b5353dff009323a13d9f3ddee985d37c136` | 7 条独有提交，由仓库版本化的 `docs/research/liquid-glass/archive/lgp-28126b5.bundle` 保存；独立恢复测试不依赖原源分支 |
+| `origin/feat/windows-port`、`origin/research/liquid-glass` | 均为 `f3848ef63ce851fc2173251bc954604ac7bcd837` | 与操作前 `origin/develop` 相同，没有独有提交 |
+| `origin/HaoRangQi/Windows` | `5b6b15dfe0d35a7fb5807f868ca96867d895cde6` | 为本地 Windows 提交链的祖先 |
+| `origin/plugins` | `aa9aa64ca8976ddb4c8ab2dbfa4f4e5de0da5a03` | 已由 `plugins` 当前提交包含 |
+
+完整操作前 ref 集另有 Git common-dir 内的完整 bundle。两份 bundle 的 `git bundle verify` 均通过；玻璃 bundle 的 `scripts/check_liquid_glass_archive.py` 报告恢复 **7 个提交**，计入全部 **108 个**文件，且以共同基线加 bundle 独立还原成功。
+
+### 集成、文档与验收
+
+中国雅色 1.x 退役及迁移代码已以 `629fb6d5391a865f1c6c415ebd3a46771c021910` 提交到 `plugins`。`cargo test --workspace --locked --no-fail-fast --quiet`、`cargo fmt --all -- --check`、`python3 scripts/test_windows_build.py`（**19 项通过，9 项因目标环境缺失跳过**）、文档门禁回归（**12 项通过**）、液态玻璃独立恢复器和 `git diff --check` 通过。前序 `develop` 文档同步 workflow 被取消而不是测试失败；原分支合并 `931f7e2` 的 workflow 曾完整通过。最终归并 push 的 workflow 状态会在后续核对后补入。
+
+`README.md`、`README.en.md` 的克隆命令与分支说明改指 `develop`。`docs/STATUS.md` 增加本次入口状态，同时保留历史 build、`master`／`plugins` 和先前分支整合记录，不将其误写为当下状态。
+
+### 收尾顺序与停止条件
+
+1. 从 `plugins` 快进切换到 `develop`，并推送其完整可测历史；非快进不得执行。
+2. 将 GitHub 默认分支切换至 `develop`，读回 `origin/HEAD`／GitHub API，并确认没有开放中的 pull request。
+3. 完整验收推送后的 `develop` CI。
+4. 远端各待删分支使用整理前所读尖端作为 lease 预期值删除；删除期间有分支前进则停止并复核，不能覆盖新工作。
+5. 将各活动非 develop worktree 转为 detached 以保留文件；删除本地非 `develop` 分支，prune 远端追踪引用，再复核唯一 ref 与 `develop` 跟踪状态。
+
+未完成这些步骤和远端读回前，不报告只剩一个分支。清理不删除工作区目录，不改写公开提交历史。用户若要撤销已推送合并，应使用 `git revert` 产生新提交而非强制回滚。
+
 ## 2026-12-04：build 19 交付后同步
 
 对应产品交付提交 `bf6dacf`，开发包为 0.1.0 build 19；本轮同步文档状态与证据入口。后续 UI 追加反馈由独立修复记录承接。
