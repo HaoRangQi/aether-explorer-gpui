@@ -29,7 +29,8 @@
     ]
   },
   "featureAcceptance": {
-    "coreAndGpuiTests": "passed; GPUI primary test target 322 passed, one optional benchmark ignored",
+    "coreAndGpuiTests": "passed; fresh release all-features run of aether-core and aether-gpui passed; GPUI primary test target 326 passed, one optional benchmark ignored",
+    "coreAndGpuiTestLog": "build60-tests-release.log",
     "clippy": "aether-core and aether-gpui all targets and all features passed with -D warnings",
     "format": "cargo fmt --all -- --check passed",
     "themeRunner": {
@@ -47,12 +48,20 @@
       "passed": true,
       "scenarios": 7
     },
+    "themeUpgradeRunner": {
+      "report": "build60-theme-upgrade-acceptance.json",
+      "screenshot": "build60-theme-upgrade-acceptance.png",
+      "passed": true,
+      "scenarios": 7,
+      "upgrade": "official.chinese-elegance 1.0.0 to bundled 1.1.0; enabled state and star-sage selection retained"
+    },
     "visualEvidence": [
       "build60-theme-light-list-50.png",
       "build60-theme-dark-list-50.png",
       "build60-theme-elegance-list-50.png",
       "build60-theme-bindings-settings.png",
-      "build60-theme-schedule-settings.png"
+      "build60-theme-schedule-settings.png",
+      "build60-theme-upgrade-acceptance.png"
     ]
   },
   "runtime": {
@@ -62,6 +71,17 @@
     "windowCapture": "ScreenCaptureKit; actual first-window screenshot captured",
     "accessibility": "screen_locked; AX tree and interaction were refused",
     "existingBuild59Pid": 20693,
+    "realProfileLockRecheck": {
+      "checkedAt": "2026-12-13T08:41:00+08:00",
+      "windowId": 168652,
+      "status": "screen_locked; normal app-menu interaction refused before delivery",
+      "build59Pid": 20693,
+      "build60Pid": 13155,
+      "build60Profile": "/tmp/aether-build60-isolated",
+      "lastReadableAt": "2026-12-13T08:40:45+08:00",
+      "observedListZoom": "70% on build59 settings page before the screen locked again",
+      "action": "A normal app-menu click was refused before delivery due to screen_locked; no input sent, no process terminated, and no real-profile data changed"
+    },
     "originalProfile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
     "originalProfileIntegrity": "ok",
     "originalProfileChangedByBuild60": false,

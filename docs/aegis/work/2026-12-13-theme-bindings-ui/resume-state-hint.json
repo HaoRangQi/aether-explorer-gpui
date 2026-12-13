@@ -1,8 +1,10 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-13-theme-bindings-ui",
-  "lastCheckpointRef": "docs/aegis/work/2026-12-13-theme-bindings-ui/todo-checkpoint-draft.json",
-  "resumeInstruction": "先重读该目录的 10-intent.md、20-checkpoint.md、90-evidence.md 和 build60-delivery.json；检查当前 PID 与锁屏状态，禁止在原 profile 双开应用",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-13-theme-bindings-ui/20-checkpoint.md",
+  "lastChecked": "2026-12-13T08:41:00+08:00",
+  "runtimeState": "screen_locked again; build59 PID 20693 still owns real profile; build60 PID 13155 remains on /tmp/aether-build60-isolated; menu interaction was refused before delivery",
+  "resumeInstruction": "先重读该目录的 20-checkpoint.md、90-evidence.md、todo-checkpoint-draft.json 与 build60-delivery.json。升级 runner 报告、截图和 326 项测试日志已归档。08:40:45 曾短暂读到真实设置页且列表缩放为70%，随后08:41应用菜单动作因 screen_locked 在输入前被拒绝；不强退或双开。屏幕保持解锁后重新确认窗口与 PID，正常退出真实 profile 的 build59 后再用 Launch Services 启动 build60（不设置 AETHER_GPUI_DATA_DIR），随后检查浅/深/雅色绑定、文字对比、非活动控件、列表50%和雅色1.1.0，并读回真实设置",
   "knownPartialWork": [
     "浅深独立完整配色绑定、配色所见所得与浅深默认白黑",
     "对比度文字颜色、定时模式／跨午夜、兼容迁移及 Workbench 往返",

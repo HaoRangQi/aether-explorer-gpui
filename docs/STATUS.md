@@ -1,8 +1,20 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-13。主题优化候选为 **build 60**，从 `plugins@2e608ec` 按默认 features 构建 release 包。浅／深主题分别保存完整配色快照（默认白／黑），支持跟随系统、固定浅／深及本地定时；配色在任一槽都保持所见所得，文字前景按实际背景对比生成。列表缩放下限为 **50%**，网格仍为 50%，分栏仍为 70%。此前雅色 `1.1.0` 精确色样与其它已交付优化继续保留。当前 App 和 ZIP 为 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI-plugins-build60.zip`。
+更新日期：2026-12-13。主题优化候选为 **build 60**，从 `plugins@2e608ec` 按默认 features 构建 release 包。当前 App 和 ZIP 为 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI-plugins-build60.zip`。浅／深槽分别保存完整配色快照（默认白／黑），支持跟随系统、固定浅／深及本地定时；配色在任一槽都保持所见所得。列表下限为 **50%**，网格仍为 50%，分栏仍为 70%。
 
-本次 [build60 交付检查](evidence/plugin-platform/build60-delivery.json)确认版本为 **0.1.0／arm64**，App 普通文件合计 **142,627,084 bytes**，ZIP **51,066,844 bytes**；深度签名、Info.plist、arm64、ZIP 完整性通过，签名为本机 ad-hoc。主题 6 项、独立进程恢复 1 项、缩放 7 项隔离窗口场景通过；原始报告和浅／深／雅色／定时截图均已归档。build60 已在隔离 profile 启动并截取首窗，但当前系统返回 `screen_locked`，AX 树及操作被拒绝；原 profile 的 build59 PID **20693** 仍运行且未改动。在线 SQLite 快照和插件目录保存在 `/Users/macos/Backups/Aether Explorer GPUI/build60-recovery-20261213`，完整性为 `ok`。`dist/` 仅保留 build60 App／ZIP，build59 ZIP 已移入废纸篓（未清空）。无活动构建且 `target/debug` 无打开文件：`cargo clean --profile dev` 实际回收 **2.6 GiB** 可识别缓存，剩余未登记的 **5.0 GiB** debug 树移入废纸篓；废纸篓未清空，因此这部分尚未释放物理空间。`target/` 仅保留当前 `release`（5.8 GiB）和本轮 plugin guests（377 MiB）；清理后磁盘剩余 **41 GiB（90%）**。本轮主题行为与包构建已完成，真实 profile 的运行版本切换仍待解锁后执行。
+本次 [build60 交付检查](evidence/plugin-platform/build60-delivery.json)确认版本为 **0.1.0／arm64**，App 普通文件合计 **142,627,084 bytes**，ZIP **51,066,844 bytes**；深度签名、Info.plist、arm64、ZIP 完整性通过，签名为本机 ad-hoc。新一轮 release all-features 回归中，GPUI 主测试目标 **326 项通过**、1 个可选 benchmark 忽略，Core 与其余测试目标通过；原始日志见 [release all-features 测试日志](evidence/plugin-platform/build60-tests-release.log)。主题 6 项、独立进程恢复 1 项、缩放 7 项及雅色升级 7 项 runner 报告均已归档；build60 候选仍未切换进真实 profile。
+
+## build60 主题优化逐项状态
+
+- **浅／深配色绑定：自动验收通过。** 两槽保存完整配色快照，默认白／黑；自动、固定与定时模式只调度所绑定快照，不因槽位重算配色。基础色、雅色和自定义快照切槽保持原样。独立隔离 runner 覆盖主题切换、定时跨午夜、兼容迁移、Workbench 往返和重启恢复。
+- **文字颜色与对比度：自动验收通过。** 未显式指定正文色时，根据实际表面在黑／白文字中选择；正文、次要文字、选中与悬停文字按各自背景检查 `4.5:1` 对比度。保留用户显式指定的颜色，雅色精确配色保留原三色色样。源码回归在 `crates/aether-gpui/src/theme/mod.rs`、`theme/exact.rs` 与 `theme/seed_tests.rs`。
+- **列表缩放：自动验收通过。** 列表可缩到 50%；键盘、滚轮、设置控件、保存恢复与几何覆盖在 7 项隔离 runner 中。网格下限仍为 50%，分栏仍为 70%。
+- **非活动状态：实现已核对，专用视觉断言未单列。** 未选配色卡片采用低强调的 Text variant，当前选择采用 Tonal variant；停用的主题插件选项不可操作。文件列表隔行底色为 3.5% 透明度，选中行悬停时继续显示选中背景与文字色。对应实现见 `views/plugins/themes.rs`、`views/settings/palettes.rs`、`views/files/list.rs`；真实 profile 的停用控件外观仍待解锁后复查。
+- **官方雅色升级：隔离 profile runner 通过。** 已把 `official.chinese-elegance` 从模拟已安装的 `1.0.0` 更新至随包 `1.1.0`，保持启用状态和 `star-sage` 选择。7 项 runner 及截图见 [升级报告](evidence/plugin-platform/build60-theme-upgrade-acceptance.json) 与 [runner 截图](evidence/plugin-platform/build60-theme-upgrade-acceptance.png)。真实 profile 的旧安装记录尚待 build60 首次启动后更新验证；本 runner 不替代该项实机验收。
+
+**真实 profile 切换仍阻塞。** 08:40 短暂可读 build59 PID **20693** 的设置页，列表缩放显示 **70%**；08:41 尝试正常打开应用菜单退出旧实例时，窗口再次返回 `screen_locked`，操作在输入发送前被拒绝。没有终止进程或修改真实设置；build60 PID **13155** 仍只使用 `/tmp/aether-build60-isolated`。原 profile 在线快照与插件目录位于 `/Users/macos/Backups/Aether Explorer GPUI/build60-recovery-20261213`，SQLite `quick_check` 为 `ok`。待屏幕保持解锁后，先从应用正常退出 build59 并确认旧 PID 退出，再用默认 profile 启动 build60；届时检查绑定、对比度、50% 缩放、非活动控件与雅色升级并读回真实设置。正式发行凭据仍是另一个外部阻塞。
+
+`dist/` 仅保留 build60 App／ZIP，build59 ZIP 已移入废纸篓（未清空）。无活动构建且 `target/debug` 无打开文件：`cargo clean --profile dev` 实际回收 **2.6 GiB** 可识别缓存，剩余未登记的 **5.0 GiB** debug 树移入废纸篓；废纸篓未清空，因此这部分尚未释放物理空间。`target/` 仅保留当前 `release`（5.8 GiB）和本轮 plugin guests（377 MiB）；清理后磁盘剩余 **41 GiB（90%）**。
 
 先前 build 57 的真实隔离窗口证据仍适用于未变的非拼音界面：雅色浅色／深色 10 组配色与 60 个色样像素、保存与独立重启、旧主题隐藏和导入拒绝均通过；配色库默认空态／启用／关闭／重启通过；垂直标签宽度、收起首字、分组拖动和跨窗身份通过；列表／网格／分栏三种视图的文件行与复选框语义通过。原始隔离场景报告保留在对应 `/tmp/aether-build57-final-*` 目录中。
 

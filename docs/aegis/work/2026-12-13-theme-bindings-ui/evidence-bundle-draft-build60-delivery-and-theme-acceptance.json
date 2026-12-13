@@ -2,7 +2,7 @@
   "schemaVersion": "aegis.schema.v0",
   "artifactKey": "build60-delivery-and-theme-acceptance",
   "type": "build-and-ui-acceptance",
-  "source": "docs/evidence/plugin-platform/build60-delivery.json; build60-theme-acceptance.json; build60-theme-reload-acceptance.json; build60-zoom-acceptance.json; archived screenshots",
-  "summary": "Build60 App/ZIP and feature regression checks passed; isolated profile window created and captured. Original profile remains build59 because screen_locked blocks safe switch.",
-  "verifier": "codesign --verify --deep --strict; plutil -lint; unzip -t; jq; prior core/GPUI test records; screen snapshot"
+  "source": "docs/evidence/plugin-platform/build60-delivery.json; build60-theme-acceptance.json; build60-theme-reload-acceptance.json; build60-zoom-acceptance.json; build60-theme-upgrade-acceptance.json; build60-theme-upgrade-acceptance.png; archived screenshots",
+  "summary": "Build60 App/ZIP, 326-item GPUI primary test result, theme bindings and zoom runners passed. The 7-scenario bundled Elegance 1.0.0-to-1.1.0 upgrade runner retained enablement and star-sage in an isolated fixture. Original profile remains build59 because a fresh screen_locked check blocks safe switching.",
+  "verifier": "codesign --verify --deep --strict; plutil -lint; unzip -t; cargo test --release -p aether-core -p aether-gpui --all-features --locked --offline; cargo fmt --all -- --check; docs checks; screen lock snapshot"
 }

@@ -5,11 +5,11 @@
   "baselineRefs": [
     "docs/aegis/plans/2026-12-13-theme-bindings-ui.md"
   ],
-  "scopeStatus": "Feature scope complete; no pinyin work added; package and evidence archived",
+  "scopeStatus": "Theme behavior scope and upgrade runner documentation complete; no pinyin work added; full build60 evidence archived",
   "compatStatus": "Settings remains canonical owner; original profile unchanged; existing migration path preserved",
   "retirementStatus": "build59 distribution ZIP moved to Trash; old debug cache removed or moved to Trash; build60 release and plugin guests retained",
   "newRiskSignals": [
-    "screen_locked prevents actual build60 start with the real profile; Developer ID/notary/Sparkle production inputs remain unavailable"
+    "screen_locked prevents actual build60 start and settings review with the real profile; Developer ID/notary/Sparkle production inputs remain unavailable"
   ],
   "decision": "needs-verification"
 }

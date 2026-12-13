@@ -38,3 +38,18 @@
 - Source: docs/evidence/plugin-platform/build60-delivery.json; build60-theme-acceptance.json; build60-theme-reload-acceptance.json; build60-zoom-acceptance.json; archived screenshots
 - Summary: Build60 App/ZIP and feature regression checks passed; isolated profile window created and captured. Original profile remains build59 because screen_locked blocks safe switch.
 - Verifier: codesign --verify --deep --strict; plutil -lint; unzip -t; jq; prior core/GPUI test records; screen snapshot
+
+## 2026-12-13 补齐升级验收与全量结果
+
+- **浅／深绑定 — 自动验收通过：** 完整配色快照分别保存在 `themeBindings.light`／`dark`，默认白／黑；自动、固定和定时主题只选择显示的快照。基础色、雅色与用户配色跨槽不变；主题 runner 覆盖切换、时段与重启读回。
+- **文字对比 — 自动验收通过：** 默认前景按有效背景选择，正文、次级、选中和悬停角色以 `4.5:1` 为目标；明确用户色与雅色精确三色合同继续生效。依据 `crates/aether-gpui/src/theme/mod.rs` 的正文/Workbench 检查、`theme/exact.rs` 的精确角色映射及 `theme/seed_tests.rs` 的配色对比测试。
+- **列表缩放 — 自动验收通过：** 列表最小 50%，网格 50%，分栏 70%；7 项 runner 覆盖三种视图端点、设置滑块、交互、几何与持久化。
+- **非活动控件 — 实现已核对，专用视觉断言未单列：** 未选配色用 Text variant，已选配色用 Tonal variant；插件禁用时卡片禁用。列表交替行表面为 3.5% 文字色透明度，选中行 hover 仍采用选中态。真实 profile 设置页视觉确认待解锁。
+- **官方雅色 1.1.0 — 隔离 runner 通过：** 新增用例将 `official.chinese-elegance` 的已安装状态模拟为 `1.0.0`，经产品设置入口安装随包 `1.1.0`，并断言插件保持启用、当前 `star-sage` 保持选中。7 项结果为 `passed: true`；报告和对应 runner 窗口图登记为 `docs/evidence/plugin-platform/build60-theme-upgrade-acceptance.json`／`.png`。该数据来自独立 fixture，不是真实 profile 已升级的证据。
+- **全量自动回归：** 新鲜执行 `CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=4 cargo test --release -p aether-core -p aether-gpui --all-features --locked --offline --quiet`；GPUI 主测试目标 326 passed，1 个可选 benchmark ignored；Core 与命令涉及的其余测试目标均通过。完整输出已保存为 `docs/evidence/plugin-platform/build60-tests-release.log`。格式检查 `cargo fmt --all -- --check` 通过。
+- **真实 profile — 外部阻塞：** 08:40:45 短暂读取 build59 PID `20693` 的实际设置页，列表缩放仍为 `70%`；08:41 正常应用菜单操作被新一轮 `screen_locked` 在输入送达前拒绝。build60 PID `13155` 仍运行隔离 profile `/tmp/aether-build60-isolated`。没有修改真实 profile；其 SQLite/恢复快照 `quick_check=ok` 只证明数据可读，不证明迁移已发生。屏幕保持解锁后，应正常退出旧实例、确认 PID 消失，再由 Launch Services 使用默认 profile 启动 build60，并检查真实绑定、设置控件、列表 50% 和雅色版本／选择。
+- **Aegis helper：** 仓库没有 `scripts/aegis-workspace.py`，本机 PATH 也没有 `aegis-workspace.py`；保留并直接更新现有工作记录，不伪称运行了 helper 的 bundle/check。
+
+### 逐项结论
+
+浅／深绑定、文字对比、列表 50%、非活动控件状态和官方雅色 1.0.0→1.1.0 升级：代码与隔离自动验收均闭合。未闭合项仅为真实 profile 的 build59→build60 安全迁移及真实设置页复查，条件是屏幕解锁后正常退出旧进程；当前不以隔离 runner 替代真实数据验收。正式发行凭据缺失与此功能验收分开记录。

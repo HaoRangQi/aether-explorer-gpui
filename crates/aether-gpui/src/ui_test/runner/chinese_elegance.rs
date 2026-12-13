@@ -257,6 +257,38 @@ pub(super) async fn run(
     click(handle, format!("theme-palette:{ID}:star-sage"), cx)?;
     theme_menus::saved(handle, entity, cx).await?;
     completed.push("independent-disable-enable-and-final-selection-persisted-for-restart");
+
+    let mut outdated = inspect(handle, entity, cx, |this, _, _| {
+        ThemeRegistry::from_settings(&this.settings)
+    })?;
+    let mut outdated_package = package.clone();
+    outdated_package.version = "1.0.0".into();
+    outdated.install(outdated_package, true)?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("themePlugins", serde_json::to_value(outdated).unwrap(), cx);
+    });
+    click(handle, ("settings-section", 8usize), cx)?;
+    ensure!(
+        plugin_rows::present(handle, &format!("theme-install:{ID}"), cx)?,
+        "an older bundled Elegance version must offer the current bundled package"
+    );
+    plugin_platform::press(handle, format!("theme-install:{ID}"), cx)?;
+    theme_menus::saved(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            let registry = ThemeRegistry::from_settings(&this.settings);
+            registry.packages.iter().any(|installed| {
+                installed.package.id == ID
+                    && installed.package.version == package.version
+                    && installed.enabled
+                    && installed.bundled
+            }) && registry
+                .active_palette()
+                .is_some_and(|palette| palette.id == "star-sage")
+        })?,
+        "updating bundled Elegance must retain its enabled state and active palette"
+    );
+    completed.push("bundled-elegance-1.0-upgrades-to-1.1-and-retains-selection");
     Ok(())
 }
 

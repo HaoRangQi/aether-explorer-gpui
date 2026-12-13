@@ -1,11 +1,14 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-13-theme-bindings-ui",
-  "currentTodo": "主题回归与 build60 本机交付收尾；解锁后切换真实 profile 运行进程",
+  "currentTodo": "真实 profile 稳定解锁后安全切换 build60 并实机复查",
   "completedTodos": [
     "浅深独立完整配色绑定、配色所见所得与浅深默认白黑",
     "对比度文字颜色、定时模式／跨午夜、兼容迁移及 Workbench 往返",
     "列表缩放下限 50%，网格 50%，分栏 70%；三种视图端到端与缩放 runner",
+    "官方雅色 1.0.0→1.1.0 升级 runner 七项通过，保持启用状态和 star-sage 选择；报告和截图加入 manifest",
+    "build60 release all-features 全量结果登记：GPUI 主目标 326 通过、1 个可选 benchmark 忽略",
+    "STATUS、delivery、evidence manifest 与 Aegis 逐项状态文档更新",
     "Core／GPUI 测试、全目标全 feature Clippy、fmt、build60 App／ZIP、截图证据归档",
     "build59 ZIP 移入废纸篓；过期 target/debug 缓存清理并保留 build60 release"
   ],
@@ -14,9 +17,14 @@
     "docs/evidence/plugin-platform/build60-delivery.json",
     "docs/evidence/plugin-platform/build60-theme-acceptance.json",
     "docs/evidence/plugin-platform/build60-theme-reload-acceptance.json",
-    "docs/evidence/plugin-platform/build60-zoom-acceptance.json"
+    "docs/evidence/plugin-platform/build60-zoom-acceptance.json",
+    "docs/evidence/plugin-platform/build60-theme-upgrade-acceptance.json",
+    "docs/evidence/plugin-platform/build60-theme-upgrade-acceptance.png",
+    "docs/evidence/plugin-platform/build60-tests-release.log",
+    "docs/evidence/manifest.json",
+    "docs/STATUS.md"
   ],
-  "blockedOn": "系统当前 screen_locked；不能安全退出真实 profile 上的 build59 PID 20693 或读取新窗口 AX",
-  "nextStep": "系统解锁后观察 build60 隔离窗口；安全退出 PID 20693 并用 build60 沿原 profile 启动，验证设置页后更新 docs/STATUS.md",
+  "blockedOn": "真实 profile 切换与实机设置复查：08:41 正常应用菜单动作因 screen_locked 在输入交付前被拒绝；build59 PID 20693 仍持有默认 profile，不得强退或与 build60 并发打开",
+  "nextStep": "本地提交闭合 runner、证据与文档；剩余仅是真实 profile 运行态验收。屏幕稳定解锁后重新确认窗口与 PID，正常退出并确认 PID 20693 消失，再通过 Launch Services 启动 build60 默认 profile，实机复查所有主题项并读回真实设置",
   "updatedAt": "2026-12-13"
 }

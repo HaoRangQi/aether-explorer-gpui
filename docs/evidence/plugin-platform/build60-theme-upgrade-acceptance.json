@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 81942,
+  "fixture": "/tmp/aether-theme-upgrade-final.5NGNiN/profile/interaction-1797119879810",
+  "input": "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "legacy-theme-import-is-rejected-and-existing-data-remains-hidden-and-inactive",
+    "only-elegance-installs-and-legacy-theme-remains-hidden",
+    "ten-light-palettes-apply-and-thirty-reference-swatch-pixels-match",
+    "ten-dark-palettes-apply-in-narrow-window-and-thirty-reference-swatch-pixels-match",
+    "saved-three-color-palette-restores-complete-scheme-without-a-provider",
+    "independent-disable-enable-and-final-selection-persisted-for-restart",
+    "bundled-elegance-1.0-upgrades-to-1.1-and-retains-selection"
+  ],
+  "error": null
+}
