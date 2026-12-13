@@ -342,18 +342,6 @@ impl Explorer {
             .packages
             .iter()
             .any(|package| package.enabled && theme::supports_theme_plugin(&package.package.id));
-        let installed = aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings);
-        let update =
-            self.plugin_workbench
-                .available_themes
-                .iter()
-                .find(|package| {
-                    theme::supports_theme_plugin(&package.id)
-                        && installed.packages.iter().any(|p| {
-                            p.package.id == package.id && p.package.version != package.version
-                        })
-                })
-                .cloned();
         let state = self
             .settings_search
             .palette_library
@@ -424,26 +412,6 @@ impl Explorer {
                 .map(|button| crate::ui_test::probe("settings-palette-library-toggle", button))
                 .map(|button| self.setting_anchor("theme-library", button)),
         );
-        if open && let Some(package) = update {
-            library = library.child(
-                MaterialButton::new("theme-update-bundled")
-                    .variant(ButtonVariant::Outlined)
-                    .tone(ButtonTone::Neutral)
-                    .justify_start()
-                    .icon(icon("update"))
-                    .child(self.t(
-                        "更新雅色配色，修复旧版颜色映射",
-                        "Update Elegance to fix legacy color mappings",
-                    ))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.change_theme_plugins(
-                            |registry| registry.install(package.clone(), true),
-                            cx,
-                        );
-                    }))
-                    .map(|button| crate::ui_test::probe("theme-update-bundled", button)),
-            );
-        }
         if open && has_palettes {
             library = library.child(gpui_kit_material::motion::disclosure(
                 "settings-palette-library-enter",
@@ -778,7 +746,7 @@ mod tests {
     #[test]
     fn contrast_theme_does_not_select_a_different_single_color_base_palette() {
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-elegance.json"
+            "../../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         let mut registry = ThemeRegistry::default();

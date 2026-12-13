@@ -7,6 +7,7 @@ impl Explorer {
         id: &str,
         tokens: theme::WorkbenchTokens,
     ) -> AnyElement {
+        let backed = tokens.workspace != tokens.app;
         div()
             .w_full()
             .min_w_0()
@@ -22,6 +23,9 @@ impl Explorer {
                     .items_center()
                     .justify_between()
                     .gap_2()
+                    .when(backed, |row| {
+                        row.bg(tokens.panel).rounded(px(7.)).px_2().py_1()
+                    })
                     .text_size(crate::theme::text_size(12.))
                     .child(
                         div()
@@ -33,7 +37,7 @@ impl Explorer {
                             .flex()
                             .items_center()
                             .gap_1()
-                            .text_color(tokens.icon)
+                            .text_color(if backed { tokens.text } else { tokens.icon })
                             .child(
                                 div()
                                     .size(px(10.))

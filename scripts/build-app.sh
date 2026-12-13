@@ -38,8 +38,7 @@ for entry in catalog['packages']:
     shutil.copy2(source / name, output / name)
 shutil.copy2(source / 'catalog.json', output / 'catalog.json')
 (output / 'Themes').mkdir()
-for name in ('chinese-elegance.json', 'chinese-elegance-v2.json'):
-    shutil.copy2(pathlib.Path('plugins/themes') / name, output / 'Themes' / name)
+shutil.copy2('plugins/themes/chinese-elegance-v2.json', output / 'Themes')
 (output / 'Materials').mkdir()
 for name in ['native-glass.json', 'wallpaper-refraction.json']:
     shutil.copy2(pathlib.Path('plugins/materials') / name, output / 'Materials' / name)

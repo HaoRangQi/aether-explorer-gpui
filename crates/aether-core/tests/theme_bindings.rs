@@ -181,7 +181,7 @@ fn plugin_binding_restores_exact_colors_even_when_its_package_is_unavailable() {
     registry
         .install(
             ThemePackage::parse(include_bytes!(
-                "../../../plugins/themes/chinese-elegance.json"
+                "../../../plugins/themes/chinese-elegance-v2.json"
             ))
             .unwrap(),
             true,
@@ -192,7 +192,7 @@ fn plugin_binding_restores_exact_colors_even_when_its_package_is_unavailable() {
         .set("themePlugins", serde_json::to_value(registry).unwrap())
         .unwrap();
     settings
-        .select_theme_palette("official.chinese-elegance", "star-sage")
+        .select_theme_palette("official.chinese-elegance-v2", "star-sage")
         .unwrap();
     settings.remember_theme_binding(true, None).unwrap();
     let snapshot = settings.theme_bindings().unwrap().dark;

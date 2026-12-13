@@ -3,72 +3,6 @@ use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
 use serde_json::json;
 
 #[test]
-fn elegance_uses_only_reference_colors_and_keeps_the_first_color_on_every_surface() {
-    let package = ThemePackage::parse(include_bytes!(
-        "../../../../plugins/themes/chinese-elegance.json"
-    ))
-    .unwrap();
-    let mut registry = ThemeRegistry::default();
-    registry.install(package.clone(), true).unwrap();
-    for candidate in &package.contributes.palettes {
-        registry.select(&package.id, &candidate.id).unwrap();
-        let mut settings = Settings::default();
-        settings
-            .set("themePlugins", serde_json::to_value(&registry).unwrap())
-            .unwrap();
-        let colors = candidate.colors.as_ref().unwrap();
-        let main = parse_hex(&colors.swatches[0]).unwrap();
-        let allowed = colors
-            .swatches
-            .iter()
-            .map(|s| parse_hex(s).unwrap())
-            .chain([0, 0xffffff])
-            .collect::<Vec<_>>();
-        for dark in [false, true] {
-            let scheme = scheme_for_settings(seed(&settings), dark, &settings);
-            for role in [
-                ColorRole::SURFACE,
-                ColorRole::SURFACE_DIM,
-                ColorRole::SURFACE_BRIGHT,
-                ColorRole::SURFACE_CONTAINER_LOWEST,
-                ColorRole::SURFACE_CONTAINER_LOW,
-                ColorRole::SURFACE_CONTAINER,
-                ColorRole::SURFACE_CONTAINER_HIGH,
-                ColorRole::SURFACE_CONTAINER_HIGHEST,
-                ColorRole::SURFACE_VARIANT,
-                ColorRole::INSET,
-            ] {
-                assert_eq!(
-                    scheme.get(role).to_argb() & 0xffffff,
-                    main,
-                    "{} dark={dark} {role:?} must use the main reference color",
-                    candidate.id
-                );
-            }
-            for role in ColorRole::ALL {
-                let value = scheme.get(*role).to_argb() & 0xffffff;
-                assert!(
-                    allowed.contains(&value),
-                    "{} dark={dark} {role:?}: unexpected #{value:06X}",
-                    candidate.id
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn inspiration_defaults_reach_preview_application_and_remain_readable() {
-    let package = ThemePackage::parse(include_bytes!(
-        "../../../../plugins/themes/chinese-elegance.json"
-    ))
-    .unwrap();
-    assert!(supports_theme_plugin(&package.id));
-    assert!(!supports_theme_plugin("official.chinese-colors"));
-    check_package(package);
-}
-
-#[test]
 fn elegance_v2_uses_its_lightest_surface_and_keeps_every_accent_readable() {
     let package = ThemePackage::parse(include_bytes!(
         "../../../../plugins/themes/chinese-elegance-v2.json"
@@ -77,16 +11,20 @@ fn elegance_v2_uses_its_lightest_surface_and_keeps_every_accent_readable() {
     assert_eq!(package.id, "official.chinese-elegance-v2");
     assert_eq!(package.version, "2.0.0");
     assert!(supports_theme_plugin(&package.id));
+    assert!(!supports_theme_plugin("official.chinese-colors"));
     for palette in &package.contributes.palettes {
         let colors = palette.colors.as_ref().unwrap();
         for (mode, roles) in [("light", &colors.light), ("dark", &colors.dark)] {
-            let selected_ink = if palette.id == "dawn-ash" {
+            let ink = if palette.id == "tea-celadon" {
                 "#000000"
             } else {
                 "#FFFFFF"
             };
+            for role in ["colorTextPrimary", "colorTextSecondary", "colorHoverFg"] {
+                assert_eq!(roles[role], ink, "{} {mode} {role}", palette.id);
+            }
             assert_eq!(
-                roles["colorSelectedFg"], selected_ink,
+                roles["colorSelectedFg"], "#FFFFFF",
                 "{} {mode}: deep accent controls keep readable ink",
                 palette.id
             );
@@ -124,29 +62,35 @@ fn check_package(package: ThemePackage) {
                 "{} dark={dark}",
                 candidate.id
             );
-            assert_eq!(preview.panel, parse_rgba(&source["colorPanelBg"]).unwrap());
-            assert_eq!(preview.icon, parse_rgba(&source["colorIcon"]).unwrap());
-            let scheme = scheme_for_settings(seed(&settings), dark, &settings);
-            if candidate.id == "sea-moonstone" {
-                // 青蓝底色必须覆盖整套容器，不能只改根背景而漏出米色种子的棕黄。
-                for role in [
-                    ColorRole::SURFACE,
-                    ColorRole::SURFACE_DIM,
-                    ColorRole::SURFACE_BRIGHT,
-                    ColorRole::SURFACE_CONTAINER_LOWEST,
-                    ColorRole::SURFACE_CONTAINER_LOW,
-                    ColorRole::SURFACE_CONTAINER,
-                    ColorRole::SURFACE_CONTAINER_HIGH,
-                    ColorRole::SURFACE_CONTAINER_HIGHEST,
-                ] {
-                    let color = scheme.get(role);
-                    assert!(
-                        color.b > color.r && color.g > color.r,
-                        "sea-moonstone dark={dark} {role:?} lost its cool reference base: {color:?}"
-                    );
-                }
+            assert_eq!(
+                preview.text,
+                parse_rgba(&source["colorTextPrimary"]).unwrap()
+            );
+            assert_eq!(
+                preview.secondary,
+                parse_rgba(&source["colorTextSecondary"]).unwrap()
+            );
+            assert_eq!(
+                preview.hover_fg,
+                parse_rgba(&source["colorHoverFg"]).unwrap()
+            );
+            assert_eq!(
+                preview.selected_fg,
+                parse_rgba(&source["colorSelectedFg"]).unwrap()
+            );
+            if candidate.id != "tea-celadon" {
+                assert_ne!(
+                    preview.panel, preview.app,
+                    "{} needs a white-text backing",
+                    candidate.id
+                );
+                assert_ne!(preview.hover_bg, preview.panel);
+            } else {
+                assert_eq!(preview.panel, parse_rgba(&source["colorPanelBg"]).unwrap());
+                assert_eq!(preview.icon, parse_rgba(&source["colorIcon"]).unwrap());
             }
-            assert_eq!(preview.app, theme::rgba(scheme.get(ColorRole::SURFACE)));
+            let scheme = scheme_for_settings(seed(&settings), dark, &settings);
+            assert_eq!(preview.panel, theme::rgba(scheme.get(ColorRole::SURFACE)));
             assert_eq!(preview.text, theme::rgba(scheme.get(ColorRole::ON_SURFACE)));
             let c = |c: Rgba| Color {
                 r: c.r,
@@ -155,6 +99,7 @@ fn check_package(package: ThemePackage) {
                 a: c.a,
             };
             for role in [
+                ColorRole::SURFACE,
                 ColorRole::SURFACE_DIM,
                 ColorRole::SURFACE_BRIGHT,
                 ColorRole::SURFACE_CONTAINER_LOWEST,
@@ -170,7 +115,7 @@ fn check_package(package: ThemePackage) {
                 );
             }
             for (ink, paper) in [
-                (preview.text, preview.app),
+                (preview.text, preview.workspace),
                 (preview.text, preview.panel),
                 (preview.secondary, preview.panel),
                 (preview.text, preview.search),
@@ -191,7 +136,8 @@ fn check_package(package: ThemePackage) {
             let preview = preview_theme_tokens(candidate, dark, &settings);
             let colors = candidate.colors.as_ref().unwrap();
             let source = if dark { &colors.dark } else { &colors.light };
-            assert_eq!(preview.icon, parse_rgba(&source["colorIcon"]).unwrap());
+            let plain = preview_theme_tokens(candidate, dark, &Settings::default());
+            assert_eq!(preview, plain);
             assert_eq!(preview.app, parse_rgba(&source["colorAppBg"]).unwrap());
         }
         assert_eq!(settings.string("colorIcon"), "#12345680");

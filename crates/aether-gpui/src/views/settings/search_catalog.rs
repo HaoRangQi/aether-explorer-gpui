@@ -381,7 +381,7 @@ mod tests {
         registry
             .install(
                 aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-                    "../../../../../plugins/themes/chinese-elegance.json"
+                    "../../../../../plugins/themes/chinese-elegance-v2.json"
                 ))
                 .unwrap(),
                 true,
@@ -421,13 +421,13 @@ mod tests {
     fn palette_library_navigation_ignores_installed_but_disabled_theme_plugins() {
         let mut settings = Settings::default();
         let mut registry = ThemeRegistry::default();
-        let unsupported = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-elegance.json"
+        let package = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
+            "../../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
-        registry.install(unsupported, true).unwrap();
+        registry.install(package, true).unwrap();
         registry
-            .set_enabled("official.chinese-elegance", false)
+            .set_enabled(crate::theme::ELEGANCE_V2_ID, false)
             .unwrap();
         settings
             .set("themePlugins", serde_json::to_value(registry).unwrap())

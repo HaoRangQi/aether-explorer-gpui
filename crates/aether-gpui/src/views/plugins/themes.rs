@@ -8,13 +8,12 @@ use std::{io::Read, path::PathBuf};
 pub(super) fn available_packages() -> Result<Vec<ThemePackage>, crate::i18n::UiError> {
     let exe = std::env::current_exe()?;
     let parent = exe.parent().ok_or("Missing executable directory")?;
-    let directory = theme_package_directory(parent);
-    ["chinese-elegance.json", "chinese-elegance-v2.json"]
-        .into_iter()
-        .map(|name| directory.join(name))
-        .filter(|path| path.is_file())
-        .map(read_package)
-        .collect()
+    let path = theme_package_directory(parent).join("chinese-elegance-v2.json");
+    if path.is_file() {
+        Ok(vec![read_package(path)?])
+    } else {
+        Ok(Vec::new())
+    }
 }
 
 pub(super) fn theme_package_directory(parent: &std::path::Path) -> PathBuf {
@@ -325,7 +324,6 @@ impl Explorer {
             .active
             .as_ref()
             .is_some_and(|r| r.plugin_id == id && r.palette_id == palette_id);
-        let elegance_v2 = package_id == theme::ELEGANCE_V2_ID;
         let tokens = crate::theme::preview_theme_tokens(
             palette,
             self.dark,
@@ -373,13 +371,11 @@ impl Explorer {
                     .flex()
                     .gap_1()
                     .items_center()
-                    .when(elegance_v2, |row| {
-                        row.rounded(px(7.))
-                            .px_1()
-                            .py_1()
-                            .bg(tokens.panel)
-                            .text_color(tokens.text)
-                    })
+                    .rounded(px(7.))
+                    .px_1()
+                    .py_1()
+                    .bg(tokens.panel)
+                    .text_color(tokens.text)
                     .child(crate::ui_test::probe(
                         format!("theme-palette-title:{id}:{palette_id}"),
                         div()

@@ -64,7 +64,9 @@ pub struct WorkbenchTokens {
     pub active_icon: Rgba,
     pub selected_tag: Rgba,
     pub search: Rgba,
+    /// 原色底布供色板预览使用，工作区使用承载正文的表面。
     pub app: Rgba,
+    pub workspace: Rgba,
 }
 type PreviewScheme = (u32, Option<u32>, bool, Scheme);
 
@@ -154,7 +156,8 @@ fn resolve_with(settings: &Settings, role_color: impl Fn(ColorRole) -> Rgba) -> 
     };
     let selected_bg = override_role("colorSelectedBg", ColorRole::SECONDARY_CONTAINER);
     let hover_bg = override_role("colorHoverBg", ColorRole::SURFACE_CONTAINER);
-    WorkbenchTokens {
+    let app = override_role("colorAppBg", ColorRole::SURFACE);
+    let mut tokens = WorkbenchTokens {
         icon: override_role("colorIcon", ColorRole::PRIMARY),
         selected_fg: readable(
             "colorSelectedFg",
@@ -177,8 +180,13 @@ fn resolve_with(settings: &Settings, role_color: impl Fn(ColorRole) -> Rgba) -> 
         active_icon: override_role("colorActiveIconBg", ColorRole::PRIMARY_CONTAINER),
         selected_tag: override_role("colorTagSelected", ColorRole::TERTIARY_CONTAINER),
         search: override_role("colorSearchBg", ColorRole::SURFACE_CONTAINER_HIGH),
-        app: override_role("colorAppBg", ColorRole::SURFACE),
+        app,
+        workspace: app,
+    };
+    if settings.bool("exactPaletteColors") {
+        exact::ensure_readable_surfaces(&mut tokens);
     }
+    tokens
 }
 pub fn init(seed: u32, dark: bool, font: Option<SharedString>, cx: &mut App) {
     gpui_kit_material::tokens::typography::set_font_family(font);
@@ -362,7 +370,7 @@ pub fn is_dark(appearance: WindowAppearance) -> bool {
     )
 }
 pub fn surface() -> Rgba {
-    tokens().app
+    tokens().workspace
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -409,14 +417,14 @@ mod tests {
     fn elegance_palette_uses_its_declared_surface_and_accent_roles_in_both_modes() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../plugins/themes/chinese-elegance.json"
+            "../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         let candidate = package
             .contributes
             .palettes
             .iter()
-            .find(|p| p.id == "star-sage")
+            .find(|p| p.id == "tea-celadon")
             .unwrap();
         let mut registry = ThemeRegistry::default();
         registry.install(package.clone(), true).unwrap();
@@ -440,7 +448,9 @@ mod tests {
             let preview = preview_theme_tokens(candidate, dark, &settings);
             assert_eq!(
                 preview,
-                resolve_with(&settings, |role| theme::rgba(scheme.get(role)))
+                resolve_with(&plugin::effective_settings(&settings, dark), |role| {
+                    theme::rgba(scheme.get(role))
+                })
             );
             assert_ne!(preview.app, preview_tokens(0xC04851, dark, &settings).app);
         }
@@ -466,7 +476,7 @@ mod tests {
     fn plugin_theme_seed_preserves_base_and_every_official_palette_is_readable() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../plugins/themes/chinese-elegance.json"
+            "../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         let mut registry = ThemeRegistry::default();
@@ -482,7 +492,7 @@ mod tests {
             assert_eq!(settings.string("accentColor"), "#FFFFFF");
             for dark in [false, true] {
                 let scheme = scheme_for_settings(seed(&settings), dark, &settings);
-                let main = parse_hex(&p.colors.as_ref().unwrap().swatches[0]).unwrap();
+                let panel = preview_theme_tokens(p, dark, &settings).panel;
                 for role in [
                     ColorRole::SURFACE,
                     ColorRole::SURFACE_DIM,
@@ -494,8 +504,8 @@ mod tests {
                     ColorRole::SURFACE_CONTAINER_HIGHEST,
                 ] {
                     assert_eq!(
-                        scheme.get(role).to_argb() & 0xffffff,
-                        main,
+                        theme::rgba(scheme.get(role)),
+                        panel,
                         "{} {role:?} dark={dark}",
                         p.id
                     );

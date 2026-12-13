@@ -312,7 +312,7 @@ pub(super) async fn run(
     entity.update(cx, |this, cx| -> Result<()> {
         use aether_core::{
             material_plugins::{MaterialPackage, MaterialRegistry},
-            theme_plugins::{ThemePackage, ThemeRegistry},
+            theme_plugins::ThemeRegistry,
         };
         let mut materials = MaterialRegistry::default();
         materials.install(
@@ -322,12 +322,7 @@ pub(super) async fn run(
             true,
         )?;
         let mut themes = ThemeRegistry::default();
-        themes.install(
-            ThemePackage::parse(include_bytes!(
-                "../../../../../plugins/themes/chinese-elegance.json"
-            ))?,
-            true,
-        )?;
+        themes.install(theme_menus::package(), true)?;
         this.set_setting("materialPlugins", serde_json::to_value(materials)?, cx);
         this.set_setting("themePlugins", serde_json::to_value(themes)?, cx);
         this.set_setting("showMorePalettes", true.into(), cx);

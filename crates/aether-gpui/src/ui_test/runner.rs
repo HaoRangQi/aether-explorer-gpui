@@ -17,7 +17,6 @@ mod ai_wave;
 mod appearance_color_editor;
 mod appearance_transparency;
 mod category_settings;
-mod chinese_elegance;
 mod chinese_elegance_v2;
 mod closed_tabs;
 mod dialog_history;
@@ -136,8 +135,6 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
             Ok("theme-bindings") => theme_bindings::run(handle, &entity, &mut completed, cx).await,
             Ok("theme-bindings-reload") => theme_bindings::reload(handle, &entity, &mut completed, cx).await,
-            Ok("chinese-elegance") => chinese_elegance::run(handle, &entity, &mut completed, cx).await,
-            Ok("chinese-elegance-reload") => chinese_elegance::reload(handle, &entity, &mut completed, cx).await,
             Ok("chinese-elegance-v2") => chinese_elegance_v2::run(handle, &entity, &mut completed, cx).await,
             Ok("chinese-elegance-v2-reload") => chinese_elegance_v2::reload(handle, &entity, &mut completed, cx).await,
             Ok("pinyin-typeahead") => pinyin_typeahead::run(handle, &entity, &root, &mut completed, cx).await,
@@ -267,7 +264,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let input = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
             Ok("pinyin-typeahead") if crate::ui_test::inactive_pinyin_direct_dispatch_enabled() => "GPUI direct keystroke/pointer dispatch in an inactive window; native activation and IME candidate-window automation are not exercised",
             Ok("pinyin-typeahead") => "Production GPUI keystroke and pointer dispatch; TestInput preedit/commit protocol in the search input; no native IME candidate-window automation",
-            Ok("chinese-elegance" | "chinese-elegance-reload" | "chinese-elegance-v2" | "chinese-elegance-v2-reload") => "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
+            Ok("chinese-elegance-v2" | "chinese-elegance-v2-reload") => "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
             Ok("native-menu-actions") => "Production GPUI menu action dispatch into native windows; verifies new window, navigation and reopening Settings after all windows close; no Dock pointer automation",
             Ok("directory-responsiveness") => "Native macOS frame loop during directory navigation",
             Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",

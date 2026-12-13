@@ -296,16 +296,13 @@ mod tests {
     fn saving_a_contrast_palette_snapshots_every_effective_color() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-elegance.json"
+            "../../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         let mut registry = ThemeRegistry::default();
         registry.install(package, true).unwrap();
         registry
-            .set_enabled("official.chinese-elegance", true)
-            .unwrap();
-        registry
-            .select("official.chinese-elegance", "star-sage")
+            .select(crate::theme::ELEGANCE_V2_ID, "star-sage")
             .unwrap();
         let mut settings = aether_core::Settings::default();
         settings
@@ -323,13 +320,11 @@ mod tests {
             )
         );
         assert_eq!(settings.string("colorIcon"), "#12345680");
-        let original =
-            crate::theme::scheme_for_settings(crate::theme::seed(&settings), false, &settings);
+        let preview = crate::theme::preview_theme_tokens(&palette, false, &settings);
+        assert_eq!(colors["colorAppBg"], crate::theme::color_hex(preview.app));
         assert_eq!(
-            colors["colorAppBg"],
-            crate::theme::color_hex(gpui_kit_material::theme::rgba(
-                original.get(gpui_kit_material::color::ColorRole::SURFACE)
-            ))
+            colors["colorPanelBg"],
+            crate::theme::color_hex(preview.panel)
         );
     }
 
@@ -341,7 +336,7 @@ mod tests {
         };
         use gpui_kit_material::color::ColorRole;
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-elegance.json"
+            "../../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         for candidate in package

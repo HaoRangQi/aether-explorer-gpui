@@ -369,7 +369,7 @@ mod tests {
     fn contrast_snapshots_match_live_colors_and_survive_provider_removal() {
         use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
         let package = ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-elegance.json"
+            "../../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         for dark in [false, true] {

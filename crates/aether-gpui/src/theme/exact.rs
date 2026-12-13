@@ -1,15 +1,55 @@
-//! 精确色板不生成新颜色；完整角色从现有颜色快照解析，保存后仍能独立恢复。
+//! 精确色板保留原色样，白字与浅底冲突时只调整文字承载面。
 use super::*;
 
-pub(super) fn scheme(mut scheme: Scheme, settings: &Settings) -> Scheme {
-    let tokens = resolve_with(settings, |role| theme::rgba(scheme.get(role)));
-    let color = |value: Rgba| Color {
+fn color(value: Rgba) -> Color {
+    Color {
         r: value.r,
         g: value.g,
         b: value.b,
         a: value.a,
-    };
-    let surface = color(tokens.app);
+    }
+}
+
+// 快照按 8 位通道存储，首次显示也使用同一精度，避免保存后颜色漂移。
+fn snapshot_blend(from: Rgba, to: Rgba, amount: f32) -> Rgba {
+    let value = theme::blend(from, to, amount);
+    let byte = |v: f32| (v * 255.).round() / 255.;
+    Rgba {
+        r: byte(value.r),
+        g: byte(value.g),
+        b: byte(value.b),
+        a: byte(value.a),
+    }
+}
+
+pub(super) fn ensure_readable_surfaces(tokens: &mut WorkbenchTokens) {
+    let white = gpui_kit::rgb(0xffffff);
+    if tokens.text != white
+        || tokens.secondary != white
+        || tokens.hover_fg != white
+        || tokens.selected_fg != white
+        || color(white).contrast(color(tokens.app)) >= 4.5
+    {
+        return;
+    }
+    // 快照已保存实际阅读面时直接复用，避免反复叠加遮罩。
+    if color(white).contrast(color(tokens.panel)) < 4.5 {
+        let tint = theme::blend(tokens.app, tokens.selected_bg, 0.65);
+        tokens.panel = snapshot_blend(tint, gpui_kit::rgb(0), 0.48);
+        tokens.hover_bg = snapshot_blend(tokens.panel, white, 0.10);
+        tokens.search = snapshot_blend(tokens.panel, white, 0.05);
+        tokens.icon = tokens.app;
+        tokens.border = tokens.app;
+        if color(white).contrast(color(tokens.selected_bg)) < 4.5 {
+            tokens.selected_bg = snapshot_blend(tokens.selected_bg, gpui_kit::rgb(0), 0.15);
+        }
+    }
+    tokens.workspace = theme::blend(tokens.panel, gpui_kit::rgb(0), 0.18);
+}
+
+pub(super) fn scheme(mut scheme: Scheme, settings: &Settings) -> Scheme {
+    let tokens = resolve_with(settings, |role| theme::rgba(scheme.get(role)));
+    let surface = color(tokens.panel);
     let text = color(tokens.text);
     let primary = color(tokens.icon);
     let secondary = color(tokens.selected_bg);

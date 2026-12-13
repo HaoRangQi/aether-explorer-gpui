@@ -3,11 +3,10 @@ use super::*;
 use aether_core::theme_plugins::{ThemePalette, ThemeRegistry};
 use std::borrow::Cow;
 
-pub(crate) const ENABLED_THEME_PLUGIN_ID: &str = "official.chinese-elegance";
 pub(crate) const ELEGANCE_V2_ID: &str = "official.chinese-elegance-v2";
 
 pub(crate) fn supports_theme_plugin(id: &str) -> bool {
-    matches!(id, ENABLED_THEME_PLUGIN_ID | ELEGANCE_V2_ID)
+    id == ELEGANCE_V2_ID
 }
 
 pub(crate) fn active_palette(settings: &Settings) -> Option<ThemePalette> {
@@ -255,7 +254,7 @@ mod tests {
         ))
         .unwrap();
         let supported = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-            "../../../../plugins/themes/chinese-elegance.json"
+            "../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         let mut registry = ThemeRegistry::default();
@@ -316,7 +315,7 @@ mod tests {
     #[test]
     fn active_elegance_palette_overrides_saved_surface_and_clearing_restores_it() {
         let package = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-            "../../../../plugins/themes/chinese-elegance.json"
+            "../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         let candidate = package
@@ -346,14 +345,12 @@ mod tests {
             serde_json::to_value(&registry).unwrap(),
         );
         for dark in [false, true] {
-            let colors = candidate.colors.as_ref().unwrap();
-            let mode = if dark { &colors.dark } else { &colors.light };
+            let preview = preview_theme_tokens(candidate, dark, &settings);
             assert_eq!(
-                scheme_for_settings(seed(&settings), dark, &settings)
-                    .get(ColorRole::SURFACE)
-                    .to_argb()
-                    & 0xffffff,
-                parse_hex(&mode["colorAppBg"]).unwrap()
+                theme::rgba(
+                    scheme_for_settings(seed(&settings), dark, &settings).get(ColorRole::SURFACE)
+                ),
+                preview.panel
             );
         }
         registry.clear();
@@ -370,7 +367,7 @@ mod tests {
     #[test]
     fn exact_elegance_roles_override_saved_color_details_without_deleting_them() {
         let package = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-            "../../../../plugins/themes/chinese-elegance.json"
+            "../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         let palette = package
@@ -391,7 +388,7 @@ mod tests {
         settings.set("colorPanelBg", "#00ff00".into()).unwrap();
 
         let effective = effective_settings(&settings, false);
-        assert_eq!(effective.string("colorTextPrimary"), "#36434A");
+        assert_eq!(effective.string("colorTextPrimary"), "#FFFFFF");
         assert_eq!(effective.string("colorPanelBg"), "#BFC9CE");
         assert_eq!(settings.string("colorTextPrimary"), "#ff0000");
         assert_eq!(settings.string("colorPanelBg"), "#00ff00");

@@ -17,10 +17,7 @@ PLUGIN_PACKAGES = {
     "checksum.aether-plugin": b"fresh checksum plugin\x00",
     "data-preview.aether-plugin": b"fresh data preview plugin\x00",
 }
-THEME_PACKAGES = {
-    name: (ROOT / "plugins/themes" / name).read_bytes()
-    for name in ["chinese-elegance.json", "chinese-elegance-v2.json"]
-}
+THEME_PACKAGES = {"chinese-elegance-v2.json": (ROOT / "plugins/themes/chinese-elegance-v2.json").read_bytes()}
 
 
 class WindowsBuildContract(unittest.TestCase):
@@ -70,10 +67,16 @@ class WindowsBuildContract(unittest.TestCase):
     def test_package_includes_only_the_supported_theme_package(self):
         script = SCRIPT.read_text(encoding="utf-8")
         self.assertIn('Join-Path $plugins "Themes"', script)
-        self.assertIn('"chinese-elegance.json"', script)
+        self.assertNotIn('"chinese-elegance.json"', script)
         self.assertNotIn('"chinese-colors.json"', script)
         for name in THEME_PACKAGES:
             self.assertIn(f'"{name}"', script)
+
+    def test_only_elegance_v2_is_shipped_on_macos(self):
+        script = (ROOT / "scripts/build-app.sh").read_text(encoding="utf-8")
+        self.assertIn("chinese-elegance-v2.json", script)
+        self.assertNotIn("chinese-elegance.json", script)
+        self.assertFalse((ROOT / "plugins/themes/chinese-elegance.json").exists())
 
     def test_ci_runs_windows_native_checks(self):
         self.assertTrue(WORKFLOW.is_file(), "Windows native CI is missing")

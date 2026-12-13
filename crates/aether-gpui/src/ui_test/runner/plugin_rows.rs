@@ -30,8 +30,8 @@ pub(super) async fn run(
             "plugin-uninstall:aether.sidebar-customizer",
         ),
         (
-            "theme-install:official.chinese-elegance",
-            "theme-uninstall:official.chinese-elegance",
+            "theme-install:official.chinese-elegance-v2",
+            "theme-uninstall:official.chinese-elegance-v2",
         ),
         (
             "material-install:official.native-glass",
@@ -201,7 +201,7 @@ pub(super) async fn run(
         settings_controls::saved(handle, entity, cx).await?;
         for id in [
             "aether.sidebar-customizer",
-            "official.chinese-elegance",
+            crate::theme::ELEGANCE_V2_ID,
             "official.native-glass",
             "official.system-context-menu",
             "official.language-fr",

@@ -137,7 +137,7 @@ struct Inputs {
 }
 impl Inputs {
     fn root_fill(&self) -> Background {
-        let base = self.palette.tokens.app.alpha(1.0);
+        let base = self.palette.tokens.workspace.alpha(1.0);
         if self.gradient {
             linear_gradient(
                 135.0,
@@ -210,7 +210,7 @@ impl Inputs {
                 width: f32::from(layout.viewport.size.width) as f64,
                 height: f32::from(layout.viewport.size.height) as f64,
                 scale: (layout.scale as f64).min(MAX_RASTER_SCALE),
-                base: material::rgb(self.palette.tokens.app),
+                base: material::rgb(self.palette.tokens.workspace),
                 wallpaper_opacity: self.wallpaper_opacity,
                 gradient_start: self.gradient.then(|| material::rgb(self.palette.gradient)),
             },

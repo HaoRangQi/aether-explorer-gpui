@@ -159,21 +159,21 @@ fn explicit_upgrade_keeps_existing_selection_and_persists_new_palette() {
 #[test]
 fn independent_elegance_package_preserves_ten_reference_trios_and_existing_selection() {
     let package = ThemePackage::parse(include_bytes!(
-        "../../../plugins/themes/chinese-elegance.json"
+        "../../../plugins/themes/chinese-elegance-v2.json"
     ))
     .unwrap();
-    assert_eq!(package.id, "official.chinese-elegance");
+    assert_eq!(package.id, "official.chinese-elegance-v2");
     let expected = [
         ["#BFC9CE", "#718391", "#36434A"],
-        ["#789262", "#2F4941", "#DDDAC4"],
+        ["#DDDAC4", "#789262", "#2F4941"],
         ["#FBDC92", "#944523", "#0D4D76"],
         ["#DDDAC4", "#789262", "#53589A"],
-        ["#F3F9F1", "#2F4941", "#69B0AC"],
-        ["#CAB49F", "#61101C", "#5A3D21"],
-        ["#435F87", "#E5D4C8", "#E36D47"],
-        ["#EABD9D", "#7E8283", "#F5E8E3"],
-        ["#6A4E23", "#FCE2C4", "#EFBC83"],
-        ["#2B5A6C", "#F7EAE2", "#9CA38E"],
+        ["#F3F9F1", "#69B0AC", "#2F4941"],
+        ["#CAB49F", "#5A3D21", "#61101C"],
+        ["#E5D4C8", "#E36D47", "#435F87"],
+        ["#F5E8E3", "#EABD9D", "#7E8283"],
+        ["#FCE2C4", "#EFBC83", "#6A4E23"],
+        ["#F7EAE2", "#9CA38E", "#2B5A6C"],
     ];
     assert_eq!(package.contributes.palettes.len(), expected.len());
     for (palette, trio) in package.contributes.palettes.iter().zip(expected) {
@@ -196,7 +196,7 @@ fn independent_elegance_package_preserves_ten_reference_trios_and_existing_selec
     assert_eq!(registry.packages.len(), 2);
     assert_eq!(registry.active, old);
     registry
-        .select("official.chinese-elegance", "star-sage")
+        .select("official.chinese-elegance-v2", "star-sage")
         .unwrap();
     let mut settings = Settings::default();
     settings
@@ -209,7 +209,7 @@ fn independent_elegance_package_preserves_ten_reference_trios_and_existing_selec
         registry
     );
     registry
-        .set_enabled("official.chinese-elegance", false)
+        .set_enabled("official.chinese-elegance-v2", false)
         .unwrap();
     assert!(registry.active.is_none());
     assert!(

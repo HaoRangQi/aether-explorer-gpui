@@ -1,16 +1,10 @@
-use aether_core::theme_plugins::{ThemePackage, ThemeRegistry};
+use aether_core::theme_plugins::ThemePackage;
 
-fn original() -> ThemePackage {
+fn package() -> ThemePackage {
     ThemePackage::parse(include_bytes!(
-        "../../../plugins/themes/chinese-elegance.json"
+        "../../../plugins/themes/chinese-elegance-v2.json"
     ))
     .unwrap()
-}
-
-fn revised() -> ThemePackage {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/themes/chinese-elegance-v2.json");
-    ThemePackage::parse(&std::fs::read(path).expect("bundled Elegance 2.0 package")).unwrap()
 }
 
 fn luminance(hex: &str) -> f64 {
@@ -31,101 +25,49 @@ fn luminance(hex: &str) -> f64 {
 }
 
 #[test]
-fn elegance_v2_keeps_all_original_swatches_and_uses_the_lightest_as_its_surface() {
-    let old = original();
-    let new = revised();
-    assert_eq!(new.id, "official.chinese-elegance-v2");
-    assert_eq!(new.version, "2.0.0");
-    assert_eq!(
-        new.contributes.palettes.len(),
-        old.contributes.palettes.len()
-    );
-    for (before, after) in old
-        .contributes
-        .palettes
-        .iter()
-        .zip(&new.contributes.palettes)
-    {
-        assert_eq!(before.id, after.id);
-        let mut old_swatches = before.colors.as_ref().unwrap().swatches.clone();
-        let colors = after.colors.as_ref().unwrap();
-        let mut new_swatches = colors.swatches.clone();
-        old_swatches.sort();
-        new_swatches.sort();
-        assert_eq!(
-            old_swatches, new_swatches,
-            "{} changed original colors",
-            after.id
-        );
+fn elegance_v2_keeps_stable_palette_ids_and_uses_the_lightest_surface() {
+    let package = package();
+    assert_eq!(package.id, "official.chinese-elegance-v2");
+    assert_eq!(package.version, "2.0.0");
+    let ids = [
+        "mist-slate",
+        "bamboo-jade",
+        "gold-rust-blue",
+        "celestial-periwinkle",
+        "tea-celadon",
+        "apple-rosewood",
+        "mountain-coral",
+        "dawn-ash",
+        "ochre-apricot",
+        "star-sage",
+    ];
+    assert_eq!(package.contributes.palettes.len(), ids.len());
+    for (palette, id) in package.contributes.palettes.iter().zip(ids) {
+        assert_eq!(palette.id, id);
+        let colors = palette.colors.as_ref().unwrap();
         let lightest = colors
             .swatches
             .iter()
             .max_by(|a, b| luminance(a).total_cmp(&luminance(b)))
             .unwrap();
-        assert_eq!(&colors.swatches[0], lightest, "{} surface", after.id);
+        assert_eq!(&colors.swatches[0], lightest, "{id} surface");
         assert!(colors.exact);
         assert_eq!(
             colors.light, colors.dark,
             "{} was recolored by its theme slot",
-            after.id
+            id
         );
         for role in ["colorAppBg", "colorPanelBg", "colorSearchBg"] {
-            assert_eq!(&colors.light[role], lightest, "{} {role}", after.id);
+            assert_eq!(&colors.light[role], lightest, "{id} {role}");
         }
-        // The lightest swatch is the continuous reading surface; dark ink stays readable
-        // there while selected/deep-accent controls retain white foreground separately.
-        let ink = "#000000";
-        for role in ["colorTextPrimary", "colorTextSecondary", "colorHoverFg"] {
-            assert_eq!(colors.light[role], ink, "{} {role}", after.id);
-        }
-        let selected_ink = if after.id == "dawn-ash" {
+        let ink = if id == "tea-celadon" {
             "#000000"
         } else {
             "#FFFFFF"
         };
-        assert_eq!(colors.light["colorSelectedFg"], selected_ink);
+        for role in ["colorTextPrimary", "colorTextSecondary", "colorHoverFg"] {
+            assert_eq!(colors.light[role], ink, "{id} {role}");
+        }
+        assert_eq!(colors.light["colorSelectedFg"], "#FFFFFF");
     }
-}
-
-#[test]
-fn elegance_v2_installs_and_switches_without_replacing_or_recoloring_the_original() {
-    let old = original();
-    let new = revised();
-    let mut registry = ThemeRegistry::default();
-    registry.install(old.clone(), true).unwrap();
-    registry.set_enabled(&old.id, true).unwrap();
-    registry.select(&old.id, "star-sage").unwrap();
-    registry.install(new.clone(), true).unwrap();
-    registry.set_enabled(&new.id, true).unwrap();
-    assert_eq!(registry.active.as_ref().unwrap().plugin_id, old.id);
-    let original_install = registry
-        .packages
-        .iter()
-        .find(|p| p.package.id == old.id)
-        .unwrap()
-        .clone();
-    registry.select(&new.id, "star-sage").unwrap();
-    assert_eq!(
-        registry
-            .active_palette()
-            .unwrap()
-            .colors
-            .as_ref()
-            .unwrap()
-            .light["colorAppBg"],
-        "#F7EAE2"
-    );
-    assert_eq!(
-        registry.packages.iter().find(|p| p.package.id == old.id),
-        Some(&original_install)
-    );
-    registry.select(&old.id, "star-sage").unwrap();
-    assert_eq!(
-        registry.active_palette().unwrap(),
-        &old.contributes.palettes[9]
-    );
-    assert_eq!(
-        registry.packages.iter().find(|p| p.package.id == old.id),
-        Some(&original_install)
-    );
 }

@@ -72,7 +72,7 @@ pub(crate) fn grade(tokens: WorkbenchTokens, dark: bool, opacity: u32, active: b
     let tint = if active {
         tokens.selected_bg
     } else {
-        tokens.app
+        tokens.workspace
     };
     Grade {
         tint: [tint.r as f64, tint.g as f64, tint.b as f64],

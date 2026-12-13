@@ -1,21 +1,21 @@
 # 声明式主题包
 
-主题配色使用 UTF-8 JSON 格式。当前应用只提供国风雅色这一款主题插件；第三方主题包安装、旧主题启用和其他主题 UI 均已关闭。Core 仍保留 JSON parser 和 Registry 兼容，以便读取、导出既有设置数据。
+在“设置 → 插件 → 官方提供”安装[国风雅色 2.0](../../plugins/themes/chinese-elegance-v2.json)，再到“外观 → 更多配色”选择配色。安装本身不会改变当前选择。应用只提供这个主题包，版本为 `2.0.0`。
 
-当前应用只开放[国风雅色](../../plugins/themes/chinese-elegance.json) `1.1.0`：在“插件 → 官方插件 → 国风雅色”安装，再到“外观 → 更多配色 → 国风雅色”选择。更多配色默认显示；没有可用主题时提示“开启相关主题插件可展示内容”。安装不会自动切换当前配色。每组第一个色样是浅深模式共同使用的主背景，另外两色只作点缀；完整角色映射只使用这三色及黑白，不派生其它色调。旧中国色设置可随设置文件读写并保留，但不会打包、提供插件导入入口、显示或应用。
+升级时，旧雅色的浅、深配色按 ID 对应到 2.0，已经手动修改的快照保留原色。已有 2.0 包的启停选择优先。两种模式下，茶白 · 绿灰 · 青磁使用黑字，其余九套使用白字。第一色是原始底色，白字下的阅读区域按需加深。色样条始终显示下表中的原色。
 
 | 配色 | 三色色样 |
 | --- | --- |
 | 花白 · 墨灰 · 石板色 | `#BFC9CE`、`#718391`、`#36434A` |
-| 竹青 · 绿灰 · 天球 | `#789262`、`#2F4941`、`#DDDAC4` |
+| 天球 · 竹青 · 绿灰 | `#DDDAC4`、`#789262`、`#2F4941` |
 | 亮金 · 棕红 · 碧城 | `#FBDC92`、`#944523`、`#0D4D76` |
 | 天球 · 竹青 · 长春花蓝 | `#DDDAC4`、`#789262`、`#53589A` |
-| 茶白 · 绿灰 · 青磁 | `#F3F9F1`、`#2F4941`、`#69B0AC` |
-| 苹果金 · 石竹紫 · 茶褐 | `#CAB49F`、`#61101C`、`#5A3D21` |
-| 蓝山 · 伪装沙 · 草莓红 | `#435F87`、`#E5D4C8`、`#E36D47` |
-| 扶光 · 莫兰迪灰 · 草朱红 | `#EABD9D`、`#7E8283`、`#F5E8E3` |
-| 褐色 · 肌色 · 蛋壳黄 | `#6A4E23`、`#FCE2C4`、`#EFBC83` |
-| 星蓝 · 鱼肚白 · 莫兰迪绿 | `#2B5A6C`、`#F7EAE2`、`#9CA38E` |
+| 茶白 · 绿灰 · 青磁 | `#F3F9F1`、`#69B0AC`、`#2F4941` |
+| 苹果金 · 茶褐 · 石竹紫 | `#CAB49F`、`#5A3D21`、`#61101C` |
+| 伪装沙 · 草莓红 · 蓝山 | `#E5D4C8`、`#E36D47`、`#435F87` |
+| 草朱红 · 扶光 · 莫兰迪灰 | `#F5E8E3`、`#EABD9D`、`#7E8283` |
+| 肌色 · 蛋壳黄 · 褐色 | `#FCE2C4`、`#EFBC83`、`#6A4E23` |
+| 鱼肚白 · 莫兰迪绿 · 星蓝 | `#F7EAE2`、`#9CA38E`、`#2B5A6C` |
 
 三色值按参考图可辨认色号保存；伪装沙、莫兰迪灰和鱼肚白采用 RGB 标注对应的 HEX，分别为 `#E5D4C8`、`#7E8283`、`#F7EAE2`。参考图本身的颜色管理和缩放会改变取样值，包不对截图像素作重复校色。
 
@@ -136,9 +136,9 @@
 
 ```json
 {
-  "pluginId": "official.chinese-elegance",
+  "pluginId": "official.chinese-elegance-v2",
   "paletteId": "star-sage",
-  "seed": "#9CA38E"
+  "seed": "#2B5A6C"
 }
 ```
 
@@ -155,9 +155,9 @@ JSON 主题数据可在仓库外编辑，但当前应用只开放国风雅色，
 维护 Core 合同时运行：
 
 ```sh
-cargo test -p aether-core --locked --test theme_plugins --test inspiration_themes --test theme_surface_settings --test workbench_profiles
+cargo test -p aether-core --locked --test theme_plugins --test inspiration_themes --test elegance_v2 --test theme_bindings --test theme_surface_settings --test workbench_profiles
 cargo test -p aether-gpui --lib --locked
 cargo clippy -p aether-core --all-targets --locked -- -D warnings
 ```
 
-测试包含公开 JSON 解析、原两类各 12 款与冻结快照相等、6 款灵感配色与受限颜色映射、旧包兼容、分类和背景 seed 校验、输入限额、启停卸载、设置 CAS 和导入来源、显式基础色选择，以及有包、缺包、停用、缺 palette 和旧工作台的恢复。GPUI 测试逐项比较 12 款撞色和 6 款灵感配色在浅深两种模式下保存、持久化、缺包恢复前后的全部 `ColorRole::ALL`，并检查活动传统色优先、文字对比与用户细调优先。真实 Window 场景还检查入口显隐、30 张停用卡片、六组色样像素、预览和应用、显式旧版更新、自定义配色完整 Scheme 与独立进程重启。
+Core 测试覆盖主题格式、旧数据兼容、启停卸载、配色绑定和工作台恢复。GPUI 测试检查浅深两槽十套配色的文字对比与保存后的全部 `ColorRole::ALL`。隔离窗口场景 `chinese-elegance-v2` 检查官方安装入口、预览、30 个色样像素和启停。用相同测试目录运行 `chinese-elegance-v2-reload` 验证独立进程重启。

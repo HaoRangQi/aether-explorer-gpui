@@ -142,6 +142,10 @@ impl Explorer {
                         }
                         this.receive_workbench_settings(settings, cx);
                         this.plugin_workbench.update_catalog(available, theme);
+                        // 设置与目录并行加载，后到的目录也要触发旧内置主题同步。
+                        if this.theme_binding_slot.is_some() {
+                            this.apply_theme(cx);
+                        }
                     }
                     Err(error) => this.error = Some(error),
                 }
@@ -686,7 +690,7 @@ mod tests {
             .unwrap(),
         };
         let theme = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
-            "../../../../../plugins/themes/chinese-elegance.json"
+            "../../../../../plugins/themes/chinese-elegance-v2.json"
         ))
         .unwrap();
         let unsupported = aether_core::theme_plugins::ThemePackage::parse(include_bytes!(
@@ -719,7 +723,7 @@ mod tests {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/themes");
             assert_eq!(directory, source);
             let package = aether_core::theme_plugins::ThemePackage::parse(
-                &std::fs::read(directory.join("chinese-elegance.json")).unwrap(),
+                &std::fs::read(directory.join("chinese-elegance-v2.json")).unwrap(),
             )
             .unwrap();
             assert!(
