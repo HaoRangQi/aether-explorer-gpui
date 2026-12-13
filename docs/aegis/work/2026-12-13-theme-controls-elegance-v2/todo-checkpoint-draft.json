@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-13-theme-controls-elegance-v2",
+  "currentTodo": "None; local build62 theme delivery completed.",
+  "completedTodos": [
+    "Full workspace tests, Clippy, fmt, Windows package contract, and docs unit tests",
+    "Build62 App/ZIP packaged and validated",
+    "Build62 started with real profile; original settings read back unchanged",
+    "Runner reports, screenshots, delivery record, status, manifest, and Aegis evidence archived"
+  ],
+  "activeSlice": "Completed; build62 remains running with the real profile for user inspection.",
+  "evidenceRefs": [
+    "docs/evidence/plugin-platform/build62-delivery.json",
+    "docs/evidence/plugin-platform/build62-workspace-tests.log",
+    "docs/evidence/plugin-platform/build62-clippy.log",
+    "docs/evidence/plugin-platform/build62-theme-controls/",
+    "docs/evidence/plugin-platform/build62-real-profile-settings.png",
+    "docs/aegis/work/2026-12-13-theme-controls-elegance-v2/90-evidence.md"
+  ],
+  "blockedOn": "No blocker for this task; formal signing/notarization remains separately blocked on release credentials.",
+  "nextStep": "None for the current task; user may inspect the running build62 app.",
+  "updatedAt": "2026-12-13"
+}

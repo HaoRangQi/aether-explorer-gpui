@@ -39,7 +39,7 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 “色彩氛围”沿用原开关：关闭使用平坦底布，开启从 surface-container-low 过渡到 surface，使浅深模式都保留可见的背景明度变化。
 
 <spec-entry category="arch" keywords="theme,plugins,traditional,contrast,cards" date="2026-12-06" source="用户两类各12款小卡片要求；crates/aether-core/src/theme_plugins.rs；crates/aether-gpui/src/theme/plugin.rs">
-内置经典八色库已退役。“更多配色”默认显示；无启用主题时提示“开启相关主题插件可展示内容”。主题分类由包数据提供，但当前运行时只接受“国风雅色”。10 组三色色板的第一色铺设所有常驻背景，另两色只作点缀；文字按对比度选用色样、黑或白。浅深主题均不派生其他底色。主题预览与实际应用共用 Scheme 与 WorkbenchTokens，用户细调优先；明确选择基础色清除活动主题，保存配色快照可在包不可用时恢复完整角色，Settings 仍为唯一持久 owner。旧中国色包和已存选择为迁移兼容保留，不随包分发、不进入 UI，也不影响运行主题。
+内置经典八色库已退役。“更多配色”默认显示；无启用主题时提示“开启相关主题插件可展示内容”。主题分类由包数据提供，但当前运行时只接受“国风雅色”。官方同时保留独立的 `official.chinese-elegance` 1.1.0 与 `official.chinese-elegance-v2` 2.0.0：两者按各自包 ID 安装和启停，2.0.0 不覆盖原包，也不迁移原包的启用或配色选择。10 组三色色板的第一色铺设所有常驻背景，另两色只作点缀；文字按对比度选用色样、黑或白。浅深主题均不派生其他底色。主题预览与实际应用共用 Scheme 与 WorkbenchTokens，用户细调优先；明确选择基础色清除活动主题，保存配色快照可在包不可用时恢复完整角色，Settings 仍为唯一持久 owner。旧中国色包和已存选择为迁移兼容保留，不随包分发、不进入 UI，也不影响运行主题。
 </spec-entry>
 
 侧栏主动作是有明显按压反馈的filled按钮。品牌标志、当前导航、配色选择使用库内Cookie7Sided花瓣形；Circle到花瓣的变化表达选中状态。网格、列表和分栏仍按文件工作台的信息层级组织，文件区不变成展示组件的画廊。

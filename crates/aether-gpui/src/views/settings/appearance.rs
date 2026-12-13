@@ -235,10 +235,10 @@ impl Explorer {
             .flex_col()
             .gap_5()
             .child(self.setting_anchor("mode", crate::ui_test::probe("settings-card-mode", mode)))
+            .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(self.render_context_menu_settings(cx))
             .child(self.setting_anchor("verticalTabs", tab_layout))
             .child(self.render_icon_settings(cx))
-            .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(layout)
             .child(self.setting_anchor("sidebar-layout", self.render_sidebar_settings(window, cx)))
             .child(self.setting_anchor("fontFamily", typography))
@@ -275,7 +275,7 @@ impl Explorer {
             )
     }
 
-    fn render_appearance_mode(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn render_appearance_mode(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> Div {
         div()
             .w_full()
             .min_w_0()
@@ -320,8 +320,9 @@ impl Explorer {
             .when(self.settings.string("mode") == "schedule", |view| {
                 view.child(
                     div().flex().flex_col().gap_2()
-                        .child(self.setting_text_action("themeLightTime", "浅色开始时间（HH:MM）", window, cx))
-                        .child(self.setting_text_action("themeDarkTime", "深色开始时间（HH:MM）", window, cx))
+                        .child(div().flex().flex_wrap().gap_3()
+                            .child(self.setting_time_action("themeLightTime", "浅色开始时间", cx))
+                            .child(self.setting_time_action("themeDarkTime", "深色开始时间", cx)))
                         .child(div().text_size(theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child(self.t("按电脑本地时间切换，支持跨午夜；休眠唤醒后自动校正。", "Uses local time, including overnight schedules. Corrects on wake.")))
                 )

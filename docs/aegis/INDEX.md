@@ -4,6 +4,7 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-13 | plan | docs/aegis/plans/2026-12-13-theme-controls-elegance-v2.md | 紧凑主题设置、时间组件与独立雅色 2.0 |
 | 2026-12-13 | plan | docs/aegis/plans/2026-12-13-theme-bindings-ui.md | 浅深配色绑定与工作台视觉收敛 |
 | 2026-12-13 | adr | docs/aegis/adr/implemented/architecture/2026-12-13-theme-bindings.md | 明暗主题调度完整配色绑定 |
 | 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-bindings-ui/10-intent.md | 配色绑定与列表缩放优化意图 |
@@ -789,3 +790,13 @@
 | 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/drift-check-draft.json | 配色绑定与列表缩放偏移检查 |
 | 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-bindings-ui/gate-input-pack.json | 2026-12-13-theme-bindings-ui gate input pack |
 | 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-bindings-ui/proof-bundle.md | 2026-12-13-theme-bindings-ui proof bundle |
+| 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/10-intent.md | 紧凑主题控件与雅色 2.0 intent |
+| 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/20-checkpoint.md | 紧凑主题控件与雅色 2.0 checkpoint |
+| 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/90-evidence.md | 紧凑主题控件与雅色 2.0 evidence |
+| 2026-12-13 | work | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/99-reflection.md | 紧凑主题控件与雅色 2.0 reflection |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/task-intent-draft.json | 紧凑主题控件与雅色 2.0 task intent draft |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/baseline-read-set-hint.json | 紧凑主题控件与雅色 2.0 baseline read-set hint |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/impact-statement-draft.json | 紧凑主题控件与雅色 2.0 impact statement draft |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/todo-checkpoint-draft.json | 紧凑主题控件与雅色 2.0 todo checkpoint draft |
+| 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/drift-check-draft.json | 紧凑主题控件与雅色 2.0 drift check draft |
+| 2026-12-13 | artifact | docs/evidence/plugin-platform/build62-delivery.json | build62 主题优化、交付包与真实 profile 验收 |

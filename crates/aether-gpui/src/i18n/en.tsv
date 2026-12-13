@@ -1,4 +1,6 @@
 名称	Name
+浅色开始时间	Light theme starts
+深色开始时间	Dark theme starts
 原位置已有同名项目，未覆盖任何内容。请先移开同名项目再重试撤销。	The original path is occupied. Nothing was overwritten. Move the new item aside and retry Undo.
 ZIP 文件损坏、加密或格式不受支持，请检查压缩包。	The ZIP file is damaged, encrypted, or unsupported. Check the archive.
 压缩包包含不安全的路径，已停止解压。	The archive contains unsafe paths. Extraction was stopped.

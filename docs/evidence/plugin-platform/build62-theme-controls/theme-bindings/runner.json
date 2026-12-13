@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "elapsed_ms": 66217,
+  "fixture": "/tmp/aether-build62-theme-bindings-1797157152/profile/interaction-1797157156893",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "appearance-theme-and-palette-lead-icons-and-layout; bindings-are-distinct-aligned-groups",
+    "default-light-white-dark-black-switch-with-real-buttons",
+    "independent-bindings-and-identical-palette-paint-across-slots",
+    "elegance-whole-palette-binding-does-not-recolor",
+    "saved-custom-palette-binds-with-complete-color-snapshot",
+    "time-picker-edits-saves-cancels-restores-and-no-ops-on-the-same-time",
+    "cross-midnight-schedule-preferences-persist",
+    "fifty-percent-list-renders-and-remains-interactive-in-light-dark-elegance"
+  ],
+  "error": null
+}

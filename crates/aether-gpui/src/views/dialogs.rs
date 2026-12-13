@@ -156,6 +156,11 @@ impl Explorer {
         let Some(dialog) = self.dialog else {
             return div().into_any_element();
         };
+        if let Dialog::Preference(crate::views::settings::PreferenceEdit::Time { key, label }) =
+            dialog
+        {
+            return self.render_theme_time_picker(key, label, cx);
+        }
         let entry_dialog = matches!(
             dialog,
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress

@@ -68,6 +68,38 @@ fn inspiration_defaults_reach_preview_application_and_remain_readable() {
     check_package(package);
 }
 
+#[test]
+fn elegance_v2_uses_its_lightest_surface_and_keeps_every_accent_readable() {
+    let package = ThemePackage::parse(include_bytes!(
+        "../../../../plugins/themes/chinese-elegance-v2.json"
+    ))
+    .unwrap();
+    assert_eq!(package.id, "official.chinese-elegance-v2");
+    assert_eq!(package.version, "2.0.0");
+    assert!(supports_theme_plugin(&package.id));
+    for palette in &package.contributes.palettes {
+        let colors = palette.colors.as_ref().unwrap();
+        for (mode, roles) in [("light", &colors.light), ("dark", &colors.dark)] {
+            let selected_ink = if palette.id == "dawn-ash" {
+                "#000000"
+            } else {
+                "#FFFFFF"
+            };
+            assert_eq!(
+                roles["colorSelectedFg"], selected_ink,
+                "{} {mode}: deep accent controls keep readable ink",
+                palette.id
+            );
+            assert_eq!(
+                roles["colorSelectedBg"], colors.swatches[2],
+                "{} {mode}: white ink sits on the deepest swatch",
+                palette.id
+            );
+        }
+    }
+    check_package(package);
+}
+
 fn check_package(package: ThemePackage) {
     let mut registry = ThemeRegistry::default();
     registry.install(package.clone(), true).unwrap();

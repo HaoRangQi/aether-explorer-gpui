@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "official.chinese-elegance-v2",
+  "name": "国风雅色 2.0",
+  "version": "2.0.0",
+  "description": "十组原三色以浅色打底、浓色点缀；浅底黑字，深色选中色白字，灰色点缀按对比度使用黑字。与原版独立安装和绑定。",
+  "contributes": {
+    "palettes": [
+      {
+        "id": "mist-slate", "name": "花白 · 墨灰 · 石板色", "seed": "#36434A", "surfaceSeed": "#BFC9CE", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#BFC9CE", "#718391", "#36434A"],
+          "light": {"colorAppBg":"#BFC9CE","colorPanelBg":"#BFC9CE","colorSearchBg":"#BFC9CE","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#36434A","colorSelectedBg":"#36434A","colorSelectedFg":"#FFFFFF","colorHoverBg":"#BFC9CE","colorHoverFg":"#000000","colorBorder":"#36434A","colorDivider":"#718391","colorShadow":"#000000","colorActiveIconBg":"#718391","colorTagSelected":"#718391"},
+          "dark": {"colorAppBg":"#BFC9CE","colorPanelBg":"#BFC9CE","colorSearchBg":"#BFC9CE","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#36434A","colorSelectedBg":"#36434A","colorSelectedFg":"#FFFFFF","colorHoverBg":"#BFC9CE","colorHoverFg":"#000000","colorBorder":"#36434A","colorDivider":"#718391","colorShadow":"#000000","colorActiveIconBg":"#718391","colorTagSelected":"#718391"}
+        }
+      },
+      {
+        "id": "bamboo-jade", "name": "天球 · 竹青 · 绿灰", "seed": "#2F4941", "surfaceSeed": "#DDDAC4", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#DDDAC4", "#789262", "#2F4941"],
+          "light": {"colorAppBg":"#DDDAC4","colorPanelBg":"#DDDAC4","colorSearchBg":"#DDDAC4","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#2F4941","colorSelectedBg":"#2F4941","colorSelectedFg":"#FFFFFF","colorHoverBg":"#DDDAC4","colorHoverFg":"#000000","colorBorder":"#2F4941","colorDivider":"#789262","colorShadow":"#000000","colorActiveIconBg":"#789262","colorTagSelected":"#789262"},
+          "dark": {"colorAppBg":"#DDDAC4","colorPanelBg":"#DDDAC4","colorSearchBg":"#DDDAC4","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#2F4941","colorSelectedBg":"#2F4941","colorSelectedFg":"#FFFFFF","colorHoverBg":"#DDDAC4","colorHoverFg":"#000000","colorBorder":"#2F4941","colorDivider":"#789262","colorShadow":"#000000","colorActiveIconBg":"#789262","colorTagSelected":"#789262"}
+        }
+      },
+      {
+        "id": "gold-rust-blue", "name": "亮金 · 棕红 · 碧城", "seed": "#0D4D76", "surfaceSeed": "#FBDC92", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#FBDC92", "#944523", "#0D4D76"],
+          "light": {"colorAppBg":"#FBDC92","colorPanelBg":"#FBDC92","colorSearchBg":"#FBDC92","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#0D4D76","colorSelectedBg":"#0D4D76","colorSelectedFg":"#FFFFFF","colorHoverBg":"#FBDC92","colorHoverFg":"#000000","colorBorder":"#0D4D76","colorDivider":"#944523","colorShadow":"#000000","colorActiveIconBg":"#944523","colorTagSelected":"#944523"},
+          "dark": {"colorAppBg":"#FBDC92","colorPanelBg":"#FBDC92","colorSearchBg":"#FBDC92","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#0D4D76","colorSelectedBg":"#0D4D76","colorSelectedFg":"#FFFFFF","colorHoverBg":"#FBDC92","colorHoverFg":"#000000","colorBorder":"#0D4D76","colorDivider":"#944523","colorShadow":"#000000","colorActiveIconBg":"#944523","colorTagSelected":"#944523"}
+        }
+      },
+      {
+        "id": "celestial-periwinkle", "name": "天球 · 竹青 · 长春花蓝", "seed": "#53589A", "surfaceSeed": "#DDDAC4", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#DDDAC4", "#789262", "#53589A"],
+          "light": {"colorAppBg":"#DDDAC4","colorPanelBg":"#DDDAC4","colorSearchBg":"#DDDAC4","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#53589A","colorSelectedBg":"#53589A","colorSelectedFg":"#FFFFFF","colorHoverBg":"#DDDAC4","colorHoverFg":"#000000","colorBorder":"#53589A","colorDivider":"#789262","colorShadow":"#000000","colorActiveIconBg":"#789262","colorTagSelected":"#789262"},
+          "dark": {"colorAppBg":"#DDDAC4","colorPanelBg":"#DDDAC4","colorSearchBg":"#DDDAC4","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#53589A","colorSelectedBg":"#53589A","colorSelectedFg":"#FFFFFF","colorHoverBg":"#DDDAC4","colorHoverFg":"#000000","colorBorder":"#53589A","colorDivider":"#789262","colorShadow":"#000000","colorActiveIconBg":"#789262","colorTagSelected":"#789262"}
+        }
+      },
+      {
+        "id": "tea-celadon", "name": "茶白 · 绿灰 · 青磁", "seed": "#2F4941", "surfaceSeed": "#F3F9F1", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#F3F9F1", "#69B0AC", "#2F4941"],
+          "light": {"colorAppBg":"#F3F9F1","colorPanelBg":"#F3F9F1","colorSearchBg":"#F3F9F1","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#2F4941","colorSelectedBg":"#2F4941","colorSelectedFg":"#FFFFFF","colorHoverBg":"#F3F9F1","colorHoverFg":"#000000","colorBorder":"#2F4941","colorDivider":"#69B0AC","colorShadow":"#000000","colorActiveIconBg":"#69B0AC","colorTagSelected":"#69B0AC"},
+          "dark": {"colorAppBg":"#F3F9F1","colorPanelBg":"#F3F9F1","colorSearchBg":"#F3F9F1","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#2F4941","colorSelectedBg":"#2F4941","colorSelectedFg":"#FFFFFF","colorHoverBg":"#F3F9F1","colorHoverFg":"#000000","colorBorder":"#2F4941","colorDivider":"#69B0AC","colorShadow":"#000000","colorActiveIconBg":"#69B0AC","colorTagSelected":"#69B0AC"}
+        }
+      },
+      {
+        "id": "apple-rosewood", "name": "苹果金 · 茶褐 · 石竹紫", "seed": "#61101C", "surfaceSeed": "#CAB49F", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#CAB49F", "#5A3D21", "#61101C"],
+          "light": {"colorAppBg":"#CAB49F","colorPanelBg":"#CAB49F","colorSearchBg":"#CAB49F","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#61101C","colorSelectedBg":"#61101C","colorSelectedFg":"#FFFFFF","colorHoverBg":"#CAB49F","colorHoverFg":"#000000","colorBorder":"#61101C","colorDivider":"#5A3D21","colorShadow":"#000000","colorActiveIconBg":"#5A3D21","colorTagSelected":"#5A3D21"},
+          "dark": {"colorAppBg":"#CAB49F","colorPanelBg":"#CAB49F","colorSearchBg":"#CAB49F","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#61101C","colorSelectedBg":"#61101C","colorSelectedFg":"#FFFFFF","colorHoverBg":"#CAB49F","colorHoverFg":"#000000","colorBorder":"#61101C","colorDivider":"#5A3D21","colorShadow":"#000000","colorActiveIconBg":"#5A3D21","colorTagSelected":"#5A3D21"}
+        }
+      },
+      {
+        "id": "mountain-coral", "name": "伪装沙 · 草莓红 · 蓝山", "seed": "#435F87", "surfaceSeed": "#E5D4C8", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#E5D4C8", "#E36D47", "#435F87"],
+          "light": {"colorAppBg":"#E5D4C8","colorPanelBg":"#E5D4C8","colorSearchBg":"#E5D4C8","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#435F87","colorSelectedBg":"#435F87","colorSelectedFg":"#FFFFFF","colorHoverBg":"#E5D4C8","colorHoverFg":"#000000","colorBorder":"#435F87","colorDivider":"#E36D47","colorShadow":"#000000","colorActiveIconBg":"#E36D47","colorTagSelected":"#E36D47"},
+          "dark": {"colorAppBg":"#E5D4C8","colorPanelBg":"#E5D4C8","colorSearchBg":"#E5D4C8","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#435F87","colorSelectedBg":"#435F87","colorSelectedFg":"#FFFFFF","colorHoverBg":"#E5D4C8","colorHoverFg":"#000000","colorBorder":"#435F87","colorDivider":"#E36D47","colorShadow":"#000000","colorActiveIconBg":"#E36D47","colorTagSelected":"#E36D47"}
+        }
+      },
+      {
+        "id": "dawn-ash", "name": "草朱红 · 扶光 · 莫兰迪灰", "seed": "#7E8283", "surfaceSeed": "#F5E8E3", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#F5E8E3", "#EABD9D", "#7E8283"],
+          "light": {"colorAppBg":"#F5E8E3","colorPanelBg":"#F5E8E3","colorSearchBg":"#F5E8E3","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#7E8283","colorSelectedBg":"#7E8283","colorSelectedFg":"#000000","colorHoverBg":"#F5E8E3","colorHoverFg":"#000000","colorBorder":"#7E8283","colorDivider":"#EABD9D","colorShadow":"#000000","colorActiveIconBg":"#EABD9D","colorTagSelected":"#EABD9D"},
+          "dark": {"colorAppBg":"#F5E8E3","colorPanelBg":"#F5E8E3","colorSearchBg":"#F5E8E3","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#7E8283","colorSelectedBg":"#7E8283","colorSelectedFg":"#000000","colorHoverBg":"#F5E8E3","colorHoverFg":"#000000","colorBorder":"#7E8283","colorDivider":"#EABD9D","colorShadow":"#000000","colorActiveIconBg":"#EABD9D","colorTagSelected":"#EABD9D"}
+        }
+      },
+      {
+        "id": "ochre-apricot", "name": "肌色 · 蛋壳黄 · 褐色", "seed": "#6A4E23", "surfaceSeed": "#FCE2C4", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#FCE2C4", "#EFBC83", "#6A4E23"],
+          "light": {"colorAppBg":"#FCE2C4","colorPanelBg":"#FCE2C4","colorSearchBg":"#FCE2C4","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#6A4E23","colorSelectedBg":"#6A4E23","colorSelectedFg":"#FFFFFF","colorHoverBg":"#FCE2C4","colorHoverFg":"#000000","colorBorder":"#6A4E23","colorDivider":"#EFBC83","colorShadow":"#000000","colorActiveIconBg":"#EFBC83","colorTagSelected":"#EFBC83"},
+          "dark": {"colorAppBg":"#FCE2C4","colorPanelBg":"#FCE2C4","colorSearchBg":"#FCE2C4","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#6A4E23","colorSelectedBg":"#6A4E23","colorSelectedFg":"#FFFFFF","colorHoverBg":"#FCE2C4","colorHoverFg":"#000000","colorBorder":"#6A4E23","colorDivider":"#EFBC83","colorShadow":"#000000","colorActiveIconBg":"#EFBC83","colorTagSelected":"#EFBC83"}
+        }
+      },
+      {
+        "id": "star-sage", "name": "鱼肚白 · 莫兰迪绿 · 星蓝", "seed": "#2B5A6C", "surfaceSeed": "#F7EAE2", "category": "inspiration",
+        "colors": {
+          "exact": true, "swatches": ["#F7EAE2", "#9CA38E", "#2B5A6C"],
+          "light": {"colorAppBg":"#F7EAE2","colorPanelBg":"#F7EAE2","colorSearchBg":"#F7EAE2","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#2B5A6C","colorSelectedBg":"#2B5A6C","colorSelectedFg":"#FFFFFF","colorHoverBg":"#F7EAE2","colorHoverFg":"#000000","colorBorder":"#2B5A6C","colorDivider":"#9CA38E","colorShadow":"#000000","colorActiveIconBg":"#9CA38E","colorTagSelected":"#9CA38E"},
+          "dark": {"colorAppBg":"#F7EAE2","colorPanelBg":"#F7EAE2","colorSearchBg":"#F7EAE2","colorTextPrimary":"#000000","colorTextSecondary":"#000000","colorIcon":"#2B5A6C","colorSelectedBg":"#2B5A6C","colorSelectedFg":"#FFFFFF","colorHoverBg":"#F7EAE2","colorHoverFg":"#000000","colorBorder":"#2B5A6C","colorDivider":"#9CA38E","colorShadow":"#000000","colorActiveIconBg":"#9CA38E","colorTagSelected":"#9CA38E"}
+        }
+      }
+    ]
+  }
+}

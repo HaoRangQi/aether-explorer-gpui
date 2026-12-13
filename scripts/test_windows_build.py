@@ -19,7 +19,7 @@ PLUGIN_PACKAGES = {
 }
 THEME_PACKAGES = {
     name: (ROOT / "plugins/themes" / name).read_bytes()
-    for name in ["chinese-elegance.json"]
+    for name in ["chinese-elegance.json", "chinese-elegance-v2.json"]
 }
 
 

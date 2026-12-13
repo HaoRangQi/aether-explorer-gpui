@@ -38,6 +38,7 @@ mod text_edit;
 pub(crate) use text_edit::PreferenceEdit;
 mod theme_bindings;
 mod theme_preview;
+mod theme_time;
 mod toolbar;
 mod zoom;
 

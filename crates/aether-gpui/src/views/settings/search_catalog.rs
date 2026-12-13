@@ -38,17 +38,6 @@ pub(super) struct Group {
 
 #[rustfmt::skip]
 const GROUPS: &[Group] = &[
-    Group { section: 0, zh: "标签布局", en: "Tab layout", target: Some("verticalTabs"), reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("verticalTabs", "垂直标签", "Vertical tabs", "标签 分组 水平 左侧 竖向 tabs groups horizontal vertical"),
-        ("verticalTabsCollapsed", "收起垂直标签栏", "Collapse vertical tab bar", "图标 标签栏 compact icons collapse"),
-        ("verticalTabsWidth", "标签栏宽度", "Tab bar width", "垂直 标签 宽度 调整 width resize rail"),
-    ]},
-    Group { section: 0, zh: "图标", en: "Icons", target: Some("fileIcons"), reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("fileIcons", "图标", "Icons", "默认 轻彩 青彩 文件夹 原版 切换 icon folder soft original default"),
-    ]},
-    Group { section: 0, zh: "右键菜单", en: "Context menu", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("useSystemContextMenu", "右键菜单", "Context menu", "MD Material Design 系统菜单 原生菜单 app native system menu style"),
-    ]},
     Group { section: 5, zh: "初始设置", en: "Initial settings", target: Some("resetPreferences"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("resetPreferences", "还原初始设置", "Restore initial settings", "一键 初始化 重置 恢复 默认 reset defaults initialize factory"),
     ]},
@@ -83,6 +72,17 @@ const GROUPS: &[Group] = &[
         ("colorBorder", "边框", "Borders", "颜色 color"),
         ("colorDivider", "分隔线", "Dividers", "颜色 color"),
         ("colorShadow", "阴影", "Shadows", "颜色 color"),
+    ]},
+    Group { section: 0, zh: "右键菜单", en: "Context menu", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("useSystemContextMenu", "右键菜单", "Context menu", "MD Material Design 系统菜单 原生菜单 app native system menu style"),
+    ]},
+    Group { section: 0, zh: "标签布局", en: "Tab layout", target: Some("verticalTabs"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("verticalTabs", "垂直标签", "Vertical tabs", "标签 分组 水平 左侧 竖向 tabs groups horizontal vertical"),
+        ("verticalTabsCollapsed", "收起垂直标签栏", "Collapse vertical tab bar", "图标 标签栏 compact icons collapse"),
+        ("verticalTabsWidth", "标签栏宽度", "Tab bar width", "垂直 标签 宽度 调整 width resize rail"),
+    ]},
+    Group { section: 0, zh: "图标", en: "Icons", target: Some("fileIcons"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("fileIcons", "图标", "Icons", "默认 轻彩 青彩 文件夹 原版 切换 icon folder soft original default"),
     ]},
     Group { section: 0, zh: "文件布局", en: "File layout", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("gridWidth", "网格宽度", "Grid width", "卡片 尺寸 大小"),
@@ -336,11 +336,11 @@ mod tests {
         assert_eq!(
             items.iter().map(|hit| hit.zh).collect::<Vec<_>>(),
             [
-                "标签布局",
-                "图标",
-                "右键菜单",
                 "主题配色",
                 "高级颜色",
+                "右键菜单",
+                "标签布局",
+                "图标",
                 "文件布局",
                 "侧栏布局",
                 "文字与语言",

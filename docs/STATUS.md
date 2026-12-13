@@ -1,20 +1,18 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-13。主题优化候选为 **build 60**，从 `plugins@2e608ec` 按默认 features 构建 release 包。当前 App 和 ZIP 为 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI-plugins-build60.zip`。浅／深槽分别保存完整配色快照（默认白／黑），支持跟随系统、固定浅／深及本地定时；配色在任一槽都保持所见所得。列表下限为 **50%**，网格仍为 50%，分栏仍为 70%。
+更新日期：2026-12-13。最新主题验证包为 **build 62**，使用默认 features 的 macOS arm64 release。当前 App 与 ZIP 为 `dist/Aether Explorer GPUI.app` 和 `dist/Aether Explorer GPUI-plugins-build62.zip`；[build62 交付证据](evidence/plugin-platform/build62-delivery.json)记录包、测试、隔离 runner 和真实 profile 检查。App 普通文件合计 **144,885,116 bytes**，ZIP **51,232,742 bytes**，代码签名为本机 ad-hoc；`dist/` 只保留 build62 App／ZIP。
 
-本次 [build60 交付检查](evidence/plugin-platform/build60-delivery.json)确认版本为 **0.1.0／arm64**，App 普通文件合计 **142,627,084 bytes**，ZIP **51,066,844 bytes**；深度签名、Info.plist、arm64、ZIP 完整性通过，签名为本机 ad-hoc。新一轮 release all-features 回归中，GPUI 主测试目标 **326 项通过**、1 个可选 benchmark 忽略，Core 与其余测试目标通过；原始日志见 [release all-features 测试日志](evidence/plugin-platform/build60-tests-release.log)。主题 6 项、独立进程恢复 1 项、缩放 7 项及雅色升级 7 项 runner 报告均已归档；build60 候选仍未切换进真实 profile。
+主题模式支持跟随系统、固定浅／深和本地定时；浅／深绑定完整配色快照，默认白／黑，配色在任一槽保持所见所得。列表与网格缩放下限为 **50%**，分栏仍为 70%。全 workspace all-features 检查：**931 项通过、0 失败、25 项忽略（105 个测试目标）**，GPUI 主目标 **327 项通过**；Clippy `-D warnings`、fmt、Windows 构建合同测试及 12 项文档测试通过。主题绑定／时间 runner 8 项、独立进程 reload 1 项、雅色 2.0 runner 4 项和 reload 1 项均通过。
 
-## build60 主题优化逐项状态
+## build62 主题优化逐项状态
 
-- **浅／深配色绑定：自动验收通过。** 两槽保存完整配色快照，默认白／黑；自动、固定与定时模式只调度所绑定快照，不因槽位重算配色。基础色、雅色和自定义快照切槽保持原样。独立隔离 runner 覆盖主题切换、定时跨午夜、兼容迁移、Workbench 往返和重启恢复。
-- **文字颜色与对比度：自动验收通过。** 未显式指定正文色时，根据实际表面在黑／白文字中选择；正文、次要文字、选中与悬停文字按各自背景检查 `4.5:1` 对比度。保留用户显式指定的颜色，雅色精确配色保留原三色色样。源码回归在 `crates/aether-gpui/src/theme/mod.rs`、`theme/exact.rs` 与 `theme/seed_tests.rs`。
-- **列表缩放：自动验收通过。** 列表可缩到 50%；键盘、滚轮、设置控件、保存恢复与几何覆盖在 7 项隔离 runner 中。网格下限仍为 50%，分栏仍为 70%。
-- **非活动状态：实现已核对，专用视觉断言未单列。** 未选配色卡片采用低强调的 Text variant，当前选择采用 Tonal variant；停用的主题插件选项不可操作。文件列表隔行底色为 3.5% 透明度，选中行悬停时继续显示选中背景与文字色。对应实现见 `views/plugins/themes.rs`、`views/settings/palettes.rs`、`views/files/list.rs`；真实 profile 的停用控件外观仍待解锁后复查。
-- **官方雅色升级：隔离 profile runner 通过。** 已把 `official.chinese-elegance` 从模拟已安装的 `1.0.0` 更新至随包 `1.1.0`，保持启用状态和 `star-sage` 选择。7 项 runner 及截图见 [升级报告](evidence/plugin-platform/build60-theme-upgrade-acceptance.json) 与 [runner 截图](evidence/plugin-platform/build60-theme-upgrade-acceptance.png)。真实 profile 的旧安装记录尚待 build60 首次启动后更新验证；本 runner 不替代该项实机验收。
+- **浅／深配色绑定与调度：通过。** 隔离真实窗口覆盖默认白／黑、独立槽配色、雅色、自定义完整快照、同配色跨槽一致、定时器保存／取消／相同时间拒绝、跨午夜和独立进程恢复。完整报告与截图见 [build62 主题证据](evidence/plugin-platform/build62-theme-controls/theme-bindings/runner.json)及 [reload 报告](evidence/plugin-platform/build62-theme-controls/theme-bindings/reload-runner.json)。
+- **文字颜色对比：通过。** 自动文字色按实际背景选择黑／白；十组雅色明暗预览与 30 个色样匹配。灰色 `dawn-ash` 点缀选择黑字以满足对比要求，深色背景才使用白字；雅色 2.0 将最浅色作表面、其余色作点缀。见 [雅色 2.0 runner](evidence/plugin-platform/build62-theme-controls/elegance-v2/runner.json)。
+- **列表缩放下限：通过。** 设置、键盘／滚轮、几何和保存恢复在 50% 情况已由 runner 覆盖；真实 profile 保留用户原值 70%，没有为验收改写。
+- **设置布局与时间选择器：通过。** 主题模式和浅深绑定置顶相邻，配色紧接其后，图标／标签布局等后移；绑定卡片在宽窗并排、窄窗换行，名称与动作相邻。定时控件使用 Material 24 小时制 TimePicker，取消不写设置。
+- **原配色兼容与真实 profile：通过。** 正常退出 build61 后，从同一 `dist` 路径以默认真实 profile 启动 build62（PID **31398**，窗口 **170529**）。19:44 的设置页实图与 AX 树显示浅色模式，浅槽“茶白 · 绿灰 · 青磁”（`#2F4941`）、深槽黑色（`#000000`）、用户强调色 `#C7EDCC`、列表缩放 70%；原 `official.chinese-elegance` 1.1.0 与独立 `official.chinese-elegance-v2` 2.0.0 均启用，SQLite revision 切换前后均为 **433**、活动操作为 0。20:17 的只读复查读到 revision **435**（profile 自报更新时间 19:57），浅槽已是“紫藤”（`#9A86B7`），列表仍为 70%，两版雅色仍启用；当时窗口已在 Downloads。我们在 19:44 验收后没有向设置输入任何值，无法归因这次后续变更，因此保留该较新 profile 值、不回写。实机截图见 [设置页](evidence/plugin-platform/build62-real-profile-settings.png)，首次结构化树见 [AX 读回](evidence/plugin-platform/build62-real-profile-ax.json)，较新状态见 [后续只读复查](evidence/plugin-platform/build62-profile-later-readback.json)。
 
-**真实 profile 切换仍阻塞。** 08:40 短暂可读 build59 PID **20693** 的设置页，列表缩放显示 **70%**；08:41 尝试正常打开应用菜单退出旧实例时，窗口再次返回 `screen_locked`，操作在输入发送前被拒绝。没有终止进程或修改真实设置；build60 PID **13155** 仍只使用 `/tmp/aether-build60-isolated`。原 profile 在线快照与插件目录位于 `/Users/macos/Backups/Aether Explorer GPUI/build60-recovery-20261213`，SQLite `quick_check` 为 `ok`。待屏幕保持解锁后，先从应用正常退出 build59 并确认旧 PID 退出，再用默认 profile 启动 build60；届时检查绑定、对比度、50% 缩放、非活动控件与雅色升级并读回真实设置。正式发行凭据仍是另一个外部阻塞。
-
-`dist/` 仅保留 build60 App／ZIP，build59 ZIP 已移入废纸篓（未清空）。无活动构建且 `target/debug` 无打开文件：`cargo clean --profile dev` 实际回收 **2.6 GiB** 可识别缓存，剩余未登记的 **5.0 GiB** debug 树移入废纸篓；废纸篓未清空，因此这部分尚未释放物理空间。`target/` 仅保留当前 `release`（5.8 GiB）和本轮 plugin guests（377 MiB）；清理后磁盘剩余 **41 GiB（90%）**。
+正式发行仍未完成：build62 是本机 ad-hoc 验证包，并非 Developer ID 签名／公证发行；正式发布还需要 Developer ID Application 证书与私钥、本项目 notarytool profile、Sparkle account／匹配公钥及生产 HTTPS feed／下载地址。Windows 原生 GUI／系统能力仍需 Windows 实机验收。
 
 先前 build 57 的真实隔离窗口证据仍适用于未变的非拼音界面：雅色浅色／深色 10 组配色与 60 个色样像素、保存与独立重启、旧主题隐藏和导入拒绝均通过；配色库默认空态／启用／关闭／重启通过；垂直标签宽度、收起首字、分组拖动和跨窗身份通过；列表／网格／分栏三种视图的文件行与复选框语义通过。原始隔离场景报告保留在对应 `/tmp/aether-build57-final-*` 目录中。
 
@@ -24,7 +22,7 @@ build 58 的拼音焦点修复与 release-profile 复验已完成：`cmd-l` 路�
 
 桌面解锁后，使用同一 release `visual-test` runner 在 native 模式复跑：原生窗口激活断言成立，13/13 markers 通过，10,000 项目录首键 **33.129 ms**、暖键 **49.374 ms**，选中“重庆报告.md”并滚动到末行。完整报告、测量和实际渲染快照见 [native runner](evidence/plugin-platform/build58-pinyin-native-20261212.json)、[10k 数据](evidence/plugin-platform/build58-pinyin-native-20261212.measurements.json)、[native 快照](evidence/plugin-platform/build58-pinyin-native-20261212.png)。随后使用 macOS 内置简体拼音输入源 `com.apple.inputmethod.SCIM.ITABC`，在 build58 搜索框通过真实前台键盘事件输入 `chongqing`：候选窗可见，按空格提交后搜索框 AX 值为“重庆”，过滤结果包含“重庆报告.md”，定位验收通过。候选窗与提交结果截图分别见 [IME 候选窗](evidence/plugin-platform/build58-system-ime-candidates-20261212.png) 和 [IME 提交及定位](evidence/plugin-platform/build58-system-ime-committed-20261212.png)，结构化记录见 [真实系统 IME 验收](evidence/plugin-platform/build58-system-ime-acceptance-20261212.json)。独立 runner 的 `TestInput` 仍只覆盖文本输入协议，不自动化系统候选窗；源码链路与测试边界详见 [IME 链路核对](aegis/work/2026-12-10-typeahead-completion/90-evidence.md#2026-12-12-ime-代码链路核对)。
 
-正式发行仍有外部前置条件：当前 build 59 仍为 ad-hoc 本机验证包；此前 build 58 的 `release-macos.py check` 已正确拒绝 ad-hoc 包，签名身份核对为 0 个有效身份。仍缺 Developer ID Application 证书与私钥、notarytool 已保存 profile、本产品 Sparkle account／匹配公钥，以及真实 HTTPS feed 和下载地址。真实 Sparkle 工具集成与篡改拒绝测试通过，但产品公证、真实 N→N+1 更新及 TCC 连续性在这些发行输入到位前不能验收。Windows 原生 App／API 未运行，仍需 Windows 实机环境。
+正式发行仍有外部前置条件：当前 build62 仍为 ad-hoc 本机验证包；此前 `release-macos.py check` 已正确拒绝 ad-hoc 包。仍缺 Developer ID Application 证书与私钥、notarytool 已保存 profile、本产品 Sparkle account／匹配公钥，以及真实 HTTPS feed 和下载地址。真实 Sparkle 工具集成与篡改拒绝测试通过，但产品公证、真实 N→N+1 更新及 TCC 连续性在这些发行输入到位前不能验收。Windows 原生 App／API 未运行，仍需 Windows 实机环境。
 
 build 55 阶段的排序导航 **8**／列表列 **10**／工具栏 **14**，共 **32 个 marker** 通过；build 54 的 GPUI **307 项**、Settings **23**／Workbench **17**，以及标签键盘 **4**／组 Enter **2**／垂直标签 **10**／指南 **7** 项继续有效。build 53 完整 workspace **891／0／25**及未变消费者证据保留，没有重复全套。普通与 `visual-test,ui-profiler` workspace Clippy、MSVC all-targets Clippy、fmt 均通过。法／俄／日／韩与英文各 **1364 键**，包版本 **1.0.4**；浅深隔离图及正常包两处设置实图确认箭头已退役。见 [build55 检查](evidence/plugin-platform/build55-checks.json)。
 

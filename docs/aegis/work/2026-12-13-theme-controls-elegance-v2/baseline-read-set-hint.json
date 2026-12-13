@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "plugins@4d414bb, docs/aegis/adr/implemented/architecture/2026-12-13-theme-bindings.md, docs/aegis/plans/2026-12-13-theme-controls-elegance-v2.md, DESIGN.md"
+  ],
+  "whyRelevant": "Settings remains the sole persistent owner, GPUI theme resolver the sole color consumer, and packaged theme IDs are explicit compatibility contracts.",
+  "missingAuthority": []
+}

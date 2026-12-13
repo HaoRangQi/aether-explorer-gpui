@@ -7,6 +7,10 @@ pub enum PreferenceEdit {
         key: &'static str,
         label: &'static str,
     },
+    Time {
+        key: &'static str,
+        label: &'static str,
+    },
     Palette,
     Script(Option<usize>),
 }
@@ -69,7 +73,7 @@ impl Explorer {
 
     pub(crate) fn preference_title(&self, edit: PreferenceEdit) -> String {
         match edit {
-            PreferenceEdit::Text { label, .. } => tr(label),
+            PreferenceEdit::Text { label, .. } | PreferenceEdit::Time { label, .. } => tr(label),
             PreferenceEdit::Palette => self.t("保存当前配色", "Save current palette"),
             PreferenceEdit::Script(None) => self.t("添加启动脚本", "Add startup script"),
             PreferenceEdit::Script(Some(_)) => self.t("编辑启动脚本", "Edit startup script"),
@@ -82,8 +86,14 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let PreferenceEdit::Time { key, label } = edit {
+            self.open_theme_time(key, label, window, cx);
+            return;
+        }
         let initial = match edit {
-            PreferenceEdit::Text { key, .. } => self.settings.string(key).to_owned(),
+            PreferenceEdit::Text { key, .. } | PreferenceEdit::Time { key, .. } => {
+                self.settings.string(key).to_owned()
+            }
             PreferenceEdit::Palette => {
                 let palettes = self.settings.values["customColorPalettes"].as_array();
                 let prefix = self.t("配色", "Palette");
@@ -114,7 +124,7 @@ impl Explorer {
         let label = match edit {
             PreferenceEdit::Palette => self.t("配色名称", "Palette name"),
             PreferenceEdit::Script(_) => self.t("脚本命令", "Script command"),
-            PreferenceEdit::Text { label, .. } => tr(label),
+            PreferenceEdit::Text { label, .. } | PreferenceEdit::Time { label, .. } => tr(label),
         };
         div()
             .flex()
@@ -147,9 +157,23 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let PreferenceEdit::Time { key, .. } = edit {
+            if let Some(picker) = &self.settings_search.theme_time {
+                let time = picker.read(cx).time();
+                self.save_theme_time(
+                    key,
+                    format!("{:02}:{:02}", time.hour(), time.minute()),
+                    window,
+                    cx,
+                );
+            }
+            return;
+        }
         let text = self.input("preference-value", cx);
         let update = match edit {
-            PreferenceEdit::Text { key, .. } => Ok((key, Value::String(text))),
+            PreferenceEdit::Text { key, .. } | PreferenceEdit::Time { key, .. } => {
+                Ok((key, Value::String(text)))
+            }
             PreferenceEdit::Palette => palette_update(&self.settings, text.trim(), self.dark),
             PreferenceEdit::Script(index) => script_update(&self.settings, index, &text),
         };

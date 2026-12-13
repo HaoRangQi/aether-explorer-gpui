@@ -1,0 +1,55 @@
+{
+  "id": "bc657dd3-8aa3-4ee2-959d-11f6ea6980dc",
+  "ok": true,
+  "result": {
+    "screenshotStatus": {
+      "state": "skipped",
+      "reason": "no_screenshot_flag"
+    },
+    "snapshot": {
+      "elementCount": 188,
+      "focusedElementId": 0,
+      "app": {
+        "pid": 31398,
+        "name": "Aether Explorer GPUI",
+        "bundleId": "com.aether.explorer.gpui"
+      },
+      "window": {
+        "platform": {
+          "layer": 0
+        },
+        "id": 170529,
+        "isMinimized": false,
+        "height": 801,
+        "y": 348,
+        "screenIndex": 0,
+        "title": "Aether Explorer",
+        "x": 760,
+        "width": 1200,
+        "isOffscreen": false
+      },
+      "truncation": {
+        "truncated": false,
+        "maxDepthReached": false,
+        "maxDepth": 64,
+        "maxNodes": 1200
+      },
+      "disabledElementIndexes": [
+        145,
+        155,
+        170,
+        173,
+        198,
+        207,
+        209
+      ],
+      "coordinateSpace": "window",
+      "treeText": "App=com.aether.explorer.gpui (pid 31398)\nWindow: \"Aether Explorer\", App: Aether Explorer GPUI.\n\n0 standard window Aether Explorer\n\t1 tab group 文件标签页\n\t\t2 button 新建标签（双击新建窗口）\n\t3 button 标签与窗口\n\t4 button 切换垂直标签\n\t5 button 收起侧边栏\n\t6 button 收起标签栏\n\t7 tab group 文件标签页\n\t\t8 tab (settable) 首页, Value: 0\n\t9 button 新建分组\n\t64 button\n\t65 text field (settable) 搜索设置\n\t66 button 外观\n\t67 button 外观 · 展开子项\n\t68 button 文件行为\n\t69 button 文件行为 · 展开子项\n\t70 button 功能与快捷键\n\t71 button 功能与快捷键 · 展开子项\n\t72 button 扩展动作\n\t73 button 扩展动作 · 展开子项\n\t74 button 插件\n\t75 button 插件 · 展开子项\n\t76 button AI 提供商\n\t77 button AI 提供商 · 展开子项\n\t78 button 权限与诊断\n\t79 button 权限与诊断 · 展开子项\n\t80 button 访达服务\n\t81 button 访达服务 · 展开子项\n\t82 button 关于与更新\n\t83 button 关于与更新 · 展开子项\n\t84 button 操作指南\n\t85 button 操作指南 · 展开子项\n\t86 toggle button (settable), Value: 0\n\t87 toggle button (settable), Value: 1\n\t88 toggle button (settable), Value: 0\n\t89 toggle button (settable), Value: 0\n\t90 text 茶白 · 绿灰 · 青磁\n\t91 button 浅色主题 · 使用当前配色\n\t92 button 浅色主题 · 恢复默认绑定\n\t93 text 黑色\n\t94 button 深色主题 · 使用当前配色\n\t95 button 深色主题 · 恢复默认绑定\n\t96 toggle button (settable) 白色, Value: 0\n\t97 toggle button (settable) 黑色, Value: 0\n\t98 toggle button (settable) 豆芽绿, Value: 0\n\t99 toggle button (settable) 薄荷, Value: 0\n\t100 toggle button (settable) 鸢尾, Value: 0\n\t101 toggle button (settable) 樱粉, Value: 0\n\t102 toggle button (settable) 晴空, Value: 0\n\t103 toggle button (settable) 蜜桃, Value: 0\n\t104 toggle button (settable) 鼠尾草, Value: 0\n\t105 toggle button (settable) 天空, Value: 0\n\t106 toggle button (settable) 紫藤, Value: 0\n\t107 toggle button (settable) 玫瑰, Value: 0\n\t108 toggle button (settable) 琥珀, Value: 0\n\t109 toggle button (settable) 石墨, Value: 0\n\t110 toggle button (settable) 青瓷, Value: 0\n\t111 toggle button (settable) 海盐, Value: 0\n\t112 toggle button (settable) 胭脂, Value: 0\n\t113 toggle button (settable) 秋香, Value: 0\n\t114 toggle button (settable) 黛蓝, Value: 0\n\t115 toggle button (settable) 杏仁, Value: 0\n\t116 toggle button (settable) 藤萝, Value: 0\n\t117 toggle button (settable) 松烟, Value: 0\n\t118 toggle button (settable) 月白, Value: 0\n\t119 button 自定义强调色 · #2F4941\n\t120 button\n\t121 button\n\t122 text 当前配色：茶白 · 绿灰 · 青磁\n\t123 button\n\t124 button\n\t125 toggle button (settable), Value: 1\n\t126 toggle button (settable), Value: 0\n\t127 switch (settable) 垂直标签, Value: 1\n\t128 switch (settable) 收起垂直标签栏, Value: 0\n\t129 text 140 dp\n\t130 button 恢复默认\n\t131 slider (settable) 标签栏宽度, Value: 140, Secondary Actions: increment, decrement\n\t132 toggle button (settable) 默认图标, Value: 0\n\t133 toggle button (settable) 图标－轻彩, Value: 1\n\t134 switch (settable) 按住修饰键并滚轮缩放, Value: 1\n\t135 text 70%\n\t136 button 恢复默认\n\t137 slider (settable) 列表缩放, Value: 70, Secondary Actions: increment, decrement\n\t138 text 极致\n\t139 button 恢复默认\n\t140 slider (settable) 列表密度, Value: 3, Secondary Actions: increment, decrement\n\t141 text 130%\n\t142 button 恢复默认\n\t143 slider (settable) 网格缩放, Value: 130, Secondary Actions: increment, decrement\n\t144 text 144 px\n\t145 button (disabled) 恢复默认\n\t146 slider (settable) 网格宽度, Value: 144, Secondary Actions: increment, decrement\n\t147 text 100 px\n\t148 button 恢复默认\n\t149 slider (settable) 网格高度, Value: 100, Secondary Actions: increment, decrement\n\t150 text 4 px\n\t151 button 恢复默认\n\t152 slider (settable) 网格间距, Value: 4, Secondary Actions: increment, decrement\n\t153 switch (settable) 媒体网格使用常规尺寸, Value: 1\n\t154 text 100%\n\t155 button (disabled) 恢复默认\n\t156 slider (settable) 分栏缩放, Value: 100, Secondary Actions: increment, decrement\n\t157 text 203 px\n\t158 button 恢复默认\n\t159 slider (settable) 分栏宽度, Value: 203, Secondary Actions: increment, decrement\n\t160 text 40 px\n\t161 button 恢复默认\n\t162 slider (settable) 分栏条目高度, Value: 40, Secondary Actions: increment, decrement\n\t163 button\n\t164 button\n\t165 button\n\t166 button\n\t167 button\n\t168 button\n\t169 button\n\t170 button (disabled) 分组上移\n\t171 button 分组下移\n\t172 switch (settable) 显示分组, Value: 1\n\t173 button (disabled) 上移\n\t174 button 下移\n\t175 switch (settable) 显示 首页, Value: 1\n\t176 button 上移\n\t177 button 下移\n\t178 switch (settable) 显示 桌面, Value: 1\n\t179 button 上移\n\t180 button 下移\n\t181 switch (settable) 显示 下载, Value: 1\n\t182 button 上移\n\t183 button 下移\n\t184 switch (settable) 显示 文稿, Value: 1\n\t185 button 上移\n\t186 button 下移\n\t187 switch (settable) 显示 收藏, Value: 1\n\t188 button 上移\n\t189 button 下移\n\t190 switch (settable) 显示 最近使用, Value: 1\n\t191 button 上移\n\t192 button 下移\n\t193 switch (settable) 显示 个人目录, Value: 1\n\t194 button 上移\n\t195 button 下移\n\t196 switch (settable) 显示 图片, Value: 1\n\t197 button 上移\n\t198 button (disabled) 下移\n\t199 switch (settable) 显示 应用程序, Value: 1\n\t200 button\n\t201 button\n\t202 button\n\t203 button\n\t204 button\n\t205 text 系统字体\n\t206 button\n\t207 button (disabled)\n\t208 text 14 px\n\t209 button (disabled) 恢复默认\n\t210 slider (settable) 字体大小, Value: 14, Secondary Actions: increment, decrement\n\t211 text 中等\n\t212 button 恢复默认\n\t213 slider (settable) 字体粗细, Value: 500, Secondary Actions: increment, decrement\n\t214 button\n\t215 button\n\t216 switch (settable) 跟随系统语言, Value: 0\n\t217 button\n\t218 button\n\t219 button\n\t220 button\n\t221 button\n\t222 switch (settable) Liquid Glass, Value: 0\n\t223 toggle button (settable), Value: 1\n\t224 toggle button (settable), Value: 0\n\t225 text 已关闭\n\t226 text 71%\n\t227 button 恢复默认\n\t228 slider (settable) 表面不透明度, Value: 71, Secondary Actions: increment, decrement\n\t229 switch (settable) 自动增强文字对比度, Value: 0\n\t230 switch (settable) 启用壁纸, Value: 0\n\t231 text 8V4y-XXT3MQ.jpg\n\t232 button\n\t233 button\n\t234 button\n\t235 text 37%\n\t236 button 恢复默认\n\t237 slider (settable) 壁纸模糊, Value: 37, Secondary Actions: increment, decrement\n\t238 switch (settable) 色彩氛围, Value: 0\n\t61 close button\n\t62 full screen button, Secondary Actions: zoom the window\n\t63 minimize button\n\nThe focused UI element is 0 standard window Aether Explorer.",
+      "id": "8576985D-56F3-40A0-8773-706AEEDFD3D7"
+    },
+    "screenshot": null
+  },
+  "_meta": {
+    "runtimeId": "75026371-11f9-4a05-8586-64bc8fced1fc"
+  }
+}

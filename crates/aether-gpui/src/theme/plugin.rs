@@ -4,9 +4,10 @@ use aether_core::theme_plugins::{ThemePalette, ThemeRegistry};
 use std::borrow::Cow;
 
 pub(crate) const ENABLED_THEME_PLUGIN_ID: &str = "official.chinese-elegance";
+pub(crate) const ELEGANCE_V2_ID: &str = "official.chinese-elegance-v2";
 
 pub(crate) fn supports_theme_plugin(id: &str) -> bool {
-    id == ENABLED_THEME_PLUGIN_ID
+    matches!(id, ENABLED_THEME_PLUGIN_ID | ELEGANCE_V2_ID)
 }
 
 pub(crate) fn active_palette(settings: &Settings) -> Option<ThemePalette> {

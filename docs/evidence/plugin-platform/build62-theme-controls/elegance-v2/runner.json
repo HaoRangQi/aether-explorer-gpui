@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 66442,
+  "fixture": "/tmp/aether-build62-elegance-v2-1797157250/profile/interaction-1797157250257",
+  "input": "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "bundled-v1-and-v2-install-independently-and-preserve-the-original",
+    "ten-light-v2-palettes-preview-apply-and-thirty-reference-swatches-match",
+    "ten-dark-v2-palettes-preview-apply-and-thirty-reference-swatches-match",
+    "v2-disable-enable-does-not-replace-original-selection"
+  ],
+  "error": null
+}

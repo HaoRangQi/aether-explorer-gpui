@@ -9,7 +9,7 @@ pub(super) fn available_packages() -> Result<Vec<ThemePackage>, crate::i18n::UiE
     let exe = std::env::current_exe()?;
     let parent = exe.parent().ok_or("Missing executable directory")?;
     let directory = theme_package_directory(parent);
-    ["chinese-elegance.json"]
+    ["chinese-elegance.json", "chinese-elegance-v2.json"]
         .into_iter()
         .map(|name| directory.join(name))
         .filter(|path| path.is_file())
@@ -325,6 +325,7 @@ impl Explorer {
             .active
             .as_ref()
             .is_some_and(|r| r.plugin_id == id && r.palette_id == palette_id);
+        let elegance_v2 = package_id == theme::ELEGANCE_V2_ID;
         let tokens = crate::theme::preview_theme_tokens(
             palette,
             self.dark,
@@ -370,9 +371,17 @@ impl Explorer {
             .child(
                 div()
                     .flex()
-                    .gap_2()
+                    .gap_1()
                     .items_center()
-                    .child(
+                    .when(elegance_v2, |row| {
+                        row.rounded(px(7.))
+                            .px_1()
+                            .py_1()
+                            .bg(tokens.panel)
+                            .text_color(tokens.text)
+                    })
+                    .child(crate::ui_test::probe(
+                        format!("theme-palette-title:{id}:{palette_id}"),
                         div()
                             .flex_1()
                             .min_w_0()
@@ -380,7 +389,7 @@ impl Explorer {
                             .text_size(px(13.))
                             .font_weight(FontWeight::MEDIUM)
                             .child(palette.name.clone()),
-                    )
+                    ))
                     .when(selected, |v| v.child(icon("check").size(px(14.)))),
             )
             .on_click(

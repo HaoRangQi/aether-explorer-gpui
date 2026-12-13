@@ -19,7 +19,7 @@ mod seed_tests;
 pub(crate) mod transparency;
 pub(crate) use plugin::exact_palette_colors;
 use plugin::with_overrides;
-pub(crate) use plugin::{active_palette, supports_theme_plugin};
+pub(crate) use plugin::{ELEGANCE_V2_ID, active_palette, supports_theme_plugin};
 pub use plugin::{preview_theme_tokens, scheme_for_settings, surface_seed};
 pub use transparency::{color_hex, parse_rgba};
 pub const DEFAULT_SEED: u32 = 0x78D7C1;

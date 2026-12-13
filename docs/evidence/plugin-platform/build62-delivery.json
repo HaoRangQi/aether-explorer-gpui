@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-13",
+  "build": 62,
+  "baseCommit": "4d414bb",
+  "status": "build62-packaged-and-started-with-real-profile",
+  "candidate": {
+    "app": "dist/Aether Explorer GPUI.app",
+    "appRegularFileBytes": 144885116,
+    "zip": "dist/Aether Explorer GPUI-plugins-build62.zip",
+    "zipBytes": 51232742,
+    "version": "0.1.0",
+    "architecture": "arm64",
+    "profile": "release",
+    "features": "default",
+    "codesignDeepStrict": true,
+    "plistLint": true,
+    "zipIntegrity": true,
+    "signature": "ad-hoc",
+    "themes": [
+      "official.chinese-elegance@1.1.0",
+      "official.chinese-elegance-v2@2.0.0"
+    ]
+  },
+  "buildDetails": {
+    "command": "AETHER_BUILD_NUMBER=62 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true ./scripts/build-app.sh",
+    "exitStatus": 0,
+    "log": "build62-build.log",
+    "warnings": [
+      "Two existing pinyin direct-dispatch helpers are unused in the default-feature build",
+      "Finder Services helper uses deprecated NSFilenamesPboardType compatibility API"
+    ]
+  },
+  "checks": {
+    "workspaceTests": {
+      "command": "cargo test --release --workspace --all-targets --all-features --locked --offline",
+      "exitStatus": 0,
+      "log": "build62-workspace-tests.log",
+      "targetsPassed": 105,
+      "passed": 931,
+      "failed": 0,
+      "ignored": 25,
+      "gpuiPrimaryTarget": "327 passed; 0 failed; 0 ignored"
+    },
+    "clippy": {
+      "command": "cargo clippy --release --workspace --all-targets --all-features --locked --offline -- -D warnings",
+      "exitStatus": 0,
+      "log": "build62-clippy.log"
+    },
+    "format": {
+      "command": "cargo fmt --all -- --check",
+      "exitStatus": 0
+    },
+    "windowsBuildContract": {
+      "command": "python3 scripts/test_windows_build.py",
+      "exitStatus": 0
+    },
+    "docsTests": {
+      "command": "python3 -m unittest discover -s scripts -p 'test_check_docs.py'",
+      "exitStatus": 0,
+      "passed": 12
+    },
+    "coreEleganceV2": {
+      "command": "cargo test --release -p aether-core --test elegance_v2 --locked --offline",
+      "exitStatus": 0,
+      "passed": 2,
+      "log": "build62-core-v2-tests.log"
+    }
+  },
+  "themeAcceptance": {
+    "bindingsRunner": {
+      "report": "build62-theme-controls/theme-bindings/runner.json",
+      "passed": true,
+      "scenarios": 8
+    },
+    "bindingsReloadRunner": {
+      "report": "build62-theme-controls/theme-bindings/reload-runner.json",
+      "passed": true,
+      "scenarios": 1
+    },
+    "eleganceV2Runner": {
+      "report": "build62-theme-controls/elegance-v2/runner.json",
+      "passed": true,
+      "scenarios": 4
+    },
+    "eleganceV2ReloadRunner": {
+      "report": "build62-theme-controls/elegance-v2/reload-runner.json",
+      "passed": true,
+      "scenarios": 1
+    },
+    "captures": "build62-theme-controls/"
+  },
+  "realProfile": {
+    "path": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+    "build62Pid": 31398,
+    "windowId": 170529,
+    "screenCaptureKit": true,
+    "accessibilityTree": "build62-real-profile-ax.json",
+    "settingsScreenshot": "build62-real-profile-settings.png",
+    "settingsRevisionBefore": 433,
+    "settingsRevisionAfter": 433,
+    "settings": {
+      "mode": "light",
+      "lightBinding": "茶白 · 绿灰 · 青磁",
+      "lightBindingAccent": "#2F4941",
+      "darkBinding": "黑色",
+      "darkBindingAccent": "#000000",
+      "activeAccentColor": "#C7EDCC",
+      "listZoom": 70
+    },
+    "enabledThemePackages": [
+      "official.chinese-elegance@1.1.0",
+      "official.chinese-elegance-v2@2.0.0"
+    ],
+    "activeOperations": 0,
+    "build62InitialReadbackUnchanged": true,
+    "laterReadback": "build62-profile-later-readback.json"
+  },
+  "distribution": {
+    "distContents": [
+      "Aether Explorer GPUI.app",
+      "Aether Explorer GPUI-plugins-build62.zip"
+    ],
+    "olderBuild60ZipRemoved": true
+  },
+  "formalRelease": {
+    "status": "not-a-formal-release",
+    "reason": "This local verification bundle is ad-hoc signed; formal signing and notarization inputs are not configured."
+  }
+}

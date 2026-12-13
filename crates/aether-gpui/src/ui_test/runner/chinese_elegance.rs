@@ -41,10 +41,20 @@ pub(super) async fn run(
         handle,
         entity,
         cx,
-        "only the supported bundled theme",
+        "only the supported bundled themes",
         |this| {
-            this.plugin_workbench.available_themes.len() == 1
-                && this.plugin_workbench.available_themes[0].id == ID
+            let mut available = this
+                .plugin_workbench
+                .available_themes
+                .iter()
+                .map(|package| (package.id.as_str(), package.version.as_str()))
+                .collect::<Vec<_>>();
+            available.sort_unstable();
+            available
+                == [
+                    ("official.chinese-elegance", "1.1.0"),
+                    ("official.chinese-elegance-v2", "2.0.0"),
+                ]
         },
     )
     .await?;

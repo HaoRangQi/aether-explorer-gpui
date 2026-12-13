@@ -1,0 +1,9 @@
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+    Finished `release` profile [optimized] target(s) in 5.46s
+     Running tests/elegance_v2.rs (target/release/deps/elegance_v2-edd00a581a10aeed)
+
+running 2 tests
+test elegance_v2_keeps_all_original_swatches_and_uses_the_lightest_as_its_surface ... ok
+test elegance_v2_installs_and_switches_without_replacing_or_recoloring_the_original ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

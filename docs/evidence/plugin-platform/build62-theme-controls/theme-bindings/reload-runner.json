@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 2628,
+  "fixture": "/tmp/aether-build62-theme-bindings-1797157152/profile/interaction-1797157796668",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "independent-process-reload-preserves-both-bindings-schedule-and-list-floor"
+  ],
+  "error": null
+}

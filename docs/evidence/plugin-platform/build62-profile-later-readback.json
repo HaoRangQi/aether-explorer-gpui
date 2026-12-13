@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-13T20:17:00+08:00",
+  "profile": "/Users/macos/Library/Application Support/com.aether.explorer.gpui",
+  "database": {
+    "revision": 435,
+    "updatedAtLocal": "2026-12-13 19:57:44",
+    "activeOperations": 0
+  },
+  "settings": {
+    "mode": "light",
+    "activeAccentColor": "#9A86B7",
+    "lightBinding": "紫藤",
+    "lightBindingAccent": "#9A86B7",
+    "darkBinding": "黑色",
+    "darkBindingAccent": "#000000",
+    "listZoom": 70
+  },
+  "enabledThemePackages": [
+    "official.chinese-elegance@1.1.0",
+    "official.chinese-elegance-v2@2.0.0"
+  ],
+  "windowAtReadback": "Downloads",
+  "agentInputSinceInitialReadback": false,
+  "changeSource": "Not attributable from available evidence; preserve the observed newer profile values."
+}

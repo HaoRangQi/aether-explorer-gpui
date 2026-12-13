@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 74,
+  "fixture": "/tmp/aether-build62-elegance-v2-1797157250/profile/interaction-1797157360913",
+  "input": "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "independent-process-reload-preserves-v1-v2-and-v2-selection"
+  ],
+  "error": null
+}

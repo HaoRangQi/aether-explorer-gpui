@@ -23,6 +23,7 @@ pub(crate) struct SettingsSearch {
     pub(super) advanced_colors: Option<Entity<bool>>,
     pub(super) active_color: Option<Entity<Option<&'static str>>>,
     pub(super) palette_library: Option<Entity<bool>>,
+    pub(crate) theme_time: Option<Entity<TimePickerState>>,
     pub(super) fonts_open: Option<Entity<bool>>,
     pub(super) guide_expanded: Option<Entity<BTreeSet<usize>>>,
     reveal_selected: Rc<Cell<bool>>,

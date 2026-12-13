@@ -91,7 +91,7 @@ try {
     New-Item -ItemType Directory -Path $plugins -Force | Out-Null
     $themes = Join-Path $plugins "Themes"
     New-Item -ItemType Directory -Path $themes -Force | Out-Null
-    foreach ($name in @("chinese-elegance.json")) {
+    foreach ($name in @("chinese-elegance.json", "chinese-elegance-v2.json")) {
         Copy-Item -LiteralPath (Join-Path (Join-Path $repositoryRoot "plugins/themes") $name) -Destination $themes
     }
     foreach ($name in @("checksum.aether-plugin", "data-preview.aether-plugin")) {

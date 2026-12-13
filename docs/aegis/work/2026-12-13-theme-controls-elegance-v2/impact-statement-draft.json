@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "Theme package discovery/distribution, appearance settings UI, Material dialog, translations, persistence and release artifact."
+  ],
+  "owners": [
+    "Settings owns values; ThemeRegistry owns installed packages and active palette; TimePicker draft belongs to appearance dialog."
+  ],
+  "invariants": [
+    "Old official.chinese-elegance package and user bindings remain unmodified unless explicitly selected; confirmed time uses existing settings validation; cancellation does not persist."
+  ],
+  "compatBoundary": "Add unique official.chinese-elegance-v2 package; preserve old package IDs, existing user profile values and Windows/macOS packaging.",
+  "nonGoals": [
+    "Do not alter/upgrade the original Elegance package, profile data unrelated to theme settings, formal signing/release, or pinyin."
+  ]
+}
