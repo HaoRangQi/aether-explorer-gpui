@@ -18,6 +18,7 @@ use gpui_kit::{
 use gpui_kit_material::prelude::*;
 
 mod actions;
+mod view_switcher;
 
 impl Explorer {
     fn quick_create(&mut self, clicks: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -391,7 +392,7 @@ impl Explorer {
                     .py(theme::text_size(8.))
             })
             .rounded(px(12.))
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+            .bg(theme::tokens().block)
             .children(
                 ToolbarLayout::from_settings(&self.settings)
                     .visible()
@@ -421,17 +422,27 @@ impl Explorer {
         }
         let location = self.tab().pane().location.clone();
         let scale = f32::from(theme::text_size(14.)) / 14.;
+        let rail = if !self.settings.bool("verticalTabs") {
+            0.
+        } else if self.settings.bool("verticalTabsCollapsed") {
+            88. + 12. * scale
+        } else {
+            self.settings.number("verticalTabsWidth") as f32 + 12. * scale
+        };
         let available = f32::from(window.viewport_size().width)
+            - rail
             - if self.sidebar_visible {
                 216. + 12. * scale
             } else {
                 0.
             }
             - 48. * scale;
-        // 常用动作与视图切换各自保留完整命中区；空间不足时按组换行。
+        // 预留标题、四处间距、双栏开关及分隔线；常用动作按组换行。
         let action_count = ToolbarLayout::from_settings(&self.settings).visible().len();
         let has_actions = action_count > 0;
-        let wrapped = available < (action_count as f32 * 32. + 332.) * scale;
+        let actions_width = action_count as f32 * 32. + 8.;
+        let row_width = 136. + 4. * 12. + actions_width + view_switcher::WIDTH + 32.;
+        let wrapped = available < row_width * scale + 1.;
         div()
             .id("file-toolbar")
             .relative()
@@ -521,6 +532,7 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .gap_3()
+                    .when(available < 240. * scale, |row| row.gap_1())
                     .min_h(px(48. * scale))
                     .child(
                         div()
@@ -534,43 +546,7 @@ impl Explorer {
                     .when(has_actions && !wrapped, |row| {
                         row.child(self.render_toolbar_actions(false, cx))
                     })
-                    .child(
-                        div()
-                            .flex()
-                            .flex_shrink_0()
-                            .items_center()
-                            .p_1()
-                            .rounded(px(12.))
-                            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-                            .children(
-                                [
-                                    (ViewMode::List, "view_list", "列表"),
-                                    (ViewMode::Grid, "grid_view", "网格"),
-                                    (ViewMode::Columns, "view_column", "分栏"),
-                                ]
-                                .into_iter()
-                                .enumerate()
-                                .map(
-                                    |(index, (mode, symbol, label))| {
-                                        IconButton::new(("view", index), icon(symbol), label)
-                                            .button_size(ButtonSize::ExtraSmall)
-                                            .variant(if self.tab().mode() == mode {
-                                                IconButtonVariant::Tonal
-                                            } else {
-                                                IconButtonVariant::Standard
-                                            })
-                                            .toggle(true)
-                                            .selected(self.tab().mode() == mode)
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.set_view(mode, cx)
-                                            }))
-                                            .map(|button| {
-                                                crate::ui_test::probe(("view", index), button)
-                                            })
-                                    },
-                                ),
-                            ),
-                    )
+                    .child(self.render_view_switcher(window, cx))
                     .child(
                         div()
                             .h(px(24.))

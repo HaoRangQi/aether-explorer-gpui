@@ -1,4 +1,5 @@
 use super::*;
+use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
 
 // 用户截图的独立顺序合同，不从待测的布局目录派生。
 const ITEMS: [&str; 14] = [
@@ -52,14 +53,41 @@ fn check_order(handle: AnyWindowHandle, expected: &[&str], cx: &mut AsyncApp) ->
             "toolbar visibility mismatch: {id}"
         );
     }
+    let toolbar = settings_controls::bounds(handle, "file-toolbar")?;
+    let group = settings_controls::bounds(handle, "view-switcher")?;
+    let dual = settings_controls::bounds(handle, "dual-layout")?;
+    ensure!(
+        toolbar.left() <= group.left()
+            && group.right() < dual.left()
+            && dual.right() <= toolbar.right()
+            && group.top() >= toolbar.top()
+            && group.bottom() <= toolbar.bottom()
+            && group.top() <= dual.center().y
+            && group.bottom() >= dual.center().y,
+        "view group or dual toggle escaped the directory row: {group:?}, {dual:?}, {toolbar:?}"
+    );
+    let mut edge = group.left();
+    for index in 0usize..3 {
+        let item = settings_controls::bounds(handle, ("view", index))?;
+        ensure!(
+            item.left() >= edge - px(1.)
+                && item.right() <= group.right()
+                && item.top() >= group.top()
+                && item.bottom() <= group.bottom()
+                && item.size.width >= px(24.)
+                && item.size.height >= px(24.),
+            "view target {index} overlaps or is clipped: {item:?}, {group:?}"
+        );
+        edge = item.right();
+    }
     for id in expected {
         let current = settings_controls::bounds(handle, format!("toolbar-item-{id}"))?;
-        let toolbar = settings_controls::bounds(handle, "file-toolbar")?;
         ensure!(
             current.left() >= toolbar.left()
                 && current.right() <= toolbar.right()
                 && current.top() >= toolbar.top()
-                && current.bottom() <= toolbar.bottom(),
+                && current.bottom() <= toolbar.bottom()
+                && (current.right() <= group.left() || current.top() >= group.bottom()),
             "toolbar entry is clipped: {id}: {current:?} / {toolbar:?}"
         );
         if let Some(previous) = previous {
@@ -70,6 +98,136 @@ fn check_order(handle: AnyWindowHandle, expected: &[&str], cx: &mut AsyncApp) ->
         }
         previous = Some(current);
     }
+    Ok(())
+}
+
+fn check_view(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    expected: ViewMode,
+    focused: bool,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    handle.update(cx, |_, window, cx| -> Result<()> {
+        window.render_frame(cx);
+        ensure!(
+            entity.read(cx).tab().mode() == expected,
+            "expected {expected:?}"
+        );
+        let scope = ElementId::from("view-switcher");
+        let options: Vec<_> = window
+            .find_all_by_role(Role::RadioButton)
+            .into_iter()
+            .filter(|option| option.path().contains(&scope))
+            .collect();
+        ensure!(options.len() == 3, "missing view radios: {options:?}");
+        for (index, mode) in [ViewMode::List, ViewMode::Grid, ViewMode::Columns]
+            .into_iter()
+            .enumerate()
+        {
+            let id = ElementId::from(("view", index));
+            let option = options
+                .iter()
+                .find(|item| item.path().contains(&id))
+                .with_context(|| format!("missing view option {mode:?}"))?;
+            ensure!(
+                option.label().is_some_and(|label| !label.is_empty())
+                    && option.checked() == Some(mode == expected)
+                    && option.selected() == Some(mode == expected)
+                    && option.focused() == Some(focused && mode == expected),
+                "view selection or focus does not follow {expected:?}: {option:?}"
+            );
+        }
+        Ok(())
+    })?
+}
+
+async fn view_switcher(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    for _ in 0..2 {
+        click(handle, ("view", 1usize), cx)?;
+        check_view(handle, entity, ViewMode::Grid, true, cx)?;
+    }
+    key(handle, "tab", cx)?;
+    check_view(handle, entity, ViewMode::Grid, false, cx)?;
+    key(handle, "shift-tab", cx)?;
+    check_view(handle, entity, ViewMode::Grid, true, cx)?;
+    for (stroke, mode) in [
+        ("right", ViewMode::Columns),
+        ("right", ViewMode::List),
+        ("left", ViewMode::Columns),
+        ("home", ViewMode::List),
+        ("down", ViewMode::Grid),
+        ("up", ViewMode::List),
+        ("end", ViewMode::Columns),
+    ] {
+        key(handle, stroke, cx)?;
+        check_view(handle, entity, mode, true, cx)?;
+    }
+    polish::frames(handle, cx, 24).await?;
+    let indicator = settings_controls::bounds(handle, "view-indicator")?;
+    let columns = settings_controls::bounds(handle, ("view", 2usize))?;
+    ensure!(
+        indicator.contains(&columns.center()),
+        "selection missed Columns: {indicator:?}"
+    );
+    polish::capture(handle, "toolbar-view-keyboard", cx)?;
+    click(handle, ("view", 0usize), cx)?;
+    click(handle, "dual-layout", cx)?;
+    wait(handle, entity, cx, "toolbar dual panes", |this| {
+        this.tab().is_dual()
+            && this
+                .tab()
+                .panes
+                .iter()
+                .all(|pane| pane.loading == LoadState::Ready)
+    })
+    .await?;
+    click(handle, ("view", 1usize), cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.tab().is_dual()
+                && this.tab().mode_for(0) == ViewMode::Grid
+                && this.tab().mode_for(1) == ViewMode::List
+        })?,
+        "switching views changed the opposite pane"
+    );
+    click(handle, "dual-layout", cx)?;
+    check_view(handle, entity, ViewMode::Grid, false, cx)?;
+    click(handle, ("view", 0usize), cx)
+}
+
+fn check_vertical_rail(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    expected: &[&str],
+    capture: &str,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    // 只替换本窗的测试夹具，不把垂直布局写入共享设置。
+    let mut layout = inspect(handle, entity, cx, |this, _, _| this.settings.clone())?;
+    layout.set("verticalTabs", json!(true))?;
+    layout.set("verticalTabsCollapsed", json!(false))?;
+    layout.set("verticalTabsWidth", json!(300))?;
+    let original = entity.update(cx, |this, cx| {
+        cx.notify();
+        std::mem::replace(&mut this.settings, layout)
+    });
+    check_order(handle, expected, cx)?;
+    let actions = settings_controls::bounds(handle, "toolbar-actions")?;
+    let group = settings_controls::bounds(handle, "view-switcher")?;
+    ensure!(
+        actions.top() >= group.bottom(),
+        "vertical rail did not reflow actions"
+    );
+    polish::capture(handle, capture, cx)?;
+    entity.update(cx, |this, cx| {
+        this.settings = original;
+        cx.notify();
+    });
     Ok(())
 }
 
@@ -217,6 +375,11 @@ pub(super) async fn run(
     click(handle, "settings-back-to-files", cx)?;
     check_order(handle, &ITEMS, cx)?;
     completed.push("default-toolbar-matches-all-fourteen-screenshot-entries");
+    view_switcher(handle, entity, cx).await?;
+    completed.push("view-radios-share-one-tab-stop-wrap-and-only-change-the-active-pane");
+
+    check_vertical_rail(handle, entity, &ITEMS, "toolbar-layout-vertical", cx)?;
+    completed.push("wide-vertical-tabs-keep-all-toolbar-controls-reachable");
 
     let (services, paths, location) = inspect(handle, entity, cx, |this, _, _| {
         (
@@ -371,6 +534,13 @@ pub(super) async fn run(
     settings_controls::saved(handle, entity, cx).await?;
     check_order(handle, &reordered, cx)?;
     polish::capture(handle, "toolbar-layout-large-type", cx)?;
+    check_vertical_rail(
+        handle,
+        entity,
+        &reordered,
+        "toolbar-layout-vertical-large-type",
+        cx,
+    )?;
     entity.update(cx, |this, cx| this.set_setting("fontSize", json!(14), cx));
     settings_controls::saved(handle, entity, cx).await?;
     completed.push("large-type-keeps-every-visible-entry-within-toolbar-bounds");
