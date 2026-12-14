@@ -11,6 +11,9 @@ use gpui_kit_material::prelude::*;
 use std::collections::HashSet;
 mod tags;
 
+const GRID_WIDTH: f32 = 640.;
+const GRID_GAP: f32 = 8.;
+
 #[derive(Clone, Debug)]
 pub(crate) struct HomeRecent {
     pub(crate) record: RecentLocation,
@@ -256,7 +259,7 @@ impl Explorer {
         let heading = |text: String| {
             div()
                 .text_size(theme::text_size(17.))
-                .font_weight(theme::font_weight(FontWeight::MEDIUM))
+                .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                 .child(text)
         };
         div()
@@ -278,7 +281,7 @@ impl Explorer {
                     .child(
                         div()
                             .text_size(theme::text_size(26.))
-                            .font_weight(theme::font_weight(FontWeight::MEDIUM))
+                            .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                             .child(self.t("首页", "Home")),
                     )
                     .child(
@@ -320,7 +323,7 @@ impl Explorer {
                 "home-tags",
                 div()
                     .w_full()
-                    .max_w(px(640.))
+                    .max_w(px(GRID_WIDTH))
                     .flex()
                     .flex_col()
                     .flex_shrink_0()
@@ -332,7 +335,7 @@ impl Explorer {
                             .min_w_0()
                             .grid()
                             .grid_cols(4)
-                            .gap_2()
+                            .gap(px(GRID_GAP))
                             .children(
                                 TAG_COLORS
                                     .iter()
@@ -365,14 +368,18 @@ impl Explorer {
                         div()
                             .id("home-drive-strip")
                             .flex()
-                            .gap_3()
+                            // 每块占两列标签，右侧间距计入列宽，多余卷可横向滚动。
+                            .mr(px(-GRID_GAP))
                             .overflow_x_scroll()
-                            .children(
-                                self.volumes
-                                    .iter()
-                                    .enumerate()
-                                    .map(|(index, volume)| self.home_drive(index, volume, cx)),
-                            ),
+                            .children(self.volumes.iter().enumerate().map(|(index, volume)| {
+                                div()
+                                    .w(relative(0.5))
+                                    .min_w(px(224. + GRID_GAP))
+                                    .max_w(px((GRID_WIDTH + GRID_GAP) / 2.))
+                                    .flex_shrink_0()
+                                    .pr(px(GRID_GAP))
+                                    .child(self.home_drive(index, volume, cx))
+                            })),
                     ),
             ))
             .child(crate::ui_test::probe(
@@ -384,7 +391,9 @@ impl Explorer {
                     .min_h_0()
                     .min_w_0()
                     .gap_2()
-                    .child(
+                    .child(if count == 0 {
+                        heading(self.t("最近使用", "Recents"))
+                    } else {
                         div()
                             .flex()
                             .flex_wrap()
@@ -405,7 +414,7 @@ impl Explorer {
                                         .unselected_outline_color(
                                             color(ColorRole::OUTLINE).opacity(0.72),
                                         )
-                                        .disabled(busy || count == 0)
+                                        .disabled(busy)
                                         .on_change(cx.listener(|this, checked, _, cx| {
                                             if *checked == CheckboxState::Checked {
                                                 this.home.selected = this
@@ -436,34 +445,32 @@ impl Explorer {
                                     .flex()
                                     .items_center()
                                     .gap_1()
-                                    .child(
-                                        MaterialButton::new("home-remove-recents")
-                                            .variant(ButtonVariant::Text)
-                                            .button_size(ButtonSize::Small)
-                                            .disabled(busy || selected == 0)
-                                            .child(if selected == 0 {
-                                                self.t("移除所选记录", "Remove selected")
-                                            } else {
-                                                format!(
+                                    .when(selected > 0, |actions| {
+                                        actions.child(
+                                            MaterialButton::new("home-remove-recents")
+                                                .variant(ButtonVariant::Text)
+                                                .button_size(ButtonSize::Small)
+                                                .disabled(busy)
+                                                .child(format!(
                                                     "{} ({selected})",
                                                     self.t("移除所选记录", "Remove selected")
-                                                )
-                                            })
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.remove_home_recents(false, cx)
-                                            }))
-                                            .map(|element| {
-                                                crate::ui_test::probe(
-                                                    "home-remove-recents",
-                                                    element,
-                                                )
-                                            }),
-                                    )
+                                                ))
+                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                    this.remove_home_recents(false, cx)
+                                                }))
+                                                .map(|element| {
+                                                    crate::ui_test::probe(
+                                                        "home-remove-recents",
+                                                        element,
+                                                    )
+                                                }),
+                                        )
+                                    })
                                     .child(
                                         MaterialButton::new("home-clear-recents")
                                             .variant(ButtonVariant::Text)
                                             .button_size(ButtonSize::Small)
-                                            .disabled(busy || count == 0)
+                                            .disabled(busy)
                                             .child(self.t("清空最近使用", "Clear recents"))
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.remove_home_recents(true, cx)
@@ -472,18 +479,20 @@ impl Explorer {
                                                 crate::ui_test::probe("home-clear-recents", element)
                                             }),
                                     ),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .pl_3()
-                            .text_size(theme::text_size(12.))
-                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .child(self.t(
-                                "移除记录会保留原文件。",
-                                "Removing records keeps the original files.",
-                            )),
-                    )
+                            )
+                    })
+                    .when(count > 0, |section| {
+                        section.child(
+                            div()
+                                .pl_3()
+                                .text_size(theme::text_size(12.))
+                                .text_color(theme::tokens().secondary)
+                                .child(self.t(
+                                    "移除记录会保留原文件。",
+                                    "Removing records keeps the original files.",
+                                )),
+                        )
+                    })
                     .when_some(self.home.error.as_ref(), |section, error| {
                         section.child(
                             div()
@@ -558,17 +567,18 @@ impl Explorer {
     }
 
     fn home_drive(&self, index: usize, volume: &VolumeInfo, cx: &mut Context<Self>) -> AnyElement {
+        let tokens = theme::tokens();
         let location = Location::Local(volume.path.clone());
         let eject = volume.clone();
         let used = volume.total_bytes.saturating_sub(volume.available_bytes);
         crate::ui_test::probe(
             ("home-drive", index),
             div()
-                .w(px(224.))
+                .w_full()
                 .flex_shrink_0()
                 .p_3()
-                .rounded(px(14.))
-                .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                .rounded(px(16.))
+                .bg(tokens.block)
                 .flex()
                 .flex_col()
                 .gap_2()
@@ -579,25 +589,24 @@ impl Explorer {
                         .gap_1()
                         .child(
                             MaterialButton::new(("home-drive-open", index))
-                                .variant(ButtonVariant::Tonal)
+                                .variant(ButtonVariant::Text)
                                 .tone(ButtonTone::Neutral)
-                                .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST).opacity(0.3))
-                                .hover(|style| {
-                                    style
-                                        .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST)
-                                            .opacity(0.6))
-                                })
+                                .text_color(tokens.text)
                                 .button_size(ButtonSize::Small)
                                 .flex_1()
                                 .min_w_0()
+                                .px_1()
+                                .accessibility_label(volume.name.clone())
                                 .icon(icon("hard_drive"))
                                 .child(
                                     div()
                                         .flex_1()
                                         .min_w_0()
                                         .truncate()
+                                        .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                                         .child(volume.name.clone()),
                                 )
+                                .child(icon("chevron_right").size(px(16.)).color(tokens.secondary))
                                 .on_mouse_down(
                                     MouseButton::Left,
                                     cx.listener(|this, _, _, _| this.press_directory_click()),
@@ -640,10 +649,11 @@ impl Explorer {
                         .h(px(5.))
                         .rounded_full()
                         .overflow_hidden()
-                        .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST))
+                        .bg(tokens.inset)
                         .child(
                             div()
                                 .h_full()
+                                .rounded_full()
                                 .w(relative(if volume.total_bytes > 0 {
                                     used as f32 / volume.total_bytes as f32
                                 } else {
@@ -654,14 +664,19 @@ impl Explorer {
                 )
                 .child(
                     div()
+                        .flex()
+                        .items_center()
+                        .gap_1()
                         .text_size(theme::text_size(12.))
-                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                        .child(format!(
-                            "{} {} / {}",
-                            self.t("可用", "Free"),
-                            format_size(Some(volume.available_bytes)),
-                            format_size(Some(volume.total_bytes))
-                        )),
+                        .text_color(tokens.secondary)
+                        .child(self.t("可用", "Free"))
+                        .child(
+                            div()
+                                .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
+                                .text_color(tokens.text)
+                                .child(format_size(Some(volume.available_bytes))),
+                        )
+                        .child(format!("/ {}", format_size(Some(volume.total_bytes)))),
                 ),
         )
         .into_any_element()
@@ -675,16 +690,18 @@ impl Explorer {
         let path = location_display(&item.record.location);
         let selected_key = item.record.location.stable_key();
         let checked = self.home.selected.contains(&selected_key);
-        let muted = color(ColorRole::ON_SURFACE).opacity(0.38);
-        let name_color = if item.unavailable {
-            muted
+        let tokens = theme::tokens();
+        let alternate = !item.unavailable
+            && index % 2 == 1
+            && self.settings.bool("alternatingFileRows")
+            && !theme::exact_palette_colors(&self.settings);
+        let (name_color, detail_color) = if checked {
+            (tokens.selected_fg, tokens.selected_fg)
+        } else if item.unavailable {
+            let muted = tokens.text.opacity(0.38);
+            (muted, muted)
         } else {
-            color(ColorRole::ON_SURFACE)
-        };
-        let detail_color = if item.unavailable {
-            muted
-        } else {
-            color(ColorRole::ON_SURFACE_VARIANT)
+            (tokens.text, tokens.secondary)
         };
         let open_item = item.clone();
         let height = (f32::from(theme::text_size(14.)) + 24.).max(44.);
@@ -698,9 +715,17 @@ impl Explorer {
                 .min_w_0()
                 .gap_2()
                 .pr_2()
-                .border_b_1()
-                .border_color(color(ColorRole::OUTLINE_VARIANT))
-                .when(checked, |row| row.bg(color(ColorRole::SECONDARY_CONTAINER)))
+                .rounded(px(10.))
+                .bg(if checked {
+                    tokens.selected_bg
+                } else if alternate {
+                    tokens.text.opacity(0.035)
+                } else {
+                    rgba(0)
+                })
+                .when(!checked && !item.unavailable, |row| {
+                    row.hover(move |style| style.bg(tokens.hover_bg))
+                })
                 .child(
                     MaterialCheckbox::new(
                         ("home-recent-check", index),
@@ -741,7 +766,6 @@ impl Explorer {
                         .px_4()
                         .rounded_md()
                         .cursor_pointer()
-                        .hover(|style| style.bg(theme::tokens().hover_bg))
                         .flex_1()
                         .min_w_0()
                         .overflow_hidden()

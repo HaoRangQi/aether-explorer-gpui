@@ -1,5 +1,6 @@
 use super::*;
 use aether_core::{CollectionId, Location, TagId};
+use gpui_kit_material::{color::ColorRole, theme::color};
 
 async fn frames(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     polish::frames(handle, cx, 24).await
@@ -51,7 +52,16 @@ async fn opened_files(
         store.recents().is_ok_and(|items| items == [alpha.clone()])
     })
     .await?;
-    row(handle, entity, "beta.txt", Modifiers::default(), 1, cx)?;
+    // 普通单击只移动焦点；Enter 打开的是勾选的文件。
+    let checkbox = list_columns::check_id(handle, entity, 0, Some("beta.txt"), cx)?;
+    click(handle, checkbox, cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| {
+            this.file_shortcuts_allowed(window)
+                && matches!(this.selected().as_slice(), [entry] if entry.key.0 == beta)
+        })?,
+        "checking beta.txt did not prepare the file selection for Enter"
+    );
     key(handle, "enter", cx)?;
     wait(
         handle,
@@ -132,6 +142,7 @@ pub(super) async fn run(
         this.tab().pane().loading == LoadState::Ready
     })
     .await?;
+    native_experience::window_activation(handle, true, "Home file keyboard open", cx).await?;
     let directory = root.join("home-recent-directory");
     let file =
         root.join("home-recent-中文-document-with-a-long-name-that-must-stay-on-one-line.txt");
@@ -154,9 +165,11 @@ pub(super) async fn run(
     }
     handle.update(cx, |_, window, cx| {
         window.resize(size(px(1200.), px(800.)));
-        cx.activate(true);
-        window.activate_window();
-        entity.update(cx, |this, _| this.language = crate::i18n::Language::Chinese);
+        entity.update(cx, |this, _| {
+            this.settings.set("language", json!("zh")).unwrap();
+            this.settings.set("accentColor", json!("#78D7C1")).unwrap();
+            this.settings.remember_theme_binding(false, None).unwrap();
+        });
     })?;
     click(handle, "sidebar-home", cx)?;
     home_ready(handle, entity, cx).await?;
@@ -166,7 +179,12 @@ pub(super) async fn run(
             && this.home.error.is_none())?,
         "Home failed to load the full recent inventory including an unavailable item"
     );
-    for (width, mode) in [(1200., "light"), (900., "light"), (900., "dark")] {
+    for (width, mode) in [
+        (1200., "light"),
+        (900., "light"),
+        (1200., "dark"),
+        (900., "dark"),
+    ] {
         handle.update(cx, |_, window, cx| {
             window.resize(size(px(width), px(800.)));
             entity.update(cx, |this, cx| {
@@ -183,6 +201,27 @@ pub(super) async fn run(
             "Home sections are not ordered tags, drives, recents"
         );
         let first = theme_menus::bounds(handle, ("home-tag", 0usize))?;
+        let settings = theme_menus::bounds(handle, "settings")?;
+        let tab = theme_menus::bounds(handle, ("tab", 0usize))?;
+        for (at, role, label) in [
+            (
+                point(first.right() - px(17.), first.center().y),
+                ColorRole::SURFACE_CONTAINER_LOW,
+                "neutral tag tile",
+            ),
+            (
+                point(settings.left() + px(26.), settings.center().y),
+                ColorRole::SURFACE_CONTAINER_LOWEST,
+                "quiet Settings entry",
+            ),
+            (
+                point(tab.center().x, tab.center().y - px(12.)),
+                ColorRole::SURFACE_CONTAINER_LOWEST,
+                "active tab follows the panel",
+            ),
+        ] {
+            theme_menus::paint_matches(handle, at, color(role), label, cx)?;
+        }
         let second_row = theme_menus::bounds(handle, ("home-tag", 4usize))?;
         ensure!(
             second_row.top() >= first.bottom() + px(4.),
@@ -269,19 +308,31 @@ pub(super) async fn run(
                 && this.tab().pane().location == before)?,
             "unavailable recent accepted activation"
         );
-        if inspect(handle, entity, cx, |this, _, _| !this.volumes.is_empty())? {
+        let volumes = inspect(handle, entity, cx, |this, _, _| this.volumes.len())?;
+        for index in 0..volumes.min(2) {
+            let drive = theme_menus::bounds(handle, ("home-drive", index))?;
+            let left = theme_menus::bounds(handle, ("home-tag", index * 2))?;
+            let right = theme_menus::bounds(handle, ("home-tag", index * 2 + 1))?;
             ensure!(
-                theme_menus::bounds(handle, ("home-drive", 0usize))?
-                    .size
-                    .height
-                    <= px(128.),
-                "drive tile is oversized"
+                drive.size.height <= px(128.)
+                    && (drive.left() - left.left()).abs() <= px(1.)
+                    && (drive.right() - right.right()).abs() <= px(1.)
+                    && drive.right() <= drives.right() + px(1.),
+                "drive tile must fit two tag columns: {drive:?}, {left:?}, {right:?}"
             );
+            theme_menus::paint_matches(
+                handle,
+                point(drive.center().x, drive.top() + px(5.)),
+                color(ColorRole::SURFACE_CONTAINER_LOW),
+                "neutral drive surface",
+                cx,
+            )?;
         }
         polish::capture(handle, &format!("home-{mode}-{width:.0}"), cx)?;
     }
     completed
         .push("home-renders-seven-colors-and-all-tags-in-four-aligned-columns-at-900-and-1200");
+    completed.push("neutral-tags-settings-and-active-tab-follow-workbench-surfaces");
     completed.push("recent-name-and-trailing-long-path-stay-on-one-line-before-the-timestamp");
     completed.push("unavailable-recent-stays-unhighlighted-and-cannot-open-in-light-and-dark");
 
@@ -302,8 +353,27 @@ pub(super) async fn run(
 
     let folder_index = recent_index(handle, entity, &folder_location, cx)?;
     let file_index = recent_index(handle, entity, &file_location, cx)?;
+    ensure!(
+        !plugin_rows::present(handle, "home-remove-recents", cx)?,
+        "remove selected is visible without a selection"
+    );
+    let before_check = theme_menus::bounds(handle, ("home-recent-row", file_index))?;
     click(handle, ("home-recent-check", folder_index), cx)?;
     click(handle, ("home-recent-check", file_index), cx)?;
+    frames(handle, cx).await?;
+    let selected = theme_menus::bounds(handle, ("home-recent-row", file_index))?;
+    ensure!(
+        selected == before_check && plugin_rows::present(handle, "home-remove-recents", cx)?,
+        "checking a recent moved the row or did not reveal the remove action"
+    );
+    theme_menus::paint_matches(
+        handle,
+        point(selected.center().x, selected.top() + px(3.)),
+        crate::theme::tokens().selected_bg,
+        "checked recent keeps full row selection",
+        cx,
+    )?;
+    polish::capture(handle, "home-dark-multiselect", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.page == Page::Home
             && this.home.selected.len() == 2)?,
@@ -353,6 +423,16 @@ pub(super) async fn run(
         "clear recent deleted original files"
     );
     theme_menus::bounds(handle, "home-recents-empty")?;
+    for id in [
+        "home-select-all",
+        "home-remove-recents",
+        "home-clear-recents",
+    ] {
+        ensure!(
+            !plugin_rows::present(handle, id, cx)?,
+            "empty Home still shows {id}"
+        );
+    }
     polish::capture(handle, "home-recents-cleared", cx)?;
     completed.push("home-clear-recents-clears-records-and-shows-empty-state-with-files-preserved");
 

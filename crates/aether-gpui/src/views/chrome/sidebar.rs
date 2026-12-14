@@ -220,9 +220,7 @@ impl RenderOnce for SelectionPill {
             .top(px(top))
             .h(px(ROW_HEIGHT))
             .rounded(px(14.))
-            .bg(theme::tokens().selected_bg)
-            .border_1()
-            .border_color(theme::tokens().icon.opacity(0.48))
+            .bg(theme::tokens().text.opacity(0.08))
     }
 }
 
@@ -279,11 +277,7 @@ impl Explorer {
         let selected = row.selected(self);
         let id = row.id.clone();
         let label = row.label.clone();
-        let foreground = if selected {
-            theme::tokens().selected_fg
-        } else {
-            theme::tokens().text
-        };
+        let foreground = theme::tokens().text;
         let mark = match row.mark {
             Mark::Icon(symbol) => expressive::nav_mark(
                 row.id.clone(),
@@ -299,8 +293,6 @@ impl Explorer {
             Mark::Color(tag) => div()
                 .size(px(28.))
                 .flex_none()
-                .rounded_full()
-                .bg(color(ColorRole::SURFACE_CONTAINER))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -316,8 +308,6 @@ impl Explorer {
             Mark::Tag => div()
                 .size(px(28.))
                 .flex_none()
-                .rounded_full()
-                .bg(color(ColorRole::SURFACE_CONTAINER))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -330,8 +320,6 @@ impl Explorer {
             Mark::AllTags => div()
                 .size(px(28.))
                 .flex_none()
-                .rounded_full()
-                .bg(color(ColorRole::SURFACE_CONTAINER))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -362,17 +350,13 @@ impl Explorer {
             .px_2()
             .rounded(px(14.))
             .bg(if selected && !shared_pill {
-                theme::tokens().selected_bg
+                foreground.opacity(0.08)
             } else {
                 rgba(0)
             })
             .text_color(foreground)
             .hover(move |style| {
-                style.bg(if selected {
-                    theme::tokens().selected_fg.opacity(0.05)
-                } else {
-                    theme::tokens().hover_bg
-                })
+                style.bg(foreground.opacity(if selected && !shared_pill { 0.12 } else { 0.04 }))
             })
             .on_mouse_down(
                 MouseButton::Left,
@@ -400,12 +384,12 @@ impl Explorer {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_size(px(13.))
-                            .font_weight(if selected {
+                            .text_size(theme::text_size(13.))
+                            .font_weight(theme::font_weight(if selected {
                                 FontWeight::SEMIBOLD
                             } else {
                                 FontWeight::MEDIUM
-                            })
+                            }))
                             .text_color(foreground)
                             .overflow_hidden()
                             .text_ellipsis()
@@ -459,7 +443,7 @@ impl Explorer {
             .text_color(theme::tokens().secondary)
             .hover(|style| {
                 style
-                    .bg(theme::tokens().hover_bg)
+                    .bg(theme::tokens().text.opacity(0.04))
                     .text_color(theme::tokens().text)
             })
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -486,8 +470,8 @@ impl Explorer {
                     .justify_between()
                     .child(
                         div()
-                            .text_size(px(11.))
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_size(theme::text_size(12.))
+                            .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                             .child(label),
                     )
                     .child(
@@ -512,6 +496,7 @@ impl Explorer {
     }
 
     pub fn render_sidebar(&self, cx: &mut Context<Self>) -> AnyElement {
+        let tokens = theme::tokens();
         let groups = self.sidebar_groups();
         let show_tag_status = self.sidebar.all_tags_open
             && (self.sidebar.tags_loading
@@ -608,7 +593,16 @@ impl Explorer {
             })
             .child(
                 MaterialButton::new("settings")
-                    .variant(ButtonVariant::Filled)
+                    .variant(ButtonVariant::Text)
+                    .tone(ButtonTone::Neutral)
+                    .bg(tokens.panel)
+                    .text_color(tokens.text)
+                    .hover(move |style| {
+                        style.bg(gpui_kit_material::tokens::state::hovered(
+                            tokens.panel,
+                            tokens.text,
+                        ))
+                    })
                     .button_size(ButtonSize::Small)
                     .shape(ButtonShape::Square)
                     .icon(icon("tune"))

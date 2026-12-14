@@ -1,8 +1,18 @@
 use super::*;
 
 fn tile(index: usize, name: String, mark: AnyElement) -> MaterialButton {
+    let tokens = theme::tokens();
     MaterialButton::new(("home-tag", index))
         .variant(ButtonVariant::Tonal)
+        .tone(ButtonTone::Neutral)
+        .bg(tokens.block)
+        .text_color(tokens.text)
+        .hover(move |style| {
+            style.bg(gpui_kit_material::tokens::state::hovered(
+                tokens.block,
+                tokens.text,
+            ))
+        })
         .shape(ButtonShape::Square)
         .w_full()
         .min_w_0()

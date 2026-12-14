@@ -331,11 +331,22 @@ async fn miller(
         1,
         cx,
     )?;
+    let last = aether_core::Location::Local(deepest.join("last-column.txt"));
+    let active = inspect(handle, entity, cx, |this, _, _| {
+        let tab = this.tab();
+        let selection = &tab.pane().selection;
+        (selection.focused.as_ref().map(|key| &key.0) == Some(&last)
+            && selection.selected.is_empty())
+        .then(|| tab.active_pane())
+    })?
+    .context("clicking the visible last column must focus the file without checking it")?;
+    let checkbox = list_columns::check_id(handle, entity, active, Some("last-column.txt"), cx)?;
+    click(handle, checkbox, cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
-            this.selected().len() == 1 && this.selected()[0].path == deepest.join("last-column.txt")
+            matches!(this.selected().as_slice(), [entry] if entry.key.0 == last)
         })?,
-        "the last column was visible but did not accept a real row click"
+        "the last column checkbox did not select the focused file"
     );
     polish::capture(handle, "miller-last-column-horizontal-scroll", cx)?;
     completed.push("Miller-keyboard-expansion-visible-scrollbar-drag-and-last-column-click");

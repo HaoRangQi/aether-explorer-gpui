@@ -47,7 +47,7 @@ fn activation_snapshot(cx: &mut AsyncApp) -> serde_json::Value {
     })
 }
 
-async fn window_activation(
+pub(super) async fn window_activation(
     handle: AnyWindowHandle,
     expected: bool,
     phase: &str,

@@ -46,11 +46,7 @@ impl Explorer {
             .as_ref()
             .map(|scope| scope.stats.counts.count(filter));
         let parent = matches!(filter, Filter::Family(_));
-        let foreground = if selected {
-            theme::tokens().selected_fg
-        } else {
-            theme::tokens().text
-        };
+        let foreground = theme::tokens().text;
         let row = MaterialButton::new(label.id)
             .variant(ButtonVariant::Text)
             .button_size(ButtonSize::Medium)
@@ -75,13 +71,7 @@ impl Explorer {
                 self.t("项", "items"),
                 self.t("从根目录查找", "Search from the root")
             ))
-            .hover(move |style| {
-                style.bg(if selected {
-                    theme::tokens().selected_fg.opacity(0.05)
-                } else {
-                    theme::tokens().hover_bg
-                })
-            })
+            .hover(move |style| style.bg(foreground.opacity(0.04)))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.toggle_category_filter(Some(filter), window, cx)
             }))
@@ -101,14 +91,14 @@ impl Explorer {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .text_size(px(13.))
-                    .font_weight(if selected {
+                    .text_size(theme::text_size(13.))
+                    .font_weight(theme::font_weight(if selected {
                         FontWeight::SEMIBOLD
                     } else if parent {
                         FontWeight::MEDIUM
                     } else {
                         FontWeight::NORMAL
-                    })
+                    }))
                     .child(self.t(label.zh, label.en)),
             )
             .child(
