@@ -36,6 +36,7 @@ pub fn is_running_smoke() -> bool {
     }
 }
 
+#[cfg(any(test, all(feature = "visual-test", target_os = "macos")))]
 pub(crate) fn is_inactive_pinyin_direct_dispatch(
     scenario: Option<&str>,
     mode: Option<&str>,
@@ -43,32 +44,12 @@ pub(crate) fn is_inactive_pinyin_direct_dispatch(
     scenario == Some("pinyin-typeahead") && mode == Some("direct-dispatch")
 }
 
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
 pub(crate) fn inactive_pinyin_direct_dispatch_enabled() -> bool {
     is_inactive_pinyin_direct_dispatch(
         std::env::var("AETHER_UI_SCENARIO").ok().as_deref(),
         std::env::var("AETHER_UI_WINDOW_MODE").ok().as_deref(),
     )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::is_inactive_pinyin_direct_dispatch;
-
-    #[test]
-    fn inactive_window_dispatch_is_explicit_and_scoped_to_pinyin() {
-        assert!(is_inactive_pinyin_direct_dispatch(
-            Some("pinyin-typeahead"),
-            Some("direct-dispatch")
-        ));
-        assert!(!is_inactive_pinyin_direct_dispatch(
-            Some("pinyin-typeahead"),
-            Some("native")
-        ));
-        assert!(!is_inactive_pinyin_direct_dispatch(
-            Some("vertical-tabs"),
-            Some("direct-dispatch")
-        ));
-    }
 }
 
 #[cfg(all(feature = "visual-test", target_os = "macos"))]
@@ -180,3 +161,24 @@ pub(crate) mod responsiveness;
 
 #[cfg(all(feature = "ui-profiler", target_os = "macos"))]
 pub(crate) mod phase_timing;
+
+#[cfg(test)]
+mod tests {
+    use super::is_inactive_pinyin_direct_dispatch;
+
+    #[test]
+    fn inactive_window_dispatch_is_explicit_and_scoped_to_pinyin() {
+        assert!(is_inactive_pinyin_direct_dispatch(
+            Some("pinyin-typeahead"),
+            Some("direct-dispatch")
+        ));
+        assert!(!is_inactive_pinyin_direct_dispatch(
+            Some("pinyin-typeahead"),
+            Some("native")
+        ));
+        assert!(!is_inactive_pinyin_direct_dispatch(
+            Some("vertical-tabs"),
+            Some("direct-dispatch")
+        ));
+    }
+}

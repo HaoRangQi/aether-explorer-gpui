@@ -1,4 +1,4 @@
-//! Real component tests use the distributed helper, not application-internal crates.
+//! Real component tests use the distributed helper and the shared IPC version constant.
 use std::{
     io::{BufRead, BufReader, Write},
     process::{Command, Stdio},
@@ -6,6 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION;
 use serde_json::{Value, json};
 
 struct Outcome {
@@ -44,7 +45,7 @@ fn run_component(content: Vec<u8>, extension: &'static str, declared_size: Optio
         let mut sequence = 0;
         let mut send = |payload: Value| {
             sequence += 1;
-            let frame = json!({"protocolVersion":1,"instanceId":"preview-test-01","epoch":1,"sequence":sequence,"message":{"direction":"host","payload":payload}});
+            let frame = json!({"protocolVersion":IPC_PROTOCOL_VERSION,"instanceId":"preview-test-01","epoch":1,"sequence":sequence,"message":{"direction":"host","payload":payload}});
             writeln!(input, "{frame}").unwrap();
             input.flush().unwrap();
         };

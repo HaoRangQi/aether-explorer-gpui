@@ -1,5 +1,6 @@
 use std::{
     io::{BufReader, BufWriter},
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     time::Duration,
 };
@@ -9,6 +10,39 @@ use aether_plugin_protocol::ipc::{
     TableUpdate, read_frame, write_frame,
 };
 use sha2::{Digest, Sha256};
+
+fn checksum_component_path(manifest_dir: &Path, configured: Option<PathBuf>) -> PathBuf {
+    configured.unwrap_or_else(|| {
+        manifest_dir.join(
+            "../../examples/plugin-checksum/target/wasm32-wasip1/release/aether_plugin_checksum.wasm",
+        )
+    })
+}
+
+#[test]
+fn checksum_component_path_uses_the_shared_build_artifact_when_configured() {
+    let manifest_dir = std::path::Path::new("/repo/crates/aether-plugin-host");
+    let configured = std::path::PathBuf::from(
+        "/repo/target/plugin-guests/wasm32-wasip1/release/aether_plugin_checksum.wasm",
+    );
+
+    assert_eq!(
+        checksum_component_path(manifest_dir, Some(configured.clone())),
+        configured
+    );
+}
+
+#[test]
+fn checksum_component_path_keeps_the_default_example_build_location() {
+    let manifest_dir = std::path::Path::new("/repo/crates/aether-plugin-host");
+
+    assert_eq!(
+        checksum_component_path(manifest_dir, None),
+        manifest_dir.join(
+            "../../examples/plugin-checksum/target/wasm32-wasip1/release/aether_plugin_checksum.wasm"
+        )
+    );
+}
 
 fn envelope(sequence: u64, message: IpcMessage) -> Envelope {
     Envelope {
@@ -22,13 +56,13 @@ fn envelope(sequence: u64, message: IpcMessage) -> Envelope {
 
 #[test]
 fn independent_checksum_component_reads_only_brokered_bytes_and_returns_a_typed_result() {
-    let component = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../examples/plugin-checksum/target/wasm32-wasip1/release/aether_plugin_checksum.wasm"
+    let component = checksum_component_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        std::env::var_os("AETHER_PLUGIN_CHECKSUM_COMPONENT").map(PathBuf::from),
     );
     assert!(
-        std::path::Path::new(component).is_file(),
-        "build the public guest first with cargo component build --manifest-path examples/plugin-checksum/Cargo.toml"
+        component.is_file(),
+        "build the public guest first with cargo component build --manifest-path examples/plugin-checksum/Cargo.toml or set AETHER_PLUGIN_CHECKSUM_COMPONENT"
     );
     let mut child = Command::new(env!("CARGO_BIN_EXE_aether-plugin-host"))
         .arg(component)

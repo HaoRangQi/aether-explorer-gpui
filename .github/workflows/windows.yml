@@ -44,7 +44,10 @@ jobs:
           rustup target add wasm32-wasip1
           python scripts/build-plugins.py
       - name: Domain, Windows platform and shared UI tests
-        run: cargo test --workspace --exclude aether-platform-macos --locked
+        run: |
+          $env:AETHER_PLUGIN_CHECKSUM_COMPONENT = "$PWD/target/plugin-guests/wasm32-wasip1/release/aether_plugin_checksum.wasm"
+          cargo test --workspace --exclude aether-platform-macos --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Clippy
         run: cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked -- -D warnings
       - name: Build latest Windows development package
