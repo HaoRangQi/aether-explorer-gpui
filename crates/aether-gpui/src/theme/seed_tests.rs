@@ -1,6 +1,46 @@
 use super::*;
 
 #[test]
+fn workbench_surfaces_separate_page_paper_controls_and_tracks() {
+    for &(name, seed) in SEEDS {
+        let scheme = palette(seed, false);
+        let roles = [
+            ColorRole::SURFACE,
+            ColorRole::SURFACE_CONTAINER_LOWEST,
+            ColorRole::SURFACE_CONTAINER_LOW,
+            ColorRole::SURFACE_CONTAINER_HIGHEST,
+        ];
+        let [page, paper, block, track] = roles.map(|role| {
+            let surface = scheme.get(role);
+            for ink in [ColorRole::ON_SURFACE, ColorRole::ON_SURFACE_VARIANT] {
+                assert!(
+                    scheme.get(ink).contrast(surface) >= 4.5,
+                    "{name}: {ink:?} on {role:?}"
+                );
+            }
+            Hct::from_argb(surface.to_argb())
+        });
+        assert!(
+            paper.tone() - page.tone() >= 3.5,
+            "{name}: paper merges with page"
+        );
+        let direction = if palette_is_dark(seed) { 1. } else { -1. };
+        assert!(
+            (block.tone() - paper.tone()) * direction >= 3.5,
+            "{name}: control merges with paper"
+        );
+        assert!(
+            (track.tone() - block.tone()) * direction >= 5.,
+            "{name}: track merges with control"
+        );
+        assert!(
+            paper.chroma() <= 5. && block.chroma() <= 6.,
+            "{name}: reading surfaces compete with accents"
+        );
+    }
+}
+
+#[test]
 fn every_base_palette_is_identical_in_both_theme_slots_and_readable() {
     for (name, seed) in SEEDS {
         let light = palette(*seed, false);
