@@ -7,6 +7,7 @@ use crate::{
     theme,
     views::{file_actions::FileAction, icon},
 };
+use aether_core::material_plugins::{ToolbarPalette, ToolbarStyle};
 use aether_core::settings::toolbar::ToolbarLayout;
 use aether_core::{Location, operations::FileOperation};
 use aether_platform::dialogs;
@@ -18,6 +19,7 @@ use gpui_kit::{
 use gpui_kit_material::prelude::*;
 
 mod actions;
+mod material;
 mod view_switcher;
 
 const MIN_SEARCH_WITH_ICON: f32 = 176.;
@@ -419,7 +421,12 @@ impl Explorer {
         .into_any_element()
     }
 
-    fn render_toolbar_actions(&self, wrapped: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn render_toolbar_actions(
+        &self,
+        wrapped: bool,
+        style: Option<&ToolbarStyle>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         div()
             .flex()
             .flex_shrink_0()
@@ -433,8 +440,16 @@ impl Explorer {
                     .gap_y(theme::text_size(16.))
                     .py(theme::text_size(8.))
             })
-            .rounded(px(12.))
-            .bg(theme::tokens().block)
+            .map(|actions| {
+                if let Some(style) = style {
+                    material::surface(actions, &material::palette(style).container)
+                        .when(wrapped, |row| {
+                            row.rounded(px(f32::from(style.wrapped_radius)))
+                        })
+                } else {
+                    actions.rounded(px(12.)).bg(theme::tokens().block)
+                }
+            })
             .children(
                 ToolbarLayout::from_settings(&self.settings)
                     .visible()
@@ -442,7 +457,12 @@ impl Explorer {
                     .map(|item| {
                         crate::ui_test::probe(
                             format!("toolbar-item-{}", item.id()),
-                            self.render_toolbar_action(item, false, cx),
+                            self.render_toolbar_action(
+                                item,
+                                false,
+                                style.map(material::palette),
+                                cx,
+                            ),
                         )
                     }),
             )
@@ -489,6 +509,9 @@ impl Explorer {
         let search_width = 224_f32.max(MIN_SEARCH_WITH_ICON * scale);
         let stacked = available < search_width + (64. + 16. + 176.) * scale;
         let show_search_icon = available >= (64. + 8. + MIN_SEARCH_WITH_ICON) * scale;
+        let style = self.toolbar_style();
+        let palette = style.map(material::palette);
+        let dual = self.tab().is_dual();
         div()
             .id("file-toolbar")
             .relative()
@@ -574,9 +597,9 @@ impl Explorer {
                             .child(location_title(&location)),
                     )
                     .when(has_actions && !wrapped, |row| {
-                        row.child(self.render_toolbar_actions(false, cx))
+                        row.child(self.render_toolbar_actions(false, style, cx))
                     })
-                    .child(self.render_view_switcher(window, cx))
+                    .child(self.render_view_switcher(palette, window, cx))
                     .child(
                         div()
                             .h(px(24.))
@@ -590,19 +613,22 @@ impl Explorer {
                             self.t("双栏布局", "Dual pane layout"),
                         )
                         .button_size(ButtonSize::ExtraSmall)
-                        .variant(if self.tab().is_dual() {
+                        .variant(if dual && palette.is_none() {
                             IconButtonVariant::Tonal
                         } else {
                             IconButtonVariant::Standard
                         })
                         .toggle(true)
-                        .selected(self.tab().is_dual())
+                        .selected(dual)
                         .on_click(cx.listener(|this, _, _, cx| this.toggle_dual(cx)))
-                        .map(|button| crate::ui_test::probe("dual-layout", button)),
+                        .map(|button| crate::ui_test::probe("dual-layout", button))
+                        .when_some(palette, |button, p| {
+                            material::button(button, if dual { &p.selected } else { &p.container })
+                        }),
                     ),
             )
             .when(has_actions && wrapped, |toolbar| {
-                toolbar.child(self.render_toolbar_actions(true, cx))
+                toolbar.child(self.render_toolbar_actions(true, style, cx))
             })
             .map(|toolbar| crate::ui_test::probe("file-toolbar", toolbar))
             .into_any_element()

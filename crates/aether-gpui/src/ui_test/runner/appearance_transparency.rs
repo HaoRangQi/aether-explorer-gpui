@@ -99,7 +99,12 @@ pub(super) async fn run(
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(820.))))?;
     polish::frames(handle, cx, 18).await?;
     reveal_click(handle, "settings-color-colorPanelBg", cx).await?;
-    reveal_click(handle, "settings-color-colorPanelBg-glass", cx).await?;
+    reveal_click(
+        handle,
+        "settings-color-colorPanelBg-preset:official.wallpaper-refraction:glass",
+        cx,
+    )
+    .await?;
     settings_controls::saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
@@ -165,7 +170,12 @@ pub(super) async fn run(
 
     key(handle, "cmd-,", cx)?;
     polish::frames(handle, cx, 20).await?;
-    reveal_click(handle, "settings-advanced-colors-toggle", cx).await?;
+    // 返回设置时会保留当前颜色及其展开状态。
+    ensure!(plugin_rows::present(
+        handle,
+        "settings-color-colorPanelBg-alpha",
+        cx
+    )?);
     reveal_click(handle, "settings-color-reset-colorPanelBg", cx).await?;
     settings_controls::saved(handle, entity, cx).await?;
     polish::frames(handle, cx, 50).await?;

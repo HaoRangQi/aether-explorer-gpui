@@ -47,12 +47,21 @@ impl Explorer {
         &self,
         item: ToolbarItem,
         overflow: bool,
+        palette: Option<&ToolbarPalette>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         // 菜单退出动画仍会绘制自定义行，此时不再提供可激活的工具。
         if overflow && !self.more_menu {
             return div().into_any_element();
         }
+        let toggle = |button: MaterialButton, active: bool, id: &'static str| {
+            let style = palette.filter(|_| active);
+            let button = button.when(style.is_some(), |button| {
+                button.variant(ButtonVariant::Text)
+            });
+            crate::ui_test::probe(id, button)
+                .when_some(style, |button, p| material::button(button, &p.selected))
+        };
         let element = match item {
             ToolbarItem::QuickJump => self
                 .toolbar_action_button(
@@ -154,7 +163,7 @@ impl Explorer {
                     this.load_preview(window, cx);
                     cx.notify();
                 }))
-                .map(|element| crate::ui_test::probe("preview-toggle", element)),
+                .map(|button| toggle(button, self.show_preview, "preview-toggle")),
             ToolbarItem::HiddenFiles => self
                 .toolbar_action_button(
                     "hidden-toggle",
@@ -167,7 +176,13 @@ impl Explorer {
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.run_file_action(FileAction::Hidden, window, cx)
                 }))
-                .map(|element| crate::ui_test::probe("hidden-toggle", element)),
+                .map(|button| {
+                    toggle(
+                        button,
+                        self.settings.bool("showHiddenFiles"),
+                        "hidden-toggle",
+                    )
+                }),
             ToolbarItem::NewTab => self
                 .toolbar_action_button(
                     "quick-new-tab",

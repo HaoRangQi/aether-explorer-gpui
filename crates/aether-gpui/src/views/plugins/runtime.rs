@@ -33,6 +33,7 @@ pub(crate) struct PluginWorkbench {
     pub diagnostics: Vec<String>,
     pub available: Vec<BundledPackage>,
     pub available_themes: Vec<aether_core::theme_plugins::ThemePackage>,
+    pub available_materials: Vec<aether_core::material_plugins::MaterialPackage>,
     pub review: Option<super::reviewed::ReviewedPluginChange>,
     pub review_label: String,
 }
@@ -50,9 +51,18 @@ impl PluginWorkbench {
         &mut self,
         available: Result<Vec<BundledPackage>, String>,
         themes: Result<Vec<aether_core::theme_plugins::ThemePackage>, crate::i18n::UiError>,
+        materials: Result<
+            Vec<aether_core::material_plugins::MaterialPackage>,
+            crate::i18n::UiError,
+        >,
     ) {
         self.available.clear();
         self.available_themes.clear();
+        self.available_materials.clear();
+        match materials {
+            Ok(packages) => self.available_materials = packages,
+            Err(error) => self.diagnostics.push(crate::i18n::display_error(error)),
+        }
         match available {
             Ok(packages) => self.available = packages,
             Err(error) => self.diagnostics.push(error),
@@ -126,6 +136,7 @@ impl Explorer {
                     store.load_settings()?,
                     available_packages(),
                     super::themes::available_packages(),
+                    super::materials::available_packages(),
                 ))
             },
             move |this, result, cx| {
@@ -133,7 +144,7 @@ impl Explorer {
                     return;
                 }
                 match result {
-                    Ok((registry, profiles, settings, available, theme)) => {
+                    Ok((registry, profiles, settings, available, theme, materials)) => {
                         if registry.revision >= this.plugin_workbench.registry.revision {
                             this.plugin_workbench.registry = registry;
                         }
@@ -141,7 +152,8 @@ impl Explorer {
                             this.plugin_workbench.profiles = profiles;
                         }
                         this.receive_workbench_settings(settings, cx);
-                        this.plugin_workbench.update_catalog(available, theme);
+                        this.plugin_workbench
+                            .update_catalog(available, theme, materials);
                         // 设置与目录并行加载，后到的目录也要触发旧内置主题同步。
                         if this.theme_binding_slot.is_some() {
                             this.apply_theme(cx);
@@ -697,17 +709,26 @@ mod tests {
             "../../../../../plugins/themes/chinese-colors.json"
         ))
         .unwrap();
+        let materials = super::materials::available_packages().unwrap();
+        assert!(materials.iter().any(|p| p.id == "official.toolbar-glass"));
         workbench.update_catalog(
             Ok(vec![package.clone()]),
             Ok(vec![unsupported, theme.clone()]),
+            Ok(materials.clone()),
         );
         assert_eq!(workbench.available.len(), 1);
         assert_eq!(workbench.available_themes, vec![theme.clone()]);
-        workbench.update_catalog(Err("Invalid catalog".into()), Err("Invalid theme".into()));
+        assert_eq!(workbench.available_materials, materials);
+        workbench.update_catalog(
+            Err("Invalid catalog".into()),
+            Err("Invalid theme".into()),
+            Err("Invalid material".into()),
+        );
         assert!(workbench.available.is_empty());
         assert!(workbench.available_themes.is_empty());
-        assert_eq!(workbench.diagnostics.len(), 2);
-        workbench.update_catalog(Ok(vec![package]), Ok(vec![theme]));
+        assert!(workbench.available_materials.is_empty());
+        assert_eq!(workbench.diagnostics.len(), 3);
+        workbench.update_catalog(Ok(vec![package]), Ok(vec![theme]), Ok(materials));
         assert_eq!(workbench.available.len(), 1);
         assert_eq!(workbench.available_themes.len(), 1);
         assert!(workbench.registry.installed.is_empty());

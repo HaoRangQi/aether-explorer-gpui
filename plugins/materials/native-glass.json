@@ -2,9 +2,14 @@
   "schemaVersion": 1,
   "id": "official.native-glass",
   "name": "原生玻璃",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "使用系统原生 Liquid Glass 材质；不支持的系统和辅助功能偏好下自动使用实体表面。",
   "contributes": {
-    "material": { "source": "native" }
+    "material": {
+      "source": "native",
+      "colorPresets": [
+        { "id": "glass", "label": "透明玻璃", "english": "Glass", "alpha": 16, "surfaceOpacity": 0 }
+      ]
+    }
   }
 }

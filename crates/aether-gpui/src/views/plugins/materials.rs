@@ -1,12 +1,37 @@
 use super::*;
-use aether_core::material_plugins::{MaterialPackage, MaterialRegistry, MaterialSource};
+use aether_core::material_plugins::{
+    MAX_MATERIAL_PACKAGE_BYTES, MaterialPackage, MaterialRegistry, MaterialSource,
+};
+use std::io::Read;
 
-pub(super) fn available_packages() -> [MaterialPackage; 2] {
-    [
-        include_bytes!("../../../../../plugins/materials/native-glass.json").as_slice(),
-        include_bytes!("../../../../../plugins/materials/wallpaper-refraction.json").as_slice(),
-    ]
-    .map(|bytes| MaterialPackage::parse(bytes).expect("validated bundled material package"))
+pub(super) fn available_packages() -> Result<Vec<MaterialPackage>, crate::i18n::UiError> {
+    let Some(directory) = runtime::bundled_directory() else {
+        return Ok(Vec::new());
+    };
+    let mut directory = directory.join("Materials");
+    #[cfg(debug_assertions)]
+    if directory.ends_with("code/Materials") {
+        directory =
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/materials");
+    }
+    if !directory.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut paths = std::fs::read_dir(directory)?
+        .map(|entry| entry.map(|e| e.path()))
+        .collect::<std::io::Result<Vec<_>>>()?;
+    paths.sort();
+    paths
+        .into_iter()
+        .filter(|p| p.extension().is_some_and(|ext| ext == "json"))
+        .map(|path| {
+            let mut bytes = Vec::new();
+            std::fs::File::open(path)?
+                .take((MAX_MATERIAL_PACKAGE_BYTES + 1) as u64)
+                .read_to_end(&mut bytes)?;
+            MaterialPackage::parse(&bytes).map_err(Into::into)
+        })
+        .collect()
 }
 
 impl Explorer {
@@ -34,13 +59,13 @@ impl Explorer {
     }
 
     pub(crate) fn render_material_plugins(&self, cx: &mut Context<Self>) -> AnyElement {
-        let registry = MaterialRegistry::from_settings(&self.settings);
+        let registry = &self.assets.materials;
         let official = self.plugin_editor.category == PluginCategory::Official;
         let mut section = div().min_w_0().flex().flex_col().gap_3()
             .child(div().text_size(px(17.)).font_weight(FontWeight::MEDIUM)
                 .child(self.t("表面材质插件", "Surface material plugins")))
             .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t("启用后可在外观中打开 Liquid Glass 并选择材质。同类材质需先停用当前提供方。", "After enabling, open Liquid Glass in Appearance and choose the material. Disable the current provider before enabling another for the same source.")));
+                .child(self.t("工具栏样式启用后立即生效。在「外观」选择窗口材质后，可叠加多套背景色卡。", "Toolbar styles apply immediately. Choose a window material in Appearance to use background preset packs together.")));
         for installed in registry
             .packages
             .iter()
@@ -91,23 +116,50 @@ impl Explorer {
                 "blur_on",
                 format!("{} · {}", package.name, package.version),
                 package.description.clone(),
-                Some(if installed.enabled {
-                    self.t(
-                        "已启用 · 前往外观选择材质",
-                        "Enabled · choose in Appearance",
-                    )
-                } else {
-                    self.t(
-                        "已禁用 · 已保留外观参数",
-                        "Disabled · preferences preserved",
-                    )
-                }),
+                Some(
+                    match (package.contributes.material.source, installed.enabled) {
+                        (MaterialSource::BackgroundPresets, true)
+                            if !registry.selected_window_enabled(&self.settings) =>
+                        {
+                            self.t(
+                                "已启用 · 等待选择可用的窗口材质",
+                                "Enabled · waiting for an active window material",
+                            )
+                        }
+                        (MaterialSource::BackgroundPresets, true) => self.t(
+                            "已添加到外观 → 高级颜色 → 背景",
+                            "Added to Appearance → Advanced colors → Backgrounds",
+                        ),
+                        (MaterialSource::Toolbar, true) if !self.transparent_surfaces_allowed() => {
+                            self.t(
+                                "已启用 · 系统辅助功能要求使用不透明工具栏",
+                                "Enabled · system accessibility settings require an opaque toolbar",
+                            )
+                        }
+                        (MaterialSource::Toolbar, true) => self.t(
+                            "已启用 · 已应用到工具栏",
+                            "Enabled · applied to the toolbar",
+                        ),
+                        (MaterialSource::Toolbar, false) => self.t(
+                            "已禁用 · 工具栏恢复原样",
+                            "Disabled · the toolbar uses its original surfaces",
+                        ),
+                        (_, true) => self.t(
+                            "已启用 · 前往外观选择材质",
+                            "Enabled · choose in Appearance",
+                        ),
+                        (_, false) => self.t(
+                            "已禁用 · 已保留外观参数",
+                            "Disabled · preferences preserved",
+                        ),
+                    },
+                ),
                 actions,
                 cx,
             ));
         }
         if official {
-            for package in available_packages() {
+            for package in &self.plugin_workbench.available_materials {
                 if registry.packages.iter().any(|installed| {
                     installed.package.id == package.id
                         && installed.package.version == package.version
@@ -129,6 +181,10 @@ impl Explorer {
                                 }
                                 MaterialSource::Wallpaper => {
                                     self.t("壁纸折射材质", "Wallpaper refraction material")
+                                }
+                                MaterialSource::Toolbar => self.t("工具栏样式", "Toolbar style"),
+                                MaterialSource::BackgroundPresets => {
+                                    self.t("背景色卡", "Background presets")
                                 }
                             }),
                             MaterialButton::new(format!("material-install:{id}"))

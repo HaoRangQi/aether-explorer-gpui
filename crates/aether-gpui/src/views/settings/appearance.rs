@@ -173,10 +173,17 @@ impl Explorer {
                 div()
                     .text_size(crate::theme::text_size(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(
-                        "展开颜色可调整不透明度；背景支持透明玻璃。随时可以恢复为主题颜色。",
-                        "Expand a color to adjust opacity. Backgrounds also support glass. Restore the theme color at any time.",
-                    )),
+                    .child(if self.material_glass_available() {
+                        self.t(
+                            "展开颜色可调整色相和不透明度。",
+                            "Expand a color to adjust hue and opacity.",
+                        )
+                    } else {
+                        self.t(
+                            "展开色块可调整颜色，点击重置可恢复主题颜色。",
+                            "Expand a swatch to edit its color. Reset to restore the theme color.",
+                        )
+                    }),
             );
             for (index, (symbol, title, english_title, fields)) in
                 color_groups.into_iter().enumerate()
@@ -207,9 +214,7 @@ impl Explorer {
         colors = colors.child(self.setting_anchor("customColorPalettes", saved_palettes));
         let layout = self.render_file_layout_settings(window, cx);
         let typography = self.render_typography_settings(window, cx);
-        let has_materials =
-            aether_core::material_plugins::MaterialRegistry::from_settings(&self.settings)
-                .has_installed();
+        let has_materials = self.assets.materials.has_window_material();
         let vertical_tab_width = self.setting_slider("verticalTabsWidth", "标签栏宽度", window, cx);
         let tab_layout = self
             .settings_section("view_sidebar", "标签布局", "Tab layout")

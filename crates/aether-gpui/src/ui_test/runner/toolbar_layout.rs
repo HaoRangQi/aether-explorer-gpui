@@ -1,4 +1,5 @@
 use super::*;
+use aether_core::material_plugins::MaterialPackage;
 use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
 use std::time::{Duration, Instant};
 
@@ -482,6 +483,28 @@ pub(super) async fn run(
     click(handle, "settings-back-to-files", cx)?;
     check_order(handle, &ITEMS, cx)?;
     completed.push("default-toolbar-matches-all-fourteen-screenshot-entries");
+    let original = entity.update(cx, |this, cx| {
+        let original = this.settings.values["materialPlugins"].clone();
+        this.change_material_plugins(
+            |registry| {
+                let package = MaterialPackage::parse(include_bytes!(
+                    "../../../../../plugins/materials/toolbar-glass.json"
+                ))?;
+                registry.install(package, true)
+            },
+            cx,
+        );
+        original
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    polish::frames(handle, cx, 8).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| {
+        aether_core::material_plugins::MaterialRegistry::from_settings(&this.settings)
+            .toolbar_style()
+            .is_some()
+    })?);
+    check_order(handle, &ITEMS, cx)?;
+    polish::capture(handle, "toolbar-glass-default", cx)?;
     view_switcher(handle, entity, cx).await?;
     completed.push("view-radios-share-one-tab-stop-wrap-and-only-change-the-active-pane");
 
@@ -683,6 +706,10 @@ pub(super) async fn run(
     settings_controls::saved(handle, entity, cx).await?;
     completed.push("large-type-keeps-every-visible-entry-within-toolbar-bounds");
 
+    entity.update(cx, |this, cx| {
+        this.set_setting("materialPlugins", original, cx)
+    });
+    settings_controls::saved(handle, entity, cx).await?;
     check_order(handle, &all_reordered, cx)?;
 
     settings(handle, cx).await?;

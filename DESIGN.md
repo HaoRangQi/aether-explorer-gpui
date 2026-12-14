@@ -53,7 +53,11 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 下排为目录标题、常用功能组及独立视图切换组。列表、网格、分栏共用一个 Tab 停靠点，方向键循环切换，Home 和 End 直达两端。移动选区跟随当前栏的视图，不影响另一栏。窄窗口或大字号时，目录标题与三种视图、双栏开关留在一行，常用功能组另起一行并按需折行。900 × 600 窗口同时展开 300 px 竖栏和侧栏时，20 号字下的 14 个常用入口最多占两行，文件区仍能显示两行内容。工具栏不显示导入入口，菜单中的导入文件和目录继续可用。收藏用实心／空心星区分状态，侧栏开合图标随状态改变。
 
-默认起始页为用户首页（`aether://home`），内容依次为标签、驱动器、最近使用。七色标签加“所有标签”采用固定四列、4＋4 两行磁贴，八块同宽同高、上下逐列对齐。“所有标签”读取 Store 中的自定义标签。磁贴组左对齐、最大宽 640dp，单块高 48dp，圆角 16dp，色点 18dp、文字 13dp；宽窗不拉满内容区，窄窗随可用宽度收缩。标签与驱动器使用中性控件底色，实心色标保持标签身份。每块驱动器对齐两列标签，名称和打开箭头共用点击区，容量条标记已用比例，突出可用空间；空间不足可横向滚动。
+<spec-entry category="arch" keywords="home,drives,layout" date="2026-12-15" source="crates/aether-gpui/src/views/home.rs">
+默认起始页为用户首页（`aether://home`），内容依次为标签、驱动器、最近使用。七色标签加“所有标签”采用固定四列、4＋4 两行磁贴，八块同宽同高、上下逐列对齐。“所有标签”读取 Store 中的自定义标签。磁贴组左对齐、最大宽 640dp，单块高 48dp，圆角 16dp，色点 18dp、文字 13dp。宽窗不拉满内容区，窄窗随可用宽度收缩。标签与驱动器使用中性控件底色，实心色标保持标签身份。
+
+驱动器每行两张，间距 8dp，最大总宽 640dp。每张对齐两列标签，名称和打开箭头共用点击区，容量条标记已用比例，突出可用空间。第三张起自动换行。最近使用至少保留 180dp 高度，短窗口可纵向滚动整个首页。
+</spec-entry>
 
 最近文件和目录用单行展示名称、路径和使用时间，名称与路径相隔 32dp，路径按需省略。默认打开与打开方式仅在平台确认成功后入列并去重，失败不记录。无法访问的记录保留以便清理。勾选后整行显示选区，悬停不覆盖选中状态；有记录时显示全选与清空，勾选后显示移除所选。清理仅操作最近记录，不删除文件，不影响收藏或标签。首页复用 Store 的最近使用和卷列表，不另存历史；用户显式选择的默认目录与收藏首页继续有效。首页和个人目录各有独立导航入口。
 </spec-entry>
@@ -130,10 +134,16 @@ Miller 分栏边界提供可拖动的 9dp 命中带，拖动实时预览共同�
 
 系统Reduce Motion由平台桥接到GPUI，空间变形直接到达目标，等待状态保持可辨识的静帧。大量文件行不逐行播放入场动画。文件扫描、排序、缩略图、壁纸与网络任务都在后台执行，动画不能占有文件I/O执行权。
 
-可选 Liquid Glass 默认关闭，由独立的原生玻璃和壁纸折射材质插件提供；两种来源可分别安装和启用，实际渲染仍互斥。未安装材质包时外观页不显示表面材质，停用或卸载撤销对应效果并保留参数。系统原生 Liquid Glass 不支持时明确提示。壁纸折射只消费应用已有 PNG，与根底布同源；每窗 GlassState 统一调度后台光学和 UI 纹理生命周期，CPU 上限 128 MiB、软截止 250 ms。Settings 继续拥有来源、0–100 折射范围和表面不透明度；原生模式沿用 0% 无着色、100% 不透明，壁纸模式将其作为底色上限，实际强度随模糊度增加。侧边栏、工具栏和活动标签共用既有三个槽，文件面板颜色半透明时，中部槽覆盖整个面板，不新增调度器。macOS 原生采用 Clear 材质。减少透明度、高对比度和图像失败回到实体材质；自动增强文字对比度为显式选项，默认关闭，开启后允许增加壁纸底色。详见[材质插件指南](docs/plugins/material-plugins.md)和[玻璃移植决定](docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md)；原始研究和全部源提交见[归档入口](docs/research/liquid-glass/archive/README.md)。
+<spec-entry category="arch" keywords="appearance,glass,toolbar" date="2026-12-15" source="crates/aether-gpui/src/views/settings/glass.rs, crates/aether-gpui/src/views/chrome/toolbar/material.rs">
+Liquid Glass 默认关闭。原生玻璃与壁纸折射插件选择宿主已有的两种窗口渲染管线，可分别安装和启用，实际只选一种。没有启用的窗口来源时，外观页和搜索隐藏表面材质。所选来源失效时保留偏好，若有其他可用来源，仅显示来源选择。工具栏样式独立生效，插件提供底板、选中层、渐变、圆角和阴影，原控件负责布局、键盘和点击。
 
-<spec-entry category="arch" keywords="appearance,rgba,opacity,glass" date="2026-12-05" source="用户透明度追加要求；crates/aether-gpui/src/theme/transparency.rs；docs/aegis/plans/2026-12-05-appearance-transparency.md">
-15 项高级颜色沿用既有字段，接受 #RRGGBB 和 #RRGGBBAA，强调色 seed 保持六位。颜色按文字（4 项）、背景（5 项）、图标与标签（3 项）、边框与效果（3 项）分组；标题常驻，组内沿用宽窗三列、窄窗两列。颜色编辑器使用二维色盘、彩虹色相条和棋盘透明度条；背景保留不透明、全透明快捷入口，当前来源的材质插件启用后另提供透明玻璃。透明玻璃将所选颜色设为 16% 不透明度，启用现有玻璃源并清除根底色；数值可继续调整。null 恢复主题颜色和默认不透明度规则，配色库及公开导入导出保留 alpha。文件区同一底色只绘制一次，普通列表行和详情不重复覆盖，列头及交替行跟随面板不透明度。
+系统原生 Liquid Glass 不支持时明确提示。壁纸折射只消费应用已有 PNG，与根底布同源。每窗 GlassState 统一调度后台光学和 UI 纹理生命周期，CPU 上限 128 MiB、软截止 250 ms。Settings 继续拥有来源、0–100 折射范围和表面不透明度。原生模式沿用 0% 无着色、100% 不透明，壁纸模式将其作为底色上限，实际强度随模糊度增加。侧边栏、工具栏和活动标签共用既有三个槽，文件面板颜色半透明时，中部槽覆盖整个面板，不新增调度器。macOS 原生采用 Clear 材质。减少透明度、高对比度和图像失败回到实体材质。自动增强文字对比度为显式选项，默认关闭，开启后允许增加壁纸底色。详见[材质插件指南](docs/plugins/material-plugins.md)和[玻璃移植决定](docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md)，原始研究和全部源提交见[归档入口](docs/research/liquid-glass/archive/README.md)。
+</spec-entry>
+
+<spec-entry category="arch" keywords="appearance,rgba,opacity,glass" date="2026-12-15" source="crates/aether-gpui/src/theme/transparency.rs, crates/aether-gpui/src/views/settings/colors/presets.rs, docs/aegis/plans/2026-12-05-appearance-transparency.md">
+15 项高级颜色沿用既有字段，接受 #RRGGBB 和 #RRGGBBAA，强调色 seed 保持六位。颜色按文字（4 项）、背景（5 项）、图标与标签（3 项）、边框与效果（3 项）分组。标题常驻，组内沿用宽窗三列、窄窗两列。二维色盘和色相条始终可用。背景类颜色（含活动图标背景和标签选中）仅在所选窗口来源启用时显示透明度条、不透明与全透明按钮及插件预设。其他高级颜色保留原有透明度编辑能力。
+
+官方窗口包 1.1.0 提供“透明玻璃”，将当前颜色设为 16% 不透明度，开启玻璃并清除根底色。独立色卡包可追加预设和搜索词。停用来源同步撤下这些控件和搜索词，保留已应用值。null 恢复主题颜色和默认不透明度规则，配色库及公开导入导出保留 alpha。文件区同一底色只绘制一次，普通列表行和详情不重复覆盖，列头及交替行跟随面板不透明度。
 </spec-entry>
 
 <spec-entry category="arch" keywords="wallpaper,toggle,settings" date="2026-12-07" source="用户壁纸开关要求；crates/aether-gpui/src/views/appearance.rs；docs/aegis/plans/2026-12-07-wallpaper-toggle.md">
@@ -183,8 +193,10 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 显式正文覆盖与派生容器的对比度小于 4.5 时，统一 Scheme owner 用已声明的 `colorPanelBg` 替换该容器；可读的原有层次保持，保存配色仍可恢复完整 Scheme。根背景和搜索背景保留各自角色，路径面包屑采用实际正文颜色，深底浅色模式不会出现白字浅底。此映射只在存在显式面板色时生效，不改基础色生成算法。
 
-<spec-entry category="arch" keywords="plugins,material,glass,settings,conflicts" date="2026-12-06" source="用户原生玻璃与壁纸折射插件要求；crates/aether-core/src/material_plugins.rs；crates/aether-gpui/src/views/plugins/materials.rs">
-材质使用独立 `MaterialPackage` schema 1，以 `contributes.material.source` 声明 native 或 wallpaper。`MaterialRegistry` 在原 Settings CAS 的 materialPlugins 中持有安装、启停和宿主来源；安装和替换更新默认启用，设置导入清除官方标记。同来源冲突原子拒绝整次安装／启用，用户需先停用原包；不按安装顺序抢占。原生窗口桥接和 GlassState 继续唯一拥有渲染与回收，实际效果同时要求插件启用、用户总开关和原系统安全条件满足。静态包不执行代码，也不授予捕屏、网络或文件权限。
+<spec-entry category="arch" keywords="plugins,material,glass,settings,conflicts,slots" date="2026-12-15" source="crates/aether-core/src/material_plugins.rs, crates/aether-gpui/src/views/plugins/materials.rs, docs/research/2026-12-15-deepseek-harness.md">
+材质使用 `MaterialPackage` schema 1。`contributes.material.source` 中 `native`、`wallpaper` 和 `toolbar` 各自独占。同来源冲突时整次安装或启用失败，用户需先停用原包。`backgroundPresets` 允许多个包并存，依赖当前启用且选中的窗口来源。预设按当前来源、独立包 ID、包内声明顺序排列，使用包 ID 和预设 ID 定位。点击时复核贡献仍有效。
+
+官方清单从应用资源目录 `Plugins/Materials`（Windows 为 `plugins/Materials`）加载。`MaterialRegistry` 在原 Settings CAS 的 `materialPlugins` 中持有安装、启停和宿主来源。安装和替换更新默认启用，设置导入清除官方标记。设置同步时刷新 `VisualAssets.materials` 快照，绘制与设置读取当前贡献。原生窗口桥接和 GlassState 负责窗口渲染与回收，窗口效果同时要求插件启用、用户总开关和系统条件满足。静态包不执行代码，也不授予捕屏、网络或文件权限。
 </spec-entry>
 
 `aether-plugin-runtime` 按需启动独立 `aether-plugin-host`，后者运行 Wasmtime 51 Component；无预开目录、网络、shell 或凭据。插件只见当前明确选中的本地普通文件的 opaque token，通过 broker 每次最多读取 64 KiB，并复核路径及文件身份。helper 有内存、fuel、IPC 和运行时间限制，取消后须终止并回收进程。插件计算进入原 TransferManager，typed 结果与原文件操作结果并存，不另建任务或历史 owner。GPUI 只持有窗口结果投影，原生虚拟表支持筛选、排序、列宽、键盘选择和复制；关闭窗口、撤权和卸载使相应任务退出。

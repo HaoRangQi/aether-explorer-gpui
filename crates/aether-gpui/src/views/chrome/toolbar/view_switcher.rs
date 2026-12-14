@@ -15,6 +15,7 @@ pub(super) const WIDTH: f32 = ITEM_WIDTH * VIEWS.len() as f32 + 2. * INSET;
 impl Explorer {
     pub(super) fn render_view_switcher(
         &self,
+        palette: Option<&ToolbarPalette>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -50,7 +51,13 @@ impl Explorer {
             .w(width)
             .h(height)
             .rounded_full()
-            .bg(color(ColorRole::PRIMARY));
+            .map(|indicator| {
+                if let Some(palette) = palette {
+                    material::surface(indicator, &palette.selected)
+                } else {
+                    indicator.bg(color(ColorRole::PRIMARY))
+                }
+            });
         let mut group = RadioGroup::new("view-switcher")
             .axis(Axis::Horizontal)
             .aria_label(self.t("目录视图", "Directory view"))
@@ -61,12 +68,22 @@ impl Explorer {
             .items_center()
             .p(inset)
             .rounded_full()
-            .bg(theme::tokens().block)
+            .map(|group| {
+                if let Some(palette) = palette {
+                    material::surface(group, &palette.container)
+                } else {
+                    group.bg(theme::tokens().block)
+                }
+            })
             .child(crate::ui_test::probe("view-indicator", indicator));
         for (index, (mode, symbol, zh, en)) in VIEWS.into_iter().enumerate() {
             let label = self.t(zh, en);
             let ink = color(if index == position.round() as usize {
-                ColorRole::ON_PRIMARY
+                if palette.is_some() {
+                    ColorRole::PRIMARY
+                } else {
+                    ColorRole::ON_PRIMARY
+                }
             } else {
                 ColorRole::ON_SURFACE_VARIANT
             });

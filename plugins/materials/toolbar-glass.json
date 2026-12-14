@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "official.toolbar-glass",
+  "name": "玻璃工具栏",
+  "version": "1.0.0",
+  "description": "为常用工具、视图切换和双栏按钮添加半透明渐层与柔和高光，选中项浮起。随浅色和深色主题切换。",
+  "contributes": {
+    "material": {
+      "source": "toolbar",
+      "style": {
+        "wrappedRadius": 20,
+        "light": {
+          "container": {
+            "radius": 48,
+            "top": { "color": "block", "lighten": 54, "opacity": 84 },
+            "bottom": { "color": "block", "opacity": 82 },
+            "shadows": [
+              { "y": 1, "blur": 1, "spread": 0, "inset": true, "paint": { "color": "#FFFFFF", "opacity": 92 } },
+              { "y": 2, "blur": 7, "spread": -1, "inset": false, "paint": { "color": "shadow", "opacity": 10 } }
+            ]
+          },
+          "selected": {
+            "radius": 32,
+            "top": { "color": "#FFFFFF", "opacity": 100 },
+            "bottom": { "color": "block", "lighten": 83, "opacity": 95 },
+            "shadows": [
+              { "y": 1, "blur": 1, "spread": 0, "inset": true, "paint": { "color": "#FFFFFF", "opacity": 92 } },
+              { "y": 2, "blur": 4, "spread": -1, "inset": false, "paint": { "color": "shadow", "opacity": 16 } }
+            ]
+          }
+        },
+        "dark": {
+          "container": {
+            "radius": 48,
+            "top": { "color": "block", "lighten": 8, "opacity": 88 },
+            "bottom": { "color": "block", "opacity": 76 },
+            "shadows": [
+              { "y": 1, "blur": 1, "spread": 0, "inset": true, "paint": { "color": "#FFFFFF", "opacity": 18 } },
+              { "y": 2, "blur": 7, "spread": -1, "inset": false, "paint": { "color": "shadow", "opacity": 32 } }
+            ]
+          },
+          "selected": {
+            "radius": 32,
+            "top": { "color": "block", "lighten": 19, "opacity": 100 },
+            "bottom": { "color": "block", "lighten": 9, "opacity": 100 },
+            "shadows": [
+              { "y": 1, "blur": 1, "spread": 0, "inset": true, "paint": { "color": "#FFFFFF", "opacity": 18 } },
+              { "y": 2, "blur": 4, "spread": -1, "inset": false, "paint": { "color": "shadow", "opacity": 32 } }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

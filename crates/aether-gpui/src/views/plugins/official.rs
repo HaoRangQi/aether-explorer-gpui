@@ -73,7 +73,12 @@ impl Explorer {
                     .iter()
                     .map(|p| p.id.clone()),
             );
-            ids.extend(materials::available_packages().into_iter().map(|p| p.id));
+            ids.extend(
+                self.plugin_workbench
+                    .available_materials
+                    .iter()
+                    .map(|p| p.id.clone()),
+            );
             ids.insert(aether_core::menu_plugins::bundled_package().id);
             ids.extend(languages::available_packages().iter().map(|p| p.id.clone()));
             ids.extend(
@@ -177,6 +182,7 @@ impl Explorer {
         let service = self.services.plugins.clone();
         let available = self.plugin_workbench.available.clone();
         let themes = self.plugin_workbench.available_themes.clone();
+        let materials = self.plugin_workbench.available_materials.clone();
         self.job(
             move || {
                 if !needs_install {
@@ -214,7 +220,7 @@ impl Explorer {
                             selected.contains(&p.id) && crate::theme::supports_theme_plugin(&p.id)
                         })
                         .collect(),
-                    materials: materials::available_packages()
+                    materials: materials
                         .into_iter()
                         .filter(|p| selected.contains(&p.id))
                         .collect(),

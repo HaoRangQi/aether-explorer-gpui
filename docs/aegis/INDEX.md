@@ -4,6 +4,8 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-15 | research | docs/research/2026-12-15-deepseek-harness.md | DeepSeek Harness 插件生命周期与 Aether 材质扩展 |
+| 2026-12-14 | plan | docs/aegis/plans/2026-12-14-home-drives-and-toolbar-glass.md | 首页双列驱动器、可替换的工具栏与背景色卡 |
 | 2026-12-13 | plan | docs/aegis/plans/2026-12-13-theme-controls-elegance-v2.md | 紧凑主题设置、时间组件与独立雅色 2.0 |
 | 2026-12-13 | plan | docs/aegis/plans/2026-12-13-theme-bindings-ui.md | 浅深配色绑定与工作台视觉收敛 |
 | 2026-12-13 | adr | docs/aegis/adr/implemented/architecture/2026-12-13-theme-bindings.md | 明暗主题调度完整配色绑定 |

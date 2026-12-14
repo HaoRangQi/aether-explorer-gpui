@@ -66,6 +66,7 @@ impl ThumbnailKey {
 }
 #[derive(Default)]
 pub struct VisualAssets {
+    pub(crate) materials: aether_core::material_plugins::MaterialRegistry,
     pub(crate) glass: super::glass::GlassState,
     pub(crate) glass_ui: super::glass::integration::GlassUi,
     pub(crate) glass_policy: super::glass::GlassSystemPolicy,

@@ -281,6 +281,9 @@ impl GlassUi {
 
 impl Explorer {
     pub(crate) fn refresh_glass_material(&mut self) {
+        // 只在同步设置时解析清单，窗口绘制和控件共用该快照。
+        self.assets.materials =
+            aether_core::material_plugins::MaterialRegistry::from_settings(&self.settings);
         self.assets.native_revision = None;
         if !self.wallpaper_glass_mode() {
             self.assets.glass.deactivate();

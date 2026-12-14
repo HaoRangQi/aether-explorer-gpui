@@ -1,4 +1,5 @@
 use super::*;
+use aether_core::material_plugins::{ColorPreset, MaterialRegistry};
 
 pub(in crate::views::settings) fn swatch(value: Rgba) -> AnyElement {
     div()
@@ -35,9 +36,17 @@ impl Explorer {
         &self,
         key: &'static str,
         value: Rgba,
+        presets: Vec<(&str, &ColorPreset)>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let background = theme::transparency::is_background(key);
+        let button = |id: String| {
+            MaterialButton::new(id)
+                .variant(ButtonVariant::Tonal)
+                .tone(ButtonTone::Neutral)
+                .h(px(32.))
+                .px_2()
+        };
         div()
             .flex()
             .flex_wrap()
@@ -45,38 +54,69 @@ impl Explorer {
             .children(
                 [
                     ("solid", "不透明", "Opaque", 1.0),
-                    ("glass", "透明玻璃", "Glass", 0.16),
                     ("clear", "全透明", "Clear", 0.0),
                 ]
                 .into_iter()
-                .filter(|(id, _, _, _)| {
-                    *id != "glass" || (background && self.material_glass_available())
-                })
                 .map(|(id, zh, en, alpha)| {
-                    MaterialButton::new(format!("settings-color-{key}-{id}"))
-                        .variant(ButtonVariant::Tonal)
-                        .tone(ButtonTone::Neutral)
-                        .h(px(32.))
-                        .px_2()
+                    button(format!("settings-color-{key}-{id}"))
                         .child(self.t(zh, en))
                         .on_click(cx.listener(move |this, _, _, cx| {
-                            let mut updates =
-                                vec![(key, Value::String(color_hex(value.alpha(alpha))))];
-                            if background && alpha < 1.0 {
-                                // 背景共享现有玻璃源，去掉根底布后由各颜色自己的 alpha 控制。
-                                updates.extend([
-                                    ("enableLiquidGlass", Value::Bool(true)),
-                                    ("transparency", 0.into()),
-                                    ("liquidGlassAutoContrast", Value::Bool(false)),
-                                ]);
+                            if !background || this.material_glass_available() {
+                                this.apply_surface_color(
+                                    key,
+                                    value.alpha(alpha),
+                                    (background && alpha == 0.).then_some(0),
+                                    cx,
+                                );
                             }
-                            this.preference_batch(updates, cx);
                         }))
                         .map(|button| {
                             crate::ui_test::probe(format!("settings-color-{key}-{id}"), button)
                         })
                 }),
             )
+            .children(presets.into_iter().map(|(owner, preset)| {
+                let probe = format!("settings-color-{key}-preset:{owner}:{}", preset.id);
+                let label = crate::i18n::text(&preset.label, &preset.english);
+                let owner = owner.to_owned();
+                let spec = preset.clone();
+                let tint = spec.color.as_deref().and_then(parse_rgba);
+                button(probe.clone())
+                    .when_some(tint, |button, tint| {
+                        button.child(div().size(px(12.)).rounded_full().bg(tint))
+                    })
+                    .child(label)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        // 指针按下后，另一个窗口可能已经替换或停用了贡献。
+                        let registry = MaterialRegistry::from_settings(&this.settings);
+                        if registry
+                            .selected_color_presets(&this.settings)
+                            .is_some_and(|items| items.contains(&(owner.as_str(), &spec)))
+                        {
+                            let applied = tint.unwrap_or(value).alpha(f32::from(spec.alpha) / 100.);
+                            this.apply_surface_color(key, applied, spec.surface_opacity, cx);
+                        }
+                    }))
+                    .map(|button| crate::ui_test::probe(probe, button))
+            }))
             .into_any_element()
+    }
+
+    fn apply_surface_color(
+        &mut self,
+        key: &'static str,
+        color: Rgba,
+        surface_opacity: Option<u8>,
+        cx: &mut Context<Self>,
+    ) {
+        let mut updates = vec![(key, Value::String(color_hex(color)))];
+        if let Some(opacity) = surface_opacity {
+            updates.extend([
+                ("enableLiquidGlass", Value::Bool(true)),
+                ("transparency", opacity.into()),
+                ("liquidGlassAutoContrast", Value::Bool(false)),
+            ]);
+        }
+        self.preference_batch(updates, cx);
     }
 }

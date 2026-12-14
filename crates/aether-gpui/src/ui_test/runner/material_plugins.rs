@@ -5,7 +5,117 @@ use aether_core::material_plugins::{MaterialPackage, MaterialRegistry, MaterialS
 
 const NATIVE: &str = "official.native-glass";
 const WALLPAPER: &str = "official.wallpaper-refraction";
+const TOOLBAR: &str = "official.toolbar-glass";
 const LOCAL: &str = "example.my-native-glass";
+
+pub(super) async fn slots(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    reload: bool,
+    completed: &mut Vec<&'static str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    const CARDS: &str = "example.glass-swatches";
+    const TIDE: &str = "settings-color-colorPanelBg-preset:example.glass-swatches:tide";
+    const GLASS: &str = "settings-color-colorPanelBg-preset:official.native-glass:glass";
+    wait(handle, entity, cx, "material catalog", |this| {
+        this.plugin_workbench
+            .available_materials
+            .iter()
+            .any(|package| package.id == NATIVE)
+    })
+    .await?;
+    handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(820.))))?;
+    click(handle, "settings", cx)?;
+    if !reload {
+        entity.update(cx, |this, cx| {
+            this.set_setting("mode", json!("light"), cx);
+            this.set_setting("liquidGlassSource", json!("native"), cx);
+        });
+        settings_controls::saved(handle, entity, cx).await?;
+        let file = root.join("glass-swatches.json");
+        std::fs::write(
+            &file,
+            include_bytes!("../../../../../examples/glass-swatches.json"),
+        )?;
+        press(handle, "plugin-category:mine", cx)?;
+        aether_platform::dialogs::testing::select_files_on_next_open(vec![file]);
+        press(handle, "plugin-install", cx)?;
+        wait(handle, entity, cx, "preset extension imported", |this| {
+            MaterialRegistry::from_settings(&this.settings)
+                .is_source_enabled(MaterialSource::BackgroundPresets)
+        })
+        .await?;
+        settings_controls::saved(handle, entity, cx).await?;
+        appearance(handle, cx).await?;
+        ensure!(!present(handle, "settings-card-material", cx)?);
+        completed.push("local-preset-pack-waits-for-window-provider");
+        official(handle, cx).await?;
+        action(handle, entity, "install", NATIVE, cx).await?;
+    }
+    appearance(handle, cx).await?;
+    for id in [
+        "settings-advanced-colors-toggle",
+        "settings-color-colorPanelBg",
+    ] {
+        category_settings::reveal_setting(handle, 0, id, cx)?;
+        click(handle, id, cx)?;
+        polish::frames(handle, cx, 18).await?;
+    }
+    category_settings::reveal_setting(handle, 0, TIDE, cx)?;
+    ensure!(present(handle, GLASS, cx)?);
+    if !reload {
+        click(handle, TIDE, cx)?;
+        settings_controls::saved(handle, entity, cx).await?;
+        polish::frames(handle, cx, 18).await?;
+        category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg", cx)?;
+        polish::capture(handle, "slot-tidal-blue", cx)?;
+    }
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.settings.string("colorPanelBg") == "#589AD866"
+                && this.settings.bool("enableLiquidGlass")
+                && this.settings.number("transparency") == 0.
+        })?,
+        "extension color or opacity did not persist"
+    );
+    if reload {
+        completed.push("relaunch-restores-presets-and-applied-color");
+        press(handle, "plugin-category:mine", cx)?;
+        action(handle, entity, "uninstall", CARDS, cx).await?;
+        appearance(handle, cx).await?;
+        category_settings::reveal_setting(handle, 0, GLASS, cx)?;
+        ensure!(!present(handle, TIDE, cx)?);
+        ensure!(inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .string("colorPanelBg")
+            == "#589AD866")?);
+        category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg", cx)?;
+        polish::capture(handle, "slot-after-uninstall", cx)?;
+        completed.push("uninstall-retires-only-own-buttons-and-keeps-applied-value");
+    } else {
+        completed.push("plugin-button-applies-tint-alpha-and-window-preference");
+        official(handle, cx).await?;
+        action(handle, entity, "disable", NATIVE, cx).await?;
+        appearance(handle, cx).await?;
+        category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg-hue", cx)?;
+        ensure!(!present(handle, TIDE, cx)? && !present(handle, GLASS, cx)?);
+        category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg", cx)?;
+        polish::capture(handle, "slot-owner-disabled", cx)?;
+        official(handle, cx).await?;
+        action(handle, entity, "enable", NATIVE, cx).await?;
+        appearance(handle, cx).await?;
+        handle.update(cx, |_, window, _| window.resize(size(px(900.), px(700.))))?;
+        polish::frames(handle, cx, 18).await?;
+        category_settings::reveal_setting(handle, 0, TIDE, cx)?;
+        ensure!(present(handle, GLASS, cx)?);
+        category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg", cx)?;
+        polish::capture(handle, "slot-restored-narrow", cx)?;
+        completed.push("parent-disable-and-reenable-removes-and-restores-child-buttons");
+    }
+    Ok(())
+}
 
 fn packages() -> [MaterialPackage; 2] {
     [
@@ -137,6 +247,60 @@ async fn no_effects(
     }
 }
 
+fn toolbar_paint(handle: AnyWindowHandle, expected: Rgba, cx: &mut AsyncApp) -> Result<()> {
+    let actions = settings_controls::bounds(handle, "toolbar-actions")?;
+    theme_menus::paint_matches(
+        handle,
+        point(actions.center().x, actions.top() + px(3.)),
+        expected,
+        "toolbar package surface",
+        cx,
+    )
+}
+
+async fn replace_toolbar(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    const ICE: &str = "example.toolbar-ice";
+    let path = root.join("toolbar-ice.json");
+    std::fs::write(
+        &path,
+        include_bytes!("../../../../../examples/toolbar-ice.json"),
+    )?;
+    click(handle, "settings", cx)?;
+    official(handle, cx).await?;
+    press(handle, "plugin-category:mine", cx)?;
+    aether_platform::dialogs::testing::select_files_on_next_open(vec![path]);
+    press(handle, "plugin-install", cx)?;
+    wait(handle, entity, cx, "local toolbar style", |this| {
+        MaterialRegistry::from_settings(&this.settings)
+            .packages
+            .iter()
+            .any(|item| item.package.id == ICE && item.enabled && !item.bundled)
+    })
+    .await?;
+    settings_controls::saved(handle, entity, cx).await?;
+    click(handle, "settings-back-to-files", cx)?;
+    polish::frames(handle, cx, 12).await?;
+    let expected = if gpui_kit_material::theme::is_dark() {
+        rgb(0x143853)
+    } else {
+        rgb(0xc5e4ff)
+    };
+    toolbar_paint(handle, expected, cx)?;
+    polish::capture(handle, "material-toolbar-local", cx)?;
+    click(handle, "settings", cx)?;
+    official(handle, cx).await?;
+    press(handle, "plugin-category:mine", cx)?;
+    action(handle, entity, "uninstall", ICE, cx).await?;
+    click(handle, "settings-back-to-files", cx)?;
+    polish::frames(handle, cx, 12).await?;
+    toolbar_paint(handle, crate::theme::tokens().block, cx)
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -166,6 +330,80 @@ pub(super) async fn run(
     completed.push("uninstalled-materials-have-no-controls-effects-or-background-residency");
 
     official(handle, cx).await?;
+    action(handle, entity, "install", TOOLBAR, cx).await?;
+    appearance(handle, cx).await?;
+    ensure!(!present(handle, "settings-card-material", cx)?);
+    for id in [
+        "settings-advanced-colors-toggle",
+        "settings-color-colorPanelBg",
+    ] {
+        category_settings::reveal_setting(handle, 0, id, cx)?;
+        click(handle, id, cx)?;
+        polish::frames(handle, cx, 18).await?;
+    }
+    category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg-plane", cx)?;
+    ensure!(present(handle, "settings-color-colorPanelBg-hue", cx)?);
+    for suffix in [
+        "alpha",
+        "solid",
+        "preset:official.native-glass:glass",
+        "clear",
+    ] {
+        ensure!(!present(
+            handle,
+            &format!("settings-color-colorPanelBg-{suffix}"),
+            cx
+        )?);
+    }
+    polish::capture(handle, "toolbar-only-panel-color", cx)?;
+    click(handle, "settings-back-to-files", cx)?;
+    no_effects(handle, entity, cx).await?;
+    polish::frames(handle, cx, 12).await?;
+    let allowed = inspect(handle, entity, cx, |this, _, _| {
+        this.transparent_surfaces_allowed()
+    })?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .toolbar_style()
+            .is_some())?
+            == allowed
+    );
+    polish::capture(handle, "material-toolbar-enabled", cx)?;
+    for reduce_transparency in [true, false] {
+        let active = entity.update(cx, |this, _| {
+            let policy = this.assets.glass_policy;
+            this.assets.glass_policy.reduce_transparency = reduce_transparency;
+            this.assets.glass_policy.increase_contrast = !reduce_transparency;
+            let active = this.toolbar_style().is_some();
+            this.assets.glass_policy = policy;
+            active
+        });
+        ensure!(
+            !active,
+            "accessibility policy did not disable toolbar glass"
+        );
+    }
+    click(handle, "settings", cx)?;
+    official(handle, cx).await?;
+    action(handle, entity, "disable", TOOLBAR, cx).await?;
+    click(handle, "settings-back-to-files", cx)?;
+    polish::frames(handle, cx, 12).await?;
+    ensure!(!inspect(handle, entity, cx, |this, _, _| {
+        MaterialRegistry::from_settings(&this.settings)
+            .toolbar_style()
+            .is_some()
+    })?);
+    polish::capture(handle, "material-toolbar-disabled", cx)?;
+    toolbar_paint(handle, crate::theme::tokens().block, cx)?;
+    if allowed {
+        replace_toolbar(handle, entity, root, cx).await?;
+        completed.push("local-toolbar-package-replaces-paint-and-uninstall-restores-theme");
+    }
+    click(handle, "settings", cx)?;
+    official(handle, cx).await?;
+    action(handle, entity, "enable", TOOLBAR, cx).await?;
+    completed.push("toolbar-glass-toggles-independently-and-respects-accessibility");
+
     action(handle, entity, "install", NATIVE, cx).await?;
     appearance(handle, cx).await?;
     category_settings::reveal_setting(handle, 0, "settings-glass-source-native", cx)?;
@@ -177,34 +415,41 @@ pub(super) async fn run(
     action(handle, entity, "install", WALLPAPER, cx).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| {
         let registry = MaterialRegistry::from_settings(&this.settings);
-        registry.packages.len() == 2
+        registry.packages.len() == 3
             && registry
                 .packages
                 .iter()
                 .all(|item| item.bundled && item.enabled)
     })?);
     completed
-        .push("two-public-material-packages-install-enabled-and-expose-only-installed-sources");
+        .push("three-public-material-packages-install-enabled-and-expose-only-installed-sources");
     action(handle, entity, "disable", NATIVE, cx).await?;
+    appearance(handle, cx).await?;
+    category_settings::reveal_setting(handle, 0, "settings-glass-source-wallpaper", cx)?;
+    ensure!(!present(handle, "settings-glass-source-native", cx)?);
+    ensure!(!present(handle, "enableLiquidGlass", cx)?);
+    official(handle, cx).await?;
     action(handle, entity, "disable", WALLPAPER, cx).await?;
+    action(handle, entity, "disable", TOOLBAR, cx).await?;
     no_effects(handle, entity, cx).await?;
     appearance(handle, cx).await?;
-    select(handle, entity, "wallpaper", cx).await?;
+    ensure!(!present(handle, "settings-card-material", cx)?);
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this
             .settings
             .liquid_glass_source()
             == "native")?,
-        "disabled source button changed the preference"
+        "disabling the source changed the preference"
     );
     polish::capture(handle, "material-installed-disabled", cx)?;
-    completed.push("disabled-installed-materials-retain-controls-without-effects");
+    completed.push("disabled-materials-hide-controls-and-preserve-source-preference");
 
     official(handle, cx).await?;
     action(handle, entity, "enable", NATIVE, cx).await?;
     action(handle, entity, "enable", WALLPAPER, cx).await?;
     appearance(handle, cx).await?;
     select(handle, entity, "native", cx).await?;
+    ensure!(present(handle, "enableLiquidGlass", cx)?);
     ensure!(inspect(handle, entity, cx, |this, _, _| {
         this.glass_decision().requested == GlassBackend::Native
             && this.assets.glass.snapshot().request().is_none()
@@ -332,8 +577,7 @@ pub(super) async fn run(
         cx
     )?);
     appearance(handle, cx).await?;
-    category_settings::reveal_setting(handle, 0, "settings-glass-source-native", cx)?;
-    ensure!(present(handle, "settings-glass-source-wallpaper", cx)?);
+    ensure!(!present(handle, "settings-card-material", cx)?);
     official(handle, cx).await?;
     ensure!(!present(
         handle,
@@ -342,30 +586,20 @@ pub(super) async fn run(
     )?);
     ensure!(inspect(handle, entity, cx, |this, _, _| {
         let registry = MaterialRegistry::from_settings(&this.settings);
-        registry.packages.len() == 2 && registry.packages.iter().all(|p| p.bundled && !p.enabled)
+        registry.packages.len() == 3 && registry.packages.iter().all(|p| p.bundled && !p.enabled)
     })?);
     appearance(handle, cx).await?;
-    ensure!(present(handle, "settings-card-material", cx)?);
-    let selected_source = inspect(handle, entity, cx, |this, _, _| {
-        this.settings.liquid_glass_source().to_owned()
-    })?;
-    for source in ["native", "wallpaper"] {
-        select(handle, entity, source, cx).await?;
-        ensure!(
-            inspect(handle, entity, cx, |this, _, _| {
-                this.settings.liquid_glass_source() == selected_source
-            })?,
-            "disabled source changed the material preference"
-        );
-    }
+    ensure!(!present(handle, "settings-card-material", cx)?);
+    ensure!(inspect(handle, entity, cx, |this, _, _| {
+        this.settings.liquid_glass_source() == "wallpaper"
+    })?);
     no_effects(handle, entity, cx).await?;
     polish::capture(handle, "material-disabled", cx)?;
-    completed.push(
-        "official-disable-retains-disabled-controls-and-installation-without-effects-or-preference-reset",
-    );
+    completed
+        .push("official-disable-removes-controls-without-uninstalling-or-resetting-preferences");
 
     official(handle, cx).await?;
-    for id in [NATIVE, WALLPAPER] {
+    for id in [NATIVE, WALLPAPER, TOOLBAR] {
         action(handle, entity, "enable", id, cx).await?;
     }
     appearance(handle, cx).await?;
@@ -386,6 +620,7 @@ pub(super) async fn reload(
         let registry = MaterialRegistry::from_settings(&this.settings);
         registry.is_source_enabled(MaterialSource::Native)
             && registry.is_source_enabled(MaterialSource::Wallpaper)
+            && registry.is_source_enabled(MaterialSource::Toolbar)
             && this.settings.liquid_glass_source() == "wallpaper"
             && this.settings.bool("enableLiquidGlass")
     })

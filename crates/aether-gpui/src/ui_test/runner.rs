@@ -173,6 +173,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("finder-services") => finder_services::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-materials") => material_plugins::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-materials-reload") => material_plugins::reload(handle,&entity,&mut completed,cx).await,
+            Ok("material-slots") => material_plugins::slots(handle, &entity, &root, false, &mut completed, cx).await,
+            Ok("material-slots-reload") => material_plugins::slots(handle, &entity, &root, true, &mut completed, cx).await,
             Ok("sidebar-plugins") => sidebar_plugins::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("sidebar-plugins-reload") => sidebar_plugins::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-guide") => operation_guide::run(handle, &entity, &mut completed, cx).await,

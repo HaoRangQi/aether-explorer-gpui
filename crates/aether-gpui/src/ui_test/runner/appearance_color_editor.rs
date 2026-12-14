@@ -23,6 +23,7 @@ pub(super) async fn run(
         window.resize(size(px(1200.), px(820.)));
         entity.update(cx, |this, cx| {
             this.set_setting("mode", json!("light"), cx);
+            this.set_setting("liquidGlassSource", json!("native"), cx);
             this.set_setting("colorPanelBg", json!("#648BB94D"), cx);
         });
     })?;
@@ -43,6 +44,8 @@ pub(super) async fn run(
     reveal_click(handle, "settings-advanced-colors-toggle", cx).await?;
     reveal_click(handle, "settings-color-colorPanelBg", cx).await?;
     category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg-plane", cx)?;
+    verify_background_controls(handle, entity, cx).await?;
+    completed.push("background-keeps-color-editing-without-inactive-opacity-controls");
     let plane = settings_controls::bounds(handle, "settings-color-colorPanelBg-plane")?;
     let target = point(
         plane.left() + plane.size.width * 0.72,
@@ -102,9 +105,15 @@ pub(super) async fn run(
     reveal_click(handle, "settings-color-colorPanelBg-hue", cx).await?;
     key(handle, "end", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
+    let status = settings_controls::visible_value(handle, "settings-palette-status", cx)?;
     ensure!(
-        settings_controls::visible_value(handle, "settings-palette-status", cx)?.contains("未保存"),
-        "edited configuration still appears saved"
+        inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .string("colorPanelBg")
+            != chosen)?
+            && status.starts_with("当前配色：")
+            && !status.contains("海蓝玻璃"),
+        "edited configuration still appears saved: {status}"
     );
     reveal_click(handle, "save-palette", cx).await?;
     click(handle, "preference-value", cx)?;
@@ -143,6 +152,13 @@ pub(super) async fn run(
     category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg", cx)?;
     polish::capture(handle, "color-editor-dark", cx)?;
     settings_controls::no_text_inputs(handle, cx)?;
+    // 深色主题有独立的配色绑定，先在此主题下应用同一份带透明度的样本。
+    reveal_click(handle, ("apply-palette", 1usize), cx).await?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(
+        settings_controls::visible_value(handle, "settings-color-value-colorPanelBg", cx)?
+            == chosen
+    );
     category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg-plane", cx)?;
     let plane = settings_controls::bounds(handle, "settings-color-colorPanelBg-plane")?;
     let target = point(plane.center().x, plane.bottom() + px(30.));
@@ -206,6 +222,62 @@ pub(super) async fn run(
     completed.push("saved-palette-deletion-and-light-dark-narrow-color-editor");
     compact_collection(handle, entity, completed, cx).await?;
     Ok(())
+}
+
+async fn verify_background_controls(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_core::material_plugins::{MaterialPackage, MaterialRegistry};
+    let package = MaterialPackage::parse(include_bytes!(
+        "../../../../../plugins/materials/native-glass.json"
+    ))?;
+    let id = package.id.clone();
+    let mut registry = MaterialRegistry::default();
+    for state in ["missing", "enabled", "disabled", "removed"] {
+        match state {
+            "enabled" => registry.install(package.clone(), false)?,
+            "disabled" => registry.set_enabled(&id, false)?,
+            "removed" => registry.uninstall(&id)?,
+            _ => {}
+        }
+        if state != "missing" {
+            entity.update(cx, |this, cx| {
+                this.set_setting("materialPlugins", json!(registry), cx)
+            });
+            settings_controls::saved(handle, entity, cx).await?;
+        }
+        category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg", cx)?;
+        ensure!(plugin_rows::present(
+            handle,
+            "settings-color-colorPanelBg-hue",
+            cx
+        )?);
+        for control in [
+            "alpha",
+            "solid",
+            "preset:official.native-glass:glass",
+            "clear",
+        ] {
+            ensure!(
+                plugin_rows::present(
+                    handle,
+                    &format!("settings-color-colorPanelBg-{control}"),
+                    cx
+                )? == (state == "enabled"),
+                "wrong {control} visibility with provider {state}"
+            );
+        }
+        ensure!(inspect(handle, entity, cx, |this, _, _| this
+            .settings
+            .string("colorPanelBg")
+            == "#648BB94D")?);
+        if matches!(state, "enabled" | "disabled") {
+            polish::capture(handle, &format!("panel-provider-{state}"), cx)?;
+        }
+    }
+    category_settings::reveal_setting(handle, 0, "settings-color-colorPanelBg-plane", cx)
 }
 
 async fn compact_collection(

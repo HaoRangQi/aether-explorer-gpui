@@ -1,6 +1,70 @@
 # 表面材质插件
 
-在「设置 → 插件 → 官方提供」分别安装「原生玻璃」或「壁纸折射」，安装后默认启用。随后进入「设置 → 外观 → 表面材质」，打开 `Liquid Glass`，再选择已安装且启用的来源。启用插件会开放材质能力，`Liquid Glass` 总开关仍由用户控制。
+## 给窗口材质加一套色卡
+
+1. 在「设置 → 插件 → 我的插件 → 安装插件…」选择预览镜像中 `示例插件/glass-swatches.json`。如果还没有选中可用的窗口材质，插件页会显示「已启用 · 等待选择可用的窗口材质」。
+2. 在「插件 → 官方提供」安装「原生玻璃」，到「外观 → 表面材质」选中它。搜索「潮汐蓝」，打开「文件区与面板背景」。也可以从「外观 → 高级颜色 → 背景」进入。
+3. 点击「潮汐蓝」。颜色变为 `#589AD866`，不透明度为 40%。「薄荷雾」和「杏子茶」来自同一个本地包。
+4. 禁用「原生玻璃」。色卡、不透明度控件及对应搜索词随之消失。重新启用后它们会恢复。单独卸载「玻璃色卡」只撤下三项预设，保留已应用的颜色与官方的「透明玻璃」。
+
+复制 `examples/glass-swatches.json` 到可写目录，修改包 ID 和预设，再导入即可增加另一套色卡。插件只在用户点击预设时改动设置。下面这段可以直接存成一个独立的 JSON 文件试用。
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "example.lilac",
+  "name": "丁香色卡",
+  "version": "1.0.0",
+  "contributes": {
+    "material": {
+      "source": "backgroundPresets",
+      "colorPresets": [
+        { "id": "lilac", "label": "丁香", "english": "Lilac", "color": "#AA91CE", "alpha": 45 }
+      ]
+    }
+  }
+}
+```
+
+### 背景预设字段
+
+<spec-entry category="arch" keywords="materials,backgroundPresets,colorPresets" date="2026-12-15" source="crates/aether-core/src/material_plugins.rs, crates/aether-gpui/src/views/settings/colors/presets.rs">
+
+`colorPresets` 每包最多 6 项。当前选中的窗口来源先显示自己的预设，随后按独立色卡包 ID 升序追加，包内按声明顺序排列。不同包可以使用相同的预设 ID。列表和搜索只使用当前生效的预设，点击时重新验证包 ID 和预设内容。
+
+| 字段 | 用法 |
+| --- | --- |
+| `id` | 遵循包 ID 字符规则，包内唯一 |
+| `label`、`english` | 中文名和英文名，各为非空文本，最长 48 字节，不含控制字符。两者均可搜索 |
+| `alpha` | 当前背景的不透明度，整数 0–100 |
+| `color` | 可选 `#RRGGBB`，省略时保留当前 RGB |
+| `surfaceOpacity` | 可选整数 0–100。有此值时同时开启 Liquid Glass，将根表面不透明度设为该值，关闭自动增强文字对比度。省略时只更新当前背景颜色 |
+
+</spec-entry>
+
+## 试用两种工具栏
+
+1. 在「设置 → 插件 → 官方提供」安装「玻璃工具栏」。工具组、视图切换和双栏按钮立即使用随主题变化的渐层、圆角和高光。不需要开启窗口 `Liquid Glass`。
+2. 禁用「玻璃工具栏」，回到原有按钮。打开「设置 → 插件 → 我的插件 → 安装插件…」，选择 `toolbar-ice.json`。工具栏将换成冰蓝直角底板和小圆角选区。
+3. 想自己调色，可复制示例，修改 `id`、`name` 和颜色后导入。先停用正在使用的同类包。卸载本地包后可以重新启用官方包。
+
+预览镜像的「示例插件」附有 `toolbar-glass.json` 和 `toolbar-ice.json`。仓库中分别位于 `plugins/materials/` 和 `examples/`。两份包共用同一个绘制接口。布局、点击区、快捷键和焦点仍由原控件处理。系统要求减少透明度或提高对比度时，工具栏恢复普通表面。
+
+### 工具栏样式字段
+
+`contributes.material.source` 填 `toolbar`，同级的 `style` 必填。下面的数值均为整数。
+
+| 字段 | 内容 |
+| --- | --- |
+| `style.wrappedRadius` | 换行时的外圆角，0–64 |
+| `style.light`、`style.dark` | 每套都提供底板 `container` 和选中层 `selected` |
+| `container`、`selected` | `radius` 为 0–64，`top`、`bottom` 为上下两端的颜色。两端相同即纯色。可附 `shadows` 数组，最多 3 层 |
+| 颜色 | `color` 可用 `block`、`primary`、`shadow` 或 `#RRGGBB`。`opacity` 必填，0–100。`lighten` 表示混入白色的百分比，0–100，默认 0 |
+| 每层阴影 | `y` 为 −12 至 12，`blur` 为 0–24，`spread` 为 −8 至 8，`inset` 是布尔值，`paint` 与上面的颜色格式相同 |
+
+## 窗口玻璃
+
+在「设置 → 插件 → 官方提供」安装「原生玻璃」或「壁纸折射」，安装后默认启用。随后进入「设置 → 外观 → 表面材质」，选择已启用的来源并打开 `Liquid Glass`。这两个包选择宿主已有的系统材质或壁纸折射算法。
 
 原生玻璃使用宿主已有的系统原生材质。系统不支持、减少透明度或高对比度开启时，沿用实体表面的回退。壁纸折射使用现有壁纸渲染管线，需要先在「壁纸与背景」选择图片；折射范围、表面不透明度和文字对比度仍由外观设置控制。
 
@@ -12,7 +76,7 @@
 
 根背景的壁纸强度从模糊 0 时的 100% 连续降至模糊 100% 时的 18%，保留轮廓，剩余比例由主题底色补足。图片缓存最长边为 2048 像素，折射按 1× 绘制，大窗口或高分辨率屏幕仍会损失细节。自动文字对比度是显式选项，开启后可能增加底色；系统减少透明度或高对比度优先，使用实体表面。
 
-## 不写代码也能制作材质包
+## 声明窗口来源
 
 将下列内容保存为 UTF-8 的 `my-native-glass.json`，在「设置 → 插件 → 我的插件 → 安装插件…」选择此文件。它与官方包经过相同的 parser、Settings 验证和启停流程，不需要 SDK、Wasm 或原生代码。
 
@@ -33,7 +97,7 @@
 
 若要声明壁纸折射，将 `source` 改为 `wallpaper`，并使用自己的 `id`。该包选择宿主已有的材质实现，不上传 shader，也不获得系统、文件或脚本执行权限。
 
-公开官方源文件是 `plugins/materials/native-glass.json` 和 `plugins/materials/wallpaper-refraction.json`，macOS 应用包同时提供 `Contents/Resources/Plugins/Materials/` 中的两份 JSON。宿主以构建时相同的公开 JSON 提供官方安装项；修改包内文件不会注入新的执行代码。
+官方的三个包位于 `plugins/materials/`。应用运行时从 macOS 的 `Contents/Resources/Plugins/Materials/` 或 Windows 的 `plugins/Materials/` 加载安装目录。请将自制包保存到应用外，再通过本地安装入口导入。
 
 ## schema 1 边界
 
@@ -44,17 +108,23 @@
 | `name` | 非空，最多 120 字节，不含控制字符 |
 | `version` | 数字 `major.minor.patch`，最多 32 字节 |
 | `description` | 可省略或为空；非空时最多 2,048 字节，不含控制字符 |
-| `contributes.material.source` | 只能是 `native` 或 `wallpaper` |
+| `contributes.material.source` | `native`、`wallpaper`、`toolbar` 或 `backgroundPresets` |
+| `contributes.material.style` | 仅 `toolbar` 使用且必填 |
+| `contributes.material.colorPresets` | `native` 和 `wallpaper` 可选，`backgroundPresets` 至少一项，`toolbar` 不接受预设 |
 
 整个包最多 16 KiB；顶层、`contributes` 和 `material` 必须为 JSON object。未知字段、重复字段和其他贡献点均拒绝，包括 `script`、`shader`、`permissions`、`capabilities`、`sidebar`、`palettes`、`enabled` 和 `bundled`。安装状态属于宿主 Registry，不能写进包清单。
 
-最多安装 16 个材质包，材质 Registry 最多 256 KiB。相同 ID 的手动安装会替换该包，包括版本或来源更新，成功后默认启用；若新来源已有其他启用的 provider，整次安装／替换原子拒绝，保留原包与启用状态。请先停用错误中列明的 provider，再安装。没有自动更新或自动停用冲突 provider 的行为。官方页勾选材质包后可批量开启或关闭所选包，第三方材质保持原状态。
+最多安装 16 个材质包，材质 Registry 最多 256 KiB。相同 ID 的手动安装会替换该包，包括版本或来源更新，成功后默认启用。`native`、`wallpaper` 和 `toolbar` 各自只允许一个启用的提供方。若发生冲突，整次安装或替换失败，原包与启用状态保持不变。请先停用错误中列出的提供方。多个 `backgroundPresets` 包可以同时启用。批量启用只处理选中的包，不自动升级或停用冲突包。
 
 ## 停用、卸载与迁移
 
-停用或卸载正在使用的 provider 后，宿主撤销实际原生材质或取消壁纸折射工作，并释放折射图像缓存和纹理。窗口自身保留原 GlassState 的固定 64 KiB 状态账本；正常的壁纸背景仍由用户的壁纸设置管理。
+停用或卸载正在使用的窗口来源后，宿主撤销实际原生材质或取消壁纸折射工作，并释放折射图像缓存和纹理。窗口自身保留原 GlassState 的固定 64 KiB 状态账本。普通壁纸仍由用户的壁纸设置管理。
 
-`enableLiquidGlass`、`liquidGlassSource`、`liquidGlassRange`、`transparency` 和 `liquidGlassAutoContrast` 的偏好保持原值。之后重新安装并启用来源时可继续使用这些参数。未安装任何材质包时，外观页隐藏表面材质区域；已停用来源的按钮不可选。高级颜色的「透明玻璃」预设仅在当前来源已有启用 provider 时出现，普通不透明、全透明和颜色 alpha 编辑继续可用。
+`enableLiquidGlass`、`liquidGlassSource`、`liquidGlassRange`、`transparency` 和 `liquidGlassAutoContrast` 保持原值。重新启用来源即可继续使用这些参数。
+
+没有启用窗口材质时，外观页和设置搜索隐藏「表面材质」。仅启用工具栏样式或独立色卡时也一样。若上次选择的来源已停用，仍有其他来源可用，页面只提供可用来源供选择，不会自动替换。只有所选来源已启用时，背景编辑器才显示不透明度滑杆、「不透明」「全透明」及插件预设。隐藏这些选项时仍可选色，既有 alpha 值保留。
+
+旧版 schema 1 窗口包没有 `colorPresets` 也能使用滑杆、基础按钮及独立色卡。官方窗口包从 1.1.0 起自行提供「透明玻璃」，保留当前 RGB，设置 16% 不透明度及 `surfaceOpacity: 0`。已有旧包的用户可在「官方提供」中安装随附的 1.1.0 版本。
 
 旧设置没有 `materialPlugins` 时读取为空库，即使旧 `enableLiquidGlass` 为 `true` 也不会隐式安装或启用。工作台仅保存已有材质偏好，不携带包或启用状态，恢复旧工作台仍需通过当前安装 gate。
 
@@ -62,7 +132,7 @@
 
 ## 实现入口与验收
 
-Core `material_plugins` 模块定义 `MaterialPackage`、`MaterialRegistry` 和 `MaterialSource`。`MaterialRegistry::has_installed()` 控制整个材质区域；`is_source_installed(source)` 控制来源是否出现；`is_source_enabled(source)` 控制实际使用。持久化沿用 `Settings.materialPlugins` 和现有 Store CAS，没有新增数据库或插件宿主。
+Core `material_plugins` 模块定义 `MaterialPackage`、`MaterialRegistry` 和 `MaterialSource`。`has_window_material()` 决定是否显示窗口材质区域，`is_source_enabled(source)` 决定来源按钮，`selected_window_enabled(settings)` 判断当前来源是否可用。`selected_color_presets(settings)` 返回 `None` 时隐藏背景不透明度控件，返回空列表时仍提供基础按钮。`toolbar_style()` 独立返回工具栏样式。持久化沿用 `Settings.materialPlugins` 和现有 Store CAS。
 
 GPUI 的 `glass_decision()`、系统偏好观察和壁纸折射调度消费同一启用 gate。安装、替换、停用、卸载与工作台恢复后，原有渲染 owner 继续处理取消、迟到结果和资源回收。
 
@@ -73,6 +143,9 @@ cargo test -p aether-core --test material_plugins --locked
 cargo test -p aether-gpui --lib material_provider_must_be_installed_and_enabled_before_real_decision_can_request_glass --locked
 AETHER_UI_SCENARIO=plugin-materials
 AETHER_UI_SCENARIO=plugin-materials-reload
+AETHER_UI_SCENARIO=material-slots
+AETHER_UI_SCENARIO=material-slots-reload
+AETHER_UI_SCENARIO=appearance-color-editor
 AETHER_UI_SCENARIO=wallpaper-panel
 ```
 
