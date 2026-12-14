@@ -1,4 +1,4 @@
-//! Real component tests use the distributed helper and the shared IPC version constant.
+//! Real component tests use the distributed helper, not application-internal crates.
 use std::{
     io::{BufRead, BufReader, Write},
     process::{Command, Stdio},
@@ -6,8 +6,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION;
 use serde_json::{Value, json};
+
+// 黑盒测试直接验证分发版 helper 的 IPC 协议，示例可随公开 SDK 单独复制。
+const IPC_PROTOCOL_VERSION: u32 = 2;
 
 struct Outcome {
     rows: usize,
@@ -65,6 +67,7 @@ fn run_component(content: Vec<u8>, extension: &'static str, declared_size: Optio
             );
             assert!(line.len() <= 1024 * 1024, "frame exceeds the public limit");
             let event: Value = serde_json::from_str(&line).unwrap();
+            assert_eq!(event["protocolVersion"], IPC_PROTOCOL_VERSION);
             let event = &event["message"]["payload"];
             match event["kind"].as_str().unwrap() {
                 "ready" => send(

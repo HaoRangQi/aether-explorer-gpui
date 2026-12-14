@@ -37,7 +37,7 @@ AETHER_PREVIEW_COMPONENT="$PWD/target/wasm32-wasip1/release/aether_plugin_data_p
 cargo test --locked --test component -- --ignored
 ```
 
-三个测试通过 stdio IPC broker 合成选区内容，运行真实组件，验证 CSV/JSON 各 10000 行、64 KiB 读取、128 行分片、字段超限、过大输入的 typed 错误与插件自己定义的列标题。它们不代表 Windows 原生 UI、输入法或辅助功能已完成验收。
+四个测试通过 stdio IPC v2 合成选区内容，运行真实组件，验证 CSV/JSON 各 10000 行、UTF-8 BOM 与带引号的中文表头、64 KiB 读取、128 行分片、字段超限、过大输入的 typed 错误与插件自己定义的列标题。
 
 ## 修改再验证
 
