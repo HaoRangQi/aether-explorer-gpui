@@ -269,12 +269,14 @@ impl Explorer {
             .flex_1()
             .min_h_0()
             .min_w_0()
+            .overflow_y_scroll()
             .p_5()
             .gap_4()
             .when(compact, |page| page.p_4().gap_3())
             .child(
                 div()
                     .flex()
+                    .flex_shrink_0()
                     .items_center()
                     .justify_between()
                     .gap_2()
@@ -350,6 +352,7 @@ impl Explorer {
                 div()
                     .flex()
                     .flex_col()
+                    .flex_shrink_0()
                     .gap_2()
                     .child(heading(self.t("驱动器", "Drives")))
                     .when(self.volumes.is_empty(), |section| {
@@ -367,17 +370,15 @@ impl Explorer {
                     .child(
                         div()
                             .id("home-drive-strip")
-                            .flex()
-                            // 每块占两列标签，右侧间距计入列宽，多余卷可横向滚动。
-                            .mr(px(-GRID_GAP))
-                            .overflow_x_scroll()
+                            .w_full()
+                            .max_w(px(GRID_WIDTH))
+                            .grid()
+                            .grid_cols(2)
+                            .gap(px(GRID_GAP))
                             .children(self.volumes.iter().enumerate().map(|(index, volume)| {
                                 div()
-                                    .w(relative(0.5))
-                                    .min_w(px(224. + GRID_GAP))
-                                    .max_w(px((GRID_WIDTH + GRID_GAP) / 2.))
-                                    .flex_shrink_0()
-                                    .pr(px(GRID_GAP))
+                                    .w_full()
+                                    .min_w_0()
                                     .child(self.home_drive(index, volume, cx))
                             })),
                     ),
@@ -388,7 +389,7 @@ impl Explorer {
                     .flex()
                     .flex_col()
                     .flex_1()
-                    .min_h_0()
+                    .min_h(px(180.))
                     .min_w_0()
                     .gap_2()
                     .child(if count == 0 {
@@ -563,7 +564,7 @@ impl Explorer {
                         )
                     }),
             ))
-            .into_any_element()
+            .map(|page| crate::ui_test::probe("home-page", page))
     }
 
     fn home_drive(&self, index: usize, volume: &VolumeInfo, cx: &mut Context<Self>) -> AnyElement {

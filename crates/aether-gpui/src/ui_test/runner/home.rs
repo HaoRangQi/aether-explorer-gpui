@@ -179,6 +179,28 @@ pub(super) async fn run(
             && this.home.error.is_none())?,
         "Home failed to load the full recent inventory including an unavailable item"
     );
+    let original_volumes = inspect(handle, entity, cx, |this, _, _| this.volumes.clone())?;
+    if original_volumes.len() < 3 {
+        let template = original_volumes
+            .first()
+            .cloned()
+            .context("Home layout needs at least one host drive as a fixture")?;
+        let mut fixtures = original_volumes.clone();
+        while fixtures.len() < 3 {
+            let mut fixture = template.clone();
+            fixture.name = format!("Aether layout fixture {}", fixtures.len() + 1);
+            fixture.path = root.join(format!("home-layout-volume-{}", fixtures.len() + 1));
+            fixture.is_root = false;
+            fixture.can_eject = false;
+            fixture.eject_uuid = None;
+            fixtures.push(fixture);
+        }
+        entity.update(cx, |this, cx| {
+            this.volumes = fixtures;
+            cx.notify();
+        });
+        frames(handle, cx).await?;
+    }
     for (width, mode) in [
         (1200., "light"),
         (900., "light"),
@@ -309,46 +331,84 @@ pub(super) async fn run(
             "unavailable recent accepted activation"
         );
         let volumes = inspect(handle, entity, cx, |this, _, _| this.volumes.len())?;
-        for index in 0..volumes.min(2) {
+        ensure!(volumes >= 3, "three-drive fixture was not installed");
+        for index in 0..volumes {
             let drive = theme_menus::bounds(handle, ("home-drive", index))?;
-            let left = theme_menus::bounds(handle, ("home-tag", index * 2))?;
-            let right = theme_menus::bounds(handle, ("home-tag", index * 2 + 1))?;
+            let column = index % 2 * 2;
+            let left = theme_menus::bounds(handle, ("home-tag", column))?;
+            let right = theme_menus::bounds(handle, ("home-tag", column + 1))?;
+            let aligned = if index % 2 == 1 {
+                let previous = theme_menus::bounds(handle, ("home-drive", index - 1))?;
+                (drive.top() - previous.top()).abs() <= px(1.)
+            } else if index >= 2 {
+                let above = theme_menus::bounds(handle, ("home-drive", index - 2))?;
+                drive.top() >= above.bottom() + px(7.)
+            } else {
+                true
+            };
             ensure!(
-                drive.size.height <= px(128.)
+                aligned
+                    && drive.size.height <= px(128.)
                     && (drive.left() - left.left()).abs() <= px(1.)
                     && (drive.right() - right.right()).abs() <= px(1.)
                     && drive.right() <= drives.right() + px(1.),
                 "drive tile must fit two tag columns: {drive:?}, {left:?}, {right:?}"
             );
-            theme_menus::paint_matches(
-                handle,
-                point(drive.center().x, drive.top() + px(5.)),
-                color(ColorRole::SURFACE_CONTAINER_LOW),
-                "neutral drive surface",
-                cx,
-            )?;
+            if index < 2 {
+                theme_menus::paint_matches(
+                    handle,
+                    point(drive.center().x, drive.top() + px(5.)),
+                    color(ColorRole::SURFACE_CONTAINER_LOW),
+                    "neutral drive surface",
+                    cx,
+                )?;
+            }
         }
         polish::capture(handle, &format!("home-{mode}-{width:.0}"), cx)?;
     }
     completed
         .push("home-renders-seven-colors-and-all-tags-in-four-aligned-columns-at-900-and-1200");
     completed.push("neutral-tags-settings-and-active-tab-follow-workbench-surfaces");
+    completed.push("three-home-drives-wrap-to-two-tag-aligned-columns-without-truncation");
     completed.push("recent-name-and-trailing-long-path-stay-on-one-line-before-the-timestamp");
     completed.push("unavailable-recent-stays-unhighlighted-and-cannot-open-in-light-and-dark");
 
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
     frames(handle, cx).await?;
+    let home_page = theme_menus::bounds(handle, "home-page")?;
+    let before_scroll = theme_menus::bounds(handle, ("home-drive", 2usize))?;
+    zoom::scroll(
+        handle,
+        point(home_page.center().x, home_page.center().y),
+        ScrollDelta::Pixels(point(px(0.), px(-600.))),
+        false,
+        cx,
+    )?;
+    frames(handle, cx).await?;
     let recents = theme_menus::bounds(handle, "home-recents")?;
+    let page = theme_menus::bounds(handle, "home-page")?;
+    let last_drive = theme_menus::bounds(handle, ("home-drive", 2usize))?;
     let first_recent = theme_menus::bounds(handle, ("home-recent-row", 0usize))?;
     let clear = theme_menus::bounds(handle, "home-clear-recents")?;
     ensure!(
-        recents.top() < px(450.)
+        last_drive.top() < before_scroll.top()
+            && last_drive.top() >= page.top()
+            && last_drive.bottom() <= page.bottom()
+            && recents.top() >= page.top()
+            && recents.top() < px(450.)
             && first_recent.bottom() <= recents.bottom()
+            && first_recent.bottom() <= page.bottom()
             && clear.bottom() < px(560.),
         "compact Home hides recent records or their controls: section={recents:?}, first={first_recent:?}, clear={clear:?}"
     );
     polish::capture(handle, "home-dark-900x600", cx)?;
+    completed.push("short-home-scroll-reveals-the-third-drive-and-recent-controls");
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(800.))))?;
+    frames(handle, cx).await?;
+    entity.update(cx, |this, cx| {
+        this.volumes = original_volumes;
+        cx.notify();
+    });
     frames(handle, cx).await?;
 
     let folder_index = recent_index(handle, entity, &folder_location, cx)?;
