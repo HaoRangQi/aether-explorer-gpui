@@ -30,6 +30,8 @@ impl Explorer {
         } else {
             IconButton::new(id, icon(symbol), label)
                 .button_size(ButtonSize::ExtraSmall)
+                .min_w_0()
+                .w(Self::toolbar_icon_width())
                 .variant(if selected == Some(true) {
                     IconButtonVariant::Tonal
                 } else {

@@ -20,7 +20,14 @@ use gpui_kit_material::prelude::*;
 mod actions;
 mod view_switcher;
 
+const MIN_SEARCH_WITH_ICON: f32 = 176.;
+
 impl Explorer {
+    // 最窄内容区也能并排放下七个图标，保留 Material 的纵向点击区。
+    pub(in crate::views) fn toolbar_icon_width() -> Pixels {
+        theme::text_size(32.).min(px(40.))
+    }
+
     fn quick_create(&mut self, clicks: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.quick_create_generation += 1;
         let generation = self.quick_create_generation;
@@ -146,7 +153,8 @@ impl Explorer {
                             Err(error) => this.error = Some(crate::i18n::display_error(error)),
                         }
                         cx.notify();
-                    })),
+                    }))
+                    .map(|button| crate::ui_test::probe("copy-current-path", button)),
                 )
             })
             .child(div().flex_1().min_w_0().overflow_hidden().map(|slot| {
@@ -297,16 +305,50 @@ impl Explorer {
                     .button_size(ButtonSize::ExtraSmall)
                     .variant(ButtonVariant::Text)
                     .px_0()
-                    .w(px(32.))
+                    .min_w(px(32.))
+                    .w(Self::toolbar_icon_width())
                     .child(crate::views::expressive::nav_mark(
                         "edit-path-petal",
                         "edit",
                         true,
                         ColorRole::PRIMARY,
                     ))
-                    .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx)))
+                    .map(|button| crate::ui_test::probe("edit-path", button)),
             )
-            .into_any_element()
+            .map(|bar| crate::ui_test::probe("address-bar", bar))
+    }
+
+    fn render_directory_search(&self, show_icon: bool, cx: &mut Context<Self>) -> AnyElement {
+        SearchField::new(&self.search_input)
+            .id("directory-search")
+            .when(show_icon, |field| {
+                field.leading(icon("search").size(px(20.)))
+            })
+            .when(!self.tab().browser().query.is_empty(), |field| {
+                field.trailing(
+                    IconButton::new(
+                        "clear-search",
+                        icon("close"),
+                        self.t("清空搜索", "Clear search"),
+                    )
+                    .button_size(ButtonSize::ExtraSmall)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.search_input
+                            .update(cx, |state, cx| state.set_value("", window, cx));
+                        // InputState::set_value does not emit Change.
+                        this.tab_mut().browser_mut().query.clear();
+                        this.search_input.focus_handle(cx).focus(window, cx);
+                        this.schedule_search(cx);
+                    }))
+                    .map(|button| crate::ui_test::probe("clear-search", button)),
+                )
+            })
+            .field_style(SearchFieldStyle::Standard)
+            .h(px(40.))
+            .rounded(px(12.))
+            .bg(theme::tokens().search)
+            .map(|field| crate::ui_test::probe("directory-search", field))
     }
 
     fn render_sort_menu(&self, overflow: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -440,9 +482,13 @@ impl Explorer {
         // 预留标题、四处间距、双栏开关及分隔线；常用动作按组换行。
         let action_count = ToolbarLayout::from_settings(&self.settings).visible().len();
         let has_actions = action_count > 0;
-        let actions_width = action_count as f32 * 32. + 8.;
-        let row_width = 136. + 4. * 12. + actions_width + view_switcher::WIDTH + 32.;
-        let wrapped = available < row_width * scale + 1.;
+        let actions_width = action_count as f32 * f32::from(Self::toolbar_icon_width());
+        let row_width = (136. + 4. * 12. + 8. + view_switcher::WIDTH + 32.) * scale;
+        let wrapped = available < row_width + actions_width + 1.;
+        // 两个历史按钮、两处间距和地址栏放不下时，地址栏独占一行。
+        let search_width = 224_f32.max(MIN_SEARCH_WITH_ICON * scale);
+        let stacked = available < search_width + (64. + 16. + 176.) * scale;
+        let show_search_icon = available >= (64. + 8. + MIN_SEARCH_WITH_ICON) * scale;
         div()
             .id("file-toolbar")
             .relative()
@@ -453,8 +499,18 @@ impl Explorer {
             .pt_2()
             .pb_2()
             .gap_2()
+            .when(stacked, |toolbar| toolbar.py_1().gap_1())
             .when(self.wallpaper_glass_mode(), |toolbar| {
                 toolbar.child(self.glass_probe(crate::views::glass::integration::Slot::Toolbar, 0))
+            })
+            .when(stacked, |toolbar| {
+                toolbar.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .h(theme::text_size(48.))
+                        .child(self.render_address(cx)),
+                )
             })
             .child(
                 div()
@@ -489,41 +545,15 @@ impl Explorer {
                                 .on_click(cx.listener(
                                     |this, _, window, cx| this.navigate_history(1, window, cx),
                                 )),
-                            ),
+                            )
+                            .map(|history| crate::ui_test::probe("navigation-history", history)),
                     )
-                    .child(self.render_address(cx))
+                    .when(!stacked, |row| row.child(self.render_address(cx)))
                     .child(
-                        div().w(px(224.)).flex_shrink_0().child(
-                            SearchField::new(&self.search_input)
-                                .id("directory-search")
-                                .leading(icon("search").size(px(20.)))
-                                .when(!self.tab().browser().query.is_empty(), |field| {
-                                    field.trailing(
-                                        IconButton::new(
-                                            "clear-search",
-                                            icon("close"),
-                                            self.t("清空搜索", "Clear search"),
-                                        )
-                                        .button_size(ButtonSize::ExtraSmall)
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            this.search_input.update(cx, |state, cx| {
-                                                state.set_value("", window, cx)
-                                            });
-                                            // InputState::set_value does not emit Change.
-                                            this.tab_mut().browser_mut().query.clear();
-                                            this.search_input.focus_handle(cx).focus(window, cx);
-                                            this.schedule_search(cx);
-                                        }))
-                                        .map(|button| {
-                                            crate::ui_test::probe("clear-search", button)
-                                        }),
-                                    )
-                                })
-                                .field_style(SearchFieldStyle::Standard)
-                                .h(px(40.))
-                                .rounded(px(12.))
-                                .bg(theme::tokens().search),
-                        ),
+                        div()
+                            .when(stacked, |slot| slot.flex_1().min_w_0())
+                            .when(!stacked, |slot| slot.w(px(search_width)).flex_shrink_0())
+                            .child(self.render_directory_search(show_search_icon, cx)),
                     ),
             )
             .child(
