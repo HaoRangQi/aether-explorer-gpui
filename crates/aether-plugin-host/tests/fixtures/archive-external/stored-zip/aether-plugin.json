@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 2,
+  "id": "independent.stored-zip",
+  "name": "Independent Stored ZIP",
+  "description": "Store files, directories and link text in a streaming ZIP archive.",
+  "version": "0.1.0",
+  "apiVersion": "0.2.0",
+  "capabilities": ["archive-input.read", "archive-output.write"],
+  "contributes": {
+    "archiveEncoders": [
+      {"id": "stored-zip", "name": "Stored ZIP", "handler": "store", "slot": "archive.create.zip.v1"}
+    ]
+  }
+}

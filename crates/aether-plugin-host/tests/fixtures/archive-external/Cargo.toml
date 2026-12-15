@@ -1,0 +1,6 @@
+[workspace]
+members = ["stored-zip", "checksum-marker"]
+resolver = "2"
+
+[workspace.dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../../../../sdk/aether-plugin-sdk" }

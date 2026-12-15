@@ -1,0 +1,18 @@
+[package]
+name = "independent-stored-zip"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+probes = []
+
+[dependencies]
+aether-plugin-sdk = { workspace = true, features = ["archive"] }
+zip = { version = "=9.8.2", default-features = false }
+
+[package.metadata.component]
+package = "independent:stored-zip"

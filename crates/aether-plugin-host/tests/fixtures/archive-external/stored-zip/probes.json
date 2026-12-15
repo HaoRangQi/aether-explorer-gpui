@@ -1,0 +1,16 @@
+{
+  "manifestVersion": 2,
+  "id": "independent.stored-zip",
+  "name": "Independent Stored ZIP",
+  "description": "Stored ZIP update with two incomplete transaction fixtures.",
+  "version": "0.1.1",
+  "apiVersion": "0.2.0",
+  "capabilities": ["archive-input.read", "archive-output.write"],
+  "contributes": {
+    "archiveEncoders": [
+      {"id": "stored-zip", "name": "Stored ZIP", "handler": "store", "slot": "archive.create.zip.v1"},
+      {"id": "token-probe", "name": "Invalid entry", "handler": "token-probe", "slot": "archive.create.zip.v1"},
+      {"id": "unconsumed-probe", "name": "Unread input", "handler": "unconsumed-probe", "slot": "archive.create.zip.v1"}
+    ]
+  }
+}

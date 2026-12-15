@@ -1,0 +1,16 @@
+{
+  "manifestVersion": 2,
+  "id": "independent.checksum-marker",
+  "name": "Independent FNV-1a",
+  "description": "Compute a streaming FNV-1a fingerprint for the selected file.",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": ["selected-files.read"],
+  "conflicts": ["independent.stored-zip"],
+  "contributes": {
+    "commands": [{
+      "id": "fingerprint", "title": "FNV-1a", "handler": "fnv1a",
+      "replaces": [{"kind": "command", "pluginId": "example.checksum", "contributionId": "calculate"}]
+    }]
+  }
+}
