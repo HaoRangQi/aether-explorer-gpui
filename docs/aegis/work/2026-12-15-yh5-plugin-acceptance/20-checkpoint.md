@@ -1,13 +1,23 @@
 # yh-5 当前检查点
 
-## 最新交付：1f6eddf（Apple Silicon）
+## 最新交付：4fcf81e（Apple Silicon）
+
+- 试用：`/Users/macos/Downloads/Aether-Plugin-Preview-4fcf81e-arm64.dmg`。完整版含 11 个官方代码包，最小版从空外置目录开始。两款均为正常构建，本机临时签名，未经 Apple 公证。
+- 开发：沿用 `/Users/macos/Downloads/Aether-Plugin-SDK-1f6eddf-arm64.zip`。本次未改插件接口，旧预览也保留供对照。版本与签名见[交付清单](evidence/delivery-4fcf81e.json)。
+- [水波窗口 7 项](evidence/surface-contrast-4fcf81e.json)通过。高反差网格在 93 ms 内判定 8 档均不可读，撤回整组纹理，显示实体材质。浅色模式将模糊度调至 85 后，三处水波在 220 ms 内全尺寸恢复，最低对比度均达到 4.5。
+- `f04dc43` 补齐独立 SDK 夹具，原 [5 项归档及命令替代测试](evidence/archive-external-f04dc43.txt)全部通过。复验入口见[归档开发指南](../../../plugins/archive-and-overrides.md)。
+- [回收临时构建目录](evidence/cleanup-4fcf81e.txt)后，[只读映像复验](evidence/startup-4fcf81e.json)确认两款应用均到达首帧，数据库独立，5 个 Wasm 组件正常返回并退出。
+
+**仍待实机验收**：桌面用户配合一次真实 macOS 锁屏和解锁，检查隐藏释放与重新绘制；提供 Windows 桌面和原生构建入口，验收同一套插件。最小化恢复和构建脚本测试分别不能替代这两项。
+
+## 上一版：1f6eddf（保留供对照）
 
 - `/Users/macos/Downloads/Aether-Plugin-Preview-1f6eddf-arm64.dmg`：打开 `Aether Plugin Preview.app` 试用 11 个官方代码包，或用 `Aether Minimal Preview.app` 从空外置目录开始。两款应用未启用 `visual-test`，使用独立配置。本机 ad-hoc 签名，未经 Apple 公证。
 - `/Users/macos/Downloads/Aether-Plugin-SDK-1f6eddf-arm64.zip`：6 份独立工程及可安装包、公开 SDK、WIT、CLI、开发指南与验证报告。可从压缩包的 `README.md` 进入水波示例。
 - [清理后启动](evidence/startup-v06.json)：两款应用均从只读映像到达首帧。完整版助手执行折射、模型列表和远程筛选；最小版助手执行外置的暮色代理与柔光环绕。5 个组件均正常退出。
 - [缓存记录](evidence/cleanup-v06.log)：`target` 从 18,537,372 KiB 降至 699,972 KiB。旧编译目录和旧版制品已移入回收站，未清空；磁盘实测可用约 23.7 GiB。`dist` 保留 build63 和正式应用。
 
-## 本轮结果：AI、远程筛选和实际窗口恢复
+## 1f6eddf 的 AI、远程筛选和实际窗口恢复
 
 `feature/plugin-platform` 从 `a92088f` 接续。可选的 [AI 请求与响应适配](../../../plugins/ai-codecs.md)和[远程目录筛选](../../../plugins/remote-visibility.md)均已接入实际应用。宿主保留连接、凭据、任务与最终确认；未安装时沿用旧入口，已启用的组件失败时终止当前操作。完整职责见[迁移台账](../../../plugins/rendering-algorithms.md)。
 
@@ -15,7 +25,7 @@
 
 macOS 可见窗口已通过透明度、壁纸、默认折射、第三方水波、AI 授权和官方包场景共 37 项。水波首绘 107 ms、最小化释放后恢复 145 ms，下一次设置变化回到全尺寸，在浅色模糊背景下三处表面均实测对比度 ≥ 4.5。高反差原图使用显式透明度，不能据此推断其自动对比度也已通过。
 
-剩余平台条件：需要用户配合一次真实 macOS 锁屏解锁，以及提供实际 Windows 桌面和构建入口。`archive_external` 的 5 个历史测试还需要独立的 Stored ZIP、更新版和校验替代测试包。详见[验收证据](90-evidence.md)。
+当时缺少独立归档测试包，高反差原图的自动对比度还会超时。后续处理和分版本数据见[验收证据](90-evidence.md)。
 
 ## 历史基线：ae9ad3e
 

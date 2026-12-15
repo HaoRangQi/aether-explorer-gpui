@@ -1,19 +1,39 @@
 # yh-5 验收证据
 
-## 本机成品 1f6eddf 与清理后复验
+## 4fcf81e：本机成品与清理后复验
+
+- [交付清单](evidence/delivery-4fcf81e.json)：源提交 `4fcf81eef833d4490b2d8d8c11661d06df6f2fe4`，两款 Apple Silicon 正常构建，`CFBundleVersion=6`。主程序与隔离助手分别签名，两个应用的 `codesign --verify --deep --strict` 均通过。映像大小 185,672,798 B，`hdiutil verify` 为 VALID。未改 SDK，仍使用 `1f6eddf` 的六组件压缩包。
+- [回收记录](evidence/cleanup-4fcf81e.txt)：只把本轮无人占用的编译缓存和仓库外临时工程移入回收站。保留两版预览和验收材料，`target` 从 10,279,200 KiB 降至 1,327,780 KiB；物理可用空间约 13.7 GiB，回收站未清空。
+- [只读映像复验](evidence/startup-4fcf81e.json)：清理后执行 `python3 target/plugin-platform-delivery-4fcf81e/verify.py target/plugin-platform-delivery-4fcf81e/delivery.json`，退出码 0。签名、源码版本、应用身份和目录包数匹配。11 包与 0 包主程序分别到达首帧，数据库路径不同。完整版助手返回 28,227 个折射场值、模型 `a` 和 `b` 及目录掩码 `[false, false, false, true, false]`；最小版助手从示例包执行浅色转交、深色亮度 78 和环绕强度 21、边缘 6。五次关闭均退出 0。界面安装、组合和重启证据与助手直调分列。
+
+### 高反差背景：在原预算内判定可读性
+
+- 旧 `live/surface-services/active.log` 第 31–33 行：第 8 档开始时已用 246 ms，250 ms 后 `Deadline`。新回归 `rejecting_seven_grades_on_the_first_pixel_costs_less_than_a_second_full_pass` 在旧实现中记录 1,941 次截止检查，直接绘制只需 548 次。逐行淘汰后，搜索检查数低于直接绘制的两倍，最终像素逐字节一致，账本归零。只提前拒绝，不提前接受；原有 4.5、128 MiB 和 250 ms 门槛均未调低或放宽。
+- GPUI 常规测试 336 项通过，玻璃专项 105 项通过，两者有重合。另行执行 2 项真实 Wasm 流水线测试，冷绘 155.024666 ms，账本峰值 27,674,924 B；最大平均位移误差 0.0265 px，最大 P99 0.0901 px。正常和 `visual-test` 两种配置的 Clippy `--all-targets -- -D warnings`、格式检查及正常主程序与助手构建通过。
+- [原生水波 7 项](evidence/surface-contrast-4fcf81e.json)及[阶段计时](evidence/surface-timings-4fcf81e.txt)：第 27 代原网格显式透明度首绘 112 ms；第 29 代最小化释放后恢复 76 ms。第 30 代零模糊原网格开启自动对比度，第一槽 8 档全部不合格，93 ms 时 `Readability`，整组撤回。第 32 代浅色模糊 85，220 ms 内恢复 1200 × 820 背景和三槽，三个槽均有实测值且最低对比度 ≥ 4.5。三种画面已目视核对。该场景替换旧的 6 项记录，不能与旧版 37 项直接相加。
+
+### f04dc43：补齐五项外部归档验证
+
+此前 5 项均因找不到独立包而无法运行。[复验脚本](../../../../crates/aether-plugin-host/tests/fixtures/archive-external/run.py)用公开 SDK 与 CLI 在仓库外构建三个包，原 `archive_external.rs` 断言未变。[实跑结果](evidence/archive-external-f04dc43.txt)：5 通过、0 失败、0 跳过。Stored ZIP 输出 580,763 B、6 个条目；另验相互冲突的两种启用顺序、更新回滚与卸载、精确替代和解除，以及非法 token 和未消费完输入均不提交输出。
+
+### 仍待平台条件
+
+真实 macOS 锁屏解锁需要用户在场；Windows 需要可用的原生桌面与构建入口。2026-12-15 21:29（UTC+8）再次查询 Cua，未列出可用 Space。最小化恢复及 Windows 脚本合同均未计作上述验收。
+
+## 上一版本机成品 1f6eddf 与清理后复验
 
 - [交付清单](evidence/delivery-v06.json)：本地 `feature/plugin-platform`，源提交 `1f6eddf7cbe90fd3c46eba06eb2a126c3180c028`。两个正常应用的签名与目录一致性校验通过；CLI 校验 11 个官方包与 6 个独立组件。`unzip -tq` 无错误，`hdiutil verify` 返回 VALID。使用 ad-hoc 签名，未经公证。
 - [清理记录](evidence/cleanup-v06.log)：确认无进程占用，正常退出旧映像，使用系统回收站移走过期制品。`target/debug`、本轮 `build` 和仓库外临时工程均不存在时执行 `python3 target/plugin-platform-delivery-1f6eddf/verify.py target/plugin-platform-delivery-1f6eddf/delivery.json`，退出码 0。
 - [只读映像复验](evidence/startup-v06.json)：完整版与最小版均到达首帧，使用不同的临时配置和数据库。完整版助手执行 API 0.3、0.5、0.6，依次得到 28,227 个场值、去重排序后的模型 `a` 和 `b`、掩码 `[false, false, false, true, false]`。最小版外置目录仅有空 catalog，助手从映像示例加载 API 0.4 的 `dusk` 和 `soften`：浅色转交、深色返回亮度 78，进入强度 42 → 21，返回边缘 12 → 6。5 次 `Shutdown` 均以 0 退出。
 - 安装和组合另有[本轮真实运行时测试](evidence/sdk-components.log)、[本轮水波安装和撤销](evidence/surface-services.json)以及此前的[材质安装](evidence/material-baseline.json)、[行为组合](evidence/behavior-baseline.json)、[独立重启](evidence/restart-baseline.json)记录。最小版助手直调只验证外部组件执行，未把它计作通过界面安装，旧场景也未计入本轮 37 项。
 
-## API 0.5 / 0.6 与恢复修复：当前结论
+## 1f6eddf：API 0.5 / 0.6 与恢复修复
 
 本轮从 `a92088f` 接续。下方按时间保存的失败记录用于追溯，不代表后续候选仍处于同一状态。
 
 - [独立 SDK 的 8 项真实组件测试](evidence/sdk-components.log)：六个工程在仓库外通过锁文件构建、打包和校验。默认折射与第三方水波输出不同，代理、环绕、替代和撤权均生效。AI 覆盖三个 provider、4 MiB 输入及恰好 4 MiB 请求输出、独占、更新和本地 HTTP。远程以本地 WebDAV 验证 1,028 项 → 1,025 项、禁用或撤权后 1,027 项、显示隐藏时 1,028 项，第二批错误不返回半目录。
 - [真实 CPU 流水线 2 项](evidence/sdk-pipeline.log)：峰值 27,674,924 B，冷绘 142.55 ms，默认算法最大平均位移误差 0.0265 px，最大 P99 0.0901 px。另有 GPUI lib 335 项与 Core、Runtime、Protocol、Host、CLI 常规测试 498 项通过。
-- Host 默认跳过的 29 项中，显式带包执行了上述 8 项、[ZIP 与文件命令 11 项](evidence/official-regression.log)、[元数据与输出错误恢复 5 项](evidence/legacy-regression.log)。另 5 项 `archive_external` 未运行：缺少独立 Stored ZIP、更新、冲突与校验替代组件。Windows 构建脚本合同 16 项通过，9 项跳过；无原生 Windows 运行结果。
+- Host 默认跳过的 29 项中，当时显式带包执行了上述 8 项、[ZIP 与文件命令 11 项](evidence/official-regression.log)、[元数据与输出错误恢复 5 项](evidence/legacy-regression.log)。另 5 项 `archive_external` 在 `f04dc43` 补齐独立组件后通过，结果见页首。Windows 构建脚本合同 16 项通过，9 项跳过；无原生 Windows 运行结果。
 - macOS 可见窗口：[透明度 4 项](evidence/transparency.json)、[壁纸面板 11 项](evidence/wallpaper-panel.json)、[原生折射场景 7 项](evidence/liquid-glass-port.json)、[AI 授权 3 项](evidence/plugin-ai-codec.json)、[官方包 6 项](evidence/plugin-official.json)、[水波 6 项](evidence/surface-services.json)。官方命令改用真实复选框选择并核对名称和数量；原单击只移动焦点。11 包统一审阅、混合输入、预览、双文件对比和撤权后继续浏览通过。
 - 水波恢复：全尺寸冷绘 261 ms 超时；单测先复现恢复帧宽度 64 而非 32。去掉固定等待，改为仅恢复这一代复用 `RasterPlan` 的 0.5 档。`live/surface-services/cold.log` 首绘 107 ms，恢复 145 ms（600 × 410 背景、三个槽），设置变化后 216 ms（1200 × 820 背景、三个槽）。截图已目视。显式透明度测试使用原始网格；自动对比度在浅色、模糊 85 下验证三槽非空且最低值 ≥ 4.5。高反差原网格开启自动对比度曾超时回退，不计为通过。
 - 架构复核：`RemoteService::list` 在协议返回后释放会话锁，过滤空名、`.` 和 `..`，只传叶名。IPC 和 helper 校验批次与掩码，`Chain::evaluate` 复用原行为顺序和模式约束。目录截止包含组件启动；原始条目与顺序由 Core 保留。未新增网络入口、第二注册表或第二绘制调度器。

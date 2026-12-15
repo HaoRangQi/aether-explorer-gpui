@@ -41,6 +41,8 @@ Rust 1.99.1、`wasm32-wasip1`、`cargo-component` 0.21.1、GPUI Kit 0.11.0，使
 - [x] 第 5 项：核对默认折射、原生材质、增强行为的插件路径和宿主剩余职责；[迁移台账](../../plugins/rendering-algorithms.md)覆盖新增的模型格式适配和远程目录筛选。未安装时保留原行为。
 - [x] 第 1–3 项：核对重载、动态转交、正序进入 / 逆序退出和失效；材质和远程目录共用 `Chain::evaluate`，不同值域分别校验。
 - [x] macOS 可见窗口：透明度、壁纸、默认折射和第三方水波，含最小化释放、恢复重绘、前景对比度和卸载。
+- [x] 高反差网格自动对比度：在原预算内按行淘汰不合格档位，验证 `Readability` 整组撤回、浅色模糊背景全尺寸三槽恢复及逐槽 4.5 门槛。
+- [x] 归档与精确替代：通过[独立 SDK 夹具](../../plugins/archive-and-overrides.md)构建三个包，原 `archive_external` 5 项全部通过。
 - [ ] 真实锁屏解锁：由桌面用户配合，验证实际会话从隐藏到恢复。
 - [ ] Windows：获得真实桌面及构建环境后执行原生验收。
 - [x] 第 6 项本机核对：空外置目录启动、独立安装、组合、替换、停用、卸载与重启。各阶段的运行时、界面与成品证据见[验收记录](../work/2026-12-15-yh5-plugin-acceptance/90-evidence.md)，空目录不等于核心已无全部可选依赖。
@@ -53,6 +55,6 @@ Rust 1.99.1、`wasm32-wasip1`、`cargo-component` 0.21.1、GPUI Kit 0.11.0，使
 
 ## Plan-Time Complexity Check
 
-`optics.rs` / `pipeline.rs` 较长，但此次只调整既有预算比较和相邻单测，不新增职责。详细契约与迁移事实放到插件文档，不扩张运行时 owner。ArchitectureReviewRequired: yes；TDD Route: strict。Windows 与锁屏依赖不阻塞独立的本机代码和文档工作。
+`optics.rs` / `pipeline.rs` 复用同一几何准入与采样循环。逐行合成和对比度判断替换重复的整幅遍历，不增加调度器或候选策略。归档夹具独立构建，不进入发布目录。ArchitectureReviewRequired: yes；TDD Route: strict。Windows 与锁屏依赖不阻塞独立的本机代码和文档工作。
 
 </spec-entry>

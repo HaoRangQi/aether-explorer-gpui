@@ -1,0 +1,20 @@
+2026-12-15 21:29 UTC+8 | feature/plugin-platform | 4fcf81eef833d4490b2d8d8c11661d06df6f2fe4
+
+Before moving build directories:
+codesign --verify --deep --strict: both staged previews valid on disk.
+hdiutil verify: Aether-Plugin-Preview-4fcf81e-arm64.dmg is VALID (185672798 bytes).
+git ls-files -- target/plugin-platform-fjW6X1wP/build/: no tracked files.
+lsof -nP +D on each directory: no open file matches.
+du -sk target: 10279200 KiB
+df -k . available: 14268260 KiB
+
+/usr/bin/trash -v (Trash not emptied):
+target/plugin-platform-fjW6X1wP/build -> /Users/macos/.Trash/build 21-29-27-370
+/tmp/aether-archive-sdk.I8eMQVf9 -> /Users/macos/.Trash/aether-archive-sdk.I8eMQVf9
+
+After moving build directories:
+df -k . available: 14332856 KiB
+python3 target/plugin-platform-delivery-4fcf81e/verify.py target/plugin-platform-delivery-4fcf81e/delivery.json: exit 0
+Both source directories and target/debug absent. Read-only mount: /Volumes/Aether Plugin Platform 4fcf81e
+du -sk target after startup: 1327780 KiB
+Kept 1f6eddf preview, SDK archive, both staging directories and test evidence.
