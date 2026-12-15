@@ -14,17 +14,16 @@ fn status_text(reason: Option<GlassReason>, backend: GlassBackend) -> (&'static 
             "High Contrast is on. Using a solid surface.",
         ),
         Some(GlassReason::NativeUnsupported) => (
-            "此系统不支持原生 Liquid Glass，请选择壁纸折射。",
-            "Native Liquid Glass is unavailable on this system. Choose wallpaper refraction.",
+            "系统不支持此材质，当前使用实体表面。",
+            "This material is unavailable on this system. Using a solid surface.",
         ),
         Some(GlassReason::NativeFailed) => (
             "原生材质未能启用，当前使用实体材质。",
             "Native glass could not start. Using a solid surface.",
         ),
-        Some(GlassReason::MissingWallpaper) => (
-            "请在下方选择壁纸，作为折射背景。",
-            "Choose a wallpaper below as the refraction background.",
-        ),
+        Some(GlassReason::MissingWallpaper) => {
+            ("请在下方选择一张壁纸。", "Choose a wallpaper below.")
+        }
         Some(GlassReason::Loading) => (
             "正在准备壁纸玻璃，当前使用实体材质。",
             "Preparing wallpaper glass. Using a solid surface for now.",
@@ -70,17 +69,29 @@ impl Explorer {
             )
         } else if selected == MaterialSource::Wallpaper && !self.settings.bool("wallpaperEnabled") {
             (
-                "壁纸已关闭，请在下方启用壁纸以恢复折射。",
-                "Wallpaper is off. Enable it below to restore refraction.",
+                "壁纸已关闭，请在下方启用壁纸以恢复材质。",
+                "Wallpaper is off. Enable it below to restore the material.",
             )
         } else if wallpaper && self.assets.glass_ui.service_failed {
             (
-                "几何服务未能启动。请在插件页重新启用或安装对应插件。",
-                "The surface service failed to start. Enable or reinstall it in Plugins.",
+                "几何服务不可用。请在插件页重新启用或安装对应插件。",
+                "The surface service is unavailable. Re-enable or reinstall it in Plugins.",
             )
         } else {
             status_text(decision.reason, decision.effective)
         };
+        let mut status = self.t(zh, en);
+        if decision.reason.is_none()
+            && let Some(package) = registry.provider(selected)
+        {
+            status = format!("{} · {}", package.name, self.t("已启用", "Active"));
+        }
+        if self.style_behavior_failed() {
+            status.push_str(&self.t(
+                " 样式插件调用失败，已恢复材质默认值。",
+                " Style plugin failed. Using the material defaults.",
+            ));
+        }
         let mut controls = div()
             .min_w_0()
             .flex()
@@ -142,10 +153,10 @@ impl Explorer {
                 div()
                     .id("settings-glass-status")
                     .role(accesskit::Role::Label)
-                    .aria_label(self.t(zh, en))
+                    .aria_label(status.clone())
                     .text_size(crate::theme::text_size(13.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(zh, en)),
+                    .child(status),
             ));
         if !active {
             return controls.into_any_element();

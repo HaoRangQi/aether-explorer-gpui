@@ -17,6 +17,7 @@ use gpui_kit::*;
 use std::sync::Arc;
 use std::{cell::RefCell, rc::Rc};
 
+mod behavior;
 mod foreground;
 #[cfg(test)]
 mod topology_tests;
@@ -228,7 +229,8 @@ impl Inputs {
 #[derive(Default)]
 pub(crate) struct GlassUi {
     provider: Option<String>,
-    startup: Option<aether_core::CancelToken>,
+    startup: Option<behavior::Pending>,
+    behavior: behavior::BehaviorUi,
     session: Option<Arc<SurfaceSession>>,
     pub(crate) service_failed: bool,
     frame: Rc<RefCell<Layout>>,
@@ -303,12 +305,11 @@ impl Explorer {
             .and_then(|field| field.provider(code))
             .filter(|_| self.wallpaper_glass_mode())
             .map(str::to_owned);
+        self.refresh_behavior();
         if provider.is_none() || provider != self.assets.glass_ui.provider {
             self.assets.glass.deactivate();
             let ui = &mut self.assets.glass_ui;
-            if let Some(cancel) = ui.startup.take() {
-                cancel.cancel();
-            }
+            ui.startup = None;
             ui.session = None;
             ui.service_failed = false;
             ui.provider = provider;
@@ -331,7 +332,7 @@ impl Explorer {
             return;
         };
         let token = aether_core::CancelToken::new();
-        ui.startup = Some(token.clone());
+        ui.startup = Some(behavior::Pending(token.clone()));
         let service = self.services.plugins.clone();
         let cancelled = token.clone();
         let task = self
@@ -369,13 +370,14 @@ impl Explorer {
         {
             self.warm_surface(cx);
         }
+        let mut range = self.settings.liquid_glass_range();
+        let style = if permitted && self.wallpaper_glass_mode() {
+            self.resolved_surface_style(&mut range, cx)
+        } else {
+            None
+        };
         let inputs = Inputs {
-            style: self.assets.materials.surface_field().map(|field| {
-                (
-                    if self.dark { field.dark } else { field.light },
-                    field.dispersion,
-                )
-            }),
+            style,
             wallpaper_mode: self.wallpaper_glass_mode() && self.assets.glass_ui.session.is_some(),
             permitted: !matches!(
                 self.glass_decision().reason,
@@ -386,7 +388,7 @@ impl Explorer {
             wallpaper_opacity: crate::theme::transparency::wallpaper_opacity(&self.settings),
             palette,
             gradient: self.settings.bool("enableGradient"),
-            range: self.settings.liquid_glass_range(),
+            range,
             opacities: ["colorAppBg", "colorPanelBg", "colorSelectedBg"].map(|key| {
                 crate::theme::transparency::wallpaper_surface_opacity(&self.settings, key)
             }),
@@ -554,6 +556,13 @@ impl Explorer {
                 let _ = this.update(cx, |this, cx| {
                     if !this.wallpaper_glass_mode() {
                         this.refresh_glass_material();
+                    }
+                    let ui = &mut this.assets.glass_ui;
+                    if ui.session.as_ref().is_some_and(|s| s.unavailable()) {
+                        ui.session = None;
+                        ui.service_failed = true;
+                        ui.submitted = None;
+                        this.assets.glass.deactivate();
                     }
                     let next = this.assets.glass.complete(completion, window);
                     if let Some(next) = next {

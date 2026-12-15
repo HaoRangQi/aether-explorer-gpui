@@ -24,7 +24,7 @@ pub struct PluginService {
     pub(crate) helper: PathBuf,
     pub(crate) running: Mutex<HashMap<String, RunningTask>>,
     pub(crate) updates: Mutex<()>,
-    pub(crate) surfaces: Mutex<Vec<std::sync::Weak<crate::surface::SurfaceSession>>>,
+    pub(crate) sessions: Mutex<Vec<std::sync::Weak<crate::session::Session>>>,
 }
 
 impl PluginService {
@@ -35,7 +35,7 @@ impl PluginService {
             helper,
             running: Mutex::new(HashMap::new()),
             updates: Mutex::new(()),
-            surfaces: Mutex::default(),
+            sessions: Mutex::default(),
         }
     }
 
@@ -131,7 +131,7 @@ impl PluginService {
     }
 
     pub(crate) fn stop_disabled(&self, registry: &CodePluginRegistry) {
-        self.revoke_surfaces(registry);
+        self.revoke_sessions(registry);
         if let Ok(running) = self.running.lock() {
             for task in running.values() {
                 if !task.authorization.valid(registry) {

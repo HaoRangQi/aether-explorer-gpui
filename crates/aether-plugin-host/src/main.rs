@@ -18,6 +18,7 @@ const INVOCATION_FUEL: u64 = 1_000_000_000;
 const ARCHIVE_FUEL: u64 = 1_000_000_000_000;
 
 mod archive;
+mod behavior;
 mod guest;
 mod surface;
 
@@ -324,6 +325,9 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
     let mut store = Store::new(&engine, state);
     store.limiter(|state| &mut state.limits);
     store.set_fuel(INVOCATION_FUEL)?;
+    if api_version == aether_plugin_protocol::BEHAVIOR_PLUGIN_API_VERSION {
+        return behavior::run(store, &component, &linker);
+    }
     if api_version == aether_plugin_protocol::SURFACE_PLUGIN_API_VERSION {
         return surface::run(store, &component, &linker);
     }

@@ -14,9 +14,11 @@ use thiserror::Error;
 
 pub mod archive;
 mod authorization;
+pub mod behavior;
 pub mod installation;
 pub mod invocation;
 pub mod reviewed;
+mod session;
 pub mod surface;
 
 const EVENT_QUEUE_CAPACITY: usize = 8;

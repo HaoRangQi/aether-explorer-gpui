@@ -10,6 +10,7 @@ description = "Public SDK for Aether Explorer component plugins"
 default = []
 archive = []
 surface = []
+behavior = []
 
 [dependencies]
 wit-bindgen = "=0.41.0"

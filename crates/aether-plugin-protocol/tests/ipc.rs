@@ -20,6 +20,55 @@ fn read_request() -> Envelope {
 }
 
 #[test]
+fn behavior_frames_preserve_target_and_reject_invalid_ranges() {
+    use aether_plugin_protocol::{behavior::Value, ipc::HostRequest};
+    let mut frame = read_request();
+    let input = Value::Window {
+        effect: 1,
+        radius: 64,
+    };
+    let surface = Value::Surface {
+        strength: 100,
+        dispersion: 15,
+        saturation: 200,
+        brightness: 200,
+        rim: 100,
+    };
+    assert!(input.valid() && surface.valid());
+    for output in [
+        surface,
+        Value::Window {
+            effect: 2,
+            radius: 1,
+        },
+        Value::Window {
+            effect: 0,
+            radius: 65,
+        },
+    ] {
+        frame.message = IpcMessage::Host(HostRequest::InvokeBehavior {
+            request_id: 1,
+            dark: true,
+            input,
+            output: Some(output),
+        });
+        assert!(encode_frame(&frame).is_err());
+    }
+    frame.message = IpcMessage::Plugin(PluginEvent::Behavior {
+        request_id: 1,
+        forward: false,
+        value: Value::Surface {
+            strength: 101,
+            dispersion: 0,
+            saturation: 100,
+            brightness: 100,
+            rim: 0,
+        },
+    });
+    assert!(encode_frame(&frame).is_err());
+}
+
+#[test]
 fn surface_frames_reject_inconsistent_geometry_and_partial_grids() {
     use aether_plugin_protocol::ipc::{HostRequest, SURFACE_VALUES, SurfaceSpec};
     let mut frame = read_request();

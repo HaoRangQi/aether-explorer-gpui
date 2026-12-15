@@ -97,7 +97,21 @@ impl CodePluginRegistry {
                 }
             }
         }
+        let mut replacements = HashSet::new();
         for (index, plugin) in self.installed.iter().enumerate().filter(|(_, p)| p.enabled) {
+            for hook in &plugin.manifest.contributes.behaviors {
+                if hook.mode == aether_plugin_protocol::behavior::Mode::Replace
+                    && !replacements.insert(hook.target)
+                {
+                    return Err(AppError::new(
+                        AppErrorKind::Conflict,
+                        format!(
+                            "Only one replacement can be enabled for {}",
+                            hook.target.id()
+                        ),
+                    ));
+                }
+            }
             if self.installed[index + 1..].iter().any(|other| {
                 other.enabled
                     && (plugin.manifest.conflicts.contains(&other.manifest.id)

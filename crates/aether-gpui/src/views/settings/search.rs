@@ -287,6 +287,7 @@ impl Explorer {
             );
         }
         for (index, hit) in hits.into_iter().enumerate() {
+            let label = hit.label(&self.assets.materials);
             let selected = index == self.settings_search.selected;
             let (_, zh, en) = super::SECTIONS[hit.group.section];
             let path = format!(
@@ -312,7 +313,7 @@ impl Explorer {
                     .rounded(px(14.))
                     .justify_start()
                     .gap_3()
-                    .accessibility_label(format!("{} · {path}", self.t(hit.zh, hit.en)))
+                    .accessibility_label(format!("{label} · {path}"))
                     .child(
                         div()
                             .flex_1()
@@ -324,7 +325,7 @@ impl Explorer {
                                 div()
                                     .text_size(theme::text_size(15.))
                                     .font_weight(theme::font_weight(FontWeight::MEDIUM))
-                                    .child(self.t(hit.zh, hit.en)),
+                                    .child(label),
                             )
                             .child(
                                 div()

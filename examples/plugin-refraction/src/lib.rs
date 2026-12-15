@@ -52,3 +52,22 @@ impl Guest for Refraction {
 }
 
 aether_plugin_sdk::export_surface_plugin!(Refraction);
+
+#[test]
+fn validates_optics_and_rejects_invalid_geometry() {
+    let lens = Optics::new(180., 34., 30., 0.75, 0.15).unwrap();
+    assert_eq!(lens.radius, 17.);
+    assert!(lens.validate().is_ok());
+    assert!(
+        Optics {
+            dispersion: 0.16,
+            ..lens
+        }
+        .validate()
+        .is_err()
+    );
+    assert!(Refraction::field(0., 34., 12., 0.75, vec![0.5], vec![0.5]).is_empty());
+    let sample = Refraction::field(180., 34., 12., 0.75, vec![90.], vec![0.5]);
+    assert_eq!(sample.len(), 3);
+    assert!(sample[2] > 0);
+}

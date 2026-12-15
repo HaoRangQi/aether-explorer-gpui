@@ -83,11 +83,15 @@ impl Explorer {
                     installed.enabled && f.provider(&self.plugin_workbench.registry).is_none()
                 });
             if let Some(field) = missing
-                && self
-                    .plugin_workbench
-                    .available
-                    .iter()
-                    .any(|entry| entry.manifest.id == field.plugin_id)
+                && self.plugin_workbench.available.iter().any(|entry| {
+                    entry.manifest.id == field.plugin_id
+                        && entry
+                            .manifest
+                            .contributes
+                            .surface_field
+                            .as_ref()
+                            .is_some_and(|s| s.id == field.service_id)
+                })
             {
                 let service = field.plugin_id.clone();
                 actions = actions.child(

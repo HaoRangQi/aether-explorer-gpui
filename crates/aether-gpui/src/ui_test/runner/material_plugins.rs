@@ -694,6 +694,111 @@ async fn verify_service_toggle(
     Ok(())
 }
 
+pub(super) async fn behaviors(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_plugin_protocol::behavior::Value;
+    wait(handle, entity, cx, "material catalog", |this| {
+        this.plugin_workbench
+            .available_materials
+            .iter()
+            .any(|p| p.id == NATIVE)
+    })
+    .await?;
+    handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(820.))))?;
+    click(handle, "settings", cx)?;
+    official(handle, cx).await?;
+    action(handle, entity, "install", NATIVE, cx).await?;
+    action(handle, entity, "install", WALLPAPER, cx).await?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("mode", json!("dark"), cx);
+        this.set_setting("liquidGlassSource", json!("native"), cx);
+        this.set_setting("enableLiquidGlass", json!(true), cx);
+        this.set_setting("wallpaperEnabled", json!(true), cx);
+        this.set_setting("liquidGlassRange", json!(42), cx);
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    press(handle, "plugin-category:mine", cx)?;
+    for var in ["AETHER_DUSK_PACKAGE", "AETHER_SOFTEN_PACKAGE"] {
+        plugin_platform::install_local(
+            handle,
+            entity,
+            std::env::var_os(var).context("behavior fixture")?.into(),
+            cx,
+        )
+        .await?;
+        click(handle, "dismiss-notice", cx)?;
+    }
+    wait(handle, entity, cx, "native replace plus around", |this| {
+        this.behavior_result()
+            == Some(Value::Window {
+                effect: 1,
+                radius: 22,
+            })
+    })
+    .await?;
+    completed.push("native-replacement-plus-outer-layer");
+    polish::capture(handle, "behavior-plugins", cx)?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("liquidGlassSource", json!("wallpaper"), cx)
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    draw(handle, cx)?;
+    wait(handle, entity, cx, "dark proxy", |this| {
+        matches!(
+            this.behavior_result(),
+            Some(Value::Surface {
+                strength: 21,
+                rim: 10,
+                brightness: 78,
+                ..
+            })
+        )
+    })
+    .await?;
+    entity.update(cx, |this, cx| this.set_setting("mode", json!("light"), cx));
+    settings_controls::saved(handle, entity, cx).await?;
+    draw(handle, cx)?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| !this.dark)?);
+    wait(handle, entity, cx, "light forward", |this| {
+        matches!(
+            this.behavior_result(),
+            Some(Value::Surface {
+                strength: 21,
+                rim: 15,
+                brightness: 102,
+                ..
+            })
+        )
+    })
+    .await?;
+    completed.push("theme-switch-short-circuit-and-reverse-unwind");
+    press(handle, "code-disable:sample.dusk", cx)?;
+    plugin_platform::idle(handle, entity, cx).await?;
+    wait(handle, entity, cx, "only outer layer", |this| {
+        matches!(
+            this.behavior_result(),
+            Some(Value::Surface {
+                strength: 21,
+                rim: 9,
+                ..
+            })
+        )
+    })
+    .await?;
+    press(handle, "code-uninstall:sample.soften", cx)?;
+    plugin_platform::idle(handle, entity, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .behavior_result()
+        .is_none()
+        && this.settings.liquid_glass_range() == 42)?);
+    completed.push("disable-then-uninstall-restores-original-style-and-retains-preference");
+    Ok(())
+}
+
 pub(super) async fn services(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -750,7 +855,7 @@ pub(super) async fn services(
         .is_some_and(|f| f.service_id == "waves"))?);
     click(handle, "dismiss-notice", cx)?;
     appearance(handle, cx).await?;
-    category_settings::reveal_setting(handle, 0, "settings-slider-liquidGlassRange", cx)?;
+    category_settings::reveal_setting(handle, 0, "settings-glass-source-wallpaper", cx)?;
     polish::capture(handle, "ripple-controls", cx)?;
     press(handle, "plugin-category:mine", cx)?;
     press(handle, "code-uninstall:sample.ripple", cx)?;

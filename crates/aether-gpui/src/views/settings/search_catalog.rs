@@ -112,10 +112,10 @@ const GROUPS: &[Group] = &[
         ("language", "界面语言", "Interface language", "中文 英文 法文 俄文 跟随系统 followSystemLanguage language locale"),
     ]},
     Group { section: 0, zh: "表面材质", en: "Surface materials", target: None, reveal: Reveal::None, gate: Gate::Materials, fields: &[
-        ("liquidGlassSource", "玻璃来源", "Glass source", "原生 壁纸 折射 native wallpaper refraction"),
+        ("liquidGlassSource", "玻璃来源", "Glass source", "材质 material"),
     ]},
     Group { section: 0, zh: "表面材质", en: "Surface materials", target: None, reveal: Reveal::None, gate: Gate::SelectedMaterial, fields: &[
-        ("enableLiquidGlass", "Liquid Glass", "Liquid Glass", "玻璃 材质 折射 开关 启用"),
+        ("enableLiquidGlass", "Liquid Glass", "Liquid Glass", "玻璃 材质 开关 启用"),
         ("transparency", "表面不透明度", "Surface opacity", "玻璃 透明度 glass alpha transparency"),
         ("liquidGlassAutoContrast", "自动增强文字对比度", "Automatic text contrast", "可读性 玻璃 glass readability"),
     ]},
@@ -211,6 +211,20 @@ pub(super) struct Hit {
 }
 
 impl Hit {
+    fn labels(self, registry: &MaterialRegistry) -> (&str, &str) {
+        if self.key == "liquidGlassRange"
+            && let Some(field) = registry.surface_field()
+        {
+            return (&field.label, &field.english);
+        }
+        (self.zh, self.en)
+    }
+
+    pub(super) fn label(self, registry: &MaterialRegistry) -> String {
+        let (zh, en) = self.labels(registry);
+        crate::i18n::text(zh, en)
+    }
+
     pub fn target(self) -> &'static str {
         self.group.target.unwrap_or(self.key)
     }
@@ -249,10 +263,6 @@ fn matching(
         return Vec::new();
     }
     let terms = query.split_whitespace().collect::<Vec<_>>();
-    let strength = registry
-        .surface_field()
-        .map(|f| format!("{} {}", f.label, f.english))
-        .unwrap_or_default();
     let names = registry
         .packages
         .iter()
@@ -285,6 +295,8 @@ fn matching(
             });
     let mut ranked = Vec::new();
     let mut add = |group: &'static Group, (key, zh, en, aliases): Field, extra: &str| {
+        let hit = Hit { key, zh, en, group };
+        let (zh, en) = hit.labels(registry);
         let (_, section_zh, section_en) = super::SECTIONS[group.section];
         let label = crate::i18n::text(zh, en);
         let localized_path = format!(
@@ -309,7 +321,7 @@ fn matching(
             } else {
                 2
             };
-            ranked.push((rank, Hit { key, zh, en, group }));
+            ranked.push((rank, hit));
         }
     };
     for group in GROUPS {
@@ -332,8 +344,6 @@ fn matching(
             for field in group.fields {
                 let extra = if crate::theme::transparency::is_background(field.0) {
                     background_keywords.as_str()
-                } else if field.0 == "liquidGlassRange" {
-                    &strength
                 } else if field.0 == "liquidGlassSource" {
                     &names
                 } else {
@@ -385,6 +395,33 @@ mod tests {
             settings,
             &MaterialRegistry::from_settings(settings),
         )
+    }
+
+    #[test]
+    fn plugin_label_drives_display_and_search_in_both_languages() {
+        let mut settings = Settings::default();
+        settings
+            .set("liquidGlassSource", "wallpaper".into())
+            .unwrap();
+        let mut registry = MaterialRegistry::default();
+        registry
+            .install(
+                aether_core::material_plugins::MaterialPackage::parse(include_bytes!(
+                    "../../../../../examples/ripple.json"
+                ))
+                .unwrap(),
+                false,
+            )
+            .unwrap();
+        let hits = super::search("波纹强度", &settings, &registry);
+        assert_eq!(hits[0].key, "liquidGlassRange");
+        let (zh, en) = hits[0].labels(&registry);
+        assert_eq!(zh, "波纹强度");
+        assert_eq!(
+            super::search(en, &settings, &registry)[0].key,
+            "liquidGlassRange"
+        );
+        assert!(super::search("refraction range", &settings, &registry).is_empty());
     }
 
     #[test]

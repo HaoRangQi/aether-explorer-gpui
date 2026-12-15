@@ -31,6 +31,43 @@ fn parse(value: &Value) -> Result<PluginManifest, ManifestError> {
 }
 
 #[test]
+fn behavior_world_limits_targets_and_forbids_mixed_authority() {
+    let mut package = v2();
+    package["apiVersion"] = json!("0.4.0");
+    package["capabilities"] = json!([]);
+    let hook = json!({"target":"window.material.v1","mode":"around","priority":10});
+    package["contributes"] = json!({"behaviors":[hook]});
+    let parsed = parse(&package).expect("behavior component");
+    assert_eq!(
+        parse(&serde_json::to_value(&parsed).unwrap()).unwrap(),
+        parsed
+    );
+    for (key, bad) in [
+        ("apiVersion", json!("0.3.0")),
+        ("manifestVersion", json!(1)),
+        ("capabilities", json!(["selected-files.read"])),
+        ("contributes", json!({"behaviors":[]})),
+        ("contributes", json!({"behaviors":[hook,hook]})),
+        (
+            "contributes",
+            json!({"behaviors":[hook],"surfaceField":{"id":"x"}}),
+        ),
+        (
+            "contributes",
+            json!({"behaviors":[{"target":"unknown.v1","mode":"replace","priority":0}]}),
+        ),
+        (
+            "contributes",
+            json!({"behaviors":[hook],"commands":v1()["contributes"]["commands"]}),
+        ),
+    ] {
+        let mut invalid = package.clone();
+        invalid[key] = bad;
+        assert!(parse(&invalid).is_err(), "{invalid}");
+    }
+}
+
+#[test]
 fn geometry_is_an_independent_capability_free_world() {
     let mut package = v2();
     package["apiVersion"] = json!("0.3.0");

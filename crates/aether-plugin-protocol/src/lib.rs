@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub mod behavior;
 pub mod catalog;
 pub mod ipc;
 pub mod package;
@@ -11,6 +12,7 @@ pub const MANIFEST_VERSION: u32 = 2;
 pub const PLUGIN_API_VERSION: &str = "0.1.0";
 pub const ARCHIVE_PLUGIN_API_VERSION: &str = "0.2.0";
 pub const SURFACE_PLUGIN_API_VERSION: &str = "0.3.0";
+pub const BEHAVIOR_PLUGIN_API_VERSION: &str = "0.4.0";
 pub const MAX_MANIFEST_BYTES: usize = 128 * 1024;
 const MAX_COMMANDS: usize = 32;
 const MAX_PREVIEWS: usize = 16;
@@ -53,7 +55,9 @@ pub struct Contributions {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub archive_encoders: Vec<ArchiveEncoderContribution>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub surface_field: Option<SurfaceFieldContribution>,
+    pub surface_field: Option<Box<SurfaceFieldContribution>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub behaviors: Vec<behavior::Hook>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -121,6 +125,8 @@ struct RawContributions {
     archive_encoders: Option<Vec<ArchiveEncoderContribution>>,
     #[serde(default, deserialize_with = "present_surface")]
     surface_field: Option<SurfaceFieldContribution>,
+    #[serde(default, deserialize_with = "present_vec")]
+    behaviors: Option<Vec<behavior::Hook>>,
 }
 
 fn present_surface<'de, D: serde::Deserializer<'de>>(
@@ -207,21 +213,32 @@ impl PluginManifest {
         validate_api_version(raw.manifest_version, &raw.api_version)?;
         if (raw.api_version == SURFACE_PLUGIN_API_VERSION)
             != raw.contributes.surface_field.is_some()
+            || (raw.api_version == BEHAVIOR_PLUGIN_API_VERSION)
+                != raw.contributes.behaviors.is_some()
         {
             return Err(ManifestError::IncompatibleApi(raw.api_version));
         }
         if let Some(field) = &raw.contributes.surface_field {
             validate_local_id(&field.id)?;
-            if !raw.capabilities.is_empty()
-                || !raw.contributes.commands.is_empty()
-                || !raw.contributes.previews.is_empty()
-                || raw.contributes.archive_encoders.is_some()
-            {
+        }
+        if let Some(hooks) = &raw.contributes.behaviors {
+            let mut targets = std::collections::HashSet::new();
+            if hooks.is_empty() || hooks.iter().any(|hook| !targets.insert(hook.target)) {
                 return Err(ManifestError::InvalidContribution(
-                    "surface components cannot request file capabilities or other contributions"
-                        .into(),
+                    "expected a non-empty list of unique behavior targets".into(),
                 ));
             }
+        }
+        if (raw.contributes.surface_field.is_some() || raw.contributes.behaviors.is_some())
+            && (!raw.capabilities.is_empty()
+                || !raw.contributes.commands.is_empty()
+                || !raw.contributes.previews.is_empty()
+                || raw.contributes.archive_encoders.is_some())
+        {
+            return Err(ManifestError::InvalidContribution(
+                "isolated components cannot request file capabilities or other contributions"
+                    .into(),
+            ));
         }
         if raw.manifest_version == 1
             && (raw.conflicts.is_some()
@@ -273,7 +290,8 @@ impl PluginManifest {
         let conflicts = raw.conflicts.unwrap_or_default();
         validate_conflicts(&raw.id, &conflicts)?;
         let contributes = Contributions {
-            surface_field: raw.contributes.surface_field,
+            behaviors: raw.contributes.behaviors.unwrap_or_default(),
+            surface_field: raw.contributes.surface_field.map(Box::new),
             commands: raw
                 .contributes
                 .commands
@@ -354,7 +372,12 @@ fn parse_version(value: &str) -> Result<semver::Version, ManifestError> {
 }
 
 fn validate_api_version(manifest_version: u32, value: &str) -> Result<(), ManifestError> {
-    if manifest_version == 2 && value == SURFACE_PLUGIN_API_VERSION {
+    if manifest_version == 2
+        && matches!(
+            value,
+            SURFACE_PLUGIN_API_VERSION | BEHAVIOR_PLUGIN_API_VERSION
+        )
+    {
         return Ok(());
     }
     let api = parse_version(value)?;
@@ -395,7 +418,7 @@ pub fn valid_plugin_id(value: &str) -> bool {
 }
 
 fn validate_contributions(contributions: &RawContributions) -> Result<(), ManifestError> {
-    if contributions.surface_field.is_some() {
+    if contributions.surface_field.is_some() || contributions.behaviors.is_some() {
         return Ok(());
     }
     if contributions.commands.is_empty()

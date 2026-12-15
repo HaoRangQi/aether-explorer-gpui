@@ -10,6 +10,7 @@ use gpui_kit::{prelude::*, *};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct NativeRevision {
+    style: Option<NativeStyle>,
     mode: String,
     requested: GlassBackend,
     policy: GlassSystemPolicy,
@@ -97,9 +98,19 @@ impl Explorer {
         if cx.reduce_motion() != policy.reduce_motion {
             cx.defer(move |cx| cx.set_reduce_motion(policy.reduce_motion));
         }
+        let requested = self.glass_decision().requested;
+        let permitted = !policy.reduce_transparency && !policy.increase_contrast;
+        if !permitted || requested == GlassBackend::Solid {
+            self.clear_style_behavior();
+        }
         let revision = NativeRevision {
+            style: if requested == GlassBackend::Native && permitted {
+                self.resolved_native_style(cx)
+            } else {
+                None
+            },
             mode: self.settings.string("mode").to_owned(),
-            requested: self.glass_decision().requested,
+            requested,
             policy,
             dark,
         };
@@ -114,12 +125,7 @@ impl Explorer {
                 && !policy.reduce_transparency
                 && !policy.increase_contrast;
             let material = if native {
-                match self
-                    .assets
-                    .materials
-                    .provider(MaterialSource::Native)
-                    .and_then(|p| p.contributes.material.native)
-                {
+                match revision.style {
                     Some(NativeStyle {
                         effect: NativeEffect::Blur,
                         ..

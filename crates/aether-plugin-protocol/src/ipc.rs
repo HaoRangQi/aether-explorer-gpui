@@ -84,6 +84,12 @@ pub enum IpcMessage {
     deny_unknown_fields
 )]
 pub enum HostRequest {
+    InvokeBehavior {
+        request_id: u64,
+        dark: bool,
+        input: crate::behavior::Value,
+        output: Option<crate::behavior::Value>,
+    },
     InvokeSurface {
         request_id: u64,
         spec: SurfaceSpec,
@@ -138,6 +144,11 @@ pub enum HostRequest {
 )]
 pub enum PluginEvent {
     Ready,
+    Behavior {
+        request_id: u64,
+        forward: bool,
+        value: crate::behavior::Value,
+    },
     Surface {
         request_id: u64,
         values: Vec<i16>,
@@ -286,6 +297,22 @@ impl Envelope {
 impl IpcMessage {
     fn validate(&self) -> Result<(), ProtocolError> {
         match self {
+            Self::Host(HostRequest::InvokeBehavior {
+                request_id,
+                input,
+                output,
+                ..
+            }) if *request_id == 0
+                || !input.valid()
+                || output.is_some_and(|v| !v.valid() || v.target() != input.target()) =>
+            {
+                Err(archive::invalid("invalid behavior invocation"))
+            }
+            Self::Plugin(PluginEvent::Behavior {
+                request_id, value, ..
+            }) if *request_id == 0 || !value.valid() => {
+                Err(archive::invalid("invalid behavior result"))
+            }
             Self::Host(HostRequest::InvokeSurface { request_id, spec })
                 if *request_id == 0 || !spec.valid() =>
             {
@@ -305,6 +332,7 @@ impl IpcMessage {
             }) if plugin_id.is_empty()
                 || plugin_id.len() > 128
                 || (api_version != crate::SURFACE_PLUGIN_API_VERSION
+                    && api_version != crate::BEHAVIOR_PLUGIN_API_VERSION
                     && !semver::Version::parse(api_version).is_ok_and(|version| {
                         version.major == 0 && matches!(version.minor, 1 | 2)
                     })) =>

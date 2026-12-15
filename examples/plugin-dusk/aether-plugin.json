@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 2, "apiVersion": "0.4.0", "version": "1.0.0",
+  "id": "sample.dusk", "name": "暮色代理",
+  "description": "按主题替换原生玻璃样式。深色时接管壁纸调色，浅色时交给下一层并增强边缘光。",
+  "capabilities": [],
+  "contributes": {"behaviors": [
+    {"target": "window.material.v1", "mode": "replace", "priority": 0},
+    {"target": "surface.style.v1", "mode": "proxy", "priority": 0}
+  ]}
+}

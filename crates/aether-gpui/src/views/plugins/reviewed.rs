@@ -101,6 +101,21 @@ pub(super) fn review_details(
     }
     for action in plan.actions() {
         if let PluginChange::Install { manifest, .. } = action {
+            for hook in &manifest.contributes.behaviors {
+                use aether_plugin_protocol::behavior::Mode;
+                let mode = match hook.mode {
+                    Mode::Around => tr("环绕", "Around"),
+                    Mode::Proxy => tr("动态代理，可提前返回", "Proxy, may short-circuit"),
+                    Mode::Replace => tr("替代默认实现", "Replace default"),
+                };
+                lines.push(format!(
+                    "{} · {} · {} {}",
+                    hook.target.id(),
+                    mode,
+                    tr("优先级", "Priority"),
+                    hook.priority
+                ));
+            }
             if let Some(field) = &manifest.contributes.surface_field {
                 lines.push(format!(
                     "{} · {} / {}",
