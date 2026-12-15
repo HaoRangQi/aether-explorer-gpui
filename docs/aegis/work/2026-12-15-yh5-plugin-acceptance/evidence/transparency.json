@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "elapsed_ms": 21746,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/live/appearance-transparency/profile/interaction-1797328291304",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "background-glass-preset-enables-shared-material-and-saves-alpha",
+    "alpha-slider-keyboard-and-hue-edits-round-trip-without-alpha-loss",
+    "zero-opacity-file-panel-reveals-wallpaper-without-duplicate-fills",
+    "restore-theme-clears-color-and-alpha-override"
+  ],
+  "error": null
+}

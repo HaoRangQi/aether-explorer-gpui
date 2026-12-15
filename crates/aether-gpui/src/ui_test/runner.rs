@@ -168,6 +168,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("plugin-platform-reload") => plugin_platform::reload(handle,&entity,&mut completed,cx).await,
             Ok("plugin-metadata") => plugin_metadata::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-official") => plugin_official::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("plugin-ai-codec") => plugin_official::codec(handle,&entity,&mut completed,cx).await,
             Ok("plugin-recovery") => plugin_recovery::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("finder-link") => finder_link::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("finder-services") => finder_services::run(handle,&entity,&root,&mut completed,cx).await,

@@ -20,6 +20,65 @@ fn read_request() -> Envelope {
 }
 
 #[test]
+fn remote_frames_accept_only_bounded_leaf_names_and_corresponding_masks() {
+    use aether_plugin_protocol::{
+        behavior::{MAX_REMOTE_NAME_BYTES, MAX_REMOTE_NAMES},
+        ipc::HostRequest,
+    };
+    let mut frame = read_request();
+    let request = |names, input, output| {
+        IpcMessage::Host(HostRequest::InvokeRemoteVisibility {
+            request_id: 1,
+            names,
+            input,
+            output,
+        })
+    };
+    frame.message = request(
+        vec!["甲".repeat(MAX_REMOTE_NAME_BYTES / 3)],
+        vec![true],
+        Some(vec![false]),
+    );
+    assert_eq!(decode_frame(&encode_frame(&frame).unwrap()).unwrap(), frame);
+    for name in [
+        "",
+        ".",
+        "..",
+        "dir/file",
+        "a\0b",
+        "a\nb",
+        "a\rb",
+        &"x".repeat(MAX_REMOTE_NAME_BYTES + 1),
+    ] {
+        frame.message = request(vec![name.into()], vec![true], None);
+        assert!(encode_frame(&frame).is_err());
+    }
+    for message in [
+        request(vec![], vec![], None),
+        request(vec!["x".into()], vec![], None),
+        request(vec!["x".into()], vec![true], Some(vec![])),
+        request(
+            vec!["x".into(); MAX_REMOTE_NAMES + 1],
+            vec![true; MAX_REMOTE_NAMES + 1],
+            None,
+        ),
+        IpcMessage::Plugin(PluginEvent::RemoteVisibility {
+            request_id: 0,
+            forward: false,
+            visible: vec![true],
+        }),
+        IpcMessage::Plugin(PluginEvent::RemoteVisibility {
+            request_id: 1,
+            forward: false,
+            visible: vec![],
+        }),
+    ] {
+        frame.message = message;
+        assert!(encode_frame(&frame).is_err());
+    }
+}
+
+#[test]
 fn behavior_frames_preserve_target_and_reject_invalid_ranges() {
     use aether_plugin_protocol::{behavior::Value, ipc::HostRequest};
     let mut frame = read_request();

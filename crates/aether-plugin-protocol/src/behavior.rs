@@ -7,6 +7,8 @@ pub enum Target {
     WindowMaterial,
     #[serde(rename = "surface.style.v1")]
     SurfaceStyle,
+    #[serde(rename = "remote.visibility.v1")]
+    RemoteVisibility,
 }
 
 impl Target {
@@ -14,9 +16,21 @@ impl Target {
         match self {
             Self::WindowMaterial => "window.material.v1",
             Self::SurfaceStyle => "surface.style.v1",
+            Self::RemoteVisibility => "remote.visibility.v1",
+        }
+    }
+
+    pub fn api_version(self) -> &'static str {
+        match self {
+            Self::WindowMaterial | Self::SurfaceStyle => crate::BEHAVIOR_PLUGIN_API_VERSION,
+            Self::RemoteVisibility => crate::REMOTE_BEHAVIOR_API_VERSION,
         }
     }
 }
+
+pub const MAX_REMOTE_NAMES: usize = 1024;
+// 即使全部字符需要六字节 JSON 转义，也不超过原单帧上限。
+pub const MAX_REMOTE_NAME_BYTES: usize = 96 * 1024;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

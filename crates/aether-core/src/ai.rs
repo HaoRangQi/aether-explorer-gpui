@@ -1,6 +1,8 @@
 //! Model output is a proposal. Selection-bound plans and a separate explicit
 //! confirmation authorize the same core operations used by manual actions.
+mod codec;
 pub mod magpie;
+pub use codec::*;
 mod plan;
 mod provider;
 mod settings;
@@ -19,10 +21,32 @@ use std::sync::Arc;
 pub struct AiService {
     store: Arc<Store>,
     secrets: Arc<dyn SecretStore>,
+    codec: Option<Arc<dyn AiCodecFactory>>,
 }
 impl AiService {
     pub fn new(store: Arc<Store>, secrets: Arc<dyn SecretStore>) -> Self {
-        Self { store, secrets }
+        Self {
+            store,
+            secrets,
+            codec: None,
+        }
+    }
+    pub fn with_codec(
+        store: Arc<Store>,
+        secrets: Arc<dyn SecretStore>,
+        codec: Arc<dyn AiCodecFactory>,
+    ) -> Self {
+        Self {
+            store,
+            secrets,
+            codec: Some(codec),
+        }
+    }
+    fn open_codec(&self, cancel: &CancelToken) -> Result<Option<Box<dyn AiCodec>>> {
+        match &self.codec {
+            Some(factory) => factory.open(cancel),
+            None => Ok(None),
+        }
     }
     pub fn providers(&self) -> Result<Vec<ProviderConfig>> {
         let settings = self.store.load_settings()?;
@@ -217,7 +241,8 @@ impl AiService {
     }
     pub fn models(&self, provider: &ProviderConfig, cancel: &CancelToken) -> Result<Vec<String>> {
         self.validate_credential_binding(provider)?;
-        provider::models(provider, self.secrets.as_ref(), cancel)
+        let codec = self.open_codec(cancel)?;
+        provider::models(provider, self.secrets.as_ref(), cancel, codec.as_deref())
     }
     /// 草稿刷新不写入配置或钥匙串；保留凭据时必须验证服务身份。
     pub fn draft_models(
@@ -228,8 +253,18 @@ impl AiService {
     ) -> Result<Vec<String>> {
         match change {
             SecretChange::Keep => self.models(provider, cancel),
-            SecretChange::Clear => provider::models_with_key(provider, None, cancel),
-            SecretChange::Set(key) => provider::models_with_key(provider, Some(&key), cancel),
+            SecretChange::Clear => provider::models_with_key(
+                provider,
+                None,
+                cancel,
+                self.open_codec(cancel)?.as_deref(),
+            ),
+            SecretChange::Set(key) => provider::models_with_key(
+                provider,
+                Some(&key),
+                cancel,
+                self.open_codec(cancel)?.as_deref(),
+            ),
         }
     }
     pub fn test(&self, provider: &ProviderConfig, cancel: &CancelToken) -> Result<()> {
@@ -253,12 +288,14 @@ impl AiService {
         let prompt = serde_json::to_string(
             &json!({"instruction":instruction,"approved":inputs.prompt_inputs()}),
         )?;
+        let codec = self.open_codec(cancel)?;
         let raw = provider::request(
             provider,
             self.secrets.as_ref(),
             plan::SYSTEM_PROMPT,
             &prompt,
             cancel,
+            codec.as_deref(),
         )?;
         cancel.check()?;
         parse_plan(&raw, inputs)

@@ -16,7 +16,7 @@ cargo install cargo-component --version 0.21.1 --locked
 & "./dist/windows/Aether Explorer GPUI/aether-gpui.exe"
 ```
 
-`cargo-component` 与 Wasm target 只需安装一次。脚本先通过公开 SDK 和 CLI 重建两款可选插件，再使用 `Cargo.lock` 和 release profile 构建主程序及 Wasmtime helper；只接受原生 `x86_64-pc-windows-msvc` host。输出为 `dist/windows/Aether Explorer GPUI/` 及同目录下的 `aether-explorer-windows-x86_64.zip`。这是可解压运行的开发包；签名、安装器与自动更新发布流程尚未接入。
+`cargo-component` 与 Wasm target 只需安装一次。脚本先通过公开 SDK 和 CLI 重建 `plugins/official.json` 中的可选插件，再使用 `Cargo.lock` 和 release profile 构建主程序及 Wasmtime helper；只接受原生 `x86_64-pc-windows-msvc` host。输出为 `dist/windows/Aether Explorer GPUI/` 及同目录下的 `aether-explorer-windows-x86_64.zip`。这是可解压运行的开发包；签名、安装器与自动更新发布流程尚未接入。
 
 包内固定内容如下；编译实际产生的 DLL 也复制到 exe 所在目录：
 
@@ -37,6 +37,8 @@ Aether Explorer GPUI/
     image-info.aether-plugin
     zip-archive.aether-plugin
     refraction.aether-plugin
+    ai-codec.aether-plugin
+    remote-visibility.aether-plugin
     Materials/
     Themes/
 ```

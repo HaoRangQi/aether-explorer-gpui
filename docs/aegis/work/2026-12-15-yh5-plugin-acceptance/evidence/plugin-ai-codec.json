@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 7824,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/ai-codec-native/profile-green/interaction-1797327418365",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "cancelled-ai-codec-review-keeps-registry-unchanged",
+    "reviewed-ai-codec-installs-and-enables-with-exact-permission",
+    "reviewed-ai-codec-disable-is-applied-through-plugin-workbench"
+  ],
+  "error": null
+}

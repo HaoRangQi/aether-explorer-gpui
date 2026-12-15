@@ -426,8 +426,8 @@ impl Explorer {
         let category = self.plugin_editor.category;
         let mut content = div().flex().flex_col().gap_3().child(div().text_size(px(17.)).font_weight(FontWeight::MEDIUM).child(self.t("功能插件", "Code plugins")))
             .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t(
-                "按声明授权：所选文件读取；压缩插件只读取本次确认的输入树并写入受控归档。不能访问其他路径、网络、命令或凭据。授权可随时撤回。",
-                "Grant declared permissions: selected-file read, or the reviewed archive input and controlled output. No other paths, network, shell or credentials. Revoke access at any time.")))
+                "按声明授权：所选文件、已确认的归档输入、远程目录文件名或 AI 提示词与成功响应。不能访问其他路径、网络、命令或凭据。授权可随时撤回。",
+                "Grant declared access: selected files, reviewed archive input, remote entry names or AI prompts and successful responses. No other paths, network, shell or credentials. Revoke access at any time.")))
             .when(!self.services.plugins.helper_available(), |d| d.child(div().text_color(color(ColorRole::ERROR)).child(self.t("未找到插件运行助手，请安装完整应用包；文件浏览不受影响。", "Plugin helper missing. Install the complete app package. File browsing is unaffected."))));
         for package in &self.plugin_workbench.registry.installed {
             if (package.source == PluginSource::Official) != (category == PluginCategory::Official)
@@ -607,7 +607,11 @@ impl Explorer {
                         self.plugin_row(id, "extension",
                             format!("{} · {}", package.manifest.name, package.manifest.version),
                             package.manifest.description.clone(),
-                            Some(if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {
+                            Some(if package.manifest.capabilities.contains(&Capability::AiRequestsAdapt) {
+                                self.t("读取 AI 提示词与成功响应 · 全局仅启用一个 · 启用前需授权", "AI prompts and successful responses · One global codec · Permission required before enabling")
+                            } else if package.manifest.capabilities.contains(&Capability::RemoteNamesFilter) {
+                                self.t("读取远程目录文件名并筛选可见项 · 启用前需授权", "Read remote entry names and filter listings · Permission required before enabling")
+                            } else if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {
                                 self.t("读取归档输入并写入受控暂存输出 · 启用前需授权", "Read archive input and write controlled staging output · Permission required before enabling")
                             } else if package.manifest.capabilities.is_empty() {
                                 self.t("无需文件内容读取权限", "No file-content access required")

@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized] target(s) in 1.70s
+     Running unittests src/lib.rs (target/plugin-platform-fjW6X1wP/build/debug/deps/aether_gpui-843ecc10f2b77d24)
+
+running 2 tests
+test views::glass::pipeline::tests::third_party_surface_changes_the_full_pipeline_without_changing_the_host ... ok
+test views::glass::pipeline::tests::wasm_surface_matches_reference_and_runs_the_full_pipeline ... 953x743: displacement mean=0.0260 px p99=0.0651 px, mean light error=0.00002
+216x743: displacement mean=0.0265 px p99=0.0901 px, mean light error=0.00007
+220x34: displacement mean=0.0049 px p99=0.0155 px, mean light error=0.00017
+1200x56: displacement mean=0.0026 px p99=0.0076 px, mean light error=0.00000
+cold raster 142.546791ms, peak 27674924 bytes
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 335 filtered out; finished in 7.64s

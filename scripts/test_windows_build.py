@@ -18,6 +18,8 @@ PLUGIN_PACKAGES = {
     "checksum.aether-plugin": b"fresh checksum plugin\x00",
     "data-preview.aether-plugin": b"fresh data preview plugin\x00",
     "refraction.aether-plugin": b"fresh surface plugin\x00",
+    "ai-codec.aether-plugin": b"fresh AI codec plugin\x00",
+    "remote-visibility.aether-plugin": b"fresh remote visibility plugin\x00",
 }
 PLUGIN_PACKAGES["catalog.json"] = json.dumps({"schemaVersion": 1, "packages": [{"file": name} for name in PLUGIN_PACKAGES]}).encode()
 THEME_PACKAGES = {"chinese-elegance-v2.json": (ROOT / "plugins/themes/chinese-elegance-v2.json").read_bytes()}

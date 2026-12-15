@@ -2,7 +2,7 @@
 
 为选中文件开发算法与数据预览，使用 Rust/WIT Component SDK。调整侧栏分组和目录入口，使用 JSON 布局包。提供命名配色库，使用[主题 JSON 包](theme-plugins.md)。自定义工具栏表面或选择窗口材质，使用[材质 JSON 包](material-plugins.md)。提供界面翻译或系统菜单，使用[语言与菜单 JSON 包](language-and-menu-plugins.md)。为文件菜单添加网页、命令或终端入口，使用“扩展动作”。
 
-更新于 2026-12-15。公共 SDK 提供 API 0.1 命令／预览与原生结果表、API 0.2 受限压缩流、API 0.3 独立几何算法和 API 0.4 行为重载／代理／环绕。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。实际类型和限制见[API 0.1 参考](code-plugins.md)、[压缩和替代](archive-and-overrides.md)、[几何与行为](surface-and-behavior.md)和[渲染算法接口设计](rendering-algorithms.md)。
+更新于 2026-12-15。公共 SDK 支持 [0.1 命令与预览](code-plugins.md)、[0.2 压缩流](archive-and-overrides.md)、[0.3 几何算法](rendering-algorithms.md)、[0.4 行为重载、代理与环绕](surface-and-behavior.md)、[0.5 AI 编解码](ai-codecs.md)和 [0.6 远程目录筛选](remote-visibility.md)。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。
 
 ## 先选择适合的扩展方式
 
@@ -13,6 +13,8 @@
 | 提供声明式命名配色 | 设置 → 插件，安装受支持的主题 JSON | 当前只有国风雅色可安装与选择；无需代码宿主 |
 | 自定义工具栏、选择窗口材质或追加背景色卡 | 设置 → 插件，安装[材质 JSON](material-plugins.md) | 工具栏、原生、壁纸各自独占。壁纸形变需要对应代码服务 |
 | 编写形变算法，环绕或替换原生样式与壁纸处理 | [API 0.3 几何与 0.4 行为](surface-and-behavior.md) | 独立 Rust/Wasm 组件，只接收本次绘制需要的参数 |
+| 适配模型请求、回答和模型列表 | [API 0.5 AI 编解码](ai-codecs.md) | `ai.requests.adapt` 可读提示词和模型响应；同时只启用一个组件 |
+| 定制远程目录中要显示的文件 | [API 0.6 远程目录筛选](remote-visibility.md) | `remote.names.filter` 只传叶名和可见性；显示隐藏项时跳过整条链 |
 | 替换文件与文件夹图标 | 设置 → 外观 → 图标；先在插件页启用[轻彩或第三方包](icon-plugins.md) | 默认图标内置常驻；启用后增加选项，禁用恢复默认，保留缩略图与标签 |
 | 保存并分享外观、布局和入口组合 | 设置 → 插件 → 工作台方案 | 保存、应用、导入/导出与恢复内置方案 |
 | 注册独立命令或 CSV/JSON 等表格预览 | Component 清单、公共 SDK、原生表格 provider | experimental 0.1，按下方快速开始构建 |

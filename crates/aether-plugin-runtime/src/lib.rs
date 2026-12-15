@@ -1,7 +1,7 @@
 use std::{
     io::{BufWriter, Read},
     path::{Path, PathBuf},
-    process::{Child, ChildStdin, Command, Stdio},
+    process::{Child, Command, Stdio},
     sync::mpsc::{self, Receiver, SyncSender, TrySendError},
     thread,
     time::{Duration, Instant},
@@ -12,11 +12,13 @@ use aether_plugin_protocol::ipc::{
 };
 use thiserror::Error;
 
+pub mod ai_codec;
 pub mod archive;
 mod authorization;
 pub mod behavior;
 pub mod installation;
 pub mod invocation;
+mod remote_visibility;
 pub mod reviewed;
 mod session;
 pub mod surface;
@@ -45,12 +47,13 @@ pub enum PluginProcessError {
 }
 
 type Incoming = Result<Option<Envelope>, ProtocolError>;
+type Outgoing = (Envelope, SyncSender<Result<(), ProtocolError>>);
 
 /// Owns one supervised helper process and its versioned, bounded IPC stream.
 /// The caller remains responsible for killing it if an invocation deadline expires.
 pub struct PluginProcess {
     child: Child,
-    input: BufWriter<ChildStdin>,
+    input: SyncSender<Outgoing>,
     events: Receiver<Incoming>,
     instance_id: String,
     epoch: u64,
@@ -154,9 +157,20 @@ impl PluginProcess {
 
         let (sender, events) = mpsc::sync_channel(EVENT_QUEUE_CAPACITY);
         thread::spawn(move || read_events(output, sender));
+        // 写入同样由独立线程持有；调用者可在管道阻塞时按截止终止 helper。
+        let (input_sender, input_receiver) = mpsc::sync_channel::<Outgoing>(1);
+        thread::spawn(move || {
+            let mut input = BufWriter::new(input);
+            while let Ok((envelope, reply)) = input_receiver.recv() {
+                let result = write_frame(&mut input, &envelope);
+                if reply.send(result).is_err() {
+                    break;
+                }
+            }
+        });
         let mut process = Self {
             child,
-            input: BufWriter::new(input),
+            input: input_sender,
             events,
             instance_id: instance_id.to_owned(),
             epoch,
@@ -182,22 +196,66 @@ impl PluginProcess {
     }
 
     pub fn send(&mut self, request: HostRequest) -> Result<(), PluginProcessError> {
+        let reply = self.queue_request(request)?;
+        reply.recv().map_err(|_| PluginProcessError::Closed)??;
+        self.outgoing_sequence += 1;
+        Ok(())
+    }
+
+    pub(crate) fn send_until(
+        &mut self,
+        request: HostRequest,
+        deadline: Instant,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<(), PluginProcessError> {
+        if cancelled() || Instant::now() >= deadline {
+            return Err(PluginProcessError::Timeout);
+        }
+        let reply = self.queue_request(request)?;
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if cancelled() || remaining.is_zero() {
+                return Err(PluginProcessError::Timeout);
+            }
+            match reply.recv_timeout(remaining.min(Duration::from_millis(10))) {
+                Ok(result) => {
+                    result?;
+                    self.outgoing_sequence += 1;
+                    return Ok(());
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(PluginProcessError::Closed);
+                }
+            }
+        }
+    }
+
+    fn queue_request(
+        &self,
+        request: HostRequest,
+    ) -> Result<Receiver<Result<(), ProtocolError>>, PluginProcessError> {
         let outgoing_sequence = self
             .outgoing_sequence
             .checked_add(1)
             .ok_or(PluginProcessError::SequenceExhausted)?;
-        write_frame(
-            &mut self.input,
-            &Envelope {
-                protocol_version: aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION,
-                instance_id: self.instance_id.clone(),
-                epoch: self.epoch,
-                sequence: outgoing_sequence,
-                message: IpcMessage::Host(request),
-            },
-        )?;
-        self.outgoing_sequence = outgoing_sequence;
-        Ok(())
+        let (sender, reply) = mpsc::sync_channel(1);
+        self.input
+            .try_send((
+                Envelope {
+                    protocol_version: aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION,
+                    instance_id: self.instance_id.clone(),
+                    epoch: self.epoch,
+                    sequence: outgoing_sequence,
+                    message: IpcMessage::Host(request),
+                },
+                sender,
+            ))
+            .map_err(|error| match error {
+                TrySendError::Full(_) => PluginProcessError::Timeout,
+                TrySendError::Disconnected(_) => PluginProcessError::Closed,
+            })?;
+        Ok(reply)
     }
 
     pub fn receive_event(&mut self, timeout: Duration) -> Result<PluginEvent, PluginProcessError> {

@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "elapsed_ms": 34411,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/live/wallpaper-panel/profile/interaction-1797328338983",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "ordinary-wallpaper-is-visible-through-default-file-panel",
+    "wallpaper-switch-disables-rendering-without-clearing-preferences",
+    "wallpaper-switch-restores-the-retained-image",
+    "blur-progressively-adds-theme-tint-and-zero-restores-clear-wallpaper",
+    "grid-and-miller-columns-share-the-visible-wallpaper",
+    "accessibility-policies-restore-solid-file-surfaces",
+    "theme-mode-change-keeps-wallpaper-visible-without-writing-an-alpha-override",
+    "explicit-opaque-and-rgba-panel-colors-keep-their-alpha-priority",
+    "removing-wallpaper-restores-the-theme-panel",
+    "blur-controls-default-glass-tint-and-surface-opacity-caps-it",
+    "explicit-alpha-remains-independent-and-100-percent-glass-is-opaque"
+  ],
+  "error": null
+}

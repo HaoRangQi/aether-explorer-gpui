@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "elapsed_ms": 25755,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/live/surface-services/profile-cold/interaction-1797334728134",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "one-review-install-and-service-only-disable-and-restore-without-wallpaper",
+    "third-party-waves-paint-three-visible-surfaces-at-explicit-opacity",
+    "minimized-window-releases-textures-and-cpu-cache",
+    "restored-window-repaints-the-third-party-surface",
+    "auto-contrast-measures-every-third-party-surface-at-least-4-5",
+    "local-material-waits-for-independent-wasm-then-withdraws-on-uninstall"
+  ],
+  "error": null
+}

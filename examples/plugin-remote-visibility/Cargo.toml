@@ -1,0 +1,21 @@
+[package]
+name = "aether-plugin-remote-visibility"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.98"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aether-plugin-sdk = { version = "=0.1.0", path = "../../sdk/aether-plugin-sdk", features = ["remote-visibility"] }
+
+[package.metadata.component]
+package = "aether:remote-visibility"
+
+[profile.release]
+opt-level = "s"
+lto = true
+
+[workspace]

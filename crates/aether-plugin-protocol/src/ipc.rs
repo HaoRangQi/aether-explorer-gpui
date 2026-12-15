@@ -84,6 +84,25 @@ pub enum IpcMessage {
     deny_unknown_fields
 )]
 pub enum HostRequest {
+    InvokeRemoteVisibility {
+        request_id: u64,
+        names: Vec<String>,
+        input: Vec<bool>,
+        output: Option<Vec<bool>>,
+    },
+    AiCodecBegin {
+        request_id: u64,
+        provider: crate::ai_codec::Provider,
+        operation: crate::ai_codec::Operation,
+    },
+    AiCodecChunk {
+        request_id: u64,
+        offset: u32,
+        bytes: Vec<u8>,
+    },
+    AiCodecFinish {
+        request_id: u64,
+    },
     InvokeBehavior {
         request_id: u64,
         dark: bool,
@@ -143,6 +162,21 @@ pub enum HostRequest {
     deny_unknown_fields
 )]
 pub enum PluginEvent {
+    RemoteVisibility {
+        request_id: u64,
+        forward: bool,
+        visible: Vec<bool>,
+    },
+    AiCodecChunk {
+        request_id: u64,
+        offset: u32,
+        bytes: Vec<u8>,
+        complete: bool,
+    },
+    AiCodecError {
+        request_id: u64,
+        message: String,
+    },
     Ready,
     Behavior {
         request_id: u64,
@@ -296,7 +330,60 @@ impl Envelope {
 
 impl IpcMessage {
     fn validate(&self) -> Result<(), ProtocolError> {
+        use crate::behavior::{MAX_REMOTE_NAME_BYTES, MAX_REMOTE_NAMES};
         match self {
+            Self::Host(HostRequest::InvokeRemoteVisibility {
+                request_id,
+                names,
+                input,
+                output,
+            }) if *request_id == 0
+                || names.is_empty()
+                || names.len() > MAX_REMOTE_NAMES
+                || names.len() != input.len()
+                || output
+                    .as_ref()
+                    .is_some_and(|mask| mask.len() != names.len())
+                || names.iter().any(|n| {
+                    matches!(n.as_str(), "" | "." | "..") || n.contains(['/', '\0', '\r', '\n'])
+                })
+                || names.iter().map(String::len).sum::<usize>() > MAX_REMOTE_NAME_BYTES =>
+            {
+                Err(archive::invalid("invalid remote name batch"))
+            }
+            Self::Plugin(PluginEvent::RemoteVisibility {
+                request_id,
+                visible,
+                ..
+            }) if *request_id == 0 || visible.is_empty() || visible.len() > MAX_REMOTE_NAMES => {
+                Err(archive::invalid("invalid remote visibility mask"))
+            }
+            Self::Host(
+                HostRequest::AiCodecBegin { request_id, .. }
+                | HostRequest::AiCodecFinish { request_id },
+            ) if *request_id == 0 => Err(archive::invalid("invalid AI codec request")),
+            Self::Host(HostRequest::AiCodecChunk {
+                request_id,
+                offset,
+                bytes,
+            })
+            | Self::Plugin(PluginEvent::AiCodecChunk {
+                request_id,
+                offset,
+                bytes,
+                ..
+            }) if *request_id == 0
+                || bytes.len() > crate::ai_codec::CODEC_CHUNK_BYTES
+                || *offset as usize + bytes.len() > crate::ai_codec::MAX_CODEC_BYTES =>
+            {
+                Err(archive::invalid("invalid AI codec chunk"))
+            }
+            Self::Plugin(PluginEvent::AiCodecError {
+                request_id,
+                message,
+            }) if *request_id == 0 || message.is_empty() || message.len() > 4096 => {
+                Err(archive::invalid("invalid AI codec error"))
+            }
             Self::Host(HostRequest::InvokeBehavior {
                 request_id,
                 input,
@@ -333,6 +420,8 @@ impl IpcMessage {
                 || plugin_id.len() > 128
                 || (api_version != crate::SURFACE_PLUGIN_API_VERSION
                     && api_version != crate::BEHAVIOR_PLUGIN_API_VERSION
+                    && api_version != crate::AI_CODEC_API_VERSION
+                    && api_version != crate::REMOTE_BEHAVIOR_API_VERSION
                     && !semver::Version::parse(api_version).is_ok_and(|version| {
                         version.major == 0 && matches!(version.minor, 1 | 2)
                     })) =>

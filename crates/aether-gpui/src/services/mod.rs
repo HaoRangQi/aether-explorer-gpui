@@ -56,11 +56,6 @@ impl AppServices {
                 ))
             }))??;
         let secrets = Arc::new(aether_platform::NativeSecretStore);
-        let remote = Arc::new(aether_core::remote::RemoteService::new(
-            store.clone(),
-            secrets.clone(),
-        ));
-        let ai = Arc::new(aether_core::ai::AiService::new(store.clone(), secrets));
         let (task_events, _) = broadcast::channel(32);
         let (tray_events, _) = broadcast::channel(16);
         let (plugin_events, _) = broadcast::channel(16);
@@ -68,6 +63,15 @@ impl AppServices {
             store.clone(),
             plugin_root,
             aether_plugin_runtime::invocation::helper_next_to(&std::env::current_exe()?),
+        ));
+        let remote = Arc::new(
+            aether_core::remote::RemoteService::new(store.clone(), secrets.clone())
+                .with_visibility(plugins.clone()),
+        );
+        let ai = Arc::new(aether_core::ai::AiService::with_codec(
+            store.clone(),
+            secrets,
+            plugins.clone(),
         ));
         Ok(Arc::new(Self {
             runtime,

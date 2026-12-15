@@ -31,6 +31,80 @@ fn parse(value: &Value) -> Result<PluginManifest, ManifestError> {
 }
 
 #[test]
+fn remote_visibility_requires_isolated_version_target_and_exact_access() {
+    let mut value = v2();
+    value["apiVersion"] = json!("0.6.0");
+    value["capabilities"] = json!(["remote.names.filter"]);
+    value["contributes"] =
+        json!({"behaviors":[{"target":"remote.visibility.v1", "mode":"replace", "priority":0}]});
+    let parsed = parse(&value).expect("independent remote behavior");
+    assert_eq!(
+        parse(&serde_json::to_value(&parsed).unwrap()).unwrap(),
+        parsed
+    );
+    for (key, bad) in [
+        ("apiVersion", json!("0.4.0")),
+        ("capabilities", json!([])),
+        (
+            "capabilities",
+            json!(["remote.names.filter", "selected-files.read"]),
+        ),
+        ("capabilities", json!(["ai.requests.adapt"])),
+        (
+            "contributes",
+            json!({"behaviors":[{"target":"window.material.v1", "mode":"proxy", "priority":1}]}),
+        ),
+        (
+            "contributes",
+            json!({"behaviors":[], "aiCodec":{"id":"model"}}),
+        ),
+    ] {
+        let mut invalid = value.clone();
+        invalid[key] = bad;
+        assert!(parse(&invalid).is_err(), "accepted {invalid}");
+    }
+    value["apiVersion"] = json!("0.4.0");
+    value["capabilities"] = json!([]);
+    assert!(parse(&value).is_err());
+}
+
+#[test]
+fn ai_codec_declares_data_access_without_file_or_network_authority() {
+    let mut package = v2();
+    package["apiVersion"] = json!("0.5.0");
+    package["capabilities"] = json!(["ai.requests.adapt"]);
+    package["contributes"] = json!({"aiCodec": {"id":"completion"}});
+    let parsed = parse(&package).expect("independent AI format adapter");
+    assert_eq!(
+        parse(&serde_json::to_value(&parsed).unwrap()).unwrap(),
+        parsed
+    );
+    for (key, value) in [
+        ("apiVersion", json!("0.4.0")),
+        ("manifestVersion", json!(1)),
+        ("capabilities", json!([])),
+        (
+            "capabilities",
+            json!(["ai.requests.adapt", "selected-files.read"]),
+        ),
+        ("contributes", json!({"aiCodec":null})),
+        ("contributes", json!({"aiCodec":{"id":"x:y"}})),
+        (
+            "contributes",
+            json!({"aiCodec":{"id":"completion"},"surfaceField":{"id":"lens"}}),
+        ),
+        (
+            "contributes",
+            json!({"aiCodec":{"id":"completion"},"commands":v1()["contributes"]["commands"]}),
+        ),
+    ] {
+        let mut invalid = package.clone();
+        invalid[key] = value;
+        assert!(parse(&invalid).is_err(), "{invalid}");
+    }
+}
+
+#[test]
 fn behavior_world_limits_targets_and_forbids_mixed_authority() {
     let mut package = v2();
     package["apiVersion"] = json!("0.4.0");

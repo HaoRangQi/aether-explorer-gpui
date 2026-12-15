@@ -2,7 +2,6 @@
 use crate::{installation::PluginService, session::Session};
 use aether_core::{AppError, Result, plugins::CodePluginRegistry};
 use aether_plugin_protocol::{
-    BEHAVIOR_PLUGIN_API_VERSION,
     behavior::{Hook, Mode, Target, Value},
     ipc::{HostRequest, PluginEvent},
 };
@@ -55,14 +54,22 @@ pub struct Chain {
 
 impl PluginService {
     pub fn open_behavior(&self, plan: &Plan, cancelled: impl Fn() -> bool) -> Result<Chain> {
-        let deadline = Instant::now() + Duration::from_secs(30);
+        self.open_behavior_until(plan, Instant::now() + Duration::from_secs(30), cancelled)
+    }
+
+    pub(crate) fn open_behavior_until(
+        &self,
+        plan: &Plan,
+        deadline: Instant,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<Chain> {
         if Plan::resolve(&self.store.load_code_plugins()?, plan.target).as_ref() != Some(plan) {
             return Err(AppError::internal("Behavior registration changed"));
         }
         let mut layers = Vec::new();
         for (hash, hook) in &plan.layers {
             let session =
-                self.open_session(hash, BEHAVIOR_PLUGIN_API_VERSION, deadline, &cancelled)?;
+                self.open_session(hash, plan.target.api_version(), deadline, &cancelled)?;
             layers.push((session, hook.mode));
         }
         Ok(Chain {
@@ -81,18 +88,18 @@ impl Chain {
         cancelled: impl Fn() -> bool,
     ) -> Result<Value> {
         let deadline = Instant::now() + Duration::from_millis(250);
-        let stopped = || cancelled() || self.layers.iter().any(|(s, _)| s.revoked());
+        let stopped = || cancelled() || self.revoked();
         let valid = |v: Value| v.valid() && v.target() == self.target;
         if !valid(input) || stopped() {
             return Err(AppError::internal("Invalid or revoked behavior"));
         }
-        let call = |session: &Session, input, output| {
+        let call = |session: &Session, input: &Value, output: Option<&Value>| {
             session.request(
                 |request_id| HostRequest::InvokeBehavior {
                     request_id,
                     dark,
-                    input,
-                    output,
+                    input: *input,
+                    output: output.copied(),
                 },
                 |id, event| match event {
                     PluginEvent::Behavior {
@@ -108,11 +115,30 @@ impl Chain {
                 stopped,
             )
         };
+        let result = self.evaluate(input, default, |v| valid(*v), call)?;
+        if stopped() || Instant::now() >= deadline {
+            return Err(AppError::internal("Behavior expired or revoked"));
+        }
+        Ok(result)
+    }
+
+    pub(crate) fn revoked(&self) -> bool {
+        self.layers.iter().any(|(session, _)| session.revoked())
+    }
+
+    /// 两类 WIT 只负责各自的值域和编解码，委托次数与逆序返回由同一处控制。
+    pub(crate) fn evaluate<T>(
+        &self,
+        input: T,
+        default: impl FnOnce(T) -> T,
+        valid: impl Fn(&T) -> bool,
+        call: impl Fn(&Session, &T, Option<&T>) -> Result<(bool, T)>,
+    ) -> Result<T> {
         let mut stack = Vec::with_capacity(self.layers.len());
         let mut current = input;
         let mut result = None;
         for (session, mode) in &self.layers {
-            let (forward, value) = call(session, current, None)?;
+            let (forward, value) = call(session, &current, None)?;
             match (mode, forward) {
                 (Mode::Around, false) | (Mode::Replace, true) => {
                     return Err(AppError::internal("Behavior violated its declared mode"));
@@ -128,14 +154,11 @@ impl Chain {
             }
         }
         let mut result = result.unwrap_or_else(|| default(current));
-        if !valid(result) {
+        if !valid(&result) {
             return Err(AppError::internal("Invalid default behavior result"));
         }
         for (session, original) in stack.into_iter().rev() {
-            result = call(session, original, Some(result))?.1;
-        }
-        if stopped() || Instant::now() >= deadline {
-            return Err(AppError::internal("Behavior expired or revoked"));
+            result = call(session, &original, Some(&result))?.1;
         }
         Ok(result)
     }

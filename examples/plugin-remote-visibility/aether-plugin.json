@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 2,
+  "id": "example.remote-visibility",
+  "name": "远程目录筛选",
+  "description": "隐藏远程目录中的点文件、Thumbs.db 和 desktop.ini。打开“显示隐藏项”可查看完整列表。",
+  "version": "0.1.0",
+  "apiVersion": "0.6.0",
+  "capabilities": ["remote.names.filter"],
+  "contributes": {"behaviors": [{"target": "remote.visibility.v1", "mode": "replace", "priority": 0}]}
+}

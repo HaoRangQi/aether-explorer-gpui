@@ -1,5 +1,17 @@
 # yh-5 验收证据
 
+## API 0.5 / 0.6 与恢复修复：当前结论
+
+本轮从 `a92088f` 接续。下方按时间保存的失败记录用于追溯，不代表后续候选仍处于同一状态。
+
+- [独立 SDK 的 8 项真实组件测试](evidence/sdk-components.log)：六个工程在仓库外通过锁文件构建、打包和校验。默认折射与第三方水波输出不同，代理、环绕、替代和撤权均生效。AI 覆盖三个 provider、4 MiB 输入及恰好 4 MiB 请求输出、独占、更新和本地 HTTP。远程以本地 WebDAV 验证 1,028 项 → 1,025 项、禁用或撤权后 1,027 项、显示隐藏时 1,028 项，第二批错误不返回半目录。
+- [真实 CPU 流水线 2 项](evidence/sdk-pipeline.log)：峰值 27,674,924 B，冷绘 142.55 ms，默认算法最大平均位移误差 0.0265 px，最大 P99 0.0901 px。另有 GPUI lib 335 项与 Core、Runtime、Protocol、Host、CLI 常规测试 498 项通过。
+- Host 默认跳过的 29 项中，显式带包执行了上述 8 项、[ZIP 与文件命令 11 项](evidence/official-regression.log)、[元数据与输出错误恢复 5 项](evidence/legacy-regression.log)。另 5 项 `archive_external` 未运行：缺少独立 Stored ZIP、更新、冲突与校验替代组件。Windows 构建脚本合同 16 项通过，9 项跳过；无原生 Windows 运行结果。
+- macOS 可见窗口：[透明度 4 项](evidence/transparency.json)、[壁纸面板 11 项](evidence/wallpaper-panel.json)、[原生折射场景 7 项](evidence/liquid-glass-port.json)、[AI 授权 3 项](evidence/plugin-ai-codec.json)、[官方包 6 项](evidence/plugin-official.json)、[水波 6 项](evidence/surface-services.json)。官方命令改用真实复选框选择并核对名称和数量；原单击只移动焦点。11 包统一审阅、混合输入、预览、双文件对比和撤权后继续浏览通过。
+- 水波恢复：全尺寸冷绘 261 ms 超时；单测先复现恢复帧宽度 64 而非 32。去掉固定等待，改为仅恢复这一代复用 `RasterPlan` 的 0.5 档。`live/surface-services/cold.log` 首绘 107 ms，恢复 145 ms（600 × 410 背景、三个槽），设置变化后 216 ms（1200 × 820 背景、三个槽）。截图已目视。显式透明度测试使用原始网格；自动对比度在浅色、模糊 85 下验证三槽非空且最低值 ≥ 4.5。高反差原网格开启自动对比度曾超时回退，不计为通过。
+- 架构复核：`RemoteService::list` 在协议返回后释放会话锁，过滤空名、`.` 和 `..`，只传叶名。IPC 和 helper 校验批次与掩码，`Chain::evaluate` 复用原行为顺序和模式约束。目录截止包含组件启动；原始条目与顺序由 Core 保留。未新增网络入口、第二注册表或第二绘制调度器。
+- `fmt`、两个独立示例格式、正常与 `visual-test` 两种 `--all-targets` Clippy `-D warnings`、正常主程序与助手构建通过。锁屏解锁与 Windows 桌面仍待实际环境。
+
 ## 接手核对
 
 - `git status --short --branch`：`feature/plugin-platform`，无未提交改动。
@@ -39,7 +51,7 @@
 - 最新 `visual-test` 构建与 `Clippy -D warnings` 通过。`yh5-visibility/result.json` 仍为 `passed=false`，错误元组为 `(Loading, Some(Loading), false, false, true, true)`：窗口不可见、服务未标记失败、壁纸 source 与匹配 provider 均已就绪。`ioreg` 同时确认锁屏；可见窗口预热条件缺失，不能把该报告算作透明度通过。
 - 已目视检查本次 GPUI 实际输出 `yh5-visibility/result.png`：基础浏览与实体回退可用，但没有可见折射效果。锁屏解除后的透明度 / 恢复仍由真实桌面场景完成。
 
-## 最新正常成品与清理后健康检查
+## 历史成品 ae9ad3e 与清理后健康检查
 
 - 源代码提交：`ae9ad3e05543da8d5a25339ee5e99014e7dd0294`，仅本地 `feature/plugin-platform`，不推送 / 合并。
 - 正常主程序不启用 `visual-test`，`yh5-normal-build.log` 与 `yh5-normal-clippy.log` 均成功；源格式、文档链接、保留证据和 Aegis 索引检查通过。
@@ -49,11 +61,21 @@
 - [缓存搬移记录](evidence/cleanup.log)：本轮 build 14,302,980 KiB、guests 486,208 KiB、旧 stage 617,676 KiB 及旧 SDK / DMG 等已移入回收站。当前 `target` 约 632 MiB；物理可用约 28 GiB，回收站未清空。
 - 旧 `/Volumes/Aether Plugin Preview` 已正常退出；最新 `/Volumes/Aether Plugin Platform` 保持只读挂载。用户原正式和两款 MD3 实例未终止。
 
-## 可直接重读的关键日志
+## 历史基线 ae9ad3e 的关键日志
 
 - [103 项玻璃回归](evidence/glass.log)。
 - [独立 Wasm 与三槽完整流水线](evidence/wasm.log)。
 - [同宿主第三方算法改变实际像素](evidence/third-party.log)。
-- [仍失败的真实窗口可见性场景](evidence/visibility.json)。
+- [当时在锁屏状态下失败的可见性场景](evidence/visibility.json)。
 
-源码修复、构建、分发与缓存已完成本轮闭环。Mac 可见性 / 恢复、真实 Windows 与 AI / Remote 等剩余迁移没有通过证据，仍属原始目标的未完成部分。
+当时未完成的可见窗口验收和 AI / Remote 迁移，后续结果见页首。真实锁屏解锁与 Windows 桌面仍待实际环境。
+
+## AI codec 早期记录（后续结果见页首）
+
+- `ai-codec-core.log`：Protocol / Core / Runtime 既有全回归通过；`ai-codec-build.log` 正常 GPUI、Host、CLI 构建通过。
+- `ai-codec-ui-green.log`：Core mock HTTP 2 项、Protocol Buffer / IPC 2 项、Runtime 5 项，以及 GPUI 333 项通过，2 个真实表面用例沿原独立命令验证。Core 验证一次操作仅开一个 codec 会话、提示词三字段、凭据只在 HTTP、模型规范化与失败不回退。
+- `ai-codec-upload-red.log`：Ready 后不再读取 stdin 的 helper 使旧上传超过 3 秒，回归按期失败；修复后 codec 超时 / 取消能终止并回收进程，原单帧超限编码后有效重试及关闭仍通过。
+- `ai-codec-real-wasm.log`：三个真实独立 Wasm 用例通过。包括三个 provider 的三个操作、恰好 4 MiB 输入（Response 输出 4 MiB − 26 B）、更新撤销、撤权、再启用不复活旧会话、独占冲突原子拒绝，以及 Wasm → mock HTTP → Core 设置计划和模型列表。后续新增的恰好 4 MiB Request 输出用例仍需补验，不能以先前日志替代。
+- [独立审查](review-ai-codec.md)复核上传 owner 与可信数据文案，R1 / R2 关闭；公开 API 0.5、独立 contribution 和迁移 ADR 已落地。
+- 第一版 `plugin-ai-codec` 原生场景失败于测试没有切到「我的插件」，没有找到只在该分类出现的安装按钮。已修复测试准备路径，待复验；不作为产品安装失败结论。
+- 2026-12-15 当前 `ioreg` 仍显示锁屏，透明度和恢复验收不冒充通过。用户指定的过期 `target/plugin-platform-delivery-ae9ad3e` 612 MiB 已用系统 trash 回收，原路径不存在；本轮缓存及 `dist/build63` 保留。

@@ -17,9 +17,11 @@ const MAX_GUEST_MEMORY_BYTES: usize = 256 * 1024 * 1024;
 const INVOCATION_FUEL: u64 = 1_000_000_000;
 const ARCHIVE_FUEL: u64 = 1_000_000_000_000;
 
+mod ai_codec;
 mod archive;
 mod behavior;
 mod guest;
+mod remote_visibility;
 mod surface;
 
 bindgen!({
@@ -325,6 +327,12 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
     let mut store = Store::new(&engine, state);
     store.limiter(|state| &mut state.limits);
     store.set_fuel(INVOCATION_FUEL)?;
+    if api_version == aether_plugin_protocol::REMOTE_BEHAVIOR_API_VERSION {
+        return remote_visibility::run(store, &component, &linker);
+    }
+    if api_version == aether_plugin_protocol::AI_CODEC_API_VERSION {
+        return ai_codec::run(store, &component, &linker);
+    }
     if api_version == aether_plugin_protocol::BEHAVIOR_PLUGIN_API_VERSION {
         return behavior::run(store, &component, &linker);
     }

@@ -79,6 +79,9 @@ fn inspect(path: &Path) -> Result<()> {
     println!("capabilities: {}", manifest.capabilities.len());
     println!("commands: {}", manifest.contributes.commands.len());
     println!("previews: {}", manifest.contributes.previews.len());
+    if let Some(codec) = &manifest.contributes.ai_codec {
+        println!("AI codec: {}", codec.id);
+    }
     for hook in &manifest.contributes.behaviors {
         println!(
             "behavior: {} {:?} {}",

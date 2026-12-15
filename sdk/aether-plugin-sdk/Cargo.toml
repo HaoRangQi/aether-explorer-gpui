@@ -11,6 +11,8 @@ default = []
 archive = []
 surface = []
 behavior = []
+ai-codec = []
+remote-visibility = []
 
 [dependencies]
 wit-bindgen = "=0.41.0"

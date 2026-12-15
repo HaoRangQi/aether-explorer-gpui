@@ -810,3 +810,7 @@
 | 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/todo-checkpoint-draft.json | 紧凑主题控件与雅色 2.0 todo checkpoint draft |
 | 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/drift-check-draft.json | 紧凑主题控件与雅色 2.0 drift check draft |
 | 2026-12-13 | artifact | docs/evidence/plugin-platform/build62-delivery.json | build62 主题优化、交付包与真实 profile 验收 |
+| 2026-12-15 | plan | docs/aegis/plans/2026-12-15-ai-codec-plugin.md | AI 格式适配独立组件迁移 |
+| 2026-12-15 | adr | docs/aegis/adr/implemented/architecture/2026-12-15-ai-codec-components.md | 可撤销 AI codec 与有界上传 |
+| 2026-12-15 | work | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/review-ai-codec.md | AI codec 独立审查与修复复核 |
+| 2026-12-15 | plan | docs/aegis/plans/2026-12-15-remote-visibility.md | 远程目录筛选、行为链与独立授权 |

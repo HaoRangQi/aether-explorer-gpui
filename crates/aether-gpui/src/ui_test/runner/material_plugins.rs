@@ -857,9 +857,83 @@ pub(super) async fn services(
     appearance(handle, cx).await?;
     category_settings::reveal_setting(handle, 0, "settings-glass-source-wallpaper", cx)?;
     polish::capture(handle, "ripple-controls", cx)?;
+    click(handle, "settings-back-to-files", cx)?;
+    let wallpaper = liquid_glass_port::grid_wallpaper(root)?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("wallpaperUrl", wallpaper, cx);
+        this.set_setting("wallpaperBlur", json!(0), cx);
+        this.set_setting("transparency", json!(20), cx);
+        this.set_setting("enableLiquidGlass", json!(true), cx);
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    liquid_glass_port::settle(handle, entity, cx).await?;
+    liquid_glass_port::verify_surfaces(handle, entity, cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| {
+            window.is_visible()
+                && this.assets.materials.surface_field().is_some_and(|field| {
+                    field.plugin_id == "sample.ripple" && field.service_id == "waves"
+                })
+        })?,
+        "Third-party surface did not reach a visible window"
+    );
+    polish::capture(handle, "ripple-visible", cx)?;
+    completed.push("third-party-waves-paint-three-visible-surfaces-at-explicit-opacity");
+    handle.update(cx, |_, window, _| window.minimize_window())?;
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while inspect(handle, entity, cx, |_, window, _| window.is_visible())? {
+        ensure!(Instant::now() < deadline, "Window did not become hidden");
+        cx.background_executor()
+            .timer(Duration::from_millis(30))
+            .await;
+    }
+    while !inspect(handle, entity, cx, |this, _, _| {
+        let (memory, textures) = this.assets.glass.resource_watch();
+        memory.usage().bytes == SNAPSHOT_OVERHEAD
+            && textures.get().textures == 0
+            && this.assets.glass.snapshot().request().is_none()
+    })? {
+        ensure!(
+            Instant::now() < deadline,
+            "Hidden window retained glass resources"
+        );
+        cx.background_executor()
+            .timer(Duration::from_millis(30))
+            .await;
+    }
+    completed.push("minimized-window-releases-textures-and-cpu-cache");
+    // AppKit 在主队列异步投递恢复与激活；等待原生帧，不在恢复中模拟 draw。
+    handle.update(cx, |_, window, _| window.activate_window())?;
+    cx.update(|cx| cx.activate(true));
+    liquid_glass_port::settle(handle, entity, cx).await?;
+    liquid_glass_port::verify_surfaces(handle, entity, cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |_, window, _| window.is_visible()
+            && window.is_window_active())?,
+        "Restored ripple window must be visible and active"
+    );
+    polish::capture(handle, "ripple-restored", cx)?;
+    completed.push("restored-window-repaints-the-third-party-surface");
+    // 原始网格在圆角的半覆盖处有深色线条；另验浅色衬底下的逐像素对比度。
+    entity.update(cx, |this, cx| {
+        this.set_setting("mode", json!("light"), cx);
+        this.set_setting("wallpaperBlur", json!(85), cx);
+        this.set_setting("liquidGlassAutoContrast", json!(true), cx);
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    liquid_glass_port::settle(handle, entity, cx).await?;
+    liquid_glass_port::verify_surfaces(handle, entity, cx)?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .settings
+        .bool("liquidGlassAutoContrast"))?);
+    polish::capture(handle, "ripple-contrast", cx)?;
+    completed.push("auto-contrast-measures-every-third-party-surface-at-least-4-5");
+    click(handle, "settings", cx)?;
+    official(handle, cx).await?;
     press(handle, "plugin-category:mine", cx)?;
     press(handle, "code-uninstall:sample.ripple", cx)?;
     plugin_platform::idle(handle, entity, cx).await?;
+    no_effects(handle, entity, cx).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| !this
         .material_glass_available()
         && this.settings.liquid_glass_range() == 41)?);

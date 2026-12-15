@@ -1,7 +1,9 @@
+use super::{AiCodec, CodecOperation, CodecProvider};
 use crate::{
     AppError, AppErrorKind, CancelToken, Result,
     secrets::{SecretId, SecretRead, SecretStore, SecretString},
 };
+use aether_plugin_protocol::ai_codec::CompletionInput;
 use reqwest::{
     blocking::{Client, RequestBuilder},
     header::LOCATION,
@@ -22,6 +24,15 @@ pub enum ProviderKind {
     OpenAi,
     #[serde(rename = "ollama")]
     Ollama,
+}
+impl ProviderKind {
+    fn codec_provider(self) -> CodecProvider {
+        match self {
+            Self::Claude => CodecProvider::Claude,
+            Self::OpenAi => CodecProvider::Openai,
+            Self::Ollama => CodecProvider::Ollama,
+        }
+    }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -275,18 +286,48 @@ pub(super) fn models(
     provider: &ProviderConfig,
     secrets: &dyn SecretStore,
     cancel: &CancelToken,
+    codec: Option<&dyn AiCodec>,
 ) -> Result<Vec<String>> {
     let value = send(provider, secrets, true, None, cancel)?;
-    parse_models(provider.kind, value)
+    decode_models(provider.kind, value, cancel, codec)
 }
 
 pub(super) fn models_with_key(
     provider: &ProviderConfig,
     key: Option<&SecretString>,
     cancel: &CancelToken,
+    codec: Option<&dyn AiCodec>,
 ) -> Result<Vec<String>> {
     let value = send_with_key(provider, key, true, None, cancel)?;
-    parse_models(provider.kind, value)
+    decode_models(provider.kind, value, cancel, codec)
+}
+
+fn decode_models(
+    kind: ProviderKind,
+    value: Value,
+    cancel: &CancelToken,
+    codec: Option<&dyn AiCodec>,
+) -> Result<Vec<String>> {
+    let Some(codec) = codec else {
+        return parse_models(kind, value);
+    };
+    let bytes = codec.transform(
+        kind.codec_provider(),
+        CodecOperation::Models,
+        &serde_json::to_vec(&value)?,
+        cancel,
+    )?;
+    let mut models: Vec<String> = serde_json::from_slice(&bytes)
+        .map_err(|_| invalid("AI codec returned an invalid model list"))?;
+    if models.len() > 10_000 {
+        return Err(AppError::new(
+            AppErrorKind::ResourceLimit,
+            "AI codec returned too many models",
+        ));
+    }
+    models.sort();
+    models.dedup();
+    Ok(models)
 }
 
 fn parse_models(kind: ProviderKind, value: Value) -> Result<Vec<String>> {
@@ -328,22 +369,52 @@ pub(super) fn request(
     system: &str,
     user: &str,
     cancel: &CancelToken,
+    codec: Option<&dyn AiCodec>,
 ) -> Result<String> {
     if provider.model.trim().is_empty() {
         return Err(invalid("Select a model"));
     }
-    let body = match provider.kind {
-        ProviderKind::Claude => {
-            json!({"model":provider.model,"max_tokens":8192,"system":system,"messages":[{"role":"user","content":user}]})
+    let body = if let Some(codec) = codec {
+        let input = CompletionInput {
+            model: provider.model.clone(),
+            system: system.into(),
+            user: user.into(),
+        };
+        let bytes = codec.transform(
+            provider.kind.codec_provider(),
+            CodecOperation::Request,
+            &serde_json::to_vec(&input)?,
+            cancel,
+        )?;
+        let body: Value = serde_json::from_slice(&bytes)
+            .map_err(|_| invalid("AI codec returned invalid request JSON"))?;
+        if !body.is_object() {
+            return Err(invalid("AI codec request must be a JSON object"));
         }
-        ProviderKind::OpenAi => {
-            json!({"model":provider.model,"messages":[{"role":"system","content":system},{"role":"user","content":user}],"temperature":0.2})
-        }
-        ProviderKind::Ollama => {
-            json!({"model":provider.model,"stream":false,"format":"json","messages":[{"role":"system","content":system},{"role":"user","content":user}]})
+        body
+    } else {
+        match provider.kind {
+            ProviderKind::Claude => {
+                json!({"model":provider.model,"max_tokens":8192,"system":system,"messages":[{"role":"user","content":user}]})
+            }
+            ProviderKind::OpenAi => {
+                json!({"model":provider.model,"messages":[{"role":"system","content":system},{"role":"user","content":user}],"temperature":0.2})
+            }
+            ProviderKind::Ollama => {
+                json!({"model":provider.model,"stream":false,"format":"json","messages":[{"role":"system","content":system},{"role":"user","content":user}]})
+            }
         }
     };
     let value = send(provider, secrets, false, Some(&body), cancel)?;
+    if let Some(codec) = codec {
+        let bytes = codec.transform(
+            provider.kind.codec_provider(),
+            CodecOperation::Response,
+            &serde_json::to_vec(&value)?,
+            cancel,
+        )?;
+        return String::from_utf8(bytes).map_err(|_| invalid("AI codec returned invalid UTF-8"));
+    }
     match provider.kind {
         ProviderKind::Claude => {
             let blocks = value

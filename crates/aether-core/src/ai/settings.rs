@@ -136,12 +136,14 @@ impl super::AiService {
         let prompt = serde_json::to_string(
             &json!({"instruction":instruction,"current":settings_prompt_values(settings)}),
         )?;
+        let codec = self.open_codec(cancel)?;
         let raw = super::provider::request(
             provider,
             self.secrets.as_ref(),
             SETTINGS_PROMPT,
             &prompt,
             cancel,
+            codec.as_deref(),
         )?;
         cancel.check()?;
         parse_settings_plan(&raw, settings)

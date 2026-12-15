@@ -231,6 +231,32 @@ mod state_tests {
     }
 
     #[test]
+    fn cold_restore_reduces_only_the_repaint_not_the_request_or_next_change() {
+        let fixture = Fixture::new();
+        let mut request = fixture.request();
+        request.slots = [request.slots[0]; 3];
+        let mut state = state();
+        ready(&mut state, request.clone());
+        assert_eq!(state.current.as_ref().unwrap().output.frames[0].width, 64);
+        state.set_visible(false);
+        assert_eq!(state.memory_usage().bytes, SNAPSHOT_OVERHEAD);
+        state.set_visible(true);
+        let repaint = state.dispatch().expect("one cold repaint").run();
+        let output = repaint.result.as_ref().unwrap();
+        assert!(output.request.matches(&request));
+        assert_eq!(output.frames[0].width, 32);
+        assert_eq!(output.frames.len(), 4);
+        assert!(output.frames[1..].iter().all(|frame| frame.width == 15));
+        assert!(state.complete_with(repaint, upload).is_none());
+        assert!(!state.request(request.clone(), false));
+        request.key.settings += 1;
+        ready(&mut state, request);
+        assert_eq!(state.current.as_ref().unwrap().output.frames[0].width, 64);
+        state.close();
+        assert_eq!(state.memory_usage().bytes, 0);
+    }
+
+    #[test]
     fn static_failure_visibility_restore_waits_for_explicit_retry() {
         let fixture = Fixture::new();
         let request = fixture.request();
@@ -656,6 +682,12 @@ use surface::{
     Cohort, CohortTextures, OwnerLedger, PaintFeedback, PaintSnapshot, PaintStatus, TextureGroup,
 };
 
+struct PendingRequest {
+    id: u64,
+    request: Request,
+    cold_restore: bool,
+}
+
 /// 每窗唯一协调入口；后台只取得 Work，scene 只取得 O(1) PaintSnapshot。
 pub(crate) struct GlassState<G: CohortTextures = TextureGroup> {
     queue: LatestOnly,
@@ -663,7 +695,7 @@ pub(crate) struct GlassState<G: CohortTextures = TextureGroup> {
     visible: bool,
     needs_wallpaper: bool,
     latest: Option<Request>,
-    pending: Option<(u64, Request)>,
+    pending: Option<PendingRequest>,
     cache: CpuCache,
     current: Option<Rc<Cohort<G>>>,
     retired: Option<Rc<Cohort<G>>>,
@@ -755,7 +787,11 @@ impl<G: CohortTextures> GlassState<G> {
         self.latest = Some(request.clone());
         self.failed = None;
         self.phase = WallpaperPhase::Loading;
-        self.pending = Some((id, request));
+        self.pending = Some(PendingRequest {
+            id,
+            request,
+            cold_restore: false,
+        });
         self.queue.request_with_permit(id, false);
         true
     }
@@ -773,10 +809,16 @@ impl<G: CohortTextures> GlassState<G> {
             return None;
         }
         let overhead = self.overhead.clone()?;
-        let (id, request) = self.pending.as_ref()?;
+        let pending = self.pending.as_ref()?;
         let mut admission = None;
-        for reduced in [false, true] {
-            match RasterPlan::estimate(request, &self.cache, reduced) {
+        // 恢复时 CPU 缓存和纹理已清空；只对本次冷绘使用现有的低采样档。
+        let attempts: &[bool] = if pending.cold_restore {
+            &[true]
+        } else {
+            &[false, true]
+        };
+        for &reduced in attempts {
+            match RasterPlan::estimate(&pending.request, &self.cache, reduced) {
                 Ok(plan) => {
                     if let Some(ticket) = self.ledger.try_reserve(plan.peak_bytes) {
                         admission = Some((plan, ticket));
@@ -794,14 +836,14 @@ impl<G: CohortTextures> GlassState<G> {
             self.fail(Failure::OverBudget);
             return None;
         };
-        let id = *id;
+        let id = pending.id;
         if self.queue.start_pending(true) != Some(id) {
             self.queue.running = None;
-            self.queue.pending = self.pending.as_ref().map(|p| p.0);
+            self.queue.pending = Some(id);
             drop(ticket);
             return None;
         }
-        let (_, request) = self.pending.take()?;
+        let request = self.pending.take()?.request;
         let work = Work::admitted(
             request,
             plan,
@@ -952,8 +994,10 @@ impl<G: CohortTextures> GlassState<G> {
         } else if self.needs_wallpaper
             && self.failed.is_none()
             && let Some(request) = self.latest.clone()
+            && self.request(request, true)
+            && let Some(pending) = &mut self.pending
         {
-            self.request(request, true);
+            pending.cold_restore = true;
         }
     }
     pub fn close(&mut self) {
