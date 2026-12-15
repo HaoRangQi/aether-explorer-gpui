@@ -2,12 +2,30 @@
 
 ## TodoCheckpointDraft
 
-- 当前：第 4 项量化修复已通过 103 项玻璃回归，继续真实 Wasm、最新宿主、原生可见性与第 5、6 项收尾。
-- 已完成：接手核对；第 4 项的详细接口设计、整数边界两个 RED→GREEN、102 项玻璃回归与真实 Wasm 绘制；对应候选构建、Clippy 与 fmt 已通过。
+- 当前：已交付源代码 `ae9ad3e` 的正常双预览与 SDK，并完成缓存清理；原始目标仍有下列开放项，不能汇报“都完成了”。
+- 已完成：接手核对；第 1–3 项已有实现与真实消费证据核对；第 4 项详细接口、整数 / 分数 RED→GREEN、103 项玻璃回归、两个独立 Wasm 完整 CPU 用例；正常构建、Clippy、fmt、文档与成品验收。
 - 新反例已关闭：`raster_admission_uses_the_surfaces_fractional_quantization` 已 RED→GREEN。准入直接复用 `FieldSpec` 的 round / 百万 scale 量化；103 项玻璃回归和真实 Wasm 通过。自适应比例在预算内确定，reduced 模式保持 0.5；原 bounds、总预算不变。
-- 下一步：先读本检查点、原始意图和 reviewer 的 `review.md`；修分数采样；重建最新 visual-test；运行带可见性诊断的透明度场景；处理复审发现；制作最新成品并回收剩余编译缓存。
+- 下一步：Mac 解锁并保持目标窗口可见后，完成透明度、恢复和第三方可见渲染；提供真实 Windows 桌面入口后完成原生运行；主代理继续设计并迁出 AI / Remote 等剩余增强功能，保留其配置、凭据、任务和恢复合同。
 - 外部依赖：Mac 解锁并保持桌面可见；真实 Windows 的桌面 / 构建连接入口。
-- 缓存：用户指定的 `target/debug` 为 1,293,328 KiB，已确认无打开文件后移到 `/Users/macos/.Trash/debug`，源目录不存在。继续只用 `target/plugin-platform-fjW6X1wP/build`（13,412,676 KiB），最终保留最新产物后回收。回收站未清空，物理可用空间约 29 GiB，不把搬移声称为物理释放。
+- 缓存：旧 `target/debug` 1,293,328 KiB 与本轮 build 14,302,980 KiB、guests 486,208 KiB、旧 stage 617,676 KiB 及旧包已移入回收站。仅保留最新约 611 MiB 交付及约 21 MiB 证据；`target` 约 632 MiB。回收站未清空，物理可用约 28 GiB。后续需构建时显式使用本轮 `target/plugin-platform-fjW6X1wP/build`，不创建 `target/debug`。
+
+## 原始六项目标的实际状态
+
+| 原始目标 | 当前可支持的结论 | 未关闭部分 |
+| --- | --- | --- |
+| 开放通用行为重载接口（behavior override） | API 0.4 replace、独占规则、两个真实消费者已落地 | 全平台验收依赖下列桌面条件 |
+| 动态代理（dynamic proxy）机制 | 按输入 / 主题转交或提前返回，独立 Wasm 已验证 | 同上 |
+| 环绕（wrapping/extension）机制 | 有序进入、逆序退出及可撤销子槽已落地 | 同上 |
+| 第三方渲染算法接口的详细设计与实现 | 详细合同、百万采样与分数量化、默认 / 第三方完整 CPU 渲染通过 | 真实可见桌面与 Windows 验收 |
+| 把仍由宿主实现的功能（原生玻璃/壁纸折射算法、其他增强功能）逐步迁移到插件侧 | 自有光学、原生样式策略、行为增强、工具栏和色卡已有实际插件路径；系统句柄与通用合成保持宿主 owner | AI / Remote 等旧增强逻辑仍在宿主，需各自的公共能力和兼容迁移 |
+| 通用插件化框架的完整落地，而不是仅做示例插件 | 公共安装、组合、撤销、九包分发、独立 SDK 与空目录启动已有真实消费者 | 目标 Windows 和可见桌面的完整验收仍未完成 |
+
+## 最新可用产物
+
+- `/Users/macos/Downloads/Aether-Plugin-Preview-ae9ad3e-arm64.dmg`：两款正常 app，未启用 `visual-test`；完整九包与最小零外置包，本机 ad-hoc 签名，未经公证。
+- `/Users/macos/Downloads/Aether-Plugin-SDK-ae9ad3e-arm64.zip`：四份独立源码、公开 WIT、CLI、可安装包、完整接口文档与证据。
+- 编译缓存移走后，两款 app 均从只读 `/Volumes/Aether Plugin Platform` 到达首帧并创建各自临时独立数据库；映像中的 helper 运行真实 API 0.3 Wasm，返回 28,227 值并正常退出。最新映像保持挂载；旧插件平台映像已无强制选项地退出，用户原正式 / MD3 实例保留。
+- 关键证据已复制到本目录 `evidence/`，不依赖被回收的编译目录。
 
 ## ResumeStateHint
 

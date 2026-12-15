@@ -38,3 +38,22 @@
 - `yh5-third-party-render.log`：同宿主、同图像和参数分别安装默认折射 / 第三方水波，完整 CPU 输出像素不同，整组输出及账本归零通过。此测试只增加验证，不改变运行合同。
 - 最新 `visual-test` 构建与 `Clippy -D warnings` 通过。`yh5-visibility/result.json` 仍为 `passed=false`，错误元组为 `(Loading, Some(Loading), false, false, true, true)`：窗口不可见、服务未标记失败、壁纸 source 与匹配 provider 均已就绪。`ioreg` 同时确认锁屏；可见窗口预热条件缺失，不能把该报告算作透明度通过。
 - 已目视检查本次 GPUI 实际输出 `yh5-visibility/result.png`：基础浏览与实体回退可用，但没有可见折射效果。锁屏解除后的透明度 / 恢复仍由真实桌面场景完成。
+
+## 最新正常成品与清理后健康检查
+
+- 源代码提交：`ae9ad3e05543da8d5a25339ee5e99014e7dd0294`，仅本地 `feature/plugin-platform`，不推送 / 合并。
+- 正常主程序不启用 `visual-test`，`yh5-normal-build.log` 与 `yh5-normal-clippy.log` 均成功；源格式、文档链接、保留证据和 Aegis 索引检查通过。
+- `Aether-Plugin-Preview-ae9ad3e-arm64.dmg`：完整 app 九个代码包，最小 app 仅空 catalog；两款签名及包 CLI 验证通过，`hdiutil verify` 为 VALID。SDK ZIP 的 `unzip -tq` 无错误；四代码包与 CLI 签名通过。
+- [清理后成品启动](evidence/startup.json)：两款 app 都从只读 DMG 到达首帧，使用不同独立配置；成品 helper 返回 28,227 个真实 Wasm 场值，正常 `Shutdown` 的 exit 为 0。该证据在 `target/debug` 和本轮 build 已不存在时获得，不依赖编译缓存。
+- [交付元数据](evidence/delivery.json)记录实际路径、源提交、包数、正常 features、签名与未验收状态。
+- [缓存搬移记录](evidence/cleanup.log)：本轮 build 14,302,980 KiB、guests 486,208 KiB、旧 stage 617,676 KiB 及旧 SDK / DMG 等已移入回收站。当前 `target` 约 632 MiB；物理可用约 28 GiB，回收站未清空。
+- 旧 `/Volumes/Aether Plugin Preview` 已正常退出；最新 `/Volumes/Aether Plugin Platform` 保持只读挂载。用户原正式和两款 MD3 实例未终止。
+
+## 可直接重读的关键日志
+
+- [103 项玻璃回归](evidence/glass.log)。
+- [独立 Wasm 与三槽完整流水线](evidence/wasm.log)。
+- [同宿主第三方算法改变实际像素](evidence/third-party.log)。
+- [仍失败的真实窗口可见性场景](evidence/visibility.json)。
+
+源码修复、构建、分发与缓存已完成本轮闭环。Mac 可见性 / 恢复、真实 Windows 与 AI / Remote 等剩余迁移没有通过证据，仍属原始目标的未完成部分。

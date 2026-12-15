@@ -1,0 +1,34 @@
+{
+  "mount": "/Volumes/Aether Plugin Platform",
+  "source_revision": "ae9ad3e05543da8d5a25339ee5e99014e7dd0294",
+  "normal_features": true,
+  "results": [
+    {
+      "name": "Aether Plugin Preview.app",
+      "packages": 9,
+      "bundle_id": "com.aether.explorer.gpui.pluginplatform.preview",
+      "first_frame": true,
+      "profile": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/startup-profiles/Aether Plugin Preview",
+      "database": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/startup-profiles/Aether Plugin Preview/aether.sqlite3",
+      "log": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/evidence/Aether Plugin Preview-startup.log",
+      "pid": 78484
+    },
+    {
+      "name": "Aether Minimal Preview.app",
+      "packages": 0,
+      "bundle_id": "com.aether.explorer.gpui.pluginplatform.minimal",
+      "first_frame": true,
+      "profile": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/startup-profiles/Aether Minimal Preview",
+      "database": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/startup-profiles/Aether Minimal Preview/aether.sqlite3",
+      "log": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/evidence/Aether Minimal Preview-startup.log",
+      "pid": 78935
+    }
+  ],
+  "packaged_component": {
+    "api": "0.3.0",
+    "field_values": 28227,
+    "shutdown_exit": 0,
+    "helper": "/Volumes/Aether Plugin Platform/Aether Plugin Preview.app/Contents/MacOS/aether-plugin-host"
+  },
+  "desktop_glass_visibility_verified": false
+}
