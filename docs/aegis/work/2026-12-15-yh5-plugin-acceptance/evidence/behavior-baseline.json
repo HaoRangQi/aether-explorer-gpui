@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "elapsed_ms": 7998,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/behavior-services-2/profile/interaction-1797306227030",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "native-replacement-plus-outer-layer",
+    "theme-switch-short-circuit-and-reverse-unwind",
+    "disable-then-uninstall-restores-original-style-and-retains-preference"
+  ],
+  "error": null
+}

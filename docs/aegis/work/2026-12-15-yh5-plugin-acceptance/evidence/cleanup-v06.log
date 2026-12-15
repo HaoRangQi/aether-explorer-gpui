@@ -1,0 +1,32 @@
+2026-12-15 Asia/Shanghai | feature/plugin-platform | 1f6eddf
+Preflight: no tracked paths in target or dist; no active Cargo or rustc; lsof found no open files in the build tree, old volume, old packages or temporary SDK tree.
+Old image: hdiutil detach /Volumes/Aether Plugin Platform -> disk9 ejected (no force).
+New read-only volume: /Volumes/Aether Plugin Platform 1
+
+Before (du -sk, KiB):
+18537372 target
+17901464 target/plugin-platform-fjW6X1wP
+17860148 target/plugin-platform-fjW6X1wP/build (measured separately)
+635704 target/plugin-platform-delivery-1f6eddf
+df -k . available: 24805312 KiB
+
+/usr/bin/trash exit 0. Original locations confirmed absent:
+target/plugin-platform-fjW6X1wP/build
+target/plugin-platform-fjW6X1wP/ai-codec-package
+target/plugin-platform-fjW6X1wP/ai-codec.aether-plugin
+target/plugin-platform-fjW6X1wP/dusk.aether-plugin
+target/plugin-platform-fjW6X1wP/refraction.aether-plugin
+target/plugin-platform-fjW6X1wP/ripple.aether-plugin
+target/plugin-platform-fjW6X1wP/soften.aether-plugin
+/Users/macos/Downloads/Aether-Plugin-Preview-ae9ad3e-arm64.dmg
+/Users/macos/Downloads/Aether-Plugin-SDK-ae9ad3e-arm64.zip
+/tmp/yh5-sdk-2Jt4Uj
+
+After (du -sk, KiB):
+699972 target
+64048 target/plugin-platform-fjW6X1wP
+635720 target/plugin-platform-delivery-1f6eddf
+df -k . available: 24827596 KiB
+Trash was not emptied. Workspace reduction is not physical disk space reclaimed.
+Retained: current DMG and SDK, current staging and evidence, dist build63 ZIP and running application.
+Post-cleanup verification: startup-v06.json, both first frames and five successful helper shutdowns; build_cache_present=false, target_debug_present=false.

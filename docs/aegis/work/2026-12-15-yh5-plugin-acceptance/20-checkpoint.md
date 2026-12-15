@@ -1,5 +1,12 @@
 # yh-5 当前检查点
 
+## 最新交付：1f6eddf（Apple Silicon）
+
+- `/Users/macos/Downloads/Aether-Plugin-Preview-1f6eddf-arm64.dmg`：打开 `Aether Plugin Preview.app` 试用 11 个官方代码包，或用 `Aether Minimal Preview.app` 从空外置目录开始。两款应用未启用 `visual-test`，使用独立配置。本机 ad-hoc 签名，未经 Apple 公证。
+- `/Users/macos/Downloads/Aether-Plugin-SDK-1f6eddf-arm64.zip`：6 份独立工程及可安装包、公开 SDK、WIT、CLI、开发指南与验证报告。可从压缩包的 `README.md` 进入水波示例。
+- [清理后启动](evidence/startup-v06.json)：两款应用均从只读映像到达首帧。完整版助手执行折射、模型列表和远程筛选；最小版助手执行外置的暮色代理与柔光环绕。5 个组件均正常退出。
+- [缓存记录](evidence/cleanup-v06.log)：`target` 从 18,537,372 KiB 降至 699,972 KiB。旧编译目录和旧版制品已移入回收站，未清空；磁盘实测可用约 23.7 GiB。`dist` 保留 build63 和正式应用。
+
 ## 本轮结果：AI、远程筛选和实际窗口恢复
 
 `feature/plugin-platform` 从 `a92088f` 接续。可选的 [AI 请求与响应适配](../../../plugins/ai-codecs.md)和[远程目录筛选](../../../plugins/remote-visibility.md)均已接入实际应用。宿主保留连接、凭据、任务与最终确认；未安装时沿用旧入口，已启用的组件失败时终止当前操作。完整职责见[迁移台账](../../../plugins/rendering-algorithms.md)。
@@ -28,11 +35,11 @@ macOS 可见窗口已通过透明度、壁纸、默认折射、第三方水波�
 | 逐步把宿主功能迁到插件侧 | 光学、原生样式策略、工具栏、色卡、AI 格式和远程目录筛选已有实际插件消费者 | HTTP、SSH、FTP、凭据、文件事务和窗口仍由宿主管理；未选插件时保留原用法 |
 | 通用框架落地 | 同一安装、授权、撤销与行为链，11 个官方代码包、6 个仓库外独立构建的 SDK 组件 | 跨平台验收仍待 Windows 和锁屏条件 |
 
-## 上版产物记录（ae9ad3e）
+## 已退休的产物（ae9ad3e，映像已退出，两份文件均已移入回收站）
 
 - `/Users/macos/Downloads/Aether-Plugin-Preview-ae9ad3e-arm64.dmg`：两款正常 app，未启用 `visual-test`；完整九包与最小零外置包，本机 ad-hoc 签名，未经公证。
 - `/Users/macos/Downloads/Aether-Plugin-SDK-ae9ad3e-arm64.zip`：四份独立源码、公开 WIT、CLI、可安装包、完整接口文档与证据。
-- 编译缓存移走后，两款 app 均从只读 `/Volumes/Aether Plugin Platform` 到达首帧并创建各自临时独立数据库；映像中的 helper 运行真实 API 0.3 Wasm，返回 28,227 值并正常退出。最新映像保持挂载；旧插件平台映像已无强制选项地退出，用户原正式 / MD3 实例保留。
+- 当时两款 app 均从只读 `/Volumes/Aether Plugin Platform` 到达首帧并创建各自临时独立数据库；映像中的 helper 运行真实 API 0.3 Wasm，返回 28,227 值并正常退出。
 - 关键证据已复制到本目录 `evidence/`，不依赖被回收的编译目录。
 
 ## 续接依据

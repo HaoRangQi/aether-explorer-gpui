@@ -1,5 +1,12 @@
 # yh-5 验收证据
 
+## 本机成品 1f6eddf 与清理后复验
+
+- [交付清单](evidence/delivery-v06.json)：本地 `feature/plugin-platform`，源提交 `1f6eddf7cbe90fd3c46eba06eb2a126c3180c028`。两个正常应用的签名与目录一致性校验通过；CLI 校验 11 个官方包与 6 个独立组件。`unzip -tq` 无错误，`hdiutil verify` 返回 VALID。使用 ad-hoc 签名，未经公证。
+- [清理记录](evidence/cleanup-v06.log)：确认无进程占用，正常退出旧映像，使用系统回收站移走过期制品。`target/debug`、本轮 `build` 和仓库外临时工程均不存在时执行 `python3 target/plugin-platform-delivery-1f6eddf/verify.py target/plugin-platform-delivery-1f6eddf/delivery.json`，退出码 0。
+- [只读映像复验](evidence/startup-v06.json)：完整版与最小版均到达首帧，使用不同的临时配置和数据库。完整版助手执行 API 0.3、0.5、0.6，依次得到 28,227 个场值、去重排序后的模型 `a` 和 `b`、掩码 `[false, false, false, true, false]`。最小版外置目录仅有空 catalog，助手从映像示例加载 API 0.4 的 `dusk` 和 `soften`：浅色转交、深色返回亮度 78，进入强度 42 → 21，返回边缘 12 → 6。5 次 `Shutdown` 均以 0 退出。
+- 安装和组合另有[本轮真实运行时测试](evidence/sdk-components.log)、[本轮水波安装和撤销](evidence/surface-services.json)以及此前的[材质安装](evidence/material-baseline.json)、[行为组合](evidence/behavior-baseline.json)、[独立重启](evidence/restart-baseline.json)记录。最小版助手直调只验证外部组件执行，未把它计作通过界面安装，旧场景也未计入本轮 37 项。
+
 ## API 0.5 / 0.6 与恢复修复：当前结论
 
 本轮从 `a92088f` 接续。下方按时间保存的失败记录用于追溯，不代表后续候选仍处于同一状态。

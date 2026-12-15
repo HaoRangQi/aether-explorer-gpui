@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "elapsed_ms": 4325,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/material-e2e/profile/interaction-1797300244289",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "independent-restart-restores-installed-enabled-providers-and-the-selected-surface"
+  ],
+  "error": null
+}

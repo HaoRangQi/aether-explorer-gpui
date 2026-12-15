@@ -1,0 +1,78 @@
+{
+  "mount": "/Volumes/Aether Plugin Platform 1",
+  "source_revision": "1f6eddf7cbe90fd3c46eba06eb2a126c3180c028",
+  "build_cache_present": false,
+  "target_debug_present": false,
+  "normal_features": true,
+  "results": [
+    {
+      "name": "Aether Plugin Preview.app",
+      "packages": 11,
+      "bundle_id": "com.aether.explorer.gpui.pluginplatform.preview",
+      "first_frame": true,
+      "profile": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-1f6eddf/startup-profiles/Aether Plugin Preview",
+      "database": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-1f6eddf/startup-profiles/Aether Plugin Preview/aether.sqlite3",
+      "log": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-1f6eddf/evidence/Aether Plugin Preview-startup.log",
+      "pid": 59715
+    },
+    {
+      "name": "Aether Minimal Preview.app",
+      "packages": 0,
+      "bundle_id": "com.aether.explorer.gpui.pluginplatform.minimal",
+      "first_frame": true,
+      "profile": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-1f6eddf/startup-profiles/Aether Minimal Preview",
+      "database": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-1f6eddf/startup-profiles/Aether Minimal Preview/aether.sqlite3",
+      "log": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-1f6eddf/evidence/Aether Minimal Preview-startup.log",
+      "pid": 59726
+    }
+  ],
+  "packaged_components": [
+    {
+      "api": "0.3.0",
+      "plugin": "example.refraction",
+      "field_values": 28227,
+      "shutdown_exit": 0,
+      "helper": "/Volumes/Aether Plugin Platform 1/Aether Plugin Preview.app/Contents/MacOS/aether-plugin-host"
+    },
+    {
+      "api": "0.4.0",
+      "plugin": "sample.dusk",
+      "light_forward": true,
+      "dark_brightness": 78,
+      "shutdown_exit": 0,
+      "helper": "/Volumes/Aether Plugin Platform 1/Aether Minimal Preview.app/Contents/MacOS/aether-plugin-host"
+    },
+    {
+      "api": "0.4.0",
+      "plugin": "sample.soften",
+      "entered_strength": 21,
+      "returned_rim": 6,
+      "shutdown_exit": 0,
+      "helper": "/Volumes/Aether Plugin Platform 1/Aether Minimal Preview.app/Contents/MacOS/aether-plugin-host"
+    },
+    {
+      "api": "0.5.0",
+      "plugin": "example.ai-codec",
+      "models": [
+        "a",
+        "b"
+      ],
+      "shutdown_exit": 0,
+      "helper": "/Volumes/Aether Plugin Platform 1/Aether Plugin Preview.app/Contents/MacOS/aether-plugin-host"
+    },
+    {
+      "api": "0.6.0",
+      "plugin": "example.remote-visibility",
+      "visible": [
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "shutdown_exit": 0,
+      "helper": "/Volumes/Aether Plugin Platform 1/Aether Plugin Preview.app/Contents/MacOS/aether-plugin-host"
+    }
+  ],
+  "startup_scope": "normal applications and packaged helpers; visual tests recorded separately"
+}
