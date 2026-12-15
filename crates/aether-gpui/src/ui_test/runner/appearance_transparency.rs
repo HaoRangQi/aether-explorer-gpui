@@ -28,9 +28,17 @@ async fn settled(
         ensure!(
             Instant::now() < deadline,
             "transparent glass did not settle: {:?}",
-            inspect(handle, entity, cx, |this, _, _| (
+            inspect(handle, entity, cx, |this, window, _| (
                 this.assets.glass.phase(),
-                this.glass_decision().reason
+                this.glass_decision().reason,
+                window.is_visible(),
+                this.assets.glass_ui.service_failed,
+                this.assets.wallpaper_source().is_some(),
+                this.assets
+                    .materials
+                    .surface_field()
+                    .and_then(|field| field.provider(&this.plugin_workbench.registry))
+                    .is_some(),
             ))?
         );
     }

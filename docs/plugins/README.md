@@ -2,7 +2,7 @@
 
 为选中文件开发算法与数据预览，使用 Rust/WIT Component SDK。调整侧栏分组和目录入口，使用 JSON 布局包。提供命名配色库，使用[主题 JSON 包](theme-plugins.md)。自定义工具栏表面或选择窗口材质，使用[材质 JSON 包](material-plugins.md)。提供界面翻译或系统菜单，使用[语言与菜单 JSON 包](language-and-menu-plugins.md)。为文件菜单添加网页、命令或终端入口，使用“扩展动作”。
 
-更新于 2026-12-15。当前公共 SDK 保留 API 0.1 命令／预览与原生结果表，并提供独立 API 0.2 受限压缩流。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。[API 0.1 参考](code-plugins.md)与[压缩和替代指南](archive-and-overrides.md)列出实际接口与限制。
+更新于 2026-12-15。公共 SDK 提供 API 0.1 命令／预览与原生结果表、API 0.2 受限压缩流、API 0.3 独立几何算法和 API 0.4 行为重载／代理／环绕。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。实际类型和限制见[API 0.1 参考](code-plugins.md)、[压缩和替代](archive-and-overrides.md)、[几何与行为](surface-and-behavior.md)和[渲染算法接口设计](rendering-algorithms.md)。
 
 ## 先选择适合的扩展方式
 
@@ -157,7 +157,7 @@ helper 缺失、组件加载失败、版本不兼容、权限拒绝、坏数据�
 
 基座继续持有文件、操作、任务和存储事实。代码插件增加命令、受控读取与 typed 结果；侧栏配置包无需启动代码宿主。插件包提供功能，工作台方案保存用户选择与覆盖，不应复制当前目录、窗口选区或授权。
 
-当前代码 SDK 不提供通用原生 UI 树、WebView、插件私有设置页、网络／凭据、任意文件写入或 VFS。API 0.2 仅对已确认压缩任务开放顺序输入和唯一暂存输出流。更复杂的 UI、远端分页、批量重命名与 provider 能力需要独立设计和真实消费者验证。研究阶段的候选接口及 G1–G16 保留在[架构研究](../research/2026-12-05-plugin-architecture.md)，实际接口以 [API 0.1 参考](code-plugins.md)和[压缩与替代指南](archive-and-overrides.md)为准。
+当前代码 SDK 不提供通用原生 UI 树、WebView、插件私有设置页、网络／凭据、任意文件写入或 VFS。API 0.2 仅对已确认压缩任务开放顺序输入和唯一暂存输出流。API 0.3 与 0.4 是不含文件权限的独立计算 world。更复杂的 UI、远端分页、批量重命名与 provider 能力需要独立设计和真实消费者验证。研究阶段的候选接口及 G1–G16 保留在[架构研究](../research/2026-12-05-plugin-architecture.md)，实际接口以本页链接的各版本参考为准。
 
 新开发者应在应用仓库外完成构建、打包、安装、修改算法、重新安装、授权拒绝、停止、停用、更新与恢复。必须查应用内部源码或改数据库才能继续时，应修复公开 SDK、工具或指南，再从失败处重跑。官方包也使用同一条路径。
 

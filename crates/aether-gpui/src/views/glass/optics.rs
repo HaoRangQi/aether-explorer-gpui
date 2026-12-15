@@ -342,7 +342,7 @@ impl FieldSpec {
             .checked_mul(std::mem::size_of::<FieldPixel>())
             .ok_or("Field size overflow")?;
         let rgba_bytes = samples.checked_mul(4).ok_or("Field size overflow")?;
-        if samples == 0 || samples >= MAX_SLOT_SAMPLES {
+        if samples == 0 || samples > MAX_SLOT_SAMPLES {
             return Err("Lens exceeds sample budget");
         }
         Ok(FieldAllocation {
@@ -990,9 +990,20 @@ mod extended_tests {
     }
 
     #[test]
+    fn field_allocation_accepts_the_public_surface_sample_limit() {
+        for (size, scale) in [(1000.0, 1.0), (2000.0, 0.5)] {
+            let spec = FieldSpec::new(size, size, 0.0, 0.6, scale)
+                .expect("the public surface limit is inclusive");
+            assert!(spec.key().valid());
+            assert_eq!(spec.allocation().unwrap().samples, MAX_SLOT_SAMPLES);
+        }
+        assert!(FieldSpec::new(1000.0, 1001.0, 0.0, 0.6, 1.0).is_err());
+    }
+
+    #[test]
     fn field_budget_quantization_and_cancel_checks_precede_allocation() {
         for (w, h, r, range, scale) in [
-            (1000.0, 1000.0, 0.0, 0.6, 1.0),
+            (1000.0, 1001.0, 0.0, 0.6, 1.0),
             (f64::MAX, 2.0, 0.0, 0.6, 1.0),
             (2.0, 2.0, 0.0, 0.6, 0.49),
             (2.0, 2.0, 0.0, 1.01, 1.0),

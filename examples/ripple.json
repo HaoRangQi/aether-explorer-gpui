@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2, "id": "sample.water", "name": "水波", "version": "1.0.0",
-  "description": "在所选壁纸上叠加缓慢起伏的波纹。需安装水波光场。",
+  "description": "在所选壁纸上叠加起伏的波纹。需安装水波光场。",
   "contributes": { "material": {
     "source": "wallpaper", "presetSlot": "tints",
     "surfaceField": {

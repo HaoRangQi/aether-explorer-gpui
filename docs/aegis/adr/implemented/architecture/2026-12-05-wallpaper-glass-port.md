@@ -6,6 +6,8 @@ Status: implemented; Windows desktop runtime verification pending
 
 共享 UI 的每个窗口只有一个 `GlassState`，统一拥有 latest-only 调度、CPU 账本、当前及退休纹理组。后台 `Work` 执行受限 PNG 解码、同源背景合成、位移和前景对比度扫描；UI 线程只创建、绘制和撤下 `TextureGroup`。整组成功后才展示，过期几何立即使用原 Material 底。每窗 CPU 预算为 128 MiB，后台软截止为 250 ms，最多一个运行任务和一个最新待办。
 
+2026-12-15 起，位移与高光由[API 0.3 独立组件](2026-12-15-behavior-components.md)提供；`Work` 保留受限解码、网格插值、壁纸采样、合成与对比度检查。缺少有效会话时生产路径停止形变，不执行测试用透镜参考模型。原调度、窗口和纹理 owner 及预算不变。
+
 壁纸只来自应用已有的受限缓存 PNG，不抓取桌面或 GPUI 前景。三个槽为侧边栏、中部面板和活动标签；中部在有效面板不透明度小于 100% 时覆盖整个文件面板，否则只绘制工具栏。`Settings` 是来源、范围和不透明度的唯一持久状态；原生模式的 `transparency` 继续保持 100 表示不透明，0 不额外着色；壁纸模式将其作为底色上限，实际强度随模糊度增加。macOS 缺省来源为 native，Windows 为 wallpaper，功能默认关闭。系统减少透明度或高对比度优先于用户开关。
 
 系统句柄、偏好和原生材质仍通过 `aether-platform`；保留当前 `WindowEffects` owner，不将源分支 AppKit 重写覆盖到生产。macOS 使用 Clear 样式，去掉 Regular 的固定底色；Windows 通过 SPI 读取偏好且失败时保守回退。Windows native 明确 unsupported，Acrylic 不算原生 Liquid Glass。后台 CPU 光学在未优化 debug 超过预算后，应用包的 dev profile 使用 opt-level=2；不提高截止或改变预算。

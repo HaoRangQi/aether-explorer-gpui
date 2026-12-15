@@ -6,6 +6,12 @@
 | --- | --- | --- | --- |
 | 2026-12-15 | adr | docs/aegis/adr/implemented/architecture/2026-12-15-behavior-components.md | 独立组件的几何服务和可组合行为 |
 | 2026-12-15 | plan | docs/aegis/plans/2026-12-15-plugin-platform.md | 独立表面服务、可声明子槽与依赖撤销 |
+| 2026-12-15 | plan | docs/aegis/plans/2026-12-15-plugin-platform-acceptance.md | yh-5 六项目标与原生、分发和缓存验收 |
+| 2026-12-15 | work | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/10-intent.md | yh-5 原始目标与接续边界 |
+| 2026-12-15 | work | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/20-checkpoint.md | yh-5 当前检查点 |
+| 2026-12-15 | evidence | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/90-evidence.md | yh-5 验收证据 |
+| 2026-12-15 | review | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/review.md | yh-5 独立源码与证据复审 |
+| 2026-12-15 | reflection | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/99-reflection.md | yh-5 本轮实现与剩余目标 |
 | 2026-12-15 | research | docs/research/2026-12-15-deepseek-harness.md | DeepSeek Harness 插件生命周期与 Aether 材质扩展 |
 | 2026-12-14 | plan | docs/aegis/plans/2026-12-14-home-drives-and-toolbar-glass.md | 首页双列驱动器、可替换的工具栏与背景色卡 |
 | 2026-12-13 | plan | docs/aegis/plans/2026-12-13-theme-controls-elegance-v2.md | 紧凑主题设置、时间组件与独立雅色 2.0 |

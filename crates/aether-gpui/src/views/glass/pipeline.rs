@@ -327,17 +327,20 @@ impl RasterPlan {
             request.slots[i].is_some_and(|s| s.intersects(backdrop))
         });
         let samples = |slot: SlotRequest, scale: f64| -> Option<usize> {
-            let w = (slot.bounds.size.x * scale).ceil();
-            let h = (slot.bounds.size.y * scale).ceil();
-            if w >= usize::MAX as f64 || h >= usize::MAX as f64 {
-                return None;
-            }
-            (w as usize).checked_mul(h as usize)
+            FieldSpec::new(
+                slot.bounds.size.x,
+                slot.bounds.size.y,
+                slot.radius,
+                slot.range,
+                scale,
+            )
+            .ok()?
+            .allocation()
+            .ok()
+            .map(|allocation| allocation.samples)
         };
         for (i, enabled) in active.iter_mut().enumerate() {
-            if *enabled
-                && !samples(request.slots[i].unwrap(), 0.5).is_some_and(|n| n < MAX_SLOT_SAMPLES)
-            {
+            if *enabled && samples(request.slots[i].unwrap(), 0.5).is_none() {
                 *enabled = false;
             }
         }
@@ -345,11 +348,7 @@ impl RasterPlan {
             let mut sum = 0usize;
             for (i, enabled) in active.iter().enumerate() {
                 if *enabled {
-                    let n = samples(request.slots[i].unwrap(), scale)?;
-                    if n >= MAX_SLOT_SAMPLES {
-                        return None;
-                    }
-                    sum = sum.checked_add(n)?;
+                    sum = sum.checked_add(samples(request.slots[i].unwrap(), scale)?)?;
                 }
             }
             Some(sum)
@@ -1030,6 +1029,44 @@ pub(crate) mod tests {
     }
 
     #[test]
+    #[ignore = "requires AETHER_SURFACE_PACKAGE, AETHER_RIPPLE_PACKAGE and AETHER_PLUGIN_HOST"]
+    fn third_party_surface_changes_the_full_pipeline_without_changing_the_host() {
+        let dir = tempfile::tempdir().unwrap();
+        let service = aether_plugin_runtime::installation::PluginService::new(
+            Arc::new(aether_core::Store::open_memory().unwrap()),
+            dir.path().join("packages"),
+            std::env::var_os("AETHER_PLUGIN_HOST").unwrap().into(),
+        );
+        let fixture = Fixture::new();
+        let mut request = fixture.request();
+        request.slots[0].as_mut().unwrap().grade.rim_light = 0.3;
+        let ledger = MemoryLedger::new(8 * 1024 * 1024);
+        let mut pixels = Vec::new();
+        for variable in ["AETHER_SURFACE_PACKAGE", "AETHER_RIPPLE_PACKAGE"] {
+            let bytes = std::fs::read(std::env::var_os(variable).unwrap()).unwrap();
+            let plan = service
+                .review_install_enabled(&bytes, aether_core::plugins::PluginSource::Local)
+                .unwrap();
+            let registry = service.install_reviewed(&plan).unwrap();
+            let session = service
+                .open_surface(&registry.installed.last().unwrap().package_hash, || false)
+                .unwrap();
+            let mut work = admit(request.clone(), CpuCache::default(), &ledger, 1);
+            work.surface = Some(session);
+            let output = work.run().result.unwrap();
+            assert_eq!(output.frames.len(), 2);
+            assert_eq!(output.slots, [Some(1), None, None]);
+            pixels.push(output.frames[1].bytes.clone());
+            drop(output);
+            assert_eq!(ledger.usage().bytes, 0);
+        }
+        assert_ne!(
+            pixels[0], pixels[1],
+            "the installed component must own the shading algorithm"
+        );
+    }
+
+    #[test]
     fn real_png_pipeline_delivers_matching_root_and_lens_bgra_with_live_capacity() {
         fn send<T: Send>() {}
         send::<Request>();
@@ -1182,6 +1219,79 @@ pub(crate) mod tests {
             request.slots[0].unwrap().bounds.origin,
             Vec2 { x: 12.0, y: 48.0 }
         );
+    }
+
+    #[test]
+    fn raster_admission_keeps_the_inclusive_surface_sample_limit() {
+        let fixture = Fixture::new();
+        let mut request = fixture.request();
+        request.backdrop.width = 2000.0;
+        request.backdrop.height = 2000.0;
+        let slot = request.slots[0].as_mut().unwrap();
+        slot.bounds = LensBounds {
+            origin: Vec2 { x: 0.0, y: 0.0 },
+            size: Vec2 {
+                x: 2000.0,
+                y: 2000.0,
+            },
+        };
+        for reduced in [false, true] {
+            let plan = RasterPlan::estimate(&request, &CpuCache::default(), reduced).unwrap();
+            let field =
+                plan.fields[0].expect("a valid surface must not disappear at the sample limit");
+            assert!(field.key().valid());
+            assert!((0.5..=MAX_RASTER_SCALE).contains(&field.scale()));
+            if reduced {
+                assert_eq!(field.scale(), 0.5);
+            }
+            assert_eq!(field.allocation().unwrap().samples, MAX_SLOT_SAMPLES);
+            assert!(plan.peak_bytes < super::super::memory::WINDOW_CPU_LIMIT);
+        }
+
+        request.slots[0].as_mut().unwrap().bounds.size.x = 2002.0;
+        let plan = RasterPlan::estimate(&request, &CpuCache::default(), false).unwrap();
+        assert!(plan.fields[0].is_none());
+    }
+
+    #[test]
+    fn raster_admission_uses_the_surfaces_fractional_quantization() {
+        let fixture = Fixture::new();
+        for (width, height) in [(2000.1, 1999.9), (1999.9, 2000.1)] {
+            let mut request = fixture.request();
+            request.backdrop.width = 2000.1;
+            request.backdrop.height = 2000.1;
+            let slot = request.slots[0].as_mut().unwrap();
+            slot.bounds = LensBounds {
+                origin: Vec2 { x: 0.0, y: 0.0 },
+                size: Vec2 {
+                    x: width,
+                    y: height,
+                },
+            };
+            let bounds = slot.bounds;
+            let (radius, range) = (slot.radius, slot.range);
+            let expected = FieldSpec::new(width, height, radius, range, 0.5).unwrap();
+            assert!(expected.key().valid());
+            assert_eq!(expected.allocation().unwrap().samples, MAX_SLOT_SAMPLES);
+
+            for reduced in [false, true] {
+                let plan = RasterPlan::estimate(&request, &CpuCache::default(), reduced).unwrap();
+                let field =
+                    plan.fields[0].expect("fractional geometry must retain its valid surface");
+                assert!(field.key().valid());
+                assert_eq!(field.key().width, expected.key().width);
+                assert_eq!(field.key().height, expected.key().height);
+                assert_eq!(field.allocation().unwrap().samples, MAX_SLOT_SAMPLES);
+                assert_eq!(
+                    field,
+                    FieldSpec::new(width, height, radius, range, field.scale()).unwrap()
+                );
+                if reduced {
+                    assert_eq!(field, expected);
+                }
+                assert_eq!(request.slots[0].unwrap().bounds, bounds);
+            }
+        }
     }
 
     #[test]
