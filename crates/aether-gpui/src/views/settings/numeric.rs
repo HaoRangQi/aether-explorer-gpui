@@ -121,7 +121,7 @@ impl Explorer {
     pub(crate) fn setting_slider(
         &mut self,
         key: &'static str,
-        label: &'static str,
+        label: &str,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {

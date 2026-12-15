@@ -59,7 +59,8 @@ impl Explorer {
     }
 
     pub(crate) fn render_material_plugins(&self, cx: &mut Context<Self>) -> AnyElement {
-        let registry = &self.assets.materials;
+        let registry = MaterialRegistry::from_settings(&self.settings);
+        let effective = &self.assets.materials;
         let official = self.plugin_editor.category == PluginCategory::Official;
         let mut section = div().min_w_0().flex().flex_col().gap_3()
             .child(div().text_size(px(17.)).font_weight(FontWeight::MEDIUM)
@@ -73,6 +74,31 @@ impl Explorer {
         {
             let package = &installed.package;
             let mut actions = div().flex().items_center().gap_2();
+            let missing = package
+                .contributes
+                .material
+                .surface_field
+                .as_ref()
+                .filter(|f| {
+                    installed.enabled && f.provider(&self.plugin_workbench.registry).is_none()
+                });
+            if let Some(field) = missing
+                && self
+                    .plugin_workbench
+                    .available
+                    .iter()
+                    .any(|entry| entry.manifest.id == field.plugin_id)
+            {
+                let service = field.plugin_id.clone();
+                actions = actions.child(
+                    MaterialButton::new(format!("material-resolve:{}", package.id))
+                        .variant(ButtonVariant::Tonal)
+                        .child(self.t("审阅依赖", "Review dependency"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.review_plugin_selection(true, [service.clone()].into(), cx)
+                        })),
+                );
+            }
             for action in [
                 Some(if installed.enabled {
                     "disable"
@@ -118,8 +144,13 @@ impl Explorer {
                 package.description.clone(),
                 Some(
                     match (package.contributes.material.source, installed.enabled) {
+                        (MaterialSource::Wallpaper, true) if package.contributes.material.surface_field.is_none() => self.t("请更新材质包以指定几何服务，原设置已保留。", "Update this material to select a surface service. Preferences are preserved."),
+                        (MaterialSource::Wallpaper, true) if missing.is_some() => {
+                            let field = missing.unwrap();
+                            format!("{} · {} / {}", self.t("等待安装或启用几何服务", "Waiting for surface service"), field.plugin_id, field.service_id)
+                        }
                         (MaterialSource::BackgroundPresets, true)
-                            if !registry.selected_window_enabled(&self.settings) =>
+                            if !effective.packages.iter().any(|p| p.enabled && p.package.id == package.id) =>
                         {
                             self.t(
                                 "已启用 · 等待选择可用的窗口材质",
@@ -191,6 +222,19 @@ impl Explorer {
                                 .variant(ButtonVariant::Tonal)
                                 .child(self.t("安装", "Install"))
                                 .on_click(cx.listener(move |this, _, _, cx| {
+                                    if install.contributes.material.surface_field.is_some()
+                                        && !MaterialRegistry::from_settings(&this.settings)
+                                            .packages
+                                            .iter()
+                                            .any(|p| p.package.id == install.id)
+                                    {
+                                        this.review_plugin_selection(
+                                            true,
+                                            [install.id.clone()].into(),
+                                            cx,
+                                        );
+                                        return;
+                                    }
                                     this.change_material_plugins(
                                         |registry| registry.install(install.clone(), true),
                                         cx,

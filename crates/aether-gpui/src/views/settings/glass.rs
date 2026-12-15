@@ -73,6 +73,11 @@ impl Explorer {
                 "壁纸已关闭，请在下方启用壁纸以恢复折射。",
                 "Wallpaper is off. Enable it below to restore refraction.",
             )
+        } else if wallpaper && self.assets.glass_ui.service_failed {
+            (
+                "几何服务未能启动。请在插件页重新启用或安装对应插件。",
+                "The surface service failed to start. Enable or reinstall it in Plugins.",
+            )
         } else {
             status_text(decision.reason, decision.effective)
         };
@@ -104,15 +109,21 @@ impl Explorer {
                             ),
                         ]
                         .into_iter()
-                        .filter(|(source, _, _)| registry.is_source_enabled(*source))
-                        .map(|(source, zh, en)| {
+                        .filter_map(|(source, zh, en)| {
+                            registry.provider(source).map(|p| (source, zh, en, p))
+                        })
+                        .map(|(source, zh, en, package)| {
                             let value = source.id();
                             MaterialButton::new(format!("settings-glass-source-{value}"))
                                 .variant(ButtonVariant::Tonal)
                                 .tone(ButtonTone::Neutral)
                                 .toggle(true)
                                 .selected(self.settings.liquid_glass_source() == value)
-                                .child(self.t(zh, en))
+                                .child(if package.name == zh {
+                                    self.t(zh, en)
+                                } else {
+                                    package.name.clone()
+                                })
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.set_setting("liquidGlassSource", value.into(), cx)
                                 }))
@@ -139,10 +150,11 @@ impl Explorer {
         if !active {
             return controls.into_any_element();
         }
-        if wallpaper {
+        if wallpaper && let Some(field) = registry.surface_field() {
+            let label = crate::i18n::text(&field.label, &field.english);
             controls = controls.child(Self::settings_connected_rows().child(self.setting_slider(
                 "liquidGlassRange",
-                "折射范围",
+                &label,
                 window,
                 cx,
             )));

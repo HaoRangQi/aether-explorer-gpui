@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import os
+import json
 import shutil
 import subprocess
 import sys
@@ -16,7 +17,9 @@ POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 PLUGIN_PACKAGES = {
     "checksum.aether-plugin": b"fresh checksum plugin\x00",
     "data-preview.aether-plugin": b"fresh data preview plugin\x00",
+    "refraction.aether-plugin": b"fresh surface plugin\x00",
 }
+PLUGIN_PACKAGES["catalog.json"] = json.dumps({"schemaVersion": 1, "packages": [{"file": name} for name in PLUGIN_PACKAGES]}).encode()
 THEME_PACKAGES = {"chinese-elegance-v2.json": (ROOT / "plugins/themes/chinese-elegance-v2.json").read_bytes()}
 MATERIAL_PACKAGES = {
     name: (ROOT / "plugins/materials" / name).read_bytes()
@@ -61,10 +64,10 @@ class WindowsBuildContract(unittest.TestCase):
         self.assertLess(script.index("& python scripts/build-plugins.py"),
                         script.index("& cargo build"))
 
-    def test_package_requires_both_current_optional_plugins(self):
+    def test_package_requires_current_catalog_and_its_packages(self):
         script = SCRIPT.read_text(encoding="utf-8")
-        for name in PLUGIN_PACKAGES:
-            self.assertIn(f'"{name}"', script)
+        self.assertIn('"catalog.json"', script)
+        self.assertIn('foreach ($entry in $catalog.packages)', script)
         self.assertIn("Built plugin package not found", script)
         self.assertNotIn('-Filter "*.aether-plugin"', script)
 
@@ -280,7 +283,7 @@ class WindowsBuildExecution(unittest.TestCase):
                 self.assertFalse(self.build.exists())
                 self.assertFalse(self.output.exists())
                 plugin_output = self.root / "plugins/code"
-                for path in plugin_output.glob("*.aether-plugin"):
+                for path in plugin_output.iterdir():
                     path.unlink()
 
     def test_non_native_toolchain_is_rejected_before_cleanup(self):

@@ -90,7 +90,7 @@ pub(super) fn review_details(
                     capability_names(&state.granted),
                     state.package_hash,
                     if state.granted.is_empty() {
-                        tr("无执行授权", "No granted permissions")
+                        tr("未授予文件权限", "No file permissions granted")
                     } else {
                         tr("以上为准确授权范围", "Exact granted permissions")
                     }
@@ -101,6 +101,17 @@ pub(super) fn review_details(
     }
     for action in plan.actions() {
         if let PluginChange::Install { manifest, .. } = action {
+            if let Some(field) = &manifest.contributes.surface_field {
+                lines.push(format!(
+                    "{} · {} / {}",
+                    tr(
+                        "几何服务，仅接收尺寸与参数",
+                        "Surface service, geometry and parameters only"
+                    ),
+                    manifest.id,
+                    field.id
+                ));
+            }
             lines.push(format!(
                 "{} · {}\n{}\n{}: {}",
                 manifest.name,
@@ -322,6 +333,7 @@ impl Explorer {
             match result {
                 Ok((registry, settings)) => {
                     this.plugin_workbench.registry = registry;
+                    this.refresh_glass_material();
                     if let Some(settings) = settings {
                         this.broadcast_settings(settings.clone(), cx);
                         this.receive_workbench_settings(settings, cx);

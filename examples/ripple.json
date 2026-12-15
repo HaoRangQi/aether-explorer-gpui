@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 2, "id": "sample.water", "name": "水波", "version": "1.0.0",
+  "description": "在所选壁纸上叠加缓慢起伏的波纹。需安装水波光场。",
+  "contributes": { "material": {
+    "source": "wallpaper", "presetSlot": "tints",
+    "surfaceField": {
+      "pluginId": "sample.ripple", "serviceId": "waves",
+      "label": "波纹强度", "english": "Ripple strength", "dispersion": 1,
+      "light": { "saturation": 108, "brightness": 102, "rimLight": 16 },
+      "dark": { "saturation": 100, "brightness": 90, "rimLight": 10 }
+    },
+    "colorPresets": [{"id":"lagoon","label":"浅海蓝","english":"Lagoon","color":"#427C9B","alpha":18,"surfaceOpacity":0}]
+  }}
+}

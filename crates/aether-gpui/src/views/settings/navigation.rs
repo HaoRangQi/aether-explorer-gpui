@@ -91,7 +91,7 @@ impl Explorer {
         ];
         if open {
             rows.extend(
-                search_catalog::section_items(index, &self.settings)
+                search_catalog::section_items(index, &self.settings, &self.assets.materials)
                     .into_iter()
                     .map(|hit| {
                         MaterialButton::new(format!("settings-subitem-{}", hit.key))

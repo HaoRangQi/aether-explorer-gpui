@@ -20,6 +20,66 @@ fn read_request() -> Envelope {
 }
 
 #[test]
+fn surface_frames_reject_inconsistent_geometry_and_partial_grids() {
+    use aether_plugin_protocol::ipc::{HostRequest, SURFACE_VALUES, SurfaceSpec};
+    let mut frame = read_request();
+    let spec = SurfaceSpec {
+        width: 1200,
+        height: 56,
+        scale: 1_000_000,
+        radius: 8_000_000,
+        range: 410_000,
+    };
+    assert!(spec.valid());
+    for size in [2, 34, 56, 743, 1200] {
+        let axis = spec.axis(size);
+        assert_eq!(axis[0], 0.5);
+        assert_eq!(*axis.last().unwrap(), f64::from(size) - 0.5);
+        assert!(axis.windows(2).all(|p| p[0] < p[1]));
+    }
+    for invalid in [
+        SurfaceSpec { width: 0, ..spec },
+        SurfaceSpec {
+            width: u32::MAX,
+            height: u32::MAX,
+            ..spec
+        },
+        SurfaceSpec { scale: 0, ..spec },
+        SurfaceSpec {
+            radius: 28_000_001,
+            ..spec
+        },
+        SurfaceSpec {
+            range: 1_000_001,
+            ..spec
+        },
+    ] {
+        frame.message = IpcMessage::Host(HostRequest::InvokeSurface {
+            request_id: 1,
+            spec: invalid,
+        });
+        assert!(encode_frame(&frame).is_err());
+    }
+    for values in [
+        vec![],
+        vec![0; SURFACE_VALUES - 1],
+        vec![0; SURFACE_VALUES + 1],
+        vec![-1; SURFACE_VALUES],
+    ] {
+        frame.message = IpcMessage::Plugin(PluginEvent::Surface {
+            request_id: 1,
+            values,
+        });
+        assert!(encode_frame(&frame).is_err());
+    }
+    frame.message = IpcMessage::Plugin(PluginEvent::Surface {
+        request_id: 1,
+        values: vec![i16::MAX; SURFACE_VALUES],
+    });
+    assert_eq!(decode_frame(&encode_frame(&frame).unwrap()).unwrap(), frame);
+}
+
+#[test]
 fn frames_round_trip_and_never_expose_filesystem_paths() {
     let bytes = encode_frame(&read_request()).expect("valid frame");
     assert!(bytes.ends_with(b"\n"));

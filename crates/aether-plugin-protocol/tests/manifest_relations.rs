@@ -31,6 +31,37 @@ fn parse(value: &Value) -> Result<PluginManifest, ManifestError> {
 }
 
 #[test]
+fn geometry_is_an_independent_capability_free_world() {
+    let mut package = v2();
+    package["apiVersion"] = json!("0.3.0");
+    package["capabilities"] = json!([]);
+    package["contributes"] = json!({"surfaceField":{"id":"waves"}});
+    let parsed = parse(&package).expect("independent geometry component");
+    assert_eq!(
+        parse(&serde_json::to_value(&parsed).unwrap()).unwrap(),
+        parsed
+    );
+    for (key, bad) in [
+        ("apiVersion", json!("0.2.0")),
+        ("manifestVersion", json!(1)),
+        ("capabilities", json!(["selected-files.read"])),
+        ("contributes", json!({"surfaceField":{"id":"a:b"}})),
+        (
+            "contributes",
+            json!({"surfaceField":{"id":"waves","script":"x"}}),
+        ),
+        (
+            "contributes",
+            json!({"surfaceField":{"id":"waves"}, "commands":v1()["contributes"]["commands"]}),
+        ),
+    ] {
+        let mut invalid = package.clone();
+        invalid[key] = bad;
+        assert!(parse(&invalid).is_err(), "{invalid}");
+    }
+}
+
+#[test]
 fn keeps_v1_and_accepts_v2_read_only_and_archive_worlds() {
     for value in [v1(), v2(), archive()] {
         assert!(parse(&value).is_ok(), "{value}");

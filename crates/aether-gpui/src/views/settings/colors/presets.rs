@@ -1,5 +1,5 @@
 use super::*;
-use aether_core::material_plugins::{ColorPreset, MaterialRegistry};
+use aether_core::material_plugins::ColorPreset;
 
 pub(in crate::views::settings) fn swatch(value: Rgba) -> AnyElement {
     div()
@@ -88,7 +88,7 @@ impl Explorer {
                     .child(label)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         // 指针按下后，另一个窗口可能已经替换或停用了贡献。
-                        let registry = MaterialRegistry::from_settings(&this.settings);
+                        let registry = &this.assets.materials;
                         if registry
                             .selected_color_presets(&this.settings)
                             .is_some_and(|items| items.contains(&(owner.as_str(), &spec)))

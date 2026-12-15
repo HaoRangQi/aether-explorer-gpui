@@ -11,6 +11,54 @@ pub const MAX_IPC_FRAME_BYTES: usize = 1024 * 1024;
 pub const MAX_FILE_CHUNK_BYTES: u32 = 64 * 1024;
 pub const MAX_TABLE_ROWS_PER_UPDATE: usize = 128;
 
+pub const SURFACE_AXIS: usize = 97;
+pub const SURFACE_VALUES: usize = SURFACE_AXIS * SURFACE_AXIS * 3;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SurfaceSpec {
+    pub width: u32,
+    pub height: u32,
+    pub radius: u32,
+    pub range: u32,
+    pub scale: u32,
+}
+
+impl SurfaceSpec {
+    // 宽高按采样像素计。其余参数使用百万分之一单位，与绘制缓存键一致。
+    pub fn valid(self) -> bool {
+        (500_000..=2_000_000).contains(&self.scale)
+            && u64::from(self.width) * u64::from(self.height) <= 1_000_000
+            && u64::from(self.width.min(self.height)) * 1_000_000 >= 2 * u64::from(self.scale)
+            && u64::from(self.radius) * 2 * u64::from(self.scale)
+                <= u64::from(self.width.min(self.height)) * 1_000_000_000_000
+                    + u64::from(self.scale)
+            && self.range <= 1_000_000
+    }
+
+    // 两端对齐实际像素中心，加密边缘。单像素轴的所有节点重合。
+    pub fn axis(self, pixels: u32) -> [f64; SURFACE_AXIS] {
+        let scale = f64::from(self.scale) / 1e6;
+        let first = 0.5 / scale;
+        let size = f64::from(pixels) / scale;
+        let half = (size * 0.5 - first).max(0.0);
+        let a = 8.0_f64.min(half / 3.0);
+        let b = 48.0_f64.min(half * 2.0 / 3.0);
+        std::array::from_fn(|index| {
+            let n = index.min(SURFACE_AXIS - 1 - index);
+            let start = [0.0, a, b][(n / 16).min(2)];
+            let end = [a, b, half][(n / 16).min(2)];
+            let t = (n - 16 * (n / 16).min(2)) as f64 / 16.0;
+            let pos = first + start + t * (end - start);
+            if index <= SURFACE_AXIS / 2 {
+                pos
+            } else {
+                size - pos
+            }
+        })
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Envelope {
@@ -36,6 +84,10 @@ pub enum IpcMessage {
     deny_unknown_fields
 )]
 pub enum HostRequest {
+    InvokeSurface {
+        request_id: u64,
+        spec: SurfaceSpec,
+    },
     Hello {
         plugin_id: String,
     },
@@ -86,6 +138,10 @@ pub enum HostRequest {
 )]
 pub enum PluginEvent {
     Ready,
+    Surface {
+        request_id: u64,
+        values: Vec<i16>,
+    },
     ArchiveNextEntry {
         request_id: u64,
     },
@@ -230,14 +286,28 @@ impl Envelope {
 impl IpcMessage {
     fn validate(&self) -> Result<(), ProtocolError> {
         match self {
+            Self::Host(HostRequest::InvokeSurface { request_id, spec })
+                if *request_id == 0 || !spec.valid() =>
+            {
+                Err(archive::invalid("invalid surface geometry"))
+            }
+            Self::Plugin(PluginEvent::Surface { request_id, values })
+                if *request_id == 0
+                    || values.len() != SURFACE_VALUES
+                    || values.iter().skip(2).step_by(3).any(|v| *v < 0) =>
+            {
+                Err(archive::invalid("invalid surface grid"))
+            }
             Self::Host(HostRequest::ArchiveReply { reply, .. }) => reply.validate(),
             Self::Host(HostRequest::HelloApi {
                 plugin_id,
                 api_version,
             }) if plugin_id.is_empty()
                 || plugin_id.len() > 128
-                || !semver::Version::parse(api_version)
-                    .is_ok_and(|version| version.major == 0 && matches!(version.minor, 1 | 2)) =>
+                || (api_version != crate::SURFACE_PLUGIN_API_VERSION
+                    && !semver::Version::parse(api_version).is_ok_and(|version| {
+                        version.major == 0 && matches!(version.minor, 1 | 2)
+                    })) =>
             {
                 Err(archive::invalid("unsupported plugin API handshake"))
             }

@@ -12,6 +12,7 @@ const IDS: &[&str] = &[
     "example.archive-preview",
     "example.image-info",
     "example.zip-archive",
+    "example.refraction",
 ];
 
 pub(super) async fn run(
@@ -21,7 +22,7 @@ pub(super) async fn run(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    wait(handle, entity, cx, "seven official packages", |this| {
+    wait(handle, entity, cx, "official package catalog", |this| {
         this.plugin_workbench.available.len() == IDS.len()
     })
     .await?;
@@ -60,7 +61,7 @@ pub(super) async fn run(
         );
         click(handle, "dismiss-notice", cx)?;
     }
-    completed.push("eight-catalog-packages-install-and-enable-in-one-permission-review");
+    completed.push("nine-catalog-packages-install-and-enable-in-one-permission-review");
     if let Some(previous) = std::env::var_os("AETHER_PREVIOUS_DATA_PREVIEW_PACKAGE") {
         entity.update(cx, |this, cx| {
             this.install_code_plugin_path(

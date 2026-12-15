@@ -4,7 +4,7 @@ use crate::views::glass::optics::Grade;
 use crate::views::glass::pipeline::Foregrounds;
 use gpui_kit::Rgba;
 
-pub(crate) const DISPERSION: f64 = 0.03;
+use aether_core::material_plugins::SurfaceGrade;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Surface {
@@ -30,13 +30,8 @@ impl Palette {
             dark,
         }
     }
-    pub fn grade(self, surface: Surface, opacity: u32) -> Grade {
-        let mut grade = grade(
-            self.tokens,
-            self.dark,
-            opacity,
-            surface == Surface::ActiveTab,
-        );
+    pub fn grade(self, surface: Surface, opacity: u32, style: SurfaceGrade) -> Grade {
+        let mut grade = surface_grade(self.tokens, style, opacity, surface == Surface::ActiveTab);
         if surface == Surface::Toolbar {
             grade.tint = rgb(self.tokens.panel);
             grade.alpha = self.tokens.panel.a as f64 * opacity.min(100) as f64 / 100.0;
@@ -68,7 +63,12 @@ fn rgba(color: Rgba) -> [f64; 4] {
     ]
 }
 
-pub(crate) fn grade(tokens: WorkbenchTokens, dark: bool, opacity: u32, active: bool) -> Grade {
+fn surface_grade(
+    tokens: WorkbenchTokens,
+    style: SurfaceGrade,
+    opacity: u32,
+    active: bool,
+) -> Grade {
     let tint = if active {
         tokens.selected_bg
     } else {
@@ -77,15 +77,32 @@ pub(crate) fn grade(tokens: WorkbenchTokens, dark: bool, opacity: u32, active: b
     Grade {
         tint: [tint.r as f64, tint.g as f64, tint.b as f64],
         alpha: tint.a as f64 * opacity.min(100) as f64 / 100.0,
-        saturation: if dark { 1.05 } else { 1.10 },
-        brightness: if dark { 0.92 } else { 1.02 },
-        rim_light: if dark { 0.12 } else { 0.18 },
+        saturation: f64::from(style.saturation) / 100.,
+        brightness: f64::from(style.brightness) / 100.,
+        rim_light: f64::from(style.rim_light) / 100.,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn grade(tokens: WorkbenchTokens, dark: bool, opacity: u32, active: bool) -> Grade {
+        let field = aether_core::material_plugins::MaterialPackage::parse(include_bytes!(
+            "../../../../plugins/materials/wallpaper-refraction.json"
+        ))
+        .unwrap()
+        .contributes
+        .material
+        .surface_field
+        .unwrap();
+        surface_grade(
+            tokens,
+            if dark { field.dark } else { field.light },
+            opacity,
+            active,
+        )
+    }
 
     #[test]
     fn transparency_zero_has_no_forced_tint_in_either_theme() {

@@ -63,9 +63,10 @@ def build_component(entry, target):
 def main():
     projects = load_projects()
     run("cargo", "build", "-p", "aether-plugin-cli", "--locked")
-    tool = ROOT / "target/debug" / ("aether-plugin.exe" if __import__("os").name == "nt" else "aether-plugin")
-    output = ROOT / "plugins/code"
-    target = ROOT / "target/plugin-guests"
+    build = ROOT / os.environ.get("CARGO_TARGET_DIR", "target")
+    tool = build / "debug" / ("aether-plugin.exe" if os.name == "nt" else "aether-plugin")
+    output = ROOT / os.environ.get("AETHER_PLUGIN_OUTPUT", "plugins/code")
+    target = build / "plugin-guests"
     output.mkdir(parents=True, exist_ok=True)
     for entry in projects:
         project = entry["project"]

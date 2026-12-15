@@ -10,6 +10,7 @@ pub use relations::{ContributionKind, ContributionRef, ZIP_ARCHIVE_SLOT};
 pub const MANIFEST_VERSION: u32 = 2;
 pub const PLUGIN_API_VERSION: &str = "0.1.0";
 pub const ARCHIVE_PLUGIN_API_VERSION: &str = "0.2.0";
+pub const SURFACE_PLUGIN_API_VERSION: &str = "0.3.0";
 pub const MAX_MANIFEST_BYTES: usize = 128 * 1024;
 const MAX_COMMANDS: usize = 32;
 const MAX_PREVIEWS: usize = 16;
@@ -51,6 +52,14 @@ pub struct Contributions {
     pub previews: Vec<PreviewContribution>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub archive_encoders: Vec<ArchiveEncoderContribution>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_field: Option<SurfaceFieldContribution>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SurfaceFieldContribution {
+    pub id: String,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -110,6 +119,14 @@ struct RawContributions {
     previews: Vec<RawPreviewContribution>,
     #[serde(default, deserialize_with = "present_vec")]
     archive_encoders: Option<Vec<ArchiveEncoderContribution>>,
+    #[serde(default, deserialize_with = "present_surface")]
+    surface_field: Option<SurfaceFieldContribution>,
+}
+
+fn present_surface<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<SurfaceFieldContribution>, D::Error> {
+    SurfaceFieldContribution::deserialize(d).map(Some)
 }
 
 #[derive(Debug, Deserialize)]
@@ -188,6 +205,24 @@ impl PluginManifest {
         validate_text("description", &raw.description, 4096)?;
         parse_version(&raw.version)?;
         validate_api_version(raw.manifest_version, &raw.api_version)?;
+        if (raw.api_version == SURFACE_PLUGIN_API_VERSION)
+            != raw.contributes.surface_field.is_some()
+        {
+            return Err(ManifestError::IncompatibleApi(raw.api_version));
+        }
+        if let Some(field) = &raw.contributes.surface_field {
+            validate_local_id(&field.id)?;
+            if !raw.capabilities.is_empty()
+                || !raw.contributes.commands.is_empty()
+                || !raw.contributes.previews.is_empty()
+                || raw.contributes.archive_encoders.is_some()
+            {
+                return Err(ManifestError::InvalidContribution(
+                    "surface components cannot request file capabilities or other contributions"
+                        .into(),
+                ));
+            }
+        }
         if raw.manifest_version == 1
             && (raw.conflicts.is_some()
                 || raw.contributes.archive_encoders.is_some()
@@ -238,6 +273,7 @@ impl PluginManifest {
         let conflicts = raw.conflicts.unwrap_or_default();
         validate_conflicts(&raw.id, &conflicts)?;
         let contributes = Contributions {
+            surface_field: raw.contributes.surface_field,
             commands: raw
                 .contributes
                 .commands
@@ -318,6 +354,9 @@ fn parse_version(value: &str) -> Result<semver::Version, ManifestError> {
 }
 
 fn validate_api_version(manifest_version: u32, value: &str) -> Result<(), ManifestError> {
+    if manifest_version == 2 && value == SURFACE_PLUGIN_API_VERSION {
+        return Ok(());
+    }
     let api = parse_version(value)?;
     if api.major != 0 || (api.minor != 1 && !(manifest_version == 2 && api.minor == 2)) {
         return Err(ManifestError::IncompatibleApi(value.to_owned()));
@@ -338,7 +377,7 @@ fn validate_text(label: &str, value: &str, max_len: usize) -> Result<(), Manifes
     Ok(())
 }
 
-fn valid_plugin_id(value: &str) -> bool {
+pub fn valid_plugin_id(value: &str) -> bool {
     let mut parts = value.split('.');
     let Some(first) = parts.next() else {
         return false;
@@ -356,6 +395,9 @@ fn valid_plugin_id(value: &str) -> bool {
 }
 
 fn validate_contributions(contributions: &RawContributions) -> Result<(), ManifestError> {
+    if contributions.surface_field.is_some() {
+        return Ok(());
+    }
     if contributions.commands.is_empty()
         && contributions.previews.is_empty()
         && contributions
@@ -482,7 +524,7 @@ fn validate_replaces(
     Ok(())
 }
 
-fn validate_local_id(value: &str) -> Result<(), ManifestError> {
+pub fn validate_local_id(value: &str) -> Result<(), ManifestError> {
     if value.is_empty()
         || value.len() > 48
         || !value

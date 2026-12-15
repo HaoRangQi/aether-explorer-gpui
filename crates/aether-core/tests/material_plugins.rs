@@ -17,6 +17,76 @@ fn package() -> MaterialPackage {
 }
 
 #[test]
+fn service_and_nested_slots_resolve_from_enabled_packages_in_any_order() {
+    use aether_core::plugins::{CodePluginRegistry, PluginSource};
+    let mut settings = Settings::default();
+    settings
+        .set("liquidGlassSource", json!("wallpaper"))
+        .unwrap();
+    let mut materials = MaterialRegistry::default();
+    let mut code = CodePluginRegistry::default();
+    let root = MaterialPackage::parse(include_bytes!(
+        "../../../plugins/materials/wallpaper-refraction.json"
+    ))
+    .unwrap();
+    let extension = |id: &str, parent: &str, slot: &str| {
+        MaterialPackage::parse(&serde_json::to_vec(&json!({
+            "schemaVersion":2,"id":id,"version":"1.0.0","name":id,
+            "contributes":{"material":{"source":"backgroundPresets","presetSlot":"more",
+                "extends":{"pluginId":parent,"slot":slot},"colorPresets":[{"id":"ink","label":"墨","english":"Ink","alpha":32}]}}
+        })).unwrap()).unwrap()
+    };
+    materials
+        .install(extension("example.leaf", "example.parent", "more"), false)
+        .unwrap();
+    materials
+        .install(extension("example.parent", &root.id, "tints"), false)
+        .unwrap();
+    materials
+        .install(extension("example.sibling", &root.id, "wrong"), false)
+        .unwrap();
+    materials.install(root, true).unwrap();
+    assert!(!materials.effective(&settings, &code).has_window_material());
+    let manifest = aether_plugin_protocol::PluginManifest::parse_json(include_bytes!(
+        "../../../examples/plugin-refraction/aether-plugin.json"
+    ))
+    .unwrap();
+    code.install(manifest.clone(), "a".repeat(64), PluginSource::Local)
+        .unwrap();
+    assert!(!materials.effective(&settings, &code).has_window_material());
+    code.set_enabled(&manifest.id, true).unwrap();
+    let count = |m: &MaterialRegistry, c: &CodePluginRegistry| {
+        m.effective(&settings, c)
+            .selected_color_presets(&settings)
+            .map(|p| p.len())
+    };
+    assert_eq!(count(&materials, &code), Some(3));
+    materials.set_enabled("example.parent", false).unwrap();
+    assert_eq!(count(&materials, &code), Some(1));
+    materials.set_enabled("example.parent", true).unwrap();
+    code.set_enabled(&manifest.id, false).unwrap();
+    assert_eq!(count(&materials, &code), None);
+    code.set_enabled(&manifest.id, true).unwrap();
+    assert_eq!(count(&materials, &code), Some(3));
+    let mut replacement = manifest.clone();
+    replacement.contributes.surface_field.as_mut().unwrap().id = "different".into();
+    code.install(replacement, "b".repeat(64), PluginSource::Local)
+        .unwrap();
+    code.set_enabled(&manifest.id, true).unwrap();
+    assert_eq!(count(&materials, &code), None);
+    code.rollback(&manifest.id).unwrap();
+    code.set_enabled(&manifest.id, true).unwrap();
+    materials
+        .install(extension("example.parent", "example.leaf", "more"), false)
+        .unwrap();
+    assert_eq!(count(&materials, &code), Some(1));
+    materials
+        .uninstall("official.wallpaper-refraction")
+        .unwrap();
+    assert_eq!(count(&materials, &code), None);
+}
+
+#[test]
 fn public_material_schema_is_small_strict_data_without_host_authority() {
     let good = material_value()["packages"][0]["package"].clone();
     assert_eq!(

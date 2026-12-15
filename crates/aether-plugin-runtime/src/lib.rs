@@ -17,6 +17,7 @@ mod authorization;
 pub mod installation;
 pub mod invocation;
 pub mod reviewed;
+pub mod surface;
 
 const EVENT_QUEUE_CAPACITY: usize = 8;
 const STDERR_DRAIN_BUFFER_BYTES: usize = 8 * 1024;

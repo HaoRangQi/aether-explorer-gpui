@@ -99,7 +99,14 @@ try {
         $material = Join-Path (Join-Path $repositoryRoot "plugins/materials") $name
         Copy-Item -LiteralPath $material -Destination $materials
     }
-    foreach ($name in @("checksum.aether-plugin", "data-preview.aether-plugin")) {
+    $catalogFile = Join-Path (Join-Path $repositoryRoot "plugins/code") "catalog.json"
+    if (-not (Test-Path -LiteralPath $catalogFile -PathType Leaf)) { throw "Built plugin package not found: $catalogFile" }
+    $catalog = Get-Content -LiteralPath $catalogFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($catalog.schemaVersion -ne 1 -or @($catalog.packages).Count -lt 1) { throw "Invalid plugin catalog" }
+    Copy-Item -LiteralPath $catalogFile -Destination $plugins
+    foreach ($entry in $catalog.packages) {
+        $name = $entry.file
+        if ($name -cnotmatch '^[a-z0-9-]+\.aether-plugin$') { throw "Invalid plugin package name" }
         $pluginPackage = Join-Path (Join-Path $repositoryRoot "plugins/code") $name
         if (-not (Test-Path -LiteralPath $pluginPackage -PathType Leaf)) {
             throw "Built plugin package not found: $pluginPackage"

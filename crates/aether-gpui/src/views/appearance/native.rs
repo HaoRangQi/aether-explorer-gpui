@@ -2,7 +2,7 @@ use super::Explorer;
 use crate::views::glass::{
     GlassBackend, GlassDecision, GlassInputs, GlassSource, GlassSystemPolicy, resolve_glass,
 };
-use aether_core::material_plugins::{MaterialRegistry, MaterialSource};
+use aether_core::material_plugins::{MaterialRegistry, MaterialSource, NativeEffect, NativeStyle};
 use aether_platform::appearance::{
     WindowAppearance as NativeAppearance, WindowEffects, WindowMaterial,
 };
@@ -114,7 +114,22 @@ impl Explorer {
                 && !policy.reduce_transparency
                 && !policy.increase_contrast;
             let material = if native {
-                WindowMaterial::LiquidGlass
+                match self
+                    .assets
+                    .materials
+                    .provider(MaterialSource::Native)
+                    .and_then(|p| p.contributes.material.native)
+                {
+                    Some(NativeStyle {
+                        effect: NativeEffect::Blur,
+                        ..
+                    }) => WindowMaterial::Blur,
+                    Some(style) => WindowMaterial::Glass {
+                        clear: style.effect == NativeEffect::Clear,
+                        radius: style.radius,
+                    },
+                    None => WindowMaterial::LiquidGlass,
+                }
             } else {
                 WindowMaterial::Solid
             };

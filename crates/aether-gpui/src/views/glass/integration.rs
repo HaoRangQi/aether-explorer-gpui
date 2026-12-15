@@ -10,8 +10,11 @@ use crate::{
     app::Explorer,
     theme::glass::{self as material, Palette, Surface},
 };
+use aether_core::material_plugins::SurfaceGrade;
+use aether_plugin_runtime::surface::SurfaceSession;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use std::sync::Arc;
 use std::{cell::RefCell, rc::Rc};
 
 mod foreground;
@@ -124,6 +127,7 @@ impl Layout {
 }
 #[derive(Clone, Debug, PartialEq)]
 struct Inputs {
+    style: Option<(SurfaceGrade, u8)>,
     wallpaper_mode: bool,
     permitted: bool,
     source: Option<WallpaperSource>,
@@ -157,6 +161,7 @@ impl Inputs {
             return None;
         }
         let source = self.source.clone()?;
+        let (style, dispersion) = self.style?;
         let mut slots = [None; 3];
         for (i, placement) in layout.slots.iter().enumerate() {
             let Some(placement) = placement else { continue };
@@ -184,7 +189,7 @@ impl Inputs {
                 foregrounds = foregrounds.within(&regions).ok()?;
             }
             let panel_glass = slot == Slot::Toolbar && self.palette.tokens.panel.a < 1.0;
-            let mut grade = self.palette.grade(slot.surface(), self.opacities[i]);
+            let mut grade = self.palette.grade(slot.surface(), self.opacities[i], style);
             if panel_glass {
                 grade.alpha = self.palette.tokens.panel.a as f64;
             }
@@ -192,7 +197,7 @@ impl Inputs {
                 bounds: lens_bounds(placement.bounds, layout.viewport),
                 radius: if panel_glass { 28.0 } else { slot.radius() },
                 range: self.range as f64 / 100.0,
-                dispersion: material::DISPERSION,
+                dispersion: f64::from(dispersion) / 100.,
                 grade,
                 foregrounds,
             });
@@ -222,6 +227,10 @@ impl Inputs {
 
 #[derive(Default)]
 pub(crate) struct GlassUi {
+    provider: Option<String>,
+    startup: Option<aether_core::CancelToken>,
+    session: Option<Arc<SurfaceSession>>,
+    pub(crate) service_failed: bool,
     frame: Rc<RefCell<Layout>>,
     layout: Layout,
     geometry: Option<GeometryKey>,
@@ -282,12 +291,27 @@ impl GlassUi {
 impl Explorer {
     pub(crate) fn refresh_glass_material(&mut self) {
         // 只在同步设置时解析清单，窗口绘制和控件共用该快照。
+        let code = &self.plugin_workbench.registry;
         self.assets.materials =
-            aether_core::material_plugins::MaterialRegistry::from_settings(&self.settings);
+            aether_core::material_plugins::MaterialRegistry::from_settings(&self.settings)
+                .effective(&self.settings, code);
         self.assets.native_revision = None;
-        if !self.wallpaper_glass_mode() {
+        let provider = self
+            .assets
+            .materials
+            .surface_field()
+            .and_then(|field| field.provider(code))
+            .filter(|_| self.wallpaper_glass_mode())
+            .map(str::to_owned);
+        if provider.is_none() || provider != self.assets.glass_ui.provider {
             self.assets.glass.deactivate();
             let ui = &mut self.assets.glass_ui;
+            if let Some(cancel) = ui.startup.take() {
+                cancel.cancel();
+            }
+            ui.session = None;
+            ui.service_failed = false;
+            ui.provider = provider;
             ui.revision += 1;
             ui.submitted = None;
             ui.inputs = None;
@@ -297,11 +321,62 @@ impl Explorer {
     pub(crate) fn wallpaper_glass_mode(&self) -> bool {
         self.glass_decision().requested == super::GlassBackend::WallpaperLens
     }
+
+    fn warm_surface(&mut self, cx: &mut Context<Self>) {
+        let ui = &mut self.assets.glass_ui;
+        if ui.startup.is_some() || ui.session.is_some() || ui.service_failed {
+            return;
+        }
+        let Some(hash) = ui.provider.clone() else {
+            return;
+        };
+        let token = aether_core::CancelToken::new();
+        ui.startup = Some(token.clone());
+        let service = self.services.plugins.clone();
+        let cancelled = token.clone();
+        let task = self
+            .services
+            .runtime
+            .spawn_blocking(move || service.open_surface(&hash, || cancelled.is_cancelled()));
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |this, cx| {
+                if token.is_cancelled() {
+                    return;
+                }
+                let ui = &mut this.assets.glass_ui;
+                ui.startup = None;
+                match result {
+                    Ok(Ok(session)) => ui.session = Some(session),
+                    _ => ui.service_failed = true,
+                }
+                ui.revision += 1;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     pub(crate) fn prepare_glass(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let mut palette = Palette::current(self.dark);
         palette.tokens.panel = self.panel_background();
+        let permitted = !self.assets.glass_policy.reduce_transparency
+            && !self.assets.glass_policy.increase_contrast;
+        if permitted
+            && window.is_visible()
+            && self.assets.wallpaper_source().is_some()
+            && self.wallpaper_glass_mode()
+        {
+            self.warm_surface(cx);
+        }
         let inputs = Inputs {
-            wallpaper_mode: self.wallpaper_glass_mode(),
+            style: self.assets.materials.surface_field().map(|field| {
+                (
+                    if self.dark { field.dark } else { field.light },
+                    field.dispersion,
+                )
+            }),
+            wallpaper_mode: self.wallpaper_glass_mode() && self.assets.glass_ui.session.is_some(),
             permitted: !matches!(
                 self.glass_decision().reason,
                 Some(super::GlassReason::ReduceTransparency | super::GlassReason::IncreaseContrast)
@@ -437,7 +512,8 @@ impl Explorer {
             }
         }
     }
-    fn spawn_glass_work(&self, work: Work, window: &Window, cx: &mut Context<Self>) {
+    fn spawn_glass_work(&self, mut work: Work, window: &Window, cx: &mut Context<Self>) {
+        work.surface = self.assets.glass_ui.session.clone();
         let generation = work.generation;
         #[cfg(feature = "visual-test")]
         let started = std::time::Instant::now();
@@ -712,6 +788,14 @@ mod tests {
         let mut ui = GlassUi {
             revision: 1,
             inputs: Some(Inputs {
+                style: Some((
+                    SurfaceGrade {
+                        saturation: 110,
+                        brightness: 102,
+                        rim_light: 18,
+                    },
+                    3,
+                )),
                 wallpaper_mode: true,
                 permitted: true,
                 source: Some(fixture.source.clone()),

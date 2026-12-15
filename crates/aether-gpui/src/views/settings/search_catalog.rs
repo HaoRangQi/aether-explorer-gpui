@@ -216,13 +216,17 @@ impl Hit {
     }
 }
 
-pub(super) fn search(query: &str, settings: &Settings) -> Vec<Hit> {
-    matching(query, settings, false)
+pub(super) fn search(query: &str, settings: &Settings, materials: &MaterialRegistry) -> Vec<Hit> {
+    matching(query, settings, materials, false)
 }
 
-pub(super) fn section_items(section: usize, settings: &Settings) -> Vec<Hit> {
+pub(super) fn section_items(
+    section: usize,
+    settings: &Settings,
+    materials: &MaterialRegistry,
+) -> Vec<Hit> {
     let mut groups = std::collections::HashSet::new();
-    matching("", settings, true)
+    matching("", settings, materials, true)
         .into_iter()
         .filter(|hit| hit.group.section == section)
         .filter(|hit| groups.insert((hit.group.zh, hit.group.en)))
@@ -234,13 +238,34 @@ pub(super) fn section_items(section: usize, settings: &Settings) -> Vec<Hit> {
         .collect()
 }
 
-fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
+fn matching(
+    query: &str,
+    settings: &Settings,
+    registry: &MaterialRegistry,
+    browse: bool,
+) -> Vec<Hit> {
     let query = query.trim().to_lowercase();
     if query.is_empty() && !browse {
         return Vec::new();
     }
     let terms = query.split_whitespace().collect::<Vec<_>>();
-    let registry = MaterialRegistry::from_settings(settings);
+    let strength = registry
+        .surface_field()
+        .map(|f| format!("{} {}", f.label, f.english))
+        .unwrap_or_default();
+    let names = registry
+        .packages
+        .iter()
+        .filter(|p| {
+            p.enabled
+                && matches!(
+                    p.package.contributes.material.source,
+                    MaterialSource::Native | MaterialSource::Wallpaper
+                )
+        })
+        .map(|p| p.package.name.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
     let materials = registry.has_window_material();
     let presets = registry.selected_color_presets(settings);
     let selected_material = presets.is_some();
@@ -307,6 +332,10 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
             for field in group.fields {
                 let extra = if crate::theme::transparency::is_background(field.0) {
                     background_keywords.as_str()
+                } else if field.0 == "liquidGlassRange" {
+                    &strength
+                } else if field.0 == "liquidGlassSource" {
+                    &names
                 } else {
                     ""
                 };
@@ -328,13 +357,14 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
 #[cfg(all(feature = "visual-test", target_os = "macos"))]
 pub(crate) fn rendered_search_targets(
     settings: &Settings,
+    materials: &MaterialRegistry,
 ) -> Vec<(&'static str, &'static str, usize)> {
     GROUPS
         .iter()
         .flat_map(|group| group.fields.iter().map(|field| field.0))
         .chain(SHORTCUTS.iter().map(|command| command.id))
         .filter_map(|key| {
-            search(key, settings)
+            search(key, settings, materials)
                 .into_iter()
                 .find(|hit| hit.key == key)
                 .map(|hit| (hit.key, hit.target(), hit.group.section))
@@ -345,6 +375,52 @@ pub(crate) fn rendered_search_targets(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn search(query: &str, settings: &Settings) -> Vec<Hit> {
+        super::search(query, settings, &MaterialRegistry::from_settings(settings))
+    }
+    fn section_items(section: usize, settings: &Settings) -> Vec<Hit> {
+        super::section_items(
+            section,
+            settings,
+            &MaterialRegistry::from_settings(settings),
+        )
+    }
+
+    #[test]
+    fn disabled_geometry_withdraws_navigation_and_all_dependent_results() {
+        let mut settings = Settings::default();
+        settings
+            .set("liquidGlassSource", "wallpaper".into())
+            .unwrap();
+        let mut registry = MaterialRegistry::default();
+        registry
+            .install(
+                aether_core::material_plugins::MaterialPackage::parse(include_bytes!(
+                    "../../../../../plugins/materials/wallpaper-refraction.json"
+                ))
+                .unwrap(),
+                true,
+            )
+            .unwrap();
+        settings
+            .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        let effective = registry.effective(&settings, &Default::default());
+        for key in [
+            "liquidGlassRange",
+            "liquidGlassSource",
+            "enableLiquidGlass",
+            "透明玻璃",
+        ] {
+            assert!(super::search(key, &settings, &effective).is_empty());
+        }
+        assert!(
+            !super::section_items(0, &settings, &effective)
+                .iter()
+                .any(|hit| hit.zh == "表面材质")
+        );
+    }
 
     #[test]
     fn navigation_uses_setting_groups_while_search_keeps_individual_fields() {

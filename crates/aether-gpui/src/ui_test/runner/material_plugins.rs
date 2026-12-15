@@ -131,7 +131,19 @@ pub(super) async fn install_fixture(
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    let service = entity.read_with(cx, |this, _| this.services.plugins.clone());
+    let folder = crate::views::plugins::runtime::bundled_directory().context("fixture catalog")?;
+    let bytes = std::fs::read(folder.join("refraction.aether-plugin"))?;
+    let registry = cx
+        .background_executor()
+        .spawn(async move {
+            let plan = service
+                .review_install_enabled(&bytes, aether_core::plugins::PluginSource::Official)?;
+            service.install_reviewed(&plan)
+        })
+        .await?;
     entity.update(cx, |this, cx| {
+        this.plugin_workbench.registry = registry;
         this.change_material_plugins(
             |registry| {
                 for package in packages() {
@@ -173,6 +185,9 @@ async fn action(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     press(handle, format!("material-{verb}:{id}"), cx)?;
+    if verb == "install" && id == WALLPAPER {
+        plugin_platform::idle(handle, entity, cx).await?;
+    }
     settings_controls::saved(handle, entity, cx).await
 }
 
@@ -547,7 +562,7 @@ pub(super) async fn run(
     .await?;
     settings_controls::saved(handle, entity, cx).await?;
     local.version = "1.0.1".into();
-    local.contributes.material.source = MaterialSource::Wallpaper;
+    local.contributes = packages()[1].contributes.clone();
     std::fs::write(&path, serde_json::to_vec_pretty(&local)?)?;
     aether_platform::dialogs::testing::select_files_on_next_open(vec![path]);
     press(handle, "plugin-install", cx)?;
@@ -637,5 +652,112 @@ pub(super) async fn reload(
     polish::capture(handle, "material-independent-restart", cx)?;
     completed
         .push("independent-restart-restores-installed-enabled-providers-and-the-selected-surface");
+    verify_service_toggle(handle, entity, cx).await?;
+    wallpaper_ready(handle, entity, cx).await?;
+    completed
+        .push("service-disable-withdraws-rendering-search-and-controls-and-reenable-restores-them");
+    Ok(())
+}
+
+async fn verify_service_toggle(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    official(handle, cx).await?;
+    press(handle, "code-disable:example.refraction", cx)?;
+    plugin_platform::idle(handle, entity, cx).await?;
+    appearance(handle, cx).await?;
+    category_settings::reveal_setting(handle, 0, "settings-glass-source-native", cx)?;
+    ensure!(!present(handle, "settings-glass-source-wallpaper", cx)?);
+    ensure!(!present(handle, "settings-slider-liquidGlassRange", cx)?);
+    ensure!(inspect(handle, entity, cx, |this, _, _| {
+        this.settings.liquid_glass_range() == 41
+            && !this.material_glass_available()
+            && this.assets.glass.snapshot().request().is_none()
+            && !crate::views::settings::rendered_search_targets(
+                &this.settings,
+                &this.assets.materials,
+            )
+            .iter()
+            .any(|(k, _, _)| *k == "liquidGlassRange")
+    })?);
+    polish::capture(handle, "surface-service-disabled", cx)?;
+    official(handle, cx).await?;
+    press(handle, "code-enable:example.refraction", cx)?;
+    plugin_platform::idle(handle, entity, cx).await?;
+    appearance(handle, cx).await?;
+    category_settings::reveal_setting(handle, 0, "settings-slider-liquidGlassRange", cx)?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .material_glass_available()
+        && this.settings.liquid_glass_range() == 41)?);
+    Ok(())
+}
+
+pub(super) async fn services(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "surface catalog", |this| {
+        this.plugin_workbench
+            .available
+            .iter()
+            .any(|p| p.manifest.id == "example.refraction")
+    })
+    .await?;
+    handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(820.))))?;
+    click(handle, "settings", cx)?;
+    official(handle, cx).await?;
+    action(handle, entity, "install", NATIVE, cx).await?;
+    action(handle, entity, "install", WALLPAPER, cx).await?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("liquidGlassSource", json!("wallpaper"), cx);
+        this.set_setting("liquidGlassRange", json!(41), cx);
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    verify_service_toggle(handle, entity, cx).await?;
+    completed.push("one-review-install-and-service-only-disable-and-restore-without-wallpaper");
+    official(handle, cx).await?;
+    action(handle, entity, "disable", WALLPAPER, cx).await?;
+    press(handle, "plugin-category:mine", cx)?;
+    let file = root.join("ripple.json");
+    std::fs::write(&file, include_bytes!("../../../../../examples/ripple.json"))?;
+    aether_platform::dialogs::testing::select_files_on_next_open(vec![file]);
+    press(handle, "plugin-install", cx)?;
+    wait(handle, entity, cx, "waiting for ripple", |this| {
+        MaterialRegistry::from_settings(&this.settings).is_source_enabled(MaterialSource::Wallpaper)
+    })
+    .await?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| !this
+        .material_glass_available())?);
+    plugin_platform::install_local(
+        handle,
+        entity,
+        std::env::var_os("AETHER_RIPPLE_PACKAGE")
+            .context("ripple fixture")?
+            .into(),
+        cx,
+    )
+    .await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .assets
+        .materials
+        .surface_field()
+        .is_some_and(|f| f.service_id == "waves"))?);
+    click(handle, "dismiss-notice", cx)?;
+    appearance(handle, cx).await?;
+    category_settings::reveal_setting(handle, 0, "settings-slider-liquidGlassRange", cx)?;
+    polish::capture(handle, "ripple-controls", cx)?;
+    press(handle, "plugin-category:mine", cx)?;
+    press(handle, "code-uninstall:sample.ripple", cx)?;
+    plugin_platform::idle(handle, entity, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| !this
+        .material_glass_available()
+        && this.settings.liquid_glass_range() == 41)?);
+    completed.push("local-material-waits-for-independent-wasm-then-withdraws-on-uninstall");
     Ok(())
 }

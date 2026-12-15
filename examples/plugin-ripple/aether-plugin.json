@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 2,
+  "id": "sample.ripple",
+  "name": "水波光场",
+  "description": "独立的波纹算法，为水波材质提供起伏和高光。无需文件权限。",
+  "version": "1.0.0",
+  "apiVersion": "0.3.0",
+  "capabilities": [],
+  "contributes": {"surfaceField": {"id": "waves"}}
+}

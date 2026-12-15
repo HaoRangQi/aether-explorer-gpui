@@ -52,6 +52,22 @@ pub struct MaterialContributions {
 #[serde(deny_unknown_fields)]
 pub struct MaterialContribution {
     pub source: MaterialSource,
+    #[serde(
+        default,
+        rename = "surfaceField",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub surface_field: Option<SurfaceField>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native: Option<NativeStyle>,
+    #[serde(
+        default,
+        rename = "presetSlot",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub preset_slot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extends: Option<PresetTarget>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<Box<ToolbarStyle>>,
     #[serde(
@@ -60,6 +76,65 @@ pub struct MaterialContribution {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub color_presets: Vec<ColorPreset>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct PresetTarget {
+    pub plugin_id: String,
+    pub slot: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NativeEffect {
+    Clear,
+    Regular,
+    Blur,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct NativeStyle {
+    pub effect: NativeEffect,
+    pub radius: u8,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SurfaceGrade {
+    pub saturation: u8,
+    pub brightness: u8,
+    pub rim_light: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SurfaceField {
+    pub plugin_id: String,
+    pub service_id: String,
+    pub label: String,
+    pub english: String,
+    pub dispersion: u8,
+    pub light: SurfaceGrade,
+    pub dark: SurfaceGrade,
+}
+
+impl SurfaceField {
+    pub fn provider<'a>(&self, code: &'a crate::plugins::CodePluginRegistry) -> Option<&'a str> {
+        code.installed
+            .iter()
+            .find(|p| {
+                p.enabled
+                    && p.manifest.id == self.plugin_id
+                    && p.manifest
+                        .contributes
+                        .surface_field
+                        .as_ref()
+                        .is_some_and(|s| s.id == self.service_id)
+            })
+            .map(|p| p.package_hash.as_str())
+    }
 }
 
 /// 只能在用户点击后应用到当前正在编辑的背景。
@@ -185,9 +260,16 @@ impl MaterialPackage {
         if !value.is_object()
             || !value["contributes"].is_object()
             || !value["contributes"]["material"].is_object()
+            || ["style", "surfaceField", "native", "extends"]
+                .iter()
+                .any(|key| {
+                    value["contributes"]["material"]
+                        .get(key)
+                        .is_some_and(|v| !v.is_object())
+                })
             || value["contributes"]["material"]
-                .get("style")
-                .is_some_and(|style| !style.is_object())
+                .get("presetSlot")
+                .is_some_and(|v| !v.is_string())
         {
             return Err(invalid(
                 "Material package and contributions must be JSON objects",
@@ -197,11 +279,58 @@ impl MaterialPackage {
     }
 
     pub fn validate(&self) -> Result<()> {
-        if self.schema_version != 1 {
-            return Err(invalid("Unsupported material schemaVersion; expected 1"));
-        }
         validate_id(&self.id)?;
         let material = &self.contributes.material;
+        let valid = match self.schema_version {
+            1 => {
+                material.native.is_none()
+                    && material.surface_field.is_none()
+                    && material.preset_slot.is_none()
+                    && material.extends.is_none()
+            }
+            2 => {
+                (material.native.is_some() == (material.source == MaterialSource::Native))
+                    && (material.surface_field.is_some()
+                        == (material.source == MaterialSource::Wallpaper))
+                    && (material.extends.is_some()
+                        == (material.source == MaterialSource::BackgroundPresets))
+                    && material.source != MaterialSource::Toolbar
+            }
+            _ => false,
+        };
+        if !valid {
+            return Err(invalid(
+                "Material declarations do not match the schema or source",
+            ));
+        }
+        if let Some(slot) = &material.preset_slot {
+            validate_id(slot)?;
+        }
+        if let Some(parent) = &material.extends {
+            validate_id(&parent.plugin_id)?;
+            validate_id(&parent.slot)?;
+            if parent.plugin_id == self.id {
+                return Err(invalid("Material cannot extend itself"));
+            }
+        }
+        if let Some(native) = material.native
+            && (native.radius > 64 || (native.effect == NativeEffect::Blur && native.radius != 0))
+        {
+            return Err(invalid("Invalid native material radius"));
+        }
+        if let Some(field) = &material.surface_field {
+            validate_text(&field.label, 48, "strength label")?;
+            validate_text(&field.english, 48, "English strength label")?;
+            if !aether_plugin_protocol::valid_plugin_id(&field.plugin_id)
+                || aether_plugin_protocol::validate_local_id(&field.service_id).is_err()
+                || field.dispersion > 15
+                || [field.light, field.dark]
+                    .iter()
+                    .any(|g| g.saturation > 200 || g.brightness > 200 || g.rim_light > 100)
+            {
+                return Err(invalid("Invalid surface service or grade"));
+            }
+        }
         let mut ids = HashSet::new();
         if material.color_presets.len() > 6 {
             return Err(invalid(
@@ -257,6 +386,76 @@ impl MaterialPackage {
 }
 
 impl MaterialRegistry {
+    /// 仅投影，不写回偏好。以已选择的来源为根，缺失父级和循环均不可达。
+    pub fn effective(
+        &self,
+        settings: &Settings,
+        code: &crate::plugins::CodePluginRegistry,
+    ) -> Self {
+        let mut result = self.clone();
+        for entry in &mut result.packages {
+            let material = &entry.package.contributes.material;
+            if material.source == MaterialSource::Wallpaper {
+                entry.enabled &= material
+                    .surface_field
+                    .as_ref()
+                    .and_then(|f| f.provider(code))
+                    .is_some();
+            }
+        }
+        let active = result.preset_owners(settings);
+        for entry in &mut result.packages {
+            if entry.package.contributes.material.source == MaterialSource::BackgroundPresets {
+                entry.enabled &= active.contains(&entry.package.id);
+            }
+        }
+        result
+    }
+
+    fn preset_owners(&self, settings: &Settings) -> HashSet<String> {
+        let mut active = HashSet::new();
+        let Some(root) = self.selected_window(settings) else {
+            return active;
+        };
+        active.insert(root.id.clone());
+        loop {
+            let before = active.len();
+            for entry in self.packages.iter().filter(|e| e.enabled) {
+                let material = &entry.package.contributes.material;
+                if material.source != MaterialSource::BackgroundPresets {
+                    continue;
+                }
+                if material.extends.as_ref().is_none_or(|target| {
+                    active.contains(&target.plugin_id)
+                        && self.packages.iter().any(|parent| {
+                            parent.package.id == target.plugin_id
+                                && parent.package.contributes.material.preset_slot.as_ref()
+                                    == Some(&target.slot)
+                        })
+                }) {
+                    active.insert(entry.package.id.clone());
+                }
+            }
+            if before == active.len() {
+                return active;
+            }
+        }
+    }
+
+    pub fn provider(&self, source: MaterialSource) -> Option<&MaterialPackage> {
+        self.packages
+            .iter()
+            .find(|item| item.enabled && item.package.contributes.material.source == source)
+            .map(|item| &item.package)
+    }
+
+    pub fn surface_field(&self) -> Option<&SurfaceField> {
+        self.provider(MaterialSource::Wallpaper)?
+            .contributes
+            .material
+            .surface_field
+            .as_ref()
+    }
     /// Settings 须先通过 validate；旧设置缺少字段时是空库，不隐式安装。
     pub fn from_settings(settings: &Settings) -> Self {
         settings
@@ -403,11 +602,12 @@ impl MaterialRegistry {
     /// 父来源提供列表槽位。按当前快照解析，停用父项时子贡献随之消失。
     pub fn selected_color_presets(&self, settings: &Settings) -> Option<Vec<(&str, &ColorPreset)>> {
         let owner = self.selected_window(settings)?;
+        let active = self.preset_owners(settings);
         let mut extensions: Vec<_> = self
             .packages
             .iter()
             .filter(|entry| {
-                entry.enabled
+                active.contains(&entry.package.id)
                     && entry.package.contributes.material.source
                         == MaterialSource::BackgroundPresets
             })

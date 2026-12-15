@@ -147,6 +147,7 @@ impl Explorer {
                     Ok((registry, profiles, settings, available, theme, materials)) => {
                         if registry.revision >= this.plugin_workbench.registry.revision {
                             this.plugin_workbench.registry = registry;
+                            this.refresh_glass_material();
                         }
                         if profiles.revision >= this.plugin_workbench.profiles.revision {
                             this.plugin_workbench.profiles = profiles;
@@ -227,6 +228,7 @@ impl Explorer {
                 match result {
                     Ok(registry) => {
                         this.plugin_workbench.registry = registry;
+                        this.refresh_glass_material();
                         let _ = this.services.plugin_events.send(());
                     }
                     Err(error) => this.error = Some(error),

@@ -79,6 +79,9 @@ fn inspect(path: &Path) -> Result<()> {
     println!("capabilities: {}", manifest.capabilities.len());
     println!("commands: {}", manifest.contributes.commands.len());
     println!("previews: {}", manifest.contributes.previews.len());
+    if let Some(field) = &manifest.contributes.surface_field {
+        println!("surface field: {}", field.id);
+    }
     println!(
         "archive encoders: {}",
         manifest.contributes.archive_encoders.len()

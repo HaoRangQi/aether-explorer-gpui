@@ -27,11 +27,21 @@ Aether Explorer GPUI/
   LICENSE
   THIRD_PARTY_NOTICES.md
   plugins/
+    catalog.json
     checksum.aether-plugin
     data-preview.aether-plugin
+    selection-report.aether-plugin
+    text-analysis.aether-plugin
+    file-compare.aether-plugin
+    archive-preview.aether-plugin
+    image-info.aether-plugin
+    zip-archive.aether-plugin
+    refraction.aether-plugin
+    Materials/
+    Themes/
 ```
 
-两个 `.aether-plugin` 文件是“官方提供”分类的可选安装源，使用同一公开包格式与权限流程。应用不会自动安装或授权这些安装源；用户从设置中的插件页安装并授权后启用。helper 或任一必需插件包缺失时，构建脚本会失败并移除本次 Windows 半成品；`plugins/code` 中遗留的其他包不会混入发行目录。插件开发流程见[代码插件指南](plugins/code-plugins.md)。
+`catalog.json` 列出的 `.aether-plugin` 文件是“官方提供”分类的可选安装源，使用同一公开包格式与权限流程。用户在设置中审阅后启用。helper、目录或所列包缺失时构建失败，旧目录中未列出的包不会混入。插件开发流程见[代码插件指南](plugins/code-plugins.md)。
 
 release 入口使用 Windows GUI subsystem，正常启动不附带控制台窗口；debug 保留控制台用于诊断。macOS 上产生的交叉 debug exe 仅用于编译／链接检查，不能代替上面的原生 release 开发包。
 

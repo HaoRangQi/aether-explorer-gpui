@@ -5,6 +5,10 @@ pub enum WindowMaterial {
     Solid,
     Blur,
     LiquidGlass,
+    Glass {
+        clear: bool,
+        radius: u8,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,7 +52,7 @@ pub(crate) fn backdrop_policy(
             applied: true,
             reason: None,
         },
-        WindowMaterial::LiquidGlass => BackdropPolicy {
+        WindowMaterial::LiquidGlass | WindowMaterial::Glass { .. } => BackdropPolicy {
             backdrop: Backdrop::None,
             requested: true,
             supported: false,

@@ -174,8 +174,37 @@ impl Explorer {
             .intersection(if enabled { &visible } else { &installed })
             .cloned()
             .collect::<BTreeSet<_>>();
-        if selected.is_empty() {
+        self.review_plugin_selection(enabled, selected, cx);
+    }
+
+    pub(super) fn review_plugin_selection(
+        &mut self,
+        enabled: bool,
+        mut selected: BTreeSet<String>,
+        cx: &mut Context<Self>,
+    ) {
+        if selected.is_empty() || self.plugin_workbench.busy || self.settings_edit_in_progress() {
             return;
+        }
+        let installed = self.plugin_ids(false);
+        if enabled && self.plugin_editor.category == PluginCategory::Official {
+            for material in &self.plugin_workbench.available_materials {
+                if selected.contains(&material.id)
+                    && !installed.contains(&material.id)
+                    && let Some(field) = &material.contributes.material.surface_field
+                    && field.provider(&self.plugin_workbench.registry).is_none()
+                    && self.plugin_workbench.available.iter().any(|p| {
+                        p.manifest.id == field.plugin_id
+                            && p.manifest
+                                .contributes
+                                .surface_field
+                                .as_ref()
+                                .is_some_and(|s| s.id == field.service_id)
+                    })
+                {
+                    selected.insert(field.plugin_id.clone());
+                }
+            }
         }
         let needs_install = enabled && !selected.is_subset(&installed);
         self.plugin_workbench.busy = true;

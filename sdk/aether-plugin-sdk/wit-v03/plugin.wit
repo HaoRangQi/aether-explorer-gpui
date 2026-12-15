@@ -1,0 +1,8 @@
+package aether:plugin@0.3.0;
+
+world surface-plugin {
+    export activate: func();
+    /// Row-major triples: signed x/y displacement in 1/256 logical px, light in 0..32767.
+    export field: func(width: f64, height: f64, radius: f64, strength: f64, xs: list<f64>, ys: list<f64>) -> list<s16>;
+    export deactivate: func();
+}
