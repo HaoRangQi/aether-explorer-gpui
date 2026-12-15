@@ -1,8 +1,5 @@
 //! 受限壁纸 PNG 与 root、lens 共用的不透明背景；只接收可跨线程的数据。
-use super::optics::{
-    Cover, GeometryField, Grade, Image, LensBounds, SampleMap,
-    render_from_field_at_bounds_with_check,
-};
+use super::optics::{Cover, GeometryField, Grade, Image, LensBounds, SampleMap, render_field_rows};
 use aether_platform::thumbnails::{Thumbnail, ThumbnailKind};
 use image::{ColorType, ImageDecoder as _, Limits, codecs::png::PngDecoder};
 use std::{
@@ -365,6 +362,27 @@ impl Backdrop {
     }
 
     /// bounds 保留真实布局；field 量化只影响图像几何，不能改变控件或点击区。
+    pub fn render_lens_rows(
+        &self,
+        bounds: LensBounds,
+        field: &GeometryField,
+        dispersion: f64,
+        grade: Grade,
+        check: &mut impl FnMut() -> Result<(), &'static str>,
+        accept_row: impl FnMut(&mut Image, usize) -> bool,
+    ) -> Result<Option<Image>, &'static str> {
+        render_field_rows(
+            (&self.image, self.mapping),
+            bounds,
+            field,
+            dispersion,
+            grade,
+            check,
+            accept_row,
+        )
+    }
+
+    #[cfg(test)]
     pub fn render_lens_with_check(
         &self,
         bounds: LensBounds,
@@ -373,15 +391,8 @@ impl Backdrop {
         grade: Grade,
         check: &mut impl FnMut() -> Result<(), &'static str>,
     ) -> Result<Image, &'static str> {
-        render_from_field_at_bounds_with_check(
-            &self.image,
-            self.mapping,
-            bounds,
-            field,
-            dispersion,
-            grade,
-            check,
-        )
+        self.render_lens_rows(bounds, field, dispersion, grade, check, |_, _| true)?
+            .ok_or("Unexpected lens rejection")
     }
 }
 

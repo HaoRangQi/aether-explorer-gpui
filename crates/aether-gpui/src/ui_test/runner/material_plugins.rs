@@ -914,11 +914,42 @@ pub(super) async fn services(
     );
     polish::capture(handle, "ripple-restored", cx)?;
     completed.push("restored-window-repaints-the-third-party-surface");
-    // 原始网格在圆角的半覆盖处有深色线条；另验浅色衬底下的逐像素对比度。
+    // 零模糊网格的圆角遇到深色线条，若所有档位均不可读，只允许明确的可读性回退。
     entity.update(cx, |this, cx| {
         this.set_setting("mode", json!("light"), cx);
-        this.set_setting("wallpaperBlur", json!(85), cx);
         this.set_setting("liquidGlassAutoContrast", json!(true), cx);
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    wait(handle, entity, cx, "high-contrast grid", |this| {
+        this.assets.glass.phase() == WallpaperPhase::Readability
+            || (this.assets.glass.phase() == WallpaperPhase::Visible
+                && this
+                    .assets
+                    .glass_ui
+                    .snapshot_is_current(&this.assets.glass.snapshot()))
+            || matches!(
+                this.glass_decision().reason,
+                Some(GlassReason::ImageFailed | GlassReason::OverBudget)
+            )
+    })
+    .await?;
+    let decision = inspect(handle, entity, cx, |this, _, _| this.glass_decision())?;
+    if decision.reason == Some(GlassReason::Readability) {
+        ensure!(inspect(handle, entity, cx, |this, _, _| this
+            .assets
+            .glass
+            .snapshot()
+            .request()
+            .is_none())?);
+        completed.push("unreadable-grid-withdraws-the-group-without-timeout");
+    } else {
+        liquid_glass_port::settle(handle, entity, cx).await?;
+        liquid_glass_port::verify_surfaces(handle, entity, cx)?;
+        completed.push("high-contrast-grid-meets-4-5-on-all-three-surfaces");
+    }
+    polish::capture(handle, "ripple-grid-contrast", cx)?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("wallpaperBlur", json!(85), cx)
     });
     settings_controls::saved(handle, entity, cx).await?;
     liquid_glass_port::settle(handle, entity, cx).await?;

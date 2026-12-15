@@ -681,33 +681,39 @@ impl Work {
                     alpha: slot.grade.alpha + (1.0 - slot.grade.alpha) * candidate as f64 / 7.0,
                     ..slot.grade
                 };
-                let mut image = b
-                    .render_lens_with_check(
+                let mut minima = [None; 3];
+                let image = b
+                    .render_lens_rows(
                         slot.bounds,
                         &field,
                         slot.dispersion,
                         grade,
                         &mut || self.check.stage(),
+                        |image, y| {
+                            composite_lens_row(image, b, slot.bounds, y);
+                            if !slot.foregrounds.auto_contrast {
+                                return true;
+                            }
+                            measure_row(
+                                image,
+                                &field,
+                                b,
+                                slot.bounds,
+                                slot.foregrounds,
+                                y,
+                                &mut minima,
+                            );
+                            // 最低值只能下降。只提前淘汰，不提前接纳，也不假定各档的对比度单调。
+                            readable(&minima)
+                        },
                     )
                     .map_err(Failure::from_stage)?;
                 #[cfg(feature = "visual-test")]
-                self.check.trace(&format!("slot-{i}-sampled-{candidate}"));
-                composite_lens_onto_backdrop(&mut image, b, slot.bounds, &self.check)?;
-                let minima = if slot.foregrounds.auto_contrast {
-                    minimum_contrasts_with_check(
-                        &image,
-                        &field,
-                        b,
-                        slot.bounds,
-                        slot.foregrounds,
-                        &self.check,
-                    )?
-                } else {
-                    [None; 3]
-                };
-                #[cfg(feature = "visual-test")]
                 self.check.trace(&format!("slot-{i}-contrasts-{candidate}"));
-                if !slot.foregrounds.auto_contrast || readable(&minima) {
+                if let Some(image) = image {
+                    if slot.foregrounds.auto_contrast {
+                        validate_minima(&minima, slot.foregrounds)?;
+                    }
                     accepted = Some((image, grade, minima));
                     break;
                 }
@@ -761,37 +767,26 @@ fn readable(minima: &ContrastMinima) -> bool {
     minima.iter().flatten().all(|minimum| *minimum >= 4.5)
 }
 
-fn composite_lens_onto_backdrop(
-    image: &mut Image,
-    backdrop: &Backdrop,
-    bounds: LensBounds,
-    check: &WorkCheck,
-) -> Result<(), Failure> {
-    check.poll()?;
-    for y in 0..image.height {
-        if y % 16 == 0 {
-            check.poll()?;
+fn composite_lens_row(image: &mut Image, backdrop: &Backdrop, bounds: LensBounds, y: usize) {
+    for x in 0..image.width {
+        let i = (y * image.width + x) * 4;
+        if image.rgba[i + 3] == 255 {
+            continue;
         }
-        for x in 0..image.width {
-            let i = (y * image.width + x) * 4;
-            if image.rgba[i + 3] == 255 {
-                continue;
-            }
-            let coverage = image.rgba[i + 3] as f64 / 255.0;
-            // ceil 后的纹理铺满真实 bounds，边缘也必须取同一窗口像素中心的 B。
-            let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
-            let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
-            for channel in 0..3 {
-                image.rgba[i + channel] = (image.rgba[i + channel] as f64 * coverage
-                    + backdrop.sample_window(wx, wy, channel) * 255.0 * (1.0 - coverage))
-                    .round() as u8;
-            }
-            image.rgba[i + 3] = 255;
+        let coverage = image.rgba[i + 3] as f64 / 255.0;
+        // ceil 后的纹理铺满真实 bounds，边缘也必须取同一窗口像素中心的 B。
+        let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
+        let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
+        for channel in 0..3 {
+            image.rgba[i + channel] = (image.rgba[i + channel] as f64 * coverage
+                + backdrop.sample_window(wx, wy, channel) * 255.0 * (1.0 - coverage))
+                .round() as u8;
         }
+        image.rgba[i + 3] = 255;
     }
-    check.poll()
 }
 
+#[cfg(test)]
 fn minimum_contrasts_with_check(
     image: &Image,
     field: &GeometryField,
@@ -806,49 +801,65 @@ fn minimum_contrasts_with_check(
         if y % 16 == 0 {
             check.poll()?;
         }
-        for x in 0..image.width {
-            // 圆角外的同源 B 不承载该表面前景；所有非零 AA coverage 仍逐像素检查。
-            if field.coverage(y * image.width + x) <= 0.0 {
-                continue;
-            }
-            let i = (y * image.width + x) * 4;
-            let background = if image.rgba[i + 3] == 255 {
-                std::array::from_fn(|ch| image.rgba[i + ch] as f64 / 255.0)
-            } else {
-                let coverage = image.rgba[i + 3] as f64 / 255.0;
-                let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
-                let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
-                std::array::from_fn(|ch| {
-                    image.rgba[i + ch] as f64 / 255.0 * coverage
-                        + backdrop.sample_window(wx, wy, ch) * (1.0 - coverage)
-                })
-            };
-            for (index, color) in foregrounds.colors[..foregrounds.len].iter().enumerate() {
-                if let Some(region) = foregrounds.regions[index] {
-                    let texel_x = bounds.size.x / image.width as f64;
-                    let texel_y = bounds.size.y / image.height as f64;
-                    let wx = bounds.origin.x + (x as f64 + 0.5) * texel_x;
-                    let wy = bounds.origin.y + (y as f64 + 0.5) * texel_y;
-                    // 线性过滤中，一个 texel 会影响中心两侧各一整个 texel 的前景。
-                    if region.size.x == 0.0
-                        || region.size.y == 0.0
-                        || wx + texel_x <= region.origin.x
-                        || wx - texel_x >= region.origin.x + region.size.x
-                        || wy + texel_y <= region.origin.y
-                        || wy - texel_y >= region.origin.y + region.size.y
-                    {
-                        continue;
-                    }
-                }
-                let foreground = std::array::from_fn(|ch| {
-                    color[ch] * color[3] + background[ch] * (1.0 - color[3])
-                });
-                let ratio = contrast(foreground, background);
-                minima[index] = Some(minima[index].map_or(ratio, |minimum| minimum.min(ratio)));
-            }
-        }
+        measure_row(image, field, backdrop, bounds, foregrounds, y, &mut minima);
     }
     check.poll()?;
+    validate_minima(&minima, foregrounds)?;
+    Ok(minima)
+}
+
+fn measure_row(
+    image: &Image,
+    field: &GeometryField,
+    backdrop: &Backdrop,
+    bounds: LensBounds,
+    foregrounds: Foregrounds,
+    y: usize,
+    minima: &mut ContrastMinima,
+) {
+    for x in 0..image.width {
+        // 圆角外的同源 B 不承载该表面前景；所有非零 AA coverage 仍逐像素检查。
+        if field.coverage(y * image.width + x) <= 0.0 {
+            continue;
+        }
+        let i = (y * image.width + x) * 4;
+        let background = if image.rgba[i + 3] == 255 {
+            std::array::from_fn(|ch| image.rgba[i + ch] as f64 / 255.0)
+        } else {
+            let coverage = image.rgba[i + 3] as f64 / 255.0;
+            let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
+            let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
+            std::array::from_fn(|ch| {
+                image.rgba[i + ch] as f64 / 255.0 * coverage
+                    + backdrop.sample_window(wx, wy, ch) * (1.0 - coverage)
+            })
+        };
+        for (index, color) in foregrounds.colors[..foregrounds.len].iter().enumerate() {
+            if let Some(region) = foregrounds.regions[index] {
+                let texel_x = bounds.size.x / image.width as f64;
+                let texel_y = bounds.size.y / image.height as f64;
+                let wx = bounds.origin.x + (x as f64 + 0.5) * texel_x;
+                let wy = bounds.origin.y + (y as f64 + 0.5) * texel_y;
+                // 线性过滤中，一个 texel 会影响中心两侧各一整个 texel 的前景。
+                if region.size.x == 0.0
+                    || region.size.y == 0.0
+                    || wx + texel_x <= region.origin.x
+                    || wx - texel_x >= region.origin.x + region.size.x
+                    || wy + texel_y <= region.origin.y
+                    || wy - texel_y >= region.origin.y + region.size.y
+                {
+                    continue;
+                }
+            }
+            let foreground =
+                std::array::from_fn(|ch| color[ch] * color[3] + background[ch] * (1.0 - color[3]));
+            let ratio = contrast(foreground, background);
+            minima[index] = Some(minima[index].map_or(ratio, |minimum| minimum.min(ratio)));
+        }
+    }
+}
+
+fn validate_minima(minima: &ContrastMinima, foregrounds: Foregrounds) -> Result<(), Failure> {
     for (index, minimum) in minima[..foregrounds.len].iter().enumerate() {
         if minimum.is_none()
             && foregrounds.regions[index]
@@ -857,7 +868,7 @@ fn minimum_contrasts_with_check(
             return Err(Failure::ImageFailed);
         }
     }
-    Ok(minima)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1602,6 +1613,47 @@ pub(crate) mod tests {
             scan(&image, black.within(&[outside]).unwrap()).is_err(),
             "nonempty unscannable regions cannot silently pass"
         );
+    }
+
+    #[test]
+    fn rejecting_seven_grades_on_the_first_pixel_costs_less_than_a_second_full_pass() {
+        // 以相同尺寸的单档绘制为基线，按每 16 行的截止检查计量，不依赖机器负载。
+        struct Meter(Instant, AtomicU64);
+        impl Clock for Meter {
+            fn now(&self) -> Instant {
+                self.1.fetch_add(1, Ordering::Relaxed);
+                self.0
+            }
+        }
+        let fixture = Fixture::new();
+        let ledger = MemoryLedger::new(8 * 1024 * 1024);
+        let mut request = fixture.request();
+        request.backdrop.height = 1024.;
+        request.backdrop.wallpaper_opacity = 0.;
+        request.backdrop.base = [0.; 3];
+        let slot = request.slots[0].as_mut().unwrap();
+        slot.bounds.size = Vec2 { x: 32., y: 1024. };
+        slot.radius = 0.;
+        slot.foregrounds = Foregrounds::new(&[[0.42, 0.42, 0.42, 1.]]).unwrap();
+        let run = |alpha| {
+            let mut request = request.clone();
+            request.slots[0].as_mut().unwrap().grade.alpha = alpha;
+            let meter = Arc::new(Meter(Instant::now(), AtomicU64::new(0)));
+            let mut work = admit(request, CpuCache::default(), &ledger, 1);
+            work.check.clock = meter.clone();
+            let result = work.run().result.unwrap();
+            assert_eq!(result.grades[0].unwrap().alpha, 1.);
+            assert!(readable(&result.min_contrasts[0].unwrap()));
+            (
+                meter.1.load(Ordering::Relaxed),
+                result.frames[1].bytes.clone(),
+            )
+        };
+        let (direct, expected) = run(1.);
+        let (search, actual) = run(0.);
+        assert_eq!(actual, expected);
+        assert!(search < 2 * direct, "search={search}, direct={direct}");
+        assert_eq!(ledger.usage().bytes, 0);
     }
 
     #[test]

@@ -603,6 +603,7 @@ pub(crate) fn render_from_field_with_check(
     )
 }
 
+#[cfg(test)]
 pub(crate) fn render_from_field_at_bounds_with_check(
     source: &Image,
     mapping: SampleMap,
@@ -612,6 +613,28 @@ pub(crate) fn render_from_field_at_bounds_with_check(
     grade: Grade,
     check: &mut impl FnMut() -> Result<(), &'static str>,
 ) -> Result<Image, &'static str> {
+    render_field_rows(
+        (source, mapping),
+        bounds,
+        field,
+        dispersion,
+        grade,
+        check,
+        |_, _| true,
+    )?
+    .ok_or("Unexpected lens rejection")
+}
+
+/// 只有所有行都通过才交付整张图；提前淘汰的档位不再采样后续行。
+pub(super) fn render_field_rows(
+    (source, mapping): (&Image, SampleMap),
+    bounds: LensBounds,
+    field: &GeometryField,
+    dispersion: f64,
+    grade: Grade,
+    check: &mut impl FnMut() -> Result<(), &'static str>,
+    mut accept_row: impl FnMut(&mut Image, usize) -> bool,
+) -> Result<Option<Image>, &'static str> {
     source.validate()?;
     grade.validate()?;
     if ![
@@ -679,9 +702,13 @@ pub(crate) fn render_from_field_at_bounds_with_check(
             }
             out.rgba[i + 3] = (pixel.coverage as f64 * 255.0).round() as u8;
         }
+        if !accept_row(&mut out, py) {
+            check()?;
+            return Ok(None);
+        }
     }
     check()?;
-    Ok(out)
+    Ok(Some(out))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
