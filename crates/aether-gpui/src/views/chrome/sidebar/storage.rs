@@ -9,10 +9,16 @@ impl Explorer {
             (used as f32 / volume.total_bytes.max(1) as f32).clamp(0., 1.)
         });
         let selected = self.page == Page::Storage;
+        let tokens = theme::tokens();
         let ink = if selected {
-            theme::tokens().selected_fg
+            tokens.selected_fg
         } else {
-            theme::tokens().text
+            tokens.text
+        };
+        let surface = if selected {
+            tokens.selected_bg
+        } else {
+            tokens.panel
         };
         div()
             .flex()
@@ -29,10 +35,9 @@ impl Explorer {
                     .min_h(px(100.))
                     .p_3()
                     .rounded(px(16.))
-                    .bg(if selected {
-                        theme::tokens().selected_bg
-                    } else {
-                        color(ColorRole::SURFACE_CONTAINER_LOW)
+                    .bg(surface)
+                    .hover(move |style| {
+                        style.bg(gpui_kit_material::tokens::state::hovered(surface, ink))
                     })
                     .text_color(ink)
                     .accessibility_label(self.t("存储空间", "Storage"))
@@ -75,7 +80,7 @@ impl Explorer {
                                     .h(px(6.))
                                     .rounded_full()
                                     .overflow_hidden()
-                                    .bg(color(ColorRole::SURFACE_CONTAINER_HIGHEST))
+                                    .bg(tokens.inset)
                                     .child(
                                         div()
                                             .h_full()
@@ -88,7 +93,7 @@ impl Explorer {
                                 div()
                                     .text_size(px(12.))
                                     .line_height(px(16.))
-                                    .text_color(theme::tokens().secondary)
+                                    .text_color(if selected { ink } else { tokens.secondary })
                                     .flex()
                                     .flex_col()
                                     .child(

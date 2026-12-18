@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2, "id": "example.blur-tones", "version": "1.0.0",
+  "name": "柔雾色卡", "description": "选择柔雾材质后，在高级颜色中添加雾蓝。",
+  "contributes": { "material": {
+    "source": "backgroundPresets", "extends": { "pluginId": "example.native-blur", "slot": "tones" },
+    "colorPresets": [{ "id": "fog", "label": "雾蓝", "english": "Fog blue", "color": "#849EBB", "alpha": 32, "surfaceOpacity": 10 }]
+  }}
+}

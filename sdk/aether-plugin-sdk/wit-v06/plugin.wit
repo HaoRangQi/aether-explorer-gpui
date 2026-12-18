@@ -1,0 +1,12 @@
+package aether:plugin@0.6.0;
+
+world remote-visibility-plugin {
+    variant decision {
+        forward(list<bool>),
+        finish(list<bool>),
+    }
+    export activate: func();
+    export enter: func(names: list<string>, input: list<bool>) -> decision;
+    export leave: func(names: list<string>, input: list<bool>, output: list<bool>) -> list<bool>;
+    export deactivate: func();
+}

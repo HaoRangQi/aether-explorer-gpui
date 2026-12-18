@@ -1,0 +1,27 @@
+package aether:plugin@0.4.0;
+
+world behavior-plugin {
+    record window-style {
+        effect: u8,
+        radius: u8,
+    }
+    record surface-style {
+        strength: u8,
+        dispersion: u8,
+        saturation: u8,
+        brightness: u8,
+        rim: u8,
+    }
+    variant value {
+        window(window-style),
+        surface(surface-style),
+    }
+    variant decision {
+        forward(value),
+        finish(value),
+    }
+    export activate: func();
+    export enter: func(dark: bool, input: value) -> decision;
+    export leave: func(dark: bool, input: value, output: value) -> value;
+    export deactivate: func();
+}

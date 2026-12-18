@@ -8,6 +8,9 @@
     {"project": "plugin-file-compare", "file": "file-compare.aether-plugin"},
     {"project": "plugin-archive-preview", "file": "archive-preview.aether-plugin"},
     {"project": "plugin-image-info", "file": "image-info.aether-plugin"},
-    {"project": "plugin-zip-archive", "file": "zip-archive.aether-plugin"}
+    {"project": "plugin-zip-archive", "file": "zip-archive.aether-plugin"},
+    {"project": "plugin-refraction", "file": "refraction.aether-plugin"},
+    {"project": "plugin-ai-codec", "file": "ai-codec.aether-plugin"},
+    {"project": "plugin-remote-visibility", "file": "remote-visibility.aether-plugin"}
   ]
 }

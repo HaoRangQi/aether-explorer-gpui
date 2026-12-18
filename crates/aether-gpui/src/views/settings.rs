@@ -541,11 +541,11 @@ mod tests {
         }
         let settings = aether_core::Settings::default();
         assert_eq!(
-            search_catalog::section_items(9, &settings).is_empty(),
+            search_catalog::section_items(9, &settings, &Default::default()).is_empty(),
             !cfg!(target_os = "macos")
         );
         assert_eq!(
-            search_catalog::search("finderServices", &settings)
+            search_catalog::search("finderServices", &settings, &Default::default())
                 .iter()
                 .any(|hit| hit.group.section == 9),
             cfg!(target_os = "macos")

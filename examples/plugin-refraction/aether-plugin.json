@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 2,
+  "id": "example.refraction",
+  "name": "折射光场",
+  "description": "为壁纸折射提供边缘高光和透镜形变。只接收几何参数，无法读取壁纸和文件。",
+  "version": "1.0.0",
+  "apiVersion": "0.3.0",
+  "capabilities": [],
+  "contributes": { "commands": [], "previews": [], "surfaceField": { "id": "lens" } }
+}

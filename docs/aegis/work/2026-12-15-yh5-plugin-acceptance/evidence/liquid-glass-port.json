@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "elapsed_ms": 21892,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/live/liquid-glass-port/profile/interaction-1797328428754",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "real-wallpaper-refraction-sidebar-toolbar-active-tab",
+    "range-extremes-theme-and-window-resize-rebuild-current-cohort",
+    "idle-reuse-sidebar-toggle-and-path-input",
+    "detached-window-inherits-glass-settings-and-retires-its-own-textures",
+    "source-controls-use-production-settings",
+    "disable-retires-image-reservations-and-gpu-textures-keeps-64kib-state",
+    "missing-and-unreadable-wallpapers-show-actionable-solid-fallback"
+  ],
+  "error": null
+}

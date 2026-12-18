@@ -4,6 +4,17 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-16 | plan | docs/aegis/plans/2026-12-16-glass-capsule-pilot.md | 单组胶囊的 GPU 背景玻璃试点 |
+| 2026-12-15 | adr | docs/aegis/adr/implemented/architecture/2026-12-15-behavior-components.md | 独立组件的几何服务和可组合行为 |
+| 2026-12-15 | plan | docs/aegis/plans/2026-12-15-plugin-platform.md | 独立表面服务、可声明子槽与依赖撤销 |
+| 2026-12-15 | plan | docs/aegis/plans/2026-12-15-plugin-platform-acceptance.md | yh-5 六项目标与原生、分发和缓存验收 |
+| 2026-12-15 | work | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/10-intent.md | yh-5 原始目标与接续边界 |
+| 2026-12-15 | work | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/20-checkpoint.md | yh-5 当前检查点 |
+| 2026-12-15 | evidence | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/90-evidence.md | yh-5 验收证据 |
+| 2026-12-15 | review | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/review.md | yh-5 独立源码与证据复审 |
+| 2026-12-15 | reflection | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/99-reflection.md | yh-5 本轮实现与剩余目标 |
+| 2026-12-15 | research | docs/research/2026-12-15-deepseek-harness.md | DeepSeek Harness 插件生命周期与 Aether 材质扩展 |
+| 2026-12-14 | plan | docs/aegis/plans/2026-12-14-home-drives-and-toolbar-glass.md | 首页双列驱动器、可替换的工具栏与背景色卡 |
 | 2026-12-13 | plan | docs/aegis/plans/2026-12-13-theme-controls-elegance-v2.md | 紧凑主题设置、时间组件与独立雅色 2.0 |
 | 2026-12-13 | plan | docs/aegis/plans/2026-12-13-theme-bindings-ui.md | 浅深配色绑定与工作台视觉收敛 |
 | 2026-12-13 | adr | docs/aegis/adr/implemented/architecture/2026-12-13-theme-bindings.md | 明暗主题调度完整配色绑定 |
@@ -800,3 +811,30 @@
 | 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/todo-checkpoint-draft.json | 紧凑主题控件与雅色 2.0 todo checkpoint draft |
 | 2026-12-13 | artifact | docs/aegis/work/2026-12-13-theme-controls-elegance-v2/drift-check-draft.json | 紧凑主题控件与雅色 2.0 drift check draft |
 | 2026-12-13 | artifact | docs/evidence/plugin-platform/build62-delivery.json | build62 主题优化、交付包与真实 profile 验收 |
+| 2026-12-15 | plan | docs/aegis/plans/2026-12-15-ai-codec-plugin.md | AI 格式适配独立组件迁移 |
+| 2026-12-15 | adr | docs/aegis/adr/implemented/architecture/2026-12-15-ai-codec-components.md | 可撤销 AI codec 与有界上传 |
+| 2026-12-15 | work | docs/aegis/work/2026-12-15-yh5-plugin-acceptance/review-ai-codec.md | AI codec 独立审查与修复复核 |
+| 2026-12-15 | plan | docs/aegis/plans/2026-12-15-remote-visibility.md | 远程目录筛选、行为链与独立授权 |
+| 2026-12-16 | work | docs/aegis/work/2026-12-16-glass-capsule-pilot/10-intent.md | 玻璃胶囊局部试点 intent |
+| 2026-12-16 | work | docs/aegis/work/2026-12-16-glass-capsule-pilot/20-checkpoint.md | 玻璃胶囊局部试点 checkpoint |
+| 2026-12-16 | work | docs/aegis/work/2026-12-16-glass-capsule-pilot/90-evidence.md | 玻璃胶囊局部试点 evidence |
+| 2026-12-16 | work | docs/aegis/work/2026-12-16-glass-capsule-pilot/99-reflection.md | 玻璃胶囊局部试点 reflection |
+| 2026-12-16 | artifact | docs/aegis/work/2026-12-16-glass-capsule-pilot/task-intent-draft.json | 玻璃胶囊局部试点 task intent draft |
+| 2026-12-16 | artifact | docs/aegis/work/2026-12-16-glass-capsule-pilot/baseline-read-set-hint.json | 玻璃胶囊局部试点 baseline read-set hint |
+| 2026-12-16 | artifact | docs/aegis/work/2026-12-16-glass-capsule-pilot/impact-statement-draft.json | 玻璃胶囊局部试点 impact statement draft |
+| 2026-12-16 | artifact | docs/aegis/work/2026-12-16-glass-capsule-pilot/todo-checkpoint-draft.json | 玻璃胶囊局部试点 todo checkpoint draft |
+| 2026-12-16 | artifact | docs/aegis/work/2026-12-16-glass-capsule-pilot/drift-check-draft.json | 玻璃胶囊局部试点 drift check draft |
+| 2026-12-17 | work | docs/aegis/work/2026-12-17-toolbar-backdrop/10-intent.md | 工具栏折射玻璃正式接入 intent |
+| 2026-12-17 | work | docs/aegis/work/2026-12-17-toolbar-backdrop/20-checkpoint.md | 工具栏折射玻璃正式接入 checkpoint |
+| 2026-12-17 | work | docs/aegis/work/2026-12-17-toolbar-backdrop/90-evidence.md | 工具栏折射玻璃正式接入 evidence |
+| 2026-12-17 | work | docs/aegis/work/2026-12-17-toolbar-backdrop/99-reflection.md | 工具栏折射玻璃正式接入 reflection |
+| 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/task-intent-draft.json | 工具栏折射玻璃正式接入 task intent draft |
+| 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/baseline-read-set-hint.json | 工具栏折射玻璃正式接入 baseline read-set hint |
+| 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/impact-statement-draft.json | 工具栏折射玻璃正式接入 impact statement draft |
+| 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/todo-checkpoint-draft.json | 工具栏折射玻璃正式接入 todo checkpoint draft |
+| 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/drift-check-draft.json | 工具栏折射玻璃正式接入 drift check draft |
+| 2026-12-17 | plan | docs/aegis/plans/2026-12-17-toolbar-backdrop.md | 工具栏折射玻璃正式接入 |
+| 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/evidence-bundle-draft-gpu-core.json | 2026-12-17-toolbar-backdrop evidence gpu-core |
+| 2026-12-17 | decision | docs/aegis/adr/implemented/architecture/2026-12-17-toolbar-backdrop.md | 工具栏材质同帧 GPU 折射 |
+| 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/resume-state-hint.json | 2026-12-17-toolbar-backdrop resume state hint |
+| 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/evidence-bundle-draft-native-layout.json | 2026-12-17-toolbar-backdrop evidence native-layout |

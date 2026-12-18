@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub mod ai_codec;
+pub mod behavior;
 pub mod catalog;
 pub mod ipc;
 pub mod package;
@@ -10,6 +12,10 @@ pub use relations::{ContributionKind, ContributionRef, ZIP_ARCHIVE_SLOT};
 pub const MANIFEST_VERSION: u32 = 2;
 pub const PLUGIN_API_VERSION: &str = "0.1.0";
 pub const ARCHIVE_PLUGIN_API_VERSION: &str = "0.2.0";
+pub const SURFACE_PLUGIN_API_VERSION: &str = "0.3.0";
+pub const BEHAVIOR_PLUGIN_API_VERSION: &str = "0.4.0";
+pub const AI_CODEC_API_VERSION: &str = "0.5.0";
+pub const REMOTE_BEHAVIOR_API_VERSION: &str = "0.6.0";
 pub const MAX_MANIFEST_BYTES: usize = 128 * 1024;
 const MAX_COMMANDS: usize = 32;
 const MAX_PREVIEWS: usize = 16;
@@ -27,6 +33,10 @@ pub enum Capability {
     ArchiveInputRead,
     #[serde(rename = "archive-output.write")]
     ArchiveOutputWrite,
+    #[serde(rename = "ai.requests.adapt")]
+    AiRequestsAdapt,
+    #[serde(rename = "remote.names.filter")]
+    RemoteNamesFilter,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -39,7 +49,7 @@ pub struct PluginManifest {
     pub version: String,
     pub api_version: String,
     pub capabilities: Vec<Capability>,
-    pub contributes: Contributions,
+    pub contributes: Box<Contributions>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conflicts: Vec<String>,
 }
@@ -47,10 +57,22 @@ pub struct PluginManifest {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Contributions {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ai_codec: Option<Box<ai_codec::Contribution>>,
     pub commands: Vec<CommandContribution>,
     pub previews: Vec<PreviewContribution>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub archive_encoders: Vec<ArchiveEncoderContribution>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_field: Option<Box<SurfaceFieldContribution>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub behaviors: Vec<behavior::Hook>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SurfaceFieldContribution {
+    pub id: String,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -104,12 +126,30 @@ struct RawManifest {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawContributions {
+    #[serde(default, deserialize_with = "present_codec")]
+    ai_codec: Option<ai_codec::Contribution>,
     #[serde(default)]
     commands: Vec<RawCommandContribution>,
     #[serde(default)]
     previews: Vec<RawPreviewContribution>,
     #[serde(default, deserialize_with = "present_vec")]
     archive_encoders: Option<Vec<ArchiveEncoderContribution>>,
+    #[serde(default, deserialize_with = "present_surface")]
+    surface_field: Option<SurfaceFieldContribution>,
+    #[serde(default, deserialize_with = "present_vec")]
+    behaviors: Option<Vec<behavior::Hook>>,
+}
+
+fn present_surface<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<SurfaceFieldContribution>, D::Error> {
+    SurfaceFieldContribution::deserialize(d).map(Some)
+}
+
+fn present_codec<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<ai_codec::Contribution>, D::Error> {
+    ai_codec::Contribution::deserialize(d).map(Some)
 }
 
 #[derive(Debug, Deserialize)]
@@ -188,6 +228,59 @@ impl PluginManifest {
         validate_text("description", &raw.description, 4096)?;
         parse_version(&raw.version)?;
         validate_api_version(raw.manifest_version, &raw.api_version)?;
+        if (raw.api_version == SURFACE_PLUGIN_API_VERSION)
+            != raw.contributes.surface_field.is_some()
+            || matches!(
+                raw.api_version.as_str(),
+                BEHAVIOR_PLUGIN_API_VERSION | REMOTE_BEHAVIOR_API_VERSION
+            ) != raw.contributes.behaviors.is_some()
+            || (raw.api_version == AI_CODEC_API_VERSION) != raw.contributes.ai_codec.is_some()
+        {
+            return Err(ManifestError::IncompatibleApi(raw.api_version));
+        }
+        if let Some(field) = &raw.contributes.surface_field {
+            validate_local_id(&field.id)?;
+        }
+        if let Some(codec) = &raw.contributes.ai_codec {
+            validate_local_id(&codec.id)?;
+            if raw.capabilities != ["ai.requests.adapt"]
+                || !raw.contributes.commands.is_empty()
+                || !raw.contributes.previews.is_empty()
+                || raw.contributes.archive_encoders.is_some()
+            {
+                return Err(ManifestError::InvalidContribution(
+                    "AI codecs require only ai.requests.adapt and cannot mix contributions".into(),
+                ));
+            }
+        }
+        if let Some(hooks) = &raw.contributes.behaviors {
+            let mut targets = std::collections::HashSet::new();
+            if hooks.is_empty()
+                || hooks.iter().any(|hook| {
+                    hook.target.api_version() != raw.api_version || !targets.insert(hook.target)
+                })
+            {
+                return Err(ManifestError::InvalidContribution(
+                    "expected unique behavior targets for this API version".into(),
+                ));
+            }
+        }
+        let valid_access = if raw.api_version == REMOTE_BEHAVIOR_API_VERSION {
+            raw.capabilities == ["remote.names.filter"]
+        } else {
+            raw.capabilities.is_empty()
+        };
+        if (raw.contributes.surface_field.is_some() || raw.contributes.behaviors.is_some())
+            && (!valid_access
+                || !raw.contributes.commands.is_empty()
+                || !raw.contributes.previews.is_empty()
+                || raw.contributes.archive_encoders.is_some())
+        {
+            return Err(ManifestError::InvalidContribution(
+                "isolated components cannot request file capabilities or other contributions"
+                    .into(),
+            ));
+        }
         if raw.manifest_version == 1
             && (raw.conflicts.is_some()
                 || raw.contributes.archive_encoders.is_some()
@@ -230,6 +323,12 @@ impl PluginManifest {
                 {
                     Capability::ArchiveOutputWrite
                 }
+                "remote.names.filter" if raw.api_version == REMOTE_BEHAVIOR_API_VERSION => {
+                    Capability::RemoteNamesFilter
+                }
+                "ai.requests.adapt" if raw.api_version == AI_CODEC_API_VERSION => {
+                    Capability::AiRequestsAdapt
+                }
                 _ => return Err(ManifestError::UnknownCapability(capability)),
             });
         }
@@ -238,6 +337,9 @@ impl PluginManifest {
         let conflicts = raw.conflicts.unwrap_or_default();
         validate_conflicts(&raw.id, &conflicts)?;
         let contributes = Contributions {
+            ai_codec: raw.contributes.ai_codec.map(Box::new),
+            behaviors: raw.contributes.behaviors.unwrap_or_default(),
+            surface_field: raw.contributes.surface_field.map(Box::new),
             commands: raw
                 .contributes
                 .commands
@@ -299,7 +401,7 @@ impl PluginManifest {
             version: raw.version,
             api_version: raw.api_version,
             capabilities,
-            contributes,
+            contributes: Box::new(contributes),
             conflicts,
         })
     }
@@ -318,6 +420,17 @@ fn parse_version(value: &str) -> Result<semver::Version, ManifestError> {
 }
 
 fn validate_api_version(manifest_version: u32, value: &str) -> Result<(), ManifestError> {
+    if manifest_version == 2
+        && matches!(
+            value,
+            SURFACE_PLUGIN_API_VERSION
+                | BEHAVIOR_PLUGIN_API_VERSION
+                | AI_CODEC_API_VERSION
+                | REMOTE_BEHAVIOR_API_VERSION
+        )
+    {
+        return Ok(());
+    }
     let api = parse_version(value)?;
     if api.major != 0 || (api.minor != 1 && !(manifest_version == 2 && api.minor == 2)) {
         return Err(ManifestError::IncompatibleApi(value.to_owned()));
@@ -338,7 +451,7 @@ fn validate_text(label: &str, value: &str, max_len: usize) -> Result<(), Manifes
     Ok(())
 }
 
-fn valid_plugin_id(value: &str) -> bool {
+pub fn valid_plugin_id(value: &str) -> bool {
     let mut parts = value.split('.');
     let Some(first) = parts.next() else {
         return false;
@@ -356,6 +469,12 @@ fn valid_plugin_id(value: &str) -> bool {
 }
 
 fn validate_contributions(contributions: &RawContributions) -> Result<(), ManifestError> {
+    if contributions.surface_field.is_some()
+        || contributions.behaviors.is_some()
+        || contributions.ai_codec.is_some()
+    {
+        return Ok(());
+    }
     if contributions.commands.is_empty()
         && contributions.previews.is_empty()
         && contributions
@@ -482,7 +601,7 @@ fn validate_replaces(
     Ok(())
 }
 
-fn validate_local_id(value: &str) -> Result<(), ManifestError> {
+pub fn validate_local_id(value: &str) -> Result<(), ManifestError> {
     if value.is_empty()
         || value.len() > 48
         || !value

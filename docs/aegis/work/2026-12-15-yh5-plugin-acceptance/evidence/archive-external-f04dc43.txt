@@ -1,0 +1,16 @@
+     Running tests/archive_external.rs (target/plugin-platform-fjW6X1wP/build/debug/deps/archive_external-5aa0ce823327f5e5)
+
+running 5 tests
+external one-sided conflicts checked in both orders with explicit disable plans
+test one_sided_package_conflict_is_reviewed_in_both_enable_orders ... ok
+external probe token-probe: task=Failed output_absent=true source_preserved=true errors=[Some(AppError { kind: InvalidPath, detail: "Invalid archive finish token or unread file contents", location: None, code: "archive.invalid" })]
+external archive independent.stored-zip 0.1.0 actual bytes=580763 entries=6
+test independent_stored_zip_runs_through_native_transaction_and_has_no_disabled_fallback ... ok
+external command exact target=example.checksum/calculate actual=independent.checksum-marker/fingerprint marker verified; removal restored official output
+test exact_checksum_binding_executes_third_party_guest_and_removal_restores_original ... ok
+external lifecycle 0.1.0→0.1.1 normal encoder succeeded→rollback cleared authority→uninstall removed packages; AI provenance and completed output retained
+test external_update_rollback_and_uninstall_revoke_old_identity_and_keep_completed_files ... ok
+external probe unconsumed-probe: task=Failed output_absent=true source_preserved=true errors=[Some(AppError { kind: InvalidPath, detail: "Archive encoder returned before finishing every input entry", location: None, code: "archive.invalid" })]
+test guest_cannot_recover_from_invalid_token_or_skip_input_and_commit_an_empty_zip ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.08s

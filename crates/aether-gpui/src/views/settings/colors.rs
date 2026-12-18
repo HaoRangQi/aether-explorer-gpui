@@ -167,22 +167,31 @@ impl Explorer {
                 window,
                 cx,
             ));
-            let channels = [("hue", "色相", "Hue"), ("alpha", "不透明度", "Opacity")];
-            for (name, zh, en) in channels {
-                if key == "accentColor" && name == "alpha" {
-                    continue;
-                }
+            controls = controls.child(tracks::color_track(
+                key,
+                "hue",
+                self.t("色相", "Hue"),
+                &state,
+                window,
+                cx,
+            ));
+            let presets = if theme::transparency::is_background(key) {
+                self.assets.materials.selected_color_presets(&self.settings)
+            } else {
+                Some(Vec::new())
+            };
+            if key != "accentColor"
+                && let Some(presets) = presets
+            {
                 controls = controls.child(tracks::color_track(
                     key,
-                    name,
-                    self.t(zh, en),
+                    "alpha",
+                    self.t("不透明度", "Opacity"),
                     &state,
                     window,
                     cx,
                 ));
-            }
-            if key != "accentColor" {
-                controls = controls.child(self.color_surface_presets(key, displayed, cx));
+                controls = controls.child(self.color_surface_presets(key, displayed, presets, cx));
             }
             row = row.child(gpui_kit_material::motion::disclosure(
                 format!("settings-color-expand-{key}"),

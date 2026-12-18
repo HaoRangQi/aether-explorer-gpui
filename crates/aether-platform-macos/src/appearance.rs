@@ -18,6 +18,10 @@ pub enum WindowMaterial {
     Solid,
     Blur,
     LiquidGlass,
+    Glass {
+        clear: bool,
+        radius: u8,
+    },
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WindowAppearance {
@@ -128,7 +132,7 @@ impl WindowEffects {
             });
         }
         let class_name = match material {
-            WindowMaterial::LiquidGlass => c"NSGlassEffectView",
+            WindowMaterial::LiquidGlass | WindowMaterial::Glass { .. } => c"NSGlassEffectView",
             WindowMaterial::Blur => c"NSVisualEffectView",
             WindowMaterial::Solid => unreachable!(),
         };
@@ -181,10 +185,13 @@ impl WindowEffects {
         unsafe {
             let _: () = msg_send![&*effect, setAutoresizingMask:18usize]; // width | height
             match material {
-                WindowMaterial::LiquidGlass => {
-                    // Clear 去掉 Regular 的固定乳白底，应用自行控制颜色与不透明度。
-                    let _: () = msg_send![&*effect, setStyle:1isize];
-                    let _: () = msg_send![&*effect, setCornerRadius:18.0f64];
+                WindowMaterial::LiquidGlass | WindowMaterial::Glass { .. } => {
+                    let (clear, radius) = match material {
+                        WindowMaterial::Glass { clear, radius } => (clear, radius),
+                        _ => (true, 18), // 兼容旧版平台调用者。
+                    };
+                    let _: () = msg_send![&*effect, setStyle:clear as isize];
+                    let _: () = msg_send![&*effect, setCornerRadius:f64::from(radius)];
                 }
                 WindowMaterial::Blur => {
                     let _: () = msg_send![&*effect, setMaterial:13isize]; // HUD window

@@ -1,0 +1,25 @@
+{
+  "source_revision": "ae9ad3e05543da8d5a25339ee5e99014e7dd0294",
+  "branch": "feature/plugin-platform",
+  "features": [],
+  "stage": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/stage",
+  "sdk_source": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/Aether-Plugin-SDK",
+  "evidence": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-delivery-ae9ad3e/evidence",
+  "dmg": "/Users/macos/Downloads/Aether-Plugin-Preview-ae9ad3e-arm64.dmg",
+  "sdk": "/Users/macos/Downloads/Aether-Plugin-SDK-ae9ad3e-arm64.zip",
+  "applications": [
+    {
+      "name": "Aether Plugin Preview.app",
+      "packages": 9,
+      "bundle_id": "com.aether.explorer.gpui.pluginplatform.preview"
+    },
+    {
+      "name": "Aether Minimal Preview.app",
+      "packages": 0,
+      "bundle_id": "com.aether.explorer.gpui.pluginplatform.minimal"
+    }
+  ],
+  "desktop_visibility_verified": false,
+  "windows_native_verified": false,
+  "signing": "ad-hoc; not notarized"
+}

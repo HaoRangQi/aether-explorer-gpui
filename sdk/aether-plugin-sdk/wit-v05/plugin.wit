@@ -1,0 +1,13 @@
+package aether:plugin@0.5.0;
+
+interface types {
+    enum provider { claude, openai, ollama }
+    enum operation { request, response, models }
+}
+
+world ai-codec {
+    use types.{provider, operation};
+    export activate: func();
+    export transform: func(provider: provider, operation: operation, input: list<u8>) -> result<list<u8>, string>;
+    export deactivate: func();
+}

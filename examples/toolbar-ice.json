@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "example.toolbar-ice",
+  "name": "冰蓝工具栏",
+  "version": "1.0.0",
+  "description": "用纯色平面、直角底板和小圆角选区替换工具栏材质。",
+  "contributes": {
+    "material": {
+      "source": "toolbar",
+      "style": {
+        "wrappedRadius": 0,
+        "light": {
+          "container": {
+            "radius": 0,
+            "top": { "color": "#C5E4FF", "opacity": 100 },
+            "bottom": { "color": "#C5E4FF", "opacity": 100 }
+          },
+          "selected": {
+            "radius": 6,
+            "top": { "color": "#FFFFFF", "opacity": 100 },
+            "bottom": { "color": "#FFFFFF", "opacity": 100 }
+          }
+        },
+        "dark": {
+          "container": {
+            "radius": 0,
+            "top": { "color": "#143853", "opacity": 100 },
+            "bottom": { "color": "#143853", "opacity": 100 }
+          },
+          "selected": {
+            "radius": 6,
+            "top": { "color": "#305879", "opacity": 100 },
+            "bottom": { "color": "#305879", "opacity": 100 }
+          }
+        }
+      }
+    }
+  }
+}

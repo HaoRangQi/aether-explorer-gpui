@@ -1,10 +1,23 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "official.wallpaper-refraction",
   "name": "壁纸折射",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "以所选壁纸生成导航表面的折射玻璃，支持折射范围、表面不透明度和文字对比度控制。",
   "contributes": {
-    "material": { "source": "wallpaper" }
+    "material": {
+      "source": "wallpaper",
+      "presetSlot": "tints",
+      "surfaceField": {
+        "pluginId": "example.refraction", "serviceId": "lens",
+        "label": "折射范围", "english": "Refraction range",
+        "dispersion": 3,
+        "light": { "saturation": 110, "brightness": 102, "rimLight": 18 },
+        "dark": { "saturation": 105, "brightness": 92, "rimLight": 12 }
+      },
+      "colorPresets": [
+        { "id": "glass", "label": "透明玻璃", "english": "Glass", "alpha": 16, "surfaceOpacity": 0 }
+      ]
+    }
   }
 }

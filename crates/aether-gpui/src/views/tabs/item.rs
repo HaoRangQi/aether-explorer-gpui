@@ -27,6 +27,7 @@ impl Explorer {
             session.source.entity_id() == cx.entity_id() && session.ids.contains(&id)
         });
         let glass = self.wallpaper_glass_mode() && selected && !dragged && !compact;
+        let tokens = theme::tokens();
         let target_location = tab.pane().location.clone();
         let bounds = self.tab_ui.bounds.clone();
         let rows = self.tab_ui.drop_rows.clone();
@@ -75,18 +76,16 @@ impl Explorer {
             } else {
                 FontWeight::NORMAL
             })
-            .when(!glass, |d| {
-                d.bg(if selected {
-                    theme::tokens().selected_bg
-                } else {
-                    color(ColorRole::SURFACE_CONTAINER_LOW)
-                })
-                .hover(|s| s.bg(theme::tokens().hover_bg))
+            .when(!glass && selected, |d| d.bg(tokens.panel))
+            .when(!selected, |d| {
+                d.hover(move |s| s.bg(tokens.text.opacity(0.05)).text_color(tokens.text))
             })
-            .text_color(if selected {
-                theme::tokens().selected_fg
+            .text_color(if glass {
+                tokens.selected_fg
+            } else if selected {
+                tokens.text
             } else {
-                theme::tokens().secondary
+                tokens.secondary
             })
             .when(glass, |d| {
                 d.child(self.glass_probe(crate::views::glass::integration::Slot::ActiveTab, id))

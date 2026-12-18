@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 2, "id": "example.native-blur", "version": "1.0.0",
+  "name": "柔雾", "description": "使用系统背景模糊，在窗口后方形成柔和的磨砂表面。",
+  "contributes": { "material": {
+    "source": "native", "native": { "effect": "blur", "radius": 0 }, "presetSlot": "tones"
+  }}
+}

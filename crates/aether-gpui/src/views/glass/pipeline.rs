@@ -1,14 +1,17 @@
 //! Send 普通快照进入真实 CPU 流水线；窗口、主题取色与纹理上传留在 UI owner。
+#[cfg(test)]
+use super::optics::build_field_with_check;
 use super::{
     GlassSource,
     backdrop::{Backdrop, BackdropSpec, WallpaperSource},
     memory::Reservation,
     optics::{
-        FieldCache, FieldSpec, GeometryField, Grade, Image, LensBounds, MAX_SLOT_SAMPLES,
-        build_field_with_check, contrast,
+        FieldCache, FieldSpec, GeometryField, Grade, Image, LensBounds, MAX_SLOT_SAMPLES, contrast,
+        interpolate_field,
     },
     surface::{BgraFrame, rgba_to_bgra_with_check},
 };
+use aether_plugin_runtime::surface::SurfaceSession;
 use std::{
     sync::{
         Arc,
@@ -324,17 +327,20 @@ impl RasterPlan {
             request.slots[i].is_some_and(|s| s.intersects(backdrop))
         });
         let samples = |slot: SlotRequest, scale: f64| -> Option<usize> {
-            let w = (slot.bounds.size.x * scale).ceil();
-            let h = (slot.bounds.size.y * scale).ceil();
-            if w >= usize::MAX as f64 || h >= usize::MAX as f64 {
-                return None;
-            }
-            (w as usize).checked_mul(h as usize)
+            FieldSpec::new(
+                slot.bounds.size.x,
+                slot.bounds.size.y,
+                slot.radius,
+                slot.range,
+                scale,
+            )
+            .ok()?
+            .allocation()
+            .ok()
+            .map(|allocation| allocation.samples)
         };
         for (i, enabled) in active.iter_mut().enumerate() {
-            if *enabled
-                && !samples(request.slots[i].unwrap(), 0.5).is_some_and(|n| n < MAX_SLOT_SAMPLES)
-            {
+            if *enabled && samples(request.slots[i].unwrap(), 0.5).is_none() {
                 *enabled = false;
             }
         }
@@ -342,11 +348,7 @@ impl RasterPlan {
             let mut sum = 0usize;
             for (i, enabled) in active.iter().enumerate() {
                 if *enabled {
-                    let n = samples(request.slots[i].unwrap(), scale)?;
-                    if n >= MAX_SLOT_SAMPLES {
-                        return None;
-                    }
-                    sum = sum.checked_add(n)?;
+                    sum = sum.checked_add(samples(request.slots[i].unwrap(), scale)?)?;
                 }
             }
             Some(sum)
@@ -409,7 +411,14 @@ impl RasterPlan {
             .source
             .decode_allocation()
             .map_err(|_| Failure::OverBudget)?;
-        let after_decode = add(add(if b_reused { 0 } else { b_bytes }, new_fields)?, output)?;
+        let mut after_decode = add(add(if b_reused { 0 } else { b_bytes }, new_fields)?, output)?;
+        if new_fields != 0 {
+            // 同一时刻只传一张网格。覆盖有界 IPC 帧、解码向量及两条坐标轴。
+            after_decode = add(
+                after_decode,
+                aether_plugin_protocol::ipc::MAX_IPC_FRAME_BYTES + 128 * 1024,
+            )?;
+        }
         let stage = add(
             if source_reused {
                 0
@@ -464,6 +473,7 @@ impl Completion {
 }
 
 pub(crate) struct Work {
+    pub surface: Option<Arc<SurfaceSession>>,
     pub generation: u64,
     pub request: Request,
     plan: RasterPlan,
@@ -483,6 +493,7 @@ impl Work {
     ) -> Self {
         Self {
             generation: check.id,
+            surface: None,
             request,
             plan,
             cache,
@@ -589,8 +600,25 @@ impl Work {
                         .ok_or(Failure::OverBudget)?,
                 )
             } else {
-                let field = build_field_with_check(*spec, &mut || self.check.stage())
-                    .map_err(Failure::from_stage)?;
+                let field = if let Some(service) = &self.surface {
+                    let values = service
+                        .field(spec.key(), self.check.deadline, || {
+                            self.check.poll().is_err()
+                        })
+                        .map_err(|_| self.check.poll().err().unwrap_or(Failure::ImageFailed))?;
+                    interpolate_field(*spec, &values, &mut || self.check.stage())
+                        .map_err(Failure::from_stage)?
+                } else {
+                    #[cfg(test)]
+                    {
+                        build_field_with_check(*spec, &mut || self.check.stage())
+                            .map_err(Failure::from_stage)?
+                    }
+                    #[cfg(not(test))]
+                    {
+                        return Err(Failure::ImageFailed);
+                    }
+                };
                 let ticket = Arc::new(
                     self.reservation
                         .split(field.capacity_bytes())
@@ -653,33 +681,39 @@ impl Work {
                     alpha: slot.grade.alpha + (1.0 - slot.grade.alpha) * candidate as f64 / 7.0,
                     ..slot.grade
                 };
-                let mut image = b
-                    .render_lens_with_check(
+                let mut minima = [None; 3];
+                let image = b
+                    .render_lens_rows(
                         slot.bounds,
                         &field,
                         slot.dispersion,
                         grade,
                         &mut || self.check.stage(),
+                        |image, y| {
+                            composite_lens_row(image, b, slot.bounds, y);
+                            if !slot.foregrounds.auto_contrast {
+                                return true;
+                            }
+                            measure_row(
+                                image,
+                                &field,
+                                b,
+                                slot.bounds,
+                                slot.foregrounds,
+                                y,
+                                &mut minima,
+                            );
+                            // 最低值只能下降。只提前淘汰，不提前接纳，也不假定各档的对比度单调。
+                            readable(&minima)
+                        },
                     )
                     .map_err(Failure::from_stage)?;
                 #[cfg(feature = "visual-test")]
-                self.check.trace(&format!("slot-{i}-sampled-{candidate}"));
-                composite_lens_onto_backdrop(&mut image, b, slot.bounds, &self.check)?;
-                let minima = if slot.foregrounds.auto_contrast {
-                    minimum_contrasts_with_check(
-                        &image,
-                        &field,
-                        b,
-                        slot.bounds,
-                        slot.foregrounds,
-                        &self.check,
-                    )?
-                } else {
-                    [None; 3]
-                };
-                #[cfg(feature = "visual-test")]
                 self.check.trace(&format!("slot-{i}-contrasts-{candidate}"));
-                if !slot.foregrounds.auto_contrast || readable(&minima) {
+                if let Some(image) = image {
+                    if slot.foregrounds.auto_contrast {
+                        validate_minima(&minima, slot.foregrounds)?;
+                    }
                     accepted = Some((image, grade, minima));
                     break;
                 }
@@ -733,37 +767,26 @@ fn readable(minima: &ContrastMinima) -> bool {
     minima.iter().flatten().all(|minimum| *minimum >= 4.5)
 }
 
-fn composite_lens_onto_backdrop(
-    image: &mut Image,
-    backdrop: &Backdrop,
-    bounds: LensBounds,
-    check: &WorkCheck,
-) -> Result<(), Failure> {
-    check.poll()?;
-    for y in 0..image.height {
-        if y % 16 == 0 {
-            check.poll()?;
+fn composite_lens_row(image: &mut Image, backdrop: &Backdrop, bounds: LensBounds, y: usize) {
+    for x in 0..image.width {
+        let i = (y * image.width + x) * 4;
+        if image.rgba[i + 3] == 255 {
+            continue;
         }
-        for x in 0..image.width {
-            let i = (y * image.width + x) * 4;
-            if image.rgba[i + 3] == 255 {
-                continue;
-            }
-            let coverage = image.rgba[i + 3] as f64 / 255.0;
-            // ceil 后的纹理铺满真实 bounds，边缘也必须取同一窗口像素中心的 B。
-            let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
-            let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
-            for channel in 0..3 {
-                image.rgba[i + channel] = (image.rgba[i + channel] as f64 * coverage
-                    + backdrop.sample_window(wx, wy, channel) * 255.0 * (1.0 - coverage))
-                    .round() as u8;
-            }
-            image.rgba[i + 3] = 255;
+        let coverage = image.rgba[i + 3] as f64 / 255.0;
+        // ceil 后的纹理铺满真实 bounds，边缘也必须取同一窗口像素中心的 B。
+        let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
+        let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
+        for channel in 0..3 {
+            image.rgba[i + channel] = (image.rgba[i + channel] as f64 * coverage
+                + backdrop.sample_window(wx, wy, channel) * 255.0 * (1.0 - coverage))
+                .round() as u8;
         }
+        image.rgba[i + 3] = 255;
     }
-    check.poll()
 }
 
+#[cfg(test)]
 fn minimum_contrasts_with_check(
     image: &Image,
     field: &GeometryField,
@@ -778,49 +801,65 @@ fn minimum_contrasts_with_check(
         if y % 16 == 0 {
             check.poll()?;
         }
-        for x in 0..image.width {
-            // 圆角外的同源 B 不承载该表面前景；所有非零 AA coverage 仍逐像素检查。
-            if field.coverage(y * image.width + x) <= 0.0 {
-                continue;
-            }
-            let i = (y * image.width + x) * 4;
-            let background = if image.rgba[i + 3] == 255 {
-                std::array::from_fn(|ch| image.rgba[i + ch] as f64 / 255.0)
-            } else {
-                let coverage = image.rgba[i + 3] as f64 / 255.0;
-                let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
-                let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
-                std::array::from_fn(|ch| {
-                    image.rgba[i + ch] as f64 / 255.0 * coverage
-                        + backdrop.sample_window(wx, wy, ch) * (1.0 - coverage)
-                })
-            };
-            for (index, color) in foregrounds.colors[..foregrounds.len].iter().enumerate() {
-                if let Some(region) = foregrounds.regions[index] {
-                    let texel_x = bounds.size.x / image.width as f64;
-                    let texel_y = bounds.size.y / image.height as f64;
-                    let wx = bounds.origin.x + (x as f64 + 0.5) * texel_x;
-                    let wy = bounds.origin.y + (y as f64 + 0.5) * texel_y;
-                    // 线性过滤中，一个 texel 会影响中心两侧各一整个 texel 的前景。
-                    if region.size.x == 0.0
-                        || region.size.y == 0.0
-                        || wx + texel_x <= region.origin.x
-                        || wx - texel_x >= region.origin.x + region.size.x
-                        || wy + texel_y <= region.origin.y
-                        || wy - texel_y >= region.origin.y + region.size.y
-                    {
-                        continue;
-                    }
-                }
-                let foreground = std::array::from_fn(|ch| {
-                    color[ch] * color[3] + background[ch] * (1.0 - color[3])
-                });
-                let ratio = contrast(foreground, background);
-                minima[index] = Some(minima[index].map_or(ratio, |minimum| minimum.min(ratio)));
-            }
-        }
+        measure_row(image, field, backdrop, bounds, foregrounds, y, &mut minima);
     }
     check.poll()?;
+    validate_minima(&minima, foregrounds)?;
+    Ok(minima)
+}
+
+fn measure_row(
+    image: &Image,
+    field: &GeometryField,
+    backdrop: &Backdrop,
+    bounds: LensBounds,
+    foregrounds: Foregrounds,
+    y: usize,
+    minima: &mut ContrastMinima,
+) {
+    for x in 0..image.width {
+        // 圆角外的同源 B 不承载该表面前景；所有非零 AA coverage 仍逐像素检查。
+        if field.coverage(y * image.width + x) <= 0.0 {
+            continue;
+        }
+        let i = (y * image.width + x) * 4;
+        let background = if image.rgba[i + 3] == 255 {
+            std::array::from_fn(|ch| image.rgba[i + ch] as f64 / 255.0)
+        } else {
+            let coverage = image.rgba[i + 3] as f64 / 255.0;
+            let wx = bounds.origin.x + (x as f64 + 0.5) / image.width as f64 * bounds.size.x;
+            let wy = bounds.origin.y + (y as f64 + 0.5) / image.height as f64 * bounds.size.y;
+            std::array::from_fn(|ch| {
+                image.rgba[i + ch] as f64 / 255.0 * coverage
+                    + backdrop.sample_window(wx, wy, ch) * (1.0 - coverage)
+            })
+        };
+        for (index, color) in foregrounds.colors[..foregrounds.len].iter().enumerate() {
+            if let Some(region) = foregrounds.regions[index] {
+                let texel_x = bounds.size.x / image.width as f64;
+                let texel_y = bounds.size.y / image.height as f64;
+                let wx = bounds.origin.x + (x as f64 + 0.5) * texel_x;
+                let wy = bounds.origin.y + (y as f64 + 0.5) * texel_y;
+                // 线性过滤中，一个 texel 会影响中心两侧各一整个 texel 的前景。
+                if region.size.x == 0.0
+                    || region.size.y == 0.0
+                    || wx + texel_x <= region.origin.x
+                    || wx - texel_x >= region.origin.x + region.size.x
+                    || wy + texel_y <= region.origin.y
+                    || wy - texel_y >= region.origin.y + region.size.y
+                {
+                    continue;
+                }
+            }
+            let foreground =
+                std::array::from_fn(|ch| color[ch] * color[3] + background[ch] * (1.0 - color[3]));
+            let ratio = contrast(foreground, background);
+            minima[index] = Some(minima[index].map_or(ratio, |minimum| minimum.min(ratio)));
+        }
+    }
+}
+
+fn validate_minima(minima: &ContrastMinima, foregrounds: Foregrounds) -> Result<(), Failure> {
     for (index, minimum) in minima[..foregrounds.len].iter().enumerate() {
         if minimum.is_none()
             && foregrounds.regions[index]
@@ -829,7 +868,7 @@ fn minimum_contrasts_with_check(
             return Err(Failure::ImageFailed);
         }
     }
-    Ok(minima)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -934,6 +973,108 @@ pub(crate) mod tests {
             WorkCheck::new(id, Arc::new(AtomicU64::new(id)), Arc::new(SystemClock)),
             overhead,
         )
+    }
+
+    #[test]
+    #[ignore = "requires AETHER_SURFACE_PACKAGE and AETHER_PLUGIN_HOST"]
+    fn wasm_surface_matches_reference_and_runs_the_full_pipeline() {
+        let dir = tempfile::tempdir().unwrap();
+        let service = aether_plugin_runtime::installation::PluginService::new(
+            Arc::new(aether_core::Store::open_memory().unwrap()),
+            dir.path().join("packages"),
+            std::env::var_os("AETHER_PLUGIN_HOST").unwrap().into(),
+        );
+        let bytes = std::fs::read(std::env::var_os("AETHER_SURFACE_PACKAGE").unwrap()).unwrap();
+        let plan = service
+            .review_install_enabled(&bytes, aether_core::plugins::PluginSource::Local)
+            .unwrap();
+        let registry = service.install_reviewed(&plan).unwrap();
+        let session = service
+            .open_surface(&registry.installed[0].package_hash, || false)
+            .unwrap();
+        for (w, h, r) in [
+            (953., 743., 28.),
+            (216., 743., 28.),
+            (220., 34., 12.),
+            (1200., 56., 0.),
+        ] {
+            let spec = FieldSpec::new(w, h, r, 0.75, 1.).unwrap();
+            let values = session
+                .field(spec.key(), Instant::now() + SOFT_DEADLINE, || false)
+                .unwrap();
+            let field = interpolate_field(spec, &values, &mut || Ok(())).unwrap();
+            let reference = build_field_with_check(spec, &mut || Ok(())).unwrap();
+            let (mean, p99, light) = field.interpolation_error(&reference);
+            eprintln!(
+                "{w}x{h}: displacement mean={mean:.4} px p99={p99:.4} px, mean light error={light:.5}"
+            );
+            assert!(mean < 0.15 && p99 < 0.6 && light < 0.01);
+        }
+        let fixture = Fixture::sized(640, 480, 2);
+        let mut request = fixture.request();
+        request.backdrop.width = 1200.;
+        request.backdrop.height = 800.;
+        let template = request.slots[0].unwrap();
+        request.slots = [(216., 743.), (953., 743.), (220., 34.)].map(|(x, y)| {
+            Some(SlotRequest {
+                bounds: LensBounds {
+                    size: Vec2 { x, y },
+                    ..template.bounds
+                },
+                ..template
+            })
+        });
+        let ledger = MemoryLedger::new(super::super::memory::WINDOW_CPU_LIMIT);
+        let mut work = admit(request, CpuCache::default(), &ledger, 1);
+        work.surface = Some(session);
+        let start = Instant::now();
+        let output = work.run().result.unwrap();
+        eprintln!(
+            "cold raster {:?}, peak {} bytes",
+            start.elapsed(),
+            ledger.usage().peak
+        );
+        assert_eq!(output.frames.len(), 4);
+        drop(output);
+        assert_eq!(ledger.usage().bytes, 0);
+    }
+
+    #[test]
+    #[ignore = "requires AETHER_SURFACE_PACKAGE, AETHER_RIPPLE_PACKAGE and AETHER_PLUGIN_HOST"]
+    fn third_party_surface_changes_the_full_pipeline_without_changing_the_host() {
+        let dir = tempfile::tempdir().unwrap();
+        let service = aether_plugin_runtime::installation::PluginService::new(
+            Arc::new(aether_core::Store::open_memory().unwrap()),
+            dir.path().join("packages"),
+            std::env::var_os("AETHER_PLUGIN_HOST").unwrap().into(),
+        );
+        let fixture = Fixture::new();
+        let mut request = fixture.request();
+        request.slots[0].as_mut().unwrap().grade.rim_light = 0.3;
+        let ledger = MemoryLedger::new(8 * 1024 * 1024);
+        let mut pixels = Vec::new();
+        for variable in ["AETHER_SURFACE_PACKAGE", "AETHER_RIPPLE_PACKAGE"] {
+            let bytes = std::fs::read(std::env::var_os(variable).unwrap()).unwrap();
+            let plan = service
+                .review_install_enabled(&bytes, aether_core::plugins::PluginSource::Local)
+                .unwrap();
+            let registry = service.install_reviewed(&plan).unwrap();
+            let session = service
+                .open_surface(&registry.installed.last().unwrap().package_hash, || false)
+                .unwrap();
+            let mut work = admit(request.clone(), CpuCache::default(), &ledger, 1);
+            work.surface = Some(session);
+            let output = work.run().result.unwrap();
+            assert_eq!(output.frames.len(), 2);
+            assert_eq!(output.slots, [Some(1), None, None]);
+            pixels.push(output.frames[1].bytes.clone());
+            drop(output);
+            assert_eq!(ledger.usage().bytes, 0);
+        }
+        assert_ne!(
+            pixels[0], pixels[1],
+            "the installed component must own the shading algorithm"
+        );
     }
 
     #[test]
@@ -1089,6 +1230,79 @@ pub(crate) mod tests {
             request.slots[0].unwrap().bounds.origin,
             Vec2 { x: 12.0, y: 48.0 }
         );
+    }
+
+    #[test]
+    fn raster_admission_keeps_the_inclusive_surface_sample_limit() {
+        let fixture = Fixture::new();
+        let mut request = fixture.request();
+        request.backdrop.width = 2000.0;
+        request.backdrop.height = 2000.0;
+        let slot = request.slots[0].as_mut().unwrap();
+        slot.bounds = LensBounds {
+            origin: Vec2 { x: 0.0, y: 0.0 },
+            size: Vec2 {
+                x: 2000.0,
+                y: 2000.0,
+            },
+        };
+        for reduced in [false, true] {
+            let plan = RasterPlan::estimate(&request, &CpuCache::default(), reduced).unwrap();
+            let field =
+                plan.fields[0].expect("a valid surface must not disappear at the sample limit");
+            assert!(field.key().valid());
+            assert!((0.5..=MAX_RASTER_SCALE).contains(&field.scale()));
+            if reduced {
+                assert_eq!(field.scale(), 0.5);
+            }
+            assert_eq!(field.allocation().unwrap().samples, MAX_SLOT_SAMPLES);
+            assert!(plan.peak_bytes < super::super::memory::WINDOW_CPU_LIMIT);
+        }
+
+        request.slots[0].as_mut().unwrap().bounds.size.x = 2002.0;
+        let plan = RasterPlan::estimate(&request, &CpuCache::default(), false).unwrap();
+        assert!(plan.fields[0].is_none());
+    }
+
+    #[test]
+    fn raster_admission_uses_the_surfaces_fractional_quantization() {
+        let fixture = Fixture::new();
+        for (width, height) in [(2000.1, 1999.9), (1999.9, 2000.1)] {
+            let mut request = fixture.request();
+            request.backdrop.width = 2000.1;
+            request.backdrop.height = 2000.1;
+            let slot = request.slots[0].as_mut().unwrap();
+            slot.bounds = LensBounds {
+                origin: Vec2 { x: 0.0, y: 0.0 },
+                size: Vec2 {
+                    x: width,
+                    y: height,
+                },
+            };
+            let bounds = slot.bounds;
+            let (radius, range) = (slot.radius, slot.range);
+            let expected = FieldSpec::new(width, height, radius, range, 0.5).unwrap();
+            assert!(expected.key().valid());
+            assert_eq!(expected.allocation().unwrap().samples, MAX_SLOT_SAMPLES);
+
+            for reduced in [false, true] {
+                let plan = RasterPlan::estimate(&request, &CpuCache::default(), reduced).unwrap();
+                let field =
+                    plan.fields[0].expect("fractional geometry must retain its valid surface");
+                assert!(field.key().valid());
+                assert_eq!(field.key().width, expected.key().width);
+                assert_eq!(field.key().height, expected.key().height);
+                assert_eq!(field.allocation().unwrap().samples, MAX_SLOT_SAMPLES);
+                assert_eq!(
+                    field,
+                    FieldSpec::new(width, height, radius, range, field.scale()).unwrap()
+                );
+                if reduced {
+                    assert_eq!(field, expected);
+                }
+                assert_eq!(request.slots[0].unwrap().bounds, bounds);
+            }
+        }
     }
 
     #[test]
@@ -1399,6 +1613,47 @@ pub(crate) mod tests {
             scan(&image, black.within(&[outside]).unwrap()).is_err(),
             "nonempty unscannable regions cannot silently pass"
         );
+    }
+
+    #[test]
+    fn rejecting_seven_grades_on_the_first_pixel_costs_less_than_a_second_full_pass() {
+        // 以相同尺寸的单档绘制为基线，按每 16 行的截止检查计量，不依赖机器负载。
+        struct Meter(Instant, AtomicU64);
+        impl Clock for Meter {
+            fn now(&self) -> Instant {
+                self.1.fetch_add(1, Ordering::Relaxed);
+                self.0
+            }
+        }
+        let fixture = Fixture::new();
+        let ledger = MemoryLedger::new(8 * 1024 * 1024);
+        let mut request = fixture.request();
+        request.backdrop.height = 1024.;
+        request.backdrop.wallpaper_opacity = 0.;
+        request.backdrop.base = [0.; 3];
+        let slot = request.slots[0].as_mut().unwrap();
+        slot.bounds.size = Vec2 { x: 32., y: 1024. };
+        slot.radius = 0.;
+        slot.foregrounds = Foregrounds::new(&[[0.42, 0.42, 0.42, 1.]]).unwrap();
+        let run = |alpha| {
+            let mut request = request.clone();
+            request.slots[0].as_mut().unwrap().grade.alpha = alpha;
+            let meter = Arc::new(Meter(Instant::now(), AtomicU64::new(0)));
+            let mut work = admit(request, CpuCache::default(), &ledger, 1);
+            work.check.clock = meter.clone();
+            let result = work.run().result.unwrap();
+            assert_eq!(result.grades[0].unwrap().alpha, 1.);
+            assert!(readable(&result.min_contrasts[0].unwrap()));
+            (
+                meter.1.load(Ordering::Relaxed),
+                result.frames[1].bytes.clone(),
+            )
+        };
+        let (direct, expected) = run(1.);
+        let (search, actual) = run(0.);
+        assert_eq!(actual, expected);
+        assert!(search < 2 * direct, "search={search}, direct={direct}");
+        assert_eq!(ledger.usage().bytes, 0);
     }
 
     #[test]

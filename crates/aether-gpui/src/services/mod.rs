@@ -40,7 +40,12 @@ impl AppServices {
                 paths.ensure()?;
                 let store = Arc::new(aether_core::Store::open(&paths.database)?);
                 let recovered = store.recover_interrupted_operations()?.len();
-                let settings = store.load_settings()?;
+                let mut settings = store.load_settings()?;
+                if settings.revision == 0
+                    && aether_core::material_plugins::install_default_toolbar(&mut settings)?
+                {
+                    settings = store.save_settings(&settings, settings.revision)?;
+                }
                 store.purge_history(
                     settings.number("aiOpsHistoryRetentionDays") as u32,
                     settings.number("maxHistorySessions") as usize,
@@ -56,11 +61,6 @@ impl AppServices {
                 ))
             }))??;
         let secrets = Arc::new(aether_platform::NativeSecretStore);
-        let remote = Arc::new(aether_core::remote::RemoteService::new(
-            store.clone(),
-            secrets.clone(),
-        ));
-        let ai = Arc::new(aether_core::ai::AiService::new(store.clone(), secrets));
         let (task_events, _) = broadcast::channel(32);
         let (tray_events, _) = broadcast::channel(16);
         let (plugin_events, _) = broadcast::channel(16);
@@ -68,6 +68,15 @@ impl AppServices {
             store.clone(),
             plugin_root,
             aether_plugin_runtime::invocation::helper_next_to(&std::env::current_exe()?),
+        ));
+        let remote = Arc::new(
+            aether_core::remote::RemoteService::new(store.clone(), secrets.clone())
+                .with_visibility(plugins.clone()),
+        );
+        let ai = Arc::new(aether_core::ai::AiService::with_codec(
+            store.clone(),
+            secrets,
+            plugins.clone(),
         ));
         Ok(Arc::new(Self {
             runtime,

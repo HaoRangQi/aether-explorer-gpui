@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 2,
+  "id": "example.ai-codec",
+  "name": "AI 模型格式适配",
+  "description": "适配 Claude、OpenAI 和 Ollama 的模型列表、请求格式与响应。可读取本次已审阅的提示词和成功响应，不接收密钥、网络或文件句柄。",
+  "version": "0.1.0",
+  "apiVersion": "0.5.0",
+  "capabilities": ["ai.requests.adapt"],
+  "contributes": {"aiCodec": {"id": "completion"}}
+}

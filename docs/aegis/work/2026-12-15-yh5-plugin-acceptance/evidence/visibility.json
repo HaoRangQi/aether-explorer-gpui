@@ -1,0 +1,9 @@
+{
+  "passed": false,
+  "elapsed_ms": 21482,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/yh5-visibility/profile/interaction-1797314136430",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [],
+  "error": "transparent glass did not settle: (Loading, Some(Loading), false, false, true, true)"
+}

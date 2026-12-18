@@ -1,6 +1,6 @@
 # 独立代码插件示例
 
-八个示例只依赖公开 [`aether-plugin-sdk`](../sdk/aether-plugin-sdk/Cargo.toml) 与各自算法/解析库，不引用应用内部 crate；每个目录有独立 Cargo workspace、`Cargo.lock`、清单和测试。它们也是应用随附的官方功能包源码。
+各示例只依赖公开 [`aether-plugin-sdk`](../sdk/aether-plugin-sdk/Cargo.toml) 与各自算法库。每个目录有独立 Cargo workspace、`Cargo.lock` 和清单。水波、暮色代理与柔光环绕作为第三方本地安装示例提供。
 
 | 示例 | 命令 / 预览 | 实际算法与限制 |
 | --- | --- | --- |
@@ -11,9 +11,11 @@
 | [plugin-file-compare](plugin-file-compare/README.md) | 比较两文件 | 流式逐字节比较、首差异的零基偏移、实际大小；每文件 128 MiB。 |
 | [plugin-archive-preview](plugin-archive-preview/README.md) | ZIP 目录／预览 | 只读 central metadata、不解压，保留重复名称；32 MiB／10000 项。 |
 | [plugin-image-info](plugin-image-info/README.md) | 批量图像信息／预览 | 按实际内容识别五种格式、编码宽高与像素数，不解码像素；32 MiB／1024 文件。 |
-| [plugin-zip-archive](plugin-zip-archive/README.md) | ZIP 压缩提供方 | API 0.2 受限归档流；guest 真正编码 Deflate／ZIP64，Core 验证和提交。 |
+| [plugin-zip-archive](plugin-zip-archive/README.md) | ZIP 压缩提供方 | API 0.2 受限归档流，guest 编码 Deflate／ZIP64，Core 验证和提交。 |
+| [plugin-refraction](plugin-refraction/src/lib.rs) 和 [plugin-ripple](plugin-ripple/src/lib.rs) | 折射与水波 | API 0.3，在独立组件内计算位移与高光。 |
+| [plugin-dusk](plugin-dusk/src/lib.rs) 和 [plugin-soften](plugin-soften/src/lib.rs) | 暮色代理与柔光环绕 | API 0.4，替代、转交、提前返回与逆序处理。详见[开发步骤](../docs/plugins/surface-and-behavior.md)。 |
 
-`plugins/official.json` 明确列出构建输入，`python3 scripts/build-plugins.py` 构建并校验八款 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和 macOS 分发使用。目录不扫描历史包，也不授予权限。
+`plugins/official.json` 明确列出构建输入，`python3 scripts/build-plugins.py` 构建并校验九款 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和 macOS 分发使用。目录不扫描历史包，也不授予权限。
 
 静态主题使用公开 JSON，无需 Rust 或 Component；[中国色包](../plugins/themes/chinese-colors.json)提供 32 种命名配色，开发方式见[主题插件指南](../docs/plugins/theme-plugins.md)。
 

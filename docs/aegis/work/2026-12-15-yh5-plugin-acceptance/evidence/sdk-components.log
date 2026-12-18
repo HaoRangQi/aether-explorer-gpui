@@ -1,0 +1,38 @@
+   Compiling aether-plugin-protocol v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-protocol)
+   Compiling aether-core v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-core)
+   Compiling aether-plugin-host v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-host)
+   Compiling aether-platform-macos v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform-macos)
+   Compiling aether-plugin-runtime v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-plugin-runtime)
+   Compiling aether-platform v0.1.0 (/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/crates/aether-platform)
+    Finished `test` profile [unoptimized] target(s) in 15.48s
+     Running tests/ai_codec.rs (target/plugin-platform-fjW6X1wP/build/debug/deps/ai_codec-5c2f8c648983df28)
+
+running 3 tests
+test codec_update_and_conflicting_install_use_atomic_review_and_revoke_old_sessions ... ok
+test real_codec_handles_three_providers_multiframe_data_and_revocation ... ok
+test real_wasm_is_consumed_by_ai_settings_and_models_over_mock_http ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.70s
+
+     Running tests/behavior.rs (target/plugin-platform-fjW6X1wP/build/debug/deps/behavior-966c446c41a44386)
+
+running 1 test
+test compose_replace_proxy_unwind_and_revoke ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+     Running tests/remote_visibility.rs (target/plugin-platform-fjW6X1wP/build/debug/deps/remote_visibility-136c37614416be84)
+
+running 2 tests
+test real_webdav_batches_preserve_row_identity_and_revocation_restores_defaults ... ok
+test remote_rejects_expired_cancelled_and_invalid_later_batches_without_partial_results ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.01s
+
+     Running tests/surface.rs (target/plugin-platform-fjW6X1wP/build/debug/deps/surface-006b99a83f30f052)
+
+running 2 tests
+test different_components_produce_distinct_fields_in_the_same_host ... ok
+test reviewed_surface_is_reusable_and_revoked_on_disable ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.88s

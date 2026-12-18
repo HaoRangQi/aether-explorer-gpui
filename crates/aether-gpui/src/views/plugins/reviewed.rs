@@ -22,6 +22,7 @@ impl ReviewedPluginChange {
 }
 
 pub(super) fn enable_conflicts(registry: &CodePluginRegistry, id: &str) -> Vec<String> {
+    use aether_plugin_protocol::behavior::Mode;
     let Some(candidate) = registry
         .installed
         .iter()
@@ -36,7 +37,15 @@ pub(super) fn enable_conflicts(registry: &CodePluginRegistry, id: &str) -> Vec<S
             package.enabled
                 && package.manifest.id != id
                 && (candidate.manifest.conflicts.contains(&package.manifest.id)
-                    || package.manifest.conflicts.iter().any(|other| other == id))
+                    || package.manifest.conflicts.iter().any(|other| other == id)
+                    || candidate.manifest.contributes.behaviors.iter().any(|hook| {
+                        hook.mode == Mode::Replace
+                            && package.manifest.contributes.behaviors.iter().any(|other| {
+                                other.mode == Mode::Replace && other.target == hook.target
+                            })
+                    })
+                    || (candidate.manifest.contributes.ai_codec.is_some()
+                        && package.manifest.contributes.ai_codec.is_some()))
         })
         .map(|package| package.manifest.id.clone())
         .collect()
@@ -49,6 +58,8 @@ fn capability_names(capabilities: &[Capability]) -> String {
             Capability::SelectedFilesRead => "selected-files.read",
             Capability::ArchiveInputRead => "archive-input.read",
             Capability::ArchiveOutputWrite => "archive-output.write",
+            Capability::AiRequestsAdapt => "ai.requests.adapt",
+            Capability::RemoteNamesFilter => "remote.names.filter",
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -72,6 +83,29 @@ pub(super) fn review_details(
 ) -> Vec<String> {
     let tr = |zh, en| language.text(zh, en);
     let mut lines = Vec::new();
+    let reviews = |capability| {
+        plan.affected_packages().iter().any(|impact| {
+            [&impact.before, &impact.after]
+                .into_iter()
+                .flatten()
+                .any(|state| state.granted.contains(&capability))
+        }) || plan.actions().iter().any(|action| {
+            matches!(action,
+        PluginChange::Install { manifest, .. } if manifest.capabilities.contains(&capability))
+        })
+    };
+    if reviews(Capability::RemoteNamesFilter) {
+        lines.push(tr(
+            "插件可读取 SFTP、FTP 和 WebDAV 目录中的文件名并决定哪些项可见，不接收父路径、连接凭据或文件内容。打开“显示隐藏项”将跳过筛选。筛选失败时不显示部分结果。",
+            "The plugin reads SFTP, FTP and WebDAV entry names and decides which entries to show. It receives no parent paths, credentials or file contents. Show hidden items bypasses filtering. A failed filter returns no partial listing."
+        ));
+    }
+    if reviews(Capability::AiRequestsAdapt) {
+        lines.push(tr(
+            "AI 格式适配可读取本次已审阅的模型、提示词和成功响应，不接收密钥或服务地址。启用后用于所有 AI 操作；同时只能启用一个。停用或换包会中止旧会话；运行失败不会回退到宿主格式适配。",
+            "AI codecs can read the reviewed model, prompts and successful responses, but receive no keys or endpoint. An enabled codec serves all AI operations; only one may be enabled. Disabling or updating stops old sessions. Failures do not fall back to host formatting."
+        ));
+    }
     for impact in plan.affected_packages() {
         lines.push(impact.plugin_id.clone());
         for (label, state) in [
@@ -90,7 +124,7 @@ pub(super) fn review_details(
                     capability_names(&state.granted),
                     state.package_hash,
                     if state.granted.is_empty() {
-                        tr("无执行授权", "No granted permissions")
+                        tr("未授予文件权限", "No file permissions granted")
                     } else {
                         tr("以上为准确授权范围", "Exact granted permissions")
                     }
@@ -101,6 +135,32 @@ pub(super) fn review_details(
     }
     for action in plan.actions() {
         if let PluginChange::Install { manifest, .. } = action {
+            for hook in &manifest.contributes.behaviors {
+                use aether_plugin_protocol::behavior::Mode;
+                let mode = match hook.mode {
+                    Mode::Around => tr("环绕", "Around"),
+                    Mode::Proxy => tr("动态代理，可提前返回", "Proxy, may short-circuit"),
+                    Mode::Replace => tr("替代默认实现", "Replace default"),
+                };
+                lines.push(format!(
+                    "{} · {} · {} {}",
+                    hook.target.id(),
+                    mode,
+                    tr("优先级", "Priority"),
+                    hook.priority
+                ));
+            }
+            if let Some(field) = &manifest.contributes.surface_field {
+                lines.push(format!(
+                    "{} · {} / {}",
+                    tr(
+                        "几何服务，仅接收尺寸与参数",
+                        "Surface service, geometry and parameters only"
+                    ),
+                    manifest.id,
+                    field.id
+                ));
+            }
             lines.push(format!(
                 "{} · {}\n{}\n{}: {}",
                 manifest.name,
@@ -322,6 +382,7 @@ impl Explorer {
             match result {
                 Ok((registry, settings)) => {
                     this.plugin_workbench.registry = registry;
+                    this.refresh_glass_material();
                     if let Some(settings) = settings {
                         this.broadcast_settings(settings.clone(), cx);
                         this.receive_workbench_settings(settings, cx);
@@ -342,6 +403,102 @@ impl Explorer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[::core::prelude::v1::test]
+    fn remote_review_discloses_leaf_names_and_only_conflicts_with_replacements() {
+        use aether_core::plugins::PluginSource;
+        use aether_plugin_protocol::behavior::Mode;
+        let manifest = aether_plugin_protocol::PluginManifest::parse_json(include_bytes!(
+            "../../../../../examples/plugin-remote-visibility/aether-plugin.json"
+        ))
+        .unwrap();
+        let mut registry = CodePluginRegistry::default();
+        for (id, mode, hash) in [
+            ("other.replace", Mode::Replace, "b"),
+            ("other.proxy", Mode::Proxy, "c"),
+        ] {
+            let mut other = manifest.clone();
+            other.id = id.into();
+            other.contributes.behaviors[0].mode = mode;
+            registry
+                .install(other.clone(), hash.repeat(64), PluginSource::Local)
+                .unwrap();
+            registry.grant(id, other.capabilities).unwrap();
+            registry.set_enabled(id, true).unwrap();
+        }
+        registry
+            .install(manifest.clone(), "a".repeat(64), PluginSource::Local)
+            .unwrap();
+        assert_eq!(enable_conflicts(&registry, &manifest.id), ["other.replace"]);
+        let plan = CodePluginRegistry::default()
+            .plan_change(
+                vec![PluginChange::Install {
+                    manifest,
+                    package_hash: "a".repeat(64),
+                    source: PluginSource::Local,
+                }],
+                vec![],
+            )
+            .unwrap();
+        let details = review_details(&plan, crate::i18n::Language::Chinese).join("\n");
+        for field in [
+            "remote.names.filter",
+            "文件名",
+            "路径",
+            "凭据",
+            "显示隐藏项",
+            "失败",
+        ] {
+            assert!(details.contains(field), "missing {field}");
+        }
+    }
+
+    #[::core::prelude::v1::test]
+    fn codec_review_discloses_host_owned_data_access_and_global_exclusivity() {
+        let manifest = aether_plugin_protocol::PluginManifest::parse_json(include_bytes!(
+            "../../../../../examples/plugin-ai-codec/aether-plugin.json"
+        ))
+        .unwrap();
+        let mut registry = CodePluginRegistry::default();
+        let mut other = manifest.clone();
+        other.id = "independent.codec".into();
+        registry
+            .install(
+                other.clone(),
+                "b".repeat(64),
+                aether_core::plugins::PluginSource::Local,
+            )
+            .unwrap();
+        registry
+            .grant(&other.id, other.capabilities.clone())
+            .unwrap();
+        registry.set_enabled(&other.id, true).unwrap();
+        registry
+            .install(
+                manifest.clone(),
+                "a".repeat(64),
+                aether_core::plugins::PluginSource::Local,
+            )
+            .unwrap();
+        assert_eq!(enable_conflicts(&registry, &manifest.id), [other.id]);
+        let plan = CodePluginRegistry::default()
+            .plan_change(
+                vec![PluginChange::Install {
+                    manifest,
+                    package_hash: "a".repeat(64),
+                    source: aether_core::plugins::PluginSource::Local,
+                }],
+                vec![],
+            )
+            .unwrap();
+        let details = review_details(&plan, crate::i18n::Language::Chinese).join("\n");
+        assert!(
+            details.contains("提示词") && details.contains("成功响应") && details.contains("密钥")
+        );
+        assert!(
+            details.contains("所有 AI") && details.contains("一个") && details.contains("回退")
+        );
+    }
 
     #[::core::prelude::v1::test]
     fn conflict_review_is_symmetric_and_does_not_mutate_registry() {

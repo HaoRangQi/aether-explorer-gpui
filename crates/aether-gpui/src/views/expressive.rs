@@ -7,6 +7,11 @@ use gpui_kit_material::{
     prelude::*,
 };
 
+// MaterialShape 按 rem 缩放，标记的容器和中心图标则使用固定像素。
+fn mark_size(pixels: f32) -> f32 {
+    pixels / f32::from(crate::theme::text_size(1.))
+}
+
 pub fn brand_mark() -> Div {
     div()
         .relative()
@@ -14,7 +19,7 @@ pub fn brand_mark() -> Div {
         .flex_none()
         .child(
             MaterialShape::new("brand-petal", ShapeKind::Cookie7Sided)
-                .size(36.)
+                .size(mark_size(36.))
                 .color(ColorRole::PRIMARY),
         )
         .child(
@@ -48,22 +53,21 @@ pub fn nav_mark(id: impl Into<ElementId>, symbol: &str, selected: bool, accent: 
         .size(px(28.))
         .flex_none()
         .child(
-            MaterialShape::new(
-                id,
-                if selected {
-                    ShapeKind::Cookie7Sided
-                } else {
-                    ShapeKind::Circle
-                },
-            )
-            .animated(true)
-            .motion(MotionToken::FastSpatial)
-            .size(28.)
-            .color(if selected {
-                accent
-            } else {
-                ColorRole::SURFACE_CONTAINER
-            }),
+            // 保留未选中时的形状状态，下一次选中仍从圆形过渡到花瓣。
+            div().opacity(if selected { 1. } else { 0. }).child(
+                MaterialShape::new(
+                    id,
+                    if selected {
+                        ShapeKind::Cookie7Sided
+                    } else {
+                        ShapeKind::Circle
+                    },
+                )
+                .animated(true)
+                .motion(MotionToken::FastSpatial)
+                .size(mark_size(28.))
+                .color(accent),
+            ),
         )
         .child(
             div()

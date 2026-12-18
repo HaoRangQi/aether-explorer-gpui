@@ -7,6 +7,7 @@ use crate::{
     theme,
     views::{file_actions::FileAction, icon},
 };
+use aether_core::material_plugins::{ToolbarPalette, ToolbarStyle};
 use aether_core::settings::toolbar::ToolbarLayout;
 use aether_core::{Location, operations::FileOperation};
 use aether_platform::dialogs;
@@ -18,8 +19,17 @@ use gpui_kit::{
 use gpui_kit_material::prelude::*;
 
 mod actions;
+mod material;
+mod view_switcher;
+
+const MIN_SEARCH_WITH_ICON: f32 = 176.;
 
 impl Explorer {
+    // 最窄内容区也能并排放下七个图标，保留 Material 的纵向点击区。
+    pub(in crate::views) fn toolbar_icon_width() -> Pixels {
+        theme::text_size(32.).min(px(40.))
+    }
+
     fn quick_create(&mut self, clicks: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.quick_create_generation += 1;
         let generation = self.quick_create_generation;
@@ -145,7 +155,8 @@ impl Explorer {
                             Err(error) => this.error = Some(crate::i18n::display_error(error)),
                         }
                         cx.notify();
-                    })),
+                    }))
+                    .map(|button| crate::ui_test::probe("copy-current-path", button)),
                 )
             })
             .child(div().flex_1().min_w_0().overflow_hidden().map(|slot| {
@@ -296,16 +307,50 @@ impl Explorer {
                     .button_size(ButtonSize::ExtraSmall)
                     .variant(ButtonVariant::Text)
                     .px_0()
-                    .w(px(32.))
+                    .min_w(px(32.))
+                    .w(Self::toolbar_icon_width())
                     .child(crate::views::expressive::nav_mark(
                         "edit-path-petal",
                         "edit",
                         true,
                         ColorRole::PRIMARY,
                     ))
-                    .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx)))
+                    .map(|button| crate::ui_test::probe("edit-path", button)),
             )
-            .into_any_element()
+            .map(|bar| crate::ui_test::probe("address-bar", bar))
+    }
+
+    fn render_directory_search(&self, show_icon: bool, cx: &mut Context<Self>) -> AnyElement {
+        SearchField::new(&self.search_input)
+            .id("directory-search")
+            .when(show_icon, |field| {
+                field.leading(icon("search").size(px(20.)))
+            })
+            .when(!self.tab().browser().query.is_empty(), |field| {
+                field.trailing(
+                    IconButton::new(
+                        "clear-search",
+                        icon("close"),
+                        self.t("清空搜索", "Clear search"),
+                    )
+                    .button_size(ButtonSize::ExtraSmall)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.search_input
+                            .update(cx, |state, cx| state.set_value("", window, cx));
+                        // InputState::set_value does not emit Change.
+                        this.tab_mut().browser_mut().query.clear();
+                        this.search_input.focus_handle(cx).focus(window, cx);
+                        this.schedule_search(cx);
+                    }))
+                    .map(|button| crate::ui_test::probe("clear-search", button)),
+                )
+            })
+            .field_style(SearchFieldStyle::Standard)
+            .h(px(40.))
+            .rounded(px(12.))
+            .bg(theme::tokens().search)
+            .map(|field| crate::ui_test::probe("directory-search", field))
     }
 
     fn render_sort_menu(&self, overflow: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -376,8 +421,16 @@ impl Explorer {
         .into_any_element()
     }
 
-    fn render_toolbar_actions(&self, wrapped: bool, cx: &mut Context<Self>) -> AnyElement {
-        div()
+    fn render_toolbar_actions(
+        &self,
+        wrapped: bool,
+        style: Option<&ToolbarStyle>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let glass = !wrapped && self.toolbar_backdrop("toolbar-actions-glass", window, cx);
+        let mut actions = div()
+            .relative()
             .flex()
             .flex_shrink_0()
             .items_center()
@@ -390,8 +443,30 @@ impl Explorer {
                     .gap_y(theme::text_size(16.))
                     .py(theme::text_size(8.))
             })
-            .rounded(px(12.))
-            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+            .map(|actions| {
+                if glass {
+                    actions.rounded_full()
+                } else if let Some(style) = style {
+                    material::surface(actions, &material::palette(style).container)
+                        .when(wrapped, |row| {
+                            row.rounded(px(f32::from(style.wrapped_radius)))
+                        })
+                } else {
+                    actions.rounded(px(12.)).bg(theme::tokens().block)
+                }
+            });
+        #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+        if glass && let Some(style) = style {
+            actions = actions.child(self.toolbar_backdrop_layer(
+                "toolbar-actions-glass",
+                &material::palette(style).container,
+                window,
+                cx,
+            ));
+        }
+        #[cfg(not(all(feature = "toolbar-glass", target_os = "macos")))]
+        let _ = window;
+        actions
             .children(
                 ToolbarLayout::from_settings(&self.settings)
                     .visible()
@@ -399,7 +474,12 @@ impl Explorer {
                     .map(|item| {
                         crate::ui_test::probe(
                             format!("toolbar-item-{}", item.id()),
-                            self.render_toolbar_action(item, false, cx),
+                            self.render_toolbar_action(
+                                item,
+                                false,
+                                style.map(material::palette),
+                                cx,
+                            ),
                         )
                     }),
             )
@@ -421,17 +501,34 @@ impl Explorer {
         }
         let location = self.tab().pane().location.clone();
         let scale = f32::from(theme::text_size(14.)) / 14.;
+        let rail = if !self.settings.bool("verticalTabs") {
+            0.
+        } else if self.settings.bool("verticalTabsCollapsed") {
+            88. + 12. * scale
+        } else {
+            self.settings.number("verticalTabsWidth") as f32 + 12. * scale
+        };
         let available = f32::from(window.viewport_size().width)
+            - rail
             - if self.sidebar_visible {
                 216. + 12. * scale
             } else {
                 0.
             }
             - 48. * scale;
-        // 常用动作与视图切换各自保留完整命中区；空间不足时按组换行。
+        // 预留标题、四处间距、双栏开关及分隔线；常用动作按组换行。
         let action_count = ToolbarLayout::from_settings(&self.settings).visible().len();
         let has_actions = action_count > 0;
-        let wrapped = available < (action_count as f32 * 32. + 332.) * scale;
+        let actions_width = action_count as f32 * f32::from(Self::toolbar_icon_width());
+        let row_width = (136. + 4. * 12. + 8. + view_switcher::WIDTH + 32.) * scale;
+        let wrapped = available < row_width + actions_width + 1.;
+        // 两个历史按钮、两处间距和地址栏放不下时，地址栏独占一行。
+        let search_width = 224_f32.max(MIN_SEARCH_WITH_ICON * scale);
+        let stacked = available < search_width + (64. + 16. + 176.) * scale;
+        let show_search_icon = available >= (64. + 8. + MIN_SEARCH_WITH_ICON) * scale;
+        let style = self.toolbar_style();
+        let palette = style.map(material::palette);
+        let dual = self.tab().is_dual();
         div()
             .id("file-toolbar")
             .relative()
@@ -442,8 +539,18 @@ impl Explorer {
             .pt_2()
             .pb_2()
             .gap_2()
+            .when(stacked, |toolbar| toolbar.py_1().gap_1())
             .when(self.wallpaper_glass_mode(), |toolbar| {
                 toolbar.child(self.glass_probe(crate::views::glass::integration::Slot::Toolbar, 0))
+            })
+            .when(stacked, |toolbar| {
+                toolbar.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .h(theme::text_size(48.))
+                        .child(self.render_address(cx)),
+                )
             })
             .child(
                 div()
@@ -478,41 +585,15 @@ impl Explorer {
                                 .on_click(cx.listener(
                                     |this, _, window, cx| this.navigate_history(1, window, cx),
                                 )),
-                            ),
+                            )
+                            .map(|history| crate::ui_test::probe("navigation-history", history)),
                     )
-                    .child(self.render_address(cx))
+                    .when(!stacked, |row| row.child(self.render_address(cx)))
                     .child(
-                        div().w(px(224.)).flex_shrink_0().child(
-                            SearchField::new(&self.search_input)
-                                .id("directory-search")
-                                .leading(icon("search").size(px(20.)))
-                                .when(!self.tab().browser().query.is_empty(), |field| {
-                                    field.trailing(
-                                        IconButton::new(
-                                            "clear-search",
-                                            icon("close"),
-                                            self.t("清空搜索", "Clear search"),
-                                        )
-                                        .button_size(ButtonSize::ExtraSmall)
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            this.search_input.update(cx, |state, cx| {
-                                                state.set_value("", window, cx)
-                                            });
-                                            // InputState::set_value does not emit Change.
-                                            this.tab_mut().browser_mut().query.clear();
-                                            this.search_input.focus_handle(cx).focus(window, cx);
-                                            this.schedule_search(cx);
-                                        }))
-                                        .map(|button| {
-                                            crate::ui_test::probe("clear-search", button)
-                                        }),
-                                    )
-                                })
-                                .field_style(SearchFieldStyle::Standard)
-                                .h(px(40.))
-                                .rounded(px(12.))
-                                .bg(theme::tokens().search),
-                        ),
+                        div()
+                            .when(stacked, |slot| slot.flex_1().min_w_0())
+                            .when(!stacked, |slot| slot.w(px(search_width)).flex_shrink_0())
+                            .child(self.render_directory_search(show_search_icon, cx)),
                     ),
             )
             .child(
@@ -521,6 +602,7 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .gap_3()
+                    .when(available < 240. * scale, |row| row.gap_1())
                     .min_h(px(48. * scale))
                     .child(
                         div()
@@ -532,45 +614,9 @@ impl Explorer {
                             .child(location_title(&location)),
                     )
                     .when(has_actions && !wrapped, |row| {
-                        row.child(self.render_toolbar_actions(false, cx))
+                        row.child(self.render_toolbar_actions(false, style, window, cx))
                     })
-                    .child(
-                        div()
-                            .flex()
-                            .flex_shrink_0()
-                            .items_center()
-                            .p_1()
-                            .rounded(px(12.))
-                            .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
-                            .children(
-                                [
-                                    (ViewMode::List, "view_list", "列表"),
-                                    (ViewMode::Grid, "grid_view", "网格"),
-                                    (ViewMode::Columns, "view_column", "分栏"),
-                                ]
-                                .into_iter()
-                                .enumerate()
-                                .map(
-                                    |(index, (mode, symbol, label))| {
-                                        IconButton::new(("view", index), icon(symbol), label)
-                                            .button_size(ButtonSize::ExtraSmall)
-                                            .variant(if self.tab().mode() == mode {
-                                                IconButtonVariant::Tonal
-                                            } else {
-                                                IconButtonVariant::Standard
-                                            })
-                                            .toggle(true)
-                                            .selected(self.tab().mode() == mode)
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.set_view(mode, cx)
-                                            }))
-                                            .map(|button| {
-                                                crate::ui_test::probe(("view", index), button)
-                                            })
-                                    },
-                                ),
-                            ),
-                    )
+                    .child(self.render_view_switcher(palette, window, cx))
                     .child(
                         div()
                             .h(px(24.))
@@ -584,19 +630,46 @@ impl Explorer {
                             self.t("双栏布局", "Dual pane layout"),
                         )
                         .button_size(ButtonSize::ExtraSmall)
-                        .variant(if self.tab().is_dual() {
+                        .variant(if dual && palette.is_none() {
                             IconButtonVariant::Tonal
                         } else {
                             IconButtonVariant::Standard
                         })
                         .toggle(true)
-                        .selected(self.tab().is_dual())
+                        .selected(dual)
                         .on_click(cx.listener(|this, _, _, cx| this.toggle_dual(cx)))
-                        .map(|button| crate::ui_test::probe("dual-layout", button)),
+                        .map(|button| crate::ui_test::probe("dual-layout", button))
+                        .when_some(palette, |button, p| {
+                            #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+                            if self.toolbar_backdrop("dual-layout-glass", window, cx) {
+                                return div()
+                                    .relative()
+                                    .flex()
+                                    .flex_shrink_0()
+                                    .child(self.toolbar_backdrop_layer(
+                                        "dual-layout-glass",
+                                        &p.container,
+                                        window,
+                                        cx,
+                                    ))
+                                    .when(dual, |surface| {
+                                        surface.child(
+                                            div()
+                                                .absolute()
+                                                .size_full()
+                                                .rounded_full()
+                                                .bg(color(ColorRole::PRIMARY).opacity(0.16)),
+                                        )
+                                    })
+                                    .child(button)
+                                    .into_any_element();
+                            }
+                            material::button(button, if dual { &p.selected } else { &p.container })
+                        }),
                     ),
             )
             .when(has_actions && wrapped, |toolbar| {
-                toolbar.child(self.render_toolbar_actions(true, cx))
+                toolbar.child(self.render_toolbar_actions(true, style, window, cx))
             })
             .map(|toolbar| crate::ui_test::probe("file-toolbar", toolbar))
             .into_any_element()

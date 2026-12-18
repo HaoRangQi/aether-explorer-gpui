@@ -157,6 +157,8 @@ pub(super) async fn run(
     let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
     let mut saved = store.load_settings()?;
     saved.set("accentColor", "#C7EDCC".into())?;
+    // 重启从主题绑定恢复配色，外部写入也须同步当前深色槽。
+    saved.remember_theme_binding(true, Some("豆芽绿"))?;
     let saved = store.save_settings(&saved, saved.revision)?;
     handle.update(cx, |_, _, cx| {
         entity.update(cx, |this, cx| this.reload_settings(cx))

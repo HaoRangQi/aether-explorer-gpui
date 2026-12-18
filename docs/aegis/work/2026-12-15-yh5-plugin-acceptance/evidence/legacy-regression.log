@@ -1,0 +1,17 @@
+    Finished `test` profile [unoptimized] target(s) in 1.74s
+     Running tests/platform.rs (target/plugin-platform-fjW6X1wP/build/debug/deps/platform-2b8948ea934f3a5b)
+
+running 1 test
+test metadata_only_component_runs_without_grants_but_cannot_read_selected_bytes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.14s
+
+     Running tests/recovery.rs (target/plugin-platform-fjW6X1wP/build/debug/deps/recovery-7279d1c6921dbd7d)
+
+running 4 tests
+test rejected_cell_can_be_shortened ... ok
+test rejected_frame_can_be_split ... ok
+test rejected_progress_can_be_corrected ... ok
+test rejected_row_count_can_be_rebatched ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.69s

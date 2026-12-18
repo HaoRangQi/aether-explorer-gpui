@@ -204,7 +204,22 @@ impl RequestCredential {
     }
 }
 
+/// 一次读取只传叶名。None 表示没有启用策略，错误不能解释为默认规则。
+pub trait RemoteVisibility: Send + Sync {
+    fn filter(
+        &self,
+        names: &[&str],
+        deadline: Instant,
+        cancel: &CancelToken,
+    ) -> Result<Option<Vec<bool>>>;
+}
+
+pub fn default_visible(name: &str) -> bool {
+    !name.starts_with('.')
+}
+
 pub struct RemoteService {
+    visibility: Option<Arc<dyn RemoteVisibility>>,
     store: Arc<Store>,
     secrets: Arc<dyn SecretStore>,
     sessions: Mutex<HashMap<String, Arc<Mutex<Option<sftp::CachedSession>>>>>,
@@ -231,6 +246,7 @@ impl Drop for ActiveRequest<'_> {
 impl RemoteService {
     pub fn new(store: Arc<Store>, secrets: Arc<dyn SecretStore>) -> Self {
         Self {
+            visibility: None,
             store,
             secrets,
             sessions: Mutex::new(HashMap::new()),
@@ -238,6 +254,11 @@ impl RemoteService {
             timeout: Duration::from_secs(5),
         }
     }
+    pub fn with_visibility(mut self, visibility: Arc<dyn RemoteVisibility>) -> Self {
+        self.visibility = Some(visibility);
+        self
+    }
+
     pub fn connections(&self) -> Result<Vec<RemoteConnection>> {
         self.store.load_remotes::<RemoteConnection>().map(|rows| {
             rows.into_iter()
@@ -319,16 +340,32 @@ impl RemoteService {
                 webdav::list(self, connection, &path, &deadline, RequestCredential::Saved)?
             }
         };
-        entries.retain(|entry| {
-            entry.name != "."
-                && entry.name != ".."
-                && !entry.name.is_empty()
-                && (show_hidden || !entry.name.starts_with('.'))
-        });
+        drop(cached);
+        entries.retain(|entry| !matches!(entry.name.as_str(), "" | "." | ".."));
+        if show_hidden || entries.is_empty() {
+            return Ok(entries);
+        }
+        if let Some(filter) = &self.visibility {
+            let names: Vec<_> = entries.iter().map(|entry| entry.name.as_str()).collect();
+            let decision = filter.filter(&names, deadline.end, cancel);
+            deadline.check()?;
+            if let Some(visible) = decision? {
+                if visible.len() != entries.len() {
+                    return Err(AppError::internal("Invalid remote visibility mask length"));
+                }
+                return Ok(entries
+                    .into_iter()
+                    .zip(visible)
+                    .filter_map(|(row, keep)| keep.then_some(row))
+                    .collect());
+            }
+        }
+        entries.retain(|entry| default_visible(&entry.name));
         Ok(entries)
     }
     pub fn test(&self, connection: &RemoteConnection, cancel: &CancelToken) -> Result<()> {
-        self.list(connection, &connection.base_path, false, cancel)
+        // 连接测试不把目录交给显示策略。
+        self.list(connection, &connection.base_path, true, cancel)
             .map(|_| ())
     }
     /// Test the current draft without saving its configuration or credential.

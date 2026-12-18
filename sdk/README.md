@@ -4,6 +4,7 @@
 
 - [开发快速开始](../docs/plugins/README.md)
 - [API 0.1 参考](../docs/plugins/code-plugins.md)
+- [API 0.3 表面几何与 API 0.4 行为代理](../docs/plugins/surface-and-behavior.md) 使用 `surface` 或 `behavior` feature，接口分别位于 `wit-v03` 和 `wit-v04`。
 - [独立插件与构建、打包示例](../examples/README.md)
 
 SDK 提供 `Guest`、typed host 调用、`SelectedFileReader`、错误类型和 `export_plugin!`。公共 WIT 是 SDK 的一部分，开发者不需要复制或修改应用的私有绑定。

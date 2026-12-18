@@ -6,6 +6,8 @@ pub fn is_running_smoke() -> bool {
     #[cfg(target_os = "macos")]
     {
         cfg!(feature = "visual-test")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("plugin-ai-codec")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("surface-services")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("toolbar-layout" | "toolbar-layout-reload" | "plugin-rows-reload" | "plugin-bulk" | "plugin-bulk-reload"))
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(),Ok("plugin-rows"|"plugin-archive"|"plugin-archive-reload"|"plugin-platform-lifecycle"|"plugin-platform-reload"|"plugin-metadata"|"plugin-recovery"|"plugin-themes"|"plugin-themes-reload"|"plugin-materials"|"plugin-materials-reload"|"plugin-official"))
             && std::env::args_os().any(|argument| argument == "--ui-smoke")

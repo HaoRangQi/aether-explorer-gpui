@@ -17,8 +17,12 @@ const MAX_GUEST_MEMORY_BYTES: usize = 256 * 1024 * 1024;
 const INVOCATION_FUEL: u64 = 1_000_000_000;
 const ARCHIVE_FUEL: u64 = 1_000_000_000_000;
 
+mod ai_codec;
 mod archive;
+mod behavior;
 mod guest;
+mod remote_visibility;
+mod surface;
 
 bindgen!({
     path: "../aether-plugin-protocol/wit",
@@ -266,7 +270,7 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
     let mut input = BufReader::new(io::stdin());
     let output = BufWriter::new(io::stdout());
     let hello = read_frame(&mut input)?.ok_or_else(|| anyhow::anyhow!("missing plugin hello"))?;
-    let (instance_id, epoch, plugin_id, archive_api) = match hello.message {
+    let (instance_id, epoch, plugin_id, api_version) = match hello.message {
         IpcMessage::Host(HostRequest::Hello { plugin_id })
             if hello.protocol_version == aether_plugin_protocol::ipc::IPC_PROTOCOL_VERSION
                 && hello.epoch > 0
@@ -278,17 +282,19 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
                 && plugin_id == expected_plugin_id =>
         {
-            (hello.instance_id, hello.epoch, plugin_id, false)
+            (
+                hello.instance_id,
+                hello.epoch,
+                plugin_id,
+                aether_plugin_protocol::PLUGIN_API_VERSION.into(),
+            )
         }
         IpcMessage::Host(HostRequest::HelloApi {
             plugin_id,
             api_version,
-        }) if plugin_id == expected_plugin_id => (
-            hello.instance_id,
-            hello.epoch,
-            plugin_id,
-            api_version.starts_with("0.2."),
-        ),
+        }) if plugin_id == expected_plugin_id => {
+            (hello.instance_id, hello.epoch, plugin_id, api_version)
+        }
         _ => anyhow::bail!("invalid plugin hello"),
     };
     if hello.sequence != 1 {
@@ -321,7 +327,24 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
     let mut store = Store::new(&engine, state);
     store.limiter(|state| &mut state.limits);
     store.set_fuel(INVOCATION_FUEL)?;
-    let bindings = guest::Guest::instantiate(&mut store, &component, &mut linker, archive_api)?;
+    if api_version == aether_plugin_protocol::REMOTE_BEHAVIOR_API_VERSION {
+        return remote_visibility::run(store, &component, &linker);
+    }
+    if api_version == aether_plugin_protocol::AI_CODEC_API_VERSION {
+        return ai_codec::run(store, &component, &linker);
+    }
+    if api_version == aether_plugin_protocol::BEHAVIOR_PLUGIN_API_VERSION {
+        return behavior::run(store, &component, &linker);
+    }
+    if api_version == aether_plugin_protocol::SURFACE_PLUGIN_API_VERSION {
+        return surface::run(store, &component, &linker);
+    }
+    let bindings = guest::Guest::instantiate(
+        &mut store,
+        &component,
+        &mut linker,
+        api_version.starts_with("0.2."),
+    )?;
     if let Err(error) = bindings.activate(&mut store)? {
         anyhow::bail!("plugin activation failed: {}", error.message);
     }

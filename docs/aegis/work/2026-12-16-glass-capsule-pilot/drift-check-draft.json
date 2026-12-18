@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-16-glass-capsule-pilot",
+  "taskIntentRef": "docs/aegis/work/2026-12-16-glass-capsule-pilot/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/aegis/plans/2026-12-16-glass-capsule-pilot.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md"
+  ],
+  "scopeStatus": "not-yet-verified",
+  "compatStatus": "not-yet-verified",
+  "retirementStatus": "not-yet-verified",
+  "newRiskSignals": [],
+  "decision": "needs-baseline-readback"
+}

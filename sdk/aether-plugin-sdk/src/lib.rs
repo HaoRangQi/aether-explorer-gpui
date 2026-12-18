@@ -24,6 +24,18 @@ pub use reader::{SelectedFileReader, reader_error};
 #[cfg(feature = "archive")]
 pub mod v02;
 
+#[cfg(feature = "surface")]
+pub mod v03;
+
+#[cfg(feature = "behavior")]
+pub mod v04;
+
+#[cfg(feature = "ai-codec")]
+pub mod v05;
+
+#[cfg(feature = "remote-visibility")]
+pub mod v06;
+
 pub type SelectedFile = types::SelectedFile;
 pub type CommandContext = types::CommandContext;
 pub type Progress = types::Progress;

@@ -2,7 +2,7 @@ use super::Explorer;
 use crate::views::glass::{
     GlassBackend, GlassDecision, GlassInputs, GlassSource, GlassSystemPolicy, resolve_glass,
 };
-use aether_core::material_plugins::{MaterialRegistry, MaterialSource};
+use aether_core::material_plugins::{MaterialRegistry, MaterialSource, NativeEffect, NativeStyle};
 use aether_platform::appearance::{
     WindowAppearance as NativeAppearance, WindowEffects, WindowMaterial,
 };
@@ -10,6 +10,7 @@ use gpui_kit::{prelude::*, *};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct NativeRevision {
+    style: Option<NativeStyle>,
     mode: String,
     requested: GlassBackend,
     policy: GlassSystemPolicy,
@@ -49,7 +50,8 @@ impl Explorer {
                     handle.update(cx, |_, window, cx| {
                         this.update(cx, |this, cx| {
                             if window.is_visible()
-                                && this.glass_decision().requested != GlassBackend::Solid
+                                && (this.glass_decision().requested != GlassBackend::Solid
+                                    || this.assets.materials.toolbar_style().is_some())
                             {
                                 let before = this.assets.native_revision.clone();
                                 this.update_window_effects(window, cx);
@@ -96,9 +98,19 @@ impl Explorer {
         if cx.reduce_motion() != policy.reduce_motion {
             cx.defer(move |cx| cx.set_reduce_motion(policy.reduce_motion));
         }
+        let requested = self.glass_decision().requested;
+        let permitted = !policy.reduce_transparency && !policy.increase_contrast;
+        if !permitted || requested == GlassBackend::Solid {
+            self.clear_style_behavior();
+        }
         let revision = NativeRevision {
+            style: if requested == GlassBackend::Native && permitted {
+                self.resolved_native_style(cx)
+            } else {
+                None
+            },
             mode: self.settings.string("mode").to_owned(),
-            requested: self.glass_decision().requested,
+            requested,
             policy,
             dark,
         };
@@ -113,7 +125,17 @@ impl Explorer {
                 && !policy.reduce_transparency
                 && !policy.increase_contrast;
             let material = if native {
-                WindowMaterial::LiquidGlass
+                match revision.style {
+                    Some(NativeStyle {
+                        effect: NativeEffect::Blur,
+                        ..
+                    }) => WindowMaterial::Blur,
+                    Some(style) => WindowMaterial::Glass {
+                        clear: style.effect == NativeEffect::Clear,
+                        radius: style.radius,
+                    },
+                    None => WindowMaterial::LiquidGlass,
+                }
             } else {
                 WindowMaterial::Solid
             };
@@ -176,6 +198,7 @@ impl Explorer {
     pub(crate) fn glass_decision(&self) -> GlassDecision {
         configured_glass(
             &self.settings,
+            &self.assets.materials,
             GlassInputs {
                 enabled: self.settings.bool("enableLiquidGlass"),
                 source: if self.settings.liquid_glass_source() == "wallpaper" {
@@ -197,33 +220,31 @@ impl Explorer {
     }
 
     pub(crate) fn material_glass_available(&self) -> bool {
-        material_enabled(
-            &self.settings,
-            if self.settings.liquid_glass_source() == "wallpaper" {
-                GlassSource::Wallpaper
-            } else {
-                GlassSource::Native
-            },
-        )
+        self.assets
+            .materials
+            .selected_window_enabled(&self.settings)
     }
 }
 
-fn material_enabled(settings: &aether_core::Settings, source: GlassSource) -> bool {
-    MaterialRegistry::from_settings(settings).is_source_enabled(match source {
+fn configured_glass(
+    settings: &aether_core::Settings,
+    materials: &MaterialRegistry,
+    mut input: GlassInputs,
+) -> GlassDecision {
+    input.enabled &= materials.is_source_enabled(match input.source {
         GlassSource::Native => MaterialSource::Native,
         GlassSource::Wallpaper => MaterialSource::Wallpaper,
-    })
-}
-
-fn configured_glass(settings: &aether_core::Settings, mut input: GlassInputs) -> GlassDecision {
-    input.enabled &= material_enabled(settings, input.source)
-        && (input.source != GlassSource::Wallpaper || settings.bool("wallpaperEnabled"));
+    }) && (input.source != GlassSource::Wallpaper
+        || settings.bool("wallpaperEnabled"));
     resolve_glass(input)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn configured_glass(settings: &aether_core::Settings, input: GlassInputs) -> GlassDecision {
+        super::configured_glass(settings, &MaterialRegistry::from_settings(settings), input)
+    }
     use crate::views::glass::WallpaperPhase;
     use aether_core::{
         Settings,
@@ -237,6 +258,9 @@ mod tests {
             source: match source {
                 MaterialSource::Native => GlassSource::Native,
                 MaterialSource::Wallpaper => GlassSource::Wallpaper,
+                MaterialSource::Toolbar | MaterialSource::BackgroundPresets => {
+                    unreachable!("not a window glass source")
+                }
             },
             policy: GlassSystemPolicy::default(),
             native_supported: true,
@@ -343,5 +367,29 @@ mod tests {
             assert!(settings.bool("enableLiquidGlass"));
             assert_eq!(settings.liquid_glass_source(), source.id());
         }
+    }
+
+    #[::core::prelude::v1::test]
+    fn toolbar_glass_does_not_claim_or_enable_a_window_glass_source() {
+        let mut settings = Settings::default();
+        settings.set("enableLiquidGlass", json!(true)).unwrap();
+        settings.set("liquidGlassSource", json!("native")).unwrap();
+        let package = MaterialPackage::parse(include_bytes!(
+            "../../../../../plugins/materials/toolbar-glass.json"
+        ))
+        .unwrap();
+        let mut registry = MaterialRegistry::default();
+        registry.install(package, true).unwrap();
+        settings
+            .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+
+        assert_eq!(
+            configured_glass(&settings, inputs(MaterialSource::Native)).requested,
+            GlassBackend::Solid
+        );
+        assert!(registry.is_source_enabled(MaterialSource::Toolbar));
+        assert!(!registry.is_source_enabled(MaterialSource::Native));
+        assert!(!registry.is_source_enabled(MaterialSource::Wallpaper));
     }
 }

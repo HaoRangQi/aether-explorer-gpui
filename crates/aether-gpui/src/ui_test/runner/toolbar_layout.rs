@@ -1,4 +1,10 @@
 use super::*;
+use aether_core::material_plugins::MaterialPackage;
+use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
+use std::time::{Duration, Instant};
+
+#[cfg(feature = "toolbar-glass")]
+mod backdrop;
 
 // 用户截图的独立顺序合同，不从待测的布局目录派生。
 const ITEMS: [&str; 14] = [
@@ -17,6 +23,34 @@ const ITEMS: [&str; 14] = [
     "refresh",
     "more",
 ];
+
+async fn resize_to(
+    handle: AnyWindowHandle,
+    width: f32,
+    height: f32,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let expected = size(px(width), px(height));
+    handle.update(cx, |_, window, _| window.resize(expected))?;
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        polish::frames(handle, cx, 1).await?;
+        let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
+        if viewport == expected {
+            polish::frames(handle, cx, 2).await?;
+            let settled = handle.update(cx, |_, window, _| window.viewport_size())?;
+            ensure!(
+                settled == expected,
+                "window viewport changed while settling: expected {expected:?}, got {settled:?}"
+            );
+            return Ok(());
+        }
+        ensure!(
+            Instant::now() < deadline,
+            "window resize did not settle: expected {expected:?}, got {viewport:?}"
+        );
+    }
+}
 
 fn press_setting(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> Result<()> {
     category_settings::reveal_setting(handle, 2, id.to_owned(), cx)?;
@@ -52,14 +86,64 @@ fn check_order(handle: AnyWindowHandle, expected: &[&str], cx: &mut AsyncApp) ->
             "toolbar visibility mismatch: {id}"
         );
     }
+    let toolbar = settings_controls::bounds(handle, "file-toolbar")?;
+    let group = settings_controls::bounds(handle, "view-switcher")?;
+    let dual = settings_controls::bounds(handle, "dual-layout")?;
+    let address = settings_controls::bounds(handle, "address-bar")?;
+    let copy = settings_controls::bounds(handle, "copy-current-path")?;
+    let favorite = settings_controls::bounds(handle, "favorite-current-path")?;
+    let edit = settings_controls::bounds(handle, "edit-path")?;
+    let search = settings_controls::bounds(handle, "directory-search")?;
+    let history = settings_controls::bounds(handle, "navigation-history")?;
+    ensure!(
+        history.left() >= toolbar.left()
+            && history.right() <= search.left()
+            && address.left() >= toolbar.left()
+            && address.right() <= toolbar.right()
+            && copy.left() >= address.left()
+            && copy.right() <= favorite.left()
+            && favorite.right() + px(48.) <= edit.left()
+            && edit.right() <= address.right()
+            && ((history.right() <= address.left() && address.right() <= search.left())
+                || edit.bottom() <= history.top().min(search.top()))
+            && search.left() >= toolbar.left()
+            && search.right() <= toolbar.right()
+            && search.bottom() <= group.top()
+            && search.size.width >= px(160.),
+        "navigation clipped or overlapping: {history:?}, {address:?}, {copy:?}, {favorite:?}, {edit:?}, {search:?}, {toolbar:?}"
+    );
+    ensure!(
+        toolbar.left() <= group.left()
+            && group.right() < dual.left()
+            && dual.right() <= toolbar.right()
+            && group.top() >= toolbar.top()
+            && group.bottom() <= toolbar.bottom()
+            && group.top() <= dual.center().y
+            && group.bottom() >= dual.center().y,
+        "view group or dual toggle escaped the directory row: {group:?}, {dual:?}, {toolbar:?}"
+    );
+    let mut edge = group.left();
+    for index in 0usize..3 {
+        let item = settings_controls::bounds(handle, ("view", index))?;
+        ensure!(
+            item.left() >= edge - px(1.)
+                && item.right() <= group.right()
+                && item.top() >= group.top()
+                && item.bottom() <= group.bottom()
+                && item.size.width >= px(24.)
+                && item.size.height >= px(24.),
+            "view target {index} overlaps or is clipped: {item:?}, {group:?}"
+        );
+        edge = item.right();
+    }
     for id in expected {
         let current = settings_controls::bounds(handle, format!("toolbar-item-{id}"))?;
-        let toolbar = settings_controls::bounds(handle, "file-toolbar")?;
         ensure!(
             current.left() >= toolbar.left()
                 && current.right() <= toolbar.right()
                 && current.top() >= toolbar.top()
-                && current.bottom() <= toolbar.bottom(),
+                && current.bottom() <= toolbar.bottom()
+                && (current.right() <= group.left() || current.top() >= group.bottom()),
             "toolbar entry is clipped: {id}: {current:?} / {toolbar:?}"
         );
         if let Some(previous) = previous {
@@ -70,6 +154,191 @@ fn check_order(handle: AnyWindowHandle, expected: &[&str], cx: &mut AsyncApp) ->
         }
         previous = Some(current);
     }
+    Ok(())
+}
+
+fn check_view(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    expected: ViewMode,
+    focused: bool,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    handle.update(cx, |_, window, cx| -> Result<()> {
+        window.render_frame(cx);
+        ensure!(
+            entity.read(cx).tab().mode() == expected,
+            "expected {expected:?}"
+        );
+        let scope = ElementId::from("view-switcher");
+        let options: Vec<_> = window
+            .find_all_by_role(Role::RadioButton)
+            .into_iter()
+            .filter(|option| option.path().contains(&scope))
+            .collect();
+        ensure!(options.len() == 3, "missing view radios: {options:?}");
+        for (index, mode) in [ViewMode::List, ViewMode::Grid, ViewMode::Columns]
+            .into_iter()
+            .enumerate()
+        {
+            let id = ElementId::from(("view", index));
+            let option = options
+                .iter()
+                .find(|item| item.path().contains(&id))
+                .with_context(|| format!("missing view option {mode:?}"))?;
+            ensure!(
+                option.label().is_some_and(|label| !label.is_empty())
+                    && option.checked() == Some(mode == expected)
+                    && option.selected() == Some(mode == expected)
+                    && option.focused() == Some(focused && mode == expected),
+                "view selection or focus does not follow {expected:?}: {option:?}"
+            );
+        }
+        Ok(())
+    })?
+}
+
+async fn view_switcher(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    for _ in 0..2 {
+        click(handle, ("view", 1usize), cx)?;
+        check_view(handle, entity, ViewMode::Grid, true, cx)?;
+    }
+    key(handle, "tab", cx)?;
+    check_view(handle, entity, ViewMode::Grid, false, cx)?;
+    key(handle, "shift-tab", cx)?;
+    check_view(handle, entity, ViewMode::Grid, true, cx)?;
+    for (stroke, mode) in [
+        ("right", ViewMode::Columns),
+        ("right", ViewMode::List),
+        ("left", ViewMode::Columns),
+        ("home", ViewMode::List),
+        ("down", ViewMode::Grid),
+        ("up", ViewMode::List),
+        ("end", ViewMode::Columns),
+    ] {
+        key(handle, stroke, cx)?;
+        check_view(handle, entity, mode, true, cx)?;
+    }
+    polish::frames(handle, cx, 24).await?;
+    let indicator = settings_controls::bounds(handle, "view-indicator")?;
+    let columns = settings_controls::bounds(handle, ("view", 2usize))?;
+    ensure!(
+        indicator.contains(&columns.center()),
+        "selection missed Columns: {indicator:?}"
+    );
+    polish::capture(handle, "toolbar-view-keyboard", cx)?;
+    click(handle, ("view", 0usize), cx)?;
+    click(handle, "dual-layout", cx)?;
+    wait(handle, entity, cx, "toolbar dual panes", |this| {
+        this.tab().is_dual()
+            && this
+                .tab()
+                .panes
+                .iter()
+                .all(|pane| pane.loading == LoadState::Ready)
+    })
+    .await?;
+    click(handle, ("view", 1usize), cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.tab().is_dual()
+                && this.tab().mode_for(0) == ViewMode::Grid
+                && this.tab().mode_for(1) == ViewMode::List
+        })?,
+        "switching views changed the opposite pane"
+    );
+    click(handle, "dual-layout", cx)?;
+    check_view(handle, entity, ViewMode::Grid, false, cx)?;
+    click(handle, ("view", 0usize), cx)
+}
+
+async fn check_vertical_rail(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    expected: &[&str],
+    capture: &str,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    // 只替换本窗的测试夹具，不把垂直布局写入共享设置。
+    let mut layout = inspect(handle, entity, cx, |this, _, _| this.settings.clone())?;
+    layout.set("verticalTabs", json!(true))?;
+    layout.set("verticalTabsCollapsed", json!(false))?;
+    layout.set("verticalTabsWidth", json!(300))?;
+    let original = entity.update(cx, |this, cx| {
+        cx.notify();
+        std::mem::replace(&mut this.settings, layout)
+    });
+    check_order(handle, expected, cx)?;
+    let actions = settings_controls::bounds(handle, "toolbar-actions")?;
+    let group = settings_controls::bounds(handle, "view-switcher")?;
+    ensure!(
+        actions.top() >= group.bottom(),
+        "vertical rail did not reflow actions"
+    );
+    polish::capture(handle, capture, cx)?;
+    let files = inspect(handle, entity, cx, |this, _, _| {
+        *this.pointer.viewport.borrow()
+    })?;
+    ensure!(
+        files.size.height >= px(80.),
+        "file viewport too short: {files:?}"
+    );
+    click(handle, "edit-path", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, cx| this.path_editing
+            && this.path_input.focus_handle(cx).is_focused(window))?,
+        "the vertical rail masked the path editor"
+    );
+    // 非激活窗口的直接事件派发没有原生 Blur，使用正常的退出编辑快捷键。
+    let active = handle.update(cx, |_, window, _| window.is_window_active())?;
+    if !active {
+        key(handle, "escape", cx)?;
+    }
+    click(handle, "directory-search", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, cx| this
+            .search_input
+            .focus_handle(cx)
+            .is_focused(window))?,
+        "{capture}: search did not receive focus (active={active})"
+    );
+    ensure!(
+        !inspect(handle, entity, cx, |this, _, _| this.path_editing)?,
+        "{capture}: path editor stayed open (active={active})"
+    );
+    let transition = if active {
+        "active-path-editor-blurs-on-search-click"
+    } else {
+        "inactive-direct-dispatch-exits-path-editor-with-escape-before-search"
+    };
+    if !completed.contains(&transition) {
+        completed.push(transition);
+    }
+    text(handle, "alpha", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.tab().browser().query
+            == "alpha")?,
+        "{capture}: search query did not follow text input"
+    );
+    wait(handle, entity, cx, "filtered toolbar search", |this| {
+        let pane = this.tab().pane();
+        matches!(pane.projected.indices.as_slice(), [index] if pane.entries[*index].display_name == "alpha.txt")
+    })
+    .await?;
+    click(handle, "clear-search", cx)?;
+    wait(handle, entity, cx, "cleared toolbar search", |this| {
+        this.tab().browser().query.is_empty() && this.tab().pane().projected.indices.len() == 5
+    })
+    .await?;
+    entity.update(cx, |this, cx| {
+        this.settings = original;
+        cx.notify();
+    });
     Ok(())
 }
 
@@ -210,13 +479,61 @@ pub(super) async fn run(
         this.tab().pane().loading == LoadState::Ready
     })
     .await?;
-    handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
+    resize_to(handle, 1200., 800., cx).await?;
     settings(handle, cx).await?;
     press_setting(handle, "toolbar-layout-reset", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
     check_order(handle, &ITEMS, cx)?;
     completed.push("default-toolbar-matches-all-fourteen-screenshot-entries");
+    let original = entity.update(cx, |this, cx| {
+        let original = this.settings.values["materialPlugins"].clone();
+        this.change_material_plugins(
+            |registry| {
+                let package = MaterialPackage::parse(include_bytes!(
+                    "../../../../../plugins/materials/toolbar-glass.json"
+                ))?;
+                registry.install(package, true)
+            },
+            cx,
+        );
+        original
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    polish::frames(handle, cx, 8).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| {
+        aether_core::material_plugins::MaterialRegistry::from_settings(&this.settings)
+            .toolbar_style()
+            .is_some()
+    })?);
+    check_order(handle, &ITEMS, cx)?;
+    polish::capture(handle, "toolbar-glass-default", cx)?;
+    #[cfg(feature = "toolbar-glass")]
+    backdrop::verify(handle, entity, completed, cx).await?;
+    view_switcher(handle, entity, cx).await?;
+    completed.push("view-radios-share-one-tab-stop-wrap-and-only-change-the-active-pane");
+
+    check_vertical_rail(
+        handle,
+        entity,
+        &ITEMS,
+        "toolbar-layout-vertical",
+        completed,
+        cx,
+    )
+    .await?;
+    resize_to(handle, 900., 600., cx).await?;
+    check_vertical_rail(
+        handle,
+        entity,
+        &ITEMS,
+        "toolbar-layout-vertical-narrow",
+        completed,
+        cx,
+    )
+    .await?;
+    resize_to(handle, 1200., 800., cx).await?;
+    completed.push("wide-vertical-tabs-keep-all-toolbar-controls-reachable");
 
     let (services, paths, location) = inspect(handle, entity, cx, |this, _, _| {
         (
@@ -357,23 +674,13 @@ pub(super) async fn run(
     completed.push("manual-settings-broadcast-reloads-hidden-file-filter-in-existing-window");
 
     for (width, height, mode) in [(1200., 800., "light"), (900., 650., "dark")] {
-        handle.update(cx, |_, window, cx| {
-            window.resize(size(px(width), px(height)));
-            entity.update(cx, |this, cx| this.set_setting("mode", json!(mode), cx));
-        })?;
+        resize_to(handle, width, height, cx).await?;
+        entity.update(cx, |this, cx| this.set_setting("mode", json!(mode), cx));
         settings_controls::saved(handle, entity, cx).await?;
         check_order(handle, &reordered, cx)?;
         polish::capture(handle, &format!("toolbar-layout-{mode}"), cx)?;
     }
     completed.push("configured-toolbar-fits-wide-light-and-narrow-dark");
-
-    entity.update(cx, |this, cx| this.set_setting("fontSize", json!(20), cx));
-    settings_controls::saved(handle, entity, cx).await?;
-    check_order(handle, &reordered, cx)?;
-    polish::capture(handle, "toolbar-layout-large-type", cx)?;
-    entity.update(cx, |this, cx| this.set_setting("fontSize", json!(14), cx));
-    settings_controls::saved(handle, entity, cx).await?;
-    completed.push("large-type-keeps-every-visible-entry-within-toolbar-bounds");
 
     settings(handle, cx).await?;
     press_setting(handle, "toolbar-visible-ai-assistant", cx)?;
@@ -383,6 +690,32 @@ pub(super) async fn run(
     all_reordered.extend(ITEMS.into_iter().filter(|id| *id != "refresh"));
     check_order(handle, &all_reordered, cx)?;
     completed.push("showing-an-entry-preserves-its-saved-position");
+
+    entity.update(cx, |this, cx| this.set_setting("fontSize", json!(20), cx));
+    settings_controls::saved(handle, entity, cx).await?;
+    check_order(handle, &all_reordered, cx)?;
+    polish::capture(handle, "toolbar-layout-large-type", cx)?;
+    resize_to(handle, 900., 600., cx).await?;
+    check_vertical_rail(
+        handle,
+        entity,
+        &all_reordered,
+        "toolbar-layout-vertical-large-type",
+        completed,
+        cx,
+    )
+    .await?;
+    completed.push("vertical-tabs-keep-path-editor-and-search-operable-at-minimum-size");
+    resize_to(handle, 900., 650., cx).await?;
+    entity.update(cx, |this, cx| this.set_setting("fontSize", json!(14), cx));
+    settings_controls::saved(handle, entity, cx).await?;
+    completed.push("large-type-keeps-every-visible-entry-within-toolbar-bounds");
+
+    entity.update(cx, |this, cx| {
+        this.set_setting("materialPlugins", original, cx)
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    check_order(handle, &all_reordered, cx)?;
 
     settings(handle, cx).await?;
     ensure!(!plugin_rows::present(handle, "toolbar-visible-more", cx)?);

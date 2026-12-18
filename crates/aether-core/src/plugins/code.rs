@@ -97,7 +97,33 @@ impl CodePluginRegistry {
                 }
             }
         }
+        let mut replacements = HashSet::new();
+        if self
+            .installed
+            .iter()
+            .filter(|p| p.enabled && p.manifest.contributes.ai_codec.is_some())
+            .count()
+            > 1
+        {
+            return Err(AppError::new(
+                AppErrorKind::Conflict,
+                "Only one AI codec can be enabled",
+            ));
+        }
         for (index, plugin) in self.installed.iter().enumerate().filter(|(_, p)| p.enabled) {
+            for hook in &plugin.manifest.contributes.behaviors {
+                if hook.mode == aether_plugin_protocol::behavior::Mode::Replace
+                    && !replacements.insert(hook.target)
+                {
+                    return Err(AppError::new(
+                        AppErrorKind::Conflict,
+                        format!(
+                            "Only one replacement can be enabled for {}",
+                            hook.target.id()
+                        ),
+                    ));
+                }
+            }
             if self.installed[index + 1..].iter().any(|other| {
                 other.enabled
                     && (plugin.manifest.conflicts.contains(&other.manifest.id)

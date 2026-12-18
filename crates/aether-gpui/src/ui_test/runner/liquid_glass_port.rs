@@ -25,7 +25,7 @@ async fn frame(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     anyhow::bail!("platform frame callback did not arrive")
 }
 
-async fn settle(
+pub(super) async fn settle(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
@@ -119,7 +119,7 @@ async fn cleared(
     }
 }
 
-fn verify_surfaces(
+pub(super) fn verify_surfaces(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
@@ -129,11 +129,13 @@ fn verify_surfaces(
             let snapshot = this.assets.glass.snapshot();
             let active = this.tab().id;
             let placement = this.assets.glass_ui.placement(Slot::ActiveTab);
+            let auto_contrast = this.settings.bool("liquidGlassAutoContrast");
             (0..3).all(|slot| {
                 snapshot.frame_index(slot).is_some()
-                    && snapshot
-                        .min_contrasts(slot)
-                        .is_some_and(|values| values.iter().flatten().all(|v| *v >= 4.5))
+                    && snapshot.min_contrasts(slot).is_some_and(|values| {
+                        (!auto_contrast || values.iter().any(Option::is_some))
+                            && values.iter().flatten().all(|v| *v >= 4.5)
+                    })
             }) && placement.is_some_and(|p| p.0 == active && p.1.size.height == px(34.))
                 && this
                     .assets
@@ -145,9 +147,13 @@ fn verify_surfaces(
                 && this.glass_decision().effective == GlassBackend::WallpaperLens
         })?,
         "real surfaces, clipping, foreground contrast or source exclusivity failed: {:?}",
-        inspect(handle, entity, cx, |this, _, _| {
+        inspect(handle, entity, cx, |this, window, cx| {
             let snapshot = this.assets.glass.snapshot();
             (
+                this.page,
+                this.active_tab,
+                this.tab_drag_diagnostics(cx),
+                window.is_window_active(),
                 (0..3)
                     .map(|slot| (snapshot.frame_index(slot), snapshot.min_contrasts(slot)))
                     .collect::<Vec<_>>(),
@@ -179,6 +185,21 @@ fn verify_surfaces(
     })?
 }
 
+pub(super) fn grid_wallpaper(directory: &Path) -> Result<serde_json::Value> {
+    let wallpaper = directory.join("wallpaper-grid.png");
+    image::RgbaImage::from_fn(512, 512, |x, y| {
+        image::Rgba(if x % 32 < 3 || y % 32 < 3 {
+            [40, 65, 85, 255]
+        } else if (x / 128 + y / 128) % 2 == 0 {
+            [220, 185, 135, 255]
+        } else {
+            [95, 180, 185, 255]
+        })
+    })
+    .save(&wallpaper)?;
+    Ok(aether_core::Settings::local_path_value(&wallpaper)?)
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -194,27 +215,13 @@ pub(super) async fn run(
         std::env::var_os("AETHER_UI_POLISH_CAPTURE_DIR").context("capture directory required")?,
     );
     std::fs::create_dir_all(&directory)?;
-    let wallpaper = directory.join("wallpaper-grid.png");
-    image::RgbaImage::from_fn(512, 512, |x, y| {
-        image::Rgba(if x % 32 < 3 || y % 32 < 3 {
-            [40, 65, 85, 255]
-        } else if (x / 128 + y / 128) % 2 == 0 {
-            [220, 185, 135, 255]
-        } else {
-            [95, 180, 185, 255]
-        })
-    })
-    .save(&wallpaper)?;
     for (key, value) in [
         ("mode", json!("light")),
         ("liquidGlassSource", json!("wallpaper")),
         ("liquidGlassRange", json!(60)),
         ("transparency", json!(20)),
         ("wallpaperBlur", json!(0)),
-        (
-            "wallpaperUrl",
-            aether_core::Settings::local_path_value(&wallpaper)?,
-        ),
+        ("wallpaperUrl", grid_wallpaper(&directory)?),
         ("enableLiquidGlass", json!(true)),
     ] {
         configure(handle, entity, key, value, cx)?;

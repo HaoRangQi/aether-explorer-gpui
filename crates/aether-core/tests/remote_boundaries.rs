@@ -27,6 +27,60 @@ fn service() -> RemoteService {
     RemoteService::new(Arc::new(Store::open_memory().unwrap()), Arc::new(NoSecrets))
 }
 
+struct NameMask(Vec<bool>);
+impl aether_core::remote::RemoteVisibility for NameMask {
+    fn filter(
+        &self,
+        names: &[&str],
+        _: Instant,
+        _: &CancelToken,
+    ) -> aether_core::Result<Option<Vec<bool>>> {
+        assert_eq!(names, [".hidden", "Thumbs.db", "文档"]);
+        Ok(Some(self.0.clone()))
+    }
+}
+
+fn listed(mask: Option<Vec<bool>>, show_hidden: bool) -> aether_core::Result<Vec<String>> {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut connection = RemoteConnection::new("fixture", RemoteProtocol::WebDavHttp, "127.0.0.1");
+    connection.port = listener.local_addr().unwrap().port();
+    let server = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        assert!(stream.read(&mut [0; 4096]).unwrap() > 0);
+        let items = [".hidden", "Thumbs.db", "文档"].map(|leaf| format!("<response><href>/private/{leaf}</href><propstat><status>HTTP/1.1 200 OK</status></propstat></response>")).join("");
+        let body = format!("<multistatus>{items}</multistatus>");
+        write!(
+            stream,
+            "HTTP/1.1 207 Multi-Status\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+    });
+    let mut remote = service();
+    if let Some(mask) = mask {
+        remote = remote.with_visibility(Arc::new(NameMask(mask)));
+    }
+    let result = remote.list(&connection, "/private", show_hidden, &CancelToken::new());
+    server.join().unwrap();
+    result.map(|rows| rows.into_iter().map(|row| row.path).collect())
+}
+
+#[test]
+fn visibility_only_selects_existing_rows_and_show_hidden_bypasses_it() {
+    assert_eq!(
+        listed(None, false).unwrap(),
+        ["/private/Thumbs.db", "/private/文档"]
+    );
+    assert_eq!(
+        listed(Some(vec![true, false, true]), false).unwrap(),
+        ["/private/.hidden", "/private/文档"]
+    );
+    assert_eq!(listed(Some(vec![]), true).unwrap().len(), 3);
+    for mask in [vec![], vec![true; 2], vec![true; 4]] {
+        assert!(listed(Some(mask), false).is_err());
+    }
+}
+
 #[test]
 fn ftp_eof_during_multiline_banner_exits_worker() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();

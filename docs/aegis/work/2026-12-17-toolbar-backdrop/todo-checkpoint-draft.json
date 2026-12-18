@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-17-toolbar-backdrop",
+  "currentTodo": "native verification and packaging complete",
+  "completedTodos": [
+    "嵌套Scene差分与一次性GPU错误通知5/5通过",
+    "主窗口toolbar-layout原生22项通过，静止失败恢复及完整材质像素对照通过",
+    "定向独立审查无阻塞项，Clippy修复Copy等价克隆后通过"
+  ],
+  "activeSlice": "signed macOS package handoff",
+  "evidenceRefs": [
+    "/tmp/toolbar-backdrop-notify-tests.log",
+    "target/toolbar-backdrop-acceptance/layout-green/result.json",
+    "/tmp/toolbar-backdrop-resume-clippy-green.log"
+  ],
+  "blockedOn": "none",
+  "nextStep": "用户决定是否提交／推送；不得改真实 profile 或结束运行中的 App",
+  "updatedAt": "2026-12-18"
+}

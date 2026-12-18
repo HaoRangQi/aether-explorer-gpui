@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 2, "apiVersion": "0.4.0", "version": "1.0.0",
+  "id": "sample.soften", "name": "柔光环绕",
+  "description": "在其他样式生效前减半形变，返回时减弱高光。原生玻璃使用更大的圆角。",
+  "capabilities": [],
+  "contributes": {"behaviors": [
+    {"target": "window.material.v1", "mode": "around", "priority": 20},
+    {"target": "surface.style.v1", "mode": "around", "priority": 20}
+  ]}
+}

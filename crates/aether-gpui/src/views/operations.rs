@@ -77,6 +77,8 @@ impl Explorer {
                 self.t("更多文件操作", "More file operations"),
             )
             .button_size(ButtonSize::ExtraSmall)
+            .min_w_0()
+            .w(Self::toolbar_icon_width())
             .map(|element| crate::ui_test::probe("more-actions", element)),
             self.build_operation_menu(cx),
         )

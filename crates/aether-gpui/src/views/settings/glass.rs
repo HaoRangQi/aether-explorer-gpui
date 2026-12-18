@@ -1,6 +1,6 @@
 use super::*;
 use crate::views::glass::{GlassBackend, GlassReason};
-use aether_core::material_plugins::{MaterialRegistry, MaterialSource};
+use aether_core::material_plugins::MaterialSource;
 
 fn status_text(reason: Option<GlassReason>, backend: GlassBackend) -> (&'static str, &'static str) {
     match reason {
@@ -14,17 +14,16 @@ fn status_text(reason: Option<GlassReason>, backend: GlassBackend) -> (&'static 
             "High Contrast is on. Using a solid surface.",
         ),
         Some(GlassReason::NativeUnsupported) => (
-            "此系统不支持原生 Liquid Glass，请选择壁纸折射。",
-            "Native Liquid Glass is unavailable on this system. Choose wallpaper refraction.",
+            "系统不支持此材质，当前使用实体表面。",
+            "This material is unavailable on this system. Using a solid surface.",
         ),
         Some(GlassReason::NativeFailed) => (
             "原生材质未能启用，当前使用实体材质。",
             "Native glass could not start. Using a solid surface.",
         ),
-        Some(GlassReason::MissingWallpaper) => (
-            "请在下方选择壁纸，作为折射背景。",
-            "Choose a wallpaper below as the refraction background.",
-        ),
+        Some(GlassReason::MissingWallpaper) => {
+            ("请在下方选择一张壁纸。", "Choose a wallpaper below.")
+        }
         Some(GlassReason::Loading) => (
             "正在准备壁纸玻璃，当前使用实体材质。",
             "Preparing wallpaper glass. Using a solid surface for now.",
@@ -54,44 +53,58 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let registry = MaterialRegistry::from_settings(&self.settings);
+        let registry = &self.assets.materials;
         let selected = if self.settings.liquid_glass_source() == "wallpaper" {
             MaterialSource::Wallpaper
         } else {
             MaterialSource::Native
         };
-        let wallpaper =
-            selected == MaterialSource::Wallpaper && registry.is_source_installed(selected);
+        let active = registry.is_source_enabled(selected);
+        let wallpaper = selected == MaterialSource::Wallpaper;
         let decision = self.glass_decision();
-        let (zh, en) = if !registry.is_source_installed(selected) {
+        let (zh, en) = if !active {
             (
-                "当前材质尚未安装，请选择已安装的材质。",
-                "This material is not installed. Choose an installed material.",
-            )
-        } else if !registry.is_source_enabled(selected) {
-            (
-                "此材质插件已停用，请先在插件中启用；外观参数已保留。",
-                "This material plugin is disabled. Enable it in Plugins; appearance preferences are preserved.",
+                "请选择已启用的材质。原有设置已保留。",
+                "Choose an enabled material. Your previous settings are preserved.",
             )
         } else if selected == MaterialSource::Wallpaper && !self.settings.bool("wallpaperEnabled") {
             (
-                "壁纸已关闭，请在下方启用壁纸以恢复折射。",
-                "Wallpaper is off. Enable it below to restore refraction.",
+                "壁纸已关闭，请在下方启用壁纸以恢复材质。",
+                "Wallpaper is off. Enable it below to restore the material.",
+            )
+        } else if wallpaper && self.assets.glass_ui.service_failed {
+            (
+                "几何服务不可用。请在插件页重新启用或安装对应插件。",
+                "The surface service is unavailable. Re-enable or reinstall it in Plugins.",
             )
         } else {
             status_text(decision.reason, decision.effective)
         };
+        let mut status = self.t(zh, en);
+        if decision.reason.is_none()
+            && let Some(package) = registry.provider(selected)
+        {
+            status = format!("{} · {}", package.name, self.t("已启用", "Active"));
+        }
+        if self.style_behavior_failed() {
+            status.push_str(&self.t(
+                " 样式插件调用失败，已恢复材质默认值。",
+                " Style plugin failed. Using the material defaults.",
+            ));
+        }
         let mut controls = div()
             .min_w_0()
             .flex()
             .flex_col()
             .gap_3()
-            .child(self.setting_switch(
-                "enableLiquidGlass",
-                "Liquid Glass",
-                "为透明背景启用原生玻璃或壁纸折射",
-                cx,
-            ))
+            .when(active, |view| {
+                view.child(self.setting_switch(
+                    "enableLiquidGlass",
+                    "Liquid Glass",
+                    "为透明背景启用原生玻璃或壁纸折射",
+                    cx,
+                ))
+            })
             .child(
                 div()
                     .flex()
@@ -107,16 +120,21 @@ impl Explorer {
                             ),
                         ]
                         .into_iter()
-                        .filter(|(source, _, _)| registry.is_source_installed(*source))
-                        .map(|(source, zh, en)| {
+                        .filter_map(|(source, zh, en)| {
+                            registry.provider(source).map(|p| (source, zh, en, p))
+                        })
+                        .map(|(source, zh, en, package)| {
                             let value = source.id();
                             MaterialButton::new(format!("settings-glass-source-{value}"))
                                 .variant(ButtonVariant::Tonal)
                                 .tone(ButtonTone::Neutral)
                                 .toggle(true)
                                 .selected(self.settings.liquid_glass_source() == value)
-                                .disabled(!registry.is_source_enabled(source))
-                                .child(self.t(zh, en))
+                                .child(if package.name == zh {
+                                    self.t(zh, en)
+                                } else {
+                                    package.name.clone()
+                                })
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.set_setting("liquidGlassSource", value.into(), cx)
                                 }))
@@ -135,15 +153,19 @@ impl Explorer {
                 div()
                     .id("settings-glass-status")
                     .role(accesskit::Role::Label)
-                    .aria_label(self.t(zh, en))
+                    .aria_label(status.clone())
                     .text_size(crate::theme::text_size(13.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(zh, en)),
+                    .child(status),
             ));
-        if wallpaper {
+        if !active {
+            return controls.into_any_element();
+        }
+        if wallpaper && let Some(field) = registry.surface_field() {
+            let label = crate::i18n::text(&field.label, &field.english);
             controls = controls.child(Self::settings_connected_rows().child(self.setting_slider(
                 "liquidGlassRange",
-                "折射范围",
+                &label,
                 window,
                 cx,
             )));

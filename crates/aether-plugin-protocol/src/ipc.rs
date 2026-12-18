@@ -11,6 +11,54 @@ pub const MAX_IPC_FRAME_BYTES: usize = 1024 * 1024;
 pub const MAX_FILE_CHUNK_BYTES: u32 = 64 * 1024;
 pub const MAX_TABLE_ROWS_PER_UPDATE: usize = 128;
 
+pub const SURFACE_AXIS: usize = 97;
+pub const SURFACE_VALUES: usize = SURFACE_AXIS * SURFACE_AXIS * 3;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SurfaceSpec {
+    pub width: u32,
+    pub height: u32,
+    pub radius: u32,
+    pub range: u32,
+    pub scale: u32,
+}
+
+impl SurfaceSpec {
+    // 宽高按采样像素计。其余参数使用百万分之一单位，与绘制缓存键一致。
+    pub fn valid(self) -> bool {
+        (500_000..=2_000_000).contains(&self.scale)
+            && u64::from(self.width) * u64::from(self.height) <= 1_000_000
+            && u64::from(self.width.min(self.height)) * 1_000_000 >= 2 * u64::from(self.scale)
+            && u64::from(self.radius) * 2 * u64::from(self.scale)
+                <= u64::from(self.width.min(self.height)) * 1_000_000_000_000
+                    + u64::from(self.scale)
+            && self.range <= 1_000_000
+    }
+
+    // 两端对齐实际像素中心，加密边缘。单像素轴的所有节点重合。
+    pub fn axis(self, pixels: u32) -> [f64; SURFACE_AXIS] {
+        let scale = f64::from(self.scale) / 1e6;
+        let first = 0.5 / scale;
+        let size = f64::from(pixels) / scale;
+        let half = (size * 0.5 - first).max(0.0);
+        let a = 8.0_f64.min(half / 3.0);
+        let b = 48.0_f64.min(half * 2.0 / 3.0);
+        std::array::from_fn(|index| {
+            let n = index.min(SURFACE_AXIS - 1 - index);
+            let start = [0.0, a, b][(n / 16).min(2)];
+            let end = [a, b, half][(n / 16).min(2)];
+            let t = (n - 16 * (n / 16).min(2)) as f64 / 16.0;
+            let pos = first + start + t * (end - start);
+            if index <= SURFACE_AXIS / 2 {
+                pos
+            } else {
+                size - pos
+            }
+        })
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Envelope {
@@ -36,6 +84,35 @@ pub enum IpcMessage {
     deny_unknown_fields
 )]
 pub enum HostRequest {
+    InvokeRemoteVisibility {
+        request_id: u64,
+        names: Vec<String>,
+        input: Vec<bool>,
+        output: Option<Vec<bool>>,
+    },
+    AiCodecBegin {
+        request_id: u64,
+        provider: crate::ai_codec::Provider,
+        operation: crate::ai_codec::Operation,
+    },
+    AiCodecChunk {
+        request_id: u64,
+        offset: u32,
+        bytes: Vec<u8>,
+    },
+    AiCodecFinish {
+        request_id: u64,
+    },
+    InvokeBehavior {
+        request_id: u64,
+        dark: bool,
+        input: crate::behavior::Value,
+        output: Option<crate::behavior::Value>,
+    },
+    InvokeSurface {
+        request_id: u64,
+        spec: SurfaceSpec,
+    },
     Hello {
         plugin_id: String,
     },
@@ -85,7 +162,31 @@ pub enum HostRequest {
     deny_unknown_fields
 )]
 pub enum PluginEvent {
+    RemoteVisibility {
+        request_id: u64,
+        forward: bool,
+        visible: Vec<bool>,
+    },
+    AiCodecChunk {
+        request_id: u64,
+        offset: u32,
+        bytes: Vec<u8>,
+        complete: bool,
+    },
+    AiCodecError {
+        request_id: u64,
+        message: String,
+    },
     Ready,
+    Behavior {
+        request_id: u64,
+        forward: bool,
+        value: crate::behavior::Value,
+    },
+    Surface {
+        request_id: u64,
+        values: Vec<i16>,
+    },
     ArchiveNextEntry {
         request_id: u64,
     },
@@ -229,15 +330,101 @@ impl Envelope {
 
 impl IpcMessage {
     fn validate(&self) -> Result<(), ProtocolError> {
+        use crate::behavior::{MAX_REMOTE_NAME_BYTES, MAX_REMOTE_NAMES};
         match self {
+            Self::Host(HostRequest::InvokeRemoteVisibility {
+                request_id,
+                names,
+                input,
+                output,
+            }) if *request_id == 0
+                || names.is_empty()
+                || names.len() > MAX_REMOTE_NAMES
+                || names.len() != input.len()
+                || output
+                    .as_ref()
+                    .is_some_and(|mask| mask.len() != names.len())
+                || names.iter().any(|n| {
+                    matches!(n.as_str(), "" | "." | "..") || n.contains(['/', '\0', '\r', '\n'])
+                })
+                || names.iter().map(String::len).sum::<usize>() > MAX_REMOTE_NAME_BYTES =>
+            {
+                Err(archive::invalid("invalid remote name batch"))
+            }
+            Self::Plugin(PluginEvent::RemoteVisibility {
+                request_id,
+                visible,
+                ..
+            }) if *request_id == 0 || visible.is_empty() || visible.len() > MAX_REMOTE_NAMES => {
+                Err(archive::invalid("invalid remote visibility mask"))
+            }
+            Self::Host(
+                HostRequest::AiCodecBegin { request_id, .. }
+                | HostRequest::AiCodecFinish { request_id },
+            ) if *request_id == 0 => Err(archive::invalid("invalid AI codec request")),
+            Self::Host(HostRequest::AiCodecChunk {
+                request_id,
+                offset,
+                bytes,
+            })
+            | Self::Plugin(PluginEvent::AiCodecChunk {
+                request_id,
+                offset,
+                bytes,
+                ..
+            }) if *request_id == 0
+                || bytes.len() > crate::ai_codec::CODEC_CHUNK_BYTES
+                || *offset as usize + bytes.len() > crate::ai_codec::MAX_CODEC_BYTES =>
+            {
+                Err(archive::invalid("invalid AI codec chunk"))
+            }
+            Self::Plugin(PluginEvent::AiCodecError {
+                request_id,
+                message,
+            }) if *request_id == 0 || message.is_empty() || message.len() > 4096 => {
+                Err(archive::invalid("invalid AI codec error"))
+            }
+            Self::Host(HostRequest::InvokeBehavior {
+                request_id,
+                input,
+                output,
+                ..
+            }) if *request_id == 0
+                || !input.valid()
+                || output.is_some_and(|v| !v.valid() || v.target() != input.target()) =>
+            {
+                Err(archive::invalid("invalid behavior invocation"))
+            }
+            Self::Plugin(PluginEvent::Behavior {
+                request_id, value, ..
+            }) if *request_id == 0 || !value.valid() => {
+                Err(archive::invalid("invalid behavior result"))
+            }
+            Self::Host(HostRequest::InvokeSurface { request_id, spec })
+                if *request_id == 0 || !spec.valid() =>
+            {
+                Err(archive::invalid("invalid surface geometry"))
+            }
+            Self::Plugin(PluginEvent::Surface { request_id, values })
+                if *request_id == 0
+                    || values.len() != SURFACE_VALUES
+                    || values.iter().skip(2).step_by(3).any(|v| *v < 0) =>
+            {
+                Err(archive::invalid("invalid surface grid"))
+            }
             Self::Host(HostRequest::ArchiveReply { reply, .. }) => reply.validate(),
             Self::Host(HostRequest::HelloApi {
                 plugin_id,
                 api_version,
             }) if plugin_id.is_empty()
                 || plugin_id.len() > 128
-                || !semver::Version::parse(api_version)
-                    .is_ok_and(|version| version.major == 0 && matches!(version.minor, 1 | 2)) =>
+                || (api_version != crate::SURFACE_PLUGIN_API_VERSION
+                    && api_version != crate::BEHAVIOR_PLUGIN_API_VERSION
+                    && api_version != crate::AI_CODEC_API_VERSION
+                    && api_version != crate::REMOTE_BEHAVIOR_API_VERSION
+                    && !semver::Version::parse(api_version).is_ok_and(|version| {
+                        version.major == 0 && matches!(version.minor, 1 | 2)
+                    })) =>
             {
                 Err(archive::invalid("unsupported plugin API handshake"))
             }

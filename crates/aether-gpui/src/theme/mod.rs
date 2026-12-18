@@ -56,6 +56,8 @@ pub struct WorkbenchTokens {
     pub hover_fg: Rgba,
     pub hover_bg: Rgba,
     pub panel: Rgba,
+    pub block: Rgba,
+    pub inset: Rgba,
     pub text: Rgba,
     pub secondary: Rgba,
     pub border: Rgba,
@@ -172,6 +174,8 @@ fn resolve_with(settings: &Settings, role_color: impl Fn(ColorRole) -> Rgba) -> 
         ),
         hover_bg,
         panel: override_role("colorPanelBg", ColorRole::SURFACE_CONTAINER_LOWEST),
+        block: role_color(ColorRole::SURFACE_CONTAINER_LOW),
+        inset: role_color(ColorRole::SURFACE_CONTAINER_HIGHEST),
         text: override_role("colorTextPrimary", ColorRole::ON_SURFACE),
         secondary: override_role("colorTextSecondary", ColorRole::ON_SURFACE_VARIANT),
         border: override_role("colorBorder", ColorRole::OUTLINE_VARIANT),
@@ -196,8 +200,7 @@ pub fn init(seed: u32, dark: bool, font: Option<SharedString>, cx: &mut App) {
     theme::init_component_theme(palette(seed, dark), 1., cx);
     sync_tokens(&Settings::default(), cx);
 }
-/// 强调色保留来源色特征，阅读表面以同色相和明度建立层次。
-/// 保留来源色的明暗与色度差异，深色阅读面也使用同色相。
+/// 底布保留来源色，越靠近正文的表面越中性。明暗只取决于配色本身。
 pub fn palette(seed: u32, _dark: bool) -> Scheme {
     let hct = Hct::from_argb(0xff00_0000 | seed);
     let dark = palette_is_dark(seed);
@@ -210,101 +213,51 @@ pub fn palette(seed: u32, _dark: bool) -> Scheme {
         })
         .dark(dark)
         .scheme();
-    let surface_chroma = if monochrome {
+    let chroma = if monochrome {
         0.
     } else {
         (hct.chroma() * 0.35).clamp(2., 14.)
     };
-    let light_base = if monochrome {
-        (78. + hct.tone() * 0.18).min(94.)
-    } else {
-        78. + hct.tone() * 0.18
-    };
-    let dark_base = if monochrome {
-        (10. + hct.tone() * 0.12).max(12.)
-    } else {
-        10. + hct.tone() * 0.12
-    };
-    let neutral = |tone| Color::argb(Hct::from_hct(hct.hue(), surface_chroma, tone).argb());
-    for (role, light, dark_hex) in [
-        (ColorRole::SURFACE, light_base, 0x292927),
-        (ColorRole::SURFACE_DIM, 87., 0x252523),
-        (ColorRole::SURFACE_BRIGHT, 98., 0x41413e),
+    let light = (78. + hct.tone() * 0.18).min(94.);
+    let night = (10. + hct.tone() * 0.12).max(12.);
+    // Page → Card → Block → Inset。浅色从亮纸面向内压暗，深色逐层提亮。
+    for (role, day_tone, night_tone, limit) in [
+        (ColorRole::SURFACE, light, night, 14.),
+        (ColorRole::SURFACE_DIM, light - 5., night - 2., 8.),
+        (ColorRole::SURFACE_BRIGHT, 99., night + 20., 4.),
         (
             ColorRole::SURFACE_CONTAINER_LOWEST,
-            (light_base + 4.).min(98.),
-            0x292927,
+            light + 5.,
+            night + 5.,
+            3.,
         ),
         (
             ColorRole::SURFACE_CONTAINER_LOW,
-            (light_base + 2.).clamp(90., 96.),
-            0x30302e,
+            light + 0.5,
+            night + 10.,
+            5.,
         ),
-        (ColorRole::SURFACE_CONTAINER, light_base, 0x353533),
+        (ColorRole::SURFACE_CONTAINER, light - 1.5, night + 12., 5.),
         (
             ColorRole::SURFACE_CONTAINER_HIGH,
-            (light_base - 2.).max(88.),
-            0x3b3b38,
+            light - 3.,
+            night + 14.,
+            5.,
         ),
         (
             ColorRole::SURFACE_CONTAINER_HIGHEST,
-            (light_base - 4.).max(86.),
-            0x42423f,
+            light - 6.,
+            night + 17.,
+            6.,
         ),
-        (ColorRole::ON_SURFACE, 10., 0xf1f0ea),
-        (ColorRole::ON_SURFACE_VARIANT, 30., 0xcbcac4),
-        (ColorRole::OUTLINE, 50., 0x96958e),
-        (ColorRole::OUTLINE_VARIANT, 80., 0x55554f),
+        (ColorRole::ON_SURFACE, 10., 95., 6.),
+        (ColorRole::ON_SURFACE_VARIANT, 30., 81., 6.),
+        (ColorRole::OUTLINE, 50., 62., 6.),
+        (ColorRole::OUTLINE_VARIANT, 80., 36., 6.),
     ] {
-        scheme = scheme.with_role(
-            role,
-            if dark {
-                match role {
-                    ColorRole::SURFACE
-                    | ColorRole::SURFACE_DIM
-                    | ColorRole::SURFACE_CONTAINER_LOWEST
-                    | ColorRole::SURFACE_CONTAINER_LOW
-                    | ColorRole::SURFACE_CONTAINER => Color::argb(
-                        Hct::from_hct(
-                            hct.hue(),
-                            surface_chroma,
-                            dark_base
-                                + match role {
-                                    ColorRole::SURFACE_DIM => -2.,
-                                    ColorRole::SURFACE_CONTAINER_LOW => 3.,
-                                    ColorRole::SURFACE_CONTAINER => 6.,
-                                    _ => 0.,
-                                },
-                        )
-                        .argb(),
-                    ),
-                    ColorRole::SURFACE_BRIGHT
-                    | ColorRole::SURFACE_CONTAINER_HIGH
-                    | ColorRole::SURFACE_CONTAINER_HIGHEST => Color::argb(
-                        Hct::from_hct(
-                            hct.hue(),
-                            surface_chroma.min(8.),
-                            Hct::from_argb(0xff00_0000 | dark_hex).tone(),
-                        )
-                        .argb(),
-                    ),
-                    _ if monochrome => neutral(Hct::from_argb(0xff00_0000 | dark_hex).tone()),
-                    _ => Color::hex(dark_hex),
-                }
-            } else {
-                if matches!(
-                    role,
-                    ColorRole::SURFACE_BRIGHT
-                        | ColorRole::SURFACE_CONTAINER_LOW
-                        | ColorRole::SURFACE_CONTAINER_HIGH
-                        | ColorRole::SURFACE_CONTAINER_HIGHEST
-                ) {
-                    Color::argb(Hct::from_hct(hct.hue(), surface_chroma.min(14.), light).argb())
-                } else {
-                    neutral(light)
-                }
-            },
-        );
+        let tone = if dark { night_tone } else { day_tone };
+        let surface = Hct::from_hct(hct.hue(), chroma.min(limit), tone);
+        scheme = scheme.with_role(role, Color::argb(surface.argb()));
     }
     scheme
 }
@@ -851,10 +804,8 @@ mod tests {
                 assert!(hue_delta.min(360. - hue_delta) < 10.);
             }
             assert!((10. ..24.).contains(&surface.tone()));
-            assert_eq!(
-                scheme.get(ColorRole::SURFACE_CONTAINER_LOWEST),
-                scheme.get(ColorRole::SURFACE)
-            );
+            let paper = Hct::from_argb(scheme.get(ColorRole::SURFACE_CONTAINER_LOWEST).to_argb());
+            assert!((4.5..=5.5).contains(&(paper.tone() - surface.tone())));
             assert_ne!(
                 scheme.get(ColorRole::SURFACE_CONTAINER_HIGH),
                 scheme.get(ColorRole::SURFACE)

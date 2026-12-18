@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "elapsed_ms": 33177,
+  "fixture": "/Users/macos/orca/workspaces/aether-explorer-gpui/Windows/target/plugin-platform-fjW6X1wP/material-e2e/profile/interaction-1797300142578",
+  "input": "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
+  "nativeWindowActivationExercised": null,
+  "completed": [
+    "uninstalled-materials-have-no-controls-effects-or-background-residency",
+    "local-toolbar-package-replaces-paint-and-uninstall-restores-theme",
+    "toolbar-glass-toggles-independently-and-respects-accessibility",
+    "three-public-material-packages-install-enabled-and-expose-only-installed-sources",
+    "disabled-materials-hide-controls-and-preserve-source-preference",
+    "enabled-native-provider-reaches-native-owner-with-system-fallback-preserved",
+    "enabled-wallpaper-provider-reaches-refraction-owner-and-clears-native-material",
+    "disable-cancels-wallpaper-work-and-releases-cpu-cache-and-textures-with-preferences-intact",
+    "independent-json-import-rejects-conflicts-atomically-and-enables-new-source-on-update",
+    "official-disable-removes-controls-without-uninstalling-or-resetting-preferences",
+    "enabled-material-registry-and-surface-preferences-persist-for-independent-restart"
+  ],
+  "error": null
+}

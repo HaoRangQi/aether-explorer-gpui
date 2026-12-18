@@ -1,165 +1,24 @@
-//! 液态玻璃的纯几何、采样与调色；仅依赖 std。
-//! 所有几何坐标均为窗口左上角起算的逻辑像素；输出像素中心先除以 scale。
-//! 这是有限位移的艺术模型，使用圆角 SDF 渐隐修正参考 demo 的矩形窗边界。
+//! 仅处理遮罩、网格插值和图像合成。参考模型只在回归测试中编译。
+use aether_plugin_protocol::ipc::{SURFACE_AXIS, SURFACE_VALUES, SurfaceSpec};
+#[cfg(test)]
+#[path = "../../../../../examples/plugin-refraction/src/optics.rs"]
+mod reference;
+#[cfg(test)]
+pub(crate) use reference::Vec2;
+#[cfg(test)]
+use reference::{Optics, body_gradient, rounded_sdf, smooth};
+#[cfg(test)]
 use std::f64::consts::PI;
 use std::sync::Arc;
 
+#[cfg(not(test))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Vec2 {
     pub x: f64,
     pub y: f64,
 }
-impl Vec2 {
-    pub fn len(self) -> f64 {
-        self.x.hypot(self.y)
-    }
-    pub fn times(self, k: f64) -> Self {
-        Self {
-            x: self.x * k,
-            y: self.y * k,
-        }
-    }
-    pub fn plus(self, b: Self) -> Self {
-        Self {
-            x: self.x + b.x,
-            y: self.y + b.y,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Optics {
-    pub width: f64,
-    pub height: f64,
-    pub radius: f64,
-    pub body_range: f64,
-    #[cfg(test)]
-    pub dispersion: f64,
-    pub rim: f64,
-    pub gain: f64,
-}
-impl Optics {
-    #[cfg(test)]
-    pub fn validate(self) -> Result<(), &'static str> {
-        let short = self.width.min(self.height);
-        if ![
-            self.width,
-            self.height,
-            self.radius,
-            self.body_range,
-            self.dispersion,
-            self.rim,
-            self.gain,
-        ]
-        .iter()
-        .all(|x| x.is_finite())
-            || self.width < 2.0
-            || self.height < 2.0
-            || !(0.0..=short * 0.5).contains(&self.radius)
-            || !(0.0..=1.0).contains(&self.body_range)
-            || !(0.0..=0.15).contains(&self.dispersion)
-            || self.rim <= 0.0
-            || self.rim > short * 0.5
-            || self.gain < 0.0
-        {
-            return Err("Invalid optics state");
-        }
-        Ok(())
-    }
-    pub fn new(
-        w: f64,
-        h: f64,
-        r: f64,
-        body_range: f64,
-        dispersion: f64,
-    ) -> Result<Self, &'static str> {
-        if ![w, h, r, body_range, dispersion]
-            .iter()
-            .all(|x| x.is_finite())
-            || w < 2.0
-            || h < 2.0
-        {
-            return Err("Invalid lens geometry");
-        }
-        if !(0.0..=1.0).contains(&body_range) || !(0.0..=0.15).contains(&dispersion) || r < 0.0 {
-            return Err("Invalid lens parameter");
-        }
-        let short = w.min(h);
-        let rim = (44.0_f64.min(short * 0.14)).max(4.0).min(short * 0.5);
-        let body_max = 18.0_f64.min(1.1 * rim * 0.36);
-        let mut peak = 1e-9_f64;
-        for iy in 0..=24 {
-            for ix in 0..=24 {
-                peak =
-                    peak.max(body_gradient(-1.0 + ix as f64 / 12.0, -1.0 + iy as f64 / 12.0).len());
-            }
-        }
-        Ok(Self {
-            width: w,
-            height: h,
-            radius: r.min(short * 0.5),
-            body_range,
-            #[cfg(test)]
-            dispersion,
-            rim,
-            gain: body_max / peak,
-        })
-    }
-    pub fn max_offset(self) -> f64 {
-        1.1 * self.rim
-    }
-    pub fn offset(self, x: f64, y: f64) -> Vec2 {
-        let zero = Vec2 { x: 0.0, y: 0.0 };
-        let p = Vec2 {
-            x: x - self.width * 0.5,
-            y: y - self.height * 0.5,
-        };
-        let half = Vec2 {
-            x: self.width * 0.5,
-            y: self.height * 0.5,
-        };
-        let (sd, _) = rounded_sdf(p, half, self.radius);
-        let depth = -sd;
-        if depth <= 0.0 || !depth.is_finite() {
-            return zero;
-        }
-        let (_, normal) = rounded_sdf(p, half, self.radius.max(self.rim).min(half.x.min(half.y)));
-        let t = (depth / self.rim).clamp(0.0, 1.0);
-        let bevel = normal.times(-self.max_offset() * (1.0 - t).powf(2.6));
-        let normalized_depth = (depth / half.x.min(half.y)).clamp(0.0, 1.0);
-        let range = self.body_range * (1.0 - (1.0 - self.body_range) * smooth(normalized_depth));
-        let corner_gate = smooth((depth / self.rim.min(6.0)).clamp(0.0, 1.0));
-        let body = body_gradient(p.x / half.x, p.y / half.y).times(self.gain * range * corner_gate);
-        let v = bevel.plus(body);
-        if v.len() > self.max_offset() {
-            v.times(self.max_offset() / v.len())
-        } else {
-            v
-        }
-    }
-}
-
-pub(crate) fn smooth(t: f64) -> f64 {
-    t * t * (3.0 - 2.0 * t)
-}
-pub(crate) fn body_gradient(u: f64, v: f64) -> Vec2 {
-    let wu = (1.0 - u * u).max(0.0);
-    let wv = (1.0 - v * v).max(0.0);
-    let window = wu * wu * wv * wv;
-    let a = u - 0.16;
-    let b = v + 0.09;
-    let radial = 1.0 + 0.85 * (a * a + b * b);
-    let wave = 1.6 * u - 1.2 * v + 0.9;
-    let q = 1.0 / radial + 0.09 * wave.sin();
-    let qu = -1.7 * a / (radial * radial) + 0.144 * wave.cos();
-    let qv = -1.7 * b / (radial * radial) - 0.108 * wave.cos();
-    Vec2 {
-        x: -4.0 * u * wu * wv * wv * q + window * qu,
-        y: -4.0 * v * wv * wu * wu * q + window * qv,
-    }
-}
-
 /// 返回有符号距离（外正内负）和向外单位法线。
+#[cfg(not(test))]
 pub(crate) fn rounded_sdf(p: Vec2, half: Vec2, radius: f64) -> (f64, Vec2) {
     let r = radius.clamp(0.0, half.x.min(half.y));
     let qx = p.x.abs() - (half.x - r);
@@ -386,14 +245,7 @@ pub(crate) fn render(
 
 pub(crate) const MAX_SLOT_SAMPLES: usize = 1_000_000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct FieldKey {
-    width: u32,
-    height: u32,
-    radius: u32,
-    range: u32,
-    scale: u32,
-}
+type FieldKey = SurfaceSpec;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct FieldSpec {
@@ -450,7 +302,6 @@ impl FieldSpec {
         }
         Ok(spec)
     }
-    #[cfg(test)]
     pub fn key(self) -> FieldKey {
         self.key
     }
@@ -472,6 +323,7 @@ impl FieldSpec {
             y: size(self.key.height),
         }
     }
+    #[cfg(test)]
     pub fn optics(self, dispersion: f64) -> Result<Optics, &'static str> {
         let size = self.logical_size();
         Optics::new(
@@ -490,7 +342,7 @@ impl FieldSpec {
             .checked_mul(std::mem::size_of::<FieldPixel>())
             .ok_or("Field size overflow")?;
         let rgba_bytes = samples.checked_mul(4).ok_or("Field size overflow")?;
-        if samples == 0 || samples >= MAX_SLOT_SAMPLES {
+        if samples == 0 || samples > MAX_SLOT_SAMPLES {
             return Err("Lens exceeds sample budget");
         }
         Ok(FieldAllocation {
@@ -515,6 +367,25 @@ pub(crate) struct GeometryField {
 }
 impl GeometryField {
     #[cfg(test)]
+    pub(super) fn interpolation_error(&self, reference: &Self) -> (f32, f32, f32) {
+        let mut distances = Vec::new();
+        let mut light = 0.;
+        for (a, b) in self.pixels.iter().zip(&reference.pixels) {
+            assert_eq!(a.coverage, b.coverage);
+            if a.coverage >= 0.5 {
+                distances.push((a.dx - b.dx).hypot(a.dy - b.dy));
+                light += (a.light - b.light).abs();
+            }
+        }
+        distances.sort_unstable_by(f32::total_cmp);
+        let n = distances.len();
+        (
+            distances.iter().sum::<f32>() / n as f32,
+            distances[n * 99 / 100],
+            light / n as f32,
+        )
+    }
+    #[cfg(test)]
     pub fn spec(&self) -> FieldSpec {
         self.spec
     }
@@ -529,6 +400,7 @@ impl GeometryField {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn build_field_with_check(
     spec: FieldSpec,
     check: &mut impl FnMut() -> Result<(), &'static str>,
@@ -572,6 +444,72 @@ pub(crate) fn build_field_with_check(
                 coverage: coverage as f32,
                 light: light as f32,
             };
+        }
+    }
+    check()?;
+    Ok(Arc::new(GeometryField { spec, pixels }))
+}
+
+/// 窗口持有遮罩，插件节点只影响取样位置与明暗。按行递增查找，避免按像素分配。
+pub(super) fn interpolate_field(
+    spec: FieldSpec,
+    values: &[i16],
+    check: &mut impl FnMut() -> Result<(), &'static str>,
+) -> Result<Arc<GeometryField>, &'static str> {
+    if values.len() != SURFACE_VALUES {
+        return Err("Invalid surface grid");
+    }
+    let size = spec.logical_size();
+    let half = Vec2 {
+        x: size.x * 0.5,
+        y: size.y * 0.5,
+    };
+    let radius = f64::from(spec.key.radius) / 1e6;
+    let xs = spec.key.axis(spec.key.width);
+    let ys = spec.key.axis(spec.key.height);
+    let locate = |axis: &[f64; SURFACE_AXIS], index: &mut usize, pos: f64| {
+        while *index < SURFACE_AXIS - 2 && axis[*index + 1] < pos {
+            *index += 1;
+        }
+        let width = axis[*index + 1] - axis[*index];
+        if width > 0.0 {
+            ((pos - axis[*index]) / width).clamp(0.0, 1.0) as f32
+        } else {
+            0.0
+        }
+    };
+    let mut pixels = Vec::with_capacity(spec.allocation()?.samples);
+    let mut iy = 0;
+    for py in 0..spec.key.height {
+        if py % 16 == 0 {
+            check()?;
+        }
+        let y = (f64::from(py) + 0.5) / spec.scale();
+        let v = locate(&ys, &mut iy, y);
+        let mut ix = 0;
+        for px in 0..spec.key.width {
+            let x = (f64::from(px) + 0.5) / spec.scale();
+            let u = locate(&xs, &mut ix, x);
+            let (sd, _) = rounded_sdf(
+                Vec2 {
+                    x: x - half.x,
+                    y: y - half.y,
+                },
+                half,
+                radius,
+            );
+            let base = (iy * SURFACE_AXIS + ix) * 3;
+            let channel = |k: usize| {
+                let row =
+                    |i: usize| f32::from(values[i]) * (1.0 - u) + f32::from(values[i + 3]) * u;
+                row(base + k) * (1.0 - v) + row(base + k + SURFACE_AXIS * 3) * v
+            };
+            pixels.push(FieldPixel {
+                dx: channel(0) / 256.,
+                dy: channel(1) / 256.,
+                light: channel(2) / 32767.,
+                coverage: (0.5 - sd * spec.scale()).clamp(0.0, 1.0) as f32,
+            });
         }
     }
     check()?;
@@ -665,6 +603,7 @@ pub(crate) fn render_from_field_with_check(
     )
 }
 
+#[cfg(test)]
 pub(crate) fn render_from_field_at_bounds_with_check(
     source: &Image,
     mapping: SampleMap,
@@ -674,6 +613,28 @@ pub(crate) fn render_from_field_at_bounds_with_check(
     grade: Grade,
     check: &mut impl FnMut() -> Result<(), &'static str>,
 ) -> Result<Image, &'static str> {
+    render_field_rows(
+        (source, mapping),
+        bounds,
+        field,
+        dispersion,
+        grade,
+        check,
+        |_, _| true,
+    )?
+    .ok_or("Unexpected lens rejection")
+}
+
+/// 只有所有行都通过才交付整张图；提前淘汰的档位不再采样后续行。
+pub(super) fn render_field_rows(
+    (source, mapping): (&Image, SampleMap),
+    bounds: LensBounds,
+    field: &GeometryField,
+    dispersion: f64,
+    grade: Grade,
+    check: &mut impl FnMut() -> Result<(), &'static str>,
+    mut accept_row: impl FnMut(&mut Image, usize) -> bool,
+) -> Result<Option<Image>, &'static str> {
     source.validate()?;
     grade.validate()?;
     if ![
@@ -741,9 +702,13 @@ pub(crate) fn render_from_field_at_bounds_with_check(
             }
             out.rgba[i + 3] = (pixel.coverage as f64 * 255.0).round() as u8;
         }
+        if !accept_row(&mut out, py) {
+            check()?;
+            return Ok(None);
+        }
     }
     check()?;
-    Ok(out)
+    Ok(Some(out))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1052,9 +1017,20 @@ mod extended_tests {
     }
 
     #[test]
+    fn field_allocation_accepts_the_public_surface_sample_limit() {
+        for (size, scale) in [(1000.0, 1.0), (2000.0, 0.5)] {
+            let spec = FieldSpec::new(size, size, 0.0, 0.6, scale)
+                .expect("the public surface limit is inclusive");
+            assert!(spec.key().valid());
+            assert_eq!(spec.allocation().unwrap().samples, MAX_SLOT_SAMPLES);
+        }
+        assert!(FieldSpec::new(1000.0, 1001.0, 0.0, 0.6, 1.0).is_err());
+    }
+
+    #[test]
     fn field_budget_quantization_and_cancel_checks_precede_allocation() {
         for (w, h, r, range, scale) in [
-            (1000.0, 1000.0, 0.0, 0.6, 1.0),
+            (1000.0, 1001.0, 0.0, 0.6, 1.0),
             (f64::MAX, 2.0, 0.0, 0.6, 1.0),
             (2.0, 2.0, 0.0, 0.6, 0.49),
             (2.0, 2.0, 0.0, 1.01, 1.0),

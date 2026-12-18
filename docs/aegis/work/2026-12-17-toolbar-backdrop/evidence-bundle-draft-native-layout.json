@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "native-layout",
+  "type": "test",
+  "source": "target/toolbar-backdrop-acceptance/layout-green/result.json",
+  "summary": "22项通过；3胶囊374544B驻留；减少透明度/提高对比度、启停、静止错误通知与完整原材质像素相等、Radio键盘、大小字号与窄窗全通过。120帧4933ms为墙钟。",
+  "verifier": "native GPUI runner"
+}

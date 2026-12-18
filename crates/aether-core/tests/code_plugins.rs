@@ -18,6 +18,33 @@ fn manifest(id: &str, version: &str) -> PluginManifest {
 }
 
 #[test]
+fn exclusive_behavior_replacement_is_atomic_and_can_be_reassigned() {
+    let mut registry = CodePluginRegistry::default();
+    let mut package = PluginManifest::parse_json(include_bytes!(
+        "../../../examples/plugin-dusk/aether-plugin.json"
+    ))
+    .unwrap();
+    for (id, hash) in [("sample.first", "a"), ("sample.second", "b")] {
+        package.id = id.into();
+        registry
+            .install(package.clone(), hash.repeat(64), PluginSource::Local)
+            .unwrap();
+    }
+    registry.set_enabled("sample.first", true).unwrap();
+    let before = registry.clone();
+    assert_eq!(
+        registry
+            .set_enabled("sample.second", true)
+            .unwrap_err()
+            .kind,
+        AppErrorKind::Conflict
+    );
+    assert_eq!(registry, before);
+    registry.set_enabled("sample.first", false).unwrap();
+    registry.set_enabled("sample.second", true).unwrap();
+}
+
+#[test]
 fn install_review_enable_revoke_and_update_have_no_implicit_authority() {
     let mut registry = CodePluginRegistry::default();
     let id = "example.checksum";

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "example.glass-swatches",
+  "name": "玻璃色卡",
+  "version": "1.0.0",
+  "description": "在高级颜色的背景编辑器中增加三种带颜色的玻璃预设。请先启用并选择一种窗口材质。",
+  "contributes": {
+    "material": {
+      "source": "backgroundPresets",
+      "colorPresets": [
+        { "id": "tide", "label": "潮汐蓝", "english": "Tidal blue", "color": "#589AD8", "alpha": 40, "surfaceOpacity": 0 },
+        { "id": "mist", "label": "薄荷雾", "english": "Mint mist", "color": "#68BBA4", "alpha": 30, "surfaceOpacity": 0 },
+        { "id": "peach", "label": "杏子茶", "english": "Apricot tea", "color": "#EEAB78", "alpha": 50, "surfaceOpacity": 0 }
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "将已认可折射胶囊接入工具栏并交付可运行签名包",
+  "goal": "将已认可折射胶囊接入工具栏并交付可运行签名包",
+  "successEvidence": [],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "不提交推送、不覆盖真实profile及运行中旧包"
+  ],
+  "scope": "toolbar-glass材质协议与macOS工具栏三个独立胶囊",
+  "changeKinds": [
+    "feature"
+  ],
+  "riskHints": []
+}

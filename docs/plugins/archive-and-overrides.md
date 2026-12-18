@@ -1,6 +1,6 @@
 # 开发压缩插件与明确替代现有贡献
 
-更新日期：2026-12-06。本指南对应清单 v2、experimental API 0.2 `archive-plugin` world，以及同版本公共 SDK。旧清单 v1 与 API 0.1 的命令、预览接口继续可用；API 0.1 插件可使用清单 v2 声明替代和互斥关系。
+更新日期：2026-12-15。本指南对应清单 v2、experimental API 0.2 `archive-plugin` world，以及同版本公共 SDK。旧清单 v1 与 API 0.1 的命令、预览接口继续可用；API 0.1 插件可使用清单 v2 声明替代和互斥关系。
 
 ## 从官方 ZIP 改写自己的编码算法
 
@@ -90,3 +90,11 @@ Core 锚定已确认输入、检查文件身份、分配暂存文件，并解码
 至少完成安装、取消审阅、授权拒绝、启用、选择、执行、取消、停用、重新安装、回退与卸载。替代插件还应验证准确目标与同 handler 的其他贡献；互斥应验证两种启用顺序。归档应覆盖空文件、Unicode、目录、链接、输出位于源目录内及源变化。
 
 构建成功后仍需通过真实 Host 和应用验证。仓库的 `aether-plugin-host/tests/archive.rs` 与 `archive_external.rs` 提供显式组件门控的真实集成测试；未提供组件而忽略的测试不算通过。独立开发不应依赖 GPUI、Core 或直接修改数据库完成正常操作。
+
+从仓库根目录运行下面的命令。参数指向已构建的官方 `checksum.aether-plugin`，也可以使用完整版应用中 `Contents/Resources/Plugins/` 下的同名文件。
+
+```sh
+python3 crates/aether-plugin-host/tests/fixtures/archive-external/run.py plugins/code/checksum.aether-plugin
+```
+
+[复验脚本](../../crates/aether-plugin-host/tests/fixtures/archive-external/run.py)将公开 SDK 和两个独立工程复制到仓库外，以锁定依赖构建 Stored ZIP 0.1.0、含异常输入场景的 0.1.1 和 FNV-1a 命令。它使用公开 CLI 校验、打包和检查三个组件，再运行原有的 5 项 `archive_external` 测试。夹具不随应用分发。复验包括真实文件输出、更新与回滚、异常输入不提交、单方声明的双向互斥，以及绑定和解除精确命令替代。

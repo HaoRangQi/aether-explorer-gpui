@@ -93,7 +93,20 @@ try {
     New-Item -ItemType Directory -Path $themes -Force | Out-Null
     $theme = Join-Path (Join-Path $repositoryRoot "plugins/themes") "chinese-elegance-v2.json"
     Copy-Item -LiteralPath $theme -Destination $themes
-    foreach ($name in @("checksum.aether-plugin", "data-preview.aether-plugin")) {
+    $materials = Join-Path $plugins "Materials"
+    New-Item -ItemType Directory -Path $materials -Force | Out-Null
+    foreach ($name in @("native-glass.json", "wallpaper-refraction.json", "toolbar-glass.json")) {
+        $material = Join-Path (Join-Path $repositoryRoot "plugins/materials") $name
+        Copy-Item -LiteralPath $material -Destination $materials
+    }
+    $catalogFile = Join-Path (Join-Path $repositoryRoot "plugins/code") "catalog.json"
+    if (-not (Test-Path -LiteralPath $catalogFile -PathType Leaf)) { throw "Built plugin package not found: $catalogFile" }
+    $catalog = Get-Content -LiteralPath $catalogFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($catalog.schemaVersion -ne 1 -or @($catalog.packages).Count -lt 1) { throw "Invalid plugin catalog" }
+    Copy-Item -LiteralPath $catalogFile -Destination $plugins
+    foreach ($entry in $catalog.packages) {
+        $name = $entry.file
+        if ($name -cnotmatch '^[a-z0-9-]+\.aether-plugin$') { throw "Invalid plugin package name" }
         $pluginPackage = Join-Path (Join-Path $repositoryRoot "plugins/code") $name
         if (-not (Test-Path -LiteralPath $pluginPackage -PathType Leaf)) {
             throw "Built plugin package not found: $pluginPackage"

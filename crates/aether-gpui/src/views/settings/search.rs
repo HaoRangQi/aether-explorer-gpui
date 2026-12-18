@@ -69,10 +69,13 @@ impl Explorer {
                     }
                 }
                 InputEvent::PressEnter { .. } => {
-                    if let Some(hit) =
-                        search_catalog::search(&this.settings_search.query, &this.settings)
-                            .get(this.settings_search.selected)
-                            .copied()
+                    if let Some(hit) = search_catalog::search(
+                        &this.settings_search.query,
+                        &this.settings,
+                        &this.assets.materials,
+                    )
+                    .get(this.settings_search.selected)
+                    .copied()
                     {
                         this.jump_to_setting(hit, window, cx);
                     }
@@ -222,9 +225,12 @@ impl Explorer {
                 }
                 match event.keystroke.key.as_str() {
                     "up" | "down" => {
-                        let count =
-                            search_catalog::search(&this.settings_search.query, &this.settings)
-                                .len();
+                        let count = search_catalog::search(
+                            &this.settings_search.query,
+                            &this.settings,
+                            &this.assets.materials,
+                        )
+                        .len();
                         if count > 0 {
                             this.settings_search.selected = if event.keystroke.key == "down" {
                                 (this.settings_search.selected + 1) % count
@@ -244,7 +250,11 @@ impl Explorer {
     }
 
     pub(super) fn render_settings_search_results(&self, cx: &mut Context<Self>) -> AnyElement {
-        let hits = search_catalog::search(&self.settings_search.query, &self.settings);
+        let hits = search_catalog::search(
+            &self.settings_search.query,
+            &self.settings,
+            &self.assets.materials,
+        );
         let count = hits.len();
         let mut results = div().w_full().min_w_0().flex().flex_col().gap_2().child(
             div()
@@ -277,6 +287,7 @@ impl Explorer {
             );
         }
         for (index, hit) in hits.into_iter().enumerate() {
+            let label = hit.label(&self.assets.materials);
             let selected = index == self.settings_search.selected;
             let (_, zh, en) = super::SECTIONS[hit.group.section];
             let path = format!(
@@ -302,7 +313,7 @@ impl Explorer {
                     .rounded(px(14.))
                     .justify_start()
                     .gap_3()
-                    .accessibility_label(format!("{} · {path}", self.t(hit.zh, hit.en)))
+                    .accessibility_label(format!("{label} · {path}"))
                     .child(
                         div()
                             .flex_1()
@@ -314,7 +325,7 @@ impl Explorer {
                                 div()
                                     .text_size(theme::text_size(15.))
                                     .font_weight(theme::font_weight(FontWeight::MEDIUM))
-                                    .child(self.t(hit.zh, hit.en)),
+                                    .child(label),
                             )
                             .child(
                                 div()

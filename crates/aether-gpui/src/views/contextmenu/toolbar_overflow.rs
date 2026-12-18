@@ -27,7 +27,7 @@ impl Explorer {
             div()
                 .h(px(row_height))
                 .w_full()
-                .child(self.render_toolbar_action(*item, true, cx))
+                .child(self.render_toolbar_action(*item, true, None, cx))
                 .map(|row| crate::ui_test::probe(format!("toolbar-overflow-{}", item.id()), row))
         }));
         MenuGroup::new()

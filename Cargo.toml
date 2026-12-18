@@ -1,7 +1,7 @@
 [workspace]
 members = ["crates/aether-core", "crates/aether-platform", "crates/aether-platform-macos", "crates/aether-platform-windows", "crates/aether-gpui", "crates/aether-plugin-protocol", "crates/aether-plugin-host", "crates/aether-plugin-runtime", "sdk/aether-plugin-sdk", "tools/aether-plugin-cli"]
 default-members = ["crates/aether-core", "crates/aether-platform", "crates/aether-gpui", "crates/aether-plugin-protocol", "crates/aether-plugin-runtime", "sdk/aether-plugin-sdk", "tools/aether-plugin-cli"]
-exclude = ["vendor/gpui-kit-material"]
+exclude = ["vendor/gpui-kit-material", "vendor/gpui-fast-apple"]
 resolver = "2"
 
 [workspace.package]
@@ -46,3 +46,4 @@ strip = "debuginfo"
 
 [patch.crates-io]
 gpui-kit-material = { path = "vendor/gpui-kit-material" }
+gpui-fast-apple = { path = "vendor/gpui-fast-apple" }

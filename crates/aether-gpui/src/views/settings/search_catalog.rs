@@ -19,6 +19,7 @@ pub(super) enum Reveal {
 enum Gate {
     Always,
     Materials,
+    SelectedMaterial,
     Wallpaper,
     Themes,
     IndependentMedia,
@@ -61,11 +62,11 @@ const GROUPS: &[Group] = &[
         ("colorTextSecondary", "辅助文字", "Secondary text", "颜色 color"),
         ("colorSelectedFg", "选中文字", "Selected text", "颜色 color"),
         ("colorHoverFg", "悬停文字", "Hovered text", "颜色 color"),
-        ("colorAppBg", "应用背景", "App background", "底色 透明度 alpha opacity color"),
-        ("colorPanelBg", "文件区与面板背景", "Panel background", "文件背景 面板背景 底色 透明度 alpha opacity color"),
-        ("colorSearchBg", "搜索框背景", "Search background", "底色 透明度 alpha opacity color"),
-        ("colorSelectedBg", "选中背景", "Selected background", "底色 透明度 alpha opacity color"),
-        ("colorHoverBg", "悬停背景", "Hovered background", "底色 透明度 alpha opacity color"),
+        ("colorAppBg", "应用背景", "App background", "底色 color"),
+        ("colorPanelBg", "文件区与面板背景", "Panel background", "文件背景 面板背景 底色 color"),
+        ("colorSearchBg", "搜索框背景", "Search background", "底色 color"),
+        ("colorSelectedBg", "选中背景", "Selected background", "底色 color"),
+        ("colorHoverBg", "悬停背景", "Hovered background", "底色 color"),
         ("colorIcon", "图标", "Icons", "颜色 color"),
         ("colorActiveIconBg", "活动图标背景", "Active icon background", "颜色 color"),
         ("colorTagSelected", "标签选中", "Selected tags", "颜色 color"),
@@ -111,8 +112,10 @@ const GROUPS: &[Group] = &[
         ("language", "界面语言", "Interface language", "中文 英文 法文 俄文 跟随系统 followSystemLanguage language locale"),
     ]},
     Group { section: 0, zh: "表面材质", en: "Surface materials", target: None, reveal: Reveal::None, gate: Gate::Materials, fields: &[
-        ("enableLiquidGlass", "Liquid Glass", "Liquid Glass", "玻璃 材质 折射 开关 启用"),
-        ("liquidGlassSource", "玻璃来源", "Glass source", "原生 壁纸 折射 native wallpaper refraction"),
+        ("liquidGlassSource", "玻璃来源", "Glass source", "材质 material"),
+    ]},
+    Group { section: 0, zh: "表面材质", en: "Surface materials", target: None, reveal: Reveal::None, gate: Gate::SelectedMaterial, fields: &[
+        ("enableLiquidGlass", "Liquid Glass", "Liquid Glass", "玻璃 材质 开关 启用"),
         ("transparency", "表面不透明度", "Surface opacity", "玻璃 透明度 glass alpha transparency"),
         ("liquidGlassAutoContrast", "自动增强文字对比度", "Automatic text contrast", "可读性 玻璃 glass readability"),
     ]},
@@ -180,7 +183,7 @@ const GROUPS: &[Group] = &[
         ("guide", "操作指南", "Operation guide", "帮助 使用 说明 快捷 操作 手册 help manual"),
     ]},
     Group { section: 8, zh: "插件", en: "Plugins", target: Some("plugins"), reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("plugins", "安装与管理插件", "Install and manage plugins", "官方 我的 本地 批量 启用 停用 语言 壁纸 折射 原生 主题 plugin material refraction theme language"),
+        ("plugins", "安装与管理插件", "Install and manage plugins", "官方 我的 本地 批量 启用 停用 语言 壁纸 折射 原生 玻璃工具栏 主题 plugin material refraction toolbar glass theme language"),
     ]},
     Group { section: 8, zh: "工作台方案", en: "Workbench profiles", target: Some("workbenchProfiles"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("workbenchProfiles", "工作台方案", "Workbench profiles", "保存 恢复 导入 导出 组合 workbench profile"),
@@ -208,18 +211,36 @@ pub(super) struct Hit {
 }
 
 impl Hit {
+    fn labels(self, registry: &MaterialRegistry) -> (&str, &str) {
+        if self.key == "liquidGlassRange"
+            && let Some(field) = registry.surface_field()
+        {
+            return (&field.label, &field.english);
+        }
+        (self.zh, self.en)
+    }
+
+    pub(super) fn label(self, registry: &MaterialRegistry) -> String {
+        let (zh, en) = self.labels(registry);
+        crate::i18n::text(zh, en)
+    }
+
     pub fn target(self) -> &'static str {
         self.group.target.unwrap_or(self.key)
     }
 }
 
-pub(super) fn search(query: &str, settings: &Settings) -> Vec<Hit> {
-    matching(query, settings, false)
+pub(super) fn search(query: &str, settings: &Settings, materials: &MaterialRegistry) -> Vec<Hit> {
+    matching(query, settings, materials, false)
 }
 
-pub(super) fn section_items(section: usize, settings: &Settings) -> Vec<Hit> {
+pub(super) fn section_items(
+    section: usize,
+    settings: &Settings,
+    materials: &MaterialRegistry,
+) -> Vec<Hit> {
     let mut groups = std::collections::HashSet::new();
-    matching("", settings, true)
+    matching("", settings, materials, true)
         .into_iter()
         .filter(|hit| hit.group.section == section)
         .filter(|hit| groups.insert((hit.group.zh, hit.group.en)))
@@ -231,14 +252,40 @@ pub(super) fn section_items(section: usize, settings: &Settings) -> Vec<Hit> {
         .collect()
 }
 
-fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
+fn matching(
+    query: &str,
+    settings: &Settings,
+    registry: &MaterialRegistry,
+    browse: bool,
+) -> Vec<Hit> {
     let query = query.trim().to_lowercase();
     if query.is_empty() && !browse {
         return Vec::new();
     }
     let terms = query.split_whitespace().collect::<Vec<_>>();
-    let registry = MaterialRegistry::from_settings(settings);
-    let materials = registry.has_installed();
+    let names = registry
+        .packages
+        .iter()
+        .filter(|p| {
+            p.enabled
+                && matches!(
+                    p.package.contributes.material.source,
+                    MaterialSource::Native | MaterialSource::Wallpaper
+                )
+        })
+        .map(|p| p.package.name.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let materials = registry.has_window_material();
+    let presets = registry.selected_color_presets(settings);
+    let selected_material = presets.is_some();
+    let mut background_keywords = String::new();
+    if let Some(presets) = presets {
+        background_keywords.push_str("透明度 不透明度 alpha opacity");
+        for (_, preset) in presets {
+            background_keywords.push_str(&format!(" {} {}", preset.label, preset.english));
+        }
+    }
     let themes = settings.bool("showMorePalettes")
         && ThemeRegistry::from_settings(settings)
             .packages
@@ -248,6 +295,8 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
             });
     let mut ranked = Vec::new();
     let mut add = |group: &'static Group, (key, zh, en, aliases): Field, extra: &str| {
+        let hit = Hit { key, zh, en, group };
+        let (zh, en) = hit.labels(registry);
         let (_, section_zh, section_en) = super::SECTIONS[group.section];
         let label = crate::i18n::text(zh, en);
         let localized_path = format!(
@@ -272,7 +321,7 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
             } else {
                 2
             };
-            ranked.push((rank, Hit { key, zh, en, group }));
+            ranked.push((rank, hit));
         }
     };
     for group in GROUPS {
@@ -282,9 +331,10 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
         let visible = match group.gate {
             Gate::Always => true,
             Gate::Materials => materials,
+            Gate::SelectedMaterial => selected_material,
             Gate::Wallpaper => {
-                registry.is_source_installed(MaterialSource::Wallpaper)
-                    && settings.liquid_glass_source() == "wallpaper"
+                selected_material
+                    && settings.liquid_glass_source() == MaterialSource::Wallpaper.id()
             }
             Gate::Themes => themes,
             Gate::IndependentMedia => !settings.bool("mediaGridLinked"),
@@ -292,7 +342,14 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
         };
         if visible {
             for field in group.fields {
-                add(group, *field, "");
+                let extra = if crate::theme::transparency::is_background(field.0) {
+                    background_keywords.as_str()
+                } else if field.0 == "liquidGlassSource" {
+                    &names
+                } else {
+                    ""
+                };
+                add(group, *field, extra);
             }
         }
     }
@@ -310,13 +367,14 @@ fn matching(query: &str, settings: &Settings, browse: bool) -> Vec<Hit> {
 #[cfg(all(feature = "visual-test", target_os = "macos"))]
 pub(crate) fn rendered_search_targets(
     settings: &Settings,
+    materials: &MaterialRegistry,
 ) -> Vec<(&'static str, &'static str, usize)> {
     GROUPS
         .iter()
         .flat_map(|group| group.fields.iter().map(|field| field.0))
         .chain(SHORTCUTS.iter().map(|command| command.id))
         .filter_map(|key| {
-            search(key, settings)
+            search(key, settings, materials)
                 .into_iter()
                 .find(|hit| hit.key == key)
                 .map(|hit| (hit.key, hit.target(), hit.group.section))
@@ -327,6 +385,79 @@ pub(crate) fn rendered_search_targets(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn search(query: &str, settings: &Settings) -> Vec<Hit> {
+        super::search(query, settings, &MaterialRegistry::from_settings(settings))
+    }
+    fn section_items(section: usize, settings: &Settings) -> Vec<Hit> {
+        super::section_items(
+            section,
+            settings,
+            &MaterialRegistry::from_settings(settings),
+        )
+    }
+
+    #[test]
+    fn plugin_label_drives_display_and_search_in_both_languages() {
+        let mut settings = Settings::default();
+        settings
+            .set("liquidGlassSource", "wallpaper".into())
+            .unwrap();
+        let mut registry = MaterialRegistry::default();
+        registry
+            .install(
+                aether_core::material_plugins::MaterialPackage::parse(include_bytes!(
+                    "../../../../../examples/ripple.json"
+                ))
+                .unwrap(),
+                false,
+            )
+            .unwrap();
+        let hits = super::search("波纹强度", &settings, &registry);
+        assert_eq!(hits[0].key, "liquidGlassRange");
+        let (zh, en) = hits[0].labels(&registry);
+        assert_eq!(zh, "波纹强度");
+        assert_eq!(
+            super::search(en, &settings, &registry)[0].key,
+            "liquidGlassRange"
+        );
+        assert!(super::search("refraction range", &settings, &registry).is_empty());
+    }
+
+    #[test]
+    fn disabled_geometry_withdraws_navigation_and_all_dependent_results() {
+        let mut settings = Settings::default();
+        settings
+            .set("liquidGlassSource", "wallpaper".into())
+            .unwrap();
+        let mut registry = MaterialRegistry::default();
+        registry
+            .install(
+                aether_core::material_plugins::MaterialPackage::parse(include_bytes!(
+                    "../../../../../plugins/materials/wallpaper-refraction.json"
+                ))
+                .unwrap(),
+                true,
+            )
+            .unwrap();
+        settings
+            .set("materialPlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        let effective = registry.effective(&settings, &Default::default());
+        for key in [
+            "liquidGlassRange",
+            "liquidGlassSource",
+            "enableLiquidGlass",
+            "透明玻璃",
+        ] {
+            assert!(super::search(key, &settings, &effective).is_empty());
+        }
+        assert!(
+            !super::section_items(0, &settings, &effective)
+                .iter()
+                .any(|hit| hit.zh == "表面材质")
+        );
+    }
 
     #[test]
     fn navigation_uses_setting_groups_while_search_keeps_individual_fields() {
@@ -500,6 +631,89 @@ mod tests {
     }
 
     #[test]
+    fn toolbar_glass_alone_does_not_expose_window_glass_settings() {
+        let mut settings = Settings::default();
+        let mut registry = MaterialRegistry::default();
+        let toolbar = aether_core::material_plugins::MaterialPackage::parse(include_bytes!(
+            "../../../../../plugins/materials/toolbar-glass.json"
+        ))
+        .unwrap();
+        registry.install(toolbar, true).unwrap();
+        settings
+            .set("materialPlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        assert!(
+            !search("surface opacity", &settings)
+                .iter()
+                .any(|hit| hit.key == "transparency")
+        );
+        assert!(
+            !search("opacity", &settings)
+                .iter()
+                .any(|hit| hit.key == "colorPanelBg")
+        );
+        assert!(
+            search("面板背景", &settings)
+                .iter()
+                .any(|hit| hit.key == "colorPanelBg")
+        );
+        assert!(
+            search("玻璃工具栏", &settings)
+                .iter()
+                .any(|hit| hit.key == "plugins")
+        );
+    }
+
+    #[test]
+    fn background_preset_search_follows_the_active_slot() {
+        use aether_core::material_plugins::MaterialPackage;
+        let mut settings = Settings::default();
+        settings.set("liquidGlassSource", "native".into()).unwrap();
+        let mut registry = MaterialRegistry::default();
+        let cards = MaterialPackage::parse(include_bytes!(
+            "../../../../../examples/glass-swatches.json"
+        ))
+        .unwrap();
+        registry.install(cards, false).unwrap();
+        let sync = |settings: &mut Settings, registry: &MaterialRegistry| {
+            settings
+                .set("materialPlugins", serde_json::to_value(registry).unwrap())
+                .unwrap();
+        };
+        sync(&mut settings, &registry);
+        assert!(search("潮汐蓝", &settings).is_empty());
+        registry
+            .install(
+                MaterialPackage::parse(include_bytes!(
+                    "../../../../../plugins/materials/native-glass.json"
+                ))
+                .unwrap(),
+                true,
+            )
+            .unwrap();
+        sync(&mut settings, &registry);
+        for query in ["潮汐蓝", "Tidal blue", "透明玻璃"] {
+            assert!(
+                search(query, &settings)
+                    .iter()
+                    .any(|hit| hit.key == "colorPanelBg"),
+                "{query}"
+            );
+        }
+        registry
+            .set_enabled("example.glass-swatches", false)
+            .unwrap();
+        sync(&mut settings, &registry);
+        assert!(search("潮汐蓝", &settings).is_empty());
+        assert!(!search("透明玻璃", &settings).is_empty());
+        registry
+            .set_enabled("official.native-glass", false)
+            .unwrap();
+        sync(&mut settings, &registry);
+        assert!(search("透明玻璃", &settings).is_empty());
+    }
+
+    #[test]
     fn catalog_ids_are_unique_and_every_entry_names_a_real_category() {
         let mut ids = std::collections::HashSet::new();
         for group in GROUPS.iter().chain(std::iter::once(&SHORTCUT_GROUP)) {
@@ -528,14 +742,16 @@ mod tests {
             )
             .unwrap();
         settings
-            .set("materialPlugins", serde_json::to_value(registry).unwrap())
+            .set("materialPlugins", serde_json::to_value(&registry).unwrap())
             .unwrap();
-        assert!(
-            search("surface opacity", &settings)
-                .iter()
-                .any(|hit| hit.key == "transparency")
-        );
         settings.set("liquidGlassSource", "native".into()).unwrap();
+        assert!(
+            search("glass source", &settings)
+                .iter()
+                .any(|hit| hit.key == "liquidGlassSource")
+        );
+        assert!(search("surface opacity", &settings).is_empty());
+        assert!(search("enableLiquidGlass", &settings).is_empty());
         assert!(
             !search("refraction range", &settings)
                 .iter()
@@ -544,6 +760,11 @@ mod tests {
         settings
             .set("liquidGlassSource", "wallpaper".into())
             .unwrap();
+        assert!(
+            search("surface opacity", &settings)
+                .iter()
+                .any(|hit| hit.key == "transparency")
+        );
         assert!(
             search("refraction range", &settings)
                 .iter()
@@ -567,5 +788,18 @@ mod tests {
         let advanced = groups.iter().find(|hit| hit.zh == "高级颜色").unwrap();
         assert_eq!(advanced.group.reveal, Reveal::Advanced);
         assert_eq!(advanced.target(), "colorTextPrimary");
+        registry
+            .set_enabled("official.wallpaper-refraction", false)
+            .unwrap();
+        settings
+            .set("materialPlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        assert!(
+            !section_items(0, &settings)
+                .iter()
+                .any(|hit| hit.zh == "表面材质")
+        );
+        assert!(search("refraction range", &settings).is_empty());
+        assert!(search("glass source", &settings).is_empty());
     }
 }

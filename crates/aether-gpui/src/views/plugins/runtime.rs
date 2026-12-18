@@ -33,6 +33,7 @@ pub(crate) struct PluginWorkbench {
     pub diagnostics: Vec<String>,
     pub available: Vec<BundledPackage>,
     pub available_themes: Vec<aether_core::theme_plugins::ThemePackage>,
+    pub available_materials: Vec<aether_core::material_plugins::MaterialPackage>,
     pub review: Option<super::reviewed::ReviewedPluginChange>,
     pub review_label: String,
 }
@@ -50,9 +51,18 @@ impl PluginWorkbench {
         &mut self,
         available: Result<Vec<BundledPackage>, String>,
         themes: Result<Vec<aether_core::theme_plugins::ThemePackage>, crate::i18n::UiError>,
+        materials: Result<
+            Vec<aether_core::material_plugins::MaterialPackage>,
+            crate::i18n::UiError,
+        >,
     ) {
         self.available.clear();
         self.available_themes.clear();
+        self.available_materials.clear();
+        match materials {
+            Ok(packages) => self.available_materials = packages,
+            Err(error) => self.diagnostics.push(crate::i18n::display_error(error)),
+        }
         match available {
             Ok(packages) => self.available = packages,
             Err(error) => self.diagnostics.push(error),
@@ -126,6 +136,7 @@ impl Explorer {
                     store.load_settings()?,
                     available_packages(),
                     super::themes::available_packages(),
+                    super::materials::available_packages(),
                 ))
             },
             move |this, result, cx| {
@@ -133,15 +144,17 @@ impl Explorer {
                     return;
                 }
                 match result {
-                    Ok((registry, profiles, settings, available, theme)) => {
+                    Ok((registry, profiles, settings, available, theme, materials)) => {
                         if registry.revision >= this.plugin_workbench.registry.revision {
                             this.plugin_workbench.registry = registry;
+                            this.refresh_glass_material();
                         }
                         if profiles.revision >= this.plugin_workbench.profiles.revision {
                             this.plugin_workbench.profiles = profiles;
                         }
                         this.receive_workbench_settings(settings, cx);
-                        this.plugin_workbench.update_catalog(available, theme);
+                        this.plugin_workbench
+                            .update_catalog(available, theme, materials);
                         // 设置与目录并行加载，后到的目录也要触发旧内置主题同步。
                         if this.theme_binding_slot.is_some() {
                             this.apply_theme(cx);
@@ -215,6 +228,7 @@ impl Explorer {
                 match result {
                     Ok(registry) => {
                         this.plugin_workbench.registry = registry;
+                        this.refresh_glass_material();
                         let _ = this.services.plugin_events.send(());
                     }
                     Err(error) => this.error = Some(error),
@@ -412,8 +426,8 @@ impl Explorer {
         let category = self.plugin_editor.category;
         let mut content = div().flex().flex_col().gap_3().child(div().text_size(px(17.)).font_weight(FontWeight::MEDIUM).child(self.t("功能插件", "Code plugins")))
             .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t(
-                "按声明授权：所选文件读取；压缩插件只读取本次确认的输入树并写入受控归档。不能访问其他路径、网络、命令或凭据。授权可随时撤回。",
-                "Grant declared permissions: selected-file read, or the reviewed archive input and controlled output. No other paths, network, shell or credentials. Revoke access at any time.")))
+                "按声明授权：所选文件、已确认的归档输入、远程目录文件名或 AI 提示词与成功响应。不能访问其他路径、网络、命令或凭据。授权可随时撤回。",
+                "Grant declared access: selected files, reviewed archive input, remote entry names or AI prompts and successful responses. No other paths, network, shell or credentials. Revoke access at any time.")))
             .when(!self.services.plugins.helper_available(), |d| d.child(div().text_color(color(ColorRole::ERROR)).child(self.t("未找到插件运行助手，请安装完整应用包；文件浏览不受影响。", "Plugin helper missing. Install the complete app package. File browsing is unaffected."))));
         for package in &self.plugin_workbench.registry.installed {
             if (package.source == PluginSource::Official) != (category == PluginCategory::Official)
@@ -593,7 +607,11 @@ impl Explorer {
                         self.plugin_row(id, "extension",
                             format!("{} · {}", package.manifest.name, package.manifest.version),
                             package.manifest.description.clone(),
-                            Some(if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {
+                            Some(if package.manifest.capabilities.contains(&Capability::AiRequestsAdapt) {
+                                self.t("读取 AI 提示词与成功响应 · 全局仅启用一个 · 启用前需授权", "AI prompts and successful responses · One global codec · Permission required before enabling")
+                            } else if package.manifest.capabilities.contains(&Capability::RemoteNamesFilter) {
+                                self.t("读取远程目录文件名并筛选可见项 · 启用前需授权", "Read remote entry names and filter listings · Permission required before enabling")
+                            } else if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {
                                 self.t("读取归档输入并写入受控暂存输出 · 启用前需授权", "Read archive input and write controlled staging output · Permission required before enabling")
                             } else if package.manifest.capabilities.is_empty() {
                                 self.t("无需文件内容读取权限", "No file-content access required")
@@ -697,17 +715,26 @@ mod tests {
             "../../../../../plugins/themes/chinese-colors.json"
         ))
         .unwrap();
+        let materials = super::materials::available_packages().unwrap();
+        assert!(materials.iter().any(|p| p.id == "official.toolbar-glass"));
         workbench.update_catalog(
             Ok(vec![package.clone()]),
             Ok(vec![unsupported, theme.clone()]),
+            Ok(materials.clone()),
         );
         assert_eq!(workbench.available.len(), 1);
         assert_eq!(workbench.available_themes, vec![theme.clone()]);
-        workbench.update_catalog(Err("Invalid catalog".into()), Err("Invalid theme".into()));
+        assert_eq!(workbench.available_materials, materials);
+        workbench.update_catalog(
+            Err("Invalid catalog".into()),
+            Err("Invalid theme".into()),
+            Err("Invalid material".into()),
+        );
         assert!(workbench.available.is_empty());
         assert!(workbench.available_themes.is_empty());
-        assert_eq!(workbench.diagnostics.len(), 2);
-        workbench.update_catalog(Ok(vec![package]), Ok(vec![theme]));
+        assert!(workbench.available_materials.is_empty());
+        assert_eq!(workbench.diagnostics.len(), 3);
+        workbench.update_catalog(Ok(vec![package]), Ok(vec![theme]), Ok(materials));
         assert_eq!(workbench.available.len(), 1);
         assert_eq!(workbench.available_themes.len(), 1);
         assert!(workbench.registry.installed.is_empty());

@@ -332,7 +332,7 @@ pub(super) async fn run(
     })?;
     settings_controls::saved(handle, entity, cx).await?;
     let targets = inspect(handle, entity, cx, |this, _, _| {
-        crate::views::settings::rendered_search_targets(&this.settings)
+        crate::views::settings::rendered_search_targets(&this.settings, &this.assets.materials)
     })?;
     ensure!(targets.len() > 100, "catalog traversal missed settings");
     for &(key, target, section) in &targets {

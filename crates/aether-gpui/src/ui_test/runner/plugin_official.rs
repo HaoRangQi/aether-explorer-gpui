@@ -12,7 +12,116 @@ const IDS: &[&str] = &[
     "example.archive-preview",
     "example.image-info",
     "example.zip-archive",
+    "example.refraction",
+    "example.ai-codec",
+    "example.remote-visibility",
 ];
+
+pub(super) async fn codec(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let path = PathBuf::from(
+        std::env::var_os("AETHER_AI_CODEC_PACKAGE").context("Set AETHER_AI_CODEC_PACKAGE")?,
+    );
+    wait(handle, entity, cx, "AI codec fixture", |this| {
+        this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    handle.update(cx, |_, window, _| window.resize(size(px(1100.), px(800.))))?;
+    click(handle, "settings", cx)?;
+    click(handle, ("settings-section", 8usize), cx)?;
+    press(handle, "plugin-category:mine", cx)?;
+    aether_platform::dialogs::testing::select_files_on_next_open(vec![path.clone()]);
+    press(handle, "plugin-install", cx)?;
+    wait(handle, entity, cx, "AI data access review", |this| {
+        this.dialog == Some(Dialog::PluginReview)
+    })
+    .await?;
+    polish::capture(handle, "ai-codec-data-access-review", cx)?;
+    click(handle, "dialog-cancel", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .plugin_workbench
+            .registry
+            .installed
+            .is_empty())?,
+        "Cancelled codec review changed the registry"
+    );
+    completed.push("cancelled-ai-codec-review-keeps-registry-unchanged");
+    plugin_platform::install_local(handle, entity, path, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .plugin_workbench
+            .registry
+            .installed
+            .iter()
+            .any(|p| p.manifest.id == "example.ai-codec"
+                && p.enabled
+                && p.granted
+                    == [
+                        aether_plugin_protocol::Capability::AiRequestsAdapt
+                    ]))?,
+        "Reviewed codec did not enable with exact data access"
+    );
+    completed.push("reviewed-ai-codec-installs-and-enables-with-exact-permission");
+    click(handle, "dismiss-notice", cx)?;
+    press(handle, "plugin-category:mine", cx)?;
+    press(handle, "code-disable:example.ai-codec", cx)?;
+    idle(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| !this
+            .plugin_workbench
+            .registry
+            .installed[0]
+            .enabled)?,
+        "Codec disable did not apply"
+    );
+    completed.push("reviewed-ai-codec-disable-is-applied-through-plugin-workbench");
+    polish::capture(handle, "ai-codec-disabled", cx)?;
+    Ok(())
+}
+
+fn select_files(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    files: &[&str],
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let selected = |cx: &mut AsyncApp| {
+        inspect(handle, entity, cx, |this, _, _| {
+            this.selected()
+                .into_iter()
+                .map(|entry| entry.display_name)
+                .collect::<Vec<_>>()
+        })
+    };
+    let before = selected(cx)?;
+    let pane = inspect(handle, entity, cx, |this, _, _| this.tab().active_pane())?;
+    // 普通单击只移动焦点；只切换有差异的复选框，保留重复运行时的选区。
+    for name in before
+        .iter()
+        .map(String::as_str)
+        .filter(|s| !files.contains(s))
+        .chain(
+            files
+                .iter()
+                .copied()
+                .filter(|s| !before.iter().any(|n| n == s)),
+        )
+    {
+        let id = list_columns::check_id(handle, entity, pane, Some(name), cx)?;
+        click(handle, id, cx)?;
+    }
+    let actual = selected(cx)?;
+    ensure!(
+        actual.len() == files.len() && actual.iter().all(|s| files.contains(&s.as_str())),
+        "Expected plugin input {files:?}, got {actual:?}"
+    );
+    Ok(())
+}
 
 pub(super) async fn run(
     handle: AnyWindowHandle,
@@ -21,7 +130,7 @@ pub(super) async fn run(
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    wait(handle, entity, cx, "seven official packages", |this| {
+    wait(handle, entity, cx, "official package catalog", |this| {
         this.plugin_workbench.available.len() == IDS.len()
     })
     .await?;
@@ -60,7 +169,7 @@ pub(super) async fn run(
         );
         click(handle, "dismiss-notice", cx)?;
     }
-    completed.push("eight-catalog-packages-install-and-enable-in-one-permission-review");
+    completed.push("eleven-catalog-packages-install-and-enable-in-one-permission-review");
     if let Some(previous) = std::env::var_os("AETHER_PREVIOUS_DATA_PREVIEW_PACKAGE") {
         entity.update(cx, |this, cx| {
             this.install_code_plugin_path(
@@ -137,7 +246,7 @@ pub(super) async fn run(
         ),
         ("Excel.csv", "example.data-preview:preview-data", "BOM CSV"),
     ] {
-        row(handle, entity, file, Modifiers::default(), 1, cx)?;
+        select_files(handle, entity, &[file], cx)?;
         click(handle, "plugin-commands", cx)?;
         click(handle, format!("plugin-command:{command}"), cx)?;
         result(handle, entity, cx).await?;
@@ -200,18 +309,7 @@ pub(super) async fn run(
         click(handle, "plugin-back", cx)?;
     }
     completed.push("seven-single-file-runs-include-image-headers-and-excel-bom-csv");
-    row(handle, entity, "bad-image.png", Modifiers::default(), 1, cx)?;
-    row(
-        handle,
-        entity,
-        "sample.png",
-        Modifiers {
-            platform: true,
-            ..Default::default()
-        },
-        1,
-        cx,
-    )?;
+    select_files(handle, entity, &["bad-image.png", "sample.png"], cx)?;
     click(handle, "plugin-commands", cx)?;
     click(
         handle,
@@ -230,7 +328,7 @@ pub(super) async fn run(
     );
     completed.push("mixed-invalid-and-valid-images-retain-independent-row-results");
     click(handle, "plugin-back", cx)?;
-    row(handle, entity, "sample.png", Modifiers::default(), 1, cx)?;
+    select_files(handle, entity, &["sample.png"], cx)?;
     if !inspect(handle, entity, cx, |this, _, _| this.show_preview)? {
         key(handle, "cmd-i", cx)?;
     }
@@ -254,18 +352,7 @@ pub(super) async fn run(
     );
     completed.push("image-preview-provider-runs-again-after-invalid-input");
     click(handle, "plugin-back", cx)?;
-    row(handle, entity, "compare-a.bin", Modifiers::default(), 1, cx)?;
-    row(
-        handle,
-        entity,
-        "compare-b.bin",
-        Modifiers {
-            platform: true,
-            ..Default::default()
-        },
-        1,
-        cx,
-    )?;
+    select_files(handle, entity, &["compare-a.bin", "compare-b.bin"], cx)?;
     click(handle, "plugin-commands", cx)?;
     click(
         handle,

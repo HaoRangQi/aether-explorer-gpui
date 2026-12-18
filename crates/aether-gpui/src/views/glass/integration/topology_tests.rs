@@ -24,6 +24,14 @@ fn ui(source: &WallpaperSource) -> GlassUi {
     GlassUi {
         revision: 1,
         inputs: Some(Inputs {
+            style: Some((
+                SurfaceGrade {
+                    saturation: 110,
+                    brightness: 102,
+                    rim_light: 18,
+                },
+                3,
+            )),
             wallpaper_mode: true,
             permitted: true,
             source: Some(source.clone()),

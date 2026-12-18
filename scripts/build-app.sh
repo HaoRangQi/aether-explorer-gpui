@@ -10,8 +10,10 @@ elif [[ $# -gt 0 ]]; then
   printf 'Usage: %s [--debug]\n' "$0" >&2
   exit 2
 fi
-output_app="dist/Aether Explorer GPUI.app"
-app="dist/.Aether Explorer GPUI.building.app"
+output_directory="${AETHER_OUTPUT_DIR:-dist}"
+output_app="$output_directory/Aether Explorer GPUI.app"
+app="$output_directory/.Aether Explorer GPUI.building.app"
+mkdir -p "$output_directory"
 cleanup() {
   local build_exit_status=$?
   rm -rf "$app" || build_exit_status=1
@@ -40,7 +42,7 @@ shutil.copy2(source / 'catalog.json', output / 'catalog.json')
 (output / 'Themes').mkdir()
 shutil.copy2('plugins/themes/chinese-elegance-v2.json', output / 'Themes')
 (output / 'Materials').mkdir()
-for name in ['native-glass.json', 'wallpaper-refraction.json']:
+for name in ['native-glass.json', 'wallpaper-refraction.json', 'toolbar-glass.json']:
     shutil.copy2(pathlib.Path('plugins/materials') / name, output / 'Materials' / name)
 (output / 'Menus').mkdir()
 shutil.copy2('plugins/menus/system-context-menu.json', output / 'Menus/system-context-menu.json')
@@ -121,5 +123,5 @@ fi
 codesign --verify --deep --strict "$app"
 rm -rf "$output_app"
 mv "$app" "$output_app"
-rm -f "dist/Aether Explorer GPUI.dmg"
+rm -f "$output_directory/Aether Explorer GPUI.dmg"
 printf 'Built: %s/%s\n' "$PWD" "$output_app"
