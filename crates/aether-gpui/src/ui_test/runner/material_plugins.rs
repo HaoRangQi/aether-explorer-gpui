@@ -188,7 +188,13 @@ async fn action(
     if verb == "install" && id == WALLPAPER {
         plugin_platform::idle(handle, entity, cx).await?;
     }
-    settings_controls::saved(handle, entity, cx).await
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.dialog_error.clone())?.is_none(),
+        "material review failed: {:?}",
+        inspect(handle, entity, cx, |this, _, _| this.dialog_error.clone())?
+    );
+    Ok(())
 }
 
 async fn select(
@@ -342,10 +348,18 @@ pub(super) async fn run(
         !present(handle, "settings-card-material", cx)?,
         "empty material library exposed appearance controls"
     );
-    completed.push("uninstalled-materials-have-no-controls-effects-or-background-residency");
+    completed.push("uninstalled-window-materials-have-no-controls-effects-or-background-residency");
 
     official(handle, cx).await?;
-    action(handle, entity, "install", TOOLBAR, cx).await?;
+    // 新 profile 已通过正常保存链安装官方工具栏，旧空库仍走原安装入口。
+    if !inspect(handle, entity, cx, |this, _, _| {
+        MaterialRegistry::from_settings(&this.settings)
+            .packages
+            .iter()
+            .any(|entry| entry.package.id == TOOLBAR && entry.bundled && entry.enabled)
+    })? {
+        action(handle, entity, "install", TOOLBAR, cx).await?;
+    }
     appearance(handle, cx).await?;
     ensure!(!present(handle, "settings-card-material", cx)?);
     for id in [

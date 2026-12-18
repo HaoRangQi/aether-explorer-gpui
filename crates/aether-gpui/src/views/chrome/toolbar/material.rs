@@ -8,6 +8,43 @@ impl Explorer {
         }
         self.assets.materials.toolbar_style()
     }
+
+    pub(super) fn toolbar_backdrop(
+        &self,
+        id: &'static str,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
+        #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+        {
+            self.toolbar_style()
+                .is_some_and(|style| style.backdrop_refraction)
+                && crate::glass_pilot::available(id, window, cx)
+        }
+        #[cfg(not(all(feature = "toolbar-glass", target_os = "macos")))]
+        {
+            let _ = (id, window, cx);
+            false
+        }
+    }
+
+    #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+    pub(super) fn toolbar_backdrop_layer(
+        &self,
+        id: &'static str,
+        style: &SurfaceStyle,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        crate::glass_pilot::underlay_with_fallback(
+            id,
+            true,
+            gpui_kit_material::theme::is_dark(),
+            background(style),
+            window,
+            cx,
+        )
+    }
 }
 
 pub(super) fn palette(style: &ToolbarStyle) -> &ToolbarPalette {
@@ -28,6 +65,15 @@ fn paint(value: &SurfaceColor) -> Rgba {
     base.alpha(1.)
         .blend(rgb(0xffffff).alpha(f32::from(value.lighten) / 100.))
         .alpha(f32::from(value.opacity) / 100.)
+}
+
+#[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+fn background(style: &SurfaceStyle) -> Background {
+    linear_gradient(
+        180.,
+        linear_color_stop(paint(&style.top), 0.),
+        linear_color_stop(paint(&style.bottom), 1.),
+    )
 }
 
 // 只开放绘制属性，布局、事件和键盘焦点仍由原控件处理。

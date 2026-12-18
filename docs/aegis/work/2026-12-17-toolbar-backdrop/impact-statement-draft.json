@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "root"
+  ],
+  "invariants": [],
+  "compatBoundary": "保留原布局输入与插件撤销，Windows及旧包回退原材质",
+  "nonGoals": [
+    "不提交推送、不覆盖真实profile及运行中旧包"
+  ]
+}

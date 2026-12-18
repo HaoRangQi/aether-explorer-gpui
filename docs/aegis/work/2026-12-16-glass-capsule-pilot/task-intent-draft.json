@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "提供按钮底层真实 GPU 折射的可运行局部对照，完成实看和输入验收",
+  "goal": "提供按钮底层真实 GPU 折射的可运行局部对照，完成实看和输入验收",
+  "successEvidence": [],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [],
+  "scope": "macOS glass-pilot feature、单组视图切换按钮、独立对照窗口与 renderer 试点补丁",
+  "changeKinds": [],
+  "riskHints": []
+}

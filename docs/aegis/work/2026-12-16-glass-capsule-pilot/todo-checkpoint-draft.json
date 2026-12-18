@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-16-glass-capsule-pilot",
+  "currentTodo": "修复调试编译和棋盘格异常，验收真实窗口，打包独立试点",
+  "completedTodos": [],
+  "activeSlice": "GPU 棋盘格像素回归",
+  "evidenceRefs": [],
+  "blockedOn": null,
+  "nextStep": "定位背景横条来源",
+  "updatedAt": "2026-12-16"
+}

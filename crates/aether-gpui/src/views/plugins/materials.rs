@@ -8,12 +8,13 @@ pub(super) fn available_packages() -> Result<Vec<MaterialPackage>, crate::i18n::
     let Some(directory) = runtime::bundled_directory() else {
         return Ok(Vec::new());
     };
-    let mut directory = directory.join("Materials");
+    let directory = directory.join("Materials");
     #[cfg(debug_assertions)]
-    if directory.ends_with("code/Materials") {
-        directory =
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/materials");
-    }
+    let directory = if directory.ends_with("code/Materials") {
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/materials")
+    } else {
+        directory
+    };
     if !directory.is_dir() {
         return Ok(Vec::new());
     }

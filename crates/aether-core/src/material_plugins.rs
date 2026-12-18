@@ -9,6 +9,7 @@ use std::collections::HashSet;
 pub const MAX_MATERIAL_PACKAGE_BYTES: usize = 16 * 1024;
 const MAX_MATERIAL_PACKAGES: usize = 16;
 const MAX_REGISTRY_BYTES: usize = 256 * 1024;
+pub const OFFICIAL_TOOLBAR_GLASS_ID: &str = "official.toolbar-glass";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -163,6 +164,8 @@ pub struct ToolbarStyle {
     pub light: ToolbarPalette,
     pub dark: ToolbarPalette,
     pub wrapped_radius: u8,
+    #[serde(default)]
+    pub backdrop_refraction: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -647,6 +650,22 @@ impl MaterialRegistry {
             .iter()
             .any(|item| item.enabled && item.package.contributes.material.source == source)
     }
+}
+
+/// Installs the bundled toolbar surface for a brand-new profile only.
+/// Existing profiles remain user-controlled and are never silently re-enabled.
+pub fn install_default_toolbar(settings: &mut Settings) -> Result<bool> {
+    let mut registry = MaterialRegistry::from_settings(settings);
+    if !registry.packages.is_empty() {
+        return Ok(false);
+    }
+    let package = MaterialPackage::parse(include_bytes!(
+        "../../../plugins/materials/toolbar-glass.json"
+    ))?;
+    debug_assert_eq!(package.id, OFFICIAL_TOOLBAR_GLASS_ID);
+    registry.install(package, true)?;
+    settings.set("materialPlugins", serde_json::to_value(registry)?)?;
+    Ok(true)
 }
 
 fn material_not_found() -> AppError {

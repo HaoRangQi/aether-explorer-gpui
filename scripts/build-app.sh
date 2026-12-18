@@ -10,8 +10,10 @@ elif [[ $# -gt 0 ]]; then
   printf 'Usage: %s [--debug]\n' "$0" >&2
   exit 2
 fi
-output_app="dist/Aether Explorer GPUI.app"
-app="dist/.Aether Explorer GPUI.building.app"
+output_directory="${AETHER_OUTPUT_DIR:-dist}"
+output_app="$output_directory/Aether Explorer GPUI.app"
+app="$output_directory/.Aether Explorer GPUI.building.app"
+mkdir -p "$output_directory"
 cleanup() {
   local build_exit_status=$?
   rm -rf "$app" || build_exit_status=1
@@ -121,5 +123,5 @@ fi
 codesign --verify --deep --strict "$app"
 rm -rf "$output_app"
 mv "$app" "$output_app"
-rm -f "dist/Aether Explorer GPUI.dmg"
+rm -f "$output_directory/Aether Explorer GPUI.dmg"
 printf 'Built: %s/%s\n' "$PWD" "$output_app"

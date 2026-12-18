@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "pointer": true,
+  "keyboard": true,
+  "animated_frames": 120,
+  "animation_wall_seconds": 4.018740375,
+  "capture": "same-frame GPUI scene before glass; no desktop capture or CPU pixel processing",
+  "scope": "pilot comparison; not a full-toolbar performance qualification"
+}

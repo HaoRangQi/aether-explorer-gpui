@@ -2,12 +2,13 @@
   "schemaVersion": 1,
   "id": "official.toolbar-glass",
   "name": "玻璃工具栏",
-  "version": "1.0.0",
-  "description": "为常用工具、视图切换和双栏按钮添加半透明渐层与柔和高光，选中项浮起。随浅色和深色主题切换。",
+  "version": "1.1.0",
+  "description": "为常用工具、视图切换和双栏按钮添加折射玻璃底板与边缘高光。macOS 使用同帧背景折射，其他平台和换行工具组保留渐层材质。随浅色和深色主题切换。",
   "contributes": {
     "material": {
       "source": "toolbar",
       "style": {
+        "backdropRefraction": true,
         "wrappedRadius": 20,
         "light": {
           "container": {

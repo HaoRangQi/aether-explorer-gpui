@@ -17,6 +17,38 @@ fn package() -> MaterialPackage {
 }
 
 #[test]
+fn toolbar_backdrop_is_opt_in_and_strictly_typed() {
+    let bytes = include_bytes!("../../../plugins/materials/toolbar-glass.json");
+    let mut value: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+    value["contributes"]["material"]["style"]
+        .as_object_mut()
+        .unwrap()
+        .remove("backdropRefraction");
+    let legacy = MaterialPackage::parse(&serde_json::to_vec(&value).unwrap()).unwrap();
+    assert!(
+        !legacy
+            .contributes
+            .material
+            .style
+            .unwrap()
+            .backdrop_refraction
+    );
+    value["contributes"]["material"]["style"]["backdropRefraction"] = json!(true);
+    let requested = MaterialPackage::parse(&serde_json::to_vec(&value).unwrap())
+        .expect("toolbar materials must accept explicit backdrop refraction");
+    assert!(
+        requested
+            .contributes
+            .material
+            .style
+            .unwrap()
+            .backdrop_refraction
+    );
+    value["contributes"]["material"]["style"]["backdropRefraction"] = json!("true");
+    assert!(MaterialPackage::parse(&serde_json::to_vec(&value).unwrap()).is_err());
+}
+
+#[test]
 fn service_and_nested_slots_resolve_from_enabled_packages_in_any_order() {
     use aether_core::plugins::{CodePluginRegistry, PluginSource};
     let mut settings = Settings::default();
@@ -216,6 +248,38 @@ fn toolbar_glass_is_an_independent_toggleable_material_provider() {
         .unwrap();
     assert!(registry.toolbar_style().is_none());
     assert!(registry.validate().is_ok());
+}
+
+#[test]
+fn fresh_profile_gets_toolbar_glass_once_without_overwriting_existing_material_choices() {
+    let mut fresh = Settings::default();
+    assert!(aether_core::material_plugins::install_default_toolbar(&mut fresh).unwrap());
+    let registry = MaterialRegistry::from_settings(&fresh);
+    assert_eq!(registry.packages.len(), 1);
+    assert_eq!(registry.packages[0].package.id, "official.toolbar-glass");
+    assert!(registry.packages[0].enabled);
+    assert!(registry.packages[0].bundled);
+    assert!(!aether_core::material_plugins::install_default_toolbar(&mut fresh).unwrap());
+
+    let mut existing = Settings::default();
+    let mut registry = MaterialRegistry::default();
+    registry
+        .install(
+            MaterialPackage::parse(include_bytes!(
+                "../../../plugins/materials/native-glass.json"
+            ))
+            .unwrap(),
+            true,
+        )
+        .unwrap();
+    existing
+        .set(
+            "materialPlugins",
+            serde_json::to_value(registry.clone()).unwrap(),
+        )
+        .unwrap();
+    assert!(!aether_core::material_plugins::install_default_toolbar(&mut existing).unwrap());
+    assert_eq!(MaterialRegistry::from_settings(&existing), registry);
 }
 
 #[test]

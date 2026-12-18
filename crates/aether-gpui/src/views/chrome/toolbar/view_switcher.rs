@@ -35,6 +35,10 @@ impl Explorer {
         let width = theme::text_size(ITEM_WIDTH);
         let height = theme::text_size(32.);
         let inset = theme::text_size(INSET);
+        #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+        let pilot = palette.is_some() && self.toolbar_backdrop("view-glass-pilot", window, cx);
+        #[cfg(not(all(feature = "toolbar-glass", target_os = "macos")))]
+        let pilot = false;
         // 只对索引做插值，字号变化时选区仍与实际命中区对齐。
         let position = motion::token_value(
             "view-selection-position",
@@ -52,7 +56,13 @@ impl Explorer {
             .h(height)
             .rounded_full()
             .map(|indicator| {
-                if let Some(palette) = palette {
+                if pilot {
+                    indicator.bg(if gpui_kit_material::theme::is_dark() {
+                        rgba(0xffffff24)
+                    } else {
+                        rgba(0xffffff52)
+                    })
+                } else if let Some(palette) = palette {
                     material::surface(indicator, &palette.selected)
                 } else {
                     indicator.bg(color(ColorRole::PRIMARY))
@@ -69,17 +79,28 @@ impl Explorer {
             .p(inset)
             .rounded_full()
             .map(|group| {
-                if let Some(palette) = palette {
+                if pilot {
+                    group
+                } else if let Some(palette) = palette {
                     material::surface(group, &palette.container)
                 } else {
                     group.bg(theme::tokens().block)
                 }
-            })
-            .child(crate::ui_test::probe("view-indicator", indicator));
+            });
+        #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+        if pilot && let Some(palette) = palette {
+            group = group.child(self.toolbar_backdrop_layer(
+                "view-glass-pilot",
+                &palette.container,
+                window,
+                cx,
+            ));
+        }
+        group = group.child(crate::ui_test::probe("view-indicator", indicator));
         for (index, (mode, symbol, zh, en)) in VIEWS.into_iter().enumerate() {
             let label = self.t(zh, en);
             let ink = color(if index == position.round() as usize {
-                if palette.is_some() {
+                if palette.is_some() || pilot {
                     ColorRole::PRIMARY
                 } else {
                     ColorRole::ON_PRIMARY

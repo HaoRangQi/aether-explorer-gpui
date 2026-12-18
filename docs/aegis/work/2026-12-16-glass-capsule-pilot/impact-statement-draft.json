@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "/root"
+  ],
+  "invariants": [],
+  "compatBoundary": "默认构建、插件格式和用户 profile 保持；既有 3 处插件改动不属于本轮",
+  "nonGoals": []
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "gpu-core",
+  "type": "test",
+  "source": "/tmp/toolbar-backdrop-final-tests.log",
+  "summary": "342 passed，0 failed，2 ignored；包含嵌套Scene和异步状态失败回归。最终错误唤醒修复后需补定向验证。",
+  "verifier": "cargo"
+}

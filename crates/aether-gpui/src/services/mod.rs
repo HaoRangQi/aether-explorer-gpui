@@ -40,7 +40,12 @@ impl AppServices {
                 paths.ensure()?;
                 let store = Arc::new(aether_core::Store::open(&paths.database)?);
                 let recovered = store.recover_interrupted_operations()?.len();
-                let settings = store.load_settings()?;
+                let mut settings = store.load_settings()?;
+                if settings.revision == 0
+                    && aether_core::material_plugins::install_default_toolbar(&mut settings)?
+                {
+                    settings = store.save_settings(&settings, settings.revision)?;
+                }
                 store.purge_history(
                     settings.number("aiOpsHistoryRetentionDays") as u32,
                     settings.number("maxHistorySessions") as usize,

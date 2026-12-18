@@ -4,6 +4,32 @@ use std::{cell::Cell, marker::PhantomData, rc::Rc};
 
 thread_local! {
     static REDUCE_MOTION: Cell<Option<bool>> = const { Cell::new(None) };
+    static SURFACE_POLICY: Cell<Option<(bool, bool)>> = const { Cell::new(None) };
+}
+
+#[must_use = "Keep the guard alive while exercising the surface preferences"]
+pub struct SurfacePolicyOverride {
+    previous: Option<(bool, bool)>,
+    _thread: PhantomData<Rc<()>>,
+}
+
+/// 在系统读取边界覆盖透明度／对比度，重绘时不会被真实系统值覆盖。
+pub fn override_surface_policy(
+    reduce_transparency: bool,
+    increase_contrast: bool,
+) -> SurfacePolicyOverride {
+    let previous = SURFACE_POLICY
+        .with(|current| current.replace(Some((reduce_transparency, increase_contrast))));
+    SurfacePolicyOverride {
+        previous,
+        _thread: PhantomData,
+    }
+}
+
+impl Drop for SurfacePolicyOverride {
+    fn drop(&mut self) {
+        SURFACE_POLICY.with(|current| current.set(self.previous));
+    }
 }
 
 #[must_use = "Keep the guard alive while exercising the system preference"]
@@ -28,6 +54,10 @@ impl Drop for ReduceMotionOverride {
 }
 
 pub(super) fn apply(mut appearance: SystemAppearance) -> SystemAppearance {
+    if let Some((reduce_transparency, increase_contrast)) = SURFACE_POLICY.with(Cell::get) {
+        appearance.reduce_transparency = reduce_transparency;
+        appearance.increase_contrast = increase_contrast;
+    }
     if let Some(value) = REDUCE_MOTION.with(Cell::get) {
         appearance.reduce_motion = value;
     }
@@ -45,6 +75,31 @@ mod tests {
             increase_contrast: true,
             reduce_motion,
         }
+    }
+
+    #[test]
+    fn surface_policy_override_is_scoped_nested_and_thread_local() {
+        let real = system(true);
+        let outer = override_surface_policy(false, false);
+        let applied = apply(real);
+        assert!(!applied.reduce_transparency && !applied.increase_contrast);
+        assert_eq!(
+            (applied.dark, applied.reduce_motion),
+            (real.dark, real.reduce_motion)
+        );
+        {
+            let _inner = override_surface_policy(true, false);
+            let applied = apply(real);
+            assert!(applied.reduce_transparency && !applied.increase_contrast);
+        }
+        assert!(!apply(real).reduce_transparency);
+        assert!(
+            std::thread::spawn(|| apply(system(true)).increase_contrast)
+                .join()
+                .unwrap()
+        );
+        drop(outer);
+        assert!(apply(real).reduce_transparency && apply(real).increase_contrast);
     }
 
     #[test]

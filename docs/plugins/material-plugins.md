@@ -44,7 +44,7 @@
 
 ## 试用两种工具栏
 
-1. 在「设置 → 插件 → 官方提供」安装「玻璃工具栏」。工具组、视图切换和双栏按钮立即使用随主题变化的渐层、圆角和高光。不需要开启窗口 `Liquid Glass`。
+1. 在「设置 → 插件 → 官方提供」安装随附的「玻璃工具栏」1.1.0。macOS 的单行工具组、视图切换和双栏按钮使用同帧背景折射与边缘高光，换行工具组和其他平台使用包内渐层。不需要开启窗口 `Liquid Glass`。已安装 1.0.0 的用户需通过该入口安装随附版本；升级应用会保留原有插件选择。
 2. 禁用「玻璃工具栏」，回到原有按钮。打开「设置 → 插件 → 我的插件 → 安装插件…」，选择 `toolbar-ice.json`。工具栏将换成冰蓝直角底板和小圆角选区。
 3. 想自己调色，可复制示例，修改 `id`、`name` 和颜色后导入。先停用正在使用的同类包。卸载本地包后可以重新启用官方包。
 
@@ -52,15 +52,20 @@
 
 ### 工具栏样式字段
 
-`contributes.material.source` 填 `toolbar`，同级的 `style` 必填。下面的数值均为整数。
+<spec-entry category="arch" keywords="toolbar,materials,backdropRefraction,compatibility" date="2026-12-17" source="crates/aether-core/src/material_plugins.rs::ToolbarStyle；crates/aether-gpui/src/views/chrome/toolbar/material.rs">
+
+`contributes.material.source` 填 `toolbar`，同级的 `style` 必填。尺寸、颜色百分比均为整数。
 
 | 字段 | 内容 |
 | --- | --- |
+| `style.backdropRefraction` | 可选布尔值，默认 `false`。`true` 请求宿主 GPU 胶囊折射；macOS 在系统策略允许、尺寸预算内使用，其他平台及失败时使用包内表面。旧包保持原画法 |
 | `style.wrappedRadius` | 换行时的外圆角，0–64 |
 | `style.light`、`style.dark` | 每套都提供底板 `container` 和选中层 `selected` |
 | `container`、`selected` | `radius` 为 0–64，`top`、`bottom` 为上下两端的颜色。两端相同即纯色。可附 `shadows` 数组，最多 3 层 |
 | 颜色 | `color` 可用 `block`、`primary`、`shadow` 或 `#RRGGBB`。`opacity` 必填，0–100。`lighten` 表示混入白色的百分比，0–100，默认 0 |
 | 每层阴影 | `y` 为 −12 至 12，`blur` 为 0–24，`spread` 为 −8 至 8，`inset` 是布尔值，`paint` 与上面的颜色格式相同 |
+
+</spec-entry>
 
 ## 窗口玻璃
 
@@ -130,7 +135,7 @@
 
 旧版 schema 1 原生包仍能使用。旧壁纸包缺少服务绑定，保留偏好并等待升级。请在「官方提供」更新至 2.0.0 并审阅相应组件，或导入带有明确 `surfaceField` 的本地新版和对应组件。只停用计算组件也会撤回依赖它的来源、控件、搜索结果和绘制任务。
 
-旧设置没有 `materialPlugins` 时读取为空库，即使旧 `enableLiquidGlass` 为 `true` 也不会隐式安装或启用。工作台仅保存已有材质偏好，不携带包或启用状态，恢复旧工作台仍需通过当前安装 gate。
+旧设置没有 `materialPlugins` 时读取为空库，即使旧 `enableLiquidGlass` 为 `true` 也不会隐式安装或启用。全新 profile 首次启动会安装并启用随附的工具栏包；已有 profile 保留插件选择。工作台仅保存已有材质偏好，不携带包或启用状态，恢复旧工作台仍需通过当前安装 gate。
 
 设置导入可以迁移材质库，但所有包都会重新标记为本地来源。官方标记仅来自宿主的官方安装入口，不是材质能力或系统权限。导入同样验证字段、数量、冲突和大小。
 

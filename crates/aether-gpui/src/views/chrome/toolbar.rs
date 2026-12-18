@@ -425,9 +425,12 @@ impl Explorer {
         &self,
         wrapped: bool,
         style: Option<&ToolbarStyle>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        div()
+        let glass = !wrapped && self.toolbar_backdrop("toolbar-actions-glass", window, cx);
+        let mut actions = div()
+            .relative()
             .flex()
             .flex_shrink_0()
             .items_center()
@@ -441,7 +444,9 @@ impl Explorer {
                     .py(theme::text_size(8.))
             })
             .map(|actions| {
-                if let Some(style) = style {
+                if glass {
+                    actions.rounded_full()
+                } else if let Some(style) = style {
                     material::surface(actions, &material::palette(style).container)
                         .when(wrapped, |row| {
                             row.rounded(px(f32::from(style.wrapped_radius)))
@@ -449,7 +454,19 @@ impl Explorer {
                 } else {
                     actions.rounded(px(12.)).bg(theme::tokens().block)
                 }
-            })
+            });
+        #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+        if glass && let Some(style) = style {
+            actions = actions.child(self.toolbar_backdrop_layer(
+                "toolbar-actions-glass",
+                &material::palette(style).container,
+                window,
+                cx,
+            ));
+        }
+        #[cfg(not(all(feature = "toolbar-glass", target_os = "macos")))]
+        let _ = window;
+        actions
             .children(
                 ToolbarLayout::from_settings(&self.settings)
                     .visible()
@@ -597,7 +614,7 @@ impl Explorer {
                             .child(location_title(&location)),
                     )
                     .when(has_actions && !wrapped, |row| {
-                        row.child(self.render_toolbar_actions(false, style, cx))
+                        row.child(self.render_toolbar_actions(false, style, window, cx))
                     })
                     .child(self.render_view_switcher(palette, window, cx))
                     .child(
@@ -623,12 +640,36 @@ impl Explorer {
                         .on_click(cx.listener(|this, _, _, cx| this.toggle_dual(cx)))
                         .map(|button| crate::ui_test::probe("dual-layout", button))
                         .when_some(palette, |button, p| {
+                            #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+                            if self.toolbar_backdrop("dual-layout-glass", window, cx) {
+                                return div()
+                                    .relative()
+                                    .flex()
+                                    .flex_shrink_0()
+                                    .child(self.toolbar_backdrop_layer(
+                                        "dual-layout-glass",
+                                        &p.container,
+                                        window,
+                                        cx,
+                                    ))
+                                    .when(dual, |surface| {
+                                        surface.child(
+                                            div()
+                                                .absolute()
+                                                .size_full()
+                                                .rounded_full()
+                                                .bg(color(ColorRole::PRIMARY).opacity(0.16)),
+                                        )
+                                    })
+                                    .child(button)
+                                    .into_any_element();
+                            }
                             material::button(button, if dual { &p.selected } else { &p.container })
                         }),
                     ),
             )
             .when(has_actions && wrapped, |toolbar| {
-                toolbar.child(self.render_toolbar_actions(true, style, cx))
+                toolbar.child(self.render_toolbar_actions(true, style, window, cx))
             })
             .map(|toolbar| crate::ui_test::probe("file-toolbar", toolbar))
             .into_any_element()

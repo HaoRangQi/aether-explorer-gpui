@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-17-toolbar-backdrop",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-17-toolbar-backdrop/todo-checkpoint-draft.json",
+  "resumeInstruction": "保留PID52346的dist主App和PID30497的试点；继续当前target/debug构建，勿创建新缓存。真实profile不改，不提交推送。",
+  "knownPartialWork": [
+    "嵌套Scene差分与一次性GPU错误通知5/5通过",
+    "主窗口toolbar-layout原生22项通过，静止失败恢复及完整材质像素对照通过",
+    "定向独立审查无阻塞项，Clippy修复Copy等价克隆后通过"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-17-toolbar-backdrop/10-intent.md",
+    "docs/aegis/work/2026-12-17-toolbar-backdrop/20-checkpoint.md",
+    "docs/aegis/work/2026-12-17-toolbar-backdrop/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "120帧墙钟不是GPU时间/FPS；旧dist包没有本轮GPU正式修复"
+  ]
+}

@@ -140,6 +140,12 @@ Liquid Glass 默认关闭。原生玻璃与壁纸折射插件选择宿主已有�
 系统原生 Liquid Glass 不支持时明确提示。壁纸折射只消费应用已有 PNG，与根底布同源。每窗 GlassState 统一调度后台光学和 UI 纹理生命周期，CPU 上限 128 MiB、软截止 250 ms。Settings 继续拥有来源、0–100 折射范围和表面不透明度。原生模式沿用 0% 无着色、100% 不透明，壁纸模式将其作为底色上限，实际强度随模糊度增加。侧边栏、工具栏和活动标签共用既有三个槽，文件面板颜色半透明时，中部槽覆盖整个面板，不新增调度器。macOS 原生采用 Clear 材质。减少透明度、高对比度和图像失败回到实体材质。自动增强文字对比度为显式选项，默认关闭，开启后允许增加壁纸底色。详见[材质插件指南](docs/plugins/material-plugins.md)和[玻璃移植决定](docs/aegis/adr/implemented/architecture/2026-12-05-wallpaper-glass-port.md)，原始研究和全部源提交见[归档入口](docs/research/liquid-glass/archive/README.md)。
 </spec-entry>
 
+<spec-entry category="arch" keywords="appearance,glass,toolbar,metal" date="2026-12-17" source="crates/aether-core/src/material_plugins.rs::ToolbarStyle; crates/aether-gpui/src/glass_pilot.rs; vendor/gpui-fast-apple/AETHER_PATCH.md">
+工具栏材质的可选布尔字段 `backdropRefraction` 默认 false，官方玻璃工具栏 1.1.0 显式请求。macOS 默认构建提供同帧 GPU 折射，覆盖未换行常用动作、目录视图和双栏三个独立胶囊；原控件继续负责布局、输入与选区。换行组、Windows、未请求该字段的旧包沿原声明式材质。已有 profile 通过原插件流程升级，新 profile 沿现有安装保存链启用随附官方包，不覆盖已有选择。
+
+工具栏 GPU owner 与壁纸 GlassState 各自管理其原输入与资源；前者采样应用当前 Scene，后者处理已加载壁纸。GPU owner 沿圆角裁切子 Scene 寻找 marker，保留祖先背景并排除玻璃与后景。每窗复用一张最多 8,388,608 像素的背景纹理，每胶囊最多 2,097,152 像素；当前每个胶囊额外执行整窗背景 pass 与 compute，尚未实现区域采样和层叠玻璃。系统减少透明度／高对比度或停用材质清退胶囊；准备或执行失败触发一次性 UI 通知并恢复完整原材质，失败实例不热循环重试。视觉验收使用壁纸环境下浅深主窗口和原材质对照，详见[工具栏折射决定](docs/aegis/adr/implemented/architecture/2026-12-17-toolbar-backdrop.md)。
+</spec-entry>
+
 <spec-entry category="arch" keywords="appearance,rgba,opacity,glass" date="2026-12-15" source="crates/aether-gpui/src/theme/transparency.rs, crates/aether-gpui/src/views/settings/colors/presets.rs, docs/aegis/plans/2026-12-05-appearance-transparency.md">
 15 项高级颜色沿用既有字段，接受 #RRGGBB 和 #RRGGBBAA，强调色 seed 保持六位。颜色按文字（4 项）、背景（5 项）、图标与标签（3 项）、边框与效果（3 项）分组。标题常驻，组内沿用宽窗三列、窄窗两列。二维色盘和色相条始终可用。背景类颜色（含活动图标背景和标签选中）仅在所选窗口来源启用时显示透明度条、不透明与全透明按钮及插件预设。其他高级颜色保留原有透明度编辑能力。
 

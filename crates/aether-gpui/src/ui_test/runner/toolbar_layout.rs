@@ -3,6 +3,9 @@ use aether_core::material_plugins::MaterialPackage;
 use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
 use std::time::{Duration, Instant};
 
+#[cfg(feature = "toolbar-glass")]
+mod backdrop;
+
 // 用户截图的独立顺序合同，不从待测的布局目录派生。
 const ITEMS: [&str; 14] = [
     "quick-jump",
@@ -505,6 +508,8 @@ pub(super) async fn run(
     })?);
     check_order(handle, &ITEMS, cx)?;
     polish::capture(handle, "toolbar-glass-default", cx)?;
+    #[cfg(feature = "toolbar-glass")]
+    backdrop::verify(handle, entity, completed, cx).await?;
     view_switcher(handle, entity, cx).await?;
     completed.push("view-radios-share-one-tab-stop-wrap-and-only-change-the-active-pane");
 
