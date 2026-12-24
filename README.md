@@ -73,6 +73,24 @@ cd aether-explorer-gpui
 
 `run.sh` 会构建开发应用包并启动。默认产物使用本机架构和 ad-hoc 签名，适合本机开发与体验；正式分发还需 Developer ID 签名、公证与目标系统验收。
 
+### 社区版安装
+
+GitHub Releases 提供 `Aether-Explorer-GPUI.dmg`、`Aether-Explorer-GPUI.zip` 和对应 `.sha256`。推荐先核对下载文件的 SHA-256，再打开 DMG 将应用拖入“应用程序”：
+
+```sh
+shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
+```
+
+社区版使用 ad-hoc 代码签名，未使用 Developer ID，也未经过 Apple 公证。首次打开若被 macOS 拦截，请先确认下载来源和摘要一致，再到“系统设置 → 隐私与安全性”允许打开；不要忽略来源不明或校验失败的包。
+
+也可以使用安装脚本完成同样的摘要、签名和回滚检查：
+
+```sh
+bash scripts/install-community.sh
+```
+
+脚本默认安装到 `/Applications`，可用 `--dir` 指定目录，`--no-open` 阻止安装后自动打开。社区版更新包由 Sparkle Ed25519 签名；更新签名不能替代 Apple 公证。
+
 ## 常用快捷键
 
 | 快捷键 | 操作 |
@@ -148,6 +166,14 @@ Ollama 固定首位，新增提供商默认选中它；第三方模型推荐使�
 
 # 重新构建并生成 DMG
 ./scripts/make-dmg.sh
+
+# 构建 0.0.1/build1 社区发行 App（同时写入 GitHub feed 与 Sparkle 公钥）
+./scripts/build-community.sh --build 1
+
+# 生成社区版 ZIP、DMG、SHA-256 和签名 appcast
+python3 scripts/release-community.py package \
+  --app 'dist/community-0.0.1/Aether Explorer GPUI.app' \
+  --output dist/community-release-0.0.1
 ```
 
 输出位于 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI.dmg`。`build-app.sh --debug` 可构建开发包。脚本会清理编译缓存，并替换 `dist` 中的当前应用包；`make-dmg.sh` 始终从源码重新构建。
@@ -214,7 +240,15 @@ AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-capture \
 
 ## 更新渠道
 
-应用集成 [Sparkle](https://sparkle-project.org/) 更新器，公共更新源尚未配置。维护自己的发行渠道时，同时设置 feed 与 Ed25519 公钥：
+社区发行使用固定的 GitHub feed：
+
+```text
+https://github.com/HaoRangQi/aether-explorer-gpui/releases/latest/download/appcast.xml
+```
+
+更新包和 appcast 使用 Sparkle Ed25519 签名，私钥只保存在 Keychain，公钥在 `packaging/macos/community-release.json`。社区版不使用 Developer ID，也不做 Apple 公证；首次安装仍可能需要按系统提示允许打开。
+
+维护自己的正式更新渠道时，同时设置 feed 与 Ed25519 公钥：
 
 ```sh
 export AETHER_GPUI_FEED_URL='https://your-release-host.example/appcast.xml'
@@ -239,4 +273,4 @@ export AETHER_SIGNING_IDENTITY='Developer ID Application: Your Name (TEAMID)'
 
 项目采用 [MIT 许可证](LICENSE)。第三方组件与资源的许可说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-感谢 [GPUI Kit](https://crates.io/crates/gpui-kit)、[GPUI Kit Material](https://crates.io/crates/gpui-kit-material) 与 [Sparkle](https://sparkle-project.org/) 提供的基础能力。文件工作流研究也参考了 [Rustyfiles](https://github.com/gelenmedya/rustyfiles)，具体取舍见[研究记录](docs/research/2026-12-01-rustyfiles.md)。
+感谢 [GPUI Kit](https://crates.io/crates/gpui-kit)、[GPUI Kit Material](https://crates.io/crates/gpui-kit-material) 与 [Sparkle](https://sparkle-project.org/) 提供的基础能力。

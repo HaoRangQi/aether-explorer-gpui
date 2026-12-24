@@ -1,0 +1,42 @@
+✔ default shows the white/black pair and exposes one slide (1.772583ms)
+✔ hero copy follows the active slide and hides the others (1.147333ms)
+✔ autoplay advances after 6.2 seconds and wraps at the end (1.37275ms)
+✔ pause freezes rotation; resume starts it again (0.541625ms)
+✔ manual controls update the title, hidden slides and announcement (0.4535ms)
+✔ arrow, Home and End keyboard shortcuts select scenes (0.423625ms)
+✔ keyboard focus, hover and background tabs suspend autoplay (0.689083ms)
+✔ reduced motion disables rotation but keeps manual navigation (0.6025ms)
+✔ motion preference changes preserve an explicit user pause (0.450459ms)
+✔ horizontal touch swipes select scenes; vertical scroll and cancellation do not (0.600208ms)
+✔ pages without a showcase still load (0.428916ms)
+✔ the static page includes seven scenes, captions and all local assets (2.086958ms)
+✔ screenshot slots match the manifest and naming rule (6.119083ms)
+✔ URL locale overrides storage and browser preference (1510.000917ms)
+✔ saved choice overrides browser language (82.182792ms)
+✔ browser matching supports language variants and ordered preferences (208.804041ms)
+✔ unsupported browser languages and empty preferences fall back to Chinese (135.943708ms)
+✔ only language buttons receive language control state (97.653541ms)
+✔ language button updates URL, storage and accessible control states (105.623083ms)
+✔ selection survives reload without relying on URL (159.469417ms)
+✔ unavailable storage does not block switching or URL sync (79.8335ms)
+✔ invalid setLocale calls leave state unchanged (75.14825ms)
+✔ English metadata, alternate locale and image descriptions follow selection (69.157708ms)
+✔ dictionaries have matching keys and every static key resolves (96.114583ms)
+✔ missing translations fall back to Chinese and variables are interpolated (78.713459ms)
+✔ rich copy keeps inline formatting but strips elements and attributes (67.901417ms)
+✔ switching language preserves active scene and paused state (106.784416ms)
+✔ reduced-motion control stays disabled and translated (96.102667ms)
+✔ English page has no leftover Chinese copy outside its language button (83.643209ms)
+✔ Chinese carousel role descriptions are localized (85.153333ms)
+✔ English headlines stay compact across all seven captions (89.969416ms)
+✔ the static Chinese page remains usable without JavaScript (82.442458ms)
+✔ both languages fit desktop and narrow layouts in both color schemes (4091.637042ms)
+✔ site runtime raises no browser exceptions (0.1755ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7546.812083

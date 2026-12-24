@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "directory": "assets/screens",
+  "guide": "docs/site-images.md",
+  "rule": "slot id = 文件名去掉 .webp；hero-<两位场景号>-<内容>-<状态>；feature-<内容>",
+  "slots": [
+    {
+      "id": "hero-01-white",
+      "file": "hero-01-white.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["首屏 01 白 / 黑 · 白色", "首屏 03 三种视图 · 列表小图"],
+      "description": "白色主题，资源库列表"
+    },
+    {
+      "id": "hero-01-black",
+      "file": "hero-01-black.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["首屏 01 白 / 黑 · 黑色"],
+      "description": "黑色主题，资源库列表"
+    },
+    {
+      "id": "hero-02-colors-light",
+      "file": "hero-02-colors-light.webp",
+      "width": 1800,
+      "height": 1134,
+      "where": ["首屏 02 自定义配色 · 主图"],
+      "description": "外观设置：二维色盘、色相与透明度（浅色）"
+    },
+    {
+      "id": "hero-02-colors-dark",
+      "file": "hero-02-colors-dark.webp",
+      "width": 1800,
+      "height": 1134,
+      "where": ["首屏 02 自定义配色 · 小图"],
+      "description": "同一配色编辑器（深色）"
+    },
+    {
+      "id": "hero-03-views-columns",
+      "file": "hero-03-views-columns.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["首屏 03 三种视图 · 分栏主图"],
+      "description": "Miller 分栏视图（浅色）"
+    },
+    {
+      "id": "hero-03-views-grid",
+      "file": "hero-03-views-grid.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["首屏 03 三种视图 · 网格小图"],
+      "description": "网格视图（深色）"
+    },
+    {
+      "id": "hero-04-vertical-tabs",
+      "file": "hero-04-vertical-tabs.webp",
+      "width": 1800,
+      "height": 1200,
+      "where": ["首屏 04 垂直标签"],
+      "description": "垂直标签：Library、Macintosh HD、System、ColorSync"
+    },
+    {
+      "id": "hero-05-glass-desktop",
+      "file": "hero-05-glass-desktop.webp",
+      "width": 1800,
+      "height": 1200,
+      "where": ["首屏 05 玻璃材质 · 主图", "03 / MATERIAL · 透到桌面"],
+      "description": "侧栏与文件区透明，透出桌面（深色）"
+    },
+    {
+      "id": "hero-05-glass-toolbar",
+      "file": "hero-05-glass-toolbar.webp",
+      "width": 1324,
+      "height": 128,
+      "where": ["首屏 05 玻璃材质 · 工具栏小图"],
+      "description": "原生玻璃工具栏局部"
+    },
+    {
+      "id": "hero-06-settings-dark",
+      "file": "hero-06-settings-dark.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["首屏 06 设置页"],
+      "description": "设置页：外观与主题配色（深色）"
+    },
+    {
+      "id": "hero-07-wallpaper-clear",
+      "file": "hero-07-wallpaper-clear.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["首屏 07 壁纸 · 主图"],
+      "description": "浅灰壁纸，界面半透明"
+    },
+    {
+      "id": "hero-07-wallpaper-blur",
+      "file": "hero-07-wallpaper-blur.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["首屏 07 壁纸 · 模糊小图"],
+      "description": "同一张壁纸以 50% 模糊显示"
+    },
+    {
+      "id": "feature-color-palettes",
+      "file": "feature-color-palettes.webp",
+      "width": 1800,
+      "height": 954,
+      "where": ["02 / COLOR 版面"],
+      "description": "配色配置：当前配色与已保存配色"
+    },
+    {
+      "id": "feature-settings-light",
+      "file": "feature-settings-light.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["04 / SETTINGS 版面"],
+      "description": "设置页：外观（浅色）"
+    },
+    {
+      "id": "feature-bigscreen-dual",
+      "file": "feature-bigscreen-dual.webp",
+      "width": 1800,
+      "height": 1201,
+      "where": ["05 / BIG SCREEN 版面"],
+      "description": "双栏：左边找、右边放（浅色）"
+    }
+  ]
+}

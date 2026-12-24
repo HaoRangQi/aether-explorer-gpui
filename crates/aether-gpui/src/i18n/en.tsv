@@ -508,6 +508,7 @@ Ollama 本地优先；第三方模型推荐使用 Magpie 网关。	Ollama is the
 超出范围的设置值已调整到支持范围。	Out-of-range settings were adjusted to the supported range.
 旧版壁纸地址已转换为本地路径。	The legacy wallpaper address was converted to a local path.
 无法找到旧版壁纸，请重新选择图片。	The legacy wallpaper could not be found. Select the image again.
+壁纸格式无法读取，请选择 PNG、JPEG、WebP、GIF、BMP、TIFF 或 HEIC 图片。	This wallpaper format could not be read. Choose a PNG, JPEG, WebP, GIF, BMP, TIFF, or HEIC image.
 导入的终端命令需要审阅后才能启用。	Review imported terminal commands before enabling them.
 原默认提供商不可用，请重新选择。	The previous default provider is unavailable. Choose another provider.
 每个项目只导入前 32 个不同的标签。	Only the first 32 distinct tags per item are imported.

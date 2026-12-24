@@ -2,6 +2,11 @@
 
 这份流程是当前仓库的可复现发布入口。它区分本机开发包、签名候选和正式更新，不把 ad-hoc 构建当作权限或公证证据。
 
+发布入口现在有两条明确分支：
+
+- **社区发行**：`scripts/build-community.sh` + `scripts/release-community.py`，ad-hoc 签名、Sparkle Ed25519、SHA-256、GitHub Releases，不申请 Developer ID、不做 Apple 公证。
+- **正式发行**：现有 `scripts/release-macos.py`，要求 Developer ID Application、hardened runtime、notarytool 和 Gatekeeper 验收。社区版不能替代正式发行证据。
+
 ## 版本和构建
 
 1. 在新电脑安装固定 Rust toolchain（见 `rust-toolchain.toml`）、Xcode Command Line Tools、Python 3 和 Sparkle 工具。
@@ -60,6 +65,33 @@ python3 scripts/release-macos.py package \
 该命令依次执行：验证候选与公钥 → 在独占临时目录复制 App → 提交 Apple 公证并等待 Accepted → 装订和验证票据 → 检查签名与 Gatekeeper → 生成最终 ZIP → 官方 Sparkle 生成 appcast → 对照最终 ZIP 校验版本／最低系统／URL／长度，并验签归档和 feed。只有全部通过才交付输出目录；已有输出不会被覆盖。Apple 或签名步骤失败时清理本次临时产物，源 App 保持原样。公证等待最多 30 分钟；超时后 Apple 可能仍在处理，可通过该 profile 的 notarytool history／info 查询。
 
 输出包括装订后的 App、版本化 ZIP、`appcast.xml` 和 `release.json`。receipt 记录真实公证 request ID 与工具结果，同时把 TCC 连续性和 N→N+1 标为 pending。脚本只准备本地候选，不上传 feed 或替换已安装应用。
+
+## 社区发行（ad-hoc）
+
+社区发行面向 GitHub 下载和技术用户，不使用 Developer ID，也不提交 Apple 公证。它仍要求：
+
+- 所有嵌套组件通过逐层 `codesign --verify --deep --strict`；
+- App 同时携带固定的 `SUFeedURL` 和 `SUPublicEDKey`；
+- 更新 ZIP 和 `appcast.xml` 使用 Sparkle Ed25519 签名；
+- ZIP、DMG 和稳定别名分别提供 SHA-256；
+- 首次打开若被 macOS 拦截，用户在核对摘要和来源后手动允许。
+
+在已提交的干净源码上生成候选：
+
+```sh
+./scripts/build-community.sh --build 1 --output dist/community-0.0.1
+python3 scripts/release-community.py package \
+  --app 'dist/community-0.0.1/Aether Explorer GPUI.app' \
+  --output dist/community-release-0.0.1
+codesign --verify --deep --strict \
+  'dist/community-0.0.1/Aether Explorer GPUI.app'
+```
+
+`build-community.sh` 会强制 ad-hoc 签名，并从 `packaging/macos/community-release.json` 读取 feed、公钥和下载地址。`release-community.py` 会生成版本化 ZIP/DMG、稳定别名、两份 SHA-256、签名 appcast 和 `release.json`；它不会调用 `notarytool`、`stapler` 或 `spctl`，因此不能把输出称为 Gatekeeper 通过或正式发行包。
+
+私有 Sparkle 密钥只保存在 Keychain（account 为 `com.aether.explorer.gpui`）。公钥公开；不要把私钥、导出的 `.p12`、Apple ID 密码或证书提交到仓库。更换发布机器前要安全迁移并核对同一密钥，否则已安装的客户端无法验证新的更新包。
+
+首个社区版固定为 `0.0.1 / build 1`。之后每次发布递增 build；`appcast.xml` 的 enclosure 必须指向不可变的版本化 ZIP，不能指向 `latest`。GitHub Release 手工上传版本化 ZIP/DMG、稳定别名、两份 `.sha256` 和 `appcast.xml`。
 
 ## Sparkle 更新
 

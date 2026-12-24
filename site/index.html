@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)" />
+    <title data-i18n="meta.title">Aether Explorer GPUI · 也行 · 文件工作台</title>
+    <meta
+      name="description"
+      data-i18n-content="meta.description"
+      content="Aether（也行）是一款面向 macOS 的原生文件工作台。黑白、配色、玻璃、视图、双栏，都随你。顺手就行，也行。"
+    />
+    <link
+      rel="canonical"
+      href="https://haorangqi.github.io/aether-explorer-gpui/"
+      data-base-href="https://haorangqi.github.io/aether-explorer-gpui/"
+    />
+    <link rel="alternate" hreflang="zh-CN" href="https://haorangqi.github.io/aether-explorer-gpui/" />
+    <link rel="alternate" hreflang="en" href="https://haorangqi.github.io/aether-explorer-gpui/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://haorangqi.github.io/aether-explorer-gpui/" />
+    <meta property="og:title" data-i18n-content="meta.ogTitle" content="Aether Explorer GPUI · 也行" />
+    <meta
+      property="og:description"
+      data-i18n-content="meta.ogDescription"
+      content="访达不顺手？用腻了访达？试试这个管理器，也行。自定义配色、玻璃材质、分栏双栏，顺手就行。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://haorangqi.github.io/aether-explorer-gpui/" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:image" content="assets/og-image.png" />
+    <link rel="icon" href="assets/icon.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="i18n/zh-CN.js" defer></script>
+    <script src="i18n/en.js" defer></script>
+    <script src="i18n.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" data-i18n-aria-label="brand.home" aria-label="Aether Explorer 首页">
+        <img src="assets/icon.png" alt="" width="30" height="30" />
+        <span>Aether</span>
+        <small data-i18n="brand.suffix">Explorer / 也行</small>
+      </a>
+      <nav data-i18n-aria-label="nav.label" aria-label="主导航">
+        <a href="#workbench" data-i18n="nav.workbench">工作台</a>
+        <a href="#look" data-i18n="nav.look">外观</a>
+        <a href="#material" data-i18n="nav.material">材质</a>
+        <a href="#settings" data-i18n="nav.settings">设置</a>
+        <a href="#install" data-i18n="nav.install">下载</a>
+      </nav>
+      <div class="top-actions">
+        <div class="lang-switch" role="group" data-i18n-aria-label="lang.label" aria-label="语言">
+          <button type="button" data-locale="zh-CN" lang="zh-CN" aria-pressed="true">中文</button>
+          <button type="button" data-locale="en" lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a class="top-cta" href="#install">
+          <span class="top-cta-label" data-i18n="top.draft">本地草稿</span>
+          <span class="arrow" aria-hidden="true">↘</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="hero" id="top">
+        <div class="hero-copy">
+          <h1 class="eyebrow" data-i18n="hero.eyebrow">Aether Explorer · 也行</h1>
+          <div class="hero-captions">
+            <div class="hero-caption is-active" data-showcase-caption>
+              <p class="hero-title" data-i18n-html="hero.1.title">访达不顺手？<br />用腻了访达？<br /><em>试试这个管理器，<strong>也行。</strong></em></p>
+              <p class="hero-lede" data-i18n="hero.1.body">一个原生的 macOS 文件管理器。白天用白，晚上用黑。</p>
+            </div>
+            <div class="hero-caption" data-showcase-caption aria-hidden="true">
+              <p class="hero-title" data-i18n-html="hero.2.title">黑白看腻了？<br /><em>换个颜色，也行。</em></p>
+              <p class="hero-lede" data-i18n="hero.2.body">文件区、侧栏、搜索框，每一处颜色都能单独调，调好了存成一套。</p>
+            </div>
+            <div class="hero-caption" data-showcase-caption aria-hidden="true">
+              <p class="hero-title" data-i18n-html="hero.3.title">列表、网格、分栏，<br /><em>都行。</em></p>
+              <p class="hero-lede" data-i18n="hero.3.body">看名字用列表，看图片用网格，翻层级用分栏，一键切换。</p>
+            </div>
+            <div class="hero-caption" data-showcase-caption aria-hidden="true">
+              <p class="hero-title" data-i18n-html="hero.4.title">标签多了？<br /><em>竖着放，也行。</em></p>
+              <p class="hero-lede" data-i18n="hero.4.body">标签排在左边，名字不再被挤成省略号，还能分组。</p>
+            </div>
+            <div class="hero-caption" data-showcase-caption aria-hidden="true">
+              <p class="hero-title" data-i18n-html="hero.5.title">想要通透？<br /><em>透到桌面，也行。</em></p>
+              <p class="hero-lede" data-i18n="hero.5.body">侧栏和文件区可以透明，白字压在桌面上依然清楚。</p>
+            </div>
+            <div class="hero-caption" data-showcase-caption aria-hidden="true">
+              <p class="hero-title" data-i18n-html="hero.6.title">想改哪里，<br /><em>设置里都有。</em></p>
+              <p class="hero-lede" data-i18n="hero.6.body">外观、快捷键、插件、权限都在一页，改完立刻生效。</p>
+            </div>
+            <div class="hero-caption" data-showcase-caption aria-hidden="true">
+              <p class="hero-title" data-i18n-html="hero.7.title">垫张壁纸？<br /><em>也行。</em></p>
+              <p class="hero-lede" data-i18n="hero.7.body">清晰或者模糊，挑一张喜欢的图放在文件后面。</p>
+            </div>
+          </div>
+          <div class="actions">
+            <a class="button button-primary" href="#workbench">
+              <span class="label" data-i18n="hero.look">看看也行</span>
+              <span class="arrow" aria-hidden="true">↘</span>
+            </a>
+            <a class="button button-quiet" href="https://github.com/HaoRangQi/aether-explorer-gpui" data-i18n="hero.source">查看源码</a>
+          </div>
+        </div>
+
+        <div class="hero-showcase" data-showcase data-autoplay="6200">
+          <div class="showcase-head">
+            <div class="showcase-ident">
+              <span class="showcase-count">
+                <b data-showcase-current>01</b>
+                <i>/ 07</i>
+              </span>
+              <span class="showcase-meta">
+                <small data-i18n="showcase.meta">AETHER / 也行</small>
+                <strong data-showcase-title>白 / 黑</strong>
+              </span>
+            </div>
+            <div class="showcase-controls">
+              <button
+                class="showcase-pause"
+                type="button"
+                data-showcase-pause
+                data-i18n-aria-label="showcase.pause"
+                aria-label="暂停自动播放"
+                aria-pressed="false"
+              >
+                <span class="pause-glyph" aria-hidden="true"><i></i><i></i></span>
+              </button>
+              <button
+                class="showcase-arrow"
+                type="button"
+                data-showcase-prev
+                data-i18n-aria-label="showcase.prev"
+                aria-label="上一组展示"
+              >
+                <span aria-hidden="true">←</span>
+              </button>
+              <button
+                class="showcase-arrow"
+                type="button"
+                data-showcase-next
+                data-i18n-aria-label="showcase.next"
+                aria-label="下一组展示"
+              >
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="showcase-viewport"
+            data-showcase-viewport
+            role="region"
+            data-i18n-aria-roledescription="showcase.carouselRole"
+            aria-roledescription="轮播"
+            data-i18n-aria-label="showcase.region"
+            aria-label="Aether 的配色、视图、材质与设置展示"
+          >
+            <div class="showcase-track" data-showcase-track>
+              <section
+                class="showcase-slide is-active"
+                id="showcase-panel-1"
+                role="group"
+                data-i18n-aria-roledescription="showcase.slideRole"
+                aria-roledescription="幻灯片"
+                data-i18n-aria-label="showcase.slide.1"
+                aria-label="第 1 组，共 7 组：白色与黑色"
+                data-showcase-slide
+                data-i18n-title="showcase.title.1"
+                data-title="白 / 黑"
+              >
+                <div class="scene scene-duo">
+                  <figure class="shot shot-white is-light">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-01-white"
+                        src="assets/screens/hero-01-white.webp"
+                        data-i18n-alt="alt.hero1.white"
+                        alt="Aether Explorer 的白色浅色主题，浏览 macOS 自带的资源库文件夹"
+                        width="1800"
+                        height="1201"
+                        fetchpriority="high"
+                      />
+                    </div>
+                  </figure>
+                  <figure class="shot shot-black is-dark">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-01-black"
+                        src="assets/screens/hero-01-black.webp"
+                        data-i18n-alt="alt.hero1.black"
+                        alt="Aether Explorer 的黑色深色主题，浏览 macOS 自带的资源库文件夹"
+                        width="1800"
+                        height="1201"
+                      />
+                    </div>
+                  </figure>
+                </div>
+              </section>
+
+              <section
+                class="showcase-slide"
+                id="showcase-panel-2"
+                role="group"
+                data-i18n-aria-roledescription="showcase.slideRole"
+                aria-roledescription="幻灯片"
+                data-i18n-aria-label="showcase.slide.2"
+                aria-label="第 2 组，共 7 组：自定义配色"
+                data-showcase-slide
+                data-i18n-title="showcase.title.2"
+                data-title="自定义配色"
+                aria-hidden="true"
+                inert
+              >
+                <div class="scene scene-color">
+                  <figure class="shot color-main is-light">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-02-colors-light"
+                        src="assets/screens/hero-02-colors-light.webp"
+                        data-i18n-alt="alt.hero2.light"
+                        alt="Aether Explorer 外观设置里的二维色盘、色相与透明度控制"
+                        width="1800"
+                        height="1134"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                  <figure class="shot color-inset is-dark">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-02-colors-dark"
+                        src="assets/screens/hero-02-colors-dark.webp"
+                        data-i18n-alt="alt.hero2.dark"
+                        alt="深色主题下同样可以调整界面颜色"
+                        width="1800"
+                        height="1134"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                </div>
+              </section>
+
+              <section
+                class="showcase-slide"
+                id="showcase-panel-3"
+                role="group"
+                data-i18n-aria-roledescription="showcase.slideRole"
+                aria-roledescription="幻灯片"
+                data-i18n-aria-label="showcase.slide.3"
+                aria-label="第 3 组，共 7 组：列表、网格与分栏"
+                data-showcase-slide
+                data-i18n-title="showcase.title.3"
+                data-title="三种视图"
+                aria-hidden="true"
+                inert
+              >
+                <div class="scene scene-views">
+                  <figure class="shot view-main is-light">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-03-views-columns"
+                        src="assets/screens/hero-03-views-columns.webp"
+                        data-i18n-alt="alt.hero3.columns"
+                        alt="Aether Explorer 的 Miller 分栏视图，显示资源库"
+                        width="1800"
+                        height="1201"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                  <figure class="shot view-mini view-list is-light">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-01-white"
+                        src="assets/screens/hero-01-white.webp"
+                        data-i18n-alt="alt.hero3.list"
+                        alt="Aether Explorer 的浅色列表视图"
+                        width="1800"
+                        height="1201"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                  <figure class="shot view-mini view-grid is-dark">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-03-views-grid"
+                        src="assets/screens/hero-03-views-grid.webp"
+                        data-i18n-alt="alt.hero3.grid"
+                        alt="Aether Explorer 的深色网格视图，显示资源库里的文件夹"
+                        width="1800"
+                        height="1201"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                </div>
+              </section>
+
+              <section
+                class="showcase-slide"
+                id="showcase-panel-4"
+                role="group"
+                data-i18n-aria-roledescription="showcase.slideRole"
+                aria-roledescription="幻灯片"
+                data-i18n-aria-label="showcase.slide.4"
+                aria-label="第 4 组，共 7 组：垂直标签"
+                data-showcase-slide
+                data-i18n-title="showcase.title.4"
+                data-title="垂直标签"
+                aria-hidden="true"
+                inert
+              >
+                <div class="scene scene-vtabs">
+                  <figure class="shot vtabs-main is-light">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-04-vertical-tabs"
+                        src="assets/screens/hero-04-vertical-tabs.webp"
+                        data-i18n-alt="alt.hero4"
+                        alt="Aether Explorer 的垂直标签：左侧竖排 Library、Macintosh HD、System、ColorSync 四个标签"
+                        width="1800"
+                        height="1200"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                </div>
+              </section>
+
+              <section
+                class="showcase-slide"
+                id="showcase-panel-5"
+                role="group"
+                data-i18n-aria-roledescription="showcase.slideRole"
+                aria-roledescription="幻灯片"
+                data-i18n-aria-label="showcase.slide.5"
+                aria-label="第 5 组，共 7 组：玻璃材质"
+                data-showcase-slide
+                data-i18n-title="showcase.title.5"
+                data-title="玻璃材质"
+                aria-hidden="true"
+                inert
+              >
+                <div class="scene scene-material">
+                  <figure class="shot material-main is-dark">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-05-glass-desktop"
+                        src="assets/screens/hero-05-glass-desktop.webp"
+                        data-i18n-alt="alt.hero5.desktop"
+                        alt="Aether Explorer 打开资源库，侧栏与文件区透明，直接透出后面的桌面，文字为白色"
+                        width="1800"
+                        height="1200"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                  <figure class="shot material-inset is-dark">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-05-glass-toolbar"
+                        src="assets/screens/hero-05-glass-toolbar.webp"
+                        data-i18n-alt="alt.hero5.toolbar"
+                        alt="工具栏按钮的玻璃底板与边缘高光，背后是透出的桌面"
+                        width="1324"
+                        height="128"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                </div>
+              </section>
+
+              <section
+                class="showcase-slide"
+                id="showcase-panel-6"
+                role="group"
+                data-i18n-aria-roledescription="showcase.slideRole"
+                aria-roledescription="幻灯片"
+                data-i18n-aria-label="showcase.slide.6"
+                aria-label="第 6 组，共 7 组：设置页"
+                data-showcase-slide
+                data-i18n-title="showcase.title.6"
+                data-title="设置页"
+                aria-hidden="true"
+                inert
+              >
+                <div class="scene scene-settings">
+                  <figure class="shot settings-main is-dark">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-06-settings-dark"
+                        src="assets/screens/hero-06-settings-dark.webp"
+                        data-i18n-alt="alt.hero6"
+                        alt="Aether Explorer 的设置页，左侧是分类，右侧是外观设置与主题配色"
+                        width="1800"
+                        height="1201"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                </div>
+              </section>
+
+              <section
+                class="showcase-slide"
+                id="showcase-panel-7"
+                role="group"
+                data-i18n-aria-roledescription="showcase.slideRole"
+                aria-roledescription="幻灯片"
+                data-i18n-aria-label="showcase.slide.7"
+                aria-label="第 7 组，共 7 组：壁纸"
+                data-showcase-slide
+                data-i18n-title="showcase.title.7"
+                data-title="壁纸"
+                aria-hidden="true"
+                inert
+              >
+                <div class="scene scene-wallpaper">
+                  <figure class="shot wallpaper-main is-light">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-07-wallpaper-clear"
+                        src="assets/screens/hero-07-wallpaper-clear.webp"
+                        data-i18n-alt="alt.hero7.clear"
+                        alt="Aether Explorer 在浅灰壁纸上显示资源库，界面半透明"
+                        width="1800"
+                        height="1201"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                  <figure class="shot wallpaper-inset is-light">
+                    <div class="shot-media">
+                      <img
+                        data-slot="hero-07-wallpaper-blur"
+                        src="assets/screens/hero-07-wallpaper-blur.webp"
+                        data-i18n-alt="alt.hero7.blur"
+                        alt="同一张壁纸以 50% 模糊显示"
+                        width="1800"
+                        height="1201"
+                        loading="lazy"
+                      />
+                    </div>
+                  </figure>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div class="showcase-bottom">
+            <div class="showcase-progress" aria-hidden="true"><i data-showcase-progress></i></div>
+            <div class="showcase-nav" data-i18n-aria-label="showcase.pick" aria-label="选择展示场景">
+              <button class="is-active"
+                type="button"
+                data-showcase-to="0"
+                aria-controls="showcase-panel-1"
+                aria-current="true"
+                data-i18n-aria-label="showcase.tabAria.1"
+                aria-label="查看白色与黑色"
+              >
+                <span>01</span><b data-i18n="showcase.tab.1">白 / 黑</b>
+              </button>
+              <button
+                type="button"
+                data-showcase-to="1"
+                aria-controls="showcase-panel-2"
+                data-i18n-aria-label="showcase.tabAria.2"
+                aria-label="查看自定义配色"
+              >
+                <span>02</span><b data-i18n="showcase.tab.2">配色</b>
+              </button>
+              <button
+                type="button"
+                data-showcase-to="2"
+                aria-controls="showcase-panel-3"
+                data-i18n-aria-label="showcase.tabAria.3"
+                aria-label="查看三种视图"
+              >
+                <span>03</span><b data-i18n="showcase.tab.3">视图</b>
+              </button>
+              <button
+                type="button"
+                data-showcase-to="3"
+                aria-controls="showcase-panel-4"
+                data-i18n-aria-label="showcase.tabAria.4"
+                aria-label="查看垂直标签"
+              >
+                <span>04</span><b data-i18n="showcase.tab.4">标签</b>
+              </button>
+              <button
+                type="button"
+                data-showcase-to="4"
+                aria-controls="showcase-panel-5"
+                data-i18n-aria-label="showcase.tabAria.5"
+                aria-label="查看玻璃材质"
+              >
+                <span>05</span><b data-i18n="showcase.tab.5">玻璃</b>
+              </button>
+              <button
+                type="button"
+                data-showcase-to="5"
+                aria-controls="showcase-panel-6"
+                data-i18n-aria-label="showcase.tabAria.6"
+                aria-label="查看设置页"
+              >
+                <span>06</span><b data-i18n="showcase.tab.6">设置</b>
+              </button>
+              <button
+                type="button"
+                data-showcase-to="6"
+                aria-controls="showcase-panel-7"
+                data-i18n-aria-label="showcase.tabAria.7"
+                aria-label="查看壁纸"
+              >
+                <span>07</span><b data-i18n="showcase.tab.7">壁纸</b>
+              </button>
+            </div>
+          </div>
+          <p class="sr-only" data-showcase-status aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="manifesto" id="idea" data-reveal>
+        <div class="manifesto-label">00 / THESIS</div>
+        <p data-i18n-html="manifesto.body">
+          文件管理不是一次跳转。它是一连串很小的判断：<em>刚才在哪里</em>、<em>这个是什么</em>、
+          <em>接下来要做什么</em>。Aether 不规定答案：黑白或彩色、列表或分栏、玻璃或不透明。
+          <em>顺手就行，也行。</em>
+        </p>
+        <div class="manifesto-foot">
+          <span>Rust core</span><span>GPUI renderer</span><span>Material 3 language</span>
+        </div>
+      </section>
+
+      <section class="chapter" id="workbench">
+        <header class="chapter-head" data-reveal>
+          <span class="chapter-number">01</span>
+          <div>
+            <h2 data-i18n="workbench.title">先看清，再动手。</h2>
+            <p data-i18n="workbench.body">每一个视图都保留自己的工作上下文，切换的是视线，不是位置。</p>
+          </div>
+        </header>
+
+        <div class="ledger">
+          <aside class="ledger-aside">
+            <span class="aside-mark">A</span>
+            <p data-i18n-html="workbench.aside">浏览<br />整理<br />回看</p>
+            <span class="aside-note" data-i18n-html="workbench.asideNote">同一个窗口<br />三种节奏</span>
+          </aside>
+          <div class="ledger-rows">
+            <article class="ledger-row" data-reveal style="--i: 0">
+              <span class="row-number">01</span>
+              <div class="row-copy">
+                <h3 data-i18n="workbench.row1.title">三种视图，两个位置</h3>
+                <p data-i18n="workbench.row1.body">列表、图片网格、Miller 分栏随时切换。双栏各自保留目录、选区、搜索和历史，不用重新找回刚才的文件。</p>
+              </div>
+              <div class="row-tags"><span>list</span><span>grid</span><span>columns</span></div>
+            </article>
+            <article class="ledger-row" data-reveal style="--i: 1">
+              <span class="row-number">02</span>
+              <div class="row-copy">
+                <h3 data-i18n="workbench.row2.title">操作有来处，也有回声</h3>
+                <p data-i18n="workbench.row2.body">复制、移动、重命名、压缩和删除进入统一任务。冲突先问清楚，结果留在历史里，下一次可以继续。</p>
+              </div>
+              <div class="row-tags"><span>tasks</span><span>undo</span><span>history</span></div>
+            </article>
+            <article class="ledger-row" data-reveal style="--i: 2">
+              <span class="row-number">03</span>
+              <div class="row-copy">
+                <h3 data-i18n="workbench.row3.title">看一眼，就知道是什么</h3>
+                <p data-i18n="workbench.row3.body">图片、视频、PDF 和文本在文件区旁边预览。Quick Look、详情与文件类型信息不再把你带离当前目录。</p>
+              </div>
+              <div class="row-tags"><span>space</span><span>preview</span><span>details</span></div>
+            </article>
+            <article class="ledger-row" data-reveal style="--i: 3">
+              <span class="row-number">04</span>
+              <div class="row-copy">
+                <h3 data-i18n="workbench.row4.title">标签可以竖着放</h3>
+                <p data-i18n="workbench.row4.body">垂直标签、双栏、最近使用和快速前往，都能按你的习惯摆。窗口收窄时侧栏自己让路，不挡文件名。</p>
+              </div>
+              <div class="row-tags"><span>vertical tabs</span><span>⌘ K</span><span>recent</span></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="look-band" id="look">
+        <div class="look-copy" data-reveal>
+          <span class="chapter-number">02 / COLOR</span>
+          <h2 data-i18n-html="look.title">黑白很好。<br /><em>彩色，也行。</em></h2>
+          <p data-i18n-html="look.body">
+            “设置 → 外观”里有二十多套内置配色，也能直接输入 <code>#RRGGBB</code>，
+            连透明度一起调。文件区、面板、搜索框各管各的；调顺眼了就存下来，不满意一键恢复。
+          </p>
+          <div class="look-facts">
+            <span data-i18n="look.fact1">内置配色</span>
+            <span>#RRGGBB</span>
+            <span data-i18n="look.fact3">RGBA 透明度</span>
+            <span data-i18n="look.fact4">保存配色</span>
+          </div>
+          <div class="look-swatches" aria-hidden="true">
+            <i style="--dot: #78d7c1"></i>
+            <i style="--dot: #cfb8f4"></i>
+            <i style="--dot: #e8b2cd"></i>
+            <i style="--dot: #91cbf7"></i>
+            <i style="--dot: #ffb98c"></i>
+            <i style="--dot: #73817a"></i>
+            <i style="--dot: #000000"></i>
+          </div>
+        </div>
+        <figure class="look-shot" data-reveal>
+          <img
+            data-slot="feature-color-palettes"
+            src="assets/screens/feature-color-palettes.webp"
+            data-i18n-alt="alt.feature.palettes"
+            alt="外观设置里的配色配置，显示已保存的多套配色"
+            width="1800"
+            height="954"
+            loading="lazy"
+          />
+          <figcaption data-i18n="look.caption">配色配置 · 当前配色与已保存配色</figcaption>
+        </figure>
+      </section>
+
+      <section class="material-band" id="material">
+        <div class="material-copy" data-reveal>
+          <span class="chapter-number">03 / MATERIAL</span>
+          <h2 data-i18n-html="material.title">界面可以透，<br /><em>文件不能糊。</em></h2>
+          <p data-i18n="material.body">
+            工具栏、侧栏和文件区都能用原生玻璃，透明度自己定。系统开启“降低透明度”，
+            或这一帧 GPU 没跟上，实体材质会自动回来，文件名始终清楚。
+          </p>
+          <div class="material-facts">
+            <span data-i18n="material.fact1">侧栏透明</span>
+            <span data-i18n="material.fact2">文件区透明</span>
+            <span data-i18n="material.fact3">同帧折射</span>
+            <span data-i18n="material.fact4">实体回退</span>
+          </div>
+        </div>
+        <div class="material-visual">
+          <figure class="material-shot" data-reveal>
+            <img
+              data-slot="hero-05-glass-desktop"
+              src="assets/screens/hero-05-glass-desktop.webp"
+              data-i18n-alt="alt.hero5.desktop"
+              alt="Aether Explorer 的侧栏、工具栏和文件区透明到桌面，白色文字压在桌面上依然清楚"
+              width="1800"
+              height="1200"
+              loading="lazy"
+            />
+            <figcaption data-i18n="material.caption">玻璃 · 透到桌面</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="settings-band" id="settings">
+        <header class="settings-head" data-reveal>
+          <span class="chapter-number">04 / SETTINGS</span>
+          <h2 data-i18n-html="settings.title">设置页，<em>也是一张工作台。</em></h2>
+          <p data-i18n="settings.body">
+            外观、文件行为、快捷键、扩展动作、插件、AI 提供商、权限与诊断、操作指南，
+            都收在同一个设置页里。改完即时生效，不用重启。
+          </p>
+        </header>
+        <div class="settings-body">
+          <figure class="settings-shot" data-reveal>
+            <img
+              data-slot="feature-settings-light"
+              src="assets/screens/feature-settings-light.webp"
+              data-i18n-alt="alt.feature.settings"
+              alt="Aether Explorer 的浅色设置页，左侧是设置分类，右侧是外观与主题配色"
+              width="1800"
+              height="1201"
+              loading="lazy"
+            />
+            <figcaption data-i18n="settings.caption">设置 · 外观</figcaption>
+          </figure>
+          <div class="settings-cats" data-reveal>
+            <span data-i18n="settings.cat1">外观</span>
+            <span data-i18n="settings.cat2">文件行为</span>
+            <span data-i18n="settings.cat3">功能与快捷键</span>
+            <span data-i18n="settings.cat4">扩展动作</span>
+            <span data-i18n="settings.cat5">插件</span>
+            <span data-i18n="settings.cat6">AI 提供商</span>
+            <span data-i18n="settings.cat7">权限与诊断</span>
+            <span data-i18n="settings.cat8">访达服务</span>
+            <span data-i18n="settings.cat9">关于与更新</span>
+            <span data-i18n="settings.cat10">操作指南</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="bigscreen" id="bigscreen">
+        <div class="bigscreen-copy" data-reveal>
+          <span class="chapter-number">05 / BIG SCREEN</span>
+          <h2 data-i18n-html="bigscreen.title">桌子多大，<br /><em>工作台就多大。</em></h2>
+          <p data-i18n="bigscreen.body">
+            大屏开双栏，左边找、右边放；窗口拉窄，侧栏收起也不挤。
+            想要一整屏的文件，还是一小块顺手的地方，都行。
+          </p>
+        </div>
+        <figure class="bigscreen-shot" data-reveal>
+          <img
+            data-slot="feature-bigscreen-dual"
+            src="assets/screens/feature-bigscreen-dual.webp"
+            data-i18n-alt="alt.feature.bigscreen"
+            alt="Aether Explorer 在大窗口里并排显示两个文件列表"
+            width="1800"
+            height="1201"
+            loading="lazy"
+          />
+          <figcaption data-i18n="bigscreen.caption">双栏 · 左边找，右边放</figcaption>
+        </figure>
+      </section>
+
+      <section class="chapter plugin-chapter" id="plugins">
+        <header class="chapter-head" data-reveal>
+          <span class="chapter-number">06</span>
+          <div>
+            <h2 data-i18n-html="plugins.title">可扩展，<br />但主程序仍然是主程序。</h2>
+            <p data-i18n="plugins.body">插件在独立宿主里运行，只拿到你审阅过的能力。需要时安装，不需要时停用和撤回。</p>
+          </div>
+        </header>
+        <div class="plugin-map">
+          <div class="plugin-node plugin-root" data-reveal>
+            <span class="node-label">AETHER</span>
+            <strong data-i18n="plugins.root.title">文件工作台</strong>
+            <small data-i18n="plugins.root.body">浏览、任务、设置、历史</small>
+          </div>
+          <div class="plugin-node" data-reveal>
+            <span class="node-label">SURFACE</span>
+            <strong data-i18n="plugins.surface.title">外观</strong>
+            <small data-i18n="plugins.surface.body">主题 / 材质 / 图标 / 菜单</small>
+          </div>
+          <div class="plugin-node" data-reveal>
+            <span class="node-label">BEHAVIOR</span>
+            <strong data-i18n="plugins.behavior.title">能力</strong>
+            <small data-i18n="plugins.behavior.body">预览 / 校验 / 归档 / 算法</small>
+          </div>
+          <div class="plugin-node" data-reveal>
+            <span class="node-label">WORKBENCH</span>
+            <strong data-i18n="plugins.compose.title">组合</strong>
+            <small data-i18n="plugins.compose.body">保存并分享工作区方案</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="install" id="install">
+        <div class="install-heading" data-reveal>
+          <span class="chapter-number">07 / RELEASE</span>
+          <h2 data-i18n="install.title">把工作台带回去。</h2>
+          <p data-i18n="install.body">0.0.1 本地草稿已打包，社区下载入口尚未开放。</p>
+        </div>
+        <div class="release-envelope" data-reveal>
+          <div class="envelope-top">
+            <span>LOCAL DRAFT</span>
+            <span>0.0.1</span>
+          </div>
+          <div class="envelope-main">
+            <div>
+              <h3 data-i18n="install.cardTitle">Aether Explorer GPUI · 也行</h3>
+              <p data-i18n="install.cardBody">本地已生成 DMG 与 ZIP。社区发行后，这里将提供下载和安装入口。</p>
+            </div>
+            <a class="button button-primary" href="https://github.com/HaoRangQi/aether-explorer-gpui">
+              <span class="label" data-i18n="install.source">源码与构建说明</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div class="envelope-foot">
+            <span>macOS 12+</span>
+            <span>ad-hoc signed</span>
+            <span>not notarized</span>
+          </div>
+        </div>
+        <p class="install-note" data-i18n="install.note">
+          当前草稿版没有 Developer ID，也没有经过 Apple 公证。首次打开若被 macOS 拦截，请确认来源和摘要后，
+          在“系统设置 → 隐私与安全性”允许打开。
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="assets/icon.png" alt="" width="22" height="22" />
+        <span data-i18n="footer.brand">Aether Explorer GPUI · 也行</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/HaoRangQi/aether-explorer-gpui">GitHub</a>
+        <a href="https://github.com/HaoRangQi/aether-explorer-gpui/releases">Releases</a>
+        <a href="https://github.com/HaoRangQi/aether-explorer-gpui/issues">Issues</a>
+      </div>
+      <span class="footer-note" data-i18n="footer.note">用 Rust、GPUI 与 Material 3 构建</span>
+    </footer>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

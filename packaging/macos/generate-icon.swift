@@ -1,12 +1,12 @@
-// Vector source for the independent GPUI app icon.
+// Aether 应用图标的矢量源：银白文件夹与「也行」勾形。
 // Usage: swift packaging/macos/generate-icon.swift /path/to/Aether.iconset
 import AppKit
 
 guard CommandLine.arguments.count == 2 else {
-    fatalError("Provide an output .iconset directory")
+    fputs("Usage: swift generate-icon.swift <output.iconset>\n", stderr)
+    exit(1)
 }
 let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
 func color(_ hex: UInt32, alpha: CGFloat = 1) -> CGColor {
     CGColor(srgbRed: CGFloat((hex >> 16) & 255) / 255,
@@ -14,28 +14,49 @@ func color(_ hex: UInt32, alpha: CGFloat = 1) -> CGColor {
             blue: CGFloat(hex & 255) / 255, alpha: alpha)
 }
 
-func paper(_ coordinates: [(CGFloat, CGFloat)], radius: CGFloat = 8) -> CGPath {
-    let points = coordinates.map { CGPoint(x: $0.0, y: $0.1) }
+func shade(_ context: CGContext, path: CGPath, colors: [UInt32], from: CGPoint, to: CGPoint) {
+    context.saveGState()
+    context.addPath(path)
+    context.clip()
+    let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                              colors: colors.map { color($0) } as CFArray,
+                              locations: nil)!
+    context.drawLinearGradient(gradient, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+    context.restoreGState()
+}
+
+func folderBack() -> CGPath {
     let path = CGMutablePath()
-    for i in points.indices {
-        let before = points[(i + points.count - 1) % points.count]
-        let point = points[i]
-        let after = points[(i + 1) % points.count]
-        let d1 = hypot(before.x - point.x, before.y - point.y)
-        let d2 = hypot(after.x - point.x, after.y - point.y)
-        let r = min(radius, d1 / 3, d2 / 3)
-        let start = CGPoint(x: point.x + (before.x - point.x) * r / d1,
-                            y: point.y + (before.y - point.y) * r / d1)
-        let end = CGPoint(x: point.x + (after.x - point.x) * r / d2,
-                          y: point.y + (after.y - point.y) * r / d2)
-        if i == 0 { path.move(to: start) } else { path.addLine(to: start) }
-        path.addQuadCurve(to: end, control: point)
-    }
+    path.move(to: CGPoint(x: 242, y: 580))
+    path.addLine(to: CGPoint(x: 242, y: 320))
+    path.addQuadCurve(to: CGPoint(x: 286, y: 276), control: CGPoint(x: 242, y: 276))
+    path.addLine(to: CGPoint(x: 419, y: 276))
+    path.addCurve(to: CGPoint(x: 460, y: 299), control1: CGPoint(x: 440, y: 276), control2: CGPoint(x: 445, y: 283))
+    path.addLine(to: CGPoint(x: 484, y: 327))
+    path.addQuadCurve(to: CGPoint(x: 512, y: 342), control: CGPoint(x: 495, y: 342))
+    path.addLine(to: CGPoint(x: 738, y: 342))
+    path.addQuadCurve(to: CGPoint(x: 782, y: 386), control: CGPoint(x: 782, y: 342))
+    path.addLine(to: CGPoint(x: 782, y: 580))
     path.closeSubpath()
     return path
 }
 
-func render(_ size: Int) throws -> Data {
+func folderFront() -> CGPath {
+    let path = CGMutablePath()
+    path.move(to: CGPoint(x: 250, y: 421))
+    path.addLine(to: CGPoint(x: 774, y: 421))
+    path.addCurve(to: CGPoint(x: 811, y: 462), control1: CGPoint(x: 801, y: 421), control2: CGPoint(x: 815, y: 438))
+    path.addLine(to: CGPoint(x: 771, y: 698))
+    path.addQuadCurve(to: CGPoint(x: 721, y: 744), control: CGPoint(x: 765, y: 744))
+    path.addLine(to: CGPoint(x: 303, y: 744))
+    path.addQuadCurve(to: CGPoint(x: 253, y: 698), control: CGPoint(x: 259, y: 744))
+    path.addLine(to: CGPoint(x: 213, y: 462))
+    path.addCurve(to: CGPoint(x: 250, y: 421), control1: CGPoint(x: 209, y: 438), control2: CGPoint(x: 223, y: 421))
+    path.closeSubpath()
+    return path
+}
+
+func render(_ size: Int) -> Data {
     let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
                             bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -43,50 +64,76 @@ func render(_ size: Int) throws -> Data {
     context.translateBy(x: 0, y: 1024)
     context.scaleBy(x: 1, y: -1)
 
-    let tile = CGPath(roundedRect: CGRect(x: 80, y: 80, width: 864, height: 864),
-                      cornerWidth: 192, cornerHeight: 192, transform: nil)
+    let tile = CGPath(roundedRect: CGRect(x: 82, y: 82, width: 860, height: 860),
+                      cornerWidth: 194, cornerHeight: 194, transform: nil)
     context.saveGState()
-    context.setShadow(offset: CGSize(width: 0, height: 7), blur: 16,
-                      color: color(0x153C35, alpha: 0.16))
-    context.setFillColor(color(0x78D7C1))
+    context.setShadow(offset: CGSize(width: 0, height: 12), blur: 22, color: color(0x000000, alpha: 0.22))
     context.addPath(tile)
+    context.setFillColor(color(0x1C1C1C))
     context.fillPath()
     context.restoreGState()
+    shade(context, path: tile, colors: [0x303030, 0x191919, 0x111111],
+          from: CGPoint(x: 512, y: 82), to: CGPoint(x: 512, y: 942))
+    context.addPath(tile)
+    context.setStrokeColor(color(0xFFFFFF, alpha: 0.16))
+    context.setLineWidth(2)
+    context.strokePath()
 
-    // Two folded sheets form the A; the broad lower fold evokes a folder lip.
-    let back = paper([(275, 710), (447, 337), (498, 310), (548, 310),
-                      (446, 534), (532, 534), (572, 620), (405, 620), (364, 710)])
+    let back = folderBack()
     context.saveGState()
-    context.setShadow(offset: CGSize(width: 0, height: 12), blur: 14,
-                      color: color(0x24483F, alpha: 0.20))
-    context.setFillColor(color(0x604392))
+    context.setShadow(offset: CGSize(width: 0, height: 14), blur: 24, color: color(0x000000, alpha: 0.38))
+    context.setFillColor(color(0xB1B1B1))
     context.addPath(back)
     context.fillPath()
     context.restoreGState()
+    shade(context, path: back, colors: [0xE5E5E5, 0x989898],
+          from: CGPoint(x: 400, y: 276), to: CGPoint(x: 550, y: 664))
 
-    context.setFillColor(color(0xB8A1DE))
-    context.addPath(paper([(446, 534), (532, 534), (572, 620), (486, 620)], radius: 3))
-    context.fillPath()
+    // 纸页与后板留出暗缝，使文件夹在小尺寸下仍有层次。
+    let page = CGPath(roundedRect: CGRect(x: 284, y: 373, width: 456, height: 246),
+                      cornerWidth: 17, cornerHeight: 17, transform: nil)
+    shade(context, path: page, colors: [0xFFFFFF, 0xD8D8D8],
+          from: CGPoint(x: 512, y: 373), to: CGPoint(x: 512, y: 619))
 
-    let front = paper([(548, 310), (748, 710), (616, 710), (480, 426)])
+    let front = folderFront()
     context.saveGState()
-    context.setShadow(offset: CGSize(width: -5, height: 3), blur: 7,
-                      color: color(0x36215D, alpha: 0.16))
-    context.setFillColor(color(0x8E6CC1))
+    context.setShadow(offset: CGSize(width: 0, height: 14), blur: 22, color: color(0x000000, alpha: 0.35))
+    context.setFillColor(color(0xF1F1F1))
     context.addPath(front)
     context.fillPath()
     context.restoreGState()
+    shade(context, path: front, colors: [0xFFFFFF, 0xEBEBEB, 0xCFCFCF],
+          from: CGPoint(x: 430, y: 421), to: CGPoint(x: 590, y: 744))
+    context.addPath(front)
+    context.setStrokeColor(color(0xFFFFFF, alpha: 0.7))
+    context.setLineWidth(2)
+    context.strokePath()
 
-    let image = context.makeImage()!
-    let bitmap = NSBitmapImageRep(cgImage: image)
-    return bitmap.representation(using: .png, properties: [:])!
+    // 一枚足够粗的勾形兼作折面；不把品牌缩成难辨认的小字。
+    context.move(to: CGPoint(x: 413, y: 571))
+    context.addLine(to: CGPoint(x: 486, y: 641))
+    context.addLine(to: CGPoint(x: 627, y: 512))
+    context.setLineWidth(size <= 32 ? 54 : 47)
+    context.setLineCap(.round)
+    context.setLineJoin(.round)
+    context.setStrokeColor(color(0x2A2A2A))
+    context.strokePath()
+
+    return NSBitmapImageRep(cgImage: context.makeImage()!)
+        .representation(using: .png, properties: [:])!
 }
 
-for base in [16, 32, 128, 256, 512] {
-    for scale in [1, 2] {
-        let suffix = scale == 2 ? "@2x" : ""
-        let name = "icon_\(base)x\(base)\(suffix).png"
-        try render(base * scale).write(to: output.appendingPathComponent(name))
+do {
+    try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+    for base in [16, 32, 128, 256, 512] {
+        for scale in [1, 2] {
+            let suffix = scale == 2 ? "@2x" : ""
+            let name = "icon_\(base)x\(base)\(suffix).png"
+            try render(base * scale).write(to: output.appendingPathComponent(name))
+        }
     }
+    print("Rendered ten folder icon sizes to \(output.path)")
+} catch {
+    fputs("Could not write app icons: \(error.localizedDescription)\n", stderr)
+    exit(1)
 }
-print("Rendered ten vector icon sizes to \(output.path)")

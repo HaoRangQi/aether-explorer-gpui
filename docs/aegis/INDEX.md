@@ -4,6 +4,10 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-23 | guide | docs/site-i18n.md | 网站中英切换、语言优先级与文案维护 |
+| 2026-12-23 | plan | docs/aegis/plans/2026-12-23-site-i18n.md | 网站中英双语续作与验收 |
+| 2026-12-23 | guide | docs/site-images.md | 网站截图槽位、命名与替换 |
+| 2026-12-20 | evidence | docs/aegis/work/2026-12-20-aether-community-release/90-evidence.md | Aether 社区版 0.0.1 发行验收 |
 | 2026-12-16 | plan | docs/aegis/plans/2026-12-16-glass-capsule-pilot.md | 单组胶囊的 GPU 背景玻璃试点 |
 | 2026-12-15 | adr | docs/aegis/adr/implemented/architecture/2026-12-15-behavior-components.md | 独立组件的几何服务和可组合行为 |
 | 2026-12-15 | plan | docs/aegis/plans/2026-12-15-plugin-platform.md | 独立表面服务、可声明子槽与依赖撤销 |

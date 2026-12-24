@@ -1,0 +1,134 @@
+[
+  {
+    "label": "zh-CN-1440-light",
+    "width": 1440,
+    "clientWidth": 1425,
+    "scrollWidth": 1425,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "zh-CN"
+  },
+  {
+    "label": "zh-CN-1440-dark",
+    "width": 1440,
+    "clientWidth": 1425,
+    "scrollWidth": 1425,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "zh-CN"
+  },
+  {
+    "label": "en-1440-light",
+    "width": 1440,
+    "clientWidth": 1425,
+    "scrollWidth": 1425,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "en"
+  },
+  {
+    "label": "en-1440-dark",
+    "width": 1440,
+    "clientWidth": 1425,
+    "scrollWidth": 1425,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "en"
+  },
+  {
+    "label": "zh-CN-390-light",
+    "width": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "zh-CN"
+  },
+  {
+    "label": "zh-CN-390-dark",
+    "width": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "zh-CN"
+  },
+  {
+    "label": "en-390-light",
+    "width": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "en"
+  },
+  {
+    "label": "en-390-dark",
+    "width": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "en"
+  },
+  {
+    "label": "zh-CN-320-light",
+    "width": 320,
+    "clientWidth": 320,
+    "scrollWidth": 320,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "zh-CN"
+  },
+  {
+    "label": "zh-CN-320-dark",
+    "width": 320,
+    "clientWidth": 320,
+    "scrollWidth": 320,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "zh-CN"
+  },
+  {
+    "label": "en-320-light",
+    "width": 320,
+    "clientWidth": 320,
+    "scrollWidth": 320,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "en"
+  },
+  {
+    "label": "en-320-dark",
+    "width": 320,
+    "clientWidth": 320,
+    "scrollWidth": 320,
+    "headerOverlap": false,
+    "brokenImages": 0,
+    "truncatedTabs": 0,
+    "scenes": 7,
+    "language": "en"
+  }
+]

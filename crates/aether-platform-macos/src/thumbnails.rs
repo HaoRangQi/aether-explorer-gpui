@@ -16,7 +16,7 @@ use std::{
     ffi::c_void,
     fs,
     hash::{Hash, Hasher},
-    io::{Read, Write},
+    io::{Cursor, Read, Write},
     os::unix::fs::{MetadataExt, PermissionsExt},
     path::{Path, PathBuf},
     sync::{
@@ -245,7 +245,23 @@ impl ThumbnailService {
         if let Some(cached) = cached(&output, 2048, ThumbnailKind::Wallpaper) {
             return Ok(cached);
         }
-        let (mut bytes, width, height, kind) = generate(&path, 2048, permit.clone())?;
+        let (mut bytes, width, height, kind) = match generate(&path, 2048, permit.clone()) {
+            Ok(result) if result.3 != ThumbnailKind::Icon => result,
+            Ok(_) => direct_wallpaper(&path, 2048).map_err(|_| {
+                AppError::new(
+                    AppErrorKind::InvalidPath,
+                    "Wallpaper Quick Look returned an icon instead of an image",
+                )
+                .with_code("wallpaper.decode_failed")
+            })?,
+            Err(quick_look_error) => direct_wallpaper(&path, 2048).map_err(|_| {
+                AppError::new(
+                    AppErrorKind::InvalidPath,
+                    format!("Wallpaper could not be decoded: {quick_look_error}"),
+                )
+                .with_code("wallpaper.decode_failed")
+            })?,
+        };
         if kind == ThumbnailKind::Icon {
             return Err(invalid("Wallpaper could not be decoded as an image"));
         }
@@ -333,6 +349,32 @@ impl ThumbnailService {
         }
         Ok(())
     }
+}
+
+/// Decode a local raster image when Quick Look declines a perfectly valid file.
+/// The result is immediately bounded to the same PNG cache contract used by the
+/// glass renderer; the original file never crosses into the UI thread.
+fn direct_wallpaper(path: &Path, max_edge: u32) -> Result<(Vec<u8>, u32, u32, ThumbnailKind)> {
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(128 * 1024 * 1024);
+    let reader = image::ImageReader::open(path)
+        .map_err(|_| invalid("Cannot open wallpaper image"))?
+        .with_guessed_format()
+        .map_err(|_| invalid("Unknown wallpaper image format"))?;
+    let mut reader = reader;
+    reader.limits(limits);
+    let image = reader
+        .decode()
+        .map_err(|_| invalid("Cannot decode wallpaper image"))?
+        .thumbnail(max_edge, max_edge);
+    let (width, height) = (image.width(), image.height());
+    let mut bytes = Cursor::new(Vec::new());
+    image
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .map_err(|_| invalid("Cannot encode wallpaper image"))?;
+    Ok((bytes.into_inner(), width, height, ThumbnailKind::Wallpaper))
 }
 
 fn invalid(detail: &str) -> AppError {
@@ -550,6 +592,21 @@ mod tests {
         assert_ne!(first, identity_key(&source, 64, 5).unwrap());
         fs::write(&source, b"changed contents").unwrap();
         assert_ne!(first, identity_key(&source, 64, 0).unwrap());
+    }
+    #[test]
+    fn direct_wallpaper_decoder_accepts_png_when_quick_look_does_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("wallpaper.png");
+        image::RgbaImage::from_fn(600, 400, |x, y| {
+            image::Rgba([(x % 256) as u8, (y % 256) as u8, 90, 255])
+        })
+        .save(&source)
+        .unwrap();
+        let (bytes, width, height, kind) = direct_wallpaper(&source, 128).unwrap();
+        assert_eq!(kind, ThumbnailKind::Wallpaper);
+        let decoded = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png).unwrap();
+        assert_eq!((width, height), (128, 85));
+        assert_eq!((decoded.width(), decoded.height()), (width, height));
     }
     #[test]
     fn concurrent_jobs_are_bounded_and_permits_recover() {

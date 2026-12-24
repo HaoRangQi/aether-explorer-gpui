@@ -465,7 +465,10 @@ impl Explorer {
                                 this.native_dialog(
                                     aether_platform::dialogs::choose_files(
                                         false,
-                                        &["png", "jpg", "jpeg", "webp", "heic"],
+                                        &[
+                                            "png", "jpg", "jpeg", "webp", "gif", "bmp", "tif",
+                                            "tiff", "heic", "avif",
+                                        ],
                                     ),
                                     cx,
                                     move |this, result, cx| match result {

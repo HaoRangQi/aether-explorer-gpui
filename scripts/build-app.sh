@@ -10,6 +10,10 @@ elif [[ $# -gt 0 ]]; then
   printf 'Usage: %s [--debug]\n' "$0" >&2
   exit 2
 fi
+universal_targets=()
+if [[ "${AETHER_UNIVERSAL:-0}" == "1" ]]; then
+  universal_targets=(aarch64-apple-darwin x86_64-apple-darwin)
+fi
 output_directory="${AETHER_OUTPUT_DIR:-dist}"
 output_app="$output_directory/Aether Explorer GPUI.app"
 app="$output_directory/.Aether Explorer GPUI.building.app"
@@ -20,13 +24,66 @@ cleanup() {
   exit "$build_exit_status"
 }
 trap cleanup EXIT
+require_universal_binary() {
+  local binary="$1" architectures
+  architectures="$(lipo -archs "$binary")"
+  if [[ " $architectures " != *" arm64 "* || " $architectures " != *" x86_64 "* ]]; then
+    printf 'Expected arm64 and x86_64 in %s, found: %s\n' "$binary" "$architectures" >&2
+    return 1
+  fi
+}
+check_universal_macho_tree() {
+  local root="$1" binary architectures invalid=0
+  while IFS= read -r -d '' binary; do
+    if ! architectures="$(lipo -archs "$binary" 2>/dev/null)"; then
+      continue
+    fi
+    if [[ " $architectures " != *" arm64 "* || " $architectures " != *" x86_64 "* ]]; then
+      printf 'Missing arm64 or x86_64 slice: %s (%s)\n' "$binary" "$architectures" >&2
+      invalid=1
+    fi
+  done < <(find -L "$root" -type f -print0)
+  (( invalid == 0 ))
+}
+if (( ${#universal_targets[@]} )); then
+  for target in "${universal_targets[@]}"; do
+    target_libdir="$(rustc --print target-libdir --target "$target" 2>/dev/null || true)"
+    if [[ -z "$target_libdir" || ! -d "$target_libdir" ]]; then
+      printf 'AETHER_UNIVERSAL=1 requires Rust target %s; install it with: rustup target add %s\n' "$target" "$target" >&2
+      exit 1
+    fi
+  done
+  if ! check_universal_macho_tree vendor/Sparkle/Sparkle.framework; then
+    printf 'AETHER_UNIVERSAL=1 requires every Sparkle.framework Mach-O binary to contain arm64 and x86_64.\n' >&2
+    exit 1
+  fi
+fi
 python3 scripts/build-plugins.py
 python3 scripts/build-icon-packages.py --check
-cargo build --profile "$profile" --locked -p aether-gpui -p aether-plugin-host
+if (( ${#universal_targets[@]} )); then
+  for target in "${universal_targets[@]}"; do
+    cargo build --profile "$profile" --locked --target "$target" -p aether-gpui -p aether-plugin-host
+  done
+else
+  cargo build --profile "$profile" --locked -p aether-gpui -p aether-plugin-host
+fi
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
-cp "target/$artifact_directory/aether-gpui" "$app/Contents/MacOS/aether-gpui"
-cp "target/$artifact_directory/aether-plugin-host" "$app/Contents/MacOS/aether-plugin-host"
+if (( ${#universal_targets[@]} )); then
+  lipo -create \
+    "target/aarch64-apple-darwin/$artifact_directory/aether-gpui" \
+    "target/x86_64-apple-darwin/$artifact_directory/aether-gpui" \
+    -output "$app/Contents/MacOS/aether-gpui"
+  lipo -create \
+    "target/aarch64-apple-darwin/$artifact_directory/aether-plugin-host" \
+    "target/x86_64-apple-darwin/$artifact_directory/aether-plugin-host" \
+    -output "$app/Contents/MacOS/aether-plugin-host"
+  require_universal_binary "$app/Contents/MacOS/aether-gpui"
+  require_universal_binary "$app/Contents/MacOS/aether-plugin-host"
+else
+  cp "target/$artifact_directory/aether-gpui" "$app/Contents/MacOS/aether-gpui"
+  cp "target/$artifact_directory/aether-plugin-host" "$app/Contents/MacOS/aether-plugin-host"
+fi
 mkdir -p "$app/Contents/Resources/Plugins"
 python3 - "$app/Contents/Resources/Plugins" <<'PY'
 import json, pathlib, shutil, sys
@@ -59,7 +116,13 @@ cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"
 cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 service="$app/Contents/Resources/FinderServices/Aether Finder Services.service"
 mkdir -p "$service/Contents/MacOS" "$service/Contents/Resources"
-xcrun clang -fobjc-arc -O2 -framework Cocoa -o "$service/Contents/MacOS/aether-finder-service" packaging/macos/finder-service/helper.m
+if (( ${#universal_targets[@]} )); then
+  xcrun clang -fobjc-arc -O2 -arch arm64 -arch x86_64 -framework Cocoa \
+    -o "$service/Contents/MacOS/aether-finder-service" packaging/macos/finder-service/helper.m
+  require_universal_binary "$service/Contents/MacOS/aether-finder-service"
+else
+  xcrun clang -fobjc-arc -O2 -framework Cocoa -o "$service/Contents/MacOS/aether-finder-service" packaging/macos/finder-service/helper.m
+fi
 cp packaging/macos/finder-service/Info.plist "$service/Contents/Info.plist"
 for language in en zh-Hans fr ru; do
   mkdir -p "$service/Contents/Resources/$language.lproj"

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "com.aether.explorer.gpui",
+  "repository": "HaoRangQi/aether-explorer-gpui",
+  "feedUrl": "https://github.com/HaoRangQi/aether-explorer-gpui/releases/latest/download/appcast.xml",
+  "sparkleAccount": "com.aether.explorer.gpui",
+  "publicKey": "/SkfGzgXlBNzf9hzjSexsAYCHjUnVYOVmCG2hK5n9fg=",
+  "downloadPrefix": "https://github.com/HaoRangQi/aether-explorer-gpui/releases/download",
+  "assetBaseName": "Aether-Explorer-GPUI",
+  "stableZip": "Aether-Explorer-GPUI.zip",
+  "stableDmg": "Aether-Explorer-GPUI.dmg"
+}

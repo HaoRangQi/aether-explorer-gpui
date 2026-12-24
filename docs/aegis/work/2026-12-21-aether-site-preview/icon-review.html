@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>也行 · 图标与首访</title>
+  <style>
+    :root{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#181818;background:#f5f5f3;--muted:#656561;--line:#d9d9d5;--panel:#eaeae7}
+    *{box-sizing:border-box}body{margin:0}header,main,footer{max-width:1120px;margin:auto;padding-left:32px;padding-right:32px}header{padding-top:32px;display:flex;align-items:center;gap:10px}header img{width:32px;height:32px}header span{color:var(--muted);font-size:14px;margin-left:auto}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.035em;line-height:1.16;margin:0 0 22px}h2{font-size:25px;line-height:1.45;letter-spacing:-.02em;margin:0 0 20px}p{font-size:17px;line-height:1.85;margin:0 0 16px}a{color:inherit;text-underline-offset:4px}a:focus-visible{outline:2px solid currentColor;outline-offset:6px}.intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:48px;padding-top:56px;padding-bottom:60px}.master{width:100%;max-width:420px;justify-self:center}.lead{color:var(--muted);max-width:30em}.sizes{display:flex;align-items:flex-end;gap:32px;padding-top:12px}.sizes figure{display:grid;justify-items:center;gap:12px;margin:0}.sizes figcaption{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}section{margin:0 0 64px}.review{display:grid;grid-template-columns:1fr 1fr;gap:60px;border-top:1px solid var(--line);padding-top:36px}.review ol{padding-left:24px;margin:0}.review li{padding:0 0 18px 4px;line-height:1.8;font-size:16px}.review strong{display:block}.software{width:100%;border-radius:18px;display:block;border:1px solid var(--line)}.caption{font-size:14px;color:var(--muted);margin-top:14px}.verdict{font-size:24px;line-height:1.65;max-width:30em}.status{border-top:1px solid var(--line);padding-top:28px;color:var(--muted);font-size:15px;line-height:1.8}footer{padding-bottom:40px;color:var(--muted);font-size:13px}
+    .master,.software{height:auto}
+    @media(prefers-color-scheme:dark){:root{color:#f2f2ef;background:#111;--muted:#aaa;--line:#373737;--panel:#222}}
+    @media(max-width:700px){header,main,footer{padding-left:22px;padding-right:22px}.intro{grid-template-columns:1fr;gap:16px;padding-top:30px;padding-bottom:40px}.master{grid-row:1;width:230px}.review{grid-template-columns:1fr;gap:24px}.sizes{gap:24px}section{margin-bottom:44px}header span{font-size:12px}.verdict{font-size:21px}}
+    @media(max-width:420px){.sizes{gap:18px}.sizes figure:first-child img{width:96px;height:96px}}
+  </style>
+</head>
+<body>
+  <header><img src="icon.png" alt=""><strong>Aether / 也行</strong><span>本机私有评审</span></header>
+  <main>
+    <section class="intro">
+      <div>
+        <h1>一眼认出，<br>这是管文件的。</h1>
+        <p class="lead">石墨色圆角底板，银白色文件夹。一枚干净的勾形，呼应「也行」。去掉薄荷绿、紫色折纸和窗口里的七瓣标志，让网页与软件共用同一枚图标。</p>
+        <div class="sizes" aria-label="图标小尺寸预览">
+          <figure><img src="icon.png" width="128" height="128" alt="128 像素图标"><figcaption>128 px</figcaption></figure>
+          <figure><img src="icon.png" width="64" height="64" alt="64 像素图标"><figcaption>64 px</figcaption></figure>
+          <figure><img src="icon.png" width="32" height="32" alt="32 像素图标"><figcaption>32 px</figcaption></figure>
+          <figure><img src="icon.png" width="16" height="16" alt="16 像素图标"><figcaption>16 px</figcaption></figure>
+        </div>
+      </div>
+      <img class="master" src="icon.png" width="1024" height="1024" alt="新版也行图标：石墨色底板上的银白文件夹与深色勾形">
+    </section>
+    <section class="review">
+      <div>
+        <h2>会让我想试的地方</h2>
+        <ol>
+          <li><strong>垂直标签与双栏，是换掉访达的实际理由。</strong>目录多时能找回名字，两个位置放在一起，不用来回切窗口。</li>
+          <li><strong>外观不是只能选一个主题。</strong>文件区、侧栏和搜索框可分别调色；玻璃能透到桌面，又能切回清楚的黑白。</li>
+          <li><strong>「也行」比技术名称更容易记住。</strong>它适合承载产品态度：不替用户规定唯一正确的用法。</li>
+        </ol>
+      </div>
+      <div>
+        <h2>会让我犹豫的地方</h2>
+        <ol>
+          <li><strong>网页先展示黑白，但黑白不足以让我迁移。</strong>更该先让我看懂：它能少切几次窗口、少找几次目录。完整轮播看一圈约 43 秒，好东西不能全押在自动播放上。</li>
+          <li><strong>软件第一屏的图标按钮太密。</strong>需要逐个试探含义；设置按钮也比日常文件入口醒目。垂直标签和导航同时展开时，左侧还会吃掉较多宽度。</li>
+          <li><strong>第一次使用，还缺一条安心的路。</strong>访问权限提醒在右下角被截断；社区版未公开、未公证，也会让陌生人犹豫。这些要清楚交代，不能只靠漂亮截图。</li>
+        </ol>
+      </div>
+    </section>
+    <section>
+      <h2>软件里，已经用上同一枚图标</h2>
+      <img class="software" src="app-library.png" width="2400" height="1602" alt="更新图标后的真实 Aether 窗口，打开 macOS 的资源库，左上角为新文件夹图标" loading="lazy">
+      <p class="caption">新编译 App · 隔离 profile · /Library。此图由既有 GPUI capture 入口实际渲染，没有在截图上覆盖图标；网站既有的功能图仍保留此前真实拍摄版本。</p>
+    </section>
+    <section>
+      <h2>我的取舍</h2>
+      <p class="verdict">先让人知道为什么值得试，再让人发现还能怎么调。双栏和标签负责“好用”，玻璃和配色负责“喜欢”，不要反过来。</p>
+      <p class="lead">这一轮完成图标和七组图文同步。默认工具栏、首次权限流程和新的功能演示，保留为下一轮产品设计任务，没有在这次评审中擅自改动。</p>
+    </section>
+    <section class="status">
+      站点回归 12 项、图标资源测试 6 项、Rust 图标定向测试 1 项通过；新 App 已构建并实际渲染。通用 UI smoke 在文件夹具数组为空处中止，该失败保留在验收记录中。未提交、未推送，未启用 GitHub Pages，也未对外发布 Release。
+    </section>
+  </main>
+  <footer>图标源文件：packaging/macos/generate-icon.swift · 重建：bash scripts/build-app-icon.sh</footer>
+</body>
+</html>

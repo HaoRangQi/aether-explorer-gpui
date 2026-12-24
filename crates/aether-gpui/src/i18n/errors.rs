@@ -98,6 +98,9 @@ pub fn app_error(error: &AppError) -> String {
         "settings.clamped" => "超出范围的设置值已调整到支持范围。",
         "settings.wallpaper_converted" => "旧版壁纸地址已转换为本地路径。",
         "settings.wallpaper_missing" => "无法找到旧版壁纸，请重新选择图片。",
+        "wallpaper.decode_failed" => {
+            "壁纸格式无法读取，请选择 PNG、JPEG、WebP、GIF、BMP、TIFF 或 HEIC 图片。"
+        }
         "settings.commands_review" => "导入的终端命令需要审阅后才能启用。",
         "settings.provider_missing" => "原默认提供商不可用，请重新选择。",
         "import.tags_limit" => "每个项目只导入前 32 个不同的标签。",

@@ -1,6 +1,8 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-14。最近一次发行候选仍为 **build 62**，使用默认 features 的 macOS arm64 release；其包、测试、隔离 runner 和真实 profile 检查见 [build62 交付证据](evidence/plugin-platform/build62-delivery.json)。本次分支整理后的源码入口为 `develop`，并已退役“中国雅色 1.x”；build62 真实 profile 中同时存在 1.x 与 2.x 的记录属于当时验收快照，不代表当前源码仍发现或应用 1.x。`dist/` 的历史包尺寸与 ad-hoc 签名仍按 build62 证据解释。
+更新日期：2026-12-20。当前开发主线为 `develop`。社区发行目标为 **0.0.1 / build 1**：ad-hoc 签名、Sparkle Ed25519 更新、GitHub Releases 下载，不申请 Developer ID、不做 Apple 公证。社区版安装、构建和发布入口见 [发布文档](release.md)；它不能被描述为正式 Developer ID／公证候选。
+
+**历史记录：** build 62 是上一阶段的 macOS arm64 ad-hoc 验证包；其包、测试、隔离 runner 和真实 profile 检查见 [build62 交付证据](evidence/plugin-platform/build62-delivery.json)。本次分支整理后的源码入口为 `develop`，并已退役“中国雅色 1.x”；build62 真实 profile 中同时存在 1.x 与 2.x 的记录属于当时验收快照，不代表当前源码仍发现或应用 1.x。`dist/` 的历史包尺寸与 ad-hoc 签名仍按 build62 证据解释。
 
 主题模式支持跟随系统、固定浅／深和本地定时；浅／深绑定完整配色快照，默认白／黑，配色在任一槽保持所见所得。列表与网格缩放下限为 **50%**，分栏仍为 70%。全 workspace all-features 检查：**931 项通过、0 失败、25 项忽略（105 个测试目标）**，GPUI 主目标 **327 项通过**；Clippy `-D warnings`、fmt、Windows 构建合同测试及 12 项文档测试通过。主题绑定／时间 runner 8 项、独立进程 reload 1 项、雅色 2.0 runner 4 项和 reload 1 项均通过。
 

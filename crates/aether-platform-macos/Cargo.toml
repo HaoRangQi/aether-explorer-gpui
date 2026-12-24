@@ -24,7 +24,7 @@ block2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSArray", "NSBundle", "NSData", "NSDictionary", "NSPathUtilities", "NSString", "NSURL", "NSGeometry"] }
 objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSPasteboardItem", "NSWorkspace", "NSFontManager", "NSView", "NSOpenPanel", "NSSavePanel", "NSSharingService"] }
 objc2-core-graphics = "0.3"
-image = { version = "0.25", default-features = false, features = ["png"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff"] }
 
 [dev-dependencies]
 tempfile.workspace = true

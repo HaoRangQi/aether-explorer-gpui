@@ -496,7 +496,6 @@ impl Explorer {
     }
 
     pub fn render_sidebar(&self, cx: &mut Context<Self>) -> AnyElement {
-        let tokens = theme::tokens();
         let groups = self.sidebar_groups();
         let show_tag_status = self.sidebar.all_tags_open
             && (self.sidebar.tags_loading
@@ -593,18 +592,10 @@ impl Explorer {
             })
             .child(
                 MaterialButton::new("settings")
-                    .variant(ButtonVariant::Text)
+                    .variant(ButtonVariant::Tonal)
                     .tone(ButtonTone::Neutral)
-                    .bg(tokens.panel)
-                    .text_color(tokens.text)
-                    .hover(move |style| {
-                        style.bg(gpui_kit_material::tokens::state::hovered(
-                            tokens.panel,
-                            tokens.text,
-                        ))
-                    })
                     .button_size(ButtonSize::Small)
-                    .shape(ButtonShape::Square)
+                    .shape(ButtonShape::Round)
                     .icon(icon("tune"))
                     .child(self.t("设置", "Settings"))
                     .accessibility_label(self.t("设置", "Settings"))
