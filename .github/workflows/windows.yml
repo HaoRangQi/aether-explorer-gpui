@@ -2,6 +2,7 @@ name: Windows native checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -37,18 +38,30 @@ jobs:
           python scripts/check-docs.py
       - name: Formatting
         run: cargo fmt --all -- --check
-      - name: Public SDK component examples
+      - name: Install plugin build tools
         run: |
           cargo install cargo-component --version 0.21.1 --locked
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           rustup target add wasm32-wasip1
-          python scripts/build-plugins.py
+      - name: Public SDK component examples
+        if: github.event_name != 'workflow_dispatch'
+        run: python scripts/build-plugins.py
       - name: Domain, Windows platform and shared UI tests
+        if: github.event_name != 'workflow_dispatch'
         run: |
           $env:AETHER_PLUGIN_CHECKSUM_COMPONENT = "$PWD/target/plugin-guests/wasm32-wasip1/release/aether_plugin_checksum.wasm"
           cargo test --workspace --exclude aether-platform-macos --locked
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Clippy
+        if: github.event_name != 'workflow_dispatch'
         run: cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked -- -D warnings
       - name: Build latest Windows development package
         run: ./scripts/build-windows.ps1
+      - name: Retain ZIP for draft review
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-explorer-windows-x86_64
+          path: dist/windows/aether-explorer-windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 14

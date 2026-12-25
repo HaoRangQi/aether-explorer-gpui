@@ -2,7 +2,7 @@
 
 Windows 使用现有共享 GPUI UI，由 `aether-platform` 选择 `aether-platform-windows`。Windows 系统服务集中在 Windows crate；代码插件通过同目录的独立 `aether-plugin-host.exe` 运行。macOS 实现及打包脚本继续独立维护。
 
-当前仍是开发版本。嵌入式 PDF／媒体原生预览、设备级安全弹出、Windows 安装器及自动更新尚未完成；完整预览暂交给系统默认应用，安全移除使用 Windows 系统入口。Windows 原生测试和桌面 GUI 尚未取得实际执行证据。
+当前仍是开发版本。嵌入式 PDF／媒体原生预览、设备级安全弹出、Windows 安装器及自动更新尚未完成；完整预览暂交给系统默认应用，安全移除使用 Windows 系统入口。原生 CI 已执行；是否通过以对应提交的运行记录为准，桌面 GUI 仍需实测。
 
 ## 原生构建
 
@@ -72,7 +72,9 @@ cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked 
 ./scripts/build-windows.ps1
 ```
 
-`windows.yml` 在 Windows runner 安装固定版本的 `cargo-component`，构建公开 SDK 示例并执行这些检查。排除的 macOS crate 直接使用 AppKit；共享 core、平台门面、Windows crate 与 UI 仍参与测试和 Clippy。脚本回归还会在临时仓库 mock Cargo，检查含空格路径、旧包替换、失败清理、缺失 exe/helper/插件包、两个插件包和 ZIP 的实际内容、旧插件排除、错误 host 与 junction 拒绝；macOS 上只执行其跨平台约束部分。CI 不保留历史开发包。
+`windows.yml` 在 Windows runner 安装固定版本的 `cargo-component`，构建公开 SDK 示例并执行这些检查。排除的 macOS crate 直接使用 AppKit；共享 core、平台门面、Windows crate 与 UI 仍参与测试和 Clippy。脚本回归还会在临时仓库 mock Cargo，检查含空格路径、旧包替换、失败清理、缺失 exe/helper/插件包、两个插件包和 ZIP 的实际内容、旧插件排除、错误 host 与 junction 拒绝；macOS 上只执行其跨平台约束部分。push／PR 不保留历史开发包。
+
+手动运行 GitHub Actions 的「Windows native checks」（`gh workflow run windows.yml --ref develop`）可单独构建草稿。它仍执行打包、平台边界、文档和格式检查，不重复执行 push／PR 的 workspace 测试与 Clippy。原生 ZIP 在该运行的 Artifacts 中保留 14 天；工作流不创建 GitHub Release。草稿可用于随后进行下列桌面验收。
 
 ## GUI 实机验收
 
@@ -90,8 +92,6 @@ macOS 上运行 `cargo test -p aether-platform-windows --locked` 会执行 Windo
 6. 从设置的“插件 → 官方提供”分别安装文件校验和数据预览包；先拒绝文件读取权限，确认命令不可运行，再授权并对多选文件执行 SHA-256 校验。确认停用后贡献入口撤回，运行中的任务保留真实状态。
 7. 使用含 10,000 行的 CSV 和 JSON 检查预览、过滤、排序、键盘选择及复制；快速切换选中文件或关闭结果窗口，确认旧结果不会写入新视图。切换工作台方案并重启，确认方案和授权恢复。
 8. 在临时解压副本中移走 helper 后启动应用，确认基本浏览和插件卸载仍可用、激活错误可诊断；恢复 helper 后重新启用。另用本地第三方 `.aether-plugin` 走“我的插件”的安装、升级失败保留旧版及卸载路径。
-
-本说明定义验收路径，不代表已获得 Windows 原生构建或 GUI 验收证据。
 
 ## macOS 上的 MSVC 目标检查
 

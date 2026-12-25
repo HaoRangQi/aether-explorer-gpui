@@ -117,6 +117,17 @@ class WindowsBuildContract(unittest.TestCase):
                       "aether-plugin-host.exe", *PLUGIN_PACKAGES]:
             self.assertIn(value, instructions)
 
+    def test_manual_ci_retains_only_the_native_zip_for_draft_review(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("  workflow_dispatch:", workflow)
+        build, artifact = workflow.split("      - name: Retain ZIP for draft review", 1)
+        self.assertIn("run: ./scripts/build-windows.ps1", build)
+        self.assertIn("if: github.event_name == 'workflow_dispatch'", artifact)
+        self.assertIn("uses: actions/upload-artifact@v4", artifact)
+        self.assertIn("path: dist/windows/aether-explorer-windows-x86_64.zip", artifact)
+        self.assertIn("if-no-files-found: error", artifact)
+        self.assertNotIn("contents: write", workflow)
+
 
 @unittest.skipUnless(os.name == "nt" and POWERSHELL, "requires native Windows PowerShell")
 class WindowsBuildExecution(unittest.TestCase):
