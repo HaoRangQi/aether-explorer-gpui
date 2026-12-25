@@ -59,6 +59,7 @@ impl Explorer {
                 self.t("图片", "Pictures"),
                 local("Pictures"),
             ),
+            #[cfg(target_os = "macos")]
             SidebarRow::place(
                 ("place", 9usize),
                 "applications",
@@ -68,6 +69,7 @@ impl Explorer {
             ),
         ];
         let locations = vec![
+            #[cfg(target_os = "macos")]
             SidebarRow::place(
                 ("place", 7usize),
                 "icloud",
@@ -75,12 +77,20 @@ impl Explorer {
                 self.t("iCloud 云盘", "iCloud Drive"),
                 local("Library/Mobile Documents/com~apple~CloudDocs"),
             ),
+            #[cfg(target_os = "macos")]
             SidebarRow::place(
                 ("place", 8usize),
                 "trash",
                 "delete",
                 self.t("废纸篓", "Trash"),
                 local(".Trash"),
+            ),
+            #[cfg(windows)]
+            SidebarRow::action(
+                "trash",
+                "delete",
+                self.t("回收站", "Recycle Bin"),
+                Destination::RecycleBin,
             ),
         ];
         let mut tags = TAG_COLORS
@@ -117,21 +127,7 @@ impl Explorer {
                     }),
             );
         }
-        let devices = vec![
-            SidebarRow::place(
-                "computer",
-                "computer",
-                "hard_drive",
-                "Macintosh HD".into(),
-                Location::Local("/".into()),
-            ),
-            SidebarRow::action(
-                "volumes",
-                "usb",
-                self.t("外置磁盘", "External volumes"),
-                Destination::ExternalVolumes,
-            ),
-        ];
+        let devices = self.sidebar_devices();
         let mut remote = vec![SidebarRow::action(
             "remote",
             "cloud",
@@ -178,5 +174,35 @@ impl Explorer {
                 rows: remote,
             },
         ]
+    }
+
+    fn sidebar_devices(&self) -> Vec<SidebarRow> {
+        let mut rows = Vec::new();
+        #[cfg(target_os = "macos")]
+        rows.push(SidebarRow::place(
+            "computer",
+            "computer",
+            "hard_drive",
+            "Macintosh HD".into(),
+            Location::Local("/".into()),
+        ));
+        #[cfg(windows)]
+        rows.extend(self.volumes.iter().map(|volume| {
+            let key = format!("drive:{}", volume.name);
+            SidebarRow::place(
+                key.clone(),
+                &key,
+                "hard_drive",
+                volume.name.clone(),
+                Location::Local(volume.path.clone()),
+            )
+        }));
+        rows.push(SidebarRow::action(
+            "volumes",
+            "usb",
+            self.t("外置磁盘", "External volumes"),
+            Destination::ExternalVolumes,
+        ));
+        rows
     }
 }

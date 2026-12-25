@@ -266,10 +266,7 @@ impl Explorer {
                                 )
                             })
                             .children(crumbs.into_iter().enumerate().map(|(index, path)| {
-                                let label = path
-                                    .file_name()
-                                    .map(|name| name.to_string_lossy().into_owned())
-                                    .unwrap_or_else(|| "Macintosh HD".into());
+                                let label = location_title(&Location::Local(path.clone()));
                                 div()
                                     .flex()
                                     .flex_shrink_0()
@@ -429,7 +426,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let glass = !wrapped && self.toolbar_backdrop("toolbar-actions-glass", window, cx);
-        let mut actions = div()
+        let actions = div()
             .relative()
             .flex()
             .flex_shrink_0()
@@ -456,14 +453,14 @@ impl Explorer {
                 }
             });
         #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
-        if glass && let Some(style) = style {
-            actions = actions.child(self.toolbar_backdrop_layer(
+        let actions = actions.when_some(style.filter(|_| glass), |actions, style| {
+            actions.child(self.toolbar_backdrop_layer(
                 "toolbar-actions-glass",
                 &material::palette(style).container,
                 window,
                 cx,
-            ));
-        }
+            ))
+        });
         #[cfg(not(all(feature = "toolbar-glass", target_os = "macos")))]
         let _ = window;
         actions

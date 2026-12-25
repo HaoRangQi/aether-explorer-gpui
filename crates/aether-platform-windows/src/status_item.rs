@@ -17,6 +17,8 @@ pub enum StatusAction {
     Quit,
 }
 const CALLBACK: u32 = WM_APP + 1;
+// 与 GPUI 窗口和 aether.rc 共用主程序图标。
+const APP_ICON_ID: usize = 1;
 pub struct StatusItem {
     window: usize,
     thread_id: u32,
@@ -81,9 +83,8 @@ fn data(window: HWND) -> NOTIFYICONDATAW {
         cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: window,
         uID: 1,
-        uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP,
+        uFlags: NIF_MESSAGE | NIF_TIP,
         uCallbackMessage: CALLBACK,
-        hIcon: unsafe { LoadIconW(std::ptr::null_mut(), IDI_APPLICATION) },
         ..Default::default()
     };
     for (target, source) in value
@@ -99,6 +100,10 @@ fn run(sender: Sender<StatusAction>, ready: &mpsc::SyncSender<Result<(usize, u32
     let thread_id = unsafe { GetCurrentThreadId() };
     let class = crate::wide::wide(format!("AetherTray-{}", uuid::Uuid::new_v4()));
     let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
+    let icon = unsafe { LoadIconW(instance, APP_ICON_ID as *const u16) };
+    if icon.is_null() {
+        return Err(crate::last_error());
+    }
     let definition = WNDCLASSW {
         lpfnWndProc: Some(window_proc),
         hInstance: instance,
@@ -138,7 +143,10 @@ fn run(sender: Sender<StatusAction>, ready: &mpsc::SyncSender<Result<(usize, u32
             (&*sender as *const Sender<StatusAction>) as isize,
         );
     }
-    if unsafe { Shell_NotifyIconW(NIM_ADD, &data(window)) } == 0 {
+    let mut notification = data(window);
+    notification.hIcon = icon;
+    notification.uFlags |= NIF_ICON;
+    if unsafe { Shell_NotifyIconW(NIM_ADD, &notification) } == 0 {
         unsafe {
             DestroyWindow(window);
             UnregisterClassW(class.as_ptr(), instance);

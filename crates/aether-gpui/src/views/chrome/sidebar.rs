@@ -118,6 +118,8 @@ enum Destination {
     ExternalVolumes,
     History,
     Remote,
+    #[cfg(windows)]
+    RecycleBin,
     AllTags,
 }
 
@@ -255,6 +257,19 @@ impl Explorer {
                 self.refresh_history(cx);
             }
             Destination::Remote => self.show_dialog(Dialog::Remote, window, cx),
+            #[cfg(windows)]
+            Destination::RecycleBin => self.job(
+                || {
+                    aether_platform::workspace::open_recycle_bin()
+                        .map_err(crate::i18n::UiError::from)
+                },
+                |this, result, _| {
+                    if let Err(error) = result {
+                        this.error = Some(error);
+                    }
+                },
+                cx,
+            ),
             Destination::AllTags => {
                 self.sidebar.all_tags_open = !self.sidebar.all_tags_open;
                 if self.sidebar.all_tags_open {

@@ -47,6 +47,8 @@ Aether Explorer GPUI/
 
 release 入口使用 Windows GUI subsystem，正常启动不附带控制台窗口；debug 保留控制台用于诊断。macOS 上产生的交叉 debug exe 仅用于编译／链接检查，不能代替上面的原生 release 开发包。
 
+资源管理器、任务栏和通知区域共用嵌入主程序的 Aether 图标。侧栏「设备」、标签和地址栏按 Windows 的实际盘符显示（如 `C:`、`D:`）；「位置 → 回收站」打开 Windows 自带的回收站。macOS 专用的「应用程序」目录和 iCloud 云盘入口不显示。
+
 每次有效构建开始时替换 `dist/windows` 的旧 Windows 产物，并在结束时删除专用临时目录 `target/windows-package`。失败时不保留旧包或半成品。脚本不清理共享 `target`、其他平台产物或用户设置；若输出父目录或旧输出树包含 junction／symlink，会拒绝清理。运行中的 exe 可能阻止替换，请先关闭旧实例。
 
 ## Shader 与运行依赖

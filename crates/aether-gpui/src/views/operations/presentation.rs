@@ -66,6 +66,14 @@ pub(super) fn outcome_label(outcome: ItemOutcome, language: Language) -> String 
 }
 
 pub(super) fn undo_reason(reason: &str, language: Language) -> &str {
+    #[cfg(windows)]
+    if reason == "The trash service does not provide a verified restoration identifier" {
+        return if language == Language::English {
+            "Restore the item from the Windows Recycle Bin"
+        } else {
+            "请在 Windows 回收站中恢复"
+        };
+    }
     if language == Language::English {
         return reason;
     }

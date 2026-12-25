@@ -10,6 +10,25 @@ use windows::{
 pub fn open(path: &Path) -> Result<()> {
     launch(path, None, None)
 }
+
+/// 打开 Windows Shell 的真实回收站虚拟文件夹，而不是把它伪装成本地目录。
+pub fn open_recycle_bin() -> Result<()> {
+    super::shell::sta(|| {
+        let pidl = unsafe { SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, 0, None) }
+            .map_err(crate::native_error)?;
+        let mut execute = SHELLEXECUTEINFOW {
+            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_IDLIST | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI,
+            lpVerb: windows::core::w!("open"),
+            lpIDList: pidl.cast(),
+            nShow: SW_SHOWNORMAL.0,
+            ..Default::default()
+        };
+        let result = unsafe { ShellExecuteExW(&mut execute) };
+        unsafe { CoTaskMemFree(Some(pidl.cast())) };
+        result.map_err(crate::native_error)
+    })
+}
 fn launch(path: &Path, verb: Option<&str>, arguments: Option<&str>) -> Result<()> {
     let path = crate::wide::wide(path);
     let verb = verb.map(crate::wide::wide);

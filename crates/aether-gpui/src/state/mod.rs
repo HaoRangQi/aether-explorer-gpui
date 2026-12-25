@@ -478,10 +478,20 @@ impl Tab {
 }
 pub fn location_title(location: &Location) -> String {
     match location {
-        Location::Local(path) => path
-            .file_name()
-            .map(|x| x.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Macintosh HD".into()),
+        Location::Local(path) => {
+            #[cfg(windows)]
+            if let Some(label) = aether_platform::volumes::drive_root_label(path) {
+                return label;
+            }
+            #[cfg(target_os = "macos")]
+            if path == std::path::Path::new("/") {
+                return "Macintosh HD".into();
+            }
+            path.file_name()
+                .unwrap_or(path.as_os_str())
+                .to_string_lossy()
+                .into_owned()
+        }
         Location::Collection(CollectionId::Favorites) => "收藏".into(),
         Location::Collection(CollectionId::Recent) => "最近使用".into(),
         Location::Collection(CollectionId::Tag(tag)) => tags::TAG_COLORS
@@ -500,6 +510,22 @@ pub fn location_title(location: &Location) -> String {
 mod title_tests {
     use super::*;
     use aether_core::TagId;
+
+    #[cfg(windows)]
+    #[test]
+    fn drive_root_titles_are_shared_by_tabs_and_directory_views() {
+        for (path, name) in [(r"C:\", "C:"), (r"D:\", "D:"), (r"D:\Work", "Work")] {
+            let location = Location::Local(path.into());
+            assert_eq!(location_title(&location), name);
+            assert_eq!(Tab::new(location).title(), name);
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_keeps_its_root_title() {
+        assert_eq!(location_title(&Location::Local("/".into())), "Macintosh HD");
+    }
 
     #[test]
     fn tag_locations_and_tabs_use_display_names_without_changing_custom_tags() {

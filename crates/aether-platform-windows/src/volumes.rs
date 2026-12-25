@@ -1,5 +1,5 @@
 use aether_core::{AppError, AppErrorKind, ObjectIdentity, Result};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 use windows_sys::Win32::Storage::FileSystem::*;
 use windows_sys::Win32::System::{
     SystemServices::FILE_READ_ONLY_VOLUME,
@@ -20,6 +20,20 @@ pub struct VolumeInfo {
     pub mount_identity: Option<ObjectIdentity>,
     pub eject_uuid: Option<String>,
 }
+
+pub fn drive_root_label(path: &Path) -> Option<String> {
+    let mut components = path.components();
+    let Some(Component::Prefix(prefix)) = components.next() else {
+        return None;
+    };
+    match (prefix.kind(), components.next(), components.next()) {
+        (Prefix::Disk(letter) | Prefix::VerbatimDisk(letter), Some(Component::RootDir), None) => {
+            Some(format!("{}:", char::from(letter)))
+        }
+        _ => None,
+    }
+}
+
 pub fn list() -> Result<Vec<VolumeInfo>> {
     let drives = unsafe { GetLogicalDrives() };
     if drives == 0 {
@@ -49,14 +63,13 @@ pub fn storage(path: &Path) -> Result<VolumeInfo> {
     {
         return Err(crate::last_error());
     }
-    let mut name = [0u16; 261];
     let mut filesystem = [0u16; 261];
     let mut flags = 0;
     if unsafe {
         GetVolumeInformationW(
             root.as_ptr(),
-            name.as_mut_ptr(),
-            name.len() as u32,
+            std::ptr::null_mut(),
+            0,
             std::ptr::null_mut(),
             std::ptr::null_mut(),
             &mut flags,
@@ -81,15 +94,10 @@ pub fn storage(path: &Path) -> Result<VolumeInfo> {
     }
     let drive_type = unsafe { GetDriveTypeW(root.as_ptr()) };
     let path = unsafe { crate::wide::path_from_wide(root.as_ptr()) };
-    let label =
-        String::from_utf16_lossy(&name[..name.iter().position(|c| *c == 0).unwrap_or(name.len())]);
     let system = std::env::var_os("SystemDrive").map(PathBuf::from);
+    let name = drive_root_label(&path).unwrap_or_else(|| path.display().to_string());
     Ok(VolumeInfo {
-        name: if label.is_empty() {
-            path.display().to_string()
-        } else {
-            label
-        },
+        name,
         filesystem: String::from_utf16_lossy(
             &filesystem[..filesystem
                 .iter()
@@ -112,6 +120,21 @@ pub fn storage(path: &Path) -> Result<VolumeInfo> {
         eject_uuid: None,
         path,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labels_drive_roots_but_not_drive_relative_paths_or_unc_shares() {
+        for (path, expected) in [(r"C:\", "C:"), ("d:/", "D:"), (r"\\?\F:\", "F:")] {
+            assert_eq!(drive_root_label(Path::new(path)).as_deref(), Some(expected));
+        }
+        for path in ["C:", r"C:\folder", r"\\server\share\", r"\"] {
+            assert_eq!(drive_root_label(Path::new(path)), None, "{path}");
+        }
+    }
 }
 pub fn eject(path: &Path) -> Result<()> {
     eject_confirmed(&storage(path)?)
