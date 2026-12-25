@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml"><img src="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml/badge.svg" alt="Build and checks"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-167C6B" alt="MITNC-1.0 license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-167C6B" alt="MITNC-1.1 license"></a>
 </p>
 
 <p align="center">
@@ -266,6 +266,6 @@ The detailed project documentation is currently written in Chinese.
 
 ## License and acknowledgments
 
-Original project work is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Versions already distributed under MIT retain that license. Upstream code, third-party components and assets, and the separately licensed SDK and examples keep their own terms. See the [third-party notices](THIRD_PARTY_NOTICES.md).
+Original project work is licensed under the [MIT + No Capture License (MITNC-1.1)](LICENSE). Previously distributed versions retain their original terms. Upstream code, third-party components and assets, and the separately licensed SDK and examples keep their own terms. See the [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Thanks to [GPUI Kit](https://crates.io/crates/gpui-kit), [GPUI Kit Material](https://crates.io/crates/gpui-kit-material), and [Sparkle](https://sparkle-project.org/) for the underlying tools. File workflow research also drew on [Rustyfiles](https://github.com/gelenmedya/rustyfiles); the [research notes](docs/research/2026-12-01-rustyfiles.md) describe the choices made for Aether.

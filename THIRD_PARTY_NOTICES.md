@@ -1,6 +1,6 @@
 # Third-party notices
 
-This independent application reuses MIT-licensed Aether Explorer source and icon assets. The MIT notice below applies to those materials. The root [MITNC-1.0 license](LICENSE) applies to the original work of this project; it does not replace upstream or third-party licenses, the separate MIT terms for the plugin SDK and examples, or the terms of versions already distributed under MIT. The license text comes from [MITNC v1.0](https://github.com/the-shop/mitnc/releases/tag/v1.0).
+This independent application reuses MIT-licensed Aether Explorer source and icon assets. The MIT notice below applies to those materials. The root [MITNC-1.1 license](LICENSE) applies to the original work of this project. Upstream and third-party materials, the separately MIT-licensed plugin SDK and examples, and previously distributed versions retain their original terms. The license text comes from [MITNC v1.1](https://github.com/the-shop/mitnc/releases/tag/v1.1).
 
 - GPUI Kit 0.11.0: Apache-2.0; see the package license.
 - GPUI Fast 0.1.19: Apache-2.0.

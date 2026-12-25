@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml"><img src="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml/badge.svg" alt="构建与检查"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-167C6B" alt="MITNC-1.0 许可证"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-167C6B" alt="MITNC-1.1 许可证"></a>
 </p>
 
 <p align="center">
@@ -272,6 +272,6 @@ export AETHER_SIGNING_IDENTITY='Developer ID Application: Your Name (TEAMID)'
 
 ## 许可证与致谢
 
-项目原创部分采用 [MIT + NO CLAUDE 许可证（MITNC-1.0）](LICENSE)。此前按 MIT 发布的版本仍适用原许可；上游代码、第三方组件和资源，以及另有独立许可的 SDK 与示例，保留各自的许可。详见 [第三方许可声明](THIRD_PARTY_NOTICES.md)。
+项目原创部分采用 [MIT + No Capture 许可证（MITNC-1.1）](LICENSE)。已按其他条款发布的版本仍适用原许可；上游代码、第三方组件和资源，以及另有独立许可的 SDK 与示例，保留各自的许可。详见 [第三方许可声明](THIRD_PARTY_NOTICES.md)。
 
 感谢 [GPUI Kit](https://crates.io/crates/gpui-kit)、[GPUI Kit Material](https://crates.io/crates/gpui-kit-material) 与 [Sparkle](https://sparkle-project.org/) 提供的基础能力。
