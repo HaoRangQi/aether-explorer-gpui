@@ -58,7 +58,7 @@ F056,在Finder中显示,implemented,implemented,crates/aether-gpui/src/views/fil
 F057,复制文件和目录,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-core/src/operations/copy.rs,docs/evidence/ui-build17-paste-undo.json,按预检结果复制；重名和撤销只处理实际产物。
 F058,移动文件和目录,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-core/src/operations/execute.rs,docs/evidence/ui-build17-paste-undo.json,移动走统一计划；跨卷保留源的语义见 F095。
 F059,内联或对话框重命名,implemented,implemented,crates/aether-gpui/src/views/dialogs/name_operation.rs;crates/aether-core/src/operations/plan.rs,docs/evidence/ui-build16-dialog-history.json,名称检查、冲突恢复及回车提交接入同一流程。
-F060,移至废纸篓,implemented,implemented,crates/aether-core/src/operations/staging.rs;crates/aether-platform-macos/src/trash_service/namespace.rs,docs/evidence/2026-12-25-community-and-draft.md,公开 35447fc 支持移入废纸篓；同卷暂存、路径复核与失败取回修复仅在本地 1e38fdd，未发包。
+F060,移至废纸篓,implemented,implemented,crates/aether-core/src/operations/staging.rs;crates/aether-platform-macos/src/trash_service/namespace.rs,docs/evidence/2026-12-25-community-and-draft.md,公开 35447fc 支持移入废纸篓；1e38fdd 修复同卷暂存、路径复核与失败取回，未进入公开包。
 F061,新建文件与新建文件夹,implemented,implemented,crates/aether-gpui/src/views/dialogs/name_operation.rs;crates/aether-core/src/operations/execute.rs,docs/evidence/ui-build16-dialog-history.json,提交文件或文件夹名称后执行预检；冲突保留原文件并允许修正。
 F062,复制POSIX路径,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs;crates/aether-platform-macos/src/clipboard.rs,docs/evidence/open-with-hover-final.json,单项及多项复制绝对路径，按换行拼接；非 UTF-8 路径只复制显示文本。
 F063,复制文件名,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs,,按选中项复制显示名，不包含父目录。
@@ -83,7 +83,7 @@ F081,快速访问目录统计卡片,partial,partial,crates/aether-gpui/src/views
 F082,iCloud路径入口,implemented,implemented,crates/aether-gpui/src/views/chrome/sidebar/catalog.rs,,macOS 使用本机 CloudDocs 入口，不提供自建同步服务；Windows 不显示此入口。
 F083,AirDrop入口,planned,planned,crates/aether-gpui/src/views/chrome/sidebar/catalog.rs;crates/aether-gpui/src/views/share.rs,,有系统共享面板，未见独立 AirDrop 位置入口。
 F084,废纸篓目录访问,implemented,implemented,crates/aether-gpui/src/views/chrome/sidebar/catalog.rs,,macOS 显示用户废纸篓目录，读取受权限限制；Windows 交由系统回收站。
-F085,废纸篓清空与原地恢复,planned,partial,crates/aether-core/src/history/trash.rs;crates/aether-platform-macos/src/trash_service.rs,docs/evidence/2026-12-25-community-and-draft.md,可凭操作回执撤销并在冲突后重试，非任意文件还原或清空废纸篓；R1 仅在本地 1e38fdd。
+F085,废纸篓清空与原地恢复,planned,partial,crates/aether-core/src/history/trash.rs;crates/aether-platform-macos/src/trash_service.rs,docs/evidence/2026-12-25-community-and-draft.md,可凭操作回执撤销并在冲突后重试，非任意文件还原或清空废纸篓；R1 修复（1e38fdd）未进入公开包。
 F086,网络挂载卷浏览,implemented,implemented,crates/aether-platform-macos/src/volumes.rs;crates/aether-gpui/src/views/network/smb.rs,docs/evidence/ui-build19-review-fixes.json,浏览已挂载目录，SMB 经系统挂载；历史场景不能代替真实 NAS。
 F087,根卷总量已用可用显示,implemented,implemented,crates/aether-gpui/src/views/chrome/sidebar/storage.rs;crates/aether-platform-macos/src/volumes.rs,docs/evidence/ui-build18-storage.json,使用平台容量数据展示系统盘；历史场景包含设备夹具。
 F088,外接卷发现容量与弹出,partial,partial,crates/aether-gpui/src/views/operations/volume_eject.rs;crates/aether-platform-macos/src/volumes.rs,docs/evidence/ui-build16-dialog-history.json,有发现、容量、刷新及弹出确认；未确认自动响应真实插拔，未使用实盘验收。
@@ -120,7 +120,7 @@ F118,重叠窗口拖放置顶,partial,partial,crates/aether-gpui/src/views/tabs/
 F119,默认文件管理器接管,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除接管默认文件管理器；与 Finder 协作不等于替代 Finder。
 F120,Touch Bar,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除 Touch Bar 支持。
 F121,界面动画和减少动态效果,partial,implemented,crates/aether-gpui/src/views/appearance/native.rs;crates/aether-gpui/src/views/settings/motion.rs,docs/evidence/ui-build17-ai-wave.json,系统减少动态效果传入 GPUI；AI 动画有静态降级记录，非整套动效逐项验收。
-F122,结构化错误显示,partial,partial,crates/aether-gpui/src/i18n/errors.rs;crates/aether-core/src/domain/error.rs,docs/evidence/2026-12-25-community-and-draft.md,已有结构化错误与双语恢复提示；废纸篓取回路径是本地 R1 的改动，未覆盖所有错误流程。
+F122,结构化错误显示,partial,partial,crates/aether-gpui/src/i18n/errors.rs;crates/aether-core/src/domain/error.rs,docs/evidence/2026-12-25-community-and-draft.md,已有结构化错误与双语恢复提示；废纸篓取回路径由 R1（1e38fdd）补充，未覆盖所有错误流程。
 F123,目录加载状态,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-gpui/src/views/files.rs,docs/evidence/directory-responsiveness.md,区分加载、部分结果和失败；未交付完整目录时不标记完成。
 F124,空目录无结果收藏为空状态,partial,partial,crates/aether-gpui/src/views/files.rs,,有无结果、空目录、空收藏和失败重试；部分空状态仅文字提示，未直接提供新建或清过滤按钮。
 F125,完整键盘与屏幕阅读器无障碍,partial,partial,crates/aether-gpui/src/views/files/list.rs;crates/aether-gpui/src/views/settings.rs,docs/evidence/2026-12-25-community-and-draft.md,检查更新按钮已补无障碍名称且可定位；VoiceOver 语音、焦点与完整键盘流程仍需实机。
@@ -140,11 +140,11 @@ F138,远程文件写入下载内容预览,planned,planned,crates/aether-core/src
 F139,SMB AFP NFS直连与第三方网盘,planned,partial,crates/aether-gpui/src/views/network/smb.rs;crates/aether-platform-macos/src/smb.rs,docs/evidence/ui-build19-review-fixes.json,SMB 经系统挂载后浏览；未交付独立 AFP、NFS 直连或网盘客户端，真实 NAS 待验。
 F140,AI多provider配置测试和模型列表,implemented,implemented,crates/aether-gpui/src/views/providers/editor.rs;crates/aether-core/src/ai/provider.rs,docs/evidence/ui-build17-provider-models.json,提供商可配置并测试，模型列表可刷新；既有场景只覆盖对应请求与响应。
 F141,AI计划生成预览和确认执行,partial,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-core/src/ai/plan.rs,docs/evidence/ui-build17-standard.json,生成计划后先校验和预览，确认后执行共享任务；批准目录身份核对 R2 已进入公开 35447fc。
-F142,AI重命名建目录移动废纸篓压缩,implemented,implemented,crates/aether-core/src/ai/plan.rs;crates/aether-gpui/src/views/network.rs,docs/evidence/2026-12-25-community-and-draft.md,五类文件操作均经批准范围与计划校验；移入废纸篓的 R1 修复仅在本地 1e38fdd。
+F142,AI重命名建目录移动废纸篓压缩,implemented,implemented,crates/aether-core/src/ai/plan.rs;crates/aether-gpui/src/views/network.rs,docs/evidence/2026-12-25-community-and-draft.md,五类文件操作均经批准范围与计划校验；移入废纸篓的 R1 修复（1e38fdd）未进入公开包。
 F143,统一人工和AI操作历史,partial,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-gpui/src/views/file_tasks.rs,docs/evidence/ui-build17-standard.json,手工和 AI 文件操作共用任务与历史记录，设置变更记录独立。
 F144,历史日期文件名来源筛选与真分页,partial,partial,crates/aether-gpui/src/views/operations/history.rs;crates/aether-core/src/history.rs,docs/evidence/ui-build16-dialog-history.json,可组合搜索、来源、状态、类型、时间和分页；时间按预设区间，未见任意本地起止日期选择。
 F145,历史默认7天最长90天保留,implemented,implemented,crates/aether-core/src/settings.rs;crates/aether-core/src/history.rs,,文件操作记录默认保留 7 天，范围上限 90 天；设置备份不随文件历史清除。
-F146,操作撤销与部分失败显示,implemented,implemented,crates/aether-core/src/history.rs;crates/aether-gpui/src/views/operations/history.rs,docs/evidence/2026-12-25-community-and-draft.md,按实际结果与身份检查撤销；撤销输出交接失败的恢复属于本地 R1，未进入公开包。
+F146,操作撤销与部分失败显示,implemented,implemented,crates/aether-core/src/history.rs;crates/aether-gpui/src/views/operations/history.rs,docs/evidence/2026-12-25-community-and-draft.md,按实际结果与身份检查撤销；撤销输出交接失败的恢复属于 R1（1e38fdd），未进入公开包。
 F147,历史记录删除,implemented,implemented,crates/aether-gpui/src/views/operations/history_delete.rs;crates/aether-core/src/history/deletion.rs,,删除历史记录需确认，不删除源或目标文件。
 F148,AI风险分级范围限制和审计升级,planned,partial,crates/aether-core/src/ai/plan.rs;crates/aether-gpui/src/views/ai_settings/content.rs,docs/evidence/2026-12-25-community-and-draft.md,已限制批准范围并显示计划风险，R2 已在公开包；不等于完整的风险分级与审计升级。
 F149,复制剪切粘贴文件剪贴板,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-platform-macos/src/clipboard.rs,docs/evidence/ui-build17-paste-undo.json,复制、剪切、粘贴检查剪贴板快照；撤销使用实际生效的目标。

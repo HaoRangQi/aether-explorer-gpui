@@ -1,8 +1,8 @@
 # 迁移功能覆盖 · 2026-12-25
 
-[逐项对照表（CSV，F001–F170）](feature-coverage-2026-12-25.csv)按本地 `1e38fdd` 的源码与已有证据整理。**114 项能找到实现入口，38 项仅覆盖部分需求，1 项未找到入口，另有 9 项原计划推迟、8 项原范围排除。** 这些数字说明旧需求在源码中的去向，不是测试通过数，也不是当前全部产品功能数。
+[逐项对照表（CSV，F001–F170）](feature-coverage-2026-12-25.csv)按 `1e38fdd` 的源码与已有证据整理。**114 项能找到实现入口，38 项仅覆盖部分需求，1 项未找到入口，另有 9 项原计划推迟、8 项原范围排除。** 这些数字说明旧需求在源码中的去向，不是测试通过数，也不是当前全部产品功能数。
 
-判断用户能下载什么，请看[交付状态](../STATUS.md)和[社区预览版发行说明](../releases/0.0.1-draft.md)。公开 `0.0.1-draft / build 4` 来自 `35447fc`，尚未包含本地废纸篓修复。表中平台集成以 macOS 为主，Windows 的限制见 [Windows 说明](../windows.md)；本轮没有运行应用或新增平台实测。
+判断用户能下载什么，请看[交付状态](../STATUS.md)和[社区预览版发行说明](../releases/0.0.1-draft.md)。公开 `0.0.1-draft / build 4` 来自 `35447fc`，不含 `1e38fdd` 的废纸篓修复。表中平台集成以 macOS 为主，Windows 的限制见 [Windows 说明](../windows.md)；本轮没有运行应用或新增平台实测。
 
 ## 封版前优先看哪些差异
 
@@ -36,4 +36,4 @@
 - **2026-11-26**：[原项目功能清单](../migration/inventories/features.csv)中的 `current_status` 描述旧项目。其 119 项已实现、19 项部分实现、4 项已知问题、20 项推迟、8 项排除，不是 GPUI 的实施结果。查原验收用例和任务编号见[迁移手册](../migration/README.md)。
 - **2026-11-27**：[源码审计](ui-feature-audit.md)记录了 81 项已实现、56 项部分实现及当时的 60 个设置字段；[交互验收](ui-acceptance.md)另记 Miller 焦点崩溃与修复。字段表不代表现行设置总数。
 - **2026-12-01**：[历史覆盖表](feature-coverage.csv)保留原始 `baseline_status`、当时的 `current_status` 和验证状态。本轮 `previous_status` 逐行取自这份表的 `current_status`，不覆盖旧结论。
-- **2026-12-25**：[本次对照表](feature-coverage-2026-12-25.csv)按同一组 ID 追溯。新增能力不强行挤入旧编号，例如[插件开发](../plugins/README.md)和[永久删除](../../crates/aether-gpui/src/views/permanent_delete.rs)另有入口。公开包、本地修复与已执行场景见[专项验收](2026-12-25-community-and-draft.md)。
+- **2026-12-25**：[本次对照表](feature-coverage-2026-12-25.csv)按同一组 ID 追溯。新增能力不强行挤入旧编号，例如[插件开发](../plugins/README.md)和[永久删除](../../crates/aether-gpui/src/views/permanent_delete.rs)另有入口。公开包、源码修复与已执行场景见[专项验收](2026-12-25-community-and-draft.md)。
