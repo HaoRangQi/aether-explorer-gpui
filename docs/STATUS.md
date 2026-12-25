@@ -1,6 +1,6 @@
 # 当前交付与验收状态
 
-更新日期：2026-12-20。当前开发主线为 `develop`。社区发行目标为 **0.0.1 / build 1**：ad-hoc 签名、Sparkle Ed25519 更新、GitHub Releases 下载，不申请 Developer ID、不做 Apple 公证。社区版安装、构建和发布入口见 [发布文档](release.md)；它不能被描述为正式 Developer ID／公证候选。
+更新日期：2026-12-24。当前开发主线为 `develop`。社区版 **0.0.1 / build 3** 已发布到 [GitHub Releases](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1)：universal（Apple Silicon + Intel）、ad-hoc 签名、Sparkle Ed25519 更新，不申请 Developer ID、不做 Apple 公证。社区版安装、构建和发布入口见 [发布文档](release.md)；它不能被描述为正式 Developer ID／公证候选。
 
 **历史记录：** build 62 是上一阶段的 macOS arm64 ad-hoc 验证包；其包、测试、隔离 runner 和真实 profile 检查见 [build62 交付证据](evidence/plugin-platform/build62-delivery.json)。本次分支整理后的源码入口为 `develop`，并已退役“中国雅色 1.x”；build62 真实 profile 中同时存在 1.x 与 2.x 的记录属于当时验收快照，不代表当前源码仍发现或应用 1.x。`dist/` 的历史包尺寸与 ad-hoc 签名仍按 build62 证据解释。
 

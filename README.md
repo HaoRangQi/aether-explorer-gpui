@@ -75,7 +75,7 @@ cd aether-explorer-gpui
 
 ### 社区版安装
 
-GitHub Releases 提供 `Aether-Explorer-GPUI.dmg`、`Aether-Explorer-GPUI.zip` 和对应 `.sha256`。推荐先核对下载文件的 SHA-256，再打开 DMG 将应用拖入“应用程序”：
+[v0.0.1](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1) 是当前社区版（`0.0.1 / build 3`，Apple Silicon 与 Intel 通用）。Release 提供 `Aether-Explorer-GPUI.dmg`、`Aether-Explorer-GPUI.zip` 和对应 `.sha256`；也可以直接在[项目主页](https://haorangqi.github.io/aether-explorer-gpui/)下载。推荐先核对 SHA-256，再打开 DMG 将应用拖入“应用程序”：
 
 ```sh
 shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
@@ -167,13 +167,13 @@ Ollama 固定首位，新增提供商默认选中它；第三方模型推荐使�
 # 重新构建并生成 DMG
 ./scripts/make-dmg.sh
 
-# 构建 0.0.1/build1 社区发行 App（同时写入 GitHub feed 与 Sparkle 公钥）
-./scripts/build-community.sh --build 1
+# 构建下一个社区候选（示例 build 4；build 3 已发布，不得复用）
+./scripts/build-community.sh --build 4 --universal --output dist/community-build4
 
 # 生成社区版 ZIP、DMG、SHA-256 和签名 appcast
 python3 scripts/release-community.py package \
-  --app 'dist/community-0.0.1/Aether Explorer GPUI.app' \
-  --output dist/community-release-0.0.1
+  --app 'dist/community-build4/Aether Explorer GPUI.app' \
+  --output dist/community-release-build4
 ```
 
 输出位于 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI.dmg`。`build-app.sh --debug` 可构建开发包。脚本会清理编译缓存，并替换 `dist` 中的当前应用包；`make-dmg.sh` 始终从源码重新构建。

@@ -30,7 +30,7 @@
     <meta property="og:url" content="https://haorangqi.github.io/aether-explorer-gpui/" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:image" content="assets/og-image.png" />
+    <meta property="og:image" content="https://haorangqi.github.io/aether-explorer-gpui/assets/og-image.png" />
     <link rel="icon" href="assets/icon.png" />
     <link rel="stylesheet" href="styles.css" />
     <script src="i18n/zh-CN.js" defer></script>
@@ -57,7 +57,7 @@
           <button type="button" data-locale="en" lang="en" aria-pressed="false">EN</button>
         </div>
         <a class="top-cta" href="#install">
-          <span class="top-cta-label" data-i18n="top.draft">本地草稿</span>
+          <span class="top-cta-label" data-i18n="top.download">下载 0.0.1</span>
           <span class="arrow" aria-hidden="true">↘</span>
         </a>
       </div>
@@ -756,33 +756,52 @@
         <div class="install-heading" data-reveal>
           <span class="chapter-number">07 / RELEASE</span>
           <h2 data-i18n="install.title">把工作台带回去。</h2>
-          <p data-i18n="install.body">0.0.1 本地草稿已打包，社区下载入口尚未开放。</p>
+          <p data-i18n="install.body">0.0.1 社区版已发布：macOS 12+，Apple Silicon 与 Intel 通用。</p>
         </div>
         <div class="release-envelope" data-reveal>
           <div class="envelope-top">
-            <span>LOCAL DRAFT</span>
-            <span>0.0.1</span>
+            <span>COMMUNITY RELEASE</span>
+            <span>0.0.1 · BUILD 3</span>
           </div>
           <div class="envelope-main">
             <div>
               <h3 data-i18n="install.cardTitle">Aether Explorer GPUI · 也行</h3>
-              <p data-i18n="install.cardBody">本地已生成 DMG 与 ZIP。社区发行后，这里将提供下载和安装入口。</p>
+              <p data-i18n="install.cardBody">DMG 适合首次安装，ZIP 用于手动安装与 Sparkle 更新。下载后先核对 SHA-256。</p>
             </div>
-            <a class="button button-primary" href="https://github.com/HaoRangQi/aether-explorer-gpui">
-              <span class="label" data-i18n="install.source">源码与构建说明</span>
-              <span class="arrow" aria-hidden="true">↗</span>
-            </a>
+            <div class="envelope-actions">
+              <a
+                class="button button-primary"
+                href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1/Aether-Explorer-GPUI-0.0.1-build3.dmg"
+              >
+                <span class="label" data-i18n="install.dmg">下载 DMG</span>
+                <span class="arrow" aria-hidden="true">↓</span>
+              </a>
+              <a
+                class="button button-quiet"
+                href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1/Aether-Explorer-GPUI-0.0.1-build3.zip"
+              >
+                <span class="label" data-i18n="install.zip">下载 ZIP</span>
+                <span class="arrow" aria-hidden="true">↓</span>
+              </a>
+            </div>
           </div>
           <div class="envelope-foot">
             <span>macOS 12+</span>
-            <span>ad-hoc signed</span>
-            <span>not notarized</span>
+            <span>universal</span>
+            <span data-i18n="install.foot">ad-hoc · 未公证</span>
           </div>
         </div>
-        <p class="install-note" data-i18n="install.note">
-          当前草稿版没有 Developer ID，也没有经过 Apple 公证。首次打开若被 macOS 拦截，请确认来源和摘要后，
-          在“系统设置 → 隐私与安全性”允许打开。
-        </p>
+        <div class="install-note">
+          <span data-i18n="install.note">
+            社区版没有 Developer ID，也没有经过 Apple 公证。首次打开若被 macOS 拦截，请确认来源和 SHA-256 后，
+            在“系统设置 → 隐私与安全性”允许打开。
+          </span>
+          <div class="install-links">
+            <a href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1/Aether-Explorer-GPUI-0.0.1-build3.dmg.sha256">DMG SHA-256</a>
+            <a href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1/Aether-Explorer-GPUI-0.0.1-build3.zip.sha256">ZIP SHA-256</a>
+            <a href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1" data-i18n="install.notes">发行说明</a>
+          </div>
+        </div>
       </section>
     </main>
 

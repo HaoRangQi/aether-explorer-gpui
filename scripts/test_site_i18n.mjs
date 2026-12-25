@@ -330,9 +330,11 @@ test("both languages fit desktop and narrow layouts in both color schemes", asyn
         const layout = await evaluate(`(() => {
           const brand = document.querySelector('.brand').getBoundingClientRect();
           const actions = document.querySelector('.top-actions').getBoundingClientRect();
+          const downloadCard = document.querySelector('.release-envelope');
           return {
             width: innerWidth, clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth,
             headerOverlap: brand.right > actions.left,
+            downloadOverflow: downloadCard.scrollWidth > downloadCard.clientWidth,
             brokenImages: [...document.images].filter(img => !img.naturalWidth).length,
             truncatedTabs: [...document.querySelectorAll('.showcase-nav b')].filter(n => n.scrollWidth > n.clientWidth).length,
             scenes: document.querySelectorAll('[data-showcase-slide]').length,
@@ -344,6 +346,7 @@ test("both languages fit desktop and narrow layouts in both color schemes", asyn
         assert.equal(layout.scrollWidth, layout.clientWidth, `${label}: horizontal overflow`);
         assert.equal(layout.headerOverlap, false, `${label}: header overlap`);
         assert.equal(layout.brokenImages, 0, `${label}: image loading`);
+        assert.equal(layout.downloadOverflow, false, `${label}: download card overflow`);
         assert.equal(layout.truncatedTabs, 0, `${label}: truncated scene labels`);
         assert.equal(layout.scenes, 7);
         assert.equal(layout.language, locale);

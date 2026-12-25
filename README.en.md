@@ -71,7 +71,25 @@ Open a specific directory:
 ./scripts/run.sh --open /path/to/folder
 ```
 
-`run.sh` builds and launches a development application bundle. By default, builds target the host architecture and use an ad-hoc signature for local development. Distribution also requires a Developer ID signature, notarization, and validation on the target systems.
+`run.sh` builds and launches a development application bundle. By default, builds target the host architecture and use an ad-hoc signature for local development. Developer ID distribution also requires notarization and validation on the target systems.
+
+### Community install
+
+[v0.0.1](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1) is the current community build (`0.0.1 / build 3`, universal for Apple Silicon and Intel). The release provides `Aether-Explorer-GPUI.dmg`, `Aether-Explorer-GPUI.zip`, and matching `.sha256` files; the same downloads are on the [project site](https://haorangqi.github.io/aether-explorer-gpui/?lang=en). Verify SHA-256 before opening the DMG and dragging the app into Applications:
+
+```sh
+shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
+```
+
+The community build is ad-hoc signed, has no Developer ID, and isn't notarized by Apple. If macOS blocks the first launch, confirm the download source and checksum, then allow it in System Settings → Privacy & Security. Don't bypass the warning for an unknown or mismatched package.
+
+The install script performs the same checksum, signature, and rollback checks:
+
+```sh
+bash scripts/install-community.sh
+```
+
+It installs into `/Applications` by default; `--dir` selects another directory and `--no-open` skips launching the app. Community updates are signed with Sparkle Ed25519, which doesn't replace Apple notarization.
 
 ## Keyboard shortcuts
 
@@ -214,7 +232,15 @@ You can also pass `--open /path/to/fixtures`, with `--capture-mode grid|columns`
 
 ## Update channels
 
-The application integrates the [Sparkle](https://sparkle-project.org/) updater. A public update feed is not configured yet. To maintain your own release channel, set both the feed and the Ed25519 public key:
+The application integrates the [Sparkle](https://sparkle-project.org/) updater. Community builds use the fixed GitHub feed:
+
+```text
+https://github.com/HaoRangQi/aether-explorer-gpui/releases/latest/download/appcast.xml
+```
+
+Update archives and the appcast are signed with Sparkle Ed25519. The private key stays in Keychain; the public key is in `packaging/macos/community-release.json`. Community builds use no Developer ID and no Apple notarization, so the first install may still require the system prompt.
+
+To maintain your own release channel, set both the feed and the Ed25519 public key:
 
 ```sh
 export AETHER_GPUI_FEED_URL='https://your-release-host.example/appcast.xml'

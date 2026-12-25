@@ -14,7 +14,7 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "nav.material": "Material",
     "nav.settings": "Settings",
     "nav.install": "Download",
-    "top.draft": "Local draft",
+    "top.download": "Download 0.0.1",
     "lang.label": "Language",
 
     "hero.eyebrow": "Aether Explorer · That works too.",
@@ -139,11 +139,14 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "plugins.compose.body": "Save and share workspace recipes",
 
     "install.title": "Take the workbench home.",
-    "install.body": "The 0.0.1 local draft is packaged. The community download isn't open yet.",
+    "install.body": "0.0.1 is out for macOS 12+, universal for Apple Silicon and Intel.",
     "install.cardTitle": "Aether Explorer GPUI · That works too.",
-    "install.cardBody": "DMG and ZIP builds are ready locally. Once the community release ships, downloads and install steps will live here.",
-    "install.source": "Source & build notes",
-    "install.note": "This draft has no Developer ID and isn't notarized by Apple. If macOS blocks the first launch, check the source and checksum, then allow it in System Settings → Privacy & Security.",
+    "install.cardBody": "Use the DMG for a first install, or the ZIP for manual installs and Sparkle updates. Verify SHA-256 after downloading.",
+    "install.dmg": "Download DMG",
+    "install.zip": "Download ZIP",
+    "install.foot": "ad-hoc · not notarized",
+    "install.notes": "Release notes",
+    "install.note": "The community build has no Developer ID and isn't notarized by Apple. If macOS blocks the first launch, verify the source and SHA-256, then allow it in System Settings → Privacy & Security.",
 
     "footer.brand": "Aether Explorer GPUI · That works too.",
     "footer.note": "Built with Rust, GPUI, and Material 3.",

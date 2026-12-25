@@ -14,7 +14,7 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "nav.material": "材质",
     "nav.settings": "设置",
     "nav.install": "下载",
-    "top.draft": "本地草稿",
+    "top.download": "下载 0.0.1",
     "lang.label": "语言",
 
     "hero.eyebrow": "Aether Explorer · 也行",
@@ -139,11 +139,14 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "plugins.compose.body": "保存并分享工作区方案",
 
     "install.title": "把工作台带回去。",
-    "install.body": "0.0.1 本地草稿已打包，社区下载入口尚未开放。",
+    "install.body": "0.0.1 社区版已发布：macOS 12+，Apple Silicon 与 Intel 通用。",
     "install.cardTitle": "Aether Explorer GPUI · 也行",
-    "install.cardBody": "本地已生成 DMG 与 ZIP。社区发行后，这里将提供下载和安装入口。",
-    "install.source": "源码与构建说明",
-    "install.note": "当前草稿版没有 Developer ID，也没有经过 Apple 公证。首次打开若被 macOS 拦截，请确认来源和摘要后，在“系统设置 → 隐私与安全性”允许打开。",
+    "install.cardBody": "DMG 适合首次安装，ZIP 用于手动安装与 Sparkle 更新。下载后先核对 SHA-256。",
+    "install.dmg": "下载 DMG",
+    "install.zip": "下载 ZIP",
+    "install.foot": "ad-hoc · 未公证",
+    "install.notes": "发行说明",
+    "install.note": "社区版没有 Developer ID，也没有经过 Apple 公证。首次打开若被 macOS 拦截，请确认来源和 SHA-256 后，在“系统设置 → 隐私与安全性”允许打开。",
 
     "footer.brand": "Aether Explorer GPUI · 也行",
     "footer.note": "用 Rust、GPUI 与 Material 3 构建",

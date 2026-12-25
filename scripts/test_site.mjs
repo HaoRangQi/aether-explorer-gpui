@@ -244,6 +244,17 @@ test("the static page includes seven scenes, captions and all local assets", () 
   }
 });
 
+test("the release section links to the published community downloads", () => {
+  const html = readFileSync(resolve(root, "site/index.html"), "utf8");
+  const release = "https://github.com/HaoRangQi/aether-explorer-gpui/releases";
+  for (const suffix of ["dmg", "zip", "dmg.sha256", "zip.sha256"]) {
+    assert.ok(html.includes(`href="${release}/download/v0.0.1/Aether-Explorer-GPUI-0.0.1-build3.${suffix}"`));
+  }
+  assert.ok(html.includes(`href="${release}/tag/v0.0.1"`));
+  assert.match(html, /0\.0\.1 · BUILD 3/);
+  assert.doesNotMatch(html, /LOCAL DRAFT|本地草稿|尚未开放/);
+});
+
 test("the opening pitch stays consistent across Chinese fallback and both dictionaries", () => {
   const html = readFileSync(resolve(root, "site/index.html"), "utf8");
   const window = {};
