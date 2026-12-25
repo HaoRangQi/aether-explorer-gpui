@@ -707,24 +707,56 @@
 
       <section class="bigscreen" id="bigscreen">
         <div class="bigscreen-copy" data-reveal>
-          <span class="chapter-number">05 / BIG SCREEN</span>
-          <h2 data-i18n-html="bigscreen.title">桌子多大，<br /><em>工作台就多大。</em></h2>
+          <span class="chapter-number">05 / MULTI-WINDOW</span>
+          <h2 data-i18n-html="bigscreen.title">窗口分开，<br /><em>工作台更大。</em></h2>
           <p data-i18n="bigscreen.body">
-            大屏开双栏，左边找、右边放；窗口拉窄，侧栏收起也不挤。
-            想要一整屏的文件，还是一小块顺手的地方，都行。
+            大屏上同时放两扇窗口：一扇找文件，一扇整理结果。需要合回来时，把窗口标题栏拖到另一扇的标签栏，整组标签按顺序归队。
           </p>
         </div>
-        <figure class="bigscreen-shot" data-reveal>
-          <img
-            data-slot="feature-bigscreen-dual"
-            src="assets/screens/feature-bigscreen-dual.webp"
-            data-i18n-alt="alt.feature.bigscreen"
-            alt="Aether Explorer 在大窗口里并排显示两个文件列表"
-            width="1800"
-            height="1201"
-            loading="lazy"
-          />
-          <figcaption data-i18n="bigscreen.caption">双栏 · 左边找，右边放</figcaption>
+        <figure class="bigscreen-shot window-stage" data-reveal>
+          <div class="window-stage-head">
+            <span data-i18n="bigscreen.stageLabel">两个窗口 · 一块大屏</span>
+            <span class="window-stage-status"><i></i><span data-i18n="bigscreen.stageStatus">可合并</span></span>
+          </div>
+          <div class="window-stage-canvas">
+            <div class="window-card window-card-back">
+              <div class="window-card-bar">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="window-card-name">WINDOW 01</span>
+                <span class="window-card-tab">Library</span>
+              </div>
+              <img
+                data-slot="feature-bigscreen-dual"
+                src="assets/screens/feature-bigscreen-dual.webp"
+                data-i18n-alt="alt.feature.bigscreen"
+                alt="Aether Explorer 的第一个窗口，显示双栏文件工作区"
+                width="1800"
+                height="1201"
+                loading="lazy"
+              />
+            </div>
+            <div class="window-card window-card-front">
+              <div class="window-card-bar">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="window-card-name">WINDOW 02</span>
+                <span class="window-card-tab">Downloads</span>
+              </div>
+              <img
+                data-slot="hero-01-black"
+                src="assets/screens/hero-01-black.webp"
+                data-i18n-alt="alt.feature.windowTwo"
+                alt="Aether Explorer 的第二个窗口，显示深色文件列表"
+                width="1800"
+                height="1201"
+                loading="lazy"
+              />
+            </div>
+            <div class="window-merge-cue" aria-hidden="true">
+              <span>DRAG TO MERGE</span>
+              <b>↖</b>
+            </div>
+          </div>
+          <figcaption data-i18n="bigscreen.caption">独立窗口 · 拖回标签栏即可合并</figcaption>
         </figure>
       </section>
 

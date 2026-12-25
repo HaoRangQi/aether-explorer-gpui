@@ -124,10 +124,13 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "settings.cat9": "关于与更新",
     "settings.cat10": "操作指南",
 
-    "bigscreen.title": "桌子多大，<br /><em>工作台就多大。</em>",
-    "bigscreen.body": "大屏开双栏，左边找、右边放；窗口拉窄，侧栏收起也不挤。想要一整屏的文件，还是一小块顺手的地方，都行。",
-    "bigscreen.caption": "双栏 · 左边找，右边放",
-    "bigscreen.alt": "Aether Explorer 在大窗口里并排显示两个文件列表",
+    "bigscreen.title": "窗口分开，<br /><em>工作台更大。</em>",
+    "bigscreen.body": "大屏上同时放两扇窗口：一扇找文件，一扇整理结果。需要合回来时，把窗口标题栏拖到另一扇的标签栏，整组标签按顺序归队。",
+    "bigscreen.caption": "独立窗口 · 拖回标签栏即可合并",
+    "bigscreen.stageLabel": "两个窗口 · 一块大屏",
+    "bigscreen.stageStatus": "可合并",
+    "bigscreen.alt": "Aether Explorer 在大屏上并排显示两个独立窗口",
+    "alt.feature.windowTwo": "Aether Explorer 的第二个窗口，显示深色文件列表",
 
     "plugins.title": "可扩展，<br />但主程序仍然是主程序。",
     "plugins.body": "插件在独立宿主里运行，只拿到你审阅过的能力。需要时安装，不需要时停用和撤回。",

@@ -124,10 +124,13 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "settings.cat9": "About & updates",
     "settings.cat10": "Guide",
 
-    "bigscreen.title": "Make the workbench<br /><em>as big as your desk.</em>",
-    "bigscreen.body": "Open both panes on a large display—find on the left, place on the right. Narrow the window and the sidebar gets out of the way. A full screen of files or one small handy spot: both work.",
-    "bigscreen.caption": "Dual pane · find left, place right",
-    "bigscreen.alt": "Aether showing two file panes side by side in a large window",
+    "bigscreen.title": "Split the windows.<br /><em>Grow the workbench.</em>",
+    "bigscreen.body": "Put two windows on the big screen: find in one, arrange in the other. When the work is done, drag a title bar onto the other tab bar and the whole set of tabs falls back into place.",
+    "bigscreen.caption": "Independent windows · drag back to merge",
+    "bigscreen.stageLabel": "Two windows · one big screen",
+    "bigscreen.stageStatus": "Ready to merge",
+    "bigscreen.alt": "Aether showing two independent windows side by side on a large screen",
+    "alt.feature.windowTwo": "Aether's second window showing a dark file list",
 
     "plugins.title": "Extensible.<br />But the main app stays the main app.",
     "plugins.body": "Plugins run in a separate host and only receive the capabilities you review. Install when needed; disable or revoke when you don't.",
