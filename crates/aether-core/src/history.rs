@@ -363,11 +363,31 @@ pub(crate) fn insert_history(tx: &Transaction<'_>, session: &HistorySession) -> 
     }
     Ok(())
 }
-fn save_history(store: &Store, session: &HistorySession) -> Result<()> {
-    let mut payload = session.clone();
-    payload.effects.clear();
-    store.with_transaction(|tx| {if tx.execute("UPDATE operation_sessions SET status=?1,can_undo=?2,payload_json=?3 WHERE id=?4",params![session.status,session.can_undo,serde_json::to_string(&payload)?,session.id])?!=1{return Err(AppError::new(AppErrorKind::NotFound,"History record disappeared"));}
-        for (ordinal,effect) in session.effects.iter().enumerate(){tx.execute("UPDATE operation_effects SET undo_state=?1,payload_json=?2 WHERE session_id=?3 AND ordinal=?4",params![effect.undo_state.as_str(),serde_json::to_string(effect)?,session.id,ordinal as i64])?;}Ok(())})
+fn save_undo_checkpoint<'a>(
+    store: &Store,
+    header: &HistorySession,
+    changes: impl IntoIterator<Item = (usize, &'a OperationEffect)>,
+) -> Result<()> {
+    debug_assert!(header.effects.is_empty());
+    store.with_transaction(|tx| {
+        if tx.execute(
+            "UPDATE operation_sessions SET status=?1,can_undo=?2,payload_json=?3 WHERE id=?4",
+            params![header.status, header.can_undo, serde_json::to_string(header)?, header.id],
+        )? != 1 {
+            return Err(AppError::new(AppErrorKind::NotFound, "History record disappeared"));
+        }
+        let mut update = tx.prepare_cached(
+            "UPDATE operation_effects SET undo_state=?1,payload_json=?2 WHERE session_id=?3 AND ordinal=?4",
+        )?;
+        for (ordinal, effect) in changes {
+            if update.execute(params![
+                effect.undo_state.as_str(), serde_json::to_string(effect)?, header.id, ordinal as i64,
+            ])? != 1 {
+                return Err(AppError::new(AppErrorKind::NotFound, "History item disappeared"));
+            }
+        }
+        Ok(())
+    })
 }
 fn category(action: ActionKind) -> &'static str {
     match action {
@@ -433,51 +453,60 @@ pub fn undo_session<A: AtomicFs>(
     session.revision += 1;
     let mut succeeded = 0;
     let mut failed = 0;
-    for index in (0..session.effects.len()).rev() {
-        if session.effects[index].undo_state == UndoState::Running
-            || session.effects[index].undo_pending.is_some()
-        {
-            session.effects[index].undo_state = UndoState::Unavailable;
-            session.effects[index].undo=UndoEligibility::Unavailable("A previous undo was interrupted; inspect the recorded pending item before proceeding".into());
+    // 会话头和明细在数据库中分开保存。检查点只写变动行，避免每撤销一项都重写整批。
+    let mut effects = std::mem::take(&mut session.effects);
+    let mut deferred = Vec::new();
+    for index in (0..effects.len()).rev() {
+        let effect = &mut effects[index];
+        if effect.undo_state == UndoState::Running || effect.undo_pending.is_some() {
+            effect.undo_state = UndoState::Unavailable;
+            effect.undo = UndoEligibility::Unavailable(
+                "A previous undo was interrupted; inspect the recorded pending item before proceeding".into(),
+            );
+            deferred.push(index);
             failed += 1;
             continue;
         }
-        if session.effects[index].undo != UndoEligibility::Available
+        if effect.undo != UndoEligibility::Available
             || matches!(
-                session.effects[index].undo_state,
+                effect.undo_state,
                 UndoState::Succeeded | UndoState::Unavailable
             )
         {
             continue;
         }
         if context.cancel.is_cancelled() {
-            session.effects[index].undo_state = UndoState::Cancelled;
+            effect.undo_state = UndoState::Cancelled;
+            deferred.push(index);
             failed += 1;
             continue;
         }
-        session.effects[index].undo_state = UndoState::Running;
-        save_history(store, &session)?;
-        let mut effect = session.effects[index].clone();
-        let result = undo_effect(&mut effect, atomic, trash, context, |updated| {
-            session.effects[index] = updated.clone();
-            save_history(store, &session)
+        effect.undo_state = UndoState::Running;
+        // 未操作文件的中断、取消状态跟随下一次事务落盘，文件变更前后的检查点不合并。
+        deferred.push(index);
+        save_undo_checkpoint(
+            store,
+            &session,
+            deferred.drain(..).map(|i| (i, &effects[i])),
+        )?;
+        let effect = &mut effects[index];
+        let result = undo_effect(effect, atomic, trash, context, |updated| {
+            save_undo_checkpoint(store, &session, [(index, updated)])
         });
-        session.effects[index] = effect;
         match result {
             Ok(()) => {
-                session.effects[index].undo_state = UndoState::Succeeded;
+                effect.undo_state = UndoState::Succeeded;
                 succeeded += 1;
             }
             Err(error) => {
-                session.effects[index].undo_state = UndoState::Failed;
-                session.effects[index].warnings.push(error);
+                effect.undo_state = UndoState::Failed;
+                effect.warnings.push(error);
                 failed += 1;
             }
         }
-        save_history(store, &session)?;
+        save_undo_checkpoint(store, &session, [(index, &*effect)])?;
     }
-    let some_outputs_undone = session
-        .effects
+    let some_outputs_undone = effects
         .iter()
         .any(|e| !e.undo_completed.is_empty() || e.undo_state == UndoState::Succeeded);
     session.status = if failed > 0 {
@@ -490,14 +519,19 @@ pub fn undo_session<A: AtomicFs>(
         "undone"
     }
     .into();
-    session.can_undo = session.effects.iter().any(|e| {
+    session.can_undo = effects.iter().any(|e| {
         e.undo == UndoEligibility::Available
             && matches!(
                 e.undo_state,
                 UndoState::NotRequested | UndoState::Failed | UndoState::Cancelled
             )
     });
-    save_history(store, &session)?;
+    save_undo_checkpoint(
+        store,
+        &session,
+        deferred.into_iter().map(|i| (i, &effects[i])),
+    )?;
+    session.effects = effects;
     Ok(session)
 }
 fn undo_effect<A: AtomicFs>(
