@@ -10,7 +10,7 @@
 
 <p align="center">
   A native file workbench for macOS and Windows.<br>
-  macOS provides the full workbench; Windows x64 is currently a community preview.
+  <strong>Windows x64 preview: some features have compatibility issues or are incomplete.</strong>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
   <img src="docs/assets/readme/home-light.png" alt="Aether Explorer Home with color tags, drives, and recent items" width="100%">
 </picture>
 
-Built with Rust, GPUI Kit, and Material Design 3, Aether Explorer is for people who browse directories, organize files, and preview media every day. Dynamic color, light and dark themes, and adjustable density run throughout the workbench, keeping files, selections, and operation results in focus. macOS delivers the complete experience, while Windows x64 is available as a community preview with some native preview and system-integration capabilities still limited.
+Built with Rust, GPUI Kit, and Material Design 3, Aether Explorer is for people who browse directories, organize files, and preview media every day. Dynamic color, light and dark themes, and adjustable density run throughout the workbench, keeping files, selections, and operation results in focus. The features below describe the macOS version. See the [Windows guide](docs/windows.md) for platform differences.
 
 The project is currently a development preview. See [project status](docs/STATUS.md) for available features, development builds, and validation progress. This repository contains the GPUI version, with its own application identity and data directory.
 
@@ -86,15 +86,17 @@ shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
 
 The community build is ad-hoc signed, has no Developer ID, and isn't notarized by Apple. If macOS blocks the first launch, confirm the download source and checksum, then allow it in System Settings → Privacy & Security. Don't bypass the warning for an unknown or mismatched package.
 
-**Windows x64**: Download `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` and its matching `.sha256`, extract the entire archive, then run `aether-gpui.exe`. Do not move the executable on its own; keep the extracted directory intact, including `aether-plugin-host.exe` and `plugins/`. A working Direct3D 11 environment and the Microsoft Visual C++ 2015–2022 Redistributable (x64) are required. This preview has no installer, code signing, or automatic updates; verify SHA-256 against the release notes on first use.
-
-The install script performs the same checksum, signature, and rollback checks:
+On macOS, the install script performs the same checksum, signature, and rollback checks:
 
 ```sh
 bash scripts/install-community.sh
 ```
 
 It installs into `/Applications` by default; `--dir` selects another directory and `--no-open` skips launching the app. Community updates are signed with Sparkle Ed25519, which doesn't replace Apple notarization.
+
+**Windows x64 (portable preview)**: Some features have compatibility issues or are incomplete. In-app previews for PDFs, audio, and video are limited. Open these files in your default apps and use Safely Remove Hardware in Windows to eject external drives.
+
+Download `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` and its matching `.sha256`. Verify SHA-256, extract the entire archive, then run `aether-gpui.exe`. Keep `aether-plugin-host.exe` and `plugins/` in the same directory. The app requires Direct3D 11 and the Microsoft Visual C++ 2015–2022 Redistributable (x64). The portable package is unsigned and has no installer. To update, download the new package and replace the entire directory manually.
 
 ## Keyboard shortcuts
 

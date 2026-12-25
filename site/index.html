@@ -865,6 +865,7 @@
             <div>
               <h3 data-i18n="install.cardTitle">Aether Explorer GPUI · 也行</h3>
               <p data-i18n="install.cardBody">macOS 选择 DMG 或 ZIP，Windows 选择 x64 便携包。下载后先核对 SHA-256。</p>
+              <p id="windows-note" data-i18n="install.windowsNote">Windows 版部分功能存在兼容性问题或尚未完善。请用系统默认应用打开 PDF 和音视频文件。</p>
             </div>
             <div class="envelope-actions">
               <a
@@ -883,6 +884,7 @@
               </a>
               <a
                 class="button button-quiet"
+                aria-describedby="windows-note"
                 href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip"
               >
                 <span class="label" data-i18n="install.windows">下载 Windows ZIP</span>
@@ -897,10 +899,7 @@
           </div>
         </div>
         <div class="install-note">
-          <span data-i18n="install.note">
-            社区版没有 Developer ID，也没有经过 Apple 公证。首次打开若被 macOS 拦截，请确认来源和 SHA-256 后，
-            在“系统设置 → 隐私与安全性”允许打开。
-          </span>
+          <span data-i18n="install.note">这是社区预览版：macOS 包为 ad-hoc 签名且未公证，Windows 包未签名。请先确认来源和 SHA-256；若系统拦截，仅在核对通过后按系统提示放行。</span>
           <div class="install-links">
             <a href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-build4.dmg.sha256">DMG SHA-256</a>
             <a href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-build4.zip.sha256">ZIP SHA-256</a>

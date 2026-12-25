@@ -155,6 +155,7 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "install.body": "The 0.0.1-draft community preview is available for macOS 12+ and Windows x64.",
     "install.cardTitle": "Aether Explorer GPUI · That works too.",
     "install.cardBody": "Choose DMG or ZIP for macOS, or the portable x64 package for Windows. Verify SHA-256 after downloading.",
+    "install.windowsNote": "Some Windows features have compatibility issues or are incomplete. Use your default apps to open PDFs and play audio or video.",
     "install.dmg": "Download DMG",
     "install.zip": "Download ZIP",
     "install.windows": "Download Windows ZIP",

@@ -10,7 +10,7 @@
 
 <p align="center">
   面向 macOS 与 Windows 的原生文件工作台。<br>
-  macOS 提供完整工作台，Windows x64 目前提供社区预览包。
+  <strong>Windows x64 仍为预览版，部分功能存在兼容性问题或尚未完善。</strong>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
   <img src="docs/assets/readme/home-light.png" alt="Aether Explorer 首页：颜色标签、驱动器与最近使用" width="100%">
 </picture>
 
-Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每天需要浏览目录、整理文件和预览媒体的用户。动态配色、浅深主题和可调密度贯穿整个工作台，文件、选区和操作结果始终是界面的重点。macOS 包含完整体验，Windows x64 提供社区预览包；部分原生预览与系统集成能力仍有限。
+Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每天需要浏览目录、整理文件和预览媒体的用户。动态配色、浅深主题和可调密度贯穿整个工作台，文件、选区和操作结果始终是界面的重点。以下功能以 macOS 版为准，Windows 版的差异见 [Windows 开发说明](docs/windows.md)。
 
 项目目前处于开发预览阶段。当前功能、开发包与整体验收进度见[当前状态](docs/STATUS.md)；此仓库是 GPUI 版本，使用独立的应用身份与数据目录。
 
@@ -86,15 +86,17 @@ shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
 
 社区版使用 ad-hoc 代码签名，未使用 Developer ID，也未经过 Apple 公证。首次打开若被 macOS 拦截，请先确认下载来源和摘要一致，再到“系统设置 → 隐私与安全性”允许打开；不要忽略来源不明或校验失败的包。
 
-**Windows x64**：下载 `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` 及同名 `.sha256`，完整解压后运行 `aether-gpui.exe`。不要只移走主程序；请保持解压目录完整，让同目录的 `aether-plugin-host.exe` 与 `plugins/` 等文件继续保留。需要可用的 Direct3D 11 环境与 Microsoft Visual C++ 2015–2022 Redistributable（x64）；本预览没有安装器、代码签名或自动更新，首次运行可按发布说明核对 SHA-256。
-
-也可以使用安装脚本完成同样的摘要、签名和回滚检查：
+macOS 也可以使用安装脚本完成同样的摘要、签名和回滚检查：
 
 ```sh
 bash scripts/install-community.sh
 ```
 
 脚本默认安装到 `/Applications`，可用 `--dir` 指定目录，`--no-open` 阻止安装后自动打开。社区版更新包由 Sparkle Ed25519 签名；更新签名不能替代 Apple 公证。
+
+**Windows x64（便携预览版）**：部分功能存在兼容性问题或尚未完善。应用内的 PDF 和音视频预览仍有限制，请用系统默认应用打开这些文件；移除外置设备时，请使用 Windows 的“安全删除硬件”。
+
+下载 `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` 及同名 `.sha256`，核对 SHA-256 后完整解压，运行 `aether-gpui.exe`。请保留同目录的 `aether-plugin-host.exe` 与 `plugins/`。运行需要 Direct3D 11 和 Microsoft Visual C++ 2015–2022 Redistributable（x64）。便携包未签名，不含安装器，更新时需手动下载并替换整个目录。
 
 ## 常用快捷键
 

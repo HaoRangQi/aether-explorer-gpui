@@ -258,18 +258,34 @@ test("the release section links to the published community downloads", () => {
   assert.doesNotMatch(html, /LOCAL DRAFT|本地草稿|尚未开放/);
 });
 
-test("the opening pitch stays consistent across Chinese fallback and both dictionaries", () => {
-  const html = readFileSync(resolve(root, "site/index.html"), "utf8");
+function readMessages() {
   const window = {};
   for (const locale of ["zh-CN", "en"]) {
     vm.runInNewContext(readFileSync(resolve(root, `site/i18n/${locale}.js`), "utf8"), { window });
   }
+  return window.AetherI18nMessages;
+}
+
+test("the download card explains preview limitations in both languages and without JavaScript", () => {
+  const html = readFileSync(resolve(root, "site/index.html"), "utf8");
+  const messages = readMessages();
+  const zh = messages["zh-CN"]["install.windowsNote"];
+  const en = messages.en["install.windowsNote"];
+  assert.match(zh, /Windows.*兼容性.*尚未完善/);
+  assert.match(en, /Windows.*compatibility issues.*incomplete/);
+  assert.ok(html.includes(`id="windows-note" data-i18n="install.windowsNote">${zh}</p>`));
+  assert.match(html, /<a[^>]*aria-describedby="windows-note"[^>]*>\s*<span[^>]*data-i18n="install.windows"/);
+});
+
+test("the opening pitch stays consistent across Chinese fallback and both dictionaries", () => {
+  const html = readFileSync(resolve(root, "site/index.html"), "utf8");
+  const messages = readMessages();
   const chinese = "访达不顺手？<br />用腻了访达？<br /><em>试试这个管理器，<strong>也行。</strong></em>";
-  assert.equal(window.AetherI18nMessages["zh-CN"]["hero.1.title"], chinese);
+  assert.equal(messages["zh-CN"]["hero.1.title"], chinese);
   assert.ok(html.includes(`data-i18n-html="hero.1.title">${chinese}</p>`));
-  assert.match(window.AetherI18nMessages["zh-CN"]["meta.ogDescription"], /^访达不顺手？用腻了访达？试试这个管理器，也行。/);
+  assert.match(messages["zh-CN"]["meta.ogDescription"], /^访达不顺手？用腻了访达？试试这个管理器，也行。/);
   assert.match(html, /content="访达不顺手？用腻了访达？试试这个管理器，也行。/);
-  assert.equal(window.AetherI18nMessages.en["hero.1.title"], "Finder feels off?<br />Tired of it?<br /><em>Try this file manager.</em>");
+  assert.equal(messages.en["hero.1.title"], "Finder feels off?<br />Tired of it?<br /><em>Try this file manager.</em>");
 });
 
 test("screenshot slots match the manifest and naming rule", () => {

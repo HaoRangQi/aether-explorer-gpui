@@ -1,6 +1,8 @@
 # 验证证据
 
-本目录保存有明确候选和时间边界的结果。最新可用的发行候选仍是 build 62，证据见 [STATUS](../STATUS.md)；历史 build 记录中的分支和当前字样均只适用于原采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14-本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
+当前社区预览版为 [0.0.1-draft](../releases/0.0.1-draft.md)，包含 macOS Universal build 4 和 Windows x64 便携包。Windows 版部分功能存在兼容性问题或尚未完善，包级检查不等于桌面实测。当前验收范围见 [STATUS](../STATUS.md)。
+
+本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14-本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
 ## 社区升级、Windows 草稿与专项复核（2026-12-25）
 

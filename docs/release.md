@@ -119,4 +119,6 @@ python3 -B -m unittest discover -s scripts -p 'test_release_macos.py' -k real_ar
 
 ## Windows 边界
 
+**Windows x64 仍为预览版，部分功能存在兼容性问题或尚未完善。** 应用内预览、安全弹出设备及手动更新的说明见 [Windows 开发与验证](windows.md)。
+
 Windows 发布包由 `windows.yml` 在 Windows runner 原生构建，当前首个社区预览为 `v0.0.1-draft` 的 x64 便携 ZIP，与 macOS 包同页发布；`scripts/build-windows.ps1` 使用 `x86_64-pc-windows-msvc`、锁文件和独立 `dist/windows`，不会清理 macOS `target` 或 `dist`。已对归档、x64、主程序 GUI 子系统、应用图标资源、插件宿主和插件目录做静态核对，但尚未在独立 Windows 桌面完成 GUI、Direct3D、系统权限、文件操作或标题栏实机验收；预览包没有安装器、代码签名或自动更新。
