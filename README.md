@@ -9,8 +9,8 @@
 <h1 align="center">Aether Explorer GPUI</h1>
 
 <p align="center">
-  面向 macOS 的原生文件工作台。<br>
-  用多标签、双栏与媒体预览，把浏览、整理和批量操作放在同一个地方。
+  面向 macOS 与 Windows 的原生文件工作台。<br>
+  macOS 提供完整工作台，Windows x64 目前提供社区预览包。
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
   <img src="docs/assets/readme/home-light.png" alt="Aether Explorer 首页：颜色标签、驱动器与最近使用" width="100%">
 </picture>
 
-Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每天需要浏览目录、整理文件和预览媒体的 macOS 用户。动态配色、浅深主题和可调密度贯穿整个工作台，文件、选区和操作结果始终是界面的重点。
+Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每天需要浏览目录、整理文件和预览媒体的用户。动态配色、浅深主题和可调密度贯穿整个工作台，文件、选区和操作结果始终是界面的重点。macOS 包含完整体验，Windows x64 便携预览版正在适配中。
 
 项目目前处于开发预览阶段。当前功能、开发包与整体验收进度见[当前状态](docs/STATUS.md)；此仓库是 GPUI 版本，使用独立的应用身份与数据目录。
 
@@ -56,7 +56,7 @@ Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每�
 
 ## 快速开始
 
-需要 macOS、[Xcode Command Line Tools](https://developer.apple.com/xcode/resources/) 与 [rustup](https://rustup.rs/)。仓库通过 `rust-toolchain.toml` 固定 Rust 1.99.1；文档检查需要 Python 3。当前开发验收环境为 Apple silicon Mac。
+macOS 开发与打包需要 macOS、[Xcode Command Line Tools](https://developer.apple.com/xcode/resources/) 与 [rustup](https://rustup.rs/)；Windows 原生构建与验证见 [Windows 开发说明](docs/windows.md)。仓库通过 `rust-toolchain.toml` 固定 Rust 1.99.1；文档检查需要 Python 3。当前主要开发验收环境为 Apple silicon Mac。
 
 构建包含完整插件功能的当前开发预览：
 
@@ -76,13 +76,17 @@ cd aether-explorer-gpui
 
 ### 社区版安装
 
-[v0.0.1](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1) 是当前社区版（`0.0.1 / build 3`，Apple Silicon 与 Intel 通用）。Release 提供 `Aether-Explorer-GPUI.dmg`、`Aether-Explorer-GPUI.zip` 和对应 `.sha256`；也可以直接在[项目主页](https://haorangqi.github.io/aether-explorer-gpui/)下载。推荐先核对 SHA-256，再打开 DMG 将应用拖入“应用程序”：
+[v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft) 是当前唯一的社区预览发行版，同时提供 macOS `0.0.1-draft / build 4`（Apple Silicon 与 Intel 通用）与 Windows x64 便携包。两个平台都不是正式发行包，Windows 仍处于开发预览阶段。
+
+**macOS 12+**：Release 提供 `Aether-Explorer-GPUI.dmg`、`Aether-Explorer-GPUI.zip` 和对应 `.sha256`；也可以直接在[项目主页](https://haorangqi.github.io/aether-explorer-gpui/)下载。推荐先核对 SHA-256，再打开 DMG 将应用拖入“应用程序”：
 
 ```sh
 shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
 ```
 
 社区版使用 ad-hoc 代码签名，未使用 Developer ID，也未经过 Apple 公证。首次打开若被 macOS 拦截，请先确认下载来源和摘要一致，再到“系统设置 → 隐私与安全性”允许打开；不要忽略来源不明或校验失败的包。
+
+**Windows x64**：下载 `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` 及同名 `.sha256`，完整解压后运行 `aether-gpui.exe`，并保留同目录的 DLL、插件宿主和 `plugins/`。需要可用的 Direct3D 11 环境与 Microsoft Visual C++ 2015–2022 Redistributable（x64）；本预览没有安装器、代码签名或自动更新，首次运行可按发布说明核对 SHA-256。
 
 也可以使用安装脚本完成同样的摘要、签名和回滚检查：
 
@@ -168,7 +172,7 @@ Ollama 固定首位，新增提供商默认选中它；第三方模型推荐使�
 # 重新构建并生成 DMG
 ./scripts/make-dmg.sh
 
-# 构建下一个社区候选（示例 build 4；build 3 已发布，不得复用）
+# 构建当前社区预览（0.0.1-draft / build 4）
 ./scripts/build-community.sh --build 4 --universal --output dist/community-build4
 
 # 生成社区版 ZIP、DMG、SHA-256 和签名 appcast

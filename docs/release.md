@@ -76,22 +76,22 @@ python3 scripts/release-macos.py package \
 - ZIP、DMG 和稳定别名分别提供 SHA-256；
 - 首次打开若被 macOS 拦截，用户在核对摘要和来源后手动允许。
 
-在已提交的干净源码上生成候选。下面的 build 4 是下一个候选的示例；已发布的 build 3 不得复用：
+在已提交的干净源码上生成候选。下面的 build 5 是后续候选的示例；当前预览使用的 build 4 不得复用：
 
 ```sh
-./scripts/build-community.sh --build 4 --universal --output dist/community-build4
+./scripts/build-community.sh --build 5 --universal --output dist/community-build5
 python3 scripts/release-community.py package \
-  --app 'dist/community-build4/Aether Explorer GPUI.app' \
-  --output dist/community-release-build4
+  --app 'dist/community-build5/Aether Explorer GPUI.app' \
+  --output dist/community-release-build5
 codesign --verify --deep --strict \
-  'dist/community-build4/Aether Explorer GPUI.app'
+  'dist/community-build5/Aether Explorer GPUI.app'
 ```
 
 `build-community.sh` 会强制 ad-hoc 签名，并从 `packaging/macos/community-release.json` 读取 feed、公钥和下载地址。`release-community.py` 会生成版本化 ZIP/DMG、稳定别名、两份 SHA-256、签名 appcast 和 `release.json`；它不会调用 `notarytool`、`stapler` 或 `spctl`，因此不能把输出称为 Gatekeeper 通过或正式发行包。
 
 私有 Sparkle 密钥只保存在 Keychain（account 为 `com.aether.explorer.gpui`）。公钥公开；不要把私钥、导出的 `.p12`、Apple ID 密码或证书提交到仓库。更换发布机器前要安全迁移并核对同一密钥，否则已安装的客户端无法验证新的更新包。
 
-首个社区版为 `0.0.1 / build 3`，已发布到 [v0.0.1](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1)。之后每次发布递增 build；`appcast.xml` 的 enclosure 必须指向不可变的版本化 ZIP，不能指向 `latest`。GitHub Release 手工上传版本化 ZIP/DMG、稳定别名、两份 `.sha256` 和 `appcast.xml`。
+当前唯一社区预览为 `0.0.1-draft / build 4`，发布在 [v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft)。之后每次发布递增 build；`appcast.xml` 的 enclosure 必须指向不可变的版本化 ZIP，不能指向 `latest`。GitHub Release 手工上传版本化 ZIP/DMG、稳定别名、两份 `.sha256` 和 `appcast.xml`，Windows x64 便携包与对应 `.sha256` 同页发布。
 
 ## Sparkle 更新
 

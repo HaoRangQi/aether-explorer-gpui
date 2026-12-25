@@ -14,7 +14,7 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "nav.material": "Material",
     "nav.settings": "Settings",
     "nav.install": "Download",
-    "top.download": "Download 0.0.1",
+    "top.download": "Download preview",
     "lang.label": "Language",
 
     "hero.eyebrow": "Aether Explorer · That works too.",
@@ -152,14 +152,15 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "plugins.compose.body": "Save and share workspace recipes",
 
     "install.title": "Take the workbench home.",
-    "install.body": "0.0.1 is out for macOS 12+, universal for Apple Silicon and Intel.",
+    "install.body": "The 0.0.1-draft community preview is available for macOS 12+ and Windows x64.",
     "install.cardTitle": "Aether Explorer GPUI · That works too.",
-    "install.cardBody": "Use the DMG for a first install, or the ZIP for manual installs and Sparkle updates. Verify SHA-256 after downloading.",
+    "install.cardBody": "Choose DMG or ZIP for macOS, or the portable x64 package for Windows. Verify SHA-256 after downloading.",
     "install.dmg": "Download DMG",
     "install.zip": "Download ZIP",
-    "install.foot": "ad-hoc · not notarized",
+    "install.windows": "Download Windows ZIP",
+    "install.foot": "ad-hoc · unsigned",
     "install.notes": "Release notes",
-    "install.note": "The community build has no Developer ID and isn't notarized by Apple. If macOS blocks the first launch, verify the source and SHA-256, then allow it in System Settings → Privacy & Security.",
+    "install.note": "This is a community preview: the macOS package is ad-hoc signed and not notarized, and the Windows package is unsigned. Verify the source and SHA-256 first; if the system blocks launch, allow it only after those checks pass.",
 
     "footer.brand": "Aether Explorer GPUI · That works too.",
     "footer.note": "Built with Rust, GPUI, and Material 3.",

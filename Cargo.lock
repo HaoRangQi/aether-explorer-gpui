@@ -120,7 +120,7 @@ dependencies = [
 
 [[package]]
 name = "aether-core"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "aether-plugin-protocol",
  "base64 0.22.1",
@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "aether-gpui"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "aether-core",
  "aether-platform",
@@ -173,7 +173,7 @@ dependencies = [
 
 [[package]]
 name = "aether-platform"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "aether-platform-macos",
  "aether-platform-windows",
@@ -181,7 +181,7 @@ dependencies = [
 
 [[package]]
 name = "aether-platform-macos"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "aether-core",
  "anyhow",
@@ -207,7 +207,7 @@ dependencies = [
 
 [[package]]
 name = "aether-platform-windows"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "aether-core",
  "anyhow",
@@ -231,7 +231,7 @@ dependencies = [
 
 [[package]]
 name = "aether-plugin-cli"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "aether-plugin-protocol",
  "anyhow",
@@ -245,7 +245,7 @@ dependencies = [
 
 [[package]]
 name = "aether-plugin-host"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "aether-core",
  "aether-platform",
@@ -263,7 +263,7 @@ dependencies = [
 
 [[package]]
 name = "aether-plugin-protocol"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "semver",
  "serde",
@@ -275,7 +275,7 @@ dependencies = [
 
 [[package]]
 name = "aether-plugin-runtime"
-version = "0.0.1"
+version = "0.0.1-draft"
 dependencies = [
  "aether-core",
  "aether-plugin-protocol",

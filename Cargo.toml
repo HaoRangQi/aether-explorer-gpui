@@ -5,7 +5,7 @@ exclude = ["vendor/gpui-kit-material", "vendor/gpui-fast-apple"]
 resolver = "2"
 
 [workspace.package]
-version = "0.0.1"
+version = "0.0.1-draft"
 edition = "2024"
 license-file = "LICENSE"
 rust-version = "1.98"

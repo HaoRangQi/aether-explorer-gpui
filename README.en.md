@@ -9,8 +9,8 @@
 <h1 align="center">Aether Explorer GPUI</h1>
 
 <p align="center">
-  A native file workbench for macOS.<br>
-  Browse, organize, and work with files through tabs, dual panes, and media previews.
+  A native file workbench for macOS and Windows.<br>
+  macOS provides the full workbench; Windows x64 is currently a community preview.
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
   <img src="docs/assets/readme/home-light.png" alt="Aether Explorer Home with color tags, drives, and recent items" width="100%">
 </picture>
 
-Built with Rust, GPUI Kit, and Material Design 3, Aether Explorer is for people who browse directories, organize files, and preview media every day. Dynamic color, light and dark themes, and adjustable density run throughout the workbench, keeping files, selections, and operation results in focus.
+Built with Rust, GPUI Kit, and Material Design 3, Aether Explorer is for people who browse directories, organize files, and preview media every day. Dynamic color, light and dark themes, and adjustable density run throughout the workbench, keeping files, selections, and operation results in focus. macOS delivers the complete experience, while the Windows x64 portable preview is still being adapted.
 
 The project is currently a development preview. See [project status](docs/STATUS.md) for available features, development builds, and validation progress. This repository contains the GPUI version, with its own application identity and data directory.
 
@@ -56,7 +56,7 @@ File management uses local data by default. Removing tray references or recent r
 
 ## Quick start
 
-You need macOS, [Xcode Command Line Tools](https://developer.apple.com/xcode/resources/), and [rustup](https://rustup.rs/). The repository pins Rust 1.99.1 in `rust-toolchain.toml`. Documentation checks need Python 3. Current development validation runs on Apple silicon Macs.
+macOS development and packaging require macOS, [Xcode Command Line Tools](https://developer.apple.com/xcode/resources/), and [rustup](https://rustup.rs/). See the [Windows development guide](docs/windows.md) for the native Windows build and validation flow. The repository pins Rust 1.99.1 in `rust-toolchain.toml`. Documentation checks need Python 3. Primary development validation currently runs on Apple silicon Macs.
 
 Build the current development preview with the full plugin features:
 
@@ -76,13 +76,17 @@ Open a specific directory:
 
 ### Community install
 
-[v0.0.1](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1) is the current community build (`0.0.1 / build 3`, universal for Apple Silicon and Intel). The release provides `Aether-Explorer-GPUI.dmg`, `Aether-Explorer-GPUI.zip`, and matching `.sha256` files; the same downloads are on the [project site](https://haorangqi.github.io/aether-explorer-gpui/?lang=en). Verify SHA-256 before opening the DMG and dragging the app into Applications:
+[v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft) is the only current community preview. It ships macOS `0.0.1-draft / build 4` (universal for Apple Silicon and Intel) and a Windows x64 portable package. Neither is a final distribution build, and Windows remains a development preview.
+
+**macOS 12+**: The release provides `Aether-Explorer-GPUI.dmg`, `Aether-Explorer-GPUI.zip`, and matching `.sha256` files; the same downloads are on the [project site](https://haorangqi.github.io/aether-explorer-gpui/?lang=en). Verify SHA-256 before opening the DMG and dragging the app into Applications:
 
 ```sh
 shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
 ```
 
 The community build is ad-hoc signed, has no Developer ID, and isn't notarized by Apple. If macOS blocks the first launch, confirm the download source and checksum, then allow it in System Settings → Privacy & Security. Don't bypass the warning for an unknown or mismatched package.
+
+**Windows x64**: Download `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` and its matching `.sha256`, extract the entire archive, then run `aether-gpui.exe` while keeping the adjacent DLLs, plugin host, and `plugins/` directory in place. A working Direct3D 11 environment and the Microsoft Visual C++ 2015–2022 Redistributable (x64) are required. This preview has no installer, code signing, or automatic updates; verify SHA-256 against the release notes on first use.
 
 The install script performs the same checksum, signature, and rollback checks:
 
