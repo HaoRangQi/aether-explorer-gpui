@@ -25,6 +25,7 @@ Aether Explorer GPUI/
   aether-gpui.exe
   aether-plugin-host.exe
   LICENSE
+  LICENSE-MIT
   THIRD_PARTY_NOTICES.md
   plugins/
     catalog.json

@@ -113,7 +113,7 @@ shutil.copy2('plugins/integrations/finder-services.json', output / 'Integrations
 PY
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/icon.icns "$app/Contents/Resources/icon.icns"
-cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
+cp LICENSE LICENSE-MIT THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 service="$app/Contents/Resources/FinderServices/Aether Finder Services.service"
 mkdir -p "$service/Contents/MacOS" "$service/Contents/Resources"
 if (( ${#universal_targets[@]} )); then

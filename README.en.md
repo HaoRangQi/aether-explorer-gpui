@@ -15,10 +15,11 @@
 
 <p align="center">
   <a href="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml"><img src="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml/badge.svg" alt="Build and checks"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-167C6B" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-167C6B" alt="MITNC 1.1 license"></a>
 </p>
 
 <p align="center">
+  <strong><a href="https://haorangqi.github.io/aether-explorer-gpui/?lang=en">Project website</a></strong> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
   <a href="docs/README.md">Documentation</a> ·
@@ -265,6 +266,6 @@ The detailed project documentation is currently written in Chinese.
 
 ## License and acknowledgments
 
-Licensed under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party component and asset licenses.
+Original project work is licensed under the [MIT + No Capture License (MITNC 1.1)](LICENSE). Versions already distributed under [MIT](LICENSE-MIT) retain that license. Upstream code, third-party components and assets, and the separately licensed SDK and examples keep their own terms. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Thanks to [GPUI Kit](https://crates.io/crates/gpui-kit), [GPUI Kit Material](https://crates.io/crates/gpui-kit-material), and [Sparkle](https://sparkle-project.org/) for the underlying tools. File workflow research also drew on [Rustyfiles](https://github.com/gelenmedya/rustyfiles); the [research notes](docs/research/2026-12-01-rustyfiles.md) describe the choices made for Aether.

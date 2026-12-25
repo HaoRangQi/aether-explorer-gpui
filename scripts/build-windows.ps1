@@ -60,7 +60,8 @@ function Remove-OwnedDirectory([string]$Path) {
 foreach ($path in @($targetParent, $outputParent, $buildRoot, $outputRoot)) {
     Assert-PlainDirectory $path
 }
-foreach ($name in @("Cargo.toml", "LICENSE", "THIRD_PARTY_NOTICES.md")) {
+$noticeFiles = @("LICENSE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md")
+foreach ($name in @("Cargo.toml") + $noticeFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $repositoryRoot $name) -PathType Leaf)) {
         throw "Required repository file not found: $name"
     }
@@ -115,7 +116,7 @@ try {
     }
     Get-ChildItem -LiteralPath $releaseDirectory -Filter "*.dll" -File |
         Copy-Item -Destination $stagingRoot
-    foreach ($name in @("LICENSE", "THIRD_PARTY_NOTICES.md")) {
+    foreach ($name in $noticeFiles) {
         Copy-Item -LiteralPath (Join-Path $repositoryRoot $name) -Destination $stagingRoot
     }
     Move-Item -LiteralPath $stagingRoot -Destination $packageRoot

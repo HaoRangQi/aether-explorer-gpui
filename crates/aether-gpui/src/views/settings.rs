@@ -214,7 +214,7 @@ impl Explorer {
                         div()
                             .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .child("Rust · GPUI · Material Design 3\nMIT License"),
+                            .child("Rust · GPUI · Material Design 3\nMITNC 1.1"),
                     );
             }
         }

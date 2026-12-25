@@ -2,7 +2,7 @@
 name = "aether-platform-macos"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 aether-core = { path = "../aether-core" }

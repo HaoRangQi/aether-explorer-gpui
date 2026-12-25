@@ -2,7 +2,7 @@
 name = "aether-plugin-runtime"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 aether-plugin-protocol = { path = "../aether-plugin-protocol" }

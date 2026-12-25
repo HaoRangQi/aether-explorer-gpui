@@ -2,7 +2,7 @@
 name = "aether-plugin-cli"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 description = "Validate, inspect, and package Aether Explorer plugins"
 
 [[bin]]
