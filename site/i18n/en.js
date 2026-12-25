@@ -89,6 +89,8 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "workbench.row3.body": "Preview images, video, PDFs, and text beside the file pane. Quick Look, details, and file-type information no longer pull you out of the current folder.",
     "workbench.row4.title": "Tabs can stand up",
     "workbench.row4.body": "Vertical tabs, dual panes, recents, and quick access can be arranged your way. When the window narrows, the sidebar steps aside instead of covering file names.",
+    "workbench.row5.title": "Split into windows. Merge them back.",
+    "workbench.row5.body": "Double-click the + button to open a window, or drag a tab out to give it a window of its own. To merge, drag a window by its title bar onto another window’s tab bar. All its tabs move over in order.",
 
     "look.title": "Black and white is good.<br /><em>Color works too.</em>",
     "look.body": "Settings → Appearance has more than twenty built-in palettes, and you can enter <code>#RRGGBB</code> directly, opacity included. The file pane, panels, and search field each have their own color. Save a look you like; reset it in one click.",

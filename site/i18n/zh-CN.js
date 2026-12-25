@@ -89,6 +89,8 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "workbench.row3.body": "图片、视频、PDF 和文本在文件区旁边预览。Quick Look、详情与文件类型信息不再把你带离当前目录。",
     "workbench.row4.title": "标签可以竖着放",
     "workbench.row4.body": "垂直标签、双栏、最近使用和快速前往，都能按你的习惯摆。窗口收窄时侧栏自己让路，不挡文件名。",
+    "workbench.row5.title": "多窗口，分开也能合并",
+    "workbench.row5.body": "双击顶栏的「＋」打开新窗口，也可以把标签拖出标签栏单独开窗。要合并，把一个窗口的标题栏拖到另一个窗口的标签栏，整窗的标签会按顺序并过去。",
 
     "look.title": "黑白很好。<br /><em>彩色，也行。</em>",
     "look.body": "“设置 → 外观”里有二十多套内置配色，也能直接输入 <code>#RRGGBB</code>，连透明度一起调。文件区、面板、搜索框各管各的；调顺眼了就存下来，不满意一键恢复。",

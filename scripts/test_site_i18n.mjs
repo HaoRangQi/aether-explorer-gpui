@@ -298,6 +298,17 @@ test("English headlines stay compact across all seven captions", async () => {
   assert.ok(lines.every((count) => count <= 4), `Headline line counts: ${lines.join(', ')}`);
 });
 
+test("the workbench describes opening and merging windows in both languages", async () => {
+  await navigate({ query: "?lang=en" });
+  const windowTitle = "document.querySelector('[data-i18n=\"workbench.row5.title\"]').textContent";
+  const windowBody = "document.querySelector('[data-i18n=\"workbench.row5.body\"]').textContent";
+  assert.match(await evaluate(windowTitle), /Merge them back/);
+  assert.match(await evaluate(windowBody), /Double-click.*title bar.*tab bar.*in order/);
+  await click("button[data-locale='zh-CN']");
+  assert.match(await evaluate(windowTitle), /多窗口.*合并/);
+  assert.match(await evaluate(windowBody), /双击.*标题栏.*标签栏.*按顺序/);
+});
+
 test("the static Chinese page remains usable without JavaScript", async () => {
   await send("Emulation.setScriptExecutionDisabled", { value: true });
   try {
@@ -305,6 +316,7 @@ test("the static Chinese page remains usable without JavaScript", async () => {
     await waitFor(() => evaluate("document.readyState === 'complete' && !window.AetherI18n"));
     assert.equal(await evaluate("document.documentElement.lang"), "zh-CN");
     assert.match(await evaluate("document.querySelector('.hero-title').textContent"), /用腻了访达/);
+    assert.match(await evaluate("document.querySelector('#workbench .ledger-row:last-child h3').textContent"), /多窗口.*合并/);
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.lang-switch')).visibility"), "hidden");
     assert.equal(await evaluate("document.querySelectorAll('.hero-caption.is-active').length"), 1);
   } finally {
