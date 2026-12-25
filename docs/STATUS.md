@@ -1,6 +1,6 @@
 # 交付与验收状态
 
-更新于 2026-12-25 · [发行说明](releases/0.0.1-draft.md) · [逐项覆盖](evidence/feature-coverage.md) · [专项验收](evidence/2026-12-25-community-and-draft.md) · [历史交付](STATUS-history.md)
+更新于 2026-12-26 · [发行说明](releases/0.0.1-draft.md) · [逐项覆盖](evidence/feature-coverage.md) · [专项验收](evidence/2026-12-25-community-and-draft.md) · [历史交付](STATUS-history.md)
 
 ## 用户现在能下载什么
 
@@ -21,14 +21,14 @@
 
 ## 原迁移范围还有哪些差异
 
-[170 项源码对照](evidence/feature-coverage.md)中，114 项找到主要实现、38 项部分实现、1 项未找到入口，另有 9 项原计划推迟、8 项原范围排除。唯一未找到的入口是把剪贴板纯文本直接粘贴成 TXT（F150）。文件夹大小开关和诊断开关仍需核对实际调用路径。这是旧需求的源码分类，不是测试通过率。
+[12 月 25 日的 170 项源码对照](evidence/feature-coverage.md)保留当时的 38 项部分实现和 1 项未找到入口。12 月 26 日逐项复核后，源码版已支持把剪贴板文字保存为 TXT，接通文件夹估算与诊断开关，并补上窗口恢复、多任务汇总和全部停止、预览详情及连接管理。[使用指南](usage.md)列出操作方式。以上改动未进入公开 build 4。
 
 ## 封版前还差哪些证据
 
 | 范围 | 下一次验收与所需条件 |
 | --- | --- |
 | 文件操作 | 独立复核 [R1、R2 历史问题](evidence/core-security-rereview.md)在候选源码及实际调用方的处理。保留原始失败与修复后结果。 |
-| 功能与性能 | 按[覆盖表](evidence/feature-coverage.md)核对未覆盖项；在选定候选上复测[大目录响应](evidence/directory-responsiveness.md)，区分首屏可用、操作延迟与完整加载。历史跑分不能代替新候选。 |
+| 功能与性能 | [本地复测](evidence/directory-responsiveness.md)覆盖千、万、十万项列表和网格、240 轮窗口开关、批量撤销与插件回收。滚动仍有少量长帧；选定打包候选后需在该版本核对并延长持续运行时间。 |
 | macOS 桌面 | 在可中断会话验证锁屏恢复、VoiceOver 语音与焦点、真实输入法候选窗；在不同缩放的双屏用鼠标复测[拖出、遮挡、全屏和松手落点](aegis/work/2026-11-28-tab-window-drag/20-checkpoint.md)。 |
 | 实际设备与服务 | 用授权 NAS 验证 SMB 认证、断连与重连，用独立外置盘验证插拔、刷新、打开和弹出；外部服务需按实际端点验收。挂载夹具和模拟设备编号只覆盖相应逻辑。 |
 | 发布渠道 | 确定下一候选后按[发布流程](release.md)验证归档、签名、真实升级与回退。正式 macOS 发行另需 Developer ID、公证、Gatekeeper 及更新后系统权限连续性。Windows 和 Intel 实机结果保持未验收。 |
