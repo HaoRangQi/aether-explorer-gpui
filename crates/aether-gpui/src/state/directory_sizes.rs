@@ -1,5 +1,63 @@
 //! 当前详情选区的统计请求；任务代数与目录代数分别防止迟到结果回写。
+use super::{Pane, directory_entries::DirectoryEntries};
 use aether_core::{CancelToken, EntryKey, FileEntry, Location, RequestKey, fs::DirectorySize};
+use std::{collections::HashSet, sync::Arc};
+use tokio::sync::mpsc;
+
+/// 一次目录交付共享一份原始快照。关闭估算无需重读磁盘，也不会取消详情精算。
+pub(crate) struct DirectoryEstimates {
+    original: Arc<DirectoryEntries>,
+    requested: HashSet<usize>,
+    queue: mpsc::Sender<usize>,
+    cancel: CancelToken,
+}
+
+impl Drop for DirectoryEstimates {
+    fn drop(&mut self) {
+        self.cancel.cancel();
+    }
+}
+
+impl Pane {
+    /// 只接收渲染到的行。首项启动一个消费者；队列满时下一帧可重新申请。
+    pub(crate) fn request_estimate(
+        &mut self,
+        index: usize,
+    ) -> Option<(mpsc::Receiver<usize>, CancelToken)> {
+        if self.directory_read_active
+            || self.cancel.is_cancelled()
+            || !self.entries.get(index).is_some_and(is_local_directory)
+        {
+            return None;
+        }
+        let mut worker = None;
+        let estimates = self.estimates.get_or_insert_with(|| {
+            let (queue, receiver) = mpsc::channel(128);
+            let cancel = CancelToken::new();
+            worker = Some((receiver, cancel.clone()));
+            DirectoryEstimates {
+                original: self.entries.clone(),
+                requested: HashSet::new(),
+                queue,
+                cancel,
+            }
+        });
+        if !estimates.requested.contains(&index) && estimates.queue.try_send(index).is_ok() {
+            estimates.requested.insert(index);
+        }
+        worker
+    }
+
+    pub(crate) fn clear_estimates(&mut self) -> bool {
+        let Some(estimates) = self.estimates.take() else {
+            return false;
+        };
+        self.entries = estimates.original.clone();
+        // 估算只在目录交付后运行。淘汰队列中携带旧大小的投影，避免重新打开后回写。
+        self.projection_queue.reset();
+        true
+    }
+}
 
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct PreviewSizeKey {
@@ -77,6 +135,61 @@ pub(crate) fn is_local_directory(entry: &FileEntry) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn pane_with_directory() -> Pane {
+        let file = std::env::current_exe().unwrap();
+        let dir = file.parent().unwrap();
+        let mut pane = Pane::new(2, Location::Local(dir.into()));
+        pane.entries = Arc::new(DirectoryEntries::from(vec![
+            FileEntry::from_path(&file).unwrap(),
+            FileEntry::from_path(dir).unwrap(),
+        ]));
+        pane
+    }
+
+    #[test]
+    fn visible_directories_are_queued_once_after_delivery() {
+        let mut pane = pane_with_directory();
+        pane.begin(1);
+        assert!(pane.request_estimate(1).is_none());
+        assert!(!pane.finish_directory_read());
+        assert!(pane.request_estimate(0).is_none());
+        let (mut requests, cancel) = pane.request_estimate(1).unwrap();
+        assert!(pane.request_estimate(1).is_none());
+        assert_eq!(requests.try_recv().unwrap(), 1);
+        assert!(requests.try_recv().is_err());
+        Arc::make_mut(&mut pane.entries)
+            .get_mut(1)
+            .unwrap()
+            .size_bytes = Some(23);
+        let visible = pane.entries.clone();
+        pane.begin(1);
+        assert!(cancel.is_cancelled());
+        assert!(Arc::ptr_eq(&visible, &pane.entries));
+    }
+
+    #[test]
+    fn turning_off_estimates_restores_snapshot_without_cancelling_directory_or_details() {
+        let mut pane = pane_with_directory();
+        let original = pane.entries.clone();
+        let mut preview = PreviewSizes::default();
+        let details = preview.start(key(0)).unwrap();
+        let (_, old) = pane.request_estimate(1).unwrap();
+        Arc::make_mut(&mut pane.entries)
+            .get_mut(1)
+            .unwrap()
+            .size_bytes = Some(23);
+        assert!(pane.clear_estimates());
+        assert!(Arc::ptr_eq(&original, &pane.entries));
+        assert!(old.is_cancelled());
+        assert!(!pane.cancel.is_cancelled());
+        assert!(!details.cancel.is_cancelled());
+        assert!(!pane.clear_estimates());
+        let (_, current) = pane.request_estimate(1).unwrap();
+        assert!(!current.is_cancelled());
+        drop(pane);
+        assert!(current.is_cancelled());
+    }
 
     fn key(generation: u64) -> PreviewSizeKey {
         PreviewSizeKey {

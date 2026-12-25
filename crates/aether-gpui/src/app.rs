@@ -2,6 +2,7 @@ mod categories;
 mod directory;
 mod directory_sizes;
 mod theme_schedule;
+mod window_geometry;
 
 use crate::{
     i18n::Language,
@@ -112,6 +113,7 @@ pub struct Explorer {
     pub settings_section: usize,
     pub(crate) settings_search: crate::views::settings::search::SettingsSearch,
     pub(crate) file_access: crate::views::settings::diagnostics::FileAccessState,
+    pub(crate) diagnostics: crate::views::settings::diagnostics::Diagnostics,
     pub focus: FocusHandle,
     pub workspace_focus: FocusHandle,
     pub path_input: Entity<InputState>,
@@ -121,13 +123,17 @@ pub struct Explorer {
     pub(crate) quick_jump: crate::views::quick_jump::QuickJumpState,
     pub form: HashMap<&'static str, Entity<InputState>>,
     pub subscriptions: Vec<Subscription>,
+    geometry_save: Option<Task<()>>,
+    settings_loaded: bool,
     pub dialog: Option<Dialog>,
     pub dialog_error: Option<String>,
     pub dialog_busy: bool,
     pub(crate) notice: crate::views::chrome::notice::NoticeState,
     pub error: Option<String>,
+    pub(crate) undo_error: Option<(String, String)>,
     pub show_preview: bool,
     pub preview_text: Option<String>,
+    pub(crate) preview_details: Option<crate::views::preview::PreviewDetails>,
     pub preview_generation: u64,
     pub(crate) preview_sizes: crate::state::directory_sizes::PreviewSizes,
     pub clipboard: Option<(Vec<PathBuf>, bool)>,
@@ -178,6 +184,7 @@ pub struct Explorer {
     pub ai_instruction: Entity<TextareaState>,
     pub dialog_selection: Vec<FileEntry>,
     pub dialog_location: Option<Location>,
+    pub(crate) text_file_draft: Option<crate::views::dialogs::TextFileDraft>,
     pub history_records: Vec<aether_core::history::HistorySession>,
     pub history_query: aether_core::history::HistoryQuery,
     pub history_loading: bool,
@@ -203,10 +210,11 @@ pub struct Explorer {
     pub(crate) provider_picker: crate::views::providers::ModelPicker,
     pub ai_cancel: aether_core::CancelToken,
     pub ai_generation: u64,
-    pub remote_host_key: Option<aether_core::remote::HostKey>,
-    pub(crate) remote_cancel: aether_core::CancelToken,
+    pub(crate) remote_draft: crate::state::remotes::RemoteDraft,
+    pub(crate) remote_editor: crate::views::dialogs::RemoteEditor,
     pub(crate) smb_connecting: bool,
     pub remote_connections: Vec<aether_core::remote::RemoteConnection>,
+    pub(crate) connections_generation: u64,
     pub extension: crate::views::extensions::ExtensionEditor,
     pub pointer: crate::views::interaction::PointerState,
     pub quit_when_idle: bool,
@@ -367,6 +375,7 @@ impl Explorer {
             settings_section: 0,
             settings_search: Default::default(),
             file_access: Default::default(),
+            diagnostics: crate::views::settings::diagnostics::Diagnostics::first_window(cx),
             focus: cx.focus_handle(),
             workspace_focus: cx.focus_handle(),
             path_input,
@@ -376,13 +385,17 @@ impl Explorer {
             quick_jump: Default::default(),
             form,
             subscriptions,
+            geometry_save: None,
+            settings_loaded: false,
             dialog: None,
             dialog_error: None,
             dialog_busy: false,
             notice: Default::default(),
             error: None,
+            undo_error: None,
             show_preview: false,
             preview_text: None,
+            preview_details: None,
             preview_generation: 0,
             preview_sizes: Default::default(),
             clipboard: None,
@@ -431,6 +444,7 @@ impl Explorer {
             ai_instruction,
             dialog_selection: Vec::new(),
             dialog_location: None,
+            text_file_draft: None,
             history_records: Vec::new(),
             history_query: Default::default(),
             history_loading: false,
@@ -456,10 +470,11 @@ impl Explorer {
             provider_picker: Default::default(),
             ai_cancel: aether_core::CancelToken::new(),
             ai_generation: 0,
-            remote_host_key: None,
-            remote_cancel: aether_core::CancelToken::new(),
+            remote_draft: Default::default(),
+            remote_editor: Default::default(),
             smb_connecting: false,
             remote_connections: Vec::new(),
+            connections_generation: 0,
             extension: Default::default(),
             pointer: Default::default(),
             quit_when_idle: false,
@@ -531,6 +546,7 @@ impl Explorer {
             this.cancel_owned_plugin_tasks();
         }));
         this.observe_glass_system_policy(window, cx);
+        this.observe_geometry(window, cx);
         let mut task_events = this.services.task_events.subscribe();
         cx.spawn(async move |this, cx| {
             while !matches!(
@@ -655,6 +671,8 @@ impl Explorer {
                         this.error = Some(crate::i18n::display_error(error));
                     }
                     this.settings = settings;
+                    this.settings_loaded = true;
+                    this.sync_directory_estimates(cx);
                     this.language = if this.settings.string("language") == "en" {
                         Language::English
                     } else {
@@ -707,6 +725,7 @@ impl Explorer {
                         this.error = Some(crate::i18n::display_error(error));
                     }
                     this.settings = settings;
+                    this.sync_directory_estimates(cx);
                     this.language = if this.settings.string("language") == "en" {
                         Language::English
                     } else {
@@ -800,6 +819,7 @@ impl Explorer {
                 }
             }
             "showHiddenFiles" => self.load_active(cx),
+            "showFolderSizeInList" => self.sync_directory_estimates(cx),
             "wallpaperEnabled" | "wallpaperUrl" | "wallpaperBlur" => self.load_wallpaper(cx),
             "aiOpsHistoryRetentionDays" | "maxHistorySessions" => {
                 let store = self.services.store.clone();
@@ -835,6 +855,7 @@ impl Explorer {
             self.theme_binding_slot = None;
         }
         self.settings = settings;
+        self.sync_directory_estimates(cx);
         self.show_preview = self.settings.bool("showPreviewPanel");
         self.refresh_glass_material();
         self.apply_theme(cx);
@@ -904,23 +925,13 @@ impl Explorer {
             self.reconnect_smb(config, window, cx);
             return;
         }
-        self.path_editing = false;
-        self.page = Page::Files;
-        self.preview_attachment = None;
-        self.native_preview = None;
-        self.preview_generation += 1;
-        self.preview_text = None;
         self.tab_mut().navigate(location, false); // history is appended explicitly below
         let location = self.tab().pane().location.clone();
         if matches!(location, Location::Local(_)) {
             self.remember_recent(location.clone(), cx);
         }
         self.tab_mut().browser_mut().record(location.clone());
-        self.path_input.update(cx, |state, cx| {
-            state.set_value(location_display(&location), window, cx)
-        });
-        self.load_active(cx);
-        cx.notify();
+        self.display_location(&location, window, cx);
     }
     pub fn navigate_history(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
         let tab = self.tab_mut();
@@ -933,10 +944,26 @@ impl Explorer {
         let location = browser.history[browser.history_index].clone();
         tab.navigate(location.clone(), false);
         self.dismiss_plugin_results();
+        self.display_location(&location, window, cx);
+    }
+    fn display_location(
+        &mut self,
+        location: &Location,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.path_editing = false;
+        self.page = Page::Files;
+        self.preview_attachment = None;
+        self.native_preview = None;
+        self.preview_details = None;
+        self.preview_generation += 1;
+        self.preview_text = None;
         self.path_input.update(cx, |state, cx| {
-            state.set_value(location_display(&location), window, cx)
+            state.set_value(location_display(location), window, cx)
         });
         self.load_active(cx);
+        cx.notify();
     }
     pub fn select_entry(
         &mut self,
@@ -1044,7 +1071,7 @@ impl Explorer {
         cx.notify();
     }
     pub fn show_dialog(&mut self, dialog: Dialog, window: &mut Window, cx: &mut Context<Self>) {
-        self.remote_cancel.cancel();
+        self.remote_draft.invalidate();
         self.smb_connecting = false;
         self.assets.dialog_scroll.set_offset(Point::default());
         let selected = self.selected();
@@ -1064,7 +1091,11 @@ impl Explorer {
         self.operation_generation = self.operation_generation.wrapping_add(1);
         self.dialog_selection = selected;
         self.dialog_location = Some(self.tab().pane().location.clone());
+        self.text_file_draft = None;
         self.dialog = Some(dialog);
+        if dialog == Dialog::Remote {
+            self.reset_remote_form(window, cx);
+        }
         if dialog == Dialog::AI {
             self.invalidate_ai();
             self.ai_settings.input_resize = None;
@@ -1103,8 +1134,10 @@ impl Explorer {
         if self.dialog == Some(Dialog::TabGroup) {
             self.cancel_tab_group_edit();
         }
-        if self.dialog == Some(Dialog::Remote) && self.smb_connecting {
-            self.remote_cancel.cancel();
+        if self.dialog == Some(Dialog::Remote)
+            && (self.smb_connecting || self.remote_draft.can_close())
+        {
+            self.remote_draft.invalidate();
             self.dialog_busy = false;
             self.smb_connecting = false;
         }
@@ -1143,11 +1176,15 @@ impl Explorer {
             self.invalidate_ai();
             self.ai_settings.input_resize = None;
         }
+        if self.dialog == Some(Dialog::Remote) {
+            self.reset_remote_form(window, cx);
+        }
         self.dialog = None;
         self.plugin_workbench.review = None;
         self.archive_ui.manual = None;
         self.pending_volume_eject = None;
         self.pending_history_delete = None;
+        self.text_file_draft = None;
         self.dialog_error = None;
         self.clipboard_snapshot = None;
         self.operation_plan = None;
@@ -1295,6 +1332,7 @@ pub fn location_display(location: &Location) -> String {
 }
 pub fn run() -> anyhow::Result<()> {
     let paths = AppPaths::discover()?;
+    let diagnostics = crate::views::settings::diagnostics::Diagnostics::startup(&paths);
     let services = AppServices::new(&paths)?;
     let mut arguments = std::env::args_os().skip(1);
     let mut explicit = None;
@@ -1332,6 +1370,7 @@ pub fn run() -> anyhow::Result<()> {
         .with_assets(Assets::new())
         .run(move |cx| {
             startup_trace("application callback entered");
+            cx.set_global(diagnostics);
             cx.set_global(crate::services::SharedServices(services.clone()));
             gpui_kit::init(cx);
             gpui_kit_material::init(cx);
@@ -1431,6 +1470,13 @@ pub(crate) fn create_window_with_settings(
     {
         anyhow::bail!("Injected tab-window creation failure");
     }
+    let placement = placement.or_else(|| {
+        if show && cx.windows().is_empty() && window_geometry::enabled() {
+            window_geometry::restore(&services.startup_settings, cx)
+        } else {
+            None
+        }
+    });
     let (handle, entity) = gpui_kit::open_window(
         WindowOptions {
             // macOS headless mode only changes Dock policy; hidden smoke windows
@@ -1550,13 +1596,15 @@ impl Drop for Explorer {
     fn drop(&mut self) {
         // Cancellation must happen before the services field drops its Tokio runtime.
         // A watcher worker waits on its token; relying on Pane field drop deadlocks shutdown.
-        for tab in &self.tabs {
-            for pane in &tab.panes {
+        for tab in &mut self.tabs {
+            for pane in &mut tab.panes {
+                pane.estimates = None;
                 pane.cancel.cancel();
                 pane.watcher_cancel.cancel();
             }
         }
         self.ai_cancel.cancel();
+        self.remote_draft.invalidate();
         self.preview_attachment = None;
         self.deletion_cancel.cancel();
         self.native_preview = None;

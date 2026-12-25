@@ -89,7 +89,14 @@ pub(super) async fn run(
         services.tasks.task("queue-copy").unwrap().state == TaskState::Cancelled,
         "queued task did not stop immediately"
     );
-    click(handle, "stop-task:disk-copy", cx)?;
+    services
+        .tasks
+        .register("queue-next", "Next", CancelToken::new());
+    entity.update(cx, |_, cx| cx.notify());
+    polish::frames(handle, cx, 6).await?;
+    click(handle, "stop-all-tasks", cx)?;
+    ensure!(services.tasks.task("queue-next").unwrap().state == TaskState::Cancelled);
+    completed.push("stop-all-cancels-visible-queue-and-requests-running-cleanup");
     polish::frames(handle, cx, 10).await?;
     ensure!(
         services.tasks.task("disk-copy").unwrap().state == TaskState::Cancelling,

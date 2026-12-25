@@ -406,7 +406,13 @@ async fn measure(
         })?,
         "{mode:?}/{count}: top of the sorted directory is outside the viewport"
     );
+    let scroll = if std::env::var("AETHER_UI_DIRECTORY_SCROLL").as_deref() == Ok("1") {
+        Some(measure_scroll(handle, entity, cx).await?)
+    } else {
+        None
+    };
     Ok(json!({
+        "scroll": scroll,
         "entries": count, "mode": if mode == ViewMode::List { "list" } else { "grid" },
         "navigation_unix_ms": navigation_unix_ms,
         "first_batch_ms": s.first_batch_ms, "first_nonempty_paint_ms": s.first_paint_ms,
@@ -435,6 +441,62 @@ async fn measure(
         })).collect::<Vec<_>>(),
         "ui_slice_elapsed_ms": s.slice_ms,
     }))
+}
+
+// 单独测滚动，不把滚动、等待尾刷或校验时间混入首屏样本。每次派发后执行一次 GPUI 绘制。
+async fn measure_scroll(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<serde_json::Value> {
+    wait(
+        handle,
+        entity,
+        cx,
+        "directory scroll after refresh",
+        |this| this.tab().pane().loading == LoadState::Ready,
+    )
+    .await?;
+    let position = inspect(handle, entity, cx, |this, _, _| {
+        this.pointer.viewport.borrow().center()
+    })?;
+    polish::move_pointer(handle, position, cx)?;
+    let mut samples = Vec::new();
+    let mut previous = px(0.);
+    for direction in [-1., 1.] {
+        for _ in 0..24 {
+            let start = Instant::now();
+            handle.update(cx, |_, window, cx| {
+                window.dispatch_event(
+                    PlatformInput::Scroll(ScrollEvent {
+                        position,
+                        delta: ScrollDelta::Pixels(point(px(0.), px(96. * direction))),
+                        touch_phase: TouchPhase::Moved,
+                        ..Default::default()
+                    }),
+                    cx,
+                );
+                window.draw(cx).clear(cx);
+            })?;
+            samples.push(start.elapsed().as_secs_f64() * 1000.);
+            let offset = inspect(handle, entity, cx, |this, _, _| {
+                this.tab().pane().scroll_offset().y
+            })?;
+            ensure!(
+                (offset - previous) * direction > px(0.),
+                "wheel did not move the viewport: {previous:?} -> {offset:?}"
+            );
+            previous = offset;
+            cx.background_executor()
+                .timer(Duration::from_millis(16))
+                .await;
+        }
+    }
+    ensure!(
+        previous.abs() < px(1.),
+        "wheel did not return to the first row: {previous:?}"
+    );
+    Ok(json!({"dispatch_and_draw_ms": distribution(&samples), "samples_ms": samples}))
 }
 
 fn sample_next_frame(

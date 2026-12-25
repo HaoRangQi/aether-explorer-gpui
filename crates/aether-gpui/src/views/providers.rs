@@ -206,13 +206,19 @@ impl Explorer {
         self.remember_provider_identity(cx);
         cx.notify();
     }
-    pub fn bootstrap_connections(&self, cx: &mut Context<Self>) {
+    pub fn bootstrap_connections(&mut self, cx: &mut Context<Self>) {
+        self.connections_generation = self.connections_generation.wrapping_add(1);
+        let generation = self.connections_generation;
         let service = self.services.remote.clone();
         self.job(
             move || service.connections().map_err(crate::i18n::UiError::from),
-            |this, result, _| match result {
-                Ok(connections) => this.remote_connections = connections,
-                Err(error) => this.error = Some(error),
+            move |this, result, _| {
+                if this.connections_generation == generation {
+                    match result {
+                        Ok(connections) => this.remote_connections = connections,
+                        Err(error) => this.error = Some(error),
+                    }
+                }
             },
             cx,
         );

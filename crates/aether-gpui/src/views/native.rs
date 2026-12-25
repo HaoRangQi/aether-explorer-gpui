@@ -88,14 +88,15 @@ pub fn cancel_window_work(cx: &mut App) {
         .unwrap_or_default();
     for (_, entity) in windows {
         let _ = entity.update(cx, |this, _| {
-            for tab in &this.tabs {
-                for pane in &tab.panes {
+            for tab in &mut this.tabs {
+                for pane in &mut tab.panes {
+                    pane.estimates = None;
                     pane.cancel.cancel();
                     pane.watcher_cancel.cancel();
                 }
             }
             this.ai_cancel.cancel();
-            this.remote_cancel.cancel();
+            this.remote_draft.invalidate();
             this.deletion_cancel.cancel();
             this.preview_sizes.clear();
         });

@@ -180,10 +180,11 @@ impl Explorer {
                                     .child("Aether Explorer"),
                             )
                             .child(format!(
-                                "{} {} · {}",
+                                "{} {} · {}{}",
                                 tr("版本"),
                                 env!("CARGO_PKG_VERSION"),
-                                std::env::consts::ARCH
+                                std::env::consts::ARCH,
+                                option_env!("AETHER_BUILD_NUMBER").map(|n| format!(" · Build {n}")).unwrap_or_default()
                             ))
                             .child(
                                 div()
@@ -192,8 +193,8 @@ impl Explorer {
                                     .child(tr("一个自然、轻快的文件工作台。")),
                             ),
                     )
-                    .child(self.section_title("软件更新", "Software updates"))
-                    .child(
+                    .child(self.section_title("更新与反馈", "Updates and feedback"))
+                    .child(div().flex().flex_wrap().gap_2().child(
                         MaterialButton::new("check-updates")
                             .variant(ButtonVariant::Tonal)
                             .icon(icon("system_update"))
@@ -209,7 +210,20 @@ impl Explorer {
                                 }
                                 cx.notify();
                             })),
-                    )
+                    ).child(
+                        MaterialButton::new("report-issue")
+                            .variant(ButtonVariant::Outlined)
+                            .icon(icon("open_in_new"))
+                            .accessibility_label(self.t("在 GitHub 反馈问题", "Report an issue on GitHub"))
+                            .child(self.t("反馈问题", "Report an issue"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                if let Err(error) = aether_platform::workspace::open_url("https://github.com/HaoRangQi/aether-explorer-gpui/issues") {
+                                    this.error = Some(crate::i18n::display_error(error));
+                                    cx.notify();
+                                }
+                            }))
+                            .map(|button| crate::ui_test::probe("report-issue", button)),
+                    ))
                     .child(
                         div()
                             .text_size(crate::theme::text_size(12.))

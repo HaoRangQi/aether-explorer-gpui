@@ -26,7 +26,7 @@ impl Explorer {
             )
             .into_any_element()
     }
-    pub fn render_status(&self, _: &mut Context<Self>) -> AnyElement {
+    pub fn render_status(&self, cx: &mut Context<Self>) -> AnyElement {
         let pane = self.tab().pane();
         let text = format!(
             "{}{}{}",
@@ -63,8 +63,23 @@ impl Explorer {
             .text_color(theme::tokens().secondary)
             .border_t_1()
             .border_color(theme::tokens().divider)
-            .child(text)
-            .when(running > 0, |d| {
+            .gap_3()
+            .child(div().min_w_0().truncate().child(text))
+            .when(self.settings.bool("enableDevTools"), |d| {
+                let label = self
+                    .t(
+                        "已载入 {entries} 项 · 活跃任务 {tasks} · 窗口 {windows}",
+                        "Loaded: {entries} · Active tasks: {tasks} · Windows: {windows}",
+                    )
+                    .replace("{entries}", &pane.entries.len().to_string())
+                    .replace("{tasks}", &running.to_string())
+                    .replace("{windows}", &cx.windows().len().to_string());
+                d.child(crate::ui_test::probe(
+                    "performance-status",
+                    div().min_w_0().truncate().child(label),
+                ))
+            })
+            .when(running > 0 && !self.settings.bool("enableDevTools"), |d| {
                 d.child(
                     div()
                         .flex()

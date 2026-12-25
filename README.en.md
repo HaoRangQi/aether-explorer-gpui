@@ -162,6 +162,8 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 **Settings → Operation guide** covers 15 topics and lists your current shortcut bindings at the end. See the [user guide](docs/usage.en.md) for folder selection, tab groups, terminal scripts, and restoring preferences.
 
+**In source, not yet released:** right-click empty space in a local folder to save clipboard text as a TXT file. When multiple tasks are active, check combined progress or stop them all in Tasks. See the [pre-release review](docs/evidence/feature-coverage.md) for window restoration, folder size estimates and diagnostics.
+
 ## AI assistant and privacy
 
 Configure and explicitly select a provider in **Settings → AI providers**. New entries default to Ollama. For third-party models, you can use **Connect to Magpie gateway**. Refresh the model list, select a model, save, and open the AI assistant from the toolbar.

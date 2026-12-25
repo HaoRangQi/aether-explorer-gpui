@@ -52,6 +52,7 @@ pub enum FileAction {
     InvertSelection,
     PermanentDelete,
     DataPreview,
+    PasteTextFile,
 }
 impl Explorer {
     pub(super) fn file_actions(&self) -> Vec<(FileAction, String, &'static str, bool)> {
@@ -155,6 +156,12 @@ impl Explorer {
                         .borrow_mut()
                         .read_files()
                         .is_ok_and(|files| files.is_some()),
+            ),
+            (
+                PasteTextFile,
+                self.t("粘贴为文本文件…", "Paste as Text File…"),
+                "description",
+                directory,
             ),
             (
                 Duplicate,
@@ -397,6 +404,7 @@ impl Explorer {
             Copy => self.copy_files(false, cx),
             Cut => self.copy_files(true, cx),
             Paste => self.paste_files(window, cx),
+            PasteTextFile => self.paste_text_file(window, cx),
             CopyTo | MoveTo => self.open_transfer_target(action == MoveTo, window, cx),
             Duplicate => {
                 if let Some(target_dir) = self

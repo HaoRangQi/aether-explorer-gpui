@@ -51,6 +51,10 @@ pub(crate) struct ProjectionQueue {
 }
 
 impl ProjectionQueue {
+    pub(crate) fn is_idle(&self) -> bool {
+        self.in_flight.is_none()
+    }
+
     pub fn request(&mut self, source: ProjectionSource, query: &str) -> Option<ProjectionRequest> {
         if self.in_flight.is_some() {
             self.pending = Some(PendingProjection {
@@ -110,7 +114,9 @@ mod tests {
     #[test]
     fn enrichment_keeps_latest_snapshot_without_finishing_a_directory_read() {
         let mut queue = ProjectionQueue::default();
+        assert!(queue.is_idle());
         let first = queue.request(ProjectionSource::ViewChange, "").unwrap();
+        assert!(!queue.is_idle());
         let snapshot = Arc::new(DirectoryEntries::default());
         assert!(
             queue
@@ -125,6 +131,7 @@ mod tests {
             queue.complete(latest, false, ""),
             ProjectionCompletion::Finished
         ));
+        assert!(queue.is_idle());
     }
 
     #[test]

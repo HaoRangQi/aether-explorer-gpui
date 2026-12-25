@@ -25,6 +25,15 @@ mod view_switcher;
 const MIN_SEARCH_WITH_ICON: f32 = 176.;
 
 impl Explorer {
+    pub(crate) fn clear_directory_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.search_input
+            .update(cx, |state, cx| state.set_value("", window, cx));
+        // set_value 不发送 Change；查询与输入框必须一起清空。
+        self.tab_mut().browser_mut().query.clear();
+        self.search_input.focus_handle(cx).focus(window, cx);
+        self.schedule_search(cx);
+    }
+
     // 最窄内容区也能并排放下七个图标，保留 Material 的纵向点击区。
     pub(in crate::views) fn toolbar_icon_width() -> Pixels {
         theme::text_size(32.).min(px(40.))
@@ -333,12 +342,7 @@ impl Explorer {
                     )
                     .button_size(ButtonSize::ExtraSmall)
                     .on_click(cx.listener(|this, _, window, cx| {
-                        this.search_input
-                            .update(cx, |state, cx| state.set_value("", window, cx));
-                        // InputState::set_value does not emit Change.
-                        this.tab_mut().browser_mut().query.clear();
-                        this.search_input.focus_handle(cx).focus(window, cx);
-                        this.schedule_search(cx);
+                        this.clear_directory_search(window, cx);
                     }))
                     .map(|button| crate::ui_test::probe("clear-search", button)),
                 )

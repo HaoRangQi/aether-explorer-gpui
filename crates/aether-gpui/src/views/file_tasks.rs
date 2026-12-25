@@ -2,7 +2,7 @@ use crate::{
     app::{Dialog, Explorer},
     state::{
         LoadState, Page,
-        transfer_target::{ResultReveal, SubmittedFileTask, TargetCandidate},
+        transfer_target::{FileTaskKind, ResultReveal, SubmittedFileTask, TargetCandidate},
     },
     views::chrome::notice::NoticeAction,
 };
@@ -188,6 +188,11 @@ impl Explorer {
             let Some(context) = context else {
                 continue;
             };
+            let kind = if context.undo_session.is_some() {
+                FileTaskKind::Undo
+            } else {
+                FileTaskKind::Apply
+            };
             if let Some(snapshot) = context.clipboard {
                 let moved = result
                     .effects
@@ -239,12 +244,12 @@ impl Explorer {
                     }
                 }
             } else {
-                let counts = summary::ResultSummary::new(&result.effects, context.kind);
+                let counts = summary::ResultSummary::new(&result.effects, kind);
                 let retained = result
                     .effects
                     .iter()
                     .any(|effect| effect.outcome == ItemOutcome::CopiedCrossDevice);
-                let mut message = counts.message(self.language, context.kind, false);
+                let mut message = counts.message(self.language, kind, false);
                 if retained {
                     message.push_str(&self.t(" · 跨卷源保留", " · sources kept"));
                 }
@@ -268,7 +273,7 @@ impl Explorer {
                 if let Some(notice) = self.notice.current.as_mut() {
                     notice.action = Some(action);
                     if counts.failed > 0 {
-                        let reason = summary::errors(&result, context.kind)
+                        let reason = summary::errors(&result, kind)
                             .first()
                             .map(|error| crate::i18n::app_error(error));
                         notice.failure = Some(format!(
@@ -284,15 +289,24 @@ impl Explorer {
                     }
                 }
             }
-            let errors = summary::errors(&result, context.kind);
+            let errors = summary::errors(&result, kind);
             if !errors.is_empty() {
-                self.error = Some(
-                    errors
-                        .iter()
-                        .map(|error| crate::i18n::app_error(error))
-                        .collect::<Vec<_>>()
-                        .join("；"),
-                );
+                let message = errors
+                    .iter()
+                    .map(|error| crate::i18n::app_error(error))
+                    .collect::<Vec<_>>()
+                    .join("；");
+                self.undo_error = context.undo_session.map(|id| (id, message.clone()));
+                self.error = Some(message);
+            } else if task.state == aether_core::TaskState::Succeeded
+                && let Some((id, message)) = &self.undo_error
+                && context.undo_session.as_ref() == Some(id)
+            {
+                // 只收起这次重试已解决的错误，不覆盖其他操作的新提示。
+                if self.error.as_ref() == Some(message) {
+                    self.error = None;
+                }
+                self.undo_error = None;
             }
         }
         if self.quit_when_idle

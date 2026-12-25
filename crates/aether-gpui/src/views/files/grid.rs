@@ -212,7 +212,7 @@ impl Explorer {
         &mut self,
         pane_index: usize,
         entry: FileEntry,
-        _index: usize,
+        index: usize,
         width: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -241,6 +241,10 @@ impl Explorer {
         let name_height = theme::text_size((17. * zoom).max(17.));
         let detail_height = theme::text_size((12. * zoom).max(12.));
         let show_detail = !compact;
+        if directory && show_detail {
+            let entry_index = self.tab().panes[pane_index].projected.indices[index];
+            self.estimate_visible_folder(pane_index, entry_index, cx);
+        }
         let show_modified = !compact && !media && height >= 200.;
         let padding = ((if compact { 8. } else { 10. }) * zoom).max(6.);
         let caption_content_height = f32::from(name_height) * name_lines as f32

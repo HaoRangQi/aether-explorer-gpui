@@ -193,8 +193,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "复制与剪切粘贴",
                 "Copy, cut and paste",
-                "复制或剪切后到目标目录粘贴，无冲突直接执行；统一任务列表显示真实项目、字节和最近完成状态。目标框是可选的目录筛选／路径入口，选中目标后可以留空。文件剪贴板为空时粘贴禁用；文本框保留自己的文字剪贴板操作。",
-                "Copy or cut, then paste in the destination. The shared task list shows real items, bytes and recently completed work. The target field is an optional folder filter or path entry and can stay empty after choosing a destination. Paste is disabled without file clipboard data; text fields keep their own clipboard behavior.",
+                "复制或剪切文件后，到目标目录粘贴。若复制的是纯文本，右键本地目录空白处，选择“粘贴为文本文件…”，确认文件名。文本上限为 8 MiB。任务列表显示各项进度和最近完成的任务，多项同时进行时可全部停止。",
+                "Copy or cut files, then paste in the destination. To save plain text (up to 8 MiB), right-click empty space in a local folder and choose Paste as Text File… Confirm the name. The task list shows progress and recent results. Use Stop all to cancel multiple active tasks.",
             ),
             (
                 "复制到和移动到",
@@ -324,14 +324,14 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "SMB / NAS",
                 "SMB / NAS",
-                "侧栏远程访问中连接 smb://server 或 smb://server/share，macOS 负责认证、钥匙串和共享选择。挂载后在应用内浏览操作，多个共享分别开标签。",
-                "Connect to smb://server or smb://server/share from Remote access. macOS handles authentication, Keychain and share selection. Mounted shares are browsable in the app, with one tab per share.",
+                "在远程访问中输入 smb://server 或 smb://server/share，按 macOS 提示选择共享，挂载后每个共享单独打开。到“已保存的连接”编辑或移除记录。移除记录不会卸载共享或删除文件。",
+                "Enter smb://server or smb://server/share in Remote access. Choose shares in macOS to open each in a tab. Edit or remove entries in Saved connections. Removing a connection does not unmount a share or delete files.",
             ),
             (
                 "保存与其他协议",
                 "Saved connections and other protocols",
-                "已保存 SMB 连接保留地址和用户名，点击可重连，密码由系统管理。SFTP、FTP 和 WebDAV 当前为只读浏览，凭据存入 Keychain。",
-                "Saved SMB connections keep the address and username for reconnecting; macOS manages passwords. SFTP, FTP and WebDAV currently offer read-only browsing with credentials in Keychain.",
+                "SMB 保留地址和用户名，密码由系统管理。SFTP、FTP 和 WebDAV 只支持浏览，可先点“测试连接”，再选择“连接并保存”将凭据存入钥匙串。",
+                "macOS manages SMB passwords. SFTP, FTP and WebDAV are read-only. Use Test connection before Connect and save to check access without saving credentials to Keychain.",
             ),
             (
                 "外置卷与容量",
@@ -466,14 +466,14 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "权限和诊断",
                 "Permissions and diagnostics",
-                "访问受保护目录时按 macOS 提示授权。权限与诊断页检查状态、日志和诊断入口；数据与凭据分别保存在本地 profile 和 Keychain。",
-                "Grant access through macOS when opening protected folders. Privacy and diagnostics provides status and diagnostic actions. App data stays in the local profile; credentials stay in Keychain.",
+                "按 macOS 提示授权，在“权限与诊断”重新检查。开启“显示性能诊断”后，状态栏显示目录条目、任务和窗口数。这里也能复制诊断信息、查看最近一次崩溃和打开日志或配置目录。",
+                "Grant access in macOS and recheck it in Privacy and diagnostics. Turn on performance diagnostics to see entry, task and window counts in the status bar. You can also copy diagnostics, review the latest crash and open the log or settings folder.",
             ),
             (
                 "关于和更新",
                 "About and updates",
-                "关于页查看版本、检查更新。当前开发构建若未配置更新渠道，会直接提示。",
-                "About shows the version and checks for updates. Development builds report when no update channel is configured.",
+                "在“关于与更新”查看版本、检查更新或前往 GitHub 反馈问题。反馈时附上版本和复现步骤，不要公开私人路径或凭据。",
+                "Open About to see the version, check for updates or report an issue on GitHub. Include the version and steps to reproduce, and omit private paths and credentials.",
             ),
         ],
     },

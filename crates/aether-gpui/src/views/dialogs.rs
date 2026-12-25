@@ -12,6 +12,9 @@ use gpui_kit::{
 use gpui_kit_material::prelude::*;
 mod file_trays;
 mod name_operation;
+mod remote;
+pub(crate) use name_operation::TextFileDraft;
+pub(crate) use remote::RemoteEditor;
 mod transfer;
 mod transfer_target;
 impl Explorer {
@@ -118,8 +121,31 @@ impl Explorer {
                     if accepts && matches!(event, InputEvent::PressEnter { .. }) {
                         this.submit_dialog(window, cx);
                     }
-                    if this.dialog == Some(Dialog::Remote) && matches!(event, InputEvent::Change) {
-                        this.remote_host_key = None;
+                    if field == "name"
+                        && accepts
+                        && !this.dialog_busy
+                        && matches!(event, InputEvent::Change)
+                        && matches!(
+                            this.dialog,
+                            Some(Dialog::NewFolder | Dialog::NewFile | Dialog::Rename)
+                        )
+                    {
+                        this.dialog_error = None;
+                        this.operation_conflict = false;
+                        cx.notify();
+                    }
+                    if this.dialog == Some(Dialog::Remote)
+                        && !this.dialog_busy
+                        && matches!(event, InputEvent::Change)
+                    {
+                        this.remote_draft.invalidate();
+                        if matches!(field, "host" | "port" | "username")
+                            && !this.input("password", cx).is_empty()
+                        {
+                            this.form["password"]
+                                .update(cx, |input, cx| input.set_value("", window, cx));
+                        }
+                        this.dialog_error = None;
                         cx.notify();
                     }
                 },
@@ -168,6 +194,9 @@ impl Explorer {
         let title = match dialog {
             Dialog::TabGroup => self.t("编辑标签分组", "Edit tab group"),
             Dialog::NewFolder => self.t("新建文件夹", "New folder"),
+            Dialog::NewFile if self.text_file_draft.is_some() => {
+                self.t("粘贴为文本文件", "Paste as Text File")
+            }
             Dialog::NewFile => self.t("新建文件", "New file"),
             Dialog::Rename => self.t("重命名", "Rename"),
             Dialog::PermanentDelete => self.t("永久删除？", "Delete permanently?"),
@@ -180,7 +209,12 @@ impl Explorer {
                 }
             }
             Dialog::AI => self.t("AI 助手", "AI assistant"),
-            Dialog::Remote => self.t("连接服务器", "Connect to server"),
+            Dialog::Remote => match self.remote_editor {
+                RemoteEditor::New => self.t("连接服务器", "Connect to server"),
+                RemoteEditor::List => self.t("已保存的连接", "Saved connections"),
+                RemoteEditor::Edit(_) => self.t("编辑连接", "Edit connection"),
+                RemoteEditor::Delete(_) => self.t("移除连接？", "Remove connection?"),
+            },
             Dialog::Transfer => self.transfer_labels().0,
             Dialog::TransferTarget => self.transfer_target_title(false),
             Dialog::FileTrays => self.t("暂存区", "File trays"),
@@ -266,9 +300,10 @@ impl Explorer {
                                 .text_size(px(12.))
                                 .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                 .child(
-                                    self.local_directory()
-                                        .map(|p| p.display().to_string())
-                                        .unwrap_or_default(),
+                                    match &self.dialog_location {
+                                        Some(aether_core::Location::Local(path)) => path.display().to_string(),
+                                        _ => String::new(),
+                                    },
                                 ),
                         ),
                 )
@@ -319,7 +354,7 @@ impl Explorer {
             Dialog::TabGroup => Some("name"),
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => Some("name"),
             Dialog::Tag => Some("tag"),
-            Dialog::Remote => Some("remote-name"),
+            Dialog::Remote if self.remote_editor.is_form() => Some("remote-name"),
             Dialog::Provider => Some("provider-name"),
             Dialog::TransferTarget => Some("transfer-target"),
             Dialog::FileTrays => Some("tray-name"),
@@ -368,7 +403,8 @@ impl Explorer {
                             && dialog != Dialog::AI
                             && dialog != Dialog::PermanentDelete
                             && dialog != Dialog::TransferTarget
-                            && !(dialog == Dialog::Remote && self.smb_connecting),
+                            && !(dialog == Dialog::Remote
+                                && (self.smb_connecting || self.remote_draft.can_close())),
                     )
                     .child(if dialog == Dialog::AI && self.ai_settings.history {
                         self.t("关闭", "Close")
@@ -377,6 +413,31 @@ impl Explorer {
                     })
                     .on_click(cx.listener(|this, _, window, cx| this.close_dialog(window, cx)))
                     .map(|element| crate::ui_test::probe("dialog-cancel", element)),
+            )
+            .when(
+                dialog == Dialog::Remote
+                    && self.remote_editor.is_form()
+                    && !self
+                        .input("host", cx)
+                        .trim()
+                        .to_ascii_lowercase()
+                        .starts_with("smb://"),
+                |d| {
+                    d.action(crate::ui_test::probe(
+                        "test-remote",
+                        MaterialButton::new("test-remote")
+                            .variant(ButtonVariant::Text)
+                            .disabled(self.dialog_busy || self.input("host", cx).trim().is_empty())
+                            .child(if self.remote_draft.host_key.is_some() {
+                                self.t("信任并测试", "Trust and test")
+                            } else {
+                                self.t("测试连接", "Test connection")
+                            })
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.connect_remote(true, window, cx)
+                            })),
+                    ))
+                },
             )
             .when(
                 dialog == Dialog::FileTrays && self.file_trays.collecting.is_some(),
@@ -444,7 +505,9 @@ impl Explorer {
                                     Dialog::PermanentDelete
                                         | Dialog::DeleteHistory
                                         | Dialog::ResetPreferences(_)
-                                ) || dialog == Dialog::EjectVolume && self.force_volume_eject,
+                                ) || dialog == Dialog::EjectVolume && self.force_volume_eject
+                                    || dialog == Dialog::Remote
+                                        && matches!(self.remote_editor, RemoteEditor::Delete(_)),
                                 |button| button.tone(ButtonTone::Danger),
                             )
                             .disabled(
@@ -490,10 +553,14 @@ impl Explorer {
                             } else if dialog == Dialog::TransferTarget {
                                 self.transfer_target_title(true)
                             } else if dialog == Dialog::Remote {
-                                if self.remote_host_key.is_some() {
+                                if matches!(self.remote_editor, RemoteEditor::List) {
+                                    self.t("新建连接", "New connection")
+                                } else if matches!(self.remote_editor, RemoteEditor::Delete(_)) {
+                                    self.t("移除", "Remove")
+                                } else if self.remote_draft.host_key.is_some() {
                                     self.t("信任并连接", "Trust and connect")
                                 } else {
-                                    self.t("连接", "Connect")
+                                    self.t("连接并保存", "Connect and save")
                                 }
                             } else if dialog == Dialog::Rename {
                                 self.t("重命名", "Rename")
@@ -589,7 +656,11 @@ impl Explorer {
                         FileOperation::CreateFile {
                             parent,
                             name: name.into(),
-                            contents: Vec::new(),
+                            contents: self
+                                .text_file_draft
+                                .as_ref()
+                                .map(|draft| draft.contents.clone())
+                                .unwrap_or_default(),
                         },
                         window,
                         cx,
@@ -702,12 +773,19 @@ impl Explorer {
                 }
             }
             Some(Dialog::AI) => self.generate_ai(cx),
-            Some(Dialog::Remote) => self.connect_remote(cx),
+            Some(Dialog::Remote) => match &self.remote_editor {
+                RemoteEditor::List => self.reset_remote_form(window, cx),
+                RemoteEditor::Delete(config) => self.remove_remote(config.as_ref().clone(), cx),
+                _ => self.connect_remote(false, window, cx),
+            },
             Some(Dialog::Provider) => self.save_provider(cx),
             _ => {}
         }
     }
     fn remote_content(&self, cx: &mut Context<Self>) -> AnyElement {
+        if !self.remote_editor.is_form() {
+            return self.saved_remotes(cx);
+        }
         let smb = self
             .input("host", cx)
             .trim()
@@ -717,14 +795,17 @@ impl Explorer {
             .flex()
             .flex_col()
             .gap_3()
+            .when(!self.remote_connections.is_empty(), |form| form.child(self.saved_remote_button(cx)))
             .child(
                 TextField::new("remote-name", &self.form["remote-name"])
+                    .disabled(self.dialog_busy)
                     .label(crate::i18n::tr("连接名称"))
                     .outlined()
                     .w_full(),
             )
             .child(
                 TextField::new("remote-host", &self.form["host"])
+                    .disabled(self.dialog_busy)
                     .label(crate::i18n::tr("服务器地址"))
                     .placeholder("smb://server/share · sftp://example.com")
                     .outlined()
@@ -736,6 +817,7 @@ impl Explorer {
                     .gap_3()
                     .child(
                         TextField::new("remote-port", &self.form["port"])
+                            .disabled(self.dialog_busy)
                             .label(crate::i18n::tr("端口"))
                             .placeholder(if smb { "445" } else { "22" })
                             .outlined()
@@ -744,6 +826,7 @@ impl Explorer {
                     )
                     .child(
                         TextField::new("remote-user", &self.form["username"])
+                            .disabled(self.dialog_busy)
                             .label(crate::i18n::tr("用户名"))
                             .outlined()
                             .flex_1()
@@ -752,12 +835,17 @@ impl Explorer {
             )
             .child(
                 TextField::new("remote-password", &self.form["password"])
+                    .disabled(self.dialog_busy)
+                    .when(matches!(&self.remote_editor, RemoteEditor::Edit(c) if c.secret_id.is_some()), |field| {
+                        field.placeholder(self.t("留空沿用已保存的凭据", "Leave blank to keep saved credentials"))
+                    })
                     .label(crate::i18n::tr("密码"))
                     .outlined()
                     .w_full(),
             )
             .child(
                 TextField::new("remote-path", &self.form["remote-path"])
+                    .disabled(self.dialog_busy)
                     .label(crate::i18n::tr("起始目录"))
                     .placeholder("/")
                     .outlined()
@@ -769,7 +857,8 @@ impl Explorer {
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(if smb { self.t("输入主机地址可选择共享；认证由 macOS 处理，连接后在这里浏览文件。", "Enter a server to choose shares. macOS handles authentication; browse connected files here.") } else { crate::i18n::tr("以只读方式浏览远程目录，凭据保存在 macOS 钥匙串。") }),
             )
-            .when_some(self.remote_host_key.as_ref(), |d, key| {
+            .when(self.remote_draft.tested, |d| d.child(self.t("连接测试成功，尚未保存。", "Connection successful. Changes not saved.")))
+            .when_some(self.remote_draft.host_key.as_ref(), |d, key| {
                 d.child(
                     div()
                         .p_4()

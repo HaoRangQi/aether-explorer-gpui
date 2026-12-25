@@ -697,6 +697,7 @@ impl Explorer {
     ) {
         let store = self.services.store.clone();
         let task_id = format!("undo:{id}:{revision}");
+        let undo_session = id.clone();
         let result_id = task_id.clone();
         match self.services.submit_task_with_paths(
             task_id.clone(),
@@ -727,7 +728,7 @@ impl Explorer {
                 self.submitted_file_tasks.insert(
                     task_id,
                     crate::state::transfer_target::SubmittedFileTask {
-                        kind: crate::state::transfer_target::FileTaskKind::Undo,
+                        undo_session: Some(undo_session),
                         clipboard: None,
                         created_target: None,
                     },

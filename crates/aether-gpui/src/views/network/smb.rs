@@ -1,9 +1,10 @@
 use crate::{
     app::{Dialog, Explorer},
     state::{Page, Tab},
+    views::dialogs::RemoteEditor,
 };
 use aether_core::{
-    CancelToken, Location,
+    Location,
     remote::{RemoteConnection, RemoteProtocol},
     secrets::SecretChange,
 };
@@ -17,27 +18,22 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         self.show_dialog(Dialog::Remote, window, cx);
-        let address = match connection.smb_url() {
-            Ok(address) => address,
-            Err(error) => {
-                self.dialog_error = Some(crate::i18n::app_error(&error));
-                return;
-            }
-        };
-        for (key, value) in [
-            ("remote-name", connection.name),
-            ("host", address),
-            ("username", connection.username),
-            ("password", String::new()),
-            ("port", String::new()),
-            ("remote-path", String::new()),
-        ] {
-            self.form[key].update(cx, |input, cx| input.set_value(value, window, cx));
+        self.edit_remote(connection, window, cx);
+        if self.dialog_error.is_none() {
+            self.connect_smb(window, cx);
         }
-        self.connect_smb(cx);
     }
 
-    pub(crate) fn connect_smb(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn connect_smb(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(&self.remote_editor, RemoteEditor::Edit(saved) if saved.protocol != RemoteProtocol::Smb)
+        {
+            self.dialog_error = Some(self.t(
+                "更换协议请新建连接。",
+                "Create a new connection to change the protocol.",
+            ));
+            cx.notify();
+            return;
+        }
         let parsed = (|| -> aether_core::Result<_> {
             let mut connection = RemoteConnection::from_smb_address(
                 &self.input("remote-name", cx),
@@ -59,13 +55,18 @@ impl Explorer {
             }
             connection.username = self.input("username", cx);
             connection.validate()?;
-            if let Some(saved) = self.remote_connections.iter().find(|saved| {
-                saved.protocol == RemoteProtocol::Smb
-                    && saved.host == connection.host
-                    && saved.port == connection.port
-                    && saved.base_path == connection.base_path
-                    && saved.username == connection.username
-            }) {
+            let saved = if let RemoteEditor::Edit(saved) = &self.remote_editor {
+                Some(saved.as_ref())
+            } else {
+                self.remote_connections.iter().find(|saved| {
+                    saved.protocol == RemoteProtocol::Smb
+                        && saved.host == connection.host
+                        && saved.port == connection.port
+                        && saved.base_path == connection.base_path
+                        && saved.username == connection.username
+                })
+            };
+            if let Some(saved) = saved {
                 connection.id = saved.id.clone();
                 connection.revision = saved.revision;
                 connection.created_at_ms = saved.created_at_ms;
@@ -80,11 +81,11 @@ impl Explorer {
                 return;
             }
         };
-        self.remote_cancel.cancel();
-        self.remote_cancel = CancelToken::new();
-        let cancel = self.remote_cancel.clone();
-        let generation = self.operation_generation;
+        let (generation, cancel) = self
+            .remote_draft
+            .begin(crate::state::remotes::RemoteWork::Save);
         let password = self.input("password", cx);
+        self.form["password"].update(cx, |input, cx| input.set_value("", window, cx));
         let service = self.services.remote.clone();
         self.dialog_busy = true;
         self.smb_connecting = true;
@@ -101,13 +102,11 @@ impl Explorer {
                 Ok((paths, saved))
             },
             move |this, result, cx| {
-                if this.operation_generation != generation
-                    || this.dialog != Some(Dialog::Remote)
-                    || this.remote_cancel.is_cancelled()
-                {
+                if !this.remote_draft.accepts(generation) || this.dialog != Some(Dialog::Remote) {
                     return;
                 }
                 this.dialog_busy = false;
+                this.remote_draft.work = None;
                 this.smb_connecting = false;
                 match result {
                     Ok((paths, saved)) => {
@@ -115,11 +114,13 @@ impl Explorer {
                             Ok(config) => {
                                 this.remote_connections.retain(|old| old.id != config.id);
                                 this.remote_connections.push(config);
+                                this.notify_connection_change(cx);
                             }
                             Err(error) => this.error = Some(error.message()),
                         }
                         let mut paths = paths.into_iter();
                         if let Some(first) = paths.next() {
+                            this.remote_editor = RemoteEditor::New;
                             this.page = Page::Files;
                             this.path_editing = false;
                             this.preview_attachment = None;

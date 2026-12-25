@@ -235,8 +235,6 @@ impl Explorer {
         let follow_up = self.tabs[tab_index].panes[pane_index].finish_directory_read();
         if follow_up && tab_index == self.active_tab {
             self.load_pane_contents(pane_index, true, cx);
-        } else {
-            self.start_directory_size_estimates(request, cx);
         }
     }
     pub fn activate_tab(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -583,6 +581,17 @@ impl Explorer {
             .iter()
             .position(|pane| pane.id == key.pane_id)
             .unwrap();
+        // 大小补全不改变条目索引。保持当前顺序，避免每批都重排整表并滚走眼前的行。
+        // 按大小排序、分组或已有投影在途时仍需合并请求，确保用户选择的条件生效。
+        if let ProjectionSource::Enrichment(entries) = &source
+            && tab.browser_for(index).group != projection::Group::Size
+            && tab.browser_for(index).sort != projection::Sort::Size
+            && tab.panes[index].projection_queue.is_idle()
+        {
+            tab.panes[index].entries = entries.clone();
+            cx.notify();
+            return;
+        }
         let query = tab.browser_for(index).query.clone();
         if let Some(request) = tab.panes[index].projection_queue.request(source, &query) {
             self.project_pane(key, request, cx);

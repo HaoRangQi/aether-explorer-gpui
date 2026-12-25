@@ -446,6 +446,9 @@ impl Explorer {
         } else {
             Column::visible(&self.settings)
         };
+        if directory && columns.contains(&Column::Size) {
+            self.estimate_visible_folder(pane_index, index, cx);
+        }
         let mut cells = Vec::new();
         if self.settings.bool("listCheckboxes") {
             cells.push(self.file_checkbox(

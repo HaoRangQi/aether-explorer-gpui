@@ -96,7 +96,7 @@ pub(crate) enum FileTaskKind {
 
 #[derive(Default)]
 pub(crate) struct SubmittedFileTask {
-    pub kind: FileTaskKind,
+    pub undo_session: Option<String>,
     pub clipboard: Option<ClipboardSnapshot>,
     pub created_target: Option<(u64, PathBuf)>,
 }

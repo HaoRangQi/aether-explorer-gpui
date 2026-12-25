@@ -52,7 +52,14 @@ async fn opened_files(
         store.recents().is_ok_and(|items| items == [alpha.clone()])
     })
     .await?;
-    // 普通单击只移动焦点；Enter 打开的是勾选的文件。
+    // 双击后仍可保留选中项；复选框是追加选择，先取消上一项再验证 Enter。
+    if inspect(handle, entity, cx, |this, _, _| {
+        this.selected().iter().any(|entry| entry.key.0 == alpha)
+    })? {
+        let checkbox = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
+        click(handle, checkbox, cx)?;
+        draw(handle, cx)?;
+    }
     let checkbox = list_columns::check_id(handle, entity, 0, Some("beta.txt"), cx)?;
     click(handle, checkbox, cx)?;
     ensure!(
@@ -233,8 +240,8 @@ pub(super) async fn run(
             ),
             (
                 point(settings.left() + px(26.), settings.center().y),
-                ColorRole::SURFACE_CONTAINER_LOWEST,
-                "quiet Settings entry",
+                ColorRole::SURFACE_CONTAINER_HIGHEST,
+                "neutral tonal Settings button",
             ),
             (
                 point(tab.center().x, tab.center().y - px(12.)),

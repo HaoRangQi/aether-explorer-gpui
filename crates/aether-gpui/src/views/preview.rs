@@ -9,6 +9,8 @@ use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
 
 mod actions;
+mod details;
+pub(crate) use details::PreviewDetails;
 mod sizes;
 
 const PANEL_WIDTH: f32 = 336.;
@@ -18,6 +20,7 @@ impl Explorer {
     pub fn render_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let selected = self.selected();
         self.sync_preview_sizes(&selected, cx);
+        self.sync_preview_details(&selected, cx);
         let scroll = self.assets.preview_scroll.clone();
         let previous_viewport_height = scroll.bounds().size.height;
         let owner = cx.entity_id();
@@ -147,6 +150,7 @@ impl Explorer {
                             this.show_preview = false;
                             this.preview_attachment = None;
                             this.native_preview = None;
+                            this.preview_details = None;
                             this.preview_generation += 1;
                             this.preview_sizes.clear();
                             cx.notify();
@@ -223,13 +227,13 @@ impl Explorer {
                 | "bmp"
                 | "svg"
         );
+        let measured_height = f32::from(self.assets.preview_scroll.bounds().size.height);
+        let viewport_height = if measured_height > 0. {
+            measured_height
+        } else {
+            f32::from(window.viewport_size().height) * 0.5
+        };
         let hero = if image {
-            let measured_height = f32::from(self.assets.preview_scroll.bounds().size.height);
-            let viewport_height = if measured_height > 0. {
-                measured_height
-            } else {
-                f32::from(window.viewport_size().height) * 0.5
-            };
             // 以固定文件名标题之后的真实可用高度为准，为可滚动详情留白。
             let maximum_height = (viewport_height - f32::from(theme::text_size(120.)))
                 .max(f32::from(theme::text_size(64.)))
@@ -290,7 +294,15 @@ impl Explorer {
             .clone()
             .filter(|_| self.dialog.is_none())
         {
-            self.preview_hero(248.).child(attachment).into_any_element()
+            // 原生播放器会接管其区域内的滚轮，矮窗口也要在首屏留出尺寸和时长。
+            let height = if extension == "pdf" {
+                248.
+            } else {
+                (viewport_height - f32::from(theme::text_size(144.))).clamp(96., 248.)
+            };
+            self.preview_hero(height)
+                .child(attachment)
+                .into_any_element()
         } else if let Some(text) = self.preview_text.clone() {
             self.preview_hero(248.)
                 .child(
@@ -332,6 +344,7 @@ impl Explorer {
                     .border_color(theme::tokens().divider)
                     .pt_2()
                     .children(self.render_preview_size_status())
+                    .children(self.preview_metadata_rows(cx))
                     .children(
                         [
                             (

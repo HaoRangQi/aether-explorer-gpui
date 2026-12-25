@@ -103,6 +103,8 @@ async fn image_ready(
     if !inspect(handle, entity, cx, |this, _, _| this.show_preview)? {
         key(handle, "cmd-i", cx)?;
     }
+    // 缩略图命中缓存时也要等本次选区的元数据完成，再检查布局并截取证据。
+    wait_for_field(handle, "preview-copy-dimensions", cx).await?;
     let deadline = Instant::now() + Duration::from_secs(8);
     loop {
         polish::frames(handle, cx, 3).await?;
@@ -215,11 +217,11 @@ async fn reveal(
         if target.top() >= visible_top && target.bottom() <= visible_bottom {
             return Ok(());
         }
-        // 对齐真实滚动视口，保留完整点击区域。
+        // 避开接管鼠标的原生播放器视图，在预览内容的 12 px 左内边距内滚动。
         let target_y = (visible_top + visible_bottom) / 2.;
         zoom::scroll(
             handle,
-            viewport.center(),
+            point(viewport.left() + px(6.), viewport.center().y),
             ScrollDelta::Pixels(point(px(0.), target_y - target.center().y)),
             false,
             cx,
@@ -229,7 +231,7 @@ async fn reveal(
     anyhow::bail!("could not reveal preview control {id}")
 }
 
-async fn copy_details(
+async fn image_details(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
@@ -242,12 +244,30 @@ async fn copy_details(
         ("name", "名称", entry.display_name),
         ("size", "大小", format_size(entry.size_bytes)),
         ("allocated", "占用空间", format_size(entry.allocated_bytes)),
+        ("dimensions", "尺寸", "800 × 500 px".into()),
+        ("permissions", "权限位", {
+            use std::os::unix::fs::PermissionsExt;
+            format!(
+                "{:04o}",
+                entry.path.metadata()?.permissions().mode() & 0o7777
+            )
+        }),
         ("modified", "修改时间", format_date(entry.modified)),
         ("created", "创建时间", format_date(entry.created)),
         ("added", "添加时间", format_date(entry.added)),
         ("opened", "上次打开", format_date(entry.last_opened)),
         ("path", "路径", entry.path.display().to_string()),
     ];
+    copy_fields(handle, entity, expected, cx).await?;
+    polish::capture(handle, "preview-copy-path-feedback", cx)
+}
+
+async fn copy_fields(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    expected: impl IntoIterator<Item = (&'static str, &'static str, String)>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     for (field, label, value) in expected {
         let id = format!("preview-copy-{field}");
         reveal(handle, entity, &id, cx).await?;
@@ -291,7 +311,64 @@ async fn copy_details(
             );
         }
     }
-    polish::capture(handle, "preview-copy-path-feedback", cx)
+    Ok(())
+}
+
+async fn wait_for_field(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while !plugin_rows::present(handle, id, cx)? {
+        ensure!(
+            Instant::now() < deadline,
+            "preview metadata field did not appear: {id}"
+        );
+        polish::frames(handle, cx, 2).await?;
+    }
+    Ok(())
+}
+
+async fn video_details(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    row(
+        handle,
+        entity,
+        "tiny-rotated.mp4",
+        Modifiers::default(),
+        1,
+        cx,
+    )?;
+    wait_for_field(handle, "preview-copy-duration", cx).await?;
+    let viewport = settings_controls::bounds(handle, "preview-scroll")?;
+    for id in ["preview-copy-dimensions", "preview-copy-duration"] {
+        let bounds = settings_controls::bounds(handle, id)?;
+        ensure!(
+            bounds.top() >= viewport.top() && bounds.bottom() <= viewport.bottom(),
+            "video details should fit under the player: {id}={bounds:?}, viewport={viewport:?}"
+        );
+    }
+    copy_fields(
+        handle,
+        entity,
+        [
+            ("dimensions", "尺寸", "18 × 32 px".into()),
+            ("duration", "时长", "0:01".into()),
+        ],
+        cx,
+    )
+    .await?;
+    click(handle, "dismiss-notice", cx)?;
+    polish::capture(handle, "preview-video-duration", cx)?;
+    // 快速跨选区再切回，确保旧媒体的迟到结果不能覆盖新图片。
+    for name in ["landscape.bmp", "portrait.bmp"] {
+        row(handle, entity, name, Modifiers::default(), 1, cx)?;
+        ensure!(
+            !plugin_rows::present(handle, "preview-copy-duration", cx)?,
+            "image retained the prior video duration"
+        );
+    }
+    Ok(())
 }
 
 pub(super) async fn run(
@@ -309,6 +386,10 @@ pub(super) async fn run(
     std::fs::create_dir(&directory)?;
     bitmap(&directory.join("landscape.bmp"), 800, 500)?;
     bitmap(&directory.join("portrait.bmp"), 128, 2048)?;
+    std::fs::write(
+        directory.join("tiny-rotated.mp4"),
+        crate::views::preview::PreviewDetails::TEST_CLIP,
+    )?;
     handle.update(cx, |_, window, cx| {
         window.resize(size(px(1200.), px(800.)));
         cx.activate(true);
@@ -374,8 +455,13 @@ pub(super) async fn run(
     );
     full_preview(handle, entity, cx).await?;
     completed.push("preview-image-and-full-preview-button-open-the-complete-native-quick-look");
+    video_details(handle, entity, cx).await?;
+    completed.push(
+        "native-rotated-video-dimensions-and-duration-copy-without-leaking-to-the-next-selection",
+    );
     image_ready(handle, entity, "landscape.bmp", 1.6, cx).await?;
-    copy_details(handle, entity, cx).await?;
+    ensure!(!plugin_rows::present(handle, "preview-copy-duration", cx)?);
+    image_details(handle, entity, cx).await?;
     completed.push("preview-name-path-size-and-available-dates-copy-full-values-with-accessible-controls-and-feedback");
     completed.push("preview-details-remain-compact-and-copy-controls-work-after-real-scrolling");
     if inspect(handle, entity, cx, |this, _, _| {

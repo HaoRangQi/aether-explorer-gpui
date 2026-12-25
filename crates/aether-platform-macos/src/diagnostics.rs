@@ -28,13 +28,17 @@ pub struct CrashNotice {
     pub occurred_at_unix_seconds: u64,
 }
 
+pub(crate) fn prepare_logs(paths: &AppPaths) -> Result<()> {
+    Directory::open(paths, true).map(|_| ())
+}
+
 /// Install after resolving AppPaths. Errors are recoverable startup notices.
 /// The previous hook is replaced: forwarding would expose its raw panic payload.
 pub fn install_panic_hook(paths: &AppPaths) -> Result<()> {
     if std::thread::panicking() {
         return Err(invalid("Cannot install diagnostics during a panic"));
     }
-    let prepared = Directory::open(paths, true).map(|_| ());
+    let prepared = prepare_logs(paths);
     let paths = paths.clone();
     panic::set_hook(Box::new(move |info| {
         let location = info.location();

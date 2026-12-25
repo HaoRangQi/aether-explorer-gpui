@@ -4,6 +4,9 @@ use aether_platform::permissions::{
 };
 use std::path::PathBuf;
 
+mod reports;
+pub(crate) use reports::Diagnostics;
+
 #[derive(Default)]
 pub(crate) struct FileAccessState {
     pub(crate) checking: bool,
@@ -225,26 +228,34 @@ impl Explorer {
                 .map(|button| crate::ui_test::probe("open-privacy", button.on_click(cx.listener(|this, _, _, cx| this.open_file_access_settings(None, true, cx))))));
         let diagnostics = self
             .settings_group("diagnostic", "诊断", "Diagnostics")
-            .child(self.setting_switch("enableDevTools", "显示性能诊断", "在状态栏显示当前目录、任务和窗口诊断数据。", cx))
-            .child(MaterialButton::new("open-logs").variant(ButtonVariant::Text).icon(icon("folder_open")).child(tr("打开日志目录"))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    let path = this.paths.logs.clone();
-                    this.job(move || aether_platform::workspace::open(&path).map_err(crate::i18n::UiError::from), |this, result, _| if let Err(error) = result { this.error = Some(error) }, cx);
-                })))
-            .child(MaterialButton::new("copy-diagnostics").variant(ButtonVariant::Text).icon(icon("content_copy")).child(tr("复制诊断信息"))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    let text = format!("Aether Explorer GPUI {}\nOS: {}\nArch: {}\nGPUI Kit: 0.11.0\nMaterial: 0.3.0\nDatabase schema: 4\nSettings schema: 1\nTasks: {}\nWindows: {}\nMode: {}\nLocale: {}", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH, this.services.tasks.snapshot().len(), cx.windows().len(), this.settings.string("mode"), this.settings.string("language"));
-                    if let Err(error) = this.native_clipboard.borrow_mut().write_text(&text) { this.error = Some(crate::i18n::display_error(error)) } else { this.show_notice(tr("诊断信息已复制"), cx) }
-                    cx.notify();
-                })))
-            .child(MaterialButton::new("clear-thumbnails").variant(ButtonVariant::Outlined).icon(icon("cleaning_services")).child(tr("清理缩略图缓存"))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    let thumbnails = this.services.thumbnails.clone();
-                    this.job(move || thumbnails.clear_cache().map_err(crate::i18n::UiError::from), |this, result, cx| match result {
-                        Ok(_) => { this.show_notice(tr("缩略图缓存已清理"), cx); this.clear_visual_cache(cx); }
-                        Err(error) => this.error = Some(error),
-                    }, cx);
-                })));
+            .child(self.setting_switch(
+                "enableDevTools",
+                "显示性能诊断",
+                "在状态栏显示当前目录、任务和窗口诊断数据。",
+                cx,
+            ))
+            .child(self.render_diagnostic_report(cx))
+            .child(self.setting_anchor("crashReport", self.render_crash_report(cx)))
+            .child(
+                MaterialButton::new("clear-thumbnails")
+                    .variant(ButtonVariant::Outlined)
+                    .icon(icon("cleaning_services"))
+                    .child(tr("清理缩略图缓存"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        let thumbnails = this.services.thumbnails.clone();
+                        this.job(
+                            move || thumbnails.clear_cache().map_err(crate::i18n::UiError::from),
+                            |this, result, cx| match result {
+                                Ok(_) => {
+                                    this.show_notice(tr("缩略图缓存已清理"), cx);
+                                    this.clear_visual_cache(cx);
+                                }
+                                Err(error) => this.error = Some(error),
+                            },
+                            cx,
+                        );
+                    })),
+            );
         let initial = self
             .settings_group("restart_alt", "初始设置", "Initial settings")
             .child(div().text_size(crate::theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t(

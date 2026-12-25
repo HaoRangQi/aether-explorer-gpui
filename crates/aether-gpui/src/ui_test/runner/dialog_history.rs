@@ -167,6 +167,38 @@ async fn dialogs(
     );
     completed.push("new-folder-enter-runs-directly-without-second-review");
     completed_operation(handle, entity, cx).await?;
+    let clipboard = entity.read_with(cx, |this, _| this.native_clipboard.clone());
+    let original = "  第一行\r\nsecond line\n";
+    clipboard.borrow_mut().write_text(original)?;
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| {
+            this.run_file_action(
+                crate::views::file_actions::FileAction::PasteTextFile,
+                window,
+                cx,
+            )
+        });
+    })?;
+    frames(handle, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, cx| this
+        .input("name", cx)
+        .ends_with(".txt"))?);
+    clipboard.borrow_mut().write_text("changed after review")?;
+    replace_input(handle, entity, "name", "failed.txt", cx)?;
+    key(handle, "enter", cx)?;
+    wait(handle, entity, cx, "paste name in use", |this| {
+        !this.dialog_busy && this.dialog_error.is_some()
+    })
+    .await?;
+    ensure!(std::fs::read(root.join("failed.txt"))? == b"alpha fixture\n");
+    replace_input(handle, entity, "name", "clipboard.txt", cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.dialog_error.is_none()));
+    polish::capture(handle, "paste-text-file", cx)?;
+    key(handle, "enter", cx)?;
+    completed_operation(handle, entity, cx).await?;
+    ensure!(std::fs::read(root.join("clipboard.txt"))? == original.as_bytes());
+    ensure!(entity.read_with(cx, |this, _| this.text_file_draft.is_none()));
+    completed.push("clipboard-text-preserves-snapshot-and-utf8-after-name-conflict");
     let before_create = store.history_page(&HistoryQuery::default())?.total;
     open_dialog(handle, entity, Dialog::NewFile, cx).await?;
     replace_input(handle, entity, "name", "enter-created-file.txt", cx)?;

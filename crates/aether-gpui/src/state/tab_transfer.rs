@@ -100,6 +100,7 @@ pub(crate) fn suspend(tab: &mut Tab) {
     }
     for pane in &mut tab.panes {
         pane.pending_anchor = pane.scroll_anchor();
+        pane.clear_estimates();
         pane.cancel.cancel();
         pane.watcher_cancel.cancel();
         pane.generation += 1;

@@ -64,7 +64,7 @@ pub struct Pane {
     pub projected: projection::Projection,
     pub projection_metadata: projection::ProjectionMetadata,
     pub(crate) projection_queue: directory_projection::ProjectionQueue,
-    pub(crate) size_scan_started: bool,
+    pub(crate) estimates: Option<directory_sizes::DirectoryEstimates>,
     pub selection: Selection<EntryKey>,
     pub loading: LoadState,
     pub scroll: gpui_kit::UniformListScrollHandle,
@@ -108,7 +108,7 @@ impl Pane {
             projected: Default::default(),
             projection_metadata: Default::default(),
             projection_queue: Default::default(),
-            size_scan_started: false,
+            estimates: None,
             selection: Default::default(),
             loading: LoadState::Loading,
             scroll: gpui_kit::UniformListScrollHandle::new(),
@@ -136,7 +136,8 @@ impl Pane {
         self.cancel = CancelToken::new();
         self.generation += 1;
         self.projection_queue.reset();
-        self.size_scan_started = false;
+        // 刷新先取消旧请求，保留当前可见快照，直到新目录交付。关闭开关才需要还原原始大小。
+        self.estimates = None;
         self.loading = LoadState::Loading;
         self.directory_read_active = true;
         self.watcher_refresh_pending = false;

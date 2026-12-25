@@ -17,6 +17,9 @@ pub(crate) mod settings_io;
 pub use recents::RecentLocation;
 pub use settings_changes::SettingsChange;
 
+/// 打开存储后完成迁移的目标版本，供本地诊断与迁移检查共用。
+pub const DATABASE_SCHEMA_VERSION: u32 = 7;
+
 pub struct Store {
     connection: Mutex<Connection>,
     pub(crate) undo_locks: Mutex<std::collections::HashSet<String>>,

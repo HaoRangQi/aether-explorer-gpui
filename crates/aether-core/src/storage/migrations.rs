@@ -1,3 +1,4 @@
+use super::DATABASE_SCHEMA_VERSION;
 use crate::{AppError, AppErrorKind, Result, plugins::PluginRegistry};
 use rusqlite::{
     Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior, params,
@@ -13,10 +14,12 @@ const CODE_PLUGIN_GUARD: &str = include_str!("code-plugin-owner.sql");
 pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Result<()> {
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
     let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version > 7 {
+    if version > DATABASE_SCHEMA_VERSION {
         return Err(AppError::new(
             AppErrorKind::Unsupported,
-            format!("Database schema {version} is newer than supported schema 7"),
+            format!(
+                "Database schema {version} is newer than supported schema {DATABASE_SCHEMA_VERSION}"
+            ),
         ));
     }
     let fresh = version == 0;
@@ -34,7 +37,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         }
         connection.execute_batch(include_str!("schema-v1.sql"))?;
     }
-    if version < 7 {
+    if version < DATABASE_SCHEMA_VERSION {
         // 重建父表时不能级联清除 effects；提交前检查完整的外键关系。
         connection.pragma_update(None, "foreign_keys", false)?;
         // SQLite 写锁同时阻止不参与 Store 迁移锁的旧版进程写入。
@@ -74,7 +77,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
                     ));
                 }
             }
-            7 => {}
+            DATABASE_SCHEMA_VERSION => {}
             _ => {
                 return Err(AppError::new(
                     AppErrorKind::Unsupported,

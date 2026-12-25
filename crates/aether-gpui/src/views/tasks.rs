@@ -122,6 +122,12 @@ impl Explorer {
 
     fn render_task_panel(&self, tasks: Vec<TaskSnapshot>, cx: &mut Context<Self>) -> AnyElement {
         let count = tasks.len();
+        let overall = presentation::overall_progress(&tasks);
+        let cancellable: Vec<_> = tasks
+            .iter()
+            .filter(|task| matches!(task.state, TaskState::Running | TaskState::Queued))
+            .map(|task| task.id.clone())
+            .collect();
         let active = tasks
             .iter()
             .filter(|task| !task.state.is_terminal())
@@ -183,6 +189,57 @@ impl Explorer {
                         .map(|button| crate::ui_test::probe("close-tasks", button)),
                     ),
             )
+            .when(active > 1, |panel| {
+                panel.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_2()
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .flex()
+                                .flex_col()
+                                .text_size(crate::theme::text_size(13.))
+                                .child(
+                                    self.t("{count} 个进行中", "{count} active")
+                                        .replace("{count}", &active.to_string()),
+                                )
+                                .when_some(overall, |column, text| {
+                                    column.child(
+                                        div()
+                                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                            .child(
+                                                self.t("已处理 {size}", "Processed {size}")
+                                                    .replace("{size}", &text),
+                                            ),
+                                    )
+                                }),
+                        )
+                        .when(cancellable.len() > 1, |row| {
+                            row.child(
+                                MaterialButton::new("stop-all-tasks")
+                                    .variant(ButtonVariant::Tonal)
+                                    .button_size(ButtonSize::Small)
+                                    .accessibility_label(self.t("停止全部任务", "Stop all tasks"))
+                                    .child(self.t("全部停止", "Stop all"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        // 只停止用户看到的这批任务，不波及稍后加入的任务。
+                                        for id in &cancellable {
+                                            if let Err(error) = this.services.cancel_task(id) {
+                                                this.error =
+                                                    Some(crate::i18n::display_error(error));
+                                            }
+                                        }
+                                        cx.notify();
+                                    }))
+                                    .map(|button| crate::ui_test::probe("stop-all-tasks", button)),
+                            )
+                        }),
+                )
+            })
             .when(count == 0, |d| {
                 d.child(
                     div()
@@ -216,10 +273,9 @@ impl Explorer {
                         div()
                             .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .child(
-                                self.t("{count} 个进行中", "{count} active")
-                                    .replace("{count}", &active.to_string()),
-                            ),
+                            .when(active == 1, |row| {
+                                row.child(self.t("1 个进行中", "1 active"))
+                            }),
                     )
                     .child(
                         MaterialButton::new("tasks-history")

@@ -430,6 +430,7 @@ impl Render for Explorer {
                                     .child(content)
                                     .children(self.render_notice(cx)),
                             )
+                            .children(self.render_crash_notice(cx))
                             .when_some(self.error.clone(), |d, error| {
                                 d.child(self.render_error(error, cx))
                             })

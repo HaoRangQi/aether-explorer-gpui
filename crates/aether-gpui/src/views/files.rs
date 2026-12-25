@@ -303,6 +303,11 @@ impl Explorer {
                         "Add files to Favorites from the file menu",
                     )
                     .to_string()
+                } else if !matches!(pane.location, aether_core::Location::Local(_)) {
+                    self.t(
+                        "此位置暂时没有可显示的项目。",
+                        "This location has no items to show.",
+                    )
                 } else {
                     self.t(
                         "拖入文件，或新建一个文件夹",
@@ -357,6 +362,44 @@ impl Explorer {
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .child(detail),
                 )
+                .when(matches!(pane.loading, LoadState::Ready), |d| {
+                    let searching = !self.tab().browser_for(pane_index).query.is_empty();
+                    if !searching
+                        && (pane.category_filter.is_some()
+                            || !matches!(pane.location, aether_core::Location::Local(_)))
+                    {
+                        return d;
+                    }
+                    d.child(
+                        MaterialButton::new(("empty-action", pane_index))
+                            .variant(ButtonVariant::Tonal)
+                            .icon(icon(if searching {
+                                "close"
+                            } else {
+                                "create_new_folder"
+                            }))
+                            .child(if searching {
+                                self.t("清空搜索", "Clear search")
+                            } else {
+                                self.t("新建文件夹", "New folder")
+                            })
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.activate_file_pane(pane_index, window, cx);
+                                if searching {
+                                    this.clear_directory_search(window, cx);
+                                } else {
+                                    this.run_file_action(
+                                        crate::views::file_actions::FileAction::NewFolder,
+                                        window,
+                                        cx,
+                                    );
+                                }
+                            }))
+                            .map(|button| {
+                                crate::ui_test::probe(("empty-action", pane_index), button)
+                            }),
+                    )
+                })
                 .when(matches!(pane.loading, LoadState::Failed(_)), |d| {
                     d.child(
                         MaterialButton::new("retry-directory")

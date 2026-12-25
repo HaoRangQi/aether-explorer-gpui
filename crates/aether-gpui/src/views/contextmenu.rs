@@ -47,7 +47,7 @@ fn menu_groups(context: bool, target: FileActionTarget) -> Vec<&'static [FileAct
     let mut groups: Vec<&'static [FileAction]> = if context && target == FileActionTarget::Directory
     {
         vec![
-            &[NewFolder, NewFile, Paste],
+            &[NewFolder, NewFile, Paste, PasteTextFile],
             &[OpenInTab, OpenInWindow, Terminal],
             &[Refresh, Hidden],
         ]
@@ -64,7 +64,7 @@ fn menu_groups(context: bool, target: FileActionTarget) -> Vec<&'static [FileAct
         ]
     };
     if !context {
-        groups.insert(2, &[NewFolder, NewFile, Paste]);
+        groups.insert(2, &[NewFolder, NewFile, Paste, PasteTextFile]);
         groups.push(&[Hash, Hidden, Refresh]);
     }
     groups.push(&[SelectAll, DeselectAll, InvertSelection]);
@@ -506,6 +506,7 @@ mod grouping_tests {
             FileAction::NewFolder,
             FileAction::NewFile,
             FileAction::Paste,
+            FileAction::PasteTextFile,
             FileAction::DeselectAll,
             FileAction::OpenInTab,
             FileAction::Terminal,

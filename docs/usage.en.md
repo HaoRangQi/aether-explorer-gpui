@@ -4,6 +4,15 @@
 
 The steps below use the default macOS shortcuts. If you changed them, check **Settings → Operation guide → Current shortcuts** for your bindings. Some Windows x64 features are incomplete or have compatibility issues. See the [Windows guide](windows.md).
 
+## In source, not included in public build 4
+
+- **Save clipboard text.** Copy plain text, right-click empty space in a local folder and choose **Paste as Text File…**. Keep the timestamped name or enter your own. Aether writes up to 8 MiB of UTF-8 text with line breaks intact. A name conflict never overwrites a file. Retrying uses the original text. Regular Paste and editing shortcuts are unchanged.
+- **Track or stop tasks.** Tasks combines progress by byte count. If any total is unknown, it shows bytes processed instead. **Stop all** cancels the current queue and lets running tasks finish cleanup. It does not undo completed work.
+- **Pick up where you left off.** The next launch fits the saved window within the primary display. Back and Forward restore your scroll position in a folder. Create a folder from an empty directory or clear an empty search in one click.
+- **Inspect a file.** Preview a single local item to see available pixel dimensions, media duration and Unix mode bits. Turn off folder size estimates in Files to stop background estimates without disabling on-demand calculations in Preview.
+- **Manage connections.** Open **Saved connections** in the server dialog. For SFTP, FTP or WebDAV, choose **Test connection** before **Connect and save**. macOS handles SMB mounts. Create a new connection to change protocols. Removing a record does not unmount a share or delete server files.
+- **Troubleshoot and send feedback.** In Privacy and diagnostics, enable performance diagnostics for entry, task and window counts. At the next launch after a recorded crash, review the local report and choose **Got it** to dismiss that reminder. Use **About → Report an issue** to open GitHub. Review any details for private information before posting.
+
 ## Select folders or open them in a new window
 
 | Goal | Action |

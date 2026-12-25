@@ -176,8 +176,12 @@ const GROUPS: &[Group] = &[
     Group { section: 5, zh: "权限与诊断", en: "Privacy & diagnostics", target: Some("diagnostics"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("diagnostics", "权限与诊断", "Privacy & diagnostics", "文件访问 允许 日志 故障 修复 permission access log"),
     ]},
+    Group { section: 5, zh: "诊断", en: "Diagnostics", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("enableDevTools", "显示性能诊断", "Show performance diagnostics", "状态栏 任务 窗口 status bar tasks windows"),
+        ("crashReport", "最近一次崩溃", "Latest crash", "日志 配置目录 异常 复制 panic logs settings folder copy"),
+    ]},
     Group { section: 6, zh: "关于与更新", en: "About", target: Some("about"), reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("about", "版本与软件更新", "Version and software updates", "关于 检查 更新 version update about"),
+        ("about", "版本与软件更新", "Version and software updates", "关于 检查 更新 反馈 问题 version update about feedback GitHub issue"),
     ]},
     Group { section: 7, zh: "操作指南", en: "Operation guide", target: Some("guide"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("guide", "操作指南", "Operation guide", "帮助 使用 说明 快捷 操作 手册 help manual"),

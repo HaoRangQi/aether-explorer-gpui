@@ -19,6 +19,7 @@ mod appearance_transparency;
 mod category_settings;
 mod chinese_elegance_v2;
 mod closed_tabs;
+mod diagnostics;
 mod dialog_history;
 mod directory_gestures;
 mod directory_responsiveness;
@@ -93,6 +94,8 @@ mod ui_followups;
 mod vertical_tabs;
 mod wallpaper_panel;
 mod wallpaper_toggle;
+mod window_layout;
+mod workspace_soak;
 mod zoom;
 
 struct Started;
@@ -188,8 +191,12 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("wallpaper-toggle-reload") => wallpaper_toggle::reload(handle, &entity, &mut completed, cx).await,
             Ok("appearance-color-editor") => appearance_color_editor::run(handle, &entity, &mut completed, cx).await,
             Ok("active-tasks") => active_tasks::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("window-layout" | "window-layout-reload") => window_layout::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("history-delete") => history_delete::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("folder-size") => folder_sizes::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("diagnostics") => diagnostics::run(handle, &entity, &mut completed, cx).await,
+            Ok("diagnostics-reload") => diagnostics::reload(handle, &entity, &mut completed, false, cx).await,
+            Ok("diagnostics-seen") => diagnostics::reload(handle, &entity, &mut completed, true, cx).await,
             Ok("directory-gestures") => directory_gestures::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,
@@ -239,6 +246,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("theme-coherence") => theme_menus::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence-layout") => theme_layout::run(handle, &entity, &mut completed, cx).await,
             Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("workspace-soak") => workspace_soak::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("native-pickers") => native_pickers::run(handle, &entity, &mut completed, cx).await,
             Ok("native-share") => native_share::run(handle, &entity, &mut completed, cx).await,
             Ok("notices") => notices::run(handle, &entity, &mut completed, cx).await,

@@ -100,6 +100,9 @@ pub(super) async fn run(
         "failed restore falsely reported success or lost its cause"
     );
     polish::capture(handle, "review-failed-undo-reason", cx)?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .error
+        .is_some())?);
     std::fs::remove_file(&file)?;
     key(handle, "cmd-z", cx)?;
     settled(handle, entity, cx).await?;
@@ -107,9 +110,74 @@ pub(super) async fn run(
         std::fs::read_to_string(&file)? == "alpha fixture\n",
         "failed restore could not be retried"
     );
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.error.is_none())?,
+        "resolved conflict left a stale error banner"
+    );
     completed.push("failed-restore-shows-zero-success-and-cause-and-can-retry");
 
+    draft_test(handle, entity, completed, cx).await?;
     smb(handle, entity, root, completed, cx).await
+}
+
+async fn draft_test(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use std::io::{Read, Write};
+    // 回环夹具只返回空列表，不需要账号或外部服务。
+    let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+    let port = listener.local_addr()?.port().to_string();
+    let server = std::thread::spawn(move || -> std::io::Result<()> {
+        let (mut stream, _) = listener.accept()?;
+        stream.set_read_timeout(Some(Duration::from_secs(3)))?;
+        let mut request = [0; 4096];
+        stream.read_exact(&mut request[..8])?;
+        let _ = stream.read(&mut request)?;
+        let body = "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\"/>";
+        write!(
+            stream,
+            "HTTP/1.1 207 Multi-Status\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+    });
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| {
+            this.show_dialog(Dialog::Remote, window, cx);
+            for (key, value) in [
+                ("remote-name", "Local fixture"),
+                ("host", "http://127.0.0.1"),
+                ("port", port.as_str()),
+            ] {
+                this.form[key].update(cx, |input, cx| input.set_value(value, window, cx));
+            }
+            cx.notify();
+        })
+    })?;
+    polish::frames(handle, cx, 8).await?;
+    click(handle, "test-remote", cx)?;
+    wait(handle, entity, cx, "unsaved WebDAV draft", |this| {
+        this.remote_draft.tested && !this.dialog_busy
+    })
+    .await?;
+    server.join().expect("fixture server")?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .services
+            .remote
+            .connections())??
+        .is_empty()
+    );
+    polish::capture(handle, "connection-tested-not-saved", cx)?;
+    click(handle, "dialog-cancel", cx)?;
+    wait(handle, entity, cx, "close tested draft", |this| {
+        this.dialog.is_none() && !this.remote_draft.tested
+    })
+    .await?;
+    completed.push("test-only-does-not-save-webdav-draft");
+    Ok(())
 }
 
 async fn smb(
@@ -228,5 +296,91 @@ async fn smb(
         "reconnect duplicated the saved connection"
     );
     completed.push("saved-smb-entry-reconnects-through-system-mount");
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| this.show_dialog(Dialog::Remote, window, cx))
+    })?;
+    polish::frames(handle, cx, 8).await?;
+    click(handle, "saved-remotes", cx)?;
+    polish::frames(handle, cx, 6).await?;
+    polish::capture(handle, "saved-connections", cx)?;
+    click(handle, ("edit-remote", 0usize), cx)?;
+    polish::frames(handle, cx, 6).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, cx| {
+            this.input("password", cx).is_empty() && this.input("remote-name", cx) == "Fixture NAS"
+        })?,
+        "saved form should restore only non-secret fields"
+    );
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| {
+            this.form["remote-name"].update(cx, |input, cx| input.set_value("Archive", window, cx));
+            this.form["port"].update(cx, |input, cx| input.set_value("0", window, cx));
+        })
+    })?;
+    click(handle, "dialog-confirm", cx)?;
+    wait(handle, entity, cx, "invalid edit", |this| {
+        this.dialog_error.is_some() && !this.dialog_busy
+    })
+    .await?;
+    ensure!(
+        reopened.load_remotes::<aether_core::remote::RemoteConnection>()?[0]
+            .1
+            .name
+            == "Fixture NAS"
+    );
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| {
+            this.form["port"].update(cx, |input, cx| input.set_value("445", window, cx));
+        })
+    })?;
+    aether_platform::smb::testing::start(vec![first.clone()]);
+    click(handle, "dialog-confirm", cx)?;
+    wait(handle, entity, cx, "edited connection", |this| {
+        this.dialog.is_none() && !this.smb_connecting
+    })
+    .await?;
+    ensure!(aether_platform::smb::testing::finish() == ["smb://fixture.invalid/"]);
+    let saved = reopened.load_remotes::<aether_core::remote::RemoteConnection>()?;
+    ensure!(
+        saved.len() == 1
+            && saved[0].1.id == connection.id
+            && saved[0].1.name == "Archive"
+            && saved[0].1.revision > connection.revision
+    );
+    completed.push("invalid-edit-keeps-saved-connection-valid-edit-updates-in-place");
+    for confirm in [false, true] {
+        handle.update(cx, |_, window, cx| {
+            entity.update(cx, |this, cx| this.show_dialog(Dialog::Remote, window, cx))
+        })?;
+        polish::frames(handle, cx, 8).await?;
+        click(handle, "saved-remotes", cx)?;
+        polish::frames(handle, cx, 6).await?;
+        click(handle, ("remove-remote", 0usize), cx)?;
+        polish::frames(handle, cx, 6).await?;
+        if !confirm {
+            polish::capture(handle, "remove-connection", cx)?;
+        }
+        click(
+            handle,
+            if confirm {
+                "dialog-confirm"
+            } else {
+                "dialog-cancel"
+            },
+            cx,
+        )?;
+        wait(handle, entity, cx, "remove confirmation", |this| {
+            this.dialog.is_none()
+        })
+        .await?;
+        ensure!(
+            reopened
+                .load_remotes::<aether_core::remote::RemoteConnection>()?
+                .is_empty()
+                == confirm
+        );
+        ensure!(std::fs::read(first.join("NAS 文件.txt"))? == b"fixture share bytes");
+    }
+    completed.push("remove-saved-connection-requires-confirmation-preserves-files");
     Ok(())
 }

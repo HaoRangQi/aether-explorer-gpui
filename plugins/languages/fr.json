@@ -2,13 +2,18 @@
   "schemaVersion": 1,
   "id": "official.language-fr",
   "name": "法语",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "法语界面翻译；启用后在“外观 → 文字与语言”中选择。",
   "contributes": {
     "language": {
       "code": "fr",
       "nativeLabel": "Français",
       "messages": {
+        "未能完成清理，请检查以下位置：": "Nettoyage incomplet. Vérifiez cet emplacement :",
+        "未能完成清理，请检查操作历史。": "Nettoyage incomplet. Consultez l’historique des opérations.",
+        "无法确认项目的位置，请检查原位置和废纸篓。": "Emplacement de l’élément inconnu. Vérifiez l’emplacement d’origine et la corbeille.",
+        "无法将项目放回原位置。请从以下暂存位置取回：": "Impossible de remettre l’élément à son emplacement d’origine. Récupérez-le ici :",
+        "壁纸格式无法读取，请选择 PNG、JPEG、WebP、GIF、BMP、TIFF 或 HEIC 图片。": "Format de fond d’écran illisible. Choisissez une image PNG, JPEG, WebP, GIF, BMP, TIFF ou HEIC.",
         "标签栏宽度": "Largeur de la barre d’onglets",
         "窄栏仍显示标签或分组首字；悬停可查看全名，不关闭标签。": "La barre étroite garde la première lettre des onglets et groupes ; survolez pour voir le nom complet. Les onglets restent ouverts.",
         "开启相关主题插件可展示内容": "Activez un plugin de thème pour afficher les palettes",

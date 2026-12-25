@@ -5,89 +5,103 @@ use crate::state::{
     directory_sizes::{PreviewSizeKey, is_local_directory},
 };
 use aether_core::{OperationContext, fs::SizeBudget};
-use std::time::{Duration, Instant};
 
 impl Explorer {
-    pub(super) fn start_directory_size_estimates(
-        &mut self,
-        key: RequestKey,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(pane) = self
-            .tabs
-            .iter_mut()
-            .find(|tab| tab.accepts(key))
-            .and_then(|tab| tab.panes.iter_mut().find(|pane| pane.id == key.pane_id))
-        else {
-            return;
-        };
-        if pane.size_scan_started {
+    pub(super) fn sync_directory_estimates(&mut self, cx: &mut Context<Self>) {
+        if self.settings.bool("showFolderSizeInList") {
             return;
         }
-        pane.size_scan_started = true;
-        let entries = pane.entries.clone();
-        let cancel = pane.cancel.clone();
-        let slots = self.services.quick_size_slots.clone();
-        let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
-        self.services.runtime.spawn(async move {
-            let Ok(_permit) = slots.acquire_owned().await else {
-                return;
-            };
-            if cancel.is_cancelled() {
-                return;
+        let mut changed = Vec::new();
+        for tab in &mut self.tabs {
+            for pane in &mut tab.panes {
+                if pane.clear_estimates() {
+                    changed.push(RequestKey {
+                        tab_id: tab.id,
+                        pane_id: pane.id,
+                        generation: pane.generation,
+                    });
+                }
             }
-            let _ = tokio::task::spawn_blocking(move || {
-                let context = OperationContext::new(cancel);
-                let mut snapshot = entries.as_ref().clone();
-                let mut changed = 0;
-                let mut last = Instant::now();
-                for index in 0..snapshot.len() {
-                    if context.cancel.is_cancelled() {
-                        return;
-                    }
-                    let entry = &snapshot[index];
-                    if !is_local_directory(entry) {
-                        continue;
-                    }
-                    let Ok(size) = aether_core::fs::directory_size(
-                        &entry.path,
-                        Some(SizeBudget::default()),
-                        &context,
-                    ) else {
-                        continue;
-                    };
-                    let entry = snapshot.get_mut(index).unwrap();
-                    entry.size_bytes = Some(size.bytes);
-                    entry.allocated_bytes = Some(size.allocated_bytes);
-                    entry.size_is_approximate = size.is_approximate;
-                    changed += 1;
-                    if changed >= 8 || last.elapsed() >= Duration::from_millis(80) {
-                        if sender.blocking_send(Arc::new(snapshot.clone())).is_err() {
-                            return;
-                        }
-                        changed = 0;
-                        last = Instant::now();
-                    }
-                }
-                if changed > 0 && !context.cancel.is_cancelled() {
-                    let _ = sender.blocking_send(Arc::new(snapshot));
-                }
-            })
-            .await;
-        });
+        }
+        for key in changed {
+            self.reproject_key(key, cx);
+        }
+    }
+
+    pub(crate) fn estimate_visible_folder(
+        &mut self,
+        pane_index: usize,
+        index: usize,
+        cx: &mut Context<Self>,
+    ) {
+        // 首帧偏好加载完毕之前不启动任何粗算。
+        if !self.settings_loaded || !self.settings.bool("showFolderSizeInList") {
+            return;
+        }
+        let tab = self.tab_mut();
+        let pane = &mut tab.panes[pane_index];
+        let Some((mut requests, cancel)) = pane.request_estimate(index) else {
+            return;
+        };
+        let key = RequestKey {
+            tab_id: tab.id,
+            pane_id: pane.id,
+            generation: pane.generation,
+        };
+        let mut entries = pane.entries.clone();
+        let slots = self.services.quick_size_slots.clone();
+        let runtime = self.services.runtime.handle().clone();
         cx.spawn(async move |this, cx| {
-            while let Some(entries) = receiver.recv().await {
-                let accepted = this
-                    .update(cx, |this, cx| {
-                        if !this.tabs.iter().any(|tab| tab.accepts(key)) {
-                            return false;
+            loop {
+                let mut indices = Vec::with_capacity(8);
+                if requests.recv_many(&mut indices, 8).await == 0 || cancel.is_cancelled() {
+                    break;
+                }
+                // 仅在实际统计时持有串行槽位，空闲的窗格不会阻塞另一侧。
+                let permit = tokio::select! {
+                    _ = cancel.cancelled() => break,
+                    permit = slots.clone().acquire_owned() => match permit {
+                        Ok(permit) => permit,
+                        Err(_) => break,
+                    }
+                };
+                let context = OperationContext::new(cancel.clone());
+                let Ok(snapshot) = runtime
+                    .spawn_blocking(move || {
+                        let _permit = permit;
+                        for index in indices {
+                            if context.cancel.is_cancelled() {
+                                break;
+                            }
+                            let Ok(size) = aether_core::fs::directory_size(
+                                &entries[index].path,
+                                Some(SizeBudget::default()),
+                                &context,
+                            ) else {
+                                continue;
+                            };
+                            let entry = Arc::make_mut(&mut entries).get_mut(index).unwrap();
+                            entry.size_bytes = Some(size.bytes);
+                            entry.allocated_bytes = Some(size.allocated_bytes);
+                            entry.size_is_approximate = size.is_approximate;
                         }
-                        this.request_projection(key, ProjectionSource::Enrichment(entries), cx);
-                        true
+                        entries
                     })
-                    .unwrap_or(false);
-                if !accepted {
-                    return;
+                    .await
+                else {
+                    break;
+                };
+                if cancel.is_cancelled() {
+                    break;
+                }
+                entries = snapshot.clone();
+                if this
+                    .update(cx, |this, cx| {
+                        this.request_projection(key, ProjectionSource::Enrichment(snapshot), cx);
+                    })
+                    .is_err()
+                {
+                    break;
                 }
             }
         })

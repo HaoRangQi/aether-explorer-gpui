@@ -1,7 +1,61 @@
 use super::*;
 use aether_core::{AppErrorKind, ConflictStrategy, operations::prepare_operation};
 
+const MAX_TEXT_BYTES: usize = 8 * 1024 * 1024;
+
+pub(crate) struct TextFileDraft {
+    pub(super) contents: Vec<u8>,
+    directory: aether_core::ObjectIdentity,
+}
+
+fn clipboard_contents(text: Option<String>) -> Result<Vec<u8>, String> {
+    match text {
+        Some(text) if text.len() > MAX_TEXT_BYTES => Err(crate::i18n::text(
+            "剪贴板文本超过 8 MiB，请改用文件导入。",
+            "Clipboard text exceeds 8 MiB. Import a file instead.",
+        )),
+        Some(text) if !text.is_empty() => Ok(text.into_bytes()),
+        _ => Err(crate::i18n::text(
+            "剪贴板中没有纯文本",
+            "No plain text on the clipboard",
+        )),
+    }
+}
+
 impl Explorer {
+    pub(crate) fn paste_text_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(parent) = self.local_directory() else {
+            return;
+        };
+        // 仅在用户明确请求时读取一次；重试名称时不得换用剪贴板的新内容。
+        let text = self.native_clipboard.borrow().read_text();
+        let draft = (|| {
+            let contents = clipboard_contents(text.map_err(crate::i18n::display_error)?)?;
+            let directory = aether_core::ObjectIdentity::read_follow(&parent)
+                .map_err(crate::i18n::display_error)?;
+            Ok::<_, String>(TextFileDraft {
+                contents,
+                directory,
+            })
+        })();
+        match draft {
+            Ok(draft) => {
+                self.show_dialog(Dialog::NewFile, window, cx);
+                self.text_file_draft = Some(draft);
+                let stem = self.t("剪贴板", "Clipboard");
+                let name = available_name(
+                    &parent,
+                    &format!(
+                        "{stem} {}.txt",
+                        chrono::Local::now().format("%Y-%m-%d %H.%M.%S")
+                    ),
+                );
+                self.form["name"].update(cx, |field, cx| field.set_value(name, window, cx));
+            }
+            Err(error) => self.show_notice(error, cx),
+        }
+    }
+
     pub(crate) fn operation_default_name(&self, dialog: Dialog) -> String {
         let selected = &self.dialog_selection;
         let proposed = match dialog {
@@ -44,7 +98,11 @@ impl Explorer {
         }
         self.operation_generation = self.operation_generation.wrapping_add(1);
         let generation = self.operation_generation;
-        self.pending_operation = Some(operation.clone());
+        let expected = self
+            .text_file_draft
+            .as_ref()
+            .map(|draft| draft.directory.clone());
+        self.pending_operation = None;
         self.operation_plan = None;
         self.clipboard_snapshot = None;
         self.operation_conflict = false;
@@ -53,7 +111,14 @@ impl Explorer {
         let handle = window.window_handle();
         self.job(
             // 名称输入已完整指定操作；同名目标始终先停止，避免继承旧任务的替换策略。
-            move || Ok(prepare_operation(operation, ConflictStrategy::Abort)),
+            move || Ok(prepare_operation(operation, ConflictStrategy::Abort).and_then(|plan| {
+                if let (Some(expected), FileOperation::CreateFile { parent, .. }) =
+                    (expected, plan.operation())
+                {
+                    plan.verify_target_directory(parent, &expected)?;
+                }
+                Ok(plan)
+            })),
             move |this, result, cx| {
                 if this.dialog != Some(dialog) || this.operation_generation != generation {
                     return;
@@ -63,6 +128,7 @@ impl Explorer {
                     Ok(Ok(plan)) => {
                         this.operation_plan = Some(plan);
                         if this.execute_plan(cx) {
+                            this.text_file_draft = None;
                             this.dialog = None;
                             this.pending_operation = None;
                             let focus = this.focus.clone();
@@ -130,6 +196,28 @@ fn available_name(parent: &std::path::Path, proposed: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[::core::prelude::v1::test]
+    fn text_file_snapshot_preserves_utf8_and_checks_the_byte_limit() {
+        for text in [
+            None,
+            Some(String::new()),
+            Some("界".repeat(MAX_TEXT_BYTES / 3 + 1)),
+        ] {
+            assert!(clipboard_contents(text).is_err());
+        }
+        let text = " 你好\r\n第二行\n ";
+        assert_eq!(
+            clipboard_contents(Some(text.into())).unwrap(),
+            text.as_bytes()
+        );
+        assert_eq!(
+            clipboard_contents(Some("a".repeat(MAX_TEXT_BYTES)))
+                .unwrap()
+                .len(),
+            MAX_TEXT_BYTES
+        );
+    }
 
     #[::core::prelude::v1::test]
     fn proposed_names_keep_extensions_and_avoid_existing_objects() {

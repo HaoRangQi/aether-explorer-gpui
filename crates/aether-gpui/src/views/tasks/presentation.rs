@@ -14,6 +14,38 @@ pub(super) fn visible_tasks(tasks: Vec<TaskSnapshot>) -> Vec<TaskSnapshot> {
     active
 }
 
+// 仅合并可比较的字节数。队列或扫描阶段总量未知时，不用项目数伪造总体百分比。
+pub(super) fn overall_progress(tasks: &[TaskSnapshot]) -> Option<String> {
+    let mut done = 0u64;
+    let mut total = Some(0u64);
+    let mut active = 0;
+    for task in tasks.iter().filter(|t| !t.state.is_terminal()) {
+        active += 1;
+        let progress = &task.progress;
+        done = done.saturating_add(progress.bytes_completed);
+        total = total.and_then(|sum| {
+            let bytes = progress.bytes_total?;
+            if bytes == 0 || bytes < progress.bytes_completed {
+                return None;
+            }
+            sum.checked_add(bytes)
+        });
+    }
+    if active < 2 {
+        return None;
+    }
+    match total {
+        Some(total) => Some(format!(
+            "{} / {} · {}%",
+            format_size(Some(done)),
+            format_size(Some(total)),
+            u128::from(done) * 100 / u128::from(total)
+        )),
+        None if done > 0 => Some(format_size(Some(done))),
+        None => None,
+    }
+}
+
 pub(super) fn progress_fraction(task: &TaskSnapshot) -> Option<f32> {
     let byte_progress = task.progress.bytes_completed > 0
         || matches!(
@@ -165,6 +197,39 @@ mod tests {
         assert!(text.contains("1.0 KB / 4.0 KB"), "{text}");
         assert!(text.contains("1 / 3 items"), "{text}");
         assert!(text.contains("Syncing"), "{text}");
+    }
+
+    #[test]
+    fn overall_progress_weights_bytes_and_never_guesses_unknown_totals() {
+        let manager = TransferManager::new();
+        for (id, size) in [("a", 1024), ("b", 3072)] {
+            manager.register(id, id, CancelToken::new());
+            manager.report(
+                id,
+                Progress {
+                    bytes_completed: 512,
+                    bytes_total: Some(size),
+                    ..Default::default()
+                },
+            );
+        }
+        assert_eq!(
+            overall_progress(&manager.snapshot()).as_deref(),
+            Some("1.0 KB / 4.0 KB · 25%")
+        );
+        manager.register("scan", "Scan", CancelToken::new());
+        assert_eq!(
+            overall_progress(&manager.snapshot()).as_deref(),
+            Some("1.0 KB")
+        );
+        manager.cancel("scan").unwrap();
+        assert!(
+            overall_progress(&manager.snapshot())
+                .unwrap()
+                .ends_with("25%")
+        );
+        manager.cancel("a").unwrap();
+        assert!(overall_progress(&manager.snapshot()).is_none());
     }
 
     #[test]

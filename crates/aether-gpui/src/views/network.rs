@@ -1,6 +1,8 @@
 use crate::app::{Dialog, Explorer};
+use crate::state::remotes::RemoteWork;
+use crate::views::dialogs::RemoteEditor;
 use aether_core::{
-    CancelToken, ConnectionId, Location, OperationResult, TaskState,
+    ConnectionId, Location, OperationResult, TaskState,
     ai::ApprovedInputs,
     remote::{RemoteConnection, RemoteProtocol},
     secrets::{SecretChange, SecretString},
@@ -232,10 +234,36 @@ impl Explorer {
             cx,
         );
     }
-    pub fn connect_remote(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn notify_connection_change(&mut self, cx: &mut Context<Self>) {
+        // 本窗口的保存也会使先前发出的连接列表读取过期。
+        self.connections_generation = self.connections_generation.wrapping_add(1);
+        let profile = self.paths.data.clone();
+        let source = cx.entity_id();
+        let windows = cx.global::<super::native::Windows>().0.clone();
+        cx.defer(move |cx| {
+            for (_, weak) in windows {
+                if weak.entity_id() == source {
+                    continue;
+                }
+                let _ = weak.update(cx, |other, cx| {
+                    if other.paths.data == profile {
+                        other.bootstrap_connections(cx);
+                    }
+                });
+            }
+        });
+    }
+
+    pub fn connect_remote(&mut self, test_only: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog_busy {
+            return;
+        }
+        self.remote_draft.tested = false;
         let host = self.input("host", cx);
         if host.trim().to_ascii_lowercase().starts_with("smb://") {
-            self.connect_smb(cx);
+            if !test_only {
+                self.connect_smb(window, cx);
+            }
             return;
         }
         let (protocol, host) = if let Some(host) = host.strip_prefix("sftp://") {
@@ -250,6 +278,22 @@ impl Explorer {
             (RemoteProtocol::Sftp, host)
         };
         let mut config = RemoteConnection::new(self.input("remote-name", cx), protocol, host);
+        if let RemoteEditor::Edit(saved) = &self.remote_editor {
+            if saved.protocol != protocol {
+                self.dialog_error = Some(self.t(
+                    "更换协议请新建连接。",
+                    "Create a new connection to change the protocol.",
+                ));
+                cx.notify();
+                return;
+            }
+            config = RemoteConnection {
+                name: config.name,
+                host: config.host,
+                port: config.port,
+                ..saved.as_ref().clone()
+            };
+        }
         if config.name.trim().is_empty() {
             config.name = config.host.clone();
         }
@@ -266,12 +310,33 @@ impl Explorer {
         }
         config.username = self.input("username", cx);
         let base_path = self.input("remote-path", cx);
-        if !base_path.is_empty() {
-            config.base_path = base_path;
+        config.base_path = if base_path.is_empty() {
+            "/".into()
+        } else {
+            base_path
+        };
+        if let Err(error) = config.validate() {
+            self.dialog_error = Some(crate::i18n::app_error(&error));
+            cx.notify();
+            return;
         }
-        let password = self.input("password", cx);
         let service = self.services.remote.clone();
-        let trust = self.remote_host_key.take();
+        let trust = self.remote_draft.host_key.take();
+        let checking_key = config.protocol == RemoteProtocol::Sftp && trust.is_none();
+        let (generation, cancel) = self.remote_draft.begin(if test_only || checking_key {
+            RemoteWork::Test
+        } else {
+            RemoteWork::Save
+        });
+        let password = if checking_key {
+            String::new()
+        } else {
+            let value = self.input("password", cx);
+            if !test_only {
+                self.form["password"].update(cx, |input, cx| input.set_value("", window, cx));
+            }
+            value
+        };
         self.dialog_busy = true;
         self.dialog_error = None;
         self.job(
@@ -283,27 +348,36 @@ impl Explorer {
                             .map_err(crate::i18n::UiError::from)?;
                     } else {
                         return service
-                            .detect_host_key(&config, &CancelToken::new())
+                            .detect_host_key(&config, &cancel)
                             .map(|key| (None, Some(key)))
                             .map_err(crate::i18n::UiError::from);
                     }
                 }
-                let config = service
-                    .save(
-                        config,
-                        if password.is_empty() {
-                            SecretChange::Keep
-                        } else {
-                            SecretChange::Set(SecretString::new(password))
-                        },
-                    )
-                    .map_err(crate::i18n::UiError::from)?;
+                // 草稿未通过时，保留已保存的配置与凭据。
+                let change = || {
+                    if password.is_empty() {
+                        SecretChange::Keep
+                    } else {
+                        SecretChange::Set(SecretString::new(&password))
+                    }
+                };
                 service
-                    .test(&config, &CancelToken::new())
+                    .test_draft(&config, change(), &cancel)
+                    .map_err(crate::i18n::UiError::from)?;
+                if test_only {
+                    return Ok((None, None));
+                }
+                cancel.check().map_err(crate::i18n::UiError::from)?;
+                let config = service
+                    .save(config, change())
                     .map_err(crate::i18n::UiError::from)?;
                 Ok((Some(config), None))
             },
-            |this, result, cx| {
+            move |this, result, cx| {
+                if !this.remote_draft.accepts(generation) || this.dialog != Some(Dialog::Remote) {
+                    return;
+                }
+                this.remote_draft.work = None;
                 this.dialog_busy = false;
                 match result {
                     Ok((Some(config), _)) => {
@@ -311,13 +385,17 @@ impl Explorer {
                             connection: ConnectionId(config.id.clone()),
                             path: config.base_path.clone(),
                         };
+                        this.remote_connections
+                            .retain(|saved| saved.id != config.id);
                         this.remote_connections.push(config);
+                        this.notify_connection_change(cx);
+                        this.remote_editor = RemoteEditor::New;
                         this.tab_mut().navigate(location, true);
                         this.dialog = None;
                         this.load_active(cx);
                     }
-                    Ok((_, Some(key))) => this.remote_host_key = Some(key),
-                    Ok(_) => {}
+                    Ok((_, Some(key))) => this.remote_draft.host_key = Some(key),
+                    Ok((None, None)) => this.remote_draft.tested = true,
                     Err(error) => this.dialog_error = Some(error),
                 }
             },

@@ -37,6 +37,9 @@ impl AppServices {
         // Complete startup on a worker before opening a window.
         let (store, watcher, thumbnails, startup_settings, recovered_operations) = runtime
             .block_on(runtime.spawn_blocking(move || -> anyhow::Result<_> {
+                #[cfg(target_os = "macos")]
+                paths.ensure_profile()?;
+                #[cfg(not(target_os = "macos"))]
                 paths.ensure()?;
                 let store = Arc::new(aether_core::Store::open(&paths.database)?);
                 let recovered = store.recover_interrupted_operations()?.len();

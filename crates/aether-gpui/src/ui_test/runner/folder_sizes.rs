@@ -21,6 +21,36 @@ async fn frame(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     polish::frames(handle, cx, 1).await
 }
 
+async fn estimated_panes(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    count: usize,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(6);
+    loop {
+        // 由虚拟列表绘制可见行触发请求；无桌面帧循环时也要实际画出这些行。
+        frame(handle, cx).await?;
+        if inspect(handle, entity, cx, |this, _, _| {
+            this.tab().panes.len() == count
+                && this.tab().panes.iter().all(|pane| {
+                    pane.loading == LoadState::Ready
+                        && pane.entries.iter().any(|entry| {
+                            entry.display_name == "a-size-sample"
+                                && entry.size_is_approximate
+                                && entry.size_bytes.is_some()
+                        })
+                })
+        })? {
+            return Ok(());
+        }
+        ensure!(
+            Instant::now() < deadline,
+            "missing visible size estimates in {count} panes"
+        );
+    }
+}
+
 fn capture(handle: AnyWindowHandle, root: &Path, name: &str, cx: &mut AsyncApp) -> Result<()> {
     handle.update(cx, |_, window, _| -> Result<()> {
         window
@@ -106,6 +136,7 @@ pub(super) async fn run(
     std::fs::write(folder.join(".hidden"), [1; 17])?;
     let expected = 700 * 1024 + 4096 + 17;
     key(handle, "cmd-r", cx)?;
+    estimated_panes(handle, entity, 1, cx).await?;
     wait(handle, entity, cx, "quick folder lower bound", |this| {
         this.tab().pane().loading == LoadState::Ready
             && this.tab().pane().entries.iter().any(|entry| {
@@ -120,6 +151,29 @@ pub(super) async fn run(
     frame(handle, cx).await?;
     capture(handle, &evidence, "list-estimate", cx)?;
     completed.push("list-publishes-budgeted-folder-lower-bound");
+
+    click(handle, "dual-layout", cx)?;
+    estimated_panes(handle, entity, 2, cx).await?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("showFolderSizeInList", false.into(), cx)
+    });
+    frame(handle, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .tab()
+            .panes
+            .iter()
+            .all(|pane| {
+                pane.estimates.is_none()
+                    && pane
+                        .entries
+                        .iter()
+                        .all(|entry| !entry.is_dir || entry.size_bytes.is_none())
+            }))?,
+        "disabling folder estimates left work or a stale size in a pane"
+    );
+    click(handle, "dual-layout", cx)?;
+    completed.push("disabling-folder-estimates-clears-both-panes");
 
     let hold = ScanHold::new();
     row(handle, entity, "a-size-sample", Modifiers::default(), 1, cx)?;
@@ -212,6 +266,19 @@ pub(super) async fn run(
     std::fs::write(folder.join("nested/payload"), [1; 8192])?;
     key(handle, "cmd-r", cx)?;
     total(handle, entity, expected + 4096, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .tab()
+            .pane()
+            .estimates
+            .is_none())?,
+        "refresh started a disabled quick scan"
+    );
+    entity.update(cx, |this, cx| {
+        this.set_setting("showFolderSizeInList", true.into(), cx)
+    });
+    estimated_panes(handle, entity, 1, cx).await?;
+    completed.push("refresh-keeps-exact-details-independent-and-reenabling-restores-estimates");
     completed.push("refresh-recalculates-changed-folder-details");
 
     let hold = ScanHold::new();
