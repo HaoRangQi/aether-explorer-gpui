@@ -165,9 +165,10 @@ class DocumentationChecks(unittest.TestCase):
         self.write('docs/releases/2.0.0.md', 'abcdef1\n' + '\n'.join(f'[file]({url})' for url in urls))
         notes = '[Notes](releases/2.0.0.md) abcdef1'
         self.write('docs/STATUS.md', f'[Release]({tag}) {notes} build 7')
+        downloads = '\n'.join(f'[Download]({url}) [SHA-256]({url}.sha256)' for url in urls)
         for name in ['README.md', 'README.en.md']:
             self.write(name, f'[Release]({tag}) {dmg}.sha256 {win} 2.0.0 / build 7 '
-                       '[Notes](docs/releases/2.0.0.md) abcdef1')
+                       f'[Notes](docs/releases/2.0.0.md). abcdef1\n{downloads}')
         self.write('docs/release.md', f'[Release]({tag}) {notes} 2.0.0 / build 7\ngit clone --branch develop repo')
         self.write('site/index.html', '\n'.join(f'<a href="{url}">File</a>'
                    for url in [tag, *urls, *(url + '.sha256' for url in urls)]))
@@ -179,6 +180,19 @@ class DocumentationChecks(unittest.TestCase):
         self.release_fixture()
         self.write('Cargo.toml', 'version = "3.0.0"')
         self.assertEqual(self.errors(), '')
+
+    def test_readme_packages_and_checksums_must_link_to_the_published_tag(self):
+        self.release_fixture()
+        for name, suffix in [('README.md', 'build7.zip'),
+                             ('README.en.md', 'windows-x64.zip.sha256')]:
+            path = self.root / name
+            text = path.read_text(encoding='utf-8')
+            url = next(link for link in check_docs.markdown_links(text)
+                       if link.endswith(suffix))
+            stale = url.replace('/v2.0.0/', '/v1.0.0/')
+            self.write(name, text.replace(f']({url})', f']({stale})'))
+            self.assertIn(f'{name}: missing release reference: ]({url})', self.errors())
+            self.write(name, text)
 
     def test_valid_old_notes_and_wrong_source_do_not_match_release(self):
         self.release_fixture()

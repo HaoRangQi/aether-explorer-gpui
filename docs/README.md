@@ -1,12 +1,13 @@
 # 文档入口
 
-看当前交付和封版缺口，请从 [STATUS](STATUS.md) 开始。安装与日常操作见[中文 README](../README.md) 或 [English README](../README.en.md)。
+看当前交付和封版缺口，请从 [STATUS](STATUS.md) 开始。安装见[中文 README](../README.md#快速开始) 或 [English README](../README.en.md#quick-start)。
 
 ## 按任务查找
 
 | 要做的事 | 从这里开始 | 使用边界 |
 | --- | --- | --- |
 | 下载、校验或升级 | [双平台发行说明](releases/0.0.1-draft.md) · [Windows 说明](windows.md) | 按标签、打包提交和摘要核对，不以开发分支代替公开包。 |
+| 整理文件和调整偏好 | [使用指南](usage.md) · [User guide](usage.en.md) | 目录多选、标签分组、传输、外观、终端脚本和恢复设置均以 macOS 为例。 |
 | 了解产品或修改交互 | [产品范围](../PRODUCT.md) · [设计约定](../DESIGN.md) · [Finder 服务](finder-services-feasibility.md) | 产品定位、实际交互与调研建议分别维护。 |
 | 开发插件 | [开发指南](plugins/README.md) · [SDK 与 WIT](../sdk/README.md) · [独立示例](../examples/README.md) | 先选声明式包或代码组件，再核对 API、权限与平台打包差异。 |
 | 构建与发布 | [发布、更新和回退](release.md) · [Windows 原生构建](windows.md) | 区分开发包、社区签名和正式发行，发行说明按版本保留。 |
@@ -18,7 +19,7 @@
 
 ## 变更时同步哪些文档
 
-1. **行为或接口改变**：原地修正 DESIGN、所属决策及平台或插件指南。改变决策时保留旧理由和替代关系；示例同步可执行命令与依赖。研究材料只补时间边界和后续去向。
+1. **行为或接口改变**：按影响范围同步中英文 README 和使用指南、DESIGN、所属决策及平台或插件指南。改变决策时保留旧理由和替代关系；示例同步可执行命令与依赖。研究材料只补时间边界和后续去向。
 2. **验收完成**：更新 STATUS、[证据首页](evidence/README.md)及[清单](evidence/manifest.json)。记录验证对象、结果、未覆盖项和复验条件。当前报告列入 `currentReports`，被替代时移入 `historicalReports`；两组不重叠，文件都保留在 `assets`。已结束任务的文字检查点、JSON 与恢复提示保持一致。
 3. **公开版本切换**：新增对应版本发行说明，更新双语 README、官网下载入口、发布指南、STATUS 和清单。未经发布的行为单列；旧证据、失败与原始采样值不回填为新结果。
 4. **新增资料**：补入口与相对链接。Aegis 子目录的文档逐一登记索引；新增证据逐项登记并暂存。真实配置、数据库备份、安装包和原始截图流留在本地。

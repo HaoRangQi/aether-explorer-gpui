@@ -116,14 +116,14 @@ def validate_release(root, tracked, manifest):
             for name in (dmg, f"{prefix}-build{build}.zip", win)]
     notes = f"releases/{version}.md"
     release_label = [f"]({page})", commit, f"{version} / build {build}"]
-    readme = [*release_label, f"](docs/{notes})", dmg + ".sha256", win]
-    site_links = [page, *urls, *(url + ".sha256" for url in urls)]
+    downloads = [*urls, *(url + ".sha256" for url in urls)]
+    readme = [*release_label, f"](docs/{notes})", *(f"]({url})" for url in downloads)]
     required = {
         "README.md": readme,
         "README.en.md": readme,
         "docs/STATUS.md": [f"]({page})", f"]({notes})", commit, f"build {build}"],
         f"docs/{notes}": [commit, *(f"]({url})" for url in urls)],
-        "site/index.html": [f'href="{url}"' for url in site_links],
+        "site/index.html": [f'href="{url}"' for url in [page, *downloads]],
         "site/i18n/zh-CN.js": [version],
         "site/i18n/en.js": [version],
         "docs/release.md": [*release_label, f"]({notes})"],
@@ -140,8 +140,11 @@ def validate_release(root, tracked, manifest):
         if any(branch != "develop" for branch in re.findall(r"git clone --branch (\S+)", text)):
             errors.append(f"{name}: development checkout must use develop")
         for value in values:
-            # 版本和构建号不能只匹配较长编号的前缀或尾段。
-            if not re.search(rf"(?<![\d.]){re.escape(value)}(?![\d.-])", text):
+            # 只对编号检查边界。链接已由括号或引号限定，前后可以是数字或句号。
+            pattern = re.escape(value)
+            if not value.startswith(("](", 'href="')):
+                pattern = rf"(?<![\d.]){pattern}(?![\d.-])"
+            if not re.search(pattern, text):
                 errors.append(f"{name}: missing release reference: {value}")
     return errors
 
