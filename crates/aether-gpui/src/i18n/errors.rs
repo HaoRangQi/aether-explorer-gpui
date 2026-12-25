@@ -74,6 +74,10 @@ pub fn app_error(error: &AppError) -> String {
     }
     let source = match error.code.as_str() {
         "operation.destination_exists" => "目标位置已有同名项目，请修改名称或选择其他位置。",
+        "operation.recovery_retained" => "无法将项目放回原位置。请从以下暂存位置取回：",
+        "operation.recovery_unverified" => "无法确认项目的位置，请检查原位置和废纸篓。",
+        "CleanupPending" if error.location.is_some() => "未能完成清理，请检查以下位置：",
+        "CleanupPending" => "未能完成清理，请检查操作历史。",
         "undo.destination_exists" => {
             "原位置已有同名项目，未覆盖任何内容。请先移开同名项目再重试撤销。"
         }
@@ -200,6 +204,52 @@ mod tests {
             for message in [zh, en] {
                 assert!(!message.contains("Private raw diagnostic"));
                 assert!(message.ends_with("/tmp/English 文件.txt"));
+            }
+        }
+        i18n::set_language(Language::Chinese);
+    }
+
+    #[test]
+    fn recovery_messages_identify_the_retained_location_in_both_languages() {
+        for (code, zh, en) in [
+            (
+                "operation.recovery_retained",
+                "暂存位置",
+                "staging location",
+            ),
+            ("CleanupPending", "清理", "Cleanup"),
+        ] {
+            let error = AppError::new(AppErrorKind::TrashUnsupported, "raw system error")
+                .with_code(code)
+                .at("/tmp/retained");
+            for (language, expected) in [(Language::Chinese, zh), (Language::English, en)] {
+                i18n::set_language(language);
+                let message = app_error(&error);
+                assert!(message.contains(expected), "{message}");
+                assert!(message.ends_with("\n/tmp/retained"));
+                assert!(!message.contains("raw system error"));
+            }
+        }
+        i18n::set_language(Language::Chinese);
+    }
+
+    #[test]
+    fn unverified_recovery_does_not_offer_a_path() {
+        for (code, zh, en) in [
+            (
+                "operation.recovery_unverified",
+                "无法确认",
+                "could not be verified",
+            ),
+            ("CleanupPending", "检查操作历史", "operation history"),
+        ] {
+            let error =
+                AppError::new(AppErrorKind::TrashUnsupported, "/tmp/unknown").with_code(code);
+            for (language, expected) in [(Language::Chinese, zh), (Language::English, en)] {
+                i18n::set_language(language);
+                let message = app_error(&error);
+                assert!(message.contains(expected), "{message}");
+                assert!(!message.contains('/'));
             }
         }
         i18n::set_language(Language::Chinese);

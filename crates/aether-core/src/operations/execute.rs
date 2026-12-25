@@ -175,7 +175,12 @@ pub(super) fn execute_inner<A: AtomicFs>(
         }
         if let Some(source) = &effect.source {
             effect.source_after = ObjectIdentity::read(source).ok();
-            effect.source_retained = effect.source_after.is_some();
+            effect.source_retained = effect.source_after.as_ref().is_some_and(|current| {
+                effect
+                    .source_before
+                    .as_ref()
+                    .is_some_and(|before| current.same_object(before))
+            });
         }
         if effect.outcome.succeeded()
             && !matches!(
@@ -432,16 +437,21 @@ fn execute_item<A: AtomicFs>(
                 return Ok(());
             }
             Err(mut error) => {
-                if stage.anchor.identity_at(OsStr::new("item")).is_ok() {
+                let expected = source_identity.as_ref().expect("move identity");
+                if stage
+                    .anchor
+                    .identity_at(OsStr::new("item"))
+                    .is_ok_and(|item| item.same_object(expected))
+                {
                     stage.restore(
-                        &stage.dir,
                         OsStr::new("item"),
+                        expected,
                         source_dir,
                         source_name,
                         &mut error,
                     );
                     let current = atomic.identity_at(source_dir, source_name)?;
-                    if !after_rename(&current, source_identity.as_ref().expect("move identity")) {
+                    if !after_rename(&current, expected) {
                         return Err(error);
                     }
                     source_identity = Some(current);
@@ -702,7 +712,7 @@ pub(super) fn commit<A: AtomicFs>(
     let backup = if strategy == ConflictStrategy::Replace {
         verify_replacement(atomic, target, name, expected)?;
         if let Some(expected) = expected {
-            let stage = PrivateStage::new(atomic, target)?;
+            let stage = PrivateStage::for_trash(atomic, target)?;
             let identity = stage.capture(target, name, expected)?;
             Some((stage, identity))
         } else {
@@ -759,8 +769,9 @@ pub(super) fn commit<A: AtomicFs>(
         Ok((name, identity)) => {
             let mut warnings = Vec::new();
             if let Some((stage, identity)) = &backup
-                && let Err(error) = stage.trash(OsStr::new("item"), identity, trash)
+                && let Err(mut error) = stage.trash(OsStr::new("item"), identity, trash)
             {
+                error.location = stage.retained_location(OsStr::new("item"), identity);
                 warnings.push(error.with_code("CleanupPending"));
             }
             Ok(Commit {
@@ -771,8 +782,8 @@ pub(super) fn commit<A: AtomicFs>(
             })
         }
         Err(mut error) => {
-            if let Some((stage, _)) = backup {
-                stage.restore(&stage.dir, OsStr::new("item"), target, name, &mut error);
+            if let Some((stage, identity)) = backup {
+                stage.restore(OsStr::new("item"), &identity, target, name, &mut error);
             }
             Err(error)
         }

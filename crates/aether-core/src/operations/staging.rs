@@ -1,6 +1,6 @@
 //! One private namespace owns capture, recovery and deletion of temporary objects.
 use crate::{
-    AppError, AppErrorKind, FileKind, ObjectIdentity, OutputIdentity, Result,
+    AppError, AppErrorKind, FileKind, Location, ObjectIdentity, OutputIdentity, Result,
     fs::anchored::{AnchoredDir, after_rename, changed},
     platform::{AtomicFs, TrashReceipt, TrashService},
 };
@@ -11,7 +11,7 @@ use std::{
 
 pub(crate) struct PrivateStage<'a, A: AtomicFs> {
     atomic: &'a A,
-    parent: &'a A::Dir,
+    parent: AnchoredDir,
     pub dir: A::Dir,
     pub anchor: AnchoredDir,
     pub path: PathBuf,
@@ -19,7 +19,12 @@ pub(crate) struct PrivateStage<'a, A: AtomicFs> {
     identity: ObjectIdentity,
 }
 impl<'a, A: AtomicFs> PrivateStage<'a, A> {
-    pub fn new(atomic: &'a A, parent: &'a A::Dir) -> Result<Self> {
+    pub fn for_trash(atomic: &'a A, parent: &A::Dir) -> Result<Self> {
+        let trusted = atomic.trash_stage_parent(parent)?;
+        Self::new(atomic, trusted.as_ref().unwrap_or(parent))
+    }
+    pub fn new(atomic: &'a A, parent: &A::Dir) -> Result<Self> {
+        let parent_anchor = AnchoredDir(atomic.clone_dir_file(parent)?);
         let name = OsString::from(format!(".aether-{}", uuid::Uuid::new_v4()));
         let dir = atomic.create_new_dir(parent, &name)?;
         let anchor = AnchoredDir(atomic.clone_dir_file(&dir)?);
@@ -38,7 +43,7 @@ impl<'a, A: AtomicFs> PrivateStage<'a, A> {
         let path = atomic.directory_path(&dir)?;
         Ok(Self {
             atomic,
-            parent,
+            parent: parent_anchor,
             dir,
             anchor,
             path,
@@ -69,27 +74,59 @@ impl<'a, A: AtomicFs> PrivateStage<'a, A> {
         let actual = self.anchor.identity_at(staged_name);
         match actual {
             Ok(actual) if after_rename(&actual, expected) => Ok(actual),
-            _ => {
+            actual => {
                 let mut error = changed(Path::new(name));
-                self.restore(&self.dir, staged_name, from, name, &mut error);
+                // 未通过捕获校验时，只能原样退回刚搬进来的项目，不交给废纸篓。
+                self.restore(
+                    staged_name,
+                    actual.as_ref().unwrap_or(expected),
+                    from,
+                    name,
+                    &mut error,
+                );
                 Err(error)
             }
         }
     }
+    pub fn retained_location(&self, name: &OsStr, expected: &ObjectIdentity) -> Option<Location> {
+        let path = self.atomic.directory_path(&self.dir).ok()?.join(name);
+        let current = self.anchor.identity_at(name).ok()?;
+        (current.same_object(expected) && ObjectIdentity::read(&path).ok()? == current)
+            .then_some(Location::Local(path))
+    }
     pub fn restore(
         &self,
-        from: &A::Dir,
         staged_name: &OsStr,
+        expected: &ObjectIdentity,
         to: &A::Dir,
         name: &OsStr,
         error: &mut AppError,
     ) {
-        if let Err(restore) = self.atomic.rename_no_replace(from, staged_name, to, name) {
+        // 系统可能已经移动了项目才返回错误。不能退回后来占用同名位置的文件。
+        if self
+            .anchor
+            .identity_at(staged_name)
+            .is_ok_and(|item| item.same_object(expected))
+        {
+            match self
+                .atomic
+                .rename_no_replace(&self.dir, staged_name, to, name)
+            {
+                Ok(()) => return,
+                Err(restore) => error
+                    .detail
+                    .push_str(&format!("; restore failed: {}", restore.detail)),
+            }
+        }
+        error.location = self.retained_location(staged_name, expected);
+        if let Some(Location::Local(recovery)) = &error.location {
             error.detail.push_str(&format!(
-                "; recovery item retained at {}: {}",
-                self.path.join(staged_name).display(),
-                restore.detail
+                "; recovery item retained at {}",
+                recovery.display()
             ));
+            error.code = "operation.recovery_retained".into();
+        } else {
+            error.code = "operation.recovery_unverified".into();
         }
     }
     pub fn trash(
@@ -103,7 +140,7 @@ impl<'a, A: AtomicFs> PrivateStage<'a, A> {
             return Err(changed(&self.path.join(name)));
         }
         let current_path = self.atomic.directory_path(&self.dir)?;
-        trash.trash(&current_path.join(name))
+        trash.trash_verified(&current_path.join(name), expected)
     }
     pub fn remove(&self, name: &OsStr, expected: &ObjectIdentity) -> Result<()> {
         let current = self.anchor.identity_at(name)?;
@@ -117,12 +154,12 @@ impl<'a, A: AtomicFs> PrivateStage<'a, A> {
 impl<A: AtomicFs> Drop for PrivateStage<'_, A> {
     fn drop(&mut self) {
         // rmdir can only remove an empty stage; recovery objects are deliberately retained.
-        if let Ok(parent) = self.atomic.clone_dir_file(self.parent).map(AnchoredDir)
-            && parent
-                .identity_at(&self.name)
-                .is_ok_and(|current| current.same_object(&self.identity))
+        if self
+            .parent
+            .identity_at(&self.name)
+            .is_ok_and(|current| current.same_object(&self.identity))
         {
-            let _ = parent.unlink(&self.name, true);
+            let _ = self.parent.unlink(&self.name, true);
         }
     }
 }
@@ -135,7 +172,8 @@ pub(crate) fn trash_verified<A: AtomicFs>(
     atomic: &A,
     trash: &dyn TrashService,
 ) -> Result<TrashReceipt> {
-    let stage = PrivateStage::new(atomic, parent)?;
+    let original = atomic.directory_path(parent)?.join(name);
+    let stage = PrivateStage::for_trash(atomic, parent)?;
     let moved = stage.capture_as(parent, name, name, expected)?;
     let staged_name = name;
     let check = (|| {
@@ -152,11 +190,12 @@ pub(crate) fn trash_verified<A: AtomicFs>(
     })();
     match check {
         Ok(mut receipt) => {
-            receipt.original = atomic.directory_path(parent)?.join(name);
+            receipt.original = original;
             Ok(receipt)
         }
         Err(mut error) => {
-            stage.restore(&stage.dir, staged_name, parent, name, &mut error);
+            error.location = Some(Location::Local(original));
+            stage.restore(staged_name, &moved, parent, name, &mut error);
             Err(error)
         }
     }
@@ -202,7 +241,7 @@ pub(crate) fn cleanup_owned<A: AtomicFs>(
             let stage = PrivateStage::new(atomic, parent)?;
             let captured = stage.capture(parent, name, &current)?;
             if let Err(mut error) = stage.remove(OsStr::new("item"), &captured) {
-                stage.restore(&stage.dir, OsStr::new("item"), parent, name, &mut error);
+                stage.restore(OsStr::new("item"), &captured, parent, name, &mut error);
                 return Err(error);
             }
             Ok(())

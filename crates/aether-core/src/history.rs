@@ -577,8 +577,8 @@ fn undo_effect<A: AtomicFs>(
             original.file_name().expect("original name"),
         ) {
             stage.restore(
-                &stage.dir,
                 std::ffi::OsStr::new("item"),
+                &moved,
                 &output_root,
                 destination.file_name().expect("output name"),
                 &mut error,

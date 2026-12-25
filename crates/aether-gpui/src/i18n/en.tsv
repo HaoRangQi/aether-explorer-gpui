@@ -1,6 +1,10 @@
 名称	Name
 浅色开始时间	Light theme starts
 深色开始时间	Dark theme starts
+无法将项目放回原位置。请从以下暂存位置取回：	The item could not be put back. Recover it from this staging location:
+无法确认项目的位置，请检查原位置和废纸篓。	The item's location could not be verified. Check the original location and Trash.
+未能完成清理，请检查以下位置：	Cleanup is incomplete. Check this location:
+未能完成清理，请检查操作历史。	Cleanup is incomplete. Check the operation history.
 原位置已有同名项目，未覆盖任何内容。请先移开同名项目再重试撤销。	The original path is occupied. Nothing was overwritten. Move the new item aside and retry Undo.
 ZIP 文件损坏、加密或格式不受支持，请检查压缩包。	The ZIP file is damaged, encrypted, or unsupported. Check the archive.
 压缩包包含不安全的路径，已停止解压。	The archive contains unsafe paths. Extraction was stopped.

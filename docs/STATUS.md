@@ -5,6 +5,8 @@
 - **macOS 12+**：Universal `build 4`（Apple Silicon + Intel），使用 ad-hoc 签名和 Sparkle Ed25519 更新签名，未使用 Developer ID，也未经过 Apple 公证。
 - **Windows x64**：便携预览版，部分功能存在兼容性问题或尚未完善。已完成包级检查，尚未在独立 Windows 桌面验收。使用限制和替代操作见 [Windows 说明](windows.md)。
 
+**尚未发布的 macOS 修复：**移入废纸篓、撤销新建或复制、替换后清理旧文件时，应用会核对同卷暂存目录和文件身份。若系统拒绝移入，不覆盖原位置的新文件；仅在核实旧文件仍在时提供取回路径。[本机验收记录](evidence/2026-12-25-community-and-draft.md)对应修复后的源码，公开的 build 4 不含此修复。
+
 **历史记录：** build 62 是上一阶段的 macOS arm64 ad-hoc 验证包；其包、测试、隔离 runner 和真实 profile 检查见 [build62 交付证据](evidence/plugin-platform/build62-delivery.json)。本次分支整理后的源码入口为 `develop`，并已退役“中国雅色 1.x”；build62 真实 profile 中同时存在 1.x 与 2.x 的记录属于当时验收快照，不代表当前源码仍发现或应用 1.x。`dist/` 的历史包尺寸与 ad-hoc 签名仍按 build62 证据解释。
 
 主题模式支持跟随系统、固定浅／深和本地定时；浅／深绑定完整配色快照，默认白／黑，配色在任一槽保持所见所得。列表与网格缩放下限为 **50%**，分栏仍为 70%。全 workspace all-features 检查：**931 项通过、0 失败、25 项忽略（105 个测试目标）**，GPUI 主目标 **327 项通过**；Clippy `-D warnings`、fmt、Windows 构建合同测试及 12 项文档测试通过。主题绑定／时间 runner 8 项、独立进程 reload 1 项、雅色 2.0 runner 4 项和 reload 1 项均通过。
@@ -330,7 +332,7 @@ build 8在GPUI更新内同步追踪NSMenu，嵌套事件循环重入AppCell并�
 | 事项 | 当前边界 | 继续条件与责任 |
 | --- | --- | --- |
 | 整体迁移覆盖 | 原功能表仍含partial、known_bug和未运行项；本批通过不代替整体完成 | 实施者逐项核对[功能覆盖表](evidence/feature-coverage.csv)，只依据对应证据更新 |
-| 安全复核 | 历史复核留下Trash pathname桥、AI approved-directory绑定及集成消费者的检查点；尚无覆盖当前提交的完整独立闭环报告 | 后续安全复核先对照当前生产代码重核[历史报告](evidence/core-security-rereview.md)，再决定修复或关闭，不直接复用旧行号 |
+| 安全复核 | [历史报告](evidence/core-security-rereview.md)中的 R1 废纸篓交接、R2 AI 批准目录绑定均已修复并通过[定向回归](evidence/2026-12-25-community-and-draft.md) | 尚需独立复核当前源码和实际调用方；旧报告只反映修复前的状态 |
 | 真实系统输入 | 跨屏不同缩放、遮挡/悬停置前、全屏目标及真实鼠标出窗松手等未全部验收 | 在相应权限和显示环境具备时补[标签窗口记录](aegis/work/2026-11-28-tab-window-drag/20-checkpoint.md)中的实机证据 |
 | SMB 真实 NAS | 多共享、保存重连和应用内浏览通过隔离挂载夹具；真实认证、断连及网络兼容性未测 | 用户实际连接 NAS 时验证系统认证与网络行为，依据实测补充 [build 19 记录](evidence/ui-feedback.md#十项追加反馈修复2026-12-04build-19) |
 | 真实外置盘 | 系统属性、分类单测与 UI 夹具已通过；真实插拔和弹出未测 | 有真实设备时补插拔、刷新、打开及弹出证据 |

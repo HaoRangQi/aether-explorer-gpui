@@ -6,7 +6,7 @@
 
 ## 社区升级、Windows 草稿与专项复核（2026-12-25）
 
-[本轮验收](2026-12-25-community-and-draft.md)区分 Apple Silicon 隔离升级、Windows 原生开发包与桌面实测，记录了 Safari 轮播验证及旧安全记录的当前状态。
+[本轮验收](2026-12-25-community-and-draft.md)记录 Apple Silicon 隔离升级、Windows 草稿包、Safari 轮播以及 macOS 系统废纸篓的移入、恢复与同名冲突重试。废纸篓修复尚未进入公开安装包。
 
 ## 完整插件平台与独立开发闭环（2026-12-06，build 21）
 

@@ -18,6 +18,11 @@ pub trait AtomicFs: Send + Sync {
     fn directory_path_guard(&self, directory: &Self::Dir) -> Result<File> {
         self.clone_dir_file(directory)
     }
+    /// 只在原目录无法保证系统废纸篓交接安全时，选择同卷的受信暂存根。
+    /// 返回 None 沿用原目录；无法安全交接时必须在捕获文件前报错。
+    fn trash_stage_parent(&self, _parent: &Self::Dir) -> Result<Option<Self::Dir>> {
+        Ok(None)
+    }
     fn open_root(&self, path: &Path) -> Result<Self::Dir>;
     fn open_child_no_follow(&self, parent: &Self::Dir, name: &OsStr) -> Result<Self::Dir>;
     fn create_new_file(&self, parent: &Self::Dir, name: &OsStr) -> Result<File>;
@@ -93,6 +98,14 @@ pub struct TrashReceipt {
 }
 pub trait TrashService: Send + Sync {
     fn trash(&self, path: &Path) -> Result<TrashReceipt>;
+    /// 平台若需将已捕获对象交给路径接口，可在受信目录内核对同一份身份。
+    fn trash_verified(
+        &self,
+        path: &Path,
+        _expected: &crate::ObjectIdentity,
+    ) -> Result<TrashReceipt> {
+        self.trash(path)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

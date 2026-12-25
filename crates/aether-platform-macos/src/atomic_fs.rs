@@ -43,6 +43,10 @@ impl AtomicFs for MacAtomicFs {
             .map_err(|error| super::io_error(error, Path::new("opened directory")))
     }
 
+    fn trash_stage_parent(&self, parent: &File) -> Result<Option<File>> {
+        super::trash_service::staging_parent(parent)
+    }
+
     fn directory_path(&self, directory: &Self::Dir) -> Result<std::path::PathBuf> {
         let mut buffer = [0u8; libc::PATH_MAX as usize];
         if unsafe { libc::fcntl(directory.as_raw_fd(), libc::F_GETPATH, buffer.as_mut_ptr()) } < 0 {
