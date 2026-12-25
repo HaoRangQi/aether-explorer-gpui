@@ -499,6 +499,7 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "2026-12-25-community-and-draft.md",
     "plugin-platform/build62-build.log",
     "plugin-platform/build62-clippy.log",
     "plugin-platform/build62-core-v2-tests.log",

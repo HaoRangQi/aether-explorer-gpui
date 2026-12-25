@@ -148,7 +148,7 @@ impl ApprovedInputs {
                 Binding {
                     path: directory.path.clone(),
                     kind: FileKind::Directory,
-                    identity: None,
+                    identity: Some(directory.identity.clone()),
                     source: false,
                 },
             );
@@ -707,4 +707,43 @@ fn execute_plan_inner<A: AtomicFs>(
         }
     }
     Ok(results)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn approved_directory_binding_matches_prepared_parent() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("source");
+        std::fs::write(&source, b"approved").unwrap();
+        let destination = root.path().join("destination");
+        std::fs::create_dir(&destination).unwrap();
+        let approved_paths = vec![destination.clone()];
+        #[cfg(unix)]
+        let approved_paths = {
+            let link = root.path().join("destination-link");
+            std::os::unix::fs::symlink(&destination, &link).unwrap();
+            [approved_paths, vec![link]].concat()
+        };
+
+        let inputs = ApprovedInputs::capture(&[source], &approved_paths).unwrap();
+        let bindings = inputs.bindings();
+        for (index, path) in approved_paths.iter().enumerate() {
+            let binding = &bindings[&format!("dir:{index}")];
+            assert!(!binding.source);
+            let expected = binding.identity.as_ref().expect("approved identity");
+            assert!(expected.same_object(&ObjectIdentity::read(&destination).unwrap()));
+            let prepared = prepare_operation(
+                FileOperation::CreateDirectory {
+                    parent: path.clone(),
+                    name: "new-child".into(),
+                },
+                ConflictStrategy::Abort,
+            )
+            .unwrap();
+            prepared.validate_parent_identity(path, expected).unwrap();
+        }
+    }
 }

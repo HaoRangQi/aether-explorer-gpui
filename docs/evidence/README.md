@@ -2,6 +2,10 @@
 
 本目录保存有明确候选和时间边界的结果。最新可用的发行候选仍是 build 62，证据见 [STATUS](../STATUS.md)；历史 build 记录中的分支和当前字样均只适用于原采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14-本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
+## 社区升级、Windows 草稿与专项复核（2026-12-25）
+
+[本轮验收](2026-12-25-community-and-draft.md)区分 Apple Silicon 隔离升级、Windows 原生开发包与桌面实测，记录了 Safari 轮播验证及旧安全记录的当前状态。
+
 ## 完整插件平台与独立开发闭环（2026-12-06，build 21）
 
 [插件平台验收](plugin-platform.md)汇总公开 SDK／CLI、真实 Wasm 算法、安装授权与恢复、组合方案、13 项实际 GPUI 场景、独立进程重启及外部开发者修改后的插件。macOS release 包已通过 ad-hoc 签名、包内 helper 的真实 Component 测试和隔离启动；[Windows 证据](plugin-platform-windows.md)分别记录最终 MSVC 编译链接、8 项跨平台包合同，以及仍需目标系统的 9 项 PowerShell 夹具、release ZIP 和桌面检查。当前系统窗口观察仍受锁屏限制，应用自有渲染与系统合成截图在报告中分别说明。

@@ -197,6 +197,7 @@ impl Explorer {
                         MaterialButton::new("check-updates")
                             .variant(ButtonVariant::Tonal)
                             .icon(icon("system_update"))
+                            .accessibility_label(tr("检查更新"))
                             .child(tr("检查更新"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 match aether_platform::updater::check_for_updates() {
