@@ -108,6 +108,8 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "material.fact4": "实体回退",
     "material.caption": "玻璃 · 透到桌面",
     "material.alt": "Aether Explorer 的侧栏、工具栏和文件区透明到桌面，白色文字压在桌面上依然清楚",
+    "material.windowLabel": "多窗口",
+    "alt.hero5.windows": "Aether Explorer 在同一大屏上展示两个并排的文件窗口",
 
     "settings.title": "设置页，<em>也是一张工作台。</em>",
     "settings.body": "外观、文件行为、快捷键、扩展动作、插件、AI 提供商、权限与诊断、操作指南，都收在同一个设置页里。改完即时生效，不用重启。",

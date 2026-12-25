@@ -108,6 +108,8 @@ window.AetherI18nMessages = Object.assign(window.AetherI18nMessages || {}, {
     "material.fact4": "Solid fallback",
     "material.caption": "Glass · through to the desktop",
     "material.alt": "Aether's sidebar, toolbar, and file pane transparent to the desktop, with white text still legible",
+    "material.windowLabel": "MULTI-WINDOW",
+    "alt.hero5.windows": "Aether showing two independent file windows side by side on one large screen",
 
     "settings.title": "Settings is <em>a workbench too.</em>",
     "settings.body": "Appearance, file behavior, shortcuts, extension actions, plugins, AI providers, permissions and diagnostics, and a guide—all in one settings page. Changes apply immediately, no restart.",

@@ -273,7 +273,7 @@ test("screenshot slots match the manifest and naming rule", () => {
   const report = validateSiteImages();
   assert.deepEqual(report.errors, []);
   assert.equal(report.slots, 15);
-  assert.equal(report.references, 18);
+  assert.equal(report.references, 19);
   for (const slot of report.manifest.slots) {
     assert.match(
       slot.file,
