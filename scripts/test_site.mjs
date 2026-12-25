@@ -8,7 +8,7 @@ import { validateSiteImages } from "./site_images.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = readFileSync(resolve(root, "site/app.js"), "utf8");
-const titles = ["白 / 黑", "自定义配色", "三种视图", "垂直标签", "玻璃材质", "设置页", "壁纸"];
+const titles = ["白 / 黑", "自定义配色", "三种视图", "垂直标签", "玻璃材质", "设置页", "壁纸", "多窗口"];
 
 class Element {
   dataset = {};
@@ -224,7 +224,7 @@ test("pages without a showcase still load", () => {
   assert.doesNotThrow(() => setup({ present: false }));
 });
 
-test("the static page includes seven scenes, captions and all local assets", () => {
+test("the static page includes eight scenes, captions and all local assets", () => {
   const html = readFileSync(resolve(root, "site/index.html"), "utf8");
   assert.equal((html.match(/data-showcase-slide/g) || []).length, titles.length);
   assert.equal((html.match(/data-showcase-to="/g) || []).length, titles.length);
@@ -273,7 +273,7 @@ test("screenshot slots match the manifest and naming rule", () => {
   const report = validateSiteImages();
   assert.deepEqual(report.errors, []);
   assert.equal(report.slots, 15);
-  assert.equal(report.references, 19);
+  assert.equal(report.references, 20);
   for (const slot of report.manifest.slots) {
     assert.match(
       slot.file,

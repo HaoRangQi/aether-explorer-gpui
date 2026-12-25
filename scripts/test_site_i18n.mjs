@@ -229,7 +229,7 @@ test("missing translations fall back to Chinese and variables are interpolated",
   await navigate({ query: "?lang=en" });
   assert.equal(await evaluate("delete AetherI18n.messages.en['hero.look']; AetherI18n.t('hero.look')"), "看看也行");
   assert.equal(await evaluate("AetherI18n.t('missing.key')"), "missing.key");
-  assert.equal(await evaluate("AetherI18n.t('showcase.status', {current:4,total:7,title:'Vertical tabs'})"), "Slide 4 of 7, Vertical tabs");
+  assert.equal(await evaluate("AetherI18n.t('showcase.status', {current:4,total:8,title:'Vertical tabs'})"), "Slide 4 of 8, Vertical tabs");
   assert.match(await evaluate("AetherI18n.t('showcase.status', {})"), /\{current\}/);
 });
 
@@ -253,7 +253,7 @@ test("switching language preserves active scene and paused state", async () => {
   await click("button[data-locale='en']");
   assert.equal(await evaluate("document.querySelector('[data-showcase-current]').textContent"), "04");
   assert.equal(await evaluate("document.querySelector('[data-showcase-title]').textContent"), "Vertical tabs");
-  assert.equal(await evaluate("document.querySelector('[data-showcase-status]').textContent"), "Slide 4 of 7, Vertical tabs");
+  assert.equal(await evaluate("document.querySelector('[data-showcase-status]').textContent"), "Slide 4 of 8, Vertical tabs");
   assert.equal(await evaluate("document.querySelector('[data-showcase-pause]').getAttribute('aria-label')"), "Resume slideshow");
   await click("button[data-locale='zh-CN']");
   assert.equal(await evaluate("document.querySelector('[data-showcase-title]').textContent"), "垂直标签");
@@ -291,7 +291,7 @@ test("Chinese carousel role descriptions are localized", async () => {
   assert.equal(await evaluate("document.querySelector('[data-showcase-slide]').getAttribute('aria-roledescription')"), "slide");
 });
 
-test("English headlines stay compact across all seven captions", async () => {
+test("English headlines stay compact across all eight captions", async () => {
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await navigate({ query: "?lang=en", reduced: true });
   const lines = await evaluate("[...document.querySelectorAll('.hero-title')].map(n => Math.round(n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight)))");
@@ -360,7 +360,7 @@ test("both languages fit desktop and narrow layouts in both color schemes", asyn
         assert.equal(layout.brokenImages, 0, `${label}: image loading`);
         assert.equal(layout.downloadOverflow, false, `${label}: download card overflow`);
         assert.equal(layout.truncatedTabs, 0, `${label}: truncated scene labels`);
-        assert.equal(layout.scenes, 7);
+        assert.equal(layout.scenes, 8);
         assert.equal(layout.language, locale);
         if (evidenceDirectory) {
           const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
@@ -379,7 +379,7 @@ test("both languages fit desktop and narrow layouts in both color schemes", asyn
             }
           }
         }
-        for (let scene = 0; scene < 7; scene++) {
+        for (let scene = 0; scene < 8; scene++) {
           await evaluate(`document.querySelector('[data-showcase-to="${scene}"]').click()`);
           assert.equal(await evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0, `${label}: scene ${scene + 1} overflow`);
         }

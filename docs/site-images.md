@@ -4,8 +4,8 @@
 
 一句话规则：**文件名就是槽位，槽位就是替换入口。**
 
-- `hero-NN-...`：首屏轮播第 NN 组，编号与页面上的 01–07 一致。
-- `feature-...`：首屏下方的功能版面。
+- `hero-NN-...`：首屏轮播第 NN 组，编号与页面上的 01–08 一致。
+- `feature-...`：首屏下方的功能版面，也可在首屏复用。
 - 文件名只用小写英文、数字和连字符；不要放中文、空格、日期或版本号。
 - 同一文件被多处引用时只替换一次，所有出现位置会一起更新；下表已列全。
 
@@ -14,11 +14,11 @@
 | 预览 | 文件（slot） | 出现位置 | 目标尺寸 | 说明 |
 | --- | --- | --- | --- | --- |
 | <img src="../site/assets/screens/hero-01-white.webp" width="150" alt=""> | `hero-01-white.webp` | 首屏 01 白色；首屏 03 列表小图 | 1800×1201 | 白色主题，资源库列表 |
-| <img src="../site/assets/screens/hero-01-black.webp" width="150" alt=""> | `hero-01-black.webp` | 首屏 01 黑色 | 1800×1201 | 黑色主题，资源库列表 |
+| <img src="../site/assets/screens/hero-01-black.webp" width="150" alt=""> | `hero-01-black.webp` | 首屏 01 黑色；05 / MULTI-WINDOW 深色窗口 | 1800×1201 | 黑色主题，资源库列表 |
 | <img src="../site/assets/screens/hero-02-colors-light.webp" width="150" alt=""> | `hero-02-colors-light.webp` | 首屏 02 主图 | 1800×1134 | 外观设置：二维色盘、色相与透明度 |
 | <img src="../site/assets/screens/hero-02-colors-dark.webp" width="150" alt=""> | `hero-02-colors-dark.webp` | 首屏 02 小图 | 1800×1134 | 同一配色编辑器（深色） |
 | <img src="../site/assets/screens/hero-03-views-columns.webp" width="150" alt=""> | `hero-03-views-columns.webp` | 首屏 03 分栏主图 | 1800×1201 | Miller 分栏视图 |
-| <img src="../site/assets/screens/hero-03-views-grid.webp" width="150" alt=""> | `hero-03-views-grid.webp` | 首屏 03 网格小图 | 1800×1201 | 网格视图（深色） |
+| <img src="../site/assets/screens/hero-03-views-grid.webp" width="150" alt=""> | `hero-03-views-grid.webp` | 首屏 03 网格小图；首屏 08 深色窗口 | 1800×1201 | 网格视图（深色） |
 | <img src="../site/assets/screens/hero-04-vertical-tabs.webp" width="150" alt=""> | `hero-04-vertical-tabs.webp` | 首屏 04 | 1800×1200 | 垂直标签 |
 | <img src="../site/assets/screens/hero-05-glass-desktop.webp" width="150" alt=""> | `hero-05-glass-desktop.webp` | 首屏 05 主图；03 / MATERIAL | 1800×1200 | 侧栏与文件区透明，透出桌面 |
 | <img src="../site/assets/screens/hero-05-glass-toolbar.webp" width="150" alt=""> | `hero-05-glass-toolbar.webp` | 首屏 05 工具栏小图 | 1324×128 | 原生玻璃工具栏局部 |
@@ -27,7 +27,7 @@
 | <img src="../site/assets/screens/hero-07-wallpaper-blur.webp" width="150" alt=""> | `hero-07-wallpaper-blur.webp` | 首屏 07 模糊小图 | 1800×1201 | 同一壁纸 50% 模糊 |
 | <img src="../site/assets/screens/feature-color-palettes.webp" width="150" alt=""> | `feature-color-palettes.webp` | 02 / COLOR | 1800×954 | 配色配置与已保存配色 |
 | <img src="../site/assets/screens/feature-settings-light.webp" width="150" alt=""> | `feature-settings-light.webp` | 04 / SETTINGS | 1800×1201 | 设置页：外观（浅色） |
-| <img src="../site/assets/screens/feature-bigscreen-dual.webp" width="150" alt=""> | `feature-bigscreen-dual.webp` | 05 / BIG SCREEN | 1800×1201 | 双栏：左边找、右边放 |
+| <img src="../site/assets/screens/feature-bigscreen-dual.webp" width="150" alt=""> | `feature-bigscreen-dual.webp` | 首屏 08 浅色窗口；05 / MULTI-WINDOW 浅色窗口 | 1800×1201 | 双栏：左边找、右边放 |
 
 ## 替换一张图
 

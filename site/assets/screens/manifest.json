@@ -17,7 +17,7 @@
       "file": "hero-01-black.webp",
       "width": 1800,
       "height": 1201,
-      "where": ["首屏 01 白 / 黑 · 黑色"],
+      "where": ["首屏 01 白 / 黑 · 黑色", "05 / MULTI-WINDOW 版面 · 深色窗口"],
       "description": "黑色主题，资源库列表"
     },
     {
@@ -49,7 +49,7 @@
       "file": "hero-03-views-grid.webp",
       "width": 1800,
       "height": 1201,
-      "where": ["首屏 03 三种视图 · 网格小图"],
+      "where": ["首屏 03 三种视图 · 网格小图", "首屏 08 多窗口 · 深色窗口"],
       "description": "网格视图（深色）"
     },
     {
@@ -121,7 +121,7 @@
       "file": "feature-bigscreen-dual.webp",
       "width": 1800,
       "height": 1201,
-      "where": ["05 / BIG SCREEN 版面"],
+      "where": ["首屏 08 多窗口 · 浅色窗口", "05 / MULTI-WINDOW 版面 · 浅色窗口"],
       "description": "双栏：左边找、右边放（浅色）"
     }
   ]
