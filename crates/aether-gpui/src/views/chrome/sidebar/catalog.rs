@@ -177,15 +177,16 @@ impl Explorer {
     }
 
     fn sidebar_devices(&self) -> Vec<SidebarRow> {
-        let mut rows = Vec::new();
-        #[cfg(target_os = "macos")]
-        rows.push(SidebarRow::place(
-            "computer",
-            "computer",
-            "hard_drive",
-            "Macintosh HD".into(),
-            Location::Local("/".into()),
-        ));
+        let mut rows = vec![
+            #[cfg(target_os = "macos")]
+            SidebarRow::place(
+                "computer",
+                "computer",
+                "hard_drive",
+                "Macintosh HD".into(),
+                Location::Local("/".into()),
+            ),
+        ];
         #[cfg(windows)]
         rows.extend(self.volumes.iter().map(|volume| {
             let key = format!("drive:{}", volume.name);
