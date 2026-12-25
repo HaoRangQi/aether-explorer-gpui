@@ -60,7 +60,7 @@ function Remove-OwnedDirectory([string]$Path) {
 foreach ($path in @($targetParent, $outputParent, $buildRoot, $outputRoot)) {
     Assert-PlainDirectory $path
 }
-$noticeFiles = @("LICENSE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md")
+$noticeFiles = @("LICENSE", "THIRD_PARTY_NOTICES.md")
 foreach ($name in @("Cargo.toml") + $noticeFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $repositoryRoot $name) -PathType Leaf)) {
         throw "Required repository file not found: $name"

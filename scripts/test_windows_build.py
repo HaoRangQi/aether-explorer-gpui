@@ -138,7 +138,7 @@ class WindowsBuildExecution(unittest.TestCase):
         (self.root / "scripts").mkdir()
         shutil.copy2(SCRIPT, self.root / "scripts/build-windows.ps1")
         (self.root / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
-        for name in ["LICENSE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md"]:
+        for name in ["LICENSE", "THIRD_PARTY_NOTICES.md"]:
             (self.root / name).write_text(name, encoding="utf-8")
         themes = self.root / "plugins/themes"
         themes.mkdir(parents=True)
@@ -228,7 +228,6 @@ class WindowsBuildExecution(unittest.TestCase):
             "aether-plugin-host.exe": b"fresh plugin helper",
             "support.dll": b"fresh runtime",
             "LICENSE": b"LICENSE",
-            "LICENSE-MIT": b"LICENSE-MIT",
             "THIRD_PARTY_NOTICES.md": b"THIRD_PARTY_NOTICES.md",
             **{f"plugins/{name}": data for name, data in PLUGIN_PACKAGES.items()},
             **{f"plugins/Themes/{name}": data for name, data in THEME_PACKAGES.items()},
