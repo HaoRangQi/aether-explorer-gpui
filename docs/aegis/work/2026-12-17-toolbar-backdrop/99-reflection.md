@@ -1,5 +1,5 @@
 # 工具栏折射玻璃正式接入 - Reflection
 
-Completion reflection has not been recorded yet.
+2026-12-18 的[最终复验](90-evidence.md)确认：窗口不可见时，壁纸加载和渲染回调都可能停住。验证空闲设备故障恢复时，要在断言前等待真实的窗口通知，不能靠截图触发重绘。旧失败样本保留，最终结果与[定向审查](review-final.md)分别记录。
 
-Method Pack output does not grant completion authority.
+`c067908` 已交付源码。120 帧的资源驻留记录不能换算为 GPU 耗时或帧率；当时签名包沿用 build 66，不拿它证明最终源码曾在该包上复验。

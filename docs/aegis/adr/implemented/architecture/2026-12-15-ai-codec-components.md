@@ -1,4 +1,4 @@
-# 用可撤销的独立组件适配 AI 格式
+# Agent Note: 用可撤销的独立组件适配 AI 格式
 
 Status: implemented
 

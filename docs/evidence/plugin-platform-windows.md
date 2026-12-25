@@ -1,5 +1,7 @@
 # 插件平台 Windows 构建与包合同验收
 
+> 以下是 12 月 6 日的候选与环境记录，不是当前便携包的实机验收。公开包检查与已知限制见[发行说明](../releases/0.0.1-draft.md)及 [Windows 说明](../windows.md)。
+
 <spec-entry category="quality" keywords="plugins,windows,msvc,packaging,verification" date="2026-12-06" source="docs/aegis/plans/2026-12-06-plugin-platform.md；scripts/build-windows.ps1；scripts/test_windows_build.py；本轮 cargo-xwin 命令与 PE 检查">
 
 本记录覆盖 `plugins` 分支 `44691db` 加 metadata 状态修正后的候选。2026-12-06 已在 Windows Server 2022 x64 实际运行 17 项 PowerShell／包合同和 78 项 Rust 测试，全部通过。源码由 macOS 的 MSVC 交叉工具链编译；执行发生在本任务独立的 Windows VM。用户随后要求清理该 VM，现已移除并保留导出证据；release 包和 GUI 尚未完成验收。

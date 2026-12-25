@@ -1,10 +1,10 @@
-# 用独立组件实现几何服务与可组合行为
+# Agent Note: 用独立组件实现几何服务与可组合行为
 
 Status: implemented
 
 <spec-entry category="arch" keywords="behavior,geometry,proxy,around,material" date="2026-12-15" source="56c47a4, docs/research/2026-12-15-deepseek-harness.md, crates/aether-plugin-host/tests/behavior.rs">
 
-## Context
+## Problem
 
 宿主只提供通用适配能力，外部包需要能替换算法并组合多个行为。沿用[插件平台](2026-12-06-plugin-platform.md)的审阅和进程边界及[精确替代](2026-12-06-plugin-archive-overrides.md)的身份约束。调整[壁纸玻璃](2026-12-05-wallpaper-glass-port.md)的计算职责，保留绘制预算和平台策略。
 

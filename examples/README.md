@@ -1,6 +1,6 @@
 # 独立代码插件示例
 
-各示例只依赖公开 [`aether-plugin-sdk`](../sdk/aether-plugin-sdk/Cargo.toml) 与各自算法库。每个目录有独立 Cargo workspace、`Cargo.lock` 和清单。水波、暮色代理与柔光环绕作为第三方本地安装示例提供。
+各示例只依赖公开 [`aether-plugin-sdk`](../sdk/aether-plugin-sdk/Cargo.toml) 与各自算法库。每个目录有独立 Cargo workspace、`Cargo.lock` 和清单。14 个示例中，11 个列在[官方构建清单](../plugins/official.json)中；水波、暮色代理与柔光环绕是第三方本地安装示例。
 
 | 示例 | 命令 / 预览 | 实际算法与限制 |
 | --- | --- | --- |
@@ -13,17 +13,19 @@
 | [plugin-image-info](plugin-image-info/README.md) | 批量图像信息／预览 | 按实际内容识别五种格式、编码宽高与像素数，不解码像素；32 MiB／1024 文件。 |
 | [plugin-zip-archive](plugin-zip-archive/README.md) | ZIP 压缩提供方 | API 0.2 受限归档流，guest 编码 Deflate／ZIP64，Core 验证和提交。 |
 | [plugin-refraction](plugin-refraction/src/lib.rs) 和 [plugin-ripple](plugin-ripple/src/lib.rs) | 折射与水波 | API 0.3，在独立组件内计算位移与高光。 |
+| [plugin-ai-codec](plugin-ai-codec/README.md) | AI 模型格式适配 | API 0.5，编解码模型列表、请求与响应；网络与凭据由宿主管理。 |
+| [plugin-remote-visibility](plugin-remote-visibility/README.md) | 远程目录筛选 | API 0.6，按叶名过滤可见性；不读取文件内容，也不修改远程文件。 |
 | [plugin-dusk](plugin-dusk/src/lib.rs) 和 [plugin-soften](plugin-soften/src/lib.rs) | 暮色代理与柔光环绕 | API 0.4，替代、转交、提前返回与逆序处理。详见[开发步骤](../docs/plugins/surface-and-behavior.md)。 |
 
-`plugins/official.json` 明确列出构建输入，`python3 scripts/build-plugins.py` 构建并校验九款 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和 macOS 分发使用。目录不扫描历史包，也不授予权限。
+在仓库根目录使用 Python 3.11+ 运行 `python3 scripts/build-plugins.py`，构建并校验清单内的 11 个 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和两平台打包使用。目录不扫描历史包，也不授予权限。
 
-静态主题使用公开 JSON，无需 Rust 或 Component；[中国色包](../plugins/themes/chinese-colors.json)提供 32 种命名配色，开发方式见[主题插件指南](../docs/plugins/theme-plugins.md)。
+静态主题使用公开 JSON，无需 Rust 或 Component；当前随附的[国风雅色 2.0](../plugins/themes/chinese-elegance-v2.json)提供 10 组三色方案。旧“中国色”仅保留迁移兼容，不能安装或选择。主题格式与限制见[主题插件指南](../docs/plugins/theme-plugins.md)。
 
 先阅读[开发快速开始](../docs/plugins/README.md)、[API 0.1 参考](../docs/plugins/code-plugins.md)与[压缩和替代指南](../docs/plugins/archive-and-overrides.md)。API 为 experimental，使用同版本 SDK、工具与宿主。
 
 ## 复制到应用仓库外
 
-下面命令从仓库根目录执行，只复制开发者需要的 SDK 与示例。新目录不依赖宿主 workspace：
+先按[开发指南](../docs/plugins/README.md)准备 Rust、Wasm 目标与 `cargo-component`。下面命令从仓库根目录执行，只复制开发者需要的 SDK 与示例。新目录不依赖宿主 workspace：
 
 ```sh
 source_root="$PWD"

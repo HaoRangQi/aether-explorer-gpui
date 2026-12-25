@@ -62,7 +62,8 @@ async function navigate({ query = "", languages = ["zh-CN"], stored = null, bloc
 async function click(selector) {
   const point = await evaluate(`(() => {
     const element = document.querySelector(${JSON.stringify(selector)});
-    element.scrollIntoView({block: 'center'});
+    // 不继承页面的平滑滚动，否则取到的坐标可能仍在视口外。
+    element.scrollIntoView({block: 'center', behavior: 'instant'});
     const r = element.getBoundingClientRect();
     return {x: r.x + r.width / 2, y: r.y + r.height / 2};
   })()`);
@@ -250,6 +251,8 @@ test("switching language preserves active scene and paused state", async () => {
   await navigate();
   await click("[data-showcase-to='3']");
   await click("[data-showcase-pause]");
+  // 从轮播导航返回页首切换语言，覆盖语言按钮最初不在视口内的情形。
+  await evaluate("document.querySelector('[data-showcase-to][aria-current]').scrollIntoView({block: 'center', behavior: 'instant'})");
   await click("button[data-locale='en']");
   assert.equal(await evaluate("document.querySelector('[data-showcase-current]').textContent"), "04");
   assert.equal(await evaluate("document.querySelector('[data-showcase-title]').textContent"), "Vertical tabs");

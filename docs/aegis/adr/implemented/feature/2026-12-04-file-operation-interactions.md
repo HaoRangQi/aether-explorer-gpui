@@ -57,3 +57,15 @@ build 19 的 archive／history_import／trash_restore 目标测试检查 KeepBot
 README 中英、DESIGN、STATUS、快捷键决定和续作记录已同步。移除日常复制／移动的通用审阅分支；任务、历史、平台文件操作和永久删除的所有者保持不变。
 
 </spec-entry>
+
+<spec-entry category="arch" keywords="trash,identity,recovery,ai,preflight" date="2026-12-25" source="1e38fdd；6c25a9d；crates/aether-platform-macos/src/trash_service/namespace.rs；crates/aether-core/src/operations/staging.rs；crates/aether-core/src/ai/plan.rs">
+
+## 路径交接和失败退回
+
+私有暂存目录不能防止其他账户改名其上级目录。macOS 在直接移入、删除式撤销和替换清理前，不跟随符号链接，逐级核对目录权限与扩展 ACL。原父目录不适合时仅可改用同卷且通过核对的用户主目录；否则停止。系统接收路径前还需复核目录链与待移项目身份，不能退化为永久删除。
+
+移入失败只允许同一对象无覆盖退回。原位置冲突时，`operation.recovery_retained` 指向经核实的暂存项；无法核实则使用 `operation.recovery_unverified`，不建议用户取回不明对象。替换成功后清理失败不能撤掉已提交的新文件。AI 显式批准的目录（含经解析的目录链接）也必须与计划预检取得的实际目标父目录身份一致。
+
+[复验记录](../../../../evidence/2026-12-25-community-and-draft.md)区分公开包中的 R2 和未发布的 R1。此边界不覆盖同一账号下的恶意进程，也不能代替独立复核。
+
+</spec-entry>

@@ -1,9 +1,21 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-13",
-  "currentBuild": 8,
-  "developmentBuild": 62,
+  "asOf": "2026-12-25",
+  "releaseTag": "v0.0.1-draft",
+  "currentBuild": 4,
+  "releaseCommit": "35447fc",
+  "implementationBaseCommit": "1e38fdd",
+  "implementationRef": "develop",
+  "developmentBuild": null,
+  "candidateBuild": null,
+  "candidateStatus": "not-designated",
   "currentReports": [
+    "2026-12-25-community-and-draft.md",
+    "feature-coverage.md",
+    "feature-coverage-2026-12-25.csv",
+    "documentation-governance.md"
+  ],
+  "historicalReports": [
     "plugin-platform/build62-delivery.json",
     "plugin-platform/build62-workspace-tests.log",
     "plugin-platform/build62-clippy.log",
@@ -1371,6 +1383,8 @@
     "expressive-captures.json",
     "external-security-review.md",
     "feature-coverage.csv",
+    "feature-coverage-2026-12-25.csv",
+    "feature-coverage.md",
     "file-presentation-polish.md",
     "file-surface-polish-bundle.json",
     "file-surface-polish.json",
@@ -1876,9 +1890,5 @@
     "plugin-platform/build55-ui-toolbar-layout.json",
     "plugin-platform/build55-user-startup.json",
     "plugin-platform/build55-windows-clippy.log"
-  ],
-  "implementationBaseCommit": "c7f9f24",
-  "implementationRef": "The commit containing this manifest and single-tab-build8 input-intent fix",
-  "candidateBuild": 60,
-  "candidateStatus": "build60-packaged-and-isolated-window-started; real-profile-switch-pending-screen-unlock"
+  ]
 }

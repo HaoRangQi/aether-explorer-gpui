@@ -52,7 +52,7 @@ schema 4 新增 `settings_changes` 和 `settings_wallpapers`。`Store::apply_set
 
 ### 升级与恢复
 
-打开 schema 1／2／3 时，先创建包含已提交 WAL 的一致性备份，再事务升级至 4；备份或迁移失败不继续。旧版本不能打开 schema 4。恢复旧二进制时，用迁移前备份建立独立恢复 profile，再用 `AETHER_GPUI_DATA_DIR` 启动，保留升级后的原 profile 供新版本继续使用。
+本项功能在 schema 4 引入。[现行迁移](../../../../../crates/aether-core/src/storage/migrations.rs)会在升级已有的 schema 1–6 文件数据库前创建包含已提交 WAL 的一致性备份，按需迁移到 schema 7，提交前检查外键；备份或迁移失败不继续。旧版本不能直接打开超出其支持范围的数据库。恢复旧二进制时，用迁移前备份建立独立恢复 profile，再用 `AETHER_GPUI_DATA_DIR` 启动，保留升级后的原 profile 供新版本继续使用。
 
 ## Alternatives considered
 

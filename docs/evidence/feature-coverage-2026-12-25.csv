@@ -1,0 +1,171 @@
+id,feature,previous_status,source_status,source_ref,existing_evidence,scope
+F001,桌面框架与开发入口,implemented,implemented,crates/aether-gpui/src/app.rs;scripts/run.sh,docs/evidence/ui-build17-standard.json,GPUI 应用入口与开发脚本；历史用例覆盖窗口派发。
+F002,Rust服务与命令注册,implemented,implemented,crates/aether-gpui/src/services/mod.rs;crates/aether-core/src/lib.rs,,UI 调用类型化服务，不再经旧 Tauri 命令表。
+F003,macOS应用包与最低窗口环境,partial,implemented,crates/aether-gpui/src/app.rs;packaging/macos/Info.plist,docs/releases/0.0.1-draft.md,公开 macOS 12+ Universal 包；窗口默认 1200×800、最小 900×600。未在最低系统和 Intel 实机验收。
+F004,应用图标与名称元数据,implemented,implemented,packaging/macos/Info.plist;packaging/macos/icon.icns,docs/releases/0.0.1-draft.md,包有名称与图标；Windows EXE 嵌入图标不等于实测任务栏显示。
+F005,开发调试和热更新工具,partial,partial,crates/aether-gpui/src/app.rs;scripts/run.sh,docs/evidence/ui-acceptance.md,有调试构建、截图与交互场景；未见原规格的独立 ui_lab 热更新入口。
+F006,无边框窗口与拖动区域,implemented,implemented,crates/aether-gpui/src/app.rs;crates/aether-gpui/src/views/tabs/gestures.rs,docs/evidence/native-menu-tab-windows.json,使用原生标题栏和窗口拖动；跨屏见 F116。
+F007,最小化最大化关闭按钮,implemented,implemented,crates/aether-gpui/src/app.rs;crates/aether-gpui/src/views/tabs/window_controls.rs,,原生窗口控制及关闭保护；不据此认定三种硬件点击均已验收。
+F008,窗口尺寸位置记忆,partial,partial,crates/aether-gpui/src/app.rs,,新窗口默认居中；显式传入位置不代表重启后记住大小与位置。
+F009,毛玻璃透明度与模糊,partial,partial,crates/aether-gpui/src/views/appearance/native.rs;crates/aether-gpui/src/theme/transparency.rs,docs/evidence/appearance-transparency.md,支持系统材质和透明度；未确认旧 blurIntensity 数值与现有材质强度一一对应。
+F010,原生Liquid Glass,implemented,implemented,crates/aether-platform-macos/src/appearance.rs;crates/aether-gpui/src/views/appearance/native.rs,docs/evidence/liquid-glass.md,原生能力检测及应用结果与自绘玻璃分开；效果受系统能力限制。
+F011,浅色深色自动主题,partial,implemented,crates/aether-gpui/src/app.rs;crates/aether-gpui/src/app/theme_schedule.rs,docs/evidence/theme-coherence.md,浅深色、系统外观变化和定时切换已有消费者；跨窗口偏好见 F107。
+F012,6种强调色和自定义HEX,implemented,implemented,crates/aether-gpui/src/views/settings/colors.rs;crates/aether-gpui/src/theme/mod.rs,docs/evidence/appearance-color-editor.md,内置色及自定义 Hex 可编辑；强调色保持不透明。
+F013,8套精品调色盘,partial,partial,crates/aether-gpui/src/theme/mod.rs;crates/aether-gpui/src/views/settings/appearance.rs,,现有内置配色按种子生成，并非原来 Default 到 Ruby 八套的逐项迁移。
+F014,8套中国色调色盘,partial,partial,crates/aether-core/src/theme_plugins.rs;plugins/themes/chinese-elegance-v2.json,,原中国色不再显示或应用；国风雅色 2.0 是独立插件，不按原八套验收。
+F015,15项颜色细化覆盖,partial,implemented,crates/aether-gpui/src/views/settings/colors.rs;crates/aether-gpui/src/theme/mod.rs,docs/evidence/appearance-color-editor.md,15 项高级颜色可配置并参与主题解析；历史记录未覆盖所有系统与材质组合。
+F016,自定义调色盘保存删除,implemented,implemented,crates/aether-gpui/src/views/settings/palettes.rs,docs/evidence/appearance-color-editor.md,支持保存、应用和删除自定义配置；同名配置走替换。
+F017,壁纸URL与本地图片,partial,partial,crates/aether-gpui/src/views/appearance.rs;crates/aether-gpui/src/views/settings/appearance.rs,docs/evidence/ui-feedback-native-pickers.json,支持本地选图、网址与模糊；壁纸路径仍为字符串，非 UTF-8 路径未证实无损。
+F018,字体枚举选择和实时预览,partial,implemented,crates/aether-gpui/src/views/settings/appearance.rs;crates/aether-gpui/src/theme/mod.rs,docs/evidence/ui-font-scroll-green.json,字体选择、字号、字重和预览接入主题；已有大小与字重影响文件行布局的记录。
+F019,中文英文切换,partial,implemented,crates/aether-gpui/src/i18n/mod.rs;crates/aether-gpui/src/app.rs,docs/evidence/ui-build17-localization.json,内置中文和英文，可切换；冲突提示有双语场景，不代表逐字符串校审。
+F020,跟随系统语言,partial,partial,crates/aether-gpui/src/app.rs;crates/aether-gpui/src/i18n/mod.rs,,应用偏好时读取系统语言；未确认系统语言变更会即时通知运行中的窗口。
+F021,第三方语言包注册和管理,implemented,implemented,crates/aether-core/src/language_plugins.rs;crates/aether-gpui/src/views/plugins/languages.rs,docs/evidence/plugin-platform.md,语言包由插件页面安装、启停和移除；不把安装视为翻译完整性认证。
+F022,日语韩语德语完整翻译,planned,partial,plugins/languages/ja.json;plugins/languages/ko.json,,日语和韩语有官方语言包；未找到德语官方包或三语全量校对记录。
+F023,真实本地目录读取,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-core/src/fs/mod.rs,docs/evidence/directory-responsiveness.md,本地目录请求分批交付，按请求代次接收，取消与迟到处理见 F155。
+F024,文件元数据与权限信息,partial,partial,crates/aether-core/src/domain/entry.rs;crates/aether-gpui/src/views/preview.rs,docs/evidence/ui-build19-preview.json,展示路径、大小和可用日期；未确认完整文件权限明细。访问检查另见 F101。
+F025,按扩展名分类文件类型,implemented,implemented,crates/aether-gpui/src/state/projection.rs;crates/aether-core/src/domain/entry.rs,,文件类型按扩展名等元数据分类，不等于读取内容鉴定格式。
+F026,双击进入和上级导航,implemented,implemented,crates/aether-gpui/src/views/interaction.rs;crates/aether-gpui/src/app.rs,docs/evidence/ui-build17-standard.json,支持打开目录和返回上级；Miller 各列独立导航。
+F027,后退前进导航历史,partial,partial,crates/aether-gpui/src/state/mod.rs;crates/aether-gpui/src/app/directory.rs,docs/evidence/ui-build17-standard.json,前进、后退可用；刷新或分离标签保留锚点不能证明历史回退恢复滚动位置。
+F028,面包屑点击路径编辑复制,partial,implemented,crates/aether-gpui/src/views/chrome/toolbar.rs,docs/evidence/ui-build17-standard.json,面包屑、路径编辑和复制当前路径已有对应入口。复制选中项路径见 F062。
+F029,显示隐藏文件,implemented,implemented,crates/aether-gpui/src/views/chrome/toolbar.rs;crates/aether-gpui/src/app/directory.rs,docs/evidence/ui-build18-followups.json,隐藏项可切换，工具栏状态与目录读取联动。
+F030,列表四列与三态排序,partial,implemented,crates/aether-gpui/src/views/files/list.rs;crates/aether-gpui/src/state/list_columns.rs,docs/evidence/ui-build18-followups.json,默认四列，可配置其他列，列头支持排序；历史八列场景不覆盖后来所有列。
+F031,列表四档密度,implemented,implemented,crates/aether-gpui/src/views/files.rs;crates/aether-core/src/settings.rs,,四种列表密度参与行高计算，缩放另行应用。
+F032,列表checkbox和序号列,missing,partial,crates/aether-gpui/src/views/files/list.rs;crates/aether-gpui/src/state/list_columns.rs,docs/evidence/ui-feedback-list-columns.json,列表和分栏支持复选框与三态选择；可配置列中没有独立序号列。
+F033,普通列表虚拟滚动,implemented,implemented,crates/aether-gpui/src/views/files/list.rs,docs/evidence/directory-responsiveness.md,按可见行区间构建列表，目录投影与视口渲染分离。
+F034,分组列表虚拟化,planned,implemented,crates/aether-gpui/src/state/projection.rs;crates/aether-gpui/src/views/files/list.rs,docs/evidence/directory-responsiveness.md,组头与条目使用同一行索引并交给虚拟列表。
+F035,自适应网格浏览,implemented,implemented,crates/aether-gpui/src/views/files/grid.rs;crates/aether-gpui/src/views/files.rs,docs/evidence/ui-feedback-grid-media.json,随视口计算每行列数，双栏按独立宽度布局。
+F036,网格普通与媒体独立尺寸,partial,implemented,crates/aether-gpui/src/views/files.rs,docs/evidence/ui-feedback-grid-media.json,关闭尺寸联动且投影含媒体时使用媒体网格参数；并非所有条目逐个选择尺寸。
+F037,网格宽高间距参数,implemented,implemented,crates/aether-gpui/src/views/files.rs;crates/aether-gpui/src/views/settings/numeric.rs,docs/evidence/ui-feedback-grid-media.json,网格宽、高、间距参与几何计算，键盘范围与定位另见 F053。
+F038,网格虚拟化,planned,implemented,crates/aether-gpui/src/views/files/grid.rs,,网格按虚拟行渲染，不以一次性布局所有卡片替代虚拟化。
+F039,Miller多级分栏浏览,implemented,implemented,crates/aether-gpui/src/views/files/browser.rs;crates/aether-gpui/src/state/mod.rs,docs/evidence/ui-feedback-grid-media.json,Miller 父子列保留各自的列表状态，支持键盘展开和横向滚动。
+F040,分栏宽高参数,implemented,implemented,crates/aether-gpui/src/views/files.rs;crates/aether-gpui/src/views/files/browser.rs,,分栏宽度与列内行高分别读取配置。
+F041,Miller子列文件预览,implemented,implemented,crates/aether-gpui/src/views/preview.rs;crates/aether-gpui/src/views/interaction.rs,docs/evidence/ui-build17-standard.json,预览绑定活动列选区；父子列焦点有历史派发记录。
+F042,单选Cmd多选Shift范围,implemented,implemented,crates/aether-gpui/src/state/selection.rs;crates/aether-gpui/src/views/interaction.rs,docs/evidence/ui-build17-standard.json,单选、Command 切换与 Shift 范围操作按条目标识处理。
+F043,框选与Cmd追加,partial,implemented,crates/aether-gpui/src/state/layout.rs;crates/aether-gpui/src/views/interaction.rs,docs/evidence/ui-feedback-global-types.json,框选按窗格、滚动偏移和内容坐标计算，支持追加与边缘滚动；未据此宣称真实硬件拖动通过。
+F044,文件与空白右键菜单,implemented,implemented,crates/aether-gpui/src/views/contextmenu.rs;crates/aether-gpui/src/views/file_actions.rs,docs/evidence/ui-build18-followups.json,文件菜单与空白菜单分别按命中目标和当前目录决定动作。
+F045,系统右键菜单模式,implemented,implemented,crates/aether-gpui/src/views/contextmenu.rs;crates/aether-gpui/src/views/plugins/menus.rs,docs/evidence/file-trays-native-menus.json,系统菜单可由菜单插件提供；历史用例覆盖原生文件菜单操作。
+F046,打开方式子菜单背景,implemented,implemented,crates/aether-gpui/src/views/contextmenu/open_with.rs,docs/evidence/open-with-hover-final.json,打开方式已有级联菜单与键盘返回，另有其他应用和默认关联入口。
+F047,同窗口拖到文件夹,implemented,implemented,crates/aether-gpui/src/views/files/list.rs;crates/aether-gpui/src/views/files/grid.rs,,文件夹接收拖放并进入传输流程；不代替 Finder 跨应用实测。
+F048,CmdA全选当前层级,implemented,implemented,crates/aether-gpui/src/views/mod.rs;crates/aether-gpui/src/views/file_actions.rs,docs/evidence/ui-feedback-list-columns.json,全选针对当前窗格已加载的可见投影；不包含尚未交付的条目。
+F049,名称大小类型时间排序,implemented,implemented,crates/aether-gpui/src/state/projection.rs,docs/evidence/ui-build18-followups.json,名称、大小、类型与日期按各字段比较，未知日期与有效值分开。
+F050,源码已有九类分组,implemented,implemented,crates/aether-gpui/src/state/projection.rs;crates/aether-core/src/domain/entry.rs,,保留原分组类型，另有按目录分组；来源缺少添加或打开时间时只能显示未知。
+F051,独立按扩展名分组,planned,planned,crates/aether-gpui/src/state/projection.rs,,扩展名是排序字段；没有独立按扩展名分组模式。
+F052,当前目录文件名搜索,implemented,implemented,crates/aether-gpui/src/state/directory_projection.rs;crates/aether-gpui/src/views/chrome/toolbar.rs,docs/evidence/ui-build17-standard.json,搜索输入防抖，清空恢复目录投影；与保存搜索区分。
+F053,键盘上下左右与首字定位,partial,implemented,crates/aether-gpui/src/state/typeahead.rs;crates/aether-gpui/src/views/interaction.rs,docs/evidence/ui-build17-standard.json,重复单字母循环匹配，网格按列数步进并滚动定位；拼音匹配走文件名匹配器。
+F054,打开文件默认应用,implemented,implemented,crates/aether-gpui/src/app.rs;crates/aether-platform-macos/src/workspace.rs,docs/evidence/ui-build18-home.json,按系统默认应用打开本地文件，首页与目录均记录最近使用。
+F055,打开方式选择其他应用和默认关联,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs;crates/aether-platform-macos/src/workspace.rs,docs/evidence/open-with-hover-final.json,可选兼容应用、其他应用及默认关联；不承诺所有文件类型都能修改关联。
+F056,在Finder中显示,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs;crates/aether-platform-macos/src/workspace.rs,,将真实本地路径交给 Finder 定位。
+F057,复制文件和目录,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-core/src/operations/copy.rs,docs/evidence/ui-build17-paste-undo.json,按预检结果复制；重名和撤销只处理实际产物。
+F058,移动文件和目录,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-core/src/operations/execute.rs,docs/evidence/ui-build17-paste-undo.json,移动走统一计划；跨卷保留源的语义见 F095。
+F059,内联或对话框重命名,implemented,implemented,crates/aether-gpui/src/views/dialogs/name_operation.rs;crates/aether-core/src/operations/plan.rs,docs/evidence/ui-build16-dialog-history.json,名称检查、冲突恢复及回车提交接入同一流程。
+F060,移至废纸篓,implemented,implemented,crates/aether-core/src/operations/staging.rs;crates/aether-platform-macos/src/trash_service/namespace.rs,docs/evidence/2026-12-25-community-and-draft.md,公开 35447fc 支持移入废纸篓；同卷暂存、路径复核与失败取回修复仅在本地 1e38fdd，未发包。
+F061,新建文件与新建文件夹,implemented,implemented,crates/aether-gpui/src/views/dialogs/name_operation.rs;crates/aether-core/src/operations/execute.rs,docs/evidence/ui-build16-dialog-history.json,提交文件或文件夹名称后执行预检；冲突保留原文件并允许修正。
+F062,复制POSIX路径,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs;crates/aether-platform-macos/src/clipboard.rs,docs/evidence/open-with-hover-final.json,单项及多项复制绝对路径，按换行拼接；非 UTF-8 路径只复制显示文本。
+F063,复制文件名,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs,,按选中项复制显示名，不包含父目录。
+F064,制作副本旧标为制作替身,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs;crates/aether-core/src/operations/plan.rs,,制作副本使用同目录复制和保留两者策略，不创建 Finder 替身。
+F065,真正Finder alias文件,planned,planned,crates/aether-gpui/src/views/file_actions.rs,,未将 F064 的副本认作 Finder alias。
+F066,ZIP压缩,implemented,implemented,crates/aether-gpui/src/views/archive.rs;crates/aether-core/src/operations/archive.rs,docs/evidence/ui-build18-followups.json,ZIP 压缩支持默认名和自定义名；重名不覆盖未批准文件。
+F067,ZIP解压,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs;crates/aether-core/src/operations/extract.rs,docs/evidence/core-implementation.md,选定目标目录后提交 ZIP 解压计划；核心归档用例不等于系统选择器验收。
+F068,tar.gz等更多归档格式,planned,planned,crates/aether-core/src/archive.rs,,原规格推迟非 ZIP 归档，未据此承诺内置 tar.gz 等格式。
+F069,文件加密,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除文件加密，保留原范围。
+F070,图片预览与尺寸,partial,partial,crates/aether-gpui/src/views/preview.rs;crates/aether-platform-macos/src/metadata.rs,docs/evidence/ui-build19-preview.json,有图像预览和完整查看；平台可读尺寸，未确认详情面板展示原始像素尺寸。
+F071,视频封面与时长,partial,partial,crates/aether-gpui/src/views/preview.rs;crates/aether-platform-macos/src/metadata.rs,,有视频缩略图及播放器；未确认详情字段消费平台时长。
+F072,PDF首页预览,implemented,implemented,crates/aether-gpui/src/views/preview.rs;crates/aether-platform-macos/src/preview.rs,,PDF 走原生预览；未据此认定所有 PDF 的首屏均已验证。
+F073,系统Quick Look与开关,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-gpui/src/views/settings/files.rs,docs/evidence/ui-build19-preview.json,支持空格预览设置及完整 Quick Look 入口；历史图片场景只覆盖后者。
+F074,文件属性与目录大小统计,partial,implemented,crates/aether-gpui/src/views/preview/sizes.rs;crates/aether-gpui/src/app/directory_sizes.rs,docs/evidence/folder-size.md,详情支持可取消的精确统计、多选去重与不可读项提示；列表估算开关另见 F166。
+F075,本地颜色标签增删筛选,partial,implemented,crates/aether-gpui/src/views/chrome/sidebar/tags.rs;crates/aether-gpui/src/views/files/tags.rs,docs/evidence/ui-feedback-native-experience.json,本地颜色标签可增删、清空和筛选，历史用例覆盖三视图图标更新。
+F076,写入macOS原生颜色标签,planned,planned,crates/aether-gpui/src/views/files/tags.rs;crates/aether-gpui/src/state/tags.rs,,本地标签与图标不代表写入 macOS 原生 Finder 标签。
+F077,文本代码预览和敏感文件保护,implemented,implemented,crates/aether-core/src/fs/mod.rs;crates/aether-gpui/src/views/preview.rs,,文本预览有限额并检查敏感路径，过期选区的结果不覆盖新预览。
+F078,文本语法高亮,partial,partial,crates/aether-gpui/src/views/preview.rs;crates/aether-core/src/fs/mod.rs,,普通文本预览不是内置语法高亮；不据第三方扩展推定完成。
+F079,收藏文件和目录,implemented,implemented,crates/aether-gpui/src/views/chrome/toolbar.rs;crates/aether-gpui/src/views/file_actions.rs,docs/evidence/ui-feedback-list-columns.json,支持添加和移除收藏，当前目录的工具栏状态与持久化记录同步。
+F080,最近使用列表与清空,partial,implemented,crates/aether-gpui/src/views/home.rs;crates/aether-gpui/src/views/interaction.rs,docs/evidence/ui-build18-home.json,首页可移除选中记录或清空最近使用，不删除文件、收藏或标签。
+F081,快速访问目录统计卡片,partial,partial,crates/aether-gpui/src/views/home.rs,docs/evidence/ui-build18-home.json,首页有最近记录、标签和磁盘入口；未按原方案提供每个快捷目录的统计卡片。
+F082,iCloud路径入口,implemented,implemented,crates/aether-gpui/src/views/chrome/sidebar/catalog.rs,,macOS 使用本机 CloudDocs 入口，不提供自建同步服务；Windows 不显示此入口。
+F083,AirDrop入口,planned,planned,crates/aether-gpui/src/views/chrome/sidebar/catalog.rs;crates/aether-gpui/src/views/share.rs,,有系统共享面板，未见独立 AirDrop 位置入口。
+F084,废纸篓目录访问,implemented,implemented,crates/aether-gpui/src/views/chrome/sidebar/catalog.rs,,macOS 显示用户废纸篓目录，读取受权限限制；Windows 交由系统回收站。
+F085,废纸篓清空与原地恢复,planned,partial,crates/aether-core/src/history/trash.rs;crates/aether-platform-macos/src/trash_service.rs,docs/evidence/2026-12-25-community-and-draft.md,可凭操作回执撤销并在冲突后重试，非任意文件还原或清空废纸篓；R1 仅在本地 1e38fdd。
+F086,网络挂载卷浏览,implemented,implemented,crates/aether-platform-macos/src/volumes.rs;crates/aether-gpui/src/views/network/smb.rs,docs/evidence/ui-build19-review-fixes.json,浏览已挂载目录，SMB 经系统挂载；历史场景不能代替真实 NAS。
+F087,根卷总量已用可用显示,implemented,implemented,crates/aether-gpui/src/views/chrome/sidebar/storage.rs;crates/aether-platform-macos/src/volumes.rs,docs/evidence/ui-build18-storage.json,使用平台容量数据展示系统盘；历史场景包含设备夹具。
+F088,外接卷发现容量与弹出,partial,partial,crates/aether-gpui/src/views/operations/volume_eject.rs;crates/aether-platform-macos/src/volumes.rs,docs/evidence/ui-build16-dialog-history.json,有发现、容量、刷新及弹出确认；未确认自动响应真实插拔，未使用实盘验收。
+F089,网盘和云同步客户端,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除独立网盘和云同步客户端；F082 仅为系统目录入口。
+F090,传输任务管理面板,implemented,implemented,crates/aether-gpui/src/views/tasks.rs;crates/aether-gpui/src/services/task_execution.rs,docs/evidence/active-tasks-history.md,任务状态由共享服务维护，关闭任务页不等于取消任务。
+F091,总体和独立传输进度,partial,partial,crates/aether-gpui/src/views/tasks/presentation.rs;crates/aether-gpui/src/views/tasks.rs,docs/evidence/active-tasks-history.md,可看单项阶段、数量及字节进度；未见跨任务汇总百分比。
+F092,单个和全部取消传输,partial,partial,crates/aether-gpui/src/views/tasks.rs;crates/aether-gpui/src/services/task_execution.rs,docs/evidence/active-tasks-history.md,有单项取消；退出时处理活动任务不等于面板提供全部取消。
+F093,冲突跳过替换保留两者,implemented,implemented,crates/aether-core/src/operations/plan.rs;crates/aether-gpui/src/views/dialogs/transfer.rs,docs/evidence/ui-build17-paste-undo.json,冲突可跳过、保留两者或明确替换；替换清理的 R1 修复未进入公开包。
+F094,同目录和同名跳过摘要,implemented,implemented,crates/aether-gpui/src/views/operations/presentation.rs;crates/aether-core/src/operations/execute.rs,docs/evidence/ui-build17-paste-undo.json,同目录与冲突跳过有不同结果，保留现有目标。
+F095,跨卷移动复制且源保留,implemented,implemented,crates/aether-core/src/operations/execute.rs;crates/aether-gpui/src/views/operations/presentation.rs,,跨卷移动按复制完成、源保留展示；未在外置盘上重验。
+F096,超过5000路径二次确认,implemented,implemented,crates/aether-gpui/src/views/dialogs/transfer.rs;crates/aether-core/src/operations/plan.rs,,超量批次由计划标记并进入确认流程；不把提示等同于实跑大批量操作。
+F097,传输完成系统通知,planned,planned,crates/aether-gpui/src/views/tasks.rs;crates/aether-gpui/src/views/chrome/notice.rs,,应用内任务提示不等于系统通知中心的传输完成通知。
+F098,外观设置页面,partial,partial,crates/aether-gpui/src/views/settings/appearance.rs;crates/aether-gpui/src/views/settings/colors.rs,docs/evidence/settings-controls.md,外观页及高级配色已接通；旧参数及旧预设差异见 F009、F013–014。
+F099,文件行为设置,partial,partial,crates/aether-gpui/src/views/settings/files.rs;crates/aether-gpui/src/app/directory_sizes.rs,docs/evidence/folder-size.md,隐藏项、预览及默认首页有入口；文件夹估算开关仍需核对，见 F166。
+F100,默认目录选择重置与当前目录设为首页,partial,implemented,crates/aether-gpui/src/views/settings/catalogs.rs,docs/evidence/ui-feedback-native-pickers.json,可选目录、使用当前目录、切换收藏或重置为用户首页。
+F101,Full Disk Access状态与引导,partial,partial,crates/aether-gpui/src/views/settings/diagnostics.rs;crates/aether-platform-macos/src/permissions.rs,docs/evidence/ui-feedback-native-experience.json,拒绝访问时提供局部引导，显示当前进程能力；未确认独立启动引导，不推定系统已授权。
+F102,权限返回后重试受保护路径,partial,implemented,crates/aether-gpui/src/views/settings/diagnostics.rs;crates/aether-gpui/src/app.rs,docs/evidence/ui-feedback-native-experience.json,从隐私设置返回后重新检查，仅在当前目标可读且仍受阻时重试。
+F103,右键扩展管理导入导出,implemented,implemented,crates/aether-gpui/src/views/extensions.rs;crates/aether-gpui/src/views/settings/context_menu.rs,,用户可管理与导入导出右键扩展；导入的执行项仍需审阅。
+F104,终端应用枚举和偏好,partial,implemented,crates/aether-gpui/src/views/settings/maintenance.rs;crates/aether-gpui/src/views/settings/files.rs,docs/evidence/ui-feedback-native-pickers.json,支持终端选择、添加和偏好保存；选择器取消不改原配置。
+F105,终端启动脚本执行,implemented,implemented,crates/aether-gpui/src/views/settings/scripts.rs;crates/aether-platform-macos/src/terminal/startup.rs,docs/evidence/ui-terminal-scripts.json,支持逐行脚本、启停与确认；历史场景覆盖取消和真实命令文件执行。
+F106,自定义终端命令,implemented,implemented,crates/aether-gpui/src/views/file_actions/terminal.rs;crates/aether-platform-macos/src/terminal.rs,,自定义终端命令与参数受终端命令开关和执行确认约束。
+F107,设置持久化,partial,implemented,crates/aether-core/src/storage/settings_changes.rs;crates/aether-gpui/src/views/ai_settings.rs,docs/evidence/ui-build18-ai-settings.json,SQLite 版本校验及跨窗口广播已有接线；历史双窗口记录覆盖主题与字体。
+F108,设置备份导入导出和重置,partial,implemented,crates/aether-gpui/src/views/settings/maintenance.rs;crates/aether-core/src/storage/settings_io.rs,docs/evidence/ui-build18-ai-settings.json,可备份、导入并显式确认偏好重置；历史导出场景不等于重置全部实测。
+F109,设置同步,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除云端设置同步，同进程窗口广播见 F107。
+F110,原生菜单栏,implemented,implemented,crates/aether-gpui/src/views/native.rs;crates/aether-platform-macos/src/menu.rs,docs/evidence/file-trays-native-menus.json,菜单栏接入应用动作；菜单与标签场景不能替代逐命令系统点击。
+F111,全部已有快捷键与帮助页,partial,implemented,crates/aether-gpui/src/views/settings/guide.rs;crates/aether-core/src/settings/shortcuts.rs,docs/evidence/ui-build20-operation-guide.json,指南展示实际按键并可前往自定义；不表示逐一重跑旧项目全部快捷键。
+F112,Dock图标快捷菜单,planned,implemented,crates/aether-gpui/src/views/native.rs,,Dock 菜单已注册，原生桌面点击未复验；与状态栏菜单区别见 F169。
+F113,Finder或外部应用文件拖入,implemented,implemented,crates/aether-gpui/src/views/files.rs;crates/aether-gpui/src/views/interaction.rs,,接收外部文件路径并交给传输流程；真实 Finder 拖入及全部落点未重验。
+F114,拖出到Finder,implemented,implemented,crates/aether-gpui/src/views/files/list.rs;crates/aether-gpui/src/views/files/grid.rs,,文件行和网格有外部拖动载荷；未用 Finder 逐项验证实际落盘。
+F115,多窗口开关与独立标签,implemented,implemented,crates/aether-gpui/src/views/chrome/toolbar.rs;crates/aether-gpui/src/views/tabs/create.rs,docs/evidence/native-menu-tab-windows.json,新建动作服从多窗口偏好；各窗口保留各自标签，任务由服务共享。
+F116,标签排序分离合并关闭保护,implemented,implemented,crates/aether-gpui/src/views/tabs/transfer.rs;crates/aether-gpui/src/views/tabs/gestures.rs,docs/evidence/native-menu-tab-windows.json,标签可排序、分离和合并，有取消及关闭保护；真实跨屏与遮挡落点仍待验。
+F117,跨窗口复制移动默认偏好,partial,implemented,crates/aether-gpui/src/state/interaction.rs;crates/aether-gpui/src/views/interaction.rs,docs/evidence/ui-build17-file-windows.json,支持复制、移动、询问与 Option 复制、Shift 移动、Command 翻转；既有场景未逐一覆盖硬件修饰键。
+F118,重叠窗口拖放置顶,partial,partial,crates/aether-gpui/src/views/tabs/gestures.rs;crates/aether-platform-macos/src/window_drag.rs,,有窗口拖放路径；遮挡目标的悬停置前和硬件松手仍需真实输入确认。
+F119,默认文件管理器接管,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除接管默认文件管理器；与 Finder 协作不等于替代 Finder。
+F120,Touch Bar,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除 Touch Bar 支持。
+F121,界面动画和减少动态效果,partial,implemented,crates/aether-gpui/src/views/appearance/native.rs;crates/aether-gpui/src/views/settings/motion.rs,docs/evidence/ui-build17-ai-wave.json,系统减少动态效果传入 GPUI；AI 动画有静态降级记录，非整套动效逐项验收。
+F122,结构化错误显示,partial,partial,crates/aether-gpui/src/i18n/errors.rs;crates/aether-core/src/domain/error.rs,docs/evidence/2026-12-25-community-and-draft.md,已有结构化错误与双语恢复提示；废纸篓取回路径是本地 R1 的改动，未覆盖所有错误流程。
+F123,目录加载状态,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-gpui/src/views/files.rs,docs/evidence/directory-responsiveness.md,区分加载、部分结果和失败；未交付完整目录时不标记完成。
+F124,空目录无结果收藏为空状态,partial,partial,crates/aether-gpui/src/views/files.rs,,有无结果、空目录、空收藏和失败重试；部分空状态仅文字提示，未直接提供新建或清过滤按钮。
+F125,完整键盘与屏幕阅读器无障碍,partial,partial,crates/aether-gpui/src/views/files/list.rs;crates/aether-gpui/src/views/settings.rs,docs/evidence/2026-12-25-community-and-draft.md,检查更新按钮已补无障碍名称且可定位；VoiceOver 语音、焦点与完整键盘流程仍需实机。
+F126,本地panic日志与启动提示,missing,partial,crates/aether-platform-macos/src/diagnostics.rs;crates/aether-gpui/src/app.rs,,macOS 有 panic 记录与读取接口；未见 GPUI 启动路径注册钩子并展示上次崩溃。
+F127,脱敏诊断复制日志配置目录最近崩溃,partial,partial,crates/aether-gpui/src/views/settings/diagnostics.rs;crates/aether-platform-macos/src/diagnostics.rs,,可复制诊断信息和打开日志目录；未见配置目录及最近崩溃的独立入口。
+F128,缓存清理,implemented,implemented,crates/aether-gpui/src/views/settings/diagnostics.rs;crates/aether-platform-macos/src/thumbnails.rs,,清理应用缩略图缓存并使视图缓存失效，不是系统级清理。
+F129,更新检查下载安装与重启入口,partial,implemented,crates/aether-platform-macos/src/updater.rs;crates/aether-gpui/src/views/native.rs,docs/evidence/2026-12-25-community-and-draft.md,Sparkle 在隔离测试包 build 1 → 2 完成取消、重启及数据保留；公开 build 3 → 4 未重验。
+F130,GitHub DMG发行流程,partial,implemented,scripts/build-community.sh;scripts/release-community.py,docs/releases/0.0.1-draft.md,公开 35447fc 已交付 Universal build 4 的 DMG、ZIP 与更新源；ad-hoc 签名，未经公证。
+F131,App Store分发,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除 App Store 分发；社区预览采用 GitHub 发布。
+F132,SFTP只读目录浏览,implemented,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-core/src/remote/sftp.rs,,有主机密钥确认和只读目录列举；实际端点不在本轮验收内。
+F133,FTP只读目录浏览,implemented,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-core/src/remote/ftp.rs,,有 FTP 目录读取及错误处理；不包含远程写入。
+F134,WebDAV HTTPS和HTTP只读浏览,implemented,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-core/src/remote/webdav.rs,,通过 HTTP 或 HTTPS 列举 WebDAV 目录；未对不同服务商重验。
+F135,远程连接增改删测试,partial,partial,crates/aether-gpui/src/views/network.rs;crates/aether-core/src/remote.rs,,有建立、测试和保存连接路径；未确认已保存连接的完整编辑、删除与独立测试入口。
+F136,SFTP密码或私钥口令与Keychain,partial,partial,crates/aether-gpui/src/views/network.rs;crates/aether-core/src/remote/sftp.rs,,密码可保留或设置，核心支持私钥；未见完整私钥口令与显式清除的交互。
+F137,远程Miller列与本地筛选排序,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-gpui/src/state/projection.rs,,远程位置沿用只读目录投影和各窗格请求；不代表服务器端筛选或写入。
+F138,远程文件写入下载内容预览,planned,planned,crates/aether-core/src/remote.rs;crates/aether-gpui/src/views/network.rs,,SFTP、FTP 与 WebDAV 限只读目录浏览；不把系统挂载目录算作直连协议写入、下载或内容预览。
+F139,SMB AFP NFS直连与第三方网盘,planned,partial,crates/aether-gpui/src/views/network/smb.rs;crates/aether-platform-macos/src/smb.rs,docs/evidence/ui-build19-review-fixes.json,SMB 经系统挂载后浏览；未交付独立 AFP、NFS 直连或网盘客户端，真实 NAS 待验。
+F140,AI多provider配置测试和模型列表,implemented,implemented,crates/aether-gpui/src/views/providers/editor.rs;crates/aether-core/src/ai/provider.rs,docs/evidence/ui-build17-provider-models.json,提供商可配置并测试，模型列表可刷新；既有场景只覆盖对应请求与响应。
+F141,AI计划生成预览和确认执行,partial,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-core/src/ai/plan.rs,docs/evidence/ui-build17-standard.json,生成计划后先校验和预览，确认后执行共享任务；批准目录身份核对 R2 已进入公开 35447fc。
+F142,AI重命名建目录移动废纸篓压缩,implemented,implemented,crates/aether-core/src/ai/plan.rs;crates/aether-gpui/src/views/network.rs,docs/evidence/2026-12-25-community-and-draft.md,五类文件操作均经批准范围与计划校验；移入废纸篓的 R1 修复仅在本地 1e38fdd。
+F143,统一人工和AI操作历史,partial,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-gpui/src/views/file_tasks.rs,docs/evidence/ui-build17-standard.json,手工和 AI 文件操作共用任务与历史记录，设置变更记录独立。
+F144,历史日期文件名来源筛选与真分页,partial,partial,crates/aether-gpui/src/views/operations/history.rs;crates/aether-core/src/history.rs,docs/evidence/ui-build16-dialog-history.json,可组合搜索、来源、状态、类型、时间和分页；时间按预设区间，未见任意本地起止日期选择。
+F145,历史默认7天最长90天保留,implemented,implemented,crates/aether-core/src/settings.rs;crates/aether-core/src/history.rs,,文件操作记录默认保留 7 天，范围上限 90 天；设置备份不随文件历史清除。
+F146,操作撤销与部分失败显示,implemented,implemented,crates/aether-core/src/history.rs;crates/aether-gpui/src/views/operations/history.rs,docs/evidence/2026-12-25-community-and-draft.md,按实际结果与身份检查撤销；撤销输出交接失败的恢复属于本地 R1，未进入公开包。
+F147,历史记录删除,implemented,implemented,crates/aether-gpui/src/views/operations/history_delete.rs;crates/aether-core/src/history/deletion.rs,,删除历史记录需确认，不删除源或目标文件。
+F148,AI风险分级范围限制和审计升级,planned,partial,crates/aether-core/src/ai/plan.rs;crates/aether-gpui/src/views/ai_settings/content.rs,docs/evidence/2026-12-25-community-and-draft.md,已限制批准范围并显示计划风险，R2 已在公开包；不等于完整的风险分级与审计升级。
+F149,复制剪切粘贴文件剪贴板,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-platform-macos/src/clipboard.rs,docs/evidence/ui-build17-paste-undo.json,复制、剪切、粘贴检查剪贴板快照；撤销使用实际生效的目标。
+F150,剪贴板内容粘贴为TXT,missing,missing,crates/aether-gpui/src/views/operations.rs;crates/aether-platform-macos/src/clipboard.rs,,有读取剪贴板文本的接口，未找到文件管理器将其直接保存为 TXT 的入口。
+F151,选择外部文件导入,missing,implemented,crates/aether-gpui/src/views/contextmenu.rs;crates/aether-gpui/src/views/chrome/toolbar.rs,,目录菜单可通过系统选择器导入外部文件或文件夹，再进入传输流程。
+F152,文件哈希计算与复制结果,implemented,implemented,crates/aether-gpui/src/views/file_actions.rs;crates/aether-gpui/src/views/extensions.rs,,由显式菜单动作计算并复制结果，不随目录浏览触发。
+F153,应用图标读取缓存与批量更新,implemented,partial,crates/aether-gpui/src/views/appearance.rs;crates/aether-platform-macos/src/thumbnails.rs,,已限制缩略图并发并缓存图标；未确认逐个异步结果会合并为批量刷新。
+F154,外部文件变化自动刷新,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-platform-macos/src/watcher.rs,docs/evidence/directory-refresh-and-anchor.json,文件系统事件触发刷新，持续变化时合并后续读取；非活动标签重新激活再绑定。
+F155,目录扫描取消与迟到结果丢弃,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-gpui/src/state/directory_delivery.rs,docs/evidence/directory-refresh-and-anchor.json,取消旧读取并按标签、窗格和请求代次过滤迟到结果。
+F156,超大目录分批返回,planned,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-gpui/src/state/directory_delivery.rs,docs/evidence/directory-responsiveness.md,大目录分批写入并保留未完成状态；已接通批次不代表新候选达到历史性能。
+F157,不活跃标签释放渲染树,planned,implemented,crates/aether-gpui/src/views/files.rs;crates/aether-gpui/src/app/directory.rs,docs/evidence/native-menu-tab-windows.json,只构建活动标签内容，非活动标签保留状态，任务独立运行；未量测当前驻留内存。
+F158,命令面板CmdK,planned,planned,crates/aether-gpui/src/views/quick_jump.rs;crates/aether-gpui/src/state/quick_jump.rs,docs/evidence/ui-feedback-quick-jump.json,Command-K 可快速定位已知位置及标签，不是通用命令面板。
+F159,暂存夹板Stack,planned,implemented,crates/aether-gpui/src/views/file_trays.rs;crates/aether-core/src/file_trays.rs,docs/evidence/file-trays-native.json,多个命名暂存区可收集引用、复制和移动，已有真实夹具操作记录。
+F160,智能文件夹保存搜索,planned,planned,crates/aether-gpui/src/state/directory_projection.rs,,当前目录筛选不等于持久化的智能文件夹。
+F161,双窗格目录比较和文件操作,planned,partial,crates/aether-gpui/src/views/dual_pane.rs;crates/aether-gpui/src/state/dual_pane.rs,docs/evidence/ui-build20-dual-pane.json,双栏独立导航、视图切换和跨栏传输已接通；未见整目录差异比较。
+F162,完整插件市场,excluded,excluded,docs/migration/inventories/features.csv;crates/aether-gpui/src/views/plugins.rs,docs/evidence/plugin-platform.md,可管理官方和本地插件，不等于提供在线插件市场。
+F163,商业订阅团队协作,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除商业订阅与团队协作。
+F164,开发工具开关,partial,partial,crates/aether-gpui/src/views/settings/diagnostics.rs;crates/aether-gpui/src/views/chrome.rs,,设置页提供 enableDevTools 开关，未找到状态栏读取并显示所述诊断数据的路径。
+F165,默认主目录与显式新标签新窗口打开,partial,implemented,crates/aether-gpui/src/views/file_actions.rs;crates/aether-gpui/src/views/tabs/create.rs,docs/evidence/ui-build20-directory-gestures.json,可按默认首页打开，也可显式指定目录新建标签或窗口；普通新建动作还受多窗口偏好控制。
+F166,列表文件夹大小快速估算开关,missing,partial,crates/aether-gpui/src/views/settings/files.rs;crates/aether-gpui/src/app/directory.rs;crates/aether-gpui/src/app/directory_sizes.rs,docs/evidence/folder-size.md,列表粗算已有下界与预算；目录交付后启动扫描，未见读取 showFolderSizeInList 来关闭粗算。
+F167,属性面板内视频播放暂停seek静音,implemented,implemented,crates/aether-gpui/src/views/preview.rs;crates/aether-platform-macos/src/preview.rs,,内嵌 macOS 原生播放器，选择切换时释放；播放、定位和静音仍待逐控件复验。
+F168,独立存储空间总览与刷新弹出,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-gpui/src/views/operations/volume_eject.rs,docs/evidence/ui-build18-storage.json,有独立存储概览、刷新与弹出流程；设备夹具不代表真实插拔，见 F088。
+F169,macOS状态栏菜单与点击显示窗口,implemented,implemented,crates/aether-gpui/src/views/native.rs;crates/aether-platform-macos/src/status_item.rs,,菜单项接入显示、新建、刷新、检查更新和退出；未在状态栏逐项点击重验。
+F170,关于版本构建信息和问题反馈入口,partial,partial,crates/aether-gpui/src/views/settings.rs,,关于页显示版本、架构和 MITNC-1.1；未见反馈入口或源码修订号。

@@ -2,7 +2,7 @@
 
 ## 给窗口材质加一套色卡
 
-1. 在「设置 → 插件 → 我的插件 → 安装插件…」选择预览镜像中 `示例插件/glass-swatches.json`。如果还没有选中可用的窗口材质，插件页会显示「已启用 · 等待选择可用的窗口材质」。
+1. 在「设置 → 插件 → 我的插件 → 安装插件…」选择从仓库保存到本地的[玻璃色卡示例](../../examples/glass-swatches.json)。如果还没有选中可用的窗口材质，插件页会显示「已启用 · 等待选择可用的窗口材质」。
 2. 在「插件 → 官方提供」安装「原生玻璃」，到「外观 → 表面材质」选中它。搜索「潮汐蓝」，打开「文件区与面板背景」。也可以从「外观 → 高级颜色 → 背景」进入。
 3. 点击「潮汐蓝」。颜色变为 `#589AD866`，不透明度为 40%。「薄荷雾」和「杏子茶」来自同一个本地包。
 4. 禁用「原生玻璃」。色卡、不透明度控件及对应搜索词随之消失。重新启用后它们会恢复。单独卸载「玻璃色卡」只撤下三项预设，保留已应用的颜色与官方的「透明玻璃」。
@@ -48,7 +48,7 @@
 2. 禁用「玻璃工具栏」，回到原有按钮。打开「设置 → 插件 → 我的插件 → 安装插件…」，选择 `toolbar-ice.json`。工具栏将换成冰蓝直角底板和小圆角选区。
 3. 想自己调色，可复制示例，修改 `id`、`name` 和颜色后导入。先停用正在使用的同类包。卸载本地包后可以重新启用官方包。
 
-预览镜像的「示例插件」附有 `toolbar-glass.json` 和 `toolbar-ice.json`。仓库中分别位于 `plugins/materials/` 和 `examples/`。两份包共用同一个绘制接口。布局、点击区、快捷键和焦点仍由原控件处理。系统要求减少透明度或提高对比度时，工具栏恢复普通表面。
+[官方玻璃工具栏](../../plugins/materials/toolbar-glass.json)随应用提供；[冰蓝工具栏示例](../../examples/toolbar-ice.json)请从仓库另存到本地。两份包共用同一个绘制接口。布局、点击区、快捷键和焦点仍由原控件处理。系统要求减少透明度或提高对比度时，工具栏恢复普通表面。
 
 ### 工具栏样式字段
 
@@ -102,9 +102,9 @@
 
 ## schema 2 的依赖与子槽
 
-新包使用 `schemaVersion: 2`。`native` 来源声明 `native.effect` 为 `clear`、`regular` 或 `blur`，半径 `radius` 为 0–64，`blur` 固定为 0。参见 `examples/native-blur.json`。`wallpaper` 来源通过 `surfaceField.pluginId` 和 `serviceId` 精确绑定启用中的算法。参见 `examples/ripple.json` 和[形变与行为开发指南](surface-and-behavior.md)。
+新包使用 `schemaVersion: 2`。`native` 来源声明 `native.effect` 为 `clear`、`regular` 或 `blur`，半径 `radius` 为 0–64，`blur` 固定为 0。参见[原生模糊示例](../../examples/native-blur.json)。`wallpaper` 来源通过 `surfaceField.pluginId` 和 `serviceId` 精确绑定启用中的算法。参见[水波示例](../../examples/ripple.json) 和[形变与行为开发指南](surface-and-behavior.md)。
 
-在窗口材质上声明 `presetSlot`，独立 `backgroundPresets` 包即可用 `extends: {"pluginId":"example.native-blur","slot":"tones"}` 定向追加色卡，见 `examples/blur-tones.json`。子包也能声明下一层槽位。只从已选且有效的父包展开，缺失或禁用父包、槽名不匹配和孤立循环都不会产生按钮或搜索结果。
+在窗口材质上声明 `presetSlot`，独立 `backgroundPresets` 包即可用 `extends: {"pluginId":"example.native-blur","slot":"tones"}` 定向追加色卡，见[子槽色卡示例](../../examples/blur-tones.json)。子包也能声明下一层槽位。只从已选且有效的父包展开，缺失或禁用父包、槽名不匹配和孤立循环都不会产生按钮或搜索结果。
 
 官方的三个包位于 `plugins/materials/`。应用运行时从 macOS 的 `Contents/Resources/Plugins/Materials/` 或 Windows 的 `plugins/Materials/` 加载安装目录。请将自制包保存到应用外，再通过本地安装入口导入。
 

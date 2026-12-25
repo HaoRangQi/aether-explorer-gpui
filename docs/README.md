@@ -1,29 +1,37 @@
 # 文档入口
 
-项目介绍、功能概览与快速开始见[中文 README](../README.md)或[English README](../README.en.md)。详细交付范围、证据日期与尚未完成的验收见[当前状态](STATUS.md)。
+看当前交付和封版缺口，请从 [STATUS](STATUS.md) 开始。安装与日常操作见[中文 README](../README.md) 或 [English README](../README.en.md)。
 
-| 要回答的问题 | 文档 | 维护边界 |
+## 按任务查找
+
+| 要做的事 | 从这里开始 | 使用边界 |
 | --- | --- | --- |
-| 产品服务谁、做什么 | [PRODUCT.md](../PRODUCT.md) | 产品定位与范围 |
-| 现在的界面和交互应如何表现 | [DESIGN.md](../DESIGN.md) | 当前设计约定，功能改变时原地同步 |
-| 现在交付到哪一步 | [STATUS.md](STATUS.md) | 当前交付与验收状态的统一入口 |
-| 原迁移范围与契约是什么 | [迁移手册](migration/README.md) | 2026-11-26规格基线；实施后的变化参照设计与决策 |
-| 为什么采用现在的实现 | [Aegis工作区](aegis/README.md) | 决策、规格、计划与分任务记录 |
-| 某项验证实际做过什么 | [证据目录](evidence/README.md) | 按日期和候选解释结果，不将旧报告当成现状 |
-| 文档如何维护与核验 | [文档治理记录](evidence/documentation-governance.md) | 交付后状态同步、证据保留与文档检查结果 |
-| 打开 10 万项目录时多久能看到文件、继续操作 | [大目录原生实测](evidence/directory-responsiveness.md) | 列表、网格、快捷键焦点与帧间隔 |
-| 其他原生文件管理器有哪些适用经验 | [Rustyfiles研究](research/2026-12-01-rustyfiles.md) | 固定源码快照、适用性取舍、已吸收改进和新增流程建议 |
-| UI-demo 参考有哪些适合本产品的改进 | [参考评审与优化建议](research/2026-12-02-ui-demo-review.md) | 2026-12-02 的原图对照与建议；后续采纳及交付以 DESIGN 和 STATUS 为准 |
-| 官方与第三方如何共用插件能力 | [插件体系研究](research/2026-12-05-plugin-architecture.md) | 技术路线、功能拆分与验证顺序；侧栏配置包已落地，代码运行时待建 |
-| 如何开发扩展，公开接口还缺什么 | [插件开发指南](plugins/README.md) | 侧栏包快速开始与字段参考、现有动作示例、代码 SDK 接口缺口 |
-| 如何从新电脑构建、签名、发布和回退 | [发布与更新流程](release.md) | 版本号、签名身份、Sparkle feed、公证、备份与回退边界 |
+| 下载、校验或升级 | [双平台发行说明](releases/0.0.1-draft.md) · [Windows 说明](windows.md) | 按标签、打包提交和摘要核对，不以开发分支代替公开包。 |
+| 了解产品或修改交互 | [产品范围](../PRODUCT.md) · [设计约定](../DESIGN.md) · [Finder 服务](finder-services-feasibility.md) | 产品定位、实际交互与调研建议分别维护。 |
+| 开发插件 | [开发指南](plugins/README.md) · [SDK 与 WIT](../sdk/README.md) · [独立示例](../examples/README.md) | 先选声明式包或代码组件，再核对 API、权限与平台打包差异。 |
+| 构建与发布 | [发布、更新和回退](release.md) · [Windows 原生构建](windows.md) | 区分开发包、社区签名和正式发行，发行说明按版本保留。 |
+| 维护官网 | [双语文案与下载区](site-i18n.md) · [截图槽位](site-images.md) | 同步静态中文、双语字典、下载目标和读屏提示。 |
+| 评估迁移范围 | [迁移手册](migration/README.md) · [逐项功能覆盖](evidence/feature-coverage.md) | 旧规格作为对照；源码路径、已有证据与实机验收分开看。 |
+| 查找验证依据 | [证据目录](evidence/README.md) · [升级与专项](evidence/2026-12-25-community-and-draft.md) · [大目录响应](evidence/directory-responsiveness.md) | 先看采样时间、机器、提交和方法，再引用结果。 |
+| 追溯决策与历史版本 | [Aegis 工作区](aegis/README.md) · [索引](aegis/INDEX.md) · [历史交付](STATUS-history.md) · [研究目录](research/README.md) | 计划、原型、已结束的等待与历史进程不是当前指令。 |
+| 核对授权与来源 | [项目许可证](../LICENSE) · [第三方声明](../THIRD_PARTY_NOTICES.md) | 上游、SDK 与示例分别按各自许可处理。 |
 
-## 更新约定
+## 变更时同步哪些文档
 
-交付后更新 STATUS 中的版本、范围、交付提交、证据链接和真实缺口，并同步证据目录首页。正常预览、独立候选和开发包分别标明，某批交互通过不等于产品整体验收通过。旧版本的 PID、配置 revision、源码行号与权限结果只属于原报告时点。
+1. **行为或接口改变**：原地修正 DESIGN、所属决策及平台或插件指南。改变决策时保留旧理由和替代关系；示例同步可执行命令与依赖。研究材料只补时间边界和后续去向。
+2. **验收完成**：更新 STATUS、[证据首页](evidence/README.md)及[清单](evidence/manifest.json)。记录验证对象、结果、未覆盖项和复验条件。当前报告列入 `currentReports`，被替代时移入 `historicalReports`；两组不重叠，文件都保留在 `assets`。已结束任务的文字检查点、JSON 与恢复提示保持一致。
+3. **公开版本切换**：新增对应版本发行说明，更新双语 README、官网下载入口、发布指南、STATUS 和清单。未经发布的行为单列；旧证据、失败与原始采样值不回填为新结果。
+4. **新增资料**：补入口与相对链接。Aegis 子目录的文档逐一登记索引；新增证据逐项登记并暂存。真实配置、数据库备份、安装包和原始截图流留在本地。
 
-变更产品行为时同步 DESIGN 及所属决策记录；既有决策的事实就地修正，真正改变决策时保留旧理由与替代关系。规格和计划可以保留过程细节。已完成任务的文字检查点与 JSON sidecar 应一致：先给出完成状态、交付提交与证据，再标注历史过程；恢复提示不得继续安排已关闭的等待或操作。整体迁移待办与已交付切片分开记录。
+## 提交前离线检查
 
-证据入库清单由[evidence/manifest.json](evidence/manifest.json)列出。临时profile、SQLite备份、应用包、下载归档、日志及原始AX截图流保留在本地，不随文档提交；不为整理目录删除用户或历史数据。
+在仓库根目录只暂存本次要入库的文件后运行：
 
-本地及CI运行`python3 scripts/check-docs.py`，检查文档相对链接、证据入库清单与Aegis索引。应用测试、原生交互、签名和发布验收继续遵循各自命令。
+```sh
+python3 -B -m unittest discover -s scripts -p 'test_check_docs.py'
+python3 -B scripts/check-docs.py
+python3 -B docs/migration/tools/check_docs.py
+git diff --cached --check
+```
+
+检查器按 Git 索引确定文件范围，读取工作区内容。它不访问外网或启动应用。网页维护另跑[官网本地测试](site-i18n.md)，签名、更新与系统交互仍需对应环境的验证。历次调整见[文档治理记录](evidence/documentation-governance.md)。

@@ -1,34 +1,42 @@
 # 构建、发布、更新与回退
 
-这份流程是当前仓库的可复现发布入口。它区分本机开发包、签名候选和正式更新，不把 ad-hoc 构建当作权限或公证证据。
+当前下载：[0.0.1-draft 双平台发行说明](releases/0.0.1-draft.md)（源码 `35447fc`）。[开发分支上的未发修复](STATUS.md)不能按原版本重新打包覆盖。本文的命令用于本地准备和核验，发布、切换 Latest 与推送更新源需要另行确认。
 
-发布入口现在有两条明确分支：
+macOS 根据分发方式选择一条路径：
 
 - **社区发行**：`scripts/build-community.sh` + `scripts/release-community.py`，ad-hoc 签名、Sparkle Ed25519、SHA-256、GitHub Releases，不申请 Developer ID、不做 Apple 公证。
 - **正式发行**：现有 `scripts/release-macos.py`，要求 Developer ID Application、hardened runtime、notarytool 和 Gatekeeper 验收。社区版不能替代正式发行证据。
 
 ## 版本和构建
 
-1. 在新电脑安装固定 Rust toolchain（见 `rust-toolchain.toml`）、Xcode Command Line Tools、Python 3 和 Sparkle 工具。
-2. 拉取目标分支并检查锁文件：
+1. 在新电脑安装固定 Rust toolchain（见 `rust-toolchain.toml`）、Xcode Command Line Tools、Python 3.11+（`tomllib`）。Sparkle 工具位于 `vendor/Sparkle/bin/`。
+2. 开发从 `develop` 开始，候选在独立检出中固定到已审阅的提交。安装插件构建工具并检查锁文件：
 
    ```sh
-   git clone --branch plugins https://github.com/HaoRangQi/aether-explorer-gpui.git
+   git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
    cd aether-explorer-gpui
+   rustup target add wasm32-wasip1
+   cargo install cargo-component --version 0.21.1 --locked
+   # 仅 Universal 包需要两个 macOS 目标
+   rustup target add aarch64-apple-darwin x86_64-apple-darwin
    cargo metadata --format-version 1 --locked --no-deps >/dev/null
    cargo fmt --all -- --check
    python3 scripts/check-docs.py
    ```
 
 3. `[workspace.package].version` 是用户可见版本号；`AETHER_BUILD_NUMBER` 必须是单调递增的正整数。版本号不因换电脑而改变，build number 也不能复用已经发布的值。
-4. 本机体验使用 `./scripts/build-app.sh --debug`。发布候选使用 `AETHER_BUILD_NUMBER=N ./scripts/build-app.sh`。在独立 checkout 构建候选，避免替换正在运行的 `dist` App；不要在签名后修改 `.app` 内容。
+4. 本机体验使用 `./scripts/build-app.sh --debug`。社区版使用下文的 `build-community.sh`，正式版需按签名与公证流程准备候选。在独立 checkout 构建候选，避免替换正在运行的 `dist` App；不要在签名后修改 `.app` 内容。
 
-## 签名和公证
+### macOS 检查排队时
+
+[原生检查](../.github/workflows/ci.yml)在推送和拉取请求时自动运行。`runs-on: macos-latest` 已选择 [GitHub 托管的 Apple Silicon 运行器](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)，由 GitHub 调度，无需手动分配。若作业在分配前取消、没有执行任何步骤，记录为“未运行”。先按[文档检查步骤](README.md)在本地验证，保留作业链接、提交和实际执行结果，不为抢占队列反复推送或重跑。托管构建无法替代 Intel 实机启动或真实更新验收。
+
+## 正式发行：签名和公证
 
 正式包必须使用稳定的 Developer ID Application identity 和 hardened runtime。签名身份由钥匙串／CI secret 提供，不写入仓库：
 
 ```sh
-export AETHER_BUILD_NUMBER=58
+export AETHER_BUILD_NUMBER="${NEXT_BUILD:?Set a new build number}"
 export AETHER_SIGNING_IDENTITY='Developer ID Application: Example (TEAMID)'
 export AETHER_GPUI_FEED_URL='https://updates.example.com/aether/appcast.xml'
 export AETHER_GPUI_SPARKLE_PUBLIC_KEY='base64-ed25519-public-key'
@@ -87,15 +95,20 @@ codesign --verify --deep --strict \
   'dist/community-build5/Aether Explorer GPUI.app'
 ```
 
-`build-community.sh` 会强制 ad-hoc 签名，并从 `packaging/macos/community-release.json` 读取 feed、公钥和下载地址。`release-community.py` 会生成版本化 ZIP/DMG、稳定别名、两份 SHA-256、签名 appcast 和 `release.json`；它不会调用 `notarytool`、`stapler` 或 `spctl`，因此不能把输出称为 Gatekeeper 通过或正式发行包。
+`build-community.sh` 会强制 ad-hoc 签名，并从 `packaging/macos/community-release.json` 读取 feed、公钥和下载地址。`release-community.py` 会生成版本化 ZIP/DMG、稳定别名、四份 SHA-256 校验文件、签名 appcast 和 `release.json`；它不会调用 `notarytool`、`stapler` 或 `spctl`，因此不能把输出称为 Gatekeeper 通过或正式发行包。
 
 私有 Sparkle 密钥只保存在 Keychain（account 为 `com.aether.explorer.gpui`）。公钥公开；不要把私钥、导出的 `.p12`、Apple ID 密码或证书提交到仓库。更换发布机器前要安全迁移并核对同一密钥，否则已安装的客户端无法验证新的更新包。
 
-当前唯一社区预览为 `0.0.1-draft / build 4`，发布在 [v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft)。之后每次发布递增 build；`appcast.xml` 的 enclosure 必须指向不可变的版本化 ZIP，不能指向 `latest`。GitHub Release 手工上传版本化 ZIP/DMG、稳定别名、两份 `.sha256` 和 `appcast.xml`，Windows x64 便携包与对应 `.sha256` 同页发布。
+当前 [v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft) 为 `0.0.1-draft / build 4`。后续双平台发布按以下顺序核对：
+
+1. 固定新版本、递增的 build 与同一份发行源码。先验证上一社区包与候选的更新身份；如有上一份 App，给 `release-community.py package` 传入 `--previous-app` 指向它。不要从更新后的开发分支重制旧包。
+2. 清点 **11 份公开资产**：macOS 版本化 ZIP、DMG 和两个稳定别名各配一份 `.sha256`，另有签名 `appcast.xml`；Windows 版本化 x64 ZIP 与一份 `.sha256`。`release.json` 和本地 App 留作回执与复验，不上传。Windows 包内容与限制见[平台说明](windows.md)。
+3. 客户端通过 `releases/latest/download/appcast.xml` 找到社区更新；enclosure 必须指向对应标签下不可变的版本化 ZIP，不得使用 `latest` 别名。切换 Latest 前核对各资产名称、大小、摘要和签名，保留可回退的旧包与更新源。切换后再核对公开 feed 和下载链接。
+4. 同步[发行说明](releases/0.0.1-draft.md)、双语 README、[官网](site-i18n.md)、[交付状态](STATUS.md)和[证据清单](evidence/manifest.json)。发布新版本时新增发行说明，保留旧版本的源码、摘要和验收边界。
 
 ## Sparkle 更新
 
-Sparkle feed、Ed25519 公钥和最终归档是三件独立的东西。`package` 使用固定的 Sparkle 2.9.6 官方工具和本产品 Keychain account，从装订后最终 ZIP 生成签名 appcast；同时核对该 account 的公钥与候选内 `SUPublicEDKey` 一致。正式入口拒绝示例域名、带凭据地址和旧 `latest.json` 端点。
+正式发行的 `release-macos.py package` 使用固定的 Sparkle 2.9.6 官方工具和本产品 Keychain account，从装订后最终 ZIP 生成签名 appcast；同时核对该 account 的公钥与候选内 `SUPublicEDKey` 一致。正式入口拒绝示例域名、带凭据地址和旧 `latest.json` 端点。
 
 先上传不可变的版本归档，再上传匹配的候选 feed；客户端下载、校验并安装后才推广正式 feed。配置更新源时，构建入口显式设置 `SUAutomaticallyUpdate=false`、`SUEnableAutomaticChecks=false`、`SURequireSignedFeed=true` 和 `SUVerifyUpdateBeforeExtraction=true`。自动检查是首次安装默认值，运行时不覆盖用户选择；安装仍由用户确认，传输任务运行时由既有退出协调器决定等待或取消。
 
@@ -107,7 +120,7 @@ Sparkle feed、Ed25519 公钥和最终归档是三件独立的东西。`package`
 python3 -B -m unittest discover -s scripts -p 'test_release_macos.py' -k real_archives -v
 ```
 
-2026-12-13 的最新本机预览包为 ad-hoc build62，沿默认 profile 启动的 PID **31398** 使用真实 profile；[build62 交付记录](evidence/plugin-platform/build62-delivery.json)包含包校验、全 workspace 测试、Clippy、主题 runner 与真实设置页读回。build62 是本机验证包，不是正式发行候选。正式发行仍缺 Developer ID Application 证书及私钥、本项目 notarytool 已保存 profile、Sparkle account／匹配公钥，以及真实 HTTPS feed 和下载地址；产品公证、公开候选源、N→N+1 升级及授权连续性仍未完成。
+[历史 build 62](evidence/plugin-platform/build62-delivery.json) 记录的是本机开发包。社区版已配置公开 feed 和签名；[隔离升级实测](evidence/2026-12-25-community-and-draft.md)覆盖测试包 1 → 2。公开包 3 → 4 未重新做端到端升级，正式签名、公证和系统权限连续性需另验。
 
 <spec-entry category="arch" keywords="release,notarization,sparkle,identity,artifacts" date="2026-12-11" source="scripts/release-macos.py；scripts/build-app.sh；scripts/test_release_macos.py；docs/migration/06-platform-and-release.md:155">
 公证与 feed 编排由 release-macos.py 消费现有签名候选；build-app.sh 继续负责构建／代码签名，Sparkle 继续负责客户端下载和安装。选择官方工具及单一最终 ZIP，避免手填签名或加入第二安装器。输出 receipt 绑定候选身份和最终归档，并保留真实升级／TCC 验收状态；单元夹具不构成正式发行证据。
@@ -115,7 +128,7 @@ python3 -B -m unittest discover -s scripts -p 'test_release_macos.py' -k real_ar
 
 ## 备份与回退
 
-每次正式切换前保留：签名 `.app`、ZIP/DMG、源码 `git bundle`、profile SQLite 与 `settings-wallpapers/`、`manifest.json` 和校验清单。回退时先退出应用，恢复上一份应用包和 profile 备份，再从 bundle 读回对应提交；不要删除当前用户文件或手工编辑数据库。
+每次正式切换前保留：签名 `.app`、ZIP/DMG、源码 `git bundle`、退出应用后备份的完整数据目录（含 SQLite、`plugins/` 和 `settings-wallpapers/`）、打包回执 `release.json`、签名更新源和校验清单。回退时先退出应用，保留现有数据目录，再恢复上一份应用包。按[迁移与恢复约定](aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)将兼容备份复制到独立目录，用 `AETHER_GPUI_DATA_DIR` 指向该目录启动；不要强行降级或手工编辑现有数据库。需要源码时从 bundle 读回对应提交。
 
 ## Windows 边界
 

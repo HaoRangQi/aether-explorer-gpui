@@ -4,10 +4,20 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-25 | guide | docs/STATUS.md | 当前交付、未发修复与验收缺口 |
+| 2026-12-25 | history | docs/STATUS-history.md | 早期交付与开发包验收快照 |
+| 2026-12-25 | release | docs/releases/0.0.1-draft.md | 双平台社区预览版发行说明 |
+| 2026-12-25 | guide | docs/windows.md | Windows 兼容性、构建与验收 |
+| 2026-12-25 | evidence | docs/evidence/2026-12-25-community-and-draft.md | 社区升级、打包与文件操作复核 |
+| 2026-12-25 | evidence | docs/evidence/feature-coverage.md | 迁移功能逐项核对与证据边界 |
+| 2026-12-25 | evidence | docs/evidence/documentation-governance.md | 文档与证据治理记录 |
+| 2026-12-25 | guide | docs/research/README.md | 研究材料与实施去向 |
 | 2026-12-23 | guide | docs/site-i18n.md | 网站中英切换、语言优先级与文案维护 |
 | 2026-12-23 | plan | docs/aegis/plans/2026-12-23-site-i18n.md | 网站中英双语续作与验收 |
 | 2026-12-23 | guide | docs/site-images.md | 网站截图槽位、命名与替换 |
+| 2026-12-21 | evidence | docs/aegis/work/2026-12-21-aether-site-preview/90-evidence.md | 网站原型、双语与截图验收 |
 | 2026-12-20 | evidence | docs/aegis/work/2026-12-20-aether-community-release/90-evidence.md | Aether 社区版 0.0.1 发行验收 |
+| 2026-12-17 | review | docs/aegis/work/2026-12-17-toolbar-backdrop/review-final.md | 工具栏折射最终定向审查 |
 | 2026-12-16 | plan | docs/aegis/plans/2026-12-16-glass-capsule-pilot.md | 单组胶囊的 GPU 背景玻璃试点 |
 | 2026-12-15 | adr | docs/aegis/adr/implemented/architecture/2026-12-15-behavior-components.md | 独立组件的几何服务和可组合行为 |
 | 2026-12-15 | plan | docs/aegis/plans/2026-12-15-plugin-platform.md | 独立表面服务、可声明子槽与依赖撤销 |

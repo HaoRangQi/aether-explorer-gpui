@@ -12,5 +12,5 @@
     "签名包沿用 build66；本轮未重新构建 release cache",
     "验收仅覆盖 macOS；Windows 与其他 renderer 保持原边界"
   ],
-  "decision": "verified"
+  "decision": "continue"
 }

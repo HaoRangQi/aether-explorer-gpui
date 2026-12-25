@@ -1,10 +1,10 @@
-# 明暗主题调度完整配色绑定
+# Agent Note: 明暗主题分别绑定完整配色
 
-Status: recorded-from-work
+Status: implemented
 
 <spec-entry category="arch" keywords="theme,bindings,schedule,contrast,zoom,settings" date="2026-12-13" source="docs/aegis/plans/2026-12-13-theme-bindings-ui.md；docs/aegis/work/2026-12-13-theme-bindings-ui/90-evidence.md；crates/aether-core/src/settings/theme_bindings.rs">
 
-## Context
+## Problem
 
 用户需要浅深主题分别绑定完整配色，主题只决定配色显示时机；基础色、国风雅色及用户自定义都应在切换时保持所见所得。既有 `mode` 仅有自动／浅色／深色，活动配色只保留一份。若按槽派生亮暗配色，会改变用户所选色板；若只存插件 ID 或当前 seed，删除自定义项、升级或卸载主题包后无法完整恢复 15 项颜色角色与精确色板行为。
 
@@ -31,7 +31,7 @@ Status: recorded-from-work
 
 旧 `accentColor`、`surfaceSeed`、15 个颜色角色、主题 Registry 和自定义配色仍由 `Settings` 持有；旧数据库沿同一 Settings JSON 保存。白／黑仅是浅／深绑定默认，不强制用户切换模式。主题包快照即使脱离插件 Registry 仍可恢复颜色；插件引用仅在包有效时复活。列表、网格、分栏各自保留缩放值，且不改历史 profile 的其他数值。
 
-官方雅色的既有 `official.chinese-elegance` 1.1.0 与 `official.chinese-elegance-v2` 2.0.0 使用独立包身份，可并存安装和启用。新包不覆盖旧包，也不自动迁移旧包启用状态或活动配色；只有用户明确选择时才改变 Settings 中的配色快照。2.0.0 将每组三色色样中的最浅色用于表面，其余两色用于点缀，文字按实际对比度选黑或白。
+2026-12-13 的[开发包 build 62](../../../work/2026-12-13-theme-controls-elegance-v2/90-evidence.md)允许 `official.chinese-elegance` 1.1.0 与 `official.chinese-elegance-v2` 2.0.0 并存。当时两个包的启用状态独立，安装新版不会自动切换配色。这一并存策略已于次日退役。
 
 ## Retirement impact
 
@@ -39,11 +39,19 @@ Status: recorded-from-work
 
 ## Baseline sync
 
-`DESIGN.md` 更新主题绑定、时间调度、颜色可读性、列表行高、缩放合同及官方雅色两个包 ID 的共存边界；`docs/migration/features/05-settings-field-contract.md` 更新持久配置语义与列表边界。实现细节、完整回归和包验收记录见本次工作证据。Settings 仍为唯一持久 owner，主题解析仍是唯一颜色 consumer 链，既有插件和存储边界保持。
+[设计约定](../../../../../DESIGN.md)记录绑定、定时、文字对比与缩放范围。[设置字段迁移合同](../../../../migration/features/05-settings-field-contract.md)保留持久化语义与列表边界。
 
 ## Evidence
 
 - [实现计划](../../../plans/2026-12-13-theme-bindings-ui.md)
 - [本次验收证据](../../../work/2026-12-13-theme-bindings-ui/90-evidence.md)
+
+</spec-entry>
+
+<spec-entry category="arch" keywords="theme,bindings,elegance,migration" date="2026-12-25" source="629fb6d；crates/aether-gpui/src/app/theme_schedule.rs；docs/plugins/theme-plugins.md">
+
+## 国风雅色 1.x 退役后的兼容策略
+
+自 2026-12-14 的 `629fb6d` 起，应用只分发并接受[国风雅色 2.0](../../../../plugins/theme-plugins.md)。升级时按 ID 迁移旧版的浅、深配色；用户已改过的快照保留原色，已有 2.0 包的启停选择优先。茶白 · 绿灰 · 青磁使用黑字，其余九套使用白字，阅读面按需加深，不改变色样条的原色。
 
 </spec-entry>

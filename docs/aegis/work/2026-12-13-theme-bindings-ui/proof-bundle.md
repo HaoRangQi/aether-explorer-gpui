@@ -24,7 +24,7 @@ This proof bundle is an advisory Aegis Method Pack record. It does not determine
 
 ## Drift Check
 
-- Scope status: Feature scope complete; no pinyin work added; package and evidence archived
-- Compatibility status: Settings remains canonical owner; original profile unchanged; existing migration path preserved
-- Retirement status: build59 distribution ZIP moved to Trash; old debug cache removed or moved to Trash; build60 release and plugin guests retained
+- Scope status: Build 60 (2026-12-13): theme, zoom and isolated upgrade results archived in 4d414bb. No pinyin changes. Build 60 was not verified with the real profile.
+- Compatibility status: Settings remained the sole owner. Build 60 left the original profile untouched. The later real-profile check covered build 61 → 62, not build 59 → 60.
+- Retirement status: At the build 60 handoff, the build 59 ZIP was moved to Trash, the old debug cache was removed or moved to Trash, and release artifacts and plugin guests were retained. The build 60 ZIP was later removed after build 62 validation.
 - Advisory decision: needs-verification

@@ -1,4 +1,10 @@
-# Design
+# Aether Explorer 设计与交互约定
+
+本文描述开发分支应遵循的行为。核对公开包是否包含某项变更，请查[交付状态](docs/STATUS.md)；设计取舍见[决策索引](docs/aegis/INDEX.md)。
+
+[标签分组与平台集成](#标签分组与平台集成) · [主题绑定与配色](#主题绑定与配色) · [首页、工具栏与浏览视图](#首页工具栏与浏览视图) · [玻璃、壁纸与颜色编辑](#玻璃壁纸与颜色编辑) · [侧栏和插件契约](#侧栏和插件契约) · [设置、输入与菜单](#设置输入与菜单) · [任务、文件操作与恢复](#任务文件操作与恢复) · [远程访问、删除与数据保留](#远程访问删除与数据保留)
+
+## 标签分组与平台集成
 
 <spec-entry category="arch" keywords="tabs,vertical,groups,layout,transfer" date="2026-12-11" source="主人追加垂直标签和垂直标签分组；state/tab_groups.rs；views/tabs；2026-11-28-tab-window-transfer.md">
 水平标签仍为默认；顶栏切换按钮、标签菜单和“外观 → 标签布局”启用垂直标签。两种布局只投影同一个 Explorer.tabs，不重建文件浏览。左侧独立标签栏展开220dp、图标栏56dp，与目录收藏侧栏互不混合；顶部保留原三灯、品牌拖窗抓手和新建。Settings 保存 verticalTabs/verticalTabsCollapsed，原CAS、导出导入、工作台与恢复默认包含这两个布尔偏好。
@@ -16,6 +22,10 @@
 访达服务是官方插件 `official.finder-services`，Settings 的 `finderPlugins` 是安装、启用与注入状态的唯一持久 owner。入口位于“设置 → 系统 → 访达服务”，不再出现在插件页作为独立集成块。宿主在应用包内携带签名服务包；开关把它安装到 `~/Library/Services` 并刷新 `pbs`，关闭开关或禁用插件时移除。服务只读取 Finder 选区文件 URL，写入 `/tmp/aether-finder-inbox` 后激活 Aether；应用主线程轮询消费，按父目录打开或复用标签页，最多 8 个目录、32 条路径。服务菜单标题由 `ServicesMenu.strings` 本地化。不做 Finder 全量菜单复制、Finder Sync、URL scheme 或第三方原生服务包。
 </spec-entry>
 
+<spec-entry category="arch" keywords="windows,locations,drives,recycle-bin,icons" date="2026-12-25" source="35447fc；crates/aether-platform-windows/src/paths.rs；docs/windows.md">
+Windows 的设备、标签、地址栏与标题使用实际盘符（如 `C:`），不借用 macOS 的卷名，也不提供“应用程序”和 iCloud 云盘入口。“位置 → 回收站”打开系统回收站，不将其视为普通文件夹。主程序嵌入的图标供资源管理器、任务栏与通知区域使用。预览、弹出和手动更新的差异见 [Windows 说明](docs/windows.md)。
+</spec-entry>
+
 <spec-entry category="arch" keywords="windows,platform,atomicfs,isolation,window-controls" date="2026-12-10" source="用户 Windows 平台隔离要求；crates/aether-platform/src/lib.rs；crates/aether-core/src/platform.rs；crates/aether-core/src/fs/windows.rs；crates/aether-gpui/src/app.rs；crates/aether-gpui/src/views/tabs/window_controls.rs">
 UI 与业务操作保持共享：`aether-gpui` 仅调用 `aether-platform`，门面在编译期选择 macOS 或 Windows crate；操作确认、任务、历史和撤销仍由 `aether-core` 唯一持有。Windows 原生服务位于 `aether-platform-windows`；core 的 Windows 路径与句柄原语使用独立文件，macOS 平台实现及打包入口不变。
 
@@ -25,6 +35,8 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 </spec-entry>
 
 这是一款每天反复使用的文件工作台：白天和夜间都要清楚可读，又要有 Pixel Material 3 Expressive 的轻快感。主题模式默认跟随系统，也可固定浅色、固定深色或按本地时间切换；浅色与深色分别绑定完整配色，默认白色与黑色。绑定槽只决定配色何时显示，不改变配色本身。用户在2026-11-27给出的 Material Gallery 两张参考图是形态、色彩与动效的当前视觉依据。
+
+## 主题绑定与配色
 
 <spec-entry category="arch" keywords="theme,hct,surface,contrast" date="2026-12-14" source="25fa9ae；crates/aether-gpui/src/theme/mod.rs::palette；crates/aether-gpui/src/theme/seed_tests.rs:4">
 基础配色使用所选 seed 的 Material Content 方案。主题应用统一从当前 Settings 解析有效配色，启动、重载和交互切换共用同一路径，配色按钮同步刷新自定义强调色拾色器。国风雅色 2.0 保留原始三色色样，按需加深白字下的阅读面，使正文对比度至少达到 4.5:1。`DEFAULT_SEED` 保留薄荷作为无效或缺失值的渲染回退。新设置的默认浅深绑定分别为白色与黑色。
@@ -44,6 +56,8 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 官方目录就绪后，Settings 移除已安装的旧雅色记录，按配色 ID 迁移浅深绑定。已安装的 2.0 保留启停状态。只安装过旧版时由随附 2.0 接替，继承原启停状态。修改过的快照脱离插件引用并保留原值。空配置不自动安装主题。
 </spec-entry>
 
+## 首页、工具栏与浏览视图
+
 <spec-entry category="arch" keywords="workbench,home,sidebar,tabs,toolbar,expressive" date="2026-12-14" source="933b529；crates/aether-gpui/src/views/chrome/sidebar.rs:203；crates/aether-gpui/src/views/home.rs:245；crates/aether-gpui/src/views/tabs/item.rs:79；crates/aether-gpui/src/views/chrome/toolbar.rs:453">
 普通材质下，侧栏设置入口、存储卡片和活动标签使用阅读面底色。侧栏当前位置由中性滑动选区和主题色花瓣标记，未选图标不带常驻圆底。品牌标志、当前导航、配色选择使用库内 `Cookie7Sided` 花瓣形；从 `Circle` 到花瓣的变化表达选中状态。壁纸玻璃保留独立的活动标签合成路径。
 
@@ -53,13 +67,13 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 下排为目录标题、常用功能组及独立视图切换组。列表、网格、分栏共用一个 Tab 停靠点，方向键循环切换，Home 和 End 直达两端。移动选区跟随当前栏的视图，不影响另一栏。窄窗口或大字号时，目录标题与三种视图、双栏开关留在一行，常用功能组另起一行并按需折行。900 × 600 窗口同时展开 300 px 竖栏和侧栏时，20 号字下的 14 个常用入口最多占两行，文件区仍能显示两行内容。工具栏不显示导入入口，菜单中的导入文件和目录继续可用。收藏用实心／空心星区分状态，侧栏开合图标随状态改变。
 
+最近文件和目录用单行展示名称、路径和使用时间，名称与路径相隔 32dp，路径按需省略。默认打开与打开方式仅在平台确认成功后入列并去重，失败不记录。无法访问的记录保留以便清理。勾选后整行显示选区，悬停不覆盖选中状态；有记录时显示全选与清空，勾选后显示移除所选。清理仅操作最近记录，不删除文件，不影响收藏或标签。首页复用 Store 的最近使用和卷列表，不另存历史；用户显式选择的默认目录与收藏首页继续有效。首页和个人目录各有独立导航入口。
+</spec-entry>
+
 <spec-entry category="arch" keywords="home,drives,layout" date="2026-12-15" source="crates/aether-gpui/src/views/home.rs">
 默认起始页为用户首页（`aether://home`），内容依次为标签、驱动器、最近使用。七色标签加“所有标签”采用固定四列、4＋4 两行磁贴，八块同宽同高、上下逐列对齐。“所有标签”读取 Store 中的自定义标签。磁贴组左对齐、最大宽 640dp，单块高 48dp，圆角 16dp，色点 18dp、文字 13dp。宽窗不拉满内容区，窄窗随可用宽度收缩。标签与驱动器使用中性控件底色，实心色标保持标签身份。
 
 驱动器每行两张，间距 8dp，最大总宽 640dp。每张对齐两列标签，名称和打开箭头共用点击区，容量条标记已用比例，突出可用空间。第三张起自动换行。最近使用至少保留 180dp 高度，短窗口可纵向滚动整个首页。
-</spec-entry>
-
-最近文件和目录用单行展示名称、路径和使用时间，名称与路径相隔 32dp，路径按需省略。默认打开与打开方式仅在平台确认成功后入列并去重，失败不记录。无法访问的记录保留以便清理。勾选后整行显示选区，悬停不覆盖选中状态；有记录时显示全选与清空，勾选后显示移除所选。清理仅操作最近记录，不删除文件，不影响收藏或标签。首页复用 Store 的最近使用和卷列表，不另存历史；用户显式选择的默认目录与收藏首页继续有效。首页和个人目录各有独立导航入口。
 </spec-entry>
 
 侧栏“外置磁盘”使用独立页面状态并复用存储页渲染和后台卷刷新，不直接浏览 `/Volumes`。`VolumeInfo.is_external` 由平台读取 NSURL 的 internal、root、local、browsable 属性及 DiskArbitration 设备协议得出，排除系统卷、网络、不可浏览恢复卷、快照和磁盘映像；缺失属性不猜测。名称不参与判断，可弹出性保留独立合同。页面只消费筛选后的卷，空态提供连接与刷新提示，每卷可打开实际挂载位置；存储总览和首页保留既有全部卷数据源。
@@ -134,6 +148,8 @@ Miller 分栏边界提供可拖动的 9dp 命中带，拖动实时预览共同�
 
 系统Reduce Motion由平台桥接到GPUI，空间变形直接到达目标，等待状态保持可辨识的静帧。大量文件行不逐行播放入场动画。文件扫描、排序、缩略图、壁纸与网络任务都在后台执行，动画不能占有文件I/O执行权。
 
+## 玻璃、壁纸与颜色编辑
+
 <spec-entry category="arch" keywords="appearance,glass,toolbar" date="2026-12-15" source="crates/aether-gpui/src/views/settings/glass.rs, crates/aether-gpui/src/views/chrome/toolbar/material.rs">
 Liquid Glass 默认关闭。原生玻璃与壁纸折射插件选择宿主已有的两种窗口渲染管线，可分别安装和启用，实际只选一种。没有启用的窗口来源时，外观页和搜索隐藏表面材质。所选来源失效时保留偏好，若有其他可用来源，仅显示来源选择。工具栏样式独立生效，插件提供底板、选中层、渐变、圆角和阴影，原控件负责布局、键盘和点击。
 
@@ -173,6 +189,8 @@ Liquid Glass 默认关闭。原生玻璃与壁纸折射插件选择宿主已有�
 
 圆角28工作区、16小面板、胶囊及可变形按钮；主信息14、辅助12，中文字体使用系统字体与真实Material字体覆盖。初始1200×800，最小900×600；侧栏与检查器可折叠，搜索和路径需要给文件内容留足空间。
 
+## 侧栏和插件契约
+
 <spec-entry category="arch" keywords="settings,sidebar,workbench,layout" date="2026-12-07" source="crates/aether-gpui/src/views/settings/sidebar.rs；crates/aether-gpui/src/views/plugins/workbench.rs">
 侧栏排序、显隐和目录入口位于“外观 → 侧栏布局”，编辑区最大宽度 680dp，名称与行内箭头、开关保持相邻；插件页保留安装和启停。外观页可选择所有已安装布局，编辑停用包只保存配置。工作台方案名称有可见标签，40dp 输入框与保存主操作同行，导入和恢复放在下一行；已存方案行统一名称、状态与应用／导出／删除区。布局和方案继续使用原 Registry／Workbench Store。
 </spec-entry>
@@ -191,7 +209,7 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 <spec-entry category="arch" keywords="plugins,component,wit,capabilities,workbench,schema-v7" date="2026-12-06" source="crates/aether-plugin-protocol；crates/aether-plugin-runtime；crates/aether-core/src/storage/plugin_platform.rs；docs/aegis/adr/implemented/architecture/2026-12-06-plugin-platform.md">
 
-代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component，API 0.2 另提供受限归档流。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v7 沿原代码 Registry 保存版本／来源／授权与显式贡献关系，工作台方案保持独立 CAS。用户安装／更新在同一确认中审阅准确权限与互斥影响，成功后默认启用；不继承旧授权或替代绑定，回退仍清空授权并停用，失败保留已知可用版本。低层未审阅安装仍保持停用 staging。包按内容地址保存，安装预检真实激活，运行前再次验证内容。八款官方代码包承担 SHA-256、CSV／JSON 预览、选区报告、文本统计、文件比较、ZIP 目录预览、图像信息和 ZIP 编码，同第三方使用相同协议和权限。`plugins/official.json` 是明确构建输入，生成有界 `catalog.json`；GPUI 后台读取清单，安装仍校验真实包并明确授权，资源读取失败即撤下旧安装投影。
+代码插件 API 0.1 使用独立 Rust SDK 与 WIT Component，API 0.2 另提供受限归档流。公开 CLI 验证、检查和生成 `.aether-plugin` 包；协议 crate 统一校验 manifest、ZIP 和有界 IPC。Core Store schema v7 沿原代码 Registry 保存版本／来源／授权与显式贡献关系，工作台方案保持独立 CAS。用户安装／更新在同一确认中审阅准确权限与互斥影响，成功后默认启用；不继承旧授权或替代绑定，回退仍清空授权并停用，失败保留已知可用版本。低层未审阅安装仍保持停用 staging。包按内容地址保存，安装预检真实激活，运行前再次验证内容。核心文件能力由 SHA-256、CSV／JSON 预览、选区报告、文本统计、文件比较、ZIP 目录预览、图像信息和 ZIP 编码八个包提供。另有折射、AI 编解码和远程目录筛选，共 11 个官方代码包，与第三方使用相同协议和权限。`plugins/official.json` 是明确构建输入，生成有界 `catalog.json`；GPUI 后台读取清单，安装仍校验真实包并明确授权，资源读取失败即撤下旧安装投影。
 
 插件默认空选，提供“启用所选／禁用所选”，全选仅改变勾选。一次审阅所选缺失官方包的安装、准确权限和启用；禁用所选停用已安装的侧栏、主题、材质、菜单、语言和功能插件，撤回代码授权并取消相关运行。已安装第三方也可勾选，未选包与未变化的设置保持。Core 的只读批量审阅对象沿原 Store 事务双 CAS 提交 Settings 和代码 Registry，runtime 复用 prepared 字节与激活预检，取消、冲突、预检失败或过期均零部分写入。同名来源占用或其他冲突需先处理；不自动更新已有包、选择语言或配色、打开玻璃总开关或绑定 ZIP／override。声明式安装成功默认启用，侧栏仍单选，主题与语言仍需显式选择。见[启用策略决定](docs/aegis/adr/implemented/feature/2026-12-07-plugin-activation.md)。
 
@@ -199,13 +217,7 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 显式正文覆盖与派生容器的对比度小于 4.5 时，统一 Scheme owner 用已声明的 `colorPanelBg` 替换该容器；可读的原有层次保持，保存配色仍可恢复完整 Scheme。根背景和搜索背景保留各自角色，路径面包屑采用实际正文颜色，深底浅色模式不会出现白字浅底。此映射只在存在显式面板色时生效，不改基础色生成算法。
 
-<spec-entry category="arch" keywords="plugins,material,glass,settings,conflicts,slots" date="2026-12-15" source="crates/aether-core/src/material_plugins.rs, crates/aether-gpui/src/views/plugins/materials.rs, docs/research/2026-12-15-deepseek-harness.md">
-材质使用 `MaterialPackage` schema 1。`contributes.material.source` 中 `native`、`wallpaper` 和 `toolbar` 各自独占。同来源冲突时整次安装或启用失败，用户需先停用原包。`backgroundPresets` 允许多个包并存，依赖当前启用且选中的窗口来源。预设按当前来源、独立包 ID、包内声明顺序排列，使用包 ID 和预设 ID 定位。点击时复核贡献仍有效。
-
-官方清单从应用资源目录 `Plugins/Materials`（Windows 为 `plugins/Materials`）加载。`MaterialRegistry` 在原 Settings CAS 的 `materialPlugins` 中持有安装、启停和宿主来源。安装和替换更新默认启用，设置导入清除官方标记。设置同步时刷新 `VisualAssets.materials` 快照，绘制与设置读取当前贡献。原生窗口桥接和 GlassState 负责窗口渲染与回收，窗口效果同时要求插件启用、用户总开关和系统条件满足。静态包不执行代码，也不授予捕屏、网络或文件权限。
-</spec-entry>
-
-`aether-plugin-runtime` 按需启动独立 `aether-plugin-host`，后者运行 Wasmtime 51 Component；无预开目录、网络、shell 或凭据。插件只见当前明确选中的本地普通文件的 opaque token，通过 broker 每次最多读取 64 KiB，并复核路径及文件身份。helper 有内存、fuel、IPC 和运行时间限制，取消后须终止并回收进程。插件计算进入原 TransferManager，typed 结果与原文件操作结果并存，不另建任务或历史 owner。GPUI 只持有窗口结果投影，原生虚拟表支持筛选、排序、列宽、键盘选择和复制；关闭窗口、撤权和卸载使相应任务退出。
+`aether-plugin-runtime` 按需启动独立 `aether-plugin-host`，后者运行 Wasmtime 51 Component；无预开目录、网络、shell 或凭据。读取选区文件的插件只见当前明确选中的本地普通文件的 opaque token，通过 broker 每次最多读取 64 KiB，并复核路径及文件身份。helper 有内存、fuel、IPC 和运行时间限制，取消后须终止并回收进程。插件计算进入原 TransferManager，typed 结果与原文件操作结果并存，不另建任务或历史 owner。GPUI 只持有窗口结果投影，原生虚拟表支持筛选、排序、列宽、键盘选择和复制；关闭窗口、撤权和卸载使相应任务退出。
 
 工作台方案白名单保存外观、文件区域、侧栏包引用与实际 `sidebarLayout` 快照、命令顺序及键位覆盖，不含选区、代码或权限。应用方案由 Core 在一个事务内以 Settings 和 profile 双 CAS 写入，始终保留内置默认；缺包可诊断并保留布局快照。迁移事务及既有 v6 初始化建立数据库写屏障，拒绝旧连接复活通用 settings 中的物理插件字段。跨窗口更新在本地编辑期间保留 pending Settings，保存后消费；旧异步重载不倒退当前 revision。
 
@@ -216,6 +228,18 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 清单 v2 声明 `replaces` 和 `conflicts`，Registry 是唯一关系 owner。ZIP slot 必须由用户明确选择实际贡献；精确替代绑定双方贡献身份与包 hash，不按 handler 或名称推断。任一包声明互斥即双向约束；安装／启用等影响先生成绑定完整前态和 revision 的审阅计划，批准停用集合后一次 CAS 提交。取消零写入，过期需重审；更新、回退和同内容重装不继承旧替代同意。手工与 AI 审阅时冻结 provider，执行不临时重选；旧无 provider 压缩 API 明确失败，生产 native ZIP 编码已退役。
 
 </spec-entry>
+
+<spec-entry category="arch" keywords="plugins,material,glass,settings,conflicts,slots" date="2026-12-15" source="crates/aether-core/src/material_plugins.rs, crates/aether-gpui/src/views/plugins/materials.rs, docs/research/2026-12-15-deepseek-harness.md">
+材质使用 `MaterialPackage` schema 1。`contributes.material.source` 中 `native`、`wallpaper` 和 `toolbar` 各自独占。同来源冲突时整次安装或启用失败，用户需先停用原包。`backgroundPresets` 允许多个包并存，依赖当前启用且选中的窗口来源。预设按当前来源、独立包 ID、包内声明顺序排列，使用包 ID 和预设 ID 定位。点击时复核贡献仍有效。
+
+官方清单从应用资源目录 `Plugins/Materials`（Windows 为 `plugins/Materials`）加载。`MaterialRegistry` 在原 Settings CAS 的 `materialPlugins` 中持有安装、启停和宿主来源。安装和替换更新默认启用，设置导入清除官方标记。设置同步时刷新 `VisualAssets.materials` 快照，绘制与设置读取当前贡献。原生窗口桥接和 GlassState 负责窗口渲染与回收，窗口效果同时要求插件启用、用户总开关和系统条件满足。静态包不执行代码，也不授予捕屏、网络或文件权限。
+</spec-entry>
+
+<spec-entry category="arch" keywords="plugins,permissions,component,surface,ai,remote" date="2026-12-25" source="plugins/official.json；sdk/aether-plugin-sdk/Cargo.toml；docs/plugins/README.md">
+[代码接口](sdk/README.md)按能力区分：0.3 计算表面几何，0.4 参与行为链；0.5 只处理已授权的 AI 请求与响应，不接触密钥或网络；0.6 接收远程叶名与可见性位，不接收连接或文件内容。显示隐藏项时跳过远程筛选链。以上能力不等于通用文件访问权。
+</spec-entry>
+
+## 设置、输入与菜单
 
 <spec-entry category="arch" keywords="settings,layout,appearance,surfaces" date="2026-12-10" source="crates/aether-gpui/src/views/settings.rs；crates/aether-gpui/src/views/settings/appearance.rs；crates/aether-gpui/src/views/settings/theme_preview.rs；crates/aether-gpui/src/theme/mod.rs">
 设置独占页面导航并提供淡色 Tonal“返回文件”，与侧栏 Filled 设置入口区分：210dp 分类导航、1280dp 限宽正文，导航图标统一包裹底形，滚动区域留出选中胶囊和 hover 阴影的绘制空间。外观页按图标、右键菜单、主题、文件布局、侧栏布局、文字、已安装材质、壁纸分成独立表面：22dp 圆角、16dp 内边距、大类间 20dp 间隔，各自有图标和标题。组内保持紧凑，宽窗口三列、窄窗口两列，字体选择固定一行三列。主题区展示当前配色、真实工作台预览与模式选择，23 个 seed 直接可选，插件配色库与 15 项高级颜色分别展开，保存配置常驻其后；高级颜色同时只展开正在编辑的一项。预览只消费活动 Pane 已加载投影的最多 3 个条目、选区、交替行和当前主题；缩略图只复用已有缓存，未命中使用类型图标，不触发源文件读取、缩略图生成或修改选区。
@@ -239,7 +263,7 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 快捷键卡片在窗口宽度达到 1100dp 时分两列，窄窗单列，行高 40dp、按键胶囊 112×32dp、正文 14dp。点击胶囊录制，支持冲突提示、Escape 取消及单项／全部恢复。自选终端名称和删除按钮位于同一胶囊内，系统 Terminal 不可删除，删除当前项回到 Terminal；“选择其他应用…”为全宽 tonal 按钮。Terminal、iTerm、Otty 及自选应用通过平台解析真实 App 路径，复用既有应用图标缓存显示 28dp 图标，解析或读取失败时保留终端符号及名称。终端历史、脚本和键位覆盖进入唯一 Settings 文档及统一 JSON 导入导出。见[设置定制决定](docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md)。
 </spec-entry>
 
-AI 助手默认操作当前选区，无选区时使用当前本地目录已显示候选；“软件设置”作用域仅开放主题模式、字号、字重、HTTP(S) 壁纸 URL。模型提出 typed patch，Host 捕获旧值、revision 与计划身份；输入／作用域变化撤销旧计划，审阅后确认才写入。schema 4 同事务保存设置、公开备份、差异记录和壁纸引用，按字段冲突检查后撤回。成功 AI 变更和撤回在“设置记录”展示，可导出变更前配置；普通手动保存沿用原 CAS。确认前准备并保留壁纸图像，支持断网回退和重启；JSON 不包含图像，完整备份需保留 profile 内的资源目录。多窗口同步已提交设置并保护未保存草稿。见[AI 设置决定](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
+AI 助手默认操作当前选区，无选区时使用当前本地目录已显示候选；“软件设置”作用域仅开放主题模式、字号、字重、HTTP(S) 壁纸 URL。模型提出 typed patch，Host 捕获旧值、revision 与计划身份；输入／作用域变化撤销旧计划，审阅后确认才写入。自 schema 4 起，同事务保存设置、公开备份、差异记录和壁纸引用，按字段冲突检查后撤回。成功 AI 变更和撤回在“设置记录”展示，可导出变更前配置；普通手动保存沿用原 CAS。确认前准备并保留壁纸图像，支持断网回退和重启；JSON 不包含图像，完整备份需保留 profile 内的资源目录。多窗口同步已提交设置并保护未保存草稿。见[AI 设置决定](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
 
 <spec-entry category="arch" keywords="ai,textarea,file-menu,list-sort" date="2026-12-10" source="crates/aether-gpui/src/views/ai_settings/instruction.rs；crates/aether-gpui/src/state/list_columns.rs；crates/aether-gpui/src/views/files/list.rs；docs/evidence/ui-feedback.md">
 AI 标题为 18px，路径单行省略；使用真正 `TextareaState`，默认 3 行、Enter 换行、拖动 3–12 行，编辑仍使旧计划失效。应用内取消统一 tonal 胶囊。空白右键保留选区；粘贴仅在真实文件剪贴板有内容且存在本地目标目录时启用。列表 9 列均提供排序标记与升降序，标签排序读取同一 Store 元数据，上次打开使用已有应用记录。新建文件／文件夹、重命名和压缩从名称输入直接预检并提交，冲突留在输入框内；压缩单选默认 `原文件名.zip`、多选默认 `归档.zip`，存在同名时递增。废纸篓直接提交共享任务并记录系统回执，具备精确位置和身份的项目可在应用内恢复。将其他系统服务动态消费到 Aether 菜单仍处于[研究阶段](docs/finder-services-feasibility.md)；向 Finder 提供“在 Aether 中显示”的官方插件已按本文上方 Finder Services 合同交付。
@@ -281,6 +305,8 @@ AI 设置记录为不可压缩的独立条目，16dp 内边距与条目间距，
 
 操作历史是可查询的紧凑列表：直接显示操作类别、文件名／来源与目标、数量和结果，支持搜索、状态与操作类型组合筛选及分页；详情继续展示完整路径和逐项结果。中文界面将状态、数量和已知不可撤销原因转为中文，保留用户文件名与自定义文本。
 
+## 任务、文件操作与恢复
+
 <spec-entry category="arch" keywords="tasks,cancellation,volume-recovery,history-deletion" date="2026-12-05" source="用户任务面板与历史删除要求；crates/aether-core/src/transfer.rs；crates/aether-gpui/src/services/task_execution.rs；crates/aether-core/src/history/deletion.rs">
 工具栏列表图标打开 400dp 宽任务面板，显示活动数量、排队／执行／停止、进度和涉及路径；列表最高 340dp，内部滚动，保留全部活动任务和最近 10 条已完成、失败或取消任务。复制显示真实累计字节和已确认总量；目录总量未知时只显示已传字节／条目，同卷移动明确为元数据移动，不伪造百分比。左下操作历史入口保留。TransferManager 是任务事实的唯一 owner；AppServices 保留共享双槽执行限制，每个文件操作使用专属线程。Queued 取消立即完成且不调用操作；运行中保持 Cancelling 并占有槽位，直到真实读写和清理返回。Windows 通过线程句柄请求 CancelSynchronousIo，无待取消 I/O 时有界间隔重试，一旦请求接受即停止重试以免重复打断清理。目录枚举和详情统计继续由原 Pane 请求拥有，未合并到文件操作队列。
 
@@ -289,9 +315,17 @@ macOS 的停止中任务可从已缓存的关联外置卷进入“恢复磁盘�
 历史顶部“删除记录…”冻结当前筛选的全部记录，跨分页统计；没有筛选则选择全部。确认框显示数量及失去历史撤销能力，确认后只删数据库历史，不触碰文件。删除与撤销复用 undo 锁并在单一事务中核对快照；正在撤销或确认后变化的记录令整批失败，新记录不加入已打开的确认。既有单条删除保留。
 </spec-entry>
 
+<spec-entry category="arch" keywords="file-operations,undo,trash,identity,ai" date="2026-12-25" source="1e38fdd；6c25a9d；crates/aether-core/src/operations/staging.rs；crates/aether-core/src/ai/plan.rs">
 2026-12-04 粘贴与撤销：普通 Copy／Move（含粘贴、拖放、副本）预检成功直接提交共享任务。同名时显示完整来源／目标及“同时保留、跳过、替换、取消”，策略只用于本次；Enter 不替用户选择。同目录复制禁用替换自身，选择期间源或目标身份变化则停止。`⌘Z` 在文件工作区查询 Store 最近原生操作，复用 revision、身份检查及 `undo_session`；查询不受历史面板筛选／分页影响，文本控件保留自己的撤销。最近操作不可恢复时说明原因，不跨过它撤销更早操作。MacTrash 用 NSFileManager 返回的精确项目 URL 和记录身份恢复，不列举或打开整个废纸篓；原位置占用或回执对象变化时明确失败且不覆盖。旧无回执记录、替换及永久删除仍不可撤销。撤销摘要读取 undo_state，真实恢复才计为成功。
 
+macOS 直接移入废纸篓、撤销创建或复制、替换后清理都先选同卷受信暂存位置，向系统交接前复核祖先目录和项目身份。没有合适位置时停止，不改成跨卷复制删除或永久删除。失败时只退回原对象，不覆盖新占位；原位置被占用时，仅在核实暂存路径与身份后给出取回位置。替换已生效但旧项清理失败时，保留新文件并单独说明清理结果。
+
+AI 计划显式批准目标目录时，将解析后的目录身份与预检捕获的实际父目录对照，变化则拒绝执行。见[文件操作决定](docs/aegis/adr/implemented/feature/2026-12-04-file-operation-interactions.md)和[分版本复验](docs/evidence/2026-12-25-community-and-draft.md)。
+
 ZIP 操作入口先验证全部内容并写入私有暂存目录，再按顶层项目复用 core commit 的 Abort／KeepBoth／Skip／Replace。KeepBoth 使用实际空闲名称并记录全部输出供撤销；Replace 核对预检时的目标身份。既有 extract_zip 直接调用继续采用 Abort，不改变旧调用合同。
+</spec-entry>
+
+## 远程访问、删除与数据保留
 
 <spec-entry category="arch" keywords="smb,netfs,mount,remote,credentials" date="2026-12-04" source="crates/aether-core/src/remote/smb.rs;crates/aether-platform-macos/src/smb.rs;crates/aether-gpui/src/views/network/smb.rs">
 

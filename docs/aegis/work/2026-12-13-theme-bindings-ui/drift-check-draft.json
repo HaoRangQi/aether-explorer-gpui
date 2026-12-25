@@ -5,11 +5,12 @@
   "baselineRefs": [
     "docs/aegis/plans/2026-12-13-theme-bindings-ui.md"
   ],
-  "scopeStatus": "Theme behavior scope and upgrade runner documentation complete; no pinyin work added; full build60 evidence archived",
-  "compatStatus": "Settings remains canonical owner; original profile unchanged; existing migration path preserved",
-  "retirementStatus": "build59 distribution ZIP moved to Trash; old debug cache removed or moved to Trash; build60 release and plugin guests retained",
+  "scopeStatus": "Build 60 (2026-12-13): theme, zoom and isolated upgrade results archived in 4d414bb. No pinyin changes. Build 60 was not verified with the real profile.",
+  "compatStatus": "Settings remained the sole owner. Build 60 left the original profile untouched. The later real-profile check covered build 61 → 62, not build 59 → 60.",
+  "retirementStatus": "At the build 60 handoff, the build 59 ZIP was moved to Trash, the old debug cache was removed or moved to Trash, and release artifacts and plugin guests were retained. The build 60 ZIP was later removed after build 62 validation.",
   "newRiskSignals": [
-    "screen_locked prevents actual build60 start and settings review with the real profile; Developer ID/notary/Sparkle production inputs remain unavailable"
+    "At 08:41 on 2026-12-13, screen_locked prevented the build 59 → 60 switch. The historical needs-verification decision records that unverified path, not a pending instruction to restart either build.",
+    "The build 60 package was ad-hoc signed. Developer ID, notarization and production Sparkle inputs were unavailable for that handoff."
   ],
   "decision": "needs-verification"
 }

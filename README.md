@@ -47,7 +47,7 @@ Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每�
 - **中文文件定位**：文件区输入 `xiangmu` 或 `xm` 可定位“项目说明”，`chongqing`／`cq` 可定位“重庆”；中英数字混合名称也可从词段开头输入。原文前缀优先，1 秒内连续输入，重复同一单字母循环；定位会选中并滚动到文件，保留当前排序和筛选。
 - **可调外观与自定义颜色**：主题模式默认跟随系统，也可固定浅／深色或按本地时间切换；浅色与深色分别绑定完整配色，主题切换不会重算所选颜色。列表／网格缩放范围为 50%–200%，分栏为 70%–200%。同时支持 Material Design 3 动态色、字体与字重、自定强调色、保存配色，以及细调文字、图标、背景等 15 项颜色与背景不透明度。文件区支持默认开启的 `⌘/Ctrl`＋滚轮缩放，并可在设置关闭。
 - **壁纸与 Liquid Glass**：设置 → 外观 → 壁纸与背景可选择本地图片或图片网址，独立开关壁纸、调整模糊；关闭时保留图片和参数。按需安装“原生玻璃”或“壁纸折射”材质插件，再到表面材质开启 Liquid Glass、选择来源；原生效果取决于系统支持，壁纸折射需启用壁纸。
-- **插件与语言**。默认图标内置常驻，轻彩等图标包按需启用和选择。“国风雅色 2.0”提供 10 组三色方案，茶白 · 绿灰 · 青磁使用黑字，其余 9 套使用白字。更多配色默认显示，没有可展示的主题时会提示开启相关主题插件。旧“中国色”安装数据保留，但不再显示或应用。中文、英文内置，法语、俄语、日语、韩语可安装官方语言包。第三方开发从[插件开发指南](docs/plugins/README.md)开始。
+- **插件与语言**：默认图标内置常驻，轻彩等图标包按需启用和选择。“国风雅色 2.0”提供 10 组三色方案，茶白 · 绿灰 · 青磁使用黑字，其余 9 套使用白字。更多配色默认显示，没有可展示的主题时会提示开启相关主题插件。旧“中国色”安装数据保留，但不再显示或应用。中文、英文内置，法语、俄语、日语、韩语可安装官方语言包。第三方开发从[插件开发指南](docs/plugins/README.md)开始。
 - **设置导航与工具栏**：设置侧栏默认收起子项，展开后按设置组浏览；搜索可直接定位某个控件。列表列和工具栏条目均可拖动排序，关闭工具栏条目会将其收进常驻“更多文件操作”。
 - **快捷键与终端定制**：录制快捷键、检查冲突并恢复默认；宽窗两列，窄窗单列。自选终端保留为可删除的胶囊，启动脚本可逐行编辑、选文件、勾选启停和删除。
 - **可选远程与 AI**：通过 macOS 连接 SMB 共享并在应用内浏览，也可只读浏览 SFTP、FTP、WebDAV 目录；AI 可生成文件操作计划，也可调整主题、字号、字重和壁纸。审阅差异并确认后执行，设置变更自动备份并可撤回。
@@ -56,37 +56,21 @@ Aether Explorer 使用 Rust、GPUI Kit 和 Material Design 3 构建，面向每�
 
 ## 快速开始
 
-macOS 开发与打包需要 macOS、[Xcode Command Line Tools](https://developer.apple.com/xcode/resources/) 与 [rustup](https://rustup.rs/)；Windows 原生构建与验证见 [Windows 开发说明](docs/windows.md)。仓库通过 `rust-toolchain.toml` 固定 Rust 1.99.1；文档检查需要 Python 3。当前主要开发验收环境为 Apple silicon Mac。
-
-构建包含完整插件功能的当前开发预览：
-
-```sh
-git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
-cd aether-explorer-gpui
-./scripts/run.sh
-```
-
-直接打开指定目录：
-
-```sh
-./scripts/run.sh --open /path/to/folder
-```
-
-`run.sh` 会构建开发应用包并启动。默认产物使用本机架构和 ad-hoc 签名，适合本机开发与体验；正式分发还需 Developer ID 签名、公证与目标系统验收。
-
 ### 社区版安装
 
 [v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft) 是当前唯一的社区预览发行版，同时提供 macOS `0.0.1-draft / build 4`（Apple Silicon 与 Intel 通用）与 Windows x64 便携包。两个平台都不是正式发行包，Windows 仍处于开发预览阶段。
 
-**macOS 12+**：Release 提供 `Aether-Explorer-GPUI.dmg`、`Aether-Explorer-GPUI.zip` 和对应 `.sha256`；也可以直接在[项目主页](https://haorangqi.github.io/aether-explorer-gpui/)下载。推荐先核对 SHA-256，再打开 DMG 将应用拖入“应用程序”：
+[发行说明与摘要](docs/releases/0.0.1-draft.md)对应源码 `35447fc`。macOS 包已核对两种架构，但未在 Intel Mac 上启动，也未用公开包实测从 build 3 自动升级至 build 4。本地 `develop` 的[废纸篓交接与失败恢复修复](docs/STATUS.md)尚未进入此包。
+
+**macOS 12+**：从[发行页](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft)或[项目官网](https://haorangqi.github.io/aether-explorer-gpui/?lang=zh-CN)下载 DMG 和同名 `.sha256`，放入同一目录。校验通过后打开 DMG，将应用拖入“应用程序”。另有 ZIP 供手动安装。
 
 ```sh
-shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
+shasum -a 256 -c Aether-Explorer-GPUI-0.0.1-draft-build4.dmg.sha256
 ```
 
 社区版使用 ad-hoc 代码签名，未使用 Developer ID，也未经过 Apple 公证。首次打开若被 macOS 拦截，请先确认下载来源和摘要一致，再到“系统设置 → 隐私与安全性”允许打开；不要忽略来源不明或校验失败的包。
 
-macOS 也可以使用安装脚本完成同样的摘要、签名和回滚检查：
+已有源码时，也可在仓库根目录运行安装脚本。它下载最新社区版的稳定别名，校验摘要和签名，安装失败时可回退：
 
 ```sh
 bash scripts/install-community.sh
@@ -96,9 +80,9 @@ bash scripts/install-community.sh
 
 **Windows x64（便携预览版）**：部分功能存在兼容性问题或尚未完善。应用内的 PDF 和音视频预览仍有限制，请用系统默认应用打开这些文件；移除外置设备时，请使用 Windows 的“安全删除硬件”。
 
-下载 `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` 及同名 `.sha256`，核对 SHA-256 后完整解压，运行 `aether-gpui.exe`。请保留同目录的 `aether-plugin-host.exe` 与 `plugins/`。运行需要 Direct3D 11 和 Microsoft Visual C++ 2015–2022 Redistributable（x64）。便携包未签名，不含安装器，更新时需手动下载并替换整个目录。
+下载 `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` 及同名 `.sha256`，核对 SHA-256 后完整解压，运行 `aether-gpui.exe`。请保留同目录的 `aether-plugin-host.exe`、`plugins/`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md`。运行需要 Direct3D 11 和 Microsoft Visual C++ 2015–2022 Redistributable（x64）。便携包未签名，不含安装器，更新时需手动下载并替换整个目录。
 
-## 常用快捷键
+## 常用快捷键（macOS）
 
 | 快捷键 | 操作 |
 | --- | --- |
@@ -122,6 +106,8 @@ bash scripts/install-community.sh
 
 设置 → 操作指南按 15 个主题介绍浏览、标签窗口、视图搜索、文件操作、撤销删除、双栏、暂存区、预览、网络、终端、AI、壁纸配色和备份权限等功能，可逐组或全部展开。末尾的“当前快捷键”读取实际配置，并提供修改快捷键入口。文件菜单将复制与传送操作放在打开组之后，全选／取消选择／反选放在下方，不再显示“选择”标题。
 
+### 查找和调整设置
+
 设置标题下可搜索“壁纸”“字体”等中英文关键词，结果显示所在分类。点击或用上下键选择后按 Enter，直接展开并定位到设置；Escape 清空搜索。同一窗口离开再返回设置时，保留分类、子项展开状态和滚动位置。
 
 设置 → 插件 → 官方提供中的已安装语言包会显示当前版本。与随附版本不同时，点击“安装随附版本”才替换翻译；应用升级和批量启用不会自动替换。界面语言仍在“外观 → 文字与语言”中选择。
@@ -134,19 +120,27 @@ bash scripts/install-community.sh
 
 设置 → 插件 → 工作台方案中的“恢复内置工作台”只切回默认组合；“还原初始设置…”重置的范围更广，包含外观、快捷键、终端、声明式插件和 AI 配置等软件偏好。
 
+### 排列标签与分组
+
 顶栏切换按钮或“外观 → 标签布局”可启用垂直标签，水平布局仍为默认。左侧标签栏可收起为图标；右键标签可创建分组、加入或移出分组，组头支持改名、颜色、折叠、组内新建标签与解散。解散只移除分组关系、保留标签，不删除文件。拖动成员可在组间重排，拖动组头可移动整组；拆窗、并窗及重新打开已关闭标签保留组关系。`Ctrl+Tab`／`Ctrl+Shift+Tab` 切换标签并展开所属组。布局偏好跨重启保存，分组与打开标签沿现有的进程内会话生命周期，不自动恢复到新进程。
 
 标签切换快捷键只在非文本输入区域生效，不打断搜索、路径或设置输入。分组名称框支持按 Enter 保存；非法名称保留编辑框并显示错误，Escape 取消而不改变分组。
 
+### 自定义快捷键与终端脚本
+
 设置 → 功能与快捷键中，点击按键胶囊录制新组合，使用行末按钮恢复该项，或一次恢复全部。终端启动行按勾选顺序合并为一次启动，简单命令以分号连接，跳过空行；保存并启用后，打开所选终端就会显示并执行，结束后可继续输入。支持自选 Otty；选择脚本不限后缀，在同目录显示 `./脚本名`。macOS 上可执行文件直接运行，不可执行的文本脚本按 shebang 指定的解释器运行，无 shebang 时使用 zsh，不修改原文件权限。启用任何脚本前需自行审查内容和来源；导入脚本保持待审阅状态，程序不会判断其是否安全。
 
 文件行为中的“自定义终端命令”和“终端参数”兼容旧配置，两项内容都会作为命令执行；顺序为自定义终端命令、终端参数、已勾选的启动脚本，均受“启用终端自定义命令”总开关控制。新配置建议在“功能与快捷键 → 终端启动脚本”逐行管理。
+
+### 整理文件与撤销操作
 
 多选文件后在空白处右键会保留选区，并显示新建、粘贴和刷新等空白菜单；右键文件才显示文件操作。Material 与 macOS 菜单均采用更紧凑的尺寸。列表全部 9 种列支持表头升降序；“上次打开”读取应用记录，没有记录时显示 `—`。时间排序混排文件与文件夹，大小未知的 `—` 在升降序中都排最后。文件剪贴板为空时，粘贴显示灰色且不可操作。预览和显示隐藏文件按钮在开启时显示选中胶囊。新建及压缩提供可编辑默认名称，单文件默认 `文件名.zip`，提交名称后直接执行。解压支持同时保留、跳过和替换。操作通知先显示成功结果，失败数和原因在最后以红色显示；鼠标停在关闭按钮上时暂停消失和进度，移开后按剩余时间继续。
 
 侧栏“外置磁盘”按 macOS 设备属性显示已挂载的外置卷，提供打开与刷新入口；没有设备时显示空态。系统卷、恢复卷、本地快照、网络挂载和磁盘映像不会列为外置磁盘。“存储空间”继续提供全部卷的容量总览。
 
 复制、剪切粘贴和拖放在检查后直接执行。同名时显示来源与目标，选择“同时保留”“跳过”“替换”或“取消”；选择只对本次操作生效。传输目标框是可选的目录筛选／路径入口，已经选中目标后可以留空，不需要填写文件名。移到废纸篓直接执行，永久删除每次单独确认。`⌘Z` 可撤销复制、新建、重命名、可恢复移动及带系统恢复回执的废纸篓操作；恢复前检查对象身份，原位置已占用时保留双方并说明失败。最近操作不可撤销时会说明原因，不会改撤销更早的操作。替换已有内容、永久删除和缺少恢复回执的旧废纸篓记录无法在应用内撤销。
+
+### 连接 SMB 共享
 
 侧栏“远程访问”中选择连接服务器，输入 `smb://server` 或 `smb://server/share`。macOS 负责认证、钥匙串和共享选择；多个共享在不同标签中打开，挂载后沿用应用的本地文件浏览与操作。连接记录保存地址和用户名，密码由系统管理；点击已保存连接可重新挂载。当前已通过隔离挂载测试，真实 NAS 的认证和网络兼容性仍待验收。
 
@@ -162,51 +156,59 @@ Ollama 固定首位，新增提供商默认选中它；第三方模型推荐使�
 
 在 AI 助手的“设置记录”、操作历史的“设置记录”，或设置 → AI 提供商 →“设置记录与回退”中，可以导出变更前配置或撤回一次变更。每条记录单独展示状态、时间、版本和对齐的前后值，操作位于条目底部；高亮跟随当前页面。撤回只恢复该次涉及的字段，保留之后修改的其他偏好；字段已被再次修改时会报告冲突。
 
-## 构建独立应用
+## 从源码运行（macOS）
+
+安装 [Xcode Command Line Tools](https://developer.apple.com/xcode/resources/)、[rustup](https://rustup.rs/) 和 Python 3.11+。仓库固定 Rust 1.99.1，随附插件还需 Wasm 目标和 `cargo-component`。Windows 请看[原生构建说明](docs/windows.md)。
 
 ```sh
-# 运行检查
-./scripts/check.sh
-
-# 构建 release 应用包
-./scripts/build-app.sh
-
-# 重新构建并生成 DMG
-./scripts/make-dmg.sh
-
-# 构建当前社区预览（0.0.1-draft / build 4）
-./scripts/build-community.sh --build 4 --universal --output dist/community-build4
-
-# 生成社区版 ZIP、DMG、SHA-256 和签名 appcast
-python3 scripts/release-community.py package \
-  --app 'dist/community-build4/Aether Explorer GPUI.app' \
-  --output dist/community-release-build4
+git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
+cd aether-explorer-gpui
+rustup target add wasm32-wasip1
+cargo install cargo-component --version 0.21.1 --locked
+./scripts/run.sh
 ```
 
-输出位于 `dist/Aether Explorer GPUI.app` 与 `dist/Aether Explorer GPUI.dmg`。`build-app.sh --debug` 可构建开发包。脚本会清理编译缓存，并替换 `dist` 中的当前应用包；`make-dmg.sh` 始终从源码重新构建。
+直接打开指定目录：
+
+```sh
+./scripts/run.sh --open /path/to/folder
+```
+
+`run.sh` 会构建开发应用包并启动。默认产物使用本机架构和 ad-hoc 签名，适合本机开发与体验；正式分发还需 Developer ID 签名、公证与目标系统验收。
+
+### 构建独立应用
+
+```sh
+./scripts/build-app.sh
+./scripts/make-dmg.sh
+```
+
+`build-app.sh` 会替换 `dist/Aether Explorer GPUI.app`，`make-dmg.sh` 会重新构建并生成 `dist/Aether Explorer GPUI.dmg`。只有完整检查脚本 `./scripts/check.sh` 会在检查前后清理 Cargo 缓存。社区版和正式版请按[发布流程](docs/release.md)选择独立输出目录与新的构建号。
 
 应用显示名称为 `Aether Explorer GPUI`，Bundle ID 为 `com.aether.explorer.gpui`。
 
 ## 数据与测试隔离
 
-| 内容 | 位置 |
+| 内容 | macOS 默认位置 |
 | --- | --- |
 | 应用数据库 | `~/Library/Application Support/com.aether.explorer.gpui/aether.sqlite3` |
 | 缓存 | `~/Library/Caches/com.aether.explorer.gpui/` |
 | 日志 | `~/Library/Logs/Aether Explorer GPUI/` |
 | 凭据 | macOS Keychain，服务名 `com.aether.explorer.gpui` |
 
-设置 `AETHER_GPUI_DATA_DIR` 可使用独立 profile：
+Windows 默认将 `aether.sqlite3`、`cache/` 和 `logs/` 存放在 `%LOCALAPPDATA%\com.aether.explorer.gpui`，凭据使用 Windows 凭据管理器。
+
+将 `AETHER_GPUI_DATA_DIR` 设为绝对路径可隔离应用数据。以下为 macOS 示例：
 
 ```sh
 AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-preview ./scripts/run.sh
 ```
 
-偏好统一保存在数据库的一份 Settings 文档中；终端历史、逐行脚本和快捷键随同一个 JSON 导入导出。旧版本配置通过显式选择文件导入，源文件保留；密钥需要在新应用重新填写。设置 JSON 不包含暂存区和壁纸图片。完整离线备份需保留数据库及 profile 内的 `settings-wallpapers/`，其中保存 AI 变更与回退所需的图像。
+偏好统一保存在数据库的一份 Settings 文档中；终端历史、逐行脚本和快捷键随同一个 JSON 导入导出。旧版本配置通过显式选择文件导入，源文件保留；密钥需要在新应用重新填写。设置 JSON 不包含暂存区和壁纸图片。离线备份时，先退出应用再复制整个数据目录，保留数据库、`plugins/` 和 `settings-wallpapers/`。后者保存 AI 变更与回退所需的图像。
 
-当前数据库为 schema 4，升级旧库前会创建一致性备份。设置日志和内部快照保留在 profile 内，界面显示最近 100 条；文件历史的保留天数不影响它们。迁移与旧版本恢复见[AI 设置与恢复说明](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
+当前数据库为 [schema 7](crates/aether-core/src/storage/migrations.rs)。迁移旧库前会创建一致性备份；回退时用旧版兼容的备份建立独立数据目录，不覆盖升级后的数据。设置日志和内部快照保留在 profile 内，界面显示最近 100 条；文件历史的保留天数不影响它们。迁移与旧版本恢复见[AI 设置与恢复说明](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
 
-远程连接和 AI 服务按需配置。启用后，请求会发送至你配置的服务；密钥存入 Keychain，不写入设置 JSON。
+远程连接和 AI 服务按需配置。启用后，请求会发送至你配置的服务；密钥存入系统凭据存储，不写入设置 JSON。
 
 ## 开发与贡献
 
@@ -217,11 +219,16 @@ AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-preview ./scripts/run.sh
 ```text
 crates/
 ├── aether-core              # 文件、存储、任务与业务规则
+├── aether-platform          # 平台统一入口
 ├── aether-platform-macos    # AppKit、Keychain 与系统集成
+├── aether-platform-windows  # Win32、Shell 与凭据管理
+├── aether-plugin-protocol   # 插件进程通信协议
+├── aether-plugin-runtime    # Wasm 组件运行时
+├── aether-plugin-host       # 独立插件宿主
 └── aether-gpui              # 界面、状态与原生交互验收
 ```
 
-`develop` 是当前唯一的本地和 GitHub 分支，也是默认开发入口；插件预览已归并到 `develop`。较大改动仍可使用临时 `feature/*` 或 `fix/*` 分支，验收后并回 `develop`，并删除该临时分支。过往的稳定版／集成分支安排见[当前状态](docs/STATUS.md)；技术约定见[设计文档](DESIGN.md)与[开发文档入口](docs/README.md)。
+`develop` 是默认开发分支。较大改动可从它创建临时 `feature/*` 或 `fix/*` 分支。复核公开包请使用[发行说明](docs/releases/0.0.1-draft.md)中的标签和提交；行为变更请同步[设计约定](DESIGN.md)及[对应文档](docs/README.md)。
 
 常用检查命令：
 
@@ -245,7 +252,7 @@ AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-capture \
 
 </details>
 
-## 更新渠道
+## macOS 更新渠道
 
 社区发行使用固定的 GitHub feed：
 
@@ -260,7 +267,7 @@ https://github.com/HaoRangQi/aether-explorer-gpui/releases/latest/download/appca
 ```sh
 export AETHER_GPUI_FEED_URL='https://your-release-host.example/appcast.xml'
 export AETHER_GPUI_SPARKLE_PUBLIC_KEY='your-base64-Ed25519-public-key'
-export AETHER_BUILD_NUMBER='2'
+export AETHER_BUILD_NUMBER="${NEXT_BUILD:?Set a new build number}"
 export AETHER_SIGNING_IDENTITY='Developer ID Application: Your Name (TEAMID)'
 ./scripts/build-app.sh
 ```

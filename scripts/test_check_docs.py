@@ -104,6 +104,159 @@ class DocumentationChecks(unittest.TestCase):
                    "| 2026-11-30 | work | docs/missing.md | Missing |\n")
         self.assertIn("missing index target", self.errors())
 
+    def test_project_html_and_markdown_links(self):
+        for prefix in ('sdk', 'examples', 'plugins', 'crates', 'vendor/gpui-fast-apple'):
+            name = prefix + '/AETHER_PATCH.md'
+            self.write(name, '[Missing](missing.md)\n')
+            self.git('add', name)
+        self.write('README.md', """<picture><source srcset="docs/STATUS.md 1x, missing.png 2x">
+<img src='other.png'></picture><a href="link.md">Link</a>
+```html
+<img src="example.png">
+```
+""")
+        errors = self.errors()
+        self.assertEqual(errors.count('missing link target'), 8, errors)
+        self.assertNotIn('example.png', errors)
+
+    def test_image_fallback_does_not_hide_missing_srcset(self):
+        self.write('README.md', '<img src="docs/STATUS.md" srcset="missing.png 2x">')
+        self.assertIn('missing link target: missing.png', self.errors())
+
+    def test_spec_record_requires_metadata_and_closing_tag(self):
+        self.write('docs/STATUS.md', '<spec-entry category="arch">\nDecision\n')
+        self.assertIn('invalid spec-entry', self.errors())
+        self.write('docs/STATUS.md', '<spec-entry category="arch" keywords="ui" '
+                   'date="2026-12-25" source="README.md">\nDecision\n</spec-entry>\n')
+        self.assertEqual(self.errors(), '')
+
+    def test_missing_aegis_document_in_index(self):
+        name = 'docs/aegis/work/example/review.md'
+        self.write(name, '# Review\n')
+        self.git('add', name)
+        self.assertIn('not in Aegis index', self.errors())
+
+    def update_manifest(self, **fields):
+        name = 'docs/evidence/manifest.json'
+        manifest = json.loads((self.root / name).read_text(encoding='utf-8'))
+        self.write(name, json.dumps({**manifest, **fields}))
+
+    def test_evidence_report_groups(self):
+        self.update_manifest(currentReports=['report.json', 'report.json'],
+                             historicalReports=['missing.json'])
+        errors = self.errors()
+        self.assertIn('duplicate currentReports', errors)
+        self.assertIn('historicalReports', errors)
+        self.update_manifest(historicalReports=None)
+        self.assertIn('invalid evidence manifest', self.errors())
+
+    def test_historical_reports_cannot_also_be_current(self):
+        self.update_manifest(historicalReports=['report.json'])
+        self.assertIn('both current and historical: report.json', self.errors())
+
+    def release_fixture(self):
+        base = 'https://github.com/HaoRangQi/aether-explorer-gpui/releases'
+        tag = base + '/tag/v2.0.0'
+        dmg = 'Aether-Explorer-GPUI-2.0.0-build7.dmg'
+        win = 'Aether-Explorer-GPUI-2.0.0-windows-x64.zip'
+        packages = [dmg, dmg.replace('.dmg', '.zip'), win]
+        urls = [base + '/download/v2.0.0/' + name for name in packages]
+        self.update_manifest(releaseTag='v2.0.0', currentBuild=7, releaseCommit='abcdef1')
+        self.write('docs/releases/2.0.0.md', 'abcdef1\n' + '\n'.join(f'[file]({url})' for url in urls))
+        notes = '[Notes](releases/2.0.0.md) abcdef1'
+        self.write('docs/STATUS.md', f'[Release]({tag}) {notes} build 7')
+        for name in ['README.md', 'README.en.md']:
+            self.write(name, f'[Release]({tag}) {dmg}.sha256 {win} 2.0.0 / build 7 '
+                       '[Notes](docs/releases/2.0.0.md) abcdef1')
+        self.write('docs/release.md', f'[Release]({tag}) {notes} 2.0.0 / build 7\ngit clone --branch develop repo')
+        self.write('site/index.html', '\n'.join(f'<a href="{url}">File</a>'
+                   for url in [tag, *urls, *(url + '.sha256' for url in urls)]))
+        for locale in ('zh-CN', 'en'):
+            self.write(f'site/i18n/{locale}.js', '"install.body": "Preview 2.0.0"')
+        self.git('add', 'README.md', 'README.en.md', 'docs', 'site')
+
+    def test_release_independent_of_development_version(self):
+        self.release_fixture()
+        self.write('Cargo.toml', 'version = "3.0.0"')
+        self.assertEqual(self.errors(), '')
+
+    def test_valid_old_notes_and_wrong_source_do_not_match_release(self):
+        self.release_fixture()
+        self.write('docs/releases/1.0.0.md', '# Prior release')
+        self.git('add', 'docs/releases/1.0.0.md')
+        for name, old, new in [('README.md', 'abcdef1', '1234567'),
+                               ('README.en.md', 'releases/2.0.0.md', 'releases/1.0.0.md')]:
+            content = (self.root / name).read_text(encoding='utf-8')
+            self.write(name, content.replace(old, new))
+        errors = self.errors()
+        for name in ['README.md', 'README.en.md']:
+            self.assertIn(f'{name}: missing release reference', errors)
+
+    def test_release_catches_drift_across_entry_points(self):
+        self.release_fixture()
+        self.write('README.en.md', 'old build')
+        self.write('docs/release.md', 'git clone --branch plugins repo')
+        self.write('site/index.html', '<a href="old.zip">Download</a>')
+        self.write('site/i18n/zh-CN.js', '"install.body": "Preview 1.0.0"')
+        self.update_manifest(releaseCommit='aaa0000')
+        errors = self.errors()
+        for name in ['README.en.md', 'docs/release.md', 'site/index.html',
+                     'site/i18n/zh-CN.js', 'docs/releases/2.0.0.md', 'docs/STATUS.md']:
+            self.assertIn(name, errors)
+
+    def test_release_requires_valid_manifest_and_tracked_targets(self):
+        self.release_fixture()
+        self.update_manifest(currentBuild=True, releaseTag='../bad')
+        self.assertIn('invalid release metadata', self.errors())
+        self.update_manifest(currentBuild=7, releaseTag='v2.0.0')
+        self.git('rm', '--cached', 'site/index.html')
+        self.assertIn('site/index.html', self.errors())
+
+    def test_coverage_preserves_history_and_checks_sources(self):
+        old, new = 'feature-coverage.csv', 'feature-coverage-2026-12-25.csv'
+        self.update_manifest(assets=['report.json', old, new], currentReports=[new])
+        self.write('docs/evidence/' + old, 'id,feature,current_status\nF001,Open,partial\n')
+        columns = 'id,feature,previous_status,source_status,source_ref,existing_evidence,scope\n'
+        path = 'docs/evidence/' + new
+        self.write(path, columns + 'F001,Open,partial,implemented,README.md,,Source only\n')
+        self.git('add', 'docs/evidence')
+        self.assertEqual(self.errors(), '')
+        self.write(path, columns + 'F001,Open,missing,passed,local.rs,,Reviewed\n' * 2)
+        errors = self.errors()
+        for message in ['coverage baseline', 'source_status', 'local.rs']:
+            self.assertIn(message, errors)
+        self.write(path, columns)
+        self.assertIn('coverage baseline', self.errors())
+
+    def test_release_rejects_near_matches(self):
+        self.release_fixture()
+        status = (self.root / 'docs/STATUS.md').read_text(encoding='utf-8')
+        self.write('docs/STATUS.md', status.replace('build 7', 'build 70'))
+        self.write("site/i18n/en.js", '"install.body": "Preview 12.0.0"')
+        errors = self.errors()
+        self.assertIn("docs/STATUS.md", errors)
+        self.assertIn("site/i18n/en.js", errors)
+
+    def test_nested_specs_are_not_independent_records(self):
+        start = '<spec-entry category="arch" keywords="db" date="2026-12-25" source="file">'
+        self.assertFalse(check_docs.valid_specs(start * 2 + "</spec-entry>" * 2))
+        self.assertFalse(check_docs.valid_specs("</spec-entry>"))
+        self.assertFalse(check_docs.valid_specs(start))
+        self.assertTrue(check_docs.valid_specs((start + "</spec-entry>\n") * 2))
+
+    def test_missing_current_coverage(self):
+        self.write("docs/evidence/feature-coverage.csv", "id,feature,current_status\n")
+        self.git("add", "docs/evidence/feature-coverage.csv")
+        self.assertIn("one current feature coverage", self.errors())
+
+    def test_missing_coverage_columns(self):
+        old, new = "feature-coverage.csv", "feature-coverage-2026-12-25.csv"
+        self.update_manifest(assets=["report.json", old, new], currentReports=[new])
+        self.write("docs/evidence/" + old, "id,feature,current_status\nF001,Open,partial\n")
+        self.write("docs/evidence/" + new, "id,feature\nF001,Open\n")
+        self.git("add", "docs/evidence")
+        self.assertIn("invalid feature coverage", self.errors())
+
     def test_invalid_json_report(self):
         self.write("docs/evidence/report.json", "{broken")
         self.assertIn("invalid JSON", self.errors())

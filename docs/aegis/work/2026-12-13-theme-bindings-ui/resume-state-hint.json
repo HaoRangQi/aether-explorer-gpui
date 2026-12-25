@@ -3,21 +3,22 @@
   "taskId": "2026-12-13-theme-bindings-ui",
   "lastCheckpointRef": "docs/aegis/work/2026-12-13-theme-bindings-ui/20-checkpoint.md",
   "lastChecked": "2026-12-13T08:41:00+08:00",
-  "runtimeState": "screen_locked again; build59 PID 20693 still owns real profile; build60 PID 13155 remains on /tmp/aether-build60-isolated; menu interaction was refused before delivery",
-  "resumeInstruction": "先重读该目录的 20-checkpoint.md、90-evidence.md、todo-checkpoint-draft.json 与 build60-delivery.json。升级 runner 报告、截图和 326 项测试日志已归档。08:40:45 曾短暂读到真实设置页且列表缩放为70%，随后08:41应用菜单动作因 screen_locked 在输入前被拒绝；不强退或双开。屏幕保持解锁后重新确认窗口与 PID，正常退出真实 profile 的 build59 后再用 Launch Services 启动 build60（不设置 AETHER_GPUI_DATA_DIR），随后检查浅/深/雅色绑定、文字对比、非活动控件、列表50%和雅色1.1.0，并读回真实设置",
+  "runtimeState": "2026-12-13 08:41 的 build 60 记录：screen_locked 阻止真实配置切换，仅隔离启动。同日后续 build 62 从默认配置启动，19:44 与 20:17 读回的列表缩放均为 70%。这些是历史快照。",
+  "resumeInstruction": "已归档：build 60 主题与升级回归已提交，真实配置的后续验收见 build 62。不再切换旧包或操作历史 PID。新验收以 docs/STATUS.md 和指定版本为准。",
   "knownPartialWork": [
-    "浅深独立完整配色绑定、配色所见所得与浅深默认白黑",
-    "对比度文字颜色、定时模式／跨午夜、兼容迁移及 Workbench 往返",
-    "列表缩放下限 50%，网格 50%，分栏 70%；三种视图端到端与缩放 runner",
-    "Core／GPUI 测试、全目标全 feature Clippy、fmt、build60 App／ZIP、截图证据归档",
-    "build59 ZIP 移入废纸篓；过期 target/debug 缓存清理并保留 build60 release"
+    "没有真实配置直接从 build 59 切换到 build 60 的完成记录，后续实测是 build 61 → 62。",
+    "build 60 的非活动控件没有独立视觉断言；50% 列表和雅色升级是隔离用例。"
   ],
   "mustReadBeforeContinuing": [
     "docs/aegis/work/2026-12-13-theme-bindings-ui/10-intent.md",
     "docs/aegis/work/2026-12-13-theme-bindings-ui/20-checkpoint.md",
-    "docs/aegis/work/2026-12-13-theme-bindings-ui/todo-checkpoint-draft.json"
+    "docs/aegis/work/2026-12-13-theme-bindings-ui/todo-checkpoint-draft.json",
+    "docs/aegis/work/2026-12-13-theme-bindings-ui/90-evidence.md",
+    "docs/aegis/work/2026-12-13-theme-controls-elegance-v2/90-evidence.md",
+    "docs/evidence/plugin-platform/build62-profile-later-readback.json",
+    "docs/STATUS.md"
   ],
   "unsafeToAssume": [
-    "不得假设 PID 13155 已加载真实 profile；不得对用户 profile 执行迁移；正式发行凭据未提供"
+    "不得据历史 PID、锁屏或配置读回推断现状，也不得据此迁移或覆盖用户配置。本机 ad-hoc 包不是公证发行包。"
   ]
 }

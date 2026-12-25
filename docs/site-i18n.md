@@ -2,7 +2,11 @@
 
 网站右上角的 **中文 / EN** 会立即切换语言，不刷新页面，也不改变当前轮播位置或暂停状态。手动选择会保存在本机浏览器中。
 
-本地预览：
+在仓库根目录启动本地预览：
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory site
+```
 
 - 中文：<http://localhost:8765/?lang=zh-CN>
 - 英文：<http://localhost:8765/?lang=en>
@@ -39,6 +43,14 @@ URL 中的 `lang` 优先于已保存选择；没有指定时，依次使用已�
 - `data-i18n-title`：轮播场景的 `data-title`，不是 HTML tooltip。
 
 动态文案使用 `window.AetherI18n.t(key, variables)`。`site/app.js` 监听 `aether:localechange`，更新当前场景名、屏幕阅读器播报和暂停按钮。语言状态由 `site/i18n.js` 管理，轮播状态仍由 `site/app.js` 管理。
+
+## 更新下载区
+
+以[发行说明](releases/0.0.1-draft.md)和[清单](evidence/manifest.json)中的公开版本为准，不用开发分支上的新功能替换已发布说明。
+
+1. 在 [index.html](../site/index.html) 一起核对版本、发行说明链接、macOS DMG／ZIP、Windows x64 ZIP 及各自的 `.sha256`，安装包链接应固定到同一标签。
+2. 同步静态中文和[中文](../site/i18n/zh-CN.js)、[英文](../site/i18n/en.js)字典的 `install.body`、`install.note` 与 `install.windowsNote`。保留 Windows 按钮的 `aria-describedby="windows-note"`，让读屏软件能读到兼容性提示。
+3. 运行文末测试，检查两种语言下的下载、校验和平台提示。推送到 `develop` 的 `site/**` 或工作流自身变更会触发 [Pages 部署](../.github/workflows/pages.yml)；仅改说明文档不需要手动部署。
 
 ## 替换图片不需要改语言文件
 

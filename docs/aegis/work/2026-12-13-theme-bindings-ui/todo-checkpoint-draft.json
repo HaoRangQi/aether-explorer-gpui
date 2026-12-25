@@ -1,7 +1,7 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-13-theme-bindings-ui",
-  "currentTodo": "真实 profile 稳定解锁后安全切换 build60 并实机复查",
+  "currentTodo": "已归档：build 60 主题与升级回归已提交，真实配置的后续验收见 build 62。",
   "completedTodos": [
     "浅深独立完整配色绑定、配色所见所得与浅深默认白黑",
     "对比度文字颜色、定时模式／跨午夜、兼容迁移及 Workbench 往返",
@@ -12,7 +12,7 @@
     "Core／GPUI 测试、全目标全 feature Clippy、fmt、build60 App／ZIP、截图证据归档",
     "build59 ZIP 移入废纸篓；过期 target/debug 缓存清理并保留 build60 release"
   ],
-  "activeSlice": "记录 build60 产物、主题 runner、隔离启动和磁盘收尾证据",
+  "activeSlice": "4d414bb 保留隔离验收与锁屏记录；f5252f0 记录后续真实配置读回。",
   "evidenceRefs": [
     "docs/evidence/plugin-platform/build60-delivery.json",
     "docs/evidence/plugin-platform/build60-theme-acceptance.json",
@@ -21,10 +21,13 @@
     "docs/evidence/plugin-platform/build60-theme-upgrade-acceptance.json",
     "docs/evidence/plugin-platform/build60-theme-upgrade-acceptance.png",
     "docs/evidence/plugin-platform/build60-tests-release.log",
+    "docs/aegis/work/2026-12-13-theme-controls-elegance-v2/90-evidence.md",
+    "docs/evidence/plugin-platform/build62-delivery.json",
+    "docs/evidence/plugin-platform/build62-profile-later-readback.json",
     "docs/evidence/manifest.json",
     "docs/STATUS.md"
   ],
-  "blockedOn": "真实 profile 切换与实机设置复查：08:41 正常应用菜单动作因 screen_locked 在输入交付前被拒绝；build59 PID 20693 仍持有默认 profile，不得强退或与 build60 并发打开",
-  "nextStep": "本地提交闭合 runner、证据与文档；剩余仅是真实 profile 运行态验收。屏幕稳定解锁后重新确认窗口与 PID，正常退出并确认 PID 20693 消失，再通过 Launch Services 启动 build60 默认 profile，实机复查所有主题项并读回真实设置",
-  "updatedAt": "2026-12-13"
+  "blockedOn": "none",
+  "nextStep": "不再切换旧包或操作历史 PID。新验收以 docs/STATUS.md 和指定版本为准。",
+  "updatedAt": "2026-12-25"
 }

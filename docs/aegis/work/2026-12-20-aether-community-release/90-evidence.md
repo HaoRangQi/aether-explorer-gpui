@@ -1,5 +1,7 @@
 # Aether 社区版 0.0.1 发行验收
 
+> 本页记录 12 月 20 日的本地候选。后续[隔离升级](../../../evidence/2026-12-25-community-and-draft.md)与[双平台公开预览](../../../releases/0.0.1-draft.md)分别有独立证据，以下旧候选不作为当前发布步骤。
+
 ## 结论
 
 社区 ad-hoc 发行链路已完成到本机可下载候选。它不申请 Developer ID，不提交 Apple 公证，也不声称 Gatekeeper 直接放行。

@@ -1,5 +1,7 @@
 # 独立安全复核 — 2026-11-27
 
+> 历史审查。后续的[独立复核](core-security-rereview.md)和[修复后回归](2026-12-25-community-and-draft.md)分别记录不同候选，当前边界见[交付状态](../STATUS.md)。
+
 本版是当前工作目录的**独立静态审查 checkpoint**。文件系统修复及 UI 整合仍在进行，需在最终 handoff 后复核对应源码。当前不能作为发布安全验收通过结论。
 
 **外部模型评审未完成。** 已实际尝试本机 Claude 和 Gemini CLI，均在认证阶段失败，没有模型审查输出。以下判断来自本 reviewer 对实际源码的独立阅读，不能归为 Claude/Gemini 结论。

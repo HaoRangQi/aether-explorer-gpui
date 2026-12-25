@@ -1,12 +1,14 @@
 # 工具栏折射玻璃正式接入 - Checkpoint
 
 - Task ID: 2026-12-17-toolbar-backdrop
-- Current todo: native verification and packaging complete
-- Active slice: signed macOS package handoff
+- Current todo: c067908：工具栏折射接入和定向原生验证已完成
+- Active slice: 已归档；本机 build 66 与源码验证分开记录
 - Blocked on: none
-- Next step: 用户决定是否提交／推送；不得改真实 profile 或结束运行中的 App
+- Next step: 本阶段已提交，后续以 docs/STATUS.md 和新的验收范围为准；不沿用历史进程、权限或推送安排。
 
-## Checkpoint Update
+12 月 18 日[最终验证](90-evidence.md)通过 11 项材质和 23 项真实主窗口工具栏用例；[定向复核](review-final.md)没有发现该范围的阻塞项。`c067908` 已包含在公开源码 `35447fc` 中。旧本机包未按复验后的源码重制。
+
+## 历史检查点（提交前）
 
 - Current todo: native verification and packaging complete
 - Active slice: signed macOS package handoff
@@ -30,4 +32,6 @@
 - New risk signals:
 - 签名包沿用 build66；本轮未重建 release cache。
 - 验收仅覆盖 macOS；Windows 与其他 renderer 保持原边界。
-- Advisory decision: verified
+- Advisory decision: continue
+
+原记录将定向验收结果 `verified` 填入建议字段。该字段只表示当时可继续交付，验证结论以独立报告为准。

@@ -1,5 +1,31 @@
 # 文档治理校验
 
+## 2026-12-25：封版前文档复核
+
+[交付状态](../STATUS.md)统一回答哪些功能已经发布、哪些只在源码中、哪些还缺实测。旧开发包、分支和进程快照保留在[历史交付记录](../STATUS-history.md)和下方各日期的记录中；其中的操作步骤只适用于当时的任务。
+
+### 公开包与本地源码
+
+- [社区预览版](../releases/0.0.1-draft.md)来自 `35447fc`，macOS 为 Universal build 4。未在 Intel 实机启动；隔离包 build 1 → 2 的升级结果不能代替公开包 build 3 → 4 的端到端验收。[Windows x64 便携版](../windows.md)部分功能不兼容或尚未完善，未完成桌面验收。
+- 本地 `develop` 的侧栏 Clippy 修正（`b2a21a8`）和[废纸篓交接与失败恢复修复](2026-12-25-community-and-draft.md)（R1，`1e38fdd`）均未进入公开包。此前托管 macOS 作业没有分配到测试机，不能计为测试通过或失败。
+
+### 文档与证据
+
+- 中英文 README、产品说明、设计与决策记录、发布流程和官网维护指南区分公开下载与源码构建。插件、SDK 和示例说明按 11 个官方代码插件更新；数据备份说明以数据库 schema 7 为准。Aegis 交接保留原始锁屏与失败记录，移除依据旧进程直接恢复工作的指令。
+- 复核 33 篇决策记录，修正 9 篇的标题、实施状态或章节结构。明确[旧雅色退役后的配色迁移](../aegis/adr/implemented/architecture/2026-12-13-theme-bindings.md)、[侧栏单包导入的启用行为与平台 ID](../plugins/sidebar-layout.md)及[托管作业未执行时的处理](../release.md#macos-检查排队时)。
+- [迁移手册](../migration/README.md)保留原需求，[逐项对照表](feature-coverage-2026-12-25.csv)按 `1e38fdd` 复核 170 项：114 项找到主要实现，38 项部分实现，1 项未找到入口（F150：剪贴板纯文本粘贴为 TXT），9 项原计划推迟，8 项原范围排除。分类反映[源码覆盖范围](feature-coverage.md)，不是测试通过率。
+- [证据清单](manifest.json)将原有 493 条报告原序保存在 `historicalReports`；`currentReports` 单列专项验收、覆盖说明、逐项 CSV 和本记录。公开版本与复验源码分别标识，未指定新开发包或候选包。
+
+### 本地校验
+
+[文档检查器](../../scripts/check-docs.py)新增规格元数据与闭合检查、Markdown 内 HTML 资源检查、发布入口交叉核对、报告分组与逐行覆盖表校验，并检查 Aegis 子目录的 Markdown 是否纳入索引。回归用例覆盖三种容易漏掉的错误：图片主文件存在但 `srcset` 失效，README 指向仍存在的旧发行说明或错误的源码提交，同一报告同时列为当前和历史。
+
+仅导出 Git 暂存内容建立独立副本，避免引用本机未入库的文件。文档检查器回归 27 项通过，Python `trace` 统计[检查脚本](../../scripts/check-docs.py)的行覆盖率为 93.6%。仓库文档、迁移资料、Aegis 工作区及 33 篇决策记录的目录、链接和格式检查均通过。复验命令见[文档入口](../README.md#提交前离线检查)。
+
+独立副本首轮[官网测试](../site-i18n.md#验证文案与布局)中，暂停轮播后切换语言的用例失败。将轮播导航滚到屏幕中央可复现：测试在平滑滚动结束前读取按钮坐标，点击落在视口外。[测试助手](../../scripts/test_site_i18n.mjs)改为即时滚动后再定位，保留真实鼠标点击和原断言。官网与双语测试 38 项通过；图片检查覆盖 15 个文件、20 处引用。未修改网页的滚动行为。
+
+本轮未运行桌面应用或测试 Windows，未触发 GitHub Actions，未更新 Release 或 Sparkle 更新源。
+
 ## 2026-12-05：全部开发分支归并
 
 用户明确要求将产品仓库所有现存开发分支完整合入 `develop`，再删除其余开发分支。范围是 `aether-explorer-gpui`；保留 `master` 和 `develop`。原性能备份“不并入主线”的分支约定由本次授权覆盖，性能诊断继续暂停。
@@ -114,7 +140,7 @@ env AGENT_NOTE_ROOT=docs/aegis/adr node /Users/macos/.codex/skills/write-notes-l
 
 对应产品实现提交：`35eb7a5`，本地预览0.1.0 build 6。本轮只调整文档、证据保留与文档门禁，不修改或重启应用。
 
-## 修复与保留
+### 修复与保留
 
 - 新增当前状态与文档入口，区分产品范围、设计、日期化规格、决策和候选证据。
 - 统一Aegis索引与切片检查点，消除已交付任务开头的initial状态；整体迁移保持acceptance_pending，安全报告需对当前代码重核。
@@ -122,7 +148,7 @@ env AGENT_NOTE_ROOT=docs/aegis/adr node /Users/macos/.codex/skills/write-notes-l
 - 旧项目仓库外链接改成有来源的路径说明，本地包/日志不再用检出后失效的Markdown链接呈现。
 - 文档检查器接入check.sh与CI，在Cargo清理/编译前运行。使用Python标准库和Git索引，无网络或新运行时依赖。
 
-## 校验记录
+### 校验记录
 
 以下命令在本地及仅由Git暂存区导出的独立副本均退出0：
 
@@ -143,7 +169,7 @@ AGENT_NOTE_ROOT="$PWD/docs/aegis/adr" node /Users/macos/.codex/skills/write-note
 
 Aegis可用sidecar的5份proof bundle已按当前文档重组；工作区结构检查通过。两个早期手写记录（zoom、tab-window-drag）没有helper所需的task-intent-draft.json，bundle尝试在zoom处明确报缺失，未补造历史意图或执行结果；原文字证据及系统验收缺口保留。此限制不影响文档链接/入库校验，也不据此宣称产品整体完成。
 
-## 退役与残余风险
+### 退役与残余风险
 
 退役：过时的当前任务入口、重复/断开的索引组织及对父项目检出的链接依赖。历史过程仍作为有日期的记录保留；原始证据若以后需要长期共享，须先审查并迁入manifest或正式资产存储。
 

@@ -1,5 +1,7 @@
 # UI feature and settings consumer audit — 2026-11-27
 
+> Historical snapshot. The 60 settings fields and counts below describe the November 27 audit. The linked CSV was updated on December 1 and retains that later sample. For the December 25 comparison and its evidence limits, see [feature coverage](feature-coverage.md).
+
 The source snapshot has **170/170 feature rows and 60/60 settings fields** mapped. Runtime acceptance remains with `ui_acceptance` and root. The attached [feature coverage CSV](feature-coverage.csv) retains the baseline status in a separate column; source-complete rows do not claim a passed pointer/key or native-system test.
 
 This audit read the feature and field inventories, the GPUI app/views/state modules, relevant core services and tests, macOS adapters, packaging scripts, and existing evidence notes. It did not build or run the application, click native controls, or execute new tests. Existing `core-implementation.md`, `integration-fixes.md`, and `expressive-list.png` are cited only for the behavior they actually establish. All in-scope rows have `unverified_runtime` until the interaction owner supplies the relevant run evidence. Files being repaired concurrently can supersede this source snapshot.

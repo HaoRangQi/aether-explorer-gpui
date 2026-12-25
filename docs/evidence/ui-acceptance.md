@@ -1,5 +1,7 @@
 # GPUI interaction acceptance
 
+> Historical run, November 27, 2026. The remaining work below was recorded at the time of the Miller focus repair. Check [feature coverage](feature-coverage.md) and [delivery status](../STATUS.md) for later results and outstanding native tests.
+
 The feature-gated runner uses real `Window::dispatch_event` pointer events and
 `dispatch_keystroke` input. It creates all files beneath an explicit
 `AETHER_GPUI_DATA_DIR`; its clipboard is a private named NSPasteboard. It does not

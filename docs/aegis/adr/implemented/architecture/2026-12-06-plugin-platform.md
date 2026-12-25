@@ -2,6 +2,12 @@
 
 Status: implemented
 
+<spec-entry category="arch" keywords="plugins,delivery,codec,visibility,materials" date="2026-12-25" source="plugins/official.json；scripts/build-app.sh；scripts/build-windows.ps1；sdk/aether-plugin-sdk/Cargo.toml">
+
+**当前分发范围。** [官方目录](../../../../../plugins/official.json)包含 11 个代码包；下文的七包、八包、九包和旧主题是分阶段记录。除文件与表面能力外，0.5 增加[模型编解码](../../../../plugins/ai-codecs.md)，0.6 增加[远程可见性筛选](../../../../plugins/remote-visibility.md)。宿主继续持有连接和凭据。随附主题为国风雅色 2.0，材质包括原生玻璃、壁纸折射和玻璃工具栏。平台资源差异与授权步骤见[开发指南](../../../../plugins/README.md)。
+
+</spec-entry>
+
 <spec-entry category="arch" keywords="plugins,wasmtime,wit,permissions,workbench,store,migration" date="2026-12-06" source="docs/aegis/specs/2026-12-06-plugin-platform-design.md；crates/aether-plugin-runtime/src/installation.rs；crates/aether-plugin-host/src/main.rs；crates/aether-core/src/storage/plugin_platform.rs；examples/DEVELOPMENT.md">
 
 ## Problem
@@ -30,9 +36,9 @@ GPUI 仅记录本窗口所属任务 ID 以回选结果和关闭清理，任务�
 
 任意原生 UI DSL 表达力更广，但需要先稳定输入、焦点、样式和资源 owner。首版选择 typed table／preview provider，实际覆盖两款功能；需要新贡献点时扩展版本化合同，不暴露内部 Entity。
 
-## 声明式主题与官方分发扩展
+## 声明式主题与官方分发扩展（初版）
 
-官方代码功能现由七个 SDK-only 工程提供：SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息。算法仍属于 guest，目录只描述可安装内容。`plugins/official.json` 明确构建输入，构建工具经公共 CLI 生成七包与 `catalog.json`；协议层复用 public manifest parser，保留可省略 previews 的合同，拒绝路径、重复和超限。GPUI 后台读取并缓存当前可安装投影，重载失败撤下旧缓存，已安装状态仍由 Core Registry 持有。目录只隐藏已安装的相同 ID／版本，异版本保留显式标注随附版本的手动入口，避免补丁版本被旧安装遮蔽；不把版本投影变成自动更新或权限 owner。
+此阶段的官方代码功能由七个 SDK-only 工程提供：SHA-256、CSV／JSON、选区报告、文本统计、两文件比较、ZIP 目录和图像信息。算法仍属于 guest，目录只描述可安装内容。`plugins/official.json` 明确构建输入，构建工具经公共 CLI 生成七包与 `catalog.json`；协议层复用 public manifest parser，保留可省略 previews 的合同，拒绝路径、重复和超限。GPUI 后台读取并缓存当前可安装投影，重载失败撤下旧缓存，已安装状态仍由 Core Registry 持有。目录只隐藏已安装的相同 ID／版本，异版本保留显式标注随附版本的手动入口，避免补丁版本被旧安装遮蔽；不把版本投影变成自动更新或权限 owner。
 
 主题是新的静态贡献面，使用独立 `ThemePackage` schema 1 和 `contributes.palettes`；不将它塞进严格 sidebar v1，不为颜色数据启动 Wasmtime。Core `ThemeRegistry` 沿现 Settings CAS 保存包、来源、启停和一个 active 引用，无新增表或存储 owner。宿主安装入口决定来源，设置导入撤销官方标记；安装默认停用。原生 HCT 以活动 palette seed 生成明暗角色，用户细节覆盖继续优先。
 
@@ -50,9 +56,9 @@ GPUI 仅记录本窗口所属任务 ID 以回选结果和关闭清理，任务�
 
 将两个既有渲染实现复制进可执行插件能容纳任意 shader，却会额外开放系统和 GPU 生命周期边界；只把原按钮藏进内置分支又无法独立安装、启停或验证第三方包。独立静态包保留原执行 owner，满足公开 JSON 扩展与明确冲突的需求；其代价是只能选择宿主已提供的来源。将来新增渲染协议应另有版本化设计，静态包不承担代码注入。
 
-2026-12-15 的[独立组件增量](2026-12-15-behavior-components.md)取代本节“schema 1 只选择宿主已有算法”的实现范围：schema 2 材质精确绑定 API 0.3 几何服务，位移和高光由独立代码包计算；API 0.4 提供行为重载、动态代理与环绕。原窗口、图像、Store 与权限 owner 保持。官方代码目录在第八款 ZIP 编码包基础上增加独立折射包，当前 `plugins/official.json` 为九包。上文保留初版取舍，当前接口见[渲染算法设计](../../../../plugins/rendering-algorithms.md)。
+2026-12-15 的[独立组件增量](2026-12-15-behavior-components.md)取代本节“schema 1 只选择宿主已有算法”的实现范围：schema 2 材质精确绑定 API 0.3 几何服务，位移和高光由独立代码包计算；API 0.4 提供行为重载、动态代理与环绕。原窗口、图像、Store 与权限 owner 保持。官方代码目录在第八款 ZIP 编码包基础上增加独立折射包，该阶段 `plugins/official.json` 为九包。上文保留初版取舍，当前接口见[渲染算法设计](../../../../plugins/rendering-algorithms.md)。
 
-macOS 分发同时携带两份公开材质 JSON，官方入口使用相同构建输入。Settings 导入清除官方来源标签，官方标记不能授予材质、文件或系统权限。当前合同同步于 `DESIGN.md`、[主题格式](../../../../plugins/theme-plugins.md)和[材质指南](../../../../plugins/material-plugins.md)；具体候选的构建与 GUI 证据由验收入口维护，静态审查不替代系统合成验收。
+此阶段的 macOS 分发同时携带两份公开材质 JSON，官方入口使用相同构建输入。Settings 导入清除官方来源标签，官方标记不能授予材质、文件或系统权限。当前合同同步于 `DESIGN.md`、[主题格式](../../../../plugins/theme-plugins.md)和[材质指南](../../../../plugins/material-plugins.md)；具体候选的构建与 GUI 证据由验收入口维护，静态审查不替代系统合成验收。
 
 ## Consequences
 

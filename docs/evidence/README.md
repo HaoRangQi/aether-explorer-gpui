@@ -2,17 +2,23 @@
 
 当前社区预览版为 [0.0.1-draft](../releases/0.0.1-draft.md)，包含 macOS Universal build 4 和 Windows x64 便携包。Windows 版部分功能存在兼容性问题或尚未完善，包级检查不等于桌面实测。当前验收范围见 [STATUS](../STATUS.md)。
 
-本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14-本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
+先看[逐项功能覆盖](feature-coverage.md)、[本轮升级与文件操作验收](2026-12-25-community-and-draft.md)和[文档治理记录](documentation-governance.md)。追溯旧包请查[分阶段交付记录](../STATUS-history.md)。
+
+本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
 ## 社区升级、Windows 草稿与专项复核（2026-12-25）
 
 [本轮验收](2026-12-25-community-and-draft.md)记录 Apple Silicon 隔离升级、Windows 草稿包、Safari 轮播以及 macOS 系统废纸篓的移入、恢复与同名冲突重试。废纸篓修复尚未进入公开安装包。
 
-## 完整插件平台与独立开发闭环（2026-12-06，build 21）
+## 历史专项与开发包
 
-[插件平台验收](plugin-platform.md)汇总公开 SDK／CLI、真实 Wasm 算法、安装授权与恢复、组合方案、13 项实际 GPUI 场景、独立进程重启及外部开发者修改后的插件。macOS release 包已通过 ad-hoc 签名、包内 helper 的真实 Component 测试和隔离启动；[Windows 证据](plugin-platform-windows.md)分别记录最终 MSVC 编译链接、8 项跨平台包合同，以及仍需目标系统的 9 项 PowerShell 夹具、release ZIP 和桌面检查。当前系统窗口观察仍受锁屏限制，应用自有渲染与系统合成截图在报告中分别说明。
+以下各节按当时的环境解读。“当前”“未完成”和分支名均限于对应记录；跨版本追踪请回到[交付状态](../STATUS.md)。
 
-## Windows 开发分支：侧栏插件（2026-12-05）
+### 插件平台与独立开发闭环（2026-12-06 至 12-09）
+
+[插件平台验收](plugin-platform.md)覆盖 SDK／CLI、真实 Wasm 算法、授权与恢复、独立进程重启及开发者修改后的插件，包含后续 build 39 的分发记录。[Windows 历史证据](plugin-platform-windows.md)包含特定候选在 Windows Server 2022 上的包合同与 Rust 用例。当前 x64 便携包的验证对象和限制见[发行说明](../releases/0.0.1-draft.md)。
+
+### Windows 开发分支：侧栏插件（2026-12-05）
 
 [侧栏插件验收](sidebar-plugins.md)记录当时官方／我的分类、独立 JSON 包安装、排序与入口增减、停用恢复、卸载重装和跨进程配置保留，包含宿主实际宽窄浅深窗口、26 项内部滚动及 Windows 交叉构建范围。该轮尚未建设代码插件 SDK，后续实现与存储升级以上方插件平台记录为准。
 
@@ -151,11 +157,13 @@ AppKit此前失败样本保留于[raw运行](quick-transfer-final-single-tab-nat
 
 ## 保留规则
 
-[manifest.json](manifest.json) 是 Git 入库清单：`currentBuild` 为正常应用历史记录 build 8，`candidateBuild` 为独立 build 9，`developmentBuild` 为本地插件开发包 build 58。最新本机交付和运行检查见 [build58-delivery.json](plugin-platform/build58-delivery.json)，build 51 的 [完整检查](plugin-platform/build51-checks.json)保留为未改行为的对应证据，逐项范围见[原 48 项验收](../aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md)。`currentReports` 提供这些版本及补充专项的证据入口，全部入库文件由 `assets` 枚举。报告结论仍按各自版本和日期解释；顶层紧凑 JSON 同时保留 RED、诊断、中间 GREEN 及交付快照，文件名含 `final` 或 `passed` 不表示覆盖最新版本。`IMPLEMENTATION-STATE.json` 为 2026-11-27 历史快照，当前状态入口是 STATUS。
+[manifest.json](manifest.json) 的 `releaseTag`、`currentBuild`、`releaseCommit` 标识公开版本、macOS 构建号和打包源码；`implementationRef` 与 `implementationBaseCommit` 标识最近一次功能复验的分支和源码。未指定开发包或新候选时，相应构建号为 `null`。`currentReports` 是当前查阅入口，`historicalReports` 保留 2026-12-13 清单原有的报告分组，`assets` 枚举所有入库证据（含本页，不含忽略规则和清单本身）。
+
+报告的版本、日期与验证方式决定它能证明什么。`IMPLEMENTATION-STATE.json` 是 2026-11-27 快照；build 51 的[完整检查](plugin-platform/build51-checks.json)与[原 48 项验收](../aegis/work/2026-12-10-build50-non-pinyin-optimization/80-item-acceptance.md)只适用于当时的范围。保留失败、诊断与交付快照，不能凭文件名中的 `passed` 判定现状。
 
 build 57 拼音全场景直派发记录与 10k 测量见 [完整 runner 报告](plugin-platform/build57-pinyin-direct-dispatch-20261212.json) 和[测量 JSON](plugin-platform/build57-pinyin-direct-dispatch-20261212.measurements.json)，渲染快照见[报告图像](plugin-platform/build57-pinyin-direct-dispatch-20261212.png)。报告明确记录非激活窗口 GPUI 事件派发边界，不代表原生 AppKit 激活或系统 IME 候选窗验收。
 
-build 58 为当前本机交付包；其签名、ZIP、运行进程、profile 与 release `visual-test` 见[build58 交付证据](plugin-platform/build58-delivery.json)。拼音原生窗口 runner 的 13/13 markers、10k 测量与渲染快照见[报告](plugin-platform/build58-pinyin-native-20261212.json)、[测量](plugin-platform/build58-pinyin-native-20261212.measurements.json)及[快照](plugin-platform/build58-pinyin-native-20261212.png)；报告确认 native window activation。测试使用 `TestInput` 的 preedit／commit 协议，未自动化真实 macOS 系统 IME 候选窗。正式公证与产品更新仍依赖发行凭据和项目配置。
+build 58 是当时的本机交付包；其签名、ZIP、运行进程、profile 与 release `visual-test` 见[build58 交付证据](plugin-platform/build58-delivery.json)。拼音原生窗口 runner 的 13/13 markers、10k 测量与渲染快照见[报告](plugin-platform/build58-pinyin-native-20261212.json)、[测量](plugin-platform/build58-pinyin-native-20261212.measurements.json)及[快照](plugin-platform/build58-pinyin-native-20261212.png)；报告确认 native window activation。测试使用 `TestInput` 的 preedit／commit 协议，未自动化真实 macOS 系统 IME 候选窗。正式公证与权限连续性仍需单独验收。
 
 原始截图流、AX树、日志、临时profile、数据库、应用包和下载物仍留在本机。`.gitignore`默认忽略新产物；保留JSON或图像时，先人工检查内容，再用`git add -f`明确加入，并同步清单。已有历史报告引用的原始日志以本地路径标注，不伪装成检出后可用的链接。本轮没有删除原始证据。
 

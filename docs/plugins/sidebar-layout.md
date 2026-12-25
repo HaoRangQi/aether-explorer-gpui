@@ -39,9 +39,9 @@
 
 | 分组 | ID（按默认次序） |
 | --- | --- |
-| `favorites` | `sidebar-home` 首页、`favorites` 收藏、`recent` 最近使用、`home-directory` 个人目录、`desktop` 桌面、`downloads` 下载、`documents` 文稿、`pictures` 图片、`applications` 应用程序 |
-| `locations` | `icloud` iCloud 云盘、`trash` 废纸篓 |
-| `devices` | `computer` 本机磁盘、`volumes` 外置磁盘 |
+| `favorites` | `sidebar-home` 首页、`favorites` 收藏、`recent` 最近使用、`home-directory` 个人目录、`desktop` 桌面、`downloads` 下载、`documents` 文稿、`pictures` 图片、`applications` 应用程序（仅 macOS） |
+| `locations` | `icloud` iCloud 云盘（仅 macOS）、`trash`（macOS 废纸篓目录，Windows 打开系统回收站） |
+| `devices` | macOS 使用 `computer` 表示本机磁盘；Windows 按实际盘符生成 `drive:C:`、`drive:D:` 等项目。两端均有 `volumes` 外置磁盘 |
 | `remote` | `remote` 连接服务器、`remote:{连接 ID}` 已保存连接；沿用原侧栏最多 4 条连接 |
 | `tags` | `tag-red`、`tag-orange`、`tag-yellow`、`tag-green`、`tag-blue`、`tag-purple`、`tag-gray`、`tag-all`；自定义标签为 `custom-tag:{完整标签名}`，仍在“所有标签”展开后显示 |
 | `types` | 下表所列父组与子类 |
@@ -80,12 +80,12 @@
 
 ## 更新与配置优先级
 
-安装将包存入现有 Settings/Store，外部 JSON 后续修改不会自动加载。再次安装同 ID 会替换包；没有用户覆盖时使用新默认值，有覆盖时继续使用完整的用户布局快照。配置包含分组与项目排序、显隐和自定义目录，不是字段级合并。
+安装后，宿主将包、来源和布局配置一起写入 [`plugin_registry`](../../crates/aether-core/src/storage/settings_io.rs)，通过 `Settings.plugins` 读取。修改外部 JSON 不会自动更新已安装的包。再次安装同 ID 时，没有用户覆盖就使用新默认值，有覆盖则继续使用完整的用户布局快照。配置包含分组与项目排序、显隐和自定义目录，不是字段级合并。
 
 外观页的“恢复布局默认”清除该包的覆盖；“导出布局”将当前有效布局写入新包，保留 ID、名称和版本。要发布另一套布局，改 ID 和名称；发布同包新版时改版本号，再安装。停用只清除活动包；卸载移除包及其激活状态，按 ID 保存的用户配置保留。导出后的包同样受 256 KiB 限制，超限时显示错误而不输出不完整数据。
 
 外观页里的选择只决定正在编辑哪套配置，插件页的启停按钮决定实际启用哪套布局。关闭某个分组的全部项目仍保留分组标题，可在编辑器恢复。
 
-“官方提供”仅展示应用附带的目录及从该入口安装的包；“我的插件”展示本地导入的包。安装来源保存在宿主 Settings 中，不属于可导出的包字段。把官方包导出后重新导入，仍归“我的插件”；同 ID 导入会更新原包及其来源，保留用户覆盖和激活状态。来源不改变插件可用能力。
+“官方提供”展示应用附带的目录及从该入口安装的包；“我的插件”展示本地导入的包。安装来源不随布局导出。把官方包导出后从本地重新导入，会归入“我的插件”。[单包导入](../../crates/aether-core/src/plugins.rs)会切换到导入的布局；即使同 ID 的旧包已停用，也会替换原包和来源、保留用户布局覆盖并重新启用。来源不改变插件可用能力。
 
 </spec-entry>

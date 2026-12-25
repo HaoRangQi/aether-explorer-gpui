@@ -1,11 +1,17 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-16-glass-capsule-pilot",
-  "currentTodo": "修复调试编译和棋盘格异常，验收真实窗口，打包独立试点",
-  "completedTodos": [],
-  "activeSlice": "GPU 棋盘格像素回归",
-  "evidenceRefs": [],
-  "blockedOn": null,
-  "nextStep": "定位背景横条来源",
-  "updatedAt": "2026-12-16"
+  "currentTodo": "局部试点与独立应用已完成（c067908）",
+  "completedTodos": [
+    "移除无效调试调用，原始棋盘格和 WindowServer 实测均正常",
+    "完成局部原生交互、回归与独立 App 打包"
+  ],
+  "activeSlice": "已归档；后续接入见 2026-12-17-toolbar-backdrop",
+  "evidenceRefs": [
+    "docs/aegis/work/2026-12-16-glass-capsule-pilot/90-evidence.md",
+    "docs/aegis/work/2026-12-16-glass-capsule-pilot/99-reflection.md"
+  ],
+  "blockedOn": "独立架构复核因 HTTP 524 未取得结论；保留 20-checkpoint.md 中的环境与实测限制。",
+  "nextStep": "以 docs/STATUS.md 为准，不重复旧横条排查。",
+  "updatedAt": "2026-12-25"
 }

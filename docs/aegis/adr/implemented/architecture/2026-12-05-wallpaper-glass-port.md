@@ -1,10 +1,16 @@
-# 应用壁纸玻璃与源研究保全
+# Agent Note: 应用壁纸玻璃与源研究保全
 
-Status: implemented; Windows desktop runtime verification pending
+Status: implemented
 
 <spec-entry category="arch" keywords="liquid-glass,wallpaper,platform,archive,ownership" date="2026-12-05" source="用户选择性吸收 lgp 与保全研究要求；crates/aether-gpui/src/views/glass；docs/research/liquid-glass/archive/inventory.json">
 
-共享 UI 的每个窗口只有一个 `GlassState`，统一拥有 latest-only 调度、CPU 账本、当前及退休纹理组。后台 `Work` 执行受限 PNG 解码、同源背景合成、位移和前景对比度扫描；UI 线程只创建、绘制和撤下 `TextureGroup`。整组成功后才展示，过期几何立即使用原 Material 底。每窗 CPU 预算为 128 MiB，后台软截止为 250 ms，最多一个运行任务和一个最新待办。
+## 问题
+
+研究分支 `lgp` 同时包含可移植的壁纸光学算法、macOS 窗口改造和实验记录。目标是让共享 UI 使用应用内壁纸折射，保留现有平台边界，并让未接入的研究在删除源分支后仍能恢复。
+
+## 决定
+
+共享 UI 的每个窗口只有一个 `GlassState`，统一负责 latest-only 调度、CPU 账本、当前及退休纹理组。后台 `Work` 负责受限 PNG 解码、同源背景合成、折射计算和前景对比度扫描；UI 线程只创建、绘制和撤下 `TextureGroup`。整组成功后才展示，过期几何立即使用原 Material 底。每窗 CPU 预算为 128 MiB，后台软截止为 250 ms，最多一个运行任务和一个最新待办。
 
 2026-12-15 起，位移与高光由[API 0.3 独立组件](2026-12-15-behavior-components.md)提供；`Work` 保留受限解码、网格插值、壁纸采样、合成与对比度检查。缺少有效会话时生产路径停止形变，不执行测试用透镜参考模型。原调度、窗口和纹理 owner 及预算不变。
 
@@ -14,11 +20,18 @@ Status: implemented; Windows desktop runtime verification pending
 
 用户后续要求精确控制透明度：高级颜色保存为兼容的 #RRGGBBAA，原 #RRGGBB 继续有效；强调色仍为不透明 seed。透明度只附着在原颜色字段，配色、恢复和导出不另建状态。原来自动提高底色以满足 4.5 对比度会覆盖用户的 0% 设置，现通过 `liquidGlassAutoContrast` 显式启用，默认关闭；启用时保留原对比度搜索与失败回退。文件底色只绘制一次，避免多层 alpha 叠加变灰。这是在准确遵守用户颜色与自动可读性之间的明确选择，系统辅助功能仍优先。
 
-源 `28126b5` 相对 `f3848ef` 的 108 项差异全部登记去向，63 个研究附件按原路径逐字节保留。7 个原始提交及未接入生产的实现保存在本仓库的增量 Git bundle；共同基线在当前分支祖先中保留。删除源分支不应造成研究丢失，归档检查必须在仅有共同基线的临时仓库恢复成功。
+源 `28126b5` 相对 `f3848ef` 的 108 项差异全部[登记去向](../../../../research/liquid-glass/archive/inventory.json)，63 个研究附件按原路径逐字节保留。7 个原始提交及未接入生产的实现保存在本仓库的[增量 Git bundle](../../../../research/liquid-glass/archive/README.md)；共同基线在当前分支祖先中保留。
 
-没有选择整体合并：当前 Windows 分支已有平台门面、UTF-16 路径和审查修复。也没有选择 renderer fork、桌面捕获或另一套窗口 owner，它们增加了当前壁纸需求不需要的权限和维护责任。停用、隐藏、失败后撤下纹理及图像预留；存活窗口保留固定 64 KiB 状态开销，关闭时全部归零。
+## 备选方案
 
-基线已同步至 `DESIGN.md`，现有平台隔离 ADR 继续有效。旧壁纸叠加在壁纸玻璃模式下互斥，未创建第二个壁纸源、设置 owner 或文件操作引擎。历史原生 owner 仅存于归档；将来若替换生产 owner，应同时移除旧实现并重跑原生可见性、输入与恢复验收。Windows 桌面、多屏 DPI 和 GPU 生命周期仍需目标机器实测。
+- 整体合并可原样带入研究实现，但当时的 Windows 分支已有平台门面、UTF-16 路径和审查修复，直接移入另一套窗口管理会与之冲突。
+- 修改渲染器或抓取桌面能访问更多背景，但壁纸来自现有 PNG 缓存，不值得为此增加捕获权限或长期维护渲染器分支。后续[工具栏同帧折射](2026-12-17-toolbar-backdrop.md)采样的是应用 Scene，不改变壁纸流程。
+
+## 后果与边界
+
+停用、隐藏、失败后撤下纹理及图像预留；存活窗口保留固定 64 KiB 状态开销，关闭时全部归零。[移植验收](../../../../evidence/windows-liquid-glass.md)记录了 macOS 宿主的 GPUI 场景及 Windows 交叉构建；[独立恢复](../../../../evidence/windows-liquid-glass/archive-check.json)从仅有共同基线的临时仓库恢复了 7 个提交，核对了 108 项差异和 63 个原始附件。
+
+基线已同步至 [DESIGN](../../../../../DESIGN.md)，现有[平台隔离决定](2026-12-05-windows-platform-isolation.md)继续有效。旧壁纸叠加在壁纸玻璃模式下互斥，未创建第二个壁纸源、设置 owner 或文件操作引擎。历史原生 owner 仅存于归档；将来若替换生产 owner，应同时移除旧实现并重跑原生可见性、输入与恢复验收。Windows 桌面、多屏 DPI 和 GPU 生命周期仍需目标机器实测。
 
 </spec-entry>
 

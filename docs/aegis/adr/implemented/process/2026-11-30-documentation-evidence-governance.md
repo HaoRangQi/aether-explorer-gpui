@@ -8,7 +8,13 @@ Status: implemented
 ## Decision
 `docs/STATUS.md`拥有当前交付与剩余验收；迁移手册保留有日期的规格，Aegis记录理由与过程，证据目录保存候选快照。已完成切片的检查点首先给最终状态，整体迁移仍保留真实缺口。历史授权和进程号不能作为新会话操作依据。
 
-`docs/evidence/manifest.json` 枚举入库资产。初始 build 6 报告集合已随交付扩展：`currentBuild`、`candidateBuild` 和 `developmentBuild` 分别标记正常预览、独立候选和开发包，`currentReports` 是这些版本及补充专项的证据入口集合，每份报告保留自己的版本、日期和覆盖边界。保留顶层紧凑 JSON 及少量代表截图；原始 AX、日志、包和数据继续在本地，不删除。新增证据默认忽略，人工明确暂存并更新清单。旧项目仓库外来源用路径说明，不要求检出父项目才能读本仓库。
+<spec-entry category="quality" keywords="documentation,release,evidence,manifest" date="2026-12-25" source="docs/evidence/manifest.json；docs/STATUS.md；scripts/check-docs.py">
+
+[证据清单](../../../../evidence/manifest.json)分别记录公开版本（`releaseTag`、`currentBuild`、`releaseCommit`）和功能复验源码（`implementationRef`、`implementationBaseCommit`）。`currentBuild` 是公开 macOS 包的构建号。没有单独开发包或候选时，`developmentBuild` 或 `candidateBuild` 为 `null`，不能把旧开发序列的最大值当成公开包。`currentReports` 只列当前查阅入口，旧分组保存在 `historicalReports`，入库证据必须由 `assets` 枚举。
+
+保留紧凑报告及代表截图；原始 AX、日志、包和数据继续在本地，不删除。新增证据人工审阅并明确暂存。旧项目仓库外来源用路径说明，不要求检出父项目才能读本仓库。
+
+</spec-entry>
 
 `scripts/check-docs.py`使用Python标准库和Git索引检查相对链接、资产清单、JSON及索引唯一性，接入本地检查与CI。它不取代应用或系统验收，不更新报告里的通过状态。检查器的失败夹具覆盖缺失/未入库资产、断链、重复索引及无效JSON。
 

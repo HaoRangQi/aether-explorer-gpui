@@ -56,37 +56,21 @@ File management uses local data by default. Removing tray references or recent r
 
 ## Quick start
 
-macOS development and packaging require macOS, [Xcode Command Line Tools](https://developer.apple.com/xcode/resources/), and [rustup](https://rustup.rs/). See the [Windows development guide](docs/windows.md) for the native Windows build and validation flow. The repository pins Rust 1.99.1 in `rust-toolchain.toml`. Documentation checks need Python 3. Primary development validation currently runs on Apple silicon Macs.
-
-Build the current development preview with the full plugin features:
-
-```sh
-git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
-cd aether-explorer-gpui
-./scripts/run.sh
-```
-
-Open a specific directory:
-
-```sh
-./scripts/run.sh --open /path/to/folder
-```
-
-`run.sh` builds and launches a development application bundle. By default, builds target the host architecture and use an ad-hoc signature for local development. Developer ID distribution also requires notarization and validation on the target systems.
-
 ### Community install
 
 [v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft) is the only current community preview. It ships macOS `0.0.1-draft / build 4` (universal for Apple Silicon and Intel) and a Windows x64 portable package. Neither is a final distribution build, and Windows remains a development preview.
 
-**macOS 12+**: The release provides `Aether-Explorer-GPUI.dmg`, `Aether-Explorer-GPUI.zip`, and matching `.sha256` files; the same downloads are on the [project site](https://haorangqi.github.io/aether-explorer-gpui/?lang=en). Verify SHA-256 before opening the DMG and dragging the app into Applications:
+The [release notes and checksums](docs/releases/0.0.1-draft.md) correspond to `35447fc`. We verified both macOS architectures in the package but haven't tested launch on an Intel Mac or an automatic upgrade from public build 3 to build 4. The [macOS Trash handoff and recovery fix](docs/STATUS.md) in the local `develop` branch is not in this release.
+
+**macOS 12+**: Download the DMG and its matching `.sha256` from the [release page](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft) or [project site](https://haorangqi.github.io/aether-explorer-gpui/?lang=en). Verify them in the same folder before opening the DMG and dragging the app into Applications. A ZIP is also available.
 
 ```sh
-shasum -a 256 -c Aether-Explorer-GPUI.dmg.sha256
+shasum -a 256 -c Aether-Explorer-GPUI-0.0.1-draft-build4.dmg.sha256
 ```
 
 The community build is ad-hoc signed, has no Developer ID, and isn't notarized by Apple. If macOS blocks the first launch, confirm the download source and checksum, then allow it in System Settings → Privacy & Security. Don't bypass the warning for an unknown or mismatched package.
 
-On macOS, the install script performs the same checksum, signature, and rollback checks:
+If you have a checkout, run the installer from its root. It uses the latest community release’s stable alias, verifies the checksum and signature, and supports rollback:
 
 ```sh
 bash scripts/install-community.sh
@@ -96,9 +80,9 @@ It installs into `/Applications` by default; `--dir` selects another directory a
 
 **Windows x64 (portable preview)**: Some features have compatibility issues or are incomplete. In-app previews for PDFs, audio, and video are limited. Open these files in your default apps and use Safely Remove Hardware in Windows to eject external drives.
 
-Download `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` and its matching `.sha256`. Verify SHA-256, extract the entire archive, then run `aether-gpui.exe`. Keep `aether-plugin-host.exe` and `plugins/` in the same directory. The app requires Direct3D 11 and the Microsoft Visual C++ 2015–2022 Redistributable (x64). The portable package is unsigned and has no installer. To update, download the new package and replace the entire directory manually.
+Download `Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip` and its matching `.sha256`. Verify SHA-256, extract the entire archive, then run `aether-gpui.exe`. Keep `aether-plugin-host.exe`, `plugins/`, `LICENSE` and `THIRD_PARTY_NOTICES.md` in the same directory. The app requires Direct3D 11 and the Microsoft Visual C++ 2015–2022 Redistributable (x64). The portable package is unsigned and has no installer. To update, download the new package and replace the entire directory manually.
 
-## Keyboard shortcuts
+## Keyboard shortcuts (macOS)
 
 | Shortcut | Action |
 | --- | --- |
@@ -122,6 +106,8 @@ With the file area focused, use `+` / `-` to zoom the current view, or use `⌘`
 
 Settings → Operation guide covers browsing, tabs and windows, views and search, file operations, undo and deletion, dual panes, trays, previews, networking, terminals, AI, wallpaper and colors, backups and permissions in 15 expandable topics. Current shortcuts reads your actual bindings and links to shortcut customization. File menus place copy and transfer actions after the opening group, with selection commands near the bottom and no Selection heading.
 
+### Find and customize settings
+
 Search below the Settings heading using terms such as “wallpaper” or “font”. Results show their category. Click a result, or select it with the arrow keys and press Enter, to expand and reveal its control. Escape clears the search. Leaving Settings and returning in the same window preserves the category, expanded subitems, and scroll position.
 
 Installed official language packs show their current version in Settings → Plugins → Official. When the bundled version differs, choose Install bundled version to replace the translations. App upgrades and bulk enabling keep installed translations until you choose that action. Select the interface language in Appearance → Typography & language.
@@ -134,19 +120,27 @@ Settings subitems start collapsed. Expand a category to browse setting groups an
 
 Restore built-in workbench in Settings → Plugins → Workbench profiles returns to the default composition. Restore initial settings resets broader preferences, including appearance, shortcuts, terminals, declarative plugins, and AI configuration.
 
+### Arrange tabs and groups
+
 Enable vertical tabs with the top-bar toggle or Appearance → Tab layout; horizontal tabs remain the default. The left tab bar can collapse to icons. Right-click a tab to create, join or leave a group. Group headers support renaming, color, folding, an explicit in-group new tab and ungrouping without closing tabs or deleting files. Drag members between groups or drag a header to move the entire group. Detach, merge and reopen preserve membership. `Ctrl+Tab` / `Ctrl+Shift+Tab` switches tabs and reveals their group. Layout preferences persist across restarts; groups and open tabs keep the existing process-local session lifetime.
 
 Tab-switching shortcuts do not interrupt search, path or settings text inputs. Press Enter in the group name field to save; an invalid name keeps the editor open with an error. Escape cancels without changing the group.
 
+### Set up shortcuts and terminal scripts
+
 In Settings → Features & shortcuts, click a shortcut pill to record a combination. Restore one shortcut with its row button, or restore all defaults. Checked startup rows are combined into one terminal launch, with semicolons between simple commands and blank rows skipped. Once saved and enabled, they are displayed and run when opening the selected terminal, leaving an interactive prompt afterward. Custom Otty installations are supported. Script selection accepts any extension; scripts in the working directory appear as `./script-name`. On macOS, executable files run directly; non-executable text scripts use their shebang interpreter, or zsh without a shebang, without changing file permissions. Review every script's content and source yourself before enabling it. Imported scripts remain pending review; the app does not determine whether they are safe.
 
 Custom terminal command and Terminal arguments in Files settings preserve older configurations; both run as commands. The order is Custom terminal command, Terminal arguments, then checked startup scripts. Enable terminal commands controls all three. For new configurations, manage commands as rows in Features & shortcuts → Terminal startup scripts.
+
+### Organize files and recover changes
 
 Right-clicking empty space preserves selected files and shows folder actions such as New, Paste, and Refresh. Right-click a file for file actions. Material and macOS menus use a more compact size. All nine list columns support ascending and descending header sorting; Last opened uses the app's opening records and shows `—` when none is available. Date sorting mixes files and folders; unknown sizes shown as `—` stay last in either direction. Paste is gray and disabled when the clipboard has no files. Preview and Show hidden files use a filled selected pill while enabled. Create and archive dialogs offer editable default names; a single-file archive defaults to `filename.zip` and runs when the name is submitted. Extraction supports Keep both, Skip, and Replace. Operation notices put successful results first and failures with their reason last in red. Hovering the close button pauses dismissal and progress; leaving resumes the remaining time.
 
 External volumes in the sidebar lists mounted external drives using macOS device metadata, with Open and Refresh actions and an empty state when no drives are connected. System and recovery volumes, local snapshots, network mounts, and disk images are excluded. Storage retains the capacity overview for all volumes.
 
 Copy, cut-and-paste, and drag-and-drop run directly after checking the files. Name conflicts show the source and destination with Keep both, Skip, Replace, and Cancel choices; a choice applies only to that operation. The destination field is an optional folder filter or path entry; leave it empty once a destination is selected. Move to Trash runs directly; permanent deletion requires a separate confirmation every time. `⌘Z` undoes copies, creation, renames, reversible moves, and Trash operations with a system restoration receipt. Restoration checks object identity and preserves both items if the original path is occupied. An irreversible latest operation reports why instead of undoing an older operation. Overwritten contents, permanent deletion, and older Trash records without a restoration receipt cannot be undone in the app.
+
+### Connect to an SMB share
 
 Under Remote access, choose Connect to server and enter `smb://server` or `smb://server/share`. macOS handles authentication, Keychain, and share selection. Multiple shares open in separate tabs and use the app's local browsing and file operations after mounting. Saved connections contain the address and username; the system manages passwords. Click a saved connection to mount it again. Isolated mount tests have passed; authentication and network compatibility with a real NAS still need validation.
 
@@ -162,43 +156,59 @@ The input starts at three rows, accepts Enter for newlines, and resizes using it
 
 Open Settings history in the assistant or operation history, or Settings history & undo under AI providers. Each record separates its status, timestamp, revisions, aligned before/after values, and actions. The selected tab follows the displayed content. Export the previous configuration or undo one change. Undo restores only the affected fields and preserves unrelated later preferences; it reports a conflict if an affected field has changed again.
 
-## Build an application bundle
+## Run from source (macOS)
+
+Install [Xcode Command Line Tools](https://developer.apple.com/xcode/resources/), [rustup](https://rustup.rs/), and Python 3.11+. The repository pins Rust 1.99.1. Bundled plugins also need the Wasm target and `cargo-component`. For Windows, see the [native build guide](docs/windows.md).
 
 ```sh
-# Run checks
-./scripts/check.sh
+git clone --branch develop https://github.com/HaoRangQi/aether-explorer-gpui.git
+cd aether-explorer-gpui
+rustup target add wasm32-wasip1
+cargo install cargo-component --version 0.21.1 --locked
+./scripts/run.sh
+```
 
-# Build a release application bundle
+Open a specific directory:
+
+```sh
+./scripts/run.sh --open /path/to/folder
+```
+
+`run.sh` builds and launches a development application bundle. By default, builds target the host architecture and use an ad-hoc signature for local development. Developer ID distribution also requires notarization and validation on the target systems.
+
+### Build an application bundle
+
+```sh
 ./scripts/build-app.sh
-
-# Rebuild and create a DMG
 ./scripts/make-dmg.sh
 ```
 
-Outputs are `dist/Aether Explorer GPUI.app` and `dist/Aether Explorer GPUI.dmg`. Use `build-app.sh --debug` for a development bundle. The scripts clean build caches and replace the current bundle in `dist`; `make-dmg.sh` always rebuilds from source.
+`build-app.sh` replaces `dist/Aether Explorer GPUI.app`. `make-dmg.sh` rebuilds it and creates `dist/Aether Explorer GPUI.dmg`. The full check script (`./scripts/check.sh`) clears the Cargo cache of build artifacts before and after checks; the build scripts do not. Follow the [release guide](docs/release.md) for a separate output directory and a new build number.
 
 The application name is `Aether Explorer GPUI`, and its bundle ID is `com.aether.explorer.gpui`.
 
 ## Data and isolated profiles
 
-| Data | Location |
+| Data | Default macOS location |
 | --- | --- |
 | Application database | `~/Library/Application Support/com.aether.explorer.gpui/aether.sqlite3` |
 | Cache | `~/Library/Caches/com.aether.explorer.gpui/` |
 | Logs | `~/Library/Logs/Aether Explorer GPUI/` |
 | Credentials | macOS Keychain, service `com.aether.explorer.gpui` |
 
-Set `AETHER_GPUI_DATA_DIR` to use a separate profile:
+Windows stores `aether.sqlite3`, `cache/` and `logs/` under `%LOCALAPPDATA%\com.aether.explorer.gpui` and uses Windows Credential Manager for secrets.
+
+Set `AETHER_GPUI_DATA_DIR` to an absolute path for a separate data directory. Example on macOS:
 
 ```sh
 AETHER_GPUI_DATA_DIR=/tmp/aether-gpui-preview ./scripts/run.sh
 ```
 
-Preferences live in one Settings document in the database. Terminal history, script rows, and shortcut overrides travel in the same JSON import and export. Explicitly choose older settings to import them; the source is preserved and credentials must be entered again. Settings JSON excludes file trays and wallpaper images. A complete offline backup needs the database and the profile's `settings-wallpapers/` directory, which retains images used by AI changes and undo.
+Preferences live in one Settings document in the database. Terminal history, script rows, and shortcut overrides travel in the same JSON import and export. Explicitly choose older settings to import them; the source is preserved and credentials must be entered again. Settings JSON excludes file trays and wallpaper images. For an offline backup, quit the app and copy the entire data directory, including the database, `plugins/` and `settings-wallpapers/`. The latter holds images needed for AI changes and undo.
 
-The current database uses schema 4 and creates a consistent backup before upgrading an older database. Settings records and internal snapshots remain in the profile, with the latest 100 shown in the interface; file-history retention does not remove them. See [AI settings and recovery](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md) for migration and older-version recovery.
+The app uses [schema 7](crates/aether-core/src/storage/migrations.rs) and backs up older databases before migration. To roll back, restore a compatible backup in a separate directory and keep the upgraded data intact. Settings records and internal snapshots remain in the profile, with the latest 100 shown in the interface; file-history retention does not remove them. See [AI settings and recovery](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md) for migration and older-version recovery.
 
-Remote connections and AI services are optional. When enabled, requests go to the services you configure. Secrets are stored in Keychain rather than settings JSON.
+Remote connections and AI services are optional. When enabled, requests go to the services you configure. Secrets are kept in the platform credential store rather than settings JSON.
 
 ## Development and contributions
 
@@ -209,11 +219,16 @@ The main application code is organized as follows. See the [plugin developer gui
 ```text
 crates/
 ├── aether-core              # Files, storage, tasks, and domain rules
+├── aether-platform          # Platform facade
 ├── aether-platform-macos    # AppKit, Keychain, and system integration
+├── aether-platform-windows  # Win32, Shell, and credentials
+├── aether-plugin-protocol   # Plugin process protocol
+├── aether-plugin-runtime    # Wasm component runtime
+├── aether-plugin-host       # Out-of-process plugin host
 └── aether-gpui              # UI, state, and native interaction checks
 ```
 
-`develop` is the only current local and GitHub branch, and the default entry point for development; the plugin preview is now integrated there. Larger changes can still use a temporary `feature/*` or `fix/*` branch, which should be deleted after validation and integration into `develop`. The former stable/integration branch arrangement is retained as historical context in [project status](docs/STATUS.md). See the [design conventions](DESIGN.md) and [documentation index](docs/README.md) for implementation guidance.
+Use `develop` for development and temporary `feature/*` or `fix/*` branches for larger changes. To inspect a published build, use the tag and commit in the [release notes](docs/releases/0.0.1-draft.md). For behavior changes, update the [design conventions](DESIGN.md) and [related documentation](docs/README.md).
 
 Common checks:
 
@@ -237,7 +252,7 @@ You can also pass `--open /path/to/fixtures`, with `--capture-mode grid|columns`
 
 </details>
 
-## Update channels
+## macOS update channels
 
 The application integrates the [Sparkle](https://sparkle-project.org/) updater. Community builds use the fixed GitHub feed:
 
@@ -252,7 +267,7 @@ To maintain your own release channel, set both the feed and the Ed25519 public k
 ```sh
 export AETHER_GPUI_FEED_URL='https://your-release-host.example/appcast.xml'
 export AETHER_GPUI_SPARKLE_PUBLIC_KEY='your-base64-Ed25519-public-key'
-export AETHER_BUILD_NUMBER='2'
+export AETHER_BUILD_NUMBER="${NEXT_BUILD:?Set a new build number}"
 export AETHER_SIGNING_IDENTITY='Developer ID Application: Your Name (TEAMID)'
 ./scripts/build-app.sh
 ```

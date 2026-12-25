@@ -30,7 +30,7 @@ GPUI 安装保留已审阅的 `PreparedPluginInstall`，其他变更保留原 `P
 
 `DESIGN.md`、公开[压缩与替代指南](../../../../plugins/archive-and-overrides.md)、平台 ADR 和实施计划同步本决定。原生产 Core ZIP 编码已移除，测试编码器仅存在于测试源码；没有保留 native fallback 或第二份 Registry、任务和历史 owner。API 0.1 的兼容 world 继续保留，删除需另行定义兼容窗口并验证已有包迁移。
 
-## Risks
+## Consequences
 
 双 WIT 需要维护兼容测试；输出无损验证增加一次解码 I/O；最终授权与提交串行化不能发生嵌套数据库锁。旧 Rust API 的压缩调用方需显式迁移。拒绝传递替代链限制组合，但避免 A 未获同意便继承 B 对 C 的替代；需要链式执行时重新评审合同。
 

@@ -2,7 +2,7 @@
 
 API 0.1 继续兼容。清单 v2 的准确贡献替代、包互斥，以及独立 API 0.2 压缩流见[压缩与替代指南](archive-and-overrides.md)。
 
-更新日期：2026-12-06。本文对应 experimental `aether-plugin-sdk = 0.1.0`、WIT `aether:plugin@0.1.0`、清单 `manifestVersion: 1`。API 仍随开发预览版本演进；保存插件源码、`Cargo.lock` 与匹配版本 SDK，升级前重新构建并验证。[快速开始](README.md)提供完整操作，[独立插件示例](../../examples/README.md)是可运行代码来源。
+更新日期：2026-12-06。本文仅说明 API 0.1；其他接口与所需 feature 见 [SDK 对照表](../../sdk/README.md)。本页对应 experimental `aether-plugin-sdk = 0.1.0`、WIT `aether:plugin@0.1.0`、清单 `manifestVersion: 1`。API 仍随开发预览版本演进；保存插件源码、`Cargo.lock` 与匹配版本 SDK，升级前重新构建并验证。[快速开始](README.md)提供完整操作，[独立插件示例](../../examples/README.md)是可运行代码来源。
 
 插件是 WebAssembly Component。它通过 SDK 接收选区快照、读取已授权的所选文件、发布进度和原生表格；无需链接 GPUI、Store 或应用内部 crate。当前不开放任意路径、网络、shell、凭据、文件写入、任意原生视图或 WebView。
 
@@ -33,7 +33,7 @@ API 0.1 继续兼容。清单 v2 的准确贡献替代、包互斥，以及独�
 | `manifestVersion` | 整数 `1`；未知版本拒绝。 |
 | `id` | 至多 128 个 ASCII 字节、至少两个点分段；每段 1～63 个小写字母、数字或 `-`，首尾是字母或数字。包的持久身份；名称不赋予官方来源。 |
 | `version` | 插件 SemVer 版本；更新应递增。用户可以显式回退已保留版本。 |
-| `apiVersion` | 当前 `0.1.0`。宿主检查 major/minor，清单、包版本、IPC 版本与数据版本各自独立。 |
+| `apiVersion` | 本接口为 `0.1.0`。宿主检查 major/minor，清单、包版本、IPC 版本与数据版本各自独立。 |
 | `name` / `description` | 非空 UTF-8 文本，分别至多 128 / 4096 字节，禁止 NUL。 |
 | `capabilities` | 可为空；当前仅支持 `selected-files.read`，未知或重复能力拒绝。声明能力后仍需用户授权。 |
 | `commands` | 至多 32 个，`id`、`title`、`handler` 必填。 |

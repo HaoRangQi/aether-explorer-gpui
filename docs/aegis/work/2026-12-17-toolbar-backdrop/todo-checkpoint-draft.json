@@ -1,19 +1,22 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-17-toolbar-backdrop",
-  "currentTodo": "native verification and packaging complete",
+  "currentTodo": "c067908：工具栏折射接入和定向原生验证已完成",
   "completedTodos": [
     "嵌套Scene差分与一次性GPU错误通知5/5通过",
     "主窗口toolbar-layout原生22项通过，静止失败恢复及完整材质像素对照通过",
-    "定向独立审查无阻塞项，Clippy修复Copy等价克隆后通过"
+    "定向独立审查无阻塞项，Clippy修复Copy等价克隆后通过",
+    "12 月 18 日最终复验：材质 11 项、真实主窗口工具栏 23 项通过。"
   ],
-  "activeSlice": "signed macOS package handoff",
+  "activeSlice": "已归档；本机 build 66 与源码验证分开记录",
   "evidenceRefs": [
+    "docs/aegis/work/2026-12-17-toolbar-backdrop/90-evidence.md",
+    "docs/aegis/work/2026-12-17-toolbar-backdrop/review-final.md",
     "/tmp/toolbar-backdrop-notify-tests.log",
     "target/toolbar-backdrop-acceptance/layout-green/result.json",
     "/tmp/toolbar-backdrop-resume-clippy-green.log"
   ],
   "blockedOn": "none",
-  "nextStep": "用户决定是否提交／推送；不得改真实 profile 或结束运行中的 App",
-  "updatedAt": "2026-12-18"
+  "nextStep": "本阶段已提交，后续以 docs/STATUS.md 和新的验收范围为准；不沿用历史进程、权限或推送安排。",
+  "updatedAt": "2026-12-25"
 }

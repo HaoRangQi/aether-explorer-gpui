@@ -8,11 +8,11 @@ Windows 使用现有共享 GPUI UI，由 `aether-platform` 选择 `aether-platfo
 - 应用内暂不支持安全弹出设备，请使用 Windows 的“安全删除硬件”。
 - 目前只提供便携 ZIP，没有安装器或自动更新。升级时请手动下载并替换完整目录。
 
-原生 CI 结果以对应提交的运行记录为准。当前预览包尚未在独立 Windows 桌面完成 GUI 验收。
+[0.0.1-draft 发行说明与校验值](releases/0.0.1-draft.md)对应 `35447fc`。完整解压后运行 `aether-gpui.exe`；数据与程序目录分离，默认保存在 `%LOCALAPPDATA%\com.aether.explorer.gpui`。原生打包和静态资源核对已完成，独立桌面 GUI 未验收，常规 CI 的目录句柄权限问题仍未解决。
 
 ## 原生构建
 
-在 x64 Windows 上安装 Rust MSVC toolchain、Visual Studio Build Tools 的 **Desktop development with C++** 工作负载、Windows 10／11 SDK，以及 Python 3。仓库的 `rust-toolchain.toml` 固定 Rust 1.99.1。从 Visual Studio 的 Developer PowerShell／x64 Native Tools 环境进入仓库后运行：
+在 x64 Windows 上安装 Rust MSVC toolchain、Visual Studio Build Tools 的 **Desktop development with C++** 工作负载、Windows 10／11 SDK，以及 Python 3.11+。仓库的 `rust-toolchain.toml` 固定 Rust 1.99.1。从 Visual Studio 的 Developer PowerShell／x64 Native Tools 环境进入仓库后运行：
 
 ```powershell
 rustup target add x86_64-pc-windows-msvc
@@ -24,7 +24,7 @@ cargo install cargo-component --version 0.21.1 --locked
 
 `cargo-component` 与 Wasm target 只需安装一次。脚本先通过公开 SDK 和 CLI 重建 `plugins/official.json` 中的可选插件，再使用 `Cargo.lock` 和 release profile 构建主程序及 Wasmtime helper；只接受原生 `x86_64-pc-windows-msvc` host。输出为 `dist/windows/Aether Explorer GPUI/` 及同目录下的 `aether-explorer-windows-x86_64.zip`。这是可解压运行的开发包；签名、安装器与自动更新发布流程尚未接入。
 
-包内固定内容如下；编译实际产生的 DLL 也复制到 exe 所在目录：
+公开 ZIP 没有独立 DLL。开发构建仅在编译产生 DLL 时将其一并复制到程序目录。固定内容如下：
 
 ```text
 Aether Explorer GPUI/
@@ -80,9 +80,9 @@ cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked 
 ./scripts/build-windows.ps1
 ```
 
-`windows.yml` 在 Windows runner 安装固定版本的 `cargo-component`，构建公开 SDK 示例并执行这些检查。排除的 macOS crate 直接使用 AppKit；共享 core、平台门面、Windows crate 与 UI 仍参与测试和 Clippy。脚本回归还会在临时仓库 mock Cargo，检查含空格路径、旧包替换、失败清理、缺失 exe/helper/插件包、两个插件包和 ZIP 的实际内容、旧插件排除、错误 host 与 junction 拒绝；macOS 上只执行其跨平台约束部分。push／PR 不保留历史开发包。
+[Windows 工作流](../.github/workflows/windows.yml) 的 push／PR 路径在 Windows runner 安装固定版本的 `cargo-component`，构建公开 SDK 示例并执行这些检查。排除的 macOS crate 直接使用 AppKit；共享 core、平台门面、Windows crate 与 UI 仍参与测试和 Clippy。脚本回归还会在临时仓库 mock Cargo，检查含空格路径、旧包替换、失败清理、缺失 exe/helper/插件包、两个插件包和 ZIP 的实际内容、旧插件排除、错误 host 与 junction 拒绝；macOS 上只执行其跨平台约束部分。push／PR 不保留历史开发包。
 
-手动运行 GitHub Actions 的「Windows native checks」（`gh workflow run windows.yml --ref develop`）可单独构建草稿。它仍执行打包、平台边界、文档和格式检查，不重复执行 push／PR 的 workspace 测试与 Clippy。原生 ZIP 在该运行的 Artifacts 中保留 14 天；工作流不创建 GitHub Release。草稿可用于随后进行下列桌面验收。
+准备独立草稿时，`workflow_dispatch` 只保留打包、平台边界、文档和格式检查，不运行上述 Rust 测试和 Clippy。原生 ZIP 作为 artifact 保留 14 天，不会创建 Release。文档维护直接使用[离线检查](README.md)，无需触发额外构建。
 
 ## GUI 实机验收
 

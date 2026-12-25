@@ -1,6 +1,8 @@
 # 插件体系：固定基座与框架，用积木组合工作台
 
-研究与复审日期：2026-12-05；积木式定制方向收敛：2026-12-06。源码基线：`HaoRangQi/Windows` 的 `5d1e157`。本轮交付架构判断、源码依据和实验门槛；代码插件宿主与 SDK 尚未实施。
+> 此文是宿主实现前的方案比较。实际可用的接口、授权和示例以[插件开发指南](../plugins/README.md)及 [SDK 对照表](../../sdk/README.md)为准。
+
+研究与复审日期：2026-12-05；积木式定制方向收敛：2026-12-06。源码基线：`HaoRangQi/Windows` 的 `5d1e157`。本轮交付架构判断、源码依据和实验门槛；当时代码插件宿主与 SDK 尚未实施。
 
 <spec-entry category="arch" keywords="plugins,customization,composition,public-api,lifecycle,compatibility,ui,distribution" date="2026-12-06" source="用户要求固定基座与框架，以少量积木提供丰富定制；插件体系复审；5d1e157；本文 S1–S10 与 R1–R11">
 
