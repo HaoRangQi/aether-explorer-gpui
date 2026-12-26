@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-25",
+  "asOf": "2026-12-26",
   "releaseTag": "v0.0.1-draft",
   "currentBuild": 4,
   "releaseCommit": "35447fc",
@@ -10,6 +10,7 @@
   "candidateBuild": null,
   "candidateStatus": "not-designated",
   "currentReports": [
+    "2026-12-26-plugins.md",
     "2026-12-25-community-and-draft.md",
     "feature-coverage.md",
     "feature-coverage-2026-12-25.csv",
@@ -511,6 +512,7 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "2026-12-26-plugins.md",
     "2026-12-25-community-and-draft.md",
     "plugin-platform/build62-build.log",
     "plugin-platform/build62-clippy.log",
