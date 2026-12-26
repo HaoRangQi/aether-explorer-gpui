@@ -3,11 +3,7 @@ use crate::{
     state::{Page, Tab},
     views::dialogs::RemoteEditor,
 };
-use aether_core::{
-    Location,
-    remote::{RemoteConnection, RemoteProtocol},
-    secrets::SecretChange,
-};
+use aether_core::{Location, remote::RemoteConnection, secrets::SecretChange};
 use gpui_kit::*;
 
 impl Explorer {
@@ -18,69 +14,18 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         self.show_dialog(Dialog::Remote, window, cx);
-        self.edit_remote(connection, window, cx);
+        self.edit_remote(connection.clone(), window, cx);
         if self.dialog_error.is_none() {
-            self.connect_smb(window, cx);
+            self.connect_smb(connection, window, cx);
         }
     }
 
-    pub(crate) fn connect_smb(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if matches!(&self.remote_editor, RemoteEditor::Edit(saved) if saved.protocol != RemoteProtocol::Smb)
-        {
-            self.dialog_error = Some(self.t(
-                "更换协议请新建连接。",
-                "Create a new connection to change the protocol.",
-            ));
-            cx.notify();
-            return;
-        }
-        let parsed = (|| -> aether_core::Result<_> {
-            let mut connection = RemoteConnection::from_smb_address(
-                &self.input("remote-name", cx),
-                &self.input("host", cx),
-            )?;
-            let port = self.input("port", cx);
-            if !port.trim().is_empty() {
-                connection.port = port.parse().map_err(|_| {
-                    aether_core::AppError::new(
-                        aether_core::AppErrorKind::InvalidPath,
-                        "Invalid SMB port",
-                    )
-                    .with_code("smb.invalid_address")
-                })?;
-            }
-            let path = self.input("remote-path", cx);
-            if !path.trim().is_empty() && path != "/" {
-                connection.base_path = path;
-            }
-            connection.username = self.input("username", cx);
-            connection.validate()?;
-            let saved = if let RemoteEditor::Edit(saved) = &self.remote_editor {
-                Some(saved.as_ref())
-            } else {
-                self.remote_connections.iter().find(|saved| {
-                    saved.protocol == RemoteProtocol::Smb
-                        && saved.host == connection.host
-                        && saved.port == connection.port
-                        && saved.base_path == connection.base_path
-                        && saved.username == connection.username
-                })
-            };
-            if let Some(saved) = saved {
-                connection.id = saved.id.clone();
-                connection.revision = saved.revision;
-                connection.created_at_ms = saved.created_at_ms;
-            }
-            Ok(connection)
-        })();
-        let connection = match parsed {
-            Ok(connection) => connection,
-            Err(error) => {
-                self.dialog_error = Some(crate::i18n::app_error(&error));
-                cx.notify();
-                return;
-            }
-        };
+    pub(super) fn connect_smb(
+        &mut self,
+        connection: RemoteConnection,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let (generation, cancel) = self
             .remote_draft
             .begin(crate::state::remotes::RemoteWork::Save);
@@ -114,6 +59,7 @@ impl Explorer {
                             Ok(config) => {
                                 this.remote_connections.retain(|old| old.id != config.id);
                                 this.remote_connections.push(config);
+                                this.sort_connections();
                                 this.notify_connection_change(cx);
                             }
                             Err(error) => this.error = Some(error.message()),

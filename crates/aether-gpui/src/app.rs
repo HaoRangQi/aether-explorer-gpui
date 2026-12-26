@@ -255,6 +255,7 @@ impl Explorer {
             "username",
             "password",
             "remote-name",
+            "remote-search",
             "remote-path",
             "provider-name",
             "provider-url",
@@ -1095,6 +1096,13 @@ impl Explorer {
         self.dialog = Some(dialog);
         if dialog == Dialog::Remote {
             self.reset_remote_form(window, cx);
+            self.assets
+                .remote_history_scroll
+                .set_offset(Point::default());
+            self.form["remote-search"].update(cx, |input, cx| input.set_value("", window, cx));
+            if !self.remote_connections.is_empty() {
+                self.remote_editor = crate::views::dialogs::RemoteEditor::List;
+            }
         }
         if dialog == Dialog::AI {
             self.invalidate_ai();

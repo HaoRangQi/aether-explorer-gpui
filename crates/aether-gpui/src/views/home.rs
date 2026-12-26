@@ -101,7 +101,7 @@ fn recent_name(item: &HomeRecent) -> String {
         })
 }
 
-fn recent_time(milliseconds: Option<i64>, language: crate::i18n::Language) -> String {
+pub(super) fn recent_time(milliseconds: Option<i64>, language: crate::i18n::Language) -> String {
     let Some(date) = milliseconds.and_then(chrono::DateTime::from_timestamp_millis) else {
         return language.text("较早", "Earlier");
     };

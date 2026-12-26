@@ -254,70 +254,123 @@ impl Explorer {
         });
     }
 
-    pub fn connect_remote(&mut self, test_only: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if self.dialog_busy {
-            return;
+    pub(crate) fn sort_connections(&mut self) {
+        self.remote_connections.sort_by(|a, b| {
+            b.activity_at_ms
+                .cmp(&a.activity_at_ms)
+                .then_with(|| a.name.cmp(&b.name))
+                .then_with(|| a.id.cmp(&b.id))
+        });
+    }
+
+    pub(crate) fn remember_remote_open(&self, id: String, revision: u64, cx: &mut Context<Self>) {
+        let service = self.services.remote.clone();
+        let saved_id = id.clone();
+        self.job(
+            move || Ok(service.record_open(&saved_id, revision)?),
+            move |this, result, cx| match result {
+                Ok(Some(time)) => {
+                    if let Some(row) = this.remote_connections.iter_mut().find(|row| {
+                        row.id == id && row.revision == revision && row.activity_at_ms < time
+                    }) {
+                        row.activity_at_ms = time;
+                        this.sort_connections();
+                        this.notify_connection_change(cx);
+                    }
+                }
+                Ok(None) => (),
+                Err(error) => this.error = Some(error),
+            },
+            cx,
+        );
+    }
+
+    pub(crate) fn remote_protocol(&self, cx: &App) -> RemoteProtocol {
+        self.input("host", cx)
+            .trim()
+            .split_once("://")
+            .and_then(|(scheme, _)| RemoteProtocol::from_scheme(scheme))
+            .unwrap_or(self.remote_draft.connection.protocol)
+    }
+
+    fn remote_config(&self, cx: &App) -> Result<RemoteConnection, String> {
+        let protocol = self.remote_protocol(cx);
+        let mut config = RemoteConnection::from_address(
+            &self.input("remote-name", cx),
+            protocol,
+            &self.input("host", cx),
+        )
+        .map_err(|_| {
+            self.t(
+                "请检查服务器地址。账号和密码请分开填写。",
+                "Check the server address. Enter the username and password separately.",
+            )
+        })?;
+        let port = self.input("port", cx);
+        if !port.trim().is_empty() {
+            config.port = port
+                .trim()
+                .parse::<u16>()
+                .ok()
+                .filter(|p| *p > 0)
+                .ok_or_else(|| crate::i18n::tr("端口必须为 1–65535"))?;
         }
-        self.remote_draft.tested = false;
-        let host = self.input("host", cx);
-        if host.trim().to_ascii_lowercase().starts_with("smb://") {
-            if !test_only {
-                self.connect_smb(window, cx);
-            }
-            return;
+        config.username = self.input("username", cx);
+        let path = self.input("remote-path", cx);
+        if !path.is_empty() && !(protocol == RemoteProtocol::Smb && path == "/") {
+            config.base_path = path;
         }
-        let (protocol, host) = if let Some(host) = host.strip_prefix("sftp://") {
-            (RemoteProtocol::Sftp, host.to_owned())
-        } else if let Some(host) = host.strip_prefix("ftp://") {
-            (RemoteProtocol::Ftp, host.to_owned())
-        } else if let Some(host) = host.strip_prefix("https://") {
-            (RemoteProtocol::WebDavHttps, host.to_owned())
-        } else if let Some(host) = host.strip_prefix("http://") {
-            (RemoteProtocol::WebDavHttp, host.to_owned())
-        } else {
-            (RemoteProtocol::Sftp, host)
-        };
-        let mut config = RemoteConnection::new(self.input("remote-name", cx), protocol, host);
         if let RemoteEditor::Edit(saved) = &self.remote_editor {
             if saved.protocol != protocol {
-                self.dialog_error = Some(self.t(
+                return Err(self.t(
                     "更换协议请新建连接。",
                     "Create a new connection to change the protocol.",
                 ));
-                cx.notify();
-                return;
             }
             config = RemoteConnection {
                 name: config.name,
                 host: config.host,
                 port: config.port,
+                username: config.username,
+                base_path: config.base_path,
                 ..saved.as_ref().clone()
             };
+        } else if protocol == RemoteProtocol::Smb
+            && let Some(saved) = self.remote_connections.iter().find(|saved| {
+                saved.protocol == protocol
+                    && saved.host == config.host
+                    && saved.port == config.port
+                    && saved.base_path == config.base_path
+                    && saved.username == config.username
+            })
+        {
+            config.id = saved.id.clone();
+            config.revision = saved.revision;
+            config.created_at_ms = saved.created_at_ms;
         }
-        if config.name.trim().is_empty() {
-            config.name = config.host.clone();
+        config
+            .validate()
+            .map_err(|error| crate::i18n::app_error(&error))?;
+        Ok(config)
+    }
+
+    pub fn connect_remote(&mut self, test_only: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog_busy || !self.remote_editor.is_form() {
+            return;
         }
-        let port = self.input("port", cx);
-        if !port.is_empty() {
-            match port.parse() {
-                Ok(port) => config.port = port,
-                Err(_) => {
-                    self.dialog_error = Some(crate::i18n::tr("端口必须为 1–65535"));
-                    cx.notify();
-                    return;
-                }
+        self.remote_draft.tested = false;
+        let config = match self.remote_config(cx) {
+            Ok(config) => config,
+            Err(error) => {
+                self.dialog_error = Some(error);
+                cx.notify();
+                return;
             }
-        }
-        config.username = self.input("username", cx);
-        let base_path = self.input("remote-path", cx);
-        config.base_path = if base_path.is_empty() {
-            "/".into()
-        } else {
-            base_path
         };
-        if let Err(error) = config.validate() {
-            self.dialog_error = Some(crate::i18n::app_error(&error));
-            cx.notify();
+        if config.protocol == RemoteProtocol::Smb {
+            if !test_only {
+                self.connect_smb(config, window, cx);
+            }
             return;
         }
         let service = self.services.remote.clone();
@@ -388,8 +441,10 @@ impl Explorer {
                         this.remote_connections
                             .retain(|saved| saved.id != config.id);
                         this.remote_connections.push(config);
+                        this.sort_connections();
                         this.notify_connection_change(cx);
                         this.remote_editor = RemoteEditor::New;
+                        this.page = crate::state::Page::Files;
                         this.tab_mut().navigate(location, true);
                         this.dialog = None;
                         this.load_active(cx);

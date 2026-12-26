@@ -6,6 +6,13 @@
 
 本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
+## 远程连接与历史记录（2026-12-26）
+
+- [remote-history](../../crates/aether-gpui/src/ui_test/runner/remote_history.rs)：在 900 × 600 点的 macOS 窗口检查首次新建、协议切换、粘贴地址、深浅主题。同名记录不会因按回车误连；列表超过四行时可以单独滚动，过滤和清空时搜索框不移位。从编辑或新建返回保留筛选。唯一匹配时按回车通过本机 WebDAV 打开指定目录，重新读库确认排序变化、记录数和配置版本不变。
+- [review-fixes](../../crates/aether-gpui/src/ui_test/runner/review_fixes.rs)：只测试 WebDAV 草稿不写入连接。SMB 使用隔离挂载夹具，验证多共享、侧栏与列表重连不重复保存、编辑失败保留旧值、取消移除回到列表、确认后保留共享文件。真实 NAS 认证和网络中断重连仍需设备。
+
+按下节的原生窗口命令分别运行，将 `AETHER_UI_SCENARIO` 设为 `remote-history` 或 `review-fixes`。每个场景使用新的空数据目录。
+
 ## 工作区动效（2026-12-26）
 
 Apple Silicon 上使用独立数据目录和 macOS 原生窗口。[工作区动效场景](../../crates/aether-gpui/src/ui_test/runner/workspace_motion.rs)在 1200 × 800 点浅色窗口检查预览入场时文件区宽度不变、换文件不重播、关闭后可用 `⌘I` 重开，以及任务面板和提示的移动方向。900 × 600 点深色窗口核对双栏切换的中间帧颜色、快速反向和焦点归属。通过测试桥接切换“减少动态效果”，确认正在滑入的预览立即就位，恢复偏好后不重播。两种窗口均核对了实际画面。

@@ -87,6 +87,7 @@ pub struct VisualAssets {
     pub reduced_motion: bool,
     pub preview_scroll: ScrollHandle,
     pub dialog_scroll: ScrollHandle,
+    pub remote_history_scroll: ScrollHandle,
     pub preview_scroll_generation: u64,
     pub column_width_preview: Option<f32>,
     pub(crate) column_resize: Option<super::files::ColumnResize>,

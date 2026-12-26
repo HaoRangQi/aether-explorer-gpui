@@ -15,6 +15,7 @@ mod name_operation;
 mod remote;
 pub(crate) use name_operation::TextFileDraft;
 pub(crate) use remote::RemoteEditor;
+pub(super) use remote::protocol_icon;
 mod transfer;
 mod transfer_target;
 impl Explorer {
@@ -81,6 +82,7 @@ impl Explorer {
             "provider-url",
             "provider-key",
             "remote-name",
+            "remote-search",
             "host",
             "port",
             "username",
@@ -97,6 +99,26 @@ impl Explorer {
                     {
                         this.provider_input_changed(cx);
                     }
+                    if field == "remote-search" {
+                        if this.dialog == Some(Dialog::Remote)
+                            && matches!(this.remote_editor, RemoteEditor::List)
+                        {
+                            match event {
+                                InputEvent::Change => {
+                                    this.assets.dialog_scroll.set_offset(Point::default());
+                                    this.assets
+                                        .remote_history_scroll
+                                        .set_offset(Point::default());
+                                    cx.notify();
+                                }
+                                InputEvent::PressEnter { .. } => {
+                                    this.connect_search_result(window, cx)
+                                }
+                                _ => {}
+                            }
+                        }
+                        return;
+                    }
                     let accepts = match this.dialog {
                         Some(
                             Dialog::NewFolder
@@ -107,15 +129,18 @@ impl Explorer {
                         ) => field == "name",
                         Some(Dialog::Tag) => field == "tag",
                         Some(Dialog::Provider) => field.starts_with("provider-"),
-                        Some(Dialog::Remote) => matches!(
-                            field,
-                            "remote-name"
-                                | "host"
-                                | "port"
-                                | "username"
-                                | "password"
-                                | "remote-path"
-                        ),
+                        Some(Dialog::Remote) => {
+                            this.remote_editor.is_form()
+                                && matches!(
+                                    field,
+                                    "remote-name"
+                                        | "host"
+                                        | "port"
+                                        | "username"
+                                        | "password"
+                                        | "remote-path"
+                                )
+                        }
                         _ => false,
                     };
                     if accepts && matches!(event, InputEvent::PressEnter { .. }) {
@@ -135,6 +160,7 @@ impl Explorer {
                         cx.notify();
                     }
                     if this.dialog == Some(Dialog::Remote)
+                        && accepts
                         && !this.dialog_busy
                         && matches!(event, InputEvent::Change)
                     {
@@ -210,8 +236,10 @@ impl Explorer {
             }
             Dialog::AI => self.t("AI 助手", "AI assistant"),
             Dialog::Remote => match self.remote_editor {
-                RemoteEditor::New => self.t("连接服务器", "Connect to server"),
-                RemoteEditor::List => self.t("已保存的连接", "Saved connections"),
+                RemoteEditor::New if !self.remote_connections.is_empty() => {
+                    self.t("新建连接", "New connection")
+                }
+                RemoteEditor::New | RemoteEditor::List => self.t("连接服务器", "Connect to server"),
                 RemoteEditor::Edit(_) => self.t("编辑连接", "Edit connection"),
                 RemoteEditor::Delete(_) => self.t("移除连接？", "Remove connection?"),
             },
@@ -354,7 +382,10 @@ impl Explorer {
             Dialog::TabGroup => Some("name"),
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => Some("name"),
             Dialog::Tag => Some("tag"),
-            Dialog::Remote if self.remote_editor.is_form() => Some("remote-name"),
+            Dialog::Remote if self.remote_editor.is_form() => Some("host"),
+            Dialog::Remote if matches!(self.remote_editor, RemoteEditor::List) => {
+                Some("remote-search")
+            }
             Dialog::Provider => Some("provider-name"),
             Dialog::TransferTarget => Some("transfer-target"),
             Dialog::FileTrays => Some("tray-name"),
@@ -382,6 +413,10 @@ impl Explorer {
                     560.
                 },
             )
+            .when(
+                dialog == Dialog::Remote && !matches!(self.remote_editor, RemoteEditor::Delete(_)),
+                |d| d.size(DialogSize::Large).max_width(656.),
+            )
             .modal(true)
             .when_some(initial_field, |dialog, field| {
                 dialog.initial_focus(&self.form[field].focus_handle(cx))
@@ -406,22 +441,31 @@ impl Explorer {
                             && !(dialog == Dialog::Remote
                                 && (self.smb_connecting || self.remote_draft.can_close())),
                     )
-                    .child(if dialog == Dialog::AI && self.ai_settings.history {
-                        self.t("关闭", "Close")
-                    } else {
-                        self.t("取消", "Cancel")
-                    })
-                    .on_click(cx.listener(|this, _, window, cx| this.close_dialog(window, cx)))
+                    .child(
+                        if dialog == Dialog::Remote && self.remote_back_available() {
+                            self.t("返回列表", "Back to list")
+                        } else if dialog == Dialog::Remote
+                            && matches!(self.remote_editor, RemoteEditor::List)
+                            || dialog == Dialog::AI && self.ai_settings.history
+                        {
+                            self.t("关闭", "Close")
+                        } else {
+                            self.t("取消", "Cancel")
+                        },
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        if this.dialog == Some(Dialog::Remote) && this.remote_back_available() {
+                            this.show_saved_remotes(window, cx);
+                        } else {
+                            this.close_dialog(window, cx);
+                        }
+                    }))
                     .map(|element| crate::ui_test::probe("dialog-cancel", element)),
             )
             .when(
                 dialog == Dialog::Remote
                     && self.remote_editor.is_form()
-                    && !self
-                        .input("host", cx)
-                        .trim()
-                        .to_ascii_lowercase()
-                        .starts_with("smb://"),
+                    && self.remote_protocol(cx) != aether_core::remote::RemoteProtocol::Smb,
                 |d| {
                     d.action(crate::ui_test::probe(
                         "test-remote",
@@ -512,6 +556,9 @@ impl Explorer {
                             )
                             .disabled(
                                 self.dialog_busy
+                                    || (dialog == Dialog::Remote
+                                        && self.remote_editor.is_form()
+                                        && self.input("host", cx).trim().is_empty())
                                     || (dialog == Dialog::PluginReview
                                         && self.plugin_workbench.review.is_none())
                                     || (dialog == Dialog::Compress
@@ -774,103 +821,15 @@ impl Explorer {
             }
             Some(Dialog::AI) => self.generate_ai(cx),
             Some(Dialog::Remote) => match &self.remote_editor {
-                RemoteEditor::List => self.reset_remote_form(window, cx),
+                RemoteEditor::List => {
+                    self.reset_remote_form(window, cx);
+                    self.form["host"].focus_handle(cx).focus(window, cx);
+                }
                 RemoteEditor::Delete(config) => self.remove_remote(config.as_ref().clone(), cx),
                 _ => self.connect_remote(false, window, cx),
             },
             Some(Dialog::Provider) => self.save_provider(cx),
             _ => {}
         }
-    }
-    fn remote_content(&self, cx: &mut Context<Self>) -> AnyElement {
-        if !self.remote_editor.is_form() {
-            return self.saved_remotes(cx);
-        }
-        let smb = self
-            .input("host", cx)
-            .trim()
-            .to_ascii_lowercase()
-            .starts_with("smb://");
-        div()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .when(!self.remote_connections.is_empty(), |form| form.child(self.saved_remote_button(cx)))
-            .child(
-                TextField::new("remote-name", &self.form["remote-name"])
-                    .disabled(self.dialog_busy)
-                    .label(crate::i18n::tr("连接名称"))
-                    .outlined()
-                    .w_full(),
-            )
-            .child(
-                TextField::new("remote-host", &self.form["host"])
-                    .disabled(self.dialog_busy)
-                    .label(crate::i18n::tr("服务器地址"))
-                    .placeholder("smb://server/share · sftp://example.com")
-                    .outlined()
-                    .w_full(),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap_3()
-                    .child(
-                        TextField::new("remote-port", &self.form["port"])
-                            .disabled(self.dialog_busy)
-                            .label(crate::i18n::tr("端口"))
-                            .placeholder(if smb { "445" } else { "22" })
-                            .outlined()
-                            .flex_1()
-                            .min_w_0(),
-                    )
-                    .child(
-                        TextField::new("remote-user", &self.form["username"])
-                            .disabled(self.dialog_busy)
-                            .label(crate::i18n::tr("用户名"))
-                            .outlined()
-                            .flex_1()
-                            .min_w_0(),
-                    ),
-            )
-            .child(
-                TextField::new("remote-password", &self.form["password"])
-                    .disabled(self.dialog_busy)
-                    .when(matches!(&self.remote_editor, RemoteEditor::Edit(c) if c.secret_id.is_some()), |field| {
-                        field.placeholder(self.t("留空沿用已保存的凭据", "Leave blank to keep saved credentials"))
-                    })
-                    .label(crate::i18n::tr("密码"))
-                    .outlined()
-                    .w_full(),
-            )
-            .child(
-                TextField::new("remote-path", &self.form["remote-path"])
-                    .disabled(self.dialog_busy)
-                    .label(crate::i18n::tr("起始目录"))
-                    .placeholder("/")
-                    .outlined()
-                    .w_full(),
-            )
-            .child(
-                div()
-                    .text_size(px(12.))
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(if smb { self.t("输入主机地址可选择共享；认证由 macOS 处理，连接后在这里浏览文件。", "Enter a server to choose shares. macOS handles authentication; browse connected files here.") } else { crate::i18n::tr("以只读方式浏览远程目录，凭据保存在 macOS 钥匙串。") }),
-            )
-            .when(self.remote_draft.tested, |d| d.child(self.t("连接测试成功，尚未保存。", "Connection successful. Changes not saved.")))
-            .when_some(self.remote_draft.host_key.as_ref(), |d, key| {
-                d.child(
-                    div()
-                        .p_4()
-                        .rounded(px(12.))
-                        .bg(color(ColorRole::TERTIARY_CONTAINER))
-                        .text_color(color(ColorRole::ON_TERTIARY_CONTAINER))
-                        .child(format!(
-                            "服务器 SSH 指纹\n{}\n{}\n请与服务器管理员提供的指纹核对。",
-                            key.algorithm, key.fingerprint
-                        )),
-                )
-            })
-            .into_any_element()
     }
 }

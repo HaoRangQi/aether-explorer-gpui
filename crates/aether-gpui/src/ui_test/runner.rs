@@ -69,6 +69,7 @@ mod preview;
 mod provider_models;
 mod quick_jump;
 mod quick_transfer;
+mod remote_history;
 mod review_fixes;
 mod settings_controls;
 mod settings_customization;
@@ -200,6 +201,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("diagnostics-seen") => diagnostics::reload(handle, &entity, &mut completed, true, cx).await,
             Ok("directory-gestures") => directory_gestures::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("review-fixes") => review_fixes::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("remote-history") => remote_history::run(handle, &entity, &mut completed, cx).await,
             Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,
             Ok("storage") => storage::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("paste-undo") => paste_undo::run(handle, &entity, &root, &mut completed, cx).await,

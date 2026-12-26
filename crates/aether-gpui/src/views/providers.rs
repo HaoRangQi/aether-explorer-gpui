@@ -215,7 +215,10 @@ impl Explorer {
             move |this, result, _| {
                 if this.connections_generation == generation {
                     match result {
-                        Ok(connections) => this.remote_connections = connections,
+                        Ok(connections) => {
+                            this.remote_connections = connections;
+                            this.sort_connections();
+                        }
                         Err(error) => this.error = Some(error),
                     }
                 }

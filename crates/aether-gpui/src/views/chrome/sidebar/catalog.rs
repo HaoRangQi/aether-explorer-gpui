@@ -134,20 +134,33 @@ impl Explorer {
             self.t("连接服务器", "Connect to server"),
             Destination::Remote,
         )];
-        remote.extend(self.remote_connections.iter().take(4).enumerate().map(
-            |(index, connection)| {
-                SidebarRow::place(
-                    ("saved-remote", index),
-                    &format!("remote:{}", connection.id),
-                    "dns",
-                    connection.name.clone(),
-                    Location::Remote {
-                        connection: aether_core::ConnectionId(connection.id.clone()),
-                        path: connection.base_path.clone(),
-                    },
-                )
-            },
-        ));
+        remote.extend(
+            self.remote_connections
+                .iter()
+                .filter(|c| c.enabled)
+                .take(4)
+                .enumerate()
+                .map(|(index, connection)| {
+                    SidebarRow::place(
+                        ("saved-remote", index),
+                        &format!("remote:{}", connection.id),
+                        crate::views::dialogs::protocol_icon(connection.protocol),
+                        if self
+                            .remote_connections
+                            .iter()
+                            .any(|other| other.id != connection.id && other.name == connection.name)
+                        {
+                            format!("{} · {}", connection.name, connection.host)
+                        } else {
+                            connection.name.clone()
+                        },
+                        Location::Remote {
+                            connection: aether_core::ConnectionId(connection.id.clone()),
+                            path: connection.base_path.clone(),
+                        },
+                    )
+                }),
+        );
         vec![
             SidebarGroup {
                 section: Section::Favorites,

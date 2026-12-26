@@ -300,9 +300,26 @@ async fn smb(
         entity.update(cx, |this, cx| this.show_dialog(Dialog::Remote, window, cx))
     })?;
     polish::frames(handle, cx, 8).await?;
-    click(handle, "saved-remotes", cx)?;
-    polish::frames(handle, cx, 6).await?;
+    ensure!(plugin_rows::present(handle, "remote-search", cx)?);
     polish::capture(handle, "saved-connections", cx)?;
+    aether_platform::smb::testing::start(vec![first.clone()]);
+    click(handle, ("connect-remote", 0usize), cx)?;
+    wait(handle, entity, cx, "SMB history reconnect", |this| {
+        this.dialog.is_none() && !this.smb_connecting
+    })
+    .await?;
+    ensure!(aether_platform::smb::testing::finish() == ["smb://fixture.invalid/"]);
+    ensure!(
+        reopened
+            .load_remotes::<aether_core::remote::RemoteConnection>()?
+            .len()
+            == 1
+    );
+    completed.push("saved-smb-row-connects-directly-without-duplicating-records");
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| this.show_dialog(Dialog::Remote, window, cx))
+    })?;
+    polish::frames(handle, cx, 8).await?;
     click(handle, ("edit-remote", 0usize), cx)?;
     polish::frames(handle, cx, 6).await?;
     ensure!(
@@ -348,12 +365,10 @@ async fn smb(
             && saved[0].1.revision > connection.revision
     );
     completed.push("invalid-edit-keeps-saved-connection-valid-edit-updates-in-place");
+    handle.update(cx, |_, window, cx| {
+        entity.update(cx, |this, cx| this.show_dialog(Dialog::Remote, window, cx))
+    })?;
     for confirm in [false, true] {
-        handle.update(cx, |_, window, cx| {
-            entity.update(cx, |this, cx| this.show_dialog(Dialog::Remote, window, cx))
-        })?;
-        polish::frames(handle, cx, 8).await?;
-        click(handle, "saved-remotes", cx)?;
         polish::frames(handle, cx, 6).await?;
         click(handle, ("remove-remote", 0usize), cx)?;
         polish::frames(handle, cx, 6).await?;
@@ -370,7 +385,14 @@ async fn smb(
             cx,
         )?;
         wait(handle, entity, cx, "remove confirmation", |this| {
-            this.dialog.is_none()
+            if confirm {
+                this.dialog.is_none()
+            } else {
+                matches!(
+                    this.remote_editor,
+                    crate::views::dialogs::RemoteEditor::List
+                ) && this.dialog == Some(Dialog::Remote)
+            }
         })
         .await?;
         ensure!(

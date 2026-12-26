@@ -1,0 +1,223 @@
+use super::*;
+use RemoteProtocol::*;
+
+pub(super) fn protocol_name(protocol: RemoteProtocol) -> &'static str {
+    match protocol {
+        Sftp => "SFTP",
+        Smb => "SMB",
+        WebDavHttps => "WebDAV HTTPS",
+        WebDavHttp => "WebDAV HTTP",
+        Ftp => "FTP",
+    }
+}
+
+impl Explorer {
+    fn select_protocol(
+        &mut self,
+        protocol: RemoteProtocol,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.dialog_busy
+            || !matches!(self.remote_editor, RemoteEditor::New)
+            || protocol == self.remote_protocol(cx)
+        {
+            return;
+        }
+        let host = self.input("host", cx);
+        if let Some((_, address)) = host.trim().split_once("://") {
+            self.form["host"].update(cx, |input, cx| {
+                input.set_value(address.to_string(), window, cx)
+            });
+        }
+        self.remote_draft.connection.protocol = protocol;
+        self.remote_draft.invalidate();
+        self.dialog_error = None;
+        for field in ["port", "password"] {
+            self.form[field].update(cx, |input, cx| input.set_value("", window, cx));
+        }
+        cx.notify();
+    }
+
+    pub(super) fn remote_form(&self, cx: &mut Context<Self>) -> AnyElement {
+        let protocol = self.remote_protocol(cx);
+        let address = self.input("host", cx);
+        let endpoint = if address.contains([':', '/']) {
+            RemoteConnection::from_address("", protocol, &address).ok()
+        } else {
+            None
+        };
+        let port = endpoint
+            .as_ref()
+            .map_or(protocol.default_port(), |c| c.port);
+        let path = endpoint
+            .map(|c| c.base_path)
+            .unwrap_or_else(|| "/".to_owned());
+        let busy = self.dialog_busy;
+        let mut hint = match protocol {
+            Smb => self.t("填服务器名可选择共享，也可直接填 smb://server/share。", "Enter a server to choose a share, or paste smb://server/share."),
+            Sftp => self.t("只读浏览。首次连接前，请核对服务器的 SSH 指纹。", "Read-only access. Verify the SSH fingerprint before connecting."),
+            WebDavHttps => self.t("只读浏览。可直接粘贴完整的 HTTPS 目录地址。", "Read-only access. You can paste the full HTTPS folder address."),
+            Ftp | WebDavHttp => self.t("此协议不加密账号、密码和文件内容。请只在可信网络使用。", "This protocol sends credentials and files unencrypted. Use a trusted network only."),
+        };
+        let tested = self.remote_draft.tested;
+        if tested {
+            hint = self.t(
+                "连接测试成功，尚未保存。",
+                "Connection successful. Changes not saved.",
+            );
+        }
+        let editing = matches!(self.remote_editor, RemoteEditor::Edit(_));
+        let saved_secret =
+            matches!(&self.remote_editor, RemoteEditor::Edit(c) if c.secret_id.is_some());
+        let field = |id: &'static str, key: &'static str, label: String| {
+            TextField::new(id, &self.form[key])
+                .disabled(busy)
+                .label(label)
+                .outlined()
+                .float_label(true)
+                .w_full()
+                .min_w_0()
+        };
+        let row = || div().w_full().flex().items_center().gap_3();
+        let half = || div().flex_1().min_w_0();
+        div()
+            .flex()
+            .flex_col()
+            .gap_4()
+            .when(!editing, |form| {
+                form.child(
+                    ConnectedButtonGroup::new("remote-protocol", self.t("连接协议", "Protocol"))
+                        .options(
+                            [Sftp, Smb, WebDavHttps, WebDavHttp, Ftp]
+                                .map(|p| (p.scheme(), protocol_name(p))),
+                        )
+                        .selected(protocol.scheme())
+                        .required(true)
+                        .segmented()
+                        .disabled(busy)
+                        .on_change(cx.listener(|this, scheme: &SharedString, window, cx| {
+                            if let Some(protocol) = RemoteProtocol::from_scheme(scheme) {
+                                this.select_protocol(protocol, window, cx);
+                            }
+                        }))
+                        .map(|group| crate::ui_test::probe("remote-protocol", group)),
+                )
+            })
+            .child(
+                row()
+                    .child(
+                        half().child(
+                            field("remote-host", "host", tr("服务器地址"))
+                                .leading_icon(icon("dns"))
+                                .placeholder(match protocol {
+                                    Smb => "smb://server/share",
+                                    Sftp => "sftp://files.example.com",
+                                    WebDavHttps => "https://cloud.example.com/dav",
+                                    WebDavHttp => "http://server/dav",
+                                    Ftp => "ftp://files.example.com",
+                                })
+                                .map(|field| crate::ui_test::probe("remote-host", field)),
+                        ),
+                    )
+                    .child(div().w(px(126.)).flex_shrink_0().child(
+                        field("remote-port", "port", tr("端口")).placeholder(port.to_string()),
+                    )),
+            )
+            .child(
+                row()
+                    .child(half().child(
+                        field("remote-user", "username", tr("用户名")).leading_icon(icon("person")),
+                    ))
+                    .child(
+                        half().child(
+                            field("remote-password", "password", tr("密码"))
+                                .leading_icon(icon("lock"))
+                                .input_type(TextFieldInputType::Password)
+                                .when(saved_secret, |f| {
+                                    f.placeholder(self.t(
+                                        "留空沿用已保存的凭据",
+                                        "Leave blank to keep saved credentials",
+                                    ))
+                                }),
+                        ),
+                    ),
+            )
+            .child(
+                row()
+                    .child(
+                        half().child(
+                            field(
+                                "remote-path",
+                                "remote-path",
+                                if protocol == Smb {
+                                    self.t("共享目录", "Share path")
+                                } else {
+                                    tr("起始目录")
+                                },
+                            )
+                            .placeholder(
+                                if protocol == Smb && path == "/" {
+                                    self.t("连接后选择", "Choose on connect")
+                                } else {
+                                    path
+                                },
+                            ),
+                        ),
+                    )
+                    .child(
+                        half().child(
+                            field("remote-name", "remote-name", tr("连接名称"))
+                                .placeholder(self.t("默认使用服务器名", "Defaults to server name")),
+                        ),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .text_size(px(13.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(
+                        icon(if tested {
+                            "check_circle"
+                        } else if matches!(protocol, Ftp | WebDavHttp) {
+                            "warning"
+                        } else {
+                            "info"
+                        })
+                        .size(px(18.)),
+                    )
+                    .when(editing, |d| {
+                        d.child(
+                            div()
+                                .flex_shrink_0()
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(protocol_name(protocol)),
+                        )
+                    })
+                    .child(div().flex_1().child(hint)),
+            )
+            .when_some(self.remote_draft.host_key.as_ref(), |d, key| {
+                d.child(
+                    div()
+                        .p_3()
+                        .rounded(px(12.))
+                        .bg(color(ColorRole::TERTIARY_CONTAINER))
+                        .text_color(color(ColorRole::ON_TERTIARY_CONTAINER))
+                        .child(format!(
+                            "{} · {}\n{}\n{}",
+                            self.t("SSH 指纹", "SSH fingerprint"),
+                            key.algorithm,
+                            key.fingerprint,
+                            self.t(
+                                "请与服务器管理员提供的指纹核对。",
+                                "Check this fingerprint with the server administrator."
+                            )
+                        )),
+                )
+            })
+            .into_any_element()
+    }
+}

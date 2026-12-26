@@ -94,6 +94,7 @@ impl Explorer {
                 .await
                 .map_err(|error| aether_core::AppError::internal(error.to_string()))?;
             tokio::task::spawn_blocking(move || {
+                let mut opened = None;
                 let entries = match location {
                     Location::Local(path) => {
                         aether_core::fs::list_directory(&path, hidden, &cancel)
@@ -124,13 +125,16 @@ impl Explorer {
                                 )
                             })?;
                         remote.list(&config, &path, hidden, &cancel).map(|rows| {
+                            if !preserve && path == config.base_path && !cancel.is_cancelled() {
+                                opened = Some((config.id, config.revision));
+                            }
                             rows.into_iter()
                                 .map(|row| row.into_file_entry(&connection.0))
                                 .collect()
                         })
                     }
                 };
-                entries.map(DirectoryEntries::from)
+                entries.map(|entries| (DirectoryEntries::from(entries), opened))
             })
             .await
             .map_err(|error| aether_core::AppError::internal(error.to_string()))?
@@ -140,7 +144,17 @@ impl Explorer {
                 .await
                 .map_err(|error| aether_core::AppError::internal(error.to_string()))
                 .and_then(|result| result);
-            let _ = this.update(cx, |this, cx| this.receive_directory(request, result, cx));
+            let _ = this.update(cx, |this, cx| {
+                let result = result.map(|(entries, opened)| {
+                    if let Some((id, revision)) = opened
+                        && this.tabs.iter().any(|tab| tab.accepts(request))
+                    {
+                        this.remember_remote_open(id, revision, cx);
+                    }
+                    entries
+                });
+                this.receive_directory(request, result, cx);
+            });
         })
         .detach();
         cx.notify();

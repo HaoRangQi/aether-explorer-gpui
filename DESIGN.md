@@ -333,6 +333,12 @@ ZIP 操作入口先验证全部内容并写入私有暂存目录，再按顶层�
 
 ## 远程访问、删除与数据保留
 
+<spec-entry category="coding" keywords="remote,history,protocol,search,reconnect" date="2026-12-26" source="crates/aether-gpui/src/views/dialogs/remote/history.rs;crates/aether-core/src/remote.rs;crates/aether-gpui/src/ui_test/runner/remote_history.rs">
+
+“连接服务器”首次进入表单，有保存记录时先显示可搜索列表。协议、账号与路径用于区分同名连接，唯一匹配可按回车连接。列表和侧栏按最近使用或保存时间排序。只读协议成功打开起始目录时，用连接 ID 和 revision 限定行时间更新，不重写配置或凭据；只测试、失败和过期请求不提序。SMB 沿用系统挂载成功后的保存流程。搜索不写入连接记录。
+
+</spec-entry>
+
 <spec-entry category="arch" keywords="smb,netfs,mount,remote,credentials" date="2026-12-04" source="crates/aether-core/src/remote/smb.rs;crates/aether-platform-macos/src/smb.rs;crates/aether-gpui/src/views/network/smb.rs">
 
 SMB 地址与保存连接归 core RemoteConnection，支持主机及共享地址；凭据必须单独输入，不接受 URL 内密码。平台 NetFS 异步挂载负责系统认证、钥匙串、共享选择与取消，返回挂载路径后 UI 导航至 Location::Local，多个共享分别开标签。保存地址和用户名，不向配置写入密码；已保存 SMB 连接重走系统挂载。SFTP／FTP／WebDAV 继续沿原只读远程浏览器，SMB 不进入该请求通道。
