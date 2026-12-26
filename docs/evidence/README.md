@@ -6,6 +6,16 @@
 
 本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
+## 智能整理（2026-12-26）
+
+Apple Silicon、独立配置，使用原生窗口和临时文件。按[工作区动效](#工作区动效2026-12-26)中的命令构建和运行，每个场景使用新的 `base`，将 `AETHER_UI_SCENARIO` 换成以下名称。模型请求只发给本机回环测试服务。
+
+- [organize](../../crates/aether-gpui/src/ui_test/runner/organize.rs)：900 × 600 点窗口，快捷键及工具栏两种入口。检查了浅色分类和深色编号预览；确认前文件不变，确认后检查真实的改分组、排除项、单项改名、扩展名和跳号。切换作用域或提供商变更后原授权失效；模型只收到一次请求，不含测试文件正文，复用编号规则后离线执行。
+- `provider`、`ai-settings` 和默认场景：未选提供商时阻止发送并引导到设置；设置预览、跨窗口同步、冲突、备份与撤回；确认的模型文件计划进入共享任务，可从历史撤销测试重命名。
+- `ui-followups`：先构建 `aether-plugin-host` 并按 `scripts/build-app.sh` 为其签名。空白菜单保留选区，输入框支持换行和拉伸。通过审阅安装并选择官方 ZIP 插件后检查压缩、冲突和自定义名称；将临时 ZIP 移入 macOS 废纸篓，从历史撤销后逐字节核对。
+
+[核心测试](../../crates/aether-core/tests/organize.rs)覆盖既有目录、同名跳过、链接目标、被替换的来源、步骤依赖与 500 步边界。真实外部模型的规则生成质量不在本次验收内。
+
 ## 远程连接与历史记录（2026-12-26）
 
 在 Apple Silicon 上用 `scripts/build-app.sh --debug` 构建 `cc16a29`，启动默认功能的本机应用。独立配置内预存了 4 条无凭据的示例连接。实际点击侧栏“连接服务器”，确认 1200 × 801 点窗口中的列表顺序与侧栏一致，搜索框、连接、编辑和移除入口均可见。此次界面检查未连接外部服务器。
@@ -13,7 +23,7 @@
 - [remote-history](../../crates/aether-gpui/src/ui_test/runner/remote_history.rs)：在 900 × 600 点的 macOS 窗口检查首次新建、协议切换、粘贴地址、深浅主题。同名记录不会因按回车误连；列表超过四行时可以单独滚动，过滤和清空时搜索框不移位。从编辑或新建返回保留筛选。唯一匹配时按回车通过本机 WebDAV 打开指定目录，重新读库确认排序变化、记录数和配置版本不变。
 - [review-fixes](../../crates/aether-gpui/src/ui_test/runner/review_fixes.rs)：只测试 WebDAV 草稿不写入连接。SMB 使用隔离挂载夹具，验证多共享、侧栏与列表重连不重复保存、编辑失败保留旧值、取消移除回到列表、确认后保留共享文件。真实 NAS 认证和网络中断重连仍需设备。
 
-按下节的原生窗口命令分别运行，将 `AETHER_UI_SCENARIO` 设为 `remote-history` 或 `review-fixes`。每个场景使用新的空数据目录。
+按[工作区动效](#工作区动效2026-12-26)的原生窗口命令分别运行，将 `AETHER_UI_SCENARIO` 设为 `remote-history` 或 `review-fixes`。每个场景使用新的空数据目录。
 
 ## 工作区动效（2026-12-26）
 

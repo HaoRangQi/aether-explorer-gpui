@@ -150,6 +150,7 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 | `⌘⇧N` | New window |
 | `⌘⇧T` | Restore a closed tab |
 | `⌘K` | Quick jump |
+| `⌘⇧R` | Open Smart Organize (source build) |
 | `⌘Z` | Undo the latest file operation, explain if unavailable, or undo text inside an input |
 | `⌘L` | Edit the current location |
 | `⌘1` / `⌘2` / `⌘3` | List / Grid / Miller columns |
@@ -165,16 +166,23 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 **In source, not yet released:** right-click empty space in a local folder to save clipboard text as a TXT file. When multiple tasks are active, check combined progress or stop them all in Tasks. See the [pre-release review](docs/evidence/feature-coverage.md) for window restoration, folder size estimates and diagnostics.
 
-## AI assistant and privacy
+## Smart Organize and privacy
 
-Configure and explicitly select a provider in **Settings → AI providers**. New entries default to Ollama. For third-party models, you can use **Connect to Magpie gateway**. Refresh the model list, select a model, save, and open the AI assistant from the toolbar.
+**New in source. Public build 4 still uses the previous interface.** Select files in a local folder and press `⌘⇧R`, or choose **Smart Organize** from the toolbar or the macOS **File** menu. With nothing selected, check the filtered count at the top right. It includes items off screen.
 
-**Generating a plan sends a request to the selected provider.** Confirmation applies to local changes, not to sending the request. Check the folder, selection, and prompt before using a remote model.
+**Two modes work locally without an AI provider:**
 
-- **Files** (default): The request includes your instruction, item names, types, full paths, and destination folder paths. It does not attach file contents. With no selection, the scope includes all items eligible for renaming in the filtered folder listing, even those off screen. Select specific files first to limit the scope.
+- **By type:** Preview moves and new folders. Uncheck a whole group or individual files, edit a new folder name, or expand a file to move it to another group. Existing files with the same name are skipped, not overwritten.
+- **Batch rename:** Number files from 1 in their current order, keeping their extensions. For example, `Trip_` with three digits gives `Trip_001.jpg`. Edit individual names in the preview. Unchecking a file leaves the other numbers intact. If a name conflicts, change the prefix or name and preview again.
+
+Check the paths and selected changes before choosing **Confirm and run**. **History** shows results and offers undo for supported operations. [See worked examples](docs/usage.en.md#smart-organize-source-build).
+
+**To use a model**, select a provider and model in **Settings → AI providers** and save. New entries default to Ollama. For third-party models, use **Connect to Magpie gateway**. **Send and preview** sends the request immediately. **Confirm and run** controls local changes only.
+
+- **Describe with AI:** The request includes your instructions, names, types, full paths and destination folder paths, not file contents. With nothing selected, the source build requires explicit consent to send details of all filtered items eligible for renaming. Public build 4 does not have this extra check. Select the files you need first.
 - **App settings:** The request includes your instruction and the current theme mode, font size, font weight, and wallpaper URL. Try “Use dark mode, size 16, and bolder text.” Supported values include 12–20 px, weights of 300–700, and HTTP(S) wallpaper URLs.
 
-Review the file operations or before-and-after settings, then choose **Confirm and run**. Editing the request or switching scope invalidates the plan. **Settings history** lets you export the prior configuration or undo just the affected fields. A later edit to the same field produces a conflict.
+Editing the request or switching scope invalidates the plan. **Settings history** lets you export the prior configuration or undo just the affected fields. A later edit to the same field produces a conflict.
 
 If you enable an [AI codec plugin](docs/plugins/ai-codecs.md), it can also read prompts and successful responses.
 

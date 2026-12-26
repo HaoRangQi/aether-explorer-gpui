@@ -15,6 +15,16 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 - **Add a connection.** The first time, the form opens directly. Select a protocol and enter the host, or paste an address such as `https://cloud.example.com:8443/team`. You can override the port and starting folder. Enter the username and password separately. For SFTP, FTP and WebDAV, **Test connection** leaves the draft unsaved. Choose **Connect and save** to keep it. Create a new connection to change protocols. macOS handles SMB mounts.
 - **Troubleshoot and send feedback.** In Privacy and diagnostics, enable performance diagnostics for entry, task and window counts. At the next launch after a recorded crash, review the local report and choose **Got it** to dismiss that reminder. Use **About → Report an issue** to open GitHub. Review any details for private information before posting.
 
+### Smart Organize (source build)
+
+Select files in a local folder and press `⌘⇧R` or choose **File → Smart Organize**. The scope includes selected items eligible for renaming. With no selection, it includes all eligible items in the filtered list when the dialog opens, even those off screen. Check the count at the top right.
+
+1. **Separate photos from documents.** **By type** groups files by destination. Existing folders can be reused. Files with occupied destinations, folders, links, dotfiles and unknown types stay in place. Expand a file to check the full path and choose another group. Use the pencil to rename a proposed folder, for example from `Images` to `Trip photos`.
+2. **Number photos.** Sort the file list first. In **Batch rename**, enter `Trip_`, choose `001` and click **Preview changes**. Uncheck the second photo and the first and third still become `Trip_001.jpg` and `Trip_003.jpg`. Extensions are preserved. Use the pencil to edit an individual name. If a name is taken, change it or the prefix instead of overwriting a file.
+3. **Ask for a rule (optional).** In **Describe with AI**, try “Number these photos with the prefix Trip_ and three digits.” Check the provider, model and scope. With no selection, you must opt in to sending information about all filtered items. **Send and preview** sends the request, names, types and full paths, not file contents. If the model returns a numbering rule, choose **Reuse numbering** to edit it locally without another request.
+
+The first two modes run locally. Work in batches of up to 5,000 items and 500 steps, including folder creation. **Previewing does not change files.** Uncheck groups or individual changes before confirming. Dependent steps follow your choices. After **Confirm and run**, check History for results and undo options. Public build 4 lacks the local modes and the extra consent check. Select specific files before using a model in that build.
+
 ## Select folders or open them in a new window
 
 | Goal | Action |
@@ -73,7 +83,7 @@ In **Remote access**, enter `smb://server` to have macOS list the available shar
 
 | Goal | Where to go and what changes |
 | --- | --- |
-| Undo one AI settings change | Open Settings history in the AI assistant or History, or use **AI providers → Settings history and undo**. You can export the previous configuration first. A later edit to the same field causes a conflict. Other preferences are preserved. |
+| Undo one AI settings change | Open **History → Settings history** or **AI providers → Settings history and undo**. In the source build, you can also choose **Smart Organize → App settings → Settings history**. You can export the previous configuration first. A later edit to the same field causes a conflict. Other preferences are preserved. |
 | Restore the default workspace | Choose **Plugins → Workbench profiles → Restore built-in workbench**. This does not reset all preferences. |
 | Reset preferences | At the bottom of **System → Privacy & diagnostics**, choose **Restore initial settings…** and review the scope. The reset covers appearance, shortcuts, terminals, declarative plugins, and AI configuration. Files, favorites, tags, history, remote connections, saved workbench profiles, and code plugins are kept. |
 
