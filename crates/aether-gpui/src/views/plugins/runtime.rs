@@ -321,18 +321,20 @@ impl Explorer {
     }
 
     pub(crate) fn render_plugin_commands(&self, cx: &mut Context<Self>) -> AnyElement {
-        let extension = self
-            .selected()
-            .first()
+        let pane = self.tab().pane();
+        let selected = &pane.selection.selected;
+        let extension = (selected.len() == 1)
+            .then(|| {
+                pane.entries
+                    .iter()
+                    .find(|entry| selected.contains(&entry.key))
+            })
+            .flatten()
             .and_then(|file| file.path.extension())
             .map(|ext| ext.to_string_lossy().to_ascii_lowercase());
         let mut commands = super::contributions::contribution_entries(
             &self.plugin_workbench.registry,
-            if self.selected().len() == 1 {
-                extension.as_deref()
-            } else {
-                None
-            },
+            extension.as_deref(),
         );
         let order = self
             .plugin_workbench
@@ -360,6 +362,26 @@ impl Explorer {
         for entry in &commands {
             *titles.entry(entry.title.clone()).or_insert(0usize) += 1;
         }
+        let hint = if commands.is_empty() {
+            if self
+                .plugin_workbench
+                .registry
+                .installed
+                .iter()
+                .any(|p| p.enabled)
+            {
+                crate::i18n::tr(
+                    "当前没有适用的命令。预览需选中一个支持的文件；压缩、外观等插件在对应功能中使用。",
+                )
+            } else {
+                crate::i18n::tr("在“管理插件与方案”中启用文件命令，例如校验和或文本分析。")
+            }
+        } else if selected.is_empty() {
+            crate::i18n::tr("返回文件，选中要处理的项目后再运行命令。")
+        } else {
+            crate::i18n::tr("已选 {count} 项，点击上方命令查看结果。")
+                .replace("{count}", &selected.len().to_string())
+        };
         div()
             .flex()
             .flex_col()
@@ -369,12 +391,6 @@ impl Explorer {
                     .flex()
                     .flex_wrap()
                     .gap_2()
-                    .when(commands.is_empty(), |d| {
-                        d.child(self.t(
-                            "启用功能插件后，命令会出现在这里。",
-                            "Enable a code plugin to see its commands here.",
-                        ))
-                    })
                     .children(commands.into_iter().map(|entry| {
                         let key = format!(
                             "{}:{}",
@@ -394,7 +410,7 @@ impl Explorer {
                         };
                         MaterialButton::new(format!("plugin-command:{key}"))
                             .variant(ButtonVariant::Tonal)
-                            .disabled(self.selected().is_empty())
+                            .disabled(selected.is_empty())
                             .child(label)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.run_plugin_contribution(
@@ -408,6 +424,19 @@ impl Explorer {
                                 crate::ui_test::probe(format!("plugin-command:{key}"), view)
                             })
                     })),
+            )
+            .when(
+                self.plugin_workbench.table.is_none()
+                    && self.plugin_workbench.task.is_none()
+                    && self.plugin_workbench.task_error.is_none(),
+                |d| {
+                    d.child(
+                        div()
+                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                            .child(hint)
+                            .map(|v| crate::ui_test::probe("plugin-command-hint", v)),
+                    )
+                },
             )
             .child(
                 MaterialButton::new("plugin-archive-provider")

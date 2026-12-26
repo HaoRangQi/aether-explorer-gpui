@@ -576,7 +576,8 @@ impl Explorer {
                                     Dialog::PermanentDelete
                                         | Dialog::DeleteHistory
                                         | Dialog::ResetPreferences(_)
-                                ) || dialog == Dialog::EjectVolume && self.force_volume_eject
+                                ) || dialog == Dialog::AI && self.organize_trash_count() > 0
+                                    || dialog == Dialog::EjectVolume && self.force_volume_eject
                                     || dialog == Dialog::Remote
                                         && matches!(self.remote_editor, RemoteEditor::Delete(_)),
                                 |button| button.tone(ButtonTone::Danger),

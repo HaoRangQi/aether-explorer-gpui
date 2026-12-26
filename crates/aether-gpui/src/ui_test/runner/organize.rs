@@ -216,5 +216,34 @@ pub(super) async fn run(
             && server.requests.lock().unwrap().len() == 1
     );
     completed.push("numbered-rename-edits-and-preserves-extension-and-skipped-number-offline");
+    key(handle, "cmd-shift-r", cx)?;
+    click(handle, "organize-describe", cx)?;
+    let untouched = batch.join("Cover.jpg");
+    let inputs = aether_core::ai::ApprovedInputs::capture(std::slice::from_ref(&untouched), &[])?;
+    let plan = aether_core::ai::parse_plan(
+        r#"{"schemaVersion":1,"summary":"No changes","operations":[{"type":"trash","id":"t","source":"input:0"}]}"#,
+        &inputs,
+    )?;
+    entity.update(cx, |this, cx| {
+        this.invalidate_ai();
+        this.ai_plan = Some(plan);
+        cx.notify();
+    });
+    frames(handle, cx, 5).await?;
+    capture(handle, "trash-review", cx)?;
+    click(handle, "dialog-confirm", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, cx| this.organize_submit_disabled(cx)
+            && this.organize_trash_count() == 1)
+    );
+    click(handle, "organize-trash-consent", cx)?;
+    ensure!(entity.read_with(cx, |this, cx| !this.organize_submit_disabled(cx)));
+    click(handle, ("organize-check", 0usize), cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.organize_trash_count() == 0));
+    click(handle, ("organize-check", 0usize), cx)?;
+    ensure!(entity.read_with(cx, |this, cx| this.organize_submit_disabled(cx)));
+    click(handle, "dialog-cancel", cx)?;
+    ensure!(untouched.is_file());
+    completed.push("trash-requires-separate-confirmation-revoked-on-reselection");
     Ok(())
 }

@@ -398,8 +398,6 @@ impl Explorer {
                 )
                 .child(Scrollbar::horizontal(&horizontal).id("plugin-horizontal-scrollbar"))
                 .child(Scrollbar::vertical(&self.plugin_workbench.scroll).viewport_from_layout());
-        } else if self.plugin_workbench.task.is_none() {
-            content=content.child(div().py_4().text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("先在文件列表中选择文件，再运行命令。每项任务都可从统一任务面板停止。", "Select files in the browser, then run a command. Stop running work from the shared task panel.")));
         }
         content
             .map(|v| crate::ui_test::probe("plugin-workbench", v))

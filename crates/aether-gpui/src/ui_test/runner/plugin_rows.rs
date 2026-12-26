@@ -46,14 +46,6 @@ pub(super) async fn run(
             "menu-uninstall:official.system-context-menu",
         ),
         (
-            "language-install:official.language-fr",
-            "language-uninstall:official.language-fr",
-        ),
-        (
-            "language-install:official.language-ru",
-            "language-uninstall:official.language-ru",
-        ),
-        (
             "icons-install:official.icons-soft-color",
             "icons-uninstall:official.icons-soft-color",
         ),
@@ -65,6 +57,13 @@ pub(super) async fn run(
             !present(handle, uninstall, cx)?,
             "official plugin exposes uninstall: {uninstall}"
         );
+    }
+    for language in aether_core::language_plugins::bundled_packages() {
+        let id = &language.id;
+        press(handle, format!("language-install:{id}"), cx)?;
+        idle(handle, entity, cx).await?;
+        settings_controls::saved(handle, entity, cx).await?;
+        ensure!(!present(handle, &format!("language-uninstall:{id}"), cx)?);
     }
     completed.push("all-official-plugin-kinds-install-without-uninstall-actions");
     ensure!(

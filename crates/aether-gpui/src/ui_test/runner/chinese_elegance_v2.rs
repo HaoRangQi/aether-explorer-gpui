@@ -175,7 +175,7 @@ pub(super) async fn reload(
                 .is_some_and(|active| active.plugin_id == V2_ID && active.palette_id == "star-sage")
     })
     .await?;
-    settings_controls::saved(handle, entity, cx).await?;
+    theme_menus::saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
             let registry = ThemeRegistry::from_settings(&this.settings);

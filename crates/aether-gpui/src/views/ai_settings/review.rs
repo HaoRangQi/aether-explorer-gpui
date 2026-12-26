@@ -127,16 +127,24 @@ impl Explorer {
             if crate::views::archive::ai_uses_archive(plan) {
                 body = body.child(self.render_archive_provider(true, cx));
             }
-            if !plan.risks().is_empty() {
-                body = body.child(
-                    div()
-                        .text_size(px(13.))
-                        .text_color(color(ColorRole::ERROR))
-                        .child(self.t(
-                            "包含移到废纸篓的操作，无法保证自动撤销。",
-                            "Some items will move to Trash. Automatic undo may not be available.",
-                        )),
-                );
+            let trash = self.organize_trash_count();
+            if trash > 0 {
+                body = body.child(probe(
+                    "organize-trash-consent",
+                    MaterialCheckbox::new(
+                        "organize-trash-consent",
+                        crate::i18n::tr("确认将 {count} 项移到废纸篓，可能无法自动撤销。")
+                            .replace("{count}", &trash.to_string()),
+                    )
+                    .show_label(true)
+                    .checked(state.trash_confirmed)
+                    .disabled(self.dialog_busy || state.editing.is_some())
+                    .on_change(cx.listener(|this, checked, _, cx| {
+                        this.ai_settings.organizer.trash_confirmed =
+                            *checked == CheckboxState::Checked;
+                        cx.notify();
+                    })),
+                ));
             }
             body = body.child(self.render_review(plan, cx));
         } else if ai {
@@ -293,6 +301,7 @@ impl Explorer {
                     .disabled(locked || rows.is_empty())
                     .on_change(cx.listener(|this, checked, _, cx| {
                         if let Some(plan) = &mut this.ai_plan {
+                            this.ai_settings.organizer.trash_confirmed = false;
                             plan.select_all(*checked == CheckboxState::Checked);
                         }
                         cx.notify();
@@ -373,6 +382,7 @@ impl Explorer {
                                 .disabled(locked)
                                 .on_change(cx.listener(move |this, checked, _, cx| {
                                     if let Some(plan) = &mut this.ai_plan {
+                                        this.ai_settings.organizer.trash_confirmed = false;
                                         for i in start..end {
                                             plan.select_step(i, *checked == CheckboxState::Checked);
                                         }
@@ -601,6 +611,7 @@ impl Explorer {
                 .disabled(self.dialog_busy || self.ai_settings.organizer.editing.is_some())
                 .on_change(cx.listener(move |this, state, _, cx| {
                     if let Some(plan) = &mut this.ai_plan {
+                        this.ai_settings.organizer.trash_confirmed = false;
                         plan.select_step(index, *state == CheckboxState::Checked);
                     }
                     cx.notify();

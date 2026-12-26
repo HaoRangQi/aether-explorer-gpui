@@ -28,6 +28,7 @@ pub(super) struct Organizer {
     pub show_skipped: bool,
     pub detail: Option<usize>,
     pub editing: Option<usize>,
+    pub trash_confirmed: bool,
     pub digits: u8,
     pub consent: Option<aether_core::ai::ProviderConfig>,
 }
@@ -39,6 +40,7 @@ impl Organizer {
         self.show_skipped = false;
         self.detail = None;
         self.editing = None;
+        self.trash_confirmed = false;
     }
 }
 
@@ -127,13 +129,23 @@ impl Explorer {
         }
     }
 
+    pub(crate) fn organize_trash_count(&self) -> usize {
+        self.ai_plan.as_ref().map_or(0, |plan| {
+            plan.included_operations()
+                .filter(|op| matches!(op, aether_core::ai::AiOperation::Trash { .. }))
+                .count()
+        })
+    }
+
     pub(crate) fn organize_submit_disabled(&self, cx: &App) -> bool {
         let state = &self.ai_settings.organizer;
         if self.ai_settings.scope {
             return self.ai_settings.history;
         }
         if let Some(plan) = &self.ai_plan {
-            return state.editing.is_some() || plan.included_operations().next().is_none();
+            return state.editing.is_some()
+                || plan.included_operations().next().is_none()
+                || (!state.trash_confirmed && self.organize_trash_count() > 0);
         }
         if state.sources.is_empty() || state.sources.len() > 5000 {
             return true;
@@ -160,6 +172,9 @@ impl Explorer {
     }
 
     pub(crate) fn organize_submit_label(&self) -> String {
+        if self.organize_trash_count() > 0 {
+            return crate::i18n::tr("执行并移到废纸篓");
+        }
         if self.ai_has_plan() {
             return self.t("确认执行", "Confirm and run");
         }
@@ -259,6 +274,7 @@ impl Explorer {
         let Some(plan) = self.ai_plan.clone() else {
             return;
         };
+        self.ai_settings.organizer.trash_confirmed = false;
         self.dialog_busy = true;
         self.dialog_error = None;
         self.ai_generation += 1;

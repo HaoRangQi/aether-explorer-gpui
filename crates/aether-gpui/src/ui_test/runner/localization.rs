@@ -9,7 +9,7 @@ pub(super) async fn run(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     click(handle, "settings", cx)?;
-    for code in ["fr", "ru"] {
+    for code in ["fr", "ru", "ja", "ko"] {
         plugin_platform::press(
             handle,
             format!("language-install:official.language-{code}"),
@@ -23,6 +23,8 @@ pub(super) async fn run(
         ("zh", "文件名已存在"),
         ("en", "File name already exists"),
         ("fr", "Ce nom de fichier existe déjà"),
+        ("ja", "ファイル名はすでに存在します"),
+        ("ko", "파일 이름이 이미 존재합니다."),
         ("ru", "Файл с таким именем уже существует"),
     ] {
         handle.update(cx, |_, window, cx| {
@@ -56,6 +58,8 @@ pub(super) async fn run(
                 "Dossier",
             ),
             "ru" => ("Поиск в этой папке", "Сохранить оба", "Папка"),
+            "ja" => ("現在のディレクトリを検索", "両方保持", "フォルダ"),
+            "ko" => ("현재 디렉토리 검색", "둘 다 유지", "폴더"),
             "en" => ("Search this folder", "Keep both", "Folders"),
             _ => ("搜索当前目录", "同时保留", "文件夹"),
         };

@@ -1,4 +1,10 @@
 名称	Name
+当前没有适用的命令。预览需选中一个支持的文件；压缩、外观等插件在对应功能中使用。	No matching commands. Select one supported file to preview it. Use archive and appearance plugins in their respective tools.
+在“管理插件与方案”中启用文件命令，例如校验和或文本分析。	Enable a file command such as Checksum or Text analysis in Manage plugins & profiles.
+返回文件，选中要处理的项目后再运行命令。	Go back to Files and select items before running a command.
+已选 {count} 项，点击上方命令查看结果。	{count} selected. Run a command above to see results.
+执行并移到废纸篓	Run and move to Trash
+确认将 {count} 项移到废纸篓，可能无法自动撤销。	Move {count} to Trash. I understand automatic undo may not be available.
 浅色开始时间	Light theme starts
 深色开始时间	Dark theme starts
 无法将项目放回原位置。请从以下暂存位置取回：	The item could not be put back. Recover it from this staging location:
