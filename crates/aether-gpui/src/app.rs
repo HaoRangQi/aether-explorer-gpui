@@ -572,6 +572,7 @@ impl Explorer {
             }
         })
         .detach();
+        let inherited = initial_settings.is_some();
         this.bootstrap(initial_settings, cx);
         this.start_theme_schedule(cx);
         this.reload_code_plugins(cx);
@@ -613,7 +614,9 @@ impl Explorer {
         this.bootstrap_connections(cx);
         this.refresh_sidebar_tags(cx);
         this.refresh_storage(cx);
-        this.load_active(cx);
+        if inherited {
+            this.load_active(cx);
+        }
         this
     }
     pub fn t(&self, zh: &'static str, en: &'static str) -> String {
@@ -666,57 +669,64 @@ impl Explorer {
     }
     fn bootstrap(&self, initial_settings: Option<Settings>, cx: &mut Context<Self>) {
         let store = self.services.store.clone();
+        let first_tab = self.tab().id;
         self.job(
             move || match initial_settings {
                 Some(settings) => Ok(settings),
                 None => store.load_settings().map_err(crate::i18n::UiError::from),
             },
-            |this, result, cx| match result {
-                Ok(settings) => {
-                    if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
-                        this.error = Some(crate::i18n::display_error(error));
-                    }
-                    this.settings = settings;
-                    this.settings_loaded = true;
-                    this.sync_directory_estimates(cx);
-                    this.language = if this.settings.string("language") == "en" {
-                        Language::English
-                    } else {
-                        Language::Chinese
-                    };
-                    this.show_preview = this.settings.bool("showPreviewPanel");
-                    this.apply_theme(cx);
-                    this.load_wallpaper(cx);
-                    if cfg!(target_os = "macos")
-                        && !crate::ui_test::is_running_smoke()
-                        && !this.settings.bool("permissionOnboardingShown")
-                    {
-                        let _ = this
-                            .settings
-                            .set("permissionOnboardingShown", serde_json::Value::Bool(true));
-                        this.settings_dirty = true;
-                        this.flush_settings(cx);
-                        this.show_notice_with_action(
-                            this.t(
-                                "首次使用建议检查文件访问权限；可在设置的权限与诊断中查看并授权。",
-                                "On first use, check file access in Settings → Permissions & diagnostics and grant access when needed.",
-                            ),
-                            Some(crate::views::chrome::notice::NoticeAction::PermissionSettings),
-                            cx,
-                        );
-                    }
-                    if this.services.recovered_operations > 0 {
-                        this.show_notice(
-                            crate::i18n::tr("有 {count} 项中断的操作，请在历史记录中查看。")
-                                .replace(
-                                    "{count}",
-                                    &this.services.recovered_operations.to_string(),
+            move |this, result, cx| {
+                match result {
+                    Ok(settings) => {
+                        if let Err(error) = crate::views::shortcuts::apply_settings(&settings, cx) {
+                            this.error = Some(crate::i18n::display_error(error));
+                        }
+                        this.settings = settings;
+                        this.settings_loaded = true;
+                        this.sync_directory_estimates(cx);
+                        this.language = if this.settings.string("language") == "en" {
+                            Language::English
+                        } else {
+                            Language::Chinese
+                        };
+                        this.show_preview = this.settings.bool("showPreviewPanel");
+                        this.apply_theme(cx);
+                        this.load_wallpaper(cx);
+                        if cfg!(target_os = "macos")
+                            && !crate::ui_test::is_running_smoke()
+                            && !this.settings.bool("permissionOnboardingShown")
+                        {
+                            let _ = this
+                                .settings
+                                .set("permissionOnboardingShown", serde_json::Value::Bool(true));
+                            this.settings_dirty = true;
+                            this.flush_settings(cx);
+                            this.show_notice_with_action(
+                                this.t(
+                                    "首次使用建议检查文件访问权限；可在设置的权限与诊断中查看并授权。",
+                                    "On first use, check file access in Settings → Permissions & diagnostics and grant access when needed.",
                                 ),
-                            cx,
-                        );
+                                Some(crate::views::chrome::notice::NoticeAction::PermissionSettings),
+                                cx,
+                            );
+                        }
+                        if this.services.recovered_operations > 0 {
+                            this.show_notice(
+                                crate::i18n::tr("有 {count} 项中断的操作，请在历史记录中查看。")
+                                    .replace(
+                                        "{count}",
+                                        &this.services.recovered_operations.to_string(),
+                                    ),
+                                cx,
+                            );
+                        }
                     }
+                    Err(e) => this.error = Some(e),
                 }
-                Err(e) => this.error = Some(e),
+                // 等待本窗口的设置再开始首次扫描；已导航或从别窗拖入的标签不重复加载。
+                if this.tab().id == first_tab && this.tab().pane().generation == 0 {
+                    this.load_active(cx);
+                }
             },
             cx,
         );

@@ -608,7 +608,7 @@ pub(super) async fn run(
         )
     })?;
     let (second, other) = cx.update(|cx| {
-        crate::app::create_window(services.clone(), paths, location, None, true, cx)
+        crate::app::create_window(services.clone(), paths.clone(), location, None, true, cx)
     })?;
     wait(second, &other, cx, "second toolbar window", |this| {
         this.tab().pane().loading == LoadState::Ready
@@ -713,6 +713,34 @@ pub(super) async fn run(
         },
     )
     .await?;
+    let (fresh, view) = cx.update(|cx| {
+        crate::app::create_window(
+            services.clone(),
+            paths,
+            aether_core::Location::Local(directory.clone()),
+            None,
+            true,
+            cx,
+        )
+    })?;
+    wait(fresh, &view, cx, "new window first directory", |this| {
+        this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    ensure!(
+        inspect(fresh, &view, cx, |this, _, _| {
+            let pane = this.tab().pane();
+            this.settings.bool("showHiddenFiles")
+                && pane
+                    .entries
+                    .iter()
+                    .any(|entry| entry.display_name == ".toolbar-hidden")
+        })?,
+        "new window ignored the saved hidden-file preference until refresh"
+    );
+    fresh.update(cx, |_, window, _| window.remove_window())?;
+    drop(view);
+    completed.push("new-window-first-scan-respects-saved-hidden-files");
     click(handle, "hidden-toggle", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     wait(
