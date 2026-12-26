@@ -6,9 +6,12 @@ use std::{collections::HashSet, path::PathBuf};
 mod assets;
 mod content;
 mod instruction;
+mod organize;
+mod review;
 
 #[derive(Default)]
 pub(crate) struct AiSettingsUi {
+    organizer: organize::Organizer,
     pub scope: bool,
     pub history: bool,
     pub records: Vec<SettingsChange>,
@@ -26,6 +29,7 @@ impl Explorer {
         self.ai_cancel = aether_core::CancelToken::new();
         self.ai_generation += 1;
         self.ai_plan = None;
+        self.ai_settings.organizer.clear_review();
         self.archive_ui.ai = None;
         self.ai_settings.preview = None;
         self.dialog_busy = false;
@@ -38,7 +42,11 @@ impl Explorer {
         }
         self.invalidate_ai();
         self.ai_settings.scope = settings;
+        self.ai_settings.organizer.consent = None;
         self.ai_settings.history = false;
+        if !settings {
+            self.preview_local_rule(cx);
+        }
         cx.notify();
     }
 
@@ -47,24 +55,11 @@ impl Explorer {
     }
 
     pub(crate) fn ai_file_sources(&self) -> Vec<PathBuf> {
-        let selected = &self.dialog_selection;
-        if !selected.is_empty() {
-            return selected
-                .iter()
-                .filter(|entry| entry.capabilities.rename)
-                .map(|entry| entry.path.clone())
-                .collect();
-        }
-        if self.local_directory().is_none() || self.tab().home {
-            return Vec::new();
-        }
-        let pane = self.tab().pane();
-        pane.projected
-            .indices
+        self.ai_settings
+            .organizer
+            .sources
             .iter()
-            .filter_map(|index| pane.entries.get(*index))
-            .filter(|entry| entry.capabilities.rename)
-            .map(|entry| entry.path.clone())
+            .map(|file| file.path.clone())
             .collect()
     }
 
@@ -262,6 +257,7 @@ impl Explorer {
 
     pub(crate) fn open_settings_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_dialog(Dialog::AI, window, cx);
+        self.invalidate_ai();
         self.ai_settings.scope = true;
         self.ai_settings.history = true;
         self.refresh_settings_changes(cx);

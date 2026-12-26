@@ -81,9 +81,18 @@ impl Explorer {
         let settings = self.ai_settings.scope;
         let history = self.ai_settings.history;
         let scope = div()
+            .pt_2()
             .flex()
             .items_center()
             .gap_2()
+            .child(crate::ui_test::probe(
+                "ai-dialog-title",
+                div()
+                    .flex_1()
+                    .text_size(px(21.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(self.t("智能整理", "Smart Organize")),
+            ))
             .children(
                 [
                     (false, "ai-scope-files", self.t("文件", "Files")),
@@ -113,7 +122,6 @@ impl Explorer {
                     )
                 }),
             )
-            .child(div().flex_1())
             .when(settings, |row| {
                 row.child(crate::ui_test::probe(
                     "ai-settings-history",
@@ -135,38 +143,16 @@ impl Explorer {
                         })),
                 ))
             });
-        let mut content = div()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .child(crate::ui_test::probe(
-                "ai-dialog-title",
-                div()
-                    .pt_2()
-                    .text_size(px(18.))
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(self.t("AI 助手", "AI assistant")),
-            ))
-            .child(scope);
+        let mut content = div().flex().flex_col().gap_3().child(scope);
         if history {
             return content
                 .child(self.render_settings_change_history(cx))
                 .into_any_element();
         }
-        let scope_text = if settings {
-            self.t("可调整主题、字号、字重和壁纸。仅向所选提供商发送这些偏好的当前值和你的要求。", "Change theme, font size, weight and wallpaper. Only these preferences and your request are sent to the selected provider.")
-        } else {
-            format!(
-                "{} {} · {}",
-                self.ai_file_sources().len(),
-                self.t("项", "items"),
-                if self.dialog_selection.is_empty() {
-                    self.t("当前目录中显示的项目", "Visible items in this directory")
-                } else {
-                    self.t("当前选区", "Selected items")
-                }
-            )
-        };
+        if !settings {
+            return content.child(self.render_organizer(cx)).into_any_element();
+        }
+        let scope_text=self.t("可调整主题、字号、字重和壁纸。仅向所选提供商发送这些偏好的当前值和你的要求。", "Change theme, font size, weight and wallpaper. Only these preferences and your request are sent to the selected provider.");
         content = content
             .when(self.dialog_busy, |d| {
                 d.child(
@@ -185,23 +171,7 @@ impl Explorer {
                     .rounded(px(16.))
                     .bg(color(ColorRole::SECONDARY_CONTAINER))
                     .text_size(px(13.))
-                    .child(scope_text)
-                    .when(!settings, |d| {
-                        d.child(
-                            div()
-                                .w_full()
-                                .min_w_0()
-                                .overflow_hidden()
-                                .text_ellipsis()
-                                .whitespace_nowrap()
-                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                .child(crate::app::location_display(
-                                    self.dialog_location
-                                        .as_ref()
-                                        .unwrap_or(&self.tab().pane().location),
-                                )),
-                        )
-                    }),
+                    .child(scope_text),
             )
             .child(self.render_ai_instruction(cx))
             .child(
@@ -240,31 +210,6 @@ impl Explorer {
                         ))
                     }),
             ));
-        }
-        if let Some(plan) = &self.ai_plan {
-            if crate::views::archive::ai_uses_archive(plan) {
-                content = content.child(self.render_archive_provider(true, cx));
-            }
-            content = content.child(
-                div()
-                    .id("ai-plan-preview")
-                    .max_h(px(260.))
-                    .overflow_y_scroll()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .child(plan.summary.clone())
-                    .children(
-                        plan.preview()
-                            .into_iter()
-                            .map(|line| div().text_size(px(13.)).child(line)),
-                    )
-                    .children(
-                        plan.risks()
-                            .into_iter()
-                            .map(|risk| div().text_color(color(ColorRole::ERROR)).child(risk)),
-                    ),
-            );
         }
         content.into_any_element()
     }

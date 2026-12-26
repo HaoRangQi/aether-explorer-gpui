@@ -21,8 +21,8 @@ impl Explorer {
                 )
             } else {
                 self.t(
-                    "例如：给选中的照片按日期重命名",
-                    "For example: rename selected photos by date",
+                    "例如：统一改为“上海旅行_”加三位编号，保留扩展名",
+                    "For example: use Trip_ plus three digits and keep the extensions",
                 )
             })
             .outlined()

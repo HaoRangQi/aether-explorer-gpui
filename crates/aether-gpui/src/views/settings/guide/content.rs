@@ -361,27 +361,27 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "自定义文件菜单",
                 "Custom file actions",
-                "扩展动作支持终端、命令、网页、AI 和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。",
-                "Extensions add terminal, command, URL, AI and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.",
+                "扩展动作支持终端、命令、网页、智能整理和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。",
+                "Extensions add terminal, command, URL, Smart Organize and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.",
             ),
         ],
     },
     Topic {
         symbol: "auto_awesome",
-        zh: "AI 助手与设置回退",
-        en: "AI assistant and settings undo",
+        zh: "智能整理与设置回退",
+        en: "Smart Organize and settings undo",
         rows: &[
+            (
+                "文件计划",
+                "File plans",
+                "选中文件后打开“智能整理”，可在本机按类型归档或批量编号。勾选要执行的变更，点击铅笔修改目标名。仅“用 AI 描述”会将文件名、类型和完整路径发给模型。",
+                "Open Smart Organize to sort by type or number files locally. Select changes and use the pencil to edit names. Only Describe with AI sends file names, types and full paths to the model.",
+            ),
             (
                 "提供商与模型",
                 "Providers and models",
                 "配置 Ollama、OpenAI 或 Claude，并明确选用一个提供商。Ollama 优先；第三方模型可接入 Magpie 网关。刷新模型后在可搜索下拉列表中单选。",
                 "Configure Ollama, OpenAI or Claude and select a provider explicitly. Ollama is listed first; use the Magpie gateway for third-party models. Refresh and choose a model from the searchable list.",
-            ),
-            (
-                "文件计划",
-                "File plans",
-                "工具栏打开 AI 助手，文件作用域使用选区；没有选区时使用当前目录已显示项目。输入要求，审阅计划后确认执行；修改输入会使旧计划失效。",
-                "Open the AI assistant from the toolbar. File scope uses the selection, or visible items when nothing is selected. Enter a request, review the plan and confirm it; editing the request invalidates the old plan.",
             ),
             (
                 "软件设置",

@@ -61,7 +61,7 @@ impl Explorer {
             cx,
         );
     }
-    pub fn generate_ai(&mut self, cx: &mut Context<Self>) {
+    pub fn generate_ai(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.ai_settings.scope {
             self.generate_ai_settings(cx);
             return;
@@ -81,13 +81,15 @@ impl Explorer {
             } else {
                 None
             };
+            let local = plan.is_local();
             let paths = plan.affected_paths();
             let confirmed = plan.confirm();
-            let task_id = format!("ai:{}", uuid::Uuid::new_v4());
+            let prefix = if local { "organize" } else { "ai" };
+            let task_id = format!("{prefix}:{}", uuid::Uuid::new_v4());
             let submitted_id = task_id.clone();
             let context_store = self.services.store.clone();
             let title = crate::views::archive::provider_task_title(
-                &self.t("AI 文件整理", "AI file organization"),
+                &self.t("智能整理", "Smart Organize"),
                 encoder.as_ref().map(|encoder| encoder.provenance()),
             );
             let submit = self.services.submit_task_with_paths(
@@ -158,8 +160,14 @@ impl Explorer {
                             ..Default::default()
                         },
                     );
-                    self.dialog = None;
-                    self.show_notice("AI 任务已开始，可在操作历史查看进度".into(), cx);
+                    self.close_dialog(window, cx);
+                    self.show_notice(
+                        self.t(
+                            "整理已开始，可在操作历史查看进度",
+                            "Organizing files. See History for progress.",
+                        ),
+                        cx,
+                    );
                 }
                 Ok(false) => {
                     self.dialog_error = Some(crate::i18n::tr("已有相同的 AI 任务正在运行"))
@@ -167,6 +175,10 @@ impl Explorer {
                 Err(error) => self.dialog_error = Some(crate::i18n::display_error(error)),
             }
             cx.notify();
+            return;
+        }
+        if !self.uses_ai_instruction() {
+            self.preview_local_rule(cx);
             return;
         }
         let sources = self.ai_file_sources();
@@ -178,7 +190,7 @@ impl Explorer {
             cx.notify();
             return;
         }
-        let targets = self.local_directory().into_iter().collect::<Vec<_>>();
+        let targets = self.organize_root().into_iter().collect::<Vec<_>>();
         let instruction = self.input("instruction", cx);
         if instruction.trim().is_empty() {
             self.dialog_error = Some(crate::i18n::tr("请描述想怎样整理文件"));
@@ -186,7 +198,10 @@ impl Explorer {
             return;
         }
         let service = self.services.ai.clone();
-        let active = self.settings.string("aiActiveProvider").to_string();
+        let Some(provider) = self.organize_provider().cloned() else {
+            return;
+        };
+        let store = self.services.store.clone();
         let cancel = self.ai_cancel.clone();
         self.ai_generation += 1;
         let generation = self.ai_generation;
@@ -194,15 +209,16 @@ impl Explorer {
         self.dialog_error = None;
         self.job(
             move || {
-                let providers = service.providers().map_err(crate::i18n::UiError::from)?;
-                let provider = providers
-                    .iter()
-                    .find(|p| p.id == active && p.enabled)
-                    .ok_or("请先在设置中选择已启用的 AI 提供商".to_string())?;
+                // 不把已授权的选区转交给另一窗口刚改过的模型或地址。
+                if store.load_settings()?.string("aiActiveProvider") != provider.id
+                    || !service.providers()?.contains(&provider)
+                {
+                    return Err("AI 提供商已变更，请重新打开智能整理并核对模型。".into());
+                }
                 let inputs = ApprovedInputs::capture(&sources, &targets)
                     .map_err(crate::i18n::UiError::from)?;
                 service
-                    .generate(provider, &inputs, &instruction, &cancel)
+                    .generate(&provider, &inputs, &instruction, &cancel)
                     .map_err(crate::i18n::UiError::from)
             },
             move |this, result, _| {

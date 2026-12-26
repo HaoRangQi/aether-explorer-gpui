@@ -271,6 +271,55 @@ impl AiPlan {
             }
         }
     }
+    /// 只允许在本次分类计划的已有分组间改派，不接受任意路径。
+    pub fn regrouped(&self, index: usize, peer: usize) -> Result<Self> {
+        let group = |i| match self.operations.get(i) {
+            Some(AiOperation::Move { destination, .. }) if self.local => Ok(destination.clone()),
+            _ => Err(invalid("Choose a file in another group")),
+        };
+        let (from, to) = (group(index)?, group(peer)?);
+        if from == to {
+            return Err(invalid("Choose another group"));
+        }
+        let mut operations = self.operations.clone();
+        let mut moved = operations.remove(index);
+        if let AiOperation::Move { destination, .. } = &mut moved {
+            *destination = to;
+        }
+        operations.insert(if index < peer { peer } else { peer + 1 }, moved);
+        if let Some(id) = from.strip_prefix("result:")
+            && !operations.iter().any(
+                |op| matches!(op, AiOperation::Move { destination, .. } if destination == &from),
+            )
+        {
+            operations.retain(|op| op.id() != id);
+        }
+        let checked: HashSet<_> = self.included_operations().map(AiOperation::id).collect();
+        let mut plan = build_plan(
+            ModelPlan {
+                schema_version: 1,
+                summary: self.summary.clone(),
+                operations,
+            },
+            &self.inputs,
+            true,
+        )?;
+        let mut used = HashSet::new();
+        for (op, step) in plan.operations.iter().zip(plan.steps.iter_mut()).rev() {
+            step.included = match op {
+                AiOperation::Move { destination, .. } if checked.contains(op.id()) => {
+                    used.insert(destination.as_str());
+                    true
+                }
+                AiOperation::CreateDirectory { id, .. } => {
+                    used.contains(format!("result:{id}").as_str())
+                }
+                _ => false,
+            };
+        }
+        Ok(plan)
+    }
+
     /// 修改叶名后重新解析所有依赖；复用原批准对象，不能重新采集已被替换的路径。
     pub fn edited(&self, index: usize, value: String) -> Result<Self> {
         let mut operations = self.operations.clone();

@@ -53,6 +53,7 @@ mod notices;
 mod open_with;
 mod operation_guide;
 mod operation_review;
+mod organize;
 mod palette_visibility;
 mod paste_undo;
 mod permanent_delete;
@@ -213,6 +214,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             }
             Ok("provider-models") => provider_models::run(handle, &entity, &mut completed, cx).await,
             Ok("ai-wave") => ai_wave::run(handle, &entity, &mut completed, cx).await,
+            Ok("organize") => organize::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("provider-magpie") => provider_models::magpie(handle, &entity, &mut completed, cx).await,
             Ok("localization") => localization::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("localization-reload") => localization::reload(handle, &entity, &mut completed, cx).await,
@@ -577,23 +579,20 @@ async fn provider_selection(
     go(handle, entity, root, cx).await?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     key(handle, "cmd-shift-r", cx)?;
+    click(handle, "organize-describe", cx)?;
     click(handle, "ai-instruction", cx)?;
     text(handle, "Rename this fixture", cx)?;
     click(handle, "dialog-confirm", cx)?;
-    wait(handle, entity, cx, "provider selection error", |this| {
-        !this.dialog_busy && this.dialog_error.is_some()
-    })
-    .await?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this
-            .dialog_error
-            .as_deref()
-            .is_some_and(|error| {
-                error == "请先在设置中选择已启用的 AI 提供商"
-                    || error == "Choose an enabled AI provider in Settings first."
-            }))?,
+        inspect(handle, entity, cx, |this, _, cx| this
+            .organize_submit_disabled(cx)
+            && !this.dialog_busy
+            && !this.ai_has_plan())?,
         "AI generation silently chose an unselected provider"
     );
+    click(handle, "organize-setup", cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.page == Page::Settings
+        && this.settings_section == 4));
     completed.push("ai-requires-explicit-enabled-provider-before-generation");
     Ok(())
 }
@@ -905,6 +904,7 @@ async fn run(
     go(handle, entity, root, cx).await?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     key(handle, "cmd-shift-r", cx)?;
+    click(handle, "organize-describe", cx)?;
     let inputs =
         aether_core::ai::ApprovedInputs::capture(&[root.join("alpha.txt")], &[root.to_owned()])?;
     let plan = aether_core::ai::parse_plan(
@@ -913,6 +913,7 @@ async fn run(
     )?;
     handle.update(cx, |_, _, cx| {
         entity.update(cx, |this, cx| {
+            this.invalidate_ai();
             this.ai_plan = Some(plan);
             cx.notify();
         })

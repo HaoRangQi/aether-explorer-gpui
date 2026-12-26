@@ -78,8 +78,8 @@ impl Explorer {
                 .toolbar_action_button(
                     "toolbar-ai-assistant",
                     "auto_awesome",
-                    "AI 助手",
-                    "AI assistant",
+                    "智能整理",
+                    "Smart Organize",
                     overflow,
                     None,
                 )

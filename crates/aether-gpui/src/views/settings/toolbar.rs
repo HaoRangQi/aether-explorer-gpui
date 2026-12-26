@@ -7,7 +7,7 @@ impl Explorer {
     ) -> (&'static str, &'static str, &'static str) {
         match item {
             ToolbarItem::QuickJump => ("search", "快速前往", "Quick jump"),
-            ToolbarItem::AiAssistant => ("auto_awesome", "AI 助手", "AI assistant"),
+            ToolbarItem::AiAssistant => ("auto_awesome", "智能整理", "Smart Organize"),
             ToolbarItem::FileTrays => ("inventory_2", "暂存区", "File trays"),
             ToolbarItem::Share => ("ios_share", "共享所选文件", "Share selected files"),
             ToolbarItem::Tasks => ("format_list_bulleted", "任务列表", "Tasks"),

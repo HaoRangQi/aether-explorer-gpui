@@ -104,7 +104,15 @@ fn classification_groups_and_reuses_folders_without_overwrites() {
         SortPreview::by_kind(root, &files, "Sort".into()).unwrap();
     assert_eq!(skipped, [root.join("c.md")]);
     assert_eq!(plan.rows().len(), 4);
+    assert!(plan.regrouped(0, 3).is_err());
+    assert!(plan.regrouped(1, 2).is_err());
+    let changed = plan.regrouped(2, 3).unwrap();
+    assert!(changed.preview()[3].contains("Notes/b.jpg"));
+    let merged = changed.regrouped(1, 3).unwrap();
+    assert_eq!(merged.preview().len(), 3);
+    assert!(merged.preview().iter().all(|v| v.contains("Notes/")));
     plan.select_step(0, false);
+    assert_eq!(plan.regrouped(3, 1).unwrap().preview().len(), 2);
     assert_eq!(plan.included_operations().count(), 1);
     plan.select_step(2, true);
     assert_eq!(plan.included_operations().count(), 3);
@@ -129,6 +137,24 @@ fn classification_groups_and_reuses_folders_without_overwrites() {
     assert!(root.join("Photos/a.jpg").exists() && root.join("b.jpg").exists());
     assert!(root.join("Notes/d.md").exists() && root.join("c.md").exists());
     assert_eq!(fs::read(root.join("Notes/c.md")).unwrap(), b"original");
+}
+
+#[test]
+fn classification_counts_new_folders_against_the_step_limit() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let files = (0..500)
+        .map(|i| {
+            let path = root.join(format!("{i}.jpg"));
+            fs::write(&path, []).unwrap();
+            (path, "Images".to_owned())
+        })
+        .collect::<Vec<_>>();
+    let error = SortPreview::by_kind(root, &files, "Sort".into()).unwrap_err();
+    assert_eq!(error.code, "organize.too_many_steps");
+    assert!(!root.join("Images").exists());
+    let preview = SortPreview::by_kind(root, &files[..499], "Sort".into()).unwrap();
+    assert_eq!(preview.plan.rows().len(), 500);
 }
 
 #[test]

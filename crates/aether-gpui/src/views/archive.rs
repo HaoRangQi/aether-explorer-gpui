@@ -34,8 +34,7 @@ pub(crate) fn task_paths(plan: &OperationPlan) -> Vec<PathBuf> {
 }
 
 pub(crate) fn ai_uses_archive(plan: &aether_core::ai::AiPlan) -> bool {
-    plan.operations()
-        .iter()
+    plan.included_operations()
         .any(|operation| matches!(operation, aether_core::ai::AiOperation::Compress { .. }))
 }
 

@@ -1,0 +1,220 @@
+use super::{
+    polish::{capture, frames},
+    *,
+};
+use std::fs;
+
+async fn preview(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "organizer preview", |this| {
+        !this.dialog_busy && this.ai_plan.is_some()
+    })
+    .await?;
+    frames(handle, cx, 5).await
+}
+
+pub(super) async fn run(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let files = root.join("Studio");
+    fs::create_dir(&files)?;
+    for name in ["a.jpg", "b.jpg", "c.txt", "d.txt", "e.xyzabc"] {
+        fs::write(files.join(name), "not sent to a model")?;
+    }
+    go(handle, entity, &files, cx).await?;
+    handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
+    frames(handle, cx, 5).await?;
+    key(handle, "cmd-shift-r", cx)?;
+    preview(handle, entity, cx).await?;
+    capture(handle, "by-type", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.ai_plan.as_ref().unwrap().rows().len()
+            == 6)
+    );
+    click(handle, ("organize-expand", 0usize), cx)?;
+    click(handle, ("organize-group", 3usize), cx)?;
+    click(handle, ("organize-expand", 0usize), cx)?;
+    click(handle, ("organize-check", 2usize), cx)?;
+    ensure!(entity.read_with(cx, |this, _| {
+        this.ai_plan.as_ref().unwrap().included_operations().count() == 2
+    }));
+    click(handle, ("organize-detail", 2usize), cx)?;
+    frames(handle, cx, 4).await?;
+    capture(handle, "reclassify", cx)?;
+    click(handle, ("organize-destination", 4usize), cx)?;
+    preview(handle, entity, cx).await?;
+    let reassigned = entity
+        .read_with(cx, |this, _| {
+            let plan = this.ai_plan.as_ref()?;
+            let (
+                aether_core::operations::FileOperation::Move {
+                    sources,
+                    target_dir,
+                },
+                false,
+            ) = plan.rows().nth(4)?
+            else {
+                return None;
+            };
+            (plan.included_operations().count() == 2 && sources[0].ends_with("b.jpg"))
+                .then(|| target_dir.join("b.jpg"))
+        })
+        .context("regrouping lost the excluded file")?;
+    click(handle, ("organize-check", 4usize), cx)?;
+    click(handle, ("organize-edit", 0usize), cx)?;
+    frames(handle, cx, 4).await?;
+    capture(handle, "folder-edit", cx)?;
+    click(handle, "organize-name", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, "Photos", cx)?;
+    click(handle, "apply-edit", cx)?;
+    preview(handle, entity, cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.ai_plan.as_ref().unwrap().preview()[1]
+            .contains("Photos/a.jpg"))
+            && !files.join("Photos").exists()
+    );
+    click(handle, "dialog-confirm", cx)?;
+    wait(handle, entity, cx, "confirmed local move", |this| {
+        this.dialog.is_none() && files.join("Photos/a.jpg").exists() && reassigned.is_file()
+    })
+    .await?;
+    ensure!(
+        !files.join("b.jpg").exists()
+            && !files.join("Photos/b.jpg").exists()
+            && files.join("c.txt").exists()
+            && files.join("e.xyzabc").exists()
+    );
+    completed.push("local-sort-regroup-edit-and-exclude-before-confirm");
+    let batch = root.join("Trip");
+    fs::create_dir(&batch)?;
+    for name in ["IMG_0001.jpg", "IMG_0025.jpg", "IMG_0111.png"] {
+        fs::write(batch.join(name), "not sent to a model")?;
+    }
+    go(handle, entity, &batch, cx).await?;
+    let server = ai_settings::Server::start()?;
+    let (store, ai) = entity.read_with(cx, |this, _| {
+        (this.services.store.clone(), this.services.ai.clone())
+    });
+    let mut provider = aether_core::ai::ProviderConfig::new(
+        "Local fixture",
+        aether_core::ai::ProviderKind::Ollama,
+    );
+    provider.base_url = server.address.clone();
+    let provider = ai.save_provider(provider, aether_core::secrets::SecretChange::Keep)?;
+    let mut settings = store.load_settings()?;
+    settings.set("aiActiveProvider", json!(provider.id))?;
+    let saved = store.save_settings(&settings, settings.revision)?;
+    entity.update(cx, |this, cx| {
+        this.settings = saved;
+        this.ai_providers = vec![provider];
+        this.set_setting("mode", json!("dark"), cx);
+    });
+    frames(handle, cx, 8).await?;
+    click(handle, "toolbar-ai-assistant", cx)?;
+    click(handle, "organize-rename", cx)?;
+    click(handle, "organize-prefix", cx)?;
+    text(handle, "Trip-", cx)?;
+    let digits = theme_menus::bounds(handle, "organize-digits")?;
+    pointer(
+        handle,
+        point(digits.left() + digits.size.width * 0.375, digits.center().y),
+        Modifiers::default(),
+        1,
+        cx,
+    )?;
+    click(handle, "dialog-confirm", cx)?;
+    preview(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| {
+        this.ai_plan.as_ref().unwrap().preview()[0].contains("Trip-01.jpg")
+    }));
+    click(handle, "organize-prefix", cx)?;
+    text(handle, "Update", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| !this.ai_has_plan())
+            && server.requests.lock().unwrap().is_empty()
+    );
+    completed.push("native-prefix-and-width-controls-regenerate-without-network");
+    click(handle, "organize-describe", cx)?;
+    frames(handle, cx, 4).await?;
+    click(handle, "ai-instruction", cx)?;
+    text(handle, "上海旅行加三位编号", cx)?;
+    frames(handle, cx, 4).await?;
+    capture(handle, "describe", cx)?;
+    click(handle, "dialog-confirm", cx)?;
+    ensure!(
+        server.requests.lock().unwrap().is_empty()
+            && entity.read_with(cx, |this, cx| this.organize_submit_disabled(cx))
+    );
+    click(handle, "organize-consent", cx)?;
+    click(handle, "ai-scope-settings", cx)?;
+    click(handle, "ai-scope-files", cx)?;
+    ensure!(entity.read_with(cx, |this, cx| this.organize_submit_disabled(cx)));
+    click(handle, "organize-consent", cx)?;
+    // 同一提供商在别处换了模型，旧授权不能用来发送文件列表。
+    let mut changed = entity.read_with(cx, |this, _| this.ai_providers[0].clone());
+    changed.model = "updated-fixture".into();
+    let changed = ai.save_provider(changed, aether_core::secrets::SecretChange::Keep)?;
+    click(handle, "dialog-confirm", cx)?;
+    wait(handle, entity, cx, "stale model rejected", |this| {
+        !this.dialog_busy && this.dialog_error.is_some()
+    })
+    .await?;
+    ensure!(server.requests.lock().unwrap().is_empty());
+    entity.update(cx, |this, cx| {
+        this.ai_providers = vec![changed];
+        cx.notify();
+    });
+    frames(handle, cx, 4).await?;
+    ensure!(entity.read_with(cx, |this, cx| this.organize_submit_disabled(cx)));
+    completed.push("scope-and-provider-changes-revoke-file-disclosure-consent");
+    *server.reply.lock().unwrap() = json!({
+        "schemaVersion": 1, "summary": "上海旅行，三位编号",
+        "numberedRename": {"prefix": "上海旅行_", "digits": 3}
+    })
+    .to_string();
+    click(handle, "organize-consent", cx)?;
+    click(handle, "dialog-confirm", cx)?;
+    preview(handle, entity, cx).await?;
+    let request = server.requests.lock().unwrap()[0].to_string();
+    ensure!(request.contains("IMG_0001.jpg") && !request.contains("not sent to a model"));
+    capture(handle, "ai-rule", cx)?;
+    click(handle, "reuse-numbering", cx)?;
+    frames(handle, cx, 4).await?;
+    ensure!(
+        entity.read_with(cx, |this, cx| this.input("organize-prefix", cx)
+            == "上海旅行_"
+            && !this.ai_has_plan())
+    );
+    completed.push("explicit-file-scope-consent-and-loopback-provider-rule-reuse");
+    click(handle, "dialog-confirm", cx)?;
+    preview(handle, entity, cx).await?;
+    click(handle, ("organize-check", 1usize), cx)?;
+    frames(handle, cx, 8).await?;
+    capture(handle, "numbered-dark", cx)?;
+    click(handle, ("organize-edit", 0usize), cx)?;
+    click(handle, "organize-name", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, "Cover.jpg", cx)?;
+    click(handle, "apply-edit", cx)?;
+    preview(handle, entity, cx).await?;
+    click(handle, "dialog-confirm", cx)?;
+    wait(handle, entity, cx, "confirmed local rename", |this| {
+        this.dialog.is_none() && batch.join("上海旅行_003.png").exists()
+    })
+    .await?;
+    ensure!(
+        batch.join("Cover.jpg").exists()
+            && batch.join("IMG_0025.jpg").exists()
+            && server.requests.lock().unwrap().len() == 1
+    );
+    completed.push("numbered-rename-edits-and-preserves-extension-and-skipped-number-offline");
+    Ok(())
+}

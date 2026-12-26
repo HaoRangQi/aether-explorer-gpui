@@ -26,7 +26,7 @@ async fn settled(
     draw(handle, cx)
 }
 
-async fn review(
+pub(super) async fn review(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     id: impl Into<ElementId>,
@@ -43,7 +43,7 @@ async fn review(
     Ok(())
 }
 
-async fn confirm_review(
+pub(super) async fn confirm_review(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
@@ -78,7 +78,7 @@ async fn install(
     click(handle, "dismiss-notice", cx)
 }
 
-async fn file_task(
+pub(super) async fn file_task(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     output: &Path,
@@ -355,6 +355,7 @@ pub(super) async fn run(
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     handle.update(cx, |_, window, cx| entity.update(cx, |this, cx| {
         this.show_dialog(Dialog::AI, window, cx);
+        this.invalidate_ai();
         let inputs = aether_core::ai::ApprovedInputs::capture(&[root.join("alpha.txt")], &[root.to_owned()]).unwrap();
         let plan = aether_core::ai::parse_plan(r#"{"schemaVersion":1,"summary":"AI ZIP provider review","operations":[{"type":"compress","id":"zip","sources":["input:0"],"destination":"dir:0","name":"AI.zip"}]}"#, &inputs).unwrap();
         this.archive_ui.ai = Some(std::sync::Arc::new(this.services.plugins.archive_encoder().unwrap()));

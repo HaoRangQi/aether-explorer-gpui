@@ -286,7 +286,12 @@ impl Explorer {
                 "delete_forever",
                 trashable && selected.iter().all(|entry| entry.identity.is_some()),
             ),
-            (AI, self.t("AI 助手", "AI assistant"), "auto_awesome", true),
+            (
+                AI,
+                self.t("智能整理", "Smart Organize"),
+                "auto_awesome",
+                true,
+            ),
             (
                 History,
                 self.t("操作历史", "Operation history"),

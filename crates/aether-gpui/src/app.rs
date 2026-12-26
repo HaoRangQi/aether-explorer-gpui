@@ -256,6 +256,8 @@ impl Explorer {
             "password",
             "remote-name",
             "remote-search",
+            "organize-prefix",
+            "organize-name",
             "remote-path",
             "provider-name",
             "provider-url",
@@ -1136,6 +1138,9 @@ impl Explorer {
         }
         let name = self.operation_default_name(dialog);
         self.form["name"].update(cx, |s, cx| s.set_value(name, window, cx));
+        if dialog == Dialog::AI {
+            self.open_organizer(cx);
+        }
         cx.notify();
     }
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1182,6 +1187,7 @@ impl Explorer {
         }
         if self.dialog == Some(Dialog::AI) {
             self.invalidate_ai();
+            self.release_organizer();
             self.ai_settings.input_resize = None;
         }
         if self.dialog == Some(Dialog::Remote) {

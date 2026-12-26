@@ -1,0 +1,287 @@
+use super::*;
+use crate::state::categories::{self, Kind};
+use aether_core::{
+    FileKind, Location,
+    ai::{Numbering, SortPreview},
+};
+
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Mode {
+    #[default]
+    Sort,
+    Rename,
+    Describe,
+}
+
+pub(super) struct Source {
+    pub path: PathBuf,
+    pub regular: bool,
+    pub category: Option<String>,
+}
+
+#[derive(Default)]
+pub(super) struct Organizer {
+    pub mode: Mode,
+    pub sources: Vec<Source>,
+    pub skipped: Vec<PathBuf>,
+    pub collapsed: HashSet<usize>,
+    pub show_skipped: bool,
+    pub detail: Option<usize>,
+    pub editing: Option<usize>,
+    pub digits: u8,
+    pub consent: Option<aether_core::ai::ProviderConfig>,
+}
+
+impl Organizer {
+    pub(super) fn clear_review(&mut self) {
+        self.skipped.clear();
+        self.collapsed.clear();
+        self.show_skipped = false;
+        self.detail = None;
+        self.editing = None;
+    }
+}
+
+impl Explorer {
+    pub(crate) fn open_organizer(&mut self, cx: &mut Context<Self>) {
+        self.release_organizer();
+        let selected = !self.dialog_selection.is_empty();
+        let pane = self.tab().pane();
+        if !selected && (self.organize_root().is_none() || self.tab().home) {
+            return;
+        }
+        // 固定打开时的筛选和排序，防止预览期间文件列表刷新扩大发送范围。
+        let sources = pane
+            .projected
+            .indices
+            .iter()
+            .filter_map(|i| pane.entries.get(*i))
+            .filter(|e| {
+                e.capabilities.rename && (!selected || pane.selection.selected.contains(&e.key))
+            })
+            .take(5001)
+            .map(|entry| {
+                let kind = categories::classify(entry);
+                let label = &kind.info().label;
+                Source {
+                    path: entry.path.clone(),
+                    regular: entry.kind == FileKind::File && !entry.is_symlink,
+                    category: (!matches!(kind, Kind::Folders | Kind::Other)
+                        && !entry.display_name.starts_with('.'))
+                    .then(|| self.t(label.zh, label.en)),
+                }
+            })
+            .collect();
+        self.ai_settings.organizer.sources = sources;
+        self.preview_local_rule(cx);
+    }
+
+    pub(crate) fn release_organizer(&mut self) {
+        let digits = self.ai_settings.organizer.digits;
+        self.ai_settings.organizer = Organizer {
+            digits: if digits == 0 { 3 } else { digits },
+            ..Default::default()
+        };
+    }
+
+    pub(crate) fn organize_root(&self) -> Option<PathBuf> {
+        match &self.dialog_location {
+            Some(Location::Local(path)) => Some(path.clone()),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn uses_ai_instruction(&self) -> bool {
+        self.ai_settings.scope || self.ai_settings.organizer.mode == Mode::Describe
+    }
+
+    pub(crate) fn organize_provider(&self) -> Option<&aether_core::ai::ProviderConfig> {
+        let active = self.settings.string("aiActiveProvider");
+        self.ai_providers
+            .iter()
+            .find(|p| p.id == active && p.enabled)
+    }
+
+    pub(super) fn choose_rule(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
+        self.invalidate_ai();
+        self.ai_settings.organizer.mode = mode;
+        self.ai_settings.organizer.consent = None;
+        self.assets.dialog_scroll.set_offset(Point::default());
+        match mode {
+            Mode::Sort => self.preview_local_rule(cx),
+            Mode::Rename => self.form["organize-prefix"]
+                .focus_handle(cx)
+                .focus(window, cx),
+            Mode::Describe => {
+                self.bootstrap_providers(cx);
+                self.ai_instruction.focus_handle(cx).focus(window, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    pub(crate) fn numbering_changed(&mut self, cx: &mut Context<Self>) {
+        if !self.ai_settings.scope && self.ai_settings.organizer.mode == Mode::Rename {
+            self.invalidate_ai();
+            cx.notify();
+        }
+    }
+
+    pub(crate) fn organize_submit_disabled(&self, cx: &App) -> bool {
+        let state = &self.ai_settings.organizer;
+        if self.ai_settings.scope {
+            return self.ai_settings.history;
+        }
+        if let Some(plan) = &self.ai_plan {
+            return state.editing.is_some() || plan.included_operations().next().is_none();
+        }
+        if state.sources.is_empty() || state.sources.len() > 5000 {
+            return true;
+        }
+        match state.mode {
+            Mode::Sort => {
+                self.organize_root().is_none()
+                    || !state
+                        .sources
+                        .iter()
+                        .any(|s| s.regular && s.category.is_some())
+            }
+            Mode::Rename => {
+                self.input("organize-prefix", cx).trim().is_empty()
+                    || !state.sources.iter().any(|s| s.regular)
+            }
+            Mode::Describe => {
+                let provider = self.organize_provider();
+                provider.is_none()
+                    || (self.dialog_selection.is_empty() && state.consent.as_ref() != provider)
+                    || self.input("instruction", cx).trim().is_empty()
+            }
+        }
+    }
+
+    pub(crate) fn organize_submit_label(&self) -> String {
+        if self.ai_has_plan() {
+            return self.t("确认执行", "Confirm and run");
+        }
+        if self.uses_ai_instruction() {
+            self.t("发送并生成计划", "Send and preview")
+        } else {
+            self.t("预览变更", "Preview changes")
+        }
+    }
+
+    pub(crate) fn preview_local_rule(&mut self, cx: &mut Context<Self>) {
+        let state = &self.ai_settings.organizer;
+        if state.mode == Mode::Describe || self.organize_submit_disabled(cx) {
+            return;
+        }
+        let root = self.organize_root();
+        let sort = state.mode == Mode::Sort;
+        let (mut categories, mut paths, mut skipped) = (Vec::new(), Vec::new(), Vec::new());
+        for s in &state.sources {
+            if sort
+                && s.regular
+                && let Some(label) = &s.category
+                && s.path.parent() == root.as_deref()
+            {
+                categories.push((s.path.clone(), label.clone()));
+            } else if !sort && s.regular {
+                paths.push(s.path.clone());
+            } else {
+                skipped.push(s.path.clone());
+            }
+        }
+        let rule = Numbering {
+            prefix: self.input("organize-prefix", cx).trim().to_owned(),
+            digits: state.digits,
+        };
+        let title = if sort {
+            self.t("按类型整理", "Organize by type")
+        } else {
+            self.t("批量重命名", "Batch rename")
+        };
+        self.invalidate_ai();
+        self.dialog_busy = true;
+        let generation = self.ai_generation;
+        self.job(
+            move || {
+                let plan = if sort {
+                    let Some(root) = root else {
+                        return Err("请选择本地目录".into());
+                    };
+                    let preview = SortPreview::by_kind(&root, &categories, title)?;
+                    skipped.extend(preview.skipped);
+                    preview.plan
+                } else {
+                    rule.preview(&paths, title)?
+                };
+                Ok((plan, skipped))
+            },
+            move |this, result, cx| {
+                if this.ai_generation != generation || this.dialog != Some(Dialog::AI) {
+                    return;
+                }
+                this.dialog_busy = false;
+                match result {
+                    Ok((plan, skipped)) => {
+                        this.ai_settings.organizer.skipped = skipped;
+                        this.ai_plan = Some(plan);
+                    }
+                    Err(message) => this.dialog_error = Some(message),
+                }
+                cx.notify();
+            },
+            cx,
+        );
+    }
+
+    pub(crate) fn apply_organize_edit(&mut self, cx: &mut Context<Self>) {
+        if self.dialog_busy {
+            return;
+        }
+        let Some(index) = self.ai_settings.organizer.editing else {
+            return;
+        };
+        let name = self.input("organize-name", cx).trim().to_owned();
+        self.revise_review(move |plan| plan.edited(index, name), cx);
+    }
+
+    pub(super) fn revise_review(
+        &mut self,
+        edit: impl FnOnce(&aether_core::ai::AiPlan) -> aether_core::Result<aether_core::ai::AiPlan>
+        + Send
+        + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        if self.dialog_busy {
+            return;
+        }
+        let Some(plan) = self.ai_plan.clone() else {
+            return;
+        };
+        self.dialog_busy = true;
+        self.dialog_error = None;
+        self.ai_generation += 1;
+        let generation = self.ai_generation;
+        self.job(
+            move || Ok(edit(&plan)?),
+            move |this, result, cx| {
+                if this.ai_generation != generation || this.dialog != Some(Dialog::AI) {
+                    return;
+                }
+                this.dialog_busy = false;
+                match result {
+                    Ok(plan) => {
+                        this.ai_plan = Some(plan);
+                        this.ai_settings.organizer.detail = None;
+                        this.ai_settings.organizer.collapsed.clear();
+                        this.ai_settings.organizer.editing = None;
+                    }
+                    Err(message) => this.dialog_error = Some(message),
+                }
+                cx.notify();
+            },
+            cx,
+        );
+    }
+}

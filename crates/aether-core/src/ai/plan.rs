@@ -306,7 +306,13 @@ pub fn parse_plan(raw: &str, inputs: &ApprovedInputs) -> Result<AiPlan> {
 }
 
 fn build_plan(model: ModelPlan, inputs: &ApprovedInputs, local: bool) -> Result<AiPlan> {
-    if model.operations.len() > 500 || model.summary.len() > 8192 {
+    if model.operations.len() > 500 {
+        return Err(
+            AppError::new(AppErrorKind::ResourceLimit, "Too many operations")
+                .with_code("organize.too_many_steps"),
+        );
+    }
+    if model.summary.len() > 8192 {
         return Err(AppError::new(
             AppErrorKind::ResourceLimit,
             "AI plan exceeds its operation or summary budget",

@@ -63,11 +63,31 @@ impl Explorer {
     ) -> Vec<Subscription> {
         let mut subscriptions = Vec::new();
         subscriptions.push(cx.subscribe_in(
+            &self.form["organize-prefix"],
+            window,
+            |this, _, event, _, cx| {
+                if this.dialog == Some(Dialog::AI) && matches!(event, InputEvent::Change) {
+                    this.numbering_changed(cx);
+                }
+            },
+        ));
+        subscriptions.push(cx.subscribe_in(
+            &self.form["organize-name"],
+            window,
+            |this, _, event, _, cx| {
+                if this.dialog == Some(Dialog::AI) && matches!(event, InputEvent::PressEnter { .. })
+                {
+                    this.apply_organize_edit(cx);
+                }
+            },
+        ));
+        subscriptions.push(cx.subscribe_in(
             &self.ai_instruction,
             window,
             |this, _, event, _, cx| {
                 if matches!(event, InputEvent::Change)
                     && this.dialog == Some(Dialog::AI)
+                    && this.uses_ai_instruction()
                     && !this.ai_settings.committing
                 {
                     this.invalidate_ai();
@@ -234,7 +254,7 @@ impl Explorer {
                     self.t("弹出磁盘？", "Eject volume?")
                 }
             }
-            Dialog::AI => self.t("AI 助手", "AI assistant"),
+            Dialog::AI => self.t("智能整理", "Smart Organize"),
             Dialog::Remote => match self.remote_editor {
                 RemoteEditor::New if !self.remote_connections.is_empty() => {
                     self.t("新建连接", "New connection")
@@ -418,12 +438,19 @@ impl Explorer {
                 |d| d.size(DialogSize::Large).max_width(656.),
             )
             .modal(true)
+            .when(dialog == Dialog::AI, |d| {
+                d.size(DialogSize::Large).max_width(704.)
+            })
             .when_some(initial_field, |dialog, field| {
                 dialog.initial_focus(&self.form[field].focus_handle(cx))
             })
-            .when(dialog == Dialog::AI, |dialog| {
-                dialog.initial_focus(&self.ai_instruction.focus_handle(cx))
-            })
+            .when(
+                dialog == Dialog::AI
+                    && self.uses_ai_instruction()
+                    && !self.ai_settings.history
+                    && self.ai_plan.is_none(),
+                |dialog| dialog.initial_focus(&self.ai_instruction.focus_handle(cx)),
+            )
             .dismiss_on_scrim(false)
             .on_dismiss(move |window, cx| {
                 let _ = weak.update(cx, |this, cx| this.close_dialog(window, cx));
@@ -556,6 +583,7 @@ impl Explorer {
                             )
                             .disabled(
                                 self.dialog_busy
+                                    || (dialog == Dialog::AI && self.organize_submit_disabled(cx))
                                     || (dialog == Dialog::Remote
                                         && self.remote_editor.is_form()
                                         && self.input("host", cx).trim().is_empty())
@@ -586,11 +614,7 @@ impl Explorer {
                             .child(if dialog == Dialog::PluginReview {
                                 self.plugin_workbench.review_label.clone()
                             } else if dialog == Dialog::AI {
-                                if self.ai_has_plan() {
-                                    self.t("确认执行", "Confirm")
-                                } else {
-                                    self.t("生成操作计划", "Generate plan")
-                                }
+                                self.organize_submit_label()
                             } else if matches!(dialog, Dialog::Preference(_) | Dialog::TabGroup) {
                                 self.t("保存", "Save")
                             } else if matches!(dialog, Dialog::ResetPreferences(_)) {
@@ -819,7 +843,8 @@ impl Explorer {
                     );
                 }
             }
-            Some(Dialog::AI) => self.generate_ai(cx),
+            Some(Dialog::AI) if !self.organize_submit_disabled(cx) => self.generate_ai(window, cx),
+            Some(Dialog::AI) => (),
             Some(Dialog::Remote) => match &self.remote_editor {
                 RemoteEditor::List => {
                     self.reset_remote_form(window, cx);

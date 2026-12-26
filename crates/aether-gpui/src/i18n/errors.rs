@@ -74,6 +74,8 @@ pub fn app_error(error: &AppError) -> String {
     }
     let source = match error.code.as_str() {
         "operation.destination_exists" => "目标位置已有同名项目，请修改名称或选择其他位置。",
+        "organize.no_target" => "目标已存在或不可用，没有可移动的文件。",
+        "organize.too_many_steps" => "每次最多 500 步，含新建文件夹。请分批整理。",
         "operation.recovery_retained" => "无法将项目放回原位置。请从以下暂存位置取回：",
         "operation.recovery_unverified" => "无法确认项目的位置，请检查原位置和废纸篓。",
         "CleanupPending" if error.location.is_some() => "未能完成清理，请检查以下位置：",

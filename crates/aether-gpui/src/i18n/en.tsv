@@ -39,8 +39,45 @@ SMB 认证失败，请检查账号、密码及共享访问权限。	SMB authenti
 外置磁盘	External drives
 连接服务器	Connect to server
 存储空间	Storage
-AI 文件助手	AI file assistant
-AI 助手	AI assistant
+智能整理	Smart Organize
+发送并生成计划	Send and preview
+预览变更	Preview changes
+按类型整理	By type
+批量重命名	Batch rename
+当前筛选结果	Filtered items
+已选项目	Selection
+用 AI 描述	Describe with AI
+请在本地目录选择要整理的文件。	Select files in a local folder to organize them.
+范围超过 5,000 项，请先缩小选区。	Narrow your selection to 5,000 items or fewer.
+包含移到废纸篓的操作，无法保证自动撤销。	Some items will move to Trash. Automatic undo may not be available.
+生成时发送要求、名称、类型和完整路径，不发送文件正文。	Sends the request, names, types and full paths, not file contents.
+请先在“设置 → AI 提供商”中选择模型。前两种整理方式无需模型。	Select a model in Settings → AI providers. The first two modes work offline.
+配置 AI 提供商	Set up an AI provider
+允许发送全部筛选结果的文件信息，含屏幕外项目	Include all filtered items, including those off screen
+按当前顺序从 1 开始编号，保留扩展名。文件夹和链接不参与。	Number files from 1 in the current order. Extensions are kept; folders and links are skipped.
+请在本地目录按类型整理。	Open a local folder to organize by type.
+没有可归类的普通文件。文件夹、链接、隐藏文件和未知类型将保留原位。	No matching files. Folders, links, hidden files and unknown types stay in place.
+名称前缀	Name prefix
+例如：上海旅行_	Example: Trip_
+编号位数	Number width
+保留原位	Unchanged
+变更	Changes
+复用编号规则	Reuse numbering
+修改要求	Revise request
+仅在本机处理	On this device only
+已有文件夹	Existing folder
+无需更改。	No changes needed.
+保留原位（不适用或同名）	Unchanged (not eligible or conflict)
+目标名称	Destination name
+取消修改	Discard
+更新预览	Update preview
+修改名称	Edit name
+改分到	Move instead to
+例如：统一改为“上海旅行_”加三位编号，保留扩展名	For example: use Trip_ plus three digits and keep the extensions
+整理已开始，可在操作历史查看进度	Organizing files. See History for progress.
+目标已存在或不可用，没有可移动的文件。	No files can be moved. The destinations are occupied or unavailable.
+AI 提供商已变更，请重新打开智能整理并核对模型。	The AI provider changed. Reopen Smart Organize and check the model.
+每次最多 500 步，含新建文件夹。请分批整理。	Organize in batches of up to 500 steps, including new folders.
 操作历史	History
 设置	Settings
 搜索设置	Search settings
@@ -1263,12 +1300,12 @@ SMB / NAS	SMB / NAS
 启动脚本	Startup scripts
 功能与快捷键中逐行添加命令或选择脚本文件，勾选启停、编辑或删除。启用行按顺序执行，空行跳过，结束后终端仍可输入；导入脚本先审阅再启用。	In Features, add command lines or script files, enable, edit or delete them. Enabled nonempty lines run in order and leave an interactive terminal. Review imported scripts before enabling them.
 自定义文件菜单	Custom file actions
-扩展动作支持终端、命令、网页、AI 和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。	Extensions add terminal, command, URL, AI and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.
-AI 助手与设置回退	AI assistant and settings undo
+扩展动作支持终端、命令、网页、智能整理和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。	Extensions add terminal, command, URL, Smart Organize and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.
+智能整理与设置回退	Smart Organize and settings undo
 提供商与模型	Providers and models
 配置 Ollama、OpenAI 或 Claude，并明确选用一个提供商。Ollama 优先；第三方模型可接入 Magpie 网关。刷新模型后在可搜索下拉列表中单选。	Configure Ollama, OpenAI or Claude and select a provider explicitly. Ollama is listed first; use the Magpie gateway for third-party models. Refresh and choose a model from the searchable list.
 文件计划	File plans
-工具栏打开 AI 助手，文件作用域使用选区；没有选区时使用当前目录已显示项目。输入要求，审阅计划后确认执行；修改输入会使旧计划失效。	Open the AI assistant from the toolbar. File scope uses the selection, or visible items when nothing is selected. Enter a request, review the plan and confirm it; editing the request invalidates the old plan.
+选中文件后打开“智能整理”，可在本机按类型归档或批量编号。勾选要执行的变更，点击铅笔修改目标名。仅“用 AI 描述”会将文件名、类型和完整路径发给模型。	Open Smart Organize to sort by type or number files locally. Select changes and use the pencil to edit names. Only Describe with AI sends file names, types and full paths to the model.
 切换软件设置作用域可调整浅深主题、字号、字重或 HTTP(S) 壁纸，先查看旧值到新值再确认。输入框 Enter 换行，右下角可拖动调高。	Switch to Software settings for theme, font size, weight or an HTTP(S) wallpaper. Review the before and after values before confirming. Enter adds a line; drag the lower-right corner to resize the input.
 记录与撤回	Records and undo
 设置记录可查看变更、导出变更前配置或撤回。只恢复该次涉及字段，保留其他偏好；字段又被修改时报告冲突。记录与备份保留在当前 profile。	Settings records let you inspect changes, export the prior configuration or undo a change. Only affected fields are restored; later edits to those fields cause a conflict. Records and backups remain in this profile.

@@ -117,6 +117,7 @@ pub(super) async fn run(
         "AI lost the selected files"
     );
     completed.push("blank-context-click-preserves-selection-and-ai-file-scope");
+    click(handle, "organize-describe", cx)?;
     click(handle, "ai-instruction", cx)?;
     text(handle, "第一行", cx)?;
     key(handle, "enter", cx)?;
@@ -162,6 +163,7 @@ pub(super) async fn run(
     completed.push("ai-input-starts-with-three-lines-and-enter-inserts-newline");
     completed.push("ai-input-drag-expands-shrinks-and-releases");
     action(handle, entity, FileAction::AI, cx)?;
+    click(handle, "organize-describe", cx)?;
     handle.update(cx, |_, window, cx| {
         window.resize(size(px(900.), px(600.)));
         entity.update(cx, |this, cx| this.set_setting("mode", json!("dark"), cx));
@@ -226,6 +228,18 @@ pub(super) async fn run(
     );
     completed.push("file-paste-enabled-state-follows-real-clipboard-content");
 
+    // 新测试配置没有默认 ZIP 提供方；通过真实审阅选择官方插件。
+    click(handle, "settings", cx)?;
+    click(handle, ("settings-section", 8usize), cx)?;
+    for action in [
+        "code-install:example.zip-archive",
+        "code-zip:example.zip-archive:zip",
+    ] {
+        plugin_archive::review(handle, entity, action, cx).await?;
+        plugin_archive::confirm_review(handle, entity, cx).await?;
+        click(handle, "dismiss-notice", cx)?;
+    }
+    click(handle, "settings-back-to-files", cx)?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     action(handle, entity, FileAction::Compress, cx)?;
     polish::frames(handle, cx, 12).await?;
@@ -236,10 +250,10 @@ pub(super) async fn run(
     );
     polish::capture(handle, "archive-default-name", cx)?;
     click(handle, "dialog-confirm", cx)?;
-    wait(handle, entity, cx, "archive created directly", |this| {
-        this.dialog.is_none() && root.join("alpha.txt.zip").is_file()
-    })
-    .await?;
+    let output = root.join("alpha.txt.zip");
+    let task = plugin_archive::file_task(handle, entity, &output, cx).await?;
+    ensure!(task.state == aether_core::TaskState::Succeeded && output.is_file());
+    ensure!(entity.read_with(cx, |this, _| this.dialog.is_none()));
     ensure!(root.join("alpha.txt").is_file(), "archive removed source");
     completed.push("archive-default-name-submits-directly-without-second-confirmation");
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
@@ -277,10 +291,10 @@ pub(super) async fn run(
     key(handle, "cmd-a", cx)?;
     text(handle, "我的压缩包", cx)?;
     key(handle, "enter", cx)?;
-    wait(handle, entity, cx, "custom archive name", |this| {
-        this.dialog.is_none() && root.join("我的压缩包.zip").exists()
-    })
-    .await?;
+    let output = root.join("我的压缩包.zip");
+    let task = plugin_archive::file_task(handle, entity, &output, cx).await?;
+    ensure!(task.state == aether_core::TaskState::Succeeded && output.is_file());
+    ensure!(entity.read_with(cx, |this, _| this.dialog.is_none()));
     completed.push("archive-custom-name-validation-and-conflict-preserve-existing-output");
     row(handle, entity, "alpha.txt.zip", Modifiers::default(), 1, cx)?;
     action(handle, entity, FileAction::Trash, cx)?;
@@ -308,12 +322,31 @@ pub(super) async fn run(
                 .all(|task| task.state.is_terminal())
     })
     .await?;
-    ensure!(
-        inspect(handle, entity, cx, |this, _, _| !this.history_records[0]
-            .can_undo)?,
-        "NativeTrash advertised an unverified restoration path"
-    );
     polish::capture(handle, "direct-trash-recorded", cx)?;
+    let can_undo = entity.read_with(cx, |this, _| this.history_records[0].can_undo);
+    if cfg!(target_os = "macos") {
+        ensure!(can_undo, "local macOS trash receipt missing");
+    }
+    if can_undo {
+        click(handle, ("undo", 0usize), cx)?;
+        wait(
+            handle,
+            entity,
+            cx,
+            "restore archived fixture from trash",
+            |this| {
+                root.join("alpha.txt.zip").is_file()
+                    && this
+                        .services
+                        .tasks
+                        .snapshot()
+                        .iter()
+                        .all(|task| task.state.is_terminal())
+            },
+        )
+        .await?;
+        ensure!(std::fs::read(root.join("alpha.txt.zip"))? == original);
+    }
     completed.push("direct-trash-records-success-and-honors-platform-restoration-capability");
     go(handle, entity, root, cx).await?;
     use crate::state::list_columns::Column;

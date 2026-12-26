@@ -111,6 +111,7 @@ fn file_menu_items(permanent_delete_enabled: bool) -> Vec<MenuItem> {
         MenuItem::action(tr("标签与窗口"), ShowTabWindowMenu),
         MenuItem::action(tr("打开"), OpenSelection),
         MenuItem::action(tr("重命名"), Rename),
+        MenuItem::action(tr("智能整理"), ShowAI),
         MenuItem::action(tr("关闭标签"), CloseTab),
         MenuItem::action(tr("重新打开关闭的标签"), ReopenClosedTab),
         MenuItem::separator(),
@@ -172,10 +173,7 @@ pub fn register_menus(permanent_delete_enabled: bool, cx: &mut App) {
             MenuItem::action(tr("上级目录"), Parent),
             MenuItem::action(tr("编辑路径"), FocusPath),
         ]),
-        Menu::new(tr("帮助")).items([
-            MenuItem::action(tr("快捷键"), ShowHelp),
-            MenuItem::action(tr("AI 助手"), ShowAI),
-        ]),
+        Menu::new(tr("帮助")).items([MenuItem::action(tr("快捷键"), ShowHelp)]),
     ]);
     #[cfg(target_os = "macos")]
     cx.set_dock_menu(dock_menu_items());

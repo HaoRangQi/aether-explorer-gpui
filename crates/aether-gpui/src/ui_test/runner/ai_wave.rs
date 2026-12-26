@@ -50,6 +50,7 @@ pub(super) async fn run(
     handle.update(cx, |_, window, cx| {
         entity.update(cx, |this, cx| {
             this.show_dialog(Dialog::AI, window, cx);
+            this.invalidate_ai();
             this.dialog_busy = true;
             cx.notify();
         })

@@ -12,8 +12,8 @@ use std::{
 pub(super) struct Server {
     pub(super) address: String,
     stop: Arc<AtomicBool>,
-    reply: Arc<Mutex<String>>,
-    requests: Arc<Mutex<Vec<serde_json::Value>>>,
+    pub(super) reply: Arc<Mutex<String>>,
+    pub(super) requests: Arc<Mutex<Vec<serde_json::Value>>>,
     pub(super) image: Arc<Mutex<Vec<u8>>>,
     image_type: Arc<Mutex<String>>,
 }
@@ -220,7 +220,8 @@ pub(super) async fn run(
     generate(handle, entity, cx).await?;
     click(handle, "ai-scope-files", cx)?;
     ensure!(
-        !inspect(handle, entity, cx, |this, _, _| this.ai_has_plan())?,
+        inspect(handle, entity, cx, |this, _, _| !this.ai_has_plan()
+            || this.ai_plan.as_ref().is_some_and(|p| p.is_local()))?,
         "scope switch kept previous plan"
     );
     click(handle, "ai-scope-settings", cx)?;

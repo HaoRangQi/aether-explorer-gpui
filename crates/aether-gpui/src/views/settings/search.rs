@@ -85,7 +85,11 @@ impl Explorer {
         )
     }
 
-    pub(super) fn clear_settings_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::views) fn clear_settings_search(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.settings_search.query.clear();
         self.settings_search.selected = 0;
         self.settings_search.reveal_selected.set(false);
