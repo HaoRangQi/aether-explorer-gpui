@@ -1404,8 +1404,7 @@ pub fn run() -> anyhow::Result<()> {
             crate::views::native::install(services.clone(), paths.clone(), cx);
             cx.on_action(|_: &Quit, cx| {
                 if cx.windows().is_empty() {
-                    crate::views::native::cancel_window_work(cx);
-                    cx.quit();
+                    crate::views::native::quit_after_cleanup(cx);
                 }
             });
             let result = if start_home {
@@ -1587,10 +1586,7 @@ pub(crate) fn create_window_with_settings(
                 },
                 Ok(Err(error)) | Err(error) => eprintln!("AETHER_CAPTURE_ERROR {error}"),
             }
-            cx.update(|cx| {
-                crate::views::native::cancel_window_work(cx);
-                cx.quit();
-            });
+            cx.update(crate::views::native::quit_after_cleanup);
         })
         .detach();
     }

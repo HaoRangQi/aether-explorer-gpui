@@ -52,16 +52,6 @@ fn open_tab_menu(
     Ok(())
 }
 
-/// Dispatch a key without drawing the window afterwards. Closing the last tab
-/// destroys its window, so the shared `key` helper's trailing draw is invalid.
-fn dispatch_key(handle: AnyWindowHandle, key: &'static str, cx: &mut AsyncApp) -> Result<()> {
-    let stroke = Keystroke::parse(key)?;
-    handle.update(cx, |_, window, cx| {
-        window.dispatch_keystroke(stroke, cx);
-    })?;
-    Ok(())
-}
-
 async fn other_window(
     excluded: &[WindowId],
     cx: &mut AsyncApp,

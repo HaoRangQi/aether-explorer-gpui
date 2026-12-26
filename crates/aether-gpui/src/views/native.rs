@@ -81,7 +81,16 @@ pub fn active_tasks(services: &AppServices) -> bool {
         .iter()
         .any(|t| !t.state.is_terminal())
 }
-pub fn cancel_window_work(cx: &mut App) {
+
+pub(crate) fn quit_after_cleanup(cx: &mut App) {
+    // 发起退出时当前窗口可能仍在更新。等它归还给 GPUI 后再逐窗清理，避免重复借用。
+    cx.defer(|cx| {
+        cancel_window_work(cx);
+        cx.quit();
+    });
+}
+
+fn cancel_window_work(cx: &mut App) {
     let windows = cx
         .try_global::<Windows>()
         .map(|w| w.0.clone())
@@ -332,15 +341,12 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
                     }
                 }
                 for (_, entity) in windows {
-                    let _ = entity.update(cx, |this, cx| {
-                        if this.quit_when_idle
-                            && !active_tasks(&this.services)
-                            && !this.settings_saving
-                        {
-                            cancel_window_work(cx);
-                            cx.quit();
-                        }
-                    });
+                    if entity
+                        .update(cx, Explorer::try_finish_quit)
+                        .unwrap_or(false)
+                    {
+                        return;
+                    }
                 }
                 if let Some(status) = &status {
                     while let Ok(action) = status.receiver.try_recv() {

@@ -450,9 +450,19 @@ impl Explorer {
             self.dialog = Some(Dialog::QuitConfirm);
             cx.notify();
         } else {
-            crate::views::native::cancel_window_work(cx);
-            cx.quit();
+            crate::views::native::quit_after_cleanup(cx);
         }
+    }
+    pub(super) fn try_finish_quit(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.quit_when_idle
+            || self.settings_saving
+            || crate::views::native::active_tasks(&self.services)
+        {
+            return false;
+        }
+        self.quit_when_idle = false;
+        crate::views::native::quit_after_cleanup(cx);
+        true
     }
     pub fn cancel_tasks_then_quit(&mut self, cx: &mut Context<Self>) {
         self.services.tasks.cancel_all();

@@ -330,12 +330,7 @@ impl Explorer {
                 self.undo_error = None;
             }
         }
-        if self.quit_when_idle
-            && !crate::views::native::active_tasks(&self.services)
-            && !self.settings_saving
-        {
-            crate::views::native::cancel_window_work(cx);
-            cx.quit();
+        if self.try_finish_quit(cx) {
             return;
         }
         if refresh {

@@ -139,7 +139,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
     cx.spawn(async move |cx| {
         let started = Instant::now();
         let mut completed = Vec::new();
-        let result = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+        let scenario = std::env::var("AETHER_UI_SCENARIO");
+        let result = match scenario.as_deref() {
             Ok("theme-bindings") => theme_bindings::run(handle, &entity, &mut completed, cx).await,
             Ok("theme-bindings-reload") => theme_bindings::reload(handle, &entity, &mut completed, cx).await,
             Ok("chinese-elegance-v2") => chinese_elegance_v2::run(handle, &entity, &mut completed, cx).await,
@@ -279,11 +280,12 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("quick-transfer-results") => quick_transfer::results(handle, &entity, &root, &mut completed, cx).await,
             Ok("quick-transfer-ownership") => quick_transfer::ownership(handle, &entity, &root, &mut completed, cx).await,
             Ok("close") => close_guard(handle, &entity, &mut completed, cx).await,
+            Ok("quit" | "quit-after-task") => quit_guard(handle, &entity, scenario.as_deref() == Ok("quit-after-task"), &mut completed, cx).await,
             Ok("provider") => provider_selection(handle, &entity, &root, &mut completed, cx).await,
             _ => run(handle, &entity, &root, &mut completed, cx).await,
         };
         let error = result.err().map(|error| format!("{error:#}"));
-        let input = match std::env::var("AETHER_UI_SCENARIO").as_deref() {
+        let input = match scenario.as_deref() {
             Ok("pinyin-typeahead") if crate::ui_test::inactive_pinyin_direct_dispatch_enabled() => "GPUI direct keystroke/pointer dispatch in an inactive window; native activation and IME candidate-window automation are not exercised",
             Ok("pinyin-typeahead") => "Production GPUI keystroke and pointer dispatch; TestInput preedit/commit protocol in the search input; no native IME candidate-window automation",
             Ok("chinese-elegance-v2" | "chinese-elegance-v2-reload") => "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
@@ -295,7 +297,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("file-windows") => "Two native GPUI windows; dispatch_keystroke uses the macOS clipboard; dispatch_event drives application-local file dragging across windows; no OS dragging-session or hardware-pointer simulation",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
         };
-        let native_window_activation = if std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("pinyin-typeahead") {
+        let native_window_activation = if scenario.as_deref() == Ok("pinyin-typeahead") {
             Some(!crate::ui_test::inactive_pinyin_direct_dispatch_enabled())
         } else {
             None
@@ -308,8 +310,12 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             if let Ok(image) = window.render_to_image() { let _ = image.save(output.with_extension("png")); }
         });
         eprintln!("AETHER_UI_SMOKE {} {}", if error.is_none() { "PASS" } else { "FAIL" }, output.display());
-        if let Some(error) = error { eprintln!("AETHER_UI_SMOKE_ERROR {error}"); }
-        cx.update(|cx| { crate::views::native::cancel_window_work(cx); cx.quit(); });
+        if let Some(error) = error {
+            eprintln!("AETHER_UI_SMOKE_ERROR {error}");
+        } else if matches!(scenario.as_deref(), Ok("quit" | "quit-after-task")) {
+            return;
+        }
+        cx.update(crate::views::native::quit_after_cleanup);
     }).detach();
 }
 
@@ -328,6 +334,14 @@ fn draw(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
         // queued with `Window::on_next_frame` so modal focus matches native UI.
         window.simulate_next_frame(cx);
     })
+}
+// 关闭最后一个标签会销毁窗口，派发后不能再绘制它。
+fn dispatch_key(handle: AnyWindowHandle, key: &'static str, cx: &mut AsyncApp) -> Result<()> {
+    let stroke = Keystroke::parse(key)?;
+    handle.update(cx, |_, window, cx| {
+        window.dispatch_keystroke(stroke, cx);
+    })?;
+    Ok(())
 }
 fn key(handle: AnyWindowHandle, key: &'static str, cx: &mut AsyncApp) -> Result<()> {
     let stroke = Keystroke::parse(key)?;
@@ -516,7 +530,6 @@ async fn close_guard(
     key(handle, "cmd-shift-n", cx)?;
     let (second, second_entity) = cx
         .update(|cx| {
-            crate::views::native::Windows::default();
             cx.global::<crate::views::native::Windows>()
                 .0
                 .last()
@@ -547,12 +560,69 @@ async fn close_guard(
     );
     ensure!(guarded, "Cmd-W bypassed the active-task window close guard");
     key(second, "escape", cx)?;
-    key(second, "cmd-w", cx)?;
+    dispatch_key(second, "cmd-w", cx)?;
     ensure!(
-        cx.update(|cx| cx.windows().len()) == 1,
-        "idle window did not close"
+        cx.update(|cx| cx.windows() == [handle]),
+        "closing the idle window did not leave only the original window"
     );
     completed.push("cmd-w-shares-native-active-task-close-guard");
+    Ok(())
+}
+
+async fn quit_guard(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    with_task: bool,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_core::{CancelToken, OperationResult, TaskState};
+    wait(handle, entity, cx, "idle file window", |this| {
+        this.tab().pane().loading == LoadState::Ready
+            && !this.settings_saving
+            && !this.settings_dirty
+    })
+    .await?;
+    let (services, watcher) = inspect(handle, entity, cx, |this, _, _| {
+        (
+            this.services.clone(),
+            this.tab().pane().watcher_cancel.clone(),
+        )
+    })?;
+    ensure!(!watcher.is_cancelled());
+    let cancel = CancelToken::new();
+    let id = "ui-quit-task";
+    if with_task {
+        ensure!(
+            services
+                .tasks
+                .register(id, "UI quit fixture", cancel.clone())
+        );
+        services.tasks.start(id)?;
+    }
+    key(handle, "cmd-q", cx)?;
+    if with_task {
+        ensure!(inspect(handle, entity, cx, |this, _, _| this.dialog
+            == Some(Dialog::QuitConfirm))?);
+        ensure!(!cancel.is_cancelled());
+        click(handle, "dialog-confirm", cx)?;
+        ensure!(cancel.is_cancelled());
+        entity.update(cx, |this, cx| this.consume_task_events(cx));
+        ensure!(!watcher.is_cancelled(), "quit before worker cleanup");
+        completed.push("cmd-q-waits-for-confirmation-and-worker-cleanup");
+        services.tasks.finish(
+            id,
+            OperationResult {
+                operation_id: id.into(),
+                state: TaskState::Cancelled,
+                effects: Vec::new(),
+                warnings: Vec::new(),
+            },
+        );
+        entity.update(cx, |this, cx| this.consume_task_events(cx));
+    }
+    ensure!(watcher.is_cancelled(), "quit skipped the requesting window");
+    completed.push("cmd-q-cancels-requesting-window-watcher");
     Ok(())
 }
 
