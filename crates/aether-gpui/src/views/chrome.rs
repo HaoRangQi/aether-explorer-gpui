@@ -1,6 +1,7 @@
 use crate::{app::Explorer, theme, views::icon};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
+mod address;
 pub(crate) mod notice;
 pub(crate) mod sidebar;
 mod toolbar;

@@ -6,6 +6,12 @@
 
 本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
+## 地址栏与常用目录（2026-12-26）
+
+Apple Silicon 隔离配置下运行 [path-suggestions](../../crates/aether-gpui/src/ui_test/runner/path_suggestions.rs)。用窗口内的键盘、指针事件依次打开两个项目的同名“设计稿”，再次访问其中一个，再进入“工作台”。确认双击铅笔全选中文路径，退格一次清空；常用目录排在仅访问过一次的目录前，文件、失效目录和当前位置不出现。输入 `sjg` 后用方向键和回车进入第二项，也可点击路径补全项。快速换词后立即回车只采用最后一次查询。在 740 × 580 点的窄窗口复核了建议显示与取消。清空最近记录后仍能看到收藏；无匹配不会跳转，打开不存在的路径不新增记录。
+
+[存储测试](../../crates/aether-core/tests/recents.rs)覆盖 schema 7 升级时的备份、重启和移动后的偏好保留、衰减与清除。[匹配测试](../../crates/aether-gpui/src/state/path_suggestions.rs)覆盖名称优先级、拼音、`~/` 补全、隐藏项和取消。同期复验了 `toolbar-layout`、`home`、`quick-jump`、`tab-keyboard`、`pinyin-typeahead`、`native-experience` 和 `directory-gestures`。运行方式见[工作区动效](#工作区动效2026-12-26)，替换场景名并为各场景使用独立配置。
+
 ## 插件专项（2026-12-26）
 
 [23 个随附插件的逐项复验](2026-12-26-plugins.md)区分了安装授权、真实功能输出、原生窗口和独立进程重启。远程筛选使用本机 WebDAV，访达服务使用隔离服务目录。

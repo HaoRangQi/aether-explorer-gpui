@@ -24,7 +24,7 @@ const ITEMS: [&str; 14] = [
     "more",
 ];
 
-async fn resize_to(
+pub(super) async fn resize_to(
     handle: AnyWindowHandle,
     width: f32,
     height: f32,

@@ -181,6 +181,11 @@ AI 文件操作历史	AI file operation history
 编辑路径	Edit path
 搜索当前目录	Search this folder
 输入路径，按回车前往	Enter a path, then press Return
+输入路径或目录关键词	Enter a path or folder keyword
+目录建议	Folder suggestions
+没有匹配的目录	No matching folders
+常用	Frequent
+最近	Recent
 列表	List
 网格	Grid
 分栏	Columns

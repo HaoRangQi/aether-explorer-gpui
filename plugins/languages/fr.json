@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "official.language-fr",
   "name": "法语",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "法语界面翻译；启用后在“外观 → 文字与语言”中选择。",
   "contributes": {
     "language": {
@@ -280,6 +280,11 @@
         "编辑路径": "Modifier le chemin",
         "搜索当前目录": "Rechercher dans ce dossier",
         "输入路径，按回车前往": "Saisissez un chemin puis appuyez sur Entrée",
+        "输入路径或目录关键词": "Chemin ou mot-clé du dossier",
+        "目录建议": "Dossiers suggérés",
+        "没有匹配的目录": "Aucun dossier correspondant",
+        "常用": "Fréquent",
+        "最近": "Récent",
         "列表": "Liste",
         "网格": "Grille",
         "分栏": "Colonnes",

@@ -40,7 +40,7 @@ impl Explorer {
             return;
         }
         self.path_editing = false;
-        self.new_tab(self.default_location(), window, cx);
+        self.insert_tab(crate::state::Tab::new(self.default_location()), window, cx);
         if self.settings.string("defaultHomePath") == "aether://home" {
             self.show_home(window, cx);
         } else {

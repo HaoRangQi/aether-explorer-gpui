@@ -56,6 +56,7 @@ mod operation_review;
 mod organize;
 mod palette_visibility;
 mod paste_undo;
+mod path_suggestions;
 mod permanent_delete;
 mod permission_onboarding;
 mod pinyin_typeahead;
@@ -262,6 +263,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("notices") => notices::run(handle, &entity, &mut completed, cx).await,
             Ok("polish") => polish::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("scrollbar-stability") => polish::stability(handle, &entity, &root, &mut completed, cx).await,
+            Ok("path-suggestions") => path_suggestions::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("quick-jump") => quick_jump::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("tooltips") => tooltips::run(handle, &entity, &mut completed, cx).await,
             Ok("tab-windows") => tab_windows::run(handle, &entity, &root, &mut completed, cx).await,

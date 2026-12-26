@@ -183,7 +183,6 @@ pub fn typeahead_index(
     })
 }
 
-#[cfg(test)]
 pub fn typeahead_matches(name: &str, query: &str) -> bool {
     !query.is_empty() && NameKey::new(name).rank(&fold(query)).is_some()
 }

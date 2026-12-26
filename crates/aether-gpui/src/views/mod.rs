@@ -170,7 +170,7 @@ impl Render for Explorer {
                 }
                 this.tab_mut().home = false;
                 this.page = Page::Files;
-                this.begin_path_edit(window, cx);
+                this.begin_path_edit(true, window, cx);
             }))
             .on_action(cx.listener(|this, _: &FocusSearch, window, cx| {
                 if this.dialog.is_some() {

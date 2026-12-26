@@ -6,6 +6,8 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 
 ## In source, not included in public build 4
 
+- **Return to a folder.** Click the pencil to edit the address, or double-click it (or press `⌘L`) to select the whole path. Press Backspace once to browse suggestions, or type a name, pinyin initials (e.g. `sjg` for 设计稿), an absolute path or `~/`. Click a folder or use `↑` / `↓` and Return. A complete path opens as typed unless you explicitly select a suggestion. Press `Esc` to cancel.
+- **Manage suggestions.** Results come from local recents, favorites and subfolders of the current folder. Frequently visited folders rank higher, with past visits losing half their weight each week. Removing or clearing recents also clears those preferences. Favorites can still appear. Keywords are neither saved nor sent to a model.
 - **Save clipboard text.** Copy plain text, right-click empty space in a local folder and choose **Paste as Text File…**. Keep the timestamped name or enter your own. Aether writes up to 8 MiB of UTF-8 text with line breaks intact. A name conflict never overwrites a file. Retrying uses the original text. Regular Paste and editing shortcuts are unchanged.
 - **Track or stop tasks.** Tasks combines progress by byte count. If any total is unknown, it shows bytes processed instead. **Stop all** cancels the current queue and lets running tasks finish cleanup. It does not undo completed work.
 - **Pick up where you left off.** The next launch fits the saved window within the primary display. Back and Forward restore your scroll position in a folder. Create a folder from an empty directory or clear an empty search in one click.

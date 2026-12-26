@@ -118,6 +118,7 @@ pub struct Explorer {
     pub workspace_focus: FocusHandle,
     pub path_input: Entity<InputState>,
     pub path_editing: bool,
+    pub(crate) path_suggestions: crate::state::path_suggestions::Suggestions,
     pub search_input: Entity<InputState>,
     pub quick_jump_input: Entity<InputState>,
     pub(crate) quick_jump: crate::views::quick_jump::QuickJumpState,
@@ -240,7 +241,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> Self {
         let path_input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder(crate::i18n::tr("输入路径，按回车前往"))
+            InputState::new(window, cx).placeholder(crate::i18n::tr("输入路径或目录关键词"))
         });
         let search_input =
             cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::tr("搜索当前目录")));
@@ -294,25 +295,20 @@ impl Explorer {
         }
         let mut subscriptions = vec![
             cx.subscribe_in(&path_input, window, |this, input, event, window, cx| {
-                if matches!(event, InputEvent::PressEnter { .. }) {
-                    let text = input.read(cx).value().to_string();
-                    let path = if text == "~" {
-                        this.paths.home.clone()
-                    } else if let Some(rest) = text.strip_prefix("~/") {
-                        this.paths.home.join(rest)
-                    } else {
-                        PathBuf::from(text)
-                    };
-                    if path.is_absolute() {
-                        this.navigate(Location::Local(path), window, cx);
-                        this.focus.focus(window, cx);
-                    } else {
-                        this.error = Some(crate::i18n::tr("请输入绝对路径，或以 ~/ 开头的路径"));
+                if !this.path_editing {
+                    return;
+                }
+                match event {
+                    InputEvent::Change => {
+                        this.suggest_paths(input.read(cx).value().to_string(), window, cx)
+                    }
+                    InputEvent::PressEnter { .. } => this.submit_path(window, cx),
+                    InputEvent::Blur => {
+                        this.path_suggestions.cancel.cancel();
+                        this.path_editing = false;
                         cx.notify();
                     }
-                } else if matches!(event, InputEvent::Blur) && this.path_editing {
-                    this.path_editing = false;
-                    cx.notify();
+                    _ => {}
                 }
             }),
             cx.subscribe_in(&search_input, window, |this, input, event, _, cx| {
@@ -387,6 +383,7 @@ impl Explorer {
             workspace_focus: cx.focus_handle(),
             path_input,
             path_editing: false,
+            path_suggestions: Default::default(),
             search_input,
             quick_jump_input,
             quick_jump: Default::default(),
@@ -935,9 +932,6 @@ impl Explorer {
         }
         self.tab_mut().navigate(location, false); // history is appended explicitly below
         let location = self.tab().pane().location.clone();
-        if matches!(location, Location::Local(_)) {
-            self.remember_recent(location.clone(), cx);
-        }
         self.tab_mut().browser_mut().record(location.clone());
         self.display_location(&location, window, cx);
     }
@@ -970,7 +964,7 @@ impl Explorer {
         self.path_input.update(cx, |state, cx| {
             state.set_value(location_display(location), window, cx)
         });
-        self.load_active(cx);
+        self.load_visit(cx);
         cx.notify();
     }
     pub fn select_entry(
@@ -1002,7 +996,7 @@ impl Explorer {
             if self.tab().mode() == ViewMode::Columns {
                 let tab = self.tab_mut();
                 tab.expand_column(pane_index, entry.key.0);
-                self.load_active(cx);
+                self.load_visit(cx);
             } else {
                 self.navigate(entry.key.0, window, cx);
             }
@@ -1026,6 +1020,8 @@ impl Explorer {
     }
     pub fn new_tab(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
         self.insert_tab(Tab::new(location), window, cx);
+        let pane = self.tab_mut().pane_mut();
+        pane.visit_pending = matches!(pane.location, Location::Local(_));
     }
     pub(crate) fn insert_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
         self.dismiss_plugin_results();

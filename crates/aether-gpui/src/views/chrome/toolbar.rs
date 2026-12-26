@@ -73,14 +73,23 @@ impl Explorer {
         .detach();
     }
 
-    pub fn begin_path_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn begin_path_edit(
+        &mut self,
+        select_all: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.typeahead.clear();
         let value = location_display(&self.tab().pane().location);
         self.path_input
             .update(cx, |state, cx| state.set_value(value, window, cx));
         self.path_editing = true;
         self.path_input.focus_handle(cx).focus(window, cx);
-        cx.notify();
+        if select_all {
+            self.path_input
+                .update(cx, |state, cx| state.select_all(window, cx));
+        }
+        self.suggest_paths(String::new(), window, cx);
     }
 
     pub(crate) fn import_into_current(
@@ -125,7 +134,7 @@ impl Explorer {
         );
     }
 
-    fn render_address(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn render_address(&self, stacked: bool, cx: &mut Context<Self>) -> AnyElement {
         let location = self.tab().pane().location.clone();
         let mut crumbs = if let Location::Local(path) = &location {
             path.ancestors()
@@ -139,6 +148,8 @@ impl Explorer {
         let favorite = self.sidebar.is_favorite(&location);
         div()
             .id("address-bar")
+            .relative()
+            .capture_key_down(cx.listener(Self::path_key_down))
             .flex()
             .flex_1()
             .min_w_0()
@@ -321,8 +332,16 @@ impl Explorer {
                         true,
                         ColorRole::PRIMARY,
                     ))
-                    .on_click(cx.listener(|this, _, window, cx| this.begin_path_edit(window, cx)))
+                    .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
+                        this.begin_path_edit(event.click_count() >= 2, window, cx)
+                    }))
                     .map(|button| crate::ui_test::probe("edit-path", button)),
+            )
+            .when(
+                self.path_editing
+                    && !self.path_suggestions.loading
+                    && (!self.path_suggestions.rows.is_empty() || self.path_suggestions.keyword),
+                |bar| bar.child(deferred(self.path_menu(stacked, cx))),
             )
             .map(|bar| crate::ui_test::probe("address-bar", bar))
     }
@@ -491,7 +510,7 @@ impl Explorer {
     pub fn render_toolbar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         for (input, source) in [
             (&self.search_input, "搜索当前目录"),
-            (&self.path_input, "输入路径，按回车前往"),
+            (&self.path_input, "输入路径或目录关键词"),
         ] {
             let placeholder = crate::i18n::tr(source);
             if input.read(cx).presentation().placeholder().as_ref() != placeholder {
@@ -550,7 +569,7 @@ impl Explorer {
                         .flex()
                         .items_center()
                         .h(theme::text_size(48.))
-                        .child(self.render_address(cx)),
+                        .child(self.render_address(stacked, cx)),
                 )
             })
             .child(
@@ -589,7 +608,7 @@ impl Explorer {
                             )
                             .map(|history| crate::ui_test::probe("navigation-history", history)),
                     )
-                    .when(!stacked, |row| row.child(self.render_address(cx)))
+                    .when(!stacked, |row| row.child(self.render_address(stacked, cx)))
                     .child(
                         div()
                             .when(stacked, |slot| slot.flex_1().min_w_0())
