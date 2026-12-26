@@ -1,6 +1,25 @@
-# 核心安全修复独立复核 — 2026-11-27
+# 核心文件保护复核
 
-> 以下结论对应修复前的源码。R2 已随 `35447fc` 发布，R1 在其后的 `1e38fdd` 修复。见[定向回归](2026-12-25-community-and-draft.md)；新版独立复核尚未完成。
+## 2026-12-26 · 本机源码：R1、R2 定向复核通过
+
+对照 `66bd922` 的实际调用与 12 月 25 日的[修复记录](2026-12-25-community-and-draft.md)，复验 macOS 本地目录的两条文件保护约束。R2 已随 `35447fc` 发布；R1 在其后的 `1e38fdd` 修复，公开 build 4 不含 R1。此次是本地复核，不替代独立外部模型评审。
+
+- **R1：废纸篓只接收已核实的项目。** [直接移除和替换清理](../../crates/aether-core/src/operations/execute.rs)、[删除式撤销](../../crates/aether-core/src/history.rs)都走[同卷暂存](../../crates/aether-core/src/operations/staging.rs)。[macOS 适配器](../../crates/aether-platform-macos/src/trash_service/namespace.rs)逐层检查目录所有者、权限、ACL 和本地卷条件；原位置不满足时只接受通过同样检查的同卷主目录。交给系统前再次核对项目身份。失败恢复不覆盖原位置的新文件，替换已成功但清理失败会保留旧件并报告可核实的路径。[交接回归](../../crates/aether-platform-macos/tests/trash_handoff.rs)与[系统往返](../../crates/aether-platform-macos/tests/trash_restore.rs)均通过，含中文名、非空目录、链接及占位冲突后的重试。
+- **R2：执行目标保持用户批准的目录身份。** [执行计划](../../crates/aether-core/src/ai/plan.rs)将 `dir:N` 的目录身份带入准备后的父目录核验；后续步骤采用前一步实际产物的路径和身份。新增两项[记录式执行回归](../../crates/aether-core/tests/ai_boundaries.rs)：显式选择的目录链接允许新建分组再移入文件，分别核对两条历史和文件内容；确认后目录被替换则首步写入前返回 `SourceChanged`，原文件和两个目录保持不变，历史为空。
+- **实际界面入口。** [手动操作](../../crates/aether-gpui/src/views/file_tasks.rs)、[撤销](../../crates/aether-gpui/src/views/operations/history.rs)及[智能文件计划](../../crates/aether-gpui/src/views/network.rs)均使用共享 Store 与[统一任务队列](../../crates/aether-gpui/src/services/task_execution.rs)，注册前检查安装状态，执行时传递取消令牌。智能计划使用记录式执行，模型请求只取[显式启用的活动提供方](../../crates/aether-gpui/src/views/ai_settings/organize.rs)。
+
+Apple M1 Pro、macOS 27.0.1 上，核心 52 项、macOS 适配器 18 项通过。系统废纸篓只对临时夹具执行往返；不同设备号使用夹具，未连接外置盘或 NAS。外部模型评审仍需已授权的评审环境；不把上述结果外推至其他平台、同账户恶意进程或全部文件系统。
+
+复跑命令：
+
+```sh
+cargo test --locked -p aether-core --test ai_boundaries --test ai_archive --test history_concurrency --test operation_races --test operations --test organize --test permanent_delete --test permanent_delete_review
+cargo test --locked -p aether-core --lib approved_directory_binding_matches_prepared_parent
+cargo test --locked -p aether-platform-macos --lib trash_service::namespace
+cargo test --locked -p aether-platform-macos --test ai_execution --test atomic_fs --test trash_handoff --test trash_restore
+```
+
+## 2026-11-27 · 修复前的独立复核原文
 
 本轮为当前未提交候选的**窄范围、只读源码复核**。结论：SEC01/03/04 的主要修复已进入实际生产调用链，但仍有 **2 个已静态确证的 P1 残留**：Trash 的 pathname 桥，以及 AI 初始目标目录 identity 丢失。两项已即时交 root，root 已接受并接管修复。本报告记录修复实施前的审查 checkpoint；后续新候选需只复核改变的前提。
 
