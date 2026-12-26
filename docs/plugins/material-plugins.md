@@ -52,9 +52,11 @@
 
 ### 工具栏样式字段
 
-<spec-entry category="arch" keywords="toolbar,materials,backdropRefraction,compatibility" date="2026-12-17" source="crates/aether-core/src/material_plugins.rs::ToolbarStyle；crates/aether-gpui/src/views/chrome/toolbar/material.rs">
+<spec-entry category="arch" keywords="toolbar,materials,backdropRefraction,compatibility" date="2026-12-26" source="crates/aether-core/src/material_plugins.rs::ToolbarStyle；crates/aether-gpui/src/views/chrome/toolbar/material.rs；crates/aether-gpui/src/views/chrome/toolbar/view_switcher.rs">
 
 `contributes.material.source` 填 `toolbar`，同级的 `style` 必填。尺寸、颜色百分比均为整数。
+
+`selected` 用于预览侧栏、显示隐藏文件等开关。列表、网格、分栏切换组只从材质包取底板，当前视图的实心选区和图标由应用主题配色，避免选区与浅色玻璃融在一起。
 
 | 字段 | 内容 |
 | --- | --- |

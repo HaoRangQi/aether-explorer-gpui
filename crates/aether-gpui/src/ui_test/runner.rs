@@ -163,6 +163,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("palette-visibility-reload") => palette_visibility::reload(handle, &entity, &mut completed, cx).await,
             Ok("settings-maintenance") => settings_maintenance::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("toolbar-layout") => toolbar_layout::run(handle, &entity, &mut completed, cx).await,
+            Ok("view-selection") => toolbar_layout::view_selection(handle, &entity, &mut completed, cx).await,
             Ok("toolbar-layout-reload") => toolbar_layout::reload(handle, &entity, &mut completed, cx).await,
             Ok("plugin-bulk") => plugin_rows::first_run(handle,&entity,&mut completed,cx).await,
             Ok("plugin-bulk-reload") => plugin_rows::reload(handle,&entity,&mut completed,cx).await,

@@ -48,6 +48,7 @@ impl Explorer {
             cx,
         )
         .clamp(0., (VIEWS.len() - 1) as f32);
+        // 玻璃底板可能接近纯白，选区须与图标成对取色，不能再叠一层半透明白色。
         let indicator = div()
             .absolute()
             .left(inset + width * position)
@@ -55,19 +56,7 @@ impl Explorer {
             .w(width)
             .h(height)
             .rounded_full()
-            .map(|indicator| {
-                if pilot {
-                    indicator.bg(if gpui_kit_material::theme::is_dark() {
-                        rgba(0xffffff24)
-                    } else {
-                        rgba(0xffffff52)
-                    })
-                } else if let Some(palette) = palette {
-                    material::surface(indicator, &palette.selected)
-                } else {
-                    indicator.bg(color(ColorRole::PRIMARY))
-                }
-            });
+            .bg(color(ColorRole::PRIMARY));
         let mut group = RadioGroup::new("view-switcher")
             .axis(Axis::Horizontal)
             .aria_label(self.t("目录视图", "Directory view"))
@@ -100,11 +89,7 @@ impl Explorer {
         for (index, (mode, symbol, zh, en)) in VIEWS.into_iter().enumerate() {
             let label = self.t(zh, en);
             let ink = color(if index == position.round() as usize {
-                if palette.is_some() || pilot {
-                    ColorRole::PRIMARY
-                } else {
-                    ColorRole::ON_PRIMARY
-                }
+                ColorRole::ON_PRIMARY
             } else {
                 ColorRole::ON_SURFACE_VARIANT
             });

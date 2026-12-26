@@ -285,7 +285,11 @@ AI 设置记录为不可压缩的独立条目，16dp 内边距与条目间距，
 
 空白右键在保留 Pane 选区的同时固定显示空白菜单，文件行／网格卡片右键显示文件菜单。输入命中产生 Directory／Selection 目标，Material 和系统菜单共用；取消选择按真实选区启用，空白处新标签／窗口和终端使用当前目录。原快捷键仍作用于选区。
 
-工具栏预览侧栏及显示隐藏文件的按钮与视图／双栏切换共用选中样式：开启为 Tonal 胶囊，关闭为 Standard。选中状态分别取 `show_preview` 和 `showHiddenFiles`；通过侧栏关闭按钮关闭预览时，工具栏状态同步恢复。
+<spec-entry category="arch" keywords="toolbar,view-switcher,selection,contrast" date="2026-12-26" source="crates/aether-gpui/src/views/chrome/toolbar/view_switcher.rs；crates/aether-gpui/src/views/chrome/toolbar/actions.rs；crates/aether-gpui/src/ui_test/runner/toolbar_layout.rs">
+列表、网格、分栏始终有且只有一项选中。移动选区使用实心主题色 `PRIMARY` 和配套图标色 `ON_PRIMARY`。即使启用玻璃工具栏、移开指针或焦点离开，当前视图也应清晰可辨。
+
+预览侧栏、显示隐藏文件和双栏布局是独立开关。普通工具栏上开启为 Tonal 胶囊，关闭为 Standard。预览和隐藏文件状态分别取 `show_preview` 和 `showHiddenFiles`；从侧栏关闭预览时，工具栏状态同步恢复。
+</spec-entry>
 
 分类切换只挂载当前页面，位置使用 Material `DefaultSpatial`、透明度使用 `DefaultEffects`；静止后换页从 12dp 位移入场，连续改选沿用当前进度，立即响应当前页操作，不排队播放或保留旧表单。Reduce Motion 将空间位移直接就位，透明度保持有界并结束。动效状态只存窗口局部进度，保存仍由原有 Explorer/settings 链持有。见[本轮实施与验收计划](docs/aegis/plans/2026-12-03-md3-settings.md)。
 

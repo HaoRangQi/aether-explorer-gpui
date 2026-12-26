@@ -29,6 +29,8 @@ Apple Silicon、独立配置，使用原生窗口和临时文件。按[工作区
 
 Apple Silicon 上使用独立数据目录和 macOS 原生窗口。[工作区动效场景](../../crates/aether-gpui/src/ui_test/runner/workspace_motion.rs)在 1200 × 800 点浅色窗口检查预览入场时文件区宽度不变、换文件不重播、关闭后可用 `⌘I` 重开，以及任务面板和提示的移动方向。900 × 600 点深色窗口核对双栏切换的中间帧颜色、快速反向和焦点归属。通过测试桥接切换“减少动态效果”，确认正在滑入的预览立即就位，恢复偏好后不重播。两种窗口均核对了实际画面。
 
+[目录视图选中态](../../crates/aether-gpui/src/ui_test/runner/toolbar_layout.rs)已在玻璃工具栏上复验。浅色和深色下分别切换列表、网格、分栏，移开指针后从窗口截图采样，确认选中底色与另外两项明显不同。另检查了方向键循环切换、单个 Tab 停靠点和双栏视图互不影响。复跑此项时将下方的 `AETHER_UI_SCENARIO` 改为 `view-selection`。
+
 复跑时用 `cargo build --locked -p aether-gpui --features visual-test` 构建，再运行以下命令。报告以 `passed` 字段为准。
 
 ```sh

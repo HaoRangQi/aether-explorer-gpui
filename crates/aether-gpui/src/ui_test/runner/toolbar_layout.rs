@@ -198,6 +198,64 @@ fn check_view(
     })?
 }
 
+// 单选语义正确不代表用户能看出选中了哪一项。取图标上方的胶囊底色，避开字形和焦点环。
+fn check_indicator(handle: AnyWindowHandle, selected: usize, cx: &mut AsyncApp) -> Result<()> {
+    let mut samples = [0u8; 3];
+    handle.update(cx, |_, window, cx| -> Result<()> {
+        window.draw(cx).clear(cx);
+        let image = window.render_to_image()?;
+        let scale = window.scale_factor();
+        for (index, sample) in samples.iter_mut().enumerate() {
+            let bounds = settings_controls::bounds(handle, ("view", index))?;
+            let x = f32::from(bounds.center().x);
+            let y = f32::from(bounds.top() + bounds.size.height * 0.13);
+            let [r, g, b, _] = image.get_pixel((x * scale) as u32, (y * scale) as u32).0;
+            *sample = ((u16::from(r) + u16::from(g) + u16::from(b)) / 3) as u8;
+        }
+        ensure!(
+            samples
+                .iter()
+                .enumerate()
+                .all(|(i, value)| { i == selected || value.abs_diff(samples[selected]) >= 64 }),
+            "view {selected} is indistinguishable from its neighbors: {samples:?}"
+        );
+        Ok(())
+    })?
+}
+
+pub(super) async fn view_selection(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "view selection fixture", |this| {
+        this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    resize_to(handle, 1200., 800., cx).await?;
+    install_glass(entity, cx);
+    settings_controls::saved(handle, entity, cx).await?;
+    for mode in ["light", "dark"] {
+        entity.update(cx, |this, cx| this.set_setting("mode", json!(mode), cx));
+        settings_controls::saved(handle, entity, cx).await?;
+        for (index, view) in [ViewMode::List, ViewMode::Grid, ViewMode::Columns]
+            .into_iter()
+            .enumerate()
+        {
+            click(handle, ("view", index), cx)?;
+            theme_menus::move_pointer(handle, point(px(24.), px(20.)), cx).await?;
+            check_view(handle, entity, view, true, cx)?;
+            polish::capture(handle, &format!("view-{mode}-{index}"), cx)?;
+            check_indicator(handle, index, cx)?;
+        }
+    }
+    completed.push("list-grid-columns-have-distinct-selected-fills-in-light-and-dark");
+    view_switcher(handle, entity, cx).await?;
+    completed.push("view-radios-share-one-tab-stop-wrap-and-only-change-the-active-pane");
+    Ok(())
+}
+
 async fn view_switcher(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -251,6 +309,9 @@ async fn view_switcher(
         })?,
         "switching views changed the opposite pane"
     );
+    theme_menus::move_pointer(handle, point(px(24.), px(20.)), cx).await?;
+    polish::capture(handle, "view-dual-grid", cx)?;
+    check_indicator(handle, 1, cx)?;
     click(handle, "dual-layout", cx)?;
     check_view(handle, entity, ViewMode::Grid, false, cx)?;
     click(handle, ("view", 0usize), cx)
@@ -469,6 +530,22 @@ async fn overflow_actions(
     Ok(())
 }
 
+fn install_glass(entity: &Entity<Explorer>, cx: &mut AsyncApp) -> serde_json::Value {
+    entity.update(cx, |this, cx| {
+        let original = this.settings.values["materialPlugins"].clone();
+        this.change_material_plugins(
+            |registry| {
+                let package = MaterialPackage::parse(include_bytes!(
+                    "../../../../../plugins/materials/toolbar-glass.json"
+                ))?;
+                registry.install(package, true)
+            },
+            cx,
+        );
+        original
+    })
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -486,19 +563,7 @@ pub(super) async fn run(
     click(handle, "settings-back-to-files", cx)?;
     check_order(handle, &ITEMS, cx)?;
     completed.push("default-toolbar-matches-all-fourteen-screenshot-entries");
-    let original = entity.update(cx, |this, cx| {
-        let original = this.settings.values["materialPlugins"].clone();
-        this.change_material_plugins(
-            |registry| {
-                let package = MaterialPackage::parse(include_bytes!(
-                    "../../../../../plugins/materials/toolbar-glass.json"
-                ))?;
-                registry.install(package, true)
-            },
-            cx,
-        );
-        original
-    });
+    let original = install_glass(entity, cx);
     settings_controls::saved(handle, entity, cx).await?;
     polish::frames(handle, cx, 8).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| {
