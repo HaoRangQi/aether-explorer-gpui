@@ -14,11 +14,11 @@ mod plugin_platform;
 mod recents;
 mod settings_changes;
 pub(crate) mod settings_io;
-pub use recents::RecentLocation;
+pub use recents::{DirectoryPreference, RecentLocation};
 pub use settings_changes::SettingsChange;
 
 /// 打开存储后完成迁移的目标版本，供本地诊断与迁移检查共用。
-pub const DATABASE_SCHEMA_VERSION: u32 = 8;
+pub const DATABASE_SCHEMA_VERSION: u32 = 9;
 
 pub struct Store {
     connection: Mutex<Connection>,
@@ -252,6 +252,7 @@ impl Store {
                 params![destination.stable_key(), serde_json::to_string(destination)?, source.stable_key()],
             )?;
             tx.execute("DELETE FROM collection_items WHERE location_key=?1",[source.stable_key()])?;
+            recents::move_directory_history(tx, source, destination)?;
             Ok(())
         })
     }

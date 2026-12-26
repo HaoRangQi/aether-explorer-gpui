@@ -1,6 +1,72 @@
 use aether_core::{CollectionId, Location, Store};
 
 #[test]
+fn related_folders_are_local_bounded_and_forgotten_with_either_endpoint() {
+    use aether_core::storage::DirectoryPreference::{Ignored, Pinned};
+    let root = tempfile::tempdir().unwrap();
+    let db = root.path().join("choices.sqlite");
+    let from = root.path().join("a");
+    let to = root.path().join("b");
+    let renamed = root.path().join("new");
+    let start = Location::Local(from.clone());
+    let end = Location::Local(to.clone());
+    let store = Store::open(&db).unwrap();
+    store.record_recent(&start).unwrap();
+    for i in 0..9 {
+        store
+            .record_visit(
+                &Location::Local(root.path().join(i.to_string())),
+                Some(&from),
+            )
+            .unwrap();
+    }
+    for _ in 0..2 {
+        store.record_visit(&end, Some(&from)).unwrap();
+    }
+    store.set_directory_preference(&to, Some(Pinned)).unwrap();
+    store
+        .set_directory_preference(&from, Some(Ignored))
+        .unwrap();
+    let moved = Location::Local(renamed.clone());
+    store.move_collection_location(&end, &moved).unwrap();
+    drop(store);
+    let store = Store::open(&db).unwrap();
+    let routes = |path: &std::path::Path| {
+        store
+            .recent_entries_from(Some(path))
+            .unwrap()
+            .into_iter()
+            .filter(|r| r.route_score(0) > 0.)
+            .collect::<Vec<_>>()
+    };
+    let entries = routes(&from);
+    assert_eq!(entries.len(), 8);
+    assert_eq!(entries[0].location, moved);
+    assert_eq!(entries[0].route_score(0), 2.);
+    assert_eq!(
+        entries[0].route_score(entries[0].opened_at_ms.unwrap() + 604_800_000),
+        1.
+    );
+    assert!(routes(&renamed).is_empty());
+    store.remove_recents(&[moved.clone()]).unwrap();
+    store.record_recent(&moved).unwrap();
+    assert_eq!(routes(&from).len(), 7);
+    store.remove_recents(std::slice::from_ref(&start)).unwrap();
+    store.record_recent(&start).unwrap();
+    assert!(routes(&from).is_empty());
+    store.record_visit(&moved, Some(&from)).unwrap();
+    store.clear_recents().unwrap();
+    store.record_recent(&start).unwrap();
+    store.record_recent(&moved).unwrap();
+    assert!(routes(&from).is_empty());
+    let choices = store.directory_preferences().unwrap();
+    assert_eq!(choices.get(&from), Some(&Ignored));
+    assert_eq!(choices.get(&renamed), Some(&Pinned));
+    store.set_directory_preference(&renamed, None).unwrap();
+    assert_eq!(store.directory_preferences().unwrap().len(), 1);
+}
+
+#[test]
 fn visits_decay_survive_restart_and_move_but_not_removal_or_clear() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("recents.sqlite");
@@ -31,6 +97,11 @@ fn visits_decay_survive_restart_and_move_but_not_removal_or_clear() {
 
 #[test]
 fn v7_migration_backs_up_and_counts_existing_history_once() {
+    check_upgrade(7);
+    check_upgrade(8);
+}
+
+fn check_upgrade(version: u32) {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("old.sqlite");
     let db = rusqlite::Connection::open(&path).unwrap();
@@ -51,25 +122,35 @@ fn v7_migration_backs_up_and_counts_existing_history_once() {
         rusqlite::params![folder.stable_key(), serde_json::to_string(&folder).unwrap()],
     )
     .unwrap();
+    if version == 8 {
+        db.execute_batch(include_str!("../src/storage/schema-v8.sql"))
+            .unwrap();
+        db.execute("UPDATE collection_items SET visit_points=4000", [])
+            .unwrap();
+    }
     drop(db);
     let store = Store::open(path).unwrap();
     let entry = store.recent_entries().unwrap().pop().unwrap();
     assert_eq!(entry.location, folder);
     assert_eq!(entry.opened_at_ms, Some(123));
-    assert_eq!(entry.visit_score(123), 1.0);
+    assert_eq!(entry.visit_score(123), if version == 8 { 4.0 } else { 1.0 });
+    assert!(store.directory_preferences().unwrap().is_empty());
     let backup = root
         .path()
         .read_dir()
         .unwrap()
         .flatten()
         .map(|e| e.path())
-        .find(|p| p.to_string_lossy().contains(".v7-backup-"))
+        .find(|p| {
+            p.to_string_lossy()
+                .contains(&format!(".v{version}-backup-"))
+        })
         .unwrap();
     let old = rusqlite::Connection::open(backup).unwrap();
     assert_eq!(
         old.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        7
+        version
     );
 }
 

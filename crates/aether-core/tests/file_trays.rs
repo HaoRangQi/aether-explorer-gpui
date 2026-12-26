@@ -143,7 +143,7 @@ fn newer_schema_is_rejected_without_changes_or_backups() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("future.sqlite3");
     let database = Connection::open(&path).unwrap();
-    database.execute_batch("CREATE TABLE sentinel(value TEXT); INSERT INTO sentinel VALUES('keep'); PRAGMA user_version=9;").unwrap();
+    database.execute_batch("CREATE TABLE sentinel(value TEXT); INSERT INTO sentinel VALUES('keep'); PRAGMA user_version=10;").unwrap();
     assert_eq!(
         Store::open(&path).err().unwrap().kind,
         AppErrorKind::Unsupported
