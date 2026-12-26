@@ -1,4 +1,4 @@
-use super::*;
+use super::{Scope, *};
 use crate::views::icon;
 use gpui_kit::prelude::*;
 use gpui_kit_material::prelude::*;
@@ -22,27 +22,6 @@ fn value(value: &Value) -> String {
         None => value.to_string(),
     }
 }
-fn difference(diff: &aether_core::ai::SettingsDiff) -> AnyElement {
-    div()
-        .flex()
-        .flex_col()
-        .flex_shrink_0()
-        .gap_1()
-        .py_2()
-        .child(
-            div()
-                .font_weight(FontWeight::MEDIUM)
-                .child(label(&diff.key)),
-        )
-        .child(
-            div()
-                .text_size(px(13.))
-                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(format!("{} → {}", value(&diff.before), value(&diff.after))),
-        )
-        .into_any_element()
-}
-
 fn history_difference(diff: &aether_core::ai::SettingsDiff) -> AnyElement {
     let cell = |text: String| {
         div()
@@ -78,11 +57,12 @@ fn history_difference(diff: &aether_core::ai::SettingsDiff) -> AnyElement {
 
 impl Explorer {
     pub(crate) fn render_ai_content(&self, cx: &mut Context<Self>) -> AnyElement {
-        let settings = self.ai_settings.scope;
+        let settings = self.ai_settings.scope == Scope::Software;
         let history = self.ai_settings.history;
         let scope = div()
             .pt_2()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap_2()
             .child(crate::ui_test::probe(
@@ -91,15 +71,24 @@ impl Explorer {
                     .flex_1()
                     .text_size(px(21.))
                     .font_weight(FontWeight::MEDIUM)
-                    .child(self.t("智能整理", "Smart Organize")),
+                    .child(self.t("智能操作", "Smart Actions")),
             ))
             .children(
                 [
-                    (false, "ai-scope-files", self.t("文件", "Files")),
                     (
-                        true,
+                        Scope::Organize,
+                        "ai-scope-files",
+                        self.t("智能整理", "Smart Organize"),
+                    ),
+                    (
+                        Scope::Find,
+                        "ai-scope-find",
+                        self.t("智能查找", "Smart Find"),
+                    ),
+                    (
+                        Scope::Software,
                         "ai-scope-settings",
-                        self.t("软件设置", "App settings"),
+                        self.t("软件操作", "App actions"),
                     ),
                 ]
                 .into_iter()
@@ -107,17 +96,23 @@ impl Explorer {
                     crate::ui_test::probe(
                         id,
                         MaterialButton::new(id)
-                            .variant(if !history && settings == selected {
-                                ButtonVariant::Tonal
+                            .variant(if !history && self.ai_settings.scope == selected {
+                                ButtonVariant::Filled
                             } else {
                                 ButtonVariant::Text
                             })
-                            .aria_selected(!history && settings == selected)
+                            .aria_selected(!history && self.ai_settings.scope == selected)
                             .button_size(ButtonSize::Small)
                             .child(label)
                             .disabled(self.ai_settings.committing)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.switch_ai_scope(selected, cx)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                if this.ai_settings.scope == selected && !this.ai_settings.history {
+                                    return;
+                                }
+                                this.switch_ai_scope(selected, cx);
+                                if selected == Scope::Find {
+                                    this.form["smart-query"].focus_handle(cx).focus(window, cx);
+                                }
                             })),
                     )
                 }),
@@ -127,7 +122,7 @@ impl Explorer {
                     "ai-settings-history",
                     MaterialButton::new("ai-settings-history")
                         .variant(if history {
-                            ButtonVariant::Tonal
+                            ButtonVariant::Filled
                         } else {
                             ButtonVariant::Text
                         })
@@ -149,8 +144,41 @@ impl Explorer {
                 .child(self.render_settings_change_history(cx))
                 .into_any_element();
         }
+        if self.ai_settings.scope == Scope::Find {
+            return content.child(self.render_search(cx)).into_any_element();
+        }
         if !settings {
             return content.child(self.render_organizer(cx)).into_any_element();
+        }
+        if self.ai_settings.preview.is_none() && !self.dialog_busy {
+            content = content.child(self.render_shortcuts(cx));
+            if self.ai_settings.quick.is_some() {
+                return content.into_any_element();
+            }
+            let provider = self.organize_provider();
+            content = content.child(
+                super::review::row()
+                    .mt_2()
+                    .child(icon("auto_awesome").size(px(18.)))
+                    .child(self.t("用 AI 调整外观", "Customize appearance with AI"))
+                    .when_some(provider, |row, p| {
+                        row.child(
+                            super::review::muted()
+                                .min_w_0()
+                                .truncate()
+                                .child(format!("{} · {}", p.name, p.model)),
+                        )
+                    }),
+            );
+            if provider.is_none() {
+                return content
+                    .child(super::review::muted().child(self.t(
+                        "配置模型后，可预览主题、字号、字重和壁纸的变化。",
+                        "Set up a model to preview theme, font size, weight and wallpaper changes.",
+                    )))
+                    .child(self.setup_provider_button(cx))
+                    .into_any_element();
+            }
         }
         let scope_text=self.t("可调整主题、字号、字重和壁纸。仅向所选提供商发送这些偏好的当前值和你的要求。", "Change theme, font size, weight and wallpaper. Only these preferences and your request are sent to the selected provider.");
         content = content
@@ -165,24 +193,12 @@ impl Explorer {
                     .map(|element| crate::ui_test::probe("ai-thinking", element)),
                 )
             })
-            .child(
-                div()
-                    .p_3()
-                    .rounded(px(16.))
-                    .bg(color(ColorRole::SECONDARY_CONTAINER))
-                    .text_size(px(13.))
-                    .child(scope_text),
-            )
-            .child(self.render_ai_instruction(cx))
-            .child(
-                div()
-                    .text_size(px(13.))
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(
-                        "先审阅差异，再确认执行。",
-                        "Review the changes, then confirm.",
-                    )),
-            );
+            .when(self.ai_settings.preview.is_none(), |d| {
+                d.child(super::review::muted().child(scope_text))
+            })
+            .when(!self.previewing_settings_undo(), |d| {
+                d.child(self.render_ai_instruction(cx))
+            });
         if let Some(preview) = &self.ai_settings.preview {
             content = content.child(crate::ui_test::probe(
                 "ai-settings-preview",
@@ -192,12 +208,25 @@ impl Explorer {
                     .flex()
                     .flex_col()
                     .gap_1()
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(preview.plan.summary().to_owned()),
-                    )
-                    .children(preview.plan.changes().iter().map(difference))
+                    .when_some(preview.sample.as_ref(), |d, sample| {
+                        d.child(sample.render())
+                    })
+                    .rounded(px(16.))
+                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                    .p_3()
+                    .children(preview.plan.changes().iter().map(|diff| {
+                        if diff.key == "wallpaperUrl" {
+                            return super::review::muted()
+                                .child(format!(
+                                    "{}: {} → {}",
+                                    label(&diff.key),
+                                    value(&diff.before),
+                                    value(&diff.after)
+                                ))
+                                .into_any_element();
+                        }
+                        history_difference(diff)
+                    }))
                     .when_some(preview.preview.clone(), |d, path| {
                         d.child(crate::ui_test::probe(
                             "ai-settings-wallpaper-image",

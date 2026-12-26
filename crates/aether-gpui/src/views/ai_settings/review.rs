@@ -5,16 +5,16 @@ use gpui_kit::prelude::*;
 use gpui_kit_material::prelude::*;
 use std::path::Path;
 
-fn leaf(path: &Path) -> String {
+pub(super) fn leaf(path: &Path) -> String {
     path.file_name()
         .unwrap_or(path.as_os_str())
         .to_string_lossy()
         .into_owned()
 }
-fn row() -> Div {
+pub(super) fn row() -> Div {
     div().flex().items_center().gap_2().min_w_0()
 }
-fn muted() -> Div {
+pub(super) fn muted() -> Div {
     div()
         .text_size(px(13.))
         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
@@ -30,11 +30,39 @@ fn selection(yes: usize, total: usize) -> CheckboxState {
 }
 
 impl Explorer {
+    pub(super) fn setup_provider_button(&self, cx: &mut Context<Self>) -> AnyElement {
+        probe(
+            "organize-setup",
+            MaterialButton::new("organize-setup")
+                .variant(ButtonVariant::Tonal)
+                .button_size(ButtonSize::Small)
+                .child(self.t("配置 AI 提供商", "Set up an AI provider"))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.close_dialog(window, cx);
+                    this.page = crate::state::Page::Settings;
+                    this.settings_section = 4;
+                    this.clear_settings_search(window, cx);
+                    this.workspace_focus.focus(window, cx);
+                })),
+        )
+        .into_any_element()
+    }
+
     pub(super) fn render_organizer(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.ai_settings.organizer;
         let ai = state.mode == Mode::Describe;
         let count = state.sources.len();
-        let scope = if self.dialog_selection.is_empty() {
+        if state.from_search && count == 0 {
+            return muted()
+                .py_3()
+                .child(crate::i18n::tr(
+                    "查找结果已变化，请回到“智能查找”重新选择“整理查找结果”。",
+                ))
+                .into_any_element();
+        }
+        let scope = if state.from_search {
+            crate::i18n::tr("查找结果")
+        } else if self.dialog_selection.is_empty() {
             self.t("当前筛选结果", "Filtered items")
         } else {
             self.t("已选项目", "Selection")
@@ -67,7 +95,7 @@ impl Explorer {
                                 MaterialButton::new(id)
                                     .button_size(ButtonSize::Small)
                                     .variant(if active {
-                                        ButtonVariant::Tonal
+                                        ButtonVariant::Filled
                                     } else {
                                         ButtonVariant::Text
                                     })
@@ -121,9 +149,6 @@ impl Explorer {
             body = body.child(self.numbering_fields(cx));
         }
         if let Some(plan) = &self.ai_plan {
-            if ai && !plan.summary.is_empty() {
-                body = body.child(muted().child(plan.summary.clone()));
-            }
             if crate::views::archive::ai_uses_archive(plan) {
                 body = body.child(self.render_archive_provider(true, cx));
             }
@@ -146,7 +171,11 @@ impl Explorer {
                     })),
                 ));
             }
-            body = body.child(self.render_review(plan, cx));
+            body = body.child(if plan.is_local() || plan.numbering().is_some() {
+                self.render_overview(plan, cx)
+            } else {
+                self.render_review(plan, cx)
+            });
         } else if ai {
             let provider = self.organize_provider();
             let message = if let Some(p) = provider {
@@ -168,20 +197,7 @@ impl Explorer {
             body = body
                 .child(muted().child(message))
                 .when(provider.is_none(), |d| {
-                    d.child(
-                        MaterialButton::new("organize-setup")
-                            .variant(ButtonVariant::Tonal)
-                            .button_size(ButtonSize::Small)
-                            .child(self.t("配置 AI 提供商", "Set up an AI provider"))
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.close_dialog(window, cx);
-                                this.page = crate::state::Page::Settings;
-                                this.settings_section = 4;
-                                this.clear_settings_search(window, cx);
-                                this.workspace_focus.focus(window, cx);
-                            }))
-                            .map(|v| probe("organize-setup", v)),
-                    )
+                    d.child(self.setup_provider_button(cx))
                 })
                 .when_some(self.organize_root(), |d, root| {
                     d.child(muted().truncate().child(root.display().to_string()))
@@ -272,7 +288,41 @@ impl Explorer {
             .into_any_element()
     }
 
-    fn render_review(&self, plan: &AiPlan, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn model_review_actions(
+        &self,
+        mut header: Div,
+        plan: &AiPlan,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        if let Some(rule) = plan.numbering().cloned() {
+            header = header.child(
+                MaterialButton::new("reuse-numbering")
+                    .button_size(ButtonSize::Small)
+                    .variant(ButtonVariant::Text)
+                    .child(self.t("复用编号规则", "Reuse numbering"))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.choose_rule(Mode::Rename, window, cx);
+                        this.ai_settings.organizer.digits = rule.digits;
+                        this.form["organize-prefix"].update(cx, |input, cx| {
+                            input.set_value(rule.prefix.clone(), window, cx)
+                        });
+                    }))
+                    .map(|v| probe("reuse-numbering", v)),
+            );
+        }
+        header = header.child(
+            MaterialButton::new("revise-request")
+                .button_size(ButtonSize::Small)
+                .variant(ButtonVariant::Text)
+                .child(self.t("修改要求", "Revise request"))
+                .on_click(
+                    cx.listener(|this, _, window, cx| this.choose_rule(Mode::Describe, window, cx)),
+                ),
+        );
+        header
+    }
+
+    pub(super) fn render_review(&self, plan: &AiPlan, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.ai_settings.organizer;
         let rows = plan.rows().collect::<Vec<_>>();
         let yes = plan.included_operations().count();
@@ -310,31 +360,7 @@ impl Explorer {
             .child(muted().child(summary))
             .child(div().flex_1());
         if !plan.is_local() {
-            if let Some(rule) = plan.numbering().cloned() {
-                header = header.child(
-                    MaterialButton::new("reuse-numbering")
-                        .button_size(ButtonSize::Small)
-                        .variant(ButtonVariant::Text)
-                        .child(self.t("复用编号规则", "Reuse numbering"))
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            this.choose_rule(Mode::Rename, window, cx);
-                            this.ai_settings.organizer.digits = rule.digits;
-                            this.form["organize-prefix"].update(cx, |input, cx| {
-                                input.set_value(rule.prefix.clone(), window, cx)
-                            });
-                        }))
-                        .map(|v| probe("reuse-numbering", v)),
-                );
-            }
-            header = header.child(
-                MaterialButton::new("revise-request")
-                    .button_size(ButtonSize::Small)
-                    .variant(ButtonVariant::Text)
-                    .child(self.t("修改要求", "Revise request"))
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.choose_rule(Mode::Describe, window, cx)
-                    })),
-            );
+            header = self.model_review_actions(header, plan, cx);
         } else {
             header = header.child(muted().child(self.t("仅在本机处理", "On this device only")));
         }
@@ -343,15 +369,17 @@ impl Explorer {
             .flex()
             .flex_col()
             .max_h(px(match (state.mode, state.editing.is_some()) {
-                (Mode::Rename, true) => 132.,
-                (_, true) => 184.,
-                (Mode::Rename, false) => 200.,
-                _ => 248.,
+                (Mode::Rename, true) => 112.,
+                (_, true) => 152.,
+                (Mode::Rename, false) => 156.,
+                (Mode::Sort, false) => 212.,
+                _ => 236.,
             }))
             .overflow_y_scroll()
             .rounded(px(14.))
             .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
             .px_2();
+        let mut sections = Vec::new();
         let mut index = 0;
         while index < rows.len() {
             let (op, included) = rows[index];
@@ -422,11 +450,17 @@ impl Explorer {
                     if new {
                         group = group.child(self.edit_name_button(index, name, cx));
                     }
-                    list = list.child(group);
+                    let mut section = div().flex().flex_col().flex_shrink_0().child(group);
                     if expanded {
                         for (i, (step, on)) in rows.iter().enumerate().take(end).skip(start) {
-                            list = list.child(self.review_row(i, step, *on, true, cx));
+                            section = section.child(self.review_row(i, step, *on, true, cx));
                         }
+                    }
+                    // 置顶用户刚打开的分类，其他分组保留勾选概况。
+                    if state.display == overview::Display::Folder(index) {
+                        list = list.child(section);
+                    } else {
+                        sections.push(section);
                     }
                     index = end;
                     continue;
@@ -435,6 +469,7 @@ impl Explorer {
             list = list.child(self.review_row(index, op, included, false, cx));
             index += 1;
         }
+        list = list.children(sections);
         if rows.is_empty() {
             list = list.child(
                 muted()
@@ -671,10 +706,10 @@ impl Explorer {
             .flex_col()
             .flex_shrink_0()
             .child(line)
-            .when(expanded, |d| d.child(muted().px_4().py_2().child(details)))
             .when(nested && expanded, |d| {
                 d.children(self.review_destinations(index, op, cx))
             })
+            .when(expanded, |d| d.child(muted().px_4().py_2().child(details)))
             .into_any_element()
     }
 

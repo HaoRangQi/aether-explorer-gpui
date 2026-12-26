@@ -10,6 +10,7 @@ pub(super) struct PreparedSettings {
     pub plan: SettingsPlan,
     pub assets: Vec<(String, PathBuf)>,
     pub preview: Option<PathBuf>,
+    pub sample: Option<super::software::Appearance>,
     owned: Vec<PathBuf>,
 }
 impl Drop for PreparedSettings {
@@ -36,6 +37,7 @@ pub(super) fn prepare(
         plan,
         assets: Vec::new(),
         preview: None,
+        sample: None,
         owned: Vec::new(),
     };
     let change = prepared

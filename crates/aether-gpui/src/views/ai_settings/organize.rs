@@ -13,15 +13,19 @@ pub(super) enum Mode {
     Describe,
 }
 
+#[derive(Clone)]
 pub(super) struct Source {
     pub path: PathBuf,
     pub regular: bool,
+    pub symbol: &'static str,
     pub category: Option<String>,
 }
 
 #[derive(Default)]
 pub(super) struct Organizer {
     pub mode: Mode,
+    pub display: overview::Display,
+    pub from_search: bool,
     pub sources: Vec<Source>,
     pub skipped: Vec<PathBuf>,
     pub collapsed: HashSet<usize>,
@@ -35,6 +39,7 @@ pub(super) struct Organizer {
 
 impl Organizer {
     pub(super) fn clear_review(&mut self) {
+        self.display = overview::Display::After;
         self.skipped.clear();
         self.collapsed.clear();
         self.show_skipped = false;
@@ -62,24 +67,28 @@ impl Explorer {
                 e.capabilities.rename && (!selected || pane.selection.selected.contains(&e.key))
             })
             .take(5001)
-            .map(|entry| {
-                let kind = categories::classify(entry);
-                let label = &kind.info().label;
-                Source {
-                    path: entry.path.clone(),
-                    regular: entry.kind == FileKind::File && !entry.is_symlink,
-                    category: (!matches!(kind, Kind::Folders | Kind::Other)
-                        && !entry.display_name.starts_with('.'))
-                    .then(|| self.t(label.zh, label.en)),
-                }
-            })
+            .map(|entry| self.organize_source(entry))
             .collect();
         self.ai_settings.organizer.sources = sources;
         self.preview_local_rule(cx);
     }
 
+    pub(super) fn organize_source(&self, entry: &aether_core::FileEntry) -> Source {
+        let kind = categories::classify(entry);
+        let label = &kind.info().label;
+        Source {
+            path: entry.path.clone(),
+            symbol: label.icon,
+            regular: entry.kind == FileKind::File && !entry.is_symlink,
+            category: (!matches!(kind, Kind::Folders | Kind::Other)
+                && !entry.display_name.starts_with('.'))
+            .then(|| self.t(label.zh, label.en)),
+        }
+    }
+
     pub(crate) fn release_organizer(&mut self) {
         let digits = self.ai_settings.organizer.digits;
+        self.ai_settings.search = search::Search::default();
         self.ai_settings.organizer = Organizer {
             digits: if digits == 0 { 3 } else { digits },
             ..Default::default()
@@ -94,7 +103,11 @@ impl Explorer {
     }
 
     pub(crate) fn uses_ai_instruction(&self) -> bool {
-        self.ai_settings.scope || self.ai_settings.organizer.mode == Mode::Describe
+        match self.ai_settings.scope {
+            Scope::Find => false,
+            Scope::Software => self.ai_settings.quick.is_none() && !self.previewing_settings_undo(),
+            Scope::Organize => self.ai_settings.organizer.mode == Mode::Describe,
+        }
     }
 
     pub(crate) fn organize_provider(&self) -> Option<&aether_core::ai::ProviderConfig> {
@@ -123,7 +136,9 @@ impl Explorer {
     }
 
     pub(crate) fn numbering_changed(&mut self, cx: &mut Context<Self>) {
-        if !self.ai_settings.scope && self.ai_settings.organizer.mode == Mode::Rename {
+        if self.ai_settings.scope == Scope::Organize
+            && self.ai_settings.organizer.mode == Mode::Rename
+        {
             self.invalidate_ai();
             cx.notify();
         }
@@ -137,10 +152,34 @@ impl Explorer {
         })
     }
 
+    pub(crate) fn show_smart_submit(&self) -> bool {
+        let organizer = &self.ai_settings.organizer;
+        if self.ai_settings.scope == Scope::Organize
+            && organizer.from_search
+            && organizer.sources.is_empty()
+        {
+            return false;
+        }
+        !self.ai_settings.history
+            && (self.ai_settings.scope != Scope::Software
+                || self.ai_settings.quick.is_some()
+                || self.ai_settings.preview.is_some()
+                || self.dialog_busy
+                || self.organize_provider().is_some())
+    }
+
     pub(crate) fn organize_submit_disabled(&self, cx: &App) -> bool {
         let state = &self.ai_settings.organizer;
-        if self.ai_settings.scope {
-            return self.ai_settings.history;
+        match self.ai_settings.scope {
+            Scope::Software => {
+                return self.ai_settings.history
+                    || (self.ai_settings.quick.is_none()
+                        && self.ai_settings.preview.is_none()
+                        && (self.organize_provider().is_none()
+                            || self.input("instruction", cx).trim().is_empty()));
+            }
+            Scope::Find => return !self.ai_settings.search.can_organize(),
+            Scope::Organize => (),
         }
         if let Some(plan) = &self.ai_plan {
             return state.editing.is_some()
@@ -172,8 +211,42 @@ impl Explorer {
     }
 
     pub(crate) fn organize_submit_label(&self) -> String {
+        use crate::i18n::tr;
+        if self.ai_settings.scope == Scope::Find {
+            return tr("整理查找结果");
+        }
+        if let Some(quick) = self.ai_settings.quick {
+            return tr(if quick == software::Quick::Plugins {
+                "安装与管理插件"
+            } else {
+                "应用更改"
+            });
+        }
+        if let Some(plan) = &self.ai_plan
+            && (plan.is_local() || plan.numbering().is_some())
+        {
+            let count = plan
+                .included_operations()
+                .filter(|op| {
+                    matches!(
+                        op,
+                        aether_core::ai::AiOperation::Move { .. }
+                            | aether_core::ai::AiOperation::Rename { .. }
+                    )
+                })
+                .count();
+            return tr(if self.ai_settings.organizer.mode == Mode::Sort {
+                "移动 {count} 个文件"
+            } else {
+                "重命名 {count} 个文件"
+            })
+            .replace("{count}", &count.to_string());
+        }
         if self.organize_trash_count() > 0 {
             return crate::i18n::tr("执行并移到废纸篓");
+        }
+        if self.previewing_settings_undo() {
+            return tr("确认撤回");
         }
         if self.ai_has_plan() {
             return self.t("确认执行", "Confirm and run");

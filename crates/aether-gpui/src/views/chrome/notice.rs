@@ -177,16 +177,19 @@ impl Explorer {
                         }),
                 )
                 .when_some(notice.action.clone(), |toast, action| {
-                    let label = match action {
-                        NoticeAction::ShowResult(_) => self.t("显示目标", "Show destination"),
-                        NoticeAction::PermissionSettings => {
-                            self.t("打开权限设置", "Open permission settings")
+                    let (symbol, label) = match action {
+                        NoticeAction::ShowResult(_) => {
+                            ("folder_open", self.t("显示目标", "Show destination"))
                         }
-                        NoticeAction::History => self.t("查看详情", "View details"),
+                        NoticeAction::PermissionSettings => (
+                            "settings",
+                            self.t("打开权限设置", "Open permission settings"),
+                        ),
+                        NoticeAction::History => ("history", self.t("操作历史", "History")),
                     };
                     toast.child(probe(
                         "notice-action",
-                        IconButton::new("notice-action", icon("folder_open"), label)
+                        IconButton::new("notice-action", icon(symbol), label)
                             .button_size(ButtonSize::ExtraSmall)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.activate_notice_action(action.clone(), window, cx)

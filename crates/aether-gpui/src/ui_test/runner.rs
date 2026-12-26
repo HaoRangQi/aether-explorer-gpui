@@ -81,6 +81,7 @@ mod settings_position;
 mod settings_search;
 mod shift_selection;
 mod sidebar_plugins;
+mod smart_actions;
 mod storage;
 mod tab_keyboard;
 mod tab_windows;
@@ -216,6 +217,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("provider-models") => provider_models::run(handle, &entity, &mut completed, cx).await,
             Ok("ai-wave") => ai_wave::run(handle, &entity, &mut completed, cx).await,
             Ok("organize") => organize::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("smart-actions") => smart_actions::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("provider-magpie") => provider_models::magpie(handle, &entity, &mut completed, cx).await,
             Ok("localization") => localization::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("localization-reload") => localization::reload(handle, &entity, &mut completed, cx).await,

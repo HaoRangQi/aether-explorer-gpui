@@ -79,7 +79,11 @@ pub(super) fn progress_text(task: &TaskSnapshot, language: Language) -> String {
             "{} / {} {}",
             task.progress.items_completed,
             total,
-            language.text("项", "items")
+            if task.progress.phase == "Organizing" {
+                language.text("步", "steps")
+            } else {
+                language.text("项", "items")
+            }
         ));
     } else if task.progress.items_completed > 0 {
         parts.push(format!(
@@ -197,6 +201,24 @@ mod tests {
         assert!(text.contains("1.0 KB / 4.0 KB"), "{text}");
         assert!(text.contains("1 / 3 items"), "{text}");
         assert!(text.contains("Syncing"), "{text}");
+    }
+
+    #[test]
+    fn organizing_shows_completed_steps_instead_of_partial_file_bytes() {
+        let manager = TransferManager::new();
+        manager.register("organize", "Organize", CancelToken::new());
+        manager.report(
+            "organize",
+            Progress {
+                items_completed: 2,
+                items_total: Some(4),
+                phase: "Organizing".into(),
+                ..Default::default()
+            },
+        );
+        let task = manager.task("organize").unwrap();
+        assert_eq!(progress_text(&task, Language::English), "2 / 4 steps");
+        assert_eq!(progress_fraction(&task), Some(0.5));
     }
 
     #[test]

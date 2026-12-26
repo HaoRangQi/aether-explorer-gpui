@@ -30,15 +30,30 @@ fn numbered_preview_preserves_extensions_stable_numbers_and_manual_provenance() 
     assert_eq!(plan.rows().len(), 3);
     assert_eq!(plan.included_operations().count(), 2);
     let store = Store::open_memory().unwrap();
+    let progress = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let captured = progress.clone();
+    let context = OperationContext {
+        progress: Some(std::sync::Arc::new(move |p| {
+            captured
+                .lock()
+                .unwrap()
+                .push((p.items_completed, p.items_total))
+        })),
+        ..Default::default()
+    };
     let results = execute_recorded_plan(
         &store,
         &plan.confirm(),
         &TestAtomic,
         &TestTrash::new(),
-        &OperationContext::default(),
+        &context,
     )
     .unwrap();
     assert_eq!(results.len(), 2);
+    assert_eq!(
+        *progress.lock().unwrap(),
+        [(0, Some(2)), (1, Some(2)), (2, Some(2))]
+    );
     for r in results {
         assert_eq!(r.state, TaskState::Succeeded, "{r:?}");
         assert_eq!(

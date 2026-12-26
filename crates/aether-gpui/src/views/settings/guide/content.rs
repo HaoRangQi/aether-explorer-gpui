@@ -361,21 +361,27 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "自定义文件菜单",
                 "Custom file actions",
-                "扩展动作支持终端、命令、网页、智能整理和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。",
-                "Extensions add terminal, command, URL, Smart Organize and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.",
+                "扩展动作支持终端、命令、网页、智能操作和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。",
+                "Extensions add terminal, command, URL, Smart Actions and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.",
             ),
         ],
     },
     Topic {
         symbol: "auto_awesome",
-        zh: "智能整理与设置回退",
-        en: "Smart Organize and settings undo",
+        zh: "智能操作与设置回退",
+        en: "Smart Actions and settings undo",
         rows: &[
             (
                 "文件计划",
                 "File plans",
-                "选中文件后打开“智能整理”，可在本机按类型归档或批量编号。勾选要执行的变更，点击铅笔修改目标名。仅“用 AI 描述”会将文件名、类型和完整路径发给模型。",
-                "Open Smart Organize to sort by type or number files locally. Select changes and use the pencil to edit names. Only Describe with AI sends file names, types and full paths to the model.",
+                "选中文件后打开“智能操作”，可在本机按类型归档或批量编号。勾选要执行的变更，点击铅笔修改目标名。仅“用 AI 描述”会将文件名、类型和完整路径发给模型。",
+                "Open Smart Actions to sort by type or number files locally. Select changes and use the pencil to edit names. Only Describe with AI sends file names, types and full paths to the model.",
+            ),
+            (
+                "智能查找",
+                "Smart Find",
+                "在当前列表按名称、类型、修改日期或大小查找。调整条件后，点“整理查找结果”只预览命中的文件。",
+                "Search this list by name, type, modification date or size. Refine the filters and choose Organize matches to preview just those files.",
             ),
             (
                 "提供商与模型",
@@ -384,10 +390,10 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Configure Ollama, OpenAI or Claude and select a provider explicitly. Ollama is listed first; use the Magpie gateway for third-party models. Refresh and choose a model from the searchable list.",
             ),
             (
-                "软件设置",
-                "Software settings",
-                "切换软件设置作用域可调整浅深主题、字号、字重或 HTTP(S) 壁纸，先查看旧值到新值再确认。输入框 Enter 换行，右下角可拖动调高。",
-                "Switch to Software settings for theme, font size, weight or an HTTP(S) wallpaper. Review the before and after values before confirming. Enter adds a line; drag the lower-right corner to resize the input.",
+                "软件操作",
+                "App actions",
+                "本机可切换双栏布局、显示隐藏文件或打开插件管理。用 AI 调整主题、字号、字重或壁纸时，先比较新旧值再确认。",
+                "Use local shortcuts for dual panes, hidden files or plugin management. Compare values before applying AI changes to theme, font size, weight or wallpaper.",
             ),
             (
                 "记录与撤回",

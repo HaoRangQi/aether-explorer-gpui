@@ -283,7 +283,7 @@ impl Explorer {
             ),
             (
                 AI,
-                self.t("智能整理", "Smart Organize"),
+                self.t("智能操作", "Smart Actions"),
                 "auto_awesome",
                 true,
             ),

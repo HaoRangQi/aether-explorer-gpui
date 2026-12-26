@@ -111,7 +111,7 @@ fn file_menu_items(permanent_delete_enabled: bool) -> Vec<MenuItem> {
         MenuItem::action(tr("标签与窗口"), ShowTabWindowMenu),
         MenuItem::action(tr("打开"), OpenSelection),
         MenuItem::action(tr("重命名"), Rename),
-        MenuItem::action(tr("智能整理"), ShowAI),
+        MenuItem::action(tr("智能操作"), ShowAI),
         MenuItem::action(tr("关闭标签"), CloseTab),
         MenuItem::action(tr("重新打开关闭的标签"), ReopenClosedTab),
         MenuItem::separator(),

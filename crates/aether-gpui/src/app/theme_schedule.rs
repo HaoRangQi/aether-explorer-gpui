@@ -126,15 +126,14 @@ fn refresh_elegance(
 }
 
 impl Explorer {
-    fn scheduled_dark(&self) -> bool {
+    pub(crate) fn scheduled_dark_for(&self, settings: &Settings) -> bool {
         let system = aether_platform::appearance::system_appearance().map_or(self.dark, |s| s.dark);
         let now = chrono::Local::now();
-        self.settings
-            .resolved_theme_dark(system, now.hour() * 60 + now.minute())
+        settings.resolved_theme_dark(system, now.hour() * 60 + now.minute())
     }
 
     pub(super) fn prepare_theme_binding(&mut self, cx: &mut Context<Self>) {
-        let dark = self.scheduled_dark();
+        let dark = self.scheduled_dark_for(&self.settings);
         let legacy = !self.settings.values.contains_key("themeBindings");
         let result = self
             .settings
@@ -173,7 +172,7 @@ impl Explorer {
     pub(super) fn refresh_scheduled_theme(&mut self, cx: &mut Context<Self>) {
         if self.theme_binding_slot.is_some()
             && matches!(self.settings.string("mode"), "auto" | "schedule")
-            && self.scheduled_dark() != self.dark
+            && self.scheduled_dark_for(&self.settings) != self.dark
         {
             self.apply_theme(cx);
         }

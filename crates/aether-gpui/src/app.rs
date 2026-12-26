@@ -182,6 +182,7 @@ pub struct Explorer {
         std::rc::Rc<std::cell::RefCell<aether_platform::clipboard::FileClipboard>>,
     pub clipboard_snapshot: Option<aether_core::platform::ClipboardSnapshot>,
     pub ai_instruction: Entity<TextareaState>,
+    pub software_instruction: Entity<TextareaState>,
     pub dialog_selection: Vec<FileEntry>,
     pub dialog_location: Option<Location>,
     pub(crate) text_file_draft: Option<crate::views::dialogs::TextFileDraft>,
@@ -247,6 +248,8 @@ impl Explorer {
             InputState::new(window, cx).placeholder(crate::i18n::tr("搜索已知目录和标签"))
         });
         let ai_instruction = cx.new(|cx| TextareaState::new(window, cx).rows(3).soft_wrap(true));
+        let software_instruction =
+            cx.new(|cx| TextareaState::new(window, cx).rows(3).soft_wrap(true));
         let mut form = HashMap::new();
         for name in [
             "name",
@@ -258,6 +261,7 @@ impl Explorer {
             "remote-search",
             "organize-prefix",
             "organize-name",
+            "smart-query",
             "remote-path",
             "provider-name",
             "provider-url",
@@ -445,6 +449,7 @@ impl Explorer {
             native_clipboard: crate::services::clipboard(),
             clipboard_snapshot: None,
             ai_instruction,
+            software_instruction,
             dialog_selection: Vec::new(),
             dialog_location: None,
             text_file_draft: None,
@@ -1109,7 +1114,8 @@ impl Explorer {
         if dialog == Dialog::AI {
             self.invalidate_ai();
             self.ai_settings.input_resize = None;
-            self.ai_settings.scope = false;
+            self.ai_settings.scope = crate::views::ai_settings::Scope::Organize;
+            self.form["smart-query"].update(cx, |input, cx| input.set_value("", window, cx));
             self.ai_settings.history = false;
         }
         if dialog == Dialog::Provider {
@@ -1213,7 +1219,7 @@ impl Explorer {
     }
     pub fn input(&self, name: &'static str, cx: &App) -> String {
         if name == "instruction" {
-            return self.ai_instruction.read(cx).value().to_string();
+            return self.active_instruction().read(cx).value().to_string();
         }
         self.form[name].read(cx).value().to_string()
     }

@@ -244,12 +244,30 @@ impl Explorer {
                     }
                 }
             } else {
-                let counts = summary::ResultSummary::new(&result.effects, kind);
+                let mut counts = summary::ResultSummary::new(&result.effects, kind);
+                let organizing = task.id.starts_with("organize:") || task.id.starts_with("ai:");
+                // 目标变化等预检失败只有 warning，不会生成文件 effect。
+                if organizing && task.state == aether_core::TaskState::Failed && counts.failed == 0
+                {
+                    counts.failed = 1;
+                }
                 let retained = result
                     .effects
                     .iter()
                     .any(|effect| effect.outcome == ItemOutcome::CopiedCrossDevice);
-                let mut message = counts.message(self.language, kind, false);
+                let mut message = if task.id.starts_with("organize:")
+                    && task.state == aether_core::TaskState::Succeeded
+                    && !result.effects.is_empty()
+                    && result.effects.iter().all(|effect| {
+                        matches!(
+                            effect.outcome,
+                            ItemOutcome::Moved | ItemOutcome::Renamed | ItemOutcome::Created
+                        )
+                    }) {
+                    summary::organize_message(&result, self.language)
+                } else {
+                    counts.message(self.language, kind, false)
+                };
                 if retained {
                     message.push_str(&self.t(" · 跨卷源保留", " · sources kept"));
                 }
@@ -265,7 +283,10 @@ impl Explorer {
                     ));
                 }
                 self.show_notice(message, cx);
-                let action = if counts.failed == 0 && result.effects.iter().any(locatable_output) {
+                let action = if !organizing
+                    && counts.failed == 0
+                    && result.effects.iter().any(locatable_output)
+                {
                     NoticeAction::ShowResult(Arc::new(result.clone()))
                 } else {
                     NoticeAction::History

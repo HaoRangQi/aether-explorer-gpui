@@ -1,4 +1,37 @@
 名称	Name
+确认撤回	Confirm undo
+查找结果已变化，请回到“智能查找”重新选择“整理查找结果”。	Results changed. Go back to Smart Find and choose Organize matches again.
+匹配结果超过 5,000 项，请缩小查找范围。	More than 5,000 matches. Narrow your search.
+用 AI 调整外观	Customize appearance with AI
+配置模型后，可预览主题、字号、字重和壁纸的变化。	Set up a model to preview theme, font size, weight and wallpaper changes.
+在当前列表按名称、类型、修改日期或大小查找。调整条件后，点“整理查找结果”只预览命中的文件。	Search this list by name, type, modification date or size. Refine the filters and choose Organize matches to preview just those files.
+智能操作	Smart Actions
+智能查找	Smart Find
+软件操作	App actions
+整理前	Before
+整理后	After
+调整去向	Destinations
+逐项调整	Edit items
+另有 {count} 项	{count} more
+{count} 个文件	Files: {count}
+移动 {count} 个文件	Move files ({count})
+重命名 {count} 个文件	Rename files ({count})
+查找结果	Matches
+整理查找结果	Organize matches
+在当前列表中查找文件	Find files in this list
+上个月修改、超过 100 MB 的视频	Videos modified last month over 100 MB
+请用 > 100 MB 或 < 1 GB 表示大小。	Use > 100 MB or < 1 GB for size.
+上个月	Last month
+本月	This month
+按名称、类型、修改日期或大小查找，仅在本机处理。	Search by name, type, modification date or size. Nothing leaves your device.
+本机快捷操作	Local shortcuts
+左侧列表，右侧网格	List left, grid right
+不显示隐藏文件	Hide hidden files
+开启	On
+打开插件管理，按原有流程审阅权限后再启用。	Open the plugin manager to review permissions before enabling plugins.
+应用更改	Apply changes
+步	steps
+请打开本地目录再查找文件。	Open a local folder to find files.
 当前没有适用的命令。预览需选中一个支持的文件；压缩、外观等插件在对应功能中使用。	No matching commands. Select one supported file to preview it. Use archive and appearance plugins in their respective tools.
 在“管理插件与方案”中启用文件命令，例如校验和或文本分析。	Enable a file command such as Checksum or Text analysis in Manage plugins & profiles.
 返回文件，选中要处理的项目后再运行命令。	Go back to Files and select items before running a command.
@@ -82,7 +115,7 @@ SMB 认证失败，请检查账号、密码及共享访问权限。	SMB authenti
 例如：统一改为“上海旅行_”加三位编号，保留扩展名	For example: use Trip_ plus three digits and keep the extensions
 整理已开始，可在操作历史查看进度	Organizing files. See History for progress.
 目标已存在或不可用，没有可移动的文件。	No files can be moved. The destinations are occupied or unavailable.
-AI 提供商已变更，请重新打开智能整理并核对模型。	The AI provider changed. Reopen Smart Organize and check the model.
+AI 提供商已变更，请重新打开智能操作并核对模型。	The AI provider changed. Reopen Smart Actions and check the model.
 每次最多 500 步，含新建文件夹。请分批整理。	Organize in batches of up to 500 steps, including new folders.
 操作历史	History
 设置	Settings
@@ -1306,13 +1339,13 @@ SMB / NAS	SMB / NAS
 启动脚本	Startup scripts
 功能与快捷键中逐行添加命令或选择脚本文件，勾选启停、编辑或删除。启用行按顺序执行，空行跳过，结束后终端仍可输入；导入脚本先审阅再启用。	In Features, add command lines or script files, enable, edit or delete them. Enabled nonempty lines run in order and leave an interactive terminal. Review imported scripts before enabling them.
 自定义文件菜单	Custom file actions
-扩展动作支持终端、命令、网页、智能整理和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。	Extensions add terminal, command, URL, Smart Organize and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.
-智能整理与设置回退	Smart Organize and settings undo
+扩展动作支持终端、命令、网页、智能操作和哈希等类型，可编辑、启停及导入导出 JSON。导入动作在审阅之前不会执行。	Extensions add terminal, command, URL, Smart Actions and hash actions. Edit, enable or disable them, or import and export JSON. Imported actions require review before execution.
+智能操作与设置回退	Smart Actions and settings undo
 提供商与模型	Providers and models
 配置 Ollama、OpenAI 或 Claude，并明确选用一个提供商。Ollama 优先；第三方模型可接入 Magpie 网关。刷新模型后在可搜索下拉列表中单选。	Configure Ollama, OpenAI or Claude and select a provider explicitly. Ollama is listed first; use the Magpie gateway for third-party models. Refresh and choose a model from the searchable list.
 文件计划	File plans
-选中文件后打开“智能整理”，可在本机按类型归档或批量编号。勾选要执行的变更，点击铅笔修改目标名。仅“用 AI 描述”会将文件名、类型和完整路径发给模型。	Open Smart Organize to sort by type or number files locally. Select changes and use the pencil to edit names. Only Describe with AI sends file names, types and full paths to the model.
-切换软件设置作用域可调整浅深主题、字号、字重或 HTTP(S) 壁纸，先查看旧值到新值再确认。输入框 Enter 换行，右下角可拖动调高。	Switch to Software settings for theme, font size, weight or an HTTP(S) wallpaper. Review the before and after values before confirming. Enter adds a line; drag the lower-right corner to resize the input.
+选中文件后打开“智能操作”，可在本机按类型归档或批量编号。勾选要执行的变更，点击铅笔修改目标名。仅“用 AI 描述”会将文件名、类型和完整路径发给模型。	Open Smart Actions to sort by type or number files locally. Select changes and use the pencil to edit names. Only Describe with AI sends file names, types and full paths to the model.
+本机可切换双栏布局、显示隐藏文件或打开插件管理。用 AI 调整主题、字号、字重或壁纸时，先比较新旧值再确认。	Use local shortcuts for dual panes, hidden files or plugin management. Compare values before applying AI changes to theme, font size, weight or wallpaper.
 记录与撤回	Records and undo
 设置记录可查看变更、导出变更前配置或撤回。只恢复该次涉及字段，保留其他偏好；字段又被修改时报告冲突。记录与备份保留在当前 profile。	Settings records let you inspect changes, export the prior configuration or undo a change. Only affected fields are restored; later edits to those fields cause a conflict. Records and backups remain in this profile.
 壁纸、玻璃与配色	Wallpaper, glass and colors

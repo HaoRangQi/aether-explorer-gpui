@@ -34,6 +34,23 @@ pub(super) async fn run(
     key(handle, "cmd-shift-r", cx)?;
     preview(handle, entity, cx).await?;
     capture(handle, "by-type", cx)?;
+    click(handle, "organize-before", cx)?;
+    frames(handle, cx, 3).await?;
+    capture(handle, "before", cx)?;
+    click(handle, "organize-after", cx)?;
+    click(handle, "organize-retained", cx)?;
+    frames(handle, cx, 5).await?;
+    capture(handle, "retained", cx)?;
+    click(handle, "organize-after", cx)?;
+    click(handle, ("organize-tile", 1usize), cx)?;
+    frames(handle, cx, 5).await?;
+    ensure!(
+        theme_menus::bounds(handle, ("organize-group", 3usize))?.top()
+            < theme_menus::bounds(handle, ("organize-group", 0usize))?.top()
+    );
+    capture(handle, "folder-detail", cx)?;
+    click(handle, "organize-after", cx)?;
+    click(handle, "organize-details", cx)?;
     ensure!(
         entity.read_with(cx, |this, _| this.ai_plan.as_ref().unwrap().rows().len()
             == 6)
@@ -155,7 +172,12 @@ pub(super) async fn run(
     );
     click(handle, "organize-consent", cx)?;
     click(handle, "ai-scope-settings", cx)?;
+    ensure!(entity.read_with(cx, |this, cx| this.input("instruction", cx).is_empty()));
     click(handle, "ai-scope-files", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, cx| this.input("instruction", cx)
+            == "上海旅行加三位编号")
+    );
     ensure!(entity.read_with(cx, |this, cx| this.organize_submit_disabled(cx)));
     click(handle, "organize-consent", cx)?;
     // 同一提供商在别处换了模型，旧授权不能用来发送文件列表。
@@ -196,6 +218,8 @@ pub(super) async fn run(
     completed.push("explicit-file-scope-consent-and-loopback-provider-rule-reuse");
     click(handle, "dialog-confirm", cx)?;
     preview(handle, entity, cx).await?;
+    capture(handle, "rename-overview", cx)?;
+    click(handle, "organize-details", cx)?;
     click(handle, ("organize-check", 1usize), cx)?;
     frames(handle, cx, 8).await?;
     capture(handle, "numbered-dark", cx)?;
@@ -245,5 +269,53 @@ pub(super) async fn run(
     click(handle, "dialog-cancel", cx)?;
     ensure!(untouched.is_file());
     completed.push("trash-requires-separate-confirmation-revoked-on-reselection");
+
+    // 在预览之后占用拟建目录。预检只返回警告，不能把零个文件回执当成成功。
+    let conflict = root.join("Conflict");
+    fs::create_dir(&conflict)?;
+    let source = conflict.join("Keep.jpg");
+    fs::write(&source, "keep original")?;
+    go(handle, entity, &conflict, cx).await?;
+    key(handle, "cmd-shift-r", cx)?;
+    preview(handle, entity, cx).await?;
+    let target = entity
+        .read_with(cx, |this, _| {
+            this.ai_plan.as_ref()?.rows().find_map(|(op, on)| match op {
+                aether_core::operations::FileOperation::Move { target_dir, .. } if on => {
+                    Some(target_dir.clone())
+                }
+                _ => None,
+            })
+        })
+        .context("expected a new destination folder")?;
+    ensure!(target.parent() == Some(conflict.as_path()));
+    fs::create_dir(&target)?;
+    click(handle, "dialog-confirm", cx)?;
+    wait(handle, entity, cx, "destination conflict notice", |this| {
+        this.dialog.is_none()
+            && this.notice.current.as_ref().is_some_and(|n| {
+                n.failure
+                    .as_deref()
+                    .is_some_and(|reason| reason.contains('1'))
+                    && matches!(
+                        n.action,
+                        Some(crate::views::chrome::notice::NoticeAction::History)
+                    )
+            })
+    })
+    .await?;
+    let history = store.history_page(&aether_core::history::HistoryQuery::default())?;
+    ensure!(
+        history
+            .records
+            .first()
+            .is_some_and(|record| record.status == "failed" && !record.can_undo)
+    );
+    ensure!(
+        fs::read_to_string(&source)? == "keep original" && fs::read_dir(&target)?.next().is_none()
+    );
+    frames(handle, cx, 5).await?;
+    capture(handle, "destination-conflict", cx)?;
+    completed.push("new-destination-conflict-preserves-source-and-reports-failed-step-in-history");
     Ok(())
 }

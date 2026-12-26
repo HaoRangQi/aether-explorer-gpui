@@ -7,12 +7,41 @@ mod assets;
 mod content;
 mod instruction;
 mod organize;
+mod overview;
 mod review;
+mod search;
+mod software;
+
+// 只发送给审阅时显示的模型。相同 ID 也可能已在另一窗口换了地址或模型。
+pub(super) fn checked_provider_settings(
+    store: &aether_core::Store,
+    service: &aether_core::ai::AiService,
+    provider: &aether_core::ai::ProviderConfig,
+) -> Result<Settings, crate::i18n::UiError> {
+    let settings = store.load_settings()?;
+    if !provider.enabled
+        || settings.string("aiActiveProvider") != provider.id
+        || !service.providers()?.contains(provider)
+    {
+        return Err("AI 提供商已变更，请重新打开智能操作并核对模型。".into());
+    }
+    Ok(settings)
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Scope {
+    #[default]
+    Organize,
+    Find,
+    Software,
+}
 
 #[derive(Default)]
 pub(crate) struct AiSettingsUi {
     organizer: organize::Organizer,
-    pub scope: bool,
+    pub scope: Scope,
+    search: search::Search,
+    quick: Option<software::Quick>,
     pub history: bool,
     pub records: Vec<SettingsChange>,
     preview: Option<assets::PreparedSettings>,
@@ -24,6 +53,14 @@ pub(crate) struct AiSettingsUi {
 }
 
 impl Explorer {
+    pub(crate) fn active_instruction(&self) -> &Entity<gpui_kit::base::input::TextareaState> {
+        if self.ai_settings.scope == Scope::Software {
+            &self.software_instruction
+        } else {
+            &self.ai_instruction
+        }
+    }
+
     pub(crate) fn invalidate_ai(&mut self) {
         self.ai_cancel.cancel();
         self.ai_cancel = aether_core::CancelToken::new();
@@ -32,26 +69,40 @@ impl Explorer {
         self.ai_settings.organizer.clear_review();
         self.archive_ui.ai = None;
         self.ai_settings.preview = None;
+        self.ai_settings.quick = None;
         self.dialog_busy = false;
         self.dialog_error = None;
     }
 
-    pub(crate) fn switch_ai_scope(&mut self, settings: bool, cx: &mut Context<Self>) {
+    fn switch_ai_scope(&mut self, scope: Scope, cx: &mut Context<Self>) {
         if self.ai_settings.committing {
             return;
         }
+        if self.ai_settings.scope == Scope::Find {
+            self.discard_stale_search_scope(cx);
+        }
         self.invalidate_ai();
-        self.ai_settings.scope = settings;
+        self.ai_settings.scope = scope;
+        self.assets.dialog_scroll.set_offset(Point::default());
         self.ai_settings.organizer.consent = None;
         self.ai_settings.history = false;
-        if !settings {
-            self.preview_local_rule(cx);
+        match scope {
+            Scope::Organize => self.preview_local_rule(cx),
+            Scope::Find => self.search_changed(cx),
+            Scope::Software => self.bootstrap_providers(cx),
         }
         cx.notify();
     }
 
     pub(crate) fn ai_has_plan(&self) -> bool {
         self.ai_plan.is_some() || self.ai_settings.preview.is_some()
+    }
+
+    fn previewing_settings_undo(&self) -> bool {
+        self.ai_settings
+            .preview
+            .as_ref()
+            .is_some_and(|p| p.plan.is_undo())
     }
 
     pub(crate) fn ai_file_sources(&self) -> Vec<PathBuf> {
@@ -130,6 +181,9 @@ impl Explorer {
             cx.notify();
             return;
         }
+        let Some(provider) = self.organize_provider().cloned() else {
+            return;
+        };
         self.invalidate_ai();
         self.ai_settings.history = false;
         self.dialog_busy = true;
@@ -141,27 +195,13 @@ impl Explorer {
         let data = self.paths.data.clone();
         self.job(
             move || {
-                let settings = store.load_settings().map_err(crate::i18n::UiError::from)?;
-                let providers = service.providers().map_err(crate::i18n::UiError::from)?;
-                let provider = providers
-                    .iter()
-                    .find(|p| p.enabled && p.id == settings.string("aiActiveProvider"))
-                    .ok_or("请先在设置中选择已启用的 AI 提供商")?;
+                let settings = checked_provider_settings(&store, &service, &provider)?;
                 let plan = service
-                    .generate_settings(provider, &settings, &instruction, &cancel)
+                    .generate_settings(&provider, &settings, &instruction, &cancel)
                     .map_err(crate::i18n::UiError::from)?;
                 assets::prepare(plan, &store, &thumbnails, &data, &cancel)
             },
-            move |this, result, _| {
-                if this.ai_generation != generation || this.dialog != Some(Dialog::AI) {
-                    return;
-                }
-                this.dialog_busy = false;
-                match result {
-                    Ok(preview) => this.ai_settings.preview = Some(preview),
-                    Err(error) => this.dialog_error = Some(error),
-                }
-            },
+            move |this, result, _| this.finish_settings_preview(generation, result),
             cx,
         );
     }
@@ -184,7 +224,7 @@ impl Explorer {
 
     pub(crate) fn preview_settings_undo(&mut self, id: String, cx: &mut Context<Self>) {
         self.invalidate_ai();
-        self.ai_settings.scope = true;
+        self.ai_settings.scope = Scope::Software;
         self.dialog_busy = true;
         let generation = self.ai_generation;
         let cancel = self.ai_cancel.clone();
@@ -198,21 +238,35 @@ impl Explorer {
                     .map_err(crate::i18n::UiError::from)?;
                 assets::prepare(plan, &store, &thumbnails, &data, &cancel)
             },
-            move |this, result, _| {
-                if this.ai_generation != generation || this.dialog != Some(Dialog::AI) {
-                    return;
-                }
-                this.dialog_busy = false;
-                match result {
-                    Ok(preview) => {
-                        this.ai_settings.preview = Some(preview);
-                        this.ai_settings.history = false;
-                    }
-                    Err(error) => this.dialog_error = Some(error),
-                }
-            },
+            move |this, result, _| this.finish_settings_preview(generation, result),
             cx,
         );
+    }
+
+    fn finish_settings_preview(
+        &mut self,
+        generation: u64,
+        result: Result<assets::PreparedSettings, String>,
+    ) {
+        if self.ai_generation != generation || self.dialog != Some(Dialog::AI) {
+            return;
+        }
+        self.dialog_busy = false;
+        match result.and_then(|mut preview| {
+            if preview.preview.is_none() {
+                preview.sample = Some(
+                    self.appearance_sample(preview.plan.changes())
+                        .map_err(crate::i18n::display_error)?,
+                );
+            }
+            Ok(preview)
+        }) {
+            Ok(preview) => {
+                self.ai_settings.preview = Some(preview);
+                self.ai_settings.history = false;
+            }
+            Err(error) => self.dialog_error = Some(error),
+        }
     }
 
     fn accept_ai_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
@@ -258,7 +312,7 @@ impl Explorer {
     pub(crate) fn open_settings_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_dialog(Dialog::AI, window, cx);
         self.invalidate_ai();
-        self.ai_settings.scope = true;
+        self.ai_settings.scope = Scope::Software;
         self.ai_settings.history = true;
         self.refresh_settings_changes(cx);
     }

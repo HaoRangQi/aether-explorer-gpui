@@ -1,11 +1,11 @@
-use super::*;
+use super::{Scope, *};
 use gpui_kit_material::prelude::*;
 
 impl Explorer {
     pub(super) fn render_ai_instruction(&self, cx: &mut Context<Self>) -> AnyElement {
-        let settings = self.ai_settings.scope;
+        let settings = self.ai_settings.scope == Scope::Software;
         let owner = cx.entity().downgrade();
-        let field = TextField::multi_line("ai-instruction", &self.ai_instruction)
+        let field = TextField::multi_line("ai-instruction", self.active_instruction())
             .label(if settings {
                 self.t("想调整什么？", "What would you like to change?")
             } else {
@@ -78,6 +78,8 @@ impl Explorer {
                                 let rows = (rows as f32 + delta).round().clamp(3., 12.) as usize;
                                 this.ai_settings.input_rows = rows;
                                 this.ai_instruction
+                                    .update(cx, |input, cx| input.set_rows(rows, cx));
+                                this.software_instruction
                                     .update(cx, |input, cx| input.set_rows(rows, cx));
                                 cx.stop_propagation();
                                 cx.notify();

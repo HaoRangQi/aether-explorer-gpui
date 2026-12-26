@@ -63,6 +63,15 @@ impl Explorer {
     ) -> Vec<Subscription> {
         let mut subscriptions = Vec::new();
         subscriptions.push(cx.subscribe_in(
+            &self.form["smart-query"],
+            window,
+            |this, _, event, _, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.search_changed(cx);
+                }
+            },
+        ));
+        subscriptions.push(cx.subscribe_in(
             &self.form["organize-prefix"],
             window,
             |this, _, event, _, cx| {
@@ -81,11 +90,10 @@ impl Explorer {
                 }
             },
         ));
-        subscriptions.push(cx.subscribe_in(
-            &self.ai_instruction,
-            window,
-            |this, _, event, _, cx| {
+        for input in [&self.ai_instruction, &self.software_instruction] {
+            subscriptions.push(cx.subscribe_in(input, window, |this, input, event, _, cx| {
                 if matches!(event, InputEvent::Change)
+                    && input == this.active_instruction()
                     && this.dialog == Some(Dialog::AI)
                     && this.uses_ai_instruction()
                     && !this.ai_settings.committing
@@ -93,8 +101,8 @@ impl Explorer {
                     this.invalidate_ai();
                     cx.notify();
                 }
-            },
-        ));
+            }));
+        }
         for field in [
             "name",
             "tag",
@@ -254,7 +262,7 @@ impl Explorer {
                     self.t("弹出磁盘？", "Eject volume?")
                 }
             }
-            Dialog::AI => self.t("智能整理", "Smart Organize"),
+            Dialog::AI => self.t("智能操作", "Smart Actions"),
             Dialog::Remote => match self.remote_editor {
                 RemoteEditor::New if !self.remote_connections.is_empty() => {
                     self.t("新建连接", "New connection")
@@ -449,7 +457,7 @@ impl Explorer {
                     && self.uses_ai_instruction()
                     && !self.ai_settings.history
                     && self.ai_plan.is_none(),
-                |dialog| dialog.initial_focus(&self.ai_instruction.focus_handle(cx)),
+                |dialog| dialog.initial_focus(&self.active_instruction().focus_handle(cx)),
             )
             .dismiss_on_scrim(false)
             .on_dismiss(move |window, cx| {
@@ -565,7 +573,7 @@ impl Explorer {
                             self.pending_operation,
                             Some(FileOperation::Copy { .. } | FileOperation::Move { .. })
                         ))
-                    && !(dialog == Dialog::AI && self.ai_settings.history),
+                    && (dialog != Dialog::AI || self.show_smart_submit()),
                 |d| {
                     d.action(
                         MaterialButton::new("dialog-confirm")

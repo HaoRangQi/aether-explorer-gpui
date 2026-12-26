@@ -122,7 +122,12 @@ fn active_scope(handle: AnyWindowHandle, active: &str, cx: &mut AsyncApp) -> Res
     handle.update(cx, |_, window, cx| -> Result<()> {
         window.render_frame(cx);
         let buttons = window.find_all_by_role(Role::Button);
-        for id in ["ai-scope-files", "ai-scope-settings", "ai-settings-history"] {
+        for id in [
+            "ai-scope-files",
+            "ai-scope-find",
+            "ai-scope-settings",
+            "ai-settings-history",
+        ] {
             if let Some(button) = buttons
                 .iter()
                 .find(|button| button.path().contains(&ElementId::from(id)))
@@ -165,7 +170,8 @@ pub(super) async fn run(
     active_scope(handle, "ai-scope-files", cx)?;
     click(handle, "ai-scope-settings", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.ai_settings.scope)?,
+        inspect(handle, entity, cx, |this, _, _| this.ai_settings.scope
+            == crate::views::ai_settings::Scope::Software)?,
         "AI settings scope requires file selection"
     );
     click(handle, "dialog-cancel", cx)?;
@@ -183,18 +189,64 @@ pub(super) async fn run(
     let provider = ai.save_provider(provider, aether_core::secrets::SecretChange::Keep)?;
     let mut settings = store.load_settings()?;
     settings.set("aiActiveProvider", json!(provider.id))?;
-    let original = store.save_settings(&settings, settings.revision)?;
-    entity.update(cx, |this, _| this.settings = original.clone());
+    let initial = store.save_settings(&settings, settings.revision)?;
+    entity.update(cx, |this, _| this.settings = initial);
     handle.update(cx, |_, window, cx| {
         entity.update(cx, |this, cx| this.show_dialog(Dialog::AI, window, cx))
     })?;
     draw(handle, cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| !this.ai_settings.scope
+        inspect(handle, entity, cx, |this, _, _| this.ai_settings.scope
+            == crate::views::ai_settings::Scope::Organize
             && !this.ai_file_sources().is_empty())?,
         "AI did not default to current directory files"
     );
     click(handle, "ai-scope-settings", cx)?;
+    // 测试通过服务直接添加了提供商，等软件操作页异步加载这个新选择。
+    wait(handle, entity, cx, "selected settings provider", |this| {
+        this.organize_provider().is_some()
+    })
+    .await?;
+    // 模拟另一窗口换掉相同 ID 的提供商地址，两个端点都不应收到请求。
+    let other_server = Server::start()?;
+    click(handle, "ai-instruction", cx)?;
+    text(handle, "调整字号", cx)?;
+    polish::frames(handle, cx, 3).await?;
+    let mut replacement = provider.clone();
+    replacement.base_url = other_server.address.clone();
+    let mut replacement =
+        ai.save_provider(replacement, aether_core::secrets::SecretChange::Keep)?;
+    click(handle, "dialog-confirm", cx)?;
+    wait(
+        handle,
+        entity,
+        cx,
+        "stale appearance provider rejected",
+        |this| {
+            !this.dialog_busy
+                && this.dialog_error.as_deref()
+                    == Some(
+                        crate::i18n::tr("AI 提供商已变更，请重新打开智能操作并核对模型。").as_str(),
+                    )
+        },
+    )
+    .await?;
+    ensure!(
+        server.requests.lock().unwrap().is_empty()
+            && other_server.requests.lock().unwrap().is_empty()
+    );
+    completed.push("changed-provider-endpoint-blocks-appearance-request-before-sending");
+    replacement.base_url = server.address.clone();
+    let restored = ai.save_provider(replacement, aether_core::secrets::SecretChange::Keep)?;
+    let original = store.load_settings()?;
+    entity.update(cx, |this, _| this.settings = original.clone());
+    click(handle, "dialog-cancel", cx)?;
+    click(handle, "toolbar-ai-assistant", cx)?;
+    click(handle, "ai-scope-settings", cx)?;
+    wait(handle, entity, cx, "refreshed provider", |this| {
+        this.organize_provider() == Some(&restored)
+    })
+    .await?;
     server.changes(json!([{"key":"mode","value":"dark"},{"key":"fontWeight","value":600}]));
     generate(handle, entity, cx).await?;
     ensure!(
@@ -203,6 +255,22 @@ pub(super) async fn run(
         "preview wrote preferences"
     );
     polish::capture(handle, "ai-settings-preview-light", cx)?;
+    let sample = theme_menus::bounds(handle, "smart-appearance-sample")?.center();
+    handle.update(cx, |_, window, cx| -> Result<()> {
+        window.draw(cx).clear(cx);
+        let image = window.render_to_image()?;
+        let scale = image.width() as f32 / f32::from(window.viewport_size().width);
+        let pixel = image.get_pixel(
+            (f32::from(sample.x) * scale).round() as u32,
+            (f32::from(sample.y) * scale).round() as u32,
+        );
+        ensure!(
+            pixel.0[..3].iter().all(|channel| *channel < 128),
+            "dark preview retained the light panel: {pixel:?}"
+        );
+        Ok(())
+    })??;
+    completed.push("proposed-dark-palette-is-visible-in-the-sample-before-confirmation");
     let request = server.requests.lock().unwrap()[0].clone();
     let payload: serde_json::Value =
         serde_json::from_str(request["messages"][1]["content"].as_str().unwrap())?;
@@ -342,6 +410,10 @@ pub(super) async fn run(
         !this.dialog_busy && this.ai_has_plan()
     })
     .await?;
+    ensure!(entity.read_with(cx, |this, _| !this.uses_ai_instruction()
+        && this.organize_submit_label() == crate::i18n::tr("确认撤回")));
+    polish::frames(handle, cx, 4).await?;
+    polish::capture(handle, "settings-undo-preview", cx)?;
     click(handle, "dialog-confirm", cx)?;
     wait(handle, entity, cx, "undo committed", |this| {
         !this.dialog_busy && this.ai_settings.records.len() == 2

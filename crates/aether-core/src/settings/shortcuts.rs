@@ -275,8 +275,8 @@ pub const SHORTCUTS: &[Shortcut] = &[
     command!(
         ai,
         ShowAI,
-        "智能整理",
-        "Smart Organize",
+        "智能操作",
+        "Smart Actions",
         "FilePane",
         ["cmd-shift-r"]
     ),

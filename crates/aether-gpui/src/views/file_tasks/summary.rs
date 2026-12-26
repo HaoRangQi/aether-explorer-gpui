@@ -61,6 +61,26 @@ impl ResultSummary {
     }
 }
 
+// 本地整理回执区分建目录和改文件，避免“一次移动 + 一个新目录”显示为两个文件。
+pub(super) fn organize_message(result: &OperationResult, language: Language) -> String {
+    let mut parts = Vec::new();
+    for (kind, zh, en) in [
+        (ItemOutcome::Moved, "已移动", "Moved"),
+        (ItemOutcome::Renamed, "已重命名", "Renamed"),
+        (ItemOutcome::Created, "新建文件夹", "New folder"),
+    ] {
+        let count = result
+            .effects
+            .iter()
+            .filter(|effect| effect.outcome == kind)
+            .count();
+        if count > 0 {
+            parts.push(format!("{} {count}", language.text(zh, en)));
+        }
+    }
+    parts.join(" · ")
+}
+
 pub(crate) fn errors(result: &OperationResult, kind: FileTaskKind) -> Vec<&AppError> {
     let mut errors = Vec::new();
     for effect in &result.effects {

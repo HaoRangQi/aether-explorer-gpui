@@ -674,6 +674,21 @@ fn execute_plan_inner<A: AtomicFs>(
     plan.0.inputs.validate_current()?;
     let mut bindings = plan.0.inputs.bindings();
     let mut results = Vec::new();
+    // 多步计划按已完成的步骤报告，不用单个文件的 100% 代替整批完成。
+    let total = plan.0.operations.len();
+    let report = |completed| {
+        if total > 1 {
+            context.report(crate::Progress {
+                items_completed: completed,
+                items_total: Some(total),
+                phase: "Organizing".into(),
+                ..Default::default()
+            });
+        }
+    };
+    let step = OperationContext::new(context.cancel.clone());
+    let context = if total > 1 { &step } else { context };
+    report(0);
     for operation in &plan.0.operations {
         let prepared: Result<_> = (|| {
             context.cancel.check()?;
@@ -763,6 +778,7 @@ fn execute_plan_inner<A: AtomicFs>(
         if !succeeded {
             break;
         }
+        report(results.len());
     }
     Ok(results)
 }

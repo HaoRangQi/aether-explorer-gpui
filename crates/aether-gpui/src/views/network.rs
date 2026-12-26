@@ -62,9 +62,11 @@ impl Explorer {
         );
     }
     pub fn generate_ai(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.ai_settings.scope {
-            self.generate_ai_settings(cx);
-            return;
+        use super::ai_settings::Scope;
+        match self.ai_settings.scope {
+            Scope::Software => return self.run_software_action(window, cx),
+            Scope::Find => return self.organize_search(cx),
+            Scope::Organize => (),
         }
         if let Some(plan) = self.ai_plan.take() {
             let encoder = if crate::views::archive::ai_uses_archive(&plan) {
@@ -209,12 +211,7 @@ impl Explorer {
         self.dialog_error = None;
         self.job(
             move || {
-                // 不把已授权的选区转交给另一窗口刚改过的模型或地址。
-                if store.load_settings()?.string("aiActiveProvider") != provider.id
-                    || !service.providers()?.contains(&provider)
-                {
-                    return Err("AI 提供商已变更，请重新打开智能整理并核对模型。".into());
-                }
+                super::ai_settings::checked_provider_settings(&store, &service, &provider)?;
                 let inputs = ApprovedInputs::capture(&sources, &targets)
                     .map_err(crate::i18n::UiError::from)?;
                 service
