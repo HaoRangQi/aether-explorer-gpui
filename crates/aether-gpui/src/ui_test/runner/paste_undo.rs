@@ -18,8 +18,9 @@ async fn paste(
     handle.update(cx, |_, window, cx| {
         entity.update(cx, |this, cx| {
             let key = aether_core::EntryKey(aether_core::Location::Local(source.to_owned()));
-            this.tab_mut().pane_mut().selection.selected.clear();
-            this.tab_mut().pane_mut().selection.selected.insert(key);
+            let selected = this.tab_mut().pane_mut().selection.selected_mut();
+            selected.clear();
+            selected.insert(key);
             this.focus.focus(window, cx);
         })
     })?;

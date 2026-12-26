@@ -407,12 +407,34 @@ async fn measure(
         "{mode:?}/{count}: top of the sorted directory is outside the viewport"
     );
     let scroll = if std::env::var("AETHER_UI_DIRECTORY_SCROLL").as_deref() == Ok("1") {
-        Some(measure_scroll(handle, entity, cx).await?)
+        Some(measure_scroll(handle, entity, 0, cx).await?)
+    } else {
+        None
+    };
+    let selected_scroll = if count == 100_000
+        && std::env::var("AETHER_UI_DIRECTORY_SCROLL_ALL").as_deref() == Ok("1")
+    {
+        let report = measure_scroll(handle, entity, count, cx).await?;
+        if mode == ViewMode::List {
+            // 网格会重访同一目录，离开前清空列表选区，避免恢复的选区污染空选基线。
+            key(handle, "cmd-shift-a", cx)?;
+            ensure!(
+                inspect(handle, entity, cx, |this, _, _| this
+                    .tab()
+                    .pane()
+                    .selection
+                    .selected
+                    .is_empty())?,
+                "could not clear list selection before revisiting as grid"
+            );
+        }
+        Some(report)
     } else {
         None
     };
     Ok(json!({
         "scroll": scroll,
+        "selected_scroll": selected_scroll,
         "entries": count, "mode": if mode == ViewMode::List { "list" } else { "grid" },
         "navigation_unix_ms": navigation_unix_ms,
         "first_batch_ms": s.first_batch_ms, "first_nonempty_paint_ms": s.first_paint_ms,
@@ -447,6 +469,7 @@ async fn measure(
 async fn measure_scroll(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
+    selected: usize,
     cx: &mut AsyncApp,
 ) -> Result<serde_json::Value> {
     wait(
@@ -457,6 +480,32 @@ async fn measure_scroll(
         |this| this.tab().pane().loading == LoadState::Ready,
     )
     .await?;
+    let select_and_draw_ms = if selected > 0 {
+        if inspect(handle, entity, cx, |this, _, _| this.path_editing)? {
+            key(handle, "escape", cx)?;
+        }
+        handle.update(cx, |_, window, cx| {
+            entity.read(cx).focus.clone().focus(window, cx);
+            window.draw(cx).clear(cx);
+        })?;
+        let stroke = Keystroke::parse("cmd-a")?;
+        let start = Instant::now();
+        handle.update(cx, |_, window, cx| {
+            window.dispatch_keystroke(stroke, cx);
+            window.draw(cx).clear(cx);
+        })?;
+        Some(start.elapsed().as_secs_f64() * 1000.)
+    } else {
+        None
+    };
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            let pane = this.tab().pane();
+            pane.selection.selected.len() == selected
+                && pane.selection_info().indices.len() == selected
+        })?,
+        "unexpected selection before scrolling: expected {selected}"
+    );
     let position = inspect(handle, entity, cx, |this, _, _| {
         this.pointer.viewport.borrow().center()
     })?;
@@ -479,9 +528,14 @@ async fn measure_scroll(
                 window.draw(cx).clear(cx);
             })?;
             samples.push(start.elapsed().as_secs_f64() * 1000.);
-            let offset = inspect(handle, entity, cx, |this, _, _| {
-                this.tab().pane().scroll_offset().y
+            let (offset, current) = inspect(handle, entity, cx, |this, _, _| {
+                let pane = this.tab().pane();
+                (pane.scroll_offset().y, pane.selection.selected.len())
             })?;
+            ensure!(
+                current == selected,
+                "selection changed while scrolling: {selected} -> {current}"
+            );
             ensure!(
                 (offset - previous) * direction > px(0.),
                 "wheel did not move the viewport: {previous:?} -> {offset:?}"
@@ -496,7 +550,10 @@ async fn measure_scroll(
         previous.abs() < px(1.),
         "wheel did not return to the first row: {previous:?}"
     );
-    Ok(json!({"dispatch_and_draw_ms": distribution(&samples), "samples_ms": samples}))
+    Ok(json!({
+        "selected": selected, "select_and_draw_ms": select_and_draw_ms,
+        "dispatch_and_draw_ms": distribution(&samples), "samples_ms": samples
+    }))
 }
 
 fn sample_next_frame(

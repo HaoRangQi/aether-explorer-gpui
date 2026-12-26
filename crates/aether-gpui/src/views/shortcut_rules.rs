@@ -101,19 +101,19 @@ mod tests {
         let next = navigation_index(Some(1), order.len(), 1, "down").unwrap();
         selection.click(order[next], &order, false, true);
         assert_eq!(
-            selection.selected,
+            *selection.selected,
             std::collections::HashSet::from(["b", "c"])
         );
         let next = navigation_index(Some(next), order.len(), 1, "down").unwrap();
         selection.click(order[next], &order, false, true);
         assert_eq!(
-            selection.selected,
+            *selection.selected,
             std::collections::HashSet::from(["b", "c", "d"])
         );
         let next = navigation_index(Some(next), order.len(), 1, "up").unwrap();
         selection.click(order[next], &order, false, true);
         assert_eq!(
-            selection.selected,
+            *selection.selected,
             std::collections::HashSet::from(["b", "c"])
         );
         assert_eq!(selection.anchor, Some("b"));

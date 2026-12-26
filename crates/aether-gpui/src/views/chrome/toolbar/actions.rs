@@ -128,7 +128,10 @@ impl Explorer {
                     overflow,
                     None,
                 )
-                .disabled(self.local_directory().is_none() && self.selected().is_empty())
+                .disabled(
+                    self.local_directory().is_none()
+                        && self.tab().pane().selection_info().indices.is_empty(),
+                )
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.run_file_action(FileAction::Terminal, window, cx)
                 }))
@@ -142,7 +145,7 @@ impl Explorer {
                     overflow,
                     None,
                 )
-                .disabled(self.selected().is_empty())
+                .disabled(self.tab().pane().selection_info().indices.is_empty())
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.run_file_action(FileAction::Tag, window, cx)
                 }))

@@ -4,6 +4,23 @@
 
 本轮在 Apple M1 Pro、32 GiB、macOS 27.0.1 上使用独立数据目录。以下是本地源码验证，不是公开 build 4 的测量结果。
 
+### 10 万项全选：单独计时选中与滚动
+
+复测使用 900 × 600 点的 release 窗口、本轮创建并复用的本地空文件、默认复选框、关闭预览。每个视图先在空选区滚动，再通过窗口派发 `⌘A`，核对选中的键和实际条目均为 100,000 个，随后滚动。每组上、下各 24 步；每步检查方向及选中数量，末步验证回到顶部。耗时单位为毫秒，滚动列为派发与绘制的 p50 / p95 / 最大值。
+
+| 视图 | 首批可见 | 完整排序 | 加载中 `⌘L` 到焦点 | 空选区滚动 | `⌘A` 派发及绘制 | 全选后滚动 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 列表 | 14.32 | 739.99 | 7.69 | 3.82 / 17.49 / 28.67 | 69.50 | 4.94 / 16.11 / 20.02 |
+| 网格 | 21.16 | 439.38 | 6.38 | 4.23 / 12.15 / 14.96 | 64.05 | 5.49 / 24.29 / 31.41 |
+
+两种视图的全选滚动中位数均在 5 毫秒左右，96 步里仍有 5 步超过 16.7 毫秒，其中网格 4 步。加上 1 千、1 万和 10 万项的空选区共 384 步全部通过。每组只测一轮；全选本身仍需一次线性处理，不能据此承诺每帧都在 16.7 毫秒内。
+
+原先每个已选可见项都会复制全部已选文件，关闭的更多菜单也反复读取整份选区。现在[列表](../../crates/aether-gpui/src/views/files/list.rs)在关闭复选框时跳过表头计数，目录就绪时使用选区长度。菜单和[拖拽](../../crates/aether-gpui/src/views/interaction.rs)共用[按目录顺序生成的选择索引](../../crates/aether-gpui/src/state/selection_info.rs)，目录或选择变化时重建。多选拖拽固定源目录快照与索引，起拖只读可复制数，放下或系统索取时才复制路径。未测 10 万项实际传输、Finder 拖出或硬件跨屏手势。
+
+使用进程独立的命名剪贴板，[双窗回归](../../crates/aether-gpui/src/ui_test/runner/file_windows.rs) 6 项通过，覆盖移动、询问后取消或继续、冲突取消及双窗刷新。[列表复选框、双栏和分栏场景](../../crates/aether-gpui/src/ui_test/runner/list_columns.rs)要求 AccessKit 的 `element_id`，release 未提供该调试字段；用 debug 构建和 `GPUI_A11Y_ACTIVE=1` 运行，10 个检查点通过。
+
+首次联测在网格重访同一目录时恢复了列表选区，空选区断言按预期拒绝该样本。探针现在在离开列表前派发 `⌘⇧A` 并确认清空，再测网格。下方复跑命令中的 `AETHER_UI_DIRECTORY_SCROLL_ALL=1` 开启两组附加样本，原始序列保存在 `directory-measurements.json` 的 `selected_scroll`。以下空选区历史表与本轮分开记录。
+
 ### 列表和网格：在加载中仍能编辑路径
 
 优化构建、900 × 600 点、复用本地空文件，不清系统缓存。每种组合一次。首批和完整排序取视口绘制时刻；10 万项时首个非空切片使 `⌘L` 可派发，计时至地址栏获得焦点。与下方 12 月 2 日的定时派发起点不同。
@@ -45,6 +62,7 @@
 base=$(mktemp -d)
 env -u GPUI_HEADLESS AETHER_GPUI_DATA_DIR="$base/directory" \
   AETHER_UI_SCENARIO=directory-responsiveness AETHER_UI_DIRECTORY_SCROLL=1 \
+  AETHER_UI_DIRECTORY_SCROLL_ALL=1 \
   AETHER_UI_DIRECTORY_SETTLED_VIEWPORT=1 target/release/aether-gpui --ui-smoke "$base/directory.json"
 env -u GPUI_HEADLESS AETHER_GPUI_DATA_DIR="$base/windows" \
   AETHER_UI_SCENARIO=workspace-soak AETHER_UI_SOAK_CYCLES=240 \

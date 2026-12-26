@@ -14,6 +14,7 @@ use gpui_kit::Global;
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
+    sync::Arc,
     sync::atomic::{AtomicU64, Ordering},
 };
 
@@ -32,7 +33,7 @@ pub struct ClosedAnchor {
 pub struct ClosedPane {
     pub location: Location,
     pub browser_index: usize,
-    pub selected: HashSet<EntryKey>,
+    pub selected: Arc<HashSet<EntryKey>>,
     pub selection_anchor: Option<EntryKey>,
     pub focused: Option<EntryKey>,
     pub scroll_anchor: Option<ClosedAnchor>,
@@ -315,7 +316,10 @@ mod tests {
         tab.activate_pane(1);
 
         let root_key = key("/work/project/report.pdf");
-        tab.panes[0].selection.selected.insert(root_key.clone());
+        tab.panes[0]
+            .selection
+            .selected_mut()
+            .insert(root_key.clone());
         tab.panes[0].selection.anchor = Some(root_key.clone());
         tab.panes[0].selection.focused = Some(root_key.clone());
         tab.panes[0].category_filter = Some(Filter::Kind(Kind::Pdf));
@@ -325,7 +329,10 @@ mod tests {
         });
 
         let child_key = key("/work/project/src/main.rs");
-        tab.panes[1].selection.selected.insert(child_key.clone());
+        tab.panes[1]
+            .selection
+            .selected_mut()
+            .insert(child_key.clone());
         tab.panes[1].selection.anchor = Some(child_key.clone());
         tab.panes[1].selection.focused = Some(child_key);
         tab.panes[1].pending_anchor = Some(ScrollAnchor {

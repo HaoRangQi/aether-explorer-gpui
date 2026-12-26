@@ -185,9 +185,9 @@ impl Explorer {
                                 );
                             } else {
                                 if state == CheckboxState::Checked {
-                                    pane.selection.selected.insert(key.clone());
+                                    pane.selection.selected_mut().insert(key.clone());
                                 } else {
-                                    pane.selection.selected.remove(key);
+                                    pane.selection.selected_mut().remove(key);
                                 }
                                 pane.selection.focused = Some(key.clone());
                                 pane.selection.anchor = Some(key.clone());
@@ -242,20 +242,6 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let zoom = self.file_zoom_factor_for(pane_index);
-        let pane = &self.tab().panes[pane_index];
-        let selected = pane
-            .projected
-            .keys
-            .iter()
-            .filter(|key| pane.selection.selected.contains(key))
-            .count();
-        let checkbox = if selected == 0 {
-            CheckboxState::Unchecked
-        } else if selected == pane.projected.keys.len() {
-            CheckboxState::Checked
-        } else {
-            CheckboxState::Indeterminate
-        };
         let mut header = div()
             .h(px(height))
             .flex_shrink_0()
@@ -269,6 +255,25 @@ impl Explorer {
             .border_b_1()
             .border_color(color(ColorRole::OUTLINE_VARIANT).opacity(0.3));
         if self.settings.bool("listCheckboxes") {
+            let pane = &self.tab().panes[pane_index];
+            let keys = &pane.projected.keys;
+            // 提交投影时已剔除不可见选择。流式读入或恢复标签时，仍须核对已到达的项。
+            let selected = if pane.selection.selected.is_empty() {
+                0
+            } else if pane.loading == LoadState::Ready {
+                pane.selection.selected.len()
+            } else {
+                keys.iter()
+                    .filter(|key| pane.selection.selected.contains(key))
+                    .count()
+            };
+            let checkbox = if selected == 0 {
+                CheckboxState::Unchecked
+            } else if selected == keys.len() {
+                CheckboxState::Checked
+            } else {
+                CheckboxState::Indeterminate
+            };
             header = header.child(self.file_checkbox(
                 pane_index,
                 None,
@@ -480,14 +485,8 @@ impl Explorer {
             .aria_label(entry.display_name.clone())
             .aria_selected(selected)
             .when(focused, |d| d.aria_active_descendant())
-            .on_drag(drag, |drag, _, _, cx| {
-                cx.new(|_| DragBadge(format!("{} items", drag.entries.len())))
-            })
-            .external_drag_payload(|drag: &FileDrag, _, _| {
-                Some(ExternalDragPayload::Files(FileDragPaths::new(
-                    drag.entries.iter().map(|e| (e.path.clone(), e.is_dir)),
-                )))
-            })
+            .on_drag(drag, FileDrag::badge)
+            .external_drag_payload(FileDrag::external)
             .when_some(target, |d, target| {
                 d.on_drop(cx.listener(move |this, drag: &FileDrag, window, cx| {
                     this.activate_file_pane(pane_index, window, cx);

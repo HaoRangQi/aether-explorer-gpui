@@ -102,7 +102,7 @@ impl Explorer {
 
     fn build_file_menu(&self, context: bool, cx: &mut Context<Self>) -> MaterialMenu {
         use FileAction::*;
-        let selected = !self.selected().is_empty();
+        let selected = !self.tab().pane().selection_info().indices.is_empty();
         let target = if context {
             self.pointer.context_target
         } else {

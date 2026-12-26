@@ -58,18 +58,15 @@ impl Explorer {
     /// Checkbox semantics match the original multi-selection tag menu.
     /// This is only a cached presentation; writes always re-read the Store.
     pub fn selected_tag_checked(&self, tag: &str) -> bool {
-        let selected = self.selected();
-        let assignments = selected
-            .iter()
-            .map(|entry| {
+        let pane = self.tab().pane();
+        let selected = pane.selection_info();
+        !selected.indices.is_empty()
+            && selected.indices.iter().all(|&index| {
                 self.sidebar
                     .assignments
-                    .get(&entry.key.0)
-                    .map(Vec::as_slice)
-                    .unwrap_or_default()
+                    .get(&pane.entries[index].key.0)
+                    .is_some_and(|tags| tags.iter().any(|value| value == tag))
             })
-            .collect::<Vec<_>>();
-        model::all_have_tag(&assignments, tag)
     }
 
     pub fn tags_updating(&self) -> bool {

@@ -1,6 +1,6 @@
 use crate::{
     app::{Dialog, Explorer},
-    state::Page,
+    state::{Page, Pane, directory_entries::DirectoryEntries, selection_info::SelectionInfo},
     views::icon,
 };
 use aether_core::{
@@ -13,13 +13,73 @@ use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
     rc::Rc,
+    sync::Arc,
 };
 mod directory_open;
 
 #[derive(Clone)]
 pub struct FileDrag {
-    pub source: EntityId,
-    pub entries: Vec<FileEntry>,
+    source: EntityId,
+    items: DragItems,
+}
+
+#[derive(Clone)]
+enum DragItems {
+    Single(Option<(PathBuf, bool)>),
+    Selected(Arc<DirectoryEntries>, Rc<SelectionInfo>),
+}
+
+impl DragItems {
+    fn capture(pane: &Pane, entry: &FileEntry) -> Self {
+        if pane.selection.selected.contains(&entry.key) {
+            Self::Selected(pane.entries.clone(), pane.selection_info())
+        } else {
+            Self::Single(
+                entry
+                    .capabilities
+                    .copy
+                    .then(|| (entry.path.clone(), entry.is_dir)),
+            )
+        }
+    }
+
+    fn count(&self) -> usize {
+        match self {
+            Self::Single(item) => usize::from(item.is_some()),
+            Self::Selected(_, info) => info.copy_count,
+        }
+    }
+
+    // 起拖只需数量。跨窗放下或系统索取文件时，才从同一份快照复制路径。
+    fn paths(&self) -> Box<dyn Iterator<Item = (PathBuf, bool)> + '_> {
+        match self {
+            Self::Single(item) => Box::new(item.iter().cloned()),
+            Self::Selected(entries, info) => Box::new(info.indices.iter().filter_map(|&index| {
+                let entry = &entries[index];
+                entry
+                    .capabilities
+                    .copy
+                    .then(|| (entry.path.clone(), entry.is_dir))
+            })),
+        }
+    }
+}
+
+impl FileDrag {
+    pub(super) fn badge(
+        &self,
+        _: Point<Pixels>,
+        _: &mut Window,
+        cx: &mut App,
+    ) -> Entity<DragBadge> {
+        cx.new(|_| DragBadge(format!("{} items", self.items.count())))
+    }
+
+    pub(super) fn external(&self, _: &mut Window, _: &mut App) -> Option<ExternalDragPayload> {
+        Some(ExternalDragPayload::Files(FileDragPaths::new(
+            self.items.paths(),
+        )))
+    }
 }
 pub struct DragBadge(pub String);
 impl Render for DragBadge {
@@ -53,7 +113,7 @@ pub struct PointerState {
 pub struct Marquee {
     pub start: Point<Pixels>,
     pub end: Point<Pixels>,
-    pub base: HashSet<EntryKey>,
+    pub base: Arc<HashSet<EntryKey>>,
     pub pane: usize,
     pub content_start: Point<Pixels>,
 }
@@ -70,14 +130,7 @@ impl Explorer {
         let pane = &self.tab().panes[pane_index];
         FileDrag {
             source: cx.entity_id(),
-            entries: if pane.selection.selected.contains(&entry.key) {
-                pane.selected_entries()
-            } else {
-                vec![entry.clone()]
-            }
-            .into_iter()
-            .filter(|e| e.capabilities.copy)
-            .collect(),
+            items: DragItems::capture(pane, entry),
         }
     }
     pub fn receive_file_drop(
@@ -90,11 +143,7 @@ impl Explorer {
         let Some(target) = target.or_else(|| self.local_directory()) else {
             return;
         };
-        let sources = drag
-            .entries
-            .iter()
-            .map(|e| e.path.clone())
-            .collect::<Vec<_>>();
+        let sources = drag.items.paths().map(|(path, _)| path).collect::<Vec<_>>();
         if sources.is_empty() {
             return;
         }
@@ -178,7 +227,7 @@ impl Explorer {
         let base = if event.modifiers.platform || event.modifiers.shift {
             self.tab().pane().selection.selected.clone()
         } else {
-            HashSet::new()
+            Arc::default()
         };
         self.tab_mut().pane_mut().selection.selected = base.clone();
         self.pointer.marquee = Some(Marquee {
@@ -200,7 +249,7 @@ impl Explorer {
         }
         marquee.end = event.position;
         let content_start = marquee.content_start;
-        let mut selected = marquee.base.clone();
+        let mut selected = (*marquee.base).clone();
         let pane = marquee.pane;
         let state = &self.tab().panes[pane];
         let viewport = state.scroll_viewport();
@@ -254,7 +303,7 @@ impl Explorer {
             }
         }
         if let Some(pane) = self.tab_mut().panes.get_mut(pane) {
-            pane.selection.selected = selected;
+            pane.selection.selected = Arc::new(selected);
         }
         cx.notify();
     }
@@ -456,5 +505,42 @@ impl Explorer {
     pub fn open_history(&mut self, cx: &mut Context<Self>) {
         self.page = Page::History;
         self.refresh_history(cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Arc, DragItems, FileEntry, Location, Pane, Rc};
+
+    #[test]
+    fn drag_keeps_copyable_paths_and_directory_flags_from_the_originating_selection() {
+        let path = std::env::current_exe().unwrap();
+        let dir = path.parent().unwrap();
+        let mut pane = Pane::new(1, Location::Local(dir.to_owned()));
+        let first = FileEntry::from_path(&path).unwrap();
+        let second = FileEntry::from_path(dir).unwrap();
+        let mut blocked = FileEntry::from_path(dir.parent().unwrap()).unwrap();
+        blocked.capabilities.copy = false;
+        pane.selection
+            .all(&[second.key.clone(), first.key.clone(), blocked.key.clone()]);
+        pane.entries = Arc::new(vec![first, blocked, second].into());
+        let drag = DragItems::capture(&pane, &pane.entries[0]);
+        let other = DragItems::capture(&pane, &pane.entries[2]);
+        let (DragItems::Selected(_, a), DragItems::Selected(_, b)) = (&drag, &other) else {
+            panic!("selected rows must share a selection snapshot");
+        };
+        assert!(Rc::ptr_eq(a, b));
+        pane.selection.clear();
+        let single = DragItems::capture(&pane, &pane.entries[2]);
+        let unavailable = DragItems::capture(&pane, &pane.entries[1]);
+        pane.entries = Arc::default();
+        assert_eq!(drag.count(), 2);
+        assert_eq!(
+            drag.paths().collect::<Vec<_>>(),
+            [(path.clone(), false), (dir.to_owned(), true)]
+        );
+        assert_eq!(single.paths().collect::<Vec<_>>(), [(dir.to_owned(), true)]);
+        assert_eq!(unavailable.count(), 0);
+        assert!(unavailable.paths().next().is_none());
     }
 }

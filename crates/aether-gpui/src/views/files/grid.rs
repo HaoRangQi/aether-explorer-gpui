@@ -415,14 +415,8 @@ impl Explorer {
             .aria_label(entry.display_name.clone())
             .aria_selected(selected)
             .when(focused, |d| d.aria_active_descendant())
-            .on_drag(drag, |drag, _, _, cx| {
-                cx.new(|_| DragBadge(format!("{} items", drag.entries.len())))
-            })
-            .external_drag_payload(|drag: &FileDrag, _, _| {
-                Some(ExternalDragPayload::Files(FileDragPaths::new(
-                    drag.entries.iter().map(|e| (e.path.clone(), e.is_dir)),
-                )))
-            })
+            .on_drag(drag, FileDrag::badge)
+            .external_drag_payload(FileDrag::external)
             .when_some(target, |d, target| {
                 d.on_drop(cx.listener(move |this, drag: &FileDrag, window, cx| {
                     this.activate_file_pane(pane_index, window, cx);

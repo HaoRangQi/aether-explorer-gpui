@@ -1,0 +1,105 @@
+//! 只缓存用于呈现的选区索引与操作条件，不缓存文件对象、剪贴板或执行计划。
+use super::{Pane, directory_entries::DirectoryEntries};
+use aether_core::{EntryKey, Location};
+use std::{
+    collections::HashSet,
+    rc::Rc,
+    sync::{Arc, Weak},
+};
+
+#[derive(Default)]
+pub(crate) struct SelectionInfo {
+    entries: Weak<DirectoryEntries>,
+    keys: Weak<HashSet<EntryKey>>,
+    pub indices: Vec<usize>,
+    pub local: bool,
+    pub copy_count: usize,
+    pub movable: bool,
+    pub renamable: bool,
+    pub trashable: bool,
+    pub previewable: bool,
+    pub identified: bool,
+}
+
+impl Pane {
+    pub(crate) fn selection_info(&self) -> Rc<SelectionInfo> {
+        let mut cached = self.selection_info.borrow_mut();
+        // 两份快照都通过 Arc::make_mut 修改；弱引用随替换或原地写入失效，
+        // 又不会迫使流式交付为了保留旧快照复制整张目录表。
+        let entries = Arc::downgrade(&self.entries);
+        let keys = Arc::downgrade(&self.selection.selected);
+        if let Some(info) = &*cached
+            && info.entries.ptr_eq(&entries)
+            && info.keys.ptr_eq(&keys)
+        {
+            return info.clone();
+        }
+        let mut info = SelectionInfo {
+            entries,
+            keys,
+            local: true,
+            movable: true,
+            renamable: true,
+            trashable: true,
+            identified: true,
+            ..Default::default()
+        };
+        let selected = &self.selection.selected;
+        if !selected.is_empty() {
+            info.indices.reserve(selected.len().min(self.entries.len()));
+            for (index, entry) in self.entries.iter().enumerate() {
+                if selected.contains(&entry.key) {
+                    info.indices.push(index);
+                    info.local &= matches!(entry.key.0, Location::Local(_));
+                    info.copy_count += usize::from(entry.capabilities.copy);
+                    info.movable &= entry.capabilities.move_item;
+                    info.renamable &= entry.capabilities.rename;
+                    info.trashable &= entry.capabilities.trash;
+                    info.previewable |= entry.capabilities.preview;
+                    info.identified &= entry.identity.is_some();
+                }
+            }
+        }
+        info.local &= !info.indices.is_empty();
+        let info = Rc::new(info);
+        *cached = Some(info.clone());
+        info
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aether_core::FileEntry;
+
+    #[test]
+    fn selection_info_tracks_keys_and_directory_snapshots_in_entry_order() {
+        let path = std::env::current_exe().unwrap();
+        let mut pane = Pane::new(1, Location::Local(path.parent().unwrap().to_owned()));
+        let first = FileEntry::from_path(&path).unwrap();
+        let mut second = FileEntry::from_path(path.parent().unwrap()).unwrap();
+        second.capabilities.copy = false;
+        second.capabilities.trash = false;
+        second.identity = None;
+        pane.selection.all(&[second.key.clone(), first.key.clone()]);
+        let empty = pane.selection_info();
+        assert!(empty.indices.is_empty() && !empty.local);
+        Arc::make_mut(&mut pane.entries).extend([first, second]);
+        let both = pane.selection_info();
+        assert!(Rc::ptr_eq(&both, &pane.selection_info()));
+        assert_eq!(both.indices, [0, 1]);
+        assert_eq!(both.copy_count, 1);
+        assert!(both.local && !both.trashable && !both.identified);
+        pane.selection.selected_mut().remove(&pane.entries[1].key);
+        let single = pane.selection_info();
+        assert_eq!(single.indices, [0]);
+        assert!(single.identified && single.trashable);
+        Arc::make_mut(&mut pane.entries)
+            .get_mut(0)
+            .unwrap()
+            .identity = None;
+        assert!(!pane.selection_info().identified);
+        pane.selection.clear();
+        assert!(pane.selection_info().indices.is_empty());
+    }
+}

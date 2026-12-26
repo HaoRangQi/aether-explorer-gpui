@@ -422,7 +422,7 @@ impl Explorer {
                 .find(|entry| &entry.path == path && entry.identity.as_ref() == Some(identity))
             {
                 pane.selection
-                    .selected
+                    .selected_mut()
                     .insert(EntryKey(Location::Local(path.clone())));
                 pane.selection.focused = Some(entry.key.clone());
             } else {

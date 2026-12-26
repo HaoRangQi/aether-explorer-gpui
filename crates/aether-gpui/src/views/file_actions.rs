@@ -64,18 +64,18 @@ impl Explorer {
         target: FileActionTarget,
     ) -> Vec<(FileAction, String, &'static str, bool)> {
         use FileAction::*;
-        let selected = self.selected();
-        let has = !selected.is_empty();
-        let local = has
-            && selected
-                .iter()
-                .all(|e| matches!(e.key.0, Location::Local(_)));
-        let copyable = local && selected.iter().all(|e| e.capabilities.copy);
-        let movable = copyable && selected.iter().all(|e| e.capabilities.move_item);
-        let renamable = local && selected.iter().all(|e| e.capabilities.rename);
-        let trashable = local && selected.iter().all(|e| e.capabilities.trash);
+        let pane = self.tab().pane();
+        let selected = pane.selection_info();
+        let first = selected.indices.first().map(|&index| &pane.entries[index]);
+        let has = first.is_some();
+        let local = selected.local;
+        let copyable = local && selected.copy_count == selected.indices.len();
+        let movable = copyable && selected.movable;
+        let renamable = local && selected.renamable;
+        let trashable = local && selected.trashable;
         let directory = self.local_directory().is_some();
-        let single = selected.len() == 1;
+        let single = selected.indices.len() == 1;
+        let local_file = single && local && first.is_some_and(|entry| !entry.is_dir);
         let can_open_context = self.context_open_location(target).is_some();
         vec![
             (
@@ -100,13 +100,13 @@ impl Explorer {
                 Open,
                 self.t("打开", "Open"),
                 "open_in_new",
-                has && (selected[0].capabilities.open || selected[0].capabilities.read_children),
+                first.is_some_and(|e| e.capabilities.open || e.capabilities.read_children),
             ),
             (
                 OpenWith,
                 self.t("打开方式…", "Open with…"),
                 "apps",
-                single && local && !selected[0].is_dir,
+                local_file,
             ),
             (
                 Rename,
@@ -187,9 +187,8 @@ impl Explorer {
                 "unarchive",
                 single
                     && copyable
-                    && selected[0]
-                        .path
-                        .extension()
+                    && first
+                        .and_then(|e| e.path.extension())
                         .is_some_and(|ext| ext.eq_ignore_ascii_case("zip")),
             ),
             (
@@ -231,15 +230,13 @@ impl Explorer {
                 QuickLook,
                 self.t("快速查看", "Quick Look"),
                 "visibility",
-                local
-                    && selected.iter().any(|e| e.capabilities.preview)
-                    && self.settings.bool("enableSpacePreview"),
+                local && selected.previewable && self.settings.bool("enableSpacePreview"),
             ),
             (
                 DataPreview,
                 self.t("数据预览", "Data preview"),
                 "table_chart",
-                single && local && !selected[0].is_dir,
+                local_file,
             ),
             (
                 Reveal,
@@ -251,9 +248,7 @@ impl Explorer {
                 Share,
                 self.t("共享…", "Share…"),
                 "ios_share",
-                local
-                    && !self.share_pending
-                    && selected.iter().all(|entry| entry.identity.is_some()),
+                local && !self.share_pending && selected.identified,
             ),
             (
                 CopyPaths,
@@ -265,7 +260,7 @@ impl Explorer {
                 Hash,
                 self.t("计算 SHA-256", "Calculate SHA-256"),
                 "fingerprint",
-                single && local && !selected[0].is_dir,
+                local_file,
             ),
             (
                 Hidden,
@@ -284,7 +279,7 @@ impl Explorer {
                 PermanentDelete,
                 self.t("永久删除…", "Delete permanently…"),
                 "delete_forever",
-                trashable && selected.iter().all(|entry| entry.identity.is_some()),
+                trashable && selected.identified,
             ),
             (
                 AI,
@@ -311,10 +306,12 @@ impl Explorer {
         if target == FileActionTarget::Directory {
             return Some(self.tab().pane().location.clone());
         }
-        let selected = self.selected();
-        let Some(entry) = selected.first() else {
+        let pane = self.tab().pane();
+        let selected = pane.selection_info();
+        let Some(&index) = selected.indices.first() else {
             return Some(self.tab().pane().location.clone());
         };
+        let entry = &pane.entries[index];
         if entry.is_dir {
             return entry
                 .capabilities

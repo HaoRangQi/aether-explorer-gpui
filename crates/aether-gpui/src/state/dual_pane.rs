@@ -171,7 +171,10 @@ mod tests {
         assert_ne!(tab.panes[0].id, tab.panes[1].id);
         assert!(tab.browser_for(1).query.is_empty());
         let selected = EntryKey(local("/a/file"));
-        tab.panes[0].selection.selected.insert(selected.clone());
+        tab.panes[0]
+            .selection
+            .selected_mut()
+            .insert(selected.clone());
         assert!(!tab.panes[1].selection.selected.contains(&selected));
         tab.activate_pane(1);
         tab.browser_mut().query = "right".into();
@@ -299,7 +302,10 @@ mod tests {
         tab.set_dual(true);
         let left = tab.panes[0].begin(tab.id);
         let selected = EntryKey(local("/a/kept.txt"));
-        tab.panes[0].selection.selected.insert(selected.clone());
+        tab.panes[0]
+            .selection
+            .selected_mut()
+            .insert(selected.clone());
         tab.panes[0].pending_anchor = Some(super::super::ScrollAnchor {
             key: selected.clone(),
             offset: 17.,

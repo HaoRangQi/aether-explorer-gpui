@@ -15,6 +15,7 @@ pub mod projection;
 pub mod quick_jump;
 pub mod remotes;
 pub mod selection;
+pub(crate) mod selection_info;
 pub(crate) mod tab_groups;
 pub(crate) mod tab_transfer;
 pub(crate) mod tags;
@@ -66,6 +67,7 @@ pub struct Pane {
     pub(crate) projection_queue: directory_projection::ProjectionQueue,
     pub(crate) estimates: Option<directory_sizes::DirectoryEstimates>,
     pub selection: Selection<EntryKey>,
+    selection_info: std::cell::RefCell<Option<std::rc::Rc<selection_info::SelectionInfo>>>,
     pub loading: LoadState,
     pub scroll: gpui_kit::UniformListScrollHandle,
     pub watcher_cancel: CancelToken,
@@ -110,6 +112,7 @@ impl Pane {
             projection_queue: Default::default(),
             estimates: None,
             selection: Default::default(),
+            selection_info: Default::default(),
             loading: LoadState::Loading,
             scroll: gpui_kit::UniformListScrollHandle::new(),
             watcher_cancel: CancelToken::new(),
