@@ -56,7 +56,7 @@ fn schema_six_migrates_with_backup_and_blocks_legacy_registry_writers() {
     assert_eq!(
         old.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        7
+        aether_core::storage::DATABASE_SCHEMA_VERSION
     );
     assert_eq!(store.load_code_plugins().unwrap().format_version, 2);
     assert!(directory.path().read_dir().unwrap().any(|entry| {

@@ -362,7 +362,10 @@ fn retention_removes_old_transfer_destinations_without_changing_schema() {
         .database
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 7);
+    assert_eq!(
+        version,
+        i64::from(aether_core::storage::DATABASE_SCHEMA_VERSION)
+    );
 }
 
 #[test]

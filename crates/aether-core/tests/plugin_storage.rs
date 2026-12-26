@@ -80,7 +80,7 @@ fn v4_migration_moves_the_sidebar_registry_once_and_preserves_recoverable_data()
     assert_eq!(
         raw.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        7
+        aether_core::storage::DATABASE_SCHEMA_VERSION
     );
     assert!(directory.path().read_dir().unwrap().any(|entry| {
         entry
@@ -399,7 +399,7 @@ fn reopening_an_existing_v6_profile_restores_the_plugin_owner_write_barrier() {
     assert_eq!(
         old.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
             .unwrap(),
-        7
+        aether_core::storage::DATABASE_SCHEMA_VERSION
     );
     let store = Store::open(&path).unwrap();
     assert!(

@@ -18,7 +18,7 @@ pub use recents::RecentLocation;
 pub use settings_changes::SettingsChange;
 
 /// 打开存储后完成迁移的目标版本，供本地诊断与迁移检查共用。
-pub const DATABASE_SCHEMA_VERSION: u32 = 7;
+pub const DATABASE_SCHEMA_VERSION: u32 = 8;
 
 pub struct Store {
     connection: Mutex<Connection>,
@@ -219,15 +219,6 @@ impl Store {
     pub fn all_tags(&self) -> Result<Vec<String>> {
         self.with_connection(|c| { let mut q=c.prepare("SELECT DISTINCT collection_key FROM collection_items WHERE collection_kind='tag' ORDER BY collection_key")?; Ok(q.query_map([],|r|r.get(0))?.collect::<std::result::Result<_,_>>()?) })
     }
-    pub fn record_recent(&self, location: &Location) -> Result<()> {
-        ensure_real_location(location)?;
-        self.with_transaction(|tx| {
-            tx.execute("DELETE FROM collection_items WHERE collection_kind='recent' AND location_key=?1",[location.stable_key()])?;
-            tx.execute("UPDATE collection_items SET position=position+1 WHERE collection_kind='recent'",[])?;
-            tx.execute("INSERT INTO collection_items(collection_kind,collection_key,location_key,location_json,position,opened_at_ms) VALUES('recent','',?1,?2,0,?3)",params![location.stable_key(),serde_json::to_string(location)?,now_ms()])?;
-            tx.execute("DELETE FROM collection_items WHERE collection_kind='recent' AND location_key NOT IN (SELECT location_key FROM collection_items WHERE collection_kind='recent' ORDER BY position,location_key LIMIT 500)",[])?; Ok(())
-        })
-    }
     pub fn clear_recents(&self) -> Result<()> {
         self.with_connection(|c| {
             c.execute(
@@ -251,11 +242,17 @@ impl Store {
         source: &Location,
         destination: &Location,
     ) -> Result<()> {
+        ensure_real_location(destination)?;
+        if source.stable_key() == destination.stable_key() {
+            return Ok(());
+        }
         self.with_transaction(|tx| {
-            let mut q=tx.prepare("SELECT collection_kind,collection_key,opened_at_ms FROM collection_items WHERE location_key=?1")?;
-            let rows=q.query_map([source.stable_key()],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,Option<i64>>(2)?)))?.collect::<std::result::Result<Vec<_>,_>>()?;
-            for (kind,key,opened) in rows { insert_collection(tx,&kind,&key,destination,opened)?; }
-            tx.execute("DELETE FROM collection_items WHERE location_key=?1",[source.stable_key()])?; Ok(())
+            tx.execute(
+                "UPDATE OR IGNORE collection_items SET location_key=?1,location_json=?2 WHERE location_key=?3",
+                params![destination.stable_key(), serde_json::to_string(destination)?, source.stable_key()],
+            )?;
+            tx.execute("DELETE FROM collection_items WHERE location_key=?1",[source.stable_key()])?;
+            Ok(())
         })
     }
     pub fn load_remotes<T: DeserializeOwned>(&self) -> Result<Vec<(u64, T)>> {

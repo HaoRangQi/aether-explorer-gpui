@@ -45,7 +45,7 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         let locked_version: u32 =
             transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
         match locked_version {
-            1..=6 => {
+            1..=7 => {
                 if !fresh && let Some(path) = path {
                     backup_schema(path, locked_version)?;
                 }
@@ -65,7 +65,10 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
                 if locked_version < 6 {
                     transaction.execute_batch(include_str!("schema-v6.sql"))?;
                 }
-                transaction.execute_batch(include_str!("schema-v7.sql"))?;
+                if locked_version < 7 {
+                    transaction.execute_batch(include_str!("schema-v7.sql"))?;
+                }
+                transaction.execute_batch(include_str!("schema-v8.sql"))?;
                 let invalid: i64 = transaction.query_row(
                     "SELECT count(*) FROM pragma_foreign_key_check",
                     [],
