@@ -53,6 +53,10 @@ pub enum LoadState {
     Failed(String),
 }
 
+pub(crate) struct DirectoryVisit {
+    pub origin: Option<std::path::PathBuf>,
+}
+
 pub struct Pane {
     pub id: u64,
     pub location: Location,
@@ -84,7 +88,7 @@ pub struct Pane {
     pub reveal_hidden: bool,
     pub(crate) result_reveal: Option<transfer_target::ResultReveal>,
     directory_read_active: bool,
-    pub(crate) visit_pending: bool,
+    pub(crate) visit_pending: Option<DirectoryVisit>,
     watcher_refresh_pending: bool,
 }
 #[derive(Clone, Debug)]
@@ -133,7 +137,7 @@ impl Pane {
             reveal_hidden: false,
             result_reveal: None,
             directory_read_active: false,
-            visit_pending: false,
+            visit_pending: None,
             watcher_refresh_pending: false,
         }
     }
@@ -146,7 +150,7 @@ impl Pane {
         self.estimates = None;
         self.loading = LoadState::Loading;
         self.directory_read_active = true;
-        self.visit_pending = false;
+        self.visit_pending = None;
         self.watcher_refresh_pending = false;
         let key = RequestKey {
             tab_id,

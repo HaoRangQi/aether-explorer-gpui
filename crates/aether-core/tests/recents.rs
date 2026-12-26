@@ -48,7 +48,7 @@ fn related_folders_are_local_bounded_and_forgotten_with_either_endpoint() {
         1.
     );
     assert!(routes(&renamed).is_empty());
-    store.remove_recents(&[moved.clone()]).unwrap();
+    store.remove_recents(std::slice::from_ref(&moved)).unwrap();
     store.record_recent(&moved).unwrap();
     assert_eq!(routes(&from).len(), 7);
     store.remove_recents(std::slice::from_ref(&start)).unwrap();

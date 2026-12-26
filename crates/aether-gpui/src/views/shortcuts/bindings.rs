@@ -52,6 +52,11 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), crate::i18n
     }
     bindings.push(KeyBinding::new("escape", Escape, Some("Explorer")));
     bindings.push(KeyBinding::new(
+        "tab",
+        crate::app::CompletePath,
+        Some("AddressBar > Input"),
+    ));
+    bindings.push(KeyBinding::new(
         "ctrl-tab",
         NextTab,
         Some("Explorer && !Input"),
@@ -107,6 +112,27 @@ mod tests {
                     .collect();
                 assert_eq!(bindings.len(), 2);
                 let workspace = KeyContext::parse("Explorer").unwrap();
+                let completion = keymap
+                    .bindings()
+                    .find(|b| b.action().as_any().is::<crate::app::CompletePath>())
+                    .unwrap()
+                    .predicate()
+                    .unwrap();
+                let input = KeyContext::parse("Input").unwrap();
+                assert!(
+                    completion
+                        .depth_of(&[workspace.clone(), input.clone()])
+                        .is_none()
+                );
+                assert!(
+                    completion
+                        .depth_of(&[
+                            workspace.clone(),
+                            KeyContext::parse("AddressBar").unwrap(),
+                            input
+                        ])
+                        .is_some()
+                );
                 for binding in bindings {
                     let predicate = binding.predicate().unwrap();
                     assert!(

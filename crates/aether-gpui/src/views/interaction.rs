@@ -495,11 +495,19 @@ impl Explorer {
         );
     }
     pub fn remember_recent(&self, location: Location, cx: &mut Context<Self>) {
+        self.remember_visit(location, None, cx);
+    }
+    pub(crate) fn remember_visit(
+        &self,
+        location: Location,
+        origin: Option<PathBuf>,
+        cx: &mut Context<Self>,
+    ) {
         let store = self.services.store.clone();
         self.job(
             move || {
                 store
-                    .record_recent(&location)
+                    .record_visit(&location, origin.as_deref())
                     .map_err(crate::i18n::UiError::from)
             },
             |this, result, cx| {

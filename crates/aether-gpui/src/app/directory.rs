@@ -32,10 +32,11 @@ impl Explorer {
         self.load_pane(index, cx);
     }
     // 只标记用户发起的导航，重新读取（含监听器刷新）会在 Pane::begin 中撤销旧标记。
-    pub(super) fn load_visit(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn load_visit(&mut self, origin: Option<PathBuf>, cx: &mut Context<Self>) {
         self.load_active(cx);
         let pane = self.tab_mut().pane_mut();
-        pane.visit_pending = matches!(pane.location, Location::Local(_));
+        pane.visit_pending = matches!(pane.location, Location::Local(_))
+            .then_some(crate::state::DirectoryVisit { origin });
     }
     pub fn load_pane(&mut self, pane_index: usize, cx: &mut Context<Self>) {
         self.load_pane_contents(pane_index, false, cx);
@@ -399,14 +400,14 @@ impl Explorer {
                             .join("；"),
                     )
                 };
-                if std::mem::take(&mut pane.visit_pending) {
+                if let Some(visit) = pane.visit_pending.take() {
                     let location = pane.location.clone();
-                    self.remember_recent(location, cx);
+                    self.remember_visit(location, visit.origin, cx);
                 }
                 true
             }
             DirectoryEvent::Failed { error, .. } => {
-                pane.visit_pending = false;
+                pane.visit_pending = None;
                 pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
                 pane.loading = if pane.entries.is_empty() {
                     LoadState::Failed(crate::i18n::app_error(&error))

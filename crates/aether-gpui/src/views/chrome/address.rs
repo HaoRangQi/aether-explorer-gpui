@@ -1,9 +1,9 @@
 use super::*;
 use crate::state::{
-    path_suggestions::{Query, Source},
+    path_suggestions::{Pending, Query, Source},
     transfer_target::resolve_path,
 };
-use aether_core::Location;
+use aether_core::{Location, storage::DirectoryPreference};
 use std::{path::PathBuf, time::Duration};
 
 impl Explorer {
@@ -15,6 +15,7 @@ impl Explorer {
     ) {
         let keyword = !text.trim().is_empty() && resolve_path(&text, &self.paths.home).is_none();
         let cancel = self.path_suggestions.begin(keyword);
+        self.path_suggestions.text = text.clone();
         let query = Query {
             text,
             current: self.local_directory(),
@@ -55,8 +56,12 @@ impl Explorer {
                         Ok(Ok(rows)) => {
                             menu.rows = rows;
                             menu.selected = (keyword && !menu.rows.is_empty()).then_some(0);
-                            if menu.submit_pending {
-                                this.submit_path(window, cx);
+                            match menu.pending.take() {
+                                Some(Pending::Open) => this.submit_path(window, cx),
+                                Some(Pending::Complete) => {
+                                    this.complete_path(window, cx);
+                                }
+                                None => {}
                             }
                         }
                         Ok(Err(error)) => this.error = Some(crate::i18n::app_error(&error)),
@@ -77,7 +82,7 @@ impl Explorer {
     pub(crate) fn submit_path(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let menu = &mut self.path_suggestions;
         if menu.loading && menu.keyword {
-            menu.submit_pending = true;
+            menu.pending = Some(Pending::Open);
             return;
         }
         // 输入的完整路径始终优先，只有用方向键显式选中补全项时例外。
@@ -89,6 +94,101 @@ impl Explorer {
         if let Some(path) = target {
             self.open_suggestion(path, window, cx);
         }
+    }
+
+    // Tab 在 GPUI 中先派发焦点动作，不能仅在按键回调中处理。
+    pub(super) fn path_tab(
+        &mut self,
+        _: &crate::app::CompletePath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.path_editing
+            || !self.path_input.focus_handle(cx).is_focused(window)
+            || self.path_input.update(cx, |input, cx| {
+                input.marked_text_range(window, cx).is_some()
+            })
+            || !self.complete_path(window, cx)
+        {
+            cx.propagate();
+        }
+    }
+
+    fn complete_path(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let menu = &mut self.path_suggestions;
+        if menu.text.is_empty() && menu.selected.is_none() {
+            return false;
+        }
+        if menu.loading {
+            menu.pending = Some(Pending::Complete);
+            return true;
+        }
+        let Some(row) = menu.rows.get(menu.selected.unwrap_or(0)) else {
+            return false;
+        };
+        let Some(path) = row.path.to_str() else {
+            return false;
+        };
+        let mut value = path.to_owned();
+        if !value.ends_with(std::path::is_separator) {
+            value.push(std::path::MAIN_SEPARATOR);
+        }
+        self.path_input
+            .update(cx, |input, cx| input.set_value(value.clone(), window, cx));
+        self.suggest_paths(value, window, cx);
+        true
+    }
+
+    fn toggle_path_actions(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let menu = &mut self.path_suggestions;
+        menu.actions = (menu.actions != Some(index)).then_some(index);
+        window.prevent_default();
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn change_path_preference(
+        &mut self,
+        index: usize,
+        choice: Option<DirectoryPreference>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        cx.stop_propagation();
+        let Some(row) = self.path_suggestions.rows.get(index) else {
+            return;
+        };
+        let path = row.path.clone();
+        let store = self.services.store.clone();
+        let cancel = self.path_suggestions.cancel.clone();
+        self.path_suggestions.loading = true;
+        self.path_suggestions.actions = None;
+        let runtime = self.services.runtime.handle().clone();
+        let handle = window.window_handle();
+        cx.spawn(async move |this, cx| {
+            let result = runtime
+                .spawn_blocking(move || store.set_directory_preference(&path, choice))
+                .await;
+            let _ = handle.update(cx, |_, window, cx| {
+                let _ = this.update(cx, |this, cx| {
+                    match result {
+                        Ok(Ok(())) => {}
+                        Ok(Err(error)) => this.error = Some(crate::i18n::app_error(&error)),
+                        Err(error) => {
+                            this.error = Some(crate::i18n::display_error(
+                                aether_core::AppError::internal(error.to_string()),
+                            ))
+                        }
+                    }
+                    if this.path_editing && !cancel.is_cancelled() {
+                        this.suggest_paths(this.path_suggestions.text.clone(), window, cx);
+                    }
+                    cx.notify();
+                });
+            });
+        })
+        .detach();
+        cx.notify();
     }
 
     fn open_suggestion(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
@@ -117,6 +217,7 @@ impl Explorer {
             return;
         }
         match event.keystroke.key.as_str() {
+            "escape" if self.path_suggestions.actions.take().is_some() => {}
             "escape" => {
                 self.path_suggestions.cancel.cancel();
                 self.path_editing = false;
@@ -187,12 +288,18 @@ impl Explorer {
                     })
                     .unwrap_or_default();
                 let (symbol, label) = match item.source {
+                    Source::Pinned => ("push_pin", self.t("已固定", "Pinned")),
+                    Source::Related => ("arrow_forward", self.t("常去下一站", "Often next")),
+                    Source::Ignored => ("visibility_off", self.t("已忽略", "Ignored")),
                     Source::Frequent => ("folder", self.t("常用", "Frequent")),
                     Source::Recent => ("history", self.t("最近", "Recent")),
                     Source::Favorite => ("star", self.t("收藏", "Favorites")),
                     Source::Folder => ("folder", String::new()),
                 };
                 let selected = menu.selected == Some(index);
+                let expanded = menu.actions == Some(index);
+                let pinned = item.source == Source::Pinned;
+                let ignored = item.source == Source::Ignored;
                 div()
                     .id(("path-option", index))
                     .role(accesskit::Role::ListBoxOption)
@@ -239,7 +346,7 @@ impl Explorer {
                                     .child(parent),
                             ),
                     )
-                    .when(!label.is_empty(), |row| {
+                    .when(!expanded && !label.is_empty(), |row| {
                         row.child(
                             div()
                                 .flex_shrink_0()
@@ -248,6 +355,83 @@ impl Explorer {
                                 .child(label),
                         )
                     })
+                    .when(expanded, |row| {
+                        let pin = if pinned {
+                            self.t("取消固定", "Unpin")
+                        } else {
+                            self.t("固定到顶部", "Pin to top")
+                        };
+                        let hide = if ignored {
+                            self.t("恢复推荐", "Suggest again")
+                        } else {
+                            self.t("不再推荐", "Stop suggesting")
+                        };
+                        row.children(
+                            [
+                                (
+                                    "path-pin",
+                                    pin,
+                                    (!pinned).then_some(DirectoryPreference::Pinned),
+                                ),
+                                (
+                                    "path-ignore",
+                                    hide,
+                                    (!ignored).then_some(DirectoryPreference::Ignored),
+                                ),
+                            ]
+                            .into_iter()
+                            .map(|(id, label, choice)| {
+                                div()
+                                    .id((id, index))
+                                    .role(accesskit::Role::Button)
+                                    .aria_label(label.clone())
+                                    .px_2()
+                                    .py_1()
+                                    .rounded(px(8.))
+                                    .text_size(theme::text_size(12.))
+                                    .text_color(color(ColorRole::PRIMARY))
+                                    .bg(color(ColorRole::SURFACE_CONTAINER_LOW))
+                                    .hover(|d| d.bg(color(ColorRole::PRIMARY_CONTAINER)))
+                                    .child(label)
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        this.change_path_preference(index, choice, window, cx);
+                                    }))
+                                    .map(|button| crate::ui_test::probe((id, index), button))
+                            }),
+                        )
+                    })
+                    .child(
+                        div()
+                            .id(("path-actions", index))
+                            .role(accesskit::Role::Button)
+                            .aria_label(format!(
+                                "{} · {}",
+                                self.t("管理推荐", "Manage suggestion"),
+                                path.display()
+                            ))
+                            .size(theme::text_size(28.))
+                            .rounded_full()
+                            .flex()
+                            .flex_shrink_0()
+                            .items_center()
+                            .justify_center()
+                            .hover(|d| d.bg(color(ColorRole::SECONDARY_CONTAINER)))
+                            .child(
+                                icon(if expanded { "close" } else { "more_horiz" })
+                                    .size(theme::text_size(17.))
+                                    .color(tokens.secondary),
+                            )
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.toggle_path_actions(index, window, cx);
+                            }))
+                            .map(|button| crate::ui_test::probe(("path-actions", index), button)),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |this, _, window, cx| {
+                            this.toggle_path_actions(index, window, cx);
+                        }),
+                    )
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.open_suggestion(path.clone(), window, cx)
                     }))

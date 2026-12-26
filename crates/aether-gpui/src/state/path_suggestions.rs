@@ -2,15 +2,28 @@ use super::{
     directory_entries::DirectoryEntries, filename_match::typeahead_matches,
     quick_jump::move_selection, transfer_target::resolve_path,
 };
-use aether_core::{CancelToken, Location, Store, storage::now_ms};
+use aether_core::{
+    CancelToken, Location, Store,
+    storage::{DirectoryPreference, now_ms},
+};
 use std::{
-    collections::HashSet,
+    cmp::Reverse,
+    collections::{BinaryHeap, HashSet},
     path::{Path, PathBuf},
     sync::Arc,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Pending {
+    Open,
+    Complete,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Source {
+    Pinned,
+    Related,
+    Ignored,
     Frequent,
     Recent,
     Favorite,
@@ -28,7 +41,9 @@ pub(crate) struct Suggestions {
     pub rows: Vec<Suggestion>,
     pub selected: Option<usize>,
     pub loading: bool,
-    pub submit_pending: bool,
+    pub pending: Option<Pending>,
+    pub actions: Option<usize>,
+    pub text: String,
     pub keyword: bool,
     pub cancel: CancelToken,
 }
@@ -45,6 +60,7 @@ impl Suggestions {
     }
 
     pub fn step(&mut self, down: bool) {
+        self.actions = None;
         let count = self.rows.len();
         if count > 0 {
             self.selected = Some(match self.selected {
@@ -79,6 +95,11 @@ impl Query {
     }
 
     pub fn run(&self, store: &Store, cancel: &CancelToken) -> aether_core::Result<Vec<Suggestion>> {
+        cancel.check()?;
+        if self.limit == 0 {
+            return Ok(Vec::new());
+        }
+        let preferences = store.directory_preferences()?;
         let completion = self.completion();
         let needle = completion.as_ref().map_or_else(
             || self.text.trim().to_lowercase(),
@@ -89,6 +110,13 @@ impl Query {
             if Some(path) == self.current.as_deref() {
                 return;
             }
+            // 忽略项只通过显式路径找回，仍允许直接打开与恢复推荐。
+            let (source, priority) = match preferences.get(path) {
+                Some(DirectoryPreference::Ignored) if completion.is_none() => return,
+                Some(DirectoryPreference::Ignored) => (Source::Ignored, 0),
+                Some(DirectoryPreference::Pinned) => (Source::Pinned, 2),
+                None => (source, u8::from(source == Source::Related)),
+            };
             let name = path
                 .file_name()
                 .unwrap_or(path.as_os_str())
@@ -101,7 +129,7 @@ impl Query {
                 if path.parent() != Some(parent) || !folded.starts_with(&needle) {
                     return;
                 }
-                0
+                u8::from(!needle.is_empty() && folded != needle)
             } else if needle.is_empty() || folded == needle {
                 0
             } else if folded.contains(&needle) || typeahead_matches(&name, &needle) {
@@ -112,7 +140,7 @@ impl Query {
                 return;
             };
             candidates.push((
-                rank,
+                (rank, Reverse(priority)),
                 score,
                 Suggestion {
                     path: path.to_owned(),
@@ -121,24 +149,31 @@ impl Query {
             ));
         };
         let now = now_ms();
-        for item in store.recent_entries()? {
+        for item in store.recent_entries_from(self.current.as_deref())? {
             cancel.check()?;
             let score = item.visit_score(now);
+            let route = item.route_score(now);
             if let Location::Local(path) = &item.location {
-                add(
-                    path,
-                    if score > 1.25 {
-                        Source::Frequent
-                    } else {
-                        Source::Recent
-                    },
-                    score,
-                );
+                let (source, weight) = if route > 1.25 {
+                    (Source::Related, route)
+                } else if score > 1.25 {
+                    (Source::Frequent, score)
+                } else {
+                    (Source::Recent, score)
+                };
+                add(path, source, weight);
             }
         }
         for location in store.favorites()? {
+            cancel.check()?;
             if let Location::Local(path) = location {
                 add(&path, Source::Favorite, 0.5);
+            }
+        }
+        for (path, preference) in &preferences {
+            cancel.check()?;
+            if *preference == DirectoryPreference::Pinned || completion.is_some() {
+                add(path, Source::Pinned, 0.0);
             }
         }
         if let Some((parent, _)) = &completion {
@@ -154,13 +189,6 @@ impl Query {
                     }
                 }
             }
-        } else if self.current.is_some() {
-            for entry in self.entries.iter().filter(|entry| entry.is_dir) {
-                cancel.check()?;
-                if let Location::Local(path) = &entry.key.0 {
-                    add(path, Source::Folder, 0.0);
-                }
-            }
         }
         // 同分保留最近记录的先后顺序，普通子目录按路径排列。
         candidates.sort_by(|(ra, sa, a), (rb, sb, b)| {
@@ -174,22 +202,122 @@ impl Query {
         });
         let mut seen = HashSet::new();
         let mut rows = Vec::new();
-        for (_, _, item) in candidates {
+        for ((rank, _), _, item) in candidates {
             cancel.check()?;
             if seen.insert(item.path.clone()) && item.path.is_dir() {
-                rows.push(item);
+                rows.push((rank, item));
                 if rows.len() == self.limit {
                     break;
                 }
             }
         }
-        Ok(rows)
+        // 快照中的普通目录只能靠更准确的匹配胜出。已有足够精确结果时不遍历大目录。
+        let cutoff = if rows.len() == self.limit {
+            rows.last().unwrap().0
+        } else {
+            3
+        };
+        if completion.is_none()
+            && cutoff > 0
+            && let Some(current) = &self.current
+        {
+            let folded = needle.replace('ü', "v");
+            let parent_match = current.to_string_lossy().to_lowercase().contains(&needle);
+            let mut folders = Vec::new();
+            for (index, entry) in self.entries.iter().enumerate() {
+                cancel.check()?;
+                if !entry.is_dir {
+                    continue;
+                }
+                let Location::Local(path) = &entry.key.0 else {
+                    continue;
+                };
+                if (!self.show_hidden
+                    && !needle.starts_with('.')
+                    && entry.display_name.starts_with('.'))
+                    || path == current
+                    || preferences.contains_key(path)
+                {
+                    continue;
+                }
+                let rank = if needle.is_empty() {
+                    0
+                } else if let Some(rank) = self.entries.name_key(index).suggestion_rank(&folded) {
+                    rank
+                } else if parent_match {
+                    2
+                } else {
+                    continue;
+                };
+                if rank < cutoff {
+                    folders.push(Reverse((rank, path)));
+                }
+            }
+            // 借用路径并线性建堆；只拷贝进入菜单的路径。失效项由后一名补位。
+            let mut folders = BinaryHeap::from(folders);
+            while let Some(Reverse((rank, path))) = folders.pop() {
+                cancel.check()?;
+                let pos = rows.partition_point(|(r, _)| *r <= rank);
+                if pos == self.limit {
+                    break;
+                }
+                if !seen.contains(path) && path.is_dir() {
+                    rows.insert(
+                        pos,
+                        (
+                            rank,
+                            Suggestion {
+                                path: path.clone(),
+                                source: Source::Folder,
+                            },
+                        ),
+                    );
+                    rows.truncate(self.limit);
+                }
+            }
+        }
+        Ok(rows.into_iter().map(|(_, item)| item).collect())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "large directory timing probe"]
+    fn large_folder_query() {
+        let root = tempfile::tempdir().unwrap();
+        let home = root.path();
+        let store = Store::open_memory().unwrap();
+        let mut input = query(home, "");
+        let template = aether_core::FileEntry::from_path(home).unwrap();
+        let entries = (0..100_000)
+            .map(|i| {
+                let mut entry = template.clone();
+                entry.display_name = format!("Archive-{i:06}");
+                entry.path = home.join(&entry.display_name);
+                entry.key = aether_core::EntryKey(Location::Local(entry.path.clone()));
+                if i < 6 {
+                    std::fs::create_dir(&entry.path).unwrap();
+                    store.record_recent(&entry.key.0).unwrap();
+                }
+                entry
+            })
+            .collect::<Vec<_>>();
+        input.entries = Arc::new(DirectoryEntries::from(entries));
+        for text in ["", "archive", "unmatched"] {
+            input.text = text.to_owned();
+            let mut times = Vec::new();
+            for _ in 0..5 {
+                let start = std::time::Instant::now();
+                let rows = input.run(&store, &CancelToken::new()).unwrap();
+                times.push(start.elapsed().as_micros());
+                assert_eq!(rows.len(), if text == "unmatched" { 0 } else { 6 });
+            }
+            eprintln!("{text:?} micros {times:?}");
+        }
+    }
 
     fn query(home: &Path, text: &str) -> Query {
         Query {
@@ -268,6 +396,39 @@ mod tests {
     }
 
     #[test]
+    fn exact_child_beats_pinned_prefix_and_ignored_stays_out_until_explicit() {
+        let root = tempfile::tempdir().unwrap();
+        let home = root.path();
+        let store = Store::open_memory().unwrap();
+        let pinned = home.join("设计初稿");
+        let exact = home.join("设计");
+        for dir in [&pinned, &exact] {
+            std::fs::create_dir(dir).unwrap();
+        }
+        store
+            .set_directory_preference(&pinned, Some(DirectoryPreference::Pinned))
+            .unwrap();
+        let mut q = query(home, "设计");
+        q.entries = Arc::new(DirectoryEntries::from(vec![
+            aether_core::FileEntry::from_path(&exact).unwrap(),
+        ]));
+        q.limit = 1;
+        let run = |q: &Query| q.run(&store, &CancelToken::new()).unwrap().remove(0);
+        assert_eq!(run(&q).path, exact);
+        store
+            .set_directory_preference(&exact, Some(DirectoryPreference::Ignored))
+            .unwrap();
+        assert_eq!(run(&q).source, Source::Pinned);
+        q.text = "~/设计".into();
+        assert_eq!(run(&q).source, Source::Ignored);
+        let cancelled = CancelToken::new();
+        cancelled.cancel();
+        assert!(q.run(&store, &cancelled).is_err());
+        q.limit = 0;
+        assert!(q.run(&store, &CancelToken::new()).unwrap().is_empty());
+    }
+
+    #[test]
     fn a_new_query_cancels_the_previous_selection_and_pending_return() {
         let mut menu = Suggestions::default();
         let first = menu.begin(true);
@@ -281,10 +442,10 @@ mod tests {
         assert_eq!(menu.selected, Some(1));
         menu.step(true);
         assert_eq!(menu.selected, Some(0));
-        menu.submit_pending = true;
+        menu.pending = Some(Pending::Open);
         let second = menu.begin(false);
         assert!(first.is_cancelled() && !second.is_cancelled());
         menu.step(true);
-        assert!(menu.rows.is_empty() && menu.selected.is_none() && !menu.submit_pending);
+        assert!(menu.rows.is_empty() && menu.selected.is_none() && menu.pending.is_none());
     }
 }

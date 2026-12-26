@@ -43,6 +43,7 @@ actions!(
         Forward,
         Parent,
         FocusPath,
+        CompletePath,
         FocusSearch,
         SelectAll,
         DeselectAll,
@@ -915,6 +916,14 @@ impl Explorer {
         }
         self.settle_workbench_settings(cx);
     }
+    fn visit_origin(&self) -> Option<PathBuf> {
+        if self.page == Page::Files && self.tab().pane().loading == crate::state::LoadState::Ready {
+            self.local_directory()
+        } else {
+            None
+        }
+    }
+
     pub fn navigate(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
         self.dismiss_plugin_results();
         if let Location::Remote { connection, .. } = &location
@@ -930,12 +939,14 @@ impl Explorer {
             self.reconnect_smb(config, window, cx);
             return;
         }
+        let origin = self.visit_origin();
         self.tab_mut().navigate(location, false); // history is appended explicitly below
         let location = self.tab().pane().location.clone();
         self.tab_mut().browser_mut().record(location.clone());
-        self.display_location(&location, window, cx);
+        self.display_location(&location, origin, window, cx);
     }
     pub fn navigate_history(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
+        let origin = self.visit_origin();
         let tab = self.tab_mut();
         let browser = tab.browser_mut();
         let index = browser.history_index as isize + delta;
@@ -946,11 +957,12 @@ impl Explorer {
         let location = browser.history[browser.history_index].clone();
         tab.navigate(location.clone(), false);
         self.dismiss_plugin_results();
-        self.display_location(&location, window, cx);
+        self.display_location(&location, origin, window, cx);
     }
     fn display_location(
         &mut self,
         location: &Location,
+        origin: Option<PathBuf>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -964,7 +976,7 @@ impl Explorer {
         self.path_input.update(cx, |state, cx| {
             state.set_value(location_display(location), window, cx)
         });
-        self.load_visit(cx);
+        self.load_visit(origin, cx);
         cx.notify();
     }
     pub fn select_entry(
@@ -994,9 +1006,10 @@ impl Explorer {
         self.activate_file_pane(pane_index, window, cx);
         if entry.is_dir {
             if self.tab().mode() == ViewMode::Columns {
+                let origin = self.visit_origin();
                 let tab = self.tab_mut();
                 tab.expand_column(pane_index, entry.key.0);
-                self.load_visit(cx);
+                self.load_visit(origin, cx);
             } else {
                 self.navigate(entry.key.0, window, cx);
             }
@@ -1021,7 +1034,8 @@ impl Explorer {
     pub fn new_tab(&mut self, location: Location, window: &mut Window, cx: &mut Context<Self>) {
         self.insert_tab(Tab::new(location), window, cx);
         let pane = self.tab_mut().pane_mut();
-        pane.visit_pending = matches!(pane.location, Location::Local(_));
+        pane.visit_pending = matches!(pane.location, Location::Local(_))
+            .then_some(crate::state::DirectoryVisit { origin: None });
     }
     pub(crate) fn insert_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
         self.dismiss_plugin_results();

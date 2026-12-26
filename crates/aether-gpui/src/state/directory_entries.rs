@@ -64,8 +64,7 @@ impl DirectoryEntries {
         }
     }
 
-    #[cfg(test)]
-    fn name_key(&self, index: usize) -> &NameKey {
+    pub(crate) fn name_key(&self, index: usize) -> &NameKey {
         &self.chunks[index / CHUNK_SIZE].name_keys()[index % CHUNK_SIZE]
     }
 

@@ -44,7 +44,7 @@ async fn arrived(
                 this.path_input.focus_handle(cx).is_focused(window),
                 this.path_input.read(cx).value().to_string(),
                 menu.loading,
-                menu.submit_pending,
+                menu.pending.is_some(),
                 menu.selected,
                 menu.rows.iter().map(|r| r.path.clone()).collect::<Vec<_>>(),
             )
@@ -169,7 +169,7 @@ pub(super) async fn run(
         let menu = &this.path_suggestions;
         (
             this.path_editing,
-            menu.submit_pending,
+            menu.pending.is_some(),
             menu.loading,
             menu.keyword,
             this.path_input.read(cx).value().to_string(),
@@ -178,6 +178,90 @@ pub(super) async fn run(
     ensure!(!submit.0 || submit.1, "return not accepted: {submit:?}");
     arrived(handle, entity, &recent, cx).await?;
     completed.push("rapid-typing-return-applies-only-newest-query");
+    for target in [&work, &recent, &work] {
+        key(handle, "cmd-l", cx)?;
+        text(handle, &target.to_string_lossy(), cx)?;
+        key(handle, "enter", cx)?;
+        arrived(handle, entity, target, cx).await?;
+    }
+    key(handle, "cmd-l", cx)?;
+    let rows = menu(handle, entity, cx).await?;
+    ensure!(
+        rows.first() == Some(&recent)
+            && inspect(handle, entity, cx, |this, _, _| this.path_suggestions.rows
+                [0]
+            .source
+                == Source::Related)?,
+        "missing repeated route: {rows:?}"
+    );
+    let index = rows
+        .iter()
+        .position(|p| p == &favorite)
+        .context("missing favorite")?;
+    click(handle, ("path-actions", index), cx)?;
+    polish::frames(handle, cx, 2).await?;
+    polish::capture(handle, "address-actions", cx)?;
+    click(handle, ("path-pin", index), cx)?;
+    ensure!(
+        menu(handle, entity, cx)
+            .await?
+            .starts_with(&[favorite.clone(), recent.clone()]),
+        "pinned item not first"
+    );
+    polish::capture(handle, "address-pinned", cx)?;
+    click(handle, ("path-actions", 0usize), cx)?;
+    click(handle, ("path-pin", 0usize), cx)?;
+    ensure!(
+        menu(handle, entity, cx).await?.first() == Some(&recent),
+        "unpin did not restore order"
+    );
+    completed.push("repeated-same-pane-route-and-pin-unpin-without-navigation");
+    click(handle, ("path-actions", 0usize), cx)?;
+    click(handle, ("path-ignore", 0usize), cx)?;
+    ensure!(
+        !menu(handle, entity, cx).await?.contains(&recent),
+        "ignored row remained"
+    );
+    replace(handle, "sjg", cx)?;
+    ensure!(
+        menu(handle, entity, cx).await? == [frequent.clone()],
+        "ignored keyword"
+    );
+    replace(handle, &recent.to_string_lossy(), cx)?;
+    ensure!(
+        menu(handle, entity, cx).await? == [recent.clone()],
+        "explicit path cannot restore ignored folder"
+    );
+    click(handle, ("path-actions", 0usize), cx)?;
+    click(handle, ("path-ignore", 0usize), cx)?;
+    menu(handle, entity, cx).await?;
+    ensure!(
+        store.directory_preferences()?.is_empty()
+            && store.favorites()? == [Location::Local(favorite.clone())],
+        "restore changed favorites or left preferences"
+    );
+    completed.push("ignore-hides-keyword-explicit-path-restores-and-preserves-favorites");
+    replace(handle, &format!("{}/春", root.display()), cx)?;
+    key(handle, "tab", cx)?;
+    let children = menu(handle, entity, cx).await?;
+    ensure!(
+        children == [recent.clone()],
+        "tab did not refresh children: {children:?}"
+    );
+    ensure!(
+        inspect(handle, entity, cx, |this, window, cx| this
+            .local_directory()
+            == Some(work.clone())
+            && this.path_input.focus_handle(cx).is_focused(window)
+            && this.path_input.read(cx).value().as_ref()
+                == format!("{}/春季发布/", root.display()))?,
+        "tab navigated or lost input focus"
+    );
+    key(handle, "tab", cx)?;
+    menu(handle, entity, cx).await?;
+    key(handle, "enter", cx)?;
+    arrived(handle, entity, &recent, cx).await?;
+    completed.push("immediate-tab-then-tab-completes-next-level-and-return-navigates");
     toolbar_layout::resize_to(handle, 740., 580., cx).await?;
     key(handle, "cmd-l", cx)?;
     text(handle, "工作", cx)?;

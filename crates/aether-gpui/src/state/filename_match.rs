@@ -71,6 +71,16 @@ impl NameKey {
         key
     }
 
+    pub(crate) fn suggestion_rank(&self, folded_query: &str) -> Option<u8> {
+        if self.folded == folded_query {
+            Some(0)
+        } else if self.folded.contains(folded_query) || self.rank(folded_query).is_some() {
+            Some(1)
+        } else {
+            None
+        }
+    }
+
     fn rank(&self, query: &str) -> Option<u8> {
         if self.folded.starts_with(query) {
             return Some(0);

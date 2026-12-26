@@ -54,21 +54,28 @@ pub(super) async fn run(
     })??;
     let settle_resize = std::env::var("AETHER_UI_DIRECTORY_SETTLED_VIEWPORT").as_deref() == Ok("1");
     if settle_resize {
-        let (send, receive) = oneshot::channel();
-        handle.update(cx, |_, window, _| {
-            window.on_next_frame(move |window, _| {
-                let _ = send.send(window.viewport_size());
-            });
-        })?;
-        let viewport = tokio::select! {
-            value = receive => value.context("resize frame callback dropped")?,
-            _ = cx.background_executor().timer(Duration::from_secs(5)) =>
-                anyhow::bail!("no native callback after resizing the fixture window"),
-        };
-        ensure!(
-            viewport == size(px(900.), px(600.)),
-            "native callback still used the pre-resize viewport: {viewport:?}"
-        );
+        // 原生窗口已缩放时，队列中仍可能有一个旧尺寸的绘制回调。
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let (send, receive) = oneshot::channel();
+            handle.update(cx, |_, window, _| {
+                window.on_next_frame(move |window, _| {
+                    let _ = send.send(window.viewport_size());
+                });
+            })?;
+            let viewport = tokio::select! {
+                value = receive => value.context("resize frame callback dropped")?,
+                _ = cx.background_executor().timer(deadline.saturating_duration_since(Instant::now())) =>
+                    anyhow::bail!("no settled native callback after resizing the fixture window"),
+            };
+            if viewport == size(px(900.), px(600.)) {
+                break;
+            }
+            ensure!(
+                Instant::now() < deadline,
+                "viewport never settled: {viewport:?}"
+            );
+        }
     }
 
     // 显式给定已有夹具时只读取，便于在同一批文件上对照调度策略。

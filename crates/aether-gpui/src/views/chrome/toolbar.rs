@@ -148,6 +148,8 @@ impl Explorer {
         let favorite = self.sidebar.is_favorite(&location);
         div()
             .id("address-bar")
+            .key_context("AddressBar")
+            .on_action(cx.listener(Self::path_tab))
             .relative()
             .capture_key_down(cx.listener(Self::path_key_down))
             .flex()
