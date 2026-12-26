@@ -102,6 +102,7 @@ impl Explorer {
                         }),
                 )
             });
+        let reduced = self.assets.reduced_motion;
         Popover::new("active-tasks-popup")
             .appearance(false)
             .anchor(Anchor::TopRight)
@@ -112,10 +113,14 @@ impl Explorer {
                 trigger.into_any_element(),
                 self.task_panel_open,
             ))
-            .content(move |_, _, _| {
-                body.borrow_mut()
-                    .take()
-                    .unwrap_or_else(|| div().into_any_element())
+            .content(move |_, window, cx| {
+                let entrance =
+                    super::motion::Entrance::sample("tasks-entrance", reduced, window, cx);
+                div()
+                    .relative()
+                    .top(entrance.offset(-6.))
+                    .opacity(entrance.opacity())
+                    .children(body.borrow_mut().take())
             })
             .into_any_element()
     }

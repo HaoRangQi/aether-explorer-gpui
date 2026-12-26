@@ -15,6 +15,7 @@ pub fn is_running_smoke() -> bool {
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("liquid-glass-port")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("folder-size")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("workspace-soak")
+            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("workspace-motion")
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("diagnostics" | "diagnostics-reload" | "diagnostics-seen"))
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("window-layout" | "window-layout-reload"))
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("appearance-transparency")

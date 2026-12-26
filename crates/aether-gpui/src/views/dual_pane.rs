@@ -6,7 +6,10 @@ use crate::{
 };
 use aether_core::Location;
 use gpui_kit::{prelude::*, *};
-use gpui_kit_material::prelude::*;
+use gpui_kit_material::{
+    motion::{self, MotionToken},
+    prelude::*,
+};
 use std::path::PathBuf;
 
 impl Explorer {
@@ -106,9 +109,22 @@ impl Explorer {
         );
     }
 
-    pub(super) fn render_dual_panes(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_dual_panes(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        // 轮廓和焦点立即换边，两栏表头共用同一条可反向的颜色过渡。
+        let target = self.tab().active_browser as f32;
+        let right = if self.assets.reduced_motion {
+            target
+        } else {
+            motion::token_value("dual-focus", target, MotionToken::FastEffects, window, cx)
+                .clamp(0., 1.)
+        };
         let sides = (0..2)
             .map(|side_index| {
+                let emphasis = if side_index == 0 { 1. - right } else { right };
                 let index = self.tab().pane_for_browser(side_index);
                 let active = self.tab().active_browser == side_index;
                 let pane = &self.tab().panes[index];
@@ -158,16 +174,13 @@ impl Explorer {
                             .px_3()
                             .py_2()
                             .flex_shrink_0()
-                            .bg(color(if active {
-                                ColorRole::SECONDARY_CONTAINER
-                            } else {
-                                ColorRole::SURFACE_CONTAINER_LOW
-                            }))
-                            .text_color(color(if active {
-                                ColorRole::ON_SECONDARY_CONTAINER
-                            } else {
-                                ColorRole::ON_SURFACE_VARIANT
-                            }))
+                            .bg(color(ColorRole::SURFACE_CONTAINER_LOW)
+                                .blend(color(ColorRole::SECONDARY_CONTAINER).opacity(emphasis)))
+                            .text_color(
+                                color(ColorRole::ON_SURFACE_VARIANT).blend(
+                                    color(ColorRole::ON_SECONDARY_CONTAINER).opacity(emphasis),
+                                ),
+                            )
                             .on_mouse_down(
                                 MouseButton::Left,
                                 cx.listener(move |this, _, window, cx| {

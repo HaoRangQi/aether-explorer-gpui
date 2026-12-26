@@ -17,7 +17,27 @@ const PANEL_WIDTH: f32 = 336.;
 const CONTENT_WIDTH: f32 = PANEL_WIDTH - 1. - 24.;
 
 impl Explorer {
+    pub(super) fn set_preview_visible(
+        &mut self,
+        visible: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_preview = visible;
+        if !visible {
+            self.preview_details = None;
+        }
+        self.load_preview(window, cx);
+        cx.notify();
+    }
+
     pub fn render_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let entrance = super::motion::Entrance::sample(
+            "preview-entrance",
+            self.assets.reduced_motion,
+            window,
+            cx,
+        );
         let selected = self.selected();
         self.sync_preview_sizes(&selected, cx);
         self.sync_preview_details(&selected, cx);
@@ -92,6 +112,9 @@ impl Explorer {
         div()
             .id("preview-panel")
             .w(px(PANEL_WIDTH))
+            .relative()
+            .left(entrance.offset(14.))
+            .opacity(entrance.opacity())
             .min_h_0()
             .flex_shrink_0()
             .border_l_1()
@@ -146,14 +169,9 @@ impl Explorer {
                             icon("close"),
                             self.t("关闭预览", "Close preview"),
                         )
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.show_preview = false;
-                            this.preview_attachment = None;
-                            this.native_preview = None;
-                            this.preview_details = None;
-                            this.preview_generation += 1;
-                            this.preview_sizes.clear();
-                            cx.notify();
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.set_preview_visible(false, window, cx);
+                            this.focus.focus(window, cx);
                         }))
                         .map(|element| crate::ui_test::probe("close-preview", element)),
                     ),

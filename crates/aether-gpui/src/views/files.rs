@@ -81,7 +81,7 @@ impl Explorer {
         let context_owner = cx.entity().downgrade();
         let submenu_owner = context_owner.clone();
         let body = if self.tab().is_dual() {
-            self.render_dual_panes(cx)
+            self.render_dual_panes(window, cx)
         } else {
             self.render_browser(0, cx)
         };

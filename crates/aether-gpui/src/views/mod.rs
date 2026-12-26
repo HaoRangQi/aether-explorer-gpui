@@ -14,6 +14,7 @@ pub mod files;
 pub(crate) mod glass;
 pub(crate) mod home;
 pub mod interaction;
+mod motion;
 pub mod native;
 pub(crate) mod native_handle;
 pub mod network;
@@ -269,9 +270,7 @@ impl Render for Explorer {
                 if !this.file_shortcuts_allowed(window) {
                     return;
                 }
-                this.show_preview = !this.show_preview;
-                this.load_preview(window, cx);
-                cx.notify();
+                this.set_preview_visible(!this.show_preview, window, cx);
             }))
             .on_action(cx.listener(|this, _: &ListMode, window, cx| {
                 if this.navigation_shortcuts_allowed(window, cx) {
@@ -428,7 +427,7 @@ impl Render for Explorer {
                                     .flex_1()
                                     .min_h_0()
                                     .child(content)
-                                    .children(self.render_notice(cx)),
+                                    .children(self.render_notice(window, cx)),
                             )
                             .children(self.render_crash_notice(cx))
                             .when_some(self.error.clone(), |d, error| {

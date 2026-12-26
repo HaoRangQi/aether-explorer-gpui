@@ -157,11 +157,12 @@ impl Explorer {
                     overflow,
                     Some(self.show_preview),
                 )
-                .on_click(cx.listener(|this, _, window, cx| {
+                .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
                     this.more_menu = false;
-                    this.show_preview = !this.show_preview;
-                    this.load_preview(window, cx);
-                    cx.notify();
+                    this.set_preview_visible(!this.show_preview, window, cx);
+                    if !event.is_keyboard() {
+                        this.focus.focus(window, cx);
+                    }
                 }))
                 .map(|button| toggle(button, self.show_preview, "preview-toggle")),
             ToolbarItem::HiddenFiles => self

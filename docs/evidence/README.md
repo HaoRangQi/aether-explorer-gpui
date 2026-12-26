@@ -6,6 +6,20 @@
 
 本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
+## 工作区动效（2026-12-26）
+
+Apple Silicon 上使用独立数据目录和 macOS 原生窗口。[工作区动效场景](../../crates/aether-gpui/src/ui_test/runner/workspace_motion.rs)在 1200 × 800 点浅色窗口检查预览入场时文件区宽度不变、换文件不重播、关闭后可用 `⌘I` 重开，以及任务面板和提示的移动方向。900 × 600 点深色窗口核对双栏切换的中间帧颜色、快速反向和焦点归属。通过测试桥接切换“减少动态效果”，确认正在滑入的预览立即就位，恢复偏好后不重播。两种窗口均核对了实际画面。
+
+复跑时用 `cargo build --locked -p aether-gpui --features visual-test` 构建，再运行以下命令。报告以 `passed` 字段为准。
+
+```sh
+base=$(mktemp -d)
+env -u GPUI_HEADLESS GPUI_A11Y_ACTIVE=1 AETHER_GPUI_DATA_DIR="$base/profile" \
+  AETHER_UI_SCENARIO=workspace-motion AETHER_UI_POLISH_CAPTURE_DIR="$base/shots" \
+  target/debug/aether-gpui --ui-smoke "$base/motion.json"
+jq -e '.passed' "$base/motion.json"
+```
+
 ## 性能与稳定性（2026-12-26）
 
 [本地复测与复现步骤](directory-responsiveness.md)区分目录加载、滚动、窗口资源、批量撤销与插件释放。原始 12 月 2 日窗口响应数据仍保留在同页。

@@ -146,7 +146,13 @@ Miller 分栏边界提供可拖动的 9dp 命中带，拖动实时预览共同�
 
 普通操作反馈使用正文右下角360×64dp的紧凑浮层，16dp圆角、小勾和单行省略消息，不占用文件布局行。关闭按钮居于48dp Wave·4dp圆形进度环内，进度从满环递减，3秒后自动关闭；点击X立即关闭，新提示（包括相同文字）重新计时。悬停关闭按钮同时冻结剩余时间与圆环，离开后按剩余时间继续。hover 直接绑定按钮，每条提示用独立序号标识，避免替换或关闭后残留状态。`views/chrome/notice.rs`统一拥有消息、剩余时长和可取消计时任务；错误提示保持原有手动关闭语义。Reduce Motion停止波浪运动，未悬停时独立计时仍到期关闭。文件任务成功数在前，失败数及首个原因最后用 error 色独立显示，完整原因保留在错误栏和历史。
 
-系统Reduce Motion由平台桥接到GPUI，空间变形直接到达目标，等待状态保持可辨识的静帧。大量文件行不逐行播放入场动画。文件扫描、排序、缩略图、壁纸与网络任务都在后台执行，动画不能占有文件I/O执行权。
+<spec-entry category="arch" keywords="motion,preview,tasks,notice,dual-pane,accessibility" date="2026-12-26" source="crates/aether-gpui/src/views/motion.rs；crates/aether-gpui/src/views/dual_pane.rs；crates/aether-gpui/src/ui_test/runner/workspace_motion.rs">
+工作区使用 Material Expressive 的 `FastEffects`（175 ms）。预览从右侧滑入 14 dp，任务面板从工具栏下移 6 dp，操作提示向上浮动 8 dp，三者均从 55% 不透明度过渡到完全显示。预览首帧就预留 336 dp，不随动画反复调整文件区宽度。切换文件、刷新任务和替换提示不重播入场动画。关闭立即生效，鼠标切换预览或双栏后可直接使用文件快捷键。
+
+双栏的操作目标和焦点轮廓立即换边，两个表头的底色和文字颜色共用一个可反向的过渡。系统开启“减少动态效果”时，这四处直接显示最终状态，关闭该偏好也不重播。
+</spec-entry>
+
+系统 Reduce Motion 由平台桥接到 GPUI，等待状态保持可辨识的静帧。大量文件行不逐行播放入场动画。文件扫描、排序、缩略图、壁纸与网络任务都在后台执行，动画不能占用文件 I/O 执行资源。
 
 ## 玻璃、壁纸与颜色编辑
 

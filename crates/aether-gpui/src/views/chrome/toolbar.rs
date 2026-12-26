@@ -638,7 +638,13 @@ impl Explorer {
                         })
                         .toggle(true)
                         .selected(dual)
-                        .on_click(cx.listener(|this, _, _, cx| this.toggle_dual(cx)))
+                        .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
+                            this.toggle_dual(cx);
+                            // 鼠标切换布局后继续操作文件；键盘激活则保留工具栏焦点。
+                            if !event.is_keyboard() {
+                                this.focus.focus(window, cx);
+                            }
+                        }))
                         .map(|button| crate::ui_test::probe("dual-layout", button))
                         .when_some(palette, |button, p| {
                             #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]

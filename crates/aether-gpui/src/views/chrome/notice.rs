@@ -111,8 +111,18 @@ impl Explorer {
         cx.notify();
     }
 
-    pub(crate) fn render_notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(crate) fn render_notice(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let notice = self.notice.current.as_ref()?;
+        let entrance = crate::views::motion::Entrance::sample(
+            "notice-entrance",
+            self.assets.reduced_motion,
+            window,
+            cx,
+        );
         let (deadline, serial) = (notice.deadline, notice.serial);
         let paused_remaining = notice.paused_remaining;
         let label = self.t("提示将在 3 秒后关闭", "Notification closes after 3 seconds");
@@ -123,7 +133,8 @@ impl Explorer {
                 .transition_status(ToastTransitionStatus::Present)
                 .absolute()
                 .right(px(16.))
-                .bottom(px(16.))
+                .bottom(px(16.) - entrance.offset(8.))
+                .opacity(entrance.opacity())
                 .w(px(360.))
                 .max_w_full()
                 .h(px(64.))

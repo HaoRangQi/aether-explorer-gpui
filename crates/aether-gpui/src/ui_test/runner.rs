@@ -95,6 +95,7 @@ mod vertical_tabs;
 mod wallpaper_panel;
 mod wallpaper_toggle;
 mod window_layout;
+mod workspace_motion;
 mod workspace_soak;
 mod zoom;
 
@@ -247,6 +248,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("theme-coherence-layout") => theme_layout::run(handle, &entity, &mut completed, cx).await,
             Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("workspace-soak") => workspace_soak::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("workspace-motion") => workspace_motion::run(handle, &entity, &mut completed, cx).await,
             Ok("native-pickers") => native_pickers::run(handle, &entity, &mut completed, cx).await,
             Ok("native-share") => native_share::run(handle, &entity, &mut completed, cx).await,
             Ok("notices") => notices::run(handle, &entity, &mut completed, cx).await,
