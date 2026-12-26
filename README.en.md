@@ -150,7 +150,7 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 | `⌘⇧N` | New window |
 | `⌘⇧T` | Restore a closed tab |
 | `⌘K` | Quick jump |
-| `⌘⇧R` | Open Smart Organize (source build) |
+| `⌘⇧R` | Open Smart Actions (source build) |
 | `⌘Z` | Undo the latest file operation, explain if unavailable, or undo text inside an input |
 | `⌘L` | Edit the current location |
 | `⌘1` / `⌘2` / `⌘3` | List / Grid / Miller columns |
@@ -166,23 +166,24 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 **In source, not yet released:** right-click empty space in a local folder to save clipboard text as a TXT file. When multiple tasks are active, check combined progress or stop them all in Tasks. See the [pre-release review](docs/evidence/feature-coverage.md) for window restoration, folder size estimates and diagnostics.
 
-## Smart Organize and privacy
+## Smart Actions and privacy
 
-**New in source. Public build 4 still uses the previous interface.** Select files in a local folder and press `⌘⇧R`, or choose **Smart Organize** from the toolbar or the macOS **File** menu. With nothing selected, check the filtered count at the top right. It includes items off screen.
+**Available in source. Public build 4 still uses the previous interface.** Press `⌘⇧R` in the file area or choose **Smart Actions** from the toolbar or the macOS **File** menu. All three sections offer actions that work without a model:
 
-**Two modes work locally without an AI provider:**
+- **Smart Organize:** Select files before opening the dialog. The **After** preview shows the destination folders and what stays put. Open a folder to check its contents, or use **Destinations** to reassign files, rename new folders, or uncheck a group or individual file. **By type** skips files whose names are taken at the destination. With nothing selected, the scope includes all items eligible for renaming in the filtered list, even those off screen.
+- **Smart Find:** Try “Videos modified last month over 100 MB.” Click a filter chip to add or remove a condition. The search covers the current local list, not subfolders. **Organize matches** replaces the original scope with all matching files and opens a preview. It doesn’t move anything yet.
+- **App actions:** Preview **List left, grid right** or change hidden file visibility, then choose **Apply changes**. **Install and manage plugins** opens the plugin manager for permission review without enabling anything.
 
-- **By type:** Preview moves and new folders. Uncheck a whole group or individual files, edit a new folder name, or expand a file to move it to another group. Existing files with the same name are skipped, not overwritten.
-- **Batch rename:** Number files from 1 in their current order, keeping their extensions. For example, `Trip_` with three digits gives `Trip_001.jpg`. Edit individual names in the preview. Unchecking a file leaves the other numbers intact. If a name conflicts, change the prefix or name and preview again.
+To number photos, choose **Smart Organize → Batch rename**. Enter `Trip_`, select `001` and click **Preview changes** to see `Trip_001.jpg`. Numbering starts at 1 in the current order and preserves extensions. Edit individual names or uncheck a file without renumbering the rest. If a name conflicts, change it or the prefix and preview again.
 
-Check the paths and selected changes before choosing **Confirm and run**. **History** shows results and offers undo for supported operations. [See worked examples](docs/usage.en.md#smart-organize-source-build).
+Check the paths, selected changes and file count before proceeding. A batch can have up to 5,000 candidates, but a plan can have only 500 steps, including folder creation. **History** shows results and offers undo for supported operations. [See worked examples](docs/usage.en.md#smart-actions-source-build).
 
-**To use a model**, select a provider and model in **Settings → AI providers** and save. New entries default to Ollama. For third-party models, use **Connect to Magpie gateway**. **Send and preview** sends the request immediately. **Confirm and run** controls local changes only.
+**To use a model**, select a provider and model in **Settings → AI providers** and save. New entries default to Ollama. For third-party models, use **Connect to Magpie gateway**. **Send and preview** sends the request immediately. The later confirmation controls local changes only.
 
-- **Describe with AI:** The request includes your instructions, names, types, full paths and destination folder paths, not file contents. With nothing selected, the source build requires explicit consent to send details of all filtered items eligible for renaming. Public build 4 does not have this extra check. Select the files you need first.
-- **App settings:** The request includes your instruction and the current theme mode, font size, font weight, and wallpaper URL. Try “Use dark mode, size 16, and bolder text.” Supported values include 12–20 px, weights of 300–700, and HTTP(S) wallpaper URLs.
+- **Smart Organize → Describe with AI:** The request includes your instructions, names, types, full paths and destination folder paths, not file contents. With no selection or when working from search results, you must opt in to sending details of all items in scope. Public build 4 lacks this extra check. Select specific files first in that build. In source, moving items to Trash also requires a separate count confirmation.
+- **App actions → Customize appearance with AI:** The request includes your instruction and the current theme mode, font size, font weight and wallpaper URL, not a file list. Try “Use dark mode, size 16, and bolder text.” Only those four settings can change. Supported values include 12–20 px, weights of 300–700 and HTTP(S) wallpaper URLs. A preview may download the wallpaper.
 
-Editing the request or switching scope invalidates the plan. **Settings history** lets you export the prior configuration or undo just the affected fields. A later edit to the same field produces a conflict.
+Editing the request or switching sections invalidates the plan. Aether backs up settings before applying AI changes. **Settings history** lets you export the prior configuration or undo just the affected fields. A later edit to the same field produces a conflict.
 
 If you enable an [AI codec plugin](docs/plugins/ai-codecs.md), it can also read prompts and successful responses.
 

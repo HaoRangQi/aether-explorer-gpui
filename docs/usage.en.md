@@ -15,15 +15,39 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 - **Add a connection.** The first time, the form opens directly. Select a protocol and enter the host, or paste an address such as `https://cloud.example.com:8443/team`. You can override the port and starting folder. Enter the username and password separately. For SFTP, FTP and WebDAV, **Test connection** leaves the draft unsaved. Choose **Connect and save** to keep it. Create a new connection to change protocols. macOS handles SMB mounts.
 - **Troubleshoot and send feedback.** In Privacy and diagnostics, enable performance diagnostics for entry, task and window counts. At the next launch after a recorded crash, review the local report and choose **Got it** to dismiss that reminder. Use **About → Report an issue** to open GitHub. Review any details for private information before posting.
 
-### Smart Organize (source build)
+### Smart Actions (source build)
 
-Select files in a local folder and press `⌘⇧R` or choose **File → Smart Organize**. The scope includes selected items eligible for renaming. With no selection, it includes all eligible items in the filtered list when the dialog opens, even those off screen. Check the count at the top right.
+Press `⌘⇧R` in the file area or choose **Smart Actions** from the toolbar or the macOS **File** menu. In the same dialog, you can organize a selection, find files to organize, or change the app. **Local actions need no model. A preview leaves the original files untouched.**
 
-1. **Separate photos from documents.** **By type** groups files by destination. Existing folders can be reused. Files with occupied destinations, folders, links, dotfiles and unknown types stay in place. Expand a file to check the full path and choose another group. Use the pencil to rename a proposed folder, for example from `Images` to `Trip photos`.
-2. **Number photos.** Sort the file list first. In **Batch rename**, enter `Trip_`, choose `001` and click **Preview changes**. Uncheck the second photo and the first and third still become `Trip_001.jpg` and `Trip_003.jpg`. Extensions are preserved. Use the pencil to edit an individual name. If a name is taken, change it or the prefix instead of overwriting a file.
-3. **Ask for a rule (optional).** In **Describe with AI**, try “Number these photos with the prefix Trip_ and three digits.” Check the provider, model and scope. With no selection, you must opt in to sending information about all filtered items. **Send and preview** sends the request, names, types and full paths, not file contents. If the model returns a numbering rule, choose **Reuse numbering** to edit it locally without another request.
+#### Smart Organize: check destinations before changing files
 
-The first two modes run locally. Work in batches of up to 5,000 items and 500 steps, including folder creation. **Previewing does not change files.** Uncheck groups or individual changes before confirming. Dependent steps follow your choices. After **Confirm and run**, check History for results and undo options. Public build 4 lacks the local modes and the extra consent check. Select specific files before using a model in that build.
+Sort the list in a local folder and select files first. Opening the dialog fixes the scope and order. Only selected items eligible for renaming are included. With nothing selected, the scope includes all eligible items in the filtered list, even those off screen. Check the scope and count.
+
+- **Separate photos from documents.** **By type** opens first. For a folder with two JPGs, two TXT files and one file of an unknown type, **After** shows two files each in `Images` and `Text documents`. The unknown file stays put. Switch to **Before** to compare. Aether can reuse an existing folder. It skips occupied destinations, folders, links and dotfiles.
+- **Adjust destinations.** Open a folder to see its group or choose **Destinations** to see all groups. Use the pencil to rename the proposed `Images` folder to `Trip photos`. Expand a file to check the full path or choose another group next to **Move instead to**. Uncheck a whole group or an individual file. Unchecking the last file also drops the step to create its folder. The button shows the updated count, for example **Move files (4)**. Check it before proceeding.
+- **Number photos.** In **Batch rename**, enter `Trip_`, select `001` and click **Preview changes**. Choose **Edit items** and uncheck the second photo. The first and third still become `Trip_001.jpg` and `Trip_003.jpg`. Numbering preserves extensions and skips folders and links. Use the pencil to edit one name. If a name is taken, change it or the prefix and preview again.
+
+A batch can include **5,000 candidates**, but a plan can have only **500 steps**. Moving 499 files and creating one folder takes all 500 steps. If you reach the limit, narrow the scope and work in smaller batches. Check **History** for results. Only operations with the required records can be undone.
+
+#### Smart Find: organize large videos from last month
+
+1. Choose **Smart Find** and enter “Videos modified last month over 100 MB.” This searches regular files eligible for renaming in the current local list, not just your selection. It doesn’t search subfolders or read file contents. You can also enter part of a file name, such as `Cover.jpg`.
+2. Check the type, modification date and size chips. Click `×` to remove a condition or `+` to add the one shown. The query updates to match. “Last month” means the previous calendar month. You can also use “today” or “this month.” Size comparisons such as `> 100 MB` and `< 1 GB` exclude the exact threshold.
+3. Page through the results. **Organize matches** replaces the original scope in **Smart Organize** with **all matching files**, not just the current page. If there are no matches or more than 5,000, adjust the query. You still need to confirm before applying changes. If you return to Smart Find and the matches change, choose **Organize matches** again. The old list can no longer be applied.
+
+#### App actions: set the layout, show hidden files or manage plugins
+
+- No file selection is needed. Under **Local shortcuts**, choose **List left, grid right** or toggle hidden file visibility. Review the preview and click **Apply changes**, or **Cancel** to leave things as they are.
+- Confirming **Install and manage plugins** only opens the plugin manager. Choose the plugin there and review permissions before deciding whether to install or enable it.
+
+#### Optional: when does a model receive data?
+
+Select a model in **Settings → AI providers** and save. **Send and preview** sends the request immediately. Cancelling the preview only stops local changes. File and app instructions stay separate. Editing the request or switching sections invalidates the plan.
+
+- **Smart Organize → Describe with AI:** Try “Number these photos with the prefix Trip_ and three digits.” Check the provider, model and scope. With no selection or after transferring search results, you must opt in to sending details of all items in scope. The request includes your instructions, names, types, full paths and destination folder paths, not file contents. If the model returns a numbering rule, choose **Reuse numbering** to edit it locally without another request. If selected steps move items to Trash, confirm the count separately. Changing the selection clears that confirmation. Some operations cannot be undone automatically.
+- **App actions → Customize appearance with AI:** Try “Use dark mode, size 16, and bolder text.” The request includes your instruction and the current theme mode, font size, font weight and wallpaper URL, not a file list. Compare the old and new values before confirming. A preview may download the wallpaper. After confirming, open **Settings history** to [export a backup or undo the change](#restore-just-what-you-need).
+
+Public build 4 uses the previous interface and lacks the local organization rules and the extra consent check. Select specific files before using a model in that build.
 
 ## Select folders or open them in a new window
 
@@ -83,7 +107,7 @@ In **Remote access**, enter `smb://server` to have macOS list the available shar
 
 | Goal | Where to go and what changes |
 | --- | --- |
-| Undo one AI settings change | Open **History → Settings history** or **AI providers → Settings history and undo**. In the source build, you can also choose **Smart Organize → App settings → Settings history**. You can export the previous configuration first. A later edit to the same field causes a conflict. Other preferences are preserved. |
+| Undo one AI settings change | Open **History → Settings history** or **AI providers → Settings history and undo**. In the source build, you can also choose **Smart Actions → App actions → Settings history**. You can export the previous configuration first. A later edit to the same field causes a conflict. Other preferences are preserved. |
 | Restore the default workspace | Choose **Plugins → Workbench profiles → Restore built-in workbench**. This does not reset all preferences. |
 | Reset preferences | At the bottom of **System → Privacy & diagnostics**, choose **Restore initial settings…** and review the scope. The reset covers appearance, shortcuts, terminals, declarative plugins, and AI configuration. Files, favorites, tags, history, remote connections, saved workbench profiles, and code plugins are kept. |
 
