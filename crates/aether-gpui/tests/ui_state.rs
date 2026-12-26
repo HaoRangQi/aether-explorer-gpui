@@ -180,10 +180,12 @@ fn filtering_removes_hidden_operation_targets_and_reordering_keeps_identity() {
     selection.click(initial.keys[1].clone(), &initial.keys, false, false);
     let reverse = project_entries(&entries, "", Sort::Name, true, Group::None);
     selection.retain_visible(&reverse.keys);
-    assert_eq!(selection.selected, HashSet::from([entries[1].key.clone()]));
+    let snapshot = selection.selected.clone();
+    assert_eq!(*snapshot, HashSet::from([entries[1].key.clone()]));
     let filtered = project_entries(&entries, "c", Sort::Name, false, Group::None);
     selection.retain_visible(&filtered.keys);
     assert!(selection.selected.is_empty());
+    assert!(snapshot.contains(&entries[1].key));
 }
 #[test]
 fn size_groups_handle_unknown_and_binary_thresholds() {
