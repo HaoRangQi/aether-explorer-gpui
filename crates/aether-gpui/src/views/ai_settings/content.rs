@@ -103,7 +103,7 @@ impl Explorer {
                             })
                             .aria_selected(!history && self.ai_settings.scope == selected)
                             .button_size(ButtonSize::Small)
-                            .child(label)
+                            .labeled(label)
                             .disabled(self.ai_settings.committing)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 if this.ai_settings.scope == selected && !this.ai_settings.history {
@@ -128,7 +128,7 @@ impl Explorer {
                         })
                         .aria_selected(history)
                         .button_size(ButtonSize::Small)
-                        .child(self.t("设置记录", "Settings history"))
+                        .labeled(self.t("设置记录", "Settings history"))
                         .disabled(self.ai_settings.committing)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.invalidate_ai();
@@ -350,7 +350,7 @@ impl Explorer {
                                                 .variant(ButtonVariant::Tonal)
                                                 .button_size(ButtonSize::Small)
                                                 .icon(icon("undo"))
-                                                .child(self.t("撤回…", "Undo…"))
+                                                .labeled(self.t("撤回…", "Undo…"))
                                                 .disabled(
                                                     self.dialog_busy
                                                         || record.undone_by.is_some()
@@ -365,7 +365,7 @@ impl Explorer {
                                             MaterialButton::new(("ai-settings-backup", index))
                                                 .variant(ButtonVariant::Text)
                                                 .button_size(ButtonSize::Small)
-                                                .child(self.t(
+                                                .labeled(self.t(
                                                     "导出变更前配置",
                                                     "Export previous settings",
                                                 ))

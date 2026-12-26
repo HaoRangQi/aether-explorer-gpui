@@ -441,7 +441,7 @@ impl Explorer {
                     })
                     .button_size(ButtonSize::Small)
                     .aria_selected(active)
-                    .child(value)
+                    .labeled(value)
                     .child(icon(if active { "close" } else { "add" }).size(px(16.)))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         if let Some(q) = &this.ai_settings.search.query {

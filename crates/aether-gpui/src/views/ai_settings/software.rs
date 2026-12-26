@@ -140,7 +140,7 @@ impl Explorer {
                             .aria_selected(active)
                             .button_size(ButtonSize::Small)
                             .icon(icon(symbol))
-                            .child(tr(title))
+                            .labeled(tr(title))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.invalidate_ai();
                                 this.ai_settings.quick = (!active).then_some(action);

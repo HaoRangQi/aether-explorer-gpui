@@ -36,7 +36,7 @@ impl Explorer {
             MaterialButton::new("organize-setup")
                 .variant(ButtonVariant::Tonal)
                 .button_size(ButtonSize::Small)
-                .child(self.t("配置 AI 提供商", "Set up an AI provider"))
+                .labeled(self.t("配置 AI 提供商", "Set up an AI provider"))
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.close_dialog(window, cx);
                     this.page = crate::state::Page::Settings;
@@ -100,7 +100,7 @@ impl Explorer {
                                         ButtonVariant::Text
                                     })
                                     .aria_selected(active)
-                                    .child(label)
+                                    .labeled(label)
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         if !active {
                                             this.choose_rule(mode, window, cx)
@@ -299,7 +299,7 @@ impl Explorer {
                 MaterialButton::new("reuse-numbering")
                     .button_size(ButtonSize::Small)
                     .variant(ButtonVariant::Text)
-                    .child(self.t("复用编号规则", "Reuse numbering"))
+                    .labeled(self.t("复用编号规则", "Reuse numbering"))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.choose_rule(Mode::Rename, window, cx);
                         this.ai_settings.organizer.digits = rule.digits;
@@ -314,7 +314,7 @@ impl Explorer {
             MaterialButton::new("revise-request")
                 .button_size(ButtonSize::Small)
                 .variant(ButtonVariant::Text)
-                .child(self.t("修改要求", "Revise request"))
+                .labeled(self.t("修改要求", "Revise request"))
                 .on_click(
                     cx.listener(|this, _, window, cx| this.choose_rule(Mode::Describe, window, cx)),
                 ),
@@ -420,6 +420,7 @@ impl Explorer {
                         ))
                         .child(
                             MaterialButton::new(("organize-expand", index))
+                                .accessibility_label(format!("{name} · {checked}/{}", end - start))
                                 .button_size(ButtonSize::Small)
                                 .variant(ButtonVariant::Text)
                                 .flex_1()
@@ -487,7 +488,7 @@ impl Explorer {
                     .justify_start()
                     .flex_shrink_0()
                     .icon(icon(if show { "expand_more" } else { "chevron_right" }))
-                    .child(format!(
+                    .labeled(format!(
                         "{} · {}",
                         self.t(
                             "保留原位（不适用或同名）",
@@ -528,7 +529,7 @@ impl Explorer {
                         MaterialButton::new("discard-edit")
                             .button_size(ButtonSize::Small)
                             .variant(ButtonVariant::Text)
-                            .child(self.t("取消修改", "Discard"))
+                            .labeled(self.t("取消修改", "Discard"))
                             .disabled(self.dialog_busy)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.ai_settings.organizer.editing = None;
@@ -541,7 +542,7 @@ impl Explorer {
                         MaterialButton::new("apply-edit")
                             .button_size(ButtonSize::Small)
                             .variant(ButtonVariant::Tonal)
-                            .child(self.t("更新预览", "Update preview"))
+                            .labeled(self.t("更新预览", "Update preview"))
                             .disabled(self.dialog_busy)
                             .on_click(cx.listener(|this, _, _, cx| this.apply_organize_edit(cx))),
                     )),
@@ -739,7 +740,7 @@ impl Explorer {
                     MaterialButton::new(("organize-destination", peer))
                         .button_size(ButtonSize::Small)
                         .variant(ButtonVariant::Tonal)
-                        .child(leaf(folder))
+                        .labeled(leaf(folder))
                         .disabled(self.dialog_busy || self.ai_settings.organizer.editing.is_some())
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.revise_review(move |plan| plan.regrouped(index, peer), cx)

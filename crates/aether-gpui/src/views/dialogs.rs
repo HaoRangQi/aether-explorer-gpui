@@ -18,6 +18,19 @@ pub(crate) use remote::RemoteEditor;
 pub(super) use remote::protocol_icon;
 mod transfer;
 mod transfer_target;
+
+// MaterialButton 不会把子文本自动暴露为 macOS 辅助功能名称。
+pub(super) trait DialogButtonLabel {
+    fn labeled(self, text: String) -> Self;
+}
+
+impl DialogButtonLabel for MaterialButton {
+    fn labeled(self, text: String) -> Self {
+        let label = SharedString::from(text);
+        self.accessibility_label(label.clone()).child(label)
+    }
+}
+
 impl Explorer {
     fn render_import_summary(&self) -> AnyElement {
         let Some(plan) = &self.import_plan else {
@@ -476,7 +489,7 @@ impl Explorer {
                             && !(dialog == Dialog::Remote
                                 && (self.smb_connecting || self.remote_draft.can_close())),
                     )
-                    .child(
+                    .labeled(
                         if dialog == Dialog::Remote && self.remote_back_available() {
                             self.t("返回列表", "Back to list")
                         } else if dialog == Dialog::Remote
@@ -620,7 +633,7 @@ impl Explorer {
                                         && self.operation_plan.is_none()),
                             )
                             .loading(self.dialog_busy, tr("处理中"))
-                            .child(if dialog == Dialog::PluginReview {
+                            .labeled(if dialog == Dialog::PluginReview {
                                 self.plugin_workbench.review_label.clone()
                             } else if dialog == Dialog::AI {
                                 self.organize_submit_label()

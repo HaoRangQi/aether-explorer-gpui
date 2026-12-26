@@ -85,7 +85,7 @@ impl Explorer {
                     .aria_selected(active)
                     .when(active, |button| button.icon(icon("check")))
                     .disabled(state.editing.is_some() || self.dialog_busy)
-                    .child(tr(text))
+                    .labeled(tr(text))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         let state = &mut this.ai_settings.organizer;
                         state.display = mode;

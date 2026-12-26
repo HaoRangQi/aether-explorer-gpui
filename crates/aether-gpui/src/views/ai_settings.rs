@@ -1,4 +1,5 @@
 //! AI 设置的审阅和资源准备；持久化与撤回规则归 core Store。
+use super::dialogs::DialogButtonLabel;
 use crate::app::{Dialog, Explorer};
 use aether_core::{Settings, storage::SettingsChange};
 use gpui_kit::*;

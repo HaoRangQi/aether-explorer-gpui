@@ -122,19 +122,20 @@ fn active_scope(handle: AnyWindowHandle, active: &str, cx: &mut AsyncApp) -> Res
     handle.update(cx, |_, window, cx| -> Result<()> {
         window.render_frame(cx);
         let buttons = window.find_all_by_role(Role::Button);
-        for id in [
-            "ai-scope-files",
-            "ai-scope-find",
-            "ai-scope-settings",
-            "ai-settings-history",
+        for (id, name) in [
+            ("ai-scope-files", "智能整理"),
+            ("ai-scope-find", "智能查找"),
+            ("ai-scope-settings", "软件操作"),
+            ("ai-settings-history", "设置记录"),
         ] {
             if let Some(button) = buttons
                 .iter()
                 .find(|button| button.path().contains(&ElementId::from(id)))
             {
                 ensure!(
-                    button.selected() == Some(id == active),
-                    "{id}: selection does not follow {active}: {button:?}"
+                    button.label() == Some(crate::i18n::tr(name).as_str())
+                        && button.selected() == Some(id == active),
+                    "{id}: wrong label or selection for {active}: {button:?}"
                 );
             } else {
                 ensure!(
