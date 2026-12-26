@@ -1,4 +1,5 @@
 //! Read-only remote browsing. Configurations contain secret references only.
+mod address;
 mod ftp;
 mod sftp;
 mod smb;
@@ -64,6 +65,9 @@ pub struct RemoteConnection {
     pub enabled: bool,
     pub created_at_ms: i64,
     pub updated_at_ms: i64,
+    /// 最近保存或打开的时间来自行元数据，不写入配置或导出文件。
+    #[serde(skip)]
+    pub activity_at_ms: i64,
 }
 impl RemoteConnection {
     pub fn new(name: impl Into<String>, protocol: RemoteProtocol, host: impl Into<String>) -> Self {
@@ -86,6 +90,7 @@ impl RemoteConnection {
             enabled: true,
             created_at_ms: now_ms(),
             updated_at_ms: now_ms(),
+            activity_at_ms: 0,
         }
     }
     pub fn validate(&self) -> Result<()> {
@@ -260,13 +265,25 @@ impl RemoteService {
     }
 
     pub fn connections(&self) -> Result<Vec<RemoteConnection>> {
-        self.store.load_remotes::<RemoteConnection>().map(|rows| {
-            rows.into_iter()
-                .map(|(revision, mut c)| {
-                    c.revision = revision;
-                    c
-                })
-                .collect()
+        self.store
+            .remote_rows(|revision, mut c: RemoteConnection, activity| {
+                c.revision = revision;
+                c.activity_at_ms = activity;
+                c
+            })
+    }
+
+    /// 成功打开起始目录后更新排序，不覆盖后来编辑或删除的连接。
+    pub fn record_open(&self, id: &str, revision: u64) -> Result<Option<i64>> {
+        let revision =
+            i64::try_from(revision).map_err(|_| invalid("Invalid connection revision"))?;
+        self.store.with_connection(|db| {
+            let now = now_ms();
+            let changed = db.execute(
+                "UPDATE remote_connections SET updated_at_ms=?1 WHERE id=?2 AND revision=?3 AND updated_at_ms<?1",
+                rusqlite::params![now, id, revision],
+            )?;
+            Ok((changed > 0).then_some(now))
         })
     }
     pub fn list(
@@ -526,6 +543,7 @@ impl RemoteService {
             }
         }
         connection.updated_at_ms = now_ms();
+        connection.activity_at_ms = connection.updated_at_ms;
         let expected = (connection.revision > 0).then_some(connection.revision);
         connection.revision += 1;
         let payload = serde_json::to_string(&connection)?;

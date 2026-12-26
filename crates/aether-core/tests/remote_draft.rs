@@ -90,6 +90,34 @@ fn webdav_fixture() -> (RemoteConnection, thread::JoinHandle<String>) {
 }
 
 #[test]
+fn opening_a_saved_remote_only_changes_activity_for_the_current_revision() {
+    let (service, _, store) = service();
+    let config = RemoteConnection::new("Archive", RemoteProtocol::Sftp, "files.example");
+    let saved = service.save(config, SecretChange::Keep).unwrap();
+    let payload = || store.load_remotes::<serde_json::Value>().unwrap();
+    let before = payload();
+    assert!(before[0].1.get("activity_at_ms").is_none());
+    thread::sleep(Duration::from_millis(5));
+    let opened = service
+        .record_open(&saved.id, saved.revision)
+        .unwrap()
+        .unwrap();
+    assert_eq!(service.connections().unwrap()[0].activity_at_ms, opened);
+    assert_eq!(payload(), before);
+    let edited = service.save(saved.clone(), SecretChange::Keep).unwrap();
+    assert_eq!(
+        service.record_open(&saved.id, saved.revision).unwrap(),
+        None
+    );
+    service.delete(&edited).unwrap();
+    assert_eq!(
+        service.record_open(&edited.id, edited.revision).unwrap(),
+        None
+    );
+    assert!(service.connections().unwrap().is_empty());
+}
+
+#[test]
 fn unsaved_set_uses_only_the_supplied_secret_and_never_persists() {
     let (service, secrets, store) = service();
     let (connection, server) = webdav_fixture();

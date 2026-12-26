@@ -259,15 +259,26 @@ impl Store {
         })
     }
     pub fn load_remotes<T: DeserializeOwned>(&self) -> Result<Vec<(u64, T)>> {
+        self.remote_rows(|revision, value, _| (revision, value))
+    }
+    pub(crate) fn remote_rows<T: DeserializeOwned, R>(
+        &self,
+        map: impl Fn(u64, T, i64) -> R,
+    ) -> Result<Vec<R>> {
         self.with_connection(|c| {
-            let mut q =
-                c.prepare("SELECT revision,payload_json FROM remote_connections ORDER BY id")?;
+            let mut q = c.prepare(
+                "SELECT revision,payload_json,updated_at_ms FROM remote_connections ORDER BY id",
+            )?;
             let rows = q.query_map([], |r| {
-                Ok((r.get::<_, i64>(0)? as u64, r.get::<_, String>(1)?))
+                Ok((
+                    r.get::<_, i64>(0)? as u64,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                ))
             })?;
             rows.map(|row| {
-                let (revision, text) = row?;
-                Ok((revision, serde_json::from_str(&text)?))
+                let (revision, text, activity) = row?;
+                Ok(map(revision, serde_json::from_str(&text)?, activity))
             })
             .collect()
         })
