@@ -126,11 +126,17 @@ In **Remote access**, enter `smb://server` to have macOS list the available shar
 
 ## Configure terminal startup scripts
 
-1. Choose a terminal in **Files**, or add a custom installation such as Otty.
-2. In **Features → Terminal startup scripts**, add a command or choose a file. Check each row’s source and contents before selecting it and turning on **Enable custom terminal commands**. Imported scripts require review.
-3. Open a terminal from the file menu. The checked, nonempty rows run in order in one terminal, leaving an interactive prompt. Executable files run directly. Non-executable text scripts use the interpreter specified in their shebang, or zsh if absent. Aether does not change file permissions.
+**B4.2 (source build)** can run a project script in Otty while leaving a clean prompt in Terminal.
 
-**Older commands still run.** The switch controls Custom terminal command, Terminal arguments, and the checked startup scripts, in that order. Terminal arguments also runs as a command. When moving to row-based scripts, check the two older fields to avoid running commands twice.
+1. In **Settings → Files → Terminal**, select Otty. Check that the heading says **When opening Otty**, then enter a command or add a script. Select Terminal and turn off its startup commands. Otty keeps its own settings.
+2. In a file window, **right-click or hold** the toolbar’s terminal icon. Hover to see names. A dot marks the current app. Choose a different icon or use **+** to add an app. The choice persists across restarts. Switching neither launches the app nor runs commands.
+3. **Click** the icon or use the file menu to open the selected folder, a selected file’s parent, or the current folder if nothing is selected. Each app’s switch controls the custom command, terminal arguments and checked nonblank script rows, in that order. Arguments also run as a command, so avoid repeating them in a script.
+
+Review each script’s source and contents before enabling it. Executable files run directly. Non-executable text scripts use the interpreter in their shebang, or zsh if absent. Aether does not change permissions. Other custom apps that lack startup support can only open folders.
+
+**Upgrades and imports:** When reusing your data directory, only the previously selected terminal inherits the old settings. Backup imports disable startup commands for each terminal and require review of each script. Confirming removal clears that app’s settings, not the script files.
+
+**Public build 4** still uses **Features → Terminal startup scripts** and shares startup commands and scripts across terminals.
 
 ## Restore just what you need
 

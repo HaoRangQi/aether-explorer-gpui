@@ -6,6 +6,12 @@
 
 本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
+## B4.2 多终端版（2026-12-27）
+
+在 macOS 上用独立配置运行本地版（`2fc2f31`），11 个窗口场景共 57 组检查通过。[终端切换](../../crates/aether-gpui/src/ui_test/runner/terminal_switcher.rs)验证了右键、长按、Esc、窄窗添加后取消及移除前确认。给 Terminal 和 Otty 设置不同启动项，切换时没有生成输出文件；切回 Terminal 并单击后，文件内容为 `systemrow`，依次来自它的命令和脚本。重启后，两个应用各自的设置都还在。
+
+[脚本场景](../../crates/aether-gpui/src/ui_test/runner/terminal_scripts.rs)用临时目录执行命令文件，核对执行顺序、停用、导出和源文件权限。另复验了设置搜索与控件、快捷键、应用选择、工具提示和操作指南。测试通过平台夹具执行命令，没有实际唤起 Otty 或 iTerm。旧配置归属、系统路径别名和导入审阅见[核心测试](../../crates/aether-core/tests/settings_customization.rs)。
+
 ## B4 列表树形版（2026-12-27）
 
 **B4.1 紧凑列表（`846ce8d`）。** 在 macOS 独立窗口中，`zoom` 以相邻两行起点测得标准列表 100% 行距为 32 点，50% 到 100% 逐档增高。三个视图分别验证了按住 Command 时 0.25 行和累计 16 像素的滚动事件各改变一档，普通滚动不缩放。`list-columns` 验证拖动和取消后的列宽，两个重启场景验证缩放与列宽保存。`list-tree` 新增隐藏项场景，复核了列表、树形和网格截图。测试用窗口事件模拟滚动，实体鼠标和触控板的手感需在设备上体验。

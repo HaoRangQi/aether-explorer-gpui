@@ -138,6 +138,7 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 - **Finder:** Install and enable the official plugin in **Settings → System → Finder services** and turn on **Add to Finder services**. In Finder, select files and choose **Services → Show in Aether**.
 - **Terminal:** Open the current folder or a selected file’s containing folder from the file menu. You can choose a terminal and startup scripts. Review each script’s source and contents before enabling it.
+- **Quick terminal switching (source only):** Right-click or hold the toolbar icon to select another app. Each terminal has [its own startup commands and scripts](docs/usage.en.md#configure-terminal-startup-scripts). Switching runs nothing.
 - **SMB:** Choose Connect to server in **Remote access** and enter `smb://server` or `smb://server/share`. macOS handles authentication and mounting. Each share opens in its own tab. Authentication and reconnection on a real NAS still need validation.
 - **SFTP, FTP, and WebDAV:** Browsing is read-only. Requests go to the server you select.
 - **Quick reconnect (source only):** Connect to server shows saved connections first, ordered by last use or save. Search by name, address, username or protocol. Press Return to connect when there’s one match. See the [user guide](docs/usage.en.md).
