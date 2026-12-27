@@ -8,6 +8,7 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 
 ### UX comparison build B
 
+- **Identify hidden items.** Press `⌘⇧.` to show or hide them. In B4.1, dot-prefixed items such as `.gitignore` appear dimmed until selected. Regular files inside a hidden folder keep their normal contrast.
 - **Continue working.** Home puts pinned, frequent or favorite folders and recents above tags and drives. With no recommendations, start from Desktop, Downloads or Documents. Address suggestions show the parent when folders share a name.
 - **Select first.** Select transferable local items to see **Copy to…**, **Move to…** and **Add to tray…** at the bottom. With only folders selected, `⌘⇧R` offers these actions too. Local sorting and numbering leave folders in a mixed selection untouched.
 - **Collect across folders.** Choose **Add to tray…** and leave the first name blank if you like. Click **Done** after saving, then collect from other folders. At the destination, open **File trays** without a selection or click **Manage trays**. Click a name to inspect the tray and check the trays to transfer. Review the path and count, then choose **Copy here** or **Move here**. Clearing or deleting a tray keeps the originals.
@@ -101,7 +102,7 @@ To save space, turn on vertical tabs in **Appearance → Tab layout**, then coll
 ## Sort by date and check transfers
 
 - **Choose columns.** List offers nine fields. Drag headers to reorder them, drag edges to resize, and click a header to change the sort direction. Date sorting mixes folders and files. Last opened uses Aether’s own records and shows `—` when no record exists. Unknown sizes sort last.
-- **Inspect thumbnails.** List, Grid, and Miller columns remember zoom independently. Wheel zoom is on by default. Turn it off or reset a view’s zoom in Appearance. List density has four levels: Relaxed, Normal, Compact, and Dense.
+- **Adjust the size.** Point at the file area, hold `⌘` and scroll to zoom in 10% steps. List, Grid, and Miller columns remember zoom independently. Turn off wheel zoom or reset a view’s zoom in Appearance. List density has four levels: Relaxed, Normal, Compact, and Dense.
 - **Choose a destination.** Copy to and Move to offer recent destinations, favorites, and open folders. Once you select a folder, you can leave the path field blank. Cross-window drops can default to Copy, Move, or Ask. Hold `Option` to copy or `Shift` to move. Cross-volume moves still keep the originals.
 - **Check the result.** Even quick tasks appear in Recently finished. When the total size is unknown, follow the completed items and transferred bytes. Failure reasons appear at the end of a notice. Hover over its close button to pause dismissal. If Paste is unavailable, check that you copied files rather than plain text.
 

@@ -106,8 +106,10 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 列表内展开不新增视图模式。内置盘普通目录在未筛选、未分组时按需展开。根投影只含当前目录直属项，子目录快照单独排序，虚拟列表按屏幕行映射；子行和状态行不提供勾选或拖放。展开箭头保留明确选区，进入子行浏览则清空当前栏选区、锚点和预览。折叠可退回祖先的浏览焦点，但不选中祖先。切换视图、筛选和标签挂起时撤销分支与监听。
 </spec-entry>
 
-<spec-entry category="arch" keywords="views,zoom,sliders,density,grid,icons" date="2026-12-10" source="crates/aether-gpui/src/views/settings/zoom.rs；crates/aether-gpui/src/views/settings/numeric.rs；crates/aether-gpui/src/views/files/grid.rs；crates/aether-gpui/src/views/appearance.rs">
-文件区域的列表、网格、分栏各自记忆缩放比例，默认 100%，范围分别为列表 50%–200%、网格 50%–200%、分栏 70%–200%，步进 10%。文件区聚焦时使用 +/-（也支持 Command 组合），指针在文件区时使用 Command／Ctrl＋滚轮；独立 `wheelZoomEnabled` 默认 true，关闭后仅停止该滚轮手势。外观中的文件布局按列表、网格、分栏分组，缩放与尺寸统一以 MaterialSlider 调整和复位；列表密度为 4 档滑条，仍保存 `relaxed`／`normal`／`compact`／`ultra` 字符串。现有密度、网格／媒体尺寸、分栏宽高仍是 100% 的基准；工具栏、设置和对话框不随文件视图缩放，全局字号则统一影响其文字与控件布局。条目几何、选区命中和虚拟滚动同步更新，保留可见条目与选择；文件名最小 13dp、行高最小 28dp。
+<spec-entry category="arch" keywords="views,zoom,sliders,density,grid,icons,hidden" date="2026-12-27" source="846ce8d；crates/aether-gpui/src/state/view_zoom.rs；crates/aether-gpui/src/views/files.rs；crates/aether-gpui/src/views/settings/zoom.rs；crates/aether-gpui/src/views/settings/numeric.rs；crates/aether-gpui/src/views/files/grid.rs；crates/aether-gpui/src/views/appearance.rs">
+列表、网格、分栏各自记忆缩放比例，默认 100%，范围分别为 50%–200%、50%–200%、70%–200%，步进 10%。文件区聚焦时使用 +/-（也支持 Command 组合），指针在文件区时使用 Command／Ctrl＋滚轮。`wheelZoomEnabled` 默认 true，关闭后仅停止滚轮缩放。普通鼠标按非零垂直行事件触发，精细滚动累计 16 像素触发，每个事件最多调整一档。
+
+外观中的文件布局按视图分组，使用 MaterialSlider 调整和复位。列表密度仍保存 `relaxed`／`normal`／`compact`／`ultra`。列表 100% 使用原 80% 的尺寸，标准密度下 50%、100%、200% 的行距分别为 24、32、64 点。保留原始列宽和设置值，渲染与拖动采用同一换算。网格、媒体尺寸和分栏宽高的基准不变。工具栏、设置和对话框不随文件视图缩放；全局字号仍然生效。缩放保留可见条目与选择。以点开头的文件和文件夹仅在未选中时淡显名称和图标，不削弱勾选框和焦点提示。
 
 网格中的图片和视频以真实缩略图铺满卡片上部，下部独立放置文件名、类型和大小，不叠加角落小缩略图。紧凑尺寸只保留文件名，较大卡片允许两行名称。可见卡片均请求后台缩略图，加载不依赖选中状态；加载期间图标占据固定图片区域，完成后不改变卡片几何。图片区域使用 Cover 裁切，选中、悬停、键盘焦点和勾选框保留当前主题反馈。双栏及按目录分组的网格使用同一张卡片和每个 Pane 自己的布局。目录分组标题优先显示末级目录名，父路径作为可省略的辅助文字，悬停可查看完整路径；普通类型等非路径分组保留原名称。
 
