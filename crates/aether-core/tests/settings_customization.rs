@@ -246,6 +246,21 @@ fn legacy_startup_follows_only_its_selected_terminal_across_saves_and_removal() 
 }
 
 #[test]
+#[cfg(unix)]
+fn explicit_system_path_keeps_its_display_value_and_shares_the_system_profile() {
+    let mut settings = Settings::default();
+    let path = "/System/Applications/Utilities/Terminal.app";
+    settings.set("terminalArgs", json!("pwd")).unwrap();
+    settings.set("terminalApp", json!(path)).unwrap();
+    assert_eq!(settings.string("terminalApp"), path);
+    assert_eq!(settings.string("terminalArgs"), "pwd");
+    settings.remember_terminal("iTerm", &[]).unwrap();
+    settings.remember_terminal(path, &[]).unwrap();
+    assert_eq!(settings.string("terminalApp"), "Terminal");
+    assert_eq!(settings.string("terminalArgs"), "pwd");
+}
+
+#[test]
 fn exported_inactive_scripts_and_commands_require_review_after_import() {
     let source = Store::open_memory().unwrap();
     let mut settings = Settings::default();

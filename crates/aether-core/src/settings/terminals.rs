@@ -116,9 +116,9 @@ pub(super) fn require_import_review(settings: &mut Settings, object: &Map<String
 impl Settings {
     // 活动终端沿用旧字段，只有非活动配置进入映射；旧设置首次切换时自然归档。
     pub(super) fn switch_terminal(&mut self, selected: &str) -> Result<()> {
-        let selected = identity(selected);
+        let target = identity(selected);
         let previous = identity(self.string("terminalApp")).to_owned();
-        if previous != selected {
+        if previous != target {
             let defaults = startup_defaults();
             let mut current = Map::new();
             for (key, default) in &defaults {
@@ -136,7 +136,7 @@ impl Settings {
             if current != defaults && !previous.is_empty() {
                 profiles.insert(previous, Value::Object(current));
             }
-            let active = match profiles.remove(selected) {
+            let active = match profiles.remove(target) {
                 Some(Value::Object(profile)) => profile,
                 None => defaults,
                 _ => return Err(invalid("Invalid terminal profile")),
