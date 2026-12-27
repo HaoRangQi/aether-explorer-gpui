@@ -4,6 +4,31 @@
 
 本轮在 Apple M1 Pro、32 GiB、macOS 27.0.1 上使用独立数据目录。以下是本地源码验证，不是公开 build 4 的测量结果。
 
+### 地址栏：10 万个子目录的匹配开销
+
+同一台机器、相同的 dev 配置，分别运行 `9e02eb7` 和 `a73cea3` 的 [Query::run](../../crates/aether-gpui/src/state/path_suggestions.rs)。每组 5 次取中位数，单位为毫秒。夹具是含 10 万个 `Archive-000000` 形式子目录名及其预计算匹配键的内存快照，前 6 个是真实目录且已写入最近使用，显示上限为 6。只测查询，不含快照准备、55 毫秒输入防抖和绘制时间。
+
+| 输入 | 原实现 | 候选 |
+| --- | ---: | ---: |
+| 空输入，历史已填满 6 行 | 20.24 | 0.16 |
+| `archive`，全部命中前缀 | 20.87 | 7.89 |
+| `unmatched`，无匹配 | 172.77 | 9.63 |
+
+历史结果已填满且不可能被更准确的名称超越时，跳过快照扫描。否则复用目录键，以借用的路径建堆，按需取出能显示的目录。关键词无匹配时仍需扫描整个快照，不再逐项生成拼音键。此处未测慢速卷或大目录的首次扫描。复跑：`CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked -p aether-gpui --lib --features visual-test -- large_folder_query --ignored --nocapture`。旧提交需仅移植同名计时测试。
+
+### 封版观察：首扫时序修复后的复测
+
+使用 `1c47081` 的 release 构建、900 × 600 点窗口，按下方相同的滚动与窗口循环方法复测。10 万项的单轮计时如下，单位为毫秒；滚动为派发与绘制的 p50 / p95 / 最大值。
+
+| 视图 | 首批可见 | 完整排序 | 加载中 `⌘L` 到焦点 | 空选区滚动 | `⌘A` 派发及绘制 | 全选后滚动 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 列表 | 20.49 | 961.41 | 7.05 | 4.32 / 15.26 / 22.88 | 67.11 | 5.76 / 16.32 / 18.30 |
+| 网格 | 13.14 | 423.87 | 7.79 | 4.42 / 12.73 / 17.20 | 55.64 | 7.17 / 16.07 / 18.54 |
+
+三个规模的空选区共 288 步，10 万项全选后另测 96 步。方向、选区和回到顶部的检查均通过。384 步中 7 步超过 16.7 毫秒，其中全选列表 2 步、全选网格 1 步。此计时不含显示器呈现延迟。
+
+同一进程连续开关副窗口 360 轮，耗时 218.8 秒。逐轮验证视图、监听、执行槽释放和主窗路径框焦点。关闭副窗口后，每 40 轮取进程常驻内存中位数：**152.5、155.8、159.4、162.4、168.4、169.4、170.6、171.4、180.9 MiB**。双窗采样峰值 182.2 MiB。这次中位数逐组上升，与下方较早的 240 轮结果不同；资源断言通过并不能说明内存已稳定。仍需更长时间采样，区分缓存和未释放的分配。
+
 ### 10 万项全选：单独计时选中与滚动
 
 复测使用 900 × 600 点的 release 窗口、本轮创建并复用的本地空文件、默认复选框、关闭预览。每个视图先在空选区滚动，再通过窗口派发 `⌘A`，核对选中的键和实际条目均为 100,000 个，随后滚动。每组上、下各 24 步；每步检查方向及选中数量，末步验证回到顶部。耗时单位为毫秒，滚动列为派发与绘制的 p50 / p95 / 最大值。
@@ -65,7 +90,7 @@ env -u GPUI_HEADLESS AETHER_GPUI_DATA_DIR="$base/directory" \
   AETHER_UI_DIRECTORY_SCROLL_ALL=1 \
   AETHER_UI_DIRECTORY_SETTLED_VIEWPORT=1 target/release/aether-gpui --ui-smoke "$base/directory.json"
 env -u GPUI_HEADLESS AETHER_GPUI_DATA_DIR="$base/windows" \
-  AETHER_UI_SCENARIO=workspace-soak AETHER_UI_SOAK_CYCLES=240 \
+  AETHER_UI_SCENARIO=workspace-soak AETHER_UI_SOAK_CYCLES=360 \
   target/release/aether-gpui --ui-smoke "$base/windows.json"
 jq -es 'all(.[]; .passed)' "$base/directory.json" "$base/windows.json"
 cargo test --locked -p aether-core --test batch_transfer -- --nocapture

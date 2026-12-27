@@ -10,7 +10,19 @@
 
 Apple Silicon 隔离配置下运行 [path-suggestions](../../crates/aether-gpui/src/ui_test/runner/path_suggestions.rs)。用窗口内的键盘、指针事件依次打开两个项目的同名“设计稿”，再次访问其中一个，再进入“工作台”。确认双击铅笔全选中文路径，退格一次清空；常用目录排在仅访问过一次的目录前，文件、失效目录和当前位置不出现。输入 `sjg` 后用方向键和回车进入第二项，也可点击路径补全项。快速换词后立即回车只采用最后一次查询。在 740 × 580 点的窄窗口复核了建议显示与取消。清空最近记录后仍能看到收藏；无匹配不会跳转，打开不存在的路径不新增记录。
 
-[存储测试](../../crates/aether-core/tests/recents.rs)覆盖 schema 7 升级时的备份、重启和移动后的偏好保留、衰减与清除。[匹配测试](../../crates/aether-gpui/src/state/path_suggestions.rs)覆盖名称优先级、拼音、`~/` 补全、隐藏项和取消。同期复验了 `toolbar-layout`、`home`、`quick-jump`、`tab-keyboard`、`pinyin-typeahead`、`native-experience` 和 `directory-gestures`。运行方式见[工作区动效](#工作区动效2026-12-26)，替换场景名并为各场景使用独立配置。
+新增场景在同一栏重复从“工作台”前往“春季发布/设计稿”，验证关联优先。点 `…` 固定收藏目录后，它排在关联之前；取消固定会恢复排序。忽略后拼音不再命中该目录，完整路径仍能找回并恢复推荐，收藏不变。输入路径前缀后立即按 `Tab`，再按一次补到第二层，焦点留在输入框，回车才打开目录。
+
+[存储测试](../../crates/aether-core/tests/recents.rs)覆盖 schema 7 和 8 升级时的备份、重启和移动后的偏好保留、衰减与清除。[匹配测试](../../crates/aether-gpui/src/state/path_suggestions.rs)覆盖名称优先级、拼音、`~/` 补全、隐藏项和取消。同期复验了 `toolbar-layout`、`home`、`quick-jump`、`tab-keyboard`、`pinyin-typeahead`、`native-experience` 和 `directory-gestures`。运行方式见[工作区动效](#工作区动效2026-12-26)，替换场景名并为各场景使用独立配置。
+
+### 应用包升级与回退（2026-12-26）
+
+在 Apple Silicon 上分别启动公开 build 4 和 `1c47081` 的本地调试包。用 `AETHER_GPUI_DATA_DIR` 隔离数据，用 `--open` 指向同一个测试目录。这里验证的是两个应用包读写本地数据的兼容性，不是通过 Sparkle 发行更新。
+
+1. 在 build 4 开启“显示隐藏文件”、收藏“项目回归”，进入“交付”写入最近使用。退出后保留这份 schema 7 数据。
+2. 用新包打开旧库副本。首次加载和重开都直接显示 `.hidden-example`，收藏按钮为“取消收藏当前目录”。数据库已迁至 schema 9，重开后仍只有一份自动生成的 schema 7 备份。
+3. 将该备份复制到另一个空数据目录，命名为 `aether.sqlite3`，用 build 4 启动。旧版可打开收藏的目录；升级后的新库留在原处。备份、升级库和回退库的 SQLite 完整性及外键检查均通过。隐藏文件设置、收藏、最近使用及其时间戳、插件注册表一致；新库中旧访问记录的初始分值为 1,000。
+
+首轮发现设置已写入，窗口却先按默认值扫描，刷新后才显示隐藏文件。`1c47081` 将[普通窗口首扫](../../crates/aether-gpui/src/app.rs)移到设置读取结束后，并加入[新窗口回归](../../crates/aether-gpui/src/ui_test/runner/toolbar_layout.rs)。修复后 `toolbar-layout`、`path-suggestions` 分别通过 23、8 项。`home` 和 `native-experience` 首次未获得应用焦点，改用独立配置串行运行后分别通过 13、9 项。
 
 ## 插件专项（2026-12-26）
 

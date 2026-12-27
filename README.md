@@ -202,7 +202,7 @@ Windows 默认将 `aether.sqlite3`、`cache/` 和 `logs/` 存放在 `%LOCALAPPDA
 
 - **迁移设置**：在“设置 → 文件行为”导出 JSON。终端历史、脚本、快捷键、收藏、最近记录、标签及连接信息会随配置导出。JSON 不含系统凭据、暂存区或壁纸图片，但可能含私人路径和命令，分享前请检查。导入后需重新填写密钥。
 - **离线备份**：先退出应用，再复制 `aether.sqlite3` 所在的整个目录，包括 `plugins/` 和 `settings-wallpapers/`。后者保存 AI 设置修改与撤回所需的图片。备份不包含工作目录中的原文件或系统钥匙串。
-- **回退版本**：公开预览版 build 4 使用 schema 7，当前源码使用 [schema 8](crates/aether-core/src/storage/migrations.rs)。迁移旧库前会自动备份。用旧版兼容的备份建立独立数据目录，保留升级后的原库。详见[迁移与恢复](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
+- **回退版本**：公开预览版 build 4 使用 schema 7，当前源码使用 [schema 9](crates/aether-core/src/storage/migrations.rs)。迁移旧库前会自动备份。用旧版兼容的备份建立独立数据目录，保留升级后的原库。详见[迁移与恢复](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md)。
 
 设置导出时会合并常规偏好和声明式插件配置。数据库中两者分别写入 [`settings` 和 `plugin_registry`](crates/aether-core/src/storage/settings_io.rs)，不要只备份其中一张表。
 

@@ -202,7 +202,7 @@ Windows stores `aether.sqlite3`, `cache/` and `logs/` under `%LOCALAPPDATA%\com.
 
 - **Transfer preferences**: Export JSON from **Settings → Files**. It includes terminal history, scripts, shortcut overrides, favorites, recent items, tags, and connection information. It excludes system credentials, file trays, and wallpaper images. Review private paths and commands before sharing. Re-enter secrets after import.
 - **Back up offline**: Quit the app and copy the entire folder containing `aether.sqlite3`, including `plugins/` and `settings-wallpapers/`. The latter holds images needed for AI changes and undo. Back up your working files separately. System credentials are outside this folder.
-- **Roll back**: Public preview build 4 uses schema 7. The current source uses [schema 8](crates/aether-core/src/storage/migrations.rs). Older databases are backed up before migration. Restore a compatible backup in a separate folder and keep the upgraded database intact. See [migration and recovery](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md).
+- **Roll back**: Public preview build 4 uses schema 7. The current source uses [schema 9](crates/aether-core/src/storage/migrations.rs). Older databases are backed up before migration. Restore a compatible backup in a separate folder and keep the upgraded database intact. See [migration and recovery](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md).
 
 Settings export combines preferences and declarative plugin configuration. The database stores them separately in [`settings` and `plugin_registry`](crates/aether-core/src/storage/settings_io.rs). Copying just one table misses part of the configuration.
 
