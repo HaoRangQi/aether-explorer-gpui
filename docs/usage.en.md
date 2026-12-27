@@ -67,6 +67,16 @@ Select a model in **Settings → AI providers** and save. **Send and preview** s
 
 Public build 4 uses the previous interface and lacks the local organization rules and the extra consent check. Select specific files before using a model in that build.
 
+## Expand folders in List (B4)
+
+Press `⌘1` in a regular folder on your Mac’s internal drive. Click the arrow next to **Contracts** to see its contents, then click again to collapse it. **The arrow alone leaves your selection unchanged.**
+
+- **Browse.** Click an indented row to focus it and clear this pane’s selection. Double-click or press Enter to open it. Press `→` to expand or visit the first child, and `←` to collapse or return to the parent without selecting it.
+- **Work on files inside.** Double-click **Contracts** and check the address bar before selecting files. Shift, rectangle selection and Select All only include direct items in the current folder.
+- **Work on the whole folder.** Checking **Contracts** counts as one item, but copying, moving or deleting it includes everything inside, even when collapsed.
+
+Arrows are unavailable in filtered or grouped lists, collections, Trash, cloud folders, external drives, remote locations, packages and directory links. This feature is not in public build 4.
+
 ## Select folders or open them in a new window
 
 | Goal | Action |

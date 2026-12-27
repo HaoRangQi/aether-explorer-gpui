@@ -106,6 +106,7 @@ To sort photos from Downloads into a project folder:
 
 - **Jump by name.** Focus the file area and type `xm` or `xiangmu` for 项目说明, or `cq` or `chongqing` for 重庆. Literal prefixes take priority. Keep pauses between letters under a second, or repeat a letter to cycle. The current sort and filters stay in place.
 - **Browse by folder.** Press `⌘3` for Miller columns. Click a folder to open the next column. Press `⌘K` to jump to favorites, recent locations, or open tabs, or type an absolute path or a path starting with `~/`.
+- **Peek inside a folder in List (local comparison build B4).** Press `⌘1` and click the arrow next to a folder. Indented rows are for browsing. Double-click the enclosing folder before selecting files inside. [How selection works](docs/usage.en.md#expand-folders-in-list-b4).
 - **Organize by tag.** Assign colors or custom tags from the file menu. Home shows seven color tags, All tags, drive capacity, and recent items. Removing a recent entry keeps the original file.
 - **Separate projects.** Duplicate a tab from its context menu to keep its folder and view. Drag a tab out to make a window or drag a window onto another tab bar to merge it. Group tabs, collapse groups, or switch to a vertical tab bar.
 

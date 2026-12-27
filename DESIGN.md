@@ -102,6 +102,10 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 `enableMultiWindow` 在新安装时默认 true，控制 `⌘／Ctrl+N` 新建窗口还是标签；已有显式值保持，顶栏“＋”及明确的新标签／窗口动作不受此偏好影响。macOS Dock 菜单注册新建窗口、标签、个人目录、桌面、下载、快速前往和设置，复用原窗口与导航动作；系统文件菜单在废纸篓后提供按偏好禁用的“永久删除…”，执行仍沿原确认与任务链。Dock 的无窗口恢复和系统真实点击另做验收，当前源码登记不作为这些路径已经通过的证据。
 </spec-entry>
 
+<spec-entry category="arch" keywords="list,tree,selection,browse-focus" date="2026-12-27" source="crates/aether-gpui/src/state/list_tree.rs；crates/aether-gpui/src/views/files/list/tree.rs；docs/research/2026-12-27-list-tree.md">
+列表内展开不新增视图模式。内置盘普通目录在未筛选、未分组时按需展开。根投影只含当前目录直属项，子目录快照单独排序，虚拟列表按屏幕行映射；子行和状态行不提供勾选或拖放。展开箭头保留明确选区，进入子行浏览则清空当前栏选区、锚点和预览。折叠可退回祖先的浏览焦点，但不选中祖先。切换视图、筛选和标签挂起时撤销分支与监听。
+</spec-entry>
+
 <spec-entry category="arch" keywords="views,zoom,sliders,density,grid,icons" date="2026-12-10" source="crates/aether-gpui/src/views/settings/zoom.rs；crates/aether-gpui/src/views/settings/numeric.rs；crates/aether-gpui/src/views/files/grid.rs；crates/aether-gpui/src/views/appearance.rs">
 文件区域的列表、网格、分栏各自记忆缩放比例，默认 100%，范围分别为列表 50%–200%、网格 50%–200%、分栏 70%–200%，步进 10%。文件区聚焦时使用 +/-（也支持 Command 组合），指针在文件区时使用 Command／Ctrl＋滚轮；独立 `wheelZoomEnabled` 默认 true，关闭后仅停止该滚轮手势。外观中的文件布局按列表、网格、分栏分组，缩放与尺寸统一以 MaterialSlider 调整和复位；列表密度为 4 档滑条，仍保存 `relaxed`／`normal`／`compact`／`ultra` 字符串。现有密度、网格／媒体尺寸、分栏宽高仍是 100% 的基准；工具栏、设置和对话框不随文件视图缩放，全局字号则统一影响其文字与控件布局。条目几何、选区命中和虚拟滚动同步更新，保留可见条目与选择；文件名最小 13dp、行高最小 28dp。
 
