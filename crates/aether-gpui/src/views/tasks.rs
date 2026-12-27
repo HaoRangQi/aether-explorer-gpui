@@ -31,6 +31,7 @@ impl RenderOnce for TaskTrigger {
 impl Explorer {
     pub(crate) fn set_task_panel(&mut self, open: bool, cx: &mut Context<Self>) {
         self.task_panel_open = open;
+        self.task_panel_drag = None;
         self.task_panel_generation = self.task_panel_generation.wrapping_add(1);
         let generation = self.task_panel_generation;
         if open {
@@ -62,6 +63,9 @@ impl Explorer {
             .iter()
             .filter(|task| !task.state.is_terminal())
             .count();
+        let preferred = self
+            .task_panel_size
+            .unwrap_or_else(|| size(px(504.), px(if tasks.is_empty() { 234. } else { 488. })));
         let body = Rc::new(RefCell::new(Some(self.render_task_panel(tasks, cx))));
         let trigger = div()
             .relative()
@@ -118,10 +122,91 @@ impl Explorer {
                     super::motion::Entrance::sample("tasks-entrance", reduced, window, cx);
                 div()
                     .relative()
+                    .w(preferred.width.min(window.viewport_size().width - px(32.)))
+                    .h(preferred
+                        .height
+                        .min(window.viewport_size().height - px(48.)))
                     .top(entrance.offset(-6.))
                     .opacity(entrance.opacity())
                     .children(body.borrow_mut().take())
             })
+            .into_any_element()
+    }
+
+    fn task_resize_grip(&self, cx: &mut Context<Self>) -> AnyElement {
+        let owner = cx.entity().downgrade();
+        let bounds = Rc::new(RefCell::new(Size::default()));
+        let measured = bounds.clone();
+        // 弹层右上角锚定工具栏，左下角向左、向下拉伸。拖出手柄后仍接收移动与松开。
+        div()
+            .absolute()
+            .inset_0()
+            .child(
+                canvas(
+                    move |rect, _, _| *measured.borrow_mut() = rect.size,
+                    move |_, _, window, _| {
+                        let moving = owner.clone();
+                        window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+                            if phase != DispatchPhase::Capture {
+                                return;
+                            }
+                            let _ = moving.update(cx, |this, cx| {
+                                let Some((origin, initial)) = this.task_panel_drag else {
+                                    return;
+                                };
+                                if event.pressed_button != Some(MouseButton::Left) {
+                                    this.task_panel_drag = None;
+                                    return;
+                                }
+                                let viewport = window.viewport_size();
+                                this.task_panel_size = Some(size(
+                                    (initial.width + origin.x - event.position.x)
+                                        .max(px(360.))
+                                        .min(viewport.width - px(32.)),
+                                    (initial.height + event.position.y - origin.y)
+                                        .max(px(280.))
+                                        .min(viewport.height - px(48.)),
+                                ));
+                                cx.stop_propagation();
+                                cx.notify();
+                            });
+                        });
+                        window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+                            if phase == DispatchPhase::Capture && event.button == MouseButton::Left
+                            {
+                                let _ = owner.update(cx, |this, _| this.task_panel_drag = None);
+                            }
+                        });
+                    },
+                )
+                .absolute()
+                .size_full(),
+            )
+            .child(crate::ui_test::probe(
+                "tasks-resize",
+                div()
+                    .id("tasks-resize")
+                    .absolute()
+                    .left_1()
+                    .bottom_1()
+                    .size(px(24.))
+                    .cursor(CursorStyle::ResizeUpRightDownLeft)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        icon("open_in_full")
+                            .size(px(16.))
+                            .color(color(ColorRole::ON_SURFACE_VARIANT)),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                            this.task_panel_drag = Some((event.position, *bounds.borrow()));
+                            cx.stop_propagation();
+                        }),
+                    ),
+            ))
             .into_any_element()
     }
 
@@ -146,7 +231,8 @@ impl Explorer {
         let scroll = self.task_panel_scroll.clone();
         let list = div()
             .id("active-tasks-scroll")
-            .max_h(px(340.))
+            .flex_1()
+            .min_h_0()
             .overflow_y_scroll()
             .map(|view| gpui_kit_material::components::contain_scroll(view, &scroll))
             .flex()
@@ -168,8 +254,8 @@ impl Explorer {
             }));
         div()
             .id("active-tasks-panel")
-            .w(px(400.))
-            .max_w_full()
+            .relative()
+            .size_full()
             .p_4()
             .flex()
             .flex_col()
@@ -255,6 +341,8 @@ impl Explorer {
                 d.child(
                     div()
                         .id("tasks-empty")
+                        .flex_1()
+                        .justify_center()
                         .py_5()
                         .flex()
                         .flex_col()
@@ -270,6 +358,10 @@ impl Explorer {
                 d.child(
                     div()
                         .relative()
+                        .flex_1()
+                        .min_h_0()
+                        .flex()
+                        .flex_col()
                         .child(crate::ui_test::probe("active-tasks-scroll", list))
                         .child(Scrollbar::vertical(&scroll)),
                 )
@@ -280,6 +372,7 @@ impl Explorer {
                     .items_center()
                     .justify_between()
                     .gap_2()
+                    .pl_5()
                     .child(
                         div()
                             .text_size(crate::theme::text_size(12.))
@@ -304,6 +397,7 @@ impl Explorer {
                             .map(|button| crate::ui_test::probe("tasks-history", button)),
                     ),
             )
+            .child(self.task_resize_grip(cx))
             .map(|d| crate::ui_test::probe("active-tasks-panel", d))
             .into_any_element()
     }
@@ -336,7 +430,7 @@ impl Explorer {
                 } else {
                     super::expressive::task_ring(SharedString::from(format!("task-ring:{id}")), task.title.clone(), fraction).into_any_element()
                 })
-                .child(div().flex_1().min_w_0().child(div().when(!task.title.contains('\n'), |view| view.truncate()).child(task.title))
+                .child(div().flex_1().min_w_0().child(MaterialTooltip::plain(SharedString::from(format!("task-title:{id}")), task.title.clone()).trigger(div().line_clamp(2).overflow_hidden().child(task.title)))
                     .child(crate::ui_test::probe(SharedString::from(format!("task-status:{id}")),
                         div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(status))))
                 .when(!terminal, |row| row.child(MaterialButton::new(SharedString::from(format!("stop-task:{id}"))).variant(ButtonVariant::Text)
@@ -350,7 +444,7 @@ impl Explorer {
                     .map(|button| crate::ui_test::probe(SharedString::from(format!("stop-task:{}", task.id)), button)))))
             .when(!progress.is_empty(), |d| d.child(crate::ui_test::probe(SharedString::from(format!("task-progress:{}", task.id)),
                 div().text_size(crate::theme::text_size(12.)).child(progress))))
-            .when_some(task.paths.first(), |d, path| d.child(div().truncate().text_size(crate::theme::text_size(12.))
+            .when_some(task.paths.first(), |d, path| d.child(div().overflow_hidden().whitespace_nowrap().text_ellipsis_middle().text_size(crate::theme::text_size(12.))
                 .text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(path.display().to_string())))
             .when(stopping && !volumes.is_empty(), |d| d.children(volumes.into_iter().map(|volume| {
                 MaterialButton::new(SharedString::from(format!("recover-task-volume:{}:{}", task.id, volume.path.display())))

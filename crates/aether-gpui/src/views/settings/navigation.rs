@@ -3,6 +3,76 @@ use super::*;
 use std::collections::BTreeSet;
 
 impl Explorer {
+    pub(super) fn render_settings_quick_access(&self, cx: &mut Context<Self>) -> AnyElement {
+        let items = [
+            (
+                "settings-quick-appearance",
+                0usize,
+                "palette",
+                "外观",
+                "Style",
+            ),
+            (
+                "settings-quick-files",
+                1usize,
+                "folder_open",
+                "文件",
+                "Files",
+            ),
+            ("settings-quick-tools", 2usize, "tune", "功能", "Features"),
+            (
+                "settings-quick-plugins",
+                8usize,
+                "extension",
+                "插件",
+                "Plugins",
+            ),
+        ];
+        let mut links = div().w_full().min_w_0().grid().grid_cols(2).gap(px(2.));
+        for (id, index, symbol, zh, en) in items {
+            links = links.child(
+                MaterialButton::new(id)
+                    .variant(ButtonVariant::Text)
+                    .w_full()
+                    .min_w_0()
+                    .h(px(36.))
+                    .overflow_hidden()
+                    .px_1()
+                    .justify_start()
+                    .gap_1()
+                    .rounded(px(16.))
+                    .icon(icon(symbol).size(px(18.)))
+                    .child(div().min_w_0().flex_1().truncate().child(self.t(zh, en)))
+                    .accessibility_label(self.t(SECTIONS[index].1, SECTIONS[index].2))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.settings_section = index;
+                        this.clear_settings_search(window, cx);
+                    }))
+                    .map(|element| crate::ui_test::probe(id, element)),
+            );
+        }
+        div()
+            .id("settings-quick-access")
+            .w_full()
+            .min_w_0()
+            .px_2()
+            .pt_1()
+            .pb_2()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .px_3()
+                    .text_size(crate::theme::text_size(12.))
+                    .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(self.t("常用", "Quick access")),
+            )
+            .child(links)
+            .into_any_element()
+    }
+
     pub(super) fn settings_category_navigation(
         &self,
         index: usize,
@@ -59,7 +129,8 @@ impl Explorer {
                 .child(
                     IconButton::new(
                         format!("settings-expand-{index}"),
-                        icon(if open { "expand_less" } else { "expand_more" }),
+                        icon(if open { "expand_less" } else { "expand_more" })
+                            .color(color(ColorRole::ON_SURFACE_VARIANT).opacity(0.58)),
                         format!(
                             "{} · {}",
                             self.t(zh, en),

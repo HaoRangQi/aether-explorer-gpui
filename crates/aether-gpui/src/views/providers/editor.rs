@@ -44,6 +44,43 @@ impl ModelPicker {
 }
 
 impl Explorer {
+    pub(crate) fn start_provider_draft(
+        &mut self,
+        kind: ProviderKind,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let mut name = self.input("provider-name", cx);
+        if self.provider_editing.is_none()
+            && self.provider_kind == ProviderKind::Ollama
+            && name == "Ollama"
+        {
+            name.clear();
+        }
+        self.provider_kind = kind;
+        self.provider_picker.reset();
+        self.provider_key_visible = false;
+        self.provider_clear_secret = false;
+        let mut url = "";
+        if kind == ProviderKind::Ollama {
+            if name.trim().is_empty() {
+                name = "Ollama".into();
+            }
+            url = ProviderKind::OLLAMA_URL;
+        }
+        for (key, value) in [
+            ("provider-name", name.as_str()),
+            ("provider-url", url),
+            ("provider-key", ""),
+            ("provider-model-search", ""),
+        ] {
+            self.form[key].update(cx, |input, cx| {
+                input.set_value(value.to_owned(), window, cx)
+            });
+        }
+        self.remember_provider_identity(cx);
+    }
+
     fn provider_identity(&self, cx: &App) -> Identity {
         Identity {
             kind: self.provider_kind,
@@ -124,6 +161,13 @@ impl Explorer {
                 this.provider_picker.loading = false;
                 match result {
                     Ok(models) => {
+                        if this.provider_kind == ProviderKind::Ollama
+                            && this.provider_editing.is_none()
+                            && this.provider_picker.selected.is_empty()
+                            && let [only] = models.as_slice()
+                        {
+                            this.provider_picker.selected = only.clone();
+                        }
                         this.provider_picker.loaded = true;
                         this.provider_picker.models = models;
                         this.provider_picker.open = true;
@@ -220,16 +264,7 @@ impl Explorer {
                                 if this.provider_kind == kind {
                                     return;
                                 }
-                                this.provider_kind = kind;
-                                this.provider_picker.reset();
-                                for field in
-                                    ["provider-url", "provider-key", "provider-model-search"]
-                                {
-                                    this.form[field]
-                                        .update(cx, |input, cx| input.set_value("", window, cx));
-                                }
-                                this.provider_clear_secret = false;
-                                this.remember_provider_identity(cx);
+                                this.start_provider_draft(kind, window, cx);
                                 cx.notify();
                             }))
                             .map(|element| crate::ui_test::probe(id, element))
@@ -262,7 +297,7 @@ impl Explorer {
                 TextField::new("provider-url-field", &self.form["provider-url"])
                     .label(tr("API 地址"))
                     .placeholder(match self.provider_kind {
-                        ProviderKind::Ollama => "http://localhost:11434",
+                        ProviderKind::Ollama => ProviderKind::OLLAMA_URL,
                         ProviderKind::OpenAi => "https://api.openai.com/v1",
                         ProviderKind::Claude => "https://api.anthropic.com",
                     })
@@ -274,6 +309,8 @@ impl Explorer {
                 TextField::new("provider-key-field", &self.form["provider-key"])
                     .label(tr(if self.provider_editing.is_some() {
                         "API Key（留空保留已有凭据）"
+                    } else if self.provider_kind == ProviderKind::Ollama {
+                        "API Key（可选）"
                     } else {
                         "API Key"
                     }))

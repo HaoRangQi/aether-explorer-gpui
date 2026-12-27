@@ -13,11 +13,14 @@ pub(crate) struct FileTraysState {
     pub trays: Vec<FileTray>,
     pub selected: HashSet<String>,
     pub focused: Option<String>,
+    pub list_scroll: gpui_kit::ScrollHandle,
+    pub items_scroll: gpui_kit::ScrollHandle,
     pub collecting: Option<Vec<(PathBuf, ObjectIdentity)>>,
     pub collected: bool,
     pub target: Option<PathBuf>,
     pub issues: HashMap<String, String>,
     pub loading: bool,
+    pub creating: bool,
     pub renaming: bool,
     pub destructive: Option<bool>,
     initialized: bool,
@@ -35,12 +38,22 @@ impl FileTraysState {
         self.initialized = false;
         self.selected.clear();
         self.focused = None;
+        self.list_scroll.set_offset(Default::default());
+        self.items_scroll.set_offset(Default::default());
+    }
+
+    pub fn focus_tray(&mut self, id: String) {
+        if self.focused.as_ref() != Some(&id) {
+            self.items_scroll.set_offset(Default::default());
+            self.focused = Some(id);
+        }
     }
 
     pub fn close(&mut self) {
         self.generation = self.generation.wrapping_add(1);
         self.collecting = None;
         self.collected = false;
+        self.creating = false;
         self.renaming = false;
         self.destructive = None;
     }
@@ -55,6 +68,7 @@ impl FileTraysState {
         {
             self.destructive = None;
             self.renaming = false;
+            self.items_scroll.set_offset(Default::default());
             self.focused = trays.first().map(|tray| tray.id.clone());
         }
         if !self.initialized {
@@ -70,9 +84,14 @@ impl FileTraysState {
         self.collecting.is_some() && self.initialized && self.trays.is_empty()
     }
 
+    pub fn editing(&self) -> bool {
+        self.creating || self.renaming || self.destructive.is_some()
+    }
+
     pub fn can_collect(&self) -> bool {
         self.initialized
             && !self.loading
+            && !self.editing()
             && self.collecting.is_some()
             && (self.trays.is_empty() || self.focused_tray().is_some())
     }
@@ -100,13 +119,11 @@ impl FileTraysState {
     }
 
     pub fn can_transfer(&self) -> bool {
-        self.target.is_some()
-            && !self.loading
-            && !self.items().is_empty()
-            && self
-                .items()
-                .iter()
-                .all(|item| !self.issues.contains_key(&item.id))
+        if self.target.is_none() || self.loading || self.editing() {
+            return false;
+        }
+        let items = self.items();
+        !items.is_empty() && items.iter().all(|item| !self.issues.contains_key(&item.id))
     }
 }
 
@@ -134,6 +151,22 @@ mod tests {
             state.destructive.is_none(),
             "a deleted tray's confirmation must not target its neighbor"
         );
+    }
+
+    #[test]
+    fn finish_editing_before_adding_to_a_tray() {
+        let mut state = FileTraysState::default();
+        state.open(Some(vec![]), None);
+        state.accept(vec![tray("a")], HashMap::new());
+        assert!(state.can_collect());
+        state.creating = true;
+        assert!(!state.can_collect());
+        state.creating = false;
+        state.renaming = true;
+        assert!(!state.can_collect());
+        state.renaming = false;
+        state.destructive = Some(false);
+        assert!(!state.can_collect());
     }
 
     #[test]

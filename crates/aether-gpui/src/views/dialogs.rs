@@ -286,6 +286,7 @@ impl Explorer {
             },
             Dialog::Transfer => self.transfer_labels().0,
             Dialog::TransferTarget => self.transfer_target_title(false),
+            Dialog::FileTrays if self.file_trays.collected => self.t("已暂存", "Saved to tray"),
             Dialog::FileTrays if self.file_trays.collecting.is_some() => {
                 self.t("加入暂存区", "Add to file tray")
             }
@@ -391,7 +392,16 @@ impl Explorer {
                 .into_any_element(),
             Dialog::Transfer => self.transfer_content(cx),
             Dialog::TransferTarget => self.render_transfer_target(cx),
-            Dialog::FileTrays => self.render_file_trays(cx),
+            Dialog::FileTrays => div()
+                .track_focus(&self.tray_focus)
+                .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "escape" {
+                        this.close_dialog(window, cx);
+                        cx.stop_propagation();
+                    }
+                }))
+                .child(self.render_file_trays(cx))
+                .into_any_element(),
             Dialog::AI => self.render_ai_content(cx),
             Dialog::Remote => self.remote_content(cx),
             Dialog::Provider => self.render_provider_content(cx),
@@ -432,7 +442,6 @@ impl Explorer {
             }
             Dialog::Provider => Some("provider-name"),
             Dialog::TransferTarget => Some("transfer-target"),
-            Dialog::FileTrays => Some("tray-name"),
             Dialog::Preference(_) => Some("preference-value"),
             _ => None,
         };
@@ -451,6 +460,8 @@ impl Explorer {
                         ))
                 {
                     480.
+                } else if dialog == Dialog::FileTrays && self.file_trays.collected {
+                    440.
                 } else if dialog == Dialog::TransferTarget || dialog == Dialog::FileTrays {
                     600.
                 } else {
@@ -468,6 +479,9 @@ impl Explorer {
             .when_some(initial_field, |dialog, field| {
                 dialog.initial_focus(&self.form[field].focus_handle(cx))
             })
+            .when(dialog == Dialog::FileTrays, |d| {
+                d.initial_focus(&self.tray_focus)
+            })
             .when(
                 dialog == Dialog::AI
                     && self.uses_ai_instruction()
@@ -484,6 +498,13 @@ impl Explorer {
             .action(
                 MaterialButton::new("dialog-cancel")
                     .variant(ButtonVariant::Tonal)
+                    .when(dialog == Dialog::FileTrays, |b| {
+                        b.variant(if self.file_trays.collected {
+                            ButtonVariant::Filled
+                        } else {
+                            ButtonVariant::Text
+                        })
+                    })
                     .disabled(
                         self.dialog_busy
                             && dialog != Dialog::AI
@@ -493,7 +514,9 @@ impl Explorer {
                                 && (self.smb_connecting || self.remote_draft.can_close())),
                     )
                     .labeled(
-                        if dialog == Dialog::Remote && self.remote_back_available() {
+                        if dialog == Dialog::FileTrays && self.file_trays.collected {
+                            self.t("完成", "Done")
+                        } else if dialog == Dialog::Remote && self.remote_back_available() {
                             self.t("返回列表", "Back to list")
                         } else if dialog == Dialog::Remote
                             && matches!(self.remote_editor, RemoteEditor::List)
@@ -535,7 +558,8 @@ impl Explorer {
                 },
             )
             .when(
-                dialog == Dialog::FileTrays && self.file_trays.collecting.is_some(),
+                dialog == Dialog::FileTrays
+                    && (self.file_trays.collecting.is_some() || self.file_trays.collected),
                 |d| {
                     let count = self.file_trays.collecting.as_ref().map_or(0, Vec::len);
                     let d = d.action(crate::ui_test::probe(
@@ -546,13 +570,19 @@ impl Explorer {
                             .labeled(self.t("管理暂存区", "Manage trays"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.file_trays.collecting = None;
+                                this.file_trays.collected = false;
+                                this.file_trays.creating = false;
                                 this.file_trays.destructive = None;
                                 this.file_trays.renaming = false;
+                                this.tray_focus.focus(window, cx);
                                 this.form["tray-name"]
                                     .update(cx, |input, cx| input.set_value("", window, cx));
                                 cx.notify();
                             })),
                     ));
+                    if self.file_trays.collected {
+                        return d;
+                    }
                     d.action(crate::ui_test::probe(
                         "tray-add-selection",
                         MaterialButton::new("tray-add-selection")
@@ -569,12 +599,15 @@ impl Explorer {
                 },
             )
             .when(
-                dialog == Dialog::FileTrays && self.file_trays.collecting.is_none(),
+                dialog == Dialog::FileTrays
+                    && self.file_trays.collecting.is_none()
+                    && !self.file_trays.collected
+                    && !self.file_trays.trays.is_empty(),
                 |d| {
                     d.action(crate::ui_test::probe(
                         "tray-copy",
                         MaterialButton::new("tray-copy")
-                            .variant(ButtonVariant::Tonal)
+                            .variant(ButtonVariant::Filled)
                             .disabled(self.dialog_busy || !self.file_trays.can_transfer())
                             .child(self.t("复制到此处", "Copy here"))
                             .on_click(cx.listener(|this, _, window, cx| {
@@ -584,7 +617,7 @@ impl Explorer {
                     .action(crate::ui_test::probe(
                         "tray-move",
                         MaterialButton::new("tray-move")
-                            .variant(ButtonVariant::Filled)
+                            .variant(ButtonVariant::Outlined)
                             .disabled(self.dialog_busy || !self.file_trays.can_transfer())
                             .child(self.t("移动到此处", "Move here"))
                             .on_click(cx.listener(|this, _, window, cx| {

@@ -94,6 +94,17 @@ pub(super) async fn run(
         arrived(handle, entity, target, cx).await?;
     }
     completed.push("cmd-l-replaces-unicode-path-and-records-successful-visits");
+    key(handle, "cmd-l", cx)?;
+    text(handle, "sjg", cx)?;
+    menu(handle, entity, cx).await?;
+    click(handle, "window-drag-blank", cx)?;
+    polish::frames(handle, cx, 2).await?;
+    ensure!(inspect(handle, entity, cx, |this, window, cx| {
+        !this.path_editing
+            && !this.path_input.focus_handle(cx).is_focused(window)
+            && this.local_directory().as_deref() == Some(work.as_path())
+    })?);
+    completed.push("title-bar-blank-cancels-address-edit-without-navigating");
     let current = theme_menus::bounds(handle, ("address-crumb", 4usize))?;
     let edit = theme_menus::bounds(handle, "edit-path")?;
     ensure!(

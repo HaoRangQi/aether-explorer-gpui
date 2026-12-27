@@ -172,6 +172,7 @@ impl Explorer {
             );
             if provider.is_none() {
                 return content
+                    .child(self.render_ai_instruction(cx))
                     .child(super::review::muted().child(self.t(
                         "配置模型后，可预览主题、字号、字重和壁纸的变化。",
                         "Set up a model to preview theme, font size, weight and wallpaper changes.",

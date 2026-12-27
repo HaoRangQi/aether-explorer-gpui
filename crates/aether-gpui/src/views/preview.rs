@@ -62,7 +62,6 @@ impl Explorer {
             [entry] => div()
                 .flex()
                 .flex_col()
-                .gap_3()
                 .child(self.render_plugin_preview_choices(entry, cx))
                 .child(self.render_single_preview(entry, window, cx))
                 .into_any_element(),
@@ -129,7 +128,7 @@ impl Explorer {
             .child(
                 div()
                     .px_4()
-                    .py_2()
+                    .py(px(4.))
                     .flex_shrink_0()
                     .flex()
                     .items_center()
@@ -169,6 +168,7 @@ impl Explorer {
                             icon("close"),
                             self.t("关闭预览", "Close preview"),
                         )
+                        .button_size(ButtonSize::ExtraSmall)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.set_preview_visible(false, window, cx);
                             this.focus.focus(window, cx);
@@ -210,10 +210,32 @@ impl Explorer {
                         .absolute()
                         .size_full(),
                     )
-                    .child(scrollbars::on_hover(
+                    .child(scrollbars::always(
                         Scrollbar::vertical(&scroll).id("preview-scrollbar"),
                         "preview-scroll-area",
                     )),
+            )
+            .when_some(
+                selected.first().filter(|entry| {
+                    selected.len() == 1
+                        && (entry.capabilities.open
+                            || entry.capabilities.read_children
+                            || self.tab().pane().selection_info().can_collect())
+                }),
+                |panel, entry| {
+                    panel.child(
+                        div()
+                            .flex_shrink_0()
+                            .border_t_1()
+                            .border_color(theme::tokens().divider)
+                            .px_3()
+                            .py(px(6.))
+                            .child(crate::ui_test::probe(
+                                "preview-fixed-actions",
+                                self.preview_primary_actions(entry, cx),
+                            )),
+                    )
+                },
             )
             .map(|element| crate::ui_test::probe("preview-panel", element))
             .into_any_element()
@@ -255,7 +277,7 @@ impl Explorer {
             // 以固定文件名标题之后的真实可用高度为准，为可滚动详情留白。
             let maximum_height = (viewport_height - f32::from(theme::text_size(120.)))
                 .max(f32::from(theme::text_size(64.)))
-                .min(viewport_height)
+                .min((viewport_height - 4.).max(0.))
                 .min(420.);
             let image_height = self
                 .cached_thumbnail_dimensions(entry, CONTENT_WIDTH)
@@ -277,31 +299,37 @@ impl Explorer {
                     cx,
                 ))
                 .when(can_open, |element| {
+                    // 矮窗口配大字号时只保留全屏图标，避免按钮遮住大半张缩略图。
+                    let label = self.t("打开完整预览", "Open full preview");
+                    let action: MaterialButton =
+                        if image_height.min(maximum_height) < f32::from(theme::text_size(76.)) {
+                            IconButton::new("preview-full-image", icon("open_in_full"), label)
+                                .variant(IconButtonVariant::Tonal)
+                                .button_size(ButtonSize::ExtraSmall)
+                                .into()
+                        } else {
+                            MaterialButton::new("preview-full-image")
+                                .variant(ButtonVariant::Tonal)
+                                .button_size(ButtonSize::ExtraSmall)
+                                .icon(icon("open_in_full"))
+                                .accessibility_label(label)
+                                .child(self.t("完整预览", "Full preview"))
+                        };
                     element
                         .cursor_pointer()
                         .on_click(cx.listener(|this, _, _, cx| this.quick_look(cx)))
                         .child(
-                            div()
-                                .absolute()
-                                .right(px(8.))
-                                .bottom(theme::text_size(12.))
-                                .child(
-                                    MaterialButton::new("preview-full-image")
-                                        .variant(ButtonVariant::Tonal)
-                                        .button_size(ButtonSize::ExtraSmall)
-                                        .icon(icon("open_in_full"))
-                                        .accessibility_label(
-                                            self.t("打开完整预览", "Open full preview"),
-                                        )
-                                        .child(self.t("完整预览", "Full preview"))
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            cx.stop_propagation();
-                                            this.quick_look(cx);
-                                        }))
-                                        .map(|element| {
-                                            crate::ui_test::probe("preview-full-image", element)
-                                        }),
-                                ),
+                            div().absolute().right(px(8.)).bottom(px(8.)).child(
+                                action
+                                    .overflow_hidden()
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        cx.stop_propagation();
+                                        this.quick_look(cx);
+                                    }))
+                                    .map(|element| {
+                                        crate::ui_test::probe("preview-full-image", element)
+                                    }),
+                            ),
                         )
                 })
                 .map(|element| crate::ui_test::probe("preview-open-image", element))
@@ -316,7 +344,7 @@ impl Explorer {
             let height = if extension == "pdf" {
                 248.
             } else {
-                (viewport_height - f32::from(theme::text_size(144.))).clamp(96., 248.)
+                (viewport_height - f32::from(theme::text_size(144.))).clamp(76., 248.)
             };
             self.preview_hero(height)
                 .child(attachment)
@@ -336,8 +364,8 @@ impl Explorer {
                 )
                 .into_any_element()
         } else {
-            self.preview_hero(112.)
-                .child(self.file_icon_element(entry, 72.))
+            self.preview_hero(72.)
+                .child(self.file_icon_element(entry, 44.))
                 .into_any_element()
         };
         let local_file = !entry.is_dir && matches!(entry.key.0, Location::Local(_));
@@ -353,9 +381,6 @@ impl Explorer {
                     .text_color(theme::tokens().secondary)
                     .child(kind_label(entry)),
             )
-            .when(self.preview_attachment.is_none(), |panel| {
-                panel.child(self.preview_primary_actions(entry, cx))
-            })
             .child(
                 div()
                     .flex()
@@ -366,9 +391,6 @@ impl Explorer {
                     .pt_2()
                     .children(self.render_preview_size_status())
                     .children(self.preview_metadata_rows(cx))
-                    .when(self.preview_attachment.is_some(), |panel| {
-                        panel.child(self.preview_primary_actions(entry, cx))
-                    })
                     .children(
                         [
                             (

@@ -1,4 +1,20 @@
 名称	Name
+API Key（可选）	API key (optional)
+功能	Features
+所有设置	All settings
+正在保存…	Saving…
+有未保存更改	Unsaved changes
+已保存	Saved
+改变工作台的样子、字体和布局。	Change the look, type and layout of your workspace.
+决定打开哪里、怎么浏览，以及文件如何显示。	Choose where to start, how to browse and how files appear.
+整理工具栏、快捷键和自动执行的脚本。	Organize the toolbar, shortcuts and startup scripts.
+输入“壁纸”“快捷键”等词，可直接跳到具体设置。	Search for “wallpaper” or “shortcuts” to jump to a setting.
+已暂存	Saved to tray
+原件仍在原处。到目标目录打开暂存区，再选择复制或移动。	Originals are unchanged. Open the tray at your destination to copy or move them.
+暂存内容	Contents
+选择暂存区，加入 {count} 项。原件不会移动。	Choose a tray for {count} items. Originals stay in place.
+先选中文件，再点“加入暂存区…”。	Select files, then choose Add to tray…
+勾选要传送的暂存区	Select trays to transfer
 已选 {count} 个文件夹	Selected folders: {count}
 直接操作这些文件夹，不展开整理里面的文件。	Work with these folders without reorganizing their contents.
 本次规则适用于 {count} 个文件，文件夹保持不变。	This rule applies to {count} files. Folders stay unchanged.

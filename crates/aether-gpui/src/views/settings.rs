@@ -254,16 +254,16 @@ impl Explorer {
         }
         let descriptions = [
             (
-                "为工作台选择配色、材质与舒适的阅读密度。",
-                "Make the workspace yours with color, materials and comfortable typography.",
+                "改变工作台的样子、字体和布局。",
+                "Change the look, type and layout of your workspace.",
             ),
             (
-                "管理浏览习惯、默认位置与终端。",
-                "Choose how you browse, where you start and which terminal to use.",
+                "决定打开哪里、怎么浏览，以及文件如何显示。",
+                "Choose where to start, how to browse and how files appear.",
             ),
             (
-                "调整常用交互与终端启动脚本。",
-                "Customize everyday interactions and terminal startup scripts.",
+                "整理工具栏、快捷键和自动执行的脚本。",
+                "Organize the toolbar, shortcuts and startup scripts.",
             ),
             (
                 "为文件菜单添加并管理自定义动作。",
@@ -335,22 +335,80 @@ impl Explorer {
         }
         // 滚动内容末尾也保留阴影空间，避免最后一项贴住裁切边界。
         navigation = navigation.child(div().h(px(8.)).flex_shrink_0());
-        let heading = div()
+        let heading = crate::ui_test::probe(
+            "settings-heading",
+            div()
+                .min_w_0()
+                .flex()
+                .items_center()
+                .gap_3()
+                .child(
+                    div()
+                        .size(px(44.))
+                        .flex_shrink_0()
+                        .rounded(px(15.))
+                        .bg(color(ColorRole::SECONDARY_CONTAINER))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(
+                            icon(sections[active].0)
+                                .size(px(23.))
+                                .color(color(ColorRole::ON_SECONDARY_CONTAINER)),
+                        ),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(
+                            div()
+                                .text_size(crate::theme::text_size(32.))
+                                .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
+                                .child(self.t(title_zh, title_en)),
+                        )
+                        .child(
+                            div()
+                                .text_size(crate::theme::text_size(14.))
+                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                .child(self.t(description_zh, description_en)),
+                        ),
+                ),
+        );
+        let status_label = if self.settings_saving {
+            self.t("正在保存…", "Saving…")
+        } else if self.settings_dirty {
+            self.t("有未保存更改", "Unsaved changes")
+        } else {
+            self.t("已保存", "Saved")
+        };
+        let status_color = if self.settings_dirty || self.settings_saving {
+            ColorRole::TERTIARY_CONTAINER
+        } else {
+            ColorRole::SURFACE_CONTAINER_HIGH
+        };
+        let header = div()
+            .id("settings-content-header")
+            .w_full()
             .min_w_0()
             .flex()
-            .flex_col()
-            .gap_2()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap_3()
+            .child(heading)
             .child(
                 div()
-                    .text_size(crate::theme::text_size(32.))
-                    .font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
-                    .child(self.t(title_zh, title_en)),
-            )
-            .child(
-                div()
-                    .text_size(crate::theme::text_size(14.))
+                    .flex_shrink_0()
+                    .px_3()
+                    .py_1()
+                    .rounded_full()
+                    .bg(color(status_color))
+                    .text_size(crate::theme::text_size(12.))
                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(self.t(description_zh, description_en)),
+                    .child(status_label),
             );
         let content = motion::category_content(
             self.settings_section,
@@ -361,9 +419,7 @@ impl Explorer {
                 .flex()
                 .flex_col()
                 .gap_4()
-                .when(!self.settings_search.active(), |view| {
-                    view.child(crate::ui_test::probe("settings-heading", heading))
-                })
+                .when(!self.settings_search.active(), |view| view.child(header))
                 .child(body),
             window,
             cx,
@@ -411,6 +467,30 @@ impl Explorer {
                             .child(self.t("设置", "Settings")),
                     )
                     .child(self.render_settings_search(window, cx))
+                    .child(
+                        div()
+                            .px_3()
+                            .pb_2()
+                            .text_size(crate::theme::text_size(12.))
+                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                            .child(self.t(
+                                "输入“壁纸”“快捷键”等词，可直接跳到具体设置。",
+                                "Search for “wallpaper” or “shortcuts” to jump to a setting.",
+                            )),
+                    )
+                    .child(self.render_settings_quick_access(cx))
+                    .child(
+                        div()
+                            .px_3()
+                            .pt_2()
+                            .pb_1()
+                            .border_t_1()
+                            .border_color(color(ColorRole::OUTLINE_VARIANT).opacity(0.35))
+                            .text_size(crate::theme::text_size(12.))
+                            .font_weight(crate::theme::font_weight(FontWeight::SEMIBOLD))
+                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                            .child(self.t("所有设置", "All settings")),
+                    )
                     .child(
                         div()
                             .relative()

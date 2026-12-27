@@ -117,6 +117,21 @@ pub(super) async fn run(
     click(handle, "settings", cx)?;
     let page = bounds(handle, "settings-page").context("settings page missing")?;
     let nav = bounds(handle, "settings-navigation").context("settings nav missing")?;
+    let left = bounds(handle, "settings-quick-tools").context("missing quick tools")?;
+    let right = bounds(handle, "settings-quick-plugins").context("missing quick plugins")?;
+    let above = bounds(handle, "settings-quick-appearance").context("missing quick appearance")?;
+    ensure!(
+        left.right() <= right.left()
+            && left.size == right.size
+            && left.bottom() <= nav.top()
+            && above.bottom() <= left.top()
+            && above.size == left.size,
+        "quick access cells overlap: {left:?}, {right:?}"
+    );
+    click(handle, "settings-quick-tools", cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.settings_section == 2));
+    click(handle, "settings-quick-appearance", cx)?;
+    completed.push("quick-access-cells-are-equal-and-navigate-independently");
     let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
     ensure!(
         page.size.width > viewport.width - px(40.) && nav.size.width <= px(212.),

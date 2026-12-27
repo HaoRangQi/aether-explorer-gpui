@@ -143,24 +143,24 @@ impl Explorer {
                             this.file_trays.selected.clear();
                         }
                         if let TrayChange::Focus(id) | TrayChange::Collected(id) = change {
-                            this.file_trays.focused = Some(id.clone());
+                            this.file_trays.focus_tray(id.clone());
                             this.file_trays.selected.insert(id);
                         }
                         this.file_trays.renaming = false;
+                        this.file_trays.creating = false;
                         this.file_trays.destructive = None;
                         this.refresh_file_trays(cx);
                     }
                     Err(error) => this.dialog_error = Some(error),
                 }
-                // 被移出或确认的按钮可能离树，焦点交回面板内的稳定输入框。
-                let focus = this.form["tray-name"].focus_handle(cx).clone();
-                let _ = handle.update(cx, |_, window, cx| {
-                    if saved {
+                if saved {
+                    let _ = handle.update(cx, |_, window, cx| {
+                        // 保存后输入框或确认按钮会消失，焦点交回仍在树上的弹窗正文。
+                        this.tray_focus.focus(window, cx);
                         this.form["tray-name"]
                             .update(cx, |input, cx| input.set_value("", window, cx));
-                    }
-                    focus.focus(window, cx);
-                });
+                    });
+                }
             },
             cx,
         );
@@ -172,6 +172,9 @@ impl Explorer {
         }
         if self.file_trays.first_collection() {
             return self.add_selection_to_tray(window, cx);
+        }
+        if !self.file_trays.creating && !self.file_trays.renaming {
+            return;
         }
         let name = self.input("tray-name", cx);
         let renaming = self.file_trays.renaming;
@@ -197,6 +200,7 @@ impl Explorer {
             return;
         };
         let name = tray.name.clone();
+        self.file_trays.creating = false;
         self.file_trays.renaming = true;
         self.file_trays.destructive = None;
         self.form["tray-name"].update(cx, |input, cx| input.set_value(name, window, cx));

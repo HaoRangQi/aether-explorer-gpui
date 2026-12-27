@@ -28,7 +28,7 @@ pub(super) async fn run(
 ) -> Result<()> {
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
     click(handle, "settings", cx)?;
-    click(handle, ("settings-section", 7usize), cx)?;
+    category_settings::select_section(handle, entity, 7, cx).await?;
     polish::frames(handle, cx, 30).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.page == Page::Settings
@@ -174,7 +174,7 @@ pub(super) async fn run(
         "guide shortcut link missed existing settings"
     );
     completed.push("guide-shows-current-custom-bindings-and-opens-shortcut-settings");
-    click(handle, ("settings-section", 6usize), cx)?;
+    category_settings::select_section(handle, entity, 6, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.settings_section == 6)?,
         "About category moved"

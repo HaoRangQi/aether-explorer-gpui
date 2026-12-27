@@ -575,11 +575,12 @@ pub(super) async fn run(
             "quick-jump",
             "ai-assistant",
             "file-trays",
+            "share",
             "tasks",
-            "plugins",
+            "terminal",
             "sort",
             "preview",
-            "new-tab",
+            "refresh",
             "more",
         ],
         cx,
@@ -587,7 +588,7 @@ pub(super) async fn run(
     polish::capture(handle, "toolbar-essentials", cx)?;
     click(handle, "more-actions", cx)?;
     polish::frames(handle, cx, 20).await?;
-    for id in ["share", "terminal", "tags", "hidden-files", "refresh"] {
+    for id in ["plugins", "tags", "hidden-files", "new-tab"] {
         ensure!(
             plugin_rows::present(handle, &format!("toolbar-overflow-{id}"), cx)?,
             "{id} missing from More"
@@ -601,7 +602,7 @@ pub(super) async fn run(
     click(handle, "settings-back-to-files", cx)?;
     check_order(handle, &ITEMS, cx)?;
     completed.push(
-        "default shows nine tools and More exposes the other five; Show all restores fourteen",
+        "default shows ten tools and More exposes the other four; Show all restores fourteen",
     );
     let original = install_glass(entity, cx);
     settings_controls::saved(handle, entity, cx).await?;

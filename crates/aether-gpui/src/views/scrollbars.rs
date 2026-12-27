@@ -1,4 +1,4 @@
-//! 滚动条保留固定沟槽，由组件统一管理悬停、滚动保持和淡出。
+//! 滚动条保留固定沟槽；预览和暂存列表溢出时常显，其他区域按悬停状态显示。
 use gpui_kit::{
     base::{Scrollbar, ScrollbarMode},
     prelude::*,
@@ -48,23 +48,26 @@ pub(super) fn horizontal_on_hover(
 }
 
 pub(super) fn on_hover(scrollbar: Scrollbar, area: impl Into<SharedString>) -> AnyElement {
+    styled_scrollbar(scrollbar.mode(ScrollbarMode::Hover), area)
+}
+
+pub(super) fn always(scrollbar: Scrollbar, area: impl Into<SharedString>) -> AnyElement {
+    styled_scrollbar(scrollbar.mode(ScrollbarMode::Always), area)
+}
+
+fn styled_scrollbar(scrollbar: Scrollbar, area: impl Into<SharedString>) -> AnyElement {
     div()
         .id(area.into())
         .absolute()
         .inset_0()
-        .child(
-            scrollbar
-                .styles(|styles| {
-                    styles
-                        .track(|track| track.width(px(GUTTER)))
-                        .track_hover(|track| track.width(px(GUTTER)))
-                        .track_active(|track| track.width(px(GUTTER)))
-                        .thumb(|thumb| thumb.width(px(4.)).inset(px(3.)))
-                        .thumb_hover(|thumb| thumb.width(px(6.)).inset(px(2.)))
-                        .thumb_active(|thumb| thumb.width(px(6.)).inset(px(2.)))
-                })
-                // 不再用父级 group_hover 瞬间切断透明度；惯性滚动和拖动均由同一状态保持显示。
-                .mode(ScrollbarMode::Hover),
-        )
+        .child(scrollbar.styles(|styles| {
+            styles
+                .track(|track| track.width(px(GUTTER)))
+                .track_hover(|track| track.width(px(GUTTER)))
+                .track_active(|track| track.width(px(GUTTER)))
+                .thumb(|thumb| thumb.width(px(4.)).inset(px(3.)))
+                .thumb_hover(|thumb| thumb.width(px(6.)).inset(px(2.)))
+                .thumb_active(|thumb| thumb.width(px(6.)).inset(px(2.)))
+        }))
         .into_any_element()
 }

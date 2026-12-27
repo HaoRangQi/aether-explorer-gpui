@@ -75,7 +75,7 @@ impl ToolbarLayout {
         use ToolbarItem::*;
         Self {
             order: Vec::new(),
-            hidden: vec![Share, Terminal, Tags, HiddenFiles, Refresh],
+            hidden: vec![Plugins, Tags, HiddenFiles, NewTab],
         }
     }
 

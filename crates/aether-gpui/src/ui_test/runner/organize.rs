@@ -34,6 +34,19 @@ pub(super) async fn run(
     key(handle, "cmd-shift-r", cx)?;
     preview(handle, entity, cx).await?;
     capture(handle, "by-type", cx)?;
+    click(handle, "ai-scope-settings", cx)?;
+    frames(handle, cx, 6).await?;
+    click(handle, "ai-instruction", cx)?;
+    text(handle, "改成深色", cx)?;
+    ensure!(inspect(handle, entity, cx, |this, _, cx| {
+        this.input("instruction", cx) == "改成深色"
+            && this.organize_provider().is_none()
+            && !this.show_smart_submit()
+    })?);
+    capture(handle, "software-without-provider", cx)?;
+    completed.push("software-instruction-editable-before-setup-without-sending");
+    click(handle, "ai-scope-files", cx)?;
+    preview(handle, entity, cx).await?;
     click(handle, "organize-before", cx)?;
     frames(handle, cx, 3).await?;
     capture(handle, "before", cx)?;
@@ -172,7 +185,7 @@ pub(super) async fn run(
     );
     click(handle, "organize-consent", cx)?;
     click(handle, "ai-scope-settings", cx)?;
-    ensure!(entity.read_with(cx, |this, cx| this.input("instruction", cx).is_empty()));
+    ensure!(entity.read_with(cx, |this, cx| this.input("instruction", cx) == "改成深色"));
     click(handle, "ai-scope-files", cx)?;
     ensure!(
         entity.read_with(cx, |this, cx| this.input("instruction", cx)

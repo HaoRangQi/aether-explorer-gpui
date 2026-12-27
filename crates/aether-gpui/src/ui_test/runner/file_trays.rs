@@ -19,6 +19,10 @@ async fn name(
     value: &str,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    if !entity.read_with(cx, |this, _| this.file_trays.renaming) {
+        click(handle, "tray-new", cx)?;
+        polish::frames(handle, cx, 3).await?;
+    }
     click(handle, "tray-name", cx)?;
     key(handle, "cmd-a", cx)?;
     text(handle, value, cx)?;
@@ -249,11 +253,21 @@ pub(super) async fn run(
     ready(handle, entity, cx).await?;
     ensure!(entity.read_with(cx, |this, _| this.file_trays.collected
         && this.file_trays.unique_count() == 2));
+    polish::capture(handle, "tray-saved", cx)?;
+    click(handle, "tray-manage", cx)?;
+    ready(handle, entity, cx).await?;
+    polish::capture(handle, "tray-manage", cx)?;
     click(handle, "tray-delete", cx)?;
+    ensure!(!entity.read_with(cx, |this, _| this.file_trays.can_transfer()));
     click(handle, "tray-confirm-clear", cx)?;
     ready(handle, entity, cx).await?;
     ensure!(a.join("one.txt").exists() && b.join("two.txt").exists());
     key(handle, "escape", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| this.dialog.is_none()
+            && this.focus.is_focused(window))?,
+        "Escape after deletion did not return focus to files"
+    );
     completed.push("folder shortcuts preserve selection and first collection needs no name");
     go(handle, entity, &a, cx).await?;
     go(handle, entity, root, cx).await?;
@@ -313,6 +327,7 @@ pub(super) async fn run(
 
     click(handle, ("tray-focus", 1usize), cx)?;
     click(handle, "tray-rename", cx)?;
+    ensure!(!entity.read_with(cx, |this, _| this.file_trays.can_transfer()));
     name(handle, entity, "项目 B", cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this

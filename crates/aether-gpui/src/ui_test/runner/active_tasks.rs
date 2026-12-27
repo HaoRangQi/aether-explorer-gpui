@@ -42,7 +42,7 @@ pub(super) async fn run(
     let (release, blocked) = std::sync::mpsc::channel();
     services.submit_task_with_paths(
         "disk-copy".into(),
-        "复制大型项目到归档磁盘",
+        "复制大型项目到归档磁盘 · 2026 年度客户交付清单与设计素材（最终版，包含修订记录和可编辑文件）.zip",
         vec!["/Volumes/Aether-task-fixture/Archive".into()],
         move |context| {
             context.report(Progress {
@@ -78,10 +78,16 @@ pub(super) async fn run(
     click(handle, "transfer-manager", cx)?;
     polish::frames(handle, cx, 12).await?;
     let panel = settings_controls::bounds(handle, "active-tasks-panel")?;
+    ensure!(panel.size.width == px(504.), "task panel width: {panel:?}");
+    let grip = settings_controls::bounds(handle, "tasks-resize")?.center();
+    tab_windows::drag_events(handle, grip, grip + point(px(-64.), px(-48.)), true, cx)?;
+    polish::frames(handle, cx, 5).await?;
+    let resized = settings_controls::bounds(handle, "active-tasks-panel")?;
     ensure!(
-        panel.size.width <= px(402.),
-        "task panel too wide: {panel:?}"
+        resized.size.width > panel.size.width && resized.size.height < panel.size.height,
+        "drag did not resize tasks: {panel:?} -> {resized:?}"
     );
+    completed.push("tasks-bottom-left-grip-resizes-both-axes");
     polish::capture(handle, "tasks-running", cx)?;
     click(handle, "stop-task:queue-copy", cx)?;
     polish::frames(handle, cx, 6).await?;
@@ -135,7 +141,14 @@ pub(super) async fn run(
     })?;
     polish::frames(handle, cx, 20).await?;
     let area = settings_controls::bounds(handle, "active-tasks-scroll")?;
-    ensure!(area.size.height <= px(341.), "many tasks stretched panel");
+    ensure!(
+        settings_controls::bounds(handle, "active-tasks-panel")?.size == resized.size,
+        "reopening tasks forgot the resized panel"
+    );
+    ensure!(
+        area.size.height < resized.size.height && area.bottom() <= px(700.),
+        "many tasks stretched panel"
+    );
     zoom::scroll(
         handle,
         area.center(),
@@ -144,6 +157,18 @@ pub(super) async fn run(
         cx,
     )?;
     polish::frames(handle, cx, 8).await?;
+    // 面板可缩小到不足以同时展示最近完成和最后一个运行中任务。
+    let last = settings_controls::bounds(handle, "stop-task:many-19")?;
+    if last.center().y < area.top() {
+        zoom::scroll(
+            handle,
+            area.center(),
+            ScrollDelta::Pixels(point(px(0.), area.center().y - last.center().y)),
+            false,
+            cx,
+        )?;
+        polish::frames(handle, cx, 5).await?;
+    }
     let last = settings_controls::bounds(handle, "stop-task:many-19")?;
     ensure!(area.contains(&last.center()), "could not reach last task");
     polish::capture(handle, "tasks-many-dark", cx)?;

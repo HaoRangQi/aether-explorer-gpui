@@ -52,6 +52,19 @@ pub(super) async fn run(
     let openai = theme_menus::bounds(handle, "provider-kind-openai")?;
     let claude = theme_menus::bounds(handle, "provider-kind-claude")?;
     ensure!(ollama.left() < openai.left() && openai.left() < claude.left());
+    for kind in ["provider-kind-openai", "provider-kind-ollama"] {
+        let local = kind == "provider-kind-ollama";
+        click(handle, kind, cx)?;
+        polish::frames(handle, cx, 3).await?;
+        ensure!(inspect(handle, entity, cx, |this, _, cx| {
+            this.input("provider-name", cx) == if local { "Ollama" } else { "" }
+                && this.input("provider-url", cx)
+                    == if local { "http://localhost:11434" } else { "" }
+                && this.input("provider-key", cx).is_empty()
+        })?);
+    }
+    polish::capture(handle, "provider-defaults", cx)?;
+    completed.push("ollama-prefills-editable-name-and-local-url-only");
     fill(handle, entity, "provider-name", "Local models", cx)?;
     fill(handle, entity, "provider-url", &server.address, cx)?;
     refresh(handle, entity, cx).await?;
@@ -162,9 +175,14 @@ pub(super) async fn run(
         && !this.provider_picker.loading
         && this.provider_picker.error.is_none()
         && this.provider_picker.selected.is_empty())?);
-    click(handle, "dialog-cancel", cx)?;
     completed
         .push("changed-service-clears-selection-and-closed-request-cannot-overwrite-new-draft");
+    *server.image.lock().unwrap() = br#"{"models":[{"name":"local:only"}]}"#.to_vec();
+    fill(handle, entity, "provider-url", &server.address, cx)?;
+    refresh(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| this.provider_picker.selected == "local:only"));
+    click(handle, "dialog-cancel", cx)?;
+    completed.push("new-ollama-draft-selects-the-only-available-model");
     Ok(())
 }
 

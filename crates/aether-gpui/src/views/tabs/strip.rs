@@ -31,6 +31,13 @@ fn window_grip(element: Stateful<Div>, cx: &Context<Explorer>) -> impl IntoEleme
     element.on_mouse_down(
         MouseButton::Left,
         cx.listener(|this, event: &MouseDownEvent, window, cx| {
+            // 标题栏拖动会阻止默认失焦，先把编辑焦点交回文件区。
+            if this.path_editing {
+                this.path_suggestions.cancel.cancel();
+                this.path_editing = false;
+                this.focus.focus(window, cx);
+                cx.notify();
+            }
             let ids = this.tabs.iter().map(|tab| tab.id).collect();
             this.press_tab(ids, true, event.position, window);
             window.prevent_default();
@@ -189,14 +196,17 @@ impl Explorer {
                                     ),
                                 cx,
                             ))
-                            .child(window_grip(
-                                div()
-                                    .id("window-drag-blank")
-                                    .flex_1()
-                                    .min_w(px(24.))
-                                    .h_full()
-                                    .cursor(CursorStyle::OpenHand),
-                                cx,
+                            .child(crate::ui_test::probe(
+                                "window-drag-blank",
+                                window_grip(
+                                    div()
+                                        .id("window-drag-blank")
+                                        .flex_1()
+                                        .min_w(px(24.))
+                                        .h_full()
+                                        .cursor(CursorStyle::OpenHand),
+                                    cx,
+                                ),
                             )),
                     ),
             )

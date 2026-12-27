@@ -113,7 +113,7 @@ async fn image_ready(
         let maximum_height = (f32::from(viewport.size.height)
             - f32::from(crate::theme::text_size(120.)))
         .max(f32::from(crate::theme::text_size(64.)))
-        .min(f32::from(viewport.size.height))
+        .min(f32::from(viewport.size.height) - 4.)
         .min(420.);
         let expected_height = (f32::from(image.size.width) / aspect).min(maximum_height);
         let pixels = image_pixels(handle, image, aspect, cx);
@@ -142,10 +142,12 @@ async fn image_ready(
             );
             return Ok(image);
         }
-        ensure!(
-            Instant::now() < deadline,
-            "preview thumbnail did not settle at full width with bounded top crop: image={image:?}, expected_height={expected_height}, pixels={pixels:?}"
-        );
+        if Instant::now() >= deadline {
+            polish::capture(handle, "preview-image-failure", cx)?;
+            anyhow::bail!(
+                "preview thumbnail did not settle at full width with bounded top crop: image={image:?}, viewport={viewport:?}, expected_height={expected_height}, pixels={pixels:?}"
+            );
+        }
     }
 }
 
@@ -386,6 +388,7 @@ pub(super) async fn run(
     std::fs::create_dir(&directory)?;
     bitmap(&directory.join("landscape.bmp"), 800, 500)?;
     bitmap(&directory.join("portrait.bmp"), 128, 2048)?;
+    std::fs::create_dir(directory.join("Work"))?;
     std::fs::write(
         directory.join("tiny-rotated.mp4"),
         crate::views::preview::PreviewDetails::TEST_CLIP,
@@ -441,7 +444,13 @@ pub(super) async fn run(
             "preview metadata rows are too sparse: size={size:?}, modified={modified:?}"
         );
         polish::capture(handle, &format!("preview-landscape-{mode}-{width:.0}"), cx)?;
+        let actions = settings_controls::bounds(handle, "preview-fixed-actions")?;
         let portrait = image_ready(handle, entity, "portrait.bmp", 1. / 16., cx).await?;
+        ensure!(
+            actions == settings_controls::bounds(handle, "preview-fixed-actions")?
+                && actions.top() >= settings_controls::bounds(handle, "preview-scroll")?.bottom(),
+            "preview actions must stay below the scrolling metadata"
+        );
         ensure!(
             portrait.size.height <= px(420.)
                 && portrait.bottom()
@@ -455,6 +464,15 @@ pub(super) async fn run(
     );
     full_preview(handle, entity, cx).await?;
     completed.push("preview-image-and-full-preview-button-open-the-complete-native-quick-look");
+    let actions = settings_controls::bounds(handle, "preview-fixed-actions")?;
+    row(handle, entity, "Work", Modifiers::default(), 1, cx)?;
+    polish::frames(handle, cx, 8).await?;
+    ensure!(
+        settings_controls::bounds(handle, "preview-fixed-actions")? == actions,
+        "folder selection shifted the bottom actions"
+    );
+    polish::capture(handle, "preview-folder-900", cx)?;
+    completed.push("folder-and-image-share-pinned-primary-actions");
     video_details(handle, entity, cx).await?;
     completed.push(
         "native-rotated-video-dimensions-and-duration-copy-without-leaking-to-the-next-selection",

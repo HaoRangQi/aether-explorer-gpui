@@ -94,8 +94,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "路径与历史",
                 "Paths and history",
-                "使用后退、前进、上一级或路径面包屑导航；点击路径编辑按钮或使用编辑路径快捷键输入目录。",
-                "Use Back, Forward, Parent and breadcrumbs. Click the path edit button or use Edit path to enter a folder.",
+                "双击路径编辑按钮可全选地址，输入路径或关键词，从建议中选常用目录。按 Esc 或点标签栏“+”右侧空白处可放弃编辑。",
+                "Double-click Edit path to select the full address. Type a path or keyword and pick a frequent folder. Press Esc or click the blank area to the right of + in the tab bar to cancel.",
             ),
             (
                 "快速前往",
@@ -143,8 +143,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "列与工具栏排序",
                 "Reorder columns and toolbar",
-                "拖动左侧手柄或文件表头排序。收起的工具在“更多文件操作”中，可以在工具栏设置里选“显示全部工具”。",
-                "Drag handles or column headers to reorder. Find hidden tools in More file operations, or choose Show all tools in Toolbar settings.",
+                "拖动手柄或表头排序。默认显示共享、终端和刷新。插件工作台、标签、隐藏文件和新建标签／窗口在“更多文件操作”里，也可在工具栏设置中展开。",
+                "Drag handles or column headers to reorder. Share, Terminal and Refresh are visible by default. Find Plugins, Tags, Hidden files and New tab / window under More file operations, or show them in Toolbar settings.",
             ),
             (
                 "排序边界",
@@ -193,8 +193,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "复制与剪切粘贴",
                 "Copy, cut and paste",
-                "复制或剪切文件后，到目标目录粘贴。若复制的是纯文本，右键本地目录空白处，选择“粘贴为文本文件…”，确认文件名。文本上限为 8 MiB。任务列表显示各项进度和最近完成的任务，多项同时进行时可全部停止。",
-                "Copy or cut files, then paste in the destination. To save plain text (up to 8 MiB), right-click empty space in a local folder and choose Paste as Text File… Confirm the name. The task list shows progress and recent results. Use Stop all to cancel multiple active tasks.",
+                "复制或剪切后到目标目录粘贴。纯文本（最多 8 MiB）可在本地目录空白处右键“粘贴为文本文件…”。在任务列表查看进度和最近结果，拖动左下角可放大，悬停查看完整文件名。多个任务可全部停止。",
+                "Paste copied or cut files in the destination. For plain text (up to 8 MiB), right-click empty space in a local folder and choose Paste as Text File… Open Tasks for progress and recent results. Drag the lower-left corner to resize, hover for a full name or use Stop all for multiple tasks.",
             ),
             (
                 "复制到和移动到",
@@ -280,14 +280,14 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "分批收集",
                 "Collect in batches",
-                "选中文件或文件夹，点底部“加入暂存区…”。首次可以不填名称，继续从其他目录收集时选择已有的区。原件留在原处。",
-                "Select files or folders and click Add to tray at the bottom. Leave the first name blank or choose an existing tray for later selections. Originals stay in place.",
+                "选中文件或文件夹，点底部“加入暂存区…”。首次可留空名称，看到“已暂存”后点“完成”。原件不会移动，可以到其他目录继续收集。",
+                "Select files or folders and click Add to tray at the bottom. Leave the first name blank if you like. Click Done after saving and collect more from other folders. Originals stay in place.",
             ),
             (
                 "整理和传送",
                 "Organize and transfer",
-                "在暂存区选择条目，统一复制或移动到目标。可管理暂存区名称、移除引用或清空；引用失效时先核对原位置。",
-                "Select tray entries and copy or move them together. Manage tray names, remove references or clear a tray. Check original locations for stale references.",
+                "进入目标目录，打开暂存区。点左侧名称查看内容，勾选要传送的区，核对底部路径和数量，再选“复制到此处”或“移动到此处”。清空或删除暂存区不会删除原件。",
+                "Open File trays in the destination. Click a name to inspect its contents and check the trays to transfer. Review the path and count, then choose Copy here or Move here. Clearing or deleting a tray keeps the originals.",
             ),
         ],
     },
@@ -299,8 +299,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "文件信息面板",
                 "File information panel",
-                "工具栏开关详情面板，查看图片、名称、路径、大小、类型和日期；信息旁的复制按钮会复制完整值，面板可滚动。",
-                "Toggle the information panel in the toolbar for images, names, paths, size, type and dates. Copy buttons copy complete values; scroll for more details.",
+                "在工具栏打开详情面板，滚动查看路径、大小、类型和日期。复制按钮会复制完整值。单选时可用的“打开”和“暂存…”固定在底部。",
+                "Open the information panel from the toolbar. Scroll for path, size, type and dates. Copy buttons copy full values. For a single item, available Open and Add to tray actions stay at the bottom.",
             ),
             (
                 "Quick Look 和打开方式",
@@ -386,14 +386,14 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "提供商与模型",
                 "Providers and models",
-                "配置 Ollama、OpenAI 或 Claude，并明确选用一个提供商。Ollama 优先；第三方模型可接入 Magpie 网关。刷新模型后在可搜索下拉列表中单选。",
-                "Configure Ollama, OpenAI or Claude and select a provider explicitly. Ollama is listed first; use the Magpie gateway for third-party models. Refresh and choose a model from the searchable list.",
+                "新建 Ollama 时已填好名称和本机地址 http://localhost:11434，API Key 可留空。刷新模型后，只有一个模型时会自动选中；有多个时自行选择。也可配置 OpenAI、Claude 或 Magpie 网关。",
+                "New Ollama connections include a name and http://localhost:11434. The API key is optional. Refresh models to select the only model automatically or choose from several. OpenAI, Claude and the Magpie gateway are also available.",
             ),
             (
                 "软件操作",
                 "App actions",
-                "本机可切换双栏布局、显示隐藏文件或打开插件管理。用 AI 调整主题、字号、字重或壁纸时，先比较新旧值再确认。",
-                "Use local shortcuts for dual panes, hidden files or plugin management. Compare values before applying AI changes to theme, font size, weight or wallpaper.",
+                "不用模型也能切换双栏、显示隐藏文件或打开插件管理。可先输入“改成深色”等要求，配置并选用模型后再发送。确认前先比较新旧值。",
+                "Switch panes, show hidden files or open plugin management without a model. Draft a request such as “Switch to dark mode”, then configure and select a model to send it. Compare the old and new values before confirming.",
             ),
             (
                 "记录与撤回",

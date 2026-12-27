@@ -117,6 +117,7 @@ pub struct Explorer {
     pub(crate) diagnostics: crate::views::settings::diagnostics::Diagnostics,
     pub focus: FocusHandle,
     pub workspace_focus: FocusHandle,
+    pub(crate) tray_focus: FocusHandle,
     pub path_input: Entity<InputState>,
     pub path_editing: bool,
     pub(crate) path_suggestions: crate::state::path_suggestions::Suggestions,
@@ -145,6 +146,8 @@ pub struct Explorer {
     pub(crate) task_panel_open: bool,
     pub(crate) task_panel_generation: u64,
     pub(crate) task_panel_scroll: ScrollHandle,
+    pub(crate) task_panel_size: Option<Size<Pixels>>,
+    pub(crate) task_panel_drag: Option<(Point<Pixels>, Size<Pixels>)>,
     pub open_with_menu: Option<crate::views::contextmenu::FileMenuOrigin>,
     pub quick_create_generation: u64,
     pub sidebar_visible: bool,
@@ -382,6 +385,7 @@ impl Explorer {
             diagnostics: crate::views::settings::diagnostics::Diagnostics::first_window(cx),
             focus: cx.focus_handle(),
             workspace_focus: cx.focus_handle(),
+            tray_focus: cx.focus_handle(),
             path_input,
             path_editing: false,
             path_suggestions: Default::default(),
@@ -410,6 +414,8 @@ impl Explorer {
             task_panel_open: false,
             task_panel_generation: 0,
             task_panel_scroll: ScrollHandle::new(),
+            task_panel_size: None,
+            task_panel_drag: None,
             open_with_menu: None,
             quick_create_generation: 0,
             sidebar_visible: true,
@@ -1143,18 +1149,8 @@ impl Explorer {
         }
         if dialog == Dialog::Provider {
             self.provider_editing = None;
-            self.provider_kind = aether_core::ai::ProviderKind::Ollama;
-            self.provider_clear_secret = false;
-            self.provider_key_visible = false;
-            self.provider_picker.reset();
-            for key in [
-                "provider-name",
-                "provider-url",
-                "provider-model-search",
-                "provider-key",
-            ] {
-                self.form[key].update(cx, |input, cx| input.set_value("", window, cx));
-            }
+            self.form["provider-name"].update(cx, |input, cx| input.set_value("", window, cx));
+            self.start_provider_draft(aether_core::ai::ProviderKind::Ollama, window, cx);
         }
         self.dialog_error = None;
         self.dialog_busy = false;

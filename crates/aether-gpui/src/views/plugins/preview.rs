@@ -105,6 +105,7 @@ impl Explorer {
             return div().into_any_element();
         }
         div()
+            .mb_3()
             .flex()
             .flex_col()
             .gap_2()

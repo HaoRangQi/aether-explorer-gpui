@@ -75,7 +75,27 @@ impl Explorer {
             crate::ui_test::probe(
                 id.clone(),
                 MaterialButton::new(id)
-                    .button_size(ButtonSize::Small)
+                    .button_size(if smart {
+                        ButtonSize::Small
+                    } else {
+                        ButtonSize::ExtraSmall
+                    })
+                    .when(!smart, |button| {
+                        button
+                            .h(px(28.))
+                            .max_h(px(36.))
+                            .rounded(px(9.))
+                            .px_3()
+                            .gap_1()
+                            .icon(
+                                icon(match action {
+                                    FileAction::CopyTo => "content_copy",
+                                    FileAction::MoveTo => "drive_file_move",
+                                    _ => "inventory_2",
+                                })
+                                .size(px(16.)),
+                            )
+                    })
                     .variant(if smart {
                         ButtonVariant::Tonal
                     } else {
@@ -151,7 +171,7 @@ impl Explorer {
             .filter(|t| !t.state.is_terminal())
             .count();
         div()
-            .h(px(36.))
+            .h(px(40.))
             .flex_shrink_0()
             .px_4()
             .flex()

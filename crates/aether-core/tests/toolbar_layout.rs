@@ -107,8 +107,9 @@ fn essentials_preserve_all_tools_and_existing_explicit_layouts() {
     ] {
         let layout = ToolbarLayout::from_settings(&settings);
         assert_eq!(layout, ToolbarLayout::essentials());
-        assert_eq!(layout.visible().len(), 9);
-        assert_eq!(layout.overflow().len(), 5);
+        assert_eq!(layout.visible().len(), 10);
+        use ToolbarItem::*;
+        assert_eq!(layout.overflow(), [Plugins, Tags, HiddenFiles, NewTab]);
         assert_eq!(layout.ordered(), ToolbarItem::ALL);
         for item in ToolbarItem::ALL {
             assert_eq!(serde_json::to_value(item).unwrap(), item.id());

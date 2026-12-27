@@ -26,6 +26,8 @@ pub enum ProviderKind {
     Ollama,
 }
 impl ProviderKind {
+    pub const OLLAMA_URL: &'static str = "http://localhost:11434";
+
     fn codec_provider(self) -> CodecProvider {
         match self {
             Self::Claude => CodecProvider::Claude,
@@ -81,7 +83,7 @@ impl ProviderConfig {
             match self.kind {
                 ProviderKind::Claude => "https://api.anthropic.com",
                 ProviderKind::OpenAi => "https://api.openai.com",
-                ProviderKind::Ollama => "http://localhost:11434",
+                ProviderKind::Ollama => ProviderKind::OLLAMA_URL,
             }
         } else {
             self.base_url.trim()
