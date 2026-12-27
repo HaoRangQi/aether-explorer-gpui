@@ -206,6 +206,8 @@ fn invalid_child_key_rejects_whole_batch() {
 #[test]
 fn list_tree_scopes_are_independent() {
     let (dir, mut tab) = fixture();
+    tab.set_mode(ViewMode::List);
+    assert!(tab.tree_enabled(0));
     let token = expand(tab.pane_mut(), &dir.path().join("A"));
     let other = tab.set_dual(true).unwrap();
     tab.activate_pane(other);
@@ -219,4 +221,12 @@ fn list_tree_scopes_are_independent() {
     assert!(!tab.tree_enabled(0));
     crate::state::tab_transfer::suspend(&mut tab);
     assert!(token.is_cancelled());
+}
+
+#[cfg(windows)]
+#[test]
+fn list_tree_rejects_unc_shares_before_scheduling_probes() {
+    let mut tab = Tab::new(Location::Local(PathBuf::from(r"\\server\share\folder")));
+    tab.set_mode(ViewMode::List);
+    assert!(!tab.tree_enabled(0));
 }

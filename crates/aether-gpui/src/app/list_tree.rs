@@ -7,6 +7,7 @@ use crate::state::{
 use aether_core::{CancelToken, DirectoryEvent, ObjectIdentity};
 use std::path::Path;
 
+#[cfg(target_os = "macos")]
 fn excluded(path: &Path) -> bool {
     path.starts_with("/Volumes")
         || path.components().any(|part| {
@@ -43,9 +44,33 @@ fn eligible(path: &Path, id: &ObjectIdentity) -> bool {
         && aether_platform::volumes::plain_local_folder(path)
 }
 
-#[cfg(not(target_os = "macos"))]
-fn eligible(_: &Path, _: &ObjectIdentity) -> bool {
-    false
+#[cfg(windows)]
+fn eligible(path: &Path, id: &ObjectIdentity) -> bool {
+    if id.kind != aether_core::FileKind::Directory
+        || !aether_platform::volumes::plain_local_folder(path)
+    {
+        return false;
+    }
+    path.parent().is_some_and(|parent| {
+        ObjectIdentity::read(parent).is_ok_and(|p| p.device == id.device && p.kind == id.kind)
+    }) && ObjectIdentity::read(path).is_ok_and(|current| id.same_object(&current))
+}
+
+#[cfg(all(test, windows))]
+#[::core::prelude::v1::test]
+fn list_tree_accepts_only_a_matching_directory_on_a_fixed_drive() {
+    let tmp = tempfile::tempdir().unwrap();
+    let folder = tmp.path().join("folder");
+    std::fs::create_dir(&folder).unwrap();
+    let id = ObjectIdentity::read(&folder).unwrap();
+    assert!(eligible(&folder, &id));
+    assert!(!eligible(
+        &folder,
+        &ObjectIdentity::read(tmp.path()).unwrap()
+    ));
+    std::fs::rename(&folder, tmp.path().join("previous")).unwrap();
+    std::fs::create_dir(&folder).unwrap();
+    assert!(!eligible(&folder, &id));
 }
 
 #[cfg(all(test, target_os = "macos"))]
@@ -269,7 +294,11 @@ impl Explorer {
         let candidates = range
             .filter_map(|i| {
                 let e = pane.list_entry(i)?;
-                if !e.is_dir || e.is_symlink || !e.capabilities.read_children || excluded(&e.path) {
+                if !e.is_dir || e.is_symlink || !e.capabilities.read_children {
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                if excluded(&e.path) {
                     return None;
                 }
                 let id = e.identity.as_ref()?;

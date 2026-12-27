@@ -230,9 +230,15 @@ impl Tab {
     pub fn tree_enabled(&self, index: usize) -> bool {
         let pane = &self.panes[index];
         let browser = self.browser_for(index);
-        cfg!(target_os = "macos")
+        let local = match &pane.location {
+            #[cfg(windows)]
+            Location::Local(path) => aether_platform::volumes::is_drive_path(path),
+            #[cfg(target_os = "macos")]
+            Location::Local(_) => true,
+            _ => false,
+        };
+        local
             && self.mode_for(index) == ViewMode::List
-            && matches!(pane.location, Location::Local(_))
             && pane.category_scope.is_none()
             && pane.category_filter.is_none()
             && !pane.reveal_hidden
