@@ -23,6 +23,20 @@ impl Explorer {
             .pt_2()
             .border_t_1()
             .border_color(theme::tokens().divider)
+            .when_some(
+                entries.first().filter(|entry| {
+                    entries.len() == 1
+                        && (entry.capabilities.open
+                            || entry.capabilities.read_children
+                            || self.tab().pane().selection_info().can_collect())
+                }),
+                |actions, entry| {
+                    actions.child(crate::ui_test::probe(
+                        "preview-primary-actions",
+                        self.preview_primary_actions(entry, cx),
+                    ))
+                },
+            )
             .child(
                 MaterialButton::new("inspector-copy-to")
                     .variant(ButtonVariant::Filled)
@@ -68,7 +82,8 @@ impl Explorer {
                                 }
                             },
                         )
-                    })),
+                    }))
+                    .map(|button| crate::ui_test::probe("inspector-copy-to", button)),
             )
             .child(
                 div()
@@ -173,11 +188,7 @@ impl Explorer {
             .into_any_element()
     }
 
-    pub(super) fn preview_primary_actions(
-        &self,
-        entry: &FileEntry,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn preview_primary_actions(&self, entry: &FileEntry, cx: &mut Context<Self>) -> AnyElement {
         let enabled = self.tab().pane().selection_info();
         div()
             .flex()

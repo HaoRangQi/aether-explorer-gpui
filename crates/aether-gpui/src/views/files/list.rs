@@ -158,17 +158,17 @@ impl Explorer {
             |key| format!("file-check-{pane_id}-{}", key.0.stable_key()),
         );
         let zoom = self.file_zoom_factor_for(pane_index);
-        let box_size = (18. * zoom).max(18.);
+        let width = 36. * zoom;
+        let box_size = (18. * zoom).max(18.).min(width);
         let selected = state != CheckboxState::Unchecked;
         let weak = cx.entity().downgrade();
-        crate::ui_test::probe(
+        let checkbox = crate::ui_test::probe(
             id.clone(),
             Checkbox::new(id)
                 .state(state)
                 .accessibility_label(label)
                 .tab_stop(false)
-                .w(px(36. * zoom))
-                .h_full()
+                .size(px(box_size))
                 .flex_shrink_0()
                 .flex()
                 .items_center()
@@ -202,6 +202,8 @@ impl Explorer {
                         } else {
                             pane.selection.clear();
                         }
+                        // 从详情面板或输入框回来勾选后，快捷键应作用于当前文件栏。
+                        this.focus.focus(window, cx);
                         this.refresh_sidebar_tags(cx);
                         this.load_preview(window, cx);
                         cx.stop_propagation();
@@ -236,7 +238,17 @@ impl Explorer {
                             )
                         }),
                 ),
-        )
+        );
+        // 保留列宽用于对齐，只有方框本身接收勾选事件。
+        div()
+            .w(px(width))
+            .h_full()
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(checkbox)
+            .into_any_element()
     }
 
     fn render_list_header(
@@ -563,21 +575,7 @@ impl Explorer {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, _: &MouseDownEvent, window, cx| {
-                    this.activate_file_pane(pane_index, window, cx);
-                    this.pointer.context_target =
-                        crate::views::file_actions::FileActionTarget::Selection;
-                    if !this.tab().panes[pane_index]
-                        .selection
-                        .selected
-                        .contains(&right_key)
-                    {
-                        this.select_entry(pane_index, right_key.clone(), false, false, window, cx);
-                    }
-                    this.refresh_sidebar_tags(cx);
-                    if this.settings.bool("useSystemContextMenu") {
-                        cx.stop_propagation();
-                        this.native_context_menu(window, cx);
-                    }
+                    this.context_file_entry(pane_index, right_key.clone(), window, cx);
                 }),
             )
             .on_mouse_down(

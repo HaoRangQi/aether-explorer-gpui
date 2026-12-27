@@ -322,7 +322,7 @@ impl Explorer {
 
     pub(crate) fn render_plugin_commands(&self, cx: &mut Context<Self>) -> AnyElement {
         let pane = self.tab().pane();
-        let selected = &pane.selection.selected;
+        let selected = pane.selection.targets();
         let extension = (selected.len() == 1)
             .then(|| {
                 pane.entries

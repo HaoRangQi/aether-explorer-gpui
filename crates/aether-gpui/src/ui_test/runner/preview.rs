@@ -233,6 +233,26 @@ async fn reveal(
     anyhow::bail!("could not reveal preview control {id}")
 }
 
+async fn check_action_order(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let before = settings_controls::bounds(handle, "preview-primary-actions")?;
+    let viewport = settings_controls::bounds(handle, "preview-scroll")?;
+    reveal(handle, entity, "preview-primary-actions", cx).await?;
+    let details = settings_controls::bounds(handle, "preview-details")?;
+    let actions = settings_controls::bounds(handle, "preview-primary-actions")?;
+    let copy = settings_controls::bounds(handle, "inspector-copy-to")?;
+    ensure!(
+        details.bottom() <= actions.top()
+            && actions.bottom() <= copy.top() + px(1.)
+            && (before.bottom() <= viewport.bottom() || actions.top() < before.top()),
+        "inspector actions should scroll between metadata and copy: {details:?} / {actions:?} / {copy:?}"
+    );
+    Ok(())
+}
+
 async fn image_details(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -444,13 +464,9 @@ pub(super) async fn run(
             "preview metadata rows are too sparse: size={size:?}, modified={modified:?}"
         );
         polish::capture(handle, &format!("preview-landscape-{mode}-{width:.0}"), cx)?;
-        let actions = settings_controls::bounds(handle, "preview-fixed-actions")?;
+        check_action_order(handle, entity, cx).await?;
+        polish::capture(handle, &format!("preview-actions-{mode}-{width:.0}"), cx)?;
         let portrait = image_ready(handle, entity, "portrait.bmp", 1. / 16., cx).await?;
-        ensure!(
-            actions == settings_controls::bounds(handle, "preview-fixed-actions")?
-                && actions.top() >= settings_controls::bounds(handle, "preview-scroll")?.bottom(),
-            "preview actions must stay below the scrolling metadata"
-        );
         ensure!(
             portrait.size.height <= px(420.)
                 && portrait.bottom()
@@ -464,15 +480,11 @@ pub(super) async fn run(
     );
     full_preview(handle, entity, cx).await?;
     completed.push("preview-image-and-full-preview-button-open-the-complete-native-quick-look");
-    let actions = settings_controls::bounds(handle, "preview-fixed-actions")?;
     row(handle, entity, "Work", Modifiers::default(), 1, cx)?;
     polish::frames(handle, cx, 8).await?;
-    ensure!(
-        settings_controls::bounds(handle, "preview-fixed-actions")? == actions,
-        "folder selection shifted the bottom actions"
-    );
+    check_action_order(handle, entity, cx).await?;
     polish::capture(handle, "preview-folder-900", cx)?;
-    completed.push("folder-and-image-share-pinned-primary-actions");
+    completed.push("folder-and-image-actions-scroll-between-details-and-copy");
     video_details(handle, entity, cx).await?;
     completed.push(
         "native-rotated-video-dimensions-and-duration-copy-without-leaking-to-the-next-selection",

@@ -54,19 +54,7 @@ async fn collect(
 ) -> Result<()> {
     go(handle, entity, path, cx).await?;
     polish::frames(handle, cx, 3).await?;
-    for (index, name) in names.iter().enumerate() {
-        row(
-            handle,
-            entity,
-            name,
-            Modifiers {
-                platform: index > 0,
-                ..Default::default()
-            },
-            1,
-            cx,
-        )?;
-    }
+    check_files(handle, entity, names, cx)?;
     ensure!(
         entity.read_with(cx, |this, _| {
             let selected = this.selected();
@@ -103,6 +91,8 @@ async fn collect(
     }
     if !first {
         click(handle, ("tray-focus", focus), cx)?;
+        polish::frames(handle, cx, 6).await?;
+        polish::capture(handle, "tray-choose-existing", cx)?;
     }
     click(handle, "tray-add-selection", cx)?;
     ready(handle, entity, cx).await?;
@@ -204,19 +194,20 @@ pub(super) async fn run(
         std::fs::write(path, bytes)?;
     }
     go(handle, entity, &a, cx).await?;
+    row(handle, entity, "one.txt", Modifiers::default(), 1, cx)?;
+    click(handle, "selection-tray", cx)?;
+    ready(handle, entity, cx).await?;
+    let source = settings_controls::bounds(handle, ("tray-source", 0usize))?;
+    let field = settings_controls::bounds(handle, "tray-name")?;
+    let action = settings_controls::bounds(handle, "tray-add-selection")?;
+    ensure!(
+        source.bottom() < field.top() && field.bottom() < action.top(),
+        "tray source, name and submit overlap"
+    );
+    polish::capture(handle, "tray-single", cx)?;
+    key(handle, "escape", cx)?;
     go(handle, entity, root, cx).await?;
-    row(handle, entity, "tray-source-a", Modifiers::default(), 1, cx)?;
-    row(
-        handle,
-        entity,
-        "tray-source-b",
-        Modifiers {
-            shift: true,
-            ..Default::default()
-        },
-        1,
-        cx,
-    )?;
+    check_files(handle, entity, &["tray-source-a", "tray-source-b"], cx)?;
     polish::frames(handle, cx, 4).await?;
     ensure!(
         entity.read_with(cx, |this, _| this.tab().pane().selection_info().folders

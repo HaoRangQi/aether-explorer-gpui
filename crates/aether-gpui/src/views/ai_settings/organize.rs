@@ -64,7 +64,7 @@ impl Explorer {
             .iter()
             .filter_map(|i| pane.entries.get(*i))
             .filter(|e| {
-                e.capabilities.rename && (!selected || pane.selection.selected.contains(&e.key))
+                e.capabilities.rename && (!selected || pane.selection.targets().contains(&e.key))
             })
             .take(5001)
             .map(|entry| self.organize_source(entry))

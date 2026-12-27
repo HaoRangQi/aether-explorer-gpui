@@ -241,17 +241,7 @@ pub(super) async fn run(
     capture(handle, &evidence, "exact-complete", cx)?;
     completed.push("details-count-nested-hidden-files-allocation-and-copy-exact-bytes");
 
-    row(
-        handle,
-        entity,
-        "alpha.txt",
-        Modifiers {
-            platform: true,
-            ..Default::default()
-        },
-        1,
-        cx,
-    )?;
+    check_files(handle, entity, &["a-size-sample", "alpha.txt"], cx)?;
     let alpha = std::fs::metadata(root.join("alpha.txt"))?.len();
     let multiple = total(handle, entity, expected + alpha, cx).await?;
     ensure!(
@@ -262,6 +252,16 @@ pub(super) async fn run(
     capture(handle, &evidence, "multi-selection", cx)?;
     completed.push("multiple-selection-includes-folder-contents");
 
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| this
+            .file_shortcuts_allowed(window))?,
+        "checking a file after copying metadata did not restore file shortcuts"
+    );
+    key(handle, "cmd-shift-a", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.selected().is_empty()),
+        "Deselect All left a checked item"
+    );
     row(handle, entity, "a-size-sample", Modifiers::default(), 1, cx)?;
     std::fs::write(folder.join("nested/payload"), [1; 8192])?;
     key(handle, "cmd-r", cx)?;

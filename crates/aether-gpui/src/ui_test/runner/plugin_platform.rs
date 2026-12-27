@@ -193,18 +193,7 @@ pub(super) async fn run(
     );
     click(handle, "plugin-back", cx)?;
     completed.push("configurable-plugin-shortcut-preserves-existing-overrides");
-    row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
-    row(
-        handle,
-        entity,
-        "beta.txt",
-        Modifiers {
-            platform: true,
-            ..Default::default()
-        },
-        1,
-        cx,
-    )?;
+    check_files(handle, entity, &["alpha.txt", "beta.txt"], cx)?;
     click(handle, "plugin-commands", cx)?;
     click(handle, "plugin-command:example.checksum:calculate", cx)?;
     result(handle, entity, cx).await?;

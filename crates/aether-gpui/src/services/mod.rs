@@ -1,5 +1,6 @@
 use aether_core::transfer::TransferManager;
 mod plugin_execution;
+mod settings_visits;
 mod task_execution;
 use std::sync::Arc;
 use tokio::{
@@ -22,6 +23,7 @@ pub struct AppServices {
     pub remote: Arc<aether_core::remote::RemoteService>,
     pub ai: Arc<aether_core::ai::AiService>,
     pub startup_settings: aether_core::Settings,
+    pub(crate) settings_visits: settings_visits::SettingsVisits,
     pub recovered_operations: usize,
     pub thumbnails: aether_platform::thumbnails::ThumbnailService,
     pub watcher: aether_platform::watcher::WatchService,
@@ -35,8 +37,8 @@ impl AppServices {
         let paths = paths.clone();
         let plugin_root = paths.data.join("plugins");
         // Complete startup on a worker before opening a window.
-        let (store, watcher, thumbnails, startup_settings, recovered_operations) = runtime
-            .block_on(runtime.spawn_blocking(move || -> anyhow::Result<_> {
+        let (store, watcher, thumbnails, startup_settings, recovered_operations, settings_visits) =
+            runtime.block_on(runtime.spawn_blocking(move || -> anyhow::Result<_> {
                 #[cfg(target_os = "macos")]
                 paths.ensure_profile()?;
                 #[cfg(not(target_os = "macos"))]
@@ -61,6 +63,7 @@ impl AppServices {
                     )?,
                     settings,
                     recovered,
+                    settings_visits::SettingsVisits::load(paths.cache),
                 ))
             }))??;
         let secrets = Arc::new(aether_platform::NativeSecretStore);
@@ -82,6 +85,7 @@ impl AppServices {
             plugins.clone(),
         ));
         Ok(Arc::new(Self {
+            settings_visits,
             runtime,
             startup_settings,
             recovered_operations,

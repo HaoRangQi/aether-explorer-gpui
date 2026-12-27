@@ -115,11 +115,35 @@ pub(super) async fn run(
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
 
     click(handle, "settings", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    ensure!(
+        !settings_position::present(handle, "settings-quick-access", cx)?,
+        "fresh profile contains default quick access"
+    );
+    polish::capture(handle, "settings-before-visits", cx)?;
+    let revision = entity.read_with(cx, |this, _| this.settings.revision);
+    for _ in 0..2 {
+        for section in [1, 2, 3, 0] {
+            select_section(handle, entity, section, cx).await?;
+        }
+        ensure!(
+            !settings_position::present(handle, "settings-quick-access", cx)?,
+            "navigation shifted during a settings session"
+        );
+        click(handle, "settings-back-to-files", cx)?;
+        click(handle, "settings", cx)?;
+        polish::frames(handle, cx, 8).await?;
+    }
+    ensure!(
+        entity.read_with(cx, |this, _| this.settings.revision == revision),
+        "visits changed preferences"
+    );
+    polish::capture(handle, "settings-after-visits", cx)?;
     let page = bounds(handle, "settings-page").context("settings page missing")?;
     let nav = bounds(handle, "settings-navigation").context("settings nav missing")?;
-    let left = bounds(handle, "settings-quick-tools").context("missing quick tools")?;
-    let right = bounds(handle, "settings-quick-plugins").context("missing quick plugins")?;
-    let above = bounds(handle, "settings-quick-appearance").context("missing quick appearance")?;
+    let left = bounds(handle, ("settings-quick", 2usize)).context("missing quick tools")?;
+    let right = bounds(handle, ("settings-quick", 1usize)).context("missing quick files")?;
+    let above = bounds(handle, ("settings-quick", 0usize)).context("missing quick appearance")?;
     ensure!(
         left.right() <= right.left()
             && left.size == right.size
@@ -128,10 +152,10 @@ pub(super) async fn run(
             && above.size == left.size,
         "quick access cells overlap: {left:?}, {right:?}"
     );
-    click(handle, "settings-quick-tools", cx)?;
+    click(handle, ("settings-quick", 2usize), cx)?;
     ensure!(entity.read_with(cx, |this, _| this.settings_section == 2));
-    click(handle, "settings-quick-appearance", cx)?;
-    completed.push("quick-access-cells-are-equal-and-navigate-independently");
+    click(handle, ("settings-quick", 0usize), cx)?;
+    completed.push("quick-access-starts-empty-and-repeated-visits-create-stable-equal-cells");
     let viewport = handle.update(cx, |_, window, _| window.viewport_size())?;
     ensure!(
         page.size.width > viewport.width - px(40.) && nav.size.width <= px(212.),
@@ -199,5 +223,25 @@ pub(super) async fn run(
         "back-to-files lost the browsing session"
     );
     completed.push("advanced-colors-remain-accessible-and-back-to-files-preserves-session");
+    Ok(())
+}
+
+pub(super) async fn reload(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    click(handle, "settings", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    for index in 0..4usize {
+        ensure!(
+            settings_position::present(handle, ("settings-quick", index), cx)?,
+            "missing frequent setting {index} on restart"
+        );
+    }
+    click(handle, ("settings-quick", 3usize), cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.settings_section == 3));
+    completed.push("frequent-settings-survive-restart");
     Ok(())
 }

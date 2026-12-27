@@ -8,6 +8,8 @@ use std::{cell::Cell, collections::BTreeSet, rc::Rc, time::Duration};
 
 #[derive(Default)]
 pub(crate) struct SettingsSearch {
+    pub(crate) quick_access: Option<Vec<usize>>,
+    pub(crate) visited_section: Option<usize>,
     pub query: String,
     pub selected: usize,
     pub highlighted: Option<&'static str>,
@@ -108,7 +110,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         self.clear_settings_search(window, cx);
-        self.settings_section = hit.group.section;
+        self.visit_settings_section(hit.group.section);
         if hit.key == "iconPlugins" {
             self.plugin_editor.category = crate::views::plugins::PluginCategory::Official;
             self.plugin_editor.checked.clear();

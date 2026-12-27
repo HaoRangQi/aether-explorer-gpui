@@ -290,7 +290,7 @@ impl Explorer {
             .flex_wrap()
             .w(width)
             .px(px(4.))
-            .py(px(3.))
+            .py(theme::text_size(4.) - px(1.))
             .rounded(px(12.))
             .bg(color(ColorRole::SURFACE_CONTAINER))
             .shadow_md()

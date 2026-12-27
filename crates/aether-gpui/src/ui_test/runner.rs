@@ -249,6 +249,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("open-with-icons") => open_with::icons(handle, &entity, &root, &mut completed, cx).await,
             Ok("open-with-placement") => open_with::placement(handle, &entity, &root, &mut completed, cx).await,
             Ok("category-settings") => category_settings::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("category-settings-reload") => category_settings::reload(handle, &entity, &mut completed, cx).await,
             Ok("global-types") => global_types::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("md3-settings") => md3_settings::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("settings-controls") => settings_controls::run(handle, &entity, &root, &mut completed, cx).await,
@@ -423,6 +424,21 @@ fn click(handle: AnyWindowHandle, id: impl Into<ElementId>, cx: &mut AsyncApp) -
         "element {id} is outside viewport: {bounds:?}"
     );
     pointer(handle, bounds.center(), Modifiers::default(), 1, cx)
+}
+// 通过可见的复选框建立多选，不能用点行代替。
+fn check_files(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    names: &[&str],
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    key(handle, "cmd-shift-a", cx)?;
+    let pane = entity.read_with(cx, |this, _| this.tab().active_pane());
+    for name in names {
+        let id = list_columns::check_id(handle, entity, pane, Some(name), cx)?;
+        click(handle, id, cx)?;
+    }
+    Ok(())
 }
 fn row(
     handle: AnyWindowHandle,

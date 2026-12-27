@@ -180,7 +180,7 @@ impl Pane {
         std::mem::take(&mut self.watcher_refresh_pending)
     }
     pub fn selected_entries(&self) -> Vec<FileEntry> {
-        if self.selection.selected.is_empty() {
+        if self.selection.targets().is_empty() {
             return Vec::new();
         }
         let info = self.selection_info();

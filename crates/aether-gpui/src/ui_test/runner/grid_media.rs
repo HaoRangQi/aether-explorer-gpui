@@ -336,18 +336,15 @@ async fn miller(
         let tab = this.tab();
         let selection = &tab.pane().selection;
         (selection.focused.as_ref().map(|key| &key.0) == Some(&last)
-            && selection.selected.len() == 1
-            && selection.selected.iter().any(|key| key.0 == last))
+            && selection.selected.is_empty()
+            && selection.targets().iter().any(|key| key.0 == last))
         .then(|| tab.active_pane())
     })?
-    .context("clicking the visible last column must focus and select only that file")?;
+    .context("clicking the visible last column must focus without checking the file")?;
     let checkbox = list_columns::check_id(handle, entity, active, Some("last-column.txt"), cx)?;
+    list_columns::checkbox_state(handle, &checkbox, "False", cx)?;
     click(handle, checkbox.clone(), cx)?;
-    ensure!(
-        entity.read_with(cx, |this, _| this.selected().is_empty()),
-        "checkbox did not clear the selected file"
-    );
-    click(handle, checkbox, cx)?;
+    list_columns::checkbox_state(handle, &checkbox, "True", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
             matches!(this.selected().as_slice(), [entry] if entry.key.0 == last)
@@ -461,10 +458,11 @@ fn toolbar_geometry(
         "toolbar-ai-assistant",
         "file-trays",
         "transfer-manager",
-        "plugin-commands",
+        "share-files",
+        "open-terminal",
         "sort",
         "preview-toggle",
-        "quick-new-tab",
+        "refresh",
         "more-actions",
         "dual-layout",
     ]

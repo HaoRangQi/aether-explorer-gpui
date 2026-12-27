@@ -122,18 +122,7 @@ pub(super) async fn run(
     );
     toolbar_layout::show_all(handle, entity, cx).await?;
     completed.push("empty selection disables Share");
-    row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
-    row(
-        handle,
-        entity,
-        "beta.txt",
-        Modifiers {
-            platform: true,
-            ..Modifiers::default()
-        },
-        1,
-        cx,
-    )?;
+    check_files(handle, entity, &["alpha.txt", "beta.txt"], cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.selected().len())? == 2,
         "share fixture did not select both files"

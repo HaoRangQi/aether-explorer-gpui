@@ -9,6 +9,24 @@ mod address;
 pub(crate) mod notice;
 pub(crate) mod sidebar;
 mod toolbar;
+
+fn status_count(label: String, count: usize) -> StyledText {
+    let (before, after) = label.split_once("{count}").unwrap_or(("", &label));
+    let mut text = format!("{before}\u{2005}");
+    let start = text.len();
+    text.push_str(&count.to_string());
+    let range = start..text.len();
+    text.push('\u{2005}');
+    text.push_str(after);
+    StyledText::new(text).with_highlights([(
+        range,
+        HighlightStyle {
+            font_weight: Some(theme::font_weight(FontWeight::BOLD)),
+            ..Default::default()
+        },
+    )])
+}
+
 impl Explorer {
     pub fn render_error(&self, message: String, cx: &mut Context<Self>) -> AnyElement {
         div()
@@ -84,6 +102,9 @@ impl Explorer {
                         button
                             .h(px(28.))
                             .max_h(px(36.))
+                            .text_size(theme::text_size(12.))
+                            .font_weight(theme::font_weight(FontWeight::NORMAL))
+                            .text_color(theme::tokens().secondary)
                             .rounded(px(9.))
                             .px_3()
                             .gap_1()
@@ -93,7 +114,7 @@ impl Explorer {
                                     FileAction::MoveTo => "drive_file_move",
                                     _ => "inventory_2",
                                 })
-                                .size(px(16.)),
+                                .size(theme::text_size(15.)),
                             )
                     })
                     .variant(if smart {
@@ -140,29 +161,34 @@ impl Explorer {
     pub fn render_status(&self, cx: &mut Context<Self>) -> AnyElement {
         let pane = self.tab().pane();
         let info = pane.selection_info();
-        let text = format!(
-            "{}{}{}",
-            self.t("{count} 项", "{count} items")
-                .replace("{count}", &pane.projected.indices.len().to_string()),
-            if pane.selection.selected.is_empty() {
-                String::new()
-            } else {
-                if info.folders == pane.selection.selected.len() {
+        let checked = pane.selection.selected.len();
+        let text = div()
+            .flex()
+            .items_center()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .child(status_count(
+                self.t("{count} 项", "{count} items"),
+                pane.projected.indices.len(),
+            ))
+            .when(checked > 0, |row| {
+                let label = if info.folders == checked {
                     self.t(" · 已选 {count} 个文件夹", " · Selected folders: {count}")
                 } else if info.folders == 0 {
                     self.t(" · 已选 {count} 个文件", " · Selected files: {count}")
                 } else {
                     self.t(" · 已选择 {count} 项", " · {count} selected")
-                }
-                .replace("{count}", &pane.selection.selected.len().to_string())
-            },
-            match &pane.loading {
+                };
+                row.child(status_count(label, checked))
+            })
+            .child(match &pane.loading {
                 crate::state::LoadState::Loading => self.t(" · 正在读取", " · Loading"),
-                crate::state::LoadState::Partial(_) =>
-                    self.t(" · 部分内容不可用", " · Some items unavailable"),
+                crate::state::LoadState::Partial(_) => {
+                    self.t(" · 部分内容不可用", " · Some items unavailable")
+                }
                 _ => String::new(),
-            }
-        );
+            });
         let running = self
             .services
             .tasks
@@ -177,12 +203,12 @@ impl Explorer {
             .flex()
             .items_center()
             .justify_between()
-            .text_size(px(12.))
+            .text_size(theme::text_size(12.))
             .text_color(theme::tokens().secondary)
             .border_t_1()
             .border_color(theme::tokens().divider)
             .gap_3()
-            .child(div().min_w_0().truncate().child(text))
+            .child(text)
             .when(info.can_collect(), |bar| {
                 bar.child(self.selection_actions(false, cx))
             })

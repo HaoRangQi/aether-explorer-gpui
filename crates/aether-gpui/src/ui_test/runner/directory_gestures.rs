@@ -94,11 +94,17 @@ pub(super) async fn run(
     row(handle, entity, "beta.txt", command, 1, cx)?;
     settle(handle, cx).await?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.selected().len() == 2
+        inspect(handle, entity, cx, |this, _, _| this
+            .tab()
+            .pane()
+            .selection
+            .selected
+            .is_empty()
+            && matches!(this.selected().as_slice(), [entry] if entry.display_name == "beta.txt")
             && this.tabs.len() == 1)?,
-        "file Cmd multi-selection changed"
+        "Cmd-clicking a file should only move focus when checkboxes are visible"
     );
-    completed.push("file-cmd-multi-selection-retained");
+    completed.push("file-cmd-click-does-not-check-or-open-tabs");
     std::fs::write(root.join("move-target/visible.txt"), "navigation fixture\n")?;
     row(handle, entity, "destination", command, 1, cx)?;
     go(handle, entity, &root.join("move-target"), cx).await?;

@@ -131,7 +131,7 @@ impl Explorer {
                 let path = location_display(&pane.location);
                 let title = crate::state::location_title(&pane.location);
                 let count = pane.projected.indices.len();
-                let selected = pane.selection.selected.len();
+                let selected = pane.selection.targets().len();
                 let copy_enabled = self.opposite_directory(index, false).is_some();
                 let move_enabled = self.opposite_directory(index, true).is_some();
                 let side = if side_index == 0 {

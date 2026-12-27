@@ -247,7 +247,7 @@ impl Pane {
     pub(crate) fn selection_replaced(&self, next: &DirectoryEntries) -> bool {
         // 重新打开的标签只保存选区键，没有旧目录快照。首次交付由 retain_visible 核对键。
         if self.entries.is_empty()
-            || self.selection.selected.is_empty()
+            || self.selection.targets().is_empty()
             || !matches!(self.location, Location::Local(_))
         {
             return false;
@@ -255,10 +255,10 @@ impl Pane {
         let mut prior: HashMap<_, _> = self
             .entries
             .iter()
-            .filter(|e| self.selection.selected.contains(&e.key))
+            .filter(|e| self.selection.targets().contains(&e.key))
             .map(|e| (&e.key, e))
             .collect();
-        if prior.len() != self.selection.selected.len() {
+        if prior.len() != self.selection.targets().len() {
             return true;
         }
         for entry in next.iter() {

@@ -24,6 +24,8 @@ impl Explorer {
         if directory && command_click(event.modifiers) {
             self.activate_file_pane(pane_index, window, cx);
             self.focus.focus(window, cx);
+        } else if self.settings.bool("listCheckboxes") {
+            self.point_file_entry(pane_index, key, window, cx);
         } else {
             self.select_entry(
                 pane_index,
@@ -33,6 +35,47 @@ impl Explorer {
                 window,
                 cx,
             );
+        }
+    }
+
+    fn point_file_entry(
+        &mut self,
+        index: usize,
+        key: EntryKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.activate_file_pane(index, window, cx);
+        let pane = self.tab_mut().pane_mut();
+        pane.tree.focus = None;
+        pane.selection.point(key);
+        self.focus.focus(window, cx);
+        self.load_preview(window, cx);
+        cx.notify();
+    }
+
+    pub(crate) fn context_file_entry(
+        &mut self,
+        index: usize,
+        key: EntryKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.activate_file_pane(index, window, cx);
+        self.pointer.context_target = crate::views::file_actions::FileActionTarget::Selection;
+        if !self.tab().pane().selection.selected.contains(&key) {
+            if self.settings.bool("listCheckboxes") {
+                // 在勾选范围外打开菜单时，旧批次不能成为本次菜单的操作对象。
+                self.tab_mut().pane_mut().selection.clear();
+                self.point_file_entry(index, key, window, cx);
+            } else {
+                self.select_entry(index, key, false, false, window, cx);
+            }
+        }
+        self.refresh_sidebar_tags(cx);
+        if self.settings.bool("useSystemContextMenu") {
+            cx.stop_propagation();
+            self.native_context_menu(window, cx);
         }
     }
 

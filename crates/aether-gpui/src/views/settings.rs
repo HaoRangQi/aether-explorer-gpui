@@ -61,6 +61,11 @@ fn section_available(index: usize) -> bool {
 
 impl Explorer {
     pub fn render_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.settings_search.quick_access.get_or_insert_with(|| {
+            self.services
+                .settings_visits
+                .frequent((0..SECTIONS.len()).filter(|&index| section_available(index)))
+        });
         let navigation_scroll = self.settings_search.navigation_scroll.clone();
         let content_scroll = if self.settings_search.active() {
             self.settings_search.results_scroll.clone()
@@ -482,7 +487,7 @@ impl Explorer {
                                 "Search for “wallpaper” or “shortcuts” to jump to a setting.",
                             )),
                     )
-                    .child(self.render_settings_quick_access(cx))
+                    .children(self.render_settings_quick_access(cx))
                     .child(
                         div()
                             .px_3()

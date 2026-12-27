@@ -61,6 +61,10 @@ impl Render for Explorer {
         }
         self.update_window_effects(window, cx);
         self.prepare_glass(window, cx);
+        if self.page != Page::Settings {
+            self.settings_search.quick_access = None;
+            self.settings_search.visited_section = None;
+        }
         if self.page != Page::Files || self.dialog.is_some() {
             self.dismiss_terminal_switcher(cx);
         }

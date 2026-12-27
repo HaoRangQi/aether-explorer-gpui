@@ -5,6 +5,8 @@ use std::sync::Arc;
 #[derive(Clone, Debug)]
 pub struct Selection<K: Eq + Hash> {
     pub selected: Arc<HashSet<K>>,
+    // 鼠标点行的单项操作目标不进入勾选集合；两者不叠加。
+    pointer_target: Option<Arc<HashSet<K>>>,
     pub anchor: Option<K>,
     pub focused: Option<K>,
 }
@@ -12,18 +14,37 @@ impl<K: Eq + Hash + Clone> Default for Selection<K> {
     fn default() -> Self {
         Self {
             selected: Arc::default(),
+            pointer_target: None,
             anchor: None,
             focused: None,
         }
     }
 }
 impl<K: Eq + Hash + Clone> Selection<K> {
+    pub(crate) fn targets(&self) -> &Arc<HashSet<K>> {
+        self.pointer_target.as_ref().unwrap_or(&self.selected)
+    }
+
+    pub(crate) fn point(&mut self, key: K) {
+        if self.selected.is_empty() {
+            self.pointer_target = Some(Arc::new(HashSet::from([key.clone()])));
+        }
+        self.focused = Some(key);
+    }
+
+    pub(crate) fn replace_selection(&mut self, selected: Arc<HashSet<K>>) {
+        self.pointer_target = None;
+        self.selected = selected;
+    }
+
     // 拖拽和标签页可以保留旧选区；增量选择才复制，整组选区替换不复制旧键。
     pub fn selected_mut(&mut self) -> &mut HashSet<K> {
+        self.pointer_target = None;
         Arc::make_mut(&mut self.selected)
     }
 
     pub fn click(&mut self, key: K, order: &[K], command: bool, shift: bool) {
+        self.pointer_target = None;
         if shift {
             if let (Some(start), Some(end)) = (
                 self.anchor
@@ -60,13 +81,16 @@ impl<K: Eq + Hash + Clone> Selection<K> {
             return;
         }
         let visible: HashSet<&K> = order.iter().collect();
-        self.selected_mut().retain(|key| visible.contains(key));
+        if !self.selected.is_empty() {
+            self.selected_mut().retain(|key| visible.contains(key));
+        }
         if self
             .focused
             .as_ref()
             .is_some_and(|key| !visible.contains(key))
         {
             self.focused = None;
+            self.pointer_target = None;
         }
         if self
             .anchor
@@ -77,16 +101,17 @@ impl<K: Eq + Hash + Clone> Selection<K> {
         }
     }
     pub fn clear(&mut self) {
-        self.selected = Arc::default();
+        self.replace_selection(Arc::default());
         self.focused = None;
         self.anchor = None;
     }
     pub fn all(&mut self, order: &[K]) {
-        self.selected = Arc::new(order.iter().cloned().collect());
+        self.replace_selection(Arc::new(order.iter().cloned().collect()));
         self.focused = order.first().cloned();
         self.anchor = order.first().cloned();
     }
     pub fn invert(&mut self, order: &[K]) {
+        self.pointer_target = None;
         self.selected = Arc::new(
             order
                 .iter()
@@ -106,6 +131,23 @@ impl<K: Eq + Hash + Clone> Selection<K> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pointing_never_checks_or_moves_the_checkbox_anchor() {
+        let mut s = Selection::default();
+        s.point("a");
+        assert!(s.selected.is_empty() && s.anchor.is_none());
+        assert!(s.targets().contains("a"));
+        s.click("b", &["a", "b", "c"], false, true);
+        s.point("c");
+        assert_eq!(s.focused, Some("c"));
+        assert_eq!(s.anchor, Some("b"));
+        assert_eq!(**s.targets(), HashSet::from(["b"]));
+        s.clear();
+        s.point("a");
+        s.retain_visible(&["b"]);
+        assert!(s.targets().is_empty());
+    }
+
     #[test]
     fn click_toggle_range_and_filter_keep_identity() {
         let order = vec!["a", "b", "c", "d"];

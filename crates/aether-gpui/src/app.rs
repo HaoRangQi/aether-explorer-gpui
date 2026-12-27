@@ -807,6 +807,9 @@ impl Explorer {
             cx.notify();
             return;
         }
+        if self.page == Page::Settings {
+            self.visit_settings_section(self.settings_section);
+        }
         if self.theme_binding_slot.is_some()
             && (key.starts_with("color")
                 || matches!(

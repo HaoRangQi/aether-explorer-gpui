@@ -30,7 +30,7 @@ fn ax_node(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> Result<Optio
         .cloned())
 }
 
-fn checkbox_state(
+pub(super) fn checkbox_state(
     handle: AnyWindowHandle,
     id: &str,
     expected: &str,

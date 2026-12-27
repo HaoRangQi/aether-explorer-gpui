@@ -38,8 +38,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "多选与范围选择",
                 "Multiple and range selection",
-                "使用勾选框逐项选择，Shift + 单击连续选择，拖动空白区域框选。⌘ + 单击文件切换该文件的选中状态；目录使用勾选框多选。",
-                "Use checkboxes, Shift-click for a range, or drag an empty area for a marquee. ⌘-click toggles file selection; use checkboxes to select multiple folders.",
+                "显示勾选框时，只有点方框才会勾选。点文件名或图标可聚焦，不替换已勾选的项目。点首项方框，再按住 Shift 点末项方框可连续选择。也可从空白处拖动框选。",
+                "When checkboxes are visible, click the box to check an item. Clicking its name or icon moves focus without changing your checks. Click the first box and Shift-click the last for a range, or drag from empty space.",
             ),
             (
                 "键盘选择",
@@ -286,8 +286,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "分批收集",
                 "Collect in batches",
-                "选中文件或文件夹，点底部“加入暂存区…”。首次可留空名称，看到“已暂存”后点“完成”。原件不会移动，可以到其他目录继续收集。",
-                "Select files or folders and click Add to tray at the bottom. Leave the first name blank if you like. Click Done after saving and collect more from other folders. Originals stay in place.",
+                "点底部“加入暂存区…”，核对名称和来源。首次留空名称会创建“我的暂存区”。之后可选已有暂存区或新建。原件留在原处，可到其他目录继续收集。",
+                "Click Add to tray and check the names and source folders. Leave the first name blank to create My tray. Later, choose an existing tray or create another. Originals stay in place as you collect from other folders.",
             ),
             (
                 "整理和传送",
@@ -305,8 +305,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "文件信息面板",
                 "File information panel",
-                "在工具栏打开详情面板，滚动查看路径、大小、类型和日期。复制按钮会复制完整值。单选时可用的“打开”和“暂存…”固定在底部。",
-                "Open the information panel from the toolbar. Scroll for path, size, type and dates. Copy buttons copy full values. For a single item, available Open and Add to tray actions stay at the bottom.",
+                "在工具栏打开详情面板，滚动查看路径、大小、类型和日期。复制按钮会复制完整值。查看单项时，“打开”和“暂存…”在详情之后、“复制到…”上方。",
+                "Open the information panel from the toolbar. Scroll for path, size, type and dates. Copy buttons copy full values. For a single item, find Open and Add to tray below the details, above Copy to.",
             ),
             (
                 "Quick Look 和打开方式",
@@ -355,8 +355,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "选择终端",
                 "Choose a terminal",
-                "单击工具栏的终端图标打开当前目录或所选项目所在目录。右键或长按可切换终端，悬停看名称，＋ 添加应用。切换只更新图标和默认选择，不启动应用。",
-                "Click the terminal icon to open the current folder or a selected item's folder. Right-click or hold to switch, hover to see names, or use + to add an app. Switching updates the icon and default without launching.",
+                "单击工具栏的终端图标打开目录。右键或长按可切换终端，悬停看名称，＋ 添加应用。切换不会启动应用。图标不可用时显示通用终端图标，所选应用不变。",
+                "Click the terminal icon to open a folder. Right-click or hold to switch, hover for names, or use + to add an app. Switching does not launch the app. A generic icon replaces an unavailable icon without changing the selected terminal.",
             ),
             (
                 "启动脚本",
@@ -460,8 +460,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "查找设置",
                 "Find settings",
-                "设置侧栏默认收起子项；展开后按设置组浏览，点击可跳到该组。需要找具体控件时使用搜索，例如字体大小、主要文字或滚轮缩放。",
-                "Settings subitems start collapsed. Expand a category to browse setting groups and jump to a group. Search for individual controls, such as font size, primary text or wheel zoom.",
+                "展开分类查看子项，或搜“字号”“滚轮缩放”等词直接跳转。“常用”初次不显示。重复访问的分类会在下次打开设置时出现，最多显示 4 个。",
+                "Expand a category or search for a control such as font size or wheel zoom. Frequent starts hidden. Revisit categories and up to four will appear the next time you open Settings.",
             ),
             (
                 "个性化",

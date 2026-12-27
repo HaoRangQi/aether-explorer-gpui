@@ -5,16 +5,15 @@
 //! native handles stay owned by the live tab and never enter this history.
 
 use super::{
-    Pane, ScrollAnchor, Tab, ViewMode,
+    Pane, ScrollAnchor, Selection, Tab, ViewMode,
     categories::Filter,
     dual_pane::{Browser, Browsing},
 };
 use aether_core::{CollectionId, EntryKey, Location};
 use gpui_kit::Global;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     path::{Path, PathBuf},
-    sync::Arc,
     sync::atomic::{AtomicU64, Ordering},
 };
 
@@ -33,9 +32,7 @@ pub struct ClosedAnchor {
 pub struct ClosedPane {
     pub location: Location,
     pub browser_index: usize,
-    pub selected: Arc<HashSet<EntryKey>>,
-    pub selection_anchor: Option<EntryKey>,
-    pub focused: Option<EntryKey>,
+    pub selection: Selection<EntryKey>,
     pub scroll_anchor: Option<ClosedAnchor>,
     pub category_filter: Option<Filter>,
     pub(crate) category_scope: Option<super::categories::Scope>,
@@ -69,9 +66,7 @@ impl ClosedTab {
             .map(|pane| ClosedPane {
                 location: pane.location.clone(),
                 browser_index: pane.browser_index,
-                selected: pane.selection.selected.clone(),
-                selection_anchor: pane.selection.anchor.clone(),
-                focused: pane.selection.focused.clone(),
+                selection: pane.selection.clone(),
                 scroll_anchor: pane.scroll_anchor().map(|anchor| ClosedAnchor {
                     key: anchor.key,
                     offset: anchor.offset,
@@ -123,9 +118,7 @@ impl ClosedTab {
                 pane.browser_index = saved
                     .browser_index
                     .min(self.browsers.len().saturating_sub(1));
-                pane.selection.selected = saved.selected.clone();
-                pane.selection.anchor = saved.selection_anchor.clone();
-                pane.selection.focused = saved.focused.clone();
+                pane.selection = saved.selection.clone();
                 pane.pending_anchor = saved.scroll_anchor.clone().map(|anchor| ScrollAnchor {
                     key: anchor.key,
                     offset: anchor.offset,

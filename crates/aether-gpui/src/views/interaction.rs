@@ -230,7 +230,13 @@ impl Explorer {
         } else {
             Arc::default()
         };
-        self.tab_mut().pane_mut().selection.selected = base.clone();
+        if !self.settings.bool("listCheckboxes") || self.tab().pane().selection.selected.is_empty()
+        {
+            self.tab_mut()
+                .pane_mut()
+                .selection
+                .replace_selection(base.clone());
+        }
         self.tab_mut().pane_mut().tree.focus = None;
         self.pointer.marquee = Some(Marquee {
             start: event.position,
@@ -247,6 +253,9 @@ impl Explorer {
             return;
         };
         if !event.dragging() {
+            return;
+        }
+        if marquee.start == marquee.end && (event.position - marquee.start).magnitude() < 3. {
             return;
         }
         marquee.end = event.position;
@@ -311,7 +320,7 @@ impl Explorer {
             }
         }
         if let Some(pane) = self.tab_mut().panes.get_mut(pane) {
-            pane.selection.selected = Arc::new(selected);
+            pane.selection.replace_selection(Arc::new(selected));
         }
         cx.notify();
     }

@@ -38,7 +38,7 @@ impl Pane {
         // 两份快照都通过 Arc::make_mut 修改；弱引用随替换或原地写入失效，
         // 又不会迫使流式交付为了保留旧快照复制整张目录表。
         let entries = Arc::downgrade(&self.entries);
-        let keys = Arc::downgrade(&self.selection.selected);
+        let keys = Arc::downgrade(self.selection.targets());
         if let Some(info) = &*cached
             && info.entries.ptr_eq(&entries)
             && info.keys.ptr_eq(&keys)
@@ -55,7 +55,7 @@ impl Pane {
             identified: true,
             ..Default::default()
         };
-        let selected = &self.selection.selected;
+        let selected = self.selection.targets();
         if !selected.is_empty() {
             info.indices.reserve(selected.len().min(self.entries.len()));
             for (index, entry) in self.entries.iter().enumerate() {

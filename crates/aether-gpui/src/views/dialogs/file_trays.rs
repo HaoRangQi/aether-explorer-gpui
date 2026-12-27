@@ -1,6 +1,87 @@
 use super::*;
 
 impl Explorer {
+    fn tray_sources(&self, compact: bool) -> AnyElement {
+        let entries = &self.dialog_selection;
+        let limit = if compact { 1 } else { 3 };
+        let secondary = color(ColorRole::ON_SURFACE_VARIANT);
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .min_w_0()
+            .rounded(px(14.))
+            .px_3()
+            .py_1()
+            .bg(color(ColorRole::SURFACE_CONTAINER));
+        for (index, entry) in entries.iter().take(limit).enumerate() {
+            let source = entry.path.parent().map(|path| {
+                path.file_name()
+                    .unwrap_or(path.as_os_str())
+                    .to_string_lossy()
+                    .into_owned()
+            });
+            let detail = if entry.is_dir {
+                self.t("文件夹", "Folder")
+            } else {
+                crate::state::projection::format_size(entry.size_bytes)
+            };
+            let item = div()
+                .flex()
+                .items_center()
+                .gap_3()
+                .py_2()
+                .min_w_0()
+                .when(index > 0, |row| {
+                    row.border_t_1()
+                        .border_color(crate::theme::tokens().divider)
+                })
+                .child(self.file_icon_element(entry, 26.))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .truncate()
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(entry.display_name.clone()),
+                        )
+                        .when_some(source, |row, name| {
+                            row.child(
+                                div()
+                                    .truncate()
+                                    .text_size(px(12.))
+                                    .text_color(secondary)
+                                    .child(
+                                        self.t("来自 {folder}", "From {folder}")
+                                            .replace("{folder}", &name),
+                                    ),
+                            )
+                        }),
+                )
+                .child(
+                    div()
+                        .flex_shrink_0()
+                        .text_size(px(12.))
+                        .text_color(secondary)
+                        .child(detail),
+                );
+            list = list.child(crate::ui_test::probe(("tray-source", index), item));
+        }
+        if entries.len() > limit {
+            list = list.child(
+                div().pb_1().text_size(px(12.)).text_color(secondary).child(
+                    self.t("另有 {count} 项", "And {count} more")
+                        .replace("{count}", &(entries.len() - limit).to_string()),
+                ),
+            );
+        }
+        list.into_any_element()
+    }
+
     pub(crate) fn render_file_trays(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.file_trays;
         let collecting = state.collecting.as_ref().map(Vec::len);
@@ -21,18 +102,21 @@ impl Explorer {
                 ))).into_any_element();
         }
         if state.first_collection() {
-            return div()
-                .flex().flex_col().gap_3()
-                .child(self.t("先把文件和文件夹放在一起，原件留在原处。到了目标目录，再打开暂存区复制或移动。", "Collect files and folders without moving them. Open the tray at your destination to copy or move them."))
-                .child(div().flex().flex_col().gap_2().rounded(px(16.)).p_3().bg(color(ColorRole::SURFACE_CONTAINER))
-                    .children(self.dialog_selection.iter().take(3).map(|entry| {
-                        div().flex().items_center().gap_2()
-                            .child(icon(if entry.is_dir {"folder"} else {"description"}).size(px(18.)))
-                            .child(div().flex_1().truncate().child(entry.path.file_name().unwrap_or(entry.path.as_os_str()).to_string_lossy().into_owned()))
-                    }))
-                    .when(self.dialog_selection.len() > 3, |d| d.child(self.t("另有 {count} 项", "And {count} more").replace("{count}", &(self.dialog_selection.len()-3).to_string()))))
-                .child(crate::ui_test::probe("tray-name", TextField::new("tray-name", &self.form["tray-name"]).outlined().w_full().disabled(busy)
-                    .label(self.t("暂存区名称（留空使用“我的暂存区”）", "Tray name (defaults to My tray)"))))
+            let name = TextField::new("tray-name", &self.form["tray-name"])
+                .outlined()
+                .w_full()
+                .disabled(busy)
+                .leading_icon(icon("inventory_2"))
+                .label(self.t("新暂存区名称（可选）", "New tray name (optional)"))
+                .float_label(true)
+                .placeholder(self.t("我的暂存区", "My tray"));
+            return div().flex().flex_col().gap_4()
+                .child(self.tray_sources(false))
+                .child(crate::ui_test::probe("tray-name", name))
+                .child(div().flex().items_center().gap_2().text_size(px(13.))
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .child(icon("info").size(px(16.)))
+                    .child(div().flex_1().child(self.t("原件留在原处。到目标文件夹打开暂存区，再复制或移动。", "Originals stay in place. Open the tray in the destination folder to copy or move them."))))
                 .into_any_element();
         }
         let left = div()
@@ -341,7 +425,14 @@ impl Explorer {
             });
         let compact =
             state.trays.len() <= 2 && state.focused_tray().is_none_or(|t| t.items.len() <= 2);
-        let mut body = div().flex().flex_col().gap_3().child(header);
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .when(collecting.is_some() && !editing, |body| {
+                body.child(self.tray_sources(true))
+            })
+            .child(header);
         if state.renaming || state.creating {
             body = body.child(self.tray_name_editor(cx));
         }

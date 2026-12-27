@@ -471,6 +471,7 @@ impl Explorer {
             .flex_shrink_0()
             .items_center()
             .p_1()
+            .py(theme::text_size(4.))
             .when(wrapped, |actions| {
                 actions
                     .w_full()
@@ -580,7 +581,8 @@ impl Explorer {
             .pt_2()
             .pb_2()
             .gap_2()
-            .when(stacked, |toolbar| toolbar.py_1().gap_1())
+            // 大字号下仍需给末行按钮向下扩展的命中区留出空间。
+            .when(stacked, |toolbar| toolbar.pt_1().gap_1())
             .when(self.wallpaper_glass_mode(), |toolbar| {
                 toolbar.child(self.glass_probe(crate::views::glass::integration::Slot::Toolbar, 0))
             })

@@ -11,11 +11,11 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 - **Identify hidden items.** Press `⌘⇧.` to show or hide them. In B4.1, dot-prefixed items such as `.gitignore` appear dimmed until selected. Regular files inside a hidden folder keep their normal contrast.
 - **Continue working.** Home puts pinned, frequent or favorite folders and recents above tags and drives. With no recommendations, start from Desktop, Downloads or Documents. Address suggestions show the parent when folders share a name.
 - **Select first.** Select transferable local items to see **Copy to…**, **Move to…** and **Add to tray…** at the bottom. With only folders selected, `⌘⇧R` offers these actions too. Local sorting and numbering leave folders in a mixed selection untouched.
-- **Collect across folders.** Choose **Add to tray…** and leave the first name blank if you like. Click **Done** after saving, then collect from other folders. At the destination, open **File trays** without a selection or click **Manage trays**. Click a name to inspect the tray and check the trays to transfer. Review the path and count, then choose **Copy here** or **Move here**. Clearing or deleting a tray keeps the originals.
+- **Collect across folders.** Choose **Add to tray…** and check the names, source folders and sizes. Leave the first name blank to create **My tray**. Later you can choose an existing tray or create another. Click **Done** after saving, then collect from other folders. At the destination, open **File trays** without a selection or click **Manage trays**. Click a name to inspect the tray and check the trays to transfer. Review the path and count, then choose **Copy here** or **Move here**. Clearing or deleting a tray keeps the originals.
 - **Find the other tools.** Share, Terminal and Refresh appear by default. Plugin workbench, Tags, Show hidden files and New tab / window are under **More file operations**. The + button stays in the tab bar. Existing layouts are preserved. Choose **Settings → Features → Toolbar → Reset toolbar** for the new layout or **Show all tools** to see everything.
 - **Cancel address editing.** Press `Esc` or click the blank area to the right of + in the tab bar to restore the current path without navigating.
-- **Read long filenames.** Open **Tasks** and drag the lower-left corner left or down. The size is remembered for this window. Hover over a title for its full name. When previewing one item with `⌘I`, scroll through the details without moving the **Open** and **Add to tray…** buttons.
-- **Find a setting.** Press `⌘,` and use **Quick access** to open Style, Files, Features or Plugins. Search for “wallpaper” or “shortcuts” to jump to a specific control. The page header shows the save status.
+- **Read long filenames.** Open **Tasks** and drag the lower-left corner left or down. The size is remembered for this window. Hover over a title for its full name. When previewing one item with `⌘I`, scroll past the details to find **Open** and **Add to tray…** just above **Copy to…**.
+- **Find a setting.** Press `⌘,` to browse all categories or search for “wallpaper” or “shortcuts”. **Frequent** starts hidden. When you reopen Settings, it shows up to four categories visited at least twice in the last 32 visits, ranked by frequency and then recency.
 - **Draft an app action.** Type “Switch to dark mode” under **Smart Actions → App actions** before setting up a model. Select a model before sending. New Ollama connections include a name and `http://localhost:11434`. The API key is optional. Refresh to select the only available model automatically or choose from several.
 - **Connect to a server.** Paste a full address to fill in the protocol, port and starting folder. Expand **Port, path and name** to override them.
 
@@ -82,13 +82,13 @@ Arrows are unavailable in filtered or grouped lists, collections, Trash, cloud f
 
 | Goal | Action |
 | --- | --- |
-| Select several folders individually | Use their checkboxes. `⌘`-click toggles a file’s selection but opens a folder in a tab. |
-| Select a range | Click the first item and `Shift`-click the last. You can also drag from empty space to select a rectangle. |
+| Check individual files or folders | When checkboxes are visible, only clicking the box checks an item. Clicking a name, icon or row background moves focus without replacing existing checks. With no checks, you can preview or act on the item you clicked. |
+| Select a range | Click the first checkbox and `Shift`-click the last checkbox. You can also drag from empty space to select a rectangle. |
 | Open a folder without losing your place | `⌘`-click for a new tab or `⌘`-double-click for a separate window. A single click waits for the system double-click interval. A double-click does not create an extra tab. |
 | Copy a path | Open the information panel from the toolbar. The copy button next to the path copies the complete value even if the display is truncated. |
 | Search the current folder | Use `⌘F` to filter by name. To jump to a file without filtering, focus the file area and type the name, pinyin, or initials. |
 
-The same `⌘`-click gestures work on sidebar folders, Home drives, and recent folders. Right-clicking empty space keeps your selection but offers folder actions such as New, Paste, and Refresh. For file actions, right-click a selected file.
+The same `⌘`-click gestures work on sidebar folders, Home drives, and recent folders. Right-clicking empty space keeps your selection but offers folder actions such as New, Paste, and Refresh. Right-click a checked item to act on the batch. Right-clicking an unchecked item clears the previous checks and targets just that item.
 
 ## Group tabs by project
 
@@ -129,7 +129,7 @@ In **Remote access**, enter `smb://server` to have macOS list the available shar
 **B4.2 (source build)** can run a project script in Otty while leaving a clean prompt in Terminal.
 
 1. In **Settings → Files → Terminal**, select Otty. Check that the heading says **When opening Otty**, then enter a command or add a script. Select Terminal and turn off its startup commands. Otty keeps its own settings.
-2. In a file window, **right-click or hold** the toolbar’s terminal icon. Hover to see names. A dot marks the current app. Choose a different icon or use **+** to add an app. The choice persists across restarts. Switching neither launches the app nor runs commands.
+2. In a file window, **right-click or hold** the toolbar’s terminal icon. Hover to see names. A dot marks the current app. Choose a different icon or use **+** to add an app. The choice persists across restarts. Switching neither launches the app nor runs commands. If an icon is unavailable, a generic terminal icon appears without changing the selected app.
 3. **Click** the icon or use the file menu to open the selected folder, a selected file’s parent, or the current folder if nothing is selected. Each app’s switch controls the custom command, terminal arguments and checked nonblank script rows, in that order. Arguments also run as a command, so avoid repeating them in a script.
 
 Review each script’s source and contents before enabling it. Executable files run directly. Non-executable text scripts use the interpreter in their shebang, or zsh if absent. Aether does not change permissions. Other custom apps that lack startup support can only open folders.

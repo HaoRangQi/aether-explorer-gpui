@@ -215,28 +215,6 @@ impl Explorer {
                         "preview-scroll-area",
                     )),
             )
-            .when_some(
-                selected.first().filter(|entry| {
-                    selected.len() == 1
-                        && (entry.capabilities.open
-                            || entry.capabilities.read_children
-                            || self.tab().pane().selection_info().can_collect())
-                }),
-                |panel, entry| {
-                    panel.child(
-                        div()
-                            .flex_shrink_0()
-                            .border_t_1()
-                            .border_color(theme::tokens().divider)
-                            .px_3()
-                            .py(px(6.))
-                            .child(crate::ui_test::probe(
-                                "preview-fixed-actions",
-                                self.preview_primary_actions(entry, cx),
-                            )),
-                    )
-                },
-            )
             .map(|element| crate::ui_test::probe("preview-panel", element))
             .into_any_element()
     }

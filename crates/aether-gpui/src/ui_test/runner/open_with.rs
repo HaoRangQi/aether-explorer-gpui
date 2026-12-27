@@ -611,17 +611,7 @@ pub(super) async fn run(
         "copy file path did not publish the selected absolute path"
     );
     polish::frames(handle, cx, 30).await?;
-    row(
-        handle,
-        entity,
-        "beta.txt",
-        Modifiers {
-            platform: true,
-            ..Modifiers::default()
-        },
-        1,
-        cx,
-    )?;
+    check_files(handle, entity, &["alpha.txt", "beta.txt"], cx)?;
     let expected = inspect(handle, entity, cx, |this, _, _| {
         this.selected()
             .iter()

@@ -52,14 +52,8 @@ async fn opened_files(
         store.recents().is_ok_and(|items| items == [alpha.clone()])
     })
     .await?;
-    // 双击后仍可保留选中项；复选框是追加选择，先取消上一项再验证 Enter。
-    if inspect(handle, entity, cx, |this, _, _| {
-        this.selected().iter().any(|entry| entry.key.0 == alpha)
-    })? {
-        let checkbox = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
-        click(handle, checkbox, cx)?;
-        draw(handle, cx)?;
-    }
+    let alpha_check = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
+    list_columns::checkbox_state(handle, &alpha_check, "False", cx)?;
     let checkbox = list_columns::check_id(handle, entity, 0, Some("beta.txt"), cx)?;
     click(handle, checkbox, cx)?;
     ensure!(

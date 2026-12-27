@@ -149,11 +149,11 @@ impl Explorer {
                     && this.page == Page::Files
                     && tab.accepts(key.directory)
                     && pane.id == key.directory.pane_id
-                    && pane.selection.selected.len() == key.entries.len()
+                    && pane.selection.targets().len() == key.entries.len()
                     && key
                         .entries
                         .iter()
-                        .all(|key| pane.selection.selected.contains(key))
+                        .all(|key| pane.selection.targets().contains(key))
                 {
                     this.preview_sizes.finish(request.id, result);
                 }

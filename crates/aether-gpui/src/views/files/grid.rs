@@ -470,21 +470,7 @@ impl Explorer {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, _: &MouseDownEvent, window, cx| {
-                    this.activate_file_pane(pane_index, window, cx);
-                    this.pointer.context_target =
-                        crate::views::file_actions::FileActionTarget::Selection;
-                    if !this.tab().panes[pane_index]
-                        .selection
-                        .selected
-                        .contains(&right_key)
-                    {
-                        this.select_entry(pane_index, right_key.clone(), false, false, window, cx);
-                    }
-                    this.refresh_sidebar_tags(cx);
-                    if this.settings.bool("useSystemContextMenu") {
-                        cx.stop_propagation();
-                        this.native_context_menu(window, cx);
-                    }
+                    this.context_file_entry(pane_index, right_key.clone(), window, cx);
                 }),
             )
             .on_mouse_down(
