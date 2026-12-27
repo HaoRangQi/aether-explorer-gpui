@@ -4,6 +4,7 @@
 
 | 主题 | 原始材料 | 后续落点 |
 | --- | --- | --- |
+| 在列表里展开文件夹 | [选择范围、文件命令与组合验收](2026-12-27-list-tree.md) | B 分支设计评审，尚未实施。现行多选见[使用指南](../usage.md)。 |
 | 文件浏览、刷新、快捷传送 | [Rustyfiles 对照](2026-12-01-rustyfiles.md) | [目录响应测量](../evidence/directory-responsiveness.md) · [快捷传送记录](../evidence/rustyfiles-quick-jump.json) |
 | 布局和交互动效 | [UI-demo 评审](2026-12-02-ui-demo-review.md) · [Astra 评审](2026-12-03-ui-demo-astra-review.md) · [方案对照](2026-12-03-ui-demo-review-comparison.md) · [动效补充](2026-12-03-ui-demo-motion-addendum.md) | [工作台与设置约定](../../DESIGN.md) |
 | 玻璃与折射 | [调研](2026-12-05-liquid-glass.md) · [原型复核](liquid-glass/review.md) · [来源存档](liquid-glass/archive/README.md) | [工具栏决策](../aegis/adr/implemented/architecture/2026-12-17-toolbar-backdrop.md) · [材质插件](../plugins/material-plugins.md) |

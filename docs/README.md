@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 下载、校验或升级 | [双平台发行说明](releases/0.0.1-draft.md) · [Windows 说明](windows.md) | 按标签、打包提交和摘要核对，不以开发分支代替公开包。 |
 | 整理文件和调整偏好 | [使用指南](usage.md) · [User guide](usage.en.md) | 目录多选、标签分组、传输、外观、终端脚本和恢复设置均以 macOS 为例。 |
-| 了解产品或修改交互 | [产品范围](../PRODUCT.md) · [设计约定](../DESIGN.md) · [Finder 服务](finder-services-feasibility.md) | 产品定位、实际交互与调研建议分别维护。 |
+| 了解产品或修改交互 | [产品范围](../PRODUCT.md) · [设计约定](../DESIGN.md) · [列表树形评审](research/2026-12-27-list-tree.md) · [Finder 服务](finder-services-feasibility.md) | 产品定位、实际交互与调研建议分别维护。 |
 | 开发插件 | [开发指南](plugins/README.md) · [SDK 与 WIT](../sdk/README.md) · [独立示例](../examples/README.md) | 先选声明式包或代码组件，再核对 API、权限与平台打包差异。 |
 | 构建与发布 | [发布、更新和回退](release.md) · [Windows 原生构建](windows.md) | 区分开发包、社区签名和正式发行，发行说明按版本保留。 |
 | 维护官网 | [双语文案与下载区](site-i18n.md) · [截图槽位](site-images.md) | 同步静态中文、双语字典、下载目标和读屏提示。 |
