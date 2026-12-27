@@ -23,8 +23,11 @@ impl Explorer {
         for (index, script) in scripts.iter().enumerate() {
             let pending = script["pendingReview"] == true;
             let command = script["script"].as_str().unwrap_or_default().to_owned();
-            let control =
-                window.use_keyed_state(("terminal-script-input", index), cx, |window, cx| {
+            let app = self.settings.string("terminalApp").to_owned();
+            let control = window.use_keyed_state(
+                format!("terminal-script-input:{index}:{app}"),
+                cx,
+                |window, cx| {
                     let input = cx.new(|cx| {
                         let mut input = InputState::new(window, cx);
                         input.set_value(command.clone(), window, cx);
@@ -35,13 +38,16 @@ impl Explorer {
                         subscription: None,
                         saved: command.clone(),
                     }
-                });
+                },
+            );
             let input = control.read(cx).input.clone();
             if control.read(cx).subscription.is_none() {
                 let state = control.downgrade();
                 let subscription =
                     cx.subscribe_in(&input, window, move |this, input, event, _, cx| {
-                        if !matches!(event, InputEvent::Change) {
+                        if !matches!(event, InputEvent::Change)
+                            || this.settings.string("terminalApp") != app
+                        {
                             return;
                         }
                         let Some(state) = state.upgrade() else {
@@ -172,7 +178,9 @@ impl Explorer {
             ));
         }
         div().flex().flex_col().gap_3()
-            .child(div().flex().justify_end().child(
+            .child(div().flex().items_center().justify_between().px_3()
+                .child(div().font_weight(FontWeight::MEDIUM).child(self.t("终端启动脚本", "Terminal startup scripts")))
+                .child(
                 MaterialButton::new("script-add").variant(ButtonVariant::Tonal).button_size(ButtonSize::Small)
                     .icon(icon("add")).child(self.t("添加行", "Add row")).disabled(scripts.len() >= 128)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -182,11 +190,12 @@ impl Explorer {
                     })).map(|button| crate::ui_test::probe("script-add", button))))
             .child(rows)
             .child(div().text_size(theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t("勾选的行在打开终端时按顺序执行，空行跳过。启用前请自行完成脚本内容和来源的安全性审查；程序不会判断脚本是否安全。", "Checked rows run in order when opening a terminal; blank rows are skipped. Review the script content and source for safety yourself before enabling it; the app cannot determine whether a script is safe.")))
+                .child(self.t("空行会跳过。启用脚本前请核对内容和来源，应用不会判断脚本是否安全。", "Blank lines are skipped. Check the content and source before enabling a script. The app cannot determine whether it is safe.")))
             .into_any_element()
     }
 
     fn choose_script_file(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let app = self.settings.string("terminalApp").to_owned();
         let expected = self.settings.values["terminalScripts"].clone();
         self.native_dialog_in(
             aether_platform::dialogs::choose_files(false, &[]),
@@ -198,10 +207,12 @@ impl Explorer {
                         let Some(path) = files.first() else {
                             return;
                         };
-                        if this.settings.values["terminalScripts"] != expected {
+                        if this.settings.string("terminalApp") != app
+                            || this.settings.values["terminalScripts"] != expected
+                        {
                             this.error = Some(this.t(
-                                "脚本列表已更改，请重新选择文件。",
-                                "The script list changed. Choose the file again.",
+                                "终端或脚本列表已更改，请重新选择文件。",
+                                "The terminal or script list changed. Choose the file again.",
                             ));
                         } else {
                             match script_file_command(path) {

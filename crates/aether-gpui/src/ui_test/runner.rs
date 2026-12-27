@@ -88,6 +88,7 @@ mod storage;
 mod tab_keyboard;
 mod tab_windows;
 mod terminal_scripts;
+mod terminal_switcher;
 mod theme_bindings;
 mod theme_layout;
 mod theme_menus;
@@ -257,6 +258,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("settings-customization-reload") => settings_customization::reload(handle, &entity, &mut completed, cx).await,
             Ok("terminal-scripts") => terminal_scripts::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("terminal-scripts-reload") => terminal_scripts::reload(handle, &entity, &mut completed, cx).await,
+            Ok("terminal-switcher") => terminal_switcher::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("terminal-switcher-reload") => terminal_switcher::reload(handle, &entity, &mut completed, cx).await,
             Ok("duplicate-tab") => duplicate_tab::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("ai-settings") => ai_settings::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("ai-settings-reload") => ai_settings::reload(handle, &entity, &mut completed, cx).await,

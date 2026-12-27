@@ -107,6 +107,7 @@ impl Explorer {
         self.assets.generation += 1;
         self.assets.thumbnails.clear();
         self.assets.application_icons.clear();
+        self.terminals.active = None;
         self.assets.pending.clear();
         self.assets.order.clear();
         self.assets.preview_application = None;

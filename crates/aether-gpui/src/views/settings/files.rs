@@ -77,21 +77,32 @@ impl Explorer {
                     .child(self.render_home_settings(cx)),
             );
         let terminal_picker = self.render_terminal_picker(cx);
+        let app = aether_core::settings::terminals::label(self.settings.string("terminalApp"));
+        let startup_title = match self.language {
+            Language::Chinese => format!("打开 {app} 时"),
+            _ => format!("When opening {app}"),
+        };
+        let scripts = self.render_script_settings(window, cx);
         let terminal = self.settings_section("terminal", "终端", "Terminal").child(
             Self::settings_surface()
                 .child(self.setting_anchor("terminalApp", terminal_picker))
-                .child(self.setting_text_action("terminalArgs", "终端参数", window, cx))
-                .child(self.setting_text_action(
-                    "customTerminalCommand",
-                    "自定义终端命令",
-                    window,
+                .child(div().px_3().pt_2().truncate().font_weight(FontWeight::SEMIBOLD)
+                    .text_color(color(ColorRole::PRIMARY)).child(startup_title)
+                    .map(|title| crate::ui_test::probe("terminal-startup-owner", title)))
+                .child(self.setting_switch(
+                    "terminalCommandsEnabled",
+                    "启用终端自定义命令",
+                    "打开终端后自动执行已启用的命令，完成后可继续输入。",
                     cx,
                 ))
-                .child(div().text_size(theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                .child(self.setting_text_action("customTerminalCommand", "自定义终端命令", window, cx))
+                .child(self.setting_text_action("terminalArgs", "终端参数", window, cx))
+                .child(div().px_3().text_size(theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t(
-                        "这两个输入保留旧版启动命令；“终端参数”的内容也按命令执行。顺序是自定义终端命令、终端参数、已勾选的启动脚本，都受“启用终端自定义命令”开关控制。新配置建议在“功能与快捷键 → 终端启动脚本”中逐行管理。",
-                        "These inputs retain legacy startup commands; Terminal arguments also runs as a command. Custom terminal command runs first, followed by Terminal arguments and checked startup scripts. Enable terminal commands controls all three. Manage new commands as rows under Features & shortcuts → Terminal startup scripts.",
-                    ))),
+                        "每个终端单独保存。打开时依次执行自定义命令、终端参数和勾选的脚本。切换终端不会执行命令。",
+                        "Saved separately for each terminal. Opening runs the custom command, arguments and checked scripts in order. Switching runs nothing.",
+                    )))
+                .child(self.setting_anchor("terminalScripts", crate::ui_test::probe("settings-card-scripts", scripts))),
         );
         let backup = self
             .settings_section("backup", "设置备份", "Settings backup")

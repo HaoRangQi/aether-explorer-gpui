@@ -120,6 +120,7 @@ impl Explorer {
                 .map(|element| crate::ui_test::probe("share-files", element)),
             ToolbarItem::Tasks => self.render_task_trigger(overflow, cx),
             ToolbarItem::Plugins => self.render_plugin_command_trigger(overflow, cx),
+            ToolbarItem::Terminal if !overflow => return self.terminal_trigger(cx),
             ToolbarItem::Terminal => self
                 .toolbar_action_button(
                     "open-terminal",

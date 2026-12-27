@@ -7,7 +7,11 @@ fn content_scroll(handle: AnyWindowHandle, section: usize) -> Result<ScrollHandl
         .context("settings content scroll was not rendered")
 }
 
-fn present(handle: AnyWindowHandle, id: impl Into<ElementId>, cx: &mut AsyncApp) -> Result<bool> {
+pub(super) fn present(
+    handle: AnyWindowHandle,
+    id: impl Into<ElementId>,
+    cx: &mut AsyncApp,
+) -> Result<bool> {
     let id = id.into();
     super::super::BOUNDS.with(|all| all.borrow_mut().remove(&(handle.window_id(), id.clone())));
     handle.update(cx, |_, window, _| window.refresh())?;

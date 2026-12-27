@@ -5,7 +5,7 @@ async fn reveal(
     id: impl Into<ElementId>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    category_settings::reveal_setting(handle, 2, id, cx)?;
+    category_settings::reveal_setting(handle, 1, id, cx)?;
     polish::frames(handle, cx, 6).await
 }
 
@@ -33,16 +33,16 @@ pub(super) async fn run(
     go(handle, entity, root, cx).await?;
     toolbar_layout::show_all(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
-    click(handle, ("settings-section", 2usize), cx)?;
+    click(handle, ("settings-section", 1usize), cx)?;
     polish::frames(handle, cx, 30).await?;
-    category_settings::reveal_setting(handle, 2, "script-add", cx)?;
+    category_settings::reveal_setting(handle, 1, "script-add", cx)?;
     click(handle, "script-add", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.dialog.is_none())?,
         "Add row must create an inline command field, not open a dialog"
     );
-    category_settings::reveal_setting(handle, 2, ("script-command", 0usize), cx)?;
+    category_settings::reveal_setting(handle, 1, ("script-command", 0usize), cx)?;
     click(handle, ("script-command", 0usize), cx)?;
     text(handle, "printf first", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
@@ -193,14 +193,14 @@ pub(super) async fn run(
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.dialog.is_none())?
             && std::fs::read_to_string(root.join("script-output.txt"))? == "first\nfile\n",
-        "global disable still ran startup commands"
+        "per-terminal disable still ran startup commands"
     );
     entity.update(cx, |this, cx| {
         this.set_setting("terminalCommandsEnabled", json!(true), cx)
     });
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
-    click(handle, ("settings-section", 2usize), cx)?;
+    click(handle, ("settings-section", 1usize), cx)?;
     polish::frames(handle, cx, 20).await?;
     reveal(handle, ("script-remove", 0usize), cx).await?;
     click(handle, ("script-remove", 0usize), cx)?;
@@ -227,7 +227,8 @@ pub(super) async fn run(
         exported["settings"]["terminalScripts"] == store.load_settings()?.values["terminalScripts"],
         "single configuration export omitted script rows"
     );
-    completed.push("global-disable-delete-edit-and-single-document-export-preserve-row-state");
+    completed
+        .push("per-terminal-disable-delete-edit-and-single-document-export-preserve-row-state");
     click(handle, "settings-back-to-files", cx)?;
     let previous_terminal = inspect(handle, entity, cx, |this, _, _| {
         this.settings.string("terminalApp").to_owned()
@@ -235,7 +236,8 @@ pub(super) async fn run(
     let unsupported = root.join("Unsupported.app");
     std::fs::create_dir(&unsupported)?;
     entity.update(cx, |this, cx| {
-        this.set_setting("terminalApp", json!(unsupported), cx)
+        this.set_setting("terminalApp", json!(unsupported), cx);
+        this.set_setting("customTerminalCommand", json!("pwd"), cx)
     });
     settings_controls::saved(handle, entity, cx).await?;
     for (language, expected) in [

@@ -160,7 +160,7 @@ const GROUPS: &[Group] = &[
     Group { section: 2, zh: "快捷键", en: "Keyboard shortcuts", target: Some("shortcuts"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("shortcutOverrides", "自定义快捷键", "Custom keyboard shortcuts", "按键 组合 冲突 恢复 shortcuts keybinding keyboard"),
     ]},
-    Group { section: 2, zh: "终端启动脚本", en: "Terminal startup scripts", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
+    Group { section: 1, zh: "终端启动脚本", en: "Terminal startup scripts", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("terminalCommandsEnabled", "启用终端自定义命令", "Enable terminal commands", "启动 执行 terminal script"),
         ("terminalScripts", "终端启动脚本", "Terminal startup scripts", "添加 编辑 选择 删除 命令 shell script"),
     ]},

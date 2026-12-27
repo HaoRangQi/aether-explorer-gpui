@@ -1,66 +1,27 @@
 use super::*;
 
 impl Explorer {
-    fn terminal_catalog() -> Vec<String> {
-        aether_platform::terminal::installed()
-            .into_iter()
-            .map(|(name, _)| name)
-            .collect()
-    }
-
-    fn select_terminal_option(&mut self, value: &str, remove: bool, cx: &mut Context<Self>) {
-        let mut next = self.settings.clone();
-        let installed = Self::terminal_catalog();
-        let result = if remove {
-            next.remove_terminal(value, &installed)
-        } else {
-            next.remember_terminal(value, &installed)
-        };
-        match result {
-            Ok(()) => {
-                self.settings = next;
-                self.set_setting(
-                    "terminalOptions",
-                    self.settings.values["terminalOptions"].clone(),
-                    cx,
-                );
-            }
-            Err(error) => {
-                self.error = Some(crate::i18n::display_error(error));
-                cx.notify();
-            }
+    fn request_remove_terminal(&mut self, value: &str, cx: &mut Context<Self>) {
+        if !self.settings.has_terminal_startup(value) {
+            self.select_terminal_option(value, true, cx);
+            return;
         }
+        self.terminals.removal = Some((value.to_owned(), self.settings.revision));
+        cx.notify();
     }
 
     pub(super) fn render_terminal_picker(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let options = self
-            .settings
-            .terminal_options(&Self::terminal_catalog())
-            .into_iter()
-            .map(|value| {
-                let path = aether_platform::terminal::application_path(&value);
-                (value, path)
-            })
-            .collect::<Vec<_>>();
-        let applications = options
-            .iter()
-            .filter_map(|(value, path)| {
-                path.as_ref()
-                    .map(|path| aether_platform::workspace::OpenWithApplication {
-                        name: aether_core::settings::terminals::label(value),
-                        path: path.clone(),
-                        bundle_id: None,
-                        is_default: false,
-                    })
-            })
-            .collect::<Vec<_>>();
-        self.cache_application_icons(&applications);
+        let options = self.terminal_choices();
+        let removal = self
+            .terminals
+            .removal
+            .clone()
+            .filter(|(_, revision)| *revision == self.settings.revision);
         div().flex().flex_col().gap_2()
             .child(div().flex().flex_wrap().gap_2().children(
                 options.into_iter().enumerate().map(|(index, (value, path))| {
                     let name = aether_core::settings::terminals::label(&value);
-                    let selected = self.settings.string("terminalApp") == value
-                        || (aether_core::settings::terminals::is_system(&value) && aether_core::settings::terminals::is_system(self.settings.string("terminalApp")));
+                    let selected = self.terminal_selected(&value);
                     let select = value.clone();
                     div().flex().items_center().rounded_full().pr_1()
                         .bg(color(if selected { ColorRole::PRIMARY_CONTAINER } else { ColorRole::SURFACE_CONTAINER_HIGH }))
@@ -80,10 +41,28 @@ impl Explorer {
                                 .button_size(ButtonSize::ExtraSmall).min_h(px(32.))
                                 .text_color(color(if selected { ColorRole::ON_PRIMARY_CONTAINER } else { ColorRole::ON_SURFACE_VARIANT }))
                                 .disabled(self.settings_saving || self.settings_dirty)
-                                .on_click(cx.listener(move |this, _, _, cx| this.select_terminal_option(&value, true, cx)))
+                                .on_click(cx.listener(move |this, _, _, cx| this.request_remove_terminal(&value, cx)))
                                 .map(|button| crate::ui_test::probe(("terminal-remove", index), button))))
                         .map(|chip| crate::ui_test::probe(("terminal-option-chip", index), chip))
                 })))
+            .when_some(removal, |d, (value, revision)| {
+                let name = aether_core::settings::terminals::label(&value);
+                let message = match self.language {
+                    Language::Chinese => format!("移除 {name} 也会清除它的启动命令和脚本。"),
+                    _ => format!("Removing {name} also clears its startup commands and scripts."),
+                };
+                d.child(div().flex().items_center().gap_2().px_3().py_1().rounded(px(14.)).bg(color(ColorRole::SURFACE_CONTAINER))
+                    .child(div().flex_1().min_w_0().child(message))
+                    .child(MaterialButton::new("cancel-terminal-removal").variant(ButtonVariant::Text).child(self.t("取消", "Cancel"))
+                        .on_click(cx.listener(|this, _, _, cx| { this.terminals.removal = None; cx.notify(); })))
+                    .child(MaterialButton::new("confirm-terminal-removal").variant(ButtonVariant::Text).text_color(color(ColorRole::ERROR))
+                        .child(self.t("移除并清除", "Remove and clear"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if this.settings.revision == revision && !this.settings_saving && !this.settings_dirty {
+                                this.select_terminal_option(&value, true, cx);
+                            }
+                        })).map(|button| crate::ui_test::probe("confirm-terminal-removal", button))))
+            })
             .when_some(self.settings.local_path("terminalApp"), |d, path| {
                 let name = path.file_stem().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
                 d.child(div().id("selected-terminal-app").role(accesskit::Role::Group).aria_label(format!("{name} · {}", path.display())).w_full().min_w_0().flex().items_center().gap_3().p_3()
@@ -96,17 +75,9 @@ impl Explorer {
             })
             .child(MaterialButton::new("terminal-choose-app").variant(ButtonVariant::Tonal).w_full()
                 .icon(icon("folder_open")).child(self.t("选择其他应用…", "Choose another application…"))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.native_dialog(aether_platform::dialogs::choose_application(), cx, move |this, result, cx| match result {
-                        Ok(Some(path)) => match aether_core::Settings::local_path_value(&path) {
-                            Ok(value) => this.select_terminal_option(value.as_str().expect("encoded local path"), false, cx),
-                            Err(error) => { this.error = Some(crate::i18n::display_error(error)); cx.notify(); }
-                        },
-                        Ok(None) => {},
-                        Err(error) => { this.error = Some(crate::i18n::display_error(error)); cx.notify(); }
-                    })
-                })).map(|element| crate::ui_test::probe("terminal-choose-app", element)))
-            .when(self.settings.local_path("terminalApp").is_some_and(|path| !aether_platform::terminal::is_otty_application(&path)), |d| d.child(
+                .on_click(cx.listener(|this, _, _, cx| this.choose_terminal_application(cx)))
+                .map(|element| crate::ui_test::probe("terminal-choose-app", element)))
+            .when(!self.terminal_selected("Terminal") && self.settings.local_path("terminalApp").is_some_and(|path| !aether_platform::terminal::is_otty_application(&path)), |d| d.child(
                 div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                     .child(self.t("自选应用仅打开目录；启动命令需要受支持的终端。", "Custom applications open folders only; startup commands require a supported terminal."))))
             .into_any_element()

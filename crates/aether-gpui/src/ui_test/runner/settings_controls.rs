@@ -507,6 +507,8 @@ async fn reload_and_navigation(
     external.set("gridWidth", 177.into())?;
     external.set("fontFamily", "Helvetica".into())?;
     external.set("accentColor", "#789262".into())?;
+    // 与设置页保存一致：重载时会从当前明暗模式绑定恢复配色。
+    external.remember_theme_binding(inspect(handle, entity, cx, |this, _, _| this.dark)?, None)?;
     let external = store.save_settings(&external, external.revision)?;
     entity.update(cx, |this, cx| this.reload_settings(cx));
     wait(
@@ -746,7 +748,7 @@ pub(super) async fn run(
     }
     saved(handle, entity, cx).await?;
     for section in 0usize..7 {
-        click(handle, ("settings-section", section), cx)?;
+        category_settings::select_section(handle, entity, section, cx).await?;
         no_text_inputs(handle, cx)?;
     }
     numeric_controls(handle, entity, completed, cx).await?;

@@ -523,7 +523,13 @@ impl Explorer {
             .into_any_element()
     }
 
-    pub fn render_toolbar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub fn render_toolbar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        if ToolbarLayout::from_settings(&self.settings)
+            .visible()
+            .contains(&aether_core::settings::toolbar::ToolbarItem::Terminal)
+        {
+            self.cache_terminal_trigger();
+        }
         for (input, source) in [
             (&self.search_input, "搜索当前目录"),
             (&self.path_input, "输入路径或目录关键词"),

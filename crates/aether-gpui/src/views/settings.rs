@@ -104,23 +104,27 @@ impl Explorer {
                         "新安装默认开启。按 ⌘／Ctrl+N 时新建独立窗口；关闭后新建标签。顶栏 ＋ 单击仍新建标签，双击仍新建窗口；Dock 图标右键也可新建窗口。",
                         cx,
                     ));
-                let scripts = self
-                    .settings_group("terminal", "终端启动脚本", "Terminal startup scripts")
-                    .child(self.setting_switch(
-                        "terminalCommandsEnabled",
-                        "启用终端自定义命令",
-                        "打开终端后自动执行已启用的命令，完成后可继续输入。",
-                        cx,
-                    ))
-                    .child(self.render_script_settings(window, cx));
+                let scripts = MaterialButton::new("open-terminal-settings")
+                    .variant(ButtonVariant::Text)
+                    .icon(icon("terminal"))
+                    .child(self.t("管理终端启动脚本", "Manage terminal startup scripts"))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        if let Some(hit) = search_catalog::search(
+                            "terminalApp",
+                            &this.settings,
+                            &this.assets.materials,
+                        )
+                        .into_iter()
+                        .find(|hit| hit.key == "terminalApp")
+                        {
+                            this.jump_to_setting(hit, window, cx);
+                        }
+                    }));
                 body = body
                     .child(crate::ui_test::probe("settings-card-features", features))
                     .child(self.setting_anchor("toolbarLayout", self.render_toolbar_settings(cx)))
                     .child(self.render_shortcut_settings(window, cx))
-                    .child(self.setting_anchor(
-                        "terminalScripts",
-                        crate::ui_test::probe("settings-card-scripts", scripts),
-                    ));
+                    .child(crate::ui_test::probe("open-terminal-settings", scripts));
             }
             3 => {
                 body = body.child(crate::ui_test::probe(

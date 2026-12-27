@@ -49,6 +49,8 @@ impl Explorer {
                             .child(if text.is_empty() {
                                 if key == "wallpaperUrl" {
                                     self.t("未设置来源", "No source set")
+                                } else if matches!(key, "terminalArgs" | "customTerminalCommand") {
+                                    self.t("未设置，跳过此项", "Not set · skipped")
                                 } else {
                                     self.t("使用默认设置", "Using defaults")
                                 }

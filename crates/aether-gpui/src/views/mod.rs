@@ -31,6 +31,7 @@ mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod tabs;
 pub(crate) mod tasks;
+pub(crate) mod terminals;
 pub(crate) mod transfer_target;
 
 use crate::{
@@ -60,6 +61,9 @@ impl Render for Explorer {
         }
         self.update_window_effects(window, cx);
         self.prepare_glass(window, cx);
+        if self.page != Page::Files || self.dialog.is_some() {
+            self.dismiss_terminal_switcher(cx);
+        }
         if self.page != Page::Files && self.task_panel_open {
             self.task_panel_open = false;
             self.task_panel_generation = self.task_panel_generation.wrapping_add(1);
@@ -338,6 +342,9 @@ impl Render for Explorer {
                 this.show_quick_jump(window, cx);
             }))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
+                if this.dismiss_terminal_switcher(cx) {
+                    return;
+                }
                 this.typeahead.clear();
                 if cx.global::<crate::views::native::Windows>().1.is_some() {
                     cx.defer(crate::views::tabs::cancel_drag);

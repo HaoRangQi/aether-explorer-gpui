@@ -355,14 +355,14 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "选择终端",
                 "Choose a terminal",
-                "文件菜单在终端中打开当前目录或所选项目所在目录。文件行为设置可选择终端、添加其他应用、填写参数和自定义命令。",
-                "Open the current folder or a selected item's containing folder in a terminal. Files settings lets you choose a terminal, add another app and set arguments or a custom command.",
+                "单击工具栏的终端图标打开当前目录或所选项目所在目录。右键或长按可切换终端，悬停看名称，＋ 添加应用。切换只更新图标和默认选择，不启动应用。",
+                "Click the terminal icon to open the current folder or a selected item's folder. Right-click or hold to switch, hover to see names, or use + to add an app. Switching updates the icon and default without launching.",
             ),
             (
                 "启动脚本",
                 "Startup scripts",
-                "功能与快捷键中逐行添加命令或选择脚本文件，勾选启停、编辑或删除。启用行按顺序执行，空行跳过，结束后终端仍可输入；导入脚本先审阅再启用。",
-                "In Features, add command lines or script files, enable, edit or delete them. Enabled nonempty lines run in order and leave an interactive terminal. Review imported scripts before enabling them.",
+                "在文件行为 → 终端中先选应用。每个终端单独保存开关、自定义命令、参数和脚本。打开时依次执行命令、参数、勾选的非空脚本。导入后先审阅再启用。",
+                "Choose an app in Files → Terminal. Each app keeps its own switch, command, arguments and scripts. Opening runs the command, arguments and checked nonblank rows in order. Review imports before enabling them.",
             ),
             (
                 "自定义文件菜单",

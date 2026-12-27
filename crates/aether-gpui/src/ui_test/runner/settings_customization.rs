@@ -66,7 +66,7 @@ pub(super) async fn run(
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 1usize), cx)?;
     polish::frames(handle, cx, 30).await?;
-    reveal(handle, 1, "terminal-choose-app", cx).await?;
+    reveal(handle, 1, ("terminal-choice", 0usize), cx).await?;
     let choose = theme_menus::bounds(handle, "terminal-choose-app")?;
     ensure!(
         choose.size.width >= px(400.),

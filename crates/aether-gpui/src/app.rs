@@ -144,6 +144,7 @@ pub struct Explorer {
     pub(crate) share_pending: bool,
     pub sort_menu: bool,
     pub more_menu: bool,
+    pub(crate) terminals: crate::views::terminals::TerminalSwitcher,
     pub(crate) task_panel_open: bool,
     pub(crate) task_panel_generation: u64,
     pub(crate) task_panel_scroll: ScrollHandle,
@@ -412,6 +413,7 @@ impl Explorer {
             share_pending: false,
             sort_menu: false,
             more_menu: false,
+            terminals: Default::default(),
             task_panel_open: false,
             task_panel_generation: 0,
             task_panel_scroll: ScrollHandle::new(),
@@ -867,10 +869,15 @@ impl Explorer {
             }
             _ => {}
         }
+        self.persist_settings(cx);
+    }
+
+    pub(crate) fn persist_settings(&mut self, cx: &mut Context<Self>) {
         self.settings_dirty = true;
         self.flush_settings(cx);
         cx.notify();
     }
+
     pub(crate) fn apply_workbench_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
         if settings.revision < self.settings.revision {
             return;
