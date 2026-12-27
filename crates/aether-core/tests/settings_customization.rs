@@ -200,6 +200,133 @@ fn terminal_history_survives_switches_and_removes_selected_options_safely() {
 }
 
 #[test]
+fn legacy_startup_follows_only_its_selected_terminal_across_saves_and_removal() {
+    let store = Store::open_memory().unwrap();
+    let mut legacy = Settings::default();
+    legacy.values.remove("terminalProfiles");
+    legacy.values.insert("terminalApp".into(), json!("Otty"));
+    legacy.set("customTerminalCommand", json!("pwd")).unwrap();
+    legacy.set("terminalArgs", json!("ls")).unwrap();
+    legacy
+        .set(
+            "terminalScripts",
+            json!([{"script":"echo otty", "enabled":true}]),
+        )
+        .unwrap();
+    legacy.set("terminalCommandsEnabled", false.into()).unwrap();
+    store.save_settings(&legacy, 0).unwrap();
+    let mut settings = store.load_settings().unwrap();
+    assert!(settings.has_terminal_startup("Otty"));
+    settings.remember_terminal("Terminal", &[]).unwrap();
+    assert!(settings.has_terminal_startup("Otty"));
+    assert!(!settings.has_terminal_startup("Terminal"));
+    assert_eq!(settings.string("terminalArgs"), "");
+    assert_eq!(settings.string("customTerminalCommand"), "");
+    assert_eq!(settings.values["terminalScripts"], json!([]));
+    assert!(settings.bool("terminalCommandsEnabled"));
+    settings.set("terminalArgs", json!("echo system")).unwrap();
+    store.save_settings(&settings, 1).unwrap();
+    let mut settings = store.load_settings().unwrap();
+    settings.set("terminalApp", json!("Otty")).unwrap();
+    settings.remember_terminal("Otty", &[]).unwrap();
+    for key in [
+        "customTerminalCommand",
+        "terminalArgs",
+        "terminalScripts",
+        "terminalCommandsEnabled",
+    ] {
+        assert_eq!(settings.values[key], legacy.values[key]);
+    }
+    settings.remove_terminal("Otty", &[]).unwrap();
+    assert!(!settings.has_terminal_startup("Otty"));
+    assert_eq!(settings.string("terminalArgs"), "echo system");
+    assert!(settings.bool("terminalCommandsEnabled"));
+    settings.remember_terminal("Otty", &[]).unwrap();
+    assert_eq!(settings.values["terminalScripts"], json!([]));
+}
+
+#[test]
+fn exported_inactive_scripts_and_commands_require_review_after_import() {
+    let source = Store::open_memory().unwrap();
+    let mut settings = Settings::default();
+    settings.set("terminalArgs", json!("pwd")).unwrap();
+    settings
+        .set(
+            "terminalScripts",
+            json!([{"script":"echo hello", "enabled":true}]),
+        )
+        .unwrap();
+    settings.remember_terminal("iTerm", &[]).unwrap();
+    settings.set("customTerminalCommand", json!("ls")).unwrap();
+    source.save_settings(&settings, 0).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ["settings", "theme", "toggle"].map(|name| dir.path().join(name));
+    for (path, doc) in paths.iter().zip([
+        source.export_public().unwrap(),
+        json!({"theme":{"mode":"dark"}}),
+        json!({"theme":{"terminalCommandsEnabled":true}}),
+    ]) {
+        std::fs::write(path, serde_json::to_vec(&doc).unwrap()).unwrap();
+    }
+    let target = Store::open_memory().unwrap();
+    let plan = aether_core::import::inspect_import(&target, &paths).unwrap();
+    let mut settings = plan.settings_preview().clone();
+    assert_eq!(settings.string("terminalApp"), "iTerm");
+    assert_eq!(settings.string("customTerminalCommand"), "ls");
+    assert!(!settings.bool("terminalCommandsEnabled"));
+    settings.remember_terminal("Terminal", &[]).unwrap();
+    assert_eq!(settings.string("terminalArgs"), "pwd");
+    assert!(!settings.bool("terminalCommandsEnabled"));
+    assert_eq!(
+        settings.values["terminalScripts"][0],
+        json!({"script":"echo hello","enabled":false,"pendingReview":true})
+    );
+}
+
+#[test]
+fn partial_import_switches_before_applying_only_the_supplied_commands() {
+    let store = Store::open_memory().unwrap();
+    let mut local = Settings::default();
+    local.set("terminalArgs", json!("echo local")).unwrap();
+    store.save_settings(&local, 0).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+    std::fs::write(
+        &path,
+        json!({"theme":{"terminalApp":"Otty", "customTerminalCommand":"pwd"}}).to_string(),
+    )
+    .unwrap();
+    let plan = aether_core::import::inspect_import(&store, &[path]).unwrap();
+    let mut settings = plan.settings_preview().clone();
+    assert_eq!(settings.string("terminalArgs"), "");
+    assert!(!settings.bool("terminalCommandsEnabled"));
+    settings.remember_terminal("Terminal", &[]).unwrap();
+    assert_eq!(settings.string("terminalArgs"), "echo local");
+    assert!(settings.bool("terminalCommandsEnabled"));
+}
+
+#[test]
+fn invalid_inactive_startup_cannot_be_activated_or_overwrite_existing_settings() {
+    let mut settings = Settings::default();
+    settings.set("terminalArgs", json!("pwd")).unwrap();
+    settings.remember_terminal("Otty", &[]).unwrap();
+    let before = settings.values.clone();
+    let profile = &before["terminalProfiles"]["Terminal"];
+    for invalid in [
+        json!({"Otty":profile}),
+        json!({"iTerm":false}),
+        json!({"Terminal":{"terminalScripts":[]}}),
+    ] {
+        assert!(settings.set("terminalProfiles", invalid).is_err());
+    }
+    let mut invalid = before["terminalProfiles"].clone();
+    invalid["Terminal"]["terminalScripts"] =
+        json!([{"script":"pwd", "enabled":true, "pendingReview":true}]);
+    assert!(settings.set("terminalProfiles", invalid).is_err());
+    assert_eq!(settings.values, before);
+}
+
+#[test]
 fn default_shortcut_catalog_normalizes_and_restores_without_touching_other_settings() {
     use aether_core::settings::shortcuts::{SHORTCUTS, normalize};
     assert_eq!(normalize("shift-cmd-y").unwrap(), "cmd-shift-y");

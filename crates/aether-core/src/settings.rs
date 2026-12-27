@@ -82,6 +82,7 @@ const FIELDS: &[&str] = &[
     "iconPlugins",
     "terminalApp",
     "terminalOptions",
+    "terminalProfiles",
     "shortcutOverrides",
     "toolbarLayout",
     "terminalArgs",
@@ -177,13 +178,14 @@ impl Default for Settings {
             "showHiddenFiles":false,"alternatingFileRows":true,"showPreviewPanel":false,"enableSpacePreview":true,"enableDevTools":false,"enableMultiWindow":true,"verticalTabs":false,"verticalTabsCollapsed":false,"verticalTabsWidth":180,
             "useSystemContextMenu":false,"wallpaperEnabled":true,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"showMorePalettes":true,"listDensity":"normal",
             "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180,"lastOpened":220},"listCheckboxes":true,"enablePermanentDelete":false,
-            "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"themePlugins":{"packages":[],"active":null},"materialPlugins":{"packages":[]},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
-            "toolbarLayout":toolbar::ToolbarLayout::essentials(),"terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
+            "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"themePlugins":{"packages":[],"active":null},"materialPlugins":{"packages":[]},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalProfiles":{},
+            "toolbarLayout":toolbar::ToolbarLayout::essentials(),"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
             "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"permissionOnboardingShown":false,"language":"zh",
             "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
         else {
             unreachable!()
         };
+        values.extend(terminals::startup_defaults());
         values.insert(
             "themeBindings".into(),
             serde_json::to_value(theme_bindings::ThemeBindings::default())
@@ -253,7 +255,15 @@ impl Settings {
     }
     pub fn set(&mut self, key: &str, value: Value) -> Result<()> {
         let mut next = self.clone();
-        next.values.insert(key.into(), value);
+        if key == "terminalApp" {
+            next.switch_terminal(
+                value
+                    .as_str()
+                    .ok_or_else(|| invalid("Invalid terminalApp"))?,
+            )?;
+        } else {
+            next.values.insert(key.into(), value);
+        }
         if key == "languageOptions"
             && !matches!(next.string("language"), "zh" | "en")
             && !crate::language_plugins::options(&next)
@@ -552,42 +562,25 @@ impl Settings {
         if result.string("fontFamily") == "system-ui, sans-serif" {
             result.values.insert("fontFamily".into(), json!("system"));
         }
-        for key in ["terminalScripts", "contextMenuExtensions"] {
-            if let Some(entries) = result.values.get_mut(key).and_then(Value::as_array_mut) {
-                for entry in entries {
-                    if key == "terminalScripts"
-                        && let Some(script) = entry.as_str()
-                    {
-                        *entry = json!({"script":script,"enabled":false});
-                    }
-                    if let Some(entry) = entry.as_object_mut() {
-                        let executable = key == "terminalScripts"
-                            || matches!(
-                                entry.get("actionType").and_then(Value::as_str),
-                                Some("shell" | "terminal")
-                            );
-                        if executable {
-                            entry.insert("enabled".into(), json!(false));
-                            entry.insert("pendingReview".into(), json!(true));
-                            if key == "contextMenuExtensions" {
-                                entry.insert("confirmExecution".into(), json!(true));
-                            }
-                        }
-                        // Imported metadata cannot claim the application's built-in authority.
-                        if key == "contextMenuExtensions" {
-                            entry.remove("isSystem");
-                        }
-                    }
+        if let Some(entries) = result
+            .values
+            .get_mut("contextMenuExtensions")
+            .and_then(Value::as_array_mut)
+        {
+            for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+                if matches!(
+                    entry.get("actionType").and_then(Value::as_str),
+                    Some("shell" | "terminal")
+                ) {
+                    entry.insert("enabled".into(), json!(false));
+                    entry.insert("pendingReview".into(), json!(true));
+                    entry.insert("confirmExecution".into(), json!(true));
                 }
+                // 导入的扩展不能声明内置权限。
+                entry.remove("isSystem");
             }
         }
-        if object.contains_key("terminalArgs")
-            || object.contains_key("customTerminalCommand")
-            || object.contains_key("terminalScripts")
-        {
-            result
-                .values
-                .insert("terminalCommandsEnabled".into(), json!(false));
+        if terminals::require_import_review(&mut result, object) {
             warnings.push(import_warning(
                 "settings.commands_review",
                 "Imported terminal commands require review before enabling",
@@ -822,12 +815,11 @@ fn boolean(map: &Map<String, Value>, key: &str, required: bool) -> Result<()> {
     }
 }
 fn objects<'a>(
-    settings: &'a Settings,
+    settings: &'a Map<String, Value>,
     key: &str,
     max: usize,
 ) -> Result<Vec<&'a Map<String, Value>>> {
     let values = settings
-        .values
         .get(key)
         .and_then(Value::as_array)
         .ok_or_else(|| invalid(format!("{key} must be an array")))?;
@@ -892,8 +884,6 @@ fn validate_nested(settings: &Settings) -> Result<()> {
         ("fontFamily", 256),
         ("wallpaperUrl", 8192),
         ("terminalApp", 8192),
-        ("terminalArgs", 65536),
-        ("customTerminalCommand", 65536),
         ("defaultHomePath", 16384),
         ("language", 64),
         ("aiActiveProvider", 256),
@@ -914,7 +904,7 @@ fn validate_nested(settings: &Settings) -> Result<()> {
         return Err(invalid("The home preference requires a local file URL"));
     }
     let mut seen = std::collections::HashSet::new();
-    for provider in objects(settings, "aiProviders", 64)? {
+    for provider in objects(&settings.values, "aiProviders", 64)? {
         unique(provider, "id", &mut seen)?;
         text(provider, "name", 120, true)?;
         boolean(provider, "enabled", true)?;
@@ -957,7 +947,7 @@ fn validate_nested(settings: &Settings) -> Result<()> {
         return Err(invalid("The active provider must exist and be enabled"));
     }
     seen.clear();
-    for extension in objects(settings, "contextMenuExtensions", 128)? {
+    for extension in objects(&settings.values, "contextMenuExtensions", 128)? {
         unique(extension, "id", &mut seen)?;
         text(extension, "label", 120, true)?;
         boolean(extension, "enabled", true)?;
@@ -1006,27 +996,8 @@ fn validate_nested(settings: &Settings) -> Result<()> {
             }
         }
     }
-    for script in objects(settings, "terminalScripts", 128)? {
-        if !script.get("script").is_some_and(Value::is_string) {
-            return Err(invalid("Script command must be text"));
-        }
-        text(script, "script", 65536, false)?;
-        if script.contains_key("scriptPath") {
-            let path = text(script, "scriptPath", 8192, true)?;
-            if preference_path(path).is_none() {
-                return Err(invalid("Script file must use an absolute local path"));
-            }
-        }
-        boolean(script, "enabled", true)?;
-        boolean(script, "pendingReview", false)?;
-        if script.get("pendingReview").and_then(Value::as_bool) == Some(true)
-            && script["enabled"] == true
-        {
-            return Err(invalid("Review imported script before enabling it"));
-        }
-    }
     seen.clear();
-    for palette in objects(settings, "customColorPalettes", 24)? {
+    for palette in objects(&settings.values, "customColorPalettes", 24)? {
         unique(palette, "id", &mut seen)?;
         text(palette, "name", 120, true)?;
         if !valid_color(text(palette, "accentColor", 7, true)?) {

@@ -3,7 +3,7 @@ use super::*;
 
 pub(super) fn validate(settings: &Settings) -> Result<()> {
     let mut seen = std::collections::HashSet::new();
-    for language in objects(settings, "languageOptions", 64)? {
+    for language in objects(&settings.values, "languageOptions", 64)? {
         unique(language, "code", &mut seen)?;
         text(language, "label", 120, true)?;
         text(language, "nativeLabel", 120, true)?;

@@ -197,10 +197,23 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
             plan.report.warning_details.extend(warnings);
             if let Some(object) = theme.as_object() {
                 plan.plugin_registry_imported |= object.contains_key("plugins");
+                // 先切换再合并，避免部分导入将本机其他终端的启动项带到目标应用。
+                if object.contains_key("terminalApp") {
+                    plan.settings
+                        .set("terminalApp", settings.values["terminalApp"].clone())?;
+                }
                 for key in object.keys() {
+                    if key == "terminalApp" {
+                        continue;
+                    }
                     if let Some(clean) = settings.values.get(key) {
                         plan.settings.values.insert(key.clone(), clean.clone());
                     }
+                }
+                if crate::settings::terminals::imports_startup(object) {
+                    plan.settings
+                        .values
+                        .insert("terminalCommandsEnabled".into(), json!(false));
                 }
                 if object.contains_key("accentColor") && !object.contains_key("surfaceSeed") {
                     plan.settings.values.remove("surfaceSeed");
@@ -208,12 +221,6 @@ pub fn inspect_import(store: &Store, paths: &[PathBuf]) -> Result<ImportPlan> {
                 if object.contains_key("accentColor") && !object.contains_key("exactPaletteColors")
                 {
                     plan.settings.values.remove("exactPaletteColors");
-                }
-            }
-            {
-                let key = "terminalCommandsEnabled";
-                if let Some(value) = settings.values.get(key) {
-                    plan.settings.values.insert(key.into(), value.clone());
                 }
             }
             if theme.get("gridSize").is_some() {
