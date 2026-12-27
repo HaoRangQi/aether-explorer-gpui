@@ -269,6 +269,7 @@ impl Explorer {
                 0.
             };
         let tags = self.file_tag_marks(&entry.key.0, &format!("grid-{pane_id}"), zoom);
+        let opacity = file_content_opacity(&entry.display_name, selected);
         let caption = crate::ui_test::probe(
             format!("grid-caption-{item_id}"),
             div()
@@ -288,6 +289,7 @@ impl Explorer {
                         .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                         .line_height(name_height)
                         .line_clamp(name_lines)
+                        .opacity(opacity)
                         .child(entry.display_name.clone()),
                 )
                 .when(show_detail, |caption| {
@@ -329,6 +331,7 @@ impl Explorer {
                         .h(px(image_height))
                         .flex_shrink_0()
                         .overflow_hidden()
+                        .opacity(opacity)
                         .bg(color(ColorRole::SURFACE_CONTAINER_HIGH))
                         .child(self.thumbnail_element_sized(
                             &entry,
@@ -356,6 +359,7 @@ impl Explorer {
                         .w_full()
                         .h(px(icon_size))
                         .flex_shrink_0()
+                        .opacity(opacity)
                         .flex()
                         .items_start()
                         .justify_start()

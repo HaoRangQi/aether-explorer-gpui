@@ -378,6 +378,18 @@ pub(super) async fn run(
             && this.tab().pane().tree.focus.is_none())?,
         "grid retained tree state"
     );
+    std::fs::create_dir(root.join(".agents"))?;
+    std::fs::write(root.join(".gitignore"), "target/")?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("showHiddenFiles", true.into(), cx)
+    });
+    wait(handle, entity, cx, "show hidden root entries", |this| {
+        this.tab().pane().loading == LoadState::Ready
+            && visible(this, ".agents")
+            && visible(this, ".gitignore")
+    })
+    .await?;
+    polish::capture(handle, "grid-hidden", cx)?;
     key(handle, "cmd-1", cx)?;
     wait(handle, entity, cx, "list after grid", |this| {
         ready(this, "destination")
@@ -385,9 +397,16 @@ pub(super) async fn run(
     .await?;
     click(handle, toggle("destination"), cx)?;
     wait(handle, entity, cx, "reopen after grid", |this| {
-        visible(this, "destination/旧版")
+        visible(this, "destination/旧版") && visible(this, "destination/.hidden")
     })
     .await?;
+    ensure!(
+        bounds(handle, checked(".gitignore")).is_ok()
+            && bounds(handle, checked("destination/.hidden")).is_err(),
+        "showing hidden items changed the selection scope"
+    );
+    polish::capture(handle, "tree-hidden", cx)?;
+    completed.push("hidden roots and children respect visibility and current-folder selection");
     click(handle, child("destination/旧版"), cx)?;
     key(handle, "enter", cx)?;
     wait(handle, entity, cx, "enter child", |this| {

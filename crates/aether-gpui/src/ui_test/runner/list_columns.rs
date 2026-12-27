@@ -13,6 +13,8 @@ const CUSTOM_COLUMNS: &[&str] = &[
     "tags",
 ];
 const RESIZED_NAME: f32 = 356.;
+// 列宽按逻辑尺寸存储；默认缩放下的拖动距离和实际表头宽度都按新基准验收。
+const LIST_SCALE: f32 = 0.8;
 
 fn ax_node(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> Result<Option<Value>> {
     draw(handle, cx)?;
@@ -469,7 +471,7 @@ async fn resize_name(
         )
     })?;
     let start = bounds(handle, format!("list-resize-{pane}-name"))?.center();
-    let target = start + point(px(RESIZED_NAME - width), px(0.));
+    let target = start + point(px((RESIZED_NAME - width) * LIST_SCALE), px(0.));
     drag_start(handle, start, target, cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
@@ -490,7 +492,7 @@ async fn resize_name(
             bounds(handle, format!("list-heading-{pane}-name"))?
                 .size
                 .width
-        ) - RESIZED_NAME)
+        ) - RESIZED_NAME * LIST_SCALE)
             .abs()
             < 1.,
         "name divider preview did not change the rendered header width"
@@ -530,7 +532,7 @@ async fn resize_name(
             bounds(handle, format!("list-heading-{pane}-name"))?
                 .size
                 .width
-        ) - RESIZED_NAME)
+        ) - RESIZED_NAME * LIST_SCALE)
             .abs()
             < 1.,
         "Escape did not restore the saved header geometry"
@@ -556,12 +558,14 @@ async fn resize_last_column(
     })?;
     let expected = width + 36.;
     let start = bounds(handle, "list-resize-0-kind")?.center();
-    let target = start + point(px(36.), px(0.));
+    let target = start + point(px(36. * LIST_SCALE), px(0.));
     polish::move_pointer(handle, start, cx)?;
     polish::capture(handle, "list-columns-last-divider-hover", cx)?;
     drag_start(handle, start, target, cx)?;
     ensure!(
-        (f32::from(bounds(handle, "list-heading-0-kind")?.size.width) - expected).abs() < 1.
+        (f32::from(bounds(handle, "list-heading-0-kind")?.size.width) - expected * LIST_SCALE)
+            .abs()
+            < 1.
             && inspect(handle, entity, cx, |this, _, _| {
                 Column::Kind.width(&this.settings) == width && this.settings.revision == revision
             })?,
@@ -751,7 +755,8 @@ pub(super) async fn run(
     );
     assert_columns(handle, entity, &["name", "modified", "size", "kind"], cx)?;
     ensure!(
-        (f32::from(bounds(handle, "list-heading-0-name")?.size.width) - 280.).abs() < 1.,
+        (f32::from(bounds(handle, "list-heading-0-name")?.size.width) - 280. * LIST_SCALE).abs()
+            < 1.,
         "name column consumed the extra width of a wide window"
     );
     polish::capture(handle, "list-columns-default-wide", cx)?;
@@ -813,7 +818,9 @@ pub(super) async fn reload(
     key(handle, "cmd-1", cx)?;
     assert_columns(handle, entity, CUSTOM_COLUMNS, cx)?;
     ensure!(
-        (f32::from(bounds(handle, "list-heading-0-name")?.size.width) - RESIZED_NAME).abs() < 1.,
+        (f32::from(bounds(handle, "list-heading-0-name")?.size.width) - RESIZED_NAME * LIST_SCALE)
+            .abs()
+            < 1.,
         "process restart did not restore the saved name width in the actual table"
     );
     polish::capture(handle, "list-columns-process-restart", cx)?;

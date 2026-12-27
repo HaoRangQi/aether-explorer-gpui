@@ -76,6 +76,16 @@ async fn mode_inputs(
     key(handle, "home", cx)?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     let before = entry_bounds(handle, entity, "alpha.txt", cx)?;
+    if mode == ViewMode::List {
+        // 命中框不含上下边框，用相邻两行的起点测量实际行距。
+        let next = entry_bounds(handle, entity, "apricot.txt", cx)?;
+        let pitch = f32::from(next.top() - before.top());
+        ensure!(
+            (pitch - 32.).abs() < 1.,
+            "normal list at 100% must match the former 80% pitch, got {pitch}"
+        );
+        polish::capture(handle, "zoom-list-100", cx)?;
+    }
     let selected = inspect(handle, entity, cx, |this, _, _| {
         this.tab().pane().selection.selected.clone()
     })?;
@@ -106,7 +116,7 @@ async fn mode_inputs(
     scroll(
         handle,
         position,
-        ScrollDelta::Lines(point(0., 1.)),
+        ScrollDelta::Lines(point(0., 0.25)),
         true,
         cx,
     )?;
@@ -128,7 +138,7 @@ async fn mode_inputs(
     scroll(
         handle,
         position,
-        ScrollDelta::Pixels(point(px(0.), px(18.))),
+        ScrollDelta::Pixels(point(px(0.), px(6.))),
         true,
         cx,
     )?;
@@ -139,7 +149,7 @@ async fn mode_inputs(
     scroll(
         handle,
         position,
-        ScrollDelta::Pixels(point(px(0.), px(22.))),
+        ScrollDelta::Pixels(point(px(0.), px(10.))),
         true,
         cx,
     )?;
@@ -201,7 +211,14 @@ async fn mode_inputs(
     );
     polish::capture(handle, &format!("{capture}-minimum"), cx)?;
     for _ in 0..((100 - mode.minimum_zoom_percent()) / 10) {
+        let previous = entry_bounds(handle, entity, "alpha.txt", cx)?;
         key(handle, "shift-=", cx)?;
+        if mode == ViewMode::List {
+            ensure!(
+                entry_bounds(handle, entity, "alpha.txt", cx)?.size.height > previous.size.height,
+                "a low zoom step did not increase the standard list row height"
+            );
+        }
     }
     ensure!(
         percent(handle, entity, setting, cx)? == 100.,

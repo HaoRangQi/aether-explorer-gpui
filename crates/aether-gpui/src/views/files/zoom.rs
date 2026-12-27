@@ -7,7 +7,8 @@ impl Explorer {
     }
 
     pub(in crate::views) fn file_zoom_factor_for(&self, pane: usize) -> f32 {
-        self.settings.number(self.tab().mode_for(pane).zoom_key()) as f32 / 100.
+        let mode = self.tab().mode_for(pane);
+        mode.zoom_factor(self.settings.number(mode.zoom_key()))
     }
 
     pub(crate) fn step_view_zoom(&mut self, mode: ViewMode, steps: i32, cx: &mut Context<Self>) {
@@ -66,7 +67,6 @@ impl Explorer {
         if event.touch_phase == TouchPhase::Started {
             self.pointer.zoom_scroll.reset();
         }
-        let delta = f32::from(event.delta.pixel_delta(px(40.)).y);
         let pane = self
             .pointer
             .panes
@@ -75,7 +75,7 @@ impl Explorer {
             .find_map(|(index, bounds)| bounds.contains(&event.position).then_some(*index))
             .unwrap_or(self.tab().active_pane());
         let mode = self.tab().mode_for(pane);
-        let steps = self.pointer.zoom_scroll.consume(mode, delta);
+        let steps = self.pointer.zoom_scroll.consume(mode, event.delta);
         self.step_view_zoom(mode, steps, cx);
         if event.touch_phase == TouchPhase::Ended {
             self.pointer.zoom_scroll.reset();

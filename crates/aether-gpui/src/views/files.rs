@@ -21,6 +21,15 @@ mod list;
 mod tags;
 mod zoom;
 
+// 与目录扫描一致，按当前这一级的文件名判断，不让隐藏目录影响普通子项。
+fn file_content_opacity(name: &str, selected: bool) -> f32 {
+    if !selected && name.starts_with('.') {
+        0.62
+    } else {
+        1.
+    }
+}
+
 pub(crate) struct ColumnResize {
     pub start_x: Pixels,
     pub width: f32,
@@ -413,5 +422,21 @@ impl Explorer {
                 })
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::file_content_opacity;
+
+    #[test]
+    fn hidden_entries_dim_only_when_unselected() {
+        for name in [".agents", ".github", ".gitignore", ".隐藏"] {
+            assert!(file_content_opacity(name, false) < 1.);
+            assert_eq!(file_content_opacity(name, true), 1.);
+        }
+        for name in ["assets", "bun.lock", "工作记录.md"] {
+            assert_eq!(file_content_opacity(name, false), 1.);
+        }
     }
 }

@@ -112,8 +112,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "搜索和分类",
                 "Search and categories",
-                "工具栏搜索筛选当前目录；侧栏按文档、图片、音视频、归档等类型浏览。显示隐藏文件按钮可随时切换点开头项目。",
-                "The toolbar search filters the current folder. Sidebar categories browse documents, images, media, archives and other types. Toggle hidden files to include dot-prefixed items.",
+                "工具栏搜索筛选当前目录；侧栏可按类型浏览。开启“显示隐藏文件”后，名称以点开头的文件和文件夹会淡显，选中后恢复正常对比度。",
+                "Search filters the current folder. Browse by type in the sidebar. With Show hidden files on, dot-prefixed items appear dimmed until selected.",
             ),
             (
                 "两种右键菜单",
@@ -143,8 +143,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "缩放",
                 "Zoom",
-                "文件区聚焦时按 + / − 或使用 ⌘／Ctrl + 滚轮缩放；三种视图分别保存比例。滚轮缩放默认开启，可在外观设置关闭；滑条可调整或恢复默认。",
-                "With the file area focused, press + / − or use ⌘/Ctrl-scroll. Each view keeps its own zoom. Wheel zoom is on by default and can be disabled in Appearance; sliders can adjust or reset each view.",
+                "在文件区按 + / −，或按住 ⌘／Ctrl 轻滚鼠标，每档调整 10%。三种视图分别保存比例。可在外观设置中关闭滚轮缩放，或将某个视图恢复到 100%。",
+                "Press + / − in the file area or hold ⌘/Ctrl and scroll to zoom in 10% steps. Each view remembers its zoom. In Appearance, disable wheel zoom or reset a view to 100%.",
             ),
             (
                 "列与工具栏排序",

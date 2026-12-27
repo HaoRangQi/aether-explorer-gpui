@@ -627,7 +627,8 @@ impl Explorer {
             .when(!miller, |cell| cell.w(px(width)).flex_shrink_0());
         match column {
             Column::Name => {
-                if self.tab().tree_enabled(pane_index) {
+                let tree = self.tab().tree_enabled(pane_index);
+                if tree {
                     cell = cell
                         .gap(px(5. * zoom))
                         .child(self.tree_disclosure(pane_index, entry, depth, cx));
@@ -637,14 +638,24 @@ impl Explorer {
                 } else {
                     24.
                 };
-                cell = cell
+                let selected = self.tab().panes[pane_index]
+                    .selection
+                    .selected
+                    .contains(&entry.key);
+                // 只淡化图标和名称，保留展开箭头、标签和勾选框的对比度。
+                let name = div()
+                    .flex()
+                    .items_center()
+                    .min_w_0()
+                    .gap(px(if tree { 5. } else { 8. } * zoom))
+                    .opacity(file_content_opacity(&entry.display_name, selected))
                     .child(self.thumbnail_element(entry, (icon_size * zoom).max(16.), cx))
-                    .child(div().min_w_0().truncate().child(entry.display_name.clone()))
-                    .children(self.file_tag_marks(
-                        &entry.key.0,
-                        &format!("list-{}", self.tab().panes[pane_index].id),
-                        zoom,
-                    ));
+                    .child(div().min_w_0().truncate().child(entry.display_name.clone()));
+                cell = cell.child(name).children(self.file_tag_marks(
+                    &entry.key.0,
+                    &format!("list-{}", self.tab().panes[pane_index].id),
+                    zoom,
+                ));
             }
             Column::Modified | Column::Created => {
                 let date = if column == Column::Modified {
@@ -653,7 +664,7 @@ impl Explorer {
                     entry.created
                 };
                 cell = cell.child(div().min_w_0().truncate().child(format_date(date)));
-                if width >= 250. * zoom {
+                if width >= (250. * zoom).max(f32::from(theme::text_size(190.))) {
                     cell = cell.child(
                         div()
                             .min_w_0()
