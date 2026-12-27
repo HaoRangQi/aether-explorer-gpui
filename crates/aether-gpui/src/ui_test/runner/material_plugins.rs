@@ -351,15 +351,15 @@ pub(super) async fn run(
     completed.push("uninstalled-window-materials-have-no-controls-effects-or-background-residency");
 
     official(handle, cx).await?;
-    // 新 profile 已通过正常保存链安装官方工具栏，旧空库仍走原安装入口。
-    if !inspect(handle, entity, cx, |this, _, _| {
-        MaterialRegistry::from_settings(&this.settings)
-            .packages
-            .iter()
-            .any(|entry| entry.package.id == TOOLBAR && entry.bundled && entry.enabled)
-    })? {
-        action(handle, entity, "install", TOOLBAR, cx).await?;
-    }
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            !MaterialRegistry::from_settings(&this.settings).has_installed()
+                && this.toolbar_style().is_none()
+        })?,
+        "fresh profile unexpectedly installed a material plugin"
+    );
+    completed.push("fresh-profile-has-no-installed-materials-or-toolbar-plugin");
+    action(handle, entity, "install", TOOLBAR, cx).await?;
     appearance(handle, cx).await?;
     ensure!(!present(handle, "settings-card-material", cx)?);
     for id in [

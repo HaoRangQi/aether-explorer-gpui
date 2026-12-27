@@ -652,22 +652,6 @@ impl MaterialRegistry {
     }
 }
 
-/// Installs the bundled toolbar surface for a brand-new profile only.
-/// Existing profiles remain user-controlled and are never silently re-enabled.
-pub fn install_default_toolbar(settings: &mut Settings) -> Result<bool> {
-    let mut registry = MaterialRegistry::from_settings(settings);
-    if !registry.packages.is_empty() {
-        return Ok(false);
-    }
-    let package = MaterialPackage::parse(include_bytes!(
-        "../../../plugins/materials/toolbar-glass.json"
-    ))?;
-    debug_assert_eq!(package.id, OFFICIAL_TOOLBAR_GLASS_ID);
-    registry.install(package, true)?;
-    settings.set("materialPlugins", serde_json::to_value(registry)?)?;
-    Ok(true)
-}
-
 fn material_not_found() -> AppError {
     AppError::new(AppErrorKind::NotFound, "Material plugin is not installed")
 }

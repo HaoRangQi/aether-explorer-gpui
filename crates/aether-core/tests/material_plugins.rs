@@ -251,38 +251,6 @@ fn toolbar_glass_is_an_independent_toggleable_material_provider() {
 }
 
 #[test]
-fn fresh_profile_gets_toolbar_glass_once_without_overwriting_existing_material_choices() {
-    let mut fresh = Settings::default();
-    assert!(aether_core::material_plugins::install_default_toolbar(&mut fresh).unwrap());
-    let registry = MaterialRegistry::from_settings(&fresh);
-    assert_eq!(registry.packages.len(), 1);
-    assert_eq!(registry.packages[0].package.id, "official.toolbar-glass");
-    assert!(registry.packages[0].enabled);
-    assert!(registry.packages[0].bundled);
-    assert!(!aether_core::material_plugins::install_default_toolbar(&mut fresh).unwrap());
-
-    let mut existing = Settings::default();
-    let mut registry = MaterialRegistry::default();
-    registry
-        .install(
-            MaterialPackage::parse(include_bytes!(
-                "../../../plugins/materials/native-glass.json"
-            ))
-            .unwrap(),
-            true,
-        )
-        .unwrap();
-    existing
-        .set(
-            "materialPlugins",
-            serde_json::to_value(registry.clone()).unwrap(),
-        )
-        .unwrap();
-    assert!(!aether_core::material_plugins::install_default_toolbar(&mut existing).unwrap());
-    assert_eq!(MaterialRegistry::from_settings(&existing), registry);
-}
-
-#[test]
 fn toolbar_glass_conflicts_are_atomic_and_do_not_disable_other_sources() {
     let mut registry = MaterialRegistry::default();
     let glass = toolbar_package();

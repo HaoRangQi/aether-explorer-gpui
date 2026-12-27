@@ -45,12 +45,7 @@ impl AppServices {
                 paths.ensure()?;
                 let store = Arc::new(aether_core::Store::open(&paths.database)?);
                 let recovered = store.recover_interrupted_operations()?.len();
-                let mut settings = store.load_settings()?;
-                if settings.revision == 0
-                    && aether_core::material_plugins::install_default_toolbar(&mut settings)?
-                {
-                    settings = store.save_settings(&settings, settings.revision)?;
-                }
+                let settings = store.load_settings()?;
                 store.purge_history(
                     settings.number("aiOpsHistoryRetentionDays") as u32,
                     settings.number("maxHistorySessions") as usize,
@@ -123,3 +118,65 @@ pub fn clipboard() -> std::rc::Rc<std::cell::RefCell<aether_platform::clipboard:
 
 pub struct SharedServices(pub Arc<AppServices>);
 impl gpui_kit::Global for SharedServices {}
+
+#[cfg(test)]
+mod tests {
+    use super::AppServices;
+    use aether_core::{
+        finder_plugins::FinderServiceRegistry,
+        icon_plugins::IconRegistry,
+        language_plugins,
+        material_plugins::{MaterialPackage, MaterialRegistry, OFFICIAL_TOOLBAR_GLASS_ID},
+        menu_plugins::MenuRegistry,
+        plugins::PluginRegistry,
+        theme_plugins::ThemeRegistry,
+    };
+    use aether_platform::AppPaths;
+
+    #[test]
+    fn fresh_profile_starts_without_plugins_and_preserves_explicit_choices() -> anyhow::Result<()> {
+        let home = tempfile::tempdir()?;
+        let paths = AppPaths::from_home(home.path());
+        let mut services = AppServices::new(&paths)?;
+        let settings = &services.startup_settings;
+        assert_eq!(settings.revision, 0);
+        assert!(PluginRegistry::from_settings(settings).packages.is_empty());
+        assert!(ThemeRegistry::from_settings(settings).packages.is_empty());
+        assert!(
+            MaterialRegistry::from_settings(settings)
+                .packages
+                .is_empty()
+        );
+        assert!(MenuRegistry::from_settings(settings).packages.is_empty());
+        assert!(IconRegistry::from_settings(settings).packages.is_empty());
+        assert!(
+            FinderServiceRegistry::from_settings(settings)
+                .packages
+                .is_empty()
+        );
+        assert!(language_plugins::options(settings).is_empty());
+        assert!(services.store.load_code_plugins()?.installed.is_empty());
+
+        let mut materials = MaterialRegistry::default();
+        materials.install(
+            MaterialPackage::parse(include_bytes!(
+                "../../../../plugins/materials/toolbar-glass.json"
+            ))?,
+            true,
+        )?;
+        for enabled in [true, false] {
+            materials.set_enabled(OFFICIAL_TOOLBAR_GLASS_ID, enabled)?;
+            let mut settings = services.store.load_settings()?;
+            settings.set("materialPlugins", serde_json::to_value(&materials)?)?;
+            let saved = services.store.save_settings(&settings, settings.revision)?;
+            drop(services);
+            services = AppServices::new(&paths)?;
+            assert_eq!(services.startup_settings.revision, saved.revision);
+            assert_eq!(
+                MaterialRegistry::from_settings(&services.startup_settings),
+                materials
+            );
+        }
+        Ok(())
+    }
+}

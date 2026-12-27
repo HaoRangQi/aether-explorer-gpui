@@ -250,13 +250,14 @@ pub(super) async fn first_run(
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 8usize), cx)?;
-    let before = inspect(handle, entity, cx, |this, _, _| {
-        (
-            this.settings.values.clone(),
-            this.plugin_workbench.registry.clone(),
-        )
-    })?;
-    ensure!(before.1.installed.is_empty());
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            this.plugin_workbench.registry.installed.is_empty()
+                && !aether_core::material_plugins::MaterialRegistry::from_settings(&this.settings)
+                    .has_installed()
+        })?,
+        "loading the official catalog installed plugins without user action"
+    );
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this
             .plugin_editor
@@ -264,6 +265,7 @@ pub(super) async fn first_run(
             .is_empty())?,
         "plugins are selected by default"
     );
+    polish::capture(handle, "official-fresh-profile", cx)?;
     press(handle, "plugins-enable-selected", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this.dialog.is_none())?,
@@ -280,6 +282,8 @@ pub(super) async fn first_run(
                 && aether_core::theme_plugins::ThemeRegistry::from_settings(&this.settings)
                     .packages
                     .is_empty()
+                && !aether_core::material_plugins::MaterialRegistry::from_settings(&this.settings)
+                    .has_installed()
         })?,
         "choosing only French installed unselected plugins"
     );
