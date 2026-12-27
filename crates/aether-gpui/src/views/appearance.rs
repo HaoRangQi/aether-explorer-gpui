@@ -129,7 +129,7 @@ impl Explorer {
         }
     }
 
-    pub(in crate::views) fn application_icon(&self, path: &Path, size: f32) -> Option<AnyElement> {
+    pub(in crate::views) fn application_icon(&self, path: &Path, size: f32) -> Option<Img> {
         self.assets
             .application_icons
             .get(path)?
@@ -139,7 +139,6 @@ impl Explorer {
                     .size(px(size))
                     .flex_shrink_0()
                     .object_fit(ObjectFit::Contain)
-                    .into_any_element()
             })
     }
     pub fn thumbnail_element(

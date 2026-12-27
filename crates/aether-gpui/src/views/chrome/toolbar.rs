@@ -477,7 +477,6 @@ impl Explorer {
                     .min_w_0()
                     .flex_wrap()
                     .gap_y(theme::text_size(16.))
-                    .py(theme::text_size(8.))
             })
             .map(|actions| {
                 if glass {

@@ -4,9 +4,17 @@ use crate::{app::Explorer, theme, ui_test::probe};
 use aether_core::settings::terminals::{is_system, label};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
-use std::{path::PathBuf, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 type Choice = (String, Option<PathBuf>);
+
+// 与相邻的 ExtraSmall 工具按钮共用 20 点图标基准。
+fn icon_side() -> f32 {
+    f32::from(theme::text_size(20.))
+}
 
 #[derive(Default)]
 pub(crate) struct TerminalSwitcher {
@@ -26,8 +34,22 @@ fn installed() -> Vec<String> {
 }
 
 impl Explorer {
+    // 路径缺失、系统取图失败和异步解码失败都只替换图标，不改变启动目标。
+    pub(super) fn terminal_icon(
+        &self,
+        path: Option<&Path>,
+        size: f32,
+        id: impl Into<ElementId>,
+    ) -> AnyElement {
+        let fallback = move || icon("terminal").size(px(size)).into_any_element();
+        match path.and_then(|path| self.application_icon(path, size)) {
+            Some(image) => probe(id, image.with_fallback(fallback).with_loading(fallback)),
+            None => probe("terminal-default-icon", fallback()),
+        }
+    }
+
     fn terminal_choice(&mut self, value: String) -> Choice {
-        let path = aether_platform::terminal::application_path(&value);
+        let path = aether_platform::terminal::application_path(&value).filter(|path| path.exists());
         if let Some(path) = &path {
             self.cache_application_icons(&[aether_platform::workspace::OpenWithApplication {
                 name: label(&value),
@@ -170,14 +192,11 @@ impl Explorer {
             "{} · {name} · {hint}",
             self.t("在终端中打开", "Open in terminal")
         );
-        let native = self
+        let path = self
             .terminals
             .active
             .as_ref()
-            .and_then(|(_, path)| path.as_ref())
-            .and_then(|path| {
-                self.application_icon(path, f32::from(Self::toolbar_icon_width()) * 0.81)
-            });
+            .and_then(|(_, path)| path.as_deref());
         let open = !self.terminals.choices.is_empty();
         let button = MaterialButton::new("open-terminal")
             .variant(ButtonVariant::Text)
@@ -186,11 +205,7 @@ impl Explorer {
             .w(Self::toolbar_icon_width())
             .p_0()
             .accessibility_label(title.clone())
-            .child(
-                native
-                    .map(|image| probe("terminal-active-icon", image))
-                    .unwrap_or_else(|| icon("terminal").size(px(20.)).into_any_element()),
-            )
+            .child(self.terminal_icon(path, icon_side(), "terminal-active-icon"))
             .disabled(
                 self.local_directory().is_none()
                     && self.tab().pane().selection_info().indices.is_empty(),
@@ -263,7 +278,9 @@ impl Explorer {
 
     fn terminal_palette(&self, cx: &mut Context<Self>) -> AnyElement {
         let count = self.terminals.choices.len();
-        let width = 14. + 48. * (count + 1).min(7) as f32;
+        let tile = Self::toolbar_icon_width();
+        let height = theme::text_size(32.);
+        let width = tile * (count + 1).min(8) as f32 + px(10.);
         let mut row = div()
             .id("terminal-switcher")
             .role(accesskit::Role::Group)
@@ -271,11 +288,12 @@ impl Explorer {
             .occlude()
             .flex()
             .flex_wrap()
-            .w(px(width))
-            .p(px(6.))
-            .rounded(px(19.))
+            .w(width)
+            .px(px(4.))
+            .py(px(3.))
+            .rounded(px(12.))
             .bg(color(ColorRole::SURFACE_CONTAINER))
-            .shadow_lg()
+            .shadow_md()
             .border_1()
             .border_color(theme::tokens().border)
             .on_mouse_down_out(cx.listener(|this, _, _, cx| {
@@ -286,37 +304,37 @@ impl Explorer {
             let selected = choice.is_some_and(|(value, _)| self.terminal_selected(value));
             let hovered = self.terminals.hovered == Some(index);
             let size = if hovered && !self.assets.reduced_motion {
-                37.
+                icon_side() * 1.1
             } else {
-                32.
+                icon_side()
             };
             let (name, image) = if let Some((value, path)) = choice {
-                let image = path
-                    .as_deref()
-                    .and_then(|p| self.application_icon(p, size))
-                    .map(|image| probe(("terminal-quick-icon", index), image))
-                    .unwrap_or_else(|| icon("terminal").size(px(size * 0.78)).into_any_element());
+                let image =
+                    self.terminal_icon(path.as_deref(), size, ("terminal-quick-icon", index));
                 (label(value), image)
             } else {
                 (
                     self.t("添加终端", "Add terminal"),
-                    icon("add").size(px(22.)).into_any_element(),
+                    icon("add").size(px(icon_side())).into_any_element(),
                 )
             };
             let value = choice.map(|(value, _)| value.clone());
             let item = div()
                 .id(("terminal-tile", index))
                 .relative()
-                .size(px(48.))
+                .w(tile)
+                .h(height)
+                .flex_shrink_0()
                 .flex()
                 .items_center()
                 .justify_center()
-                .when(selected, |tile| {
-                    tile.child(
+                .when(selected, |item| {
+                    item.child(
                         div()
                             .absolute()
-                            .size(px(44.))
-                            .rounded(px(13.))
+                            .w(tile - px(2.))
+                            .h(height)
+                            .rounded(px(9.))
                             .bg(color(ColorRole::PRIMARY).opacity(0.12)),
                     )
                 })
@@ -324,9 +342,12 @@ impl Explorer {
                     MaterialButton::new(("terminal-quick", index))
                         .variant(ButtonVariant::Text)
                         .min_w_0()
-                        .size(px(44.))
+                        .button_size(ButtonSize::ExtraSmall)
+                        .w(tile)
+                        .h(height)
+                        .max_h(height)
                         .p_0()
-                        .rounded(px(13.))
+                        .rounded(px(9.))
                         .accessibility_label(name.clone())
                         .toggle(choice.is_some())
                         .selected(selected)
@@ -363,8 +384,8 @@ impl Explorer {
                     item.child(
                         div()
                             .absolute()
-                            .bottom(px(3.))
-                            .size(px(4.))
+                            .bottom(px(1.))
+                            .size(px(3.))
                             .rounded_full()
                             .bg(color(ColorRole::PRIMARY)),
                     )
@@ -379,10 +400,7 @@ impl Explorer {
         }
         deferred(
             anchored()
-                .offset(point(
-                    (Self::toolbar_icon_width() - px(width)) * 0.5,
-                    px(8.),
-                ))
+                .offset(point((tile - width) * 0.5, px(12.)))
                 .snap_to_window_with_margin(px(8.))
                 .child(probe("terminal-switcher", row)),
         )

@@ -39,7 +39,26 @@ pub(super) async fn run(
     go(handle, entity, root, cx).await?;
     aether_platform::terminal::testing::execute_command_files_without_terminal_app();
     let output = root.join("terminal-profile.txt");
+    let missing = aether_core::Settings::local_path_value(&root.join("Missing.app"))?;
+    let original = entity.update(cx, |this, cx| {
+        let original = this.settings.clone();
+        this.settings
+            .values
+            .insert("terminalApp".into(), missing.clone());
+        cx.notify();
+        original
+    });
+    polish::frames(handle, cx, 6).await?;
+    ensure!(
+        settings_position::present(handle, "terminal-default-icon", cx)?
+            && !settings_position::present(handle, "terminal-active-icon", cx)?
+            && entity.read_with(cx, |this, _| this.settings.values["terminalApp"] == missing),
+        "missing application must use the default icon without switching terminal"
+    );
+    polish::capture(handle, "terminal-fallback", cx)?;
+    completed.push("unavailable-terminal-keeps-profile-and-uses-default-glyph");
     entity.update(cx, |this, cx| {
+        this.settings = original;
         this.set_setting("terminalOptions", json!(["Terminal", "iTerm", "Otty"]), cx);
         this.set_setting(
             "customTerminalCommand",
@@ -57,10 +76,19 @@ pub(super) async fn run(
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
     polish::frames(handle, cx, 12).await?;
     let button = theme_menus::bounds(handle, "open-terminal")?;
-    theme_menus::bounds(handle, "terminal-active-icon")?;
+    let trigger_icon = theme_menus::bounds(handle, "terminal-active-icon")?;
+    ensure!(
+        trigger_icon.size == size(crate::theme::text_size(20.), crate::theme::text_size(20.)),
+        "terminal icon must match the toolbar glyph size: {trigger_icon:?}"
+    );
     theme_menus::right_click(handle, button.center(), cx).await?;
     polish::capture(handle, "quick-switch-light", cx)?;
     let popup = theme_menus::bounds(handle, "terminal-switcher")?;
+    let actions = theme_menus::bounds(handle, "toolbar-actions")?;
+    ensure!(
+        (popup.size.height - actions.size.height).abs() <= px(1.),
+        "terminal bar and toolbar heights differ: {popup:?} / {actions:?}"
+    );
     ensure!(
         popup.top() >= button.bottom() && popup.right() <= px(1200.) && popup.left() >= px(0.),
         "terminal switcher clipped or overlaps the button: {popup:?} / {button:?}"
@@ -165,6 +193,12 @@ pub(super) async fn run(
     settings_controls::saved(handle, entity, cx).await?;
     theme_menus::right_click(handle, button.center(), cx).await?;
     let plus = theme_menus::bounds(handle, ("terminal-quick", 3usize))?;
+    let popup = theme_menus::bounds(handle, "terminal-switcher")?;
+    let actions = theme_menus::bounds(handle, "toolbar-actions")?;
+    ensure!(
+        (popup.size.height - actions.size.height).abs() <= px(1.),
+        "narrow terminal bar and toolbar heights differ: {popup:?} / {actions:?}"
+    );
     ensure!(plus.right() <= px(900.), "plus clipped in narrow window");
     polish::capture(handle, "quick-switch-dark-otty", cx)?;
     click(handle, ("terminal-quick", 3usize), cx)?;
