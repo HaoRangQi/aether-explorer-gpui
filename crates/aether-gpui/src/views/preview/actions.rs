@@ -152,14 +152,16 @@ impl Explorer {
                         .flex_1(),
                     ),
             )
-            .child(self.inspector_action(
-                "inspector-open",
-                FileAction::Open,
-                "open_in_new",
-                self.t("打开", "Open"),
-                &enabled_actions,
-                cx,
-            ))
+            .when(entries.len() > 1, |d| {
+                d.child(self.inspector_action(
+                    "inspector-open",
+                    FileAction::Open,
+                    "open_in_new",
+                    self.t("打开", "Open"),
+                    &enabled_actions,
+                    cx,
+                ))
+            })
             .child(self.inspector_action(
                 "inspector-terminal",
                 FileAction::Terminal,
@@ -168,6 +170,48 @@ impl Explorer {
                 &enabled_actions,
                 cx,
             ))
+            .into_any_element()
+    }
+
+    pub(super) fn preview_primary_actions(
+        &self,
+        entry: &FileEntry,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let enabled = self.tab().pane().selection_info();
+        div()
+            .flex()
+            .items_center()
+            .gap_2()
+            .when(
+                entry.capabilities.open || entry.capabilities.read_children,
+                |row| {
+                    row.child(
+                        self.inspector_action(
+                            "inspector-open",
+                            FileAction::Open,
+                            "open_in_new",
+                            self.t("打开", "Open"),
+                            &[FileAction::Open],
+                            cx,
+                        )
+                        .flex_1(),
+                    )
+                },
+            )
+            .when(enabled.can_collect(), |row| {
+                row.child(
+                    self.inspector_action(
+                        "inspector-add-tray",
+                        FileAction::AddToTray,
+                        "inventory_2",
+                        self.t("暂存…", "Add to tray…"),
+                        &[FileAction::AddToTray],
+                        cx,
+                    )
+                    .flex_1(),
+                )
+            })
             .into_any_element()
     }
 

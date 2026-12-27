@@ -1,4 +1,39 @@
 名称	Name
+已选 {count} 个文件夹	Selected folders: {count}
+直接操作这些文件夹，不展开整理里面的文件。	Work with these folders without reorganizing their contents.
+本次规则适用于 {count} 个文件，文件夹保持不变。	This rule applies to {count} files. Folders stay unchanged.
+选区已变化，请重新选择后再操作。	Selection changed. Select the items again.
+ · 已选 {count} 个文件夹	 · Selected folders: {count}
+ · 已选 {count} 个文件	 · Selected files: {count}
+加入暂存区	Add to file tray
+管理暂存区	Manage trays
+暂存 {count} 项	Add selection ({count})
+先把文件和文件夹放在一起，原件留在原处。到了目标目录，再打开暂存区复制或移动。	Collect files and folders without moving them. Open the tray at your destination to copy or move them.
+暂存区名称（留空使用“我的暂存区”）	Tray name (defaults to My tray)
+已暂存，原件仍在原处。在目标目录打开暂存区，即可复制或移动。	Saved to the tray. Originals are unchanged. Open the tray at your destination to copy or move them.
+服务器名称或完整地址	Server name or full address
+端口、目录与名称	Port, path and name
+共享目录	Share path
+连接后选择	Choose on connect
+默认使用服务器名	Defaults to server name
+还没有写入。选“保留两者”可为传入的同名项目自动改名。	Nothing has been written. Keep both renames incoming items that share a name.
+同名项目不处理，继续传送其他项目。	Leave conflicting items untouched and transfer the rest.
+目标里的原件保留，传入的同名项目自动改名。	Keep existing items and rename incoming items that share a name.
+将覆盖目标里的同名项目，无法撤销。	This overwrites matching items at the destination and cannot be undone.
+我的暂存区	My tray
+继续工作	Continue working
+正在停止，已完成的操作不会自动撤回。	Stopping. Completed work is not undone.
+ · 可撤销此记录	 · Can undo this record
+正在停止…	Stopping…
+部分完成，请核对结果	Partly completed. Review results.
+共 {count} 条结果	Results: {count}
+筛选后显示 {count} / {total} 条	Showing {count} of {total} results
+暂存…	Add to tray…
+深色主题 · 当前配色	Dark · Current palette
+浅色主题 · 当前配色	Light · Current palette
+显示全部工具	Show all tools
+停止任务，已完成的操作不会自动撤回	Stop task without undoing completed work
+停止不会自动撤回已完成的操作。请在操作历史中核对结果。	Stopping does not undo completed work. Check History for results.
 确认撤回	Confirm undo
 查找结果已变化，请回到“智能查找”重新选择“整理查找结果”。	Results changed. Go back to Smart Find and choose Organize matches again.
 匹配结果超过 5,000 项，请缩小查找范围。	More than 5,000 matches. Narrow your search.

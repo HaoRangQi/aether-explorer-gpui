@@ -320,6 +320,8 @@ impl Explorer {
                                         ButtonVariant::Outlined
                                     })
                                     .button_size(ButtonSize::Small)
+                                    .aria_selected(self.conflict == strategy)
+                                    .accessibility_label(self.t(zh, en))
                                     .child(self.t(zh, en))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.conflict = strategy;
@@ -336,6 +338,15 @@ impl Explorer {
                                         crate::ui_test::probe(("target-conflict", index), button)
                                     })
                             }),
+                        ),
+                    )
+                    .child(div().text_size(px(12.)).text_color(color(if self.conflict == ConflictStrategy::Replace {ColorRole::ERROR} else {ColorRole::ON_SURFACE_VARIANT}))
+                        .child(match self.conflict {
+                            ConflictStrategy::Abort => self.t("还没有写入。选“保留两者”可为传入的同名项目自动改名。", "Nothing has been written. Keep both renames incoming items that share a name."),
+                            ConflictStrategy::Skip => self.t("同名项目不处理，继续传送其他项目。", "Leave conflicting items untouched and transfer the rest."),
+                            ConflictStrategy::KeepBoth => self.t("目标里的原件保留，传入的同名项目自动改名。", "Keep existing items and rename incoming items that share a name."),
+                            ConflictStrategy::Replace => self.t("将覆盖目标里的同名项目，无法撤销。", "This overwrites matching items at the destination and cannot be undone."),
+                        }
                         ),
                     ),
             );

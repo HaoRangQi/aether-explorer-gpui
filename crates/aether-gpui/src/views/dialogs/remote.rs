@@ -22,6 +22,7 @@ impl RemoteEditor {
 impl Explorer {
     pub(crate) fn reset_remote_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.remote_editor = RemoteEditor::New;
+        self.remote_draft.advanced = false;
         self.assets.dialog_scroll.set_offset(Point::default());
         self.remote_draft.connection.protocol = RemoteProtocol::Sftp;
         self.remote_draft.invalidate();
@@ -71,6 +72,7 @@ impl Explorer {
             self.form[field].update(cx, |input, cx| input.set_value(value, window, cx));
         }
         self.remote_editor = RemoteEditor::Edit(Box::new(config));
+        self.remote_draft.advanced = true;
         self.form["host"].focus_handle(cx).focus(window, cx);
         cx.notify();
     }

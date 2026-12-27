@@ -1,3 +1,4 @@
+use crate::state::path_suggestions::{Query, Source, Suggestion, Suggestions};
 use crate::{
     app::{Explorer, location_display},
     state::{Page, projection::format_size, tags::TAG_COLORS},
@@ -22,6 +23,7 @@ pub(crate) struct HomeRecent {
 }
 
 pub(crate) struct HomeState {
+    shortcuts: Suggestions,
     pub(crate) recents: Vec<HomeRecent>,
     pub(crate) selected: HashSet<String>,
     pub(crate) loading: bool,
@@ -35,6 +37,7 @@ pub(crate) struct HomeState {
 impl Default for HomeState {
     fn default() -> Self {
         Self {
+            shortcuts: Suggestions::default(),
             recents: Vec::new(),
             selected: HashSet::new(),
             loading: false,
@@ -48,7 +51,8 @@ impl Default for HomeState {
 }
 
 impl HomeState {
-    fn receive(&mut self, recents: Vec<HomeRecent>) {
+    fn receive(&mut self, (recents, shortcuts): (Vec<HomeRecent>, Vec<Suggestion>)) {
+        self.shortcuts.rows = shortcuts;
         self.selected.retain(|key| {
             recents
                 .iter()
@@ -58,12 +62,35 @@ impl HomeState {
     }
 }
 
-fn load_recents(store: &aether_core::Store) -> Result<Vec<HomeRecent>, crate::i18n::UiError> {
+fn load_recents(
+    store: &aether_core::Store,
+    query: &Query,
+) -> Result<(Vec<HomeRecent>, Vec<Suggestion>), crate::i18n::UiError> {
+    let mut shortcuts = query.run(store, &aether_core::CancelToken::new())?;
+    shortcuts.retain(|item| {
+        matches!(
+            item.source,
+            Source::Pinned | Source::Frequent | Source::Favorite
+        )
+    });
+    shortcuts.truncate(3);
+    if shortcuts.is_empty() {
+        let preferences = store.directory_preferences()?;
+        for name in ["Desktop", "Downloads", "Documents"] {
+            let path = query.home.join(name);
+            if !preferences.contains_key(&path) && path.is_dir() {
+                shortcuts.push(Suggestion {
+                    path,
+                    source: Source::Folder,
+                });
+            }
+        }
+    }
     store
         .recent_entries()
         .map_err(crate::i18n::UiError::from)
         .map(|records| {
-            records
+            let recents = records
                 .into_iter()
                 .map(|record| {
                     let entry = match &record.location {
@@ -78,7 +105,8 @@ fn load_recents(store: &aether_core::Store) -> Result<Vec<HomeRecent>, crate::i1
                         unavailable,
                     }
                 })
-                .collect()
+                .collect();
+            (recents, shortcuts)
         })
 }
 
@@ -135,6 +163,17 @@ impl Explorer {
         self.refresh_sidebar_tags(cx);
     }
 
+    fn home_directory_query(&self) -> Query {
+        Query {
+            text: String::new(),
+            home: self.paths.home.clone(),
+            current: None,
+            entries: Default::default(),
+            show_hidden: self.settings.bool("showHiddenFiles"),
+            limit: 12,
+        }
+    }
+
     pub(crate) fn refresh_home_recents(&mut self, cx: &mut Context<Self>) {
         if self.home.busy {
             return;
@@ -144,8 +183,9 @@ impl Explorer {
         self.home.generation = self.home.generation.wrapping_add(1);
         let generation = self.home.generation;
         let store = self.services.store.clone();
+        let query = self.home_directory_query();
         self.job(
-            move || load_recents(&store),
+            move || load_recents(&store, &query),
             move |this, result, _| {
                 if this.home.generation != generation {
                     return;
@@ -183,6 +223,7 @@ impl Explorer {
         self.home.error = None;
         self.home.generation = self.home.generation.wrapping_add(1);
         let store = self.services.store.clone();
+        let query = self.home_directory_query();
         self.job(
             move || {
                 let count = if all {
@@ -193,7 +234,7 @@ impl Explorer {
                         .remove_recents(&locations)
                         .map_err(crate::i18n::UiError::from)?
                 };
-                Ok((count, load_recents(&store)?))
+                Ok((count, load_recents(&store, &query)?))
             },
             move |this, result, cx| {
                 this.home.busy = false;
@@ -284,7 +325,11 @@ impl Explorer {
                         div()
                             .text_size(theme::text_size(26.))
                             .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
-                            .child(self.t("首页", "Home")),
+                            .child(if count > 0 {
+                                self.t("继续工作", "Continue working")
+                            } else {
+                                self.t("首页", "Home")
+                            }),
                     )
                     .child(
                         div()
@@ -321,75 +366,64 @@ impl Explorer {
                             ),
                     ),
             )
-            .child(crate::ui_test::probe(
-                "home-tags",
-                div()
-                    .w_full()
-                    .max_w(px(GRID_WIDTH))
-                    .flex()
-                    .flex_col()
-                    .flex_shrink_0()
-                    .gap_2()
-                    .child(heading(self.t("颜色标签", "Color tags")))
-                    .child(
-                        div()
-                            .w_full()
-                            .min_w_0()
-                            .grid()
-                            .grid_cols(4)
-                            .gap(px(GRID_GAP))
-                            .children(
-                                TAG_COLORS
-                                    .iter()
-                                    .enumerate()
-                                    .map(|(index, tag)| self.home_tag(index, tag, cx)),
-                            )
-                            .child(self.home_all_tags(cx)),
-                    ),
-            ))
-            .child(crate::ui_test::probe(
-                "home-drives",
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_shrink_0()
-                    .gap_2()
-                    .child(heading(self.t("驱动器", "Drives")))
-                    .when(self.volumes.is_empty(), |section| {
-                        section.child(
-                            div()
-                                .py_2()
-                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                .child(if self.storage_loading {
-                                    self.t("正在读取磁盘…", "Loading drives…")
-                                } else {
-                                    self.t("暂无可用驱动器", "No drives available")
-                                }),
-                        )
-                    })
-                    .child(
-                        div()
-                            .id("home-drive-strip")
-                            .w_full()
-                            .max_w(px(GRID_WIDTH))
-                            .grid()
-                            .grid_cols(2)
-                            .gap(px(GRID_GAP))
-                            .children(self.volumes.iter().enumerate().map(|(index, volume)| {
-                                div()
-                                    .w_full()
-                                    .min_w_0()
-                                    .child(self.home_drive(index, volume, cx))
-                            })),
-                    ),
-            ))
+            .when(!self.home.shortcuts.rows.is_empty(), |page| {
+                page.child(
+                    div()
+                        .flex()
+                        .flex_shrink_0()
+                        .gap_2()
+                        .min_w_0()
+                        .max_w(px(GRID_WIDTH))
+                        .w_full()
+                        .children(self.home.shortcuts.rows.iter().enumerate().map(
+                            |(index, item)| {
+                                let path = item.path.clone();
+                                let (symbol, title) = match item.source {
+                                    Source::Folder if path.ends_with("Desktop") => {
+                                        ("desktop_windows", self.t("桌面", "Desktop"))
+                                    }
+                                    Source::Folder if path.ends_with("Downloads") => {
+                                        ("download", self.t("下载", "Downloads"))
+                                    }
+                                    Source::Folder => ("description", self.t("文稿", "Documents")),
+                                    Source::Pinned => {
+                                        ("push_pin", self.home.shortcuts.row_name(index))
+                                    }
+                                    Source::Favorite => {
+                                        ("star", self.home.shortcuts.row_name(index))
+                                    }
+                                    _ => ("folder", self.home.shortcuts.row_name(index)),
+                                };
+                                crate::ui_test::probe(
+                                    ("home-shortcut", index),
+                                    MaterialButton::new(("home-shortcut", index))
+                                        .variant(ButtonVariant::Tonal)
+                                        .flex_1()
+                                        .min_w_0()
+                                        .icon(icon(symbol))
+                                        .accessibility_label(path.display().to_string())
+                                        .child(div().min_w_0().truncate().child(title))
+                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                            this.navigate(Location::Local(path.clone()), window, cx)
+                                        })),
+                                )
+                            },
+                        )),
+                )
+            })
             .child(crate::ui_test::probe(
                 "home-recents",
                 div()
                     .flex()
                     .flex_col()
-                    .flex_1()
-                    .min_h(px(180.))
+                    .flex_shrink_0()
+                    .h(px(if count == 0 {
+                        124.
+                    } else if compact {
+                        184.
+                    } else {
+                        230.
+                    }))
                     .min_w_0()
                     .gap_2()
                     .child(if count == 0 {
@@ -563,6 +597,68 @@ impl Explorer {
                                 )),
                         )
                     }),
+            ))
+            .child(crate::ui_test::probe(
+                "home-tags",
+                div()
+                    .w_full()
+                    .max_w(px(GRID_WIDTH))
+                    .flex()
+                    .flex_col()
+                    .flex_shrink_0()
+                    .gap_2()
+                    .child(heading(self.t("颜色标签", "Color tags")))
+                    .child(
+                        div()
+                            .w_full()
+                            .min_w_0()
+                            .grid()
+                            .grid_cols(4)
+                            .gap(px(GRID_GAP))
+                            .children(
+                                TAG_COLORS
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(index, tag)| self.home_tag(index, tag, cx)),
+                            )
+                            .child(self.home_all_tags(cx)),
+                    ),
+            ))
+            .child(crate::ui_test::probe(
+                "home-drives",
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_shrink_0()
+                    .gap_2()
+                    .child(heading(self.t("驱动器", "Drives")))
+                    .when(self.volumes.is_empty(), |section| {
+                        section.child(
+                            div()
+                                .py_2()
+                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                .child(if self.storage_loading {
+                                    self.t("正在读取磁盘…", "Loading drives…")
+                                } else {
+                                    self.t("暂无可用驱动器", "No drives available")
+                                }),
+                        )
+                    })
+                    .child(
+                        div()
+                            .id("home-drive-strip")
+                            .w_full()
+                            .max_w(px(GRID_WIDTH))
+                            .grid()
+                            .grid_cols(2)
+                            .gap(px(GRID_GAP))
+                            .children(self.volumes.iter().enumerate().map(|(index, volume)| {
+                                div()
+                                    .w_full()
+                                    .min_w_0()
+                                    .child(self.home_drive(index, volume, cx))
+                            })),
+                    ),
             ))
             .map(|page| crate::ui_test::probe("home-page", page))
     }
@@ -854,5 +950,51 @@ impl Explorer {
                 )),
         )
         .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Location, Query, load_recents};
+    #[test]
+    fn home_shortcuts_respect_pins_ignored_folders_and_clear_history() {
+        use aether_core::storage::DirectoryPreference;
+        let root = tempfile::tempdir().unwrap();
+        let home = root.path();
+        let store = aether_core::Store::open_memory().unwrap();
+        let query = Query {
+            text: String::new(),
+            home: home.to_owned(),
+            current: None,
+            entries: Default::default(),
+            show_hidden: false,
+            limit: 12,
+        };
+        for name in ["Desktop", "Downloads", "Projects", "Pinned"] {
+            std::fs::create_dir(home.join(name)).unwrap();
+        }
+        store
+            .set_directory_preference(&home.join("Desktop"), Some(DirectoryPreference::Ignored))
+            .unwrap();
+        let paths = || {
+            load_recents(&store, &query)
+                .unwrap()
+                .1
+                .into_iter()
+                .map(|s| s.path)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(paths(), [home.join("Downloads")]);
+        store
+            .set_directory_preference(&home.join("Pinned"), Some(DirectoryPreference::Pinned))
+            .unwrap();
+        for name in ["Projects", "Projects", "Desktop", "Desktop"] {
+            store
+                .record_recent(&Location::Local(home.join(name)))
+                .unwrap();
+        }
+        assert_eq!(paths(), [home.join("Pinned"), home.join("Projects")]);
+        store.clear_recents().unwrap();
+        assert_eq!(paths(), [home.join("Pinned")]);
     }
 }

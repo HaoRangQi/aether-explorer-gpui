@@ -69,7 +69,7 @@ impl Explorer {
         let first = selected.indices.first().map(|&index| &pane.entries[index]);
         let has = first.is_some();
         let local = selected.local;
-        let copyable = local && selected.copy_count == selected.indices.len();
+        let copyable = selected.can_copy();
         let movable = copyable && selected.movable;
         let renamable = local && selected.renamable;
         let trashable = local && selected.trashable;
@@ -132,19 +132,19 @@ impl Explorer {
                 AddToTray,
                 self.t("加入暂存区…", "Add to file tray…"),
                 "inventory_2",
-                copyable,
+                selected.can_collect(),
             ),
             (
                 CopyTo,
                 self.t("复制到…", "Copy to…"),
                 "drive_file_move",
-                copyable,
+                selected.can_collect(),
             ),
             (
                 MoveTo,
                 self.t("移动到…", "Move to…"),
                 "drive_file_move",
-                movable,
+                selected.can_collect() && selected.movable,
             ),
             (
                 Paste,

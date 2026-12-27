@@ -93,13 +93,23 @@ fn workbench_captures_toolbar_and_old_profile_restores_default() {
 }
 
 #[test]
-fn default_and_legacy_layout_keep_all_original_items() {
+fn essentials_preserve_all_tools_and_existing_explicit_layouts() {
+    let saved = Settings::from_legacy(&json!({"toolbarLayout":{"order":[], "hidden":[]}}))
+        .unwrap()
+        .0;
+    assert_eq!(
+        ToolbarLayout::from_settings(&saved).visible(),
+        ToolbarItem::ALL
+    );
     for settings in [
         Settings::default(),
         Settings::from_legacy(&json!({})).unwrap().0,
     ] {
         let layout = ToolbarLayout::from_settings(&settings);
-        assert_eq!(layout.visible(), ToolbarItem::ALL);
+        assert_eq!(layout, ToolbarLayout::essentials());
+        assert_eq!(layout.visible().len(), 9);
+        assert_eq!(layout.overflow().len(), 5);
+        assert_eq!(layout.ordered(), ToolbarItem::ALL);
         for item in ToolbarItem::ALL {
             assert_eq!(serde_json::to_value(item).unwrap(), item.id());
         }

@@ -24,6 +24,18 @@ const ITEMS: [&str; 14] = [
     "more",
 ];
 
+pub(super) async fn show_all(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    entity.update(cx, |this, cx| {
+        this.set_setting("toolbarLayout", json!({"order":[], "hidden":[]}), cx)
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    polish::frames(handle, cx, 4).await
+}
+
 pub(super) async fn resize_to(
     handle: AnyWindowHandle,
     width: f32,
@@ -557,12 +569,40 @@ pub(super) async fn run(
     })
     .await?;
     resize_to(handle, 1200., 800., cx).await?;
+    check_order(
+        handle,
+        &[
+            "quick-jump",
+            "ai-assistant",
+            "file-trays",
+            "tasks",
+            "plugins",
+            "sort",
+            "preview",
+            "new-tab",
+            "more",
+        ],
+        cx,
+    )?;
+    polish::capture(handle, "toolbar-essentials", cx)?;
+    click(handle, "more-actions", cx)?;
+    polish::frames(handle, cx, 20).await?;
+    for id in ["share", "terminal", "tags", "hidden-files", "refresh"] {
+        ensure!(
+            plugin_rows::present(handle, &format!("toolbar-overflow-{id}"), cx)?,
+            "{id} missing from More"
+        );
+    }
+    key(handle, "escape", cx)?;
+    polish::frames(handle, cx, 20).await?;
     settings(handle, cx).await?;
-    press_setting(handle, "toolbar-layout-reset", cx)?;
+    press_setting(handle, "toolbar-layout-all", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
     check_order(handle, &ITEMS, cx)?;
-    completed.push("default-toolbar-matches-all-fourteen-screenshot-entries");
+    completed.push(
+        "default shows nine tools and More exposes the other five; Show all restores fourteen",
+    );
     let original = install_glass(entity, cx);
     settings_controls::saved(handle, entity, cx).await?;
     polish::frames(handle, cx, 8).await?;
@@ -846,6 +886,12 @@ pub(super) async fn run(
     key(handle, "escape", cx)?;
     settings(handle, cx).await?;
     press_setting(handle, "toolbar-layout-reset", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.settings.values["toolbarLayout"]
+            == json!(aether_core::settings::toolbar::ToolbarLayout::essentials()))
+    );
+    press_setting(handle, "toolbar-layout-all", cx)?;
     settings_controls::saved(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
     check_order(handle, &ITEMS, cx)?;

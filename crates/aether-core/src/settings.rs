@@ -178,7 +178,7 @@ impl Default for Settings {
             "useSystemContextMenu":false,"wallpaperEnabled":true,"wallpaperUrl":"","wallpaperBlur":0,"enableGradient":false,"showMorePalettes":true,"listDensity":"normal",
             "listColumns":["name","modified","size","kind"],"listColumnWidths":{"name":280,"modified":280,"size":100,"kind":120,"created":280,"extension":100,"directory":320,"tags":180,"lastOpened":220},"listCheckboxes":true,"enablePermanentDelete":false,
             "contextMenuExtensions":[],"plugins":{"packages":[],"active":null,"configurations":{}},"themePlugins":{"packages":[],"active":null},"materialPlugins":{"packages":[]},"terminalApp":"Terminal","terminalOptions":null,"shortcutOverrides":{},"terminalArgs":"","terminalScripts":[],"customTerminalCommand":"",
-            "toolbarLayout":{"order":[],"hidden":[]},"terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
+            "toolbarLayout":toolbar::ToolbarLayout::essentials(),"terminalCommandsEnabled":true,"defaultHomePath":"aether://home","crossWindowDropDefault":"copy",
             "aiOpsHistoryRetentionDays":7,"maxHistorySessions":500,"showFolderSizeInList":true,"permissionOnboardingShown":false,"language":"zh",
             "followSystemLanguage":false,"languageOptions":[],"customColorPalettes":[],"aiProviders":[],"aiActiveProvider":""})
         else {

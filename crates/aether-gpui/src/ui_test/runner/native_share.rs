@@ -120,6 +120,7 @@ pub(super) async fn run(
             .file_action_enabled(FileAction::Share))?,
         "Share was enabled for an empty selection"
     );
+    toolbar_layout::show_all(handle, entity, cx).await?;
     completed.push("empty selection disables Share");
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
     row(

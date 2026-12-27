@@ -1,6 +1,6 @@
 # 交付与验收状态
 
-更新于 2026-12-26 · [发行说明](releases/0.0.1-draft.md) · [逐项覆盖](evidence/feature-coverage.md) · [专项验收](evidence/2026-12-25-community-and-draft.md) · [历史交付](STATUS-history.md)
+更新于 2026-12-27 · [发行说明](releases/0.0.1-draft.md) · [逐项覆盖](evidence/feature-coverage.md) · [专项验收](evidence/2026-12-25-community-and-draft.md) · [历史交付](STATUS-history.md)
 
 ## 用户现在能下载什么
 
@@ -10,6 +10,10 @@
 | --- | --- | --- |
 | macOS 12+ | Universal build 4，DMG 与 ZIP；ad-hoc 签名、Sparkle Ed25519 签名 | 未经 Apple 公证。已核对两种架构，未在 Intel 实机启动。隔离测试包 1 → 2 已验证取消、安装重启和数据保留；公开包 3 → 4 未做端到端升级。 |
 | Windows x64 | 未签名的便携 ZIP，含主程序、插件宿主和插件目录 | **部分功能存在兼容性问题或尚未完善。** PDF 和音视频请用系统应用，弹出设备请用系统的“安全删除硬件”。包级检查通过，桌面操作未验收；常规 CI 的目录句柄权限用例仍失败。见 [Windows 说明](windows.md)。 |
+
+## 本机体验对照
+
+A 版基于 `85e7fca`。B 版在 `feat/ux-refinement` 分支，调整了首页、工具栏、选区操作、暂存区和连接表单。两个包分别使用独立的本机数据目录，均不替换上面的公开下载。见[使用指南](usage.md)。
 
 ## 哪些修复进了安装包
 

@@ -12,6 +12,7 @@ pub(crate) struct SelectionInfo {
     entries: Weak<DirectoryEntries>,
     keys: Weak<HashSet<EntryKey>>,
     pub indices: Vec<usize>,
+    pub folders: usize,
     pub local: bool,
     pub copy_count: usize,
     pub movable: bool,
@@ -19,6 +20,16 @@ pub(crate) struct SelectionInfo {
     pub trashable: bool,
     pub previewable: bool,
     pub identified: bool,
+}
+
+impl SelectionInfo {
+    pub fn can_copy(&self) -> bool {
+        self.local && self.copy_count == self.indices.len()
+    }
+
+    pub fn can_collect(&self) -> bool {
+        self.can_copy() && self.identified
+    }
 }
 
 impl Pane {
@@ -50,6 +61,7 @@ impl Pane {
             for (index, entry) in self.entries.iter().enumerate() {
                 if selected.contains(&entry.key) {
                     info.indices.push(index);
+                    info.folders += usize::from(entry.is_dir);
                     info.local &= matches!(entry.key.0, Location::Local(_));
                     info.copy_count += usize::from(entry.capabilities.copy);
                     info.movable &= entry.capabilities.move_item;
@@ -89,16 +101,21 @@ mod tests {
         assert!(Rc::ptr_eq(&both, &pane.selection_info()));
         assert_eq!(both.indices, [0, 1]);
         assert_eq!(both.copy_count, 1);
+        assert_eq!(both.folders, 1);
+        assert!(!both.can_collect());
         assert!(both.local && !both.trashable && !both.identified);
         pane.selection.selected_mut().remove(&pane.entries[1].key);
         let single = pane.selection_info();
         assert_eq!(single.indices, [0]);
         assert!(single.identified && single.trashable);
+        assert!(single.can_collect());
+        assert_eq!(single.folders, 0);
         Arc::make_mut(&mut pane.entries)
             .get_mut(0)
             .unwrap()
             .identity = None;
         assert!(!pane.selection_info().identified);
+        assert!(!pane.selection_info().can_collect());
         pane.selection.clear();
         assert!(pane.selection_info().indices.is_empty());
     }

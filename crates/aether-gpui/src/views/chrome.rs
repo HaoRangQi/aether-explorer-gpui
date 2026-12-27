@@ -1,4 +1,8 @@
-use crate::{app::Explorer, theme, views::icon};
+use crate::{
+    app::Explorer,
+    theme,
+    views::{dialogs::DialogButtonLabel, file_actions::FileAction, icon},
+};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 mod address;
@@ -27,8 +31,95 @@ impl Explorer {
             )
             .into_any_element()
     }
+    fn run_selection_action(
+        &mut self,
+        action: FileAction,
+        smart: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if smart {
+            if self.dialog != Some(crate::app::Dialog::AI) || self.dialog_busy {
+                return;
+            }
+            // 智能操作显示的是打开时的选区。切换到传送或暂存前必须仍是同一批对象。
+            let current = self.selected();
+            if self.dialog_location.as_ref() != Some(&self.tab().pane().location)
+                || self.dialog_selection.len() != current.len()
+                || self
+                    .dialog_selection
+                    .iter()
+                    .zip(&current)
+                    .any(|(a, b)| a.key != b.key || a.identity != b.identity)
+            {
+                self.dialog_error = Some(self.t(
+                    "选区已变化，请重新选择后再操作。",
+                    "Selection changed. Select the items again.",
+                ));
+                cx.notify();
+                return;
+            }
+            self.close_dialog(window, cx);
+        }
+        self.run_file_action(action, window, cx);
+    }
+
+    pub(super) fn selection_actions(&self, smart: bool, cx: &mut Context<Self>) -> AnyElement {
+        let info = self.tab().pane().selection_info();
+        let button = |action, id: &'static str, label: String| {
+            let id = if smart {
+                SharedString::from(format!("smart-{id}"))
+            } else {
+                SharedString::from(id)
+            };
+            crate::ui_test::probe(
+                id.clone(),
+                MaterialButton::new(id)
+                    .button_size(ButtonSize::Small)
+                    .variant(if smart {
+                        ButtonVariant::Tonal
+                    } else {
+                        ButtonVariant::Text
+                    })
+                    .disabled(
+                        self.dialog_busy
+                            || (!smart && self.dialog.is_some())
+                            || !info.can_collect(),
+                    )
+                    .labeled(label)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.run_selection_action(action, smart, window, cx)
+                    })),
+            )
+        };
+        div()
+            .flex()
+            .items_center()
+            .flex_shrink_0()
+            .gap_1()
+            .child(button(
+                FileAction::CopyTo,
+                "selection-copy",
+                self.t("复制到…", "Copy to…"),
+            ))
+            .when(info.movable, |row| {
+                row.child(button(
+                    FileAction::MoveTo,
+                    "selection-move",
+                    self.t("移动到…", "Move to…"),
+                ))
+            })
+            .child(button(
+                FileAction::AddToTray,
+                "selection-tray",
+                self.t("加入暂存区…", "Add to tray…"),
+            ))
+            .into_any_element()
+    }
+
     pub fn render_status(&self, cx: &mut Context<Self>) -> AnyElement {
         let pane = self.tab().pane();
+        let info = pane.selection_info();
         let text = format!(
             "{}{}{}",
             self.t("{count} 项", "{count} items")
@@ -36,8 +127,14 @@ impl Explorer {
             if pane.selection.selected.is_empty() {
                 String::new()
             } else {
-                self.t(" · 已选择 {count} 项", " · {count} selected")
-                    .replace("{count}", &pane.selection.selected.len().to_string())
+                if info.folders == pane.selection.selected.len() {
+                    self.t(" · 已选 {count} 个文件夹", " · Selected folders: {count}")
+                } else if info.folders == 0 {
+                    self.t(" · 已选 {count} 个文件", " · Selected files: {count}")
+                } else {
+                    self.t(" · 已选择 {count} 项", " · {count} selected")
+                }
+                .replace("{count}", &pane.selection.selected.len().to_string())
             },
             match &pane.loading {
                 crate::state::LoadState::Loading => self.t(" · 正在读取", " · Loading"),
@@ -54,7 +151,7 @@ impl Explorer {
             .filter(|t| !t.state.is_terminal())
             .count();
         div()
-            .h(px(30.))
+            .h(px(36.))
             .flex_shrink_0()
             .px_4()
             .flex()
@@ -66,6 +163,9 @@ impl Explorer {
             .border_color(theme::tokens().divider)
             .gap_3()
             .child(div().min_w_0().truncate().child(text))
+            .when(info.can_collect(), |bar| {
+                bar.child(self.selection_actions(false, cx))
+            })
             .when(self.settings.bool("enableDevTools"), |d| {
                 let label = self
                     .t(

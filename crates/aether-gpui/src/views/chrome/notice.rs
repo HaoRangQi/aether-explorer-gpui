@@ -135,7 +135,7 @@ impl Explorer {
                 .right(px(16.))
                 .bottom(px(16.) - entrance.offset(8.))
                 .opacity(entrance.opacity())
-                .w(px(360.))
+                .w(px(if notice.action.is_some() { 468. } else { 360. }))
                 .max_w_full()
                 .h(px(64.))
                 .flex()
@@ -189,8 +189,13 @@ impl Explorer {
                     };
                     toast.child(probe(
                         "notice-action",
-                        IconButton::new("notice-action", icon(symbol), label)
-                            .button_size(ButtonSize::ExtraSmall)
+                        MaterialButton::new("notice-action")
+                            .variant(ButtonVariant::Text)
+                            .icon(icon(symbol))
+                            .flex_shrink_0()
+                            .button_size(ButtonSize::Small)
+                            .accessibility_label(label.clone())
+                            .child(label)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.activate_notice_action(action.clone(), window, cx)
                             })),
@@ -219,7 +224,7 @@ impl Explorer {
                                                 }),
                                         ))
                                         .wavy()
-                                        .thickness(px(4.))
+                                        .thickness(px(2.))
                                         .size(48.),
                                 ))
                             },

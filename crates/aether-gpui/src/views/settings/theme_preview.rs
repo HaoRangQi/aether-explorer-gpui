@@ -259,7 +259,11 @@ impl Explorer {
                         div()
                             .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .child(self.t("当前配色", "Current palette")),
+                            .child(if self.dark {
+                                self.t("深色主题 · 当前配色", "Dark · Current palette")
+                            } else {
+                                self.t("浅色主题 · 当前配色", "Light · Current palette")
+                            }),
                     )
                     .child(
                         div()

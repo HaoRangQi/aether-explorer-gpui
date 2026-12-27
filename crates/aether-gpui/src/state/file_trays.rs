@@ -14,6 +14,7 @@ pub(crate) struct FileTraysState {
     pub selected: HashSet<String>,
     pub focused: Option<String>,
     pub collecting: Option<Vec<(PathBuf, ObjectIdentity)>>,
+    pub collected: bool,
     pub target: Option<PathBuf>,
     pub issues: HashMap<String, String>,
     pub loading: bool,
@@ -39,6 +40,7 @@ impl FileTraysState {
     pub fn close(&mut self) {
         self.generation = self.generation.wrapping_add(1);
         self.collecting = None;
+        self.collected = false;
         self.renaming = false;
         self.destructive = None;
     }
@@ -62,6 +64,17 @@ impl FileTraysState {
         self.trays = trays;
         self.issues = issues;
         self.loading = false;
+    }
+
+    pub fn first_collection(&self) -> bool {
+        self.collecting.is_some() && self.initialized && self.trays.is_empty()
+    }
+
+    pub fn can_collect(&self) -> bool {
+        self.initialized
+            && !self.loading
+            && self.collecting.is_some()
+            && (self.trays.is_empty() || self.focused_tray().is_some())
     }
 
     pub fn items(&self) -> Vec<FileTrayItem> {

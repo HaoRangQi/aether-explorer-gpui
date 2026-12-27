@@ -286,6 +286,9 @@ impl Explorer {
             },
             Dialog::Transfer => self.transfer_labels().0,
             Dialog::TransferTarget => self.transfer_target_title(false),
+            Dialog::FileTrays if self.file_trays.collecting.is_some() => {
+                self.t("加入暂存区", "Add to file tray")
+            }
             Dialog::FileTrays => self.t("暂存区", "File trays"),
             Dialog::Provider => {
                 if self.provider_editing.is_some() {
@@ -534,16 +537,31 @@ impl Explorer {
             .when(
                 dialog == Dialog::FileTrays && self.file_trays.collecting.is_some(),
                 |d| {
+                    let count = self.file_trays.collecting.as_ref().map_or(0, Vec::len);
+                    let d = d.action(crate::ui_test::probe(
+                        "tray-manage",
+                        MaterialButton::new("tray-manage")
+                            .variant(ButtonVariant::Text)
+                            .disabled(self.dialog_busy)
+                            .labeled(self.t("管理暂存区", "Manage trays"))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.file_trays.collecting = None;
+                                this.file_trays.destructive = None;
+                                this.file_trays.renaming = false;
+                                this.form["tray-name"]
+                                    .update(cx, |input, cx| input.set_value("", window, cx));
+                                cx.notify();
+                            })),
+                    ));
                     d.action(crate::ui_test::probe(
                         "tray-add-selection",
                         MaterialButton::new("tray-add-selection")
                             .variant(ButtonVariant::Filled)
-                            .disabled(
-                                self.dialog_busy
-                                    || self.file_trays.loading
-                                    || self.file_trays.focused.is_none(),
+                            .disabled(self.dialog_busy || !self.file_trays.can_collect())
+                            .labeled(
+                                self.t("暂存 {count} 项", "Add selection ({count})")
+                                    .replace("{count}", &count.to_string()),
                             )
-                            .child(self.t("加入此区", "Add to this tray"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.add_selection_to_tray(window, cx)
                             })),

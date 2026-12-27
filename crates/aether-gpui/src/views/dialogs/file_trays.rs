@@ -5,6 +5,24 @@ impl Explorer {
         let state = &self.file_trays;
         let collecting = state.collecting.as_ref().map(Vec::len);
         let busy = self.dialog_busy;
+        if state.first_collection() {
+            return div()
+                .flex().flex_col().gap_3()
+                .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "escape" { this.close_dialog(window,cx); cx.stop_propagation(); }
+                }))
+                .child(self.t("先把文件和文件夹放在一起，原件留在原处。到了目标目录，再打开暂存区复制或移动。", "Collect files and folders without moving them. Open the tray at your destination to copy or move them."))
+                .child(div().flex().flex_col().gap_2().rounded(px(16.)).p_3().bg(color(ColorRole::SURFACE_CONTAINER))
+                    .children(self.dialog_selection.iter().take(3).map(|entry| {
+                        div().flex().items_center().gap_2()
+                            .child(icon(if entry.is_dir {"folder"} else {"description"}).size(px(18.)))
+                            .child(div().flex_1().truncate().child(entry.path.file_name().unwrap_or(entry.path.as_os_str()).to_string_lossy().into_owned()))
+                    }))
+                    .when(self.dialog_selection.len() > 3, |d| d.child(self.t("另有 {count} 项", "And {count} more").replace("{count}", &(self.dialog_selection.len()-3).to_string()))))
+                .child(crate::ui_test::probe("tray-name", TextField::new("tray-name", &self.form["tray-name"]).outlined().w_full().disabled(busy)
+                    .label(self.t("暂存区名称（留空使用“我的暂存区”）", "Tray name (defaults to My tray)"))))
+                .into_any_element();
+        }
         let left = div()
             .id("tray-list")
             .w(px(164.))
@@ -257,6 +275,8 @@ impl Explorer {
             }))
             .child(div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(if let Some(count)=collecting {
                 format!("{} {count} {}", self.t("已选", "Selected"),self.t("项，选择一个区后加入；不会复制或移动原件。", "items. Choose a tray to add references; originals stay in place."))
+            } else if state.collected {
+                self.t("已暂存，原件仍在原处。在目标目录打开暂存区，即可复制或移动。", "Saved to the tray. Originals are unchanged. Open the tray at your destination to copy or move them.")
             } else { self.t("勾选多个区可统一传送。移出、清空或删除区均不删除原文件。", "Select trays to transfer together. Removing references never deletes originals.") }))
             .child(div().flex().gap_2().items_center()
                 .child(div().flex_1().min_w_0().child(crate::ui_test::probe("tray-name",TextField::new("tray-name", &self.form["tray-name"]).outlined().w_full().disabled(busy)

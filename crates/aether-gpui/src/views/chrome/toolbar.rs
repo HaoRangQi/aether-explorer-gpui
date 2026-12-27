@@ -134,7 +134,7 @@ impl Explorer {
         );
     }
 
-    fn render_address(&self, stacked: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn render_address(&self, cx: &mut Context<Self>) -> AnyElement {
         let location = self.tab().pane().location.clone();
         let mut crumbs = if let Location::Local(path) = &location {
             path.ancestors()
@@ -145,6 +145,7 @@ impl Explorer {
             Vec::new()
         };
         crumbs.reverse();
+        let crumb_count = crumbs.len();
         let favorite = self.sidebar.is_favorite(&location);
         div()
             .id("address-bar")
@@ -289,9 +290,12 @@ impl Explorer {
                             })
                             .children(crumbs.into_iter().enumerate().map(|(index, path)| {
                                 let label = location_title(&Location::Local(path.clone()));
+                                let current = index + 1 == crumb_count;
                                 div()
                                     .flex()
-                                    .flex_shrink_0()
+                                    // 优先保留当前目录；较长的上级目录先省略，仍可逐级点击。
+                                    .min_w(px(if index > 0 { 50. } else { 32. }))
+                                    .when(current, |row| row.flex_shrink_0())
                                     .items_center()
                                     .gap_1()
                                     .when(index > 0, |row| {
@@ -307,6 +311,10 @@ impl Explorer {
                                             .button_size(ButtonSize::ExtraSmall)
                                             .text_color(theme::tokens().text)
                                             .max_w(px(170.))
+                                            .when(!current, |button| {
+                                                button.flex_shrink_1().min_w(px(32.)).px_1()
+                                            })
+                                            .accessibility_label(label.clone())
                                             .child(div().truncate().child(label))
                                             .on_click(cx.listener(move |this, _, window, cx| {
                                                 this.navigate(
@@ -314,7 +322,13 @@ impl Explorer {
                                                     window,
                                                     cx,
                                                 )
-                                            })),
+                                            }))
+                                            .map(|button| {
+                                                crate::ui_test::probe(
+                                                    ("address-crumb", index),
+                                                    button,
+                                                )
+                                            }),
                                     )
                             })),
                     )
@@ -343,7 +357,7 @@ impl Explorer {
                 self.path_editing
                     && !self.path_suggestions.loading
                     && (!self.path_suggestions.rows.is_empty() || self.path_suggestions.keyword),
-                |bar| bar.child(deferred(self.path_menu(stacked, cx))),
+                |bar| bar.child(deferred(self.path_menu(cx))),
             )
             .map(|bar| crate::ui_test::probe("address-bar", bar))
     }
@@ -571,7 +585,7 @@ impl Explorer {
                         .flex()
                         .items_center()
                         .h(theme::text_size(48.))
-                        .child(self.render_address(stacked, cx)),
+                        .child(self.render_address(cx)),
                 )
             })
             .child(
@@ -610,7 +624,7 @@ impl Explorer {
                             )
                             .map(|history| crate::ui_test::probe("navigation-history", history)),
                     )
-                    .when(!stacked, |row| row.child(self.render_address(stacked, cx)))
+                    .when(!stacked, |row| row.child(self.render_address(cx)))
                     .child(
                         div()
                             .when(stacked, |slot| slot.flex_1().min_w_0())

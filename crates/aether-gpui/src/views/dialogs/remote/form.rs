@@ -68,6 +68,19 @@ impl Explorer {
             );
         }
         let editing = matches!(self.remote_editor, RemoteEditor::Edit(_));
+        let advanced = self.remote_draft.advanced;
+        let port_text = self.input("port", cx);
+        let path_text = self.input("remote-path", cx);
+        let shown_port = if port_text.is_empty() {
+            port.to_string()
+        } else {
+            port_text
+        };
+        let shown_path = if path_text.is_empty() {
+            path.clone()
+        } else {
+            path_text
+        };
         let saved_secret =
             matches!(&self.remote_editor, RemoteEditor::Edit(c) if c.secret_id.is_some());
         let field = |id: &'static str, key: &'static str, label: String| {
@@ -85,6 +98,22 @@ impl Explorer {
             .flex()
             .flex_col()
             .gap_4()
+            .child(
+                field(
+                    "remote-host",
+                    "host",
+                    self.t("服务器名称或完整地址", "Server name or full address"),
+                )
+                .leading_icon(icon("dns"))
+                .placeholder(match protocol {
+                    Smb => "smb://server/share",
+                    Sftp => "sftp://files.example.com",
+                    WebDavHttps => "https://cloud.example.com/dav",
+                    WebDavHttp => "http://server/dav",
+                    Ftp => "ftp://files.example.com",
+                })
+                .map(|field| crate::ui_test::probe("remote-host", field)),
+            )
             .when(!editing, |form| {
                 form.child(
                     ConnectedButtonGroup::new("remote-protocol", self.t("连接协议", "Protocol"))
@@ -106,26 +135,6 @@ impl Explorer {
             })
             .child(
                 row()
-                    .child(
-                        half().child(
-                            field("remote-host", "host", tr("服务器地址"))
-                                .leading_icon(icon("dns"))
-                                .placeholder(match protocol {
-                                    Smb => "smb://server/share",
-                                    Sftp => "sftp://files.example.com",
-                                    WebDavHttps => "https://cloud.example.com/dav",
-                                    WebDavHttp => "http://server/dav",
-                                    Ftp => "ftp://files.example.com",
-                                })
-                                .map(|field| crate::ui_test::probe("remote-host", field)),
-                        ),
-                    )
-                    .child(div().w(px(126.)).flex_shrink_0().child(
-                        field("remote-port", "port", tr("端口")).placeholder(port.to_string()),
-                    )),
-            )
-            .child(
-                row()
                     .child(half().child(
                         field("remote-user", "username", tr("用户名")).leading_icon(icon("person")),
                     ))
@@ -145,33 +154,80 @@ impl Explorer {
             )
             .child(
                 row()
-                    .child(
-                        half().child(
-                            field(
-                                "remote-path",
-                                "remote-path",
-                                if protocol == Smb {
-                                    self.t("共享目录", "Share path")
-                                } else {
-                                    tr("起始目录")
-                                },
-                            )
-                            .placeholder(
-                                if protocol == Smb && path == "/" {
-                                    self.t("连接后选择", "Choose on connect")
-                                } else {
-                                    path
-                                },
+                    .child(crate::ui_test::probe(
+                        "remote-advanced",
+                        MaterialButton::new("remote-advanced")
+                            .variant(ButtonVariant::Text)
+                            .button_size(ButtonSize::Small)
+                            .disabled(busy)
+                            .icon(icon(if advanced {
+                                "expand_less"
+                            } else {
+                                "expand_more"
+                            }))
+                            .labeled(self.t("端口、目录与名称", "Port, path and name"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.remote_draft.advanced = !this.remote_draft.advanced;
+                                cx.notify();
+                            })),
+                    ))
+                    .when(!advanced, |row| {
+                        row.child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .text_size(px(12.))
+                                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                .child(format!(
+                                    "{shown_port} · {shown_path} {}",
+                                    self.input("remote-name", cx)
+                                )),
+                        )
+                    }),
+            )
+            .when(advanced, |form| {
+                form.child(
+                    row()
+                        .child(
+                            div()
+                                .w(px(98.))
+                                .flex_shrink_0()
+                                .child(crate::ui_test::probe(
+                                    "remote-port",
+                                    field("remote-port", "port", tr("端口"))
+                                        .placeholder(port.to_string()),
+                                )),
+                        )
+                        .child(
+                            half().child(
+                                field(
+                                    "remote-path",
+                                    "remote-path",
+                                    if protocol == Smb {
+                                        self.t("共享目录", "Share path")
+                                    } else {
+                                        tr("起始目录")
+                                    },
+                                )
+                                .placeholder(
+                                    if protocol == Smb && path == "/" {
+                                        self.t("连接后选择", "Choose on connect")
+                                    } else {
+                                        path
+                                    },
+                                ),
+                            ),
+                        )
+                        .child(
+                            half().child(
+                                field("remote-name", "remote-name", tr("连接名称")).placeholder(
+                                    self.t("默认使用服务器名", "Defaults to server name"),
+                                ),
                             ),
                         ),
-                    )
-                    .child(
-                        half().child(
-                            field("remote-name", "remote-name", tr("连接名称"))
-                                .placeholder(self.t("默认使用服务器名", "Defaults to server name")),
-                        ),
-                    ),
-            )
+                )
+            })
             .child(
                 div()
                     .flex()

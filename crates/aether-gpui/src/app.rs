@@ -682,6 +682,8 @@ impl Explorer {
                             this.error = Some(crate::i18n::display_error(error));
                         }
                         this.settings = settings;
+                        // 启动前的窗口外观事件可能已用临时默认值填过配色槽。
+                        this.theme_binding_slot = None;
                         this.settings_loaded = true;
                         this.sync_directory_estimates(cx);
                         this.language = if this.settings.string("language") == "en" {
@@ -741,6 +743,7 @@ impl Explorer {
                         this.error = Some(crate::i18n::display_error(error));
                     }
                     this.settings = settings;
+                    this.theme_binding_slot = None;
                     this.sync_directory_estimates(cx);
                     this.language = if this.settings.string("language") == "en" {
                         Language::English

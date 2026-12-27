@@ -58,6 +58,19 @@ pub(super) async fn run(
         "recognize pasted WebDAV address"
     );
     capture(handle, "server-paste", cx)?;
+    ensure!(
+        !present(handle, "remote-port", cx)?
+            && bounds(handle, "remote-host")?.bottom() < group.top()
+    );
+    click(handle, "remote-advanced", cx)?;
+    frames(handle, cx, 4).await?;
+    ensure!(present(handle, "remote-port", cx)?);
+    capture(handle, "server-advanced", cx)?;
+    click(handle, "remote-advanced", cx)?;
+    frames(handle, cx, 4).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, cx| this
+        .input("host", cx)
+        == "https://files.local:8443/shared")?);
     click(handle, "dialog-cancel", cx)?;
     completed.push("first-open-protocol-picker-and-pasted-scheme-at-900x600");
 

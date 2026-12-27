@@ -152,7 +152,25 @@ impl Explorer {
         })
     }
 
+    pub(super) fn folder_shortcuts(&self) -> bool {
+        let state = &self.ai_settings.organizer;
+        self.ai_settings.scope == Scope::Organize
+            && !state.from_search
+            && state.mode != Mode::Describe
+            && self.ai_plan.is_none()
+            && !self.dialog_selection.is_empty()
+            && self.dialog_selection.iter().all(|e| {
+                e.is_dir
+                    && e.capabilities.copy
+                    && e.identity.is_some()
+                    && matches!(e.key.0, aether_core::Location::Local(_))
+            })
+    }
+
     pub(crate) fn show_smart_submit(&self) -> bool {
+        if self.folder_shortcuts() {
+            return false;
+        }
         let organizer = &self.ai_settings.organizer;
         if self.ai_settings.scope == Scope::Organize
             && organizer.from_search

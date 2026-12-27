@@ -230,7 +230,7 @@ impl Explorer {
         cx.notify();
     }
 
-    pub(super) fn path_menu(&self, stacked: bool, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn path_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let tokens = theme::tokens();
         let menu = &self.path_suggestions;
         div()
@@ -240,11 +240,7 @@ impl Explorer {
             .absolute()
             .left_0()
             .right_0()
-            .top(if stacked {
-                theme::text_size(100.)
-            } else {
-                px(46.)
-            })
+            .top(px(46.))
             .occlude()
             .rounded(px(14.))
             .p_1()
@@ -270,11 +266,7 @@ impl Explorer {
             })
             .children(menu.rows.iter().enumerate().map(|(index, item)| {
                 let path = item.path.clone();
-                let name = path
-                    .file_name()
-                    .unwrap_or(path.as_os_str())
-                    .to_string_lossy()
-                    .into_owned();
+                let name = menu.row_name(index);
                 let parent = path
                     .parent()
                     .map(|p| {

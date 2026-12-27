@@ -23,6 +23,7 @@ pub(super) async fn run(
         this.tab().pane().loading == LoadState::Ready
     })
     .await?;
+    toolbar_layout::show_all(handle, entity, cx).await?;
     for (id, capture) in [
         ("open-terminal", "terminal-tooltip"),
         ("tag-files", "disabled-tag-tooltip"),

@@ -96,7 +96,7 @@ To sort photos from Downloads into a project folder:
 2. In the left pane, press `⌘2` for a grid of image and video thumbnails. Select a file and press Space for Quick Look. The right pane can stay in List view.
 3. Click Copy or Move at the bottom of the left pane. The destination defaults to the opposite folder. Check the direction and path before submitting. The task list shows completed items, bytes transferred, and recently finished tasks.
 
-**Collecting files from several folders?** Select files, right-click, and choose **Add to file tray…**. Create named trays, then copy or move the collected items together. Trays store references. Clearing a tray leaves the originals in place.
+**Collecting files from several folders?** Select files, right-click, and choose **Add to file tray…**. Create named trays, then copy or move the collected items together. Trays store references. Clearing a tray leaves the originals in place. In [comparison build B](docs/usage.en.md#ux-comparison-build-b), you can also collect items directly from the selection without naming your first tray.
 
 | Grid view | Desktop behind Liquid Glass |
 | --- | --- |

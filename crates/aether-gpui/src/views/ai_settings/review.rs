@@ -52,6 +52,43 @@ impl Explorer {
         let state = &self.ai_settings.organizer;
         let ai = state.mode == Mode::Describe;
         let count = state.sources.len();
+        if self.folder_shortcuts() {
+            return div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .py_2()
+                .child(
+                    row()
+                        .child(icon("folder").color(color(ColorRole::PRIMARY)))
+                        .child(
+                            div().font_weight(FontWeight::MEDIUM).child(
+                                self.t("已选 {count} 个文件夹", "Selected folders: {count}")
+                                    .replace("{count}", &self.dialog_selection.len().to_string()),
+                            ),
+                        ),
+                )
+                .child(muted().child(self.t(
+                    "直接操作这些文件夹，不展开整理里面的文件。",
+                    "Work with these folders without reorganizing their contents.",
+                )))
+                .child(self.selection_actions(true, cx))
+                .when(count > 0 && count <= 5000, |body| {
+                    body.child(
+                        row().child(probe(
+                            "organize-describe",
+                            MaterialButton::new("organize-describe")
+                                .variant(ButtonVariant::Text)
+                                .button_size(ButtonSize::Small)
+                                .labeled(self.t("用 AI 描述", "Describe with AI"))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.choose_rule(Mode::Describe, window, cx)
+                                })),
+                        )),
+                    )
+                })
+                .into_any_element();
+        }
         if state.from_search && count == 0 {
             return muted()
                 .py_3()
@@ -144,6 +181,22 @@ impl Explorer {
                     )
                 }))
                 .into_any_element();
+        }
+        if !ai && !state.from_search && self.dialog_selection.iter().any(|entry| entry.is_dir) {
+            let eligible = state
+                .sources
+                .iter()
+                .filter(|s| s.regular && (state.mode == Mode::Rename || s.category.is_some()))
+                .count();
+            body = body.child(
+                muted().child(
+                    self.t(
+                        "本次规则适用于 {count} 个文件，文件夹保持不变。",
+                        "This rule applies to {count} files. Folders stay unchanged.",
+                    )
+                    .replace("{count}", &eligible.to_string()),
+                ),
+            );
         }
         if state.mode == Mode::Rename {
             body = body.child(self.numbering_fields(cx));

@@ -194,7 +194,11 @@ impl Explorer {
                                     .text_size(theme::text_size(12.))
                                     .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                                     .truncate()
-                                    .child(format!("{side} · {title}")),
+                                    .child(if active {
+                                        format!("{} · {side} · {title}", self.t("当前", "Active"))
+                                    } else {
+                                        format!("{side} · {title}")
+                                    }),
                             )
                             .child(
                                 div()
@@ -221,7 +225,16 @@ impl Explorer {
                                     .truncate()
                                     .text_size(theme::text_size(12.))
                                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                    .child(if selected == 0 {
+                                    .child(if copy_enabled {
+                                        let other = &self.tab().panes
+                                            [self.tab().pane_for_browser(1 - side_index)];
+                                        let target = crate::state::location_title(&other.location);
+                                        let direction = if side_index == 0 { "→" } else { "←" };
+                                        format!(
+                                            "{selected} {} {direction} {target}",
+                                            self.t("项", "items")
+                                        )
+                                    } else if selected == 0 {
                                         format!("{} {}", count, self.t("项", "items"))
                                     } else {
                                         format!(

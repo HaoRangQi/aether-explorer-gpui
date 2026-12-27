@@ -226,8 +226,8 @@ pub(super) async fn run(
         let drives = theme_menus::bounds(handle, "home-drives")?;
         let recents = theme_menus::bounds(handle, "home-recents")?;
         ensure!(
-            tags.bottom() <= drives.top() && drives.bottom() <= recents.top(),
-            "Home sections are not ordered tags, drives, recents"
+            recents.bottom() <= tags.top() && tags.bottom() <= drives.top(),
+            "Home must put recent work before tags and drives"
         );
         let first = theme_menus::bounds(handle, ("home-tag", 0usize))?;
         let settings = theme_menus::bounds(handle, "settings")?;
@@ -384,31 +384,40 @@ pub(super) async fn run(
     frames(handle, cx).await?;
     let home_page = theme_menus::bounds(handle, "home-page")?;
     let before_scroll = theme_menus::bounds(handle, ("home-drive", 2usize))?;
+    let recents = theme_menus::bounds(handle, "home-recents")?;
+    let first_recent = theme_menus::bounds(handle, ("home-recent-row", 0usize))?;
+    let clear = theme_menus::bounds(handle, "home-clear-recents")?;
+    ensure!(
+        recents.top() >= home_page.top()
+            && first_recent.bottom() <= recents.bottom()
+            && recents.bottom() <= home_page.bottom()
+            && clear.bottom() < px(560.),
+        "compact Home must show recent items before scrolling"
+    );
+    polish::capture(handle, "home-dark-900x600", cx)?;
     zoom::scroll(
         handle,
-        point(home_page.center().x, home_page.center().y),
+        point(home_page.right() - px(8.), home_page.center().y),
         ScrollDelta::Pixels(point(px(0.), px(-600.))),
         false,
         cx,
     )?;
     frames(handle, cx).await?;
-    let recents = theme_menus::bounds(handle, "home-recents")?;
     let page = theme_menus::bounds(handle, "home-page")?;
     let last_drive = theme_menus::bounds(handle, ("home-drive", 2usize))?;
-    let first_recent = theme_menus::bounds(handle, ("home-recent-row", 0usize))?;
-    let clear = theme_menus::bounds(handle, "home-clear-recents")?;
     ensure!(
         last_drive.top() < before_scroll.top()
             && last_drive.top() >= page.top()
-            && last_drive.bottom() <= page.bottom()
-            && recents.top() >= page.top()
-            && recents.top() < px(450.)
-            && first_recent.bottom() <= recents.bottom()
-            && first_recent.bottom() <= page.bottom()
-            && clear.bottom() < px(560.),
-        "compact Home hides recent records or their controls: section={recents:?}, first={first_recent:?}, clear={clear:?}"
+            && last_drive.bottom() <= page.bottom(),
+        "compact Home cannot scroll to the third drive"
     );
-    polish::capture(handle, "home-dark-900x600", cx)?;
+    zoom::scroll(
+        handle,
+        point(page.right() - px(8.), page.center().y),
+        ScrollDelta::Pixels(point(px(0.), px(600.))),
+        false,
+        cx,
+    )?;
     completed.push("short-home-scroll-reveals-the-third-drive-and-recent-controls");
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(800.))))?;
     frames(handle, cx).await?;

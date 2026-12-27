@@ -31,6 +31,7 @@ pub(super) async fn run(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     go(handle, entity, root, cx).await?;
+    toolbar_layout::show_all(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 2usize), cx)?;
     polish::frames(handle, cx, 30).await?;

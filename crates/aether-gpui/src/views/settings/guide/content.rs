@@ -143,8 +143,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "列与工具栏排序",
                 "Reorder columns and toolbar",
-                "列表列和工具栏拖动左侧手柄即可排序，文件表头也可拖动重排；修改自动保存。",
-                "Drag the leading handle to reorder list columns or toolbar entries, or drag file headers to reorder columns. Changes save automatically.",
+                "拖动左侧手柄或文件表头排序。收起的工具在“更多文件操作”中，可以在工具栏设置里选“显示全部工具”。",
+                "Drag handles or column headers to reorder. Find hidden tools in More file operations, or choose Show all tools in Toolbar settings.",
             ),
             (
                 "排序边界",
@@ -280,8 +280,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "分批收集",
                 "Collect in batches",
-                "文件菜单的加入暂存区可将不同目录的本地文件收进多个命名暂存区。保存的是引用，原文件不会移动。",
-                "Add local files from different folders to named trays through the file menu. Trays store references without moving the originals.",
+                "选中文件或文件夹，点底部“加入暂存区…”。首次可以不填名称，继续从其他目录收集时选择已有的区。原件留在原处。",
+                "Select files or folders and click Add to tray at the bottom. Leave the first name blank or choose an existing tray for later selections. Originals stay in place.",
             ),
             (
                 "整理和传送",

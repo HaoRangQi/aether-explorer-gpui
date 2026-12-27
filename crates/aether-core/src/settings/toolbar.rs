@@ -70,6 +70,15 @@ pub struct ToolbarLayout {
 }
 
 impl ToolbarLayout {
+    /// 只用于新安装和用户主动重置。已有空布局仍代表显示全部。
+    pub fn essentials() -> Self {
+        use ToolbarItem::*;
+        Self {
+            order: Vec::new(),
+            hidden: vec![Share, Terminal, Tags, HiddenFiles, Refresh],
+        }
+    }
+
     pub fn from_settings(settings: &Settings) -> Self {
         settings
             .values

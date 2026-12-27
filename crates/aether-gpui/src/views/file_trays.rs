@@ -38,6 +38,12 @@ fn read_trays(
     Ok((trays, issues))
 }
 
+enum TrayChange {
+    Refresh,
+    Focus(String),
+    Collected(String),
+}
+
 impl Explorer {
     pub(crate) fn open_file_trays(
         &mut self,
@@ -108,7 +114,7 @@ impl Explorer {
 
     fn change_file_trays(
         &mut self,
-        change: impl FnOnce(&Store) -> aether_core::Result<Option<String>> + Send + 'static,
+        change: impl FnOnce(&Store) -> aether_core::Result<TrayChange> + Send + 'static,
         window: &Window,
         cx: &mut Context<Self>,
     ) {
@@ -128,9 +134,15 @@ impl Explorer {
             },
             move |this, result, cx| {
                 this.dialog_busy = false;
+                let saved = result.is_ok();
                 match result {
-                    Ok(focused) => {
-                        if let Some(id) = focused {
+                    Ok(change) => {
+                        this.file_trays.collected = matches!(change, TrayChange::Collected(_));
+                        if this.file_trays.collected {
+                            this.file_trays.collecting = None;
+                            this.file_trays.selected.clear();
+                        }
+                        if let TrayChange::Focus(id) | TrayChange::Collected(id) = change {
                             this.file_trays.focused = Some(id.clone());
                             this.file_trays.selected.insert(id);
                         }
@@ -142,13 +154,25 @@ impl Explorer {
                 }
                 // 被移出或确认的按钮可能离树，焦点交回面板内的稳定输入框。
                 let focus = this.form["tray-name"].focus_handle(cx).clone();
-                let _ = handle.update(cx, |_, window, cx| focus.focus(window, cx));
+                let _ = handle.update(cx, |_, window, cx| {
+                    if saved {
+                        this.form["tray-name"]
+                            .update(cx, |input, cx| input.set_value("", window, cx));
+                    }
+                    focus.focus(window, cx);
+                });
             },
             cx,
         );
     }
 
     pub(crate) fn save_file_tray_name(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if self.file_trays.loading {
+            return;
+        }
+        if self.file_trays.first_collection() {
+            return self.add_selection_to_tray(window, cx);
+        }
         let name = self.input("tray-name", cx);
         let renaming = self.file_trays.renaming;
         let focused = self.file_trays.focused.clone();
@@ -158,9 +182,9 @@ impl Explorer {
                     let id = focused
                         .ok_or_else(|| aether_core::AppError::internal("No tray selected"))?;
                     store.rename_file_tray(&id, &name)?;
-                    Ok(Some(id))
+                    Ok(TrayChange::Focus(id))
                 } else {
-                    Ok(Some(store.create_file_tray(&name)?.id))
+                    Ok(TrayChange::Focus(store.create_file_tray(&name)?.id))
                 }
             },
             window,
@@ -181,16 +205,26 @@ impl Explorer {
     }
 
     pub(crate) fn add_selection_to_tray(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let Some(id) = self.file_trays.focused.clone() else {
+        if !self.file_trays.can_collect() {
             return;
-        };
+        }
+        let id = self.file_trays.focused.clone();
+        let mut name = self.input("tray-name", cx);
+        if name.trim().is_empty() {
+            name = self.t("我的暂存区", "My tray");
+        }
         let Some(sources) = self.file_trays.collecting.clone() else {
             return;
         };
         self.change_file_trays(
             move |store| {
-                store.add_file_tray_items(&id, &sources)?;
-                Ok(Some(id))
+                let id = if let Some(id) = id {
+                    store.add_file_tray_items(&id, &sources)?;
+                    id
+                } else {
+                    store.create_file_tray_with_items(&name, &sources)?
+                };
+                Ok(TrayChange::Collected(id))
             },
             window,
             cx,
@@ -201,7 +235,7 @@ impl Explorer {
         self.change_file_trays(
             move |store| {
                 store.remove_file_tray_item(&id)?;
-                Ok(None)
+                Ok(TrayChange::Refresh)
             },
             window,
             cx,
@@ -222,7 +256,7 @@ impl Explorer {
                 } else {
                     store.clear_file_tray(&id)?;
                 }
-                Ok(None)
+                Ok(TrayChange::Refresh)
             },
             window,
             cx,

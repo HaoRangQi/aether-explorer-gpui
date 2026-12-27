@@ -543,6 +543,7 @@ async fn toolbar_toggle_states(
     root: &Path,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    toolbar_layout::show_all(handle, entity, cx).await?;
     std::fs::write(root.join(".toolbar-hidden"), "hidden fixture\n")?;
     for (mode, width, height) in [("light", 1200., 800.), ("dark", 900., 600.)] {
         entity.update(cx, |this, cx| this.set_setting("mode", json!(mode), cx));

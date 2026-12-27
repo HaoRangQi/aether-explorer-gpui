@@ -293,7 +293,10 @@ impl Explorer {
                             .child(div().truncate().child(task.title))
                             .child(div().text_size(crate::theme::text_size(12.)).child(
                                 if task.state == TaskState::Cancelling {
-                                    self.t("正在取消…", "Cancelling…")
+                                    self.t(
+                                        "正在停止，已完成的操作不会自动撤回。",
+                                        "Stopping. Completed work is not undone.",
+                                    )
                                 } else {
                                     self.t("进行中", "In progress")
                                 },
@@ -304,7 +307,7 @@ impl Explorer {
                             .variant(ButtonVariant::Tonal)
                             .button_size(ButtonSize::Small)
                             .disabled(task.state == TaskState::Cancelling)
-                            .child(self.t("取消", "Cancel"))
+                            .child(self.t("停止", "Stop"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 let _ = this.services.cancel_task(&id);
                                 cx.notify();
@@ -579,7 +582,10 @@ impl Explorer {
         let label = category_label(&record.category, self.language);
         let summary = record_summary(record, self.language);
         let status = status_label(&record.status, self.language);
-        let detail = result_counts(record, self.language);
+        let mut detail = result_counts(record, self.language);
+        if record.can_undo {
+            detail.push_str(&self.t(" · 可撤销此记录", " · Can undo this record"));
+        }
         let time = timestamp(record.timestamp_ms);
         let source = if record.source == "ai" {
             "AI".to_owned()

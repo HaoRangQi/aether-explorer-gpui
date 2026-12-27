@@ -353,6 +353,9 @@ impl Explorer {
                     .text_color(theme::tokens().secondary)
                     .child(kind_label(entry)),
             )
+            .when(self.preview_attachment.is_none(), |panel| {
+                panel.child(self.preview_primary_actions(entry, cx))
+            })
             .child(
                 div()
                     .flex()
@@ -363,6 +366,9 @@ impl Explorer {
                     .pt_2()
                     .children(self.render_preview_size_status())
                     .children(self.preview_metadata_rows(cx))
+                    .when(self.preview_attachment.is_some(), |panel| {
+                        panel.child(self.preview_primary_actions(entry, cx))
+                    })
                     .children(
                         [
                             (

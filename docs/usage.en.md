@@ -6,6 +6,16 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 
 ## In source, not included in public build 4
 
+### UX comparison build B
+
+- **Continue working.** Home puts pinned, frequent or favorite folders and recents above tags and drives. With no recommendations, start from Desktop, Downloads or Documents. Address suggestions show the parent when folders share a name.
+- **Select first.** Select transferable local items to see **Copy to…**, **Move to…** and **Add to tray…** at the bottom. With only folders selected, `⌘⇧R` offers these actions too. Local sorting and numbering leave folders in a mixed selection untouched.
+- **Collect across folders.** Choose **Add to tray…** and leave the first tray name blank. Add items from other folders to the same tray. At the destination, open **File trays** without a selection or click **Manage trays**, then choose **Copy here** or **Move here**. Clearing a tray keeps the originals.
+- **Find the other tools.** Share, Terminal, Tags, Show hidden files and Refresh are in **More file operations** by default. Existing layouts are preserved. In **Settings → Features → Toolbar**, choose **Show all tools** or **Reset toolbar**.
+- **Connect to a server.** Paste a full address to fill in the protocol, port and starting folder. Expand **Port, path and name** to override them.
+
+### Everyday tasks
+
 - **Return to a folder.** Click the pencil to edit the address, or double-click it (or press `⌘L`) to select the whole path. Press Backspace once to browse suggestions, or type a name, pinyin initials (e.g. `sjg` for 设计稿), an absolute path or `~/`. Click a folder or use `↑` / `↓` and Return. A complete path opens as typed unless you explicitly select a suggestion. Press `Esc` to cancel.
 - **Complete a path.** Type a prefix or keyword and press `Tab` to fill in the first or selected folder. Keep typing or press `Tab` again for the next level. Press Return to navigate.
 - **Tune suggestions.** If you often open Designs from Projects, Designs moves up when editing the address in Projects. Click `…` or right-click a result to pin, unpin or stop suggesting it. To restore a hidden suggestion, type its full path, then choose **… → Suggest again**.

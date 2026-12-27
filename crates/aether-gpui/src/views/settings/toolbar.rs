@@ -111,11 +111,21 @@ impl Explorer {
             .child(div().text_size(theme::text_size(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                 .child(self.t("拖动左侧手柄调整顺序。关闭开关后，工具收纳到“更多文件操作”中；功能和快捷键仍可用。修改自动保存。", "Drag the leading handle to reorder. Switching an entry off moves it into More file operations; the feature and shortcut remain available. Changes save automatically.")))
             .child(Self::settings_connected_rows().children(rows))
-            .child(MaterialButton::new("toolbar-layout-reset").variant(ButtonVariant::Text)
+            .child(div().flex().flex_wrap().gap_2().child(MaterialButton::new("toolbar-layout-reset").variant(ButtonVariant::Text)
                 .button_size(ButtonSize::Small).icon(icon("restart_alt"))
                 .child(self.t("恢复默认工具栏", "Reset toolbar"))
-                .on_click(cx.listener(|this, _, _, cx| this.set_setting("toolbarLayout", serde_json::json!(ToolbarLayout::default()), cx)))
+                .on_click(cx.listener(|this, _, _, cx| this.set_setting("toolbarLayout", serde_json::json!(ToolbarLayout::essentials()), cx)))
                 .map(|button| crate::ui_test::probe("toolbar-layout-reset", button)))
+            .child(MaterialButton::new("toolbar-layout-all").variant(ButtonVariant::Text)
+                .button_size(ButtonSize::Small)
+                .accessibility_label(self.t("显示全部工具", "Show all tools"))
+                .child(self.t("显示全部工具", "Show all tools"))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    let mut layout = ToolbarLayout::from_settings(&this.settings);
+                    layout.hidden.clear();
+                    this.set_setting("toolbarLayout", serde_json::json!(layout), cx);
+                }))
+                .map(|button| crate::ui_test::probe("toolbar-layout-all", button))))
             .map(|section| crate::ui_test::probe("settings-toolbar-layout", section))
             .into_any_element()
     }

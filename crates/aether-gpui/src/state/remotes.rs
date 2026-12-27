@@ -19,6 +19,7 @@ pub enum RemoteWork {
 }
 
 pub struct RemoteDraft {
+    pub advanced: bool,
     pub connection: RemoteConnection,
     pub secret: SecretIntent,
     pub generation: u64,
@@ -33,6 +34,7 @@ pub struct RemoteDraft {
 impl Default for RemoteDraft {
     fn default() -> Self {
         Self {
+            advanced: false,
             connection: RemoteConnection::new("", RemoteProtocol::Sftp, ""),
             secret: SecretIntent::Keep,
             generation: 0,

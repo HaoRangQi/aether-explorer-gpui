@@ -49,6 +49,23 @@ pub(crate) struct Suggestions {
 }
 
 impl Suggestions {
+    pub fn row_name(&self, index: usize) -> String {
+        let path = &self.rows[index].path;
+        let name = path
+            .file_name()
+            .unwrap_or(path.as_os_str())
+            .to_string_lossy();
+        if self
+            .rows
+            .iter()
+            .any(|other| other.path != *path && other.path.file_name() == path.file_name())
+            && let Some(parent) = path.parent().and_then(Path::file_name)
+        {
+            return format!("{name} · {}", parent.to_string_lossy());
+        }
+        name.into_owned()
+    }
+
     pub fn begin(&mut self, keyword: bool) -> CancelToken {
         self.cancel.cancel();
         *self = Self {
@@ -282,6 +299,22 @@ impl Query {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn parent_qualifies_only_repeated_folder_names() {
+        let menu = Suggestions {
+            rows: ["A/设计稿", "B/设计稿", "C/项目素材"]
+                .into_iter()
+                .map(|path| Suggestion {
+                    path: path.into(),
+                    source: Source::Frequent,
+                })
+                .collect(),
+            ..Default::default()
+        };
+        assert_eq!(menu.row_name(0), "设计稿 · A");
+        assert_eq!(menu.row_name(1), "设计稿 · B");
+        assert_eq!(menu.row_name(2), "项目素材");
+    }
     use super::*;
 
     #[test]

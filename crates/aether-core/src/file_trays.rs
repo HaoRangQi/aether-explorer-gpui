@@ -113,6 +113,62 @@ fn require_unique_name(connection: &Connection, name: &str, except: &str) -> Res
     Ok(())
 }
 
+fn insert_tray(connection: &Connection, name: &str) -> Result<FileTray> {
+    require_unique_name(connection, name, "")?;
+    let count: i64 =
+        connection.query_row("SELECT count(*) FROM file_trays", [], |row| row.get(0))?;
+    if count >= MAX_TRAYS {
+        return Err(AppError::new(
+            AppErrorKind::ResourceLimit,
+            "At most 32 file trays are allowed",
+        ));
+    }
+    let tray = FileTray {
+        id: uuid::Uuid::new_v4().to_string(),
+        name: name.to_owned(),
+        items: Vec::new(),
+    };
+    connection.execute("INSERT INTO file_trays(id,name,position) SELECT ?1,?2,COALESCE(MAX(position)+1,0) FROM file_trays", params![tray.id,tray.name])?;
+    Ok(tray)
+}
+
+fn insert_items(
+    connection: &Connection,
+    id: &str,
+    sources: Vec<(PathBuf, ObjectIdentity)>,
+) -> Result<()> {
+    for (path, identity) in sources {
+        let location = Location::Local(path.clone());
+        let previous: Option<String> = connection
+            .query_row(
+                "SELECT identity_json FROM file_tray_items WHERE tray_id=?1 AND location_key=?2",
+                params![id, location.stable_key()],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(previous) = previous {
+            if !serde_json::from_str::<ObjectIdentity>(&previous)?.same_object(&identity) {
+                return Err(changed_source(&path));
+            }
+            continue;
+        }
+        connection.execute(
+            "INSERT INTO file_tray_items(id,tray_id,location_key,location_json,identity_json,position)
+             SELECT ?1,?2,?3,?4,?5,COALESCE(MAX(position)+1,0) FROM file_tray_items WHERE tray_id=?2",
+            params![uuid::Uuid::new_v4().to_string(),id,location.stable_key(),serde_json::to_string(&location)?,serde_json::to_string(&identity)?],
+        )?;
+    }
+    let count: i64 =
+        connection.query_row("SELECT count(*) FROM file_tray_items", [], |row| row.get(0))?;
+    if count > MAX_ITEMS {
+        return Err(AppError::new(
+            AppErrorKind::ResourceLimit,
+            "At most 500 file tray references are allowed per profile",
+        ));
+    }
+    Ok(())
+}
+
 impl Store {
     pub fn list_file_trays(&self) -> Result<Vec<FileTray>> {
         self.with_connection(|connection| {
@@ -153,15 +209,31 @@ impl Store {
 
     pub fn create_file_tray(&self, name: &str) -> Result<FileTray> {
         let name = valid_name(name)?;
-        self.with_transaction(|transaction| {
-            require_unique_name(transaction, name, "")?;
-            let count: i64 = transaction.query_row("SELECT count(*) FROM file_trays", [], |row|row.get(0))?;
-            if count >= MAX_TRAYS {
-                return Err(AppError::new(AppErrorKind::ResourceLimit, "At most 32 file trays are allowed"));
-            }
-            let tray = FileTray {id:uuid::Uuid::new_v4().to_string(), name:name.to_owned(), items:Vec::new()};
-            transaction.execute("INSERT INTO file_trays(id,name,position) SELECT ?1,?2,COALESCE(MAX(position)+1,0) FROM file_trays", params![tray.id,tray.name])?;
-            Ok(tray)
+        self.with_transaction(|tx| insert_tray(tx, name))
+    }
+
+    /// 首次收集时同时保存暂存区和引用，任何一项失败都不留下空区。
+    pub fn create_file_tray_with_items(
+        &self,
+        name: &str,
+        sources: &[(PathBuf, ObjectIdentity)],
+    ) -> Result<String> {
+        let name = valid_name(name)?;
+        if sources.is_empty() {
+            return Err(AppError::new(
+                AppErrorKind::InvalidPath,
+                "Select at least one item",
+            ));
+        }
+        let sources = checked_sources(
+            sources
+                .iter()
+                .map(|(path, identity)| Ok((path.as_path(), identity))),
+        )?;
+        self.with_transaction(|tx| {
+            let tray = insert_tray(tx, name)?;
+            insert_items(tx, &tray.id, sources)?;
+            Ok(tray.id)
         })
     }
 
@@ -214,29 +286,7 @@ impl Store {
         )?;
         self.with_transaction(|transaction| {
             require_tray(transaction, id)?;
-            for (path, identity) in sources {
-                let location = Location::Local(path.clone());
-                let previous: Option<String> = transaction.query_row(
-                    "SELECT identity_json FROM file_tray_items WHERE tray_id=?1 AND location_key=?2",
-                    params![id,location.stable_key()], |row|row.get(0),
-                ).optional()?;
-                if let Some(previous) = previous {
-                    if !serde_json::from_str::<ObjectIdentity>(&previous)?.same_object(&identity) {
-                        return Err(changed_source(&path));
-                    }
-                    continue;
-                }
-                transaction.execute(
-                    "INSERT INTO file_tray_items(id,tray_id,location_key,location_json,identity_json,position)
-                     SELECT ?1,?2,?3,?4,?5,COALESCE(MAX(position)+1,0) FROM file_tray_items WHERE tray_id=?2",
-                    params![uuid::Uuid::new_v4().to_string(),id,location.stable_key(),serde_json::to_string(&location)?,serde_json::to_string(&identity)?],
-                )?;
-            }
-            let count: i64 = transaction.query_row("SELECT count(*) FROM file_tray_items", [], |row|row.get(0))?;
-            if count > MAX_ITEMS {
-                return Err(AppError::new(AppErrorKind::ResourceLimit, "At most 500 file tray references are allowed per profile"));
-            }
-            Ok(())
+            insert_items(transaction, id, sources)
         })
     }
 

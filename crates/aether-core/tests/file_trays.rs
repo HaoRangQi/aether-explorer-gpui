@@ -26,6 +26,37 @@ fn backups(root: &Path) -> Vec<PathBuf> {
 }
 
 #[test]
+fn first_collection_is_atomic_and_deduplicates_references() {
+    let root = tempfile::tempdir().unwrap();
+    let db = root.path().join("fixture.db");
+    let store = Store::open(&db).unwrap();
+    let file = source(root.path(), "one");
+    let dir = (
+        root.path().to_owned(),
+        ObjectIdentity::read(root.path()).unwrap(),
+    );
+    let items = [file.clone(), file.clone(), dir];
+    let id = store.create_file_tray_with_items("A", &items).unwrap();
+    let trays = store.list_file_trays().unwrap();
+    assert_eq!(trays[0].id, id);
+    assert_eq!(trays[0].items.len(), 2);
+    assert_eq!(
+        store
+            .create_file_tray_with_items(" A ", &items)
+            .unwrap_err()
+            .kind,
+        AppErrorKind::Conflict
+    );
+    assert!(store.create_file_tray_with_items("B", &[]).is_err());
+    Connection::open(&db).unwrap().execute_batch("CREATE TRIGGER reject_insert BEFORE INSERT ON file_tray_items BEGIN SELECT RAISE(ABORT, 'fixture'); END;").unwrap();
+    assert!(store.create_file_tray_with_items("B", &items).is_err());
+    assert_eq!(std::fs::read(&file.0).unwrap(), b"payload");
+    std::fs::remove_file(&file.0).unwrap();
+    assert!(store.create_file_tray_with_items("C", &items).is_err());
+    assert_eq!(store.list_file_trays().unwrap(), trays);
+}
+
+#[test]
 fn v1_store_migrates_to_current_schema_without_losing_collections() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("app.sqlite3");

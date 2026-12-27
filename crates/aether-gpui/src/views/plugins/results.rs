@@ -189,6 +189,10 @@ impl Explorer {
                 aether_core::TaskState::Succeeded => self.t("已完成", "Completed"),
                 aether_core::TaskState::Failed => self.t("失败", "Failed"),
                 aether_core::TaskState::Cancelled => self.t("已停止", "Stopped"),
+                aether_core::TaskState::Cancelling => self.t("正在停止…", "Stopping…"),
+                aether_core::TaskState::Partial => {
+                    self.t("部分完成，请核对结果", "Partly completed. Review results.")
+                }
                 _ => {
                     if task.progress.phase.is_empty() {
                         self.t("正在启动", "Starting")
@@ -205,7 +209,13 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .child(div().flex_1().child(format!("{} · {detail}", task.title)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .child(format!("{detail} · {}", task.title)),
+                    )
                     .when(!task.state.is_terminal(), |d| {
                         d.child(
                             MaterialButton::new("plugin-cancel")
@@ -321,11 +331,20 @@ impl Explorer {
                         .flex_wrap()
                         .items_center()
                         .gap_2()
-                        .child(
-                            div()
-                                .font_weight(FontWeight::MEDIUM)
-                                .child(format!("{title} · {count} / {total}")),
-                        )
+                        .child(div().font_weight(FontWeight::MEDIUM).child(
+                            if count == total {
+                                self.t("共 {count} 条结果", "Results: {count}")
+                                    .replace("{count}", &total.to_string())
+                            } else {
+                                self.t(
+                                    "筛选后显示 {count} / {total} 条",
+                                    "Showing {count} of {total} results",
+                                )
+                                .replace("{count}", &count.to_string())
+                                .replace("{total}", &total.to_string())
+                            } + " · "
+                                + &title,
+                        ))
                         .child(
                             div()
                                 .flex()

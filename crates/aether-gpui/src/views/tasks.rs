@@ -127,6 +127,12 @@ impl Explorer {
 
     fn render_task_panel(&self, tasks: Vec<TaskSnapshot>, cx: &mut Context<Self>) -> AnyElement {
         let count = tasks.len();
+        let stopped = tasks.iter().any(|task| {
+            matches!(
+                task.state,
+                TaskState::Cancelling | TaskState::Partial | TaskState::Cancelled
+            )
+        });
         let overall = presentation::overall_progress(&tasks);
         let cancellable: Vec<_> = tasks
             .iter()
@@ -278,7 +284,9 @@ impl Explorer {
                         div()
                             .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                            .when(active == 1, |row| {
+                            .flex_1().min_w_0()
+                            .when(stopped, |row| row.child(self.t("停止不会自动撤回已完成的操作。请在操作历史中核对结果。", "Stopping does not undo completed work. Check History for results.")))
+                            .when(!stopped && active == 1, |row| {
                                 row.child(self.t("1 个进行中", "1 active"))
                             }),
                     )
@@ -334,6 +342,7 @@ impl Explorer {
                 .when(!terminal, |row| row.child(MaterialButton::new(SharedString::from(format!("stop-task:{id}"))).variant(ButtonVariant::Text)
                     .button_size(ButtonSize::Small).disabled(stopping)
                     .child(self.t("停止", "Stop"))
+                    .accessibility_label(self.t("停止任务，已完成的操作不会自动撤回", "Stop task without undoing completed work"))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if let Err(error) = this.services.cancel_task(&id) { this.error = Some(crate::i18n::display_error(error)); }
                         cx.notify();

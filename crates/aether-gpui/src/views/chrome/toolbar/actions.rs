@@ -100,7 +100,8 @@ impl Explorer {
                 .disabled(self.dialog.is_some())
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.more_menu = false;
-                    this.open_file_trays(false, window, cx);
+                    let collect = this.tab().pane().selection_info().can_collect();
+                    this.open_file_trays(collect, window, cx);
                 }))
                 .map(|element| crate::ui_test::probe("file-trays", element)),
             ToolbarItem::Share => self

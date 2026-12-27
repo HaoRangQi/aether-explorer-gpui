@@ -94,6 +94,13 @@ pub(super) async fn run(
         arrived(handle, entity, target, cx).await?;
     }
     completed.push("cmd-l-replaces-unicode-path-and-records-successful-visits");
+    let current = theme_menus::bounds(handle, ("address-crumb", 4usize))?;
+    let edit = theme_menus::bounds(handle, "edit-path")?;
+    ensure!(
+        current.right() <= edit.left(),
+        "current folder clipped by edit button: {current:?} {edit:?}"
+    );
+    polish::capture(handle, "address-deep", cx)?;
     click(handle, "edit-path", cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, cx| this
@@ -269,6 +276,13 @@ pub(super) async fn run(
         menu(handle, entity, cx).await? == [work.clone()],
         "narrow menu"
     );
+    polish::frames(handle, cx, 3).await?;
+    let address = theme_menus::bounds(handle, "address-bar")?;
+    let option = theme_menus::bounds(handle, ("path-option", 0usize))?;
+    ensure!(
+        option.top() >= address.bottom() && option.top() <= address.bottom() + px(16.),
+        "suggestions detached from narrow address field"
+    );
     polish::capture(handle, "address-narrow", cx)?;
     replace(handle, "项目", cx)?;
     key(handle, "escape", cx)?;
@@ -278,6 +292,13 @@ pub(super) async fn run(
             && this.local_directory() == Some(recent.clone()))?,
         "escape did not dismiss the pending query"
     );
+    let current = theme_menus::bounds(handle, ("address-crumb", 4usize))?;
+    let edit = theme_menus::bounds(handle, "edit-path")?;
+    ensure!(
+        current.right() <= edit.left(),
+        "narrow path clips current folder"
+    );
+    polish::capture(handle, "address-deep-narrow", cx)?;
     store.clear_recents()?;
     key(handle, "cmd-l", cx)?;
     let rows = menu(handle, entity, cx).await?;

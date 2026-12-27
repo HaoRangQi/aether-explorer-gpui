@@ -49,6 +49,7 @@ async fn collect(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     go(handle, entity, path, cx).await?;
+    polish::frames(handle, cx, 3).await?;
     for (index, name) in names.iter().enumerate() {
         row(
             handle,
@@ -62,18 +63,43 @@ async fn collect(
             cx,
         )?;
     }
+    ensure!(
+        entity.read_with(cx, |this, _| {
+            let selected = this.selected();
+            selected.len() == names.len()
+                && selected
+                    .iter()
+                    .all(|entry| names.contains(&entry.display_name.as_str()))
+        }),
+        "wrong selection before collecting {names:?} from {path:?}"
+    );
     click(handle, "more-actions", cx)?;
-    polish::frames(handle, cx, 3).await?;
+    // 收纳工具后“加入暂存区”靠近菜单底部，待展开动画结束再点击。
+    polish::frames(handle, cx, 20).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.more_menu),
+        "file menu closed before collecting {names:?}"
+    );
     click(
         handle,
         ("file-menu-action", FileAction::AddToTray as usize),
         cx,
     )?;
-    ready(handle, entity, cx).await?;
+    ready(handle, entity, cx)
+        .await
+        .with_context(|| format!("opening tray for {names:?} from {path:?}"))?;
+    let first = entity.read_with(cx, |this, _| this.file_trays.first_collection());
     if let Some(value) = create {
-        name(handle, entity, value, cx).await?;
+        if first {
+            click(handle, "tray-name", cx)?;
+            text(handle, value, cx)?;
+        } else {
+            name(handle, entity, value, cx).await?;
+        }
     }
-    click(handle, ("tray-focus", focus), cx)?;
+    if !first {
+        click(handle, ("tray-focus", focus), cx)?;
+    }
     click(handle, "tray-add-selection", cx)?;
     ready(handle, entity, cx).await?;
     ensure!(
@@ -92,6 +118,10 @@ async fn manager(
 ) -> Result<()> {
     click(handle, "file-trays", cx)?;
     ready(handle, entity, cx).await?;
+    if entity.read_with(cx, |this, _| this.file_trays.collecting.is_some()) {
+        click(handle, "tray-manage", cx)?;
+        ready(handle, entity, cx).await?;
+    }
     if both {
         click(handle, ("tray-check", 1usize), cx)?;
     }
@@ -169,6 +199,83 @@ pub(super) async fn run(
     ] {
         std::fs::write(path, bytes)?;
     }
+    go(handle, entity, &a, cx).await?;
+    go(handle, entity, root, cx).await?;
+    row(handle, entity, "tray-source-a", Modifiers::default(), 1, cx)?;
+    row(
+        handle,
+        entity,
+        "tray-source-b",
+        Modifiers {
+            shift: true,
+            ..Default::default()
+        },
+        1,
+        cx,
+    )?;
+    polish::frames(handle, cx, 4).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().pane().selection_info().folders
+            == 2)
+    );
+    polish::capture(handle, "folder-selection", cx)?;
+    key(handle, "cmd-shift-r", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    ensure!(entity.read_with(cx, |this, _| !this.show_smart_submit()));
+    polish::capture(handle, "folder-smart", cx)?;
+    click(handle, "smart-selection-copy", cx)?;
+    ensure!(entity.read_with(cx, |this, _| {
+        this.dialog == Some(Dialog::TransferTarget)
+            && this
+                .transfer_target
+                .draft
+                .as_ref()
+                .is_some_and(|draft| draft.sources.len() == 2)
+    }));
+    key(handle, "escape", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    click(handle, "selection-move", cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.dialog == Some(Dialog::TransferTarget)));
+    key(handle, "escape", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    click(handle, "file-trays", cx)?;
+    ready(handle, entity, cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.file_trays.first_collection()
+            && this.file_trays.collecting.as_ref().unwrap().len() == 2)
+    );
+    polish::capture(handle, "tray-first", cx)?;
+    click(handle, "tray-add-selection", cx)?;
+    ready(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| this.file_trays.collected
+        && this.file_trays.unique_count() == 2));
+    click(handle, "tray-delete", cx)?;
+    click(handle, "tray-confirm-clear", cx)?;
+    ready(handle, entity, cx).await?;
+    ensure!(a.join("one.txt").exists() && b.join("two.txt").exists());
+    key(handle, "escape", cx)?;
+    completed.push("folder shortcuts preserve selection and first collection needs no name");
+    go(handle, entity, &a, cx).await?;
+    go(handle, entity, root, cx).await?;
+    // 返回目录时应恢复 A、B 两项。取消勾选 B，再勾选不相邻的 C。
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().pane().selection_info().folders
+            == 2)
+    );
+    for folder in ["tray-source-b", "tray-source-c"] {
+        let id = list_columns::check_id(handle, entity, 0, Some(folder), cx)?;
+        click(handle, id, cx)?;
+    }
+    click(handle, "selection-tray", cx)?;
+    ready(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| {
+        this.file_trays.collecting.as_ref().is_some_and(|items| {
+            items.len() == 2 && items.iter().all(|(path, _)| path == &a || path == &c)
+        })
+    }));
+    key(handle, "escape", cx)?;
+    completed
+        .push("non-adjacent checked folders arrive together; cancelling keeps the store empty");
     collect(
         handle,
         entity,
