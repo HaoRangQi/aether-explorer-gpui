@@ -122,6 +122,8 @@ class WindowsBuildContract(unittest.TestCase):
         self.assertIn("  workflow_dispatch:", workflow)
         build, artifact = workflow.split("      - name: Retain ZIP for draft review", 1)
         self.assertIn("run: ./scripts/build-windows.ps1", build)
+        self.assertIn("cargo test --locked -p aether-core -p aether-platform-windows --lib", build)
+        self.assertIn("directory_path_guard_blocks_relocation_only_during_path_operations", build)
         self.assertIn("if: github.event_name == 'workflow_dispatch'", artifact)
         self.assertIn("uses: actions/upload-artifact@v4", artifact)
         self.assertIn("path: dist/windows/aether-explorer-windows-x86_64.zip", artifact)

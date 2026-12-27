@@ -8,12 +8,12 @@ use std::{
     os::windows::{
         ffi::{OsStrExt, OsStringExt},
         fs::OpenOptionsExt as _,
-        io::{AsRawHandle, FromRawHandle},
+        io::AsRawHandle,
     },
     path::{Path, PathBuf},
 };
 use windows_sys::Win32::{
-    Foundation::{FILETIME, HANDLE, INVALID_HANDLE_VALUE},
+    Foundation::{FILETIME, HANDLE},
     Storage::FileSystem::*,
 };
 
@@ -72,23 +72,24 @@ fn directory(parent: &File) -> Result<Dir> {
 }
 pub fn directory_path_guard(parent: &File) -> Result<File> {
     // cap-std 的部分 Windows 操作使用路径；仅在这些调用期间锁住目录位置。
-    // ReOpenFile 从原句柄重开，不重新解析可能已被替换的父路径。
-    let reopened = unsafe {
-        ReOpenFile(
-            handle(parent),
-            FILE_GENERIC_READ,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+    // ReOpenFile 对普通目录也可能返回拒绝访问。取原句柄的当前位置，
+    // 锁定后再核对卷和文件 ID，不能把路径上后来出现的目录当作原目录。
+    let expected = identity(parent)?;
+    let path = directory_path(parent)?;
+    let guard = File::options()
+        .read(true)
+        .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(&path)
+        .map_err(|e| io(e, &path))?;
+    if expected.kind != FileKind::Directory || !expected.same_object(&identity(&guard)?) {
+        return Err(AppError::new(
+            crate::AppErrorKind::SourceChanged,
+            "Directory changed before it could be locked",
         )
-    };
-    if reopened == INVALID_HANDLE_VALUE {
-        return Err(io(
-            std::io::Error::last_os_error(),
-            Path::new("opened directory"),
-        ));
+        .at(&path));
     }
-    // 成功返回的新句柄由 File 唯一持有，在路径操作结束后释放。
-    Ok(unsafe { File::from_raw_handle(reopened) })
+    Ok(guard)
 }
 fn require_directory(file: File, path: &Path) -> Result<File> {
     if identity(&file)?.kind != FileKind::Directory {

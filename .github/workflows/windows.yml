@@ -38,6 +38,12 @@ jobs:
           python scripts/check-docs.py
       - name: Formatting
         run: cargo fmt --all -- --check
+      - name: Verify Windows directory access and local drive rules before packaging
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cargo test --locked -p aether-core -p aether-platform-windows --lib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p aether-platform-windows --test filesystem directory_path_guard_blocks_relocation_only_during_path_operations
       - name: Install plugin build tools
         run: |
           cargo install cargo-component --version 0.21.1 --locked
