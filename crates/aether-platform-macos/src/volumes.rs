@@ -151,6 +151,37 @@ struct VolumeFlags {
     browsable: Option<bool>,
 }
 
+/// 只供后台展开资格检查；文件包、云端占位符和外接卷保留原来的打开方式。
+pub fn plain_local_folder(path: &Path) -> bool {
+    use objc2_foundation::{NSURLIsAliasFileKey, NSURLIsPackageKey, NSURLIsUbiquitousItemKey};
+    let Ok(url) = super::workspace::file_url_with_directory(path, true) else {
+        return false;
+    };
+    let keys = unsafe {
+        [
+            NSURLVolumeIsInternalKey,
+            NSURLVolumeIsLocalKey,
+            NSURLIsPackageKey,
+            NSURLIsUbiquitousItemKey,
+            NSURLIsAliasFileKey,
+        ]
+    };
+    let Ok(values) = url.resourceValuesForKeys_error(&NSArray::from_slice(&keys)) else {
+        return false;
+    };
+    let flag = |i: usize| {
+        values
+            .objectForKey(keys[i])
+            .and_then(|v| v.downcast_ref::<NSNumber>().map(NSNumber::boolValue))
+    };
+    // 普通本地文件夹通常没有 NSURLIsUbiquitousItemKey，而不是显式返回 false。
+    flag(0) == Some(true)
+        && flag(1) == Some(true)
+        && flag(2) == Some(false)
+        && flag(3) != Some(true)
+        && flag(4) == Some(false)
+}
+
 fn resource_flags(path: &Path) -> VolumeFlags {
     let Ok(url) = super::workspace::file_url_with_directory(path, true) else {
         return VolumeFlags::default();

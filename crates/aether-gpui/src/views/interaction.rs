@@ -16,6 +16,7 @@ use std::{
     sync::Arc,
 };
 mod directory_open;
+mod tree;
 
 #[derive(Clone)]
 pub struct FileDrag {
@@ -230,6 +231,7 @@ impl Explorer {
             Arc::default()
         };
         self.tab_mut().pane_mut().selection.selected = base.clone();
+        self.tab_mut().pane_mut().tree.focus = None;
         self.pointer.marquee = Some(Marquee {
             start: event.position,
             end: event.position,
@@ -289,8 +291,14 @@ impl Explorer {
             }
         } else {
             let pitch = self.row_pitch_for(pane);
-            for (index, item) in state.projected.rows.iter().enumerate() {
-                let crate::state::projection::Row::Entry(entry) = item else {
+            let start = (f32::from(bounds.top()) / pitch).floor().max(0.) as usize;
+            let end = (f32::from(bounds.bottom()) / pitch).ceil().max(0.) as usize;
+            for index in start..end.min(state.list_len()) {
+                let Some(crate::state::list_tree::Line::Root(slot)) = state.line(index) else {
+                    continue;
+                };
+                let crate::state::projection::Row::Entry(entry) = &state.projected.rows[slot]
+                else {
                     continue;
                 };
                 let row = Bounds::new(
@@ -352,6 +360,10 @@ impl Explorer {
         if modifiers.platform {
             return;
         }
+        if self.handle_tree_key(key, modifiers.shift, window, cx) {
+            cx.stop_propagation();
+            return;
+        }
         let pane = self.tab().pane();
         let current = pane.selection.focused.as_ref().and_then(|key| {
             pane.projected
@@ -398,6 +410,7 @@ impl Explorer {
         if let Some(index) = index {
             let pane = self.tab_mut().pane_mut();
             if let Some(key) = pane.projected.keys.get(index).cloned() {
+                pane.tree.focus = None;
                 pane.selection
                     .click(key, &pane.projected.keys, false, modifiers.shift);
                 self.scroll_focused_into_view();

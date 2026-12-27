@@ -114,6 +114,9 @@ impl Tab {
     }
 
     pub fn set_mode(&mut self, mode: ViewMode) {
+        if self.mode() != mode {
+            self.pane_mut().tree = Default::default();
+        }
         if self.mode() != mode && mode != ViewMode::Columns {
             self.retain_current_browser_pane();
         }

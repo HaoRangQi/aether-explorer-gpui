@@ -11,6 +11,7 @@ pub(crate) mod filename_match;
 pub mod interaction;
 pub mod layout;
 pub(crate) mod list_columns;
+pub(crate) mod list_tree;
 pub(crate) mod path_suggestions;
 pub mod projection;
 pub mod quick_jump;
@@ -68,6 +69,7 @@ pub struct Pane {
     pub cancel: CancelToken,
     pub entries: Arc<directory_entries::DirectoryEntries>,
     pub projected: projection::Projection,
+    pub(crate) tree: list_tree::ListTree,
     pub projection_metadata: projection::ProjectionMetadata,
     pub(crate) projection_queue: directory_projection::ProjectionQueue,
     pub(crate) estimates: Option<directory_sizes::DirectoryEstimates>,
@@ -114,6 +116,7 @@ impl Pane {
             cancel: CancelToken::new(),
             entries: Arc::default(),
             projected: Default::default(),
+            tree: Default::default(),
             projection_metadata: Default::default(),
             projection_queue: Default::default(),
             estimates: None,
@@ -180,10 +183,10 @@ impl Pane {
         if self.selection.selected.is_empty() {
             return Vec::new();
         }
-        self.entries
+        let info = self.selection_info();
+        info.indices
             .iter()
-            .filter(|entry| self.selection.selected.contains(&entry.key))
-            .cloned()
+            .map(|&i| self.entries[i].clone())
             .collect()
     }
     pub fn scroll_anchor(&self) -> Option<ScrollAnchor> {
@@ -207,14 +210,7 @@ impl Pane {
                 .get(row * self.scroll_columns.max(1))?
                 .clone()
         } else {
-            self.projected
-                .rows
-                .iter()
-                .skip(row)
-                .find_map(|row| match row {
-                    projection::Row::Entry(index) => Some(self.entries[*index].key.clone()),
-                    _ => None,
-                })?
+            (row..self.list_len()).find_map(|i| self.list_entry(i).map(|e| e.key.clone()))?
         };
         Some(ScrollAnchor {
             key,
@@ -225,6 +221,7 @@ impl Pane {
         if self.scroll_mode == ViewMode::Grid && self.pending_anchor.is_none() {
             self.pending_anchor = self.scroll_anchor();
         }
+        self.tree.roots.align(&self.entries, &projected.indices);
         self.projected = projected;
         self.grid_layout = None;
     }
@@ -368,7 +365,7 @@ impl Pane {
                 .position(|key| key == &anchor.key)
                 .map(|index| index / self.scroll_columns.max(1))
         } else {
-            self.projected.rows.iter().position(|row| matches!(row, projection::Row::Entry(index) if self.entries[*index].key == anchor.key))
+            self.list_position(&anchor.key)
         };
         if let Some(row) = row {
             self.scroll

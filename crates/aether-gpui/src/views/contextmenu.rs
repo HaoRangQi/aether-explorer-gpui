@@ -44,6 +44,9 @@ impl FileAction {
 }
 fn menu_groups(context: bool, target: FileActionTarget) -> Vec<&'static [FileAction]> {
     use FileAction::*;
+    if target == FileActionTarget::Browse {
+        return vec![&[Open, OpenInTab]];
+    }
     let mut groups: Vec<&'static [FileAction]> = if context && target == FileActionTarget::Directory
     {
         vec![
@@ -175,6 +178,9 @@ impl Explorer {
             }
             menu = menu.group(section);
         }
+        if target == FileActionTarget::Browse {
+            return menu;
+        }
         if !context {
             let enabled = self.local_directory().is_some() && self.dialog.is_none();
             let mut imports = MenuGroup::new();
@@ -287,7 +293,7 @@ impl Explorer {
                 });
             }
         }
-        if !extensions.is_empty() {
+        if !extensions.is_empty() && target != FileActionTarget::Browse {
             entries.push(separator());
             entries.extend(extensions.iter().enumerate().map(|(i, action)| MenuEntry {
                 id: 1000 + i as i64,
@@ -298,20 +304,22 @@ impl Explorer {
                 children: Vec::new(),
             }));
         }
-        entries.push(separator());
-        for action in [FileAction::AI, FileAction::History] {
-            let (_, title, _, enabled) = actions
-                .iter()
-                .find(|(candidate, _, _, _)| *candidate == action)
-                .unwrap();
-            entries.push(MenuEntry {
-                id: action as i64,
-                title: title.clone(),
-                enabled: *enabled,
-                icon_path: None,
-                color_swatch: None,
-                children: Vec::new(),
-            });
+        if target != FileActionTarget::Browse {
+            entries.push(separator());
+            for action in [FileAction::AI, FileAction::History] {
+                let (_, title, _, enabled) = actions
+                    .iter()
+                    .find(|(candidate, _, _, _)| *candidate == action)
+                    .unwrap();
+                entries.push(MenuEntry {
+                    id: action as i64,
+                    title: title.clone(),
+                    enabled: *enabled,
+                    icon_path: None,
+                    color_swatch: None,
+                    children: Vec::new(),
+                });
+            }
         }
         let selection = match crate::views::native_handle::view(window) {
             Some(handle) => unsafe { aether_platform::menu::popup_for_view(handle, &entries) },
@@ -496,6 +504,16 @@ mod grouping_tests {
                 1
             );
         }
+    }
+
+    #[::core::prelude::v1::test]
+    fn list_tree_browse_menu_only_offers_navigation() {
+        let actions = menu_groups(true, FileActionTarget::Browse)
+            .into_iter()
+            .flatten()
+            .copied()
+            .collect::<Vec<_>>();
+        assert_eq!(actions, [FileAction::Open, FileAction::OpenInTab]);
     }
 
     #[::core::prelude::v1::test]

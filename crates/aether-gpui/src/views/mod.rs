@@ -258,7 +258,16 @@ impl Render for Explorer {
             }))
             .on_action(cx.listener(|this, _: &OpenSelection, window, cx| {
                 if this.file_shortcuts_allowed(window) {
-                    this.run_file_action(FileAction::Open, window, cx);
+                    if this.tab().pane().browsed().is_some() {
+                        this.run_file_action_for(
+                            FileAction::Open,
+                            file_actions::FileActionTarget::Browse,
+                            window,
+                            cx,
+                        );
+                    } else {
+                        this.run_file_action(FileAction::Open, window, cx);
+                    }
                 }
             }))
             .on_action(cx.listener(|this, _: &QuickLook, window, cx| {
@@ -349,6 +358,7 @@ impl Render for Explorer {
                     this.workspace_focus.focus(window, cx);
                     cx.notify();
                 } else if this.file_shortcuts_allowed(window) {
+                    this.tab_mut().pane_mut().tree.focus = None;
                     this.tab_mut().pane_mut().selection.clear();
                     cx.notify();
                 }

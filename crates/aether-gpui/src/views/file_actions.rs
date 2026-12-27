@@ -8,6 +8,7 @@ mod terminal;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FileActionTarget {
     Selection,
+    Browse,
     #[default]
     Directory,
 }
@@ -65,6 +66,34 @@ impl Explorer {
     ) -> Vec<(FileAction, String, &'static str, bool)> {
         use FileAction::*;
         let pane = self.tab().pane();
+        if target == FileActionTarget::Browse {
+            let folder = pane.browsed().is_some_and(|e| e.is_dir);
+            return vec![
+                (
+                    Open,
+                    if folder {
+                        self.t("进入文件夹", "Enter folder")
+                    } else {
+                        self.t("打开", "Open")
+                    },
+                    "open_in_new",
+                    pane.browsed().is_some(),
+                ),
+                (
+                    OpenInTab,
+                    if folder {
+                        self.t("在新标签页中打开", "Open in new tab")
+                    } else {
+                        self.t(
+                            "在新标签页打开所在文件夹",
+                            "Open enclosing folder in new tab",
+                        )
+                    },
+                    "tab",
+                    self.context_open_location(target).is_some(),
+                ),
+            ];
+        }
         let selected = pane.selection_info();
         let first = selected.indices.first().map(|&index| &pane.entries[index]);
         let has = first.is_some();
@@ -303,6 +332,14 @@ impl Explorer {
 
     /// The original menu opens folders themselves and files' containing folder.
     fn context_open_location(&self, target: FileActionTarget) -> Option<Location> {
+        if target == FileActionTarget::Browse {
+            let entry = self.tab().pane().browsed()?;
+            return if entry.is_dir {
+                Some(entry.key.0.clone())
+            } else {
+                Some(Location::Local(entry.path.parent()?.to_owned()))
+            };
+        }
         if target == FileActionTarget::Directory {
             return Some(self.tab().pane().location.clone());
         }
@@ -372,6 +409,7 @@ impl Explorer {
         match action {
             SelectAll | DeselectAll | InvertSelection => {
                 let pane = self.tab_mut().pane_mut();
+                pane.tree.focus = None;
                 match action {
                     SelectAll => pane.selection.all(&pane.projected.keys),
                     DeselectAll => pane.selection.clear(),
@@ -382,6 +420,11 @@ impl Explorer {
                 self.load_preview(window, cx);
             }
             AddToTray => self.open_file_trays(true, window, cx),
+            Open if target == FileActionTarget::Browse => {
+                if let Some(entry) = self.tab().pane().browsed().cloned() {
+                    self.activate_entry(self.tab().active_pane(), entry, window, cx);
+                }
+            }
             Open => self.open_selected(window, cx),
             OpenInTab | OpenInWindow => {
                 let Some(location) = self.context_open_location(target) else {

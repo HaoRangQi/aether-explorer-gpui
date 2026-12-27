@@ -18,6 +18,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Double-click in List or Grid. In Columns, click a folder to expand the next column. Files open in their default app.",
             ),
             (
+                "在列表中展开文件夹",
+                "Expand folders in List",
+                "在 Mac 内置盘的普通目录中，点名称旁的箭头查看下一层。点缩进行会清除本栏原选择；双击文件夹进入后，才能勾选里面的项目。全选只选当前层，但删除文件夹会删除其中全部内容。",
+                "On your Mac’s internal drive, click the arrow beside a folder to see its contents. Clicking an indented row clears this pane’s selection. Double-click the folder to enter it before selecting items inside. Select All only covers the current level. Deleting a folder includes everything inside it.",
+            ),
+            (
                 "⌘ + 单击目录",
                 "⌘ + click a folder",
                 "在新标签页打开该目录。为区分双击，单击会等待系统双击间隔后执行。侧栏目录、首页驱动器和最近目录也支持。",

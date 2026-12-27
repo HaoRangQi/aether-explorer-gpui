@@ -1,14 +1,17 @@
 use super::*;
 use crate::state::list_columns::{Column, ColumnResize};
+use crate::state::list_tree::Line;
 use gpui_kit::base::{Checkbox, CheckboxState, HandleEdge, ResizeHandleState, resize_handle};
 use std::rc::Rc;
+mod tree;
 
 impl Explorer {
     pub(super) fn render_list(&mut self, pane_index: usize, cx: &mut Context<Self>) -> AnyElement {
+        self.sync_tree(pane_index, cx);
         if let Some(empty) = self.empty_state(pane_index, cx) {
             return empty;
         }
-        let rows = self.tab().panes[pane_index].projected.rows.len();
+        let rows = self.tab().panes[pane_index].list_len();
         let weak = cx.entity().downgrade();
         let mode = self.tab().mode_for(pane_index);
         let columns = mode == ViewMode::Columns;
@@ -55,6 +58,7 @@ impl Explorer {
                     .child(
                         uniform_list(("entries", pane_index), rows, move |range, _, cx| {
                             weak.update(cx, |this, cx| {
+                                this.probe_tree(pane_index, range.clone(), cx);
                                 range
                                     .map(|row| this.render_file_row(pane_index, row, cx))
                                     .collect()
@@ -175,6 +179,7 @@ impl Explorer {
                     let _ = weak.update(cx, |this, cx| {
                         this.activate_file_pane(pane_index, window, cx);
                         let pane = &mut this.tab_mut().panes[pane_index];
+                        pane.tree.focus = None;
                         if let Some(key) = &key {
                             if event.modifiers().shift {
                                 pane.selection.click(
@@ -403,6 +408,21 @@ impl Explorer {
         let pitch = self.row_pitch_for(pane_index);
         let zoom = self.file_zoom_factor_for(pane_index);
         let metadata_zoom = zoom.max(1.);
+        let row = match pane.line(row) {
+            Some(Line::Root(i)) => i,
+            Some(Line::Child {
+                entries,
+                index,
+                depth,
+                ..
+            }) => {
+                return self.render_tree_child(pane_index, entries[index].clone(), depth, cx);
+            }
+            Some(Line::Status(folder, notice, depth)) => {
+                return self.render_tree_notice(pane_index, folder.clone(), notice, depth, cx);
+            }
+            None => return div().h(px(pitch)).into_any_element(),
+        };
         let Some(item) = pane.projected.rows.get(row) else {
             return div().h(px(pitch)).into_any_element();
         };
@@ -435,7 +455,7 @@ impl Explorer {
         // All Miller columns share one keyboard owner. Retained parent selections
         // stay selected, while only the active pane advertises its active item.
         let focused = pane_index == self.tab().active_pane()
-            && pane.selection.focused.as_ref() == Some(&entry.key);
+            && pane.tree.focus.as_ref().or(pane.selection.focused.as_ref()) == Some(&entry.key);
         let key = entry.key.clone();
         let directory = entry.is_dir;
         let right_key = key.clone();
@@ -471,7 +491,7 @@ impl Explorer {
         cells.extend(
             columns
                 .into_iter()
-                .map(|column| self.render_list_cell(pane_index, &entry, column, miller, cx)),
+                .map(|column| self.render_list_cell(pane_index, &entry, column, 0, cx)),
         );
         div()
             .id(SharedString::from(format!(
@@ -589,9 +609,10 @@ impl Explorer {
         pane_index: usize,
         entry: &FileEntry,
         column: Column,
-        miller: bool,
+        depth: usize,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let miller = self.tab().mode_for(pane_index) == ViewMode::Columns;
         let zoom = self.file_zoom_factor_for(pane_index);
         let width = self.list_column_width(column) * zoom;
         let mut cell = div()
@@ -606,6 +627,11 @@ impl Explorer {
             .when(!miller, |cell| cell.w(px(width)).flex_shrink_0());
         match column {
             Column::Name => {
+                if self.tab().tree_enabled(pane_index) {
+                    cell = cell
+                        .gap(px(5. * zoom))
+                        .child(self.tree_disclosure(pane_index, entry, depth, cx));
+                }
                 let icon_size = if !miller && self.settings.string("listDensity") == "ultra" {
                     18.
                 } else {

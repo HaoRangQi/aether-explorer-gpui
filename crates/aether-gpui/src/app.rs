@@ -1,6 +1,7 @@
 mod categories;
 mod directory;
 mod directory_sizes;
+mod list_tree;
 mod theme_schedule;
 mod window_geometry;
 
@@ -1009,6 +1010,7 @@ impl Explorer {
     ) {
         self.activate_file_pane(pane_index, window, cx);
         let pane = self.tab_mut().pane_mut();
+        pane.tree.focus = None;
         pane.selection
             .click(key, &pane.projected.keys, command, shift);
         self.focus.focus(window, cx);
@@ -1332,6 +1334,18 @@ impl Explorer {
     }
     pub(crate) fn scroll_focused_into_view(&self) {
         let pane = self.tab().pane();
+        if self.tab().mode() == ViewMode::List {
+            if let Some(row) = pane
+                .tree
+                .focus
+                .as_ref()
+                .or(pane.selection.focused.as_ref())
+                .and_then(|key| pane.list_position(key))
+            {
+                pane.scroll.scroll_to_item(row, ScrollStrategy::Top);
+            }
+            return;
+        }
         let Some(key) = &pane.selection.focused else {
             return;
         };

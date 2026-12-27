@@ -72,6 +72,14 @@ impl Pane {
                 }
             }
         }
+        // 遇到失效或跨层的键，不能把剩下的一部分当成整批提交。
+        if info.indices.len() != selected.len() {
+            info = SelectionInfo {
+                entries: info.entries,
+                keys: info.keys,
+                ..Default::default()
+            };
+        }
         info.local &= !info.indices.is_empty();
         let info = Rc::new(info);
         *cached = Some(info.clone());

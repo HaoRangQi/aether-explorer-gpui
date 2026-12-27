@@ -259,6 +259,14 @@ async fn right_click_file(
             .copied()
             .unwrap()
     })?;
+    right_click_at(handle, bounds, cx).await
+}
+
+pub(super) async fn right_click_at(
+    handle: AnyWindowHandle,
+    bounds: Bounds<Pixels>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     handle.update(cx, |_, window, cx| {
         for down in [true, false] {
             let event = if down {

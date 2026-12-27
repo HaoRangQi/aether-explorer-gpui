@@ -39,7 +39,12 @@ impl Explorer {
             .then_some(crate::state::DirectoryVisit { origin });
     }
     pub fn load_pane(&mut self, pane_index: usize, cx: &mut Context<Self>) {
-        self.load_pane_contents(pane_index, false, cx);
+        let expanded = !self.tab().panes[pane_index].tree.roots.is_empty();
+        if expanded {
+            self.tab_mut().panes[pane_index].tree.options = None;
+            self.sync_tree(pane_index, cx);
+        }
+        self.load_pane_contents(pane_index, expanded, cx);
     }
     pub(crate) fn load_pane_contents(
         &mut self,
@@ -669,6 +674,7 @@ impl Explorer {
                 Ok((projected, metadata))
             },
             move |this, result, cx| {
+                let active = this.tab().id == key.tab_id && this.tab().pane().id == key.pane_id;
                 let Some(tab) = this.tabs.iter_mut().find(|t| t.accepts(key)) else {
                     return;
                 };
@@ -679,6 +685,7 @@ impl Explorer {
                     && browser.sort == sort
                     && browser.group == group
                     && browser.descending == descending;
+                let enabled = tab.tree_enabled(index);
                 let pane = &mut tab.panes[index];
                 let matches_view = matches_options && pane.category_filter == category_filter;
                 let current =
@@ -701,11 +708,30 @@ impl Explorer {
                 }
                 match result {
                     Ok((projected, metadata)) => {
+                        if !enabled {
+                            pane.tree = Default::default();
+                        }
+                        if !pane.tree.roots.is_empty() {
+                            this.pointer.marquee = None;
+                            if pane.pending_anchor.is_none() {
+                                pane.pending_anchor = pane.scroll_anchor();
+                            }
+                        }
+                        if replacing && finishes_read && pane.selection_replaced(&input_entries) {
+                            pane.selection.clear();
+                            if active {
+                                this.preview_generation += 1;
+                                this.preview_attachment = None;
+                                this.native_preview = None;
+                                this.preview_text = None;
+                                this.preview_sizes.clear();
+                            }
+                        }
                         pane.selection.retain_visible(&projected.keys);
                         pane.entries = input_entries;
                         pane.set_projection(projected);
                         pane.projection_metadata = metadata;
-                        if finishes_read {
+                        if finishes_read || !pane.tree.roots.is_empty() {
                             pane.restore_scroll_anchor();
                         }
                         #[cfg(all(feature = "visual-test", target_os = "macos"))]

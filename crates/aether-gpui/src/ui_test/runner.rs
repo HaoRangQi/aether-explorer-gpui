@@ -41,6 +41,7 @@ mod icon_plugins;
 mod language_update;
 mod liquid_glass_port;
 mod list_columns;
+mod list_tree;
 mod localization;
 mod material_plugins;
 mod md3_settings;
@@ -118,6 +119,12 @@ pub fn fixture(paths: &AppPaths) -> Result<PathBuf> {
     std::fs::create_dir_all(root.join("destination"))?;
     std::fs::create_dir(root.join("move-target"))?;
     std::fs::write(root.join("destination/child.txt"), "Miller focus fixture\n")?;
+    if std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("list-tree") {
+        std::fs::create_dir(root.join("destination/旧版"))?;
+        std::fs::write(root.join("destination/旧版/合同.txt"), "v1")?;
+        std::fs::write(root.join("destination/.hidden"), "hidden")?;
+        std::fs::write(root.join("move-target/child.txt"), "second")?;
+    }
     for (name, body) in [
         ("alpha.txt", "alpha fixture\n"),
         ("apricot.txt", "apricot fixture\n"),
@@ -233,6 +240,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("grid-media") => grid_media::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("preview") => preview::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("list-columns") => list_columns::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("list-tree") => list_tree::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("list-columns-reload") => list_columns::reload(handle, &entity, &mut completed, cx).await,
             Ok("theme-sidebar") => theme_sidebar::run(handle, &entity, &mut completed, cx).await,
             Ok("theme-sidebar-reload") => theme_sidebar::reload(handle, &entity, &mut completed, cx).await,

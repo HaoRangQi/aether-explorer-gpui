@@ -113,7 +113,8 @@ pub(super) async fn run(
         key(handle, "escape", cx)?;
         polish::frames(handle, cx, 8).await?;
         row(handle, entity, "alpha.txt", plain, 1, cx)?;
-        expect(handle, entity, 0, &[], cx)?;
+        // 当前层单击选中，只有列表里展开的子行才是单纯浏览。
+        expect(handle, entity, 0, &["alpha.txt"], cx)?;
         ensure!(
             inspect(handle, entity, cx, |this, _, _| this
                 .tab()
@@ -131,10 +132,10 @@ pub(super) async fn run(
             "single-click did not focus alpha.txt"
         );
         check(handle, entity, 0, "alpha.txt", plain, cx)?;
-        expect(handle, entity, 0, &["alpha.txt"], cx)?;
+        expect(handle, entity, 0, &[], cx)?;
         row(handle, entity, "beta.txt", plain, 1, cx)?;
-        expect(handle, entity, 0, &["alpha.txt"], cx)?;
-        check(handle, entity, 0, "beta.txt", plain, cx)?;
+        expect(handle, entity, 0, &["beta.txt"], cx)?;
+        check(handle, entity, 0, "alpha.txt", plain, cx)?;
         expect(handle, entity, 0, &["alpha.txt", "beta.txt"], cx)?;
         key(handle, "escape", cx)?;
         ranges(handle, entity, cx)?;

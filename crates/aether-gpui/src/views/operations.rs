@@ -14,6 +14,47 @@ mod history;
 mod history_delete;
 mod presentation;
 mod volume_eject;
+
+// 在后台把预检捕获的对象与界面选中的快照逐项核对，同名替换或缺项均停止整批。
+fn prepare_selected_trash(
+    entries: &[aether_core::FileEntry],
+) -> aether_core::Result<aether_core::operations::OperationPlan> {
+    let operation = FileOperation::Trash {
+        sources: entries.iter().map(|e| e.path.clone()).collect(),
+    };
+    let plan = prepare_operation(operation, aether_core::ConflictStrategy::Abort)?;
+    if plan.items().len() != entries.len()
+        || !plan.items().iter().zip(entries).all(|(item, e)| {
+            item.source.as_ref() == Some(&e.path)
+                && e.identity.is_some()
+                && item.source_identity == e.identity
+        })
+    {
+        return Err(aether_core::AppError::new(
+            aether_core::AppErrorKind::SourceChanged,
+            "Selected source changed before trash preparation",
+        ));
+    }
+    Ok(plan)
+}
+
+#[cfg(test)]
+#[::core::prelude::v1::test]
+fn list_tree_trash_rejects_replaced_source_before_submission() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("folder");
+    std::fs::create_dir(&path).unwrap();
+    let selected = [aether_core::FileEntry::from_path(&path).unwrap()];
+    assert!(prepare_selected_trash(&selected).is_ok());
+    std::fs::rename(&path, dir.path().join("previous")).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    assert_eq!(
+        prepare_selected_trash(&selected).unwrap_err().kind,
+        aether_core::AppErrorKind::SourceChanged
+    );
+    assert!(path.is_dir());
+}
+
 impl Explorer {
     pub(crate) fn trash_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let entries = self.selected();
@@ -27,18 +68,10 @@ impl Explorer {
             ));
             return;
         }
-        let operation = FileOperation::Trash {
-            sources: entries.into_iter().map(|entry| entry.path).collect(),
-        };
         self.more_menu = false;
         let handle = window.window_handle();
         self.job(
-            move || {
-                Ok(prepare_operation(
-                    operation,
-                    aether_core::ConflictStrategy::Abort,
-                ))
-            },
+            move || Ok(prepare_selected_trash(&entries)),
             move |this, result, cx| {
                 match result {
                     Ok(Ok(plan)) => {
