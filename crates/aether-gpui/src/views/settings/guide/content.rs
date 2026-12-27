@@ -20,8 +20,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "在列表中展开文件夹",
                 "Expand folders in List",
-                "在 Mac 内置盘的普通目录中，点名称旁的箭头查看下一层。点缩进行会清除本栏原选择；双击文件夹进入后，才能勾选里面的项目。全选只选当前层，但删除文件夹会删除其中全部内容。",
-                "On your Mac’s internal drive, click the arrow beside a folder to see its contents. Clicking an indented row clears this pane’s selection. Double-click the folder to enter it before selecting items inside. Select All only covers the current level. Deleting a folder includes everything inside it.",
+                "在受支持的本地目录中，点名称旁的箭头查看下一层。点缩进行会清除本栏原选择；双击文件夹进入后，才能勾选里面的项目。全选只选当前层，但删除文件夹会删除其中全部内容。",
+                "In supported local folders, click the arrow by a folder to see its contents. Clicking an indented row clears this pane’s selection. Enter the folder before selecting items inside. Select All covers only the current level. Deleting a folder includes its contents.",
             ),
             (
                 "⌘ + 单击目录",
@@ -361,8 +361,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "启动脚本",
                 "Startup scripts",
-                "在文件行为 → 终端中先选应用。每个终端单独保存开关、自定义命令、参数和脚本。打开时依次执行命令、参数、勾选的非空脚本。导入后先审阅再启用。",
-                "Choose an app in Files → Terminal. Each app keeps its own switch, command, arguments and scripts. Opening runs the command, arguments and checked nonblank rows in order. Review imports before enabling them.",
+                "在文件行为 → 终端中先选应用。每个终端单独保存开关、命令、参数和脚本，导入后先审阅再启用。Windows 启动命令仅支持 PowerShell 或 pwsh，其他程序只能打开目录。",
+                "Choose an app in Files → Terminal. Each app keeps its own switch, command, arguments and scripts. Review imports before enabling them. On Windows only PowerShell and pwsh run startup commands. Other apps open folders only.",
             ),
             (
                 "自定义文件菜单",
@@ -458,6 +458,12 @@ pub(super) const TOPICS: &[Topic] = &[
         en: "Appearance, backups and permissions",
         rows: &[
             (
+                "按需启用插件",
+                "Enable plugins as needed",
+                "新配置不启用任何插件，升级会保留已有选择。在设置 → 插件 → 官方提供中选择需要的功能。确认安装前请核对权限，之后可在“我的插件”中停用或卸载。",
+                "New profiles start with all plugins off. Upgrades keep your choices. Choose a feature in Settings → Plugins → Official and review permissions before installing. Disable or remove it in My plugins.",
+            ),
+            (
                 "查找设置",
                 "Find settings",
                 "展开分类查看子项，或搜“字号”“滚轮缩放”等词直接跳转。“常用”初次不显示。重复访问的分类会在下次打开设置时出现，最多显示 4 个。",
@@ -484,8 +490,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "关于和更新",
                 "About and updates",
-                "在“关于与更新”查看版本、检查更新或前往 GitHub 反馈问题。反馈时附上版本和复现步骤，不要公开私人路径或凭据。",
-                "Open About to see the version, check for updates or report an issue on GitHub. Include the version and steps to reproduce, and omit private paths and credentials.",
+                "在“关于与更新”查看版本或前往 GitHub 反馈问题。macOS 可在应用内检查更新；Windows 请退出后解压新版完整目录。反馈时附上版本和复现步骤，隐去私人路径和凭据。",
+                "Open About for the version and GitHub feedback. Check for updates in the app on macOS. On Windows, quit and extract the complete new ZIP. Include the version and steps when reporting issues, not private paths or credentials.",
             ),
         ],
     },

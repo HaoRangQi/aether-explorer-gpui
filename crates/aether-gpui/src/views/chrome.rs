@@ -106,7 +106,7 @@ impl Explorer {
                             .font_weight(theme::font_weight(FontWeight::NORMAL))
                             .text_color(theme::tokens().secondary)
                             .rounded(px(9.))
-                            .px_3()
+                            .px(px(7.))
                             .gap_1()
                             .icon(
                                 icon(match action {
@@ -207,7 +207,7 @@ impl Explorer {
             .text_color(theme::tokens().secondary)
             .border_t_1()
             .border_color(theme::tokens().divider)
-            .gap_3()
+            .gap(px(8.))
             .child(text)
             .when(info.can_collect(), |bar| {
                 bar.child(self.selection_actions(false, cx))
