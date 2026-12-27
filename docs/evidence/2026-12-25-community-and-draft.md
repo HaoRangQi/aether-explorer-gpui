@@ -1,6 +1,6 @@
 # 社区升级与 Windows 草稿验收 · 2026-12-25
 
-前两节记录当时的测试包和草稿，已由[双平台社区预览版](../releases/0.0.1-draft.md)取代。下文的 macOS 废纸篓修复晚于公开的 `0.0.1-draft / build 4`，未更新安装包或 Sparkle 更新源。
+前两节记录当时的测试包和草稿，随后由[双平台社区预览版](../releases/0.0.1-draft.md)取代。下文的 macOS 废纸篓修复晚于 build 4，已随 [1.0.1-beta / build 5](../releases/1.0.1-beta.md) 发布。
 
 ## macOS：在隔离配置下通过 Sparkle 升级
 

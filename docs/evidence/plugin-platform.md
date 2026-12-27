@@ -1,6 +1,6 @@
 # 插件平台首版与真实开发闭环
 
-> 历史开发包记录。下文的 `plugins` 分支、包数量和主题只对应当时的版本。现行接口见[插件开发指南](../plugins/README.md)，可下载的包见[发行说明](../releases/0.0.1-draft.md)。
+> 历史开发包记录。下文的 `plugins` 分支、包数量和主题只对应当时的版本。现行接口见[插件开发指南](../plugins/README.md)，可下载的包见[发行说明](../releases/1.0.1-beta.md)。
 
 <spec-entry category="quality" keywords="plugins,sdk,component,workbench,verification,packaging" date="2026-12-09" source="docs/aegis/plans/2026-12-06-plugin-platform.md；examples/DEVELOPMENT.md；plugin-platform/lifecycle.json；plugin-platform/reload.json；plugin-platform/build39-checks.json；本轮构建与签名命令">
 

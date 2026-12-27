@@ -248,13 +248,13 @@ test("the release section links to the published community downloads", () => {
   const html = readFileSync(resolve(root, "site/index.html"), "utf8");
   const release = "https://github.com/HaoRangQi/aether-explorer-gpui/releases";
   for (const suffix of ["dmg", "zip", "dmg.sha256", "zip.sha256"]) {
-    assert.ok(html.includes(`href="${release}/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-build4.${suffix}"`));
+    assert.ok(html.includes(`href="${release}/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.${suffix}"`));
   }
   for (const suffix of ["zip", "zip.sha256"]) {
-    assert.ok(html.includes(`href="${release}/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-windows-x64.${suffix}"`));
+    assert.ok(html.includes(`href="${release}/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.${suffix}"`));
   }
-  assert.ok(html.includes(`href="${release}/tag/v0.0.1-draft"`));
-  assert.match(html, /0\.0\.1-DRAFT · BUILD 4/);
+  assert.ok(html.includes(`href="${release}/tag/v1.0.1-beta"`));
+  assert.match(html, /1\.0\.1-BETA · BUILD 5/);
   assert.doesNotMatch(html, /LOCAL DRAFT|本地草稿|尚未开放/);
 });
 

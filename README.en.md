@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft"><img src="https://img.shields.io/badge/preview-0.0.1--draft-176B87" alt="Community preview 0.0.1-draft"></a>
+  <a href="https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v1.0.1-beta"><img src="https://img.shields.io/badge/release-1.0.1--beta-176B87" alt="Community release 1.0.1-beta"></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/macOS_12%2B-Windows_x64-475569" alt="macOS 12+ and Windows x64"></a>
   <a href="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml"><img src="https://github.com/HaoRangQi/aether-explorer-gpui/actions/workflows/ci.yml/badge.svg" alt="Build and checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-167C6B" alt="MITNC-1.1 license"></a>
@@ -29,35 +29,37 @@
   <a href="https://github.com/HaoRangQi/aether-explorer-gpui/issues">Report&nbsp;an&nbsp;issue</a>
 </p>
 
-![Dual panes on macOS with separate folder lists and transfer arrows in each footer (Chinese interface)](site/assets/screens/feature-bigscreen-dual.webp)
+![Dual panes on macOS with a project list and landscape thumbnails (Chinese interface)](site/assets/screens/feature-bigscreen-dual.webp)
 
 ## Quick start
 
-Community preview [v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft) was built from `35447fc`. For a first install, choose the **DMG** on Mac or the **portable x64 ZIP** on Windows. Download the checksum from the same row.
+Community release [v1.0.1-beta](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v1.0.1-beta) was built from `a313ed9`. For a first install, choose the **DMG** on Mac or the **portable x64 ZIP** on Windows. Download the checksum from the same row.
 
 | Platform | Download | Checksum |
 | --- | --- | --- |
-| macOS 12+ | **[DMG](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-build4.dmg)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-build4.dmg.sha256) |
-| macOS 12+ | [ZIP · manual install](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-build4.zip) | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-build4.zip.sha256) |
-| Windows x64 | **[Portable ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v0.0.1-draft/Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip.sha256) |
+| macOS 12+ | **[DMG](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256) |
+| macOS 12+ | [ZIP · manual install](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip) | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip.sha256) |
+| Windows x64 | **[Portable ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip.sha256) |
 
-Both builds are previews. Check the source and [published checksums](docs/releases/0.0.1-draft.md). Do not open a package if the checksum differs.
+Both packages are beta builds. Check the source and [published checksums](docs/releases/1.0.1-beta.md). Do not open a package if the checksum differs.
+
+> **Upgrading?** Quit Aether, keep the old app and [back up the entire data folder](#moving-settings-or-backing-up-the-whole-profile). Aether migrates the database on first launch and keeps your enabled and disabled plugins as they were.
 
 ### macOS · Apple Silicon and Intel
 
-The Universal package (`0.0.1-draft / build 4`) is ad-hoc signed. It has no Developer ID signature or Apple notarization.
+The Universal package (`1.0.1-beta / build 5`) is ad-hoc signed. It has no Developer ID signature or Apple notarization.
 
 Run this in the download folder. Once it reports `OK`, open the DMG and drag `Aether Explorer GPUI.app` into Applications.
 
 ```sh
-shasum -a 256 -c Aether-Explorer-GPUI-0.0.1-draft-build4.dmg.sha256
+shasum -a 256 -c Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256
 ```
 
 For the ZIP, replace `.dmg.sha256` with `.zip.sha256`, verify it, then extract the app and drag it into Applications. If macOS blocks the first launch, verify the source and checksum before allowing it in System Settings → Privacy & Security.
 
-> **Back up important files first.** Public build 4 predates the [Trash fix](docs/STATUS.md) (`1e38fdd`). If others can rename a parent folder, macOS may receive a different item than the one you selected. In those folders, avoid moving items to Trash, undoing a creation or copy, and replacing existing files.
+**Build 5 includes the [macOS Trash fix](docs/evidence/2026-12-25-community-and-draft.md#r1macos-废纸篓交接与失败恢复).** Aether stages items on the same volume and checks their identity again before handing them to macOS. If the handoff is unsafe, Aether stops instead of deleting anything permanently. If the original path is taken, look in **History** for a recovery location.
 
-Use **Settings → About → Check for updates** for community updates. Sparkle verifies the archive and feed with Ed25519. Both architectures are present, but launch on an Intel Mac and the automatic upgrade from public build 3 to 4 remain untested.
+Use **Settings → About → Check for updates** for community updates. Sparkle verifies the archive and feed with Ed25519. The Universal package includes both architectures. Launch on an Intel Mac remains untested.
 
 <details>
 <summary>Install the latest community build from a checkout</summary>
@@ -77,16 +79,18 @@ The script downloads the latest community ZIP, checks its checksum and app signa
 Requires Direct3D 11 and the Microsoft Visual C++ 2015–2022 Redistributable (x64). The package is unsigned. Open PowerShell in the download folder and compare the resulting `Hash` with the matching `.sha256` file:
 
 ```powershell
-Get-FileHash .\Aether-Explorer-GPUI-0.0.1-draft-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip -Algorithm SHA256
 ```
 
-After verification, **extract the entire archive to a writable folder** and run `aether-gpui.exe`. Keep `aether-plugin-host.exe`, `plugins/`, `LICENSE` and `THIRD_PARTY_NOTICES.md` alongside it. There is no installer or auto-updater. Quit the app and replace the entire program folder to update.
+After verification, **extract the entire archive to a writable folder** and run `aether-gpui.exe`. Keep `aether-plugin-host.exe`, `plugins/`, `LICENSE` and `THIRD_PARTY_NOTICES.md` alongside it. There is no installer or auto-updater. To update, quit Aether and extract the entire new archive into a separate folder. Do not replace just the EXE.
 
-**Some features have compatibility issues or are incomplete.** Open PDFs, audio and video in your default apps. Use Safely Remove Hardware in Windows to eject drives. The package contents have been checked, but desktop workflows remain untested. See the [Windows guide](docs/windows.md).
+**Some features have compatibility issues or are incomplete.** Expand regular folders on local fixed drives. Only PowerShell supports terminal startup commands and scripts. Open PDFs, audio and video in your default apps. Use Safely Remove Hardware in Windows to eject drives. Desktop workflows remain untested. See the [Windows guide](docs/windows.md).
 
 ## Features
 
 Aether Explorer is built with Rust, GPUI Kit, and Material Design 3. Browsing, organizing, and previewing local files require no AI or remote service. The examples below use macOS. Screenshots show the Chinese interface.
+
+**A fresh profile starts with all plugins off.** Default icons, Chinese and English are built in. To try effects like the glass toolbar, choose a package under **Settings → Plugins → Official**. Installing a plugin enables it by default. Code plugins list their permissions for review before installation.
 
 ### Organize two folders side by side
 
@@ -96,17 +100,19 @@ To sort photos from Downloads into a project folder:
 2. In the left pane, press `⌘2` for a grid of image and video thumbnails. Select a file and press Space for Quick Look. The right pane can stay in List view.
 3. Click Copy or Move at the bottom of the left pane. The destination defaults to the opposite folder. Check the direction and path before submitting. The task list shows completed items, bytes transferred, and recently finished tasks.
 
-**Collecting files from several folders?** Select files, right-click, and choose **Add to file tray…**. Create named trays, then copy or move the collected items together. Trays store references. Clearing a tray leaves the originals in place. In [comparison build B](docs/usage.en.md#ux-comparison-build-b), you can also collect items directly from the selection without naming your first tray. Click **Done** to keep collecting. At the destination, open **File trays**, check the trays to transfer and review the path at the bottom.
+**Collecting files from several folders?** Select files and choose **Add to file tray…** at the bottom or in the context menu. Leave the first name blank to create a default tray, or name trays by project. Click **Done** to keep collecting. At the destination, open **File trays**, check the trays and review the path before copying or moving. Clearing a tray leaves the originals in place. [See an example](docs/usage.en.md#first-steps).
 
-| Grid view | Desktop behind Liquid Glass |
+| Grid view | Wallpaper refraction in Liquid Glass |
 | --- | --- |
-| ![Dark grid showing folders and sizes](site/assets/screens/hero-03-views-grid.webp) | ![Desktop showing through the translucent sidebar and file list](site/assets/screens/hero-05-glass-desktop.webp) |
+| ![Landscape thumbnails in a dark grid](site/assets/screens/hero-03-views-grid.webp) | ![Mountain wallpaper behind the translucent sidebar and file list](site/assets/screens/hero-05-glass-desktop.webp) |
 
 ### Find files without losing your place
 
 - **Jump by name.** Focus the file area and type `xm` or `xiangmu` for 项目说明, or `cq` or `chongqing` for 重庆. Literal prefixes take priority. Keep pauses between letters under a second, or repeat a letter to cycle. The current sort and filters stay in place.
 - **Browse by folder.** Press `⌘3` for Miller columns. Click a folder to open the next column. Press `⌘K` to jump to favorites, recent locations, or open tabs, or type an absolute path or a path starting with `~/`.
-- **Peek inside a folder in List (local comparison build B4).** Press `⌘1` and click the arrow next to a folder. Indented rows are for browsing. Double-click the enclosing folder before selecting files inside. [How selection works](docs/usage.en.md#expand-folders-in-list-b4).
+- **Return to a frequent folder.** Double-click the address bar pencil or press `⌘L` to select the path. Type a folder name, pinyin initials or part of a path, then press `Tab` to complete it. Suggestions learn from local visits. Pin folders you want to keep at the top.
+- **Peek inside a folder in List.** Press `⌘1` on a Mac’s internal drive or `Ctrl+1` on a local fixed drive in Windows. Click the arrow beside a folder. Indented items are for browsing only. Double-click the folder to enter it before checking items inside. [How selection works](docs/usage.en.md#expand-folders-in-list).
+- **Check items at the same level.** When checkboxes are visible, clicking a name or icon moves focus. Only the box toggles the checkmark. Hold `Shift` and click a second checkbox to select a range.
 - **Organize by tag.** Assign colors or custom tags from the file menu. Home shows seven color tags, All tags, drive capacity, and recent items. Removing a recent entry keeps the original file.
 - **Separate projects.** Duplicate a tab from its context menu to keep its folder and view. Drag a tab out to make a window or drag a window onto another tab bar to merge it. Group tabs, collapse groups, or switch to a vertical tab bar.
 
@@ -129,6 +135,7 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 ### Customize your workspace
 
+- **Frequent settings.** The Frequent section starts hidden. Revisit categories and up to four will appear the next time you open Settings.
 - **Themes and zoom.** Follow the system by default, choose light or dark, or schedule changes by local time. Light and dark modes keep separate palettes. List and Grid zoom from 50% to 200%; Columns from 70% to 200%.
 - **Wallpaper and glass.** Choose a local image or URL in **Settings → Appearance → Wallpaper & background**. Install Native glass or Wallpaper refraction, then enable Liquid Glass and select the source in **Surface material**. Native glass depends on system support. Refraction requires wallpaper to be on.
 - **Icons, colors, and languages.** Default icons, Chinese, and English are built in. Optional packs include Soft color icons, ten palettes in Chinese Elegance 2.0, and French, Russian, Japanese, and Korean translations.
@@ -138,10 +145,10 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 - **Finder:** Install and enable the official plugin in **Settings → System → Finder services** and turn on **Add to Finder services**. In Finder, select files and choose **Services → Show in Aether**.
 - **Terminal:** Open the current folder or a selected file’s containing folder from the file menu. You can choose a terminal and startup scripts. Review each script’s source and contents before enabling it.
-- **Quick terminal switching (source only):** Right-click or hold the toolbar icon to select another app. Each terminal has [its own startup commands and scripts](docs/usage.en.md#configure-terminal-startup-scripts). Switching runs nothing.
+- **Quick terminal switching:** Right-click or hold the toolbar icon to select another app. Each terminal has [its own startup commands and scripts](docs/usage.en.md#configure-terminal-startup-scripts). Switching runs nothing.
 - **SMB:** Choose Connect to server in **Remote access** and enter `smb://server` or `smb://server/share`. macOS handles authentication and mounting. Each share opens in its own tab. Authentication and reconnection on a real NAS still need validation.
 - **SFTP, FTP, and WebDAV:** Browsing is read-only. Requests go to the server you select.
-- **Quick reconnect (source only):** Connect to server shows saved connections first, ordered by last use or save. Search by name, address, username or protocol. Press Return to connect when there’s one match. See the [user guide](docs/usage.en.md).
+- **Quick reconnect:** Connect to server shows saved connections first, ordered by last use or save. Search by name, address, username or protocol. Press Return to connect when there’s one match. See the [user guide](docs/usage.en.md).
 
 ## Keyboard shortcuts (macOS)
 
@@ -152,7 +159,7 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 | `⌘⇧N` | New window |
 | `⌘⇧T` | Restore a closed tab |
 | `⌘K` | Quick jump |
-| `⌘⇧R` | Open Smart Actions (source build) |
+| `⌘⇧R` | Open Smart Actions |
 | `⌘Z` | Undo the latest file operation, explain if unavailable, or undo text inside an input |
 | `⌘L` | Edit the current location |
 | `⌘1` / `⌘2` / `⌘3` | List / Grid / Miller columns |
@@ -166,11 +173,11 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 **Settings → Operation guide** covers 15 topics and lists your current shortcut bindings at the end. See the [user guide](docs/usage.en.md) for folder selection, tab groups, terminal scripts, and restoring preferences.
 
-**In source, not yet released:** right-click empty space in a local folder to save clipboard text as a TXT file. When multiple tasks are active, check combined progress or stop them all in Tasks. See the [pre-release review](docs/evidence/feature-coverage.md) for window restoration, folder size estimates and diagnostics.
+**Save text and track tasks.** Right-click empty space in a local folder to save clipboard text as a TXT file. When multiple tasks are active, check combined progress or stop them all in Tasks. Drag the lower-left corner of the panel to make long filenames easier to read. See the [pre-release review](docs/evidence/feature-coverage.md) for window restoration, folder size estimates and diagnostics.
 
 ## Smart Actions and privacy
 
-**Available in source. Public build 4 still uses the previous interface.** Press `⌘⇧R` in the file area or choose **Smart Actions** from the toolbar or the macOS **File** menu. All three sections offer actions that work without a model:
+Press `⌘⇧R` in the file area or choose **Smart Actions** from the toolbar or the macOS **File** menu. All three sections offer actions that work without a model:
 
 - **Smart Organize:** Select files before opening the dialog. The **After** preview shows the destination folders and what stays put. Open a folder to check its contents, or use **Destinations** to reassign files, rename new folders, or uncheck a group or individual file. **By type** skips files whose names are taken at the destination. With nothing selected, the scope includes all items eligible for renaming in the filtered list, even those off screen.
 - **Smart Find:** Try “Videos modified last month over 100 MB.” Click a filter chip to add or remove a condition. The search covers the current local list, not subfolders. **Organize matches** replaces the original scope with all matching files and opens a preview. It doesn’t move anything yet.
@@ -178,11 +185,11 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 To number photos, choose **Smart Organize → Batch rename**. Enter `Trip_`, select `001` and click **Preview changes** to see `Trip_001.jpg`. Numbering starts at 1 in the current order and preserves extensions. Edit individual names or uncheck a file without renumbering the rest. If a name conflicts, change it or the prefix and preview again.
 
-Check the paths, selected changes and file count before proceeding. A batch can have up to 5,000 candidates, but a plan can have only 500 steps, including folder creation. **History** shows results and offers undo for supported operations. [See worked examples](docs/usage.en.md#smart-actions-source-build).
+Check the paths, selected changes and file count before proceeding. A batch can have up to 5,000 candidates, but a plan can have only 500 steps, including folder creation. **History** shows results and offers undo for supported operations. [See worked examples](docs/usage.en.md#smart-actions).
 
 **To use a model**, select a provider and model in **Settings → AI providers** and save. New entries default to Ollama. For third-party models, use **Connect to Magpie gateway**. **Send and preview** sends the request immediately. The later confirmation controls local changes only.
 
-- **Smart Organize → Describe with AI:** The request includes your instructions, names, types, full paths and destination folder paths, not file contents. With no selection or when working from search results, you must opt in to sending details of all items in scope. Public build 4 lacks this extra check. Select specific files first in that build. In source, moving items to Trash also requires a separate count confirmation.
+- **Smart Organize → Describe with AI:** The request includes your instructions, names, types, full paths and destination folder paths, not file contents. With no selection or when working from search results, you must opt in to sending details of all items in scope. Moving items to Trash also requires a separate count confirmation.
 - **App actions → Customize appearance with AI:** The request includes your instruction and the current theme mode, font size, font weight and wallpaper URL, not a file list. Try “Use dark mode, size 16, and bolder text.” Only those four settings can change. Supported values include 12–20 px, weights of 300–700 and HTTP(S) wallpaper URLs. A preview may download the wallpaper.
 
 Editing the request or switching sections invalidates the plan. Aether backs up settings before applying AI changes. **Settings history** lets you export the prior configuration or undo just the affected fields. A later edit to the same field produces a conflict.
@@ -204,7 +211,7 @@ Windows stores `aether.sqlite3`, `cache/` and `logs/` under `%LOCALAPPDATA%\com.
 
 - **Transfer preferences**: Export JSON from **Settings → Files**. It includes terminal history, scripts, shortcut overrides, favorites, recent items, tags, and connection information. It excludes system credentials, file trays, and wallpaper images. Review private paths and commands before sharing. Re-enter secrets after import.
 - **Back up offline**: Quit the app and copy the entire folder containing `aether.sqlite3`, including `plugins/` and `settings-wallpapers/`. The latter holds images needed for AI changes and undo. Back up your working files separately. System credentials are outside this folder.
-- **Roll back**: Public preview build 4 uses schema 7. The current source uses [schema 9](crates/aether-core/src/storage/migrations.rs). Older databases are backed up before migration. Restore a compatible backup in a separate folder and keep the upgraded database intact. See [migration and recovery](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md).
+- **Roll back**: Build 4 used schema 7. `1.0.1-beta` uses [schema 9](crates/aether-core/src/storage/migrations.rs). The automatic database backup before migration excludes plugin files and wallpaper images. Use the old app with a full pre-upgrade backup in a separate data folder. Do not open the migrated database with the old app. See [migration and recovery](docs/aegis/adr/implemented/feature/2026-12-04-ai-software-settings.md).
 
 Settings export combines preferences and declarative plugin configuration. The database stores them separately in [`settings` and `plugin_registry`](crates/aether-core/src/storage/settings_io.rs). Copying just one table misses part of the configuration.
 
@@ -251,7 +258,7 @@ Default outputs are `dist/Aether Explorer GPUI.app` and `dist/Aether Explorer GP
 
 Report bugs and suggest improvements in [Issues](https://github.com/HaoRangQi/aether-explorer-gpui/issues), or send a Pull Request. For UI issues, include a screenshot, window size, and theme. For file operations, include reproduction steps and the expected result, with private paths and credentials removed.
 
-Use `develop` for development and temporary `feature/*` or `fix/*` branches for larger changes. To inspect a published build, use the tag and commit in the [release notes](docs/releases/0.0.1-draft.md). For behavior changes, update the [design conventions](DESIGN.md) and [related documentation](docs/README.md).
+Use `develop` for development and temporary `feature/*` or `fix/*` branches for larger changes. To inspect a published build, use the tag and commit in the [release notes](docs/releases/1.0.1-beta.md). For behavior changes, update the [design conventions](DESIGN.md) and [related documentation](docs/README.md).
 
 Common checks:
 

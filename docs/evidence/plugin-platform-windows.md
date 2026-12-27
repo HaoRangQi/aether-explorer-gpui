@@ -1,6 +1,6 @@
 # 插件平台 Windows 构建与包合同验收
 
-> 以下是 12 月 6 日的候选与环境记录，不是当前便携包的实机验收。公开包检查与已知限制见[发行说明](../releases/0.0.1-draft.md)及 [Windows 说明](../windows.md)。
+> 以下是 12 月 6 日的候选与环境记录，不是当前便携包的实机验收。公开包检查与已知限制见[发行说明](../releases/1.0.1-beta.md)及 [Windows 说明](../windows.md)。
 
 <spec-entry category="quality" keywords="plugins,windows,msvc,packaging,verification" date="2026-12-06" source="docs/aegis/plans/2026-12-06-plugin-platform.md；scripts/build-windows.ps1；scripts/test_windows_build.py；本轮 cargo-xwin 命令与 PE 检查">
 

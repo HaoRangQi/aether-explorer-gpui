@@ -1,6 +1,6 @@
 # 构建、发布、更新与回退
 
-当前下载：[0.0.1-draft 双平台发行说明](releases/0.0.1-draft.md)（源码 `35447fc`）。[开发分支上的未发修复](STATUS.md)不能按原版本重新打包覆盖。本文的命令用于本地准备和核验，发布、切换 Latest 与推送更新源需要另行确认。
+当前下载：[1.0.1-beta 双平台发行说明](releases/1.0.1-beta.md)（源码 `a313ed9`）。[交付与验收状态](STATUS.md)区分已发布内容和待验证项。本文的命令用于本地准备和核验，发布、切换 Latest 与推送更新源需要另行确认。
 
 macOS 根据分发方式选择一条路径：
 
@@ -84,27 +84,27 @@ python3 scripts/release-macos.py package \
 - ZIP、DMG 和稳定别名分别提供 SHA-256；
 - 首次打开若被 macOS 拦截，用户在核对摘要和来源后手动允许。
 
-在已提交的干净源码上生成候选。下面的 build 5 是后续候选的示例；当前预览使用的 build 4 不得复用：
+先合并发行代码，核对远端分支指向同一提交，再从该提交生成候选。以下用下一版 build 6 举例，已发布的 build 5 不得复用：
 
 ```sh
-./scripts/build-community.sh --build 5 --universal --output dist/community-build5
+./scripts/build-community.sh --build 6 --universal --output dist/community-build6
 python3 scripts/release-community.py package \
-  --app 'dist/community-build5/Aether Explorer GPUI.app' \
-  --output dist/community-release-build5
+  --app 'dist/community-build6/Aether Explorer GPUI.app' \
+  --output dist/community-release-build6
 codesign --verify --deep --strict \
-  'dist/community-build5/Aether Explorer GPUI.app'
+  'dist/community-build6/Aether Explorer GPUI.app'
 ```
 
 `build-community.sh` 会强制 ad-hoc 签名，并从 `packaging/macos/community-release.json` 读取 feed、公钥和下载地址。`release-community.py` 会生成版本化 ZIP/DMG、稳定别名、四份 SHA-256 校验文件、签名 appcast 和 `release.json`；它不会调用 `notarytool`、`stapler` 或 `spctl`，因此不能把输出称为 Gatekeeper 通过或正式发行包。
 
 私有 Sparkle 密钥只保存在 Keychain（account 为 `com.aether.explorer.gpui`）。公钥公开；不要把私钥、导出的 `.p12`、Apple ID 密码或证书提交到仓库。更换发布机器前要安全迁移并核对同一密钥，否则已安装的客户端无法验证新的更新包。
 
-当前 [v0.0.1-draft](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v0.0.1-draft) 为 `0.0.1-draft / build 4`。后续双平台发布按以下顺序核对：
+当前 [v1.0.1-beta](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v1.0.1-beta) 为 `1.0.1-beta / build 5`。后续双平台发布按以下顺序核对：
 
-1. 固定新版本、递增的 build 与同一份发行源码。先验证上一社区包与候选的更新身份；如有上一份 App，给 `release-community.py package` 传入 `--previous-app` 指向它。不要从更新后的开发分支重制旧包。
+1. 先合并发行代码并核对 `develop` 和 `master` 的远端提交，再从同一提交构建两端安装包，固定版本和递增的 build。先验证上一社区包与候选的更新身份；如有上一份 App，给 `release-community.py package` 传入 `--previous-app` 指向它。不要从更新后的开发分支重制旧包。
 2. 清点 **11 份公开资产**：macOS 版本化 ZIP、DMG 和两个稳定别名各配一份 `.sha256`，另有签名 `appcast.xml`；Windows 版本化 x64 ZIP 与一份 `.sha256`。`release.json` 和本地 App 留作回执与复验，不上传。Windows 包内容与限制见[平台说明](windows.md)。
 3. 客户端通过 `releases/latest/download/appcast.xml` 找到社区更新；enclosure 必须指向对应标签下不可变的版本化 ZIP，不得使用 `latest` 别名。切换 Latest 前核对各资产名称、大小、摘要和签名，保留可回退的旧包与更新源。切换后再核对公开 feed 和下载链接。
-4. 同步[发行说明](releases/0.0.1-draft.md)、双语 README、[官网](site-i18n.md)、[交付状态](STATUS.md)和[证据清单](evidence/manifest.json)。发布新版本时新增发行说明，保留旧版本的源码、摘要和验收边界。
+4. 同步[发行说明](releases/1.0.1-beta.md)、双语 README、[官网](site-i18n.md)、[交付状态](STATUS.md)和[证据清单](evidence/manifest.json)。发布新版本时新增发行说明，保留旧版本的源码、摘要和验收边界。
 
 ## Sparkle 更新
 
@@ -120,7 +120,7 @@ codesign --verify --deep --strict \
 python3 -B -m unittest discover -s scripts -p 'test_release_macos.py' -k real_archives -v
 ```
 
-[历史 build 62](evidence/plugin-platform/build62-delivery.json) 记录的是本机开发包。社区版已配置公开 feed 和签名；[隔离升级实测](evidence/2026-12-25-community-and-draft.md)覆盖测试包 1 → 2。公开包 3 → 4 未重新做端到端升级，正式签名、公证和系统权限连续性需另验。
+[历史 build 62](evidence/plugin-platform/build62-delivery.json) 记录的是本机开发包。社区版已配置公开 feed 和签名；[隔离升级实测](evidence/2026-12-25-community-and-draft.md)覆盖测试包 1 → 2。公开包 4 → 5 未重新做端到端升级，正式签名、公证和系统权限连续性需另验。
 
 <spec-entry category="arch" keywords="release,notarization,sparkle,identity,artifacts" date="2026-12-11" source="scripts/release-macos.py；scripts/build-app.sh；scripts/test_release_macos.py；docs/migration/06-platform-and-release.md:155">
 公证与 feed 编排由 release-macos.py 消费现有签名候选；build-app.sh 继续负责构建／代码签名，Sparkle 继续负责客户端下载和安装。选择官方工具及单一最终 ZIP，避免手填签名或加入第二安装器。输出 receipt 绑定候选身份和最终归档，并保留真实升级／TCC 验收状态；单元夹具不构成正式发行证据。
@@ -134,4 +134,4 @@ python3 -B -m unittest discover -s scripts -p 'test_release_macos.py' -k real_ar
 
 **Windows x64 仍为预览版，部分功能存在兼容性问题或尚未完善。** 应用内预览、安全弹出设备及手动更新的说明见 [Windows 开发与验证](windows.md)。
 
-Windows 发布包由 `windows.yml` 在 Windows runner 原生构建，当前首个社区预览为 `v0.0.1-draft` 的 x64 便携 ZIP，与 macOS 包同页发布；`scripts/build-windows.ps1` 使用 `x86_64-pc-windows-msvc`、锁文件和独立 `dist/windows`，不会清理 macOS `target` 或 `dist`。已对归档、x64、主程序 GUI 子系统、应用图标资源、插件宿主和插件目录做静态核对，但尚未在独立 Windows 桌面完成 GUI、Direct3D、系统权限、文件操作或标题栏实机验收；预览包没有安装器、代码签名或自动更新。
+Windows 发布包由 `windows.yml` 在 Windows runner 原生构建，当前版本为 `v1.0.1-beta` 的 x64 便携 ZIP，与 macOS 包同页发布；`scripts/build-windows.ps1` 使用 `x86_64-pc-windows-msvc`、锁文件和独立 `dist/windows`，不会清理 macOS `target` 或 `dist`。已对归档、x64、主程序 GUI 子系统、应用图标资源、插件宿主和插件目录做静态核对，但尚未在独立 Windows 桌面完成 GUI、Direct3D、系统权限、文件操作或标题栏实机验收；预览包没有安装器、代码签名或自动更新。

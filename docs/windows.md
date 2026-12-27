@@ -8,7 +8,14 @@ Windows 使用现有共享 GPUI UI，由 `aether-platform` 选择 `aether-platfo
 - 应用内暂不支持安全弹出设备，请使用 Windows 的“安全删除硬件”。
 - 目前只提供便携 ZIP，没有安装器或自动更新。升级时请手动下载并替换完整目录。
 
-[0.0.1-draft 发行说明与校验值](releases/0.0.1-draft.md)对应 `35447fc`。完整解压后运行 `aether-gpui.exe`；数据与程序目录分离，默认保存在 `%LOCALAPPDATA%\com.aether.explorer.gpui`。原生打包和静态资源核对已完成，独立桌面 GUI 未验收，常规 CI 的目录句柄权限问题仍未解决。
+[1.0.1-beta 发行说明与校验值](releases/1.0.1-beta.md)对应 `a313ed9`。完整解压后运行 `aether-gpui.exe`；数据与程序目录分离，默认保存在 `%LOCALAPPDATA%\com.aether.explorer.gpui`。共享源码和原生包的验证范围见[交付状态](STATUS.md)，不含独立桌面 GUI 验收。
+
+## 两个平台能做什么
+
+- **共用**：列表、网格、Miller 分栏、双栏、暂存区、智能操作、地址补全、设置搜索和最近使用。首次使用不会启用任何插件；升级保留已有选择。
+- **展开文件夹**：Windows 只在可验证的本地固定盘普通目录显示展开箭头。UNC 共享、映射盘、回收站、重解析点和云占位目录不展开。缩进行只供浏览，先进入子目录再勾选。macOS 使用内置盘规则。
+- **终端**：工具栏支持切换和独立配置。Windows 系统终端为 PowerShell；PowerShell 与 pwsh 可以运行启动命令，其他自选程序只打开目录。图标读取失败时保留所选程序并显示通用图标。
+- **系统集成**：按实际盘符导航，回收站交给 Windows Shell。访达服务、iCloud 入口、macOS 原生菜单和 Sparkle 不是 Windows 功能。
 
 ## 原生构建
 
@@ -82,7 +89,7 @@ cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked 
 
 [Windows 工作流](../.github/workflows/windows.yml) 的 push／PR 路径在 Windows runner 安装固定版本的 `cargo-component`，构建公开 SDK 示例并执行这些检查。排除的 macOS crate 直接使用 AppKit；共享 core、平台门面、Windows crate 与 UI 仍参与测试和 Clippy。脚本回归还会在临时仓库 mock Cargo，检查含空格路径、旧包替换、失败清理、缺失 exe/helper/插件包、两个插件包和 ZIP 的实际内容、旧插件排除、错误 host 与 junction 拒绝；macOS 上只执行其跨平台约束部分。push／PR 不保留历史开发包。
 
-准备独立草稿时，`workflow_dispatch` 只保留打包、平台边界、文档和格式检查，不运行上述 Rust 测试和 Clippy。原生 ZIP 作为 artifact 保留 14 天，不会创建 Release。文档维护直接使用[离线检查](README.md)，无需触发额外构建。
+手动触发的 `workflow_dispatch` 在打包前运行平台、文档、格式检查和 core、Windows 库测试，另测目录锁释放与重命名后的原对象定位。它不代替 push／PR 的全工作区测试或 Clippy。原生 ZIP 保留 14 天，不自动创建 Release。文档维护使用[离线检查](README.md)。
 
 ## GUI 实机验收
 

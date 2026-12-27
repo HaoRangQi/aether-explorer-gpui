@@ -1,10 +1,18 @@
 # 验证证据
 
-当前社区预览版为 [0.0.1-draft](../releases/0.0.1-draft.md)，包含 macOS Universal build 4 和 Windows x64 便携包。Windows 版部分功能存在兼容性问题或尚未完善，包级检查不等于桌面实测。当前验收范围见 [STATUS](../STATUS.md)。
+当前社区测试版为 [1.0.1-beta](../releases/1.0.1-beta.md)，包含 macOS Universal build 5 和 Windows x64 便携包。Windows 版部分功能存在兼容性问题或尚未完善，包级检查不等于桌面实测。当前验收范围见 [STATUS](../STATUS.md)。
 
 先看[12 月 26 日复核：38 项部分实现与 TXT 入口](feature-coverage.md)、[升级与文件操作验收](2026-12-25-community-and-draft.md)和[文档治理记录](documentation-governance.md)。追溯旧包请查[分阶段交付记录](../STATUS-history.md)。
 
 本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
+
+## 1.0.1-beta 发布核对（2026-12-28）
+
+在 Apple Silicon 上直接启动两个社区包，指定同一临时文件夹和独立数据目录。全新 build 5 创建 schema 9，材质、侧栏和代码插件注册表为空。另一个全新目录先运行 build 4，确认它会自动装入工具栏玻璃；再连续启动两次 build 5，注册表和玻璃状态保持不变，schema 7 → 9 只产生一份旧库备份。四次打开均创建原生窗口，SQLite 完整性与外键检查通过。这里验证本地换包，不涉及 Sparkle 在线替换。
+
+同一版界面的隔离窗口回归覆盖操作指南、媒体网格、大字号底栏、列表树形、插件批量安装与取消、工具栏布局及重启恢复。启用玻璃后模拟设备错误，工具栏恢复原材质；停用再启用插件能释放并重建纹理。官网使用单独的演示目录，未采集用户文件。
+
+[Windows 原生作业](https://github.com/HaoRangQi/aether-explorer-gpui/actions/runs/52138138098)运行 core 和 Windows 库测试，并复验目录操作期间的重命名保护。包内容、架构、签名与桌面验收边界见[发行说明](../releases/1.0.1-beta.md)。
 
 ## B4.2 多终端版（2026-12-27）
 
@@ -90,7 +98,7 @@ jq -e '.passed' "$base/motion.json"
 
 ## 社区升级、Windows 草稿与专项复核（2026-12-25）
 
-[本轮验收](2026-12-25-community-and-draft.md)记录 Apple Silicon 隔离升级、Windows 草稿包、Safari 轮播以及 macOS 系统废纸篓的移入、恢复与同名冲突重试。废纸篓修复尚未进入公开安装包。
+[本轮验收](2026-12-25-community-and-draft.md)记录 Apple Silicon 隔离升级、Windows 草稿包、Safari 轮播以及 macOS 系统废纸篓的移入、恢复与同名冲突重试。废纸篓修复自 build 5 起随包提供。
 
 ## 历史专项与开发包
 
@@ -98,7 +106,7 @@ jq -e '.passed' "$base/motion.json"
 
 ### 插件平台与独立开发闭环（2026-12-06 至 12-09）
 
-[插件平台验收](plugin-platform.md)覆盖 SDK／CLI、真实 Wasm 算法、授权与恢复、独立进程重启及开发者修改后的插件，包含后续 build 39 的分发记录。[Windows 历史证据](plugin-platform-windows.md)包含特定候选在 Windows Server 2022 上的包合同与 Rust 用例。当前 x64 便携包的验证对象和限制见[发行说明](../releases/0.0.1-draft.md)。
+[插件平台验收](plugin-platform.md)覆盖 SDK／CLI、真实 Wasm 算法、授权与恢复、独立进程重启及开发者修改后的插件，包含后续 build 39 的分发记录。[Windows 历史证据](plugin-platform-windows.md)包含特定候选在 Windows Server 2022 上的包合同与 Rust 用例。当前 x64 便携包的验证对象和限制见[发行说明](../releases/1.0.1-beta.md)。
 
 ### Windows 开发分支：侧栏插件（2026-12-05）
 

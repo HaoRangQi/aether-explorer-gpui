@@ -4,11 +4,17 @@
 
 The steps below use the default macOS shortcuts. If you changed them, check **Settings → Operation guide → Current shortcuts** for your bindings. Some Windows x64 features are incomplete or have compatibility issues. See the [Windows guide](windows.md).
 
-## In source, not included in public build 4
+## First steps
 
-### UX comparison build B
+**Install or upgrade**
 
-- **Identify hidden items.** Press `⌘⇧.` to show or hide them. In B4.1, dot-prefixed items such as `.gitignore` appear dimmed until selected. Regular files inside a hidden folder keep their normal contrast.
+- **First launch.** `1.0.1-beta` starts with all plugins disabled in a new profile. Default icons, Chinese and English are built in. Choose a package under **Settings → Plugins → Official**, review its permissions and confirm installation to enable it. Checking a row alone neither installs nor enables a plugin.
+- **Upgrade.** Quit Aether, keep the previous app and [back up the entire data folder](../README.en.md#moving-settings-or-backing-up-the-whole-profile). On macOS, use **Settings → About → Check for updates**. On Windows, [download the portable ZIP](../README.en.md#quick-start), quit Aether and extract the entire archive into a new folder. Keeping the same data folder preserves installed plugins and their enabled or disabled state.
+- **Roll back.** Aether migrates older databases on first launch. Use the previous app with your complete pre-upgrade backup in a separate data folder. Do not open the migrated database with the old app.
+
+### Explore the file window
+
+- **Identify hidden items.** Press `⌘⇧.` to show or hide them. Dot-prefixed items such as `.gitignore` appear dimmed until selected. Regular files inside a hidden folder keep their normal contrast.
 - **Continue working.** Home puts pinned, frequent or favorite folders and recents above tags and drives. With no recommendations, start from Desktop, Downloads or Documents. Address suggestions show the parent when folders share a name.
 - **Select first.** Select transferable local items to see **Copy to…**, **Move to…** and **Add to tray…** at the bottom. With only folders selected, `⌘⇧R` offers these actions too. Local sorting and numbering leave folders in a mixed selection untouched.
 - **Collect across folders.** Choose **Add to tray…** and check the names, source folders and sizes. Leave the first name blank to create **My tray**. Later you can choose an existing tray or create another. Click **Done** after saving, then collect from other folders. At the destination, open **File trays** without a selection or click **Manage trays**. Click a name to inspect the tray and check the trays to transfer. Review the path and count, then choose **Copy here** or **Move here**. Clearing or deleting a tray keeps the originals.
@@ -34,11 +40,11 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 - **Add a connection.** The first time, the form opens directly. Select a protocol and enter the host, or paste an address such as `https://cloud.example.com:8443/team`. You can override the port and starting folder. Enter the username and password separately. For SFTP, FTP and WebDAV, **Test connection** leaves the draft unsaved. Choose **Connect and save** to keep it. Create a new connection to change protocols. macOS handles SMB mounts.
 - **Troubleshoot and send feedback.** In Privacy and diagnostics, enable performance diagnostics for entry, task and window counts. At the next launch after a recorded crash, review the local report and choose **Got it** to dismiss that reminder. Use **About → Report an issue** to open GitHub. Review any details for private information before posting.
 
-### Smart Actions (source build)
+## Smart Actions
 
 Press `⌘⇧R` in the file area or choose **Smart Actions** from the toolbar or the macOS **File** menu. In the same dialog, you can organize a selection, find files to organize, or change the app. **Local actions need no model. A preview leaves the original files untouched.**
 
-#### Smart Organize: check destinations before changing files
+### Smart Organize: check destinations before changing files
 
 Sort the list in a local folder and select files first. Opening the dialog fixes the scope and order. Only selected items eligible for renaming are included. With nothing selected, the scope includes all eligible items in the filtered list, even those off screen. Check the scope and count.
 
@@ -48,35 +54,33 @@ Sort the list in a local folder and select files first. Opening the dialog fixes
 
 A batch can include **5,000 candidates**, but a plan can have only **500 steps**. Moving 499 files and creating one folder takes all 500 steps. If you reach the limit, narrow the scope and work in smaller batches. Check **History** for results. Only operations with the required records can be undone.
 
-#### Smart Find: organize large videos from last month
+### Smart Find: organize large videos from last month
 
 1. Choose **Smart Find** and enter “Videos modified last month over 100 MB.” This searches regular files eligible for renaming in the current local list, not just your selection. It doesn’t search subfolders or read file contents. You can also enter part of a file name, such as `Cover.jpg`.
 2. Check the type, modification date and size chips. Click `×` to remove a condition or `+` to add the one shown. The query updates to match. “Last month” means the previous calendar month. You can also use “today” or “this month.” Size comparisons such as `> 100 MB` and `< 1 GB` exclude the exact threshold.
 3. Page through the results. **Organize matches** replaces the original scope in **Smart Organize** with **all matching files**, not just the current page. If there are no matches or more than 5,000, adjust the query. You still need to confirm before applying changes. If you return to Smart Find and the matches change, choose **Organize matches** again. The old list can no longer be applied.
 
-#### App actions: set the layout, show hidden files or manage plugins
+### App actions: set the layout, show hidden files or manage plugins
 
 - No file selection is needed. Under **Local shortcuts**, choose **List left, grid right** or toggle hidden file visibility. Review the preview and click **Apply changes**, or **Cancel** to leave things as they are.
 - Confirming **Install and manage plugins** only opens the plugin manager. Choose the plugin there and review permissions before deciding whether to install or enable it.
 
-#### Optional: when does a model receive data?
+### Optional: when does a model receive data?
 
 Select a model in **Settings → AI providers** and save. **Send and preview** sends the request immediately. Cancelling the preview only stops local changes. File and app instructions stay separate. Editing the request or switching sections invalidates the plan.
 
 - **Smart Organize → Describe with AI:** Try “Number these photos with the prefix Trip_ and three digits.” Check the provider, model and scope. With no selection or after transferring search results, you must opt in to sending details of all items in scope. The request includes your instructions, names, types, full paths and destination folder paths, not file contents. If the model returns a numbering rule, choose **Reuse numbering** to edit it locally without another request. If selected steps move items to Trash, confirm the count separately. Changing the selection clears that confirmation. Some operations cannot be undone automatically.
 - **App actions → Customize appearance with AI:** Try “Use dark mode, size 16, and bolder text.” The request includes your instruction and the current theme mode, font size, font weight and wallpaper URL, not a file list. Compare the old and new values before confirming. A preview may download the wallpaper. After confirming, open **Settings history** to [export a backup or undo the change](#restore-just-what-you-need).
 
-Public build 4 uses the previous interface and lacks the local organization rules and the extra consent check. Select specific files before using a model in that build.
+## Expand folders in List
 
-## Expand folders in List (B4)
-
-Press `⌘1` in a regular folder on your Mac’s internal drive. Click the arrow next to **Contracts** to see its contents, then click again to collapse it. **The arrow alone leaves your selection unchanged.**
+In a regular folder, press `⌘1` on your Mac’s internal drive or `Ctrl+1` on a local fixed drive in Windows. Click the arrow next to **Contracts** to see its contents, then click again to collapse it. **The arrow alone leaves your selection unchanged.**
 
 - **Browse.** Click an indented row to focus it and clear this pane’s selection. Double-click or press Enter to open it. Press `→` to expand or visit the first child, and `←` to collapse or return to the parent without selecting it.
 - **Work on files inside.** Double-click **Contracts** and check the address bar before selecting files. Shift, rectangle selection and Select All only include direct items in the current folder.
 - **Work on the whole folder.** Checking **Contracts** counts as one item, but copying, moving or deleting it includes everything inside, even when collapsed.
 
-Arrows are unavailable in filtered or grouped lists, collections, Trash, cloud folders, external drives, remote locations, packages and directory links. This feature is not in public build 4.
+Arrows are unavailable in filtered or grouped lists, collections, Trash or Recycle Bin, remote locations and directory links. On macOS, cloud folders, external drives and app packages are also excluded. On Windows, Aether skips network shares, mapped drives, non-fixed drives, reparse points such as directory junctions, and cloud placeholders. Double-click a folder without an arrow to enter it.
 
 ## Select folders or open them in a new window
 
@@ -106,7 +110,7 @@ To save space, turn on vertical tabs in **Appearance → Tab layout**, then coll
 - **Choose a destination.** Copy to and Move to offer recent destinations, favorites, and open folders. Once you select a folder, you can leave the path field blank. Cross-window drops can default to Copy, Move, or Ask. Hold `Option` to copy or `Shift` to move. Cross-volume moves still keep the originals.
 - **Check the result.** Even quick tasks appear in Recently finished. When the total size is unknown, follow the completed items and transferred bytes. Failure reasons appear at the end of a notice. Hover over its close button to pause dismissal. If Paste is unavailable, check that you copied files rather than plain text.
 
-**If a restore fails**, check History. If another file occupies the original path, inspect it and save it elsewhere before retrying. Keep the history entries you may still need for undo. Back up important files first and check the [public preview limitations](STATUS.md).
+**If a restore fails**, check **History**. On macOS, build 5 verifies items and stages them on the same volume before moving them to Trash. If no safe location is available, it stops instead of deleting anything permanently. If a move to Trash fails and the original path is occupied, check History for a recovery location and inspect the file before moving it. If Undo hits a name conflict, save the conflicting file elsewhere before retrying. Keep the history entries you may still need for undo.
 
 ## Find settings and change colors or languages
 
@@ -126,23 +130,23 @@ In **Remote access**, enter `smb://server` to have macOS list the available shar
 
 ## Configure terminal startup scripts
 
-**B4.2 (source build)** can run a project script in Otty while leaving a clean prompt in Terminal.
+Each terminal keeps its own startup settings. For example, on a Mac you can run a project script in Otty while leaving a clean prompt in Terminal.
 
 1. In **Settings → Files → Terminal**, select Otty. Check that the heading says **When opening Otty**, then enter a command or add a script. Select Terminal and turn off its startup commands. Otty keeps its own settings.
 2. In a file window, **right-click or hold** the toolbar’s terminal icon. Hover to see names. A dot marks the current app. Choose a different icon or use **+** to add an app. The choice persists across restarts. Switching neither launches the app nor runs commands. If an icon is unavailable, a generic terminal icon appears without changing the selected app.
 3. **Click** the icon or use the file menu to open the selected folder, a selected file’s parent, or the current folder if nothing is selected. Each app’s switch controls the custom command, terminal arguments and checked nonblank script rows, in that order. Arguments also run as a command, so avoid repeating them in a script.
 
-Review each script’s source and contents before enabling it. Executable files run directly. Non-executable text scripts use the interpreter in their shebang, or zsh if absent. Aether does not change permissions. Other custom apps that lack startup support can only open folders.
+**macOS:** Review each script’s source and contents before enabling it. Executable files run directly. Non-executable text scripts use the interpreter in their shebang, or zsh if absent. Aether does not change permissions. Other custom apps that lack startup support can only open folders.
+
+**Windows:** Windows PowerShell is the default. Only `powershell.exe` and `pwsh.exe` support startup commands and scripts. Use PowerShell syntax. Other custom apps can only open folders. If you see a startup command error, turn off commands for that app or switch to PowerShell.
 
 **Upgrades and imports:** When reusing your data directory, only the previously selected terminal inherits the old settings. Backup imports disable startup commands for each terminal and require review of each script. Confirming removal clears that app’s settings, not the script files.
-
-**Public build 4** still uses **Features → Terminal startup scripts** and shares startup commands and scripts across terminals.
 
 ## Restore just what you need
 
 | Goal | Where to go and what changes |
 | --- | --- |
-| Undo one AI settings change | Open **History → Settings history** or **AI providers → Settings history and undo**. In the source build, you can also choose **Smart Actions → App actions → Settings history**. You can export the previous configuration first. A later edit to the same field causes a conflict. Other preferences are preserved. |
+| Undo one AI settings change | Open **History → Settings history** or **AI providers → Settings history and undo**. You can also choose **Smart Actions → App actions → Settings history**. You can export the previous configuration first. A later edit to the same field causes a conflict. Other preferences are preserved. |
 | Restore the default workspace | Choose **Plugins → Workbench profiles → Restore built-in workbench**. This does not reset all preferences. |
 | Reset preferences | At the bottom of **System → Privacy & diagnostics**, choose **Restore initial settings…** and review the scope. The reset covers appearance, shortcuts, terminals, declarative plugins, and AI configuration. Files, favorites, tags, history, remote connections, saved workbench profiles, and code plugins are kept. |
 

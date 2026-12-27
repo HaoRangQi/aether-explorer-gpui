@@ -2,7 +2,7 @@
 
 查今天的实现与缺口，先读[交付状态](../STATUS.md)和[逐项功能覆盖](../evidence/feature-coverage.md)。本目录回答的是**旧项目有哪些能力、当时打算怎样迁移、应怎样验收**。原项目源码基线为 `f59b1b5b836b52f37a72159c68c31f4481e65c93`。原任务卡和用例保留当时的文字，不作为今天的待办或已通过记录。
 
-[公开社区预览版](../releases/0.0.1-draft.md)已提供 macOS Universal 和 Windows x64 下载。Windows 部分功能仍有兼容性问题或尚未完善。公开包与后续本地修复的差异见[专项验收](../evidence/2026-12-25-community-and-draft.md)。
+[1.0.1-beta 发行说明](../releases/1.0.1-beta.md)提供 macOS Universal 和 Windows x64 下载。Windows 部分功能仍有兼容性问题或尚未完善，见[平台说明](../windows.md)。当前操作步骤见[使用指南](../usage.md)。旧版升级测试和本次已纳入的 macOS 废纸篓修复见[专项验收](../evidence/2026-12-25-community-and-draft.md)。
 
 ## 从功能编号追溯原需求
 
