@@ -137,7 +137,8 @@ impl PluginBundle {
             .as_deref()
             .map(|bytes| CommandRules::parse(bytes, &manifest))
             .transpose()?
-            .unwrap_or_default();
+            .unwrap_or_default()
+            .for_manifest(&manifest);
         let sha256 = format!("{:x}", Sha256::digest(bytes));
         Ok(Self {
             selection,

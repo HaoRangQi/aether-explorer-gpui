@@ -62,6 +62,24 @@ fn max_files() -> usize {
 }
 
 impl CommandRules {
+    /// 包内规则只能收窄改名上限；未带规则的命令也必须匹配宿主计划预算。
+    pub(crate) fn for_manifest(mut self, manifest: &PluginManifest) -> Self {
+        if manifest.api_version == crate::RENAME_API_VERSION {
+            for command in &manifest.contributes.commands {
+                if let Some(rule) = self.0.iter_mut().find(|r| r.id == command.id) {
+                    rule.max_files = rule.max_files.min(crate::MAX_RENAME_FILES);
+                } else {
+                    self.0.push(Rule {
+                        id: command.id.clone(),
+                        min_files: 1,
+                        max_files: crate::MAX_RENAME_FILES,
+                        extensions: None,
+                    });
+                }
+            }
+        }
+        self
+    }
     pub fn parse(bytes: &[u8], manifest: &PluginManifest) -> Result<Self, ManifestError> {
         if bytes.len() > MAX_SELECTION_BYTES {
             return Err(ManifestError::InvalidContribution(
@@ -92,6 +110,8 @@ impl CommandRules {
                     .any(|c| c.id == rule.id)
                 || !(1..=rule.max_files).contains(&rule.min_files)
                 || rule.max_files > MAX_SELECTED_FILES
+                || (manifest.api_version == crate::RENAME_API_VERSION
+                    && rule.min_files > crate::MAX_RENAME_FILES)
                 || !valid_extensions
             {
                 return Err(ManifestError::InvalidContribution(format!(

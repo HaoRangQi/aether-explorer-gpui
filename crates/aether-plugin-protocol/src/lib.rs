@@ -17,6 +17,8 @@ pub const SURFACE_PLUGIN_API_VERSION: &str = "0.3.0";
 pub const BEHAVIOR_PLUGIN_API_VERSION: &str = "0.4.0";
 pub const AI_CODEC_API_VERSION: &str = "0.5.0";
 pub const REMOTE_BEHAVIOR_API_VERSION: &str = "0.6.0";
+pub const RENAME_API_VERSION: &str = "0.7.0";
+pub const MAX_RENAME_FILES: usize = 500;
 pub const MAX_MANIFEST_BYTES: usize = 128 * 1024;
 const MAX_COMMANDS: usize = 32;
 const MAX_PREVIEWS: usize = 16;
@@ -38,6 +40,8 @@ pub enum Capability {
     AiRequestsAdapt,
     #[serde(rename = "remote.names.filter")]
     RemoteNamesFilter,
+    #[serde(rename = "rename.propose")]
+    RenamePropose,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -229,6 +233,16 @@ impl PluginManifest {
         validate_text("description", &raw.description, 4096)?;
         parse_version(&raw.version)?;
         validate_api_version(raw.manifest_version, &raw.api_version)?;
+        if raw.api_version == RENAME_API_VERSION
+            && (raw.capabilities != ["rename.propose"]
+                || raw.contributes.commands.is_empty()
+                || !raw.contributes.previews.is_empty()
+                || raw.contributes.archive_encoders.is_some())
+        {
+            return Err(ManifestError::InvalidContribution(
+                "Rename commands require only rename.propose and cannot mix contributions".into(),
+            ));
+        }
         if (raw.api_version == SURFACE_PLUGIN_API_VERSION)
             != raw.contributes.surface_field.is_some()
             || matches!(
@@ -314,6 +328,9 @@ impl PluginManifest {
             }
             capabilities.push(match capability.as_str() {
                 "selected-files.read" => Capability::SelectedFilesRead,
+                "rename.propose" if raw.api_version == RENAME_API_VERSION => {
+                    Capability::RenamePropose
+                }
                 "archive-input.read"
                     if raw.manifest_version == 2 && api_supports_archive(&raw.api_version) =>
                 {
@@ -428,6 +445,7 @@ fn validate_api_version(manifest_version: u32, value: &str) -> Result<(), Manife
                 | BEHAVIOR_PLUGIN_API_VERSION
                 | AI_CODEC_API_VERSION
                 | REMOTE_BEHAVIOR_API_VERSION
+                | RENAME_API_VERSION
         )
     {
         return Ok(());

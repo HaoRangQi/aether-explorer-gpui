@@ -162,6 +162,10 @@ pub enum HostRequest {
     deny_unknown_fields
 )]
 pub enum PluginEvent {
+    RenameProposals {
+        request_id: u64,
+        changes: Vec<RenameCandidate>,
+    },
     RemoteVisibility {
         request_id: u64,
         forward: bool,
@@ -243,6 +247,13 @@ pub struct SelectedFile {
     pub file_token: String,
     pub display_name: String,
     pub size: Option<u64>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RenameCandidate {
+    pub file_token: String,
+    pub new_name: String,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -332,6 +343,25 @@ impl IpcMessage {
     fn validate(&self) -> Result<(), ProtocolError> {
         use crate::behavior::{MAX_REMOTE_NAME_BYTES, MAX_REMOTE_NAMES};
         match self {
+            Self::Plugin(PluginEvent::RenameProposals {
+                request_id,
+                changes,
+            }) => {
+                let mut tokens = std::collections::HashSet::new();
+                if *request_id == 0
+                    || !(1..=crate::MAX_RENAME_FILES).contains(&changes.len())
+                    || changes.iter().any(|c| {
+                        !archive::valid_token(&c.file_token)
+                            || !tokens.insert(&c.file_token)
+                            || !(1..=255).contains(&c.new_name.len())
+                    })
+                {
+                    return Err(ProtocolError::InvalidEnvelope(
+                        "Invalid rename candidate list".into(),
+                    ));
+                }
+                Ok(())
+            }
             Self::Host(HostRequest::InvokeRemoteVisibility {
                 request_id,
                 names,
@@ -422,6 +452,7 @@ impl IpcMessage {
                     && api_version != crate::BEHAVIOR_PLUGIN_API_VERSION
                     && api_version != crate::AI_CODEC_API_VERSION
                     && api_version != crate::REMOTE_BEHAVIOR_API_VERSION
+                    && api_version != crate::RENAME_API_VERSION
                     && !semver::Version::parse(api_version).is_ok_and(|version| {
                         version.major == 0 && matches!(version.minor, 1 | 2)
                     })) =>

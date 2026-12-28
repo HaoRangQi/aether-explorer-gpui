@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 2,
+  "id": "example.batch-rename",
+  "name": "批量添加前缀",
+  "description": "为选中的文件名添加 sorted- 前缀，跳过已有前缀的文件。确认前可以逐项修改。",
+  "version": "0.1.0",
+  "apiVersion": "0.7.0",
+  "capabilities": ["rename.propose"],
+  "contributes": {"commands": [{"id": "prefix", "title": "批量添加 sorted- 前缀…", "handler": "prefix"}]}
+}

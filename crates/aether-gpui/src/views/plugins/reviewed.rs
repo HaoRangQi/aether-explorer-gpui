@@ -60,6 +60,7 @@ fn capability_names(capabilities: &[Capability]) -> String {
             Capability::ArchiveOutputWrite => "archive-output.write",
             Capability::AiRequestsAdapt => "ai.requests.adapt",
             Capability::RemoteNamesFilter => "remote.names.filter",
+            Capability::RenamePropose => "rename.propose",
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -131,6 +132,12 @@ pub(super) fn review_details(
         PluginChange::Install { manifest, .. } if manifest.capabilities.contains(&capability))
         })
     };
+    if reviews(Capability::RenamePropose) {
+        lines.push(tr(
+            "仅向插件提供所选文件的名称。插件不能读取文件内容或写盘。你可以修改建议，确认后由 Aether 逐项改名。",
+            "Only selected file names are shared. The plugin cannot read contents or write files. Edit suggestions before confirming each batch in Aether."
+        ));
+    }
     if reviews(Capability::RemoteNamesFilter) {
         lines.push(tr(
             "插件可读取 SFTP、FTP 和 WebDAV 目录中的文件名并决定哪些项可见，不接收父路径、连接凭据或文件内容。打开“显示隐藏项”将跳过筛选。筛选失败时不显示部分结果。",

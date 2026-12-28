@@ -1,0 +1,13 @@
+package aether:plugin@0.7.0;
+
+world rename-plugin {
+    record selected-name {
+        token: string,
+        display-name: string,
+    }
+    record candidate {
+        token: string,
+        new-name: string,
+    }
+    export propose: func(handler: string, files: list<selected-name>) -> result<list<candidate>, string>;
+}

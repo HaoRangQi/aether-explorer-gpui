@@ -22,6 +22,7 @@ mod archive;
 mod behavior;
 mod guest;
 mod remote_visibility;
+mod rename;
 mod surface;
 
 bindgen!({
@@ -327,6 +328,9 @@ fn run(component_path: PathBuf, expected_plugin_id: String) -> anyhow::Result<()
     let mut store = Store::new(&engine, state);
     store.limiter(|state| &mut state.limits);
     store.set_fuel(INVOCATION_FUEL)?;
+    if api_version == aether_plugin_protocol::RENAME_API_VERSION {
+        return rename::run(store, &component, &linker);
+    }
     if api_version == aether_plugin_protocol::REMOTE_BEHAVIOR_API_VERSION {
         return remote_visibility::run(store, &component, &linker);
     }

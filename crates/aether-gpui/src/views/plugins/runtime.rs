@@ -665,6 +665,8 @@ impl Explorer {
                             package.manifest.description.clone(),
                             Some(if package.manifest.capabilities.contains(&Capability::AiRequestsAdapt) {
                                 self.t("读取 AI 提示词与成功响应 · 全局仅启用一个 · 启用前需授权", "AI prompts and successful responses · One global codec · Permission required before enabling")
+                            } else if package.manifest.capabilities.contains(&Capability::RenamePropose) {
+                                self.t("仅获取所选文件名并建议改名 · 确认后由宿主执行", "Selected names only · Aether renames after confirmation")
                             } else if package.manifest.capabilities.contains(&Capability::RemoteNamesFilter) {
                                 self.t("读取远程目录文件名并筛选可见项 · 启用前需授权", "Read remote entry names and filter listings · Permission required before enabling")
                             } else if package.manifest.capabilities.contains(&Capability::ArchiveInputRead) {

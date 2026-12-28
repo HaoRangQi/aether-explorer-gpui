@@ -13,6 +13,7 @@ surface = []
 behavior = []
 ai-codec = []
 remote-visibility = []
+rename = []
 
 [dependencies]
 wit-bindgen = "=0.41.0"

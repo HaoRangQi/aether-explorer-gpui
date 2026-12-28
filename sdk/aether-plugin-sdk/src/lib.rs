@@ -36,6 +36,9 @@ pub mod v05;
 #[cfg(feature = "remote-visibility")]
 pub mod v06;
 
+#[cfg(feature = "rename")]
+pub mod v07;
+
 pub type SelectedFile = types::SelectedFile;
 pub type CommandContext = types::CommandContext;
 pub type Progress = types::Progress;
