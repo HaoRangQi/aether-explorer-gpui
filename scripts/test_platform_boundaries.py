@@ -6,6 +6,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PlatformBoundaries(unittest.TestCase):
+    def test_windows_smoke_is_rejected_before_plugin_recovery_or_storage(self):
+        app = (ROOT / "crates/aether-gpui/src/app.rs").read_text(encoding="utf-8")
+        startup = app.split("pub fn run()", 1)[1].split("Store::inspect_startup", 1)[0]
+        self.assertIn('cfg(all(feature = "visual-test", windows))', startup)
+        self.assertIn('"--ui-smoke"', startup)
+        self.assertIn("crate::ui_test::runner::fixture(&paths)?", startup)
+
     def test_ui_uses_platform_facade(self):
         manifest = (ROOT / "crates/aether-gpui/Cargo.toml").read_text(encoding="utf-8")
         self.assertIn('aether-platform =', manifest)

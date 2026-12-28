@@ -28,3 +28,13 @@ fn unsupported_liquid_glass_is_not_reported_as_applied() {
     assert!(!policy.supported && !policy.applied);
     assert!(policy.reason.is_some());
 }
+
+#[test]
+fn plugin_glass_stays_unsupported_even_when_transparency_is_allowed() {
+    let unsupported = backdrop_policy(WindowMaterial::LiquidGlass, false);
+    for clear in [true, false] {
+        let material = WindowMaterial::Glass { clear, radius: 18 };
+        assert_eq!(backdrop_policy(material, false), unsupported);
+        assert_eq!(backdrop_policy(material, true), unsupported);
+    }
+}

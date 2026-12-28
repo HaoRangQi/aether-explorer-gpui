@@ -1396,6 +1396,11 @@ pub fn location_display(location: &Location) -> String {
 }
 pub fn run() -> anyhow::Result<()> {
     let paths = AppPaths::discover()?;
+    // Windows 没有交互测试驱动。必须在打开数据库或独立恢复窗口之前拒绝请求。
+    #[cfg(all(feature = "visual-test", windows))]
+    if std::env::args_os().any(|arg| arg == "--ui-smoke") {
+        crate::ui_test::runner::fixture(&paths)?;
+    }
     if let Some(repair) = aether_core::Store::inspect_startup(&paths.database)? {
         return plugin_recovery::run(repair);
     }
@@ -1416,7 +1421,7 @@ pub fn run() -> anyhow::Result<()> {
             explicit = Some(PathBuf::from(argument));
         }
     }
-    #[cfg(feature = "visual-test")]
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
     if argument_value("--ui-smoke").is_some() {
         explicit = Some(crate::ui_test::runner::fixture(&paths)?);
     }
