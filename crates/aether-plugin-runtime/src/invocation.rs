@@ -29,7 +29,11 @@ pub struct FileGrant {
 }
 
 impl FileGrant {
-    pub fn from_entry(entry: &FileEntry, location: &Location) -> Result<Self> {
+    /// 仅检查当前选区快照，不生成令牌、打开文件或授予读取权限。
+    pub fn check_entry<'a>(
+        entry: &'a FileEntry,
+        location: &Location,
+    ) -> Result<&'a ObjectIdentity> {
         if !matches!(location, Location::Local(_))
             || entry.kind != FileKind::File
             || entry.is_symlink
@@ -39,12 +43,16 @@ impl FileGrant {
                 "Plugins can read selected local regular files only; folders, links and remote files are not supported",
             ));
         }
-        let identity = entry.identity.clone().ok_or_else(|| {
+        entry.identity.as_ref().ok_or_else(|| {
             AppError::new(
                 AppErrorKind::SourceChanged,
                 "Selected file has no stable identity; refresh the folder",
             )
-        })?;
+        })
+    }
+
+    pub fn from_entry(entry: &FileEntry, location: &Location) -> Result<Self> {
+        let identity = Self::check_entry(entry, location)?.clone();
         Ok(Self {
             path: entry.path.clone(),
             identity,

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    contributions::{ContributionContext, contribution_entries},
+    *,
+};
 use aether_core::{
     plugins::{CodePluginRegistry, PluginChange, PluginSource},
     workbench::WorkbenchProfiles,
@@ -245,6 +248,22 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let context = ContributionContext::for_pane(self.tab().pane());
+        if !context.can_run()
+            || (contribution.kind == aether_plugin_protocol::ContributionKind::Preview
+                && !contribution_entries(&self.plugin_workbench.registry, &context)
+                    .iter()
+                    .any(|entry| entry.reference == contribution))
+        {
+            self.show_notice(
+                self.t(
+                    "当前选区不适用于此插件，请重新选择文件。",
+                    "This plugin cannot use the current selection. Select files again.",
+                ),
+                cx,
+            );
+            return;
+        }
         let entries = self.selected();
         let location = self.tab().pane().location.clone();
         let files = entries
@@ -323,19 +342,8 @@ impl Explorer {
     pub(crate) fn render_plugin_commands(&self, cx: &mut Context<Self>) -> AnyElement {
         let pane = self.tab().pane();
         let selected = pane.selection.targets();
-        let extension = (selected.len() == 1)
-            .then(|| {
-                pane.entries
-                    .iter()
-                    .find(|entry| selected.contains(&entry.key))
-            })
-            .flatten()
-            .and_then(|file| file.path.extension())
-            .map(|ext| ext.to_string_lossy().to_ascii_lowercase());
-        let mut commands = super::contributions::contribution_entries(
-            &self.plugin_workbench.registry,
-            extension.as_deref(),
-        );
+        let context = ContributionContext::for_pane(pane);
+        let mut commands = contribution_entries(&self.plugin_workbench.registry, &context);
         let order = self
             .plugin_workbench
             .profiles
@@ -350,10 +358,7 @@ impl Explorer {
             })
             .map(|profile| &profile.command_order);
         commands.sort_by_key(|entry| {
-            let id = format!(
-                "{}:{}",
-                entry.reference.plugin_id, entry.reference.contribution_id
-            );
+            let id = entry.qualified_id();
             order
                 .and_then(|order| order.iter().position(|key| key == &id))
                 .unwrap_or(usize::MAX)
@@ -392,10 +397,7 @@ impl Explorer {
                     .flex_wrap()
                     .gap_2()
                     .children(commands.into_iter().map(|entry| {
-                        let key = format!(
-                            "{}:{}",
-                            entry.reference.plugin_id, entry.reference.contribution_id
-                        );
+                        let key = entry.qualified_id();
                         let title = entry.title;
                         let label = if entry.replaced {
                             format!(
@@ -410,7 +412,7 @@ impl Explorer {
                         };
                         MaterialButton::new(format!("plugin-command:{key}"))
                             .variant(ButtonVariant::Tonal)
-                            .disabled(selected.is_empty())
+                            .disabled(!context.can_run())
                             .child(label)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.run_plugin_contribution(

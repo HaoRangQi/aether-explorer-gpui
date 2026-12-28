@@ -105,6 +105,11 @@ impl Explorer {
         let directory = self.local_directory().is_some();
         let single = selected.indices.len() == 1;
         let local_file = single && local && first.is_some_and(|entry| !entry.is_dir);
+        let plugin_file = local_file
+            && first.is_some_and(|entry| {
+                aether_plugin_runtime::invocation::FileGrant::check_entry(entry, &pane.location)
+                    .is_ok()
+            });
         let can_open_context = self.context_open_location(target).is_some();
         vec![
             (
@@ -265,7 +270,7 @@ impl Explorer {
                 DataPreview,
                 self.t("数据预览", "Data preview"),
                 "table_chart",
-                local_file,
+                plugin_file,
             ),
             (
                 Reveal,
@@ -289,7 +294,7 @@ impl Explorer {
                 Hash,
                 self.t("计算 SHA-256", "Calculate SHA-256"),
                 "fingerprint",
-                local_file,
+                plugin_file,
             ),
             (
                 Hidden,
