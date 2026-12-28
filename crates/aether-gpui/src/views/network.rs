@@ -2,12 +2,11 @@ use crate::app::{Dialog, Explorer};
 use crate::state::remotes::RemoteWork;
 use crate::views::dialogs::RemoteEditor;
 use aether_core::{
-    ConnectionId, Location, OperationResult, TaskState,
+    ConnectionId, Location,
     ai::ApprovedInputs,
     remote::{RemoteConnection, RemoteProtocol},
     secrets::{SecretChange, SecretString},
 };
-use aether_platform::{NativeAtomicFs, NativeTrash};
 use gpui_kit::*;
 mod smb;
 
@@ -68,116 +67,8 @@ impl Explorer {
             Scope::Find => return self.organize_search(cx),
             Scope::Organize => (),
         }
-        if let Some(plan) = self.ai_plan.take() {
-            let encoder = if crate::views::archive::ai_uses_archive(&plan) {
-                let Some(encoder) = self.archive_ui.ai.take() else {
-                    self.ai_plan = Some(plan);
-                    self.dialog_error = Some(self.t(
-                        "压缩提供方不可用，请选择后重新生成计划。",
-                        "Archive provider unavailable. Choose one and generate the plan again.",
-                    ));
-                    cx.notify();
-                    return;
-                };
-                Some(encoder)
-            } else {
-                None
-            };
-            let local = plan.is_local();
-            let paths = plan.affected_paths();
-            let confirmed = plan.confirm();
-            let prefix = if local { "organize" } else { "ai" };
-            let task_id = format!("{prefix}:{}", uuid::Uuid::new_v4());
-            let submitted_id = task_id.clone();
-            let context_store = self.services.store.clone();
-            let title = crate::views::archive::provider_task_title(
-                &self.t("智能整理", "Smart Organize"),
-                encoder.as_ref().map(|encoder| encoder.provenance()),
-            );
-            let submit = self.services.submit_task_with_paths(
-                task_id.clone(),
-                title,
-                paths,
-                move |context| {
-                    let results = if let Some(encoder) = &encoder {
-                        aether_core::ai::execute_recorded_plan_with_archive(
-                            &context_store,
-                            &confirmed,
-                            &NativeAtomicFs,
-                            &NativeTrash,
-                            context,
-                            encoder.as_ref(),
-                        )
-                    } else {
-                        aether_core::ai::execute_recorded_plan(
-                            &context_store,
-                            &confirmed,
-                            &NativeAtomicFs,
-                            &NativeTrash,
-                            context,
-                        )
-                    }?;
-                    let state = if results
-                        .iter()
-                        .any(|result| result.state == TaskState::Failed)
-                    {
-                        TaskState::Failed
-                    } else if results
-                        .iter()
-                        .any(|result| result.state == TaskState::Partial)
-                    {
-                        TaskState::Partial
-                    } else if results
-                        .iter()
-                        .any(|result| result.state == TaskState::Cancelled)
-                    {
-                        TaskState::Cancelled
-                    } else if results.is_empty() {
-                        TaskState::Failed
-                    } else {
-                        TaskState::Succeeded
-                    };
-                    Ok(OperationResult {
-                        operation_id: task_id,
-                        state,
-                        effects: results
-                            .iter()
-                            .flat_map(|result| result.effects.clone())
-                            .collect(),
-                        warnings: results
-                            .into_iter()
-                            .flat_map(|result| result.warnings)
-                            .collect(),
-                    })
-                },
-            );
-            self.dialog_busy = false;
-            match submit {
-                Ok(true) => {
-                    self.submitted_file_tasks.insert(
-                        submitted_id,
-                        crate::state::transfer_target::SubmittedFileTask {
-                            clipboard: None,
-                            created_target: None,
-                            ..Default::default()
-                        },
-                    );
-                    self.close_dialog(window, cx);
-                    self.show_notice(
-                        self.t(
-                            "整理已开始，可在操作历史查看进度",
-                            "Organizing files. See History for progress.",
-                        ),
-                        cx,
-                    );
-                }
-                Ok(false) => {
-                    self.dialog_error = Some(crate::i18n::tr("已有相同的 AI 任务正在运行"))
-                }
-                Err(error) => self.dialog_error = Some(crate::i18n::display_error(error)),
-            }
-            cx.notify();
-            return;
+        if self.ai_plan.is_some() {
+            return self.submit_reviewed_plan(window, cx);
         }
         if !self.uses_ai_instruction() {
             self.preview_local_rule(cx);

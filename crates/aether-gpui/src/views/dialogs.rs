@@ -97,7 +97,8 @@ impl Explorer {
             &self.form["organize-name"],
             window,
             |this, _, event, _, cx| {
-                if this.dialog == Some(Dialog::AI) && matches!(event, InputEvent::PressEnter { .. })
+                if matches!(this.dialog, Some(Dialog::AI | Dialog::RenameReview))
+                    && matches!(event, InputEvent::PressEnter { .. })
                 {
                     this.apply_organize_edit(cx);
                 }
@@ -301,6 +302,7 @@ impl Explorer {
             Dialog::Tag => self.t("文件标签", "File tags"),
             Dialog::Compress => self.t("压缩为 ZIP", "Compress to ZIP"),
             Dialog::PluginReview => self.t("审阅插件变更", "Review plugin changes"),
+            Dialog::RenameReview => self.t("审阅批量改名", "Review file names"),
             Dialog::Extract => self.t("解压缩", "Extract archive"),
             Dialog::BackupImport => self.t("导入设置", "Import settings"),
             Dialog::Extension => self.t("编辑扩展动作", "Edit extension action"),
@@ -315,6 +317,7 @@ impl Explorer {
         let content = match dialog {
             Dialog::TabGroup => self.render_tab_group_editor(cx),
             Dialog::PluginReview => self.render_plugin_review(),
+            Dialog::RenameReview => self.render_rename_review(cx),
             Dialog::ResetPreferences(_) => self.render_reset_preferences_review(),
             Dialog::Preference(edit) => self.render_preference_editor(edit, cx),
             Dialog::PermanentDelete => self.render_permanent_delete(cx),
@@ -473,7 +476,7 @@ impl Explorer {
                 |d| d.size(DialogSize::Large).max_width(656.),
             )
             .modal(true)
-            .when(dialog == Dialog::AI, |d| {
+            .when(matches!(dialog, Dialog::AI | Dialog::RenameReview), |d| {
                 d.size(DialogSize::Large).max_width(704.)
             })
             .when_some(initial_field, |dialog, field| {
@@ -507,7 +510,7 @@ impl Explorer {
                     })
                     .disabled(
                         self.dialog_busy
-                            && dialog != Dialog::AI
+                            && !matches!(dialog, Dialog::AI | Dialog::RenameReview)
                             && dialog != Dialog::PermanentDelete
                             && dialog != Dialog::TransferTarget
                             && !(dialog == Dialog::Remote
@@ -656,7 +659,8 @@ impl Explorer {
                             )
                             .disabled(
                                 self.dialog_busy
-                                    || (dialog == Dialog::AI && self.organize_submit_disabled(cx))
+                                    || (matches!(dialog, Dialog::AI | Dialog::RenameReview)
+                                        && self.organize_submit_disabled(cx))
                                     || (dialog == Dialog::Remote
                                         && self.remote_editor.is_form()
                                         && self.input("host", cx).trim().is_empty())
@@ -686,6 +690,13 @@ impl Explorer {
                             .loading(self.dialog_busy, tr("处理中"))
                             .labeled(if dialog == Dialog::PluginReview {
                                 self.plugin_workbench.review_label.clone()
+                            } else if dialog == Dialog::RenameReview {
+                                let count = self
+                                    .ai_plan
+                                    .as_ref()
+                                    .map_or(0, |p| p.included_operations().count());
+                                self.t("确认改名 {count} 项", "Rename {count} files")
+                                    .replace("{count}", &count.to_string())
                             } else if dialog == Dialog::AI {
                                 self.organize_submit_label()
                             } else if matches!(dialog, Dialog::Preference(_) | Dialog::TabGroup) {
@@ -757,6 +768,9 @@ impl Explorer {
         match self.dialog {
             Some(Dialog::TabGroup) => self.save_tab_group(window, cx),
             Some(Dialog::PluginReview) => self.confirm_plugin_review(cx),
+            Some(Dialog::RenameReview) if !self.organize_submit_disabled(cx) => {
+                self.submit_reviewed_plan(window, cx)
+            }
             Some(Dialog::ResetPreferences(revision)) => {
                 self.confirm_reset_preferences(revision, cx)
             }

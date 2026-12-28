@@ -375,6 +375,20 @@ impl Explorer {
         header
     }
 
+    pub(crate) fn render_rename_review(&self, cx: &mut Context<Self>) -> AnyElement {
+        let Some(plan) = &self.ai_plan else {
+            return div().into_any_element();
+        };
+        let Some(provider) = plan.plugin() else {
+            return div().into_any_element();
+        };
+        div().flex().flex_col().gap_2()
+            .child(muted().child(format!("{} {} · {} · {}", self.t("建议来自", "Suggested by"),provider.plugin_id,provider.version,provider.contribution_id)))
+            .child(self.render_review(plan,cx))
+            .child(muted().child(self.t("仅改动勾选项。遇到冲突会停止，已完成的改名可在操作历史逐项撤销。", "Only checked files change. A conflict stops the batch. Undo completed renames individually in History.")))
+            .map(|v|probe("rename-review",v)).into_any_element()
+    }
+
     pub(super) fn render_review(&self, plan: &AiPlan, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.ai_settings.organizer;
         let rows = plan.rows().collect::<Vec<_>>();
@@ -412,7 +426,7 @@ impl Explorer {
             ))
             .child(muted().child(summary))
             .child(div().flex_1());
-        if !plan.is_local() {
+        if plan.is_model() {
             header = self.model_review_actions(header, plan, cx);
         } else {
             header = header.child(muted().child(self.t("仅在本机处理", "On this device only")));

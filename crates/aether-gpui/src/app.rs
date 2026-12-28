@@ -99,6 +99,7 @@ pub enum Dialog {
     DeleteHistory,
     PermanentDelete,
     PluginReview,
+    RenameReview,
     Preference(crate::views::settings::PreferenceEdit),
     TabGroup,
 }
@@ -209,7 +210,7 @@ pub struct Explorer {
     pub settings_saving: bool,
     pub settings_dirty: bool,
     pub first_render: bool,
-    pub ai_plan: Option<aether_core::ai::AiPlan>,
+    pub ai_plan: Option<aether_core::plans::FilePlan>,
     pub(crate) ai_settings: crate::views::ai_settings::AiSettingsUi,
     pub ai_providers: Vec<aether_core::ai::ProviderConfig>,
     pub provider_editing: Option<aether_core::ai::ProviderConfig>,
@@ -1212,7 +1213,7 @@ impl Explorer {
             self.dialog_busy = false;
         }
         if self.dialog_busy {
-            if self.dialog == Some(Dialog::AI) {
+            if matches!(self.dialog, Some(Dialog::AI | Dialog::RenameReview)) {
                 if self.ai_settings.committing {
                     return;
                 }
@@ -1223,7 +1224,7 @@ impl Explorer {
                 return;
             }
         }
-        if self.dialog == Some(Dialog::AI) {
+        if matches!(self.dialog, Some(Dialog::AI | Dialog::RenameReview)) {
             self.invalidate_ai();
             self.release_organizer();
             self.ai_settings.input_resize = None;

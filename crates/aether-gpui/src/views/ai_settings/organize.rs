@@ -373,7 +373,9 @@ impl Explorer {
         self.job(
             move || Ok(edit(&plan)?),
             move |this, result, cx| {
-                if this.ai_generation != generation || this.dialog != Some(Dialog::AI) {
+                if this.ai_generation != generation
+                    || !matches!(this.dialog, Some(Dialog::AI | Dialog::RenameReview))
+                {
                     return;
                 }
                 this.dialog_busy = false;

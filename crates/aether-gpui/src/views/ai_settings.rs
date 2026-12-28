@@ -67,6 +67,7 @@ impl Explorer {
         self.ai_cancel = aether_core::CancelToken::new();
         self.ai_generation += 1;
         self.ai_plan = None;
+        self.plugin_workbench.rename_review = None;
         self.ai_settings.organizer.clear_review();
         self.archive_ui.ai = None;
         self.ai_settings.preview = None;

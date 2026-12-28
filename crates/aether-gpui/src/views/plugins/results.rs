@@ -186,6 +186,9 @@ impl Explorer {
         if let Some(task) = task {
             let id = task.id.clone();
             let detail = match task.state {
+                aether_core::TaskState::Succeeded if task.rename_review.is_some() => {
+                    self.t("改名建议已生成", "Names suggested")
+                }
                 aether_core::TaskState::Succeeded => self.t("已完成", "Completed"),
                 aether_core::TaskState::Failed => self.t("失败", "Failed"),
                 aether_core::TaskState::Cancelled => self.t("已停止", "Stopped"),
@@ -216,6 +219,30 @@ impl Explorer {
                             .truncate()
                             .child(format!("{detail} · {}", task.title)),
                     )
+                    .when_some(task.rename_review.as_ref(), |d, review| {
+                        let task_id = task.id.clone();
+                        let submitted = self
+                            .services
+                            .tasks
+                            .task(&format!("rename:{task_id}"))
+                            .is_some();
+                        let count = review.plan.rows().len();
+                        d.child(
+                            MaterialButton::new("plugin-review-names")
+                                .variant(ButtonVariant::Filled)
+                                .disabled(submitted)
+                                .child(if submitted {
+                                    self.t("已提交", "Submitted")
+                                } else {
+                                    self.t("审阅 {count} 项改名…", "Review {count} names…")
+                                        .replace("{count}", &count.to_string())
+                                })
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.open_rename_review(&task_id, window, cx)
+                                }))
+                                .map(|v| crate::ui_test::probe("plugin-review-names", v)),
+                        )
+                    })
                     .when(!task.state.is_terminal(), |d| {
                         d.child(
                             MaterialButton::new("plugin-cancel")

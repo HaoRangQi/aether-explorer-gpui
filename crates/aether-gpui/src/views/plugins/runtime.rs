@@ -20,6 +20,7 @@ pub(crate) struct PluginWorkbench {
     pub commands_open: bool,
     pub result_open: bool,
     pub task: Option<String>,
+    pub rename_review: Option<(String, std::sync::Arc<aether_core::plans::RenameReview>)>,
     pub owned_tasks: Vec<String>,
     pub history_open: bool,
     pub reload_generation: u64,
@@ -327,6 +328,7 @@ impl Explorer {
             })
             .and_then(|invocation| {
                 invocation.require_revision(self.plugin_workbench.registry.revision)?;
+                invocation.require_workbench_revision(self.plugin_workbench.profiles.revision)?;
                 self.services.submit_plugin(
                     invocation,
                     title,

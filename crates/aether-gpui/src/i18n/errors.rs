@@ -69,6 +69,12 @@ pub fn display_error(error: impl Into<UiError>) -> String {
 }
 
 pub fn app_error(error: &AppError) -> String {
+    if error.code == "plugins.rename_review_expired" {
+        return super::text(
+            "插件授权或工作台已变化，请重新运行改名命令。",
+            "The plugin or workbench changed. Run the rename command again.",
+        );
+    }
     if error.code.starts_with("terminal.") || error.code == "extension.review_required" {
         return terminal_error(error);
     }

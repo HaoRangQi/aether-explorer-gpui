@@ -8,6 +8,7 @@ mod dual_pane;
 pub mod expressive;
 pub mod extensions;
 pub mod file_actions;
+mod file_plan;
 pub(crate) mod file_tasks;
 pub(crate) mod file_trays;
 pub mod files;
