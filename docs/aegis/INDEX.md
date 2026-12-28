@@ -4,6 +4,7 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-28 | plan | docs/aegis/plans/2026-12-28-plugin-boundaries.md | 插件边界、故障隔离与验收顺序 |
 | 2026-12-28 | plan | docs/aegis/plans/2026-12-28-community-assets.md | 社区版去除重复下载附件与安装脚本切换 |
 | 2026-12-25 | guide | docs/STATUS.md | 当前交付、未发修复与验收缺口 |
 | 2026-12-25 | history | docs/STATUS-history.md | 早期交付与开发包验收快照 |
