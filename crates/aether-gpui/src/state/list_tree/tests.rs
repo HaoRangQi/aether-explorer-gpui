@@ -52,6 +52,19 @@ fn expand(pane: &mut Pane, path: &Path) -> CancelToken {
 }
 
 #[test]
+fn collection_refresh_never_hands_selection_to_a_replacement_at_the_same_path() {
+    let (dir, mut tab) = fixture();
+    let pane = tab.pane_mut();
+    pane.location = Location::Collection(aether_core::CollectionId::Recent);
+    let file = dir.path().join("C.txt");
+    pane.selection.point(FileEntry::from_path(&file).unwrap().key);
+    assert!(!pane.selection_replaced(&snapshot(dir.path()).entries));
+    fs::rename(&file, dir.path().join("prior")).unwrap();
+    fs::write(&file, "replacement").unwrap();
+    assert!(pane.selection_replaced(&snapshot(dir.path()).entries));
+}
+
+#[test]
 fn nested_coordinates_are_reversible_and_do_not_change_selection_scope() {
     let (dir, mut tab) = fixture();
     let pane = tab.pane_mut();

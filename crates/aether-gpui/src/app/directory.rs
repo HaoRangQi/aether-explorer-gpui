@@ -80,7 +80,8 @@ impl Explorer {
         let location = pane.location.clone();
         let cancel = pane.cancel.clone();
         let reveal_hidden = pane.reveal_hidden;
-        if preserve {
+        // 集合也持有本地对象。刷新时保留旧快照，提交前才能判断同路径的对象是否已被替换。
+        if preserve || matches!(location, Location::Collection(_)) && !pane.entries.is_empty() {
             pane.pending_anchor = pane.scroll_anchor();
         } else {
             pane.entries = Arc::default();
@@ -106,47 +107,13 @@ impl Explorer {
                 .await
                 .map_err(|error| aether_core::AppError::internal(error.to_string()))?;
             tokio::task::spawn_blocking(move || {
-                let mut opened = None;
-                let entries = match location {
-                    Location::Local(path) => {
-                        aether_core::fs::list_directory(&path, hidden, &cancel)
-                    }
-                    Location::Collection(collection) => {
-                        let locations = store.list_collection(&collection)?;
-                        let mut entries = Vec::new();
-                        for location in locations {
-                            cancel.check()?;
-                            if let Location::Local(path) = location
-                                && let Ok(entry) = FileEntry::from_path(&path)
-                            {
-                                entries.push(entry);
-                            }
-                        }
-                        Ok(entries)
-                    }
-                    Location::Remote { connection, path } => {
-                        let remote = remote_service;
-                        let config = remote
-                            .connections()?
-                            .into_iter()
-                            .find(|c| c.id == connection.0)
-                            .ok_or_else(|| {
-                                aether_core::AppError::new(
-                                    aether_core::AppErrorKind::NotFound,
-                                    "Connection configuration was not found",
-                                )
-                            })?;
-                        remote.list(&config, &path, hidden, &cancel).map(|rows| {
-                            if !preserve && path == config.base_path && !cancel.is_cancelled() {
-                                opened = Some((config.id, config.revision));
-                            }
-                            rows.into_iter()
-                                .map(|row| row.into_file_entry(&connection.0))
-                                .collect()
-                        })
-                    }
-                };
-                entries.map(|entries| (DirectoryEntries::from(entries), opened))
+                crate::services::directory::read_snapshot(
+                    &location,
+                    hidden,
+                    &cancel,
+                    &store,
+                    &remote_service,
+                )
             })
             .await
             .map_err(|error| aether_core::AppError::internal(error.to_string()))?
@@ -157,13 +124,14 @@ impl Explorer {
                 .map_err(|error| aether_core::AppError::internal(error.to_string()))
                 .and_then(|result| result);
             let _ = this.update(cx, |this, cx| {
-                let result = result.map(|(entries, opened)| {
-                    if let Some((id, revision)) = opened
+                let result = result.map(|snapshot| {
+                    if !preserve
+                        && let Some((id, revision)) = snapshot.remote_root
                         && this.tabs.iter().any(|tab| tab.accepts(request))
                     {
                         this.remember_remote_open(id, revision, cx);
                     }
-                    entries
+                    snapshot.entries
                 });
                 this.receive_directory(request, result, cx);
             });

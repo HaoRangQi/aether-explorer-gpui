@@ -1,4 +1,5 @@
 use aether_core::transfer::TransferManager;
+pub(crate) mod directory;
 mod plugin_execution;
 mod settings_visits;
 mod task_execution;
