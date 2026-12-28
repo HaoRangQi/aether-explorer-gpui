@@ -9,23 +9,29 @@ pub(crate) fn load(connection: &Connection) -> Result<Settings> {
         [],
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
-    let mut settings = Settings {
-        revision: u64::try_from(revision).map_err(|_| conflict())?,
-        ..Settings::default()
-    };
-    let payload = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&payload)?;
-    if !payload.contains_key("themeBindings") {
-        settings.values.remove("themeBindings");
-    }
-    settings.values.extend(payload);
     let registry: String = connection.query_row(
         "SELECT payload_json FROM plugin_registry WHERE id=1",
         [],
         |row| row.get(0),
     )?;
-    settings
-        .values
-        .insert("plugins".into(), serde_json::from_str(&registry)?);
+    decode(revision, &payload, Some(&registry))
+}
+
+pub(super) fn decode(revision: i64, payload: &str, registry: Option<&str>) -> Result<Settings> {
+    let mut settings = Settings {
+        revision: u64::try_from(revision).map_err(|_| conflict())?,
+        ..Settings::default()
+    };
+    let payload = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(payload)?;
+    if !payload.contains_key("themeBindings") {
+        settings.values.remove("themeBindings");
+    }
+    settings.values.extend(payload);
+    if let Some(registry) = registry {
+        settings
+            .values
+            .insert("plugins".into(), serde_json::from_str(registry)?);
+    }
     settings.validate()?;
     Ok(settings)
 }

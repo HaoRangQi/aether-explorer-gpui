@@ -12,9 +12,11 @@ use std::{
 mod migrations;
 mod plugin_platform;
 mod recents;
+mod recovery;
 mod settings_changes;
 pub(crate) mod settings_io;
 pub use recents::{DirectoryPreference, RecentLocation};
+pub use recovery::PluginRepair;
 pub use settings_changes::SettingsChange;
 
 /// 打开存储后完成迁移的目标版本，供本地诊断与迁移检查共用。

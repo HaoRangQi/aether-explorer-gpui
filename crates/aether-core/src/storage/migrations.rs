@@ -142,7 +142,7 @@ fn migrate_plugin_registry(transaction: &Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
-fn backup_schema(path: &Path, version: u32) -> Result<()> {
+pub(super) fn backup_schema(path: &Path, version: u32) -> Result<std::path::PathBuf> {
     let mut name = path.as_os_str().to_os_string();
     name.push(format!(
         ".v{version}-backup-{}.sqlite3",
@@ -181,5 +181,5 @@ fn backup_schema(path: &Path, version: u32) -> Result<()> {
         drop(file);
         let _ = std::fs::remove_file(&backup);
     }
-    result
+    result.map(|()| backup)
 }
