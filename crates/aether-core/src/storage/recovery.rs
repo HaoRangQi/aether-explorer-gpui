@@ -22,21 +22,31 @@ impl Snapshot {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
+        let sidebar = if version >= 5 {
+            db.query_row(
+                "SELECT payload_json FROM plugin_registry WHERE id=1",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?
+        } else {
+            None
+        };
+        // 旧版首启按迁移、默认设置、侧栏分次提交。只放行中断后尚待补齐的初始行。
         let Some((revision, payload)) = row else {
-            if version == DATABASE_SCHEMA_VERSION {
+            if sidebar.is_some() {
                 return Err(AppError::internal("Settings row is missing"));
             }
             return Ok(None);
         };
-        let sidebar = if version >= 5 {
-            Some(db.query_row(
-                "SELECT payload_json FROM plugin_registry WHERE id=1",
-                [],
-                |r| r.get(0),
-            )?)
-        } else {
-            None
-        };
+        if version >= 5 && sidebar.is_none() {
+            let values: Map<String, Value> = serde_json::from_str(&payload)?;
+            let defaults = super::initial_settings();
+            if revision == 0 && values.iter().all(|(k, v)| defaults.get(k) == Some(v)) {
+                return Ok(None);
+            }
+            return Err(AppError::internal("Plugin registry row is missing"));
+        }
         Ok(Some(Self {
             version,
             revision,

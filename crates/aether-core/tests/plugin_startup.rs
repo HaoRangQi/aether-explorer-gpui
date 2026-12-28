@@ -30,6 +30,11 @@ fn raw(db: &Connection) -> (i64, Value, String) {
     .unwrap()
 }
 
+fn data_version(db: &Connection) -> i64 {
+    db.pragma_query_value(None, "data_version", |r| r.get(0))
+        .unwrap()
+}
+
 #[test]
 fn cancel_does_not_write_and_confirm_backs_up_wal_before_resetting_only_the_menu() {
     let dir = tempfile::tempdir().unwrap();
@@ -40,15 +45,11 @@ fn cancel_does_not_write_and_confirm_backs_up_wal_before_resetting_only_the_menu
     );
     db.execute_batch(r#"PRAGMA wal_autocheckpoint=0; UPDATE plugin_registry SET payload_json=' {"packages":[],"configurations":{},"active":null} ';"# ).unwrap();
     let before = raw(&db);
-    let version = || {
-        db.pragma_query_value(None, "data_version", |r| r.get::<_, i64>(0))
-            .unwrap()
-    };
-    let original = version();
+    let original = data_version(&db);
     let plan = Store::inspect_startup(&path).unwrap().unwrap();
     assert_eq!(plan.field(), "menuPlugins");
     drop(plan);
-    assert_eq!(version(), original);
+    assert_eq!(data_version(&db), original);
     assert_eq!(raw(&db), before);
     let backup = Store::inspect_startup(&path)
         .unwrap()
@@ -76,6 +77,7 @@ fn stale_confirmation_cannot_write_even_if_revision_did_not_change() {
         "UPDATE settings SET revision=8",
         "UPDATE settings SET payload_json='{}'",
         "UPDATE plugin_registry SET payload_json='{}'",
+        "DELETE FROM settings; DELETE FROM plugin_registry",
         "PRAGMA user_version=100",
     ] {
         let dir = tempfile::tempdir().unwrap();
@@ -83,9 +85,9 @@ fn stale_confirmation_cannot_write_even_if_revision_did_not_change() {
         let db = seed(&path, json!({"menuPlugins":{}}));
         let plan = Store::inspect_startup(&path).unwrap().unwrap();
         db.execute_batch(sql).unwrap();
-        let changed = raw(&db);
+        let changed = data_version(&db);
         assert_eq!(plan.confirm().unwrap_err().kind, AppErrorKind::Conflict);
-        assert_eq!(raw(&db), changed);
+        assert_eq!(data_version(&db), changed);
         assert!(
             !dir.path().read_dir().unwrap().any(|f| f
                 .unwrap()
@@ -168,6 +170,91 @@ fn new_and_legacy_stores_are_not_initialized_by_inspection() {
             .unwrap()
             .revision,
         6
+    );
+}
+
+#[test]
+fn interrupted_first_open_resumes_without_writing_during_inspection() {
+    for keep_settings in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("store.db");
+        drop(Store::open(&path).unwrap());
+        let db = Connection::open(&path).unwrap();
+        let defaults = raw(&db);
+        db.execute("DELETE FROM plugin_registry", []).unwrap();
+        if !keep_settings {
+            db.execute("DELETE FROM settings", []).unwrap();
+        }
+        let before = data_version(&db);
+        assert!(Store::inspect_startup(&path).unwrap().is_none());
+        assert_eq!(data_version(&db), before);
+        Store::open(&path).unwrap().load_settings().unwrap();
+        assert_eq!(raw(&db), defaults);
+    }
+}
+
+#[test]
+fn v5_partial_initialization_accepts_older_defaults_without_migrating_early() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let db = Connection::open(&path).unwrap();
+    for sql in [
+        include_str!("../src/storage/schema-v1.sql"),
+        include_str!("../src/storage/schema-v2.sql"),
+        include_str!("../src/storage/schema-v3.sql"),
+        include_str!("../src/storage/schema-v4.sql"),
+        include_str!("../src/storage/schema-v5.sql"),
+    ] {
+        db.execute_batch(sql).unwrap();
+    }
+    let payload = json!({"mode":"auto"});
+    db.execute(
+        "INSERT INTO settings VALUES(1,1,0,?1,1)",
+        [payload.to_string()],
+    )
+    .unwrap();
+    let before = data_version(&db);
+    assert!(Store::inspect_startup(&path).unwrap().is_none());
+    assert_eq!(data_version(&db), before);
+    Store::open(&path).unwrap().load_settings().unwrap();
+    assert_eq!(raw(&db).1, payload);
+}
+
+#[test]
+fn missing_rows_do_not_hide_damaged_or_changed_profiles() {
+    for sql in [
+        "DELETE FROM settings",
+        "DELETE FROM settings; DROP TABLE plugin_registry",
+        "DELETE FROM plugin_registry; UPDATE settings SET revision=1",
+        r#"DELETE FROM plugin_registry; UPDATE settings SET payload_json='{"mode":"dark"}'"#,
+        r#"DELETE FROM plugin_registry; UPDATE settings SET payload_json='{"menuPlugins":{}}'"#,
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("store.db");
+        drop(Store::open(&path).unwrap());
+        let db = Connection::open(&path).unwrap();
+        db.execute_batch(sql).unwrap();
+        assert!(Store::inspect_startup(&path).is_err(), "{sql}");
+    }
+}
+
+#[test]
+fn first_open_rolls_back_both_defaults_if_sidebar_insert_fails() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    drop(Store::open(&path).unwrap());
+    let db = Connection::open(&path).unwrap();
+    db.execute_batch(
+        "DELETE FROM settings; DELETE FROM plugin_registry;
+         CREATE TRIGGER reject_sidebar BEFORE INSERT ON plugin_registry
+         BEGIN SELECT RAISE(ABORT,'blocked'); END;",
+    )
+    .unwrap();
+    assert!(Store::open(&path).is_err());
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM settings", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        0
     );
 }
 

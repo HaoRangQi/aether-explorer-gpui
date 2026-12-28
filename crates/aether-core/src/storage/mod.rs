@@ -64,6 +64,12 @@ fn conflict() -> AppError {
     )
 }
 
+fn initial_settings() -> serde_json::Map<String, serde_json::Value> {
+    let mut values = Settings::default().values;
+    values.remove("plugins");
+    values
+}
+
 impl Store {
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref();
@@ -103,19 +109,19 @@ impl Store {
         connection.execute_batch(
             "PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;",
         )?;
-        let mut default_settings = Settings::default().values;
-        default_settings.remove("plugins");
-        connection.execute(
+        let tx = connection.transaction()?;
+        tx.execute(
             "INSERT OR IGNORE INTO settings(id,schema_version,revision,payload_json,updated_at_ms) VALUES(1,1,0,?1,?2)",
-            params![serde_json::to_string(&default_settings)?, now_ms()],
+            params![serde_json::to_string(&initial_settings())?, now_ms()],
         )?;
-        connection.execute(
+        tx.execute(
             "INSERT OR IGNORE INTO plugin_registry(id,payload_json,updated_at_ms) VALUES(1,?1,?2)",
             params![
                 serde_json::to_string(&crate::plugins::PluginRegistry::default())?,
                 now_ms()
             ],
         )?;
+        tx.commit()?;
         Ok(Self {
             connection: Mutex::new(connection),
             undo_locks: Mutex::new(Default::default()),
