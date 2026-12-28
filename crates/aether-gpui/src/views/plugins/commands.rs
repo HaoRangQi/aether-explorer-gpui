@@ -118,9 +118,13 @@ impl PluginWorkbench {
             return Vec::new();
         }
         // 右键仅放前三条命令；预览和其余操作仍由工作台展示。
+        let profile = self.profiles.active_profile();
         self.commands(pane, &context)
             .into_iter()
             .filter(|command| command.entry.reference.kind == ContributionKind::Command)
+            .filter(|command| {
+                !profile.is_some_and(|p| p.preferences.hidden_commands.contains(&command.key()))
+            })
             .take(3)
             .collect()
     }
@@ -213,6 +217,70 @@ mod tests {
         pane.selection.point(file.key.clone());
         Arc::make_mut(&mut pane.entries).extend([file]);
         (state, pane, temp)
+    }
+
+    #[::core::prelude::v1::test]
+    fn hiding_is_menu_only_and_profile_preview_never_rewrites_the_global_choice() {
+        let (mut state, pane, _temp) = fixture();
+        let context = ContributionContext::for_pane(&pane);
+        state
+            .registry
+            .prefer_preview("csv", Some("test.provider-0:data-table"))
+            .unwrap();
+        let global = state.registry.clone();
+        let preferred = |state: &PluginWorkbench| {
+            context
+                .preferred_preview(&state.registry, &state.profiles)
+                .map(|e| e.qualified_id())
+        };
+        assert_eq!(
+            preferred(&state).as_deref(),
+            Some("test.provider-0:data-table")
+        );
+        state.profiles.profiles[0]
+            .preferences
+            .hidden_commands
+            .insert("test.provider-3:preview-data".into());
+        let menu = state.menu_commands(&pane, FileActionTarget::Selection);
+        assert_eq!(menu.len(), 3);
+        assert_eq!(menu[0].key(), "test.provider-0:preview-data");
+        assert_eq!(
+            state.commands(&pane, &context)[0].key(),
+            "test.provider-3:preview-data"
+        );
+        state.profiles.profiles[0]
+            .preferences
+            .previews
+            .insert("csv".into(), None);
+        assert!(preferred(&state).is_none());
+        state.profiles.profiles[0]
+            .preferences
+            .previews
+            .insert("csv".into(), Some("test.provider-1:data-table".into()));
+        assert_eq!(
+            preferred(&state).as_deref(),
+            Some("test.provider-1:data-table")
+        );
+        state
+            .registry
+            .set_enabled("test.provider-1", false)
+            .unwrap();
+        assert!(preferred(&state).is_none());
+        state.registry.set_enabled("test.provider-1", true).unwrap();
+        assert_eq!(
+            preferred(&state).as_deref(),
+            Some("test.provider-1:data-table")
+        );
+        let copy = state
+            .capture_workbench("Copy".into(), &Settings::default())
+            .unwrap();
+        assert_eq!(copy.preferences, state.profiles.profiles[0].preferences);
+        state.profiles.activate(None).unwrap();
+        assert_eq!(
+            preferred(&state).as_deref(),
+            Some("test.provider-0:data-table")
+        );
+        assert_eq!(global, state.registry);
     }
 
     #[::core::prelude::v1::test]

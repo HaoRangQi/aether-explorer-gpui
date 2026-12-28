@@ -62,8 +62,19 @@ impl ContributionContext {
         }
     }
 
-    pub fn preferred_preview(&self, registry: &CodePluginRegistry) -> Option<ContributionEntry> {
-        let preferred = registry.preferred_preview(self.preview_extension()?)?;
+    pub fn preferred_preview(
+        &self,
+        registry: &CodePluginRegistry,
+        profiles: &aether_core::workbench::WorkbenchProfiles,
+    ) -> Option<ContributionEntry> {
+        let extension = self.preview_extension()?;
+        let preferred = match profiles
+            .active_profile()
+            .and_then(|profile| profile.preferences.previews.get(extension))
+        {
+            Some(choice) => choice.as_deref()?,
+            None => registry.preferred_preview(extension)?,
+        };
         contribution_entries(registry, self)
             .into_iter()
             .find(|entry| {
@@ -219,7 +230,11 @@ mod tests {
             let pane = pane_with(location, vec![entry]);
             let context = ContributionContext::for_pane(&pane);
             let entries = contribution_entries(&registry, &context);
-            assert!(context.preferred_preview(&registry).is_none());
+            assert!(
+                context
+                    .preferred_preview(&registry, &Default::default())
+                    .is_none()
+            );
             assert!(
                 entries.is_empty(),
                 "ineligible input offered {} contributions",
@@ -249,14 +264,25 @@ mod tests {
         assert_eq!(entries[2].reference.plugin_id, "example.selection-report");
         assert!(registry.installed[1].granted.is_empty());
         assert_eq!(
-            context.preferred_preview(&registry).unwrap().reference,
+            context
+                .preferred_preview(&registry, &Default::default())
+                .unwrap()
+                .reference,
             entries[1].reference
         );
         registry.set_enabled("example.data-preview", false).unwrap();
-        assert!(context.preferred_preview(&registry).is_none());
+        assert!(
+            context
+                .preferred_preview(&registry, &Default::default())
+                .is_none()
+        );
         registry.set_enabled("example.data-preview", true).unwrap();
         registry.prefer_preview("csv", None).unwrap();
-        assert!(context.preferred_preview(&registry).is_none());
+        assert!(
+            context
+                .preferred_preview(&registry, &Default::default())
+                .is_none()
+        );
     }
 
     #[::core::prelude::v1::test]
@@ -278,7 +304,11 @@ mod tests {
                 .iter()
                 .all(|entry| entry.reference.kind == ContributionKind::Command)
         );
-        assert!(context.preferred_preview(&registry).is_none());
+        assert!(
+            context
+                .preferred_preview(&registry, &Default::default())
+                .is_none()
+        );
         Arc::make_mut(&mut pane.entries)
             .get_mut(1)
             .unwrap()

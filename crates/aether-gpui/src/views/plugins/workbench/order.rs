@@ -29,12 +29,17 @@ impl PluginWorkbench {
         name: String,
         settings: &Settings,
     ) -> aether_core::Result<WorkbenchProfile> {
-        WorkbenchProfile::capture(
+        let mut copy = WorkbenchProfile::capture(
             uuid::Uuid::new_v4().to_string(),
             name,
             settings,
             self.workbench_order(),
-        )
+        )?;
+        if let Some(active) = self.profiles.active_profile() {
+            copy.preferences = active.preferences.clone();
+            copy.validate()?;
+        }
+        Ok(copy)
     }
 }
 
@@ -69,6 +74,39 @@ impl Explorer {
                         .find(|command| command.id == id)
                 })
                 .map(|command| command.title.clone());
+            let id = entry.command_id.clone();
+            let hidden = profile.preferences.hidden_commands.contains(&id);
+            let key = format!("workbench-menu:{id}");
+            let toggle = IconButton::new(
+                key.clone(),
+                icon(if hidden {
+                    "visibility_off"
+                } else {
+                    "visibility"
+                }),
+                if hidden {
+                    self.t("在右键菜单显示", "Show in file menu")
+                } else {
+                    self.t("从右键菜单隐藏", "Hide from file menu")
+                },
+            )
+            .button_size(ButtonSize::ExtraSmall)
+            .disabled(state.busy || (!hidden && title.is_none()))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let id = id.clone();
+                this.edit_workbench(
+                    revision,
+                    move |profile| {
+                        if hidden {
+                            profile.preferences.hidden_commands.remove(&id);
+                        } else {
+                            profile.preferences.hidden_commands.insert(id);
+                        }
+                    },
+                    cx,
+                );
+            }))
+            .map(|v| crate::ui_test::probe(key, v));
             let arrows = [
                 (-1isize, "up", "arrow_upward", self.t("上移", "Move up")),
                 (1, "down", "arrow_downward", self.t("下移", "Move down")),
@@ -130,6 +168,7 @@ impl Explorer {
                                 .child(workbench_command_line(entry, self.language)),
                         ),
                 )
+                .child(toggle)
                 .children(arrows)
         });
         div()

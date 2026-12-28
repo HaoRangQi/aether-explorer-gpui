@@ -248,6 +248,26 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 另一窗口可能已提交方案，当前窗口还没收到重载事件。
+        match self.services.store.workbench_revision() {
+            Ok(revision) if revision == self.plugin_workbench.profiles.revision => (),
+            Ok(_) => {
+                self.reload_code_plugins(cx);
+                self.show_notice(
+                    self.t(
+                        "工作台已变化，请重新选择命令。",
+                        "Workbench changed. Choose the command again.",
+                    ),
+                    cx,
+                );
+                return;
+            }
+            Err(error) => {
+                self.error = Some(crate::i18n::display_error(error));
+                cx.notify();
+                return;
+            }
+        }
         let context = ContributionContext::for_pane(self.tab().pane());
         if !context.can_run()
             || (contribution.kind == aether_plugin_protocol::ContributionKind::Preview
