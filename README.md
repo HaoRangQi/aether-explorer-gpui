@@ -38,7 +38,6 @@
 | 平台 | 下载 | 校验文件 |
 | --- | --- | --- |
 | macOS 12+ | **[DMG 安装包](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256) |
-| macOS 12+ | [ZIP 手动安装](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip) | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip.sha256) |
 | Windows x64 | **[便携 ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip.sha256) |
 
 两端均为 Beta 版。请对照[发行说明与校验值](docs/releases/1.0.1-beta.md)核实下载来源，校验不一致时不要打开。
@@ -55,7 +54,9 @@
 shasum -a 256 -c Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256
 ```
 
-选择 ZIP 时，把命令末尾的 `.dmg.sha256` 换成 `.zip.sha256`，通过后解压再拖入“应用程序”。如果首次打开被拦截，确认来源和摘要无误后，再到“系统设置 → 隐私与安全性”允许打开。
+如需手动解压，可改用 [Mac ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip) 和[对应的校验文件](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip.sha256)，不用再下载 DMG。把命令末尾的 `.dmg.sha256` 换成 `.zip.sha256`，校验通过后解压并拖入“应用程序”。
+
+如果首次打开被拦截，确认来源和摘要无误后，再到“系统设置 → 隐私与安全性”允许打开。
 
 **build 5 已包含 [macOS 废纸篓修复](docs/evidence/2026-12-25-community-and-draft.md#r1macos-废纸篓交接与失败恢复)。** 应用会在同一磁盘卷上暂存项目，交给系统前再次核对身份。无法安全移交时会停止，不会改为永久删除。若原路径已被占用，请在“操作历史”查看取回位置。
 

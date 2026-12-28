@@ -38,7 +38,6 @@ Community release [v1.0.1-beta](https://github.com/HaoRangQi/aether-explorer-gpu
 | Platform | Download | Checksum |
 | --- | --- | --- |
 | macOS 12+ | **[DMG](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256) |
-| macOS 12+ | [ZIP · manual install](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip) | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip.sha256) |
 | Windows x64 | **[Portable ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip.sha256) |
 
 Both packages are beta builds. Check the source and [published checksums](docs/releases/1.0.1-beta.md). Do not open a package if the checksum differs.
@@ -55,7 +54,9 @@ Run this in the download folder. Once it reports `OK`, open the DMG and drag `Ae
 shasum -a 256 -c Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256
 ```
 
-For the ZIP, replace `.dmg.sha256` with `.zip.sha256`, verify it, then extract the app and drag it into Applications. If macOS blocks the first launch, verify the source and checksum before allowing it in System Settings → Privacy & Security.
+For a manual install, download the [Mac ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip) and its [checksum](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip.sha256) **instead of the DMG**. Change `.dmg.sha256` to `.zip.sha256` in the command above, then extract the verified app and drag it into Applications.
+
+If macOS blocks the first launch, verify the source and checksum before allowing it in System Settings → Privacy & Security.
 
 **Build 5 includes the [macOS Trash fix](docs/evidence/2026-12-25-community-and-draft.md#r1macos-废纸篓交接与失败恢复).** Aether stages items on the same volume and checks their identity again before handing them to macOS. If the handoff is unsafe, Aether stops instead of deleting anything permanently. If the original path is taken, look in **History** for a recovery location.
 
