@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "title": "整理进度",
+  "groups": [{"label": "已整理", "prefix": "sorted-"}],
+  "remainder": "待整理"
+}

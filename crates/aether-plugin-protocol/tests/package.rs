@@ -16,6 +16,44 @@ fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 #[test]
+fn invalid_file_view_assets_are_not_ignored_in_an_otherwise_valid_package() {
+    let parse = |rules: &[u8]| {
+        PluginBundle::parse(&archive(&[
+            ("assets/aether-file-view.json", rules),
+            ("aether-plugin.json", MANIFEST),
+            ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
+        ]))
+    };
+    let doc = serde_json::json!({"schemaVersion":1,"title":"Progress","groups":[
+        {"label":"Done","prefix":"sorted-"}],"remainder":"Pending"});
+    let view = parse(&serde_json::to_vec(&doc).unwrap())
+        .unwrap()
+        .file_view
+        .unwrap();
+    assert_eq!(view.title(), "Progress");
+    assert_eq!(view.group("sorted-旅行.jpg"), (0, "Done"));
+    assert_eq!(view.group("Sorted-旅行.jpg"), (1, "Pending"));
+    for (key, value) in [
+        ("schemaVersion", serde_json::json!(2)),
+        ("title", serde_json::json!("\u{202e}abc")),
+        ("remainder", serde_json::json!("Done")),
+        ("groups", serde_json::json!([])),
+        ("groups", serde_json::json!([{"label":"A","prefix":"../"}])),
+        ("groups", serde_json::json!([{"label":"A","prefix":""}])),
+        (
+            "groups",
+            serde_json::json!([{"label":"A","prefix":"a"},{"label":"B","prefix":"ab"}]),
+        ),
+        ("hideUnmatched", serde_json::json!(true)),
+    ] {
+        let mut bad = doc.clone();
+        bad[key] = value;
+        assert!(parse(&serde_json::to_vec(&bad).unwrap()).is_err(), "{bad}");
+    }
+    assert!(parse(&vec![b' '; 16385]).is_err());
+}
+
+#[test]
 fn rename_budget_applies_even_when_package_omits_selection_rules() {
     use aether_plugin_protocol::selection::FileSelection;
     let manifest = include_bytes!("../../../examples/plugin-batch-rename/aether-plugin.json");
@@ -92,6 +130,7 @@ fn parses_bounded_plugin_bundle_and_hashes_exact_package_bytes() {
         ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
     ]);
     let bundle = PluginBundle::parse(&bytes).unwrap();
+    assert!(bundle.file_view.is_none());
     assert_eq!(bundle.manifest.id, "example.checksum");
     assert_eq!(bundle.component, b"\0asm\x0d\0\x01\0");
     assert_eq!(bundle.sha256, format!("{:x}", sha2::Sha256::digest(&bytes)));

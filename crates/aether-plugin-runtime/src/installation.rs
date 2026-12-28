@@ -7,10 +7,10 @@ use aether_core::{
     AppError, AppErrorKind, Result, Store,
     plugins::{CodePluginRegistry, PluginSource},
 };
-use aether_plugin_protocol::selection::CommandRules;
 use aether_plugin_protocol::{
     Capability, ContributionKind, ContributionRef, package::PluginBundle,
 };
+use aether_plugin_protocol::{file_view::FileView, selection::CommandRules};
 use std::{
     collections::{HashMap, HashSet},
     io::{Read, Write},
@@ -21,8 +21,20 @@ use std::{
 
 pub type CommandCatalog = HashMap<String, Arc<CommandRules>>;
 
+#[derive(Default)]
+pub struct BrowserCatalog {
+    pub commands: CommandCatalog,
+    pub views: HashMap<String, Arc<FileView>>,
+}
+
+#[derive(Clone)]
+struct VerifiedAssets {
+    selection: Arc<CommandRules>,
+    view: Option<Arc<FileView>>,
+}
+
 pub struct PluginService {
-    selection: Mutex<CommandCatalog>,
+    assets: Mutex<HashMap<String, VerifiedAssets>>,
     pub store: Arc<Store>,
     root: PathBuf,
     pub(crate) helper: PathBuf,
@@ -34,7 +46,7 @@ pub struct PluginService {
 impl PluginService {
     pub fn new(store: Arc<Store>, root: PathBuf, helper: PathBuf) -> Self {
         Self {
-            selection: Mutex::default(),
+            assets: Mutex::default(),
             store,
             root,
             helper,
@@ -195,30 +207,30 @@ impl PluginService {
             ));
         }
         if !manifest.contributes.commands.is_empty() {
-            self.selection
+            self.assets
                 .lock()
-                .map_err(|_| AppError::internal("Selection cache lock poisoned"))?
-                .insert(hash.to_owned(), Arc::new(bundle.selection));
+                .map_err(|_| AppError::internal("Asset cache lock poisoned"))?
+                .insert(
+                    hash.to_owned(),
+                    VerifiedAssets {
+                        selection: Arc::new(bundle.selection),
+                        view: bundle.file_view.map(Arc::new),
+                    },
+                );
         }
         Ok(())
     }
 
-    fn selection_rules(
+    fn verified_assets(
         &self,
         package: &aether_core::plugins::InstalledCodePlugin,
-    ) -> Result<Arc<CommandRules>> {
-        let cached = || {
-            self.selection
-                .lock()
-                .ok()?
-                .get(&package.package_hash)
-                .cloned()
-        };
+    ) -> Result<VerifiedAssets> {
+        let cached = || self.assets.lock().ok()?.get(&package.package_hash).cloned();
         if let Some(rules) = cached() {
             return Ok(rules);
         }
         self.verify(&package.package_hash, &package.manifest)?;
-        cached().ok_or_else(|| AppError::internal("Verified command rules unavailable"))
+        cached().ok_or_else(|| AppError::internal("Verified package assets unavailable"))
     }
 
     /// 仅后台加载校验过的包。坏包不影响其余命令；快照不提供授权。
@@ -226,16 +238,30 @@ impl PluginService {
         &self,
         registry: &CodePluginRegistry,
     ) -> (CommandCatalog, Vec<AppError>) {
-        let mut catalog = CommandCatalog::new();
+        let (catalog, errors) = self.browser_catalog(registry);
+        (catalog.commands, errors)
+    }
+
+    /// 以相同的已验证包快照提供命令和视图，禁止凭名称跨包复用规则。
+    pub fn browser_catalog(
+        &self,
+        registry: &CodePluginRegistry,
+    ) -> (BrowserCatalog, Vec<AppError>) {
+        let mut catalog = BrowserCatalog::default();
         let mut errors = Vec::new();
         for package in registry
             .installed
             .iter()
             .filter(|p| p.enabled && !p.manifest.contributes.commands.is_empty())
         {
-            match self.selection_rules(package) {
-                Ok(rules) => {
-                    catalog.insert(package.package_hash.clone(), rules);
+            match self.verified_assets(package) {
+                Ok(assets) => {
+                    catalog
+                        .commands
+                        .insert(package.package_hash.clone(), assets.selection);
+                    if let Some(view) = assets.view {
+                        catalog.views.insert(package.package_hash.clone(), view);
+                    }
                 }
                 Err(error) => errors.push(error),
             }
@@ -279,7 +305,8 @@ impl PluginService {
                 ));
             }
             if !self
-                .selection_rules(package)?
+                .verified_assets(package)?
+                .selection
                 .accepts(&id.contribution_id, &files)
             {
                 return Err(AppError::new(
@@ -306,8 +333,8 @@ impl PluginService {
                     .chain(p.previous.iter().map(|p| p.package_hash.as_str()))
             })
             .collect::<HashSet<_>>();
-        if let Ok(mut selection) = self.selection.lock() {
-            selection.retain(|hash, _| referenced.contains(hash.as_str()));
+        if let Ok(mut assets) = self.assets.lock() {
+            assets.retain(|hash, _| referenced.contains(hash.as_str()));
         }
         if let Ok(entries) = std::fs::read_dir(&self.root) {
             for entry in entries.flatten() {

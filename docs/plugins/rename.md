@@ -25,7 +25,7 @@ target/debug/aether-plugin pack "$kit/bundle" --output "$pkg"
 target/debug/aether-plugin validate "$pkg"
 ```
 
-预期：`valid example.batch-rename 0.1.0 0.7.0`。在“设置 → 插件”选择该文件，核对 `rename.propose` 后启用。选中文件，从“插件工作台”运行命令并点击“审阅”。
+预期：`valid example.batch-rename 0.1.1 0.7.0`。在“设置 → 插件”选择该文件，核对 `rename.propose` 后启用。选中文件，从“插件工作台”运行命令并点击“审阅”。
 
 ## 组件能做什么
 

@@ -70,16 +70,27 @@ fn load_manifest(path: &Path) -> Result<PluginManifest> {
     };
     let manifest = PluginManifest::parse_json(&bytes)?;
     if path.is_dir() {
+        use aether_plugin_protocol::file_view::{FILE_VIEW_PATH, FileView, MAX_VIEW_BYTES};
         use aether_plugin_protocol::selection::{
             CommandRules, MAX_SELECTION_BYTES, SELECTION_PATH,
         };
-        let rules = path.join(SELECTION_PATH);
-        if rules.try_exists()? {
+        for (name, limit) in [
+            (SELECTION_PATH, MAX_SELECTION_BYTES),
+            (FILE_VIEW_PATH, MAX_VIEW_BYTES),
+        ] {
+            let rules = path.join(name);
+            if !rules.try_exists()? {
+                continue;
+            }
             let mut bytes = Vec::new();
             File::open(rules)?
-                .take((MAX_SELECTION_BYTES + 1) as u64)
+                .take((limit + 1) as u64)
                 .read_to_end(&mut bytes)?;
-            CommandRules::parse(&bytes, &manifest)?;
+            if name == SELECTION_PATH {
+                CommandRules::parse(&bytes, &manifest)?;
+            } else {
+                FileView::parse(&bytes, &manifest)?;
+            }
         }
     }
     Ok(manifest)
