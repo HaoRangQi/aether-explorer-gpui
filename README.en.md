@@ -71,13 +71,13 @@ Use **Settings → About → Check for updates** for community updates. Sparkle 
 <details>
 <summary>Install the latest community build from a checkout</summary>
 
-Quit Aether, then run this from the repository root:
+Older installers use a retired download URL. Use the [installer from develop](https://github.com/HaoRangQi/aether-explorer-gpui/blob/develop/scripts/install-community.sh), quit Aether, then run this from the repository root:
 
 ```sh
 bash scripts/install-community.sh
 ```
 
-The script downloads the latest community ZIP, checks its checksum and app signature, and installs into `/Applications`. It backs up the existing app for rollback. Pass `--dir` to choose another directory or `--no-open` to skip launch.
+The script finds the latest Mac ZIP in the update feed and downloads its matching checksum. It verifies the SHA-256 and app signature before installing into `/Applications`. It backs up the existing app for rollback. Pass `--dir` to choose another directory or `--no-open` to skip launch.
 
 </details>
 

@@ -71,13 +71,13 @@ shasum -a 256 -c Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256
 <details>
 <summary>已有源码？从终端安装最新社区版</summary>
 
-退出正在运行的 Aether，在仓库根目录执行：
+旧版脚本的下载地址已停用。请使用 [develop 分支的安装脚本](https://github.com/HaoRangQi/aether-explorer-gpui/blob/develop/scripts/install-community.sh)，退出 Aether 后在仓库根目录执行：
 
 ```sh
 bash scripts/install-community.sh
 ```
 
-脚本下载最新社区 ZIP，验证摘要和应用签名，默认安装到 `/Applications`。替换前会备份旧应用，安装失败时可回退。用 `--dir` 指定安装目录，`--no-open` 跳过自动启动。
+脚本从更新源找到最新版 Mac ZIP，下载同一版本的校验文件，验证 SHA-256 和应用签名后安装到 `/Applications`。替换前会备份旧应用，安装失败时可回退。用 `--dir` 指定安装目录，`--no-open` 跳过自动启动。
 
 </details>
 

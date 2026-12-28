@@ -81,7 +81,7 @@ python3 scripts/release-macos.py package \
 - 所有嵌套组件通过逐层 `codesign --verify --deep --strict`；
 - App 同时携带固定的 `SUFeedURL` 和 `SUPublicEDKey`；
 - 更新 ZIP 和 `appcast.xml` 使用 Sparkle Ed25519 签名；
-- ZIP、DMG 和稳定别名分别提供 SHA-256；
+- 版本化 ZIP 和 DMG 各提供一份同名 `.sha256` 文件；
 - 首次打开若被 macOS 拦截，用户在核对摘要和来源后手动允许。
 
 先合并发行代码，核对远端分支指向同一提交，再从该提交生成候选。以下用下一版 build 6 举例，已发布的 build 5 不得复用：
@@ -95,14 +95,14 @@ codesign --verify --deep --strict \
   'dist/community-build6/Aether Explorer GPUI.app'
 ```
 
-`build-community.sh` 会强制 ad-hoc 签名，并从 `packaging/macos/community-release.json` 读取 feed、公钥和下载地址。`release-community.py` 会生成版本化 ZIP/DMG、稳定别名、四份 SHA-256 校验文件、签名 appcast 和 `release.json`；它不会调用 `notarytool`、`stapler` 或 `spctl`，因此不能把输出称为 Gatekeeper 通过或正式发行包。
+`build-community.sh` 会强制 ad-hoc 签名，并从 `packaging/macos/community-release.json` 读取 feed、公钥和下载地址。`release-community.py` 会生成版本化 ZIP、DMG、两份 SHA-256 校验文件、签名 appcast 和 `release.json`；它不会调用 `notarytool`、`stapler` 或 `spctl`，因此不能把输出称为 Gatekeeper 通过或正式发行包。
 
 私有 Sparkle 密钥只保存在 Keychain（account 为 `com.aether.explorer.gpui`）。公钥公开；不要把私钥、导出的 `.p12`、Apple ID 密码或证书提交到仓库。更换发布机器前要安全迁移并核对同一密钥，否则已安装的客户端无法验证新的更新包。
 
 当前 [v1.0.1-beta](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v1.0.1-beta) 为 `1.0.1-beta / build 5`。后续双平台发布按以下顺序核对：
 
 1. 先合并发行代码并核对 `develop` 和 `master` 的远端提交，再从同一提交构建两端安装包，固定版本和递增的 build。先验证上一社区包与候选的更新身份；如有上一份 App，给 `release-community.py package` 传入 `--previous-app` 指向它。不要从更新后的开发分支重制旧包。
-2. 清点 **11 份公开资产**：macOS 版本化 ZIP、DMG 和两个稳定别名各配一份 `.sha256`，另有签名 `appcast.xml`；Windows 版本化 x64 ZIP 与一份 `.sha256`。`release.json` 和本地 App 留作回执与复验，不上传。Windows 包内容与限制见[平台说明](windows.md)。
+2. 清点 **7 份公开资产**：macOS DMG、macOS ZIP 和 Windows x64 ZIP 各上传一个版本化文件和一份同名 `.sha256`，另有签名 `appcast.xml`。不上传无版本号的副本。`release.json` 和本地 App 留作回执与复验。Windows 包内容与限制见[平台说明](windows.md)。
 3. 客户端通过 `releases/latest/download/appcast.xml` 找到社区更新；enclosure 必须指向对应标签下不可变的版本化 ZIP，不得使用 `latest` 别名。切换 Latest 前核对各资产名称、大小、摘要和签名，保留可回退的旧包与更新源。切换后再核对公开 feed 和下载链接。
 4. 同步[发行说明](releases/1.0.1-beta.md)、双语 README、[官网](site-i18n.md)、[交付状态](STATUS.md)和[证据清单](evidence/manifest.json)。发布新版本时新增发行说明，保留旧版本的源码、摘要和验收边界。
 
@@ -114,7 +114,13 @@ GitHub 公开 Release 使用英文说明 [`releases/1.0.1-beta.en.md`](releases/
 
 下载表每个平台只列一个推荐包：macOS 用 DMG，Windows x64 用便携 ZIP。Mac 备用 ZIP、校验文件和构建信息放进可展开的详情。
 
-在 GitHub Assets 中用英文显示标签（`label`）区分用途，不修改文件名或地址。版本化 DMG 标为“macOS 12+ DMG (recommended)”，Windows ZIP 标为“Windows x64 ZIP (preview)”，版本化 Mac ZIP 标为“macOS ZIP (manual install)”。无版本号的 Mac 包标为“macOS DMG stable alias (buildN)”或“macOS ZIP stable alias (buildN)”，`buildN` 换成当次构建号。校验文件用“macOS DMG checksum (SHA-256)”“macOS ZIP checksum (SHA-256)”“Windows ZIP checksum (SHA-256)”，`appcast.xml` 用“Sparkle update feed”。`install-community.sh` 依赖无版本号的 ZIP 和同名校验文件，Sparkle 依赖版本化 ZIP 和 `appcast.xml`。
+在 GitHub Assets 中用英文显示标签（`label`）区分用途，不修改文件名或地址。DMG 标为“macOS 12+ DMG (recommended)”，Windows ZIP 标为“Windows x64 ZIP (preview)”，Mac ZIP 标为“macOS ZIP (manual install)”。校验文件用“macOS DMG checksum (SHA-256)”“macOS ZIP checksum (SHA-256)”“Windows ZIP checksum (SHA-256)”，`appcast.xml` 用“Sparkle update feed”。
+
+[`install-community.sh`](../scripts/install-community.sh) 读取 Latest 的 `appcast.xml`，从唯一的 enclosure 获取与 Sparkle 共用的版本化 Mac ZIP。脚本从同一标签下载 ZIP 和校验文件，验证 SHA-256、bundle ID 与代码签名。切换 Latest 后，用临时目录验证，不覆盖已安装的应用：
+
+```sh
+test_dir="$(mktemp -d)" && bash scripts/install-community.sh --dir "$test_dir" --no-open
+```
 
 ## Sparkle 更新
 
