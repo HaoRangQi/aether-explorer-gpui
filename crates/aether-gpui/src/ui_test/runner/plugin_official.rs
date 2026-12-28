@@ -113,6 +113,10 @@ fn select_files(
         )
     {
         let id = list_columns::check_id(handle, entity, pane, Some(name), cx)?;
+        ensure!(
+            plugin_rows::present(handle, &id, cx)?,
+            "Checkbox not rendered for {name}"
+        );
         click(handle, id, cx)?;
     }
     let actual = selected(cx)?;
@@ -247,7 +251,7 @@ pub(super) async fn run(
         ("Excel.csv", "example.data-preview:preview-data", "BOM CSV"),
     ] {
         select_files(handle, entity, &[file], cx)?;
-        click(handle, "plugin-commands", cx)?;
+        plugin_platform::open_commands(handle, entity, cx).await?;
         click(handle, format!("plugin-command:{command}"), cx)?;
         result(handle, entity, cx).await?;
         let table = inspect(handle, entity, cx, |this, _, _| {
@@ -306,11 +310,11 @@ pub(super) async fn run(
         if file == "sample.zip" {
             polish::capture(handle, "official-zip-preview", cx)?;
         }
-        click(handle, "plugin-back", cx)?;
+        plugin_platform::back_to_files(handle, entity, cx).await?;
     }
     completed.push("seven-single-file-runs-include-image-headers-and-excel-bom-csv");
     select_files(handle, entity, &["bad-image.png", "sample.png"], cx)?;
-    click(handle, "plugin-commands", cx)?;
+    plugin_platform::open_commands(handle, entity, cx).await?;
     click(
         handle,
         "plugin-command:example.image-info:inspect-images",
@@ -327,7 +331,7 @@ pub(super) async fn run(
         "invalid image suppressed the valid selected image"
     );
     completed.push("mixed-invalid-and-valid-images-retain-independent-row-results");
-    click(handle, "plugin-back", cx)?;
+    plugin_platform::back_to_files(handle, entity, cx).await?;
     select_files(handle, entity, &["sample.png"], cx)?;
     if !inspect(handle, entity, cx, |this, _, _| this.show_preview)? {
         key(handle, "cmd-i", cx)?;
@@ -351,9 +355,9 @@ pub(super) async fn run(
         "image preview preference did not consume the SDK guest"
     );
     completed.push("image-preview-provider-runs-again-after-invalid-input");
-    click(handle, "plugin-back", cx)?;
+    plugin_platform::back_to_files(handle, entity, cx).await?;
     select_files(handle, entity, &["compare-a.bin", "compare-b.bin"], cx)?;
-    click(handle, "plugin-commands", cx)?;
+    plugin_platform::open_commands(handle, entity, cx).await?;
     click(
         handle,
         "plugin-command:example.file-compare:compare-files",
@@ -375,7 +379,7 @@ pub(super) async fn run(
         "comparison result is hidden outside the initial viewport"
     );
     completed.push("two-selected-files-run-independent-byte-comparison");
-    click(handle, "plugin-back", cx)?;
+    plugin_platform::back_to_files(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 8usize), cx)?;
     for id in IDS {
@@ -392,7 +396,7 @@ pub(super) async fn run(
         installed.len() == IDS.len() && installed.iter().all(|p| !p.enabled && p.granted.is_empty())
     })?);
     click(handle, "settings-back-to-files", cx)?;
-    click(handle, "plugin-commands", cx)?;
+    plugin_platform::open_commands(handle, entity, cx).await?;
     draw(handle, cx)?;
     let enabled = inspect(handle, entity, cx, |this, _, _| {
         this.plugin_workbench

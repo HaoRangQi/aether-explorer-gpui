@@ -490,7 +490,7 @@ pub(super) async fn run(
     confirm_review(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
-    click(handle, "plugin-commands", cx)?;
+    plugin_platform::open_commands(handle, entity, cx).await?;
     polish::capture(handle, "archive-exact-command-provider", cx)?;
     click(handle, "plugin-command:example.checksum:calculate", cx)?;
     plugin_platform::result(handle, entity, cx).await?;
@@ -505,7 +505,7 @@ pub(super) async fn run(
                 .any(|column| column.title.contains("FNV"))))?,
         "original contribution did not route to independent FNV provider"
     );
-    click(handle, "plugin-back", cx)?;
+    plugin_platform::back_to_files(handle, entity, cx).await?;
     completed
         .push("symmetric-conflict-cancel-confirm-and-exact-original-command-routes-to-replacement");
     handle.update(cx, |_, window, cx| {
@@ -658,7 +658,7 @@ pub(super) async fn reload(
     polish::capture(handle, "archive-restart-persisted-providers", cx)?;
     click(handle, "settings-back-to-files", cx)?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
-    click(handle, "plugin-commands", cx)?;
+    plugin_platform::open_commands(handle, entity, cx).await?;
     click(handle, "plugin-command:example.checksum:calculate", cx)?;
     plugin_platform::result(handle, entity, cx).await?;
     ensure!(
@@ -672,7 +672,7 @@ pub(super) async fn reload(
                 .any(|row| row.cells.iter().any(|cell| cell == CHECKSUM))))?,
         "restart persisted metadata but failed actual replacement execution"
     );
-    click(handle, "plugin-back", cx)?;
+    plugin_platform::back_to_files(handle, entity, cx).await?;
     compress(handle, entity, "RESTART.zip", cx).await?;
     let task = file_task(handle, entity, &root.join("RESTART.zip"), cx).await?;
     ensure!(

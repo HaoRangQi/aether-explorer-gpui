@@ -44,7 +44,7 @@ pub(super) async fn run(
         ("frame", "oversized-frame-recovers-with-contiguous-batches"),
         ("progress", "invalid-progress-recovers-with-valid-output"),
     ] {
-        click(handle, "plugin-commands", cx)?;
+        plugin_platform::open_commands(handle, entity, cx).await?;
         click(handle, format!("plugin-command:{PLUGIN}:{handler}"), cx)?;
         result(handle, entity, cx).await?;
         ensure!(
@@ -70,7 +70,7 @@ pub(super) async fn run(
             polish::capture(handle, "plugin-recovered-frame", cx)?;
         }
         completed.push(marker);
-        click(handle, "plugin-back", cx)?;
+        plugin_platform::back_to_files(handle, entity, cx).await?;
     }
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 8usize), cx)?;

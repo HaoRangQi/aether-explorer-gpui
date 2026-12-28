@@ -421,7 +421,7 @@ async fn settings(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     Ok(())
 }
 
-async fn overflow_item(
+pub(super) async fn overflow_item(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     item: &str,

@@ -1,6 +1,53 @@
 use super::*;
 use aether_core::Location;
 
+pub(super) async fn open_commands(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_core::settings::toolbar::{ToolbarItem, ToolbarLayout};
+    let overflow = inspect(handle, entity, cx, |this, _, _| {
+        ToolbarLayout::from_settings(&this.settings)
+            .overflow()
+            .contains(&ToolbarItem::Plugins)
+    })?;
+    if overflow {
+        toolbar_layout::overflow_item(handle, entity, "plugins", cx).await?;
+    } else {
+        click(handle, "plugin-commands", cx)?;
+    }
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .plugin_workbench
+            .commands_open
+            && !this.more_menu)?,
+        "Plugin workbench did not open (overflow={overflow})"
+    );
+    Ok(())
+}
+
+pub(super) async fn back_to_files(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    // 弹层会挡住返回按钮。只有确认工作台已关闭，才能继续点击文件复选框。
+    if inspect(handle, entity, cx, |this, _, _| this.task_panel_open)? {
+        eprintln!("AETHER_UI_SMOKE closing task panel before leaving plugin results");
+        click(handle, "close-tasks", cx)?;
+        polish::frames(handle, cx, 16).await?;
+    }
+    click(handle, "plugin-back", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| !this.task_panel_open
+            && !this.plugin_workbench.result_open
+            && !this.plugin_workbench.commands_open)?,
+        "Back did not return from the plugin workbench to files"
+    );
+    Ok(())
+}
+
 pub(super) fn press(
     handle: AnyWindowHandle,
     id: impl Into<ElementId>,
@@ -191,10 +238,10 @@ pub(super) async fn run(
             .commands_open)?,
         "configured plugin workbench shortcut did not dispatch"
     );
-    click(handle, "plugin-back", cx)?;
+    back_to_files(handle, entity, cx).await?;
     completed.push("configurable-plugin-shortcut-preserves-existing-overrides");
     check_files(handle, entity, &["alpha.txt", "beta.txt"], cx)?;
-    click(handle, "plugin-commands", cx)?;
+    open_commands(handle, entity, cx).await?;
     click(handle, "plugin-command:example.checksum:calculate", cx)?;
     result(handle, entity, cx).await?;
     ensure!(
@@ -225,7 +272,7 @@ pub(super) async fn run(
     row(handle, entity, "child.txt", Modifiers::default(), 1, cx)?;
     completed.push("navigation-restores-files-and-does-not-reopen-stale-plugin-result");
     go(handle, entity, root, cx).await?;
-    click(handle, "plugin-commands", cx)?;
+    open_commands(handle, entity, cx).await?;
     click(handle, format!("plugin-task:{checksum_task}"), cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| this
@@ -235,7 +282,7 @@ pub(super) async fn run(
             .is_some_and(|t| t.rows.len() == 2))?,
         "completed plugin results are not reachable after returning to files"
     );
-    click(handle, "plugin-back", cx)?;
+    back_to_files(handle, entity, cx).await?;
     let large = root.join("late-checksum.bin");
     // 8 MiB 留在既有 invocation fuel 内，仍足以跨过导航，验证迟到成功结果。
     std::fs::File::create(&large)?.set_len(8 * 1024 * 1024)?;
@@ -248,7 +295,7 @@ pub(super) async fn run(
         1,
         cx,
     )?;
-    click(handle, "plugin-commands", cx)?;
+    open_commands(handle, entity, cx).await?;
     click(handle, "plugin-command:example.checksum:calculate", cx)?;
     let late_task = inspect(handle, entity, cx, |this, _, _| {
         this.plugin_workbench.task.clone().unwrap()
@@ -306,7 +353,7 @@ pub(super) async fn run(
     std::fs::write(&csv, text)?;
     go(handle, entity, root, cx).await?;
     row(handle, entity, "sample.csv", Modifiers::default(), 1, cx)?;
-    click(handle, "plugin-commands", cx)?;
+    open_commands(handle, entity, cx).await?;
     click(handle, "plugin-command:example.data-preview:data-table", cx)?;
     result(handle, entity, cx).await?;
     ensure!(
@@ -342,11 +389,11 @@ pub(super) async fn run(
     );
     polish::capture(handle, "plugin-preview-filtered", cx)?;
     completed.push("real-csv-10000-rows-virtual-scroll-keyboard-filter");
-    click(handle, "plugin-back", cx)?;
+    back_to_files(handle, entity, cx).await?;
     std::fs::write(root.join("external.json"), br#"{"answer":42}"#)?;
     go(handle, entity, root, cx).await?;
     row(handle, entity, "external.json", Modifiers::default(), 1, cx)?;
-    click(handle, "plugin-commands", cx)?;
+    open_commands(handle, entity, cx).await?;
     click(
         handle,
         "plugin-command:cleanroom.data-preview:data-table",
@@ -376,7 +423,7 @@ pub(super) async fn run(
     );
     polish::capture(handle, "plugin-cleanroom-result", cx)?;
     completed.push("external-sdk-only-developer-package-installs-and-modified-behavior-runs");
-    click(handle, "plugin-back", cx)?;
+    back_to_files(handle, entity, cx).await?;
     if !inspect(handle, entity, cx, |this, _, _| this.show_preview)? {
         key(handle, "cmd-i", cx)?;
     }
@@ -408,7 +455,7 @@ pub(super) async fn run(
         "data preview ignored its preferred external provider"
     );
     completed.push("preferred-preview-consumed-by-real-action-after-selection-change");
-    click(handle, "plugin-back", cx)?;
+    back_to_files(handle, entity, cx).await?;
     click(
         handle,
         "plugin-prefer:cleanroom.data-preview:data-table",

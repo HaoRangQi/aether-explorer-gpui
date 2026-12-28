@@ -412,7 +412,11 @@ fn pointer(
     })?;
     draw(handle, cx)
 }
-pub(crate) fn click(handle: AnyWindowHandle, id: impl Into<ElementId>, cx: &mut AsyncApp) -> Result<()> {
+pub(crate) fn click(
+    handle: AnyWindowHandle,
+    id: impl Into<ElementId>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
     draw(handle, cx)?;
     let id = id.into();
     let bounds = super::BOUNDS

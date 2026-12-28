@@ -65,7 +65,7 @@ pub(super) async fn run(
 
     click(handle, "settings-back-to-files", cx)?;
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
-    click(handle, "plugin-commands", cx)?;
+    plugin_platform::open_commands(handle, entity, cx).await?;
     click(handle, format!("plugin-command:{PLUGIN}:metadata"), cx)?;
     result(handle, entity, cx).await?;
     ensure!(
@@ -80,8 +80,8 @@ pub(super) async fn run(
     );
     polish::capture(handle, "plugin-metadata-result", cx)?;
     completed.push("public-sdk-metadata-component-returns-selected-name-and-size-in-real-app");
-    click(handle, "plugin-back", cx)?;
-    click(handle, "plugin-commands", cx)?;
+    plugin_platform::back_to_files(handle, entity, cx).await?;
+    plugin_platform::open_commands(handle, entity, cx).await?;
     click(handle, format!("plugin-command:{PLUGIN}:probe-read"), cx)?;
     wait(handle, entity, cx, "denied metadata file read", |this| {
         this.plugin_workbench.task_error.is_some()
@@ -100,7 +100,7 @@ pub(super) async fn run(
         "metadata plugin read was not denied by the real broker"
     );
     completed.push("metadata-token-does-not-authorize-file-content-read");
-    click(handle, "plugin-back", cx)?;
+    plugin_platform::back_to_files(handle, entity, cx).await?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 8usize), cx)?;
     press(handle, "plugin-category:mine", cx)?;
