@@ -296,10 +296,14 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("close") => close_guard(handle, &entity, &mut completed, cx).await,
             Ok("quit" | "quit-after-task") => quit_guard(handle, &entity, scenario.as_deref() == Ok("quit-after-task"), &mut completed, cx).await,
             Ok("provider") => provider_selection(handle, &entity, &root, &mut completed, cx).await,
+            Ok(name) if name.starts_with("plugin-") => Err(anyhow::anyhow!("Unexpected plugin test scenario: {name}")),
             _ => run(handle, &entity, &root, &mut completed, cx).await,
         };
         let error = result.err().map(|error| format!("{error:#}"));
+        let hidden_plugin = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-"))
+            && crate::ui_test::pinned_display() && crate::ui_test::is_running_smoke();
         let input = match scenario.as_deref() {
+            _ if hidden_plugin => "GPUI pointer and key dispatch in a hidden window on the built-in display",
             Ok("pinyin-typeahead") if crate::ui_test::inactive_pinyin_direct_dispatch_enabled() => "GPUI direct keystroke/pointer dispatch in an inactive window; native activation and IME candidate-window automation are not exercised",
             Ok("pinyin-typeahead") => "Production GPUI keystroke and pointer dispatch; TestInput preedit/commit protocol in the search input; no native IME candidate-window automation",
             Ok("chinese-elegance-v2" | "chinese-elegance-v2-reload") => "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
@@ -311,7 +315,9 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("file-windows") => "Two native GPUI windows; dispatch_keystroke uses the macOS clipboard; dispatch_event drives application-local file dragging across windows; no OS dragging-session or hardware-pointer simulation",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
         };
-        let native_window_activation = if scenario.as_deref() == Ok("pinyin-typeahead") {
+        let native_window_activation = if hidden_plugin {
+            Some(false)
+        } else if scenario.as_deref() == Ok("pinyin-typeahead") {
             Some(!crate::ui_test::inactive_pinyin_direct_dispatch_enabled())
         } else {
             None

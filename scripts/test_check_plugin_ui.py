@@ -1,0 +1,82 @@
+"""插件回归闸门不得把未创建窗口或无报告的退出判为成功。"""
+from pathlib import Path
+import importlib.util
+import json
+import shutil
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("check_plugin_ui", Path(__file__).with_name("check_plugin_ui.py"))
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+
+
+class PluginUI(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.profile = self.root / "profile"
+        self.profile.mkdir()
+
+    def test_success_requires_hidden_display_and_actual_completed_checks(self):
+        log = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+        good = {"passed": True, "completed": ["ok"], "nativeWindowActivationExercised": False}
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = log
+            with self.assertRaises(FileNotFoundError):
+                gate.smoke(self.root, self.profile, "plugin-rows-reload")
+            report = self.root / "plugin-rows-reload.json"
+            for data in [{"passed": "false"}, {"passed": False}, {"completed": []},
+                         {"nativeWindowActivationExercised": True}, {"error": "failed"}]:
+                report.write_text(json.dumps(good | data))
+                with self.assertRaises(RuntimeError):
+                    gate.smoke(self.root, self.profile, "plugin-rows-reload")
+            report.write_text(json.dumps(good))
+            for stderr in ["", "No active, unmirrored built-in display", log.replace("false", "true")]:
+                run.return_value.stderr = stderr
+                with self.assertRaises(RuntimeError):
+                    gate.smoke(self.root, self.profile, "plugin-rows-reload")
+            run.return_value.stderr = log
+            gate.smoke(self.root, self.profile, "plugin-rows-reload")
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(env["AETHER_UI_DISPLAY"], "builtin")
+            self.assertEqual(env["AETHER_UI_WINDOW_MODE"], "direct-dispatch")
+            self.assertEqual(Path(env["AETHER_GPUI_DATA_DIR"]), self.profile)
+            self.assertTrue(run.call_args.kwargs["check"])
+
+    def test_legacy_profile_is_new_and_seeded_before_migration(self):
+        fixture = self.root / "legacy"
+        payload = {"toolbarLayout": {"order": [], "hidden": []}}
+        db = gate.seed(fixture, payload)
+        self.assertEqual(gate.read_settings(db), (1, 7, payload))
+        with self.assertRaises(FileExistsError):
+            gate.seed(fixture, {})
+        self.assertEqual(gate.read_settings(db), (1, 7, payload))
+
+    def test_recovery_rejects_a_success_report_without_a_repaired_database(self):
+        with patch.object(gate, "smoke") as run:
+            with self.assertRaisesRegex(RuntimeError, "repair"):
+                gate.recovery(self.root)
+            self.assertEqual([call.args[2] for call in run.call_args_list],
+                             ["plugin-startup-cancel", "plugin-startup-repair"])
+
+    def test_recovery_checks_the_original_before_exercising_restart(self):
+        def repair(root, profile, scenario):
+            if scenario != "plugin-startup-repair":
+                return
+            path = profile / "aether.sqlite3"
+            shutil.copy2(path, profile / "aether.sqlite3.v1-backup-test.sqlite3")
+            with gate.closing(gate.sqlite3.connect(path)) as db:
+                db.execute("UPDATE settings SET revision=8, payload_json=?", (json.dumps({"mode": "dark"}),))
+                db.commit()
+
+        with patch.object(gate, "smoke", side_effect=repair) as run:
+            gate.recovery(self.root)
+            self.assertEqual([call.args[2] for call in run.call_args_list[-2:]],
+                             ["plugin-bulk", "plugin-bulk-reload"])
+
+
+if __name__ == "__main__":
+    unittest.main()

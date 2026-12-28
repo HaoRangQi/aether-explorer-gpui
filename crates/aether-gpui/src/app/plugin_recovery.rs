@@ -58,8 +58,14 @@ impl Recovery {
                     "iconPlugins" => text("图标插件", "icon plugins"),
                     name => name.to_owned(),
                 };
-                (text("插件配置阻止了启动", "Plugin settings prevent startup"),
-                 text("将先备份整个数据库，再仅重置{domain}。其他设置和文件不会更改。取消并退出将保留原配置。", "Aether will back up the database, then reset only {domain}. Other settings and files stay unchanged. Cancel to quit without changes.").replace("{domain}",&domain))
+                (
+                    text("插件配置阻止了启动", "Plugin settings prevent startup"),
+                    text(
+                        "将先备份整个数据库，再仅重置{domain}。其他设置和文件不会更改。取消并退出将保留原配置。",
+                        "Aether will back up the database, then reset only {domain}. Other settings and files stay unchanged. Cancel to quit without changes.",
+                    )
+                    .replace("{domain}", &domain),
+                )
             }
             Self::Saving => (
                 text("正在备份并重置", "Backing up and resetting"),
@@ -213,27 +219,60 @@ pub(super) fn run(plan: PluginRepair) -> anyhow::Result<()> {
 
 #[cfg(all(feature = "visual-test", target_os = "macos"))]
 fn smoke(handle: AnyWindowHandle, entity: Entity<Recovery>, output: PathBuf, cx: &mut App) {
-    use crate::ui_test::runner::click;
     cx.spawn(async move |cx| {
-        let result: anyhow::Result<()> = async {
-            let root = PathBuf::from(std::env::var("AETHER_GPUI_DATA_DIR")?).canonicalize()?;
-            anyhow::ensure!(root.starts_with(std::env::temp_dir().canonicalize()?) && root.file_name()==Some("plugin-startup-fixture".as_ref()),"Use an isolated temporary recovery fixture");
-            handle.update(cx,|_,window,cx| {window.draw(cx).clear(cx);window.render_to_image()})??.save(output.with_extension("png"))?;
-            if std::env::var("AETHER_UI_SCENARIO").as_deref()==Ok("plugin-startup-repair") {
-                click(handle,"recovery-reset",cx)?;
-                let start=std::time::Instant::now();
-                while entity.read_with(cx, |s,_| matches!(s,Recovery::Saving)) {
-                    anyhow::ensure!(start.elapsed().as_secs()<10,"Recovery timeout");
-                    cx.background_executor().timer(std::time::Duration::from_millis(30)).await;
-                }
-                anyhow::ensure!(entity.read_with(cx,|s,_| matches!(s,Recovery::Saved(_))),"Recovery failed");
-                handle.update(cx,|_,window,cx| {window.draw(cx).clear(cx);window.render_to_image()})??.save(output.with_extension("saved.png"))?;
-            }
-            click(handle,"recovery-exit",cx)?;
-            Ok(())
-        }.await;
-        let report=serde_json::json!({"passed":result.is_ok(),"error":result.err().map(|err|err.to_string())});
-        let _=std::fs::write(output,report.to_string());
-        cx.update(|cx|cx.quit());
-    }).detach();
+        let result = exercise_recovery(handle, entity, &output, cx).await;
+        let report = serde_json::json!({
+            "passed": result.is_ok(),
+            "error": result.err().map(|err| err.to_string()),
+        });
+        if let Err(error) = std::fs::write(output, report.to_string()) {
+            eprintln!("Cannot write recovery test result: {error}");
+        }
+        cx.update(|cx| cx.quit());
+    })
+    .detach();
+}
+
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+async fn exercise_recovery(
+    handle: AnyWindowHandle,
+    entity: Entity<Recovery>,
+    output: &std::path::Path,
+    cx: &mut AsyncApp,
+) -> anyhow::Result<()> {
+    use crate::ui_test::runner::click;
+    use std::time::{Duration, Instant};
+
+    let root = PathBuf::from(std::env::var("AETHER_GPUI_DATA_DIR")?).canonicalize()?;
+    anyhow::ensure!(
+        root.starts_with(std::env::temp_dir().canonicalize()?)
+            && root.file_name() == Some("plugin-startup-fixture".as_ref()),
+        "Use an isolated temporary recovery fixture"
+    );
+    let capture = |cx: &mut AsyncApp, extension: &str| -> anyhow::Result<()> {
+        handle
+            .update(cx, |_, window, cx| {
+                window.draw(cx).clear(cx);
+                window.render_to_image()
+            })??
+            .save(output.with_extension(extension))?;
+        Ok(())
+    };
+    capture(cx, "png")?;
+    if std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("plugin-startup-repair") {
+        click(handle, "recovery-reset", cx)?;
+        let start = Instant::now();
+        while entity.read_with(cx, |state, _| matches!(state, Recovery::Saving)) {
+            anyhow::ensure!(start.elapsed().as_secs() < 10, "Recovery timeout");
+            cx.background_executor()
+                .timer(Duration::from_millis(30))
+                .await;
+        }
+        anyhow::ensure!(
+            entity.read_with(cx, |state, _| matches!(state, Recovery::Saved(_))),
+            "Recovery failed"
+        );
+        capture(cx, "saved.png")?;
+    }
+    click(handle, "recovery-exit", cx)
 }
