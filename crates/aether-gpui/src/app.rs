@@ -2,6 +2,7 @@ mod categories;
 mod directory;
 mod directory_sizes;
 mod list_tree;
+mod plugin_recovery;
 mod theme_schedule;
 mod window_geometry;
 
@@ -1395,6 +1396,9 @@ pub fn location_display(location: &Location) -> String {
 }
 pub fn run() -> anyhow::Result<()> {
     let paths = AppPaths::discover()?;
+    if let Some(repair) = aether_core::Store::inspect_startup(&paths.database)? {
+        return plugin_recovery::run(repair);
+    }
     let diagnostics = crate::views::settings::diagnostics::Diagnostics::startup(&paths);
     let services = AppServices::new(&paths)?;
     let mut arguments = std::env::args_os().skip(1);

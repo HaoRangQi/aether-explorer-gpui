@@ -44,8 +44,8 @@ impl AppServices {
                 #[cfg(not(target_os = "macos"))]
                 paths.ensure()?;
                 let store = Arc::new(aether_core::Store::open(&paths.database)?);
-                let recovered = store.recover_interrupted_operations()?.len();
                 let settings = store.load_settings()?;
+                let recovered = store.recover_interrupted_operations()?.len();
                 store.purge_history(
                     settings.number("aiOpsHistoryRetentionDays") as u32,
                     settings.number("maxHistorySessions") as usize,
