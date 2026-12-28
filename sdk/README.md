@@ -10,6 +10,7 @@
 | 行为替代、代理与环绕 | [0.4](../docs/plugins/surface-and-behavior.md) | `behavior` | [wit-v04](aether-plugin-sdk/wit-v04/) |
 | AI 请求与响应编解码 | [0.5](../docs/plugins/ai-codecs.md) | `ai-codec` | [wit-v05](aether-plugin-sdk/wit-v05/) |
 | 远程目录可见性 | [0.6](../docs/plugins/remote-visibility.md) | `remote-visibility` | [wit-v06](aether-plugin-sdk/wit-v06/) |
+| 批量改名建议 | [0.7](../docs/plugins/rename.md) | `rename` | [wit-v07](aether-plugin-sdk/wit-v07/) |
 
 ## 在独立工程中使用
 

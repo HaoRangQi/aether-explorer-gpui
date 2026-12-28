@@ -2,7 +2,7 @@
 
 为选中文件开发算法与数据预览，使用 Rust/WIT Component SDK。调整侧栏分组和目录入口，使用 JSON 布局包。提供命名配色库，使用[主题 JSON 包](theme-plugins.md)。自定义工具栏表面或选择窗口材质，使用[材质 JSON 包](material-plugins.md)。提供界面翻译或系统菜单，使用[语言与菜单 JSON 包](language-and-menu-plugins.md)。为文件菜单添加网页、命令或终端入口，使用“扩展动作”。
 
-更新于 2026-12-28。[SDK 版本与 WIT 对照](../../sdk/README.md)区分 crate 和接口版本。公共 SDK 支持 [0.1 命令与预览](code-plugins.md)、[0.2 压缩流](archive-and-overrides.md)、[0.3 几何算法](rendering-algorithms.md)、[0.4 行为重载、代理与环绕](surface-and-behavior.md)、[0.5 AI 编解码](ai-codecs.md)和 [0.6 远程目录筛选](remote-visibility.md)。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。
+更新于 2026-12-28。[SDK 版本与 WIT 对照](../../sdk/README.md)区分 crate 和接口版本。公共 SDK 支持 [0.1 命令与预览](code-plugins.md)、[0.2 压缩流](archive-and-overrides.md)、[0.3 几何算法](rendering-algorithms.md)、[0.4 行为重载、代理与环绕](surface-and-behavior.md)、[0.5 AI 编解码](ai-codecs.md)、[0.6 远程目录筛选](remote-visibility.md) 和 [0.7 批量改名建议](rename.md)。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。
 
 ## 两个平台分别随附什么
 
@@ -31,7 +31,7 @@
 | 汇总选区、统计文本、比较文件、查看 ZIP 目录与图像信息 | [独立源码示例](../../examples/README.md) | 官方目录可安装；具体算法在独立插件中 |
 | 编码 ZIP、选择另一压缩实现 | [ZIP 编码示例](../../examples/plugin-zip-archive/README.md)，API 0.2 归档流 | 显式授权和选择提供方；Core 验证与提交文件 |
 | 替代现有命令／预览／压缩贡献，声明包互斥 | 清单 v2 的 `replaces`／`conflicts` | 声明后由用户审阅确认，不按名称或安装顺序抢占 |
-| 批量重命名或其他写入功能 | 核心操作计划与确认能力 | 尚未开放代码插件 API；不能用 shell 或逐文件写入绕过 |
+| 提出批量改名建议 | [API 0.7 改名命令](rename.md) | `rename.propose` 只传所选文件名与临时标识，原生审阅后由宿主执行，不开放任意写入 |
 | 替换完整文件视图、接入新存储协议 | 浏览视图与数据源接口 | 后续独立阶段，见[架构研究](../research/2026-12-05-plugin-architecture.md) |
 
 ## 使用官方功能包和国风雅色 2.0
@@ -112,7 +112,7 @@ aether-plugin inspect "$output_root/data-preview.aether-plugin"
 }
 ```
 
-- 文件上限 32 KiB。`commands` 不能为空，`id` 必须是本包清单中已声明的命令 ID，不能重复。`minFiles`、`maxFiles` 默认分别为 1、1024，须满足 `1 ≤ minFiles ≤ maxFiles ≤ 1024`。
+- 文件上限 32 KiB。`commands` 不能为空，`id` 必须是本包清单中已声明的命令 ID，不能重复。`minFiles`、`maxFiles` 默认分别为 1、1024，须满足 `1 ≤ minFiles ≤ maxFiles ≤ 1024`。改名命令的有效上限是 500，即使省略规则也一样。
 - 省略 `extensions` 不限类型；填写时列出 1–16 个不重复的扩展名，每个由 1–16 个小写 ASCII 字母或数字组成，不带点。所有选中文件都须匹配，匹配时忽略 ASCII 大小写。
 - `aether-plugin validate .` 校验目录中的清单和规则；直接传 `aether-plugin.json` 只查清单。`pack` 和对成品包执行 `validate` 也会检查规则。没有规则的包可跳过复制该文件的步骤。
 
@@ -195,7 +195,7 @@ helper 缺失、组件加载失败、版本不兼容、权限拒绝、坏数据�
 
 基座继续持有文件、操作、任务和存储事实。代码插件增加命令、受控读取与 typed 结果；侧栏配置包无需启动代码宿主。插件包提供功能，工作台方案保存用户选择与覆盖，不应复制当前目录、窗口选区或授权。
 
-当前代码 SDK 不提供通用原生 UI 树、WebView、插件私有设置页、网络／凭据、任意文件写入或 VFS。API 0.2 仅对已确认压缩任务开放顺序输入和唯一暂存输出流。API 0.3 与 0.4 是不含文件权限的独立计算 world。API 0.5 只处理已授权的模型数据，API 0.6 只接收叶名和可见性；两者均不授予连接或凭据访问权。更复杂的 UI、远端分页、批量重命名与 provider 能力需要独立设计和真实消费者验证。研究阶段的候选接口及 G1–G16 保留在[架构研究](../research/2026-12-05-plugin-architecture.md)，实际接口以本页链接的各版本参考为准。
+当前代码 SDK 不提供通用原生 UI 树、WebView、插件私有设置页、网络／凭据、任意文件写入或 VFS。API 0.2 仅对已确认压缩任务开放顺序输入和唯一暂存输出流。API 0.3 与 0.4 是不含文件权限的独立计算 world。API 0.5 只处理已授权的模型数据，API 0.6 只接收叶名和可见性；两者均不授予连接或凭据访问权。API 0.7 仅提供新文件名建议，不授予写盘能力。更复杂的 UI、远端分页与 provider 能力需要独立设计和真实消费者验证。研究阶段的候选接口及 G1–G16 保留在[架构研究](../research/2026-12-05-plugin-architecture.md)，实际接口以本页链接的各版本参考为准。
 
 新开发者应在应用仓库外完成构建、打包、安装、修改算法、重新安装、授权拒绝、停止、停用、更新与恢复。必须查应用内部源码或改数据库才能继续时，应修复公开 SDK、工具或指南，再从失败处重跑。官方包也使用同一条路径。
 

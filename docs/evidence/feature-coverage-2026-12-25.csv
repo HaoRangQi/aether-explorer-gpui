@@ -139,14 +139,14 @@ F137,远程Miller列与本地筛选排序,implemented,implemented,crates/aether-
 F138,远程文件写入下载内容预览,planned,planned,crates/aether-core/src/remote.rs;crates/aether-gpui/src/views/network.rs,,SFTP、FTP 与 WebDAV 限只读目录浏览；不把系统挂载目录算作直连协议写入、下载或内容预览。
 F139,SMB AFP NFS直连与第三方网盘,planned,partial,crates/aether-gpui/src/views/network/smb.rs;crates/aether-platform-macos/src/smb.rs,docs/evidence/ui-build19-review-fixes.json,SMB 经系统挂载后浏览；未交付独立 AFP、NFS 直连或网盘客户端，真实 NAS 待验。
 F140,AI多provider配置测试和模型列表,implemented,implemented,crates/aether-gpui/src/views/providers/editor.rs;crates/aether-core/src/ai/provider.rs,docs/evidence/ui-build17-provider-models.json,提供商可配置并测试，模型列表可刷新；既有场景只覆盖对应请求与响应。
-F141,AI计划生成预览和确认执行,partial,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-core/src/ai/plan.rs,docs/evidence/ui-build17-standard.json,生成计划后先校验和预览，确认后执行共享任务；批准目录身份核对 R2 已进入公开 35447fc。
-F142,AI重命名建目录移动废纸篓压缩,implemented,implemented,crates/aether-core/src/ai/plan.rs;crates/aether-gpui/src/views/network.rs,docs/evidence/2026-12-25-community-and-draft.md,五类文件操作均经批准范围与计划校验；移入废纸篓的 R1 修复（1e38fdd）未进入公开包。
+F141,AI计划生成预览和确认执行,partial,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-gpui/src/views/file_plan.rs;crates/aether-core/src/plans.rs,docs/evidence/ui-build17-standard.json,生成计划后先校验和预览，确认后执行共享任务；批准目录身份核对 R2 已进入公开 35447fc。
+F142,AI重命名建目录移动废纸篓压缩,implemented,implemented,crates/aether-core/src/plans.rs;crates/aether-gpui/src/views/network.rs;crates/aether-gpui/src/views/file_plan.rs,docs/evidence/2026-12-25-community-and-draft.md,五类文件操作均经批准范围与计划校验；移入废纸篓的 R1 修复（1e38fdd）未进入公开包。
 F143,统一人工和AI操作历史,partial,implemented,crates/aether-gpui/src/views/network.rs;crates/aether-gpui/src/views/file_tasks.rs,docs/evidence/ui-build17-standard.json,手工和 AI 文件操作共用任务与历史记录，设置变更记录独立。
 F144,历史日期文件名来源筛选与真分页,partial,partial,crates/aether-gpui/src/views/operations/history.rs;crates/aether-core/src/history.rs,docs/evidence/ui-build16-dialog-history.json,可组合搜索、来源、状态、类型、时间和分页；时间按预设区间，未见任意本地起止日期选择。
 F145,历史默认7天最长90天保留,implemented,implemented,crates/aether-core/src/settings.rs;crates/aether-core/src/history.rs,,文件操作记录默认保留 7 天，范围上限 90 天；设置备份不随文件历史清除。
 F146,操作撤销与部分失败显示,implemented,implemented,crates/aether-core/src/history.rs;crates/aether-gpui/src/views/operations/history.rs,docs/evidence/2026-12-25-community-and-draft.md,按实际结果与身份检查撤销；撤销输出交接失败的恢复属于 R1（1e38fdd），未进入公开包。
 F147,历史记录删除,implemented,implemented,crates/aether-gpui/src/views/operations/history_delete.rs;crates/aether-core/src/history/deletion.rs,,删除历史记录需确认，不删除源或目标文件。
-F148,AI风险分级范围限制和审计升级,planned,partial,crates/aether-core/src/ai/plan.rs;crates/aether-gpui/src/views/ai_settings/content.rs,docs/evidence/2026-12-25-community-and-draft.md,已限制批准范围并显示计划风险，R2 已在公开包；不等于完整的风险分级与审计升级。
+F148,AI风险分级范围限制和审计升级,planned,partial,crates/aether-core/src/plans.rs;crates/aether-gpui/src/views/ai_settings/content.rs,docs/evidence/2026-12-25-community-and-draft.md,已限制批准范围并显示计划风险，R2 已在公开包；不等于完整的风险分级与审计升级。
 F149,复制剪切粘贴文件剪贴板,implemented,implemented,crates/aether-gpui/src/views/operations.rs;crates/aether-platform-macos/src/clipboard.rs,docs/evidence/ui-build17-paste-undo.json,复制、剪切、粘贴检查剪贴板快照；撤销使用实际生效的目标。
 F150,剪贴板内容粘贴为TXT,missing,missing,crates/aether-gpui/src/views/operations.rs;crates/aether-platform-macos/src/clipboard.rs,,有读取剪贴板文本的接口，未找到文件管理器将其直接保存为 TXT 的入口。
 F151,选择外部文件导入,missing,implemented,crates/aether-gpui/src/views/contextmenu.rs;crates/aether-gpui/src/views/chrome/toolbar.rs,,目录菜单可通过系统选择器导入外部文件或文件夹，再进入传输流程。
