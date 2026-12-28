@@ -51,6 +51,7 @@
 | 另一窗口停用再启用插件，旧点击仍可生成新请求 | `e44df7b`、`40ba0de` 校验界面、调用和执行时的授权版本。生命周期 23 项通过。另用两个 SQLite 连接和真实 Wasm 验证：旧命令报 `SourceChanged`，刷新后返回 `alpha.txt`、5 字节、1 项，未授予内容读取权。 |
 | 弹出的菜单逐帧重建，停用首项后第二项补位 | `40ba0de` 固定每次弹出的命令和选区。GPUI TestWindow 复现首项从 provider-3 变为可执行的 provider-0；修复后旧项失效，只有新菜单才可执行 provider-0。插件视图、菜单和界面测试保护共 30 项通过。 |
 | Windows 测试遇到损坏配置可能进入恢复窗口 | `094d170` 将测试拒绝前移。平台边界 4 项及材质策略 4 项通过。6 个包通过 Windows MSVC 交叉检查，含新菜单的 GPUI 测试配置通过跨目标 Clippy。 |
+| 内屏休眠曾中断管理页重启验收 | 内屏恢复独立可用后，`ca7ab1d` 上的 `scripts/check_plugin_ui.py` 连续 9 个进程全部通过。新旧工具栏布局均验证菜单打开时不提交任务、点击后只生成一份选区报告。管理页重启、AI 授权、旧库修复与备份通过。第一阶段 20 条工作线收齐。 |
 
 ### 离线复跑
 
@@ -78,8 +79,22 @@ AETHER_OFFICIAL_PLUGIN_DIR="$packages" AETHER_PLUGIN_HOST="$PWD/target/debug/aet
 
 ### 还未放行的范围
 
-- macOS：管理页额外重启 `plugin-rows-reload` 因内屏休眠被拦截，未创建窗口。只读复核七类持久状态和 11 个代码包授权正常。回归脚本构建及 5 项单测通过。待内屏可用后执行 `python3 -B scripts/check_plugin_ui.py`，补齐新菜单真实点击、管理页重启、AI 授权界面和旧库修复的连续验收。系统原生弹窗不在隐藏测试范围内。
+- macOS：验证的是内屏隐藏窗口里的 Material 菜单。系统原生弹窗的真实点击和系统激活不在这轮范围内。
 - Windows：全平台包 Clippy 仍有既有的 `crates/aether-platform-windows/src/volumes.rs:207` 测试模块顺序告警。9 项原生打包脚本用例需 Windows 和 PowerShell，在本机跳过。未实测 Windows 桌面及便携包。
 - 真实 Wasm 宿主 6 组 19 项通过，使用本地样本，未访问线上服务。Finder 仅在临时目录验证安装和外来包处理。macOS 默认与测试版构建、相关包 Clippy 和格式检查通过。未安装 `cargo-llvm-cov`，尚无行覆盖率数据。
+
+</spec-entry>
+
+## 第二阶段：同一批插件，两个工作台
+
+<spec-entry category="arch" keywords="workbench,commandOrder,preview,composition" date="2026-12-28" source="8c20440；crates/aether-gpui/src/views/plugins/workbench.rs:124-148；crates/aether-core/src/workbench.rs:84-105；crates/aether-plugin-protocol/src/lib.rs:80-96">
+
+**已验证的起点。** 保存方案时仍按已启用包的安装顺序收集命令，用户不能在界面编辑命令顺序。旧方案可能把预览 ID 写进 `commandOrder`。试验复现了同一项被诊断为缺失命令却在 CSV 工作台被提到首位。修复后只给命令排序，原始标识仍保留。GPUI 相关测试 31 项通过。用 v6 临时库迁移到 v9，方案版本仍为 1，原顺序不变。内屏隐藏窗口的官方包场景 7 项通过；实看右键与工作台的前三项均为“生成选区报告、预览 CSV / JSON、统计文本”，单独的“CSV / JSON 数据表”未抢占首位。
+
+**下一步的交付和验收顺序：**
+
+1. **编辑并切换。** 在方案里重排命令。“文件整理”优先比较、校验，“数据检查”优先预览 CSV 和生成选区报告。两套方案使用相同已安装包。切换、另存、导出再导入及重启后，工作台和右键前三项一致。停用或缺失的命令保留位置；重排不写入授权，另一个窗口的过期保存不得覆盖新顺序。
+2. **用途分开。** 旧 `commandOrder` 只排序，未列出的命令仍可用。右键显隐和按方案指定预览器需要独立意图，先验证旧版读取和回退，再决定持久化格式。不得将方案切换写回全局预览偏好，不靠标题、处理函数或包名推断文件类型。当前选中 `alpha.txt` 仍会出现“预览 CSV / JSON”，因为只有预览贡献声明了扩展名；命令适用条件要用不同包实证。
+3. **独立替换。** 用外部 SDK 包分别替代共用处理函数的 `preview-data` 命令和 `data-table` 预览。只改变用户确认的那一项。两窗并发切换、停用和恢复时，旧点击失效、其他任务保留历史、缺提供方回到内置能力；导入和切换都不能安装插件或新增权限。
 
 </spec-entry>
