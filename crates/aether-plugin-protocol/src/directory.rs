@@ -112,6 +112,10 @@ impl DirectorySource {
 }
 
 impl DirectoryColumns<'_> {
+    pub fn has_packed_size(&self) -> bool {
+        self.packed.is_some()
+    }
+
     pub fn decode<'a>(&self, cells: &'a [String]) -> Option<DirectoryRow<'a>> {
         let number = |i: usize| {
             let value = cells.get(i)?;
