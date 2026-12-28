@@ -30,14 +30,18 @@ def load_projects(root=ROOT):
         if not (project / "Cargo.toml").is_file() or not (project / "aether-plugin.json").is_file():
             raise ValueError(f"Official plugin source is missing: {name}")
         manifest = json.loads((project / "aether-plugin.json").read_text(encoding="utf-8"))
-        package = tomllib.loads((project / "Cargo.toml").read_text(encoding="utf-8"))["package"]["name"]
+        package = tomllib.loads((project / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+        version = manifest.get("version")
+        if (not isinstance(version, str) or version != package.get("version")
+                or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.+-]+)?", version)):
+            raise ValueError(f"Invalid or mismatched official plugin version: {name}")
         if manifest["id"] in ids or file in files or name in directories:
             raise ValueError("Duplicate official plugin ID, file or project")
         ids.add(manifest["id"])
         files.add(file)
         directories.add(name)
         projects.append({"project": project, "file": file, "manifest": manifest,
-                         "component": package.replace("-", "_") + ".wasm"})
+                         "component": package["name"].replace("-", "_") + ".wasm"})
     return projects
 
 
@@ -55,8 +59,12 @@ def write_catalog(projects, output):
 
 
 def build_component(entry, target):
+    # cdylib 中间文件不带版本号。切回已缓存版本时，不能让旧 Wasm 配上新清单。
+    # 只隔离中间产物，CI 和打包工具仍从同一发行路径取组件。
+    intermediates = target / "build-by-version" / entry["manifest"]["version"]
     run("cargo", "component", "build", "--release", "--locked", "--manifest-path",
-        str(entry["project"] / "Cargo.toml"), env={**os.environ, "CARGO_TARGET_DIR": str(target)})
+        str(entry["project"] / "Cargo.toml"),
+        env={**os.environ, "CARGO_TARGET_DIR": str(target), "CARGO_BUILD_BUILD_DIR": str(intermediates)})
     return target / "wasm32-wasip1/release" / entry["component"]
 
 

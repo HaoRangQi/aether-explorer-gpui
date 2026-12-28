@@ -69,6 +69,26 @@ class OfficialPluginInputs(unittest.TestCase):
         self.assertEqual(component, target / "wasm32-wasip1/release/report_component.wasm")
         self.assertEqual(run.call_args.kwargs["env"]["CARGO_TARGET_DIR"], str(target))
 
+    def test_switching_versions_isolates_intermediates_but_keeps_the_ci_component_path(self):
+        entry = self.load()[0]
+        target = self.root / "target/plugin-guests"
+        outputs, caches = [], []
+        with patch.object(build_plugins, "run") as run:
+            for version in ("0.1.2", "0.1.0", "0.1.2"):
+                entry["manifest"]["version"] = version
+                outputs.append(build_plugins.build_component(entry, target))
+                caches.append(run.call_args.kwargs["env"].get("CARGO_BUILD_BUILD_DIR"))
+        self.assertEqual(len(set(outputs)), 1)
+        self.assertNotEqual(caches[0], caches[1])
+        self.assertEqual(caches[0], caches[2])
+
+    def test_official_version_must_match_cargo_before_selecting_a_cache(self):
+        project = self.root / "examples/plugin-report"
+        for version in ("0.1.2", "../other", None):
+            (project / "aether-plugin.json").write_text(json.dumps({"id": "example.report", "version": version}))
+            with self.assertRaisesRegex(ValueError, "version"):
+                self.load()
+
 
 if __name__ == "__main__":
     unittest.main()
