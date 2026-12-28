@@ -106,11 +106,13 @@ codesign --verify --deep --strict \
 3. 客户端通过 `releases/latest/download/appcast.xml` 找到社区更新；enclosure 必须指向对应标签下不可变的版本化 ZIP，不得使用 `latest` 别名。切换 Latest 前核对各资产名称、大小、摘要和签名，保留可回退的旧包与更新源。切换后再核对公开 feed 和下载链接。
 4. 同步[发行说明](releases/1.0.1-beta.md)、双语 README、[官网](site-i18n.md)、[交付状态](STATUS.md)和[证据清单](evidence/manifest.json)。发布新版本时新增发行说明，保留旧版本的源码、摘要和验收边界。
 
+官网由 Pages 工作流从 `develop` 的 `site/**` 发布。若推送的头提交带 `[skip ci]`，该次推送不会触发工作流；此时运行 `gh workflow run pages.yml --ref develop`，再核对线上页面和各下载链接。
+
 ### GitHub Release 的下载入口
 
 用发行说明的首行作为 Release 标题，正文从首段开始，避免标题重复。下载表每个平台只列一个推荐包：macOS 用 DMG，Windows x64 用便携 ZIP。Mac 备用 ZIP、校验文件和构建信息放进可展开的详情。
 
-在 GitHub Assets 中用显示标签（`label`）区分用途，不修改文件名或地址。版本化 DMG 标为“macOS · 推荐安装”，Windows ZIP 标为“Windows x64 · 便携版”，版本化 Mac ZIP 标为“macOS · 手动解压与应用更新”。无版本号的 Mac 包标为“固定链接 · 同一份 DMG”或“固定链接 · 同一份 ZIP”。校验文件注明对应平台和格式。`install-community.sh` 依赖无版本号的 ZIP 和同名校验文件，Sparkle 依赖版本化 ZIP 和 `appcast.xml`。
+在 GitHub Assets 中用显示标签（`label`）区分用途，不修改文件名或地址。版本化 DMG 标为“macOS 12+ 通用 DMG（推荐）”，Windows ZIP 标为“Windows x64 便携 ZIP（预览版）”，版本化 Mac ZIP 标为“macOS 通用 ZIP（手动安装）”。无版本号的 Mac 包标为“macOS DMG 固定链接（内容同 buildN）”或“macOS ZIP 固定链接（内容同 buildN）”，`buildN` 换成当次构建号。校验文件注明对应平台和格式，`appcast.xml` 标为“Sparkle 更新源（应用内检查更新）”。`install-community.sh` 依赖无版本号的 ZIP 和同名校验文件，Sparkle 依赖版本化 ZIP 和 `appcast.xml`。
 
 ## Sparkle 更新
 
