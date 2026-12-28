@@ -1,6 +1,6 @@
 # 开发压缩插件与明确替代现有贡献
 
-更新日期：2026-12-15。本指南对应清单 v2、experimental API 0.2 `archive-plugin` world，以及同版本公共 SDK。旧清单 v1 与 API 0.1 的命令、预览接口继续可用；API 0.1 插件可使用清单 v2 声明替代和互斥关系。
+更新日期：2026-12-28。本指南对应清单 v2、experimental API 0.2 `archive-plugin` world，以及同版本公共 SDK。旧清单 v1 与 API 0.1 的命令、预览接口继续可用；API 0.1 插件可使用清单 v2 声明替代和互斥关系。
 
 ## 从官方 ZIP 改写自己的编码算法
 
@@ -77,6 +77,21 @@ Core 锚定已确认输入、检查文件身份、分配暂存文件，并解码
 
 仅想让用户选用另一 ZIP 编码器时，无需声明 `replaces`；同 slot 的手动选择已满足需求。
 
+### 分开替代命令和预览
+
+官方 `example.data-preview` 的命令 `preview-data` 和预览 `data-table` 共用 `preview` handler。[外部示例清单](../../crates/aether-plugin-host/tests/fixtures/metadata-probe/overrides.json)也用同一个 `metadata` handler 提供两个入口：
+
+| 确认的替代 | 执行原命令 | 打开原预览 |
+| --- | --- | --- |
+| 仅审阅，未确认 | CSV 内容 | CSV 内容 |
+| 仅确认命令 `describe` | 文件名与字节数 | CSV 内容 |
+| 再确认预览 `card` | 文件名与字节数 | 文件名与字节数 |
+| 解除命令，保留预览 | CSV 内容 | 文件名与字节数 |
+
+替代者只使用自己获得的权限。示例声明 `capabilities: []`，从官方入口调用时也只能读取选区元数据。若改用示例的 `probe-read` 命令替代原命令，尝试读取文件内容会得到 `PermissionDenied`。
+
+停用替代包会挂起绑定，原入口恢复。重新启用同一个包时，审阅计划会列出将恢复的绑定；确认后，新请求才会再次使用替代者。停用前排队的请求仍然失效。要永久撤回某一条替代，请解除该绑定。重新安装即使包内容完全相同，也须重新确认替代。
+
 ## 互斥包需用户批准停用集合
 
 清单 v2 根级可声明 `"conflicts": ["other-team.incompatible-plugin"]`，至多 16 个准确插件 ID，拒绝自身、重复项和通配符。任一方声明就形成双向约束，与安装或启用顺序无关。
@@ -98,3 +113,11 @@ python3 crates/aether-plugin-host/tests/fixtures/archive-external/run.py plugins
 ```
 
 [复验脚本](../../crates/aether-plugin-host/tests/fixtures/archive-external/run.py)将公开 SDK 和两个独立工程复制到仓库外，以锁定依赖构建 Stored ZIP 0.1.0、含异常输入场景的 0.1.1 和 FNV-1a 命令。它使用公开 CLI 校验、打包和检查三个组件，再运行原有的 5 项 `archive_external` 测试。夹具不随应用分发。复验包括真实文件输出、更新与回滚、异常输入不提交、单方声明的双向互斥，以及绑定和解除精确命令替代。
+
+要复验上面的命令与预览，用[快速开始](README.md)的工具链，传入含官方 `data-preview.aether-plugin` 的**目录**。脚本使用 `--locked --offline`，需已缓存仓库和 `metadata-probe` 的 Cargo 依赖。
+
+```sh
+python3 crates/aether-plugin-host/tests/fixtures/metadata-probe/run_overrides.py plugins/code
+```
+
+[脚本](../../crates/aether-plugin-host/tests/fixtures/metadata-probe/run_overrides.py)在仓库外仅用公开 SDK 构建组件，使用 CLI 校验、打包和检查，再运行 [2 项真实 Host 测试](../../crates/aether-plugin-host/tests/overrides_external.rs)。预期 `2 passed; 0 failed; 0 ignored`。测试使用独立临时配置和真实 CSV 文件，不需要启动 GPUI。

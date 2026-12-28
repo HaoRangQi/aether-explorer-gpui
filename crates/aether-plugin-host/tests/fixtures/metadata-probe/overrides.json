@@ -1,0 +1,40 @@
+{
+  "manifestVersion": 2,
+  "id": "cleanroom.metadata-overrides",
+  "name": "Metadata overrides",
+  "description": "Replace the CSV command and preview independently without reading file contents.",
+  "version": "0.1.0",
+  "apiVersion": "0.1.0",
+  "capabilities": [],
+  "contributes": {
+    "commands": [
+      {
+        "id": "describe",
+        "title": "Show file metadata",
+        "handler": "metadata",
+        "replaces": [
+          {"kind": "command", "pluginId": "example.data-preview", "contributionId": "preview-data"}
+        ]
+      },
+      {
+        "id": "probe-read",
+        "title": "Verify denied file read",
+        "handler": "probe-read",
+        "replaces": [
+          {"kind": "command", "pluginId": "example.data-preview", "contributionId": "preview-data"}
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "id": "card",
+        "name": "File metadata",
+        "handler": "metadata",
+        "extensions": ["csv", "json"],
+        "replaces": [
+          {"kind": "preview", "pluginId": "example.data-preview", "contributionId": "data-table"}
+        ]
+      }
+    ]
+  }
+}
