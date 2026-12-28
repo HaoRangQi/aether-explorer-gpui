@@ -2,7 +2,7 @@
 
 API 0.1 继续兼容。清单 v2 的准确贡献替代、包互斥，以及独立 API 0.2 压缩流见[压缩与替代指南](archive-and-overrides.md)。
 
-更新日期：2026-12-06。本文仅说明 API 0.1；其他接口与所需 feature 见 [SDK 对照表](../../sdk/README.md)。本页对应 experimental `aether-plugin-sdk = 0.1.0`、WIT `aether:plugin@0.1.0`、清单 `manifestVersion: 1`。API 仍随开发预览版本演进；保存插件源码、`Cargo.lock` 与匹配版本 SDK，升级前重新构建并验证。[快速开始](README.md)提供完整操作，[独立插件示例](../../examples/README.md)是可运行代码来源。
+更新日期：2026-12-28。本文仅说明 API 0.1；其他接口与所需 feature 见 [SDK 对照表](../../sdk/README.md)。本页对应 experimental `aether-plugin-sdk = 0.1.0`、WIT `aether:plugin@0.1.0`、清单 `manifestVersion: 1`。API 仍随开发预览版本演进；保存插件源码、`Cargo.lock` 与匹配版本 SDK，升级前重新构建并验证。[快速开始](README.md)提供完整操作，[独立插件示例](../../examples/README.md)是可运行代码来源。
 
 插件是 WebAssembly Component。它通过 SDK 接收选区快照、读取已授权的所选文件、发布进度和原生表格；无需链接 GPUI、Store 或应用内部 crate。当前不开放任意路径、网络、shell、凭据、文件写入、任意原生视图或 WebView。
 
@@ -18,7 +18,7 @@ API 0.1 继续兼容。清单 v2 的准确贡献替代、包互斥，以及独�
   "id": "example.data-preview",
   "name": "CSV / JSON 数据预览",
   "description": "有界读取 CSV 与 JSON，以原生表格分批显示至多 10000 行。",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": "0.1.0",
   "capabilities": ["selected-files.read"],
   "contributes": {
@@ -42,6 +42,8 @@ API 0.1 继续兼容。清单 v2 的准确贡献替代、包互斥，以及独�
 | `handler` | 1～64 个小写字母/数字/`-`/`_`，以字母开头；传给 `Guest::invoke`，无需与贡献 ID 相同。 |
 
 至少提供一个命令或预览；未知清单字段、重复贡献与无效字符会被拒绝。清单上限 128 KiB。`previews` 在“插件工作台”及文件信息面板按扩展名列出提供方；用户设置默认提供方后，“数据预览”动作读取该偏好并调用其 handler。停用、卸载或新版不再提供该贡献时使用内置文件信息。偏好不会自动取代 Quick Look 或系统默认打开方式，也不在文件选择变化时自动执行。
+
+同一个 `handler` 不代表相同的选区条件。上例中，`data-table` 按清单里的 `extensions` 匹配预览；`preview-data` 命令另由包内的 [assets/aether-selection.json](../../examples/plugin-data-preview/assets/aether-selection.json) 限制为单个 CSV 或 JSON。详见[命令选区规则](README.md#限制命令适用的文件开发分支)。
 
 ## 生命周期由宿主调用
 

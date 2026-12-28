@@ -76,17 +76,18 @@ cargo component build --release --locked
 开发工具二进制名为 `aether-plugin`；从仓库构建时使用 `cargo build -p aether-plugin-cli --locked`，将 `target/debug` 加入 `PATH`，或直接使用绝对路径。工具只校验/打包，不会安装或运行插件。
 
 ```sh
-aether-plugin validate aether-plugin.json
+aether-plugin validate .
 output_root=$(mktemp -d /tmp/aether-data-preview.XXXXXX)
-mkdir "$output_root/bundle"
+mkdir -p "$output_root/bundle/assets"
 cp aether-plugin.json README.md "$output_root/bundle/"
+cp assets/aether-selection.json "$output_root/bundle/assets/"
 cp target/wasm32-wasip1/release/aether_plugin_data_preview.wasm "$output_root/bundle/plugin.wasm"
 aether-plugin pack "$output_root/bundle" --output "$output_root/data-preview.aether-plugin"
 aether-plugin validate "$output_root/data-preview.aether-plugin"
 aether-plugin inspect "$output_root/data-preview.aether-plugin"
 ```
 
-预期校验显示插件 ID、包版本、API 版本；`inspect` 显示 1 个 command、1 个 preview，并列出 `aether-plugin.json` 与 `plugin.wasm`。包输出必须位于源目录之外，工具拒绝覆盖已存在文件；重新打包使用新文件名或新临时目录。
+预期校验显示插件 ID、包版本、API 版本；`inspect` 显示 1 个 command、1 个 preview，包内文件包括 `aether-plugin.json`、`plugin.wasm` 和 `assets/aether-selection.json`。包输出必须位于源目录之外，工具拒绝覆盖已存在文件；重新打包使用新文件名或新临时目录。
 
 1. 打开“设置 → 插件 → 我的插件 → 安装插件…”，选择 `.aether-plugin`。核对名称、版本、准确权限和列明的互斥影响。
 2. 点击“安装并启用”，一次完成安装和授权。取消保留当前状态。授权只允许当前调用显式选择的本地普通文件，不允许任意 filesystem/network/shell。
@@ -96,23 +97,49 @@ aether-plugin inspect "$output_root/data-preview.aether-plugin"
 
 完整代码与数据规则见[预览示例](../../examples/plugin-data-preview/README.md)。[多文件校验示例](../../examples/plugin-checksum/README.md)以相同流程构建，展示真实 SHA-256、逐项读取错误和取消；算法属于插件，不转调主程序内置校验功能。
 
-在文件信息面板为扩展名选择“设为默认预览器”后，“打开数据预览”按钮和文件菜单的“数据预览”都会使用该提供方。选择“恢复内置”、停用或卸载提供方后，同一动作显示内置文件信息。偏好会保存并在重启后使用；Quick Look 与系统默认打开方式继续沿用原设置。只选择文件不会自动运行插件。
+使用内置工作台时，在文件信息面板点“设为默认预览器”可为该扩展名设置全局默认。“打开数据预览”和文件菜单的“数据预览”都使用此选择；恢复内置或提供方不可用时显示内置文件信息。只选中文件不会运行插件。预览偏好在重启后保留，不改变 Quick Look 或系统默认打开方式。
 
 “插件工作台”命令在“设置 → 功能与快捷键 → 快捷键”中可录制键位，默认未分配快捷键；设置 JSON 的命令 ID 为 `pluginWorkbench`。它与其他命令使用同一冲突校验，已有自定义组合保持有效。
+
+### 限制命令适用的文件（开发分支）
+
+在包内添加可选的 `assets/aether-selection.json`，无需改清单或 WIT。上例只让“预览 CSV / JSON”命令匹配单个 CSV 或 JSON 文件：
+
+```json
+{
+  "schemaVersion": 1,
+  "commands": [{"id": "preview-data", "maxFiles": 1, "extensions": ["csv", "json"]}]
+}
+```
+
+- 文件上限 32 KiB。`commands` 不能为空，`id` 必须是本包清单中已声明的命令 ID，不能重复。`minFiles`、`maxFiles` 默认分别为 1、1024，须满足 `1 ≤ minFiles ≤ maxFiles ≤ 1024`。
+- 省略 `extensions` 不限类型；填写时列出 1–16 个不重复的扩展名，每个由 1–16 个小写 ASCII 字母或数字组成，不带点。所有选中文件都须匹配，匹配时忽略 ASCII 大小写。
+- `aether-plugin validate .` 校验目录中的清单和规则；直接传 `aether-plugin.json` 只查清单。`pack` 和对成品包执行 `validate` 也会检查规则。没有规则的包可跳过复制该文件的步骤。
+
+工作台与右键菜单按选区筛选命令，调用时再次检查。替代命令须同时满足原命令和替代方的条件。规则不授予文件权限；预览入口仍按清单的 `previews` 匹配。未声明规则的旧包和命令保持原行为，不按包名或 `handler` 推断。
+
+本分支的官方包从 CSV / JSON 数据预览 `0.1.2`（单个 CSV 或 JSON）、文件内容比较 `0.1.1`（恰好两个文件）和 ZIP 目录预览 `0.1.1`（单个 ZIP）开始随包提供规则。已装旧包时，需要手动更新对应插件。
 
 ## 停用、更新和恢复
 
 “停用并撤回权限”撤销代码入口与后续读取能力；仍在清理的文件 I/O 由宿主任务保持真实状态。卸载移除可选包，不会触发文件操作。官方提供和我的插件经过同一包验证与授权路径，名称或 ID 不能自封官方。
 
-重新安装同 ID 是更新入口，失败不能覆盖仍可工作的版本。“官方提供”在随附版本与已安装版本不同时显示版本号和“安装随附版本”；点击后才替换，不自动升级，也不假定随附版本一定更新。用户安装或更新时重新审阅新版本准确权限，确认后直接启用，不继承旧授权与替代绑定。回退仍清空权限并停用，需再次启用。若有已保留版本，可点击“恢复上一版本”。不要手改数据库或复用其他插件来源的授权。管理页面的“刷新插件与诊断”显示近期故障；当前不承诺持久日志路径。
+重新安装同 ID 是更新入口，失败不能覆盖仍可工作的版本。代码插件的随附版本与已安装版本不同时，在“官方提供”核对随附包版本号，点该行的“安装”；应用不自动升级，随附版本也不一定更新。用户安装或更新时重新审阅新版本准确权限，确认后直接启用，不继承旧授权与替代绑定。回退仍清空权限并停用，需再次启用。若有已保留版本，可点击“恢复上一版本”。不要手改数据库或复用其他插件来源的授权。管理页面的“刷新插件与诊断”显示近期故障；当前不承诺持久日志路径。
 
 helper 缺失、组件加载失败、版本不兼容、权限拒绝、坏数据和超限均应给出可定位原因，基础浏览与插件管理仍可用。宏导出、解析器与 typed host 错误有 SDK/guest 测试；原生 UI、输入法、系统 I/O 与目标设备行为仍需实际平台验收，Windows 交叉构建不能替代 Windows 桌面证据。
 
 ## 保存与分享工作台方案
 
-在“设置 → 插件 → 工作台方案”填写“方案名称”，点击“保存当前组合”。列表的“应用”切换方案；“导出…”保存 JSON，“导入方案…”只导入方案，不安装代码、不增加授权、也不立即应用。
+在“设置 → 插件 → 工作台方案”填写“方案名称”，点击“保存方案”，再点“应用”切换。再次保存会新建方案，不覆盖或切换当前方案。“导出…”保存 JSON；“导入方案…”不立即应用。导入和应用都不安装代码或授予权限。
 
-方案格式为 `schemaVersion: 1`，包含 `id`、`name`、白名单 `settings`、可空的侧栏包 ID `sidebar`、可选的实际布局快照 `sidebarLayout` 和完整命令 ID 列表 `commandOrder`。快照保存当前排序、显隐和文件夹入口，包括正在使用的包默认布局；应用方案时恢复到保存时的布局。旧方案缺少快照时继续按包 ID 应用。可选 `theme` 保存 `pluginId`、`paletteId` 和颜色快照 `seed`；缺包、停用或色板被移除时显示缺失诊断并使用保存颜色，不自动安装或启用。方案不复制包、来源、当前目录、窗口选区或文件授权。缺少指定侧栏包时使用内置默认侧栏；安装包后重新应用方案可恢复保留的布局快照。
+**开发分支**支持为[同一批插件配置两套工作台](../usage.md#同一批插件两套工作台开发分支)。以下选择自动保存到“使用中”的方案，另存时会一并复制：
+
+- 在“命令顺序”用上下箭头排序、眼睛图标切换右键显隐。右键按顺序取适用且未隐藏的前 3 条命令；隐藏不影响在工作台运行。缺包、停用或命令缺失时保留原位置并显示状态。
+- 单选本地文件，在信息面板的“方案预览器”按扩展名选择“跟随全局”“内置”，或点某个提供方的“设为方案默认”。指定提供方不可用时临时显示内置文件信息，不改用其他插件，也不清除选择。
+
+**分享格式**：默认导出 `schemaVersion: 1`，单独调整命令顺序不改变版本。存在右键隐藏项或预览覆盖时导出 `schemaVersion: 2`，顶层 `preferences` 与 `profile` 同级。`preferences.hiddenCommands` 列出隐藏的完整命令 ID；`preferences.previews` 按不带点的扩展名记录选择：缺键跟随全局，`null` 固定内置，字符串指定预览 ID（如 `example.data-preview:data-table`）。
+
+两个版本的 `profile` 均包含 `id`、`name`、白名单 `settings`、可空的侧栏包 ID `sidebar` 和完整命令 ID 列表 `commandOrder`。可选 `sidebarLayout` 保存当前排序、显隐和文件夹入口，包括正在使用的包默认布局。旧方案缺少快照时按包 ID 应用。缺少指定侧栏包时使用内置侧栏；安装后重新应用可恢复布局快照。可选 `theme` 保存 `pluginId`、`paletteId` 和颜色快照 `seed`；缺包、停用或色板被移除时显示诊断并使用保存颜色。方案不复制包、来源、当前目录、窗口选区或文件授权。
 
 “恢复内置工作台”只回到默认组合；“设置 → 系统 → 权限与诊断 → 初始设置”中的“还原初始设置…”会重置更广的软件偏好，并在确认框列出范围及保留的数据。当前使用中的方案不能删除，也不能由同 ID 导入静默替换；先切回内置工作台，再导入或删除。默认方案本身不可删除。方案应用经过宿主原子提交，普通设置与插件组合不会各自只应用一半。
 

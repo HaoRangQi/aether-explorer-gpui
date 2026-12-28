@@ -13,7 +13,7 @@ cargo test --locked
 cargo component build --release --locked
 ```
 
-输出 `target/wasm32-wasip1/release/aether_plugin_data_preview.wasm`。按照[打包步骤](../README.md)将其重命名为包根目录 `plugin.wasm`，与 `aether-plugin.json` 一起打成 `.aether-plugin`。不要把裸 `.wasm` 当作安装包。
+输出 `target/wasm32-wasip1/release/aether_plugin_data_preview.wasm`。按照[打包步骤](../README.md)将其重命名为包根目录 `plugin.wasm`，与 `aether-plugin.json`、`assets/aether-selection.json` 一起打成 `.aether-plugin`。不要把裸 `.wasm` 当作安装包。
 
 在应用“设置 → 插件 → 我的插件 → 安装插件…”选择包，再点击“允许读取所选文件并启用”。选择一个 CSV 或 JSON 本地普通文件，从文件工具栏打开“插件工作台”，执行“预览 CSV / JSON”或匹配的“CSV / JSON 数据表”。表格支持宿主本地筛选、排序、调宽、虚拟滚动和复制；不会自动替换内置 Quick Look。
 

@@ -23,6 +23,6 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo component build --release --locked
 ```
 
-组件输出为 `target/wasm32-wasip1/release/aether_plugin_archive_preview.wasm`。按[示例打包说明](../README.md)将其作为包根目录 `plugin.wasm`，与 `aether-plugin.json`、本文件和 `LICENSE` 一同打包为 `archive-preview.aether-plugin`。安装后允许读取所选文件并启用。
+组件输出为 `target/wasm32-wasip1/release/aether_plugin_archive_preview.wasm`。按[示例打包说明](../README.md)将其作为包根目录 `plugin.wasm`，与 `aether-plugin.json`、`assets/aether-selection.json`、本文件和 `LICENSE` 一同打包为 `archive-preview.aether-plugin`。安装后允许读取所选文件并启用。
 
 算法测试直接构造 ZIP 字节，覆盖中文条目、目录、符号链接、路径穿越文字、重复名称、无效中央目录、空归档、10000 条目连续分批、条目/名称/文本/输入预算、typed 取消和文件变化。压缩炸弹边界样例使用仅 3 字节的无效 Deflate 内容、声明压缩前大小 `4294967295`；目录预览仍得到该声明大小与 `Deflated`，证明不会尝试解压。

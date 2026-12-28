@@ -17,7 +17,7 @@
 | [plugin-remote-visibility](plugin-remote-visibility/README.md) | 远程目录筛选 | API 0.6，按叶名过滤可见性；不读取文件内容，也不修改远程文件。 |
 | [plugin-dusk](plugin-dusk/src/lib.rs) 和 [plugin-soften](plugin-soften/src/lib.rs) | 暮色代理与柔光环绕 | API 0.4，替代、转交、提前返回与逆序处理。详见[开发步骤](../docs/plugins/surface-and-behavior.md)。 |
 
-在仓库根目录使用 Python 3.11+ 运行 `python3 scripts/build-plugins.py`，构建并校验清单内的 11 个 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和两平台打包使用。目录不扫描历史包，也不授予权限。
+在仓库根目录使用 Python 3.11+ 运行 `python3 scripts/build-plugins.py`，构建并校验清单内的 11 个 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和两平台打包使用。目录不扫描历史包，也不授予权限。更新官方插件时，同步修改 `Cargo.toml` 和 `aether-plugin.json` 中的包版本，并更新对应的 `Cargo.lock`。脚本按版本隔离中间产物，避免切换版本时打入旧组件。
 
 静态主题使用公开 JSON，无需 Rust 或 Component；当前随附的[国风雅色 2.0](../plugins/themes/chinese-elegance-v2.json)提供 10 组三色方案。旧“中国色”仅保留迁移兼容，不能安装或选择。主题格式与限制见[主题插件指南](../docs/plugins/theme-plugins.md)。
 
@@ -47,17 +47,18 @@ cargo component build --release --locked
 在插件目录运行：
 
 ```sh
-aether-plugin validate aether-plugin.json
+aether-plugin validate .
 cargo component build --release --locked
 output_root=$(mktemp -d /tmp/aether-preview-package.XXXXXX)
-mkdir "$output_root/bundle"
+mkdir -p "$output_root/bundle/assets"
 cp aether-plugin.json README.md "$output_root/bundle/"
+cp assets/aether-selection.json "$output_root/bundle/assets/"
 cp target/wasm32-wasip1/release/aether_plugin_data_preview.wasm "$output_root/bundle/plugin.wasm"
 aether-plugin pack "$output_root/bundle" --output "$output_root/data-preview.aether-plugin"
 aether-plugin validate "$output_root/data-preview.aether-plugin"
 aether-plugin inspect "$output_root/data-preview.aether-plugin"
 ```
 
-预期 `validate` 显示 `valid example.data-preview 0.1.1 0.1.0`；`inspect` 显示 1 个 command、1 个 preview，并列出根目录 `aether-plugin.json` 与 `plugin.wasm`。输出必须在打包源目录之外，且工具拒绝覆盖已有文件。重新打包请使用新目录或新文件名。
+预期 `validate` 显示 `valid example.data-preview 0.1.2 0.1.0`；`inspect` 显示 1 个 command、1 个 preview，并列出 `aether-plugin.json`、`plugin.wasm` 和 `assets/aether-selection.json`。输出必须在打包源目录之外，且工具拒绝覆盖已有文件。重新打包请使用新目录或新文件名。
 
 打包仅选取根目录 `aether-plugin.json`、`plugin.wasm`、可选 `README.md`/`LICENSE` 与 `assets/`；不加入 `Cargo.toml`、源码或 `target`。包至多 128 MiB、512 项，拒绝符号链接、路径穿越和重复条目。验证包结构不等于目标平台执行验收。

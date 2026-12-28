@@ -13,7 +13,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo component build --release --locked
 ```
 
-组件输出为 `target/wasm32-wasip1/release/aether_plugin_file_compare.wasm`。按照[打包步骤](../README.md)将其复制为包根目录 `plugin.wasm`，与本目录 `aether-plugin.json` 打成 `file-compare.aether-plugin`。清单 ID 为 `example.file-compare`，命令 ID 为 `compare-files`，handler 为 `compare`。此包不声明单文件 preview。
+组件输出为 `target/wasm32-wasip1/release/aether_plugin_file_compare.wasm`。按照[打包步骤](../README.md)将其复制为包根目录 `plugin.wasm`，与 `aether-plugin.json`、`assets/aether-selection.json` 打成 `file-compare.aether-plugin`。清单 ID 为 `example.file-compare`，命令 ID 为 `compare-files`，handler 为 `compare`。此包不声明单文件 preview。
 
 仓库外仅需本目录与公共 `sdk/aether-plugin-sdk`，调整 Cargo 的相对 SDK `path` 即可。无需宿主内部算法、filesystem 或 shell；本目录使用独立 workspace、lockfile 和 target。
 
