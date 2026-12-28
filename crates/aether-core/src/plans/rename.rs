@@ -1,11 +1,20 @@
 use super::*;
 
+/// 仅在本次任务和打开它的窗口间传递，不能从持久化的表格或历史恢复执行权限。
+#[derive(Clone, Debug)]
+pub struct RenameReview {
+    pub plan: FilePlan,
+    pub requested: aether_plugin_protocol::ContributionRef,
+    pub registry_revision: u64,
+    pub workbench_revision: u64,
+}
+
 /// 只在宿主保留路径和身份。必须在调用组件前绑定，不能用返回时的新文件替代原选区。
 pub struct RenameInputs(ApprovedInputs);
 
 impl RenameInputs {
     pub fn capture(sources: &[(PathBuf, ObjectIdentity)]) -> Result<Self> {
-        if sources.is_empty() || sources.len() > 500 {
+        if sources.is_empty() || sources.len() > aether_plugin_protocol::MAX_RENAME_FILES {
             return Err(invalid("Select between 1 and 500 files for rename"));
         }
         let paths: Vec<_> = sources.iter().map(|(path, _)| path.clone()).collect();

@@ -2,7 +2,7 @@ use super::AppServices;
 use aether_core::{
     AppError, AppErrorKind, CancelToken, OperationContext, TaskState, transfer::PluginTaskResult,
 };
-use aether_plugin_runtime::invocation::Invocation;
+use aether_plugin_runtime::invocation::{CommandOutput, Invocation};
 use std::sync::Arc;
 
 impl AppServices {
@@ -41,7 +41,7 @@ impl AppServices {
                 let plugins = services.plugins.clone();
                 let (send, mut receive) = tokio::sync::oneshot::channel();
                 match std::thread::Builder::new().name("aether-plugin-task".into()).spawn(move || {
-                    let result = plugins.run(invocation, &context);
+                    let result = plugins.run_command(invocation, &context);
                     let _ = send.send(result);
                 }) {
                     Err(error) => Err(AppError::internal(error.to_string())),
@@ -56,11 +56,12 @@ impl AppServices {
                     }
                 }
             };
-            let result = match result {
-                Ok(table) => PluginTaskResult { state: TaskState::Succeeded, table: Some(table), error: None },
-                Err(error) => PluginTaskResult { state: if error.kind == AppErrorKind::Cancelled { TaskState::Cancelled } else { TaskState::Failed }, table: None, error: Some(error) },
+            let finished = match result {
+                Ok(CommandOutput::Rename(review)) => services.tasks.finish_rename(&task_id, review),
+                Ok(CommandOutput::Table(table)) => services.tasks.finish_plugin(&task_id, PluginTaskResult { state: TaskState::Succeeded, table: Some(table), error: None }),
+                Err(error) => services.tasks.finish_plugin(&task_id, PluginTaskResult { state: if error.kind == AppErrorKind::Cancelled { TaskState::Cancelled } else { TaskState::Failed }, table: None, error: Some(error) }),
             };
-            if let Err(error)=services.tasks.finish_plugin(&task_id, result) {
+            if let Err(error)=finished {
                 let _=services.tasks.finish_plugin(&task_id,PluginTaskResult{state:TaskState::Failed,table:None,error:Some(error)});
             }
             let _ = services.task_events.send(());

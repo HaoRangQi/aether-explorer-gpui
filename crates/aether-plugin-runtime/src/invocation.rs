@@ -8,7 +8,10 @@ use std::{
 };
 
 use aether_core::{
-    AppError, AppErrorKind, FileEntry, FileKind, Location, ObjectIdentity, OperationContext, Result,
+    AppError, AppErrorKind, FileEntry, FileKind, Location, ObjectIdentity, OperationContext,
+    Result,
+    history::PluginProvenance,
+    plans::{RenameInputs, RenameReview},
 };
 use aether_plugin_protocol::ipc::{
     CommandInput, FileReadResult, HostRequest, MAX_FILE_CHUNK_BYTES, PluginErrorCode, PluginEvent,
@@ -202,6 +205,23 @@ impl ResultTable {
     }
 }
 
+pub enum CommandOutput {
+    Table(TableUpdate),
+    Rename(Box<RenameReview>),
+}
+
+impl CommandOutput {
+    pub(crate) fn into_table(self) -> Result<TableUpdate> {
+        match self {
+            Self::Table(table) => Ok(table),
+            Self::Rename(_) => Err(AppError::new(
+                AppErrorKind::Unsupported,
+                "Rename proposals require native review",
+            )),
+        }
+    }
+}
+
 pub struct Invocation {
     pub helper: PathBuf,
     pub component: PathBuf,
@@ -213,6 +233,7 @@ pub struct Invocation {
     pub files: Vec<FileGrant>,
     pub read_allowed: bool,
     pub(crate) registry_revision: u64,
+    pub(crate) rename: Option<(PluginProvenance, u64)>,
     pub(crate) authorization: crate::authorization::ExecutionAuthorization,
 }
 
@@ -228,12 +249,34 @@ impl Invocation {
         Ok(())
     }
 
-    /// 在任务专属工作线程上运行；返回前所有 broker 句柄和 helper 均已回收。
+    pub fn require_workbench_revision(&self, displayed: u64) -> Result<()> {
+        if self
+            .rename
+            .as_ref()
+            .is_some_and(|(_, revision)| *revision != displayed)
+        {
+            return Err(AppError::new(
+                AppErrorKind::SourceChanged,
+                "Workbench changed before rename",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn run(
-        mut self,
+        self,
         context: &OperationContext,
         authorized: impl Fn() -> Result<bool>,
     ) -> Result<TableUpdate> {
+        self.execute(context, authorized)?.into_table()
+    }
+
+    /// 在任务专属工作线程上运行；返回前所有 broker 句柄和 helper 均已回收。
+    pub(crate) fn execute(
+        mut self,
+        context: &OperationContext,
+        authorized: impl Fn() -> Result<bool>,
+    ) -> Result<CommandOutput> {
         if self.files.is_empty() || self.files.len() > MAX_SELECTED_FILES {
             return Err(AppError::new(
                 AppErrorKind::ResourceLimit,
@@ -248,6 +291,17 @@ impl Invocation {
             Ok(())
         };
         check()?;
+        let approved = if self.rename.is_some() {
+            Some(RenameInputs::capture(
+                &self
+                    .files
+                    .iter()
+                    .map(|f| (f.path.clone(), f.identity.clone()))
+                    .collect::<Vec<_>>(),
+            )?)
+        } else {
+            None
+        };
         let instance = uuid::Uuid::new_v4().to_string();
         let mut process = PluginProcess::start_api(
             &self.helper,
@@ -285,6 +339,7 @@ impl Invocation {
             .map_err(process_error)?;
         let deadline = Instant::now() + Duration::from_secs(120);
         let mut table = ResultTable::default();
+        let mut pending = None;
         loop {
             check()?;
             if Instant::now() > deadline {
@@ -306,7 +361,7 @@ impl Invocation {
                     offset,
                     max_bytes,
                 } => {
-                    if !self.read_allowed {
+                    if !self.read_allowed || approved.is_some() {
                         return Err(permission_denied());
                     }
                     let result = self
@@ -340,13 +395,44 @@ impl Invocation {
                     phase,
                     ..Default::default()
                 }),
-                PluginEvent::TableUpdate(update) => table.push(update)?,
+                PluginEvent::TableUpdate(update) if approved.is_none() => table.push(update)?,
+                PluginEvent::RenameProposals {
+                    request_id: 1,
+                    changes,
+                } if approved.is_some() && pending.is_none() => {
+                    pending = Some(changes);
+                }
                 PluginEvent::Completed { request_id: 1 } => {
-                    let result = table.finish()?;
                     let shutdown = process.shutdown(Duration::from_secs(2));
                     check()?;
                     shutdown.map_err(process_error)?;
-                    return Ok(result);
+                    if let (Some(inputs), Some((provider, workbench_revision))) =
+                        (approved, self.rename)
+                    {
+                        let changes = pending.ok_or_else(|| {
+                            AppError::new(AppErrorKind::Conflict, "Missing rename candidates")
+                        })?;
+                        let changes = changes
+                            .into_iter()
+                            .map(|change| {
+                                let index = self
+                                    .files
+                                    .iter()
+                                    .position(|f| f.selected.file_token == change.file_token)
+                                    .ok_or_else(permission_denied)?;
+                                Ok((index, change.new_name))
+                            })
+                            .collect::<Result<Vec<_>>>()?;
+                        let plan = inputs.propose(changes, provider)?;
+                        check()?;
+                        return Ok(CommandOutput::Rename(Box::new(RenameReview {
+                            plan,
+                            requested: self.authorization.requested,
+                            registry_revision: self.registry_revision,
+                            workbench_revision,
+                        })));
+                    }
+                    return table.finish().map(CommandOutput::Table);
                 }
                 PluginEvent::Failed {
                     request_id: 1,

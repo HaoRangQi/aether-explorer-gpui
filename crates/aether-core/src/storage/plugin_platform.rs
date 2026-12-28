@@ -77,13 +77,38 @@ impl Store {
     }
 
     pub fn workbench_revision(&self) -> Result<u64> {
-        self.with_connection(|db| {
-            let revision: i64 = db.query_row(
-                "SELECT revision FROM workbench_profiles WHERE id=1",
-                [],
-                |row| row.get(0),
-            )?;
-            u64::try_from(revision).map_err(|_| conflict())
+        self.with_connection(workbench_revision)
+    }
+
+    /// 在同一快照复核入口、实际提供方和方案。禁用再启用也不能让旧建议重新生效。
+    pub fn validate_rename_review(&self, review: &crate::plans::RenameReview) -> Result<()> {
+        self.with_transaction(|tx| {
+            let registry = load_code_plugins(tx)?;
+            let valid = registry.revision == review.registry_revision
+                && workbench_revision(tx)? == review.workbench_revision
+                && review.requested.kind == aether_plugin_protocol::ContributionKind::Command
+                && review.plan.plugin().is_some_and(|p| {
+                    registry
+                        .effective_contribution(&review.requested)
+                        .is_ok_and(|actual| {
+                            actual.contribution.plugin_id == p.plugin_id
+                                && actual.contribution.contribution_id == p.contribution_id
+                                && actual.package_hash == p.package_hash
+                                && actual.plugin.manifest.version == p.version
+                                && actual
+                                    .plugin
+                                    .granted
+                                    .contains(&aether_plugin_protocol::Capability::RenamePropose)
+                        })
+                });
+            if !valid {
+                return Err(AppError::new(
+                    AppErrorKind::SourceChanged,
+                    "Plugin authorization or workbench changed. Run the rename command again.",
+                )
+                .with_code("plugins.rename_review_expired"));
+            }
+            Ok(())
         })
     }
 
@@ -127,6 +152,15 @@ impl Store {
             Ok((profiles, applied))
         })
     }
+}
+
+fn workbench_revision(db: &Connection) -> Result<u64> {
+    let revision: i64 = db.query_row(
+        "SELECT revision FROM workbench_profiles WHERE id=1",
+        [],
+        |row| row.get(0),
+    )?;
+    u64::try_from(revision).map_err(|_| conflict())
 }
 
 fn load_workbench_profiles(db: &Connection) -> Result<WorkbenchProfiles> {

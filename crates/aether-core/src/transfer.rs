@@ -19,6 +19,8 @@ pub struct TaskSnapshot {
     pub progress: Progress,
     pub result: Option<OperationResult>,
     pub plugin_result: Option<PluginTaskResult>,
+    /// 仅保存在内存中，不进入可序列化的表格或历史记录。
+    pub rename_review: Option<std::sync::Arc<crate::plans::RenameReview>>,
     pub plugin_id: Option<String>,
     pub revision: u64,
     pub paths: Vec<PathBuf>,
@@ -98,6 +100,7 @@ impl TransferManager {
             progress: Progress::default(),
             result: None,
             plugin_result: None,
+            rename_review: None,
             plugin_id,
             revision: registry.revision,
             paths,
@@ -179,6 +182,27 @@ impl TransferManager {
     }
     /// 仅在插件计算与 broker 资源真实清理后调用；不生成文件操作结果。
     pub fn finish_plugin(&self, id: &str, result: PluginTaskResult) -> Result<()> {
+        self.finish_plugin_result(id, result, None)
+    }
+
+    pub fn finish_rename(&self, id: &str, review: Box<crate::plans::RenameReview>) -> Result<()> {
+        self.finish_plugin_result(
+            id,
+            PluginTaskResult {
+                state: TaskState::Succeeded,
+                table: None,
+                error: None,
+            },
+            Some(review.into()),
+        )
+    }
+
+    fn finish_plugin_result(
+        &self,
+        id: &str,
+        mut result: PluginTaskResult,
+        mut review: Option<std::sync::Arc<crate::plans::RenameReview>>,
+    ) -> Result<()> {
         result.validate()?;
         let mut registry = self
             .registry
@@ -197,6 +221,19 @@ impl TransferManager {
         if task.snapshot.state.is_terminal() {
             return Ok(());
         }
+        if let Some(r) = &review {
+            if r.plan.plugin().map(|p| p.plugin_id.as_str()) != task.snapshot.plugin_id.as_deref() {
+                return Err(AppError::new(
+                    AppErrorKind::Conflict,
+                    "Rename proposal belongs to a different plugin",
+                ));
+            }
+            if task.snapshot.state == TaskState::Cancelling {
+                result.state = TaskState::Cancelled;
+                review = None;
+            }
+        }
+        task.snapshot.rename_review = review;
         task.snapshot.state = result.state;
         task.snapshot.finished_at = Some(Instant::now());
         task.snapshot.plugin_result = Some(result);

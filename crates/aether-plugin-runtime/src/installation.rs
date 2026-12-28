@@ -1,7 +1,7 @@
 //! 包内容按摘要不可变存放；安装记录与授权仍只写入 Core Store。
 use crate::{
     authorization::{ExecutionAuthorization, RunningTask},
-    invocation::Invocation,
+    invocation::{CommandOutput, Invocation},
 };
 use aether_core::{
     AppError, AppErrorKind, Result, Store,
@@ -397,6 +397,20 @@ impl PluginService {
             generation,
             files,
             read_allowed: package.granted.contains(&Capability::SelectedFilesRead),
+            rename: if package.manifest.api_version == aether_plugin_protocol::RENAME_API_VERSION {
+                Some((
+                    aether_core::history::PluginProvenance {
+                        plugin_id: package.manifest.id.clone(),
+                        version: package.manifest.version.clone(),
+                        contribution_id: actual.contribution.contribution_id,
+                        package_hash: package.package_hash.clone(),
+                        slot: "rename.propose".into(),
+                    },
+                    self.store.workbench_revision()?,
+                ))
+            } else {
+                None
+            },
             registry_revision: registry.revision,
             authorization,
         })
@@ -407,6 +421,14 @@ impl PluginService {
         invocation: Invocation,
         context: &aether_core::OperationContext,
     ) -> Result<aether_plugin_protocol::ipc::TableUpdate> {
+        self.run_command(invocation, context)?.into_table()
+    }
+
+    pub fn run_command(
+        &self,
+        invocation: Invocation,
+        context: &aether_core::OperationContext,
+    ) -> Result<CommandOutput> {
         let id = invocation.plugin_id.clone();
         let authorization = invocation.authorization.clone();
         let hash_directory = invocation
@@ -461,10 +483,14 @@ impl PluginService {
             );
         }
         let _running = Running(self, id.clone());
-        invocation.run(context, || {
+        let output = invocation.execute(context, || {
             let registry = self.store.load_code_plugins()?;
             Ok(authorization.valid(&registry))
-        })
+        })?;
+        if let CommandOutput::Rename(review) = &output {
+            self.store.validate_rename_review(review)?;
+        }
+        Ok(output)
     }
 }
 
