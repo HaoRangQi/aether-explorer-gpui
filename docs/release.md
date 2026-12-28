@@ -110,9 +110,11 @@ codesign --verify --deep --strict \
 
 ### GitHub Release 的下载入口
 
-用发行说明的首行作为 Release 标题，正文从首段开始，避免标题重复。下载表每个平台只列一个推荐包：macOS 用 DMG，Windows x64 用便携 ZIP。Mac 备用 ZIP、校验文件和构建信息放进可展开的详情。
+GitHub 公开 Release 使用英文说明 [`releases/1.0.1-beta.en.md`](releases/1.0.1-beta.en.md)；中文说明 [`releases/1.0.1-beta.md`](releases/1.0.1-beta.md)保留给中文文档页。用英文发行说明的首行作为 Release 标题，正文从首段开始，避免标题重复。新版本同时更新两份说明。
 
-在 GitHub Assets 中用显示标签（`label`）区分用途，不修改文件名或地址。版本化 DMG 标为“macOS 12+ 通用 DMG（推荐）”，Windows ZIP 标为“Windows x64 便携 ZIP（预览版）”，版本化 Mac ZIP 标为“macOS 通用 ZIP（手动安装）”。无版本号的 Mac 包标为“macOS DMG 固定链接（内容同 buildN）”或“macOS ZIP 固定链接（内容同 buildN）”，`buildN` 换成当次构建号。校验文件注明对应平台和格式，`appcast.xml` 标为“Sparkle 更新源（应用内检查更新）”。`install-community.sh` 依赖无版本号的 ZIP 和同名校验文件，Sparkle 依赖版本化 ZIP 和 `appcast.xml`。
+下载表每个平台只列一个推荐包：macOS 用 DMG，Windows x64 用便携 ZIP。Mac 备用 ZIP、校验文件和构建信息放进可展开的详情。
+
+在 GitHub Assets 中用英文显示标签（`label`）区分用途，不修改文件名或地址。版本化 DMG 标为“macOS 12+ DMG (recommended)”，Windows ZIP 标为“Windows x64 ZIP (preview)”，版本化 Mac ZIP 标为“macOS ZIP (manual install)”。无版本号的 Mac 包标为“macOS DMG stable alias (buildN)”或“macOS ZIP stable alias (buildN)”，`buildN` 换成当次构建号。校验文件用“macOS DMG checksum (SHA-256)”“macOS ZIP checksum (SHA-256)”“Windows ZIP checksum (SHA-256)”，`appcast.xml` 用“Sparkle update feed”。`install-community.sh` 依赖无版本号的 ZIP 和同名校验文件，Sparkle 依赖版本化 ZIP 和 `appcast.xml`。
 
 ## Sparkle 更新
 
