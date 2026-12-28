@@ -8,7 +8,7 @@
 
 不走全插件微内核：若加载器本身失效，用户仍需要可用的恢复入口。也不按页面加独立开关：官方和本地供给必须经过相同的作用域判断。先从能推翻这两个假设的场景验收，再开放新能力。
 
-## 18 条工作线及准入条件
+## 18 条原定工作线与 2 项追加验收
 
 | 线 | 范围 | 验收条件 |
 | --- | --- | --- |
@@ -30,6 +30,8 @@
 | 16 平台 | Windows、Finder | 系统集成不承诺跨 profile 原子性，不用交叉编译替代桌面验收。 |
 | 17 运维 | 离线回归 | 锁文件构建，临时 profile，检查报告 passed 字段；记录跳过项。 |
 | 18 交付 | 追溯 | 每个改动有反例、修复和验收；仅提交本分支，未放行不合并发布。 |
+| 19 文件菜单 | 命令快照 | 菜单只放方案排序的前三条命令。弹出不执行；选区、目录或授权改变，旧操作失效，不能把原位置交给其他命令。 |
+| 20 Windows | 平台保护 | 不支持的界面测试在访问数据库前退出，插件玻璃材质不可用时走平台回退。 |
 
 ## 操作与回退
 
@@ -46,6 +48,9 @@
 | 方案有包却无法执行命令 | `a24f6af` 区分缺包、停用、命令缺失与就绪，保留原 ID 和顺序，标明替代方。工作台 19 项通过。 |
 | 名为 folder.csv 的目录也能看到插件入口 | `66c6b3b` 在展现和调用时复用文件授权前置条件。普通文件可用，链接、目录、丢失身份或不完整的批次不可用。无首选提供方时回到内置预览。 |
 | 新布局找不到入口，旧布局第七次仍选中上一张图片 | `8c3a2dc` 按可见布局操作，关闭遮挡的任务面板，重绘后再点击。两种布局各通过 6 项，含 11 个包、BOM CSV 表头“名称”和数据“甲”“a,b”、错误图片后预览、双文件比较、停用撤权。 |
+| 另一窗口停用再启用插件，旧点击仍可生成新请求 | `e44df7b`、`40ba0de` 校验界面、调用和执行时的授权版本。生命周期 23 项通过。另用两个 SQLite 连接和真实 Wasm 验证：旧命令报 `SourceChanged`，刷新后返回 `alpha.txt`、5 字节、1 项，未授予内容读取权。 |
+| 弹出的菜单逐帧重建，停用首项后第二项补位 | `40ba0de` 固定每次弹出的命令和选区。GPUI TestWindow 复现首项从 provider-3 变为可执行的 provider-0；修复后旧项失效，只有新菜单才可执行 provider-0。插件视图、菜单和界面测试保护共 30 项通过。 |
+| Windows 测试遇到损坏配置可能进入恢复窗口 | `094d170` 将测试拒绝前移。平台边界 4 项及材质策略 4 项通过。6 个包通过 Windows MSVC 交叉检查，含新菜单的 GPUI 测试配置通过跨目标 Clippy。 |
 
 ### 离线复跑
 
@@ -55,17 +60,26 @@
 cargo test --locked --offline -j 4 -p aether-core --test plugin_startup --test plugin_storage --test plugin_platform_migration --test storage
 cargo test --locked --offline -j 4 -p aether-core --test official_plugins --test plugin_identity --test workbench_profiles --test plugin_archive_storage --test menu_plugins --test theme_plugins --test language_plugins --test icon_plugins --test sidebar_plugins
 cargo test --locked --offline -j 4 -p aether-plugin-runtime --lib --tests -- --test-threads=2
-cargo test --locked --offline -j 4 -p aether-gpui --lib --features visual-test -- plugin
+cargo test --locked --offline -j 4 -p aether-gpui --lib --features visual-test -- plugin contextmenu ui_test::
 python3 -B -m unittest scripts/test_check_plugin_ui.py scripts/test_platform_boundaries.py scripts/test_build_plugins.py scripts/test_windows_build.py
 python3 -B scripts/check_plugin_ui.py
 ```
 
-最后一项仅适用于有可用、未镜像内屏的 macOS。它从 Cargo 本次输出复制测试版和 helper，在临时目录构建官方包，使用独立的 v1 损坏库、旧布局和新 profile；检查隐藏内屏标记、JSON 的 `passed`、恢复备份和重启。显示器不可用或报告缺失均失败，不改用主屏。隐藏窗口只测 GPUI 应用内事件，不验证系统激活和输入法。
+最后一项仅适用于有可用、未镜像内屏的 macOS。它从 Cargo 本次输出复制测试版和 helper，在临时目录构建官方包，使用独立的 v1 损坏库、旧布局和新 profile。9 个进程检查取消、修复、备份、批量与重启、双布局、管理与重启、AI 授权。双布局均须通过文件右键打开、点击前无任务、点击后仅一份选区报告的检查。显示器不可用、隐藏标记或报告缺失均失败，不改用主屏。隐藏窗口只测 GPUI 应用内事件，不验证系统激活和输入法。
+
+无可用内屏时，可单独验证文件菜单快照到真实 Wasm 的执行和撤权，不创建桌面窗口。以下命令使用 macOS 默认 Cargo 输出目录：
+
+```sh
+cargo build --locked --offline -j 4 -p aether-plugin-host
+packages=$(mktemp -d)
+CARGO_NET_OFFLINE=true AETHER_PLUGIN_OUTPUT="$packages" python3 -B scripts/build-plugins.py
+AETHER_OFFICIAL_PLUGIN_DIR="$packages" AETHER_PLUGIN_HOST="$PWD/target/debug/aether-plugin-host" cargo test --locked --offline -j 4 -p aether-gpui --lib --features visual-test -- --ignored file_menu_runs_the_exact_official_command_after_a_registry_reload
+```
 
 ### 还未放行的范围
 
-- 分项验收使用内屏隐藏窗口。管理页额外的 `plugin-rows-reload` 遇到内屏休眠，窗口创建前被拦截。只读复核七类持久状态及 11 个代码包的精确授权正常。新脚本的构建和 4 项单测通过；内屏可用后须补跑最后一条完整命令，包含旧库恢复与 AI 授权界面。
-- 真实 Wasm 宿主的官方包、AI 编解码、ZIP、远程筛选、几何与行为 6 组 19 项通过；使用本地样本，不代表已接入线上服务。Finder 仅在临时目录验证安装和外来包处理。Windows 相关脚本有 9 项跳过，未验 Windows 桌面。
-- 默认特性与测试版均完成构建，相关包 Clippy、格式检查通过。本机无 cargo-llvm-cov，未取得行覆盖率。后续新增能力继续由领域模块负责，避免向已超过 800 行的 GPUI 插件 runtime 文件追加分发分支。
+- macOS：管理页额外重启 `plugin-rows-reload` 因内屏休眠被拦截，未创建窗口。只读复核七类持久状态和 11 个代码包授权正常。回归脚本构建及 5 项单测通过。待内屏可用后执行 `python3 -B scripts/check_plugin_ui.py`，补齐新菜单真实点击、管理页重启、AI 授权界面和旧库修复的连续验收。系统原生弹窗不在隐藏测试范围内。
+- Windows：全平台包 Clippy 仍有既有的 `crates/aether-platform-windows/src/volumes.rs:207` 测试模块顺序告警。9 项原生打包脚本用例需 Windows 和 PowerShell，在本机跳过。未实测 Windows 桌面及便携包。
+- 真实 Wasm 宿主 6 组 19 项通过，使用本地样本，未访问线上服务。Finder 仅在临时目录验证安装和外来包处理。macOS 默认与测试版构建、相关包 Clippy 和格式检查通过。未安装 `cargo-llvm-cov`，尚无行覆盖率数据。
 
 </spec-entry>
