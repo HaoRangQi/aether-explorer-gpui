@@ -54,7 +54,7 @@
 
 ### macOS · Apple Silicon 与 Intel
 
-在下载目录中运行校验命令，看到 `OK` 后打开 DMG，将 `Aether Explorer GPUI.app` 拖入“应用程序”。
+从上方折叠区下载 DMG 校验文件，与 DMG 放在同一目录并运行以下命令。看到 `OK` 后打开 DMG，将 `Aether Explorer GPUI.app` 拖入“应用程序”。
 
 ```sh
 shasum -a 256 -c Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256

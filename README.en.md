@@ -54,7 +54,7 @@ The Universal package is `1.0.1-beta / build 5`. It is ad-hoc signed, with no De
 
 ### macOS · Apple Silicon and Intel
 
-Run this in the download folder. Once it reports `OK`, open the DMG and drag `Aether Explorer GPUI.app` into Applications.
+Download the DMG checksum from the details above and keep it beside the DMG, then run this command. Once it reports `OK`, open the DMG and drag `Aether Explorer GPUI.app` into Applications.
 
 ```sh
 shasum -a 256 -c Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256
