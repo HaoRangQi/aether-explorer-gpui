@@ -1,7 +1,46 @@
 use super::*;
-use aether_core::workbench::{WorkbenchProfile, WorkbenchProfiles};
+use aether_core::workbench::{
+    WorkbenchCommandDiagnostic, WorkbenchCommandStatus, WorkbenchProfile, WorkbenchProfiles,
+    command_diagnostics,
+};
 use aether_platform::dialogs;
 use std::io::Read;
+
+fn workbench_command_line(
+    entry: &WorkbenchCommandDiagnostic,
+    language: crate::i18n::Language,
+) -> String {
+    use WorkbenchCommandStatus::*;
+    let id = &entry.command_id;
+    let state = match &entry.status {
+        MissingPlugin { .. } => language.text("插件未安装", "Plugin not installed"),
+        Disabled => language.text("插件已停用", "Plugin disabled"),
+        MissingCommand => language.text("命令缺失", "Command missing"),
+        Ready { effective_id } if effective_id != id => {
+            return format!(
+                "{} · {id} → {effective_id}",
+                language.text("已就绪", "Ready")
+            );
+        }
+        Ready { .. } => language.text("已就绪", "Ready"),
+    };
+    format!("{state} · {id}")
+}
+
+fn command_summary(
+    entries: &[WorkbenchCommandDiagnostic],
+    language: crate::i18n::Language,
+) -> String {
+    let ready = entries
+        .iter()
+        .filter(|entry| matches!(entry.status, WorkbenchCommandStatus::Ready { .. }))
+        .count();
+    format!(
+        "{} {ready}/{}",
+        language.text("可用命令", "Commands ready"),
+        entries.len()
+    )
+}
 
 impl Explorer {
     fn change_workbench(
@@ -60,11 +99,16 @@ impl Explorer {
                                     format!(
                                         "{} {}",
                                         this.t(
-                                            "积木不可用，已恢复保存的配色或内置布局：",
-                                            "Unavailable blocks; restored saved colors or built-in layout:"
+                                            "方案已应用，以下插件不可用：",
+                                            "Profile applied. Unavailable plugins:"
                                         ),
                                         applied.missing_plugins.join(", ")
                                     ),
+                                    cx,
+                                );
+                            } else if !applied.command_diagnostics.is_empty() {
+                                this.show_notice(
+                                    command_summary(&applied.command_diagnostics, this.language),
                                     cx,
                                 );
                             }
@@ -179,6 +223,35 @@ impl Explorer {
         );
     }
 
+    fn render_workbench_commands(&self, profile: &WorkbenchProfile) -> AnyElement {
+        // 仅当前方案显示诊断；包更新和撤权后从最新注册表重算，不缓存审阅时的可用性。
+        let entries = command_diagnostics(&profile.command_order, &self.plugin_workbench.registry);
+        div()
+            .w_full()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .text_size(px(13.))
+            .child(command_summary(&entries, self.language))
+            .child(
+                div()
+                    .id(format!("workbench-commands:{}", profile.id))
+                    .max_h(px(144.))
+                    .overflow_y_scroll()
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .children(entries.iter().map(|entry| {
+                        div()
+                            .whitespace_normal()
+                            .child(workbench_command_line(entry, self.language))
+                    })),
+            )
+            .map(|view| {
+                crate::ui_test::probe(format!("workbench-command-status:{}", profile.id), view)
+            })
+            .into_any_element()
+    }
+
     pub(super) fn render_workbench_profiles(&self, cx: &mut Context<Self>) -> AnyElement {
         let profiles = &self.plugin_workbench.profiles;
         div().min_w_0().w_full().max_w(px(680.)).flex().flex_col().gap_4().pt_4()
@@ -215,7 +288,56 @@ impl Explorer {
                     .child(IconButton::new(format!("workbench-remove:{remove}"),icon("delete"),self.t("删除方案", "Delete profile")).button_size(ButtonSize::ExtraSmall).disabled(profiles.active.as_ref()==Some(&profile.id))
                         .on_click(cx.listener(move |this,_,_,cx| {let id=remove.clone();this.change_workbench(move |profiles|profiles.remove(&id),false,cx);}))
                         .map(|view| crate::ui_test::probe(format!("workbench-remove:{}", profile.id), view))))
+                    .when(profiles.active.as_ref() == Some(&profile.id) && !profile.command_order.is_empty(), |view| {
+                        view.child(self.render_workbench_commands(profile))
+                    })
                     .map(|view| crate::ui_test::probe(format!("workbench-row:{}", profile.id), view))
             })).map(|view| crate::ui_test::probe("workbench-profiles", view)).into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::i18n::Language;
+    use aether_core::workbench::{WorkbenchCommandDiagnostic, WorkbenchCommandStatus::*};
+
+    #[::core::prelude::v1::test]
+    fn applied_commands_name_the_unavailable_entry_or_the_effective_provider() {
+        let id = "sample.package:show";
+        for (status, zh, en) in [
+            (
+                MissingPlugin {
+                    plugin_id: "sample.package".into(),
+                },
+                "插件未安装",
+                "Plugin not installed",
+            ),
+            (Disabled, "插件已停用", "Plugin disabled"),
+            (MissingCommand, "命令缺失", "Command missing"),
+            (
+                Ready {
+                    effective_id: id.into(),
+                },
+                "已就绪",
+                "Ready",
+            ),
+            (
+                Ready {
+                    effective_id: "other.plugin:run".into(),
+                },
+                "other.plugin:run",
+                "other.plugin:run",
+            ),
+        ] {
+            let entry = WorkbenchCommandDiagnostic {
+                command_id: id.into(),
+                status,
+            };
+            for (language, expected) in [(Language::Chinese, zh), (Language::English, en)] {
+                let line = workbench_command_line(&entry, language);
+                assert!(line.contains(id) && line.contains(expected), "{line}");
+            }
+        }
     }
 }

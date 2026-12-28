@@ -1,9 +1,13 @@
 //! 可分享的工作台组合；不携带执行权限、代码包或窗口导航状态。
 use crate::{
     AppError, AppErrorKind, Result, Settings,
-    plugins::{PluginRegistry, invalid, sidebar::SidebarLayout, validate_id, validate_text},
+    plugins::{
+        CodePluginRegistry, PluginRegistry, invalid, sidebar::SidebarLayout, validate_id,
+        validate_text,
+    },
     theme_plugins::{ThemeRegistry, ThemeSelection},
 };
+use aether_plugin_protocol::{ContributionKind, ContributionRef};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -108,6 +112,83 @@ pub struct WorkbenchApply {
     pub settings: Settings,
     pub missing_plugins: Vec<String>,
     pub command_order: Vec<String>,
+    /// 仅由 Store 用同一事务的代码注册表填充；纯设置投影没有代码快照。
+    pub command_diagnostics: Vec<WorkbenchCommandDiagnostic>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorkbenchCommandDiagnostic {
+    pub command_id: String,
+    pub status: WorkbenchCommandStatus,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WorkbenchCommandStatus {
+    MissingPlugin { plugin_id: String },
+    Disabled,
+    MissingCommand,
+    Ready { effective_id: String },
+}
+
+/// 保存的顺序是用户意图。诊断按相同顺序投影，不替换入口、不携带执行授权。
+pub fn command_diagnostics(
+    order: &[String],
+    registry: &CodePluginRegistry,
+) -> Vec<WorkbenchCommandDiagnostic> {
+    order
+        .iter()
+        .map(|command_id| WorkbenchCommandDiagnostic {
+            command_id: command_id.clone(),
+            status: command_status(command_id, registry),
+        })
+        .collect()
+}
+
+fn command_status(id: &str, registry: &CodePluginRegistry) -> WorkbenchCommandStatus {
+    use WorkbenchCommandStatus::*;
+    // 旧方案允许不带包名的标识；保留原值，不按标题或 handler 猜测。
+    let Some((plugin_id, contribution_id)) = id.split_once(':') else {
+        return MissingCommand;
+    };
+    let Some(plugin) = registry
+        .installed
+        .iter()
+        .find(|p| p.manifest.id == plugin_id)
+    else {
+        return MissingPlugin {
+            plugin_id: plugin_id.to_owned(),
+        };
+    };
+    if !plugin.enabled {
+        return Disabled;
+    }
+    let requested = ContributionRef {
+        kind: ContributionKind::Command,
+        plugin_id: plugin_id.to_owned(),
+        contribution_id: contribution_id.to_owned(),
+    };
+    match registry.effective_contribution(&requested) {
+        Ok(actual) => Ready {
+            effective_id: actual
+                .plugin
+                .manifest
+                .qualified_command_id(&actual.contribution.contribution_id),
+        },
+        Err(_) => MissingCommand,
+    }
+}
+
+impl WorkbenchApply {
+    pub(crate) fn resolve_commands(&mut self, registry: &CodePluginRegistry) {
+        self.command_diagnostics = command_diagnostics(&self.command_order, registry);
+        for diagnostic in &self.command_diagnostics {
+            if let WorkbenchCommandStatus::MissingPlugin { plugin_id } = &diagnostic.status
+                && !self.missing_plugins.contains(plugin_id)
+            {
+                self.missing_plugins.push(plugin_id.clone());
+            }
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -339,6 +420,7 @@ impl WorkbenchProfiles {
             settings,
             missing_plugins,
             command_order: profile.map(|p| p.command_order.clone()).unwrap_or_default(),
+            command_diagnostics: Vec::new(),
         })
     }
 

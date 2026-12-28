@@ -131,15 +131,7 @@ impl Store {
             }
             let mut applied = profiles.apply(&settings)?;
             if !applied.command_order.is_empty() {
-                let code = load_code_plugins(transaction)?;
-                for command in &applied.command_order {
-                    if let Some((plugin_id, _)) = command.split_once(':')
-                        && !code.installed.iter().any(|plugin| plugin.manifest.id == plugin_id)
-                        && !applied.missing_plugins.iter().any(|id| id == plugin_id)
-                    {
-                        applied.missing_plugins.push(plugin_id.to_owned());
-                    }
-                }
+                applied.resolve_commands(&load_code_plugins(transaction)?);
             }
             settings_io::write(transaction, &applied.settings, expected_settings_revision)?;
             if transaction.execute(

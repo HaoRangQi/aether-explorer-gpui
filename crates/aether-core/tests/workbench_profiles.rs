@@ -688,3 +688,157 @@ fn store_application_reports_absent_command_packages_without_installing_or_grant
     assert_eq!(applied.missing_plugins, ["example.checksum"]);
     assert!(store.load_code_plugins().unwrap().installed.is_empty());
 }
+
+#[test]
+fn command_diagnostics_follow_saved_order_without_changing_permissions_or_profile_bytes() {
+    use aether_core::{plugins::PluginSource, workbench::WorkbenchCommandStatus::*};
+    use aether_plugin_protocol::PluginManifest;
+    let store = Store::open_memory().unwrap();
+    let mut registry = store.load_code_plugins().unwrap();
+    let data = PluginManifest::parse_json(include_bytes!(
+        "../../../examples/plugin-data-preview/aether-plugin.json"
+    ))
+    .unwrap();
+    let checksum = PluginManifest::parse_json(include_bytes!(
+        "../../../examples/plugin-checksum/aether-plugin.json"
+    ))
+    .unwrap();
+    registry
+        .install(data.clone(), "a".repeat(64), PluginSource::Local)
+        .unwrap();
+    registry.grant(&data.id, data.capabilities.clone()).unwrap();
+    registry.set_enabled(&data.id, true).unwrap();
+    registry
+        .install(checksum.clone(), "b".repeat(64), PluginSource::Official)
+        .unwrap();
+    let registry = store.save_code_plugins(&registry, 0).unwrap();
+    let mut profile = profile();
+    profile.command_order = [
+        "example.checksum:calculate",
+        "example.absent:first",
+        "example.data-preview:preview-data",
+        "example.data-preview:data-table",
+        "example.absent:second",
+        "legacy-entry",
+    ]
+    .map(str::to_owned)
+    .into();
+    let order = profile.command_order.clone();
+    let mut profiles = store.load_workbench_profiles().unwrap();
+    profiles.upsert(profile).unwrap();
+    let before = profiles.export("writing").unwrap();
+    let saved = store.save_workbench_profiles(&profiles, 0).unwrap();
+    let (active, applied) = store
+        .apply_workbench_profile(Some("writing"), saved.revision, 0)
+        .unwrap();
+    assert_eq!(applied.command_order, order);
+    assert_eq!(
+        applied.missing_plugins,
+        ["example.layout", "example.absent"]
+    );
+    assert_eq!(active.export("writing").unwrap(), before);
+    assert_eq!(store.load_code_plugins().unwrap(), registry);
+    assert_eq!(
+        applied
+            .command_diagnostics
+            .iter()
+            .map(|item| &item.command_id)
+            .collect::<Vec<_>>(),
+        order.iter().collect::<Vec<_>>()
+    );
+    assert_eq!(
+        applied
+            .command_diagnostics
+            .iter()
+            .map(|item| item.status.clone())
+            .collect::<Vec<_>>(),
+        [
+            Disabled,
+            MissingPlugin {
+                plugin_id: "example.absent".into()
+            },
+            Ready {
+                effective_id: "example.data-preview:preview-data".into()
+            },
+            MissingCommand,
+            MissingPlugin {
+                plugin_id: "example.absent".into()
+            },
+            MissingCommand,
+        ]
+    );
+
+    let mut enabled = registry.clone();
+    enabled.grant(&checksum.id, checksum.capabilities).unwrap();
+    enabled.set_enabled(&checksum.id, true).unwrap();
+    let enabled = store
+        .save_code_plugins(&enabled, registry.revision)
+        .unwrap();
+    let (reapplied, next) = store
+        .apply_workbench_profile(Some("writing"), active.revision, applied.settings.revision)
+        .unwrap();
+    assert_eq!(
+        next.command_diagnostics[0].status,
+        Ready {
+            effective_id: order[0].clone()
+        }
+    );
+    assert_eq!(next.command_order, order);
+    assert_eq!(store.load_code_plugins().unwrap(), enabled);
+    let (_, default) = store
+        .apply_workbench_profile(None, reapplied.revision, next.settings.revision)
+        .unwrap();
+    assert!(default.command_diagnostics.is_empty());
+}
+
+#[test]
+fn command_diagnostics_follow_approved_overrides_but_keep_the_requested_identity() {
+    use aether_core::{
+        plugins::{CodePluginRegistry, PluginSource},
+        workbench::{WorkbenchCommandStatus::*, command_diagnostics},
+    };
+    use aether_plugin_protocol::{ContributionKind, ContributionRef, PluginManifest};
+    let mut registry = CodePluginRegistry::default();
+    let mut manifest = PluginManifest::parse_json(include_bytes!(
+        "../../../examples/plugin-checksum/aether-plugin.json"
+    ))
+    .unwrap();
+    let target = ContributionRef {
+        kind: ContributionKind::Command,
+        plugin_id: manifest.id.clone(),
+        contribution_id: "calculate".into(),
+    };
+    let mut replacement = target.clone();
+    replacement.plugin_id = "example.override".into();
+    for hash in ["d", "e"] {
+        registry
+            .install(manifest.clone(), hash.repeat(64), PluginSource::Local)
+            .unwrap();
+        registry
+            .grant(&manifest.id, manifest.capabilities.clone())
+            .unwrap();
+        registry.set_enabled(&manifest.id, true).unwrap();
+        manifest.id = replacement.plugin_id.clone();
+        manifest.manifest_version = 2;
+        manifest.contributes.commands[0].replaces = vec![target.clone()];
+    }
+    registry.bind_override(&target, &replacement).unwrap();
+    let order = ["example.checksum:calculate".to_owned()];
+    let diagnostics = command_diagnostics(&order, &registry);
+    assert_eq!(diagnostics[0].command_id, order[0]);
+    assert_eq!(
+        diagnostics[0].status,
+        Ready {
+            effective_id: "example.override:calculate".into()
+        }
+    );
+    registry.set_enabled(&replacement.plugin_id, false).unwrap();
+    assert_eq!(
+        command_diagnostics(&order, &registry)[0].status,
+        Ready {
+            effective_id: order[0].clone()
+        }
+    );
+    registry.set_enabled(&target.plugin_id, false).unwrap();
+    assert_eq!(command_diagnostics(&order, &registry)[0].status, Disabled);
+}
