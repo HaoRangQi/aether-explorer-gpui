@@ -33,20 +33,26 @@
 
 ## Quick start
 
-Community release [v1.0.1-beta](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v1.0.1-beta) was built from `a313ed9`. For a first install, choose the **DMG** on Mac or the **portable x64 ZIP** on Windows. Download the checksum from the same row.
+Community release [v1.0.1-beta](https://github.com/HaoRangQi/aether-explorer-gpui/releases/tag/v1.0.1-beta) was built from `a313ed9`. Choose one package for your system and verify its SHA-256 before installing. Do not open a package if the checksum differs.
 
-| Platform | Download | Checksum |
-| --- | --- | --- |
-| macOS 12+ | **[DMG](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256) |
-| Windows x64 | **[Portable ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip)** | [SHA-256](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip.sha256) |
+| Platform | Package |
+| --- | --- |
+| macOS 12+ (Apple silicon / Intel) | **[DMG](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg)** |
+| Windows x64 (preview) | **[Portable ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip)** |
 
-Both packages are beta builds. Check the source and [published checksums](docs/releases/1.0.1-beta.md). Do not open a package if the checksum differs.
+<details>
+<summary>SHA-256 files, alternate Mac ZIP and build details</summary>
+
+- Mac: [DMG checksum](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256) · [alternate ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip) · [ZIP checksum](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip.sha256)
+- Windows: [portable ZIP checksum](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip.sha256)
+
+The Universal package is `1.0.1-beta / build 5`. It is ad-hoc signed, with no Developer ID signature or Apple notarization. `build5` is the Mac build number. The [full release notes](docs/releases/1.0.1-beta.md) list every SHA-256 and the known limitations.
+
+</details>
 
 > **Upgrading?** Quit Aether, keep the old app and [back up the entire data folder](#moving-settings-or-backing-up-the-whole-profile). Aether migrates the database on first launch and keeps your enabled and disabled plugins as they were.
 
 ### macOS · Apple Silicon and Intel
-
-The Universal package (`1.0.1-beta / build 5`) is ad-hoc signed. It has no Developer ID signature or Apple notarization.
 
 Run this in the download folder. Once it reports `OK`, open the DMG and drag `Aether Explorer GPUI.app` into Applications.
 
@@ -54,7 +60,7 @@ Run this in the download folder. Once it reports `OK`, open the DMG and drag `Ae
 shasum -a 256 -c Aether-Explorer-GPUI-1.0.1-beta-build5.dmg.sha256
 ```
 
-For a manual install, download the [Mac ZIP](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip) and its [checksum](https://github.com/HaoRangQi/aether-explorer-gpui/releases/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-build5.zip.sha256) **instead of the DMG**. Change `.dmg.sha256` to `.zip.sha256` in the command above, then extract the verified app and drag it into Applications.
+For a manual install, use the Mac ZIP and its checksum from the details above **instead of the DMG**. Change `.dmg.sha256` to `.zip.sha256` in the command, then extract the verified app and drag it into Applications.
 
 If macOS blocks the first launch, verify the source and checksum before allowing it in System Settings → Privacy & Security.
 
