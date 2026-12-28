@@ -69,7 +69,9 @@ def smoke(root, profile, scenario, label=None):
         env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
                             check=True, timeout=600, stderr=subprocess.PIPE, text=True)
-    if not re.search(r"^AETHER_UI_DISPLAY builtin \d+ show=false$", result.stderr, re.MULTILINE):
+    displays = [line for line in result.stderr.splitlines() if line.startswith("AETHER_UI_DISPLAY ")]
+    if (not displays or not re.fullmatch(r"AETHER_UI_DISPLAY builtin \d+ show=false", displays[0])
+            or len(set(displays)) != 1 or (scenario in COMPOSITION and len(displays) != 2)):
         raise RuntimeError(f"{scenario}: hidden built-in display not confirmed: {result.stderr}")
     data = json.loads(report.read_text())
     if data.get("passed") is not True or data.get("error") is not None:
@@ -81,10 +83,11 @@ def smoke(root, profile, scenario, label=None):
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
         if scenario in COMPOSITION:
-            required = [COMPOSITION[scenario], "shared-packages-distinct-menus-and-previews"]
+            required = [COMPOSITION[scenario], "shared-packages-distinct-menus-and-previews",
+                        "second-window-rejects-stale-menu-and-save"]
             if not all(check in completed for check in required):
                 raise RuntimeError(f"{scenario}: missing composition checks")
-            for name in ("order", "analysis-menu", "audit-menu"):
+            for name in ("order", "analysis-menu", "audit-menu", "stale-menu"):
                 image = captures / f"{name}.png"
                 if not image.is_file() or image.stat().st_size == 0:
                     raise RuntimeError(f"{scenario}: missing capture {image}")

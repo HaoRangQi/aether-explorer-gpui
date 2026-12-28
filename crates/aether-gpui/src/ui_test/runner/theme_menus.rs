@@ -44,7 +44,7 @@ pub(super) fn bounds(handle: AnyWindowHandle, id: impl Into<ElementId>) -> Resul
         .with_context(|| format!("{id} has no rendered bounds"))
 }
 
-fn menu_rows(
+pub(super) fn menu_rows(
     handle: AnyWindowHandle,
     menu: &'static str,
     cx: &mut AsyncApp,

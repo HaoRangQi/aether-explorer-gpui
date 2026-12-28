@@ -268,6 +268,20 @@ async fn verify_desk(
     Ok(())
 }
 
+fn menu_disabled(handle: AnyWindowHandle, id: &str, cx: &mut AsyncApp) -> Result<bool> {
+    ensure!(
+        plugin_rows::present(handle, id, cx)?,
+        "Missing menu item: {id}"
+    );
+    let rows = theme_menus::menu_rows(handle, "file-actions", cx)?;
+    let mark = theme_menus::bounds(handle, id.to_owned())?.center();
+    let row = rows
+        .iter()
+        .find(|row| row.bounds().contains(&mark))
+        .with_context(|| format!("No rendered menu row for {id}"))?;
+    Ok(row.disabled() == Some(true))
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -319,8 +333,98 @@ pub(super) async fn run(
         "Unexpected shared packages, grants or global CSV preference"
     );
     verify_desk(handle, entity, first, cx).await?;
+    let (services, paths) = inspect(handle, entity, cx, |this, _, _| {
+        (this.services.clone(), this.paths.clone())
+    })?;
+    // 第二扇窗也走内屏创建与实际 display 校验，禁止激活或回退主屏。
+    let (peer, other) = cx.update(|cx| {
+        crate::app::create_window(
+            services.clone(),
+            paths,
+            aether_core::Location::Local(root.into()),
+            None,
+            false,
+            cx,
+        )
+    })?;
+    let mut stale = profiles(entity, cx);
+    wait(peer, &other, cx, "second window profile", |this| {
+        this.plugin_workbench.profiles == stale
+            && this.tab().pane().loading == LoadState::Ready
+            && this
+                .tab()
+                .pane()
+                .entries
+                .iter()
+                .any(|file| file.display_name == FILE)
+    })
+    .await?;
+    select_files(peer, &other, &[FILE], cx)?;
+    open_material_menu(peer, &other, cx).await?;
+    let old = format!(
+        "file-plugin-command:{}",
+        if first == AUDIT { CHECK } else { DATA }
+    );
+    ensure!(!menu_disabled(peer, &old, cx)?, "Initial menu was disabled");
     settings(handle, cx)?;
     apply(handle, entity, second, cx).await?;
+    let current = profiles(entity, cx);
+    wait(peer, &other, cx, "second window receives switch", |this| {
+        this.plugin_workbench.profiles == current
+    })
+    .await?;
+    stale.profiles[0].command_order.reverse();
+    let conflict = services
+        .store
+        .save_workbench_profiles(&stale, stale.revision)
+        .unwrap_err();
+    ensure!(
+        conflict.kind == aether_core::AppErrorKind::Conflict
+            && services.store.load_workbench_profiles()? == current,
+        "Stale order overwrote switched workbench"
+    );
+    // 已重绘的 Material 菜单在控件层禁用旧行，点击不会进入命令回调。
+    ensure!(
+        menu_disabled(peer, &old, cx)?,
+        "Stale command still enabled"
+    );
+    polish::capture(peer, "stale-menu", cx)?;
+    click(peer, old.clone(), cx)?;
+    ensure!(
+        inspect(peer, &other, cx, |this, _, _| {
+            let state = &this.plugin_workbench;
+            state.owned_tasks.is_empty() && state.task.is_none() && !state.result_open
+        })?,
+        "Clicking a disabled command submitted a task or opened results"
+    );
+    key(peer, "escape", cx)?;
+    polish::frames(peer, cx, 15).await?;
+    open_material_menu(peer, &other, cx).await?;
+    let new = format!(
+        "file-plugin-command:{}",
+        if second == AUDIT { CHECK } else { DATA }
+    );
+    ensure!(
+        !plugin_rows::present(peer, &old, cx)? && !menu_disabled(peer, &new, cx)?,
+        "Reopening did not refresh the command snapshot"
+    );
+    click(peer, format!("file-plugin-command:{REPORT}"), cx)?;
+    result(peer, &other, cx).await?;
+    ensure!(
+        inspect(peer, &other, cx, |this, _, _| {
+            let state = &this.plugin_workbench;
+            state.owned_tasks.len() == 1
+                && state.result_open
+                && state.table.as_ref().is_some_and(|table| {
+                    table.complete
+                        && table.rows.len() == 2
+                        && table.rows[0].cells.first().is_some_and(|file| file == FILE)
+                })
+        })?,
+        "Reopened menu did not run exactly one selection report"
+    );
+    peer.update(cx, |_, window, _| window.remove_window())?;
+    completed.push("second-window-rejects-stale-menu-and-save");
     category_settings::reveal_setting(handle, 8, "workbench-profiles", cx)?;
     polish::capture(handle, "order", cx)?;
     click(handle, "settings-back-to-files", cx)?;

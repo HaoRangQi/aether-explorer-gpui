@@ -71,9 +71,10 @@ class PluginUI(unittest.TestCase):
 
     def test_composition_requires_rendered_menus_and_scenario_specific_checks(self):
         with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
-            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            hidden = "AETHER_UI_DISPLAY builtin 1 show=false\n"
             for scenario, check in [("plugin-composition", "save-as-reorder-and-preview-three-states"),
                                     ("plugin-composition-reload", "restart-restores-both-workbenches")]:
+                run.return_value.stderr = hidden * 2
                 report = self.root / f"{scenario}.json"
                 data = {"passed": True, "completed": ["shared-packages-distinct-menus-and-previews"],
                         "nativeWindowActivationExercised": False}
@@ -81,6 +82,10 @@ class PluginUI(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "composition checks"):
                     gate.smoke(self.root, self.profile, scenario)
                 data["completed"].append(check)
+                report.write_text(json.dumps(data))
+                with self.assertRaisesRegex(RuntimeError, "composition checks"):
+                    gate.smoke(self.root, self.profile, scenario)
+                data["completed"].append("second-window-rejects-stale-menu-and-save")
                 report.write_text(json.dumps(data))
                 with self.assertRaisesRegex(RuntimeError, "capture"):
                     gate.smoke(self.root, self.profile, scenario)
@@ -90,7 +95,14 @@ class PluginUI(unittest.TestCase):
                 captures.mkdir(parents=True)
                 for name in ("order", "analysis-menu", "audit-menu"):
                     (captures / f"{name}.png").write_bytes(b"capture")
+                with self.assertRaisesRegex(RuntimeError, "stale-menu"):
+                    gate.smoke(self.root, self.profile, scenario)
+                (captures / "stale-menu.png").write_bytes(b"capture")
                 gate.smoke(self.root, self.profile, scenario)
+                for second in ("", hidden.replace("false", "true"), hidden.replace("1", "2")):
+                    run.return_value.stderr = hidden + second
+                    with self.assertRaisesRegex(RuntimeError, "hidden built-in display"):
+                        gate.smoke(self.root, self.profile, scenario)
 
     def test_legacy_profile_is_new_and_seeded_before_migration(self):
         fixture = self.root / "legacy"

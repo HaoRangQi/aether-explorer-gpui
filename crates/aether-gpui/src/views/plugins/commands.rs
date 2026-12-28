@@ -143,8 +143,8 @@ impl Explorer {
         if !command.is_current(self.tab().pane(), &self.plugin_workbench) {
             self.show_notice(
                 self.t(
-                    "选区或插件已变化，请重新选择命令。",
-                    "Selection or plugins changed. Choose the command again.",
+                    "选区、插件或工作台已变化，请重新选择命令。",
+                    "Selection, plugins or workbench changed. Choose the command again.",
                 ),
                 cx,
             );

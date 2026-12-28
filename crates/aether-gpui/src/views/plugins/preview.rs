@@ -171,8 +171,10 @@ impl Explorer {
                     .child(
                         MaterialButton::new(preference_probe.clone())
                             .variant(ButtonVariant::Text)
+                            .button_size(ButtonSize::Small)
+                            .disabled(pinned)
                             .child(if pinned {
-                                self.t("方案默认 · 跟随全局", "Profile default · Use global")
+                                self.t("方案默认", "Profile default")
                             } else if scoped {
                                 self.t("设为方案默认", "Set for profile")
                             } else if is_default {
@@ -187,14 +189,10 @@ impl Explorer {
                                     this.edit_workbench(
                                         revision,
                                         move |profile| {
-                                            if pinned {
-                                                profile.preferences.previews.remove(&ext);
-                                            } else {
-                                                profile
-                                                    .preferences
-                                                    .previews
-                                                    .insert(ext, Some(qualified));
-                                            }
+                                            profile
+                                                .preferences
+                                                .previews
+                                                .insert(ext, Some(qualified));
                                         },
                                         cx,
                                     );
