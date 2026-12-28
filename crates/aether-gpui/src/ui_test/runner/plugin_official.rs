@@ -158,6 +158,14 @@ async fn run_from_file_menu(
     })?;
     select_files(handle, entity, &["alpha.txt"], cx)?;
     open_material_menu(handle, entity, cx).await?;
+    ensure!(
+        !plugin_rows::present(
+            handle,
+            "file-plugin-command:example.data-preview:preview-data",
+            cx
+        )?,
+        "CSV command leaked onto TXT"
+    );
     let id = "file-plugin-command:example.selection-report:selection-report";
     ensure!(
         plugin_rows::present(handle, id, cx)?,
@@ -282,7 +290,7 @@ pub(super) async fn run(
             inspect(handle, entity, cx, |this, _, _| {
                 this.plugin_workbench.registry.installed.iter().any(|p| {
                     p.manifest.id == "example.data-preview"
-                        && p.manifest.version == "0.1.1"
+                        && p.manifest.version == "0.1.2"
                         && p.source == aether_core::plugins::PluginSource::Official
                         && p.enabled
                         && p.granted == p.manifest.capabilities
@@ -331,6 +339,18 @@ pub(super) async fn run(
     ] {
         select_files(handle, entity, &[file], cx)?;
         plugin_platform::open_commands(handle, entity, cx).await?;
+        if file == "alpha.txt" {
+            for id in [
+                "example.data-preview:preview-data",
+                "example.file-compare:compare-files",
+                "example.archive-preview:list-archive",
+            ] {
+                ensure!(
+                    !plugin_rows::present(handle, &format!("plugin-command:{id}"), cx)?,
+                    "{id} was offered for one TXT file"
+                );
+            }
+        }
         click(handle, format!("plugin-command:{command}"), cx)?;
         result(handle, entity, cx).await?;
         let table = inspect(handle, entity, cx, |this, _, _| {
