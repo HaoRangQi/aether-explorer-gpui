@@ -104,6 +104,29 @@ class PluginUI(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, "hidden built-in display"):
                         gate.smoke(self.root, self.profile, scenario)
 
+    def test_rename_requires_cancellation_edit_confirmation_and_undo(self):
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            report = self.root / "plugin-rename.json"
+            data = {"passed": True, "completed": ["rename-guest-native-review-cancel-no-write"],
+                    "nativeWindowActivationExercised": False}
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "rename checks"):
+                gate.smoke(self.root, self.profile, "plugin-rename")
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(Path(env["AETHER_RENAME_PACKAGE"]), self.root / "rename.aether-plugin")
+            data["completed"].extend(["rename-edited-subset-confirmed-host-task",
+                                      "rename-provenance-and-undo-after-revoke",
+                                      "rename-revoked-during-review-no-host-task"])
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "capture"):
+                gate.smoke(self.root, self.profile, "plugin-rename")
+            captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
+            captures.mkdir(parents=True)
+            for name in ("workbench", "review", "edited", "history", "revoked"):
+                (captures / f"rename-{name}.png").write_bytes(b"capture")
+            gate.smoke(self.root, self.profile, "plugin-rename")
+
     def test_legacy_profile_is_new_and_seeded_before_migration(self):
         fixture = self.root / "legacy"
         payload = {"toolbarLayout": {"order": [], "hidden": []}}

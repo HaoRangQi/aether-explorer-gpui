@@ -58,7 +58,7 @@ pub(super) async fn confirm_review(
     Ok(())
 }
 
-async fn install(
+pub(super) async fn install(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     path: &Path,

@@ -1,6 +1,7 @@
 """macOS 离线回归：使用本次构建的隐藏内屏测试窗口、独立目录和真实插件。"""
 from contextlib import closing
 from pathlib import Path
+import argparse
 import json
 import os
 import re
@@ -17,7 +18,7 @@ COMPOSITION = {
 }
 
 
-def build(root):
+def build(root, *, official=True):
     env = dict(os.environ, CARGO_NET_OFFLINE="true")
     env.setdefault("CARGO_BUILD_JOBS", "4")
     bins = root / "MacOS"
@@ -30,6 +31,8 @@ def build(root):
     for artifact in map(json.loads, build.stdout.splitlines()):
         if artifact.get("executable") and artifact["target"]["name"] in ("aether-gpui", "aether-plugin-host"):
             shutil.copy2(artifact["executable"], bins / artifact["target"]["name"])
+    if not official:
+        return
     packages = root / "Resources/Plugins"
     subprocess.run([sys.executable, "-B", "scripts/build-plugins.py"], check=True, cwd=ROOT,
                    env=dict(env, AETHER_PLUGIN_OUTPUT=str(packages)))
@@ -64,7 +67,9 @@ def smoke(root, profile, scenario, label=None):
                AETHER_UI_WINDOW_MODE="direct-dispatch", AETHER_UI_SCENARIO=scenario,
                AETHER_GPUI_DATA_DIR=str(profile), AETHER_FINDER_INBOX=str(root / "inbox"),
                AETHER_AI_CODEC_PACKAGE=str(root / "Resources/Plugins/ai-codec.aether-plugin"))
-    if scenario in COMPOSITION:
+    if scenario == "plugin-rename":
+        env["AETHER_RENAME_PACKAGE"] = str(root / "rename.aether-plugin")
+    if scenario in COMPOSITION or scenario == "plugin-rename":
         captures = root / "captures" / scenario
         env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
@@ -82,15 +87,23 @@ def smoke(root, profile, scenario, label=None):
             raise RuntimeError(f"{scenario}: missing hidden-window checks")
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
+        images = ()
+        if scenario == "plugin-rename":
+            required = ("rename-guest-native-review-cancel-no-write", "rename-edited-subset-confirmed-host-task",
+                        "rename-provenance-and-undo-after-revoke", "rename-revoked-during-review-no-host-task")
+            if not all(check in completed for check in required):
+                raise RuntimeError(f"{scenario}: missing rename checks")
+            images = ("rename-workbench", "rename-review", "rename-edited", "rename-history", "rename-revoked")
         if scenario in COMPOSITION:
             required = [COMPOSITION[scenario], "shared-packages-distinct-menus-and-previews",
                         "second-window-rejects-stale-menu-and-save"]
             if not all(check in completed for check in required):
                 raise RuntimeError(f"{scenario}: missing composition checks")
-            for name in ("order", "analysis-menu", "audit-menu", "stale-menu"):
-                image = captures / f"{name}.png"
-                if not image.is_file() or image.stat().st_size == 0:
-                    raise RuntimeError(f"{scenario}: missing capture {image}")
+            images = ("order", "analysis-menu", "audit-menu", "stale-menu")
+        for name in images:
+            image = captures / f"{name}.png"
+            if not image.is_file() or image.stat().st_size == 0:
+                raise RuntimeError(f"{scenario}: missing capture {image}")
     print(f"PASS {report.stem}", flush=True)
 
 
@@ -118,10 +131,18 @@ def recovery(root):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
+    args = parser.parse_args()
     if sys.platform != "darwin":
         raise SystemExit("Requires macOS with an active, independent built-in display")
     with tempfile.TemporaryDirectory(prefix="aether-plugin-ui-") as directory:
         root = Path(directory).resolve()
+        if args.rename_package:
+            shutil.copy2(args.rename_package, root / "rename.aether-plugin")
+            build(root, official=False)
+            smoke(root, root / "rename", "plugin-rename")
+            return
         build(root)
         recovery(root)
         smoke(root, root / "fresh", "plugin-official")
