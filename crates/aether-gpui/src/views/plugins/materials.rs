@@ -5,15 +5,14 @@ use aether_core::material_plugins::{
 use std::{collections::BTreeSet, io::Read};
 
 pub(super) fn available_packages() -> Result<Vec<MaterialPackage>, crate::i18n::UiError> {
-    let Some(directory) = runtime::bundled_directory() else {
-        return Ok(Vec::new());
-    };
-    let directory = directory.join("Materials");
-    #[cfg(debug_assertions)]
-    let directory = if directory.ends_with("code/Materials") {
-        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/materials")
-    } else {
-        directory
+    // 本地声明式材质与生成的 Wasm 目录互相独立；应用包仍使用随附资源。
+    let directory = match runtime::bundled_directory() {
+        #[cfg(debug_assertions)]
+        dir if dir.as_ref().is_none_or(|p| p.ends_with("plugins/code")) => {
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/materials")
+        }
+        Some(dir) => dir.join("Materials"),
+        None => return Ok(Vec::new()),
     };
     if !directory.is_dir() {
         return Ok(Vec::new());
