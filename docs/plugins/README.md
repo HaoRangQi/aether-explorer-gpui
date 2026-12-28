@@ -2,7 +2,7 @@
 
 为选中文件开发算法与数据预览，使用 Rust/WIT Component SDK。调整侧栏分组和目录入口，使用 JSON 布局包。提供命名配色库，使用[主题 JSON 包](theme-plugins.md)。自定义工具栏表面或选择窗口材质，使用[材质 JSON 包](material-plugins.md)。提供界面翻译或系统菜单，使用[语言与菜单 JSON 包](language-and-menu-plugins.md)。为文件菜单添加网页、命令或终端入口，使用“扩展动作”。
 
-更新于 2026-12-28。[SDK 版本与 WIT 对照](../../sdk/README.md)区分 crate 和接口版本。公共 SDK 支持 [0.1 命令与预览](code-plugins.md)、[0.2 压缩流](archive-and-overrides.md)、[0.3 几何算法](rendering-algorithms.md)、[0.4 行为重载、代理与环绕](surface-and-behavior.md)、[0.5 AI 编解码](ai-codecs.md)、[0.6 远程目录筛选](remote-visibility.md) 和 [0.7 批量改名建议](rename.md)。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。
+更新于 2026-12-29。[SDK 版本与 WIT 对照](../../sdk/README.md)区分 crate 和接口版本。公共 SDK 支持 [0.1 命令与预览](code-plugins.md)、[0.2 压缩流](archive-and-overrides.md)、[0.3 几何算法](rendering-algorithms.md)、[0.4 行为重载、代理与环绕](surface-and-behavior.md)、[0.5 AI 编解码](ai-codecs.md)、[0.6 远程目录筛选](remote-visibility.md) 和 [0.7 批量改名建议](rename.md)。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。
 
 ## 两个平台分别随附什么
 
@@ -32,6 +32,7 @@
 | 编码 ZIP、选择另一压缩实现 | [ZIP 编码示例](../../examples/plugin-zip-archive/README.md)，API 0.2 归档流 | 显式授权和选择提供方；Core 验证与提交文件 |
 | 替代现有命令／预览／压缩贡献，声明包互斥 | 清单 v2 的 `replaces`／`conflicts` | 声明后由用户审阅确认，不按名称或安装顺序抢占 |
 | 提出批量改名建议 | [API 0.7 改名命令](rename.md) | `rename.propose` 只传所选文件名与临时标识，原生审阅后由宿主执行，不开放任意写入 |
+| 按名称前缀分组 | [命令包中的文件视图](#按名称前缀分组开发分支) | 开发分支；宿主对筛选后的文件和文件夹分组，不调用组件 |
 | 替换完整文件视图、接入新存储协议 | 浏览视图与数据源接口 | 后续独立阶段，见[架构研究](../research/2026-12-05-plugin-architecture.md) |
 
 ## 使用官方功能包和国风雅色 2.0
@@ -119,6 +120,29 @@ aether-plugin inspect "$output_root/data-preview.aether-plugin"
 工作台与右键菜单按选区筛选命令，调用时再次检查。替代命令须同时满足原命令和替代方的条件。规则不授予文件权限；预览入口仍按清单的 `previews` 匹配。未声明规则的旧包和命令保持原行为，不按包名或 `handler` 推断。
 
 本分支的官方包从 CSV / JSON 数据预览 `0.1.2`（单个 CSV 或 JSON）、文件内容比较 `0.1.1`（恰好两个文件）和 ZIP 目录预览 `0.1.1`（单个 ZIP）开始随包提供规则。已装旧包时，需要手动更新对应插件。
+
+### 按名称前缀分组（开发分支）
+
+<spec-entry category="coding" keywords="plugins,file-view,prefix,grouping" date="2026-12-29" source="1b0ade4；crates/aether-plugin-protocol/src/file_view.rs:37；crates/aether-gpui/src/state/projection.rs:220">
+
+在声明了至少一个命令的包内添加 [`assets/aether-file-view.json`](../../examples/plugin-batch-rename/assets/aether-file-view.json)，随包构建和安装，不需要改 WIT。下面是[批量改名示例](rename.md)从 `0.1.1` 开始提供的“整理进度”分组：
+
+```json
+{
+  "schemaVersion": 1,
+  "title": "整理进度",
+  "groups": [{"label": "已整理", "prefix": "sorted-"}],
+  "remainder": "待整理"
+}
+```
+
+- `title` 是“排序和分组”中的名称。同名视图会附上插件 ID。每包最多一份规则；没有这份文件的旧包不增加菜单项。
+- `groups` 按声明顺序给出 1–16 组，按显示名称匹配，区分大小写。前缀不能重复，也不能是另一条规则的前缀，例如 `img-` 和 `img-raw-` 不能并用。未匹配的条目进入末组 `remainder`，空组不显示。所有组名必须互不相同。
+- 文件最多 16 KiB，拒绝未知字段。`title`、`label`、`prefix`、`remainder` 均为 1–64 个 UTF-8 字节，不能有首尾空白、路径分隔符、控制字符或双向嵌入、覆盖、隔离标记。用 `aether-plugin validate .` 校验整个目录；只传清单文件不会检查规则。规则无效时，打包或安装会失败。
+
+启用包后，在文件区[选择分组](../usage.md#按整理进度分组开发分支)。宿主先筛选、排序，再按规则分组。插件分组和内置分组只能选一种；侧栏“类型”的跨目录结果仍按所在目录分组。分组不把目录清单发给组件，也不改变命令的选区条件或权限。选择只在当前一侧生效，不写入工作台方案。
+
+</spec-entry>
 
 ## 停用、更新和恢复
 

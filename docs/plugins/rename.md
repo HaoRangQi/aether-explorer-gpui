@@ -25,7 +25,9 @@ target/debug/aether-plugin pack "$kit/bundle" --output "$pkg"
 target/debug/aether-plugin validate "$pkg"
 ```
 
-预期：`valid example.batch-rename 0.1.1 0.7.0`。在“设置 → 插件”选择该文件，核对 `rename.propose` 后启用。选中文件，从“插件工作台”运行命令并点击“审阅”。
+预期：`valid example.batch-rename 0.1.1 0.7.0`。在“设置 → 插件 → 我的插件 → 安装插件…”选择该文件，核对 `rename.propose` 后启用。选中文件，从“插件工作台”运行命令并点击“审阅”。
+
+要检查哪些文件已有前缀，在工具栏选择“排序和分组 → 按整理进度分组”。这项[名称前缀规则](README.md#按名称前缀分组开发分支)由宿主执行，独立于改名命令。上例中，改成 `封面.jpg` 后仍属“待整理”；保留建议的 `sorted-旅行.jpg` 才会进入“已整理”。
 
 ## 组件能做什么
 
@@ -43,8 +45,11 @@ target/debug/aether-plugin validate "$pkg"
 ## 用同一份包复验
 
 ```sh
-AETHER_RENAME_PACKAGE="$pkg" cargo test --locked --offline -j 4 -p aether-plugin-host --test rename_external -- --ignored
+AETHER_RENAME_PACKAGE="$pkg" AETHER_VIEW_PACKAGE="$pkg" cargo test --locked --offline -j 4 -p aether-plugin-host --test rename_external --test file_view_external -- --ignored
 python3 -B scripts/check_plugin_ui.py --rename-package "$pkg"
+python3 -B scripts/check_plugin_ui.py --view-package "$pkg"
 ```
 
-第二条仅适用于有独立可用内屏的 macOS。它会构建测试版，在独立临时目录里启动隐藏窗口，检查审阅时撤权、取消、编辑与勾选、确认执行、历史来源和撤权后撤销。
+第一条验证真实组件的改名、历史和撤销，也验证缺少 helper 时能从已安装包读取分组、撤权后分组消失、损坏的包被拒绝。
+
+后两条仅适用于有独立可用内屏的 macOS，使用临时目录和隐藏窗口。`--rename-package` 检查审阅时撤权、取消、编辑与勾选、确认执行、历史来源和撤权后撤销。`--view-package` 检查三种布局跨组勾选、组内排序、同目录双栏隔离、停用回退和确认改名后的自动换组。

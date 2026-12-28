@@ -15,7 +15,7 @@
 | [plugin-refraction](plugin-refraction/src/lib.rs) 和 [plugin-ripple](plugin-ripple/src/lib.rs) | 折射与水波 | API 0.3，在独立组件内计算位移与高光。 |
 | [plugin-ai-codec](plugin-ai-codec/README.md) | AI 模型格式适配 | API 0.5，编解码模型列表、请求与响应；网络与凭据由宿主管理。 |
 | [plugin-remote-visibility](plugin-remote-visibility/README.md) | 远程目录筛选 | API 0.6，按叶名过滤可见性；不读取文件内容，也不修改远程文件。 |
-| [plugin-batch-rename](plugin-batch-rename/README.md) | 批量添加前缀 | [API 0.7](../docs/plugins/rename.md)，只建议新文件名，由用户修改、勾选并确认。 |
+| [plugin-batch-rename](plugin-batch-rename/README.md) | 批量添加前缀、整理进度分组 | [API 0.7](../docs/plugins/rename.md) 只建议新文件名，由用户修改、勾选并确认。宿主按[前缀规则](plugin-batch-rename/assets/aether-file-view.json)分组。 |
 | [plugin-dusk](plugin-dusk/src/lib.rs) 和 [plugin-soften](plugin-soften/src/lib.rs) | 暮色代理与柔光环绕 | API 0.4，替代、转交、提前返回与逆序处理。详见[开发步骤](../docs/plugins/surface-and-behavior.md)。 |
 
 在仓库根目录使用 Python 3.11+ 运行 `python3 scripts/build-plugins.py`，构建并校验清单内的 11 个 `.aether-plugin`，生成 `plugins/code/catalog.json` 供官方目录和两平台打包使用。目录不扫描历史包，也不授予权限。更新官方插件时，同步修改 `Cargo.toml` 和 `aether-plugin.json` 中的包版本，并更新对应的 `Cargo.lock`。脚本按版本隔离中间产物，避免切换版本时打入旧组件。

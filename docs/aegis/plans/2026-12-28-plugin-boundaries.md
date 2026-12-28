@@ -124,3 +124,30 @@ AETHER_OFFICIAL_PLUGIN_DIR="$packages" AETHER_PLUGIN_HOST="$PWD/target/debug/aet
 复验使用[同一份仓库外样包](../../plugins/rename.md#用同一份包复验)。隐藏窗口验证 GPUI 事件，不涵盖系统窗口激活和输入法。
 
 </spec-entry>
+
+## 第四阶段首项：按插件规则分组，宿主管理文件与选区
+
+<spec-entry category="arch" keywords="plugins,file-view,projection,selection,dual-pane" date="2026-12-29" source="b36c1d4；1b0ade4；424ec93；332db6f">
+
+**排序可以改变位置，不能改变操作对象。** [整理进度示例](../../usage.md#按整理进度分组开发分支)给出了第一种可安装的文件视图规则。包只说明如何分组，宿主负责读取目录、筛选、排序和渲染。列表、网格和分栏都从同一份可见条目序列解析选区，组标题不占文件序号。此处复用已有数据源，尚未开放第三方存储协议或替换整个渲染器。
+
+| 验收问题 | 结果 |
+| --- | --- |
+| 集合中同一路径出现了新文件，旧勾选会交给它吗？ | 复现后修复。集合刷新时保留旧快照，按文件身份复核。后台统一读取本地、集合和远程快照，本地首次扫描仍分批交付。远程条目保留连接身份与原有能力。 |
+| 分组时是否调用插件？ | 不调用。用公开 SDK 在仓库外构建 `example.batch-rename 0.1.1`，API 仍为 `0.7.0`。两个 Host 用例通过：缺少 helper 时仍能读取已校验的[分组规则](../../plugins/README.md#按名称前缀分组开发分支)；撤权后移除规则，全新服务拒绝已损坏的组件。改名、审阅和撤销仍单独验证。 |
+| 跨组勾选会多选中间的文件吗？ | 按名称排序时，`beta.csv` 在 `alpha.txt` 和 `sorted-合同.txt` 之间。分组后，`sorted-合同.txt` 和 `alpha.txt` 之间只隔一个组标题。三种布局中按 `Shift` 跨组勾选都只选中这两项，缩回起点后只保留一项。 |
+| 停用后会丢排序或干扰另一侧吗？ | 同一目录左侧按进度分组、组内按大小升序，右侧按名称。停用后左侧按 8、9、17 字节排序，仍勾选 9 字节的 `alpha.txt`，右侧不变，任务数为零。重新启用只恢复菜单项。 |
+| 重新选择分组后，确认改名会作用于谁？ | 只把勾选的 `alpha.txt` 改成 `sorted-alpha.txt`，刷新后进入“已整理”。三个文件内容都与操作前一致。手动取消分组仍按大小排序。 |
+| 大目录会为每个文件复制组名吗？ | 100,000 条模拟数据与未分组结果逐项比较，确认不重不漏、组内顺序和来源键一致，分配次数在未分组基线加 32 次的预算内。这里测的是内存投影，不是磁盘扫描或渲染耗时。 |
+
+**macOS 回归。** 隐藏内屏的 `plugin-file-view` 通过 5 项并生成 7 张截图，普通目录树 `list-tree` 通过 10 项，`dual-pane` 通过 12 项。旧双栏场景把点行当作勾选，改为分别核对焦点和复选框，再验证跨栏复制、移动、标签恢复与分栏导航。默认与 `visual-test` 构建、6 个相关包的 Clippy、格式和 9 项 Python 脚本测试通过。Windows 桌面仍暂缓，未测试系统激活或输入法。
+
+按[示例构建与复验步骤](../../plugins/rename.md#在仓库外构建并安装)准备同一个包并运行 Host 与隐藏窗口场景。以下离线检查无需启动桌面窗口：
+
+```sh
+cargo test --locked --offline -j 4 -p aether-gpui --lib --features visual-test -- state:: services::directory:: app::list_tree views::plugins:: ui_test::display
+cargo test --locked --offline -j 4 -p aether-gpui --test categories --test ui_state --test projection_performance -- --nocapture
+python3 -B -m unittest scripts/test_check_plugin_ui.py
+```
+
+</spec-entry>
