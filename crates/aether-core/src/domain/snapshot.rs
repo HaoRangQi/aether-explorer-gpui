@@ -14,6 +14,8 @@ use uuid::Uuid;
 const MAX_NODES: usize = 20_000;
 const MAX_DEPTH: usize = 64;
 
+pub type DirectoryResult = Result<SnapshotItem, DirectoryIssue>;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DirectoryIssue {
     Schema,

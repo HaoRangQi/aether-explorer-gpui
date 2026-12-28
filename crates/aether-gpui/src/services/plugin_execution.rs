@@ -41,7 +41,7 @@ impl AppServices {
                 let plugins = services.plugins.clone();
                 let (send, mut receive) = tokio::sync::oneshot::channel();
                 match std::thread::Builder::new().name("aether-plugin-task".into()).spawn(move || {
-                    let result = plugins.run_command(invocation, &context);
+                    let result = plugins.run_for_browser(invocation, &context);
                     let _ = send.send(result);
                 }) {
                     Err(error) => Err(AppError::internal(error.to_string())),
@@ -57,8 +57,8 @@ impl AppServices {
                 }
             };
             let finished = match result {
-                Ok(CommandOutput::Rename(review)) => services.tasks.finish_rename(&task_id, review),
-                Ok(CommandOutput::Table(table)) => services.tasks.finish_plugin(&task_id, PluginTaskResult { state: TaskState::Succeeded, table: Some(table), error: None }),
+                Ok((CommandOutput::Rename(review), _)) => services.tasks.finish_rename(&task_id, review),
+                Ok((CommandOutput::Table(table), directory)) => services.tasks.finish_plugin_table(&task_id, table, directory),
                 Err(error) => services.tasks.finish_plugin(&task_id, PluginTaskResult { state: if error.kind == AppErrorKind::Cancelled { TaskState::Cancelled } else { TaskState::Failed }, table: None, error: Some(error) }),
             };
             if let Err(error)=finished {

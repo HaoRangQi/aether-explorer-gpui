@@ -19,6 +19,8 @@ pub struct TaskSnapshot {
     pub progress: Progress,
     pub result: Option<OperationResult>,
     pub plugin_result: Option<PluginTaskSnapshot>,
+    /// 同一张完成表的可选索引；有歧义的目录不妨碍查看原表。
+    pub directory: Option<crate::DirectoryResult>,
     /// 仅保存在内存中，不进入可序列化的表格或历史记录。
     pub rename_review: Option<std::sync::Arc<crate::plans::RenameReview>>,
     pub plugin_id: Option<String>,
@@ -100,6 +102,7 @@ impl TransferManager {
             progress: Progress::default(),
             result: None,
             plugin_result: None,
+            directory: None,
             rename_review: None,
             plugin_id,
             revision: registry.revision,
@@ -182,7 +185,25 @@ impl TransferManager {
     }
     /// 仅在插件计算与 broker 资源真实清理后调用；不生成文件操作结果。
     pub fn finish_plugin(&self, id: &str, result: PluginTaskResult) -> Result<()> {
-        self.finish_plugin_result(id, result, None)
+        self.finish_plugin_result(id, result, None, None)
+    }
+
+    pub fn finish_plugin_table(
+        &self,
+        id: &str,
+        table: aether_plugin_protocol::ipc::TableUpdate,
+        directory: Option<crate::DirectoryResult>,
+    ) -> Result<()> {
+        self.finish_plugin_result(
+            id,
+            PluginTaskResult {
+                state: TaskState::Succeeded,
+                table: Some(table),
+                error: None,
+            },
+            None,
+            directory,
+        )
     }
 
     pub fn finish_rename(&self, id: &str, review: Box<crate::plans::RenameReview>) -> Result<()> {
@@ -194,6 +215,7 @@ impl TransferManager {
                 error: None,
             },
             Some(review.into()),
+            None,
         )
     }
 
@@ -202,6 +224,7 @@ impl TransferManager {
         id: &str,
         mut result: PluginTaskResult,
         mut review: Option<std::sync::Arc<crate::plans::RenameReview>>,
+        mut directory: Option<crate::DirectoryResult>,
     ) -> Result<()> {
         result.validate()?;
         let mut registry = self
@@ -233,9 +256,11 @@ impl TransferManager {
         if task.snapshot.state == TaskState::Cancelling && result.state == TaskState::Succeeded {
             result.state = TaskState::Cancelled;
             result.table = None;
+            directory = None;
             review = None;
         }
         task.snapshot.rename_review = review;
+        task.snapshot.directory = directory;
         task.snapshot.state = result.state;
         task.snapshot.finished_at = Some(Instant::now());
         task.snapshot.plugin_result = Some(result.into());

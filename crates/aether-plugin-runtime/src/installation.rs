@@ -10,7 +10,9 @@ use aether_core::{
 use aether_plugin_protocol::{
     Capability, ContributionKind, ContributionRef, package::PluginBundle,
 };
-use aether_plugin_protocol::{file_view::FileView, selection::CommandRules};
+use aether_plugin_protocol::{
+    directory::DirectorySource, file_view::FileView, selection::CommandRules,
+};
 use std::{
     collections::{HashMap, HashSet},
     io::{Read, Write},
@@ -167,6 +169,14 @@ impl PluginService {
         hash: &str,
         manifest: &aether_plugin_protocol::PluginManifest,
     ) -> Result<()> {
+        self.verify_with_source(hash, manifest).map(|_| ())
+    }
+
+    fn verify_with_source(
+        &self,
+        hash: &str,
+        manifest: &aether_plugin_protocol::PluginManifest,
+    ) -> Result<Option<DirectorySource>> {
         let directory = self.root.join(hash);
         let read = |path: &Path| -> Result<Vec<u8>> {
             let metadata =
@@ -218,7 +228,7 @@ impl PluginService {
                     },
                 );
         }
-        Ok(())
+        Ok(bundle.directory)
     }
 
     fn verified_assets(
@@ -464,6 +474,16 @@ impl PluginService {
         invocation: Invocation,
         context: &aether_core::OperationContext,
     ) -> Result<CommandOutput> {
+        self.run_for_browser(invocation, context)
+            .map(|(output, _)| output)
+    }
+
+    /// 使用实际执行包同一次校验出的规则，绝不按入口名称、结果标题或当前选区匹配。
+    pub fn run_for_browser(
+        &self,
+        invocation: Invocation,
+        context: &aether_core::OperationContext,
+    ) -> Result<(CommandOutput, Option<aether_core::DirectoryResult>)> {
         let id = invocation.plugin_id.clone();
         let authorization = invocation.authorization.clone();
         let hash_directory = invocation
@@ -473,6 +493,7 @@ impl PluginService {
             .and_then(|name| name.to_str())
             .unwrap_or_default()
             .to_owned();
+        let source;
         {
             // 与撤销/更新/GC 使用同一把锁，旧排队请求不能跨授权版本复活。
             let _update = self
@@ -500,7 +521,9 @@ impl PluginService {
                         "Plugin changed before its task started",
                     )
                 })?;
-            self.verify(&package.package_hash, &package.manifest)?;
+            source = self
+                .verify_with_source(&package.package_hash, &package.manifest)?
+                .filter(|source| source.handler() == invocation.handler);
             self.check_selection(&registry, &authorization, &invocation.files)?;
             let mut running = self
                 .running
@@ -521,6 +544,10 @@ impl PluginService {
             );
         }
         let _running = Running(self, id.clone());
+        let title = match invocation.files.as_slice() {
+            [file] if source.is_some() => Some(file.selected().display_name),
+            _ => None,
+        };
         let output = invocation.execute(context, || {
             let registry = self.store.load_code_plugins()?;
             Ok(authorization.valid(&registry))
@@ -528,7 +555,26 @@ impl PluginService {
         if let CommandOutput::Rename(review) = &output {
             self.store.validate_rename_review(review)?;
         }
-        Ok(output)
+        let directory = match (&output, source) {
+            (CommandOutput::Table(table), Some(source)) => {
+                context.cancel.check()?;
+                let snapshot = aether_core::SnapshotItem::build(
+                    title.as_deref().unwrap_or(&table.title),
+                    &source,
+                    table,
+                );
+                context.cancel.check()?;
+                if !authorization.valid(&self.store.load_code_plugins()?) {
+                    return Err(AppError::new(
+                        AppErrorKind::SourceChanged,
+                        "Directory provider changed before delivery",
+                    ));
+                }
+                Some(snapshot)
+            }
+            _ => None,
+        };
+        Ok((output, directory))
     }
 }
 
