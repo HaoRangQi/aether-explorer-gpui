@@ -1,3 +1,5 @@
+mod order;
+
 use super::*;
 use aether_core::workbench::{
     WorkbenchCommandDiagnostic, WorkbenchCommandStatus, WorkbenchProfile, WorkbenchProfiles,
@@ -43,6 +45,23 @@ fn command_summary(
 }
 
 impl Explorer {
+    pub(super) fn edit_workbench(
+        &mut self,
+        revision: u64,
+        edit: impl FnOnce(&mut WorkbenchProfile) + Send + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let profiles = &self.plugin_workbench.profiles;
+        if profiles.revision != revision {
+            return;
+        }
+        let Some(mut profile) = profiles.active_profile().cloned() else {
+            return;
+        };
+        edit(&mut profile);
+        self.change_workbench(move |profiles| profiles.upsert(profile), false, cx);
+    }
+
     fn change_workbench(
         &mut self,
         change: impl FnOnce(&mut WorkbenchProfiles) -> aether_core::Result<()> + Send + 'static,
@@ -90,8 +109,11 @@ impl Explorer {
                 this.plugin_workbench.busy = false;
                 match result {
                     Ok((profiles, applied)) => {
-                        this.plugin_workbench.profiles = profiles;
                         let _ = this.services.plugin_events.send(());
+                        if profiles.revision < this.plugin_workbench.profiles.revision {
+                            return;
+                        }
+                        this.plugin_workbench.profiles = profiles;
                         if let Some(applied) = applied {
                             this.apply_workbench_settings(applied.settings, cx);
                             if !applied.missing_plugins.is_empty() {
@@ -123,26 +145,9 @@ impl Explorer {
 
     fn save_workbench(&mut self, cx: &mut Context<Self>) {
         let name = self.form["workbench-name"].read(cx).value().to_string();
-        let order = self
+        let profile = self
             .plugin_workbench
-            .registry
-            .installed
-            .iter()
-            .filter(|p| p.enabled)
-            .flat_map(|p| {
-                p.manifest
-                    .contributes
-                    .commands
-                    .iter()
-                    .map(|c| p.manifest.qualified_command_id(&c.id))
-            })
-            .collect();
-        let profile = WorkbenchProfile::capture(
-            uuid::Uuid::new_v4().to_string(),
-            name,
-            &self.settings,
-            order,
-        );
+            .capture_workbench(name, &self.settings);
         match profile {
             Ok(profile) => {
                 self.change_workbench(move |profiles| profiles.upsert(profile), false, cx)
@@ -223,35 +228,6 @@ impl Explorer {
         );
     }
 
-    fn render_workbench_commands(&self, profile: &WorkbenchProfile) -> AnyElement {
-        // 仅当前方案显示诊断；包更新和撤权后从最新注册表重算，不缓存审阅时的可用性。
-        let entries = command_diagnostics(&profile.command_order, &self.plugin_workbench.registry);
-        div()
-            .w_full()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .text_size(px(13.))
-            .child(command_summary(&entries, self.language))
-            .child(
-                div()
-                    .id(format!("workbench-commands:{}", profile.id))
-                    .max_h(px(144.))
-                    .overflow_y_scroll()
-                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .children(entries.iter().map(|entry| {
-                        div()
-                            .whitespace_normal()
-                            .child(workbench_command_line(entry, self.language))
-                    })),
-            )
-            .map(|view| {
-                crate::ui_test::probe(format!("workbench-command-status:{}", profile.id), view)
-            })
-            .into_any_element()
-    }
-
     pub(super) fn render_workbench_profiles(&self, cx: &mut Context<Self>) -> AnyElement {
         let profiles = &self.plugin_workbench.profiles;
         div().min_w_0().w_full().max_w(px(680.)).flex().flex_col().gap_4().pt_4()
@@ -288,8 +264,8 @@ impl Explorer {
                     .child(IconButton::new(format!("workbench-remove:{remove}"),icon("delete"),self.t("删除方案", "Delete profile")).button_size(ButtonSize::ExtraSmall).disabled(profiles.active.as_ref()==Some(&profile.id))
                         .on_click(cx.listener(move |this,_,_,cx| {let id=remove.clone();this.change_workbench(move |profiles|profiles.remove(&id),false,cx);}))
                         .map(|view| crate::ui_test::probe(format!("workbench-remove:{}", profile.id), view))))
-                    .when(profiles.active.as_ref() == Some(&profile.id) && !profile.command_order.is_empty(), |view| {
-                        view.child(self.render_workbench_commands(profile))
+                    .when(profiles.active.as_ref() == Some(&profile.id), |view| {
+                        view.child(self.render_workbench_commands(profile, cx))
                     })
                     .map(|view| crate::ui_test::probe(format!("workbench-row:{}", profile.id), view))
             })).map(|view| crate::ui_test::probe("workbench-profiles", view)).into_any_element()

@@ -15,6 +15,7 @@ pub(in crate::views) struct FileCommand {
     entry: ContributionEntry,
     pub(in crate::views) label: String,
     revision: u64,
+    profiles_revision: u64,
     pane_id: u64,
     generation: u64,
     selection: Rc<SelectionInfo>,
@@ -27,6 +28,7 @@ impl FileCommand {
 
     pub(in crate::views) fn is_current(&self, pane: &Pane, state: &PluginWorkbench) -> bool {
         self.revision == state.registry.revision
+            && self.profiles_revision == state.profiles.revision
             && self.pane_id == pane.id
             && self.generation == pane.generation
             && Rc::ptr_eq(&self.selection, &pane.selection_info())
@@ -39,9 +41,7 @@ impl PluginWorkbench {
         if entries.is_empty() {
             return Vec::new();
         }
-        if let Some(active) = &self.profiles.active
-            && let Some(profile) = self.profiles.profiles.iter().find(|p| &p.id == active)
-        {
+        if let Some(profile) = self.profiles.active_profile() {
             entries.sort_by_cached_key(|entry| {
                 // commandOrder 只给命令排序，不能把旧方案中的同名预览提升为命令。
                 if entry.reference.kind != ContributionKind::Command {
@@ -78,6 +78,7 @@ impl PluginWorkbench {
                     entry,
                     label,
                     revision: self.registry.revision,
+                    profiles_revision: self.profiles.revision,
                     pane_id: pane.id,
                     generation: pane.generation,
                     selection: selection.clone(),
@@ -212,6 +213,49 @@ mod tests {
         pane.selection.point(file.key.clone());
         Arc::make_mut(&mut pane.entries).extend([file]);
         (state, pane, temp)
+    }
+
+    #[::core::prelude::v1::test]
+    fn editing_and_copying_order_keeps_orphans_and_appends_unlisted_commands() {
+        let (mut state, pane, _temp) = fixture();
+        let before = state.menu_commands(&pane, FileActionTarget::Selection);
+        let saved = state.profiles.profiles[0].clone();
+        let mut copy = state
+            .capture_workbench("Second".into(), &Settings::default())
+            .unwrap();
+        assert_eq!(
+            copy.command_order,
+            [
+                "missing.test:gone",
+                "test.provider-3:preview-data",
+                "test.provider-0:preview-data",
+                "test.provider-1:preview-data",
+                "test.provider-2:preview-data"
+            ]
+        );
+        copy.command_order.swap(1, 3);
+        let id = copy.id.clone();
+        state.profiles.upsert(copy).unwrap();
+        state.profiles.activate(Some(&id)).unwrap();
+        state.profiles.revision += 1;
+        assert!(!before[0].is_current(&pane, &state));
+        let first =
+            |s: &PluginWorkbench| s.menu_commands(&pane, FileActionTarget::Selection)[0].key();
+        assert_eq!(first(&state), "test.provider-1:preview-data");
+        state
+            .registry
+            .set_enabled("test.provider-1", false)
+            .unwrap();
+        let backup = state
+            .capture_workbench("Backup".into(), &Settings::default())
+            .unwrap();
+        assert_eq!(backup.command_order[1], "test.provider-1:preview-data");
+        assert_eq!(first(&state), "test.provider-0:preview-data");
+        state.registry.set_enabled("test.provider-1", true).unwrap();
+        assert_eq!(first(&state), "test.provider-1:preview-data");
+        state.profiles.activate(Some(&saved.id)).unwrap();
+        assert_eq!(first(&state), before[0].key());
+        assert_eq!(state.profiles.profiles[0], saved);
     }
 
     #[::core::prelude::v1::test]

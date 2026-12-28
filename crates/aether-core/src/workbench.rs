@@ -289,6 +289,11 @@ impl WorkbenchProfile {
 }
 
 impl WorkbenchProfiles {
+    pub fn active_profile(&self) -> Option<&WorkbenchProfile> {
+        let id = self.active.as_deref()?;
+        self.profiles.iter().find(|profile| profile.id == id)
+    }
+
     pub fn validate(&self) -> Result<()> {
         if self.profiles.len() > MAX_PROFILES {
             return Err(invalid("At most 16 workbench profiles can be saved"));
