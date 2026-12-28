@@ -48,13 +48,13 @@ URL 中的 `lang` 优先于已保存选择；没有指定时，依次使用已�
 
 以[发行说明](releases/1.0.1-beta.md)和[清单](evidence/manifest.json)中的公开版本为准，不用开发分支上的新功能替换已发布说明。
 
-1. 在 [index.html](../site/index.html) 一起核对版本、发行说明链接、macOS DMG／ZIP、Windows x64 ZIP 及各自的 `.sha256`，安装包链接应固定到同一标签。
+1. 在 [index.html](../site/index.html) 核对版本、发行说明链接和下载区。默认只显示 macOS DMG、Windows x64 便携 ZIP 两个下载按钮。Mac 备用 ZIP 与三份 `.sha256` 放在可展开的详情中，所有文件链接固定到同一标签。
 2. 同步静态中文和[中文](../site/i18n/zh-CN.js)、[英文](../site/i18n/en.js)字典的 `install.body`、`install.note` 与 `install.windowsNote`。保留 Windows 按钮的 `aria-describedby="windows-note"`，让读屏软件能读到兼容性提示。
 3. 运行文末测试，检查两种语言下的下载、校验和平台提示。推送到 `develop` 的 `site/**` 或工作流自身变更会触发 [Pages 部署](../.github/workflows/pages.yml)；仅改说明文档不需要手动部署。
 
 ## 替换图片不需要改语言文件
 
-官网与双语 README 共用 [15 个固定截图槽位](site-images.md)。当前画面来自 1.0.1-beta 的中文界面。切换语言只替换图注和替代文字；插件效果在单独配置中主动开启。
+官网使用 [14 个固定截图槽位](site-images.md)，双语 README 复用其中的双栏、网格和玻璃截图。当前画面来自 1.0.1-beta 的中文界面。切换语言只替换图注和替代文字；插件效果在单独配置中主动开启。
 
 页面 HTML 的静态内容为中文；英文正文与 meta 在浏览器载入后应用。分享平台若不执行 JavaScript，会读取中文默认信息。
 

@@ -703,21 +703,6 @@ h1 span {
   transform: rotate(2.6deg);
 }
 
-.material-main {
-  top: 9%;
-  right: 1%;
-  width: 82%;
-  transform: rotate(-1.1deg);
-}
-
-.material-inset {
-  bottom: 5%;
-  left: 2.5%;
-  z-index: 4;
-  width: 40%;
-  transform: rotate(2.3deg);
-}
-
 .wallpaper-main {
   top: 8%;
   left: 7%;
@@ -1127,7 +1112,6 @@ h1 span {
 }
 
 .install-heading h2 {
-  max-width: 8ch;
   margin-top: 18px;
   font-size: clamp(38px, 4.2vw, 62px);
   font-weight: 590;
@@ -1142,88 +1126,73 @@ h1 span {
   font-size: 15px;
 }
 
+.install-heading a {
+  display: inline-block;
+  margin: 10px 0 20px;
+  font-size: 14px;
+}
+
 .release-envelope {
-  position: relative;
-  border: 1px dashed var(--line-strong);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: calc(var(--radius) + 4px);
   background: var(--paper-deep);
-}
-
-.release-envelope::before {
-  position: absolute;
-  top: -1px;
-  left: 16%;
-  width: 34%;
-  height: 5px;
-  content: "";
-  background: var(--accent);
-}
-
-.envelope-top,
-.envelope-foot {
-  display: flex;
-  justify-content: space-between;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-}
-
-.envelope-top {
-  padding: 19px 22px 0;
 }
 
 .envelope-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 30px;
-  align-items: end;
-  padding: 38px 22px 30px;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 24px;
+  align-items: center;
+  padding: 24px;
+}
+
+html[data-locale="en"] .envelope-main {
+  grid-template-columns: minmax(0, 1fr) 222px;
+}
+
+.envelope-main + .envelope-main {
+  border-top: 1px solid var(--line);
 }
 
 .envelope-main h3 {
-  font-size: 29px;
+  font-size: 24px;
   font-weight: 590;
-  letter-spacing: -0.05em;
 }
 
 .envelope-main p {
   max-width: 42ch;
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   color: var(--muted);
   font-size: 14px;
 }
 
-.envelope-actions {
-  display: grid;
-  gap: 8px;
-  min-width: 188px;
-}
-
-.envelope-actions .button {
+.envelope-main .button {
   justify-content: space-between;
-}
-
-.envelope-foot {
-  padding: 13px 22px;
-  border-top: 1px dashed var(--line-strong);
 }
 
 .install-note {
   grid-column: 2;
-  max-width: 68ch;
-  margin: 20px 0 0;
+  margin: 14px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
+}
+
+.install-note summary {
+  width: fit-content;
+  padding: 8px 0;
+  color: var(--ink);
+  cursor: pointer;
 }
 
 .install-links {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
-  margin-top: 8px;
 }
 
+.install-heading a,
 .install-links a {
   color: var(--ink);
   text-decoration: underline;
@@ -1482,19 +1451,6 @@ h1 span {
     transform: rotate(2.2deg);
   }
 
-  .material-main {
-    top: 8%;
-    right: 3%;
-    width: 92%;
-  }
-
-  .material-inset {
-    bottom: 3%;
-    left: 2%;
-    width: 50%;
-    transform: rotate(2deg);
-  }
-
   .wallpaper-main {
     top: 6%;
     left: 3%;
@@ -1602,14 +1558,11 @@ h1 span {
     padding-bottom: 75px;
   }
 
-  .envelope-main {
+  .envelope-main,
+  html[data-locale="en"] .envelope-main {
     grid-template-columns: 1fr;
-    gap: 22px;
-    padding-top: 28px;
-  }
-
-  .envelope-actions {
-    min-width: 0;
+    gap: 16px;
+    padding: 20px;
   }
 
   .footer {
@@ -2066,10 +2019,6 @@ h1 span {
   }
 }
 
-.material-inset .shot-media {
-  aspect-ratio: 3 / 1;
-}
-
 /* ——— 黑白精修层：中性色、首屏放大、截图舞台、中文字距 ——— */
 ::selection {
   background: var(--ink);
@@ -2300,23 +2249,10 @@ h1 span {
 }
 
 .material-main {
-  top: 6%;
-  right: auto;
+  top: 50%;
   left: 8%;
   width: 84%;
-}
-
-.material-inset {
-  right: auto;
-  bottom: 5%;
-  left: 50%;
-  width: 72%;
-  border-radius: 999px;
-  transform: translateX(-50%);
-}
-
-.material-inset .shot-media {
-  aspect-ratio: 1324 / 128;
+  transform: translateY(-50%);
 }
 
 .settings-main {
@@ -2661,28 +2597,6 @@ h1 span {
   grid-column: span 2;
 }
 
-/* 下载 */
-.release-envelope {
-  overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: calc(var(--radius) + 4px);
-  background: var(--paper-deep);
-}
-
-.release-envelope::before {
-  display: none;
-}
-
-.envelope-foot {
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  border-top: 1px solid var(--line);
-}
-
-.install-note {
-  margin-top: 14px;
-}
-
 p {
   text-wrap: pretty;
 }
@@ -2737,10 +2651,6 @@ p {
   .view-mini,
   .wallpaper-inset {
     width: 48%;
-  }
-
-  .material-inset {
-    width: 86%;
   }
 
   .plugin-map {

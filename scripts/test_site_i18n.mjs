@@ -247,6 +247,38 @@ test("rich copy keeps inline formatting but strips elements and attributes", asy
   assert.deepEqual(result.attributes, []);
 });
 
+test("glass scene shows one centered desktop without a toolbar callout", async () => {
+  await navigate({ reduced: true });
+  await click("[data-showcase-to='4']");
+  const scene = await evaluate(`(() => {
+    const panel = document.querySelector('.showcase-slide:not([aria-hidden]) .scene-material');
+    const frame = panel.getBoundingClientRect();
+    const shot = panel.querySelector('.shot').getBoundingClientRect();
+    return {
+      slots: [...panel.querySelectorAll('img')].map(img => img.dataset.slot),
+      offset: Math.abs((frame.bottom - shot.bottom) - (shot.top - frame.top))
+    };
+  })()`);
+  assert.deepEqual(scene.slots, ["hero-05-glass-desktop"]);
+  assert.ok(scene.offset < 1);
+});
+
+test("downloads show one package per platform until details are opened", async () => {
+  await navigate({ reduced: true });
+  const visibleFiles = () => evaluate(`[...document.querySelectorAll('#install a[href*="/download/"]')]
+    .filter(link => link.checkVisibility()).map(link => link.pathname.split('/').at(-1))`);
+  const mac = "Aether-Explorer-GPUI-1.0.1-beta-build5";
+  const win = "Aether-Explorer-GPUI-1.0.1-beta-windows-x64.zip";
+  assert.deepEqual(await visibleFiles(), [mac + ".dmg", win]);
+  await click("#install summary");
+  const packages = [mac + ".dmg", mac + ".zip", win];
+  assert.deepEqual((await visibleFiles()).sort(), packages.flatMap(name => [name, name + ".sha256"]).sort());
+  await click("button[data-locale='en']");
+  assert.equal(await evaluate("document.querySelector('#install details').open"), true);
+  await click("#install summary");
+  assert.deepEqual(await visibleFiles(), [mac + ".dmg", win]);
+});
+
 test("switching language preserves active scene and paused state", async () => {
   await navigate();
   await click("[data-showcase-to='3']");

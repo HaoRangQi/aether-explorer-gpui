@@ -65,16 +65,8 @@
       "file": "hero-05-glass-desktop.webp",
       "width": 1800,
       "height": 1200,
-      "where": ["首屏 05 玻璃材质 · 主图", "03 / MATERIAL · 壁纸折射"],
+      "where": ["首屏 05 玻璃材质", "03 / MATERIAL · 壁纸折射"],
       "description": "壁纸折射，侧栏和文件列表后透出山景（深色）"
-    },
-    {
-      "id": "hero-05-glass-toolbar",
-      "file": "hero-05-glass-toolbar.webp",
-      "width": 1324,
-      "height": 128,
-      "where": ["首屏 05 玻璃材质 · 工具栏小图"],
-      "description": "玻璃工具栏与视图按钮局部"
     },
     {
       "id": "hero-06-settings-dark",

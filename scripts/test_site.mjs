@@ -254,7 +254,8 @@ test("the release section links to the published community downloads", () => {
     assert.ok(html.includes(`href="${release}/download/v1.0.1-beta/Aether-Explorer-GPUI-1.0.1-beta-windows-x64.${suffix}"`));
   }
   assert.ok(html.includes(`href="${release}/tag/v1.0.1-beta"`));
-  assert.match(html, /1\.0\.1-BETA · BUILD 5/);
+  assert.match(html, /data-i18n="install.body">1\.0\.1-beta/);
+  assert.doesNotMatch(html, /BUILD 5/);
   assert.doesNotMatch(html, /LOCAL DRAFT|本地草稿|尚未开放/);
 });
 
@@ -291,8 +292,8 @@ test("the opening pitch stays consistent across Chinese fallback and both dictio
 test("screenshot slots match the manifest and naming rule", () => {
   const report = validateSiteImages();
   assert.deepEqual(report.errors, []);
-  assert.equal(report.slots, 15);
-  assert.equal(report.references, 20);
+  assert.equal(report.slots, 14);
+  assert.equal(report.references, 19);
   for (const slot of report.manifest.slots) {
     assert.match(
       slot.file,
