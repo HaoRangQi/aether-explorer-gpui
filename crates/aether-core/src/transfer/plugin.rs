@@ -1,7 +1,7 @@
 use crate::{AppError, AppErrorKind, Result, TaskState};
 use aether_plugin_protocol::ipc::TableUpdate;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::{collections::HashSet, io, sync::Arc};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PluginTaskResult {
@@ -9,6 +9,41 @@ pub struct PluginTaskResult {
     /// 聚合后的有界表，不受单条 IPC 更新的 128 行限制。
     pub table: Option<TableUpdate>,
     pub error: Option<AppError>,
+}
+
+/// 任务中心、订阅者和工作台共用同一份只读结果。传输格式仍由 PluginTaskResult 定义。
+#[derive(Clone, Debug)]
+pub struct PluginTaskSnapshot {
+    pub state: TaskState,
+    pub table: Option<Arc<TableUpdate>>,
+    pub error: Option<AppError>,
+}
+
+impl From<PluginTaskResult> for PluginTaskSnapshot {
+    fn from(result: PluginTaskResult) -> Self {
+        Self {
+            state: result.state,
+            table: result.table.map(Arc::new),
+            error: result.error,
+        }
+    }
+}
+
+// 按实际 JSON 转义后的字节计费，不为校验再分配整份结果。
+struct ByteBudget(usize);
+
+impl io::Write for ByteBudget {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0 = self
+            .0
+            .checked_sub(bytes.len())
+            .ok_or_else(|| io::Error::other("Result too large"))?;
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 impl PluginTaskResult {
@@ -55,10 +90,8 @@ impl PluginTaskResult {
                 ));
             }
         }
-        if serde_json::to_vec(self)?.len() > 16 * 1024 * 1024 {
-            return Err(invalid("Plugin task result exceeds 16 MiB"));
-        }
-        Ok(())
+        serde_json::to_writer(ByteBudget(16 * 1024 * 1024), self)
+            .map_err(|_| invalid("Plugin task result exceeds 16 MiB"))
     }
 }
 

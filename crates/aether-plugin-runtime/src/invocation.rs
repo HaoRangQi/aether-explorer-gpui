@@ -198,13 +198,13 @@ impl ResultTable {
             offset: 0,
             complete: true,
         };
-        aether_core::transfer::PluginTaskResult {
+        let result = aether_core::transfer::PluginTaskResult {
             state: aether_core::TaskState::Succeeded,
-            table: Some(table.clone()),
+            table: Some(table),
             error: None,
-        }
-        .validate()?;
-        Ok(table)
+        };
+        result.validate()?;
+        Ok(result.table.expect("complete table"))
     }
 }
 

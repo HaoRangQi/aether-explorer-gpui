@@ -1,6 +1,6 @@
 use crate::{AppError, AppErrorKind, CancelToken, OperationResult, Progress, Result, TaskState};
 mod plugin;
-pub use plugin::PluginTaskResult;
+pub use plugin::{PluginTaskResult, PluginTaskSnapshot};
 use std::{
     collections::HashMap,
     path::PathBuf,
@@ -18,7 +18,7 @@ pub struct TaskSnapshot {
     pub state: TaskState,
     pub progress: Progress,
     pub result: Option<OperationResult>,
-    pub plugin_result: Option<PluginTaskResult>,
+    pub plugin_result: Option<PluginTaskSnapshot>,
     /// 仅保存在内存中，不进入可序列化的表格或历史记录。
     pub rename_review: Option<std::sync::Arc<crate::plans::RenameReview>>,
     pub plugin_id: Option<String>,
@@ -228,15 +228,17 @@ impl TransferManager {
                     "Rename proposal belongs to a different plugin",
                 ));
             }
-            if task.snapshot.state == TaskState::Cancelling {
-                result.state = TaskState::Cancelled;
-                review = None;
-            }
+        }
+        // 最后一次授权检查与交付之间仍可能收到停止请求。只读结果不能抢在取消后发布。
+        if task.snapshot.state == TaskState::Cancelling && result.state == TaskState::Succeeded {
+            result.state = TaskState::Cancelled;
+            result.table = None;
+            review = None;
         }
         task.snapshot.rename_review = review;
         task.snapshot.state = result.state;
         task.snapshot.finished_at = Some(Instant::now());
-        task.snapshot.plugin_result = Some(result);
+        task.snapshot.plugin_result = Some(result.into());
         task.snapshot.revision += 1;
         let snapshot = task.snapshot.clone();
         publish(&mut registry, snapshot);
@@ -258,7 +260,7 @@ impl TransferManager {
                 task.snapshot.state = TaskState::Cancelled;
                 task.snapshot.finished_at = Some(Instant::now());
                 if task.snapshot.plugin_id.is_some() {
-                    task.snapshot.plugin_result = Some(PluginTaskResult {
+                    task.snapshot.plugin_result = Some(PluginTaskSnapshot {
                         state: TaskState::Cancelled,
                         table: None,
                         error: None,

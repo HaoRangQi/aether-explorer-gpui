@@ -149,6 +149,45 @@ fn result_type_and_terminal_size_validation_protect_the_common_registry() {
 }
 
 #[test]
+fn completed_table_is_shared_across_subscribers_and_task_queries() {
+    let manager = TransferManager::new();
+    manager.register_plugin("snapshot", "Browse", "sample", vec![], CancelToken::new());
+    manager.start("snapshot").unwrap();
+    let mut large = result();
+    large.table.as_mut().unwrap().rows = (0..10_000)
+        .map(|id| TableRow {
+            id: id.to_string(),
+            cells: vec![format!("file-{id}")],
+        })
+        .collect();
+    let (_, rx) = manager.subscribe();
+    manager.finish_plugin("snapshot", large).unwrap();
+    let event = rx.try_recv().unwrap();
+    let table = event.plugin_result.unwrap().table.unwrap();
+    for task in [
+        manager.task("snapshot").unwrap(),
+        manager.snapshot().pop().unwrap(),
+    ] {
+        let another = task.plugin_result.unwrap().table.unwrap();
+        assert_eq!(another.rows.as_ptr(), table.rows.as_ptr());
+    }
+    manager.clear_finished();
+    assert_eq!(table.rows.len(), 10_000);
+}
+
+#[test]
+fn cancelled_plugin_does_not_publish_a_late_success() {
+    let manager = TransferManager::new();
+    manager.register_plugin("late", "Browse", "sample", vec![], CancelToken::new());
+    manager.start("late").unwrap();
+    manager.cancel("late").unwrap();
+    manager.finish_plugin("late", result()).unwrap();
+    let task = manager.task("late").unwrap();
+    assert_eq!(task.state, TaskState::Cancelled);
+    assert!(task.plugin_result.unwrap().table.is_none());
+}
+
+#[test]
 fn aggregated_result_checks_encoded_bytes_and_accepts_more_than_one_ipc_page() {
     let mut aggregated = result();
     aggregated.table.as_mut().unwrap().rows = (0..256)

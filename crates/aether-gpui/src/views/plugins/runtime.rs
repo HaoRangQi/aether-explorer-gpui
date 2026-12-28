@@ -28,7 +28,7 @@ pub(crate) struct PluginWorkbench {
     pub owned_tasks: Vec<String>,
     pub history_open: bool,
     pub reload_generation: u64,
-    pub table: Option<TableUpdate>,
+    pub table: Option<std::sync::Arc<TableUpdate>>,
     pub task_error: Option<String>,
     pub filter: String,
     pub visible: Vec<usize>,
@@ -377,15 +377,17 @@ impl Explorer {
     }
 
     pub(crate) fn consume_plugin_events(&mut self, cx: &mut Context<Self>) {
+        if self.plugin_workbench.table.is_some() || self.plugin_workbench.task_error.is_some() {
+            return;
+        }
         let Some(id) = self.plugin_workbench.task.as_ref() else {
             return;
         };
         let Some(task) = self.services.tasks.task(id) else {
             return;
         };
-        if self.plugin_workbench.table.is_none()
-            && self.plugin_workbench.task_error.is_none()
-            && let Some(result) = task.plugin_result
+        if let Some(result) = task.plugin_result
+            && (result.error.is_some() || result.table.is_some())
         {
             self.plugin_workbench.task_error = result.error.map(crate::i18n::display_error);
             if let Some(table) = result.table {
