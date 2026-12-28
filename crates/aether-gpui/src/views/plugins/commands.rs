@@ -43,6 +43,10 @@ impl PluginWorkbench {
             && let Some(profile) = self.profiles.profiles.iter().find(|p| &p.id == active)
         {
             entries.sort_by_cached_key(|entry| {
+                // commandOrder 只给命令排序，不能把旧方案中的同名预览提升为命令。
+                if entry.reference.kind != ContributionKind::Command {
+                    return usize::MAX;
+                }
                 let key = entry.qualified_id();
                 profile
                     .command_order
@@ -208,6 +212,33 @@ mod tests {
         pane.selection.point(file.key.clone());
         Arc::make_mut(&mut pane.entries).extend([file]);
         (state, pane, temp)
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_preview_id_in_an_old_command_order_cannot_promote_the_preview() {
+        use aether_core::workbench::{WorkbenchCommandStatus, command_diagnostics};
+
+        let (mut state, pane, _temp) = fixture();
+        let context = ContributionContext::for_pane(&pane);
+        let order = |state: &PluginWorkbench| {
+            state
+                .commands(&pane, &context)
+                .iter()
+                .map(|entry| entry.key())
+                .collect::<Vec<_>>()
+        };
+        let before = order(&state);
+        let profile = &mut state.profiles.profiles[0];
+        // 旧版允许保存任意合法标识；共用同一 handler 不意味着预览就是命令。
+        profile
+            .command_order
+            .insert(0, "test.provider-2:data-table".into());
+        profile.validate().unwrap();
+        assert_eq!(
+            command_diagnostics(&profile.command_order, &state.registry)[0].status,
+            WorkbenchCommandStatus::MissingCommand
+        );
+        assert_eq!(order(&state), before);
     }
 
     #[::core::prelude::v1::test]
