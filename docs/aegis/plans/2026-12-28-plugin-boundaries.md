@@ -35,4 +35,37 @@
 
 先用 Core 与 Runtime 的反例锁定状态语义，再接入工作台视图和原生场景。Store 的恢复逻辑另归 storage 子模块，避免在 AppServices 增加存储格式分支；插件行和批量计划共享选择类型。测试先观察原实现失败，再验证修复与取消、过期、重启。使用已有 cargo test --locked、scripts/check-docs.py 与原生窗口场景。旧确认失效时重新计划，禁止直接忽略 revision。保留原数据库备份；验证回退只用独立副本，不用旧二进制直接写已升级的 profile。
 
+## 分支验收记录（2026-12-28）
+
+| 原失效路径 | 处理与复验 |
+| --- | --- |
+| 菜单变更令排队命令失效 | `af74cd7` 保留两个前态检查，仅写变化域。生命周期测试同时验证菜单变更后仍执行、撤权再启用后旧请求仍被拒绝。 |
+| 同名包跨域误选 | `17fd0c7` 按种类、来源、包 ID 计算可见范围与影响；更新已有同种包仍走单包审阅。原生管理页通过 7 项，包含取消、七类批量、第三方单选及宽窄布局。 |
+| 菜单配置损坏导致首窗前退出 | `25f0a5e`、`df0766a`：在 v9 副本上取消后 revision 保持 1，确认后为 2，备份仍为 1 且包含损坏字段。修复后批量安装及新进程恢复共 5 项通过。多域或非插件错误不提供猜测性重置。 |
+| 首次初始化中断也被当成配置损坏 | `58e28ae`：迁移后未写初始行、或只写了 revision 0 默认值，均可继续。两行现在同事务创建。启动、迁移与存储 29 项通过。 |
+| 方案有包却无法执行命令 | `a24f6af` 区分缺包、停用、命令缺失与就绪，保留原 ID 和顺序，标明替代方。工作台 19 项通过。 |
+| 名为 folder.csv 的目录也能看到插件入口 | `66c6b3b` 在展现和调用时复用文件授权前置条件。普通文件可用，链接、目录、丢失身份或不完整的批次不可用。无首选提供方时回到内置预览。 |
+| 新布局找不到入口，旧布局第七次仍选中上一张图片 | `8c3a2dc` 按可见布局操作，关闭遮挡的任务面板，重绘后再点击。两种布局各通过 6 项，含 11 个包、BOM CSV 表头“名称”和数据“甲”“a,b”、错误图片后预览、双文件比较、停用撤权。 |
+
+### 离线复跑
+
+先准备锁文件所需的 Cargo 缓存、cargo-component、wasm32-wasip1 和 Python 3.11+（SQLite 3.37+）。在仓库根目录执行：
+
+```sh
+cargo test --locked --offline -j 4 -p aether-core --test plugin_startup --test plugin_storage --test plugin_platform_migration --test storage
+cargo test --locked --offline -j 4 -p aether-core --test official_plugins --test plugin_identity --test workbench_profiles --test plugin_archive_storage --test menu_plugins --test theme_plugins --test language_plugins --test icon_plugins --test sidebar_plugins
+cargo test --locked --offline -j 4 -p aether-plugin-runtime --lib --tests -- --test-threads=2
+cargo test --locked --offline -j 4 -p aether-gpui --lib --features visual-test -- plugin
+python3 -B -m unittest scripts/test_check_plugin_ui.py scripts/test_platform_boundaries.py scripts/test_build_plugins.py scripts/test_windows_build.py
+python3 -B scripts/check_plugin_ui.py
+```
+
+最后一项仅适用于有可用、未镜像内屏的 macOS。它从 Cargo 本次输出复制测试版和 helper，在临时目录构建官方包，使用独立的 v1 损坏库、旧布局和新 profile；检查隐藏内屏标记、JSON 的 `passed`、恢复备份和重启。显示器不可用或报告缺失均失败，不改用主屏。隐藏窗口只测 GPUI 应用内事件，不验证系统激活和输入法。
+
+### 还未放行的范围
+
+- 分项验收使用内屏隐藏窗口。管理页额外的 `plugin-rows-reload` 遇到内屏休眠，窗口创建前被拦截。只读复核七类持久状态及 11 个代码包的精确授权正常。新脚本的构建和 4 项单测通过；内屏可用后须补跑最后一条完整命令，包含旧库恢复与 AI 授权界面。
+- 真实 Wasm 宿主的官方包、AI 编解码、ZIP、远程筛选、几何与行为 6 组 19 项通过；使用本地样本，不代表已接入线上服务。Finder 仅在临时目录验证安装和外来包处理。Windows 相关脚本有 9 项跳过，未验 Windows 桌面。
+- 默认特性与测试版均完成构建，相关包 Clippy、格式检查通过。本机无 cargo-llvm-cov，未取得行覆盖率。后续新增能力继续由领域模块负责，避免向已超过 800 行的 GPUI 插件 runtime 文件追加分发分支。
+
 </spec-entry>
