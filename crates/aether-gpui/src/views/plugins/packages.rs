@@ -16,21 +16,11 @@ impl Explorer {
     pub(super) fn render_plugin_packages(
         &self,
         registry: &PluginRegistry,
+        scope: &mut PluginRows,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let category = self.plugin_editor.category;
-        let filter = self.form["plugin-filter"]
-            .read(cx)
-            .value()
-            .trim()
-            .to_lowercase();
-        let matches = |id: &str, name: &str, description: &str| {
-            filter.is_empty()
-                || [id, name, description]
-                    .iter()
-                    .any(|value| value.to_lowercase().contains(&filter))
-        };
         let scroll = window
             .use_keyed_state(
                 format!("plugin-package-list:{}", category.id()),
@@ -42,30 +32,44 @@ impl Explorer {
         let mut rows = registry
             .packages
             .iter()
-            .filter(|p| {
-                category.contains(registry, &p.id) && matches(&p.id, &p.name, &p.description)
-            })
-            .map(|p| {
-                self.installed_plugin_row(
+            .filter(|p| category.contains(registry, &p.id))
+            .filter_map(|p| {
+                let bundled = registry.is_bundled(&p.id);
+                let row = scope.installed(
+                    PluginKey::declarative(PluginKind::Sidebar, bundled, &p.id),
+                    &[&p.name, &p.description],
+                )?;
+                Some(self.installed_plugin_row(
+                    row,
                     p,
                     registry.active.as_deref() == Some(&p.id),
-                    registry.is_bundled(&p.id),
+                    bundled,
                     cx,
-                )
+                ))
             })
             .collect::<Vec<_>>();
         if category == PluginCategory::Official {
             rows.extend(
                 bundled_packages()
                     .iter()
-                    .filter(|p| {
-                        !registry.is_bundled(&p.id) && matches(&p.id, &p.name, &p.description)
-                    })
-                    .map(|p| self.available_plugin_row(p, cx)),
+                    .filter(|p| !registry.is_bundled(&p.id))
+                    .filter_map(|p| {
+                        let occupied = registry
+                            .packages
+                            .iter()
+                            .any(|installed| installed.id == p.id);
+                        let row = scope.available(
+                            PluginKind::Sidebar,
+                            &p.id,
+                            occupied,
+                            &[&p.name, &p.description],
+                        )?;
+                        Some(self.available_plugin_row(row, p, cx))
+                    }),
             );
         }
         let mut content = div().min_w_0().flex().flex_col().gap_3();
-        if rows.is_empty() {
+        if rows.is_empty() && scope.unfiltered() {
             content = content.child(
                 div()
                     .py_4()
@@ -76,7 +80,7 @@ impl Explorer {
                         "No custom sidebar layouts yet. Install one from a JSON file.",
                     )),
             );
-        } else {
+        } else if !rows.is_empty() {
             content = content.child(
                 div()
                     .relative()
@@ -129,12 +133,17 @@ impl Explorer {
             .into_any_element()
     }
 
-    fn available_plugin_row(&self, package: &PluginPackage, cx: &mut Context<Self>) -> AnyElement {
+    fn available_plugin_row(
+        &self,
+        row: PluginRow,
+        package: &PluginPackage,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let install = package.clone();
         div()
             .child(
                 self.plugin_row(
-                    &package.id,
+                    row,
                     "view_sidebar",
                     package.name.clone(),
                     package.description.clone(),
@@ -164,6 +173,7 @@ impl Explorer {
 
     fn installed_plugin_row(
         &self,
+        row: PluginRow,
         package: &PluginPackage,
         active: bool,
         bundled: bool,
@@ -172,7 +182,7 @@ impl Explorer {
         let activate = package.id.clone();
         let remove = package.id.clone();
         self.plugin_row(
-            &package.id,
+            row,
             "view_sidebar",
             package.name.clone(),
             package.description.clone(),

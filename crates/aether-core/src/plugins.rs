@@ -3,6 +3,7 @@ mod code;
 mod official;
 mod resolution;
 mod reviewed;
+mod selection;
 pub mod sidebar;
 pub use code::{CodePluginRegistry, CodePluginVersion, InstalledCodePlugin, PluginSource};
 pub use official::{OfficialPluginCatalog, OfficialPluginChange};
@@ -14,6 +15,7 @@ pub use reviewed::{
     PluginChange, PluginChangePlan, PluginOverrideChange, PluginPackageImpact, PluginPackageState,
     PluginZipProviderChange,
 };
+pub use selection::{PluginKey, PluginKind, PluginSelectionImpact};
 
 use crate::{AppError, AppErrorKind, Result, Settings};
 use serde::{Deserialize, Serialize};

@@ -451,7 +451,11 @@ impl Explorer {
             .into_any_element()
     }
 
-    pub(super) fn render_code_plugins(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_code_plugins(
+        &self,
+        rows: &mut PluginRows,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let category = self.plugin_editor.category;
         let mut content = div().flex().flex_col().gap_3().child(div().text_size(px(17.)).font_weight(FontWeight::MEDIUM).child(self.t("功能插件", "Code plugins")))
             .child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t(
@@ -463,6 +467,12 @@ impl Explorer {
             {
                 continue;
             }
+            let Some(row) = rows.installed(
+                PluginKey::new(PluginKind::Code, package.source, &package.manifest.id),
+                &[&package.manifest.name, &package.manifest.description],
+            ) else {
+                continue;
+            };
             let grant = package.manifest.id.clone();
             let disable = grant.clone();
             let rollback = grant.clone();
@@ -604,7 +614,7 @@ impl Explorer {
                     .flex_col()
                     .gap_2()
                     .child(self.plugin_row(
-                        &package.manifest.id,
+                        row,
                         "extension",
                         format!("{} · {}", package.manifest.name, package.manifest.version),
                         package.manifest.description.clone(),
@@ -630,10 +640,20 @@ impl Explorer {
                 if self
                     .plugin_workbench
                     .offers_bundled_install(&package.manifest)
+                    && let Some(row) = rows.available(
+                        PluginKind::Code,
+                        id,
+                        self.plugin_workbench
+                            .registry
+                            .installed
+                            .iter()
+                            .any(|p| p.manifest.id == *id),
+                        &[&package.manifest.name, &package.manifest.description],
+                    )
                 {
                     content = content.child(
                         div().id(format!("code-available:{id}")).child(
-                        self.plugin_row(id, "extension",
+                        self.plugin_row(row, "extension",
                             format!("{} · {}", package.manifest.name, package.manifest.version),
                             package.manifest.description.clone(),
                             Some(if package.manifest.capabilities.contains(&Capability::AiRequestsAdapt) {

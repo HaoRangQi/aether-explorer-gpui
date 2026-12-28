@@ -24,7 +24,11 @@ impl Explorer {
         }
     }
 
-    pub(super) fn render_icon_plugins(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_icon_plugins(
+        &self,
+        rows: &mut PluginRows,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let registry = IconRegistry::from_settings(&self.settings);
         let official = self.plugin_editor.category == PluginCategory::Official;
         let mut section = div()
@@ -49,6 +53,17 @@ impl Explorer {
             );
         for installed in registry.packages.iter().filter(|p| p.bundled == official) {
             let package = &installed.package;
+            let Some(row) = rows.installed(
+                PluginKey::declarative(PluginKind::Icon, installed.bundled, &package.id),
+                &[
+                    &self.icon_package_title_text(package),
+                    &self.icon_package_description(package),
+                    &package.name,
+                    &package.description,
+                ],
+            ) else {
+                continue;
+            };
             let active = registry.active.as_deref() == Some(package.id.as_str());
             let mut actions = div().flex().items_center().gap_1();
             if installed.bundled
@@ -103,7 +118,7 @@ impl Explorer {
                 );
             }
             section = section.child(self.plugin_row(
-                &package.id,
+                row,
                 "folder",
                 self.icon_package_title(package),
                 self.icon_package_description(package),
@@ -123,11 +138,24 @@ impl Explorer {
                 .iter()
                 .filter(|p| !registry.packages.iter().any(|i| i.package.id == p.id))
             {
+                let Some(row) = rows.available(
+                    PluginKind::Icon,
+                    &package.id,
+                    false,
+                    &[
+                        &self.icon_package_title_text(package),
+                        &self.icon_package_description(package),
+                        &package.name,
+                        &package.description,
+                    ],
+                ) else {
+                    continue;
+                };
                 let install = package.clone();
                 let probe = format!("icons-install:{}", package.id);
                 section = section.child(
                     self.plugin_row(
-                        &package.id,
+                        row,
                         "folder",
                         self.icon_package_title(package),
                         self.icon_package_description(package),
@@ -147,11 +175,15 @@ impl Explorer {
         self.setting_anchor("iconPlugins", section)
     }
 
-    fn icon_package_title(&self, package: &IconPackage) -> AnyElement {
-        let name = match package.id.as_str() {
+    fn icon_package_title_text(&self, package: &IconPackage) -> String {
+        match package.id.as_str() {
             "official.icons-soft-color" => self.t("轻彩", "Soft color"),
             _ => package.name.clone(),
-        };
+        }
+    }
+
+    fn icon_package_title(&self, package: &IconPackage) -> AnyElement {
+        let name = self.icon_package_title_text(package);
         div()
             .flex()
             .flex_col()

@@ -1,6 +1,7 @@
 //! 官方批量启停只投影现有 Registry，提交仍属于 Store 的双 CAS 事务。
 use super::{
-    CodePluginRegistry, PluginChange, PluginChangePlan, PluginPackage, PluginRegistry, PluginSource,
+    CodePluginRegistry, PluginChange, PluginChangePlan, PluginKey, PluginKind, PluginPackage,
+    PluginRegistry, PluginSelectionImpact, PluginSource, selection::Selection,
 };
 use crate::{
     AppError, AppErrorKind, Result, Settings,
@@ -28,6 +29,8 @@ pub struct OfficialPluginCatalog {
 pub struct OfficialPluginChange {
     code: PluginChangePlan,
     pub(crate) settings: Settings,
+    impacts: Vec<PluginSelectionImpact>,
+    // 保留旧调用方的只读切片。身份判断和 UI 审阅均使用 impacts。
     declarative: Vec<(String, bool, bool)>,
     installs: Vec<String>,
 }
@@ -38,7 +41,7 @@ impl OfficialPluginChange {
         settings: &Settings,
         catalog: &OfficialPluginCatalog,
     ) -> Result<Self> {
-        Self::review_catalog_filtered(code, settings, catalog, None)
+        Self::review_catalog_filtered(code, settings, catalog, Selection::Official)
     }
 
     pub fn review_catalog_selection(
@@ -47,18 +50,28 @@ impl OfficialPluginChange {
         catalog: &OfficialPluginCatalog,
         selected: &BTreeSet<String>,
     ) -> Result<Self> {
-        Self::review_catalog_filtered(code, settings, catalog, Some(selected))
+        Self::review_catalog_filtered(code, settings, catalog, Selection::Ids(selected))
+    }
+
+    pub fn review_catalog_keys(
+        code: &CodePluginRegistry,
+        settings: &Settings,
+        catalog: &OfficialPluginCatalog,
+        selected: &BTreeSet<PluginKey>,
+    ) -> Result<Self> {
+        Self::review_catalog_filtered(code, settings, catalog, Selection::Keys(selected))
     }
 
     fn review_catalog_filtered(
         code: &CodePluginRegistry,
         settings: &Settings,
         catalog: &OfficialPluginCatalog,
-        selected: Option<&BTreeSet<String>>,
+        selected: Selection<'_>,
     ) -> Result<Self> {
-        let includes = |id: &str| selected.is_none_or(|ids| ids.contains(id));
+        settings.validate()?;
+        let includes = |kind, id: &str| selected.includes(&PluginKey::official(kind, id));
         let mut next = settings.clone();
-        let mut installs = Vec::new();
+        let mut installs = BTreeSet::new();
         let occupied = |id: &str| {
             AppError::new(
                 AppErrorKind::Conflict,
@@ -68,7 +81,11 @@ impl OfficialPluginChange {
             )
         };
         let mut sidebar = PluginRegistry::from_settings(settings);
-        for package in catalog.sidebar.iter().filter(|p| includes(&p.id)) {
+        for package in catalog
+            .sidebar
+            .iter()
+            .filter(|p| includes(PluginKind::Sidebar, &p.id))
+        {
             if sidebar.packages.iter().any(|p| p.id == package.id) {
                 if !sidebar.is_bundled(&package.id) {
                     return Err(occupied(&package.id));
@@ -78,28 +95,36 @@ impl OfficialPluginChange {
                 let active = sidebar.active.clone();
                 sidebar.install_bundled(package.clone())?;
                 sidebar.active = active;
-                installs.push(package.id.clone());
+                installs.insert(PluginKey::official(PluginKind::Sidebar, &package.id));
             }
         }
         if sidebar != PluginRegistry::from_settings(settings) {
             next.set("plugins", serde_json::to_value(sidebar)?)?;
         }
         let mut themes = ThemeRegistry::from_settings(settings);
-        for package in catalog.themes.iter().filter(|p| includes(&p.id)) {
+        for package in catalog
+            .themes
+            .iter()
+            .filter(|p| includes(PluginKind::Theme, &p.id))
+        {
             if let Some(installed) = themes.packages.iter().find(|p| p.package.id == package.id) {
                 if !installed.bundled {
                     return Err(occupied(&package.id));
                 }
             } else {
                 themes.install(package.clone(), true)?;
-                installs.push(package.id.clone());
+                installs.insert(PluginKey::official(PluginKind::Theme, &package.id));
             }
         }
         if themes != ThemeRegistry::from_settings(settings) {
             next.set("themePlugins", serde_json::to_value(themes)?)?;
         }
         let mut materials = MaterialRegistry::from_settings(settings);
-        for package in catalog.materials.iter().filter(|p| includes(&p.id)) {
+        for package in catalog
+            .materials
+            .iter()
+            .filter(|p| includes(PluginKind::Material, &p.id))
+        {
             if let Some(installed) = materials
                 .packages
                 .iter()
@@ -110,27 +135,35 @@ impl OfficialPluginChange {
                 }
             } else {
                 materials.install(package.clone(), true)?;
-                installs.push(package.id.clone());
+                installs.insert(PluginKey::official(PluginKind::Material, &package.id));
             }
         }
         if materials != MaterialRegistry::from_settings(settings) {
             next.set("materialPlugins", serde_json::to_value(materials)?)?;
         }
         let mut menus = MenuRegistry::from_settings(settings);
-        for package in catalog.menus.iter().filter(|p| includes(&p.id)) {
+        for package in catalog
+            .menus
+            .iter()
+            .filter(|p| includes(PluginKind::Menu, &p.id))
+        {
             if let Some(installed) = menus.packages.iter().find(|p| p.package.id == package.id) {
                 if !installed.bundled {
                     return Err(occupied(&package.id));
                 }
             } else {
                 menus.install(package.clone(), true)?;
-                installs.push(package.id.clone());
+                installs.insert(PluginKey::official(PluginKind::Menu, &package.id));
             }
         }
         if menus != MenuRegistry::from_settings(settings) {
             next.set("menuPlugins", serde_json::to_value(menus)?)?;
         }
-        for package in catalog.languages.iter().filter(|p| includes(&p.id)) {
+        for package in catalog
+            .languages
+            .iter()
+            .filter(|p| includes(PluginKind::Language, &p.id))
+        {
             if let Some(installed) = language_plugins::options(&next)
                 .iter()
                 .find(|p| language_plugins::plugin_id(p) == package.id)
@@ -140,18 +173,22 @@ impl OfficialPluginChange {
                 }
             } else {
                 language_plugins::install(&mut next, package, true)?;
-                installs.push(package.id.clone());
+                installs.insert(PluginKey::official(PluginKind::Language, &package.id));
             }
         }
         let mut icons = IconRegistry::from_settings(settings);
-        for package in catalog.icons.iter().filter(|p| includes(&p.id)) {
+        for package in catalog
+            .icons
+            .iter()
+            .filter(|p| includes(PluginKind::Icon, &p.id))
+        {
             if let Some(installed) = icons.packages.iter().find(|p| p.package.id == package.id) {
                 if !installed.bundled {
                     return Err(occupied(&package.id));
                 }
             } else {
                 icons.install(package.clone(), true)?;
-                installs.push(package.id.clone());
+                installs.insert(PluginKey::official(PluginKind::Icon, &package.id));
             }
         }
         if icons != IconRegistry::from_settings(settings) {
@@ -159,7 +196,11 @@ impl OfficialPluginChange {
         }
         let mut projected = code.clone();
         let mut actions = Vec::new();
-        for (manifest, hash) in catalog.code.iter().filter(|(p, _)| includes(&p.id)) {
+        for (manifest, hash) in catalog
+            .code
+            .iter()
+            .filter(|(p, _)| includes(PluginKind::Code, &p.id))
+        {
             if let Some(installed) = projected
                 .installed
                 .iter()
@@ -170,6 +211,7 @@ impl OfficialPluginChange {
                 }
             } else {
                 projected.install(manifest.clone(), hash.clone(), PluginSource::Official)?;
+                installs.insert(PluginKey::official(PluginKind::Code, &manifest.id));
                 actions.push(PluginChange::Install {
                     manifest: manifest.clone(),
                     package_hash: hash.clone(),
@@ -177,20 +219,20 @@ impl OfficialPluginChange {
                 });
             }
         }
-        let mut plan = Self::review_filtered(&projected, &next, true, selected)?;
+        let mut plan = Self::review_filtered(&projected, &next, true, selected, &installs)?;
         actions.extend_from_slice(plan.code.actions());
         plan.code = code.plan_change(actions, vec![])?;
-        for (id, before, _) in &mut plan.declarative {
-            if installs.contains(id) {
-                *before = false;
-            }
-        }
-        plan.installs = installs;
         Ok(plan)
     }
 
     pub fn review(code: &CodePluginRegistry, settings: &Settings, enabled: bool) -> Result<Self> {
-        Self::review_filtered(code, settings, enabled, None)
+        Self::review_filtered(
+            code,
+            settings,
+            enabled,
+            Selection::Official,
+            &BTreeSet::new(),
+        )
     }
 
     pub fn review_selection(
@@ -199,27 +241,61 @@ impl OfficialPluginChange {
         enabled: bool,
         selected: &BTreeSet<String>,
     ) -> Result<Self> {
-        Self::review_filtered(code, settings, enabled, Some(selected))
+        Self::review_filtered(
+            code,
+            settings,
+            enabled,
+            Selection::Ids(selected),
+            &BTreeSet::new(),
+        )
+    }
+
+    pub fn review_keys(
+        code: &CodePluginRegistry,
+        settings: &Settings,
+        enabled: bool,
+        selected: &BTreeSet<PluginKey>,
+    ) -> Result<Self> {
+        Self::review_filtered(
+            code,
+            settings,
+            enabled,
+            Selection::Keys(selected),
+            &BTreeSet::new(),
+        )
     }
 
     fn review_filtered(
         code: &CodePluginRegistry,
         settings: &Settings,
         enabled: bool,
-        selected: Option<&BTreeSet<String>>,
+        selected: Selection<'_>,
+        installs: &BTreeSet<PluginKey>,
     ) -> Result<Self> {
         settings.validate()?;
-        if selected.is_some_and(BTreeSet::is_empty) {
-            return Err(super::invalid("Select at least one plugin"));
-        }
-        let includes = |id: &str, bundled: bool| selected.map_or(bundled, |ids| ids.contains(id));
         let mut next = settings.clone();
-        let mut declarative = Vec::new();
+        let mut impacts = Vec::new();
+        let mut include = |key: PluginKey, active| {
+            if !selected.includes(&key) {
+                return false;
+            }
+            impacts.push(PluginSelectionImpact {
+                before: (!installs.contains(&key)).then_some(active),
+                key,
+                after: enabled,
+            });
+            true
+        };
         let mut sidebar = PluginRegistry::from_settings(settings);
         let official = sidebar
             .packages
             .iter()
-            .filter(|p| includes(&p.id, sidebar.is_bundled(&p.id)))
+            .filter(|p| {
+                include(
+                    PluginKey::declarative(PluginKind::Sidebar, sidebar.is_bundled(&p.id), &p.id),
+                    sidebar.active.as_ref() == Some(&p.id),
+                )
+            })
             .map(|p| p.id.clone())
             .collect::<Vec<_>>();
         if enabled && !official.is_empty() {
@@ -243,51 +319,44 @@ impl OfficialPluginChange {
         {
             sidebar.activate(None)?;
         }
-        let before = PluginRegistry::from_settings(settings);
-        for id in official {
-            declarative.push((id.clone(), before.active.as_ref() == Some(&id), enabled));
-        }
         if sidebar != PluginRegistry::from_settings(settings) {
             next.set("plugins", serde_json::to_value(sidebar)?)?;
         }
         let mut themes = ThemeRegistry::from_settings(settings);
-        for installed in themes
-            .packages
-            .clone()
-            .into_iter()
-            .filter(|p| includes(&p.package.id, p.bundled))
-        {
-            let id = installed.package.id;
-            declarative.push((id.clone(), installed.enabled, enabled));
-            themes.set_enabled(&id, enabled)?;
+        for installed in themes.packages.clone() {
+            let id = &installed.package.id;
+            if include(
+                PluginKey::declarative(PluginKind::Theme, installed.bundled, id),
+                installed.enabled,
+            ) {
+                themes.set_enabled(id, enabled)?;
+            }
         }
         if themes != ThemeRegistry::from_settings(settings) {
             next.set("themePlugins", serde_json::to_value(themes)?)?;
         }
         let mut materials = MaterialRegistry::from_settings(settings);
-        for installed in materials
-            .packages
-            .clone()
-            .into_iter()
-            .filter(|p| includes(&p.package.id, p.bundled))
-        {
-            let id = installed.package.id;
-            declarative.push((id.clone(), installed.enabled, enabled));
-            materials.set_enabled(&id, enabled)?;
+        for installed in materials.packages.clone() {
+            let id = &installed.package.id;
+            if include(
+                PluginKey::declarative(PluginKind::Material, installed.bundled, id),
+                installed.enabled,
+            ) {
+                materials.set_enabled(id, enabled)?;
+            }
         }
         if materials != MaterialRegistry::from_settings(settings) {
             next.set("materialPlugins", serde_json::to_value(materials)?)?;
         }
         let mut menus = MenuRegistry::from_settings(settings);
-        for installed in menus
-            .packages
-            .clone()
-            .into_iter()
-            .filter(|p| includes(&p.package.id, p.bundled))
-        {
-            let id = installed.package.id;
-            declarative.push((id.clone(), installed.enabled, enabled));
-            menus.set_enabled(&id, enabled)?;
+        for installed in menus.packages.clone() {
+            let id = &installed.package.id;
+            if include(
+                PluginKey::declarative(PluginKind::Menu, installed.bundled, id),
+                installed.enabled,
+            ) {
+                menus.set_enabled(id, enabled)?;
+            }
         }
         if menus != MenuRegistry::from_settings(settings) {
             next.set("menuPlugins", serde_json::to_value(menus)?)?;
@@ -297,37 +366,44 @@ impl OfficialPluginChange {
             .filter(|p| language_plugins::is_plugin(p))
         {
             let id = language_plugins::plugin_id(installed);
-            if includes(&id, installed["bundled"] == true) {
-                declarative.push((id.clone(), installed["enabled"] == true, enabled));
+            if include(
+                PluginKey::declarative(PluginKind::Language, installed["bundled"] == true, &id),
+                installed["enabled"] == true,
+            ) {
                 language_plugins::set_enabled(&mut next, &id, enabled)?;
             }
         }
         let mut icons = IconRegistry::from_settings(settings);
-        for installed in icons
-            .packages
-            .clone()
-            .into_iter()
-            .filter(|p| includes(&p.package.id, p.bundled))
-        {
-            let id = installed.package.id;
-            declarative.push((id.clone(), installed.enabled, enabled));
-            icons.set_enabled(&id, enabled)?;
+        for installed in icons.packages.clone() {
+            let id = &installed.package.id;
+            if include(
+                PluginKey::declarative(PluginKind::Icon, installed.bundled, id),
+                installed.enabled,
+            ) {
+                icons.set_enabled(id, enabled)?;
+            }
         }
         if icons != IconRegistry::from_settings(settings) {
             next.set("iconPlugins", serde_json::to_value(icons)?)?;
         }
         let mut actions = Vec::new();
-        for package in code
-            .installed
-            .iter()
-            .filter(|p| includes(&p.manifest.id, p.source == PluginSource::Official))
-        {
+        for package in &code.installed {
+            if !include(
+                PluginKey::new(PluginKind::Code, package.source, &package.manifest.id),
+                package.enabled,
+            ) {
+                continue;
+            }
             let id = package.manifest.id.clone();
             if enabled
                 && let Some(other) = code.installed.iter().find(|other| {
                     other.manifest.id != id
                         && (other.enabled
-                            || includes(&other.manifest.id, other.source == PluginSource::Official))
+                            || selected.includes(&PluginKey::new(
+                                PluginKind::Code,
+                                other.source,
+                                &other.manifest.id,
+                            )))
                         && (package.manifest.conflicts.contains(&other.manifest.id)
                             || other.manifest.conflicts.contains(&id))
                 })
@@ -350,23 +426,30 @@ impl OfficialPluginChange {
                 enabled,
             });
         }
-        if let Some(selected) = selected {
-            for id in selected {
-                if !declarative.iter().any(|(changed, _, _)| changed == id)
-                    && !code.installed.iter().any(|p| &p.manifest.id == id)
-                {
-                    return Err(super::invalid(format!(
-                        "Selected plugin is unavailable: {id}"
-                    )));
-                }
+        selected.validate(&impacts)?;
+        let mut declarative = Vec::new();
+        let mut installs = Vec::new();
+        for impact in impacts.iter().filter(|i| i.key.kind != PluginKind::Code) {
+            if impact.before.is_none() {
+                installs.push(impact.key.id.clone());
             }
+            declarative.push((
+                impact.key.id.clone(),
+                impact.before.unwrap_or(false),
+                impact.after,
+            ));
         }
         Ok(Self {
             code: code.plan_change(actions, vec![])?,
             settings: next,
+            impacts,
             declarative,
-            installs: Vec::new(),
+            installs,
         })
+    }
+
+    pub fn impacts(&self) -> &[PluginSelectionImpact] {
+        &self.impacts
     }
 
     pub fn code_plan(&self) -> &PluginChangePlan {

@@ -28,7 +28,11 @@ impl Explorer {
         }
     }
 
-    pub(super) fn render_language_plugins(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_language_plugins(
+        &self,
+        rows: &mut PluginRows,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let official = self.plugin_editor.category == PluginCategory::Official;
         let options = language_plugins::options(&self.settings);
         let mut section = div().min_w_0().flex().flex_col().gap_3()
@@ -40,6 +44,16 @@ impl Explorer {
             .filter(|p| language_plugins::is_plugin(p) && (p["bundled"] == true) == official)
         {
             let id = language_plugins::plugin_id(entry);
+            let Some(row) = rows.installed(
+                PluginKey::declarative(PluginKind::Language, entry["bundled"] == true, &id),
+                &[
+                    entry["nativeLabel"].as_str().unwrap_or_default(),
+                    entry["label"].as_str().unwrap_or_default(),
+                    entry["description"].as_str().unwrap_or_default(),
+                ],
+            ) else {
+                continue;
+            };
             let enabled = entry["enabled"] == true;
             let mut actions = div().flex().items_center().gap_2();
             if entry["bundled"] == true
@@ -103,7 +117,7 @@ impl Explorer {
                 );
             }
             section = section.child(self.plugin_row(
-                &id,
+                row,
                 "language",
                 entry["nativeLabel"].as_str().unwrap_or_default().to_owned(),
                 format!(
@@ -129,11 +143,23 @@ impl Explorer {
                     .iter()
                     .any(|entry| language_plugins::plugin_id(entry) == p.id)
             }) {
+                let Some(row) = rows.available(
+                    PluginKind::Language,
+                    &package.id,
+                    false,
+                    &[
+                        &package.name,
+                        &package.description,
+                        &package.contributes.language.native_label,
+                    ],
+                ) else {
+                    continue;
+                };
                 let install = package.clone();
                 let probe = format!("language-install:{}", package.id);
                 section = section.child(
                     self.plugin_row(
-                        &package.id,
+                        row,
                         "language",
                         package.contributes.language.native_label.clone(),
                         self.t(

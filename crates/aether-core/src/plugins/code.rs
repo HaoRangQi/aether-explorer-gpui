@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashSet};
 const MAX_PLUGINS: usize = 16;
 const MAX_REGISTRY_BYTES: usize = 4 * 1024 * 1024;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PluginSource {
     Official,

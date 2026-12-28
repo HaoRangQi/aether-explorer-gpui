@@ -77,6 +77,43 @@ pub(super) fn reference_label(reference: &ContributionRef) -> String {
     )
 }
 
+fn selection_line(
+    impact: &aether_core::plugins::PluginSelectionImpact,
+    language: crate::i18n::Language,
+) -> String {
+    use aether_core::plugins::PluginSource;
+    let tr = |zh, en| language.text(zh, en);
+    let source = match impact.key.source {
+        PluginSource::Official => tr("官方", "Official"),
+        PluginSource::Local => tr("本地", "Local"),
+    };
+    let kind = match impact.key.kind {
+        PluginKind::Sidebar => tr("侧栏", "Sidebar"),
+        PluginKind::Theme => tr("主题", "Theme"),
+        PluginKind::Material => tr("材质", "Material"),
+        PluginKind::Menu => tr("菜单", "Menu"),
+        PluginKind::Language => tr("语言", "Language"),
+        PluginKind::Icon => tr("图标", "Icon"),
+        PluginKind::Code => tr("功能", "Code"),
+    };
+    let state = |active| {
+        if active {
+            tr("已启用", "Enabled")
+        } else {
+            tr("已禁用", "Disabled")
+        }
+    };
+    let before = impact
+        .before
+        .map(state)
+        .unwrap_or_else(|| tr("未安装（将安装）", "Not installed (will install)"));
+    format!(
+        "{source} · {kind} · {} · {before} → {}",
+        impact.key.id,
+        state(impact.after)
+    )
+}
+
 pub(super) fn review_details(
     plan: &PluginChangePlan,
     language: crate::i18n::Language,
@@ -312,39 +349,21 @@ impl Explorer {
                 "请核对以下影响。取消将保留当前状态。",
                 "Review the following changes. Cancel keeps the current state.",
             ))
-            .when(
-                matches!(review, ReviewedPluginChange::Official(_)),
-                |view| {
-                    let ReviewedPluginChange::Official(plan) = review else {
-                        unreachable!()
-                    };
-                    let installs = !plan.plan().declarative_installs().is_empty()
-                        || plan.plan().code_plan().actions().iter().any(|action| matches!(action, PluginChange::Install { .. }));
-                    view.child(if installs {
-                        self.t("缺失的官方插件将安装并启用；已有包不自动更新。", "Missing official plugins will be installed and enabled; existing packages will not update automatically.")
-                    } else {
-                        self.t("仅变更已安装的官方插件，第三方插件保持原状态。", "Only installed official plugins will change; third-party plugins keep their state.")
-                    })
-                    .children(
-                        plan.plan().declarative_changes()
-                            .iter()
-                            .map(|(id, before, after)| {
-                                let state = |enabled| {
-                                    if enabled {
-                                        self.t("已启用", "Enabled")
-                                    } else {
-                                        self.t("已禁用", "Disabled")
-                                    }
-                                };
-                                div().text_size(px(13.)).child(format!(
-                                    "{id} · {} → {}",
-                                    if plan.plan().declarative_installs().contains(id) { self.t("未安装（将安装）", "Not installed (will install)") } else { state(*before) },
-                                    state(*after)
-                                ))
-                            }),
-                    )
-                },
-            )
+            .map(|view| {
+                let ReviewedPluginChange::Official(prepared) = review else {
+                    return view;
+                };
+                let impacts = prepared.plan().impacts();
+                view.when(impacts.iter().any(|impact| impact.before.is_none()), |view| {
+                    view.child(self.t(
+                        "缺失的官方插件将安装并启用；已有包不自动更新。",
+                        "Missing official plugins will be installed and enabled; existing packages will not update automatically.",
+                    ))
+                })
+                .children(impacts.iter().map(|impact| {
+                    div().min_w_0().whitespace_normal().text_size(px(13.)).child(selection_line(impact, self.language))
+                }))
+            })
             .children(
                 review_details(review.plan(), self.language)
                     .into_iter()
@@ -403,6 +422,35 @@ impl Explorer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[::core::prelude::v1::test]
+    fn selected_review_names_each_kind_and_source_even_with_identical_ids() {
+        use aether_core::plugins::PluginSelectionImpact;
+        let language = crate::i18n::Language::English;
+        let local = PluginSelectionImpact {
+            key: PluginKey::declarative(PluginKind::Language, false, "same"),
+            before: Some(true),
+            after: false,
+        };
+        let official = PluginSelectionImpact {
+            key: PluginKey::official(PluginKind::Menu, "same"),
+            before: None,
+            after: true,
+        };
+        let local = selection_line(&local, language);
+        let official = selection_line(&official, language);
+        assert!(
+            local.contains("Local")
+                && local.contains("Language")
+                && local.contains("Enabled → Disabled")
+        );
+        assert!(
+            official.contains("Official")
+                && official.contains("Menu")
+                && official.contains("Not installed")
+        );
+        assert!(local.contains("same") && official.contains("same"));
+    }
 
     #[::core::prelude::v1::test]
     fn remote_review_discloses_leaf_names_and_only_conflicts_with_replacements() {

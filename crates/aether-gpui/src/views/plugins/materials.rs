@@ -2,7 +2,7 @@ use super::*;
 use aether_core::material_plugins::{
     MAX_MATERIAL_PACKAGE_BYTES, MaterialPackage, MaterialRegistry, MaterialSource,
 };
-use std::io::Read;
+use std::{collections::BTreeSet, io::Read};
 
 pub(super) fn available_packages() -> Result<Vec<MaterialPackage>, crate::i18n::UiError> {
     let Some(directory) = runtime::bundled_directory() else {
@@ -59,7 +59,11 @@ impl Explorer {
         }
     }
 
-    pub(crate) fn render_material_plugins(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_material_plugins(
+        &self,
+        rows: &mut PluginRows,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let registry = MaterialRegistry::from_settings(&self.settings);
         let effective = &self.assets.materials;
         let official = self.plugin_editor.category == PluginCategory::Official;
@@ -74,6 +78,12 @@ impl Explorer {
             .filter(|item| item.bundled == official)
         {
             let package = &installed.package;
+            let Some(row) = rows.installed(
+                PluginKey::declarative(PluginKind::Material, installed.bundled, &package.id),
+                &[&package.name, &package.description],
+            ) else {
+                continue;
+            };
             let mut actions = div().flex().items_center().gap_2();
             let missing = package
                 .contributes
@@ -94,13 +104,18 @@ impl Explorer {
                             .is_some_and(|s| s.id == field.service_id)
                 })
             {
-                let service = field.plugin_id.clone();
+                let service = PluginKey::official(PluginKind::Code, &field.plugin_id);
                 actions = actions.child(
                     MaterialButton::new(format!("material-resolve:{}", package.id))
                         .variant(ButtonVariant::Tonal)
                         .child(self.t("审阅依赖", "Review dependency"))
                         .on_click(cx.listener(move |this, _, _, cx| {
-                            this.review_plugin_selection(true, [service.clone()].into(), cx)
+                            this.review_plugin_selection(
+                                true,
+                                [service.clone()].into(),
+                                BTreeSet::new(),
+                                cx,
+                            )
                         })),
                 );
             }
@@ -143,7 +158,7 @@ impl Explorer {
                 );
             }
             section = section.child(self.plugin_row(
-                &package.id,
+                row,
                 "blur_on",
                 format!("{} · {}", package.name, package.version),
                 package.description.clone(),
@@ -203,11 +218,19 @@ impl Explorer {
                     continue;
                 }
                 let id = package.id.clone();
+                let Some(row) = rows.available(
+                    PluginKind::Material,
+                    &package.id,
+                    registry.packages.iter().any(|p| p.package.id == package.id),
+                    &[&package.name, &package.description],
+                ) else {
+                    continue;
+                };
                 let install = package.clone();
                 section = section.child(
                     div().id(format!("material-available:{id}")).child(
                         self.plugin_row(
-                            &package.id,
+                            row,
                             "blur_on",
                             format!("{} · {}", package.name, package.version),
                             package.description.clone(),
@@ -235,7 +258,12 @@ impl Explorer {
                                     {
                                         this.review_plugin_selection(
                                             true,
-                                            [install.id.clone()].into(),
+                                            [PluginKey::official(
+                                                PluginKind::Material,
+                                                &install.id,
+                                            )]
+                                            .into(),
+                                            BTreeSet::new(),
                                             cx,
                                         );
                                         return;

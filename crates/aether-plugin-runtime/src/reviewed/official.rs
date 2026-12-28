@@ -1,6 +1,6 @@
 //! 批量安装仍持有审阅过的包字节；预检完成后只有一次双 CAS 提交。
 use super::*;
-use aether_core::plugins::OfficialPluginCatalog;
+use aether_core::plugins::{OfficialPluginCatalog, PluginKey};
 use std::collections::BTreeSet;
 
 pub struct PreparedOfficialPlugins {
@@ -27,7 +27,7 @@ impl PluginService {
         catalog: &OfficialPluginCatalog,
         packages: &[Vec<u8>],
     ) -> Result<PreparedOfficialPlugins> {
-        self.review_installations_filtered(catalog, packages, None)
+        self.review_installations_filtered(catalog, packages, OfficialPluginChange::review_catalog)
     }
 
     pub fn review_selected_installations(
@@ -36,7 +36,34 @@ impl PluginService {
         packages: &[Vec<u8>],
         selected: &BTreeSet<String>,
     ) -> Result<PreparedOfficialPlugins> {
-        self.review_installations_filtered(catalog, packages, Some(selected))
+        self.review_installations_filtered(catalog, packages, |code, settings, catalog| {
+            OfficialPluginChange::review_catalog_selection(code, settings, catalog, selected)
+        })
+    }
+
+    pub fn review_installation_keys(
+        &self,
+        catalog: &OfficialPluginCatalog,
+        packages: &[Vec<u8>],
+        selected: &BTreeSet<PluginKey>,
+    ) -> Result<PreparedOfficialPlugins> {
+        self.review_installations_filtered(catalog, packages, |code, settings, catalog| {
+            OfficialPluginChange::review_catalog_keys(code, settings, catalog, selected)
+        })
+    }
+
+    pub fn review_plugin_keys(
+        &self,
+        enabled: bool,
+        selected: &BTreeSet<PluginKey>,
+    ) -> Result<PreparedOfficialPlugins> {
+        OfficialPluginChange::review_keys(
+            &self.store.load_code_plugins()?,
+            &self.store.load_settings()?,
+            enabled,
+            selected,
+        )
+        .map(PreparedOfficialPlugins::existing)
     }
 
     pub fn review_selected_plugins(
@@ -57,7 +84,11 @@ impl PluginService {
         &self,
         catalog: &OfficialPluginCatalog,
         packages: &[Vec<u8>],
-        selected: Option<&BTreeSet<String>>,
+        review: impl FnOnce(
+            &CodePluginRegistry,
+            &Settings,
+            &OfficialPluginCatalog,
+        ) -> Result<OfficialPluginChange>,
     ) -> Result<PreparedOfficialPlugins> {
         let current = self.store.load_code_plugins()?;
         let mut catalog = OfficialPluginCatalog {
@@ -69,29 +100,29 @@ impl PluginService {
             icons: catalog.icons.clone(),
             code: Vec::new(),
         };
-        let mut missing = Vec::new();
         for bytes in packages {
             let bundle = PluginBundle::parse(bytes)
                 .map_err(|error| AppError::new(AppErrorKind::InvalidPath, error.to_string()))?;
-            if selected.is_some_and(|ids| !ids.contains(&bundle.manifest.id)) {
-                continue;
-            }
-            if !current
-                .installed
-                .iter()
-                .any(|p| p.manifest.id == bundle.manifest.id)
-            {
-                missing.push(bytes.clone());
-            }
             catalog.code.push((bundle.manifest, bundle.sha256));
         }
-        let settings = self.store.load_settings()?;
-        let plan = match selected {
-            Some(selected) => OfficialPluginChange::review_catalog_selection(
-                &current, &settings, &catalog, selected,
-            )?,
-            None => OfficialPluginChange::review_catalog(&current, &settings, &catalog)?,
-        };
+        let plan = review(&current, &self.store.load_settings()?, &catalog)?;
+        // 只保留计划实际要求安装的组件；同名声明式包不能触发 helper。
+        let mut missing = Vec::new();
+        for action in plan.code_plan().actions() {
+            if let PluginChange::Install {
+                manifest,
+                package_hash,
+                ..
+            } = action
+            {
+                let index = catalog
+                    .code
+                    .iter()
+                    .position(|(entry, hash)| entry == manifest && hash == package_hash)
+                    .ok_or_else(|| AppError::internal("Missing reviewed plugin package"))?;
+                missing.push(packages[index].clone());
+            }
+        }
         Ok(PreparedOfficialPlugins {
             plan,
             packages: missing,
@@ -129,5 +160,75 @@ impl PluginService {
                 Err(error)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aether_core::{
+        Store, menu_plugins,
+        plugins::{PluginKey, PluginKind},
+    };
+    use std::{
+        io::{Cursor, Write},
+        sync::Arc,
+    };
+
+    #[test]
+    fn only_reviewed_code_installations_can_reach_the_helper() {
+        let root = tempfile::tempdir().unwrap();
+        let service = PluginService::new(
+            Arc::new(Store::open_memory().unwrap()),
+            root.path().join("plugins"),
+            root.path().join("missing-helper"),
+        );
+        let mut menu = menu_plugins::bundled_package();
+        menu.id = "example.checksum".into();
+        let key = PluginKey::official(PluginKind::Menu, &menu.id);
+        let code = PluginKey::official(PluginKind::Code, &menu.id);
+        let catalog = OfficialPluginCatalog {
+            menus: vec![menu],
+            ..Default::default()
+        };
+        let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        archive
+            .start_file(
+                "aether-plugin.json",
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
+        archive
+            .write_all(include_bytes!(
+                "../../../../examples/plugin-checksum/aether-plugin.json"
+            ))
+            .unwrap();
+        archive
+            .start_file("plugin.wasm", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        archive.write_all(b"\0asm\x0d\0\x01\0").unwrap();
+        let packages = [archive.finish().unwrap().into_inner()];
+        assert!(
+            service
+                .review_selected_installations(&catalog, &packages, &[key.id.clone()].into())
+                .is_err()
+        );
+        let reviewed = service
+            .review_installation_keys(&catalog, &packages, &[key.clone()].into())
+            .unwrap();
+        assert!(reviewed.packages.is_empty());
+        let (registry, settings) = service.apply_official_plugins(&reviewed).unwrap();
+        assert!(registry.installed.is_empty());
+        assert!(menu_plugins::MenuRegistry::from_settings(&settings).uses_system_menu());
+        let reviewed = service
+            .review_installation_keys(&catalog, &packages, &[code.clone()].into())
+            .unwrap();
+        assert_eq!(reviewed.packages, packages);
+        assert_eq!(reviewed.plan().impacts().len(), 1);
+        assert_eq!(reviewed.plan().impacts()[0].key, code);
+        assert!(service.review_plugin_keys(false, &[code].into()).is_err());
+        let disable = service.review_plugin_keys(false, &[key].into()).unwrap();
+        let (_, settings) = service.apply_official_plugins(&disable).unwrap();
+        assert!(!menu_plugins::MenuRegistry::from_settings(&settings).uses_system_menu());
     }
 }

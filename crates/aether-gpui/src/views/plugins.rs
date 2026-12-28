@@ -18,9 +18,12 @@ mod themes;
 mod workbench;
 
 use crate::{app::Explorer, views::icon};
-use aether_core::plugins::{PluginPackage, PluginRegistry, sidebar::Section};
+use aether_core::plugins::{
+    PluginKey, PluginKind, PluginPackage, PluginRegistry, sidebar::Section,
+};
 use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
+use row::{PluginRow, PluginRows};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum PluginCategory {
@@ -47,45 +50,28 @@ pub(crate) struct PluginEditor {
     pub selected: Option<String>,
     pub section: Section,
     pub category: PluginCategory,
-    pub checked: std::collections::BTreeSet<String>,
+    pub checked: std::collections::BTreeSet<PluginKey>,
 }
 
 impl Explorer {
     pub(crate) fn render_plugins(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let registry = PluginRegistry::from_settings(&self.settings);
-        let official = self.plugin_editor.category == PluginCategory::Official;
-        let has_themes = official
-            || aether_core::theme_plugins::ThemeRegistry::from_settings(&self.settings)
-                .packages
-                .iter()
-                .any(|p| !p.bundled && crate::theme::supports_theme_plugin(&p.package.id));
-        let has_icons = official
-            || aether_core::icon_plugins::IconRegistry::from_settings(&self.settings)
-                .packages
-                .iter()
-                .any(|p| !p.bundled);
-        let has_materials = official
-            || aether_core::material_plugins::MaterialRegistry::from_settings(&self.settings)
-                .packages
-                .iter()
-                .any(|p| !p.bundled);
-        let has_menus = official
-            || aether_core::menu_plugins::MenuRegistry::from_settings(&self.settings)
-                .packages
-                .iter()
-                .any(|p| !p.bundled);
-        let has_languages = official
-            || aether_core::language_plugins::options(&self.settings)
-                .iter()
-                .any(|p| aether_core::language_plugins::is_plugin(p) && p["bundled"] != true);
-        let has_code = official
-            || self
-                .plugin_workbench
-                .registry
-                .installed
-                .iter()
-                .any(|p| p.source != aether_core::plugins::PluginSource::Official)
-            || !self.plugin_workbench.diagnostics.is_empty();
+        let mut rows = PluginRows::new(&self.form["plugin-filter"].read(cx).value());
+        let packages = self.render_plugin_packages(&registry, &mut rows, window, cx);
+        let sections = [
+            rows.section(|rows| self.render_icon_plugins(rows, cx)),
+            rows.section(|rows| self.render_theme_plugins(rows, cx)),
+            rows.section(|rows| self.render_material_plugins(rows, cx)),
+            rows.section(|rows| self.render_menu_plugins(rows, cx)),
+            rows.section(|rows| self.render_language_plugins(rows, cx)),
+        ];
+        let code = if self.plugin_editor.category == PluginCategory::Official
+            || !self.plugin_workbench.diagnostics.is_empty()
+        {
+            Some(self.render_code_plugins(&mut rows, cx))
+        } else {
+            rows.section(|rows| self.render_code_plugins(rows, cx))
+        };
         let content =
             div()
                 .min_w_0()
@@ -159,16 +145,11 @@ impl Explorer {
                         .w_full()
                         .map(|view| crate::ui_test::probe("plugin-filter-settings", view)),
                 )
-                .child(self.render_official_plugin_actions(cx))
-                .child(self.render_plugin_packages(&registry, window, cx));
-        let content = content
-            .when(has_icons, |v| v.child(self.render_icon_plugins(cx)))
-            .when(has_themes, |v| v.child(self.render_theme_plugins(cx)))
-            .when(has_materials, |v| v.child(self.render_material_plugins(cx)))
-            .when(has_menus, |v| v.child(self.render_menu_plugins(cx)));
+                .child(self.render_official_plugin_actions(rows, cx))
+                .child(packages)
+                .children(sections.into_iter().flatten())
+                .children(code);
         content
-            .when(has_languages, |v| v.child(self.render_language_plugins(cx)))
-            .when(has_code, |v| v.child(self.render_code_plugins(cx)))
             .child(self.setting_anchor("workbenchProfiles", self.render_workbench_profiles(cx)))
             .into_any_element()
     }

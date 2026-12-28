@@ -21,7 +21,11 @@ impl Explorer {
         }
     }
 
-    pub(super) fn render_menu_plugins(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_menu_plugins(
+        &self,
+        rows: &mut PluginRows,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let registry = MenuRegistry::from_settings(&self.settings);
         let official = self.plugin_editor.category == PluginCategory::Official;
         let mut section = div().min_w_0().flex().flex_col().gap_3().child(
@@ -32,6 +36,12 @@ impl Explorer {
         );
         for installed in registry.packages.iter().filter(|p| p.bundled == official) {
             let package = &installed.package;
+            let Some(row) = rows.installed(
+                PluginKey::declarative(PluginKind::Menu, installed.bundled, &package.id),
+                &[&package.name, &package.description],
+            ) else {
+                continue;
+            };
             let mut actions = div().flex().items_center().gap_2();
             for action in [
                 Some(if installed.enabled {
@@ -72,7 +82,7 @@ impl Explorer {
                 );
             }
             section = section.child(self.plugin_row(
-                &package.id,
+                row,
                 "touch_app",
                 format!("{} · {}", package.name, package.version),
                 package.description.clone(),
@@ -93,12 +103,20 @@ impl Explorer {
             ));
         }
         let package = bundled_package();
-        if official && !registry.packages.iter().any(|p| p.package.id == package.id) {
+        if official
+            && !registry.packages.iter().any(|p| p.package.id == package.id)
+            && let Some(row) = rows.available(
+                PluginKind::Menu,
+                &package.id,
+                false,
+                &[&package.name, &package.description],
+            )
+        {
             let install = package.clone();
             let probe = format!("menu-install:{}", package.id);
             section = section.child(
                 self.plugin_row(
-                    &package.id,
+                    row,
                     "touch_app",
                     package.name.clone(),
                     package.description.clone(),

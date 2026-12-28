@@ -96,7 +96,11 @@ impl Explorer {
         }
     }
 
-    pub(crate) fn render_theme_plugins(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_theme_plugins(
+        &self,
+        rows: &mut PluginRows,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let registry = ThemeRegistry::from_settings(&self.settings);
         let official = self.plugin_editor.category == PluginCategory::Official;
         let mut section = div().min_w_0().flex().flex_col().gap_3().child(
@@ -111,6 +115,12 @@ impl Explorer {
             .filter(|p| p.bundled == official && theme::supports_theme_plugin(&p.package.id))
         {
             let package = &installed.package;
+            let Some(row) = rows.installed(
+                PluginKey::declarative(PluginKind::Theme, installed.bundled, &package.id),
+                &[&package.name, &package.description],
+            ) else {
+                continue;
+            };
             let id = package.id.clone();
             let enabled = installed.enabled;
             let action = if enabled { "disable" } else { "enable" };
@@ -151,7 +161,7 @@ impl Explorer {
                     )
                 });
             section = section.child(self.plugin_row(
-                &package.id,
+                row,
                 "palette",
                 format!("{} · {}", package.name, package.version),
                 package.description.clone(),
@@ -188,10 +198,18 @@ impl Explorer {
         {
             let install = package.clone();
             let update = registry.packages.iter().any(|p| p.package.id == package.id);
+            let Some(row) = rows.available(
+                PluginKind::Theme,
+                &package.id,
+                update,
+                &[&package.name, &package.description],
+            ) else {
+                continue;
+            };
             section = section.child(
                 div().id(format!("theme-available:{}", package.id)).child(
                     self.plugin_row(
-                        &package.id,
+                        row,
                         "palette",
                         format!("{} · {}", package.name, package.version),
                         package.description.clone(),
