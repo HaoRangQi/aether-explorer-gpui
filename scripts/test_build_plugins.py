@@ -32,6 +32,18 @@ class OfficialPluginInputs(unittest.TestCase):
         self.assertEqual(projects[0]["component"], "report_component.wasm")
         self.assertEqual(projects[0]["file"], "report.aether-plugin")
 
+    def test_only_supported_browser_assets_are_distributed(self):
+        project = self.load()[0]["project"]
+        assets = project / "assets"
+        assets.mkdir()
+        expected = {"aether-selection.json", "aether-file-view.json", "aether-directory.json"}
+        for name in expected | {"notes.txt"}:
+            (assets / name).write_text(name)
+        stage = self.root / "stage"
+        stage.mkdir()
+        build_plugins.copy_assets(project, stage)
+        self.assertEqual({p.read_text() for p in (stage / "assets").iterdir()}, expected)
+
     def test_missing_manifest_and_unsafe_paths_fail_before_building(self):
         for project in ["../report", "/report", "plugin/missing", "missing"]:
             self.catalog["packages"][0]["project"] = project

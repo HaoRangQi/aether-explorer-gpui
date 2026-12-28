@@ -4,6 +4,7 @@ use thiserror::Error;
 pub mod ai_codec;
 pub mod behavior;
 pub mod catalog;
+pub mod directory;
 pub mod file_view;
 pub mod ipc;
 pub mod package;

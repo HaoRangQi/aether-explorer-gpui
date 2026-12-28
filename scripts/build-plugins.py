@@ -68,6 +68,14 @@ def build_component(entry, target):
     return target / "wasm32-wasip1/release" / entry["component"]
 
 
+def copy_assets(project, stage):
+    for name in ("aether-selection.json", "aether-file-view.json", "aether-directory.json"):
+        rules = project / "assets" / name
+        if rules.is_file():
+            (stage / "assets").mkdir(exist_ok=True)
+            shutil.copy2(rules, stage / "assets")
+
+
 def main():
     projects = load_projects()
     run("cargo", "build", "-p", "aether-plugin-cli", "--locked")
@@ -83,10 +91,7 @@ def main():
             stage = Path(temporary) / "source"
             stage.mkdir()
             shutil.copy2(project / "aether-plugin.json", stage)
-            rules = project / "assets/aether-selection.json"
-            if rules.is_file():
-                (stage / "assets").mkdir()
-                shutil.copy2(rules, stage / "assets")
+            copy_assets(project, stage)
             for name in ["README.md", "LICENSE"]:
                 if (project / name).is_file():
                     shutil.copy2(project / name, stage)

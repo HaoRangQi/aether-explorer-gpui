@@ -7,6 +7,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 use zip::ZipArchive;
 
+use crate::directory::{DIRECTORY_PATH, DirectorySource, MAX_DIRECTORY_BYTES};
 use crate::file_view::{FILE_VIEW_PATH, FileView, MAX_VIEW_BYTES};
 use crate::selection::{CommandRules, MAX_SELECTION_BYTES, SELECTION_PATH};
 use crate::{MAX_MANIFEST_BYTES, ManifestError, PluginManifest};
@@ -19,6 +20,7 @@ pub const MAX_COMPONENT_BYTES: u64 = 128 * 1024 * 1024;
 pub struct PluginBundle {
     pub selection: CommandRules,
     pub file_view: Option<FileView>,
+    pub directory: Option<DirectorySource>,
     pub manifest: PluginManifest,
     pub component: Vec<u8>,
     pub sha256: String,
@@ -64,6 +66,7 @@ impl PluginBundle {
         let mut manifest = None;
         let mut selection = None;
         let mut file_view = None;
+        let mut directory = None;
         let mut component = None;
         for index in 0..archive.len() {
             let mut entry = archive
@@ -94,11 +97,11 @@ impl PluginBundle {
             }
 
             match name.as_str() {
-                SELECTION_PATH | FILE_VIEW_PATH => {
-                    let (asset, limit) = if name == SELECTION_PATH {
-                        (&mut selection, MAX_SELECTION_BYTES)
-                    } else {
-                        (&mut file_view, MAX_VIEW_BYTES)
+                SELECTION_PATH | FILE_VIEW_PATH | DIRECTORY_PATH => {
+                    let (asset, limit) = match name.as_str() {
+                        SELECTION_PATH => (&mut selection, MAX_SELECTION_BYTES),
+                        DIRECTORY_PATH => (&mut directory, MAX_DIRECTORY_BYTES),
+                        _ => (&mut file_view, MAX_VIEW_BYTES),
                     };
                     let mut bytes = Vec::new();
                     entry
@@ -141,6 +144,10 @@ impl PluginBundle {
 
         let manifest = manifest.ok_or(PackageError::MissingRequiredFiles)?;
         let component = component.ok_or(PackageError::MissingRequiredFiles)?;
+        let directory = directory
+            .as_deref()
+            .map(|bytes| DirectorySource::parse(bytes, &manifest))
+            .transpose()?;
         let file_view = file_view
             .as_deref()
             .map(|bytes| FileView::parse(bytes, &manifest))
@@ -155,6 +162,7 @@ impl PluginBundle {
         Ok(Self {
             selection,
             file_view,
+            directory,
             manifest,
             component,
             sha256,

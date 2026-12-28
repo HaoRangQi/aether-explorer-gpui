@@ -16,6 +16,39 @@ fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 #[test]
+fn directory_sources_are_checked_even_when_the_guest_is_a_valid_component() {
+    let check = |bytes: &[u8]| {
+        PluginBundle::parse(&archive(&[
+            ("aether-plugin.json", MANIFEST),
+            ("assets/aether-directory.json", bytes),
+            ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
+        ]))
+    };
+    let mut doc = serde_json::json!({"schemaVersion":1,"handler":"calculate","pathColumn":"p",
+        "kindColumn":"k","sizeColumn":"s","fileKind":"file","directoryKind":"dir","linkKind":"link"});
+    assert!(check(&serde_json::to_vec(&doc).unwrap()).is_ok());
+    for (key, bad) in [
+        ("handler", "missing"),
+        ("fileKind", "dir"),
+        ("sizeColumn", "p"),
+        ("packedSizeColumn", "s"),
+        ("kindColumn", ""),
+        ("linkKind", "\n"),
+        ("openWith", "shell"),
+    ] {
+        let mut invalid = doc.clone();
+        invalid[key] = bad.into();
+        assert!(
+            check(&serde_json::to_vec(&invalid).unwrap()).is_err(),
+            "{invalid}"
+        );
+    }
+    doc["schemaVersion"] = 2.into();
+    assert!(check(&serde_json::to_vec(&doc).unwrap()).is_err());
+    assert!(check(&vec![b' '; 16_385]).is_err());
+}
+
+#[test]
 fn invalid_file_view_assets_are_not_ignored_in_an_otherwise_valid_package() {
     let parse = |rules: &[u8]| {
         PluginBundle::parse(&archive(&[

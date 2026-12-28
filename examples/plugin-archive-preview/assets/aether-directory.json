@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "handler": "preview",
+  "pathColumn": "name",
+  "kindColumn": "kind",
+  "sizeColumn": "uncompressed-bytes",
+  "packedSizeColumn": "compressed-bytes",
+  "fileKind": "文件",
+  "directoryKind": "目录",
+  "linkKind": "符号链接"
+}

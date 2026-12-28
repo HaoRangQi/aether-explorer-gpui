@@ -42,6 +42,10 @@ fn validating_a_directory_checks_view_assets_but_a_manifest_alone_is_still_valid
     )
     .unwrap();
     assert!(validate(dir.path()));
+    let source = dir.path().join("assets/aether-directory.json");
+    std::fs::write(&source, "{}").unwrap();
+    assert!(!validate(dir.path()));
+    assert!(validate(&file));
 }
 
 #[test]
