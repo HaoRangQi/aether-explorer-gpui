@@ -338,6 +338,10 @@ pub(super) fn open_preview(
     position: ScreenPoint,
     cx: &mut App,
 ) -> anyhow::Result<AnyWindowHandle> {
+    anyhow::ensure!(
+        !crate::ui_test::pinned_display(),
+        "Tab drag previews require an unpinned desktop"
+    );
     let id = ids
         .first()
         .ok_or_else(|| anyhow::anyhow!("No tab is being dragged"))?;

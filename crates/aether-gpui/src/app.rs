@@ -1458,6 +1458,7 @@ pub fn run() -> anyhow::Result<()> {
             if let Err(error) = result {
                 eprintln!("{error}");
                 cx.quit();
+                return;
             }
             if !crate::ui_test::is_running_smoke() {
                 cx.activate(true);
@@ -1539,7 +1540,7 @@ pub(crate) fn create_window_with_settings(
             None
         }
     });
-    let (handle, entity) = gpui_kit::open_window(
+    let (handle, entity) = crate::ui_test::open_window(
         WindowOptions {
             // macOS headless mode only changes Dock policy; hidden smoke windows
             // also keep real desktop pointer/key events out of synthetic input.

@@ -310,7 +310,11 @@ pub fn install(services: Arc<AppServices>, paths: AppPaths, cx: &mut App) {
     let guard = services.clone();
     let _ =
         aether_platform::updater::set_installation_guard(Rc::new(move || !active_tasks(&guard)));
-    let status = StatusItem::new().ok();
+    let status = if crate::ui_test::pinned_display() {
+        None
+    } else {
+        StatusItem::new().ok()
+    };
     let inbox = std::env::var_os("AETHER_FINDER_INBOX")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/tmp/aether-finder-inbox"));

@@ -274,6 +274,11 @@ pub fn preferred_languages() -> Result<Vec<String>> {
 #[cfg(feature = "test-support")]
 pub mod testing {
     use super::*;
+    pub fn is_independent_builtin_display(id: u32) -> bool {
+        use objc2_core_graphics::{CGDisplayIsActive, CGDisplayIsBuiltin, CGDisplayIsInMirrorSet};
+        CGDisplayIsActive(id) && CGDisplayIsBuiltin(id) && !CGDisplayIsInMirrorSet(id)
+    }
+
     type Launch = (Vec<PathBuf>, PathBuf);
     static OPEN: std::sync::Mutex<Option<Vec<PathBuf>>> = std::sync::Mutex::new(None);
     static OPEN_WITH: std::sync::Mutex<Option<Vec<Launch>>> = std::sync::Mutex::new(None);

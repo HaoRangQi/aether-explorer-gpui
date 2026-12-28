@@ -2,9 +2,29 @@
 //! pointer/key events through the same GPUI dispatch path as native input.
 use gpui_kit::*;
 
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+mod display;
+
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+pub(crate) use display::open_window;
+#[cfg(not(all(feature = "visual-test", target_os = "macos")))]
+pub(crate) use gpui_kit::open_window;
+
+pub(crate) fn pinned_display() -> bool {
+    cfg!(all(feature = "visual-test", target_os = "macos"))
+        && std::env::var_os("AETHER_UI_DISPLAY").is_some()
+}
+
 pub fn is_running_smoke() -> bool {
     #[cfg(target_os = "macos")]
     {
+        if pinned_display()
+            && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
+            && std::env::args_os().any(|arg| arg == "--ui-smoke")
+            && std::env::var("AETHER_UI_SCENARIO").is_ok_and(|name| name.starts_with("plugin-"))
+        {
+            return true;
+        }
         cfg!(feature = "visual-test")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("plugin-ai-codec")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("surface-services")
