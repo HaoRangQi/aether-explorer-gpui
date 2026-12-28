@@ -213,6 +213,17 @@ pub struct Invocation {
 }
 
 impl Invocation {
+    /// 核对界面展示时的注册表与本次解析所用的快照，避免把旧点击交给新提供方。
+    pub fn require_revision(&self, displayed: u64) -> Result<()> {
+        if self.registry_revision != displayed {
+            return Err(AppError::new(
+                AppErrorKind::SourceChanged,
+                "Plugin configuration changed. Reopen the command and try again.",
+            ));
+        }
+        Ok(())
+    }
+
     /// 在任务专属工作线程上运行；返回前所有 broker 句柄和 helper 均已回收。
     pub fn run(
         mut self,

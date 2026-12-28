@@ -280,6 +280,7 @@ impl Explorer {
                 )
             })
             .and_then(|invocation| {
+                invocation.require_revision(self.plugin_workbench.registry.revision)?;
                 self.services.submit_plugin(
                     invocation,
                     title,

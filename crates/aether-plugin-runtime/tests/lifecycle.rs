@@ -522,6 +522,22 @@ fn queued_selection_command_survives_official_menu_installation() {
 }
 
 #[test]
+fn an_open_menu_cannot_accept_new_authority_for_the_same_contribution() {
+    let fixture = Fixture::new();
+    let shown = fixture.service.store.load_code_plugins().unwrap().revision;
+    fixture.invocation().require_revision(shown).unwrap();
+    for enabled in [false, true] {
+        fixture
+            .service
+            .change(|registry| registry.set_enabled(PLUGIN_ID, enabled))
+            .unwrap();
+    }
+    let error = fixture.invocation().require_revision(shown).unwrap_err();
+    assert_eq!(error.kind, AppErrorKind::SourceChanged);
+    assert!(!fixture.path("invoked").exists());
+}
+
+#[test]
 fn queued_selection_command_stays_revoked_after_batch_disable_and_reenable() {
     let fixture = Fixture::new();
     let invocation = fixture.invocation();
