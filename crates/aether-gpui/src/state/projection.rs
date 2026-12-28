@@ -64,6 +64,7 @@ pub fn project_entries(
 }
 #[derive(Clone, Debug, Default)]
 pub struct ProjectionMetadata {
+    pub file_view: Option<std::sync::Arc<aether_plugin_protocol::file_view::FileView>>,
     pub category_filter: Option<super::categories::Filter>,
     pub directory_groups: bool,
     pub tags: std::collections::HashMap<aether_core::Location, Vec<String>>,
@@ -216,7 +217,14 @@ fn project_references(
             if descending { order.reverse() } else { order }
         });
     }
-    if group != Group::None {
+    let view = metadata
+        .file_view
+        .as_deref()
+        .filter(|_| group == Group::None);
+    if let Some(view) = view {
+        // 只重排宿主筛选后的索引，组内保持已选排序。标题不能成为选区或操作目标。
+        indices.sort_by_cached_key(|i| view.group(&entries[*i].display_name).0);
+    } else if group != Group::None {
         indices.sort_by_cached_key(|i| group_label(entries[*i], group, metadata));
     }
     let has_media = indices.iter().any(|index| {
@@ -228,11 +236,20 @@ fn project_references(
     let keys = indices.iter().map(|i| entries[*i].key.clone()).collect();
     let mut rows = Vec::with_capacity(indices.len());
     let mut previous = None;
+    let mut previous_bucket = None;
     for index in &indices {
-        let label = group_label(entries[*index], group, metadata);
-        if group != Group::None && previous.as_ref() != Some(&label) {
-            rows.push(Row::Header(label.clone()));
-            previous = Some(label);
+        if let Some(view) = view {
+            let (bucket, label) = view.group(&entries[*index].display_name);
+            if previous_bucket != Some(bucket) {
+                rows.push(Row::Header(label.into()));
+                previous_bucket = Some(bucket);
+            }
+        } else if group != Group::None {
+            let label = group_label(entries[*index], group, metadata);
+            if previous.as_ref() != Some(&label) {
+                rows.push(Row::Header(label.clone()));
+                previous = Some(label);
+            }
         }
         rows.push(Row::Entry(*index));
     }

@@ -57,7 +57,8 @@ fn collection_refresh_never_hands_selection_to_a_replacement_at_the_same_path() 
     let pane = tab.pane_mut();
     pane.location = Location::Collection(aether_core::CollectionId::Recent);
     let file = dir.path().join("C.txt");
-    pane.selection.point(FileEntry::from_path(&file).unwrap().key);
+    pane.selection
+        .point(FileEntry::from_path(&file).unwrap().key);
     assert!(!pane.selection_replaced(&snapshot(dir.path()).entries));
     fs::rename(&file, dir.path().join("prior")).unwrap();
     fs::write(&file, "replacement").unwrap();

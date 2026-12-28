@@ -449,12 +449,14 @@ impl Explorer {
                     .bg(self.panel_overlay(color(ColorRole::SURFACE_CONTAINER_LOW)))
                     .text_size(theme::text_size(12. * metadata_zoom))
                     .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
-                    .child(title.clone())
+                    .child(div().truncate().child(title.clone()))
                     .into_any_element();
             }
             Row::Entry(index) => *index,
         };
-        let entry = pane.entries[index].clone();
+        let Some(entry) = pane.entries.get(index).cloned() else {
+            return div().h(px(pitch)).into_any_element();
+        };
         let alternate = self.settings.bool("alternatingFileRows")
             && !theme::exact_palette_colors(&self.settings)
             && pane

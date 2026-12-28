@@ -140,6 +140,60 @@ fn fixture(count: usize) -> Vec<FileEntry> {
 }
 
 #[test]
+fn file_view_keeps_every_entry_once_without_allocating_a_label_per_row() {
+    use aether_gpui::state::projection::{ProjectionMetadata, Row, project_entries_with_metadata};
+    use aether_plugin_protocol::{PluginManifest, file_view::FileView};
+    let entries = fixture(100_000);
+    let manifest = PluginManifest::parse_json(include_bytes!(
+        "../../../examples/plugin-batch-rename/aether-plugin.json"
+    ))
+    .unwrap();
+    let doc = serde_json::json!({"schemaVersion":1, "title":"Content", "groups":[
+        {"prefix":"照片-","label":"Photos"}, {"prefix":"REPORT-","label":"Reports"}], "remainder":"Others"});
+    let view = FileView::parse(&serde_json::to_vec(&doc).unwrap(), &manifest).unwrap();
+    let metadata = ProjectionMetadata {
+        file_view: Some(view.into()),
+        ..Default::default()
+    };
+    let (plain, baseline) =
+        counted(|| project_entries(&entries, "", Sort::Name, false, Group::None));
+    let (grouped, allocations) = counted(|| {
+        project_entries_with_metadata(&entries, "", Sort::Name, false, Group::None, &metadata)
+    });
+    let headers: Vec<_> = grouped
+        .rows
+        .iter()
+        .filter_map(|row| match row {
+            Row::Header(title) => Some(title.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(headers, ["Photos", "Reports", "Others"]);
+    let mut expected = plain.indices;
+    expected.sort_by_key(|&i| match entries[i].display_name.split('-').next() {
+        Some("照片") => 0,
+        Some("REPORT") => 1,
+        _ => 2,
+    });
+    assert_eq!(grouped.indices, expected);
+    assert!(
+        grouped
+            .indices
+            .iter()
+            .zip(&grouped.keys)
+            .all(|(&i, key)| entries[i].key == *key)
+    );
+    println!(
+        "FILE_VIEW entries={} baseline={baseline} grouped={allocations}",
+        entries.len()
+    );
+    assert!(
+        allocations <= baseline + 32,
+        "Unexpected per-entry allocations"
+    );
+}
+
+#[test]
 fn derived_sort_keys_have_a_linear_allocation_budget() {
     let entries = fixture(4096);
     let mut exceeded = Vec::new();

@@ -391,6 +391,57 @@ impl Explorer {
 
     fn render_sort_menu(&self, overflow: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut menu = MaterialMenu::new("sort-options").width(230.);
+        let current = self.tab().view_for(self.tab().active_pane());
+        let revision = self.plugin_workbench.registry.revision;
+        let target = (
+            self.tab().id,
+            self.tab().pane().id,
+            self.tab().pane().generation,
+        );
+        let views = &self.plugin_workbench.file_views;
+        for (index, (key, view)) in views.iter().enumerate() {
+            let key = key.clone();
+            let label = if views
+                .iter()
+                .filter(|(_, v)| v.title() == view.title())
+                .count()
+                > 1
+            {
+                format!("{} · {}", view.title(), key.plugin_id)
+            } else {
+                view.title().to_owned()
+            };
+            let selected = current == Some(&key);
+            let label = if selected {
+                format!("{} · {label}", self.t("取消分组", "Ungroup"))
+            } else if self.language == crate::i18n::Language::English {
+                format!("Group by {label}")
+            } else {
+                format!("按{label}分组")
+            };
+            menu = menu.item(
+                MaterialMenuItem::new(label)
+                    .divider(index + 1 == views.len())
+                    .leading(crate::ui_test::probe(
+                        format!("file-view:{}", key.plugin_id),
+                        icon("extension"),
+                    ))
+                    .selected(selected)
+                    .disabled(self.tab().pane().category_scope.is_some())
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let pane = this.tab().pane();
+                        if this.plugin_workbench.registry.revision == revision
+                            && target == (this.tab().id, pane.id, pane.generation)
+                        {
+                            if selected {
+                                this.set_group(Group::None, cx);
+                            } else {
+                                this.set_file_view(key.clone(), cx);
+                            }
+                        }
+                    })),
+            );
+        }
         for (sort, label) in [
             (Sort::Name, "名称"),
             (Sort::Modified, "修改日期"),
@@ -432,7 +483,7 @@ impl Explorer {
         ] {
             menu = menu.item(
                 MaterialMenuItem::new(label)
-                    .selected(self.tab().browser().group == group)
+                    .selected(current.is_none() && self.tab().browser().group == group)
                     .on_click(cx.listener(move |this, _, _, cx| this.set_group(group, cx))),
             );
         }

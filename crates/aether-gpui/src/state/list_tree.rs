@@ -244,6 +244,7 @@ impl Tab {
             && !pane.reveal_hidden
             && pane.result_reveal.is_none()
             && browser.group == Group::None
+            && self.browsers[pane.browser_index].file_view.is_none()
             && browser.query.is_empty()
     }
 }

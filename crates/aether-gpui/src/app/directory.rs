@@ -446,19 +446,58 @@ impl Explorer {
             LoadState::Partial(error)
         };
     }
-    pub fn set_group(&mut self, group: projection::Group, cx: &mut Context<Self>) {
-        self.tab_mut().browser_mut().group = group;
-        self.sort_menu = false;
-        if group != projection::Group::Application {
-            self.reproject(cx);
-            return;
+    pub(crate) fn reconcile_file_views(&mut self, cx: &mut Context<Self>) {
+        // 只重算受影响的浏览侧，不重读磁盘或断开另一侧的监听。挂起标签在恢复时重新取快照。
+        let mut keys = Vec::new();
+        for (i, tab) in self.tabs.iter_mut().enumerate() {
+            for index in 0..tab.browsers.len() {
+                if tab.browsers[index]
+                    .file_view
+                    .as_ref()
+                    .is_some_and(|key| self.plugin_workbench.file_view(key).is_none())
+                {
+                    tab.browsers[index].file_view = None;
+                    if i == self.active_tab {
+                        keys.extend(tab.projection_keys(index));
+                    }
+                }
+            }
         }
-        let tab = self.tab();
-        let pane = tab.pane();
-        let request = RequestKey {
-            tab_id: tab.id,
-            pane_id: pane.id,
-            generation: pane.generation,
+        for key in keys {
+            self.reproject_key(key, cx);
+        }
+    }
+
+    pub(crate) fn set_file_view(
+        &mut self,
+        view: crate::state::file_view::ViewRef,
+        cx: &mut Context<Self>,
+    ) {
+        self.sort_menu = false;
+        if self.plugin_workbench.file_view(&view).is_some()
+            && self.tab().pane().category_scope.is_none()
+        {
+            self.tab_mut()
+                .choose_group(projection::Group::None, Some(view));
+            self.reproject(cx);
+        }
+    }
+
+    pub fn set_group(&mut self, group: projection::Group, cx: &mut Context<Self>) {
+        self.tab_mut().choose_group(group, None);
+        self.sort_menu = false;
+        for key in self.tab().projection_keys(self.tab().active_browser) {
+            if group == projection::Group::Application {
+                self.load_application_group(key, cx);
+            } else {
+                self.reproject_key(key, cx);
+            }
+        }
+    }
+
+    fn load_application_group(&self, request: RequestKey, cx: &mut Context<Self>) {
+        let Some(pane) = self.tab().panes.iter().find(|p| p.id == request.pane_id) else {
+            return;
         };
         let entries = pane.entries.clone();
         cx.spawn(async move |this, cx| {
@@ -551,16 +590,9 @@ impl Explorer {
         self.reproject(cx);
     }
     pub fn reproject(&mut self, cx: &mut Context<Self>) {
-        let tab = self.tab();
-        let pane = tab.pane();
-        self.reproject_key(
-            RequestKey {
-                tab_id: tab.id,
-                pane_id: pane.id,
-                generation: pane.generation,
-            },
-            cx,
-        );
+        for key in self.tab().projection_keys(self.tab().active_browser) {
+            self.reproject_key(key, cx);
+        }
     }
     pub(super) fn reproject_key(&mut self, key: RequestKey, cx: &mut Context<Self>) {
         self.request_projection(key, ProjectionSource::ViewChange, cx);
@@ -623,6 +655,10 @@ impl Explorer {
         let category_filter = pane.category_filter;
         metadata.category_filter = category_filter;
         metadata.directory_groups = pane.category_scope.is_some();
+        let file_view = tab.view_for(index).cloned();
+        metadata.file_view = file_view
+            .as_ref()
+            .and_then(|key| self.plugin_workbench.file_view(key));
         let store = self.services.store.clone();
         let query = browser.query.clone();
         let sort = browser.sort;
@@ -639,6 +675,7 @@ impl Explorer {
                 let projected = projection::project_directory_entries(
                     &entries, &query, sort, descending, group, &metadata,
                 );
+                metadata.file_view = None;
                 Ok((projected, metadata))
             },
             move |this, result, cx| {
@@ -650,6 +687,7 @@ impl Explorer {
                 let browser = tab.browser_for(index);
                 let current_query = browser.query.clone();
                 let matches_options = current_query == query_copy
+                    && tab.view_for(index) == file_view.as_ref()
                     && browser.sort == sort
                     && browser.group == group
                     && browser.descending == descending;

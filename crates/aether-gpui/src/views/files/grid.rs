@@ -48,12 +48,8 @@ impl Explorer {
                                     let pane = &this.tab().panes[pane_index];
                                     let entries = (row * columns
                                         ..((row + 1) * columns).min(pane.projected.indices.len()))
-                                        .map(|index| {
-                                            (
-                                                index,
-                                                pane.entries[pane.projected.indices[index]].clone(),
-                                            )
-                                        })
+                                        .filter_map(|index| pane.visible_item(index))
+                                        .map(|(source, entry)| (source, entry.clone()))
                                         .collect::<Vec<_>>();
                                     let cards = entries
                                         .into_iter()
@@ -140,7 +136,18 @@ impl Explorer {
                                     .text_size(theme::text_size(12.))
                                     .text_color(theme::tokens().secondary)
                                     .child(
-                                        div().flex_shrink_0().child(icon("folder").size(px(16.))),
+                                        div().flex_shrink_0().child(
+                                            icon(
+                                                if this.tab().view_for(pane_index).is_some()
+                                                    && pane.category_scope.is_none()
+                                                {
+                                                    "layers"
+                                                } else {
+                                                    "folder"
+                                                },
+                                            )
+                                            .size(px(16.)),
+                                        ),
                                     )
                                     .child(crate::ui_test::probe(
                                         name_id.clone(),
@@ -169,9 +176,8 @@ impl Explorer {
                     }
                     GridRow::Items(range) => {
                         let entries = range
-                            .map(|index| {
-                                (index, pane.entries[pane.projected.indices[index]].clone())
-                            })
+                            .filter_map(|index| pane.visible_item(index))
+                            .map(|(source, entry)| (source, entry.clone()))
                             .collect::<Vec<_>>();
                         div()
                             .flex()
@@ -212,7 +218,7 @@ impl Explorer {
         &mut self,
         pane_index: usize,
         entry: FileEntry,
-        index: usize,
+        entry_index: usize,
         width: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -242,7 +248,6 @@ impl Explorer {
         let detail_height = theme::text_size((12. * zoom).max(12.));
         let show_detail = !compact;
         if directory && show_detail {
-            let entry_index = self.tab().panes[pane_index].projected.indices[index];
             self.estimate_visible_folder(pane_index, entry_index, cx);
         }
         let show_modified = !compact && !media && height >= 200.;

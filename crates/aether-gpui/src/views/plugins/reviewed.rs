@@ -406,14 +406,14 @@ impl Explorer {
                     (registry,Some(settings))
                 }
             };
-            Ok((service.command_catalog(&registry),registry,settings))
+            Ok((service.browser_catalog(&registry),registry,settings))
         }, move |this, result, cx| {
             this.plugin_workbench.busy = false;
             this.dialog_busy = false;
             this.plugin_workbench.review = None;
             match result {
                 Ok((catalog,registry, settings)) => {
-                    this.receive_code_plugins(registry,catalog);
+                    this.receive_code_plugins(registry,catalog,cx);
                     if let Some(settings) = settings {
                         this.broadcast_settings(settings.clone(), cx);
                         this.receive_workbench_settings(settings, cx);

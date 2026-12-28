@@ -9,6 +9,7 @@ use std::collections::HashMap;
 /// 每侧浏览器拥有展示方式、条件和当前列；Pane 仅承载目录数据与选择。
 pub struct Browser {
     pub mode: ViewMode,
+    pub(crate) file_view: Option<super::file_view::ViewRef>,
     pub browsing: Browsing,
     pub active_pane: u64,
     pub columns_scroll: gpui_kit::ScrollHandle,
@@ -19,6 +20,7 @@ impl Browser {
     pub fn new(location: Location, active_pane: u64, mode: ViewMode) -> Self {
         Self {
             mode,
+            file_view: None,
             browsing: Browsing::new(location),
             active_pane,
             columns_scroll: Default::default(),

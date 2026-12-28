@@ -14,6 +14,10 @@ use std::{io::Read, path::PathBuf};
 #[derive(Default)]
 pub(crate) struct PluginWorkbench {
     pub(super) command_catalog: aether_plugin_runtime::installation::CommandCatalog,
+    pub(crate) file_views: Vec<(
+        crate::state::file_view::ViewRef,
+        std::sync::Arc<aether_plugin_protocol::file_view::FileView>,
+    )>,
     pub registry: CodePluginRegistry,
     pub profiles: WorkbenchProfiles,
     pub busy: bool,
@@ -41,6 +45,16 @@ pub(crate) struct PluginWorkbench {
 }
 
 impl PluginWorkbench {
+    pub(crate) fn file_view(
+        &self,
+        key: &crate::state::file_view::ViewRef,
+    ) -> Option<std::sync::Arc<aether_plugin_protocol::file_view::FileView>> {
+        self.file_views
+            .iter()
+            .find(|(id, _)| id == key)
+            .map(|(_, view)| view.clone())
+    }
+
     fn offers_bundled_install(&self, manifest: &aether_plugin_protocol::PluginManifest) -> bool {
         !self
             .registry
@@ -130,22 +144,39 @@ impl Explorer {
         &mut self,
         registry: CodePluginRegistry,
         (catalog, errors): (
-            aether_plugin_runtime::installation::CommandCatalog,
+            aether_plugin_runtime::installation::BrowserCatalog,
             Vec<aether_core::AppError>,
         ),
+        cx: &mut Context<Self>,
     ) {
         let state = &mut self.plugin_workbench;
         if registry.revision < state.registry.revision {
             return;
         }
+        state.file_views = registry
+            .installed
+            .iter()
+            .filter(|p| p.enabled)
+            .filter_map(|p| {
+                let view = catalog.views.get(&p.package_hash)?;
+                Some((
+                    crate::state::file_view::ViewRef {
+                        plugin_id: p.manifest.id.clone(),
+                        package_hash: p.package_hash.clone(),
+                    },
+                    view.clone(),
+                ))
+            })
+            .collect();
         state.registry = registry;
-        state.command_catalog = catalog;
+        state.command_catalog = catalog.commands;
         for error in errors {
             let message = crate::i18n::display_error(error);
             if !state.diagnostics.contains(&message) {
                 state.diagnostics.push(message);
             }
         }
+        self.reconcile_file_views(cx);
         self.refresh_glass_material();
     }
 
@@ -158,7 +189,7 @@ impl Explorer {
             move || {
                 let registry = store.load_code_plugins()?;
                 Ok((
-                    service.command_catalog(&registry),
+                    service.browser_catalog(&registry),
                     registry,
                     store.load_workbench_profiles()?,
                     store.load_settings()?,
@@ -173,7 +204,7 @@ impl Explorer {
                 }
                 match result {
                     Ok((catalog, registry, profiles, settings, available, theme, materials)) => {
-                        this.receive_code_plugins(registry, catalog);
+                        this.receive_code_plugins(registry, catalog, cx);
                         if profiles.revision >= this.plugin_workbench.profiles.revision {
                             this.plugin_workbench.profiles = profiles;
                         }
@@ -250,14 +281,14 @@ impl Explorer {
             move || {
                 service
                     .change(change)
-                    .map(|registry| (service.command_catalog(&registry), registry))
+                    .map(|registry| (service.browser_catalog(&registry), registry))
                     .map_err(Into::into)
             },
-            |this, result, _| {
+            |this, result, cx| {
                 this.plugin_workbench.busy = false;
                 match result {
                     Ok((catalog, registry)) => {
-                        this.receive_code_plugins(registry, catalog);
+                        this.receive_code_plugins(registry, catalog, cx);
                         let _ = this.services.plugin_events.send(());
                     }
                     Err(error) => this.error = Some(error),

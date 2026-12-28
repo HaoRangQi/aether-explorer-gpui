@@ -7,6 +7,7 @@ pub(crate) mod directory_sizes;
 pub mod dual_pane;
 pub mod extensions;
 pub(crate) mod file_trays;
+pub(crate) mod file_view;
 pub(crate) mod filename_match;
 pub mod interaction;
 pub mod layout;
