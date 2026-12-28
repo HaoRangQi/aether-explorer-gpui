@@ -59,6 +59,39 @@ class PluginUI(unittest.TestCase):
                 report.write_text(json.dumps(data))
                 gate.smoke(self.root, self.profile, "plugin-official", label)
 
+    def test_composition_reuses_only_its_own_fresh_profile_across_processes(self):
+        with patch.object(gate, "smoke") as run:
+            gate.composition(self.root)
+            first, second = run.call_args_list
+            self.assertEqual(first.args, (self.root, self.root / "composition", "plugin-composition"))
+            self.assertEqual(second.args, (self.root, first.args[1], "plugin-composition-reload"))
+            with self.assertRaises(FileExistsError):
+                gate.composition(self.root)
+            self.assertEqual(run.call_count, 2)
+
+    def test_composition_requires_rendered_menus_and_scenario_specific_checks(self):
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            for scenario, check in [("plugin-composition", "save-as-reorder-and-preview-three-states"),
+                                    ("plugin-composition-reload", "restart-restores-both-workbenches")]:
+                report = self.root / f"{scenario}.json"
+                data = {"passed": True, "completed": ["shared-packages-distinct-menus-and-previews"],
+                        "nativeWindowActivationExercised": False}
+                report.write_text(json.dumps(data))
+                with self.assertRaisesRegex(RuntimeError, "composition checks"):
+                    gate.smoke(self.root, self.profile, scenario)
+                data["completed"].append(check)
+                report.write_text(json.dumps(data))
+                with self.assertRaisesRegex(RuntimeError, "capture"):
+                    gate.smoke(self.root, self.profile, scenario)
+                env = run.call_args.kwargs["env"]
+                captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
+                self.assertEqual(captures, self.root / "captures" / scenario)
+                captures.mkdir(parents=True)
+                for name in ("order", "analysis-menu", "audit-menu"):
+                    (captures / f"{name}.png").write_bytes(b"capture")
+                gate.smoke(self.root, self.profile, scenario)
+
     def test_legacy_profile_is_new_and_seeded_before_migration(self):
         fixture = self.root / "legacy"
         payload = {"toolbarLayout": {"order": [], "hidden": []}}

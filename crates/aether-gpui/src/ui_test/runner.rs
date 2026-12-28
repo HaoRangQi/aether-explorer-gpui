@@ -62,6 +62,7 @@ mod permanent_delete;
 mod permission_onboarding;
 mod pinyin_typeahead;
 mod plugin_archive;
+mod plugin_composition;
 mod plugin_metadata;
 mod plugin_official;
 mod plugin_platform;
@@ -182,6 +183,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("plugin-rows-reload") => plugin_rows::reload(handle,&entity,&mut completed,cx).await,
             Ok("plugin-archive") => plugin_archive::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-archive-reload") => plugin_archive::reload(handle,&entity,&root,&mut completed,cx).await,
+            Ok("plugin-composition") => plugin_composition::run(handle,&entity,&root,false,&mut completed,cx).await,
+            Ok("plugin-composition-reload") => plugin_composition::run(handle,&entity,&root,true,&mut completed,cx).await,
             Ok("plugin-platform-lifecycle") => plugin_platform::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-platform-reload") => plugin_platform::reload(handle,&entity,&mut completed,cx).await,
             Ok("plugin-metadata") => plugin_metadata::run(handle,&entity,&root,&mut completed,cx).await,

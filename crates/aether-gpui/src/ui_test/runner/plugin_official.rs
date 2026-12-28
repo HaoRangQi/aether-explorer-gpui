@@ -84,7 +84,7 @@ pub(super) async fn codec(
     Ok(())
 }
 
-fn select_files(
+pub(super) fn select_files(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     files: &[&str],
@@ -127,15 +127,11 @@ fn select_files(
     Ok(())
 }
 
-async fn run_from_file_menu(
+pub(super) async fn open_material_menu(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    let before = inspect(handle, entity, cx, |this, _, _| {
-        this.plugin_workbench.owned_tasks.len()
-    })?;
-    select_files(handle, entity, &["alpha.txt"], cx)?;
     // 只向隐藏窗口内的 Material 菜单派发事件，绝不打开系统弹出菜单。
     let bounds = inspect(handle, entity, cx, |this, _, _| {
         if this.settings.bool("useSystemContextMenu") {
@@ -149,7 +145,19 @@ async fn run_from_file_menu(
             .copied()
     })?
     .context("Expected a rendered file row with the Material menu enabled")?;
-    open_with::right_click_at(handle, bounds, cx).await?;
+    open_with::right_click_at(handle, bounds, cx).await
+}
+
+async fn run_from_file_menu(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let before = inspect(handle, entity, cx, |this, _, _| {
+        this.plugin_workbench.owned_tasks.len()
+    })?;
+    select_files(handle, entity, &["alpha.txt"], cx)?;
+    open_material_menu(handle, entity, cx).await?;
     let id = "file-plugin-command:example.selection-report:selection-report";
     ensure!(
         plugin_rows::present(handle, id, cx)?,
@@ -186,6 +194,28 @@ async fn run_from_file_menu(
     plugin_platform::back_to_files(handle, entity, cx).await
 }
 
+pub(super) async fn install_packages(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    ids: &[&str],
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    for id in ids {
+        press(handle, format!("code-install:{id}"), cx)?;
+        idle(handle, entity, cx).await?;
+        ensure!(
+            inspect(handle, entity, cx, |this, _, _| {
+                this.plugin_workbench.registry.installed.iter().any(|p| {
+                    p.manifest.id == *id && p.enabled && p.granted == p.manifest.capabilities
+                })
+            })?,
+            "confirmed installation did not enable {id} with reviewed permissions"
+        );
+        click(handle, "dismiss-notice", cx)?;
+    }
+    Ok(())
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -219,19 +249,7 @@ pub(super) async fn run(
     handle.update(cx, |_, window, _| window.resize(size(px(1250.), px(850.))))?;
     click(handle, "settings", cx)?;
     click(handle, ("settings-section", 8usize), cx)?;
-    for id in IDS {
-        press(handle, format!("code-install:{id}"), cx)?;
-        idle(handle, entity, cx).await?;
-        ensure!(
-            inspect(handle, entity, cx, |this, _, _| {
-                this.plugin_workbench.registry.installed.iter().any(|p| {
-                    p.manifest.id == *id && p.enabled && p.granted == p.manifest.capabilities
-                })
-            })?,
-            "confirmed installation did not enable {id} with reviewed permissions"
-        );
-        click(handle, "dismiss-notice", cx)?;
-    }
+    install_packages(handle, entity, IDS, cx).await?;
     completed.push("eleven-catalog-packages-install-and-enable-in-one-permission-review");
     if let Some(previous) = std::env::var_os("AETHER_PREVIOUS_DATA_PREVIEW_PACKAGE") {
         entity.update(cx, |this, cx| {
@@ -400,8 +418,16 @@ pub(super) async fn run(
     click(handle, "plugin-prefer:example.image-info:image-details", cx)?;
     idle(handle, entity, cx).await?;
     wait(handle, entity, cx, "image preview preference", |this| {
-        this.plugin_workbench.registry.preferred_preview("png")
-            == Some("example.image-info:image-details")
+        let state = &this.plugin_workbench;
+        let choice = match state.profiles.active_profile() {
+            Some(profile) => profile
+                .preferences
+                .previews
+                .get("png")
+                .and_then(Option::as_deref),
+            None => state.registry.preferred_preview("png"),
+        };
+        choice == Some("example.image-info:image-details")
     })
     .await?;
     click(handle, "plugin-preview-open", cx)?;

@@ -11,6 +11,10 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+COMPOSITION = {
+    "plugin-composition": "save-as-reorder-and-preview-three-states",
+    "plugin-composition-reload": "restart-restores-both-workbenches",
+}
 
 
 def build(root):
@@ -60,6 +64,9 @@ def smoke(root, profile, scenario, label=None):
                AETHER_UI_WINDOW_MODE="direct-dispatch", AETHER_UI_SCENARIO=scenario,
                AETHER_GPUI_DATA_DIR=str(profile), AETHER_FINDER_INBOX=str(root / "inbox"),
                AETHER_AI_CODEC_PACKAGE=str(root / "Resources/Plugins/ai-codec.aether-plugin"))
+    if scenario in COMPOSITION:
+        captures = root / "captures" / scenario
+        env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
                             check=True, timeout=600, stderr=subprocess.PIPE, text=True)
     if not re.search(r"^AETHER_UI_DISPLAY builtin \d+ show=false$", result.stderr, re.MULTILINE):
@@ -73,7 +80,22 @@ def smoke(root, profile, scenario, label=None):
             raise RuntimeError(f"{scenario}: missing hidden-window checks")
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
+        if scenario in COMPOSITION:
+            required = [COMPOSITION[scenario], "shared-packages-distinct-menus-and-previews"]
+            if not all(check in completed for check in required):
+                raise RuntimeError(f"{scenario}: missing composition checks")
+            for name in ("order", "analysis-menu", "audit-menu"):
+                image = captures / f"{name}.png"
+                if not image.is_file() or image.stat().st_size == 0:
+                    raise RuntimeError(f"{scenario}: missing capture {image}")
     print(f"PASS {report.stem}", flush=True)
+
+
+def composition(root):
+    profile = root / "composition"
+    profile.mkdir(mode=0o700)
+    smoke(root, profile, "plugin-composition")
+    smoke(root, profile, "plugin-composition-reload")
 
 
 def recovery(root):
@@ -100,6 +122,7 @@ def main():
         build(root)
         recovery(root)
         smoke(root, root / "fresh", "plugin-official")
+        composition(root)
         seed(root / "legacy", {"toolbarLayout": {"order": [], "hidden": []}})
         smoke(root, root / "legacy", "plugin-official", "legacy")
         smoke(root, root / "rows", "plugin-rows")
