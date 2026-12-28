@@ -497,6 +497,52 @@ fn uninstall_while_running_collects_package_after_the_worker_releases_it() {
 }
 
 #[test]
+fn queued_selection_command_survives_official_menu_installation() {
+    use aether_core::{menu_plugins, plugins::OfficialPluginCatalog};
+    let fixture = Fixture::new();
+    let invocation = fixture.invocation();
+    let catalog = OfficialPluginCatalog {
+        menus: vec![menu_plugins::bundled_package()],
+        ..Default::default()
+    };
+    let prepared = fixture
+        .service
+        .review_official_installations(&catalog, &[])
+        .unwrap();
+    let (_, settings) = fixture
+        .service
+        .apply_official_installations(&prepared)
+        .unwrap();
+    assert!(menu_plugins::MenuRegistry::from_settings(&settings).uses_system_menu());
+    let result = fixture
+        .service
+        .run(invocation, &OperationContext::default())
+        .unwrap();
+    assert_eq!(result.rows[0].cells, vec!["done"]);
+}
+
+#[test]
+fn queued_selection_command_stays_revoked_after_batch_disable_and_reenable() {
+    let fixture = Fixture::new();
+    let invocation = fixture.invocation();
+    let selected = [PLUGIN_ID.to_owned()].into_iter().collect();
+    for enabled in [false, true] {
+        let plan = fixture
+            .service
+            .review_selected_plugins(enabled, &selected)
+            .unwrap();
+        let (code, _) = fixture.service.apply_official_plugins(&plan).unwrap();
+        assert_eq!(code.installed[0].enabled, enabled);
+    }
+    let error = fixture
+        .service
+        .run(invocation, &OperationContext::default())
+        .unwrap_err();
+    assert_eq!(error.kind, AppErrorKind::SourceChanged);
+    assert!(!fixture.path("invoked").exists());
+}
+
+#[test]
 fn queued_invocation_does_not_regain_a_revoked_grant_after_reenable() {
     let fixture = Fixture::new();
     let invocation = fixture.invocation();

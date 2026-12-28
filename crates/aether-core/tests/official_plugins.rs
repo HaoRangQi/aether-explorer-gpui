@@ -1,5 +1,5 @@
 use aether_core::{
-    Settings, Store,
+    AppErrorKind, Settings, Store,
     material_plugins::{MaterialPackage, MaterialRegistry},
     plugins::{
         CodePluginRegistry, OfficialPluginCatalog, OfficialPluginChange, PluginPackage,
@@ -123,6 +123,8 @@ fn selected_batch_changes_only_checked_packages_and_keeps_unchecked_permissions(
     let plan = OfficialPluginChange::review_selection(&code, &settings, false, &selected).unwrap();
     assert_eq!(store.load_settings().unwrap().values, settings.values);
     let (saved_code, saved) = store.apply_official_plugin_change(&plan).unwrap();
+    assert_eq!(saved_code.revision, code.revision + 1);
+    assert_eq!(saved.revision, settings.revision + 1);
     assert!(!ThemeRegistry::from_settings(&saved).packages[0].enabled);
     assert_eq!(saved.values["plugins"], settings.values["plugins"]);
     assert_eq!(
@@ -152,6 +154,7 @@ fn selected_first_install_does_not_install_or_enable_unchecked_catalog_entries()
     use aether_core::plugins::OfficialPluginCatalog;
     let store = Store::open_memory().unwrap();
     let settings = store.save_settings(&settings(), 0).unwrap();
+    let code = store.save_code_plugins(&code(), 0).unwrap();
     let selected = ["official.system-context-menu".to_owned()]
         .into_iter()
         .collect();
@@ -159,14 +162,18 @@ fn selected_first_install_does_not_install_or_enable_unchecked_catalog_entries()
         menus: vec![aether_core::menu_plugins::bundled_package()],
         ..Default::default()
     };
-    let plan = OfficialPluginChange::review_catalog_selection(
-        &CodePluginRegistry::default(),
-        &settings,
-        &catalog,
-        &selected,
-    )
-    .unwrap();
-    let (_, saved) = store.apply_official_plugin_change(&plan).unwrap();
+    let plan =
+        OfficialPluginChange::review_catalog_selection(&code, &settings, &catalog, &selected)
+            .unwrap();
+    let (saved_code, saved) = store.apply_official_plugin_change(&plan).unwrap();
+    assert_eq!(saved_code, code);
+    assert_eq!(store.load_code_plugins().unwrap(), code);
+    assert_eq!(saved.revision, settings.revision + 1);
+    assert_eq!(store.load_settings().unwrap().revision, saved.revision);
+    assert_eq!(
+        store.apply_official_plugin_change(&plan).unwrap_err().kind,
+        AppErrorKind::Conflict
+    );
     assert!(!saved.bool("useSystemContextMenu"));
     assert_eq!(
         saved.values["themePlugins"],
@@ -180,6 +187,40 @@ fn selected_first_install_does_not_install_or_enable_unchecked_catalog_entries()
         plan.declarative_installs(),
         &["official.system-context-menu"]
     );
+}
+
+#[test]
+fn code_only_selection_and_repeated_enable_leave_settings_and_sidebar_untouched() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("profile.sqlite3");
+    let store = Store::open(&path).unwrap();
+    let settings = store.save_settings(&settings(), 0).unwrap();
+    let code = store.save_code_plugins(&code(), 0).unwrap();
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER reject_sidebar_update BEFORE UPDATE ON plugin_registry
+             BEGIN SELECT RAISE(ABORT, 'unexpected sidebar write'); END;",
+        )
+        .unwrap();
+    let selected = ["example.checksum".to_owned()].into_iter().collect();
+    let plan = OfficialPluginChange::review_selection(&code, &settings, true, &selected).unwrap();
+    let (enabled, saved) = store.apply_official_plugin_change(&plan).unwrap();
+    assert!(enabled.installed[0].enabled);
+    assert_eq!(enabled.revision, code.revision + 1);
+    assert_eq!(saved.revision, settings.revision);
+    assert_eq!(saved.values, settings.values);
+
+    // 即使审阅计划仍列出授权和启用操作，最终状态未变就不应写入。
+    let repeat = OfficialPluginChange::review_selection(&enabled, &saved, true, &selected).unwrap();
+    for _ in 0..2 {
+        let (unchanged, saved) = store.apply_official_plugin_change(&repeat).unwrap();
+        assert_eq!(unchanged, enabled);
+        assert_eq!(saved.revision, settings.revision);
+        assert_eq!(saved.values, settings.values);
+    }
+    assert_eq!(store.load_code_plugins().unwrap(), enabled);
+    assert_eq!(store.load_settings().unwrap().revision, settings.revision);
 }
 
 #[test]
@@ -236,6 +277,10 @@ fn first_run_bulk_enable_installs_missing_official_packages_in_one_review() {
             .iter()
             .all(|p| !matches!(p, aether_core::plugins::PluginChange::Install { .. }))
     );
+    let (same_code, same_settings) = store.apply_official_plugin_change(&repeat).unwrap();
+    assert_eq!(same_code, saved);
+    assert_eq!(same_settings.revision, settings.revision);
+    assert_eq!(same_settings.values, settings.values);
     let mut local = PluginRegistry::from_settings(&settings);
     local.install(local.packages[0].clone()).unwrap();
     let mut occupied = settings;
@@ -321,24 +366,43 @@ fn official_change_rejects_either_stale_revision_without_partial_writes() {
         let settings = store.save_settings(&settings(), 0).unwrap();
         let code = store.save_code_plugins(&code(), 0).unwrap();
         let plan = OfficialPluginChange::review(&code, &settings, false).unwrap();
+        let noop = OfficialPluginChange::review_selection(
+            &code,
+            &settings,
+            true,
+            &["local.independent".to_owned()].into_iter().collect(),
+        )
+        .unwrap();
         if stale_settings {
             store.save_settings(&settings, settings.revision).unwrap();
         } else {
             store.save_code_plugins(&code, code.revision).unwrap();
         }
-        let before = (
-            store.load_code_plugins().unwrap(),
-            store.load_settings().unwrap().values,
-        );
-        assert!(store.apply_official_plugin_change(&plan).is_err());
-        assert_eq!(
-            (
-                store.load_code_plugins().unwrap(),
-                store.load_settings().unwrap().values
-            ),
-            before
-        );
+        let before_code = store.load_code_plugins().unwrap();
+        let before_settings = store.load_settings().unwrap();
+        for reviewed in [&plan, &noop] {
+            let error = store.apply_official_plugin_change(reviewed).unwrap_err();
+            assert_eq!(error.kind, AppErrorKind::Conflict);
+            assert_eq!(store.load_code_plugins().unwrap(), before_code);
+            let after = store.load_settings().unwrap();
+            assert_eq!(after.revision, before_settings.revision);
+            assert_eq!(after.values, before_settings.values);
+        }
     }
+}
+
+#[test]
+fn noop_rejects_different_code_at_the_same_revision() {
+    let store = Store::open_memory().unwrap();
+    let current = store.save_code_plugins(&code(), 0).unwrap();
+    let settings = store.load_settings().unwrap();
+    let mut reviewed = current.clone();
+    reviewed.installed[0].package_hash = "c".repeat(64);
+    let plan = OfficialPluginChange::review(&reviewed, &settings, false).unwrap();
+    let error = store.apply_official_plugin_change(&plan).unwrap_err();
+    assert_eq!(error.kind, AppErrorKind::Conflict);
+    assert_eq!(store.load_code_plugins().unwrap(), current);
+    assert_eq!(store.load_settings().unwrap().revision, settings.revision);
 }
 
 #[test]

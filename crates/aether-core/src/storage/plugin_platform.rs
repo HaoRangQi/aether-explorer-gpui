@@ -52,13 +52,22 @@ impl Store {
         plan: &OfficialPluginChange,
     ) -> Result<(CodePluginRegistry, Settings)> {
         self.with_transaction(|transaction| {
+            // 即使结果不变也要复核两份审阅依据；代码版本还决定排队请求是否有效。
             let current = load_code_plugins(transaction)?;
             let mut code = current.apply_change_plan(plan.code_plan())?;
-            let mut settings = plan.settings.clone();
-            settings_io::write(transaction, &settings, settings.revision)?;
-            write_code_plugins(transaction, &code, current.revision)?;
-            code.revision = current.revision + 1;
-            settings.revision += 1;
+            let mut settings = settings_io::load(transaction)?;
+            if settings.revision != plan.settings.revision {
+                return Err(super::conflict());
+            }
+            if settings.values != plan.settings.values {
+                settings_io::write(transaction, &plan.settings, settings.revision)?;
+                settings = plan.settings.clone();
+                settings.revision += 1;
+            }
+            if code != current {
+                write_code_plugins(transaction, &code, current.revision)?;
+                code.revision = current.revision + 1;
+            }
             Ok((code, settings))
         })
     }
