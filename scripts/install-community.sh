@@ -8,9 +8,8 @@ set -euo pipefail
 BUNDLE_ID="com.aether.explorer.gpui"
 APP_NAME="Aether Explorer GPUI"
 EXECUTABLE="aether-gpui"
-ZIP_NAME="Aether-Explorer-GPUI.zip"
-CHECKSUM_NAME="${ZIP_NAME}.sha256"
-DEFAULT_BASE_URL="https://github.com/HaoRangQi/aether-explorer-gpui/releases/latest/download"
+RELEASES_URL="https://github.com/HaoRangQi/aether-explorer-gpui/releases"
+DEFAULT_BASE_URL="$RELEASES_URL/latest/download"
 
 usage() {
   cat <<'EOF'
@@ -54,6 +53,23 @@ download() {
     /usr/bin/curl --fail --silent --show-error --location \
       --proto '=https' --tlsv1.2 --retry 2 "$base/$name" -o "$output"
   fi
+}
+
+archive_url() {
+  local feed="$1" url version prefix
+  local xpath='string(/rss[count(channel)=1]/channel[count(item)=1]/item[count(enclosure)=1]/enclosure/@url)'
+  url="$(/usr/bin/xmllint --nonet --xpath "$xpath" "$feed" 2>/dev/null)" \
+    || die "Could not read the release appcast."
+
+  # 只接受本仓库发行脚本生成的版本化 Mac ZIP，标签和文件名必须匹配。
+  url="${url//%2B/+}"
+  version="${url#"$RELEASES_URL/download/v"}"
+  version="${version%%/*}"
+  prefix="$RELEASES_URL/download/v$version/Aether-Explorer-GPUI-$version-build"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ &&
+     "$url" == "$prefix"* && "${url#"$prefix"}" =~ ^[1-9][0-9]*\.zip$ ]] \
+    || die "Expected one versioned Aether macOS ZIP in the release appcast."
+  printf '%s\n' "$url"
 }
 
 read_checksum() {
@@ -108,7 +124,7 @@ cleanup() {
 main() {
   local install_dir="/Applications"
   local open_app=1
-  local base archive checksum unpacked staged_app version
+  local base url name archive checksum unpacked staged_app version
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -157,11 +173,18 @@ main() {
   trap 'exit 143' TERM
 
   base="$(base_url)"
-  archive="$TEMP/$ZIP_NAME"
-  checksum="$TEMP/$CHECKSUM_NAME"
   printf 'Downloading the latest Aether community build...\n'
-  download "$base" "$ZIP_NAME" "$archive"
-  download "$base" "$CHECKSUM_NAME" "$checksum"
+  download "$base" appcast.xml "$TEMP/appcast.xml"
+  url="$(archive_url "$TEMP/appcast.xml")"
+  # 只查询一次 Latest，确保切换版本时包与摘要仍来自同一个标签。
+  if [[ "$base" == "$DEFAULT_BASE_URL" ]]; then
+    base="${url%/*}"
+  fi
+  name="${url##*/}"
+  archive="$TEMP/$name"
+  checksum="$archive.sha256"
+  download "$base" "$name.sha256" "$checksum"
+  download "$base" "$name" "$archive"
   verify_checksum "$archive" "$(read_checksum "$checksum")"
 
   unpacked="$TEMP/unpacked"

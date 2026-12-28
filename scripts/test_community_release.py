@@ -136,19 +136,15 @@ class CommunityReleaseTests(unittest.TestCase):
         output = self.root / "release"
         receipt = release.package(self.app, output, self.config_path, run=self.tools)
         self.assertEqual(receipt["status"], "local-ad-hoc-community-release-prepared")
-        for name in (
+        self.assertEqual({path.name for path in output.iterdir()}, {
+            "Aether Explorer GPUI.app",
             "Aether-Explorer-GPUI-0.0.1-build1.zip",
             "Aether-Explorer-GPUI-0.0.1-build1.zip.sha256",
             "Aether-Explorer-GPUI-0.0.1-build1.dmg",
             "Aether-Explorer-GPUI-0.0.1-build1.dmg.sha256",
-            "Aether-Explorer-GPUI.zip",
-            "Aether-Explorer-GPUI.zip.sha256",
-            "Aether-Explorer-GPUI.dmg",
-            "Aether-Explorer-GPUI.dmg.sha256",
             "appcast.xml",
             "release.json",
-        ):
-            self.assertTrue((output / name).is_file(), name)
+        })
         feed = ET.parse(output / "appcast.xml")
         item = feed.find("./channel/item")
         self.assertIsNotNone(item)

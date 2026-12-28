@@ -10,12 +10,14 @@ import sys
 import tempfile
 import time
 import unittest
+from urllib.parse import quote
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/install-community.sh"
 BUNDLE_ID = "com.aether.explorer.gpui"
 APP_NAME = "Aether Explorer GPUI"
-ZIP_NAME = "Aether-Explorer-GPUI.zip"
+DOWNLOAD_PREFIX = "https://github.com/HaoRangQi/aether-explorer-gpui/releases/download"
 
 
 def run(command, *, check=True):
@@ -59,13 +61,24 @@ class CommunityInstallerTests(unittest.TestCase):
         run(["/usr/bin/codesign", "--force", "--sign", "-", app])
         return app
 
+    def write_feed(self, *urls):
+        rss = ET.Element("rss")
+        channel = ET.SubElement(rss, "channel")
+        for url in urls:
+            ET.SubElement(ET.SubElement(channel, "item"), "enclosure", url=url)
+        ET.ElementTree(rss).write(self.release / "appcast.xml", encoding="utf-8")
+
     def publish(self, app):
-        archive = self.release / ZIP_NAME
+        info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+        version = info["CFBundleShortVersionString"]
+        build = info["CFBundleVersion"]
+        archive = self.release / f"Aether-Explorer-GPUI-{version}-build{build}.zip"
         run(["/usr/bin/ditto", "-c", "-k", "--keepParent", app, archive])
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-        (self.release / f"{ZIP_NAME}.sha256").write_text(
-            f"{digest}  {ZIP_NAME}\n", encoding="utf-8"
+        (self.release / f"{archive.name}.sha256").write_text(
+            f"{digest}  {archive.name}\n", encoding="utf-8"
         )
+        self.write_feed(f"{DOWNLOAD_PREFIX}/v{version}/{quote(archive.name)}")
         return archive
 
     def installer(self, *extra, fail_after_backup=False):
@@ -94,13 +107,43 @@ class CommunityInstallerTests(unittest.TestCase):
         ).stdout.strip()
 
     def test_installs_verified_community_build(self):
-        self.publish(self.make_app("0.0.1"))
+        self.publish(self.make_app("1.0.1-beta"))
         result = self.installer()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.install / f"{APP_NAME}.app").is_dir())
-        self.assertEqual(self.installed_version(), "0.0.1")
+        self.assertEqual(self.installed_version(), "1.0.1-beta")
         run(["/usr/bin/codesign", "--verify", "--deep", "--strict",
              self.install / f"{APP_NAME}.app"])
+
+    def test_requires_one_versioned_mac_zip_from_this_release(self):
+        archive = self.publish(self.make_app("1.0.1-beta"))
+        url = f"{DOWNLOAD_PREFIX}/v1.0.1-beta/{archive.name}"
+        for urls in [(), (url, url), (url.replace("github.com", "example.org"),),
+                     (url.replace("/v1.0.1-beta/", "/v1.0.0/"),),
+                     (url.replace("-build1.zip", "-windows-x64.zip"),),
+                     (url.replace(archive.name, "Aether-Explorer-GPUI.zip"),),
+                     (url.replace(archive.name, "../" + archive.name),), (url + "?x",)]:
+            with self.subTest(urls=urls):
+                self.write_feed(*urls)
+                result = self.installer()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("appcast", result.stderr)
+                self.assertFalse((self.install / f"{APP_NAME}.app").exists())
+
+    def test_broken_feed_or_missing_checksum_preserves_existing_app(self):
+        self.publish(self.make_app("0.0.1"))
+        self.assertEqual(self.installer().returncode, 0)
+        archive = self.publish(self.make_app("0.0.2+test.1"))
+        (self.release / f"{archive.name}.sha256").unlink()
+        result = self.installer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(".sha256", result.stderr)
+        (self.release / "appcast.xml").write_text("<rss>")
+        result = self.installer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("appcast", result.stderr)
+        self.assertEqual(self.installed_version(), "0.0.1")
+        self.assertFalse((self.install / ".Aether-backups").exists())
 
     def test_upgrade_keeps_previous_bundle(self):
         self.publish(self.make_app("0.0.1"))
@@ -116,9 +159,9 @@ class CommunityInstallerTests(unittest.TestCase):
     def test_bad_checksum_does_not_replace_existing_app(self):
         self.publish(self.make_app("0.0.1"))
         self.assertEqual(self.installer().returncode, 0)
-        self.publish(self.make_app("0.0.2"))
-        checksum = self.release / f"{ZIP_NAME}.sha256"
-        checksum.write_text("0" * 64 + f"  {ZIP_NAME}\n", encoding="utf-8")
+        archive = self.publish(self.make_app("0.0.2"))
+        checksum = self.release / f"{archive.name}.sha256"
+        checksum.write_text("0" * 64 + f"  {archive.name}\n", encoding="utf-8")
         result = self.installer()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("SHA-256", result.stderr)

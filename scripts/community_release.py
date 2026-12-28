@@ -64,7 +64,7 @@ def load_config(path=CONFIG):
     if document.get("schemaVersion") != 1:
         raise ReleaseError("community-release.json schemaVersion must be 1")
     required = ("bundleId", "repository", "feedUrl", "sparkleAccount",
-                "publicKey", "downloadPrefix", "assetBaseName", "stableZip", "stableDmg")
+                "publicKey", "downloadPrefix", "assetBaseName")
     missing = [key for key in required if not isinstance(document.get(key), str)
                or not document[key].strip()]
     if missing:
@@ -85,8 +85,6 @@ def load_config(path=CONFIG):
         raise ReleaseError("Sparkle public key must encode exactly 32 bytes")
     if not re.fullmatch(r"[A-Za-z0-9._-]+", document["assetBaseName"]):
         raise ReleaseError("assetBaseName contains unsafe characters")
-    if not document["stableZip"].endswith(".zip") or not document["stableDmg"].endswith(".dmg"):
-        raise ReleaseError("stable aliases must end in .zip and .dmg")
     return document
 
 
@@ -259,10 +257,6 @@ def package(app, output, config_path=CONFIG, previous_app=None, run=run_tool):
         make_dmg(staged, dmg, run)
         write_sha(archive)
         write_sha(dmg)
-        shutil.copy2(archive, stage / config["stableZip"])
-        shutil.copy2(dmg, stage / config["stableDmg"])
-        write_sha(stage / config["stableZip"])
-        write_sha(stage / config["stableDmg"])
         candidate["app"] = str(output / "Aether Explorer GPUI.app")
         receipt = {
             "schemaVersion": 1,
