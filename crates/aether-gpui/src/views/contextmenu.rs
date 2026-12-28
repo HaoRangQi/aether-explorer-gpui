@@ -1,5 +1,6 @@
 //! The Material and native menu project the same action catalogue and groups.
 mod open_with;
+mod plugin_commands;
 mod toolbar_overflow;
 use crate::{
     app::Explorer,
@@ -96,15 +97,20 @@ pub(super) fn themed_menu(id: &'static str) -> MaterialMenu {
 
 impl Explorer {
     pub fn build_operation_menu(&self, cx: &mut Context<Self>) -> MaterialMenu {
-        self.build_file_menu(false, cx)
+        self.build_file_menu(None, cx)
     }
 
-    pub fn build_context_menu(&self, cx: &mut Context<Self>) -> MaterialMenu {
-        self.build_file_menu(true, cx)
+    pub fn build_context_menu(&self, window: &mut Window, cx: &mut Context<Self>) -> MaterialMenu {
+        self.build_file_menu(Some(window), cx)
     }
 
-    fn build_file_menu(&self, context: bool, cx: &mut Context<Self>) -> MaterialMenu {
+    fn build_file_menu(
+        &self,
+        mut context_window: Option<&mut Window>,
+        cx: &mut Context<Self>,
+    ) -> MaterialMenu {
         use FileAction::*;
+        let context = context_window.is_some();
         let selected = !self.tab().pane().selection_info().indices.is_empty();
         let target = if context {
             self.pointer.context_target
@@ -177,6 +183,24 @@ impl Explorer {
                 section = section.custom_row(self.render_context_tags(cx), 68.);
             }
             menu = menu.group(section);
+            if group.first() == Some(&Open)
+                && let Some(window) = context_window.take()
+            {
+                let pane = self.tab().pane();
+                let commands = self.plugin_workbench.popup_commands(
+                    pane,
+                    target,
+                    self.pointer.context_press,
+                    window,
+                    cx,
+                );
+                if let Some(first) = commands.first() {
+                    let enabled = first.is_current(pane, &self.plugin_workbench);
+                    menu = menu
+                        .width(300.)
+                        .group(plugin_commands::material(commands, enabled, cx));
+                }
+            }
         }
         if target == FileActionTarget::Browse {
             return menu;
@@ -258,6 +282,9 @@ impl Explorer {
             .into_iter()
             .filter(|a| a.enabled && !a.pending_review)
             .collect::<Vec<_>>();
+        let commands = self
+            .plugin_workbench
+            .menu_commands(self.tab().pane(), target);
         let mut entries = Vec::new();
         for group in menu_groups(true, target) {
             if !entries.is_empty() {
@@ -291,6 +318,10 @@ impl Explorer {
                         Vec::new()
                     },
                 });
+            }
+            if group.first() == Some(&FileAction::Open) && !commands.is_empty() {
+                entries.push(separator());
+                entries.push(plugin_commands::native(&commands));
             }
         }
         if !extensions.is_empty() && target != FileActionTarget::Browse {
@@ -332,7 +363,11 @@ impl Explorer {
         self.native_dialog_in(selection, window, cx, move |this, result, window, cx| {
             match result {
                 Ok(Some(id)) => {
-                    if id >= 3000 {
+                    if let Some(index) = plugin_commands::command_index(id) {
+                        if let Some(command) = commands.get(index) {
+                            this.run_file_command(command, window, cx);
+                        }
+                    } else if id >= 3000 {
                         this.activate_open_with_entry(id, window, cx);
                     } else if let Some((action, _, _, true)) = actions
                         .into_iter()

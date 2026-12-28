@@ -68,8 +68,11 @@ def smoke(root, profile, scenario, label=None):
     if data.get("passed") is not True or data.get("error") is not None:
         raise RuntimeError(f"{scenario}: {data.get('error') or 'failed'}")
     if not scenario.startswith("plugin-startup-"):
-        if not data.get("completed") or data.get("nativeWindowActivationExercised") is not False:
+        completed = data.get("completed")
+        if not isinstance(completed, list) or not completed or data.get("nativeWindowActivationExercised") is not False:
             raise RuntimeError(f"{scenario}: missing hidden-window checks")
+        if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
+            raise RuntimeError(f"{scenario}: missing file menu check")
     print(f"PASS {report.stem}", flush=True)
 
 

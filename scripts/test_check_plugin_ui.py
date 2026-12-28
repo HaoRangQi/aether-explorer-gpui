@@ -46,6 +46,19 @@ class PluginUI(unittest.TestCase):
             self.assertEqual(Path(env["AETHER_GPUI_DATA_DIR"]), self.profile)
             self.assertTrue(run.call_args.kwargs["check"])
 
+    def test_both_toolbar_layouts_require_the_actual_file_menu_run(self):
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            for label in ("plugin-official", "legacy"):
+                report = self.root / f"{label}.json"
+                data = {"passed": True, "completed": ["catalog"], "nativeWindowActivationExercised": False}
+                report.write_text(json.dumps(data))
+                with self.assertRaisesRegex(RuntimeError, "file menu"):
+                    gate.smoke(self.root, self.profile, "plugin-official", label)
+                data["completed"].append("file-menu-runs-selection-report-only-on-click")
+                report.write_text(json.dumps(data))
+                gate.smoke(self.root, self.profile, "plugin-official", label)
+
     def test_legacy_profile_is_new_and_seeded_before_migration(self):
         fixture = self.root / "legacy"
         payload = {"toolbarLayout": {"order": [], "hidden": []}}

@@ -1,5 +1,6 @@
 //! 声明式插件管理。安装与用户配置共用既有 Settings/Store。
 mod actions;
+pub(super) mod commands;
 mod contributions;
 mod icons;
 mod languages;

@@ -105,6 +105,7 @@ pub struct PointerState {
     directory_click_generation: u64,
     pub rows: RowBounds,
     pub context_target: crate::views::file_actions::FileActionTarget,
+    pub context_press: u64,
     pub panes: Rc<RefCell<HashMap<usize, Bounds<Pixels>>>>,
     pub marquee: Option<Marquee>,
     pub pending_drop: Option<(Vec<PathBuf>, PathBuf)>,

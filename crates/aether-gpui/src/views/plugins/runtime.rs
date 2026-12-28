@@ -331,11 +331,7 @@ impl Explorer {
             overflow,
             None,
         )
-        .on_click(cx.listener(|this, _, _, cx| {
-            this.more_menu = false;
-            this.plugin_workbench.commands_open = true;
-            cx.notify();
-        }))
+        .on_click(cx.listener(|this, _, _, cx| this.show_plugin_commands(cx)))
         .map(|view| crate::ui_test::probe("plugin-commands", view))
         .into_any_element()
     }
@@ -344,30 +340,7 @@ impl Explorer {
         let pane = self.tab().pane();
         let selected = pane.selection.targets();
         let context = ContributionContext::for_pane(pane);
-        let mut commands = contribution_entries(&self.plugin_workbench.registry, &context);
-        let order = self
-            .plugin_workbench
-            .profiles
-            .active
-            .as_ref()
-            .and_then(|id| {
-                self.plugin_workbench
-                    .profiles
-                    .profiles
-                    .iter()
-                    .find(|p| &p.id == id)
-            })
-            .map(|profile| &profile.command_order);
-        commands.sort_by_key(|entry| {
-            let id = entry.qualified_id();
-            order
-                .and_then(|order| order.iter().position(|key| key == &id))
-                .unwrap_or(usize::MAX)
-        });
-        let mut titles = std::collections::HashMap::new();
-        for entry in &commands {
-            *titles.entry(entry.title.clone()).or_insert(0usize) += 1;
-        }
+        let commands = self.plugin_workbench.commands(pane, &context);
         let hint = if commands.is_empty() {
             if self
                 .plugin_workbench
@@ -397,35 +370,20 @@ impl Explorer {
                     .flex()
                     .flex_wrap()
                     .gap_2()
-                    .children(commands.into_iter().map(|entry| {
-                        let key = entry.qualified_id();
-                        let title = entry.title;
-                        let label = if entry.replaced {
-                            format!(
-                                "{title} · {} {}",
-                                self.t("由", "Provided by"),
-                                entry.provider
-                            )
-                        } else if titles[&title] > 1 {
-                            format!("{title} · {}", entry.reference.plugin_id)
-                        } else {
-                            title.clone()
-                        };
-                        MaterialButton::new(format!("plugin-command:{key}"))
-                            .variant(ButtonVariant::Tonal)
-                            .disabled(!context.can_run())
-                            .child(label)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.run_plugin_contribution(
-                                    entry.reference.clone(),
-                                    title.clone(),
-                                    window,
-                                    cx,
-                                )
-                            }))
-                            .map(|view| {
-                                crate::ui_test::probe(format!("plugin-command:{key}"), view)
-                            })
+                    .children(commands.into_iter().map(|command| {
+                        let key = command.key();
+                        // 选区或授权更新后，旧按钮的按下事件不能在新按钮上释放。
+                        MaterialButton::new(format!(
+                            "plugin-command:{key}:{}:{}",
+                            self.plugin_workbench.registry.revision, self.preview_generation
+                        ))
+                        .variant(ButtonVariant::Tonal)
+                        .disabled(!context.can_run())
+                        .child(command.label.clone())
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.run_file_command(&command, window, cx)
+                        }))
+                        .map(|view| crate::ui_test::probe(format!("plugin-command:{key}"), view))
                     })),
             )
             .when(

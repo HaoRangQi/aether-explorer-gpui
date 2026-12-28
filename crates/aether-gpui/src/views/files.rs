@@ -105,9 +105,9 @@ impl Explorer {
                     .relative()
                     .when(!self.settings.bool("useSystemContextMenu"), |d| {
                         d.child(
-                            MaterialContextMenu::new("files-context-menu", move |_, cx| {
+                            MaterialContextMenu::new("files-context-menu", move |window, cx| {
                                 context_owner
-                                    .update(cx, |this, cx| this.build_context_menu(cx))
+                                    .update(cx, |this, cx| this.build_context_menu(window, cx))
                                     .unwrap_or_else(|_| MaterialMenu::new("closed-context"))
                             })
                             .trigger(&self.focus)
@@ -164,6 +164,8 @@ impl Explorer {
                                 }
                             }
                             if event.button == MouseButton::Right {
+                                this.pointer.context_press =
+                                    this.pointer.context_press.wrapping_add(1);
                                 this.open_with_menu = None;
                                 this.pointer.context_target =
                                     crate::views::file_actions::FileActionTarget::Directory;

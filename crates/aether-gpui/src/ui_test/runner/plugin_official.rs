@@ -127,6 +127,65 @@ fn select_files(
     Ok(())
 }
 
+async fn run_from_file_menu(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let before = inspect(handle, entity, cx, |this, _, _| {
+        this.plugin_workbench.owned_tasks.len()
+    })?;
+    select_files(handle, entity, &["alpha.txt"], cx)?;
+    // 只向隐藏窗口内的 Material 菜单派发事件，绝不打开系统弹出菜单。
+    let bounds = inspect(handle, entity, cx, |this, _, _| {
+        if this.settings.bool("useSystemContextMenu") {
+            return None;
+        }
+        let entry = this.selected().pop()?;
+        this.pointer
+            .rows
+            .borrow()
+            .get(&(this.tab().pane().id, entry.key))
+            .copied()
+    })?
+    .context("Expected a rendered file row with the Material menu enabled")?;
+    open_with::right_click_at(handle, bounds, cx).await?;
+    let id = "file-plugin-command:example.selection-report:selection-report";
+    ensure!(
+        plugin_rows::present(handle, id, cx)?,
+        "Missing selection report in file menu"
+    );
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this
+            .plugin_workbench
+            .owned_tasks
+            .len()
+            == before)?,
+        "Opening the file menu submitted a plugin task"
+    );
+    polish::capture(handle, "official-file-menu", cx)?;
+    click(handle, id, cx)?;
+    result(handle, entity, cx).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| {
+            let state = &this.plugin_workbench;
+            state.result_open
+                && state.owned_tasks.len() == before + 1
+                && state.table.as_ref().is_some_and(|table| {
+                    table.complete
+                        && table.rows.len() == 2
+                        && table.rows[0]
+                            .cells
+                            .first()
+                            .is_some_and(|name| name == "alpha.txt")
+                        && table.rows[1].cells.get(3).is_some_and(|count| count == "1")
+                })
+        })?,
+        "File menu did not run one selection report for alpha.txt"
+    );
+    plugin_platform::back_to_files(handle, entity, cx).await
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -221,6 +280,8 @@ pub(super) async fn run(
     }
     polish::capture(handle, "official-plugin-catalog", cx)?;
     click(handle, "settings-back-to-files", cx)?;
+    run_from_file_menu(handle, entity, cx).await?;
+    completed.push("file-menu-runs-selection-report-only-on-click");
     for (file, command, title) in [
         ("alpha.txt", "example.checksum:calculate", "SHA-256"),
         (
