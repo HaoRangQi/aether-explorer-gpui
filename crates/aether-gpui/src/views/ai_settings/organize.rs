@@ -187,6 +187,11 @@ impl Explorer {
     }
 
     pub(crate) fn organize_submit_disabled(&self, cx: &App) -> bool {
+        if self.dialog == Some(Dialog::RenameReview)
+            && self.plugin_workbench.rename_review.is_none()
+        {
+            return true;
+        }
         let state = &self.ai_settings.organizer;
         match self.ai_settings.scope {
             Scope::Software => {

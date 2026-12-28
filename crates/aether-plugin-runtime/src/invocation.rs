@@ -26,6 +26,7 @@ pub use aether_plugin_protocol::selection::MAX_SELECTED_FILES;
 
 pub struct FileGrant {
     path: PathBuf,
+    pub(crate) can_rename: bool,
     identity: ObjectIdentity,
     selected: SelectedFile,
     file: Option<File>,
@@ -62,6 +63,8 @@ impl FileGrant {
         let identity = Self::check_entry(entry, location)?.clone();
         Ok(Self {
             path: entry.path.clone(),
+            can_rename: entry.capabilities.rename
+                && entry.path.file_name().and_then(|n| n.to_str()) == Some(&entry.display_name),
             identity,
             selected: SelectedFile {
                 file_token: uuid::Uuid::new_v4().to_string(),
@@ -258,7 +261,8 @@ impl Invocation {
             return Err(AppError::new(
                 AppErrorKind::SourceChanged,
                 "Workbench changed before rename",
-            ));
+            )
+            .with_code("plugins.rename_review_expired"));
         }
         Ok(())
     }
@@ -439,6 +443,10 @@ impl Invocation {
                     code,
                     message,
                 } => {
+                    if approved.is_some() && code == PluginErrorCode::Failed {
+                        return Err(AppError::new(AppErrorKind::InvalidPath, message)
+                            .with_code("plugins.rename_no_suggestion"));
+                    }
                     return Err(AppError::new(
                         match code {
                             PluginErrorCode::Cancelled => AppErrorKind::Cancelled,

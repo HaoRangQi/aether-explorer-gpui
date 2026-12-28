@@ -75,7 +75,14 @@ pub(super) fn validate(operation: &FileOperation) -> Result<()> {
     let FileOperation::Rename { source, new_name } = operation else {
         return Err(invalid("Expected a rename proposal"));
     };
-    if new_name.len() > 255 || source.file_name() == Some(new_name.as_os_str()) {
+    let name = new_name.to_string_lossy();
+    if name.len() > 255
+        || name.trim().is_empty()
+        || source.file_name() == Some(new_name.as_os_str())
+        || name
+            .chars()
+            .any(|ch| matches!(ch,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
+    {
         return Err(invalid("Expected a different name of at most 255 bytes"));
     }
     let target = source.with_file_name(new_name);

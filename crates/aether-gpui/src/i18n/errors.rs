@@ -69,6 +69,12 @@ pub fn display_error(error: impl Into<UiError>) -> String {
 }
 
 pub fn app_error(error: &AppError) -> String {
+    if error.code == "plugins.rename_no_suggestion" {
+        return super::text(
+            "插件未生成改名建议，请检查所选文件和名称长度。",
+            "No names suggested. Check the selected files and name lengths.",
+        );
+    }
     if error.code == "plugins.rename_review_expired" {
         return super::text(
             "插件授权或工作台已变化，请重新运行改名命令。",

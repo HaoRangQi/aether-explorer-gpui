@@ -33,6 +33,14 @@ fn only_current_review_can_submit_then_history_is_independent_of_component() {
     for path in &paths {
         fs::write(path, b"unchanged").unwrap();
     }
+    let mut browse_only = FileEntry::from_path(&paths[0]).unwrap();
+    browse_only.capabilities.rename = false;
+    let grant = FileGrant::from_entry(&browse_only, &Location::Local(dir.path().into())).unwrap();
+    assert!(
+        service
+            .invocation(ID, "prefix", vec![grant], "pane".into(), 1)
+            .is_err()
+    );
     let request = || {
         let files = paths
             .iter()
@@ -63,12 +71,23 @@ fn only_current_review_can_submit_then_history_is_independent_of_component() {
         assert!(paths.iter().all(|path| path.exists()));
         review
     };
+    let mut unchanged = request();
+    unchanged.files.drain(..2);
+    let Err(empty) = service.run_command(unchanged, &Default::default()) else {
+        panic!("expected no proposals")
+    };
+    assert_eq!(empty.code, "plugins.rename_no_suggestion");
     let stale = review();
+    let expired = request();
     let profiles = store.load_workbench_profiles().unwrap();
     store
         .save_workbench_profiles(&profiles, profiles.revision)
         .unwrap();
     assert!(store.validate_rename_review(&stale).is_err());
+    let Err(error) = service.run_command(expired, &Default::default()) else {
+        panic!("expired workbench")
+    };
+    assert_eq!(error.code, "plugins.rename_review_expired");
     let disabled = review();
     let queued = request();
     service.change(|r| r.set_enabled(ID, false)).unwrap();

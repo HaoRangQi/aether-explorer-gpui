@@ -376,6 +376,14 @@ impl Explorer {
     }
 
     pub(crate) fn render_rename_review(&self, cx: &mut Context<Self>) -> AnyElement {
+        if self.plugin_workbench.rename_review.is_none() {
+            return muted()
+                .child(self.t(
+                    "此建议已失效，没有改动文件。",
+                    "These suggestions expired. No files changed.",
+                ))
+                .into_any_element();
+        }
         let Some(plan) = &self.ai_plan else {
             return div().into_any_element();
         };

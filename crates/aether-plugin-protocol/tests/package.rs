@@ -16,6 +16,25 @@ fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 #[test]
+fn rename_budget_applies_even_when_package_omits_selection_rules() {
+    use aether_plugin_protocol::selection::FileSelection;
+    let manifest = include_bytes!("../../../examples/plugin-batch-rename/aether-plugin.json");
+    let bundle = PluginBundle::parse(&archive(&[
+        ("aether-plugin.json", manifest),
+        ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
+    ]))
+    .unwrap();
+    let accepts = |n| {
+        bundle.selection.accepts(
+            "prefix",
+            &FileSelection::from_paths(std::iter::repeat_n(std::path::Path::new("a.txt"), n)),
+        )
+    };
+    assert!(accepts(500));
+    assert!(!accepts(501));
+}
+
+#[test]
 fn optional_selection_rules_are_typed_bounded_and_never_change_the_manifest() {
     use aether_plugin_protocol::selection::FileSelection;
     use std::path::Path;

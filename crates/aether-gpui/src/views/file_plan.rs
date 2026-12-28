@@ -76,6 +76,9 @@ impl Explorer {
                 return;
             };
             if let Err(error) = self.services.store.validate_rename_review(review) {
+                if error.code == "plugins.rename_review_expired" {
+                    self.plugin_workbench.rename_review = None;
+                }
                 self.dialog_error = Some(crate::i18n::display_error(error));
                 cx.notify();
                 return;

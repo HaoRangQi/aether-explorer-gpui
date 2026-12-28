@@ -270,6 +270,14 @@ impl PluginService {
                 .ok_or_else(|| {
                     AppError::new(AppErrorKind::SourceChanged, "Command package changed")
                 })?;
+            if package.manifest.api_version == aether_plugin_protocol::RENAME_API_VERSION
+                && grants.iter().any(|g| !g.can_rename)
+            {
+                return Err(AppError::new(
+                    AppErrorKind::Unsupported,
+                    "Selected files require editable, exact UTF-8 names",
+                ));
+            }
             if !self
                 .selection_rules(package)?
                 .accepts(&id.contribution_id, &files)
@@ -445,6 +453,9 @@ impl PluginService {
                 .lock()
                 .map_err(|_| AppError::internal("Plugin update lock poisoned"))?;
             let registry = self.store.load_code_plugins()?;
+            if invocation.rename.is_some() {
+                invocation.require_workbench_revision(self.store.workbench_revision()?)?;
+            }
             if registry.revision != invocation.registry_revision || !authorization.valid(&registry)
             {
                 return Err(AppError::new(

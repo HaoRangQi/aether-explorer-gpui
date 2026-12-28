@@ -355,16 +355,28 @@ fn build_plan(model: PlanDraft, inputs: &ApprovedInputs, origin: Origin) -> Resu
             return Err(invalid("Operation IDs must be unique short identifiers"));
         }
         let (file_op, result) = resolve(operation, &bindings, false)?;
-        if matches!(origin, Origin::Plugin(_)) {
-            rename::validate(&file_op)?;
-        }
         for destination in output_paths(&file_op) {
-            if !claimed.insert(destination.clone()) {
+            // 插件计划保守拒绝同一目录中仅大小写不同的候选，避免在默认 macOS 卷上执行一半才碰撞。
+            let plugin = matches!(origin, Origin::Plugin(_));
+            let key = if plugin {
+                rename::validate(&file_op)?;
+                destination.with_file_name(
+                    destination
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .to_lowercase(),
+                )
+            } else {
+                destination.clone()
+            };
+            if !claimed.insert(key) {
                 return Err(invalid("Two operations target the same output")
                     .with_code("operation.destination_exists")
                     .at(&destination));
             }
-            if std::fs::symlink_metadata(&destination).is_ok()
+            if !plugin
+                && std::fs::symlink_metadata(&destination).is_ok()
                 && !source_paths(&file_op).contains(&destination)
             {
                 return Err(AppError::new(
@@ -713,11 +725,19 @@ fn execute_plan_inner<A: AtomicFs>(
 ) -> Result<Vec<OperationResult>> {
     context.cancel.check()?;
     let origin = if plan.0.is_model() { "ai" } else { "manual" };
-    plan.0.inputs.validate_current()?;
+    let current = plan.0.inputs.validate_current();
     if plan.0.plugin().is_some() {
-        for step in &plan.0.steps {
-            rename::validate(&step.resolved)?;
+        // 确认后的预检也是宿主任务的一部分。失败时写入不可撤销的失败记录，不伪造文件效果。
+        if let Err(error) = current.and_then(|()| {
+            plan.0
+                .steps
+                .iter()
+                .try_for_each(|step| rename::validate(&step.resolved))
+        }) {
+            return Ok(vec![failed_step(error, store, origin, &plan.0)]);
         }
+    } else {
+        current?;
     }
     let mut bindings = plan.0.inputs.bindings();
     let mut results = Vec::new();

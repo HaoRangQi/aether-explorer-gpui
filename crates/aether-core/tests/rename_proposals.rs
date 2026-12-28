@@ -37,6 +37,9 @@ fn refuses_unbound_sources_and_unsafe_names() {
         vec![(2, "c")],
         vec![(0, "c"), (0, "d")],
         vec![(0, "c"), (1, "c")],
+        vec![(0, "Cover.JPG"), (1, "cover.jpg")],
+        vec![(0, "  ")],
+        vec![(0, "cover\u{202e}gpj.exe")],
         vec![(0, "b"), (1, "a")],
         vec![(0, "a")],
         vec![(0, "../c")],
@@ -96,8 +99,12 @@ fn edits_preserve_provenance_and_only_checked_steps_execute_and_undo() {
     assert_eq!(batch_state(&results), TaskState::Succeeded);
     assert_eq!(results.len(), 1);
     assert!(paths[0].exists() && root.path().join("edited").exists());
-    assert!(
-        execute_recorded_plan(&store, &stale, &TestAtomic, &trash, &Default::default()).is_err()
+    let replay =
+        execute_recorded_plan(&store, &stale, &TestAtomic, &trash, &Default::default()).unwrap();
+    assert_eq!(batch_state(&replay), TaskState::Failed);
+    assert_eq!(
+        replay[0].warnings[0].kind,
+        aether_core::AppErrorKind::SourceChanged
     );
     let session = store
         .history_session(&results[0].operation_id)
@@ -122,24 +129,78 @@ fn rechecks_all_destinations_and_original_identity_after_review() {
     let (root, paths, input) = files();
     let plan = input.propose(changes(), provider()).unwrap();
     let store = Store::open_memory().unwrap();
-    let run = || {
-        execute_recorded_plan(
+    let run = |expected| {
+        let rejected = execute_recorded_plan(
             &store,
             &plan.clone().confirm(),
             &TestAtomic,
             &TestTrash::new(),
             &Default::default(),
         )
+        .unwrap();
+        assert_eq!(batch_state(&rejected), TaskState::Failed);
+        assert_eq!(rejected.len(), 1);
+        assert!(rejected[0].effects.is_empty());
+        assert_eq!(rejected[0].warnings[0].kind, expected);
+        let session = store
+            .history_session(&rejected[0].operation_id)
+            .unwrap()
+            .unwrap();
+        assert!(!session.can_undo);
+        assert_eq!(session.status, "failed");
+        assert_eq!(session.plugin_provenance, Some(provider()));
     };
     fs::write(root.path().join("two"), "other").unwrap();
-    assert!(run().is_err());
+    run(aether_core::AppErrorKind::Conflict);
     assert!(paths[0].exists());
     fs::remove_file(root.path().join("two")).unwrap();
     fs::rename(&paths[1], root.path().join("aside")).unwrap();
     fs::write(&paths[1], "replacement").unwrap();
     assert!(plan.edited(0, "new".into()).is_err());
-    assert!(run().is_err());
+    run(aether_core::AppErrorKind::SourceChanged);
     assert!(paths[0].exists());
+}
+
+#[test]
+fn cancellation_racing_with_candidate_delivery_cannot_publish_a_review() {
+    use aether_core::{CancelToken, plans::RenameReview, transfer::TransferManager};
+    use aether_plugin_protocol::{ContributionKind, ContributionRef};
+    let (_root, _, input) = files();
+    let proposal = || {
+        Box::new(RenameReview {
+            plan: input.propose(changes(), provider()).unwrap(),
+            requested: ContributionRef {
+                kind: ContributionKind::Command,
+                plugin_id: provider().plugin_id,
+                contribution_id: "prefix".into(),
+            },
+            registry_revision: 1,
+            workbench_revision: 1,
+        })
+    };
+    let tasks = TransferManager::new();
+    tasks.register_plugin(
+        "first",
+        "Rename",
+        provider().plugin_id,
+        vec![],
+        CancelToken::new(),
+    );
+    tasks.start("first").unwrap();
+    tasks.cancel("first").unwrap();
+    tasks.finish_rename("first", proposal()).unwrap();
+    let task = tasks.task("first").unwrap();
+    assert_eq!(task.state, TaskState::Cancelled);
+    assert!(task.rename_review.is_none() && task.result.is_none());
+    tasks.register_plugin(
+        "second",
+        "Different",
+        "example.other",
+        vec![],
+        CancelToken::new(),
+    );
+    tasks.start("second").unwrap();
+    assert!(tasks.finish_rename("second", proposal()).is_err());
 }
 
 #[test]

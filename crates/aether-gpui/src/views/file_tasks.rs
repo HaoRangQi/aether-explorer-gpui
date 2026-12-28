@@ -245,11 +245,27 @@ impl Explorer {
                 }
             } else {
                 let mut counts = summary::ResultSummary::new(&result.effects, kind);
-                let organizing = task.id.starts_with("organize:") || task.id.starts_with("ai:");
+                let organizing = task.id.starts_with("organize:")
+                    || task.id.starts_with("ai:")
+                    || task.id.starts_with("rename:");
                 // 目标变化等预检失败只有 warning，不会生成文件 effect。
-                if organizing && task.state == aether_core::TaskState::Failed && counts.failed == 0
+                if organizing
+                    && counts.failed == 0
+                    && counts.cancelled == 0
+                    && matches!(
+                        task.state,
+                        aether_core::TaskState::Failed | aether_core::TaskState::Partial
+                    )
                 {
-                    counts.failed = 1;
+                    if result
+                        .warnings
+                        .iter()
+                        .any(|e| e.kind == aether_core::AppErrorKind::Cancelled)
+                    {
+                        counts.cancelled = 1;
+                    } else {
+                        counts.failed = 1;
+                    }
                 }
                 let retained = result
                     .effects
