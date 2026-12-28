@@ -128,6 +128,10 @@ fi
 }
 
 fn pack(manifest: &PluginManifest) -> Vec<u8> {
+    pack_with_selection(manifest, None)
+}
+
+fn pack_with_selection(manifest: &PluginManifest, rules: Option<&[u8]>) -> Vec<u8> {
     let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
     archive
         .start_file(
@@ -142,7 +146,132 @@ fn pack(manifest: &PluginManifest) -> Vec<u8> {
         .start_file("plugin.wasm", zip::write::SimpleFileOptions::default())
         .unwrap();
     archive.write_all(b"\0asm\x0d\0\x01\0").unwrap();
+    if let Some(bytes) = rules {
+        archive
+            .start_file(
+                "assets/aether-selection.json",
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
+        archive.write_all(bytes).unwrap();
+    }
     archive.finish().unwrap().into_inner()
+}
+
+#[test]
+fn verified_selection_is_rechecked_on_request_and_dispatch_even_after_restart() {
+    let f = Fixture::new();
+    let old = f.invocation();
+    let mut manifest = f.service.store.load_code_plugins().unwrap().installed[0]
+        .manifest
+        .clone();
+    manifest.version = "1.1.0".into();
+    let package = pack_with_selection(
+        &manifest,
+        Some(br#"{"schemaVersion":1,"commands":[{"id":"run","maxFiles":1,"extensions":["csv"]}]}"#),
+    );
+    let review = f
+        .service
+        .review_install_enabled(&package, PluginSource::Local)
+        .unwrap();
+    f.service.install_reviewed(&review).unwrap();
+    let service = PluginService::new(
+        f.service.store.clone(),
+        f.path("plugins"),
+        f.path("controlled-host.sh"),
+    );
+    let grant = |name| {
+        let path = f.path(name);
+        std::fs::write(&path, b"data").unwrap();
+        FileGrant::from_entry(
+            &FileEntry::from_path(&path).unwrap(),
+            &Location::Local(f.directory.path().into()),
+        )
+        .unwrap()
+    };
+    let request = |files| service.invocation(PLUGIN_ID, "run", files, "pane".into(), 1);
+    for files in [old.files, vec![grant("a.csv"), grant("b.csv")]] {
+        assert_eq!(
+            request(files)
+                .err()
+                .expect("selection must be rejected before dispatch")
+                .kind,
+            AppErrorKind::Unsupported
+        );
+    }
+    let mut accepted = request(vec![grant("A.CSV")]).unwrap();
+    accepted.files = vec![grant("changed.txt")];
+    assert_eq!(
+        service
+            .run(accepted, &OperationContext::default())
+            .unwrap_err()
+            .kind,
+        AppErrorKind::Unsupported
+    );
+    assert!(!f.path("invoked").exists());
+    let accepted = request(vec![grant("B.CSV")]).unwrap();
+    assert!(
+        service
+            .run(accepted, &OperationContext::default())
+            .unwrap()
+            .complete
+    );
+}
+
+#[test]
+fn a_replacement_can_only_narrow_the_requested_command_selection() {
+    use aether_plugin_protocol::{ContributionKind, ContributionRef};
+    let f = Fixture::new();
+    let mut base = f.service.store.load_code_plugins().unwrap().installed[0]
+        .manifest
+        .clone();
+    let target = ContributionRef {
+        kind: ContributionKind::Command,
+        plugin_id: base.id.clone(),
+        contribution_id: "run".into(),
+    };
+    let replacement = ContributionRef {
+        plugin_id: "example.replacement".into(),
+        ..target.clone()
+    };
+    base.version = "1.1.0".into();
+    let mut provider = base.clone();
+    provider.id = replacement.plugin_id.clone();
+    provider.manifest_version = 2;
+    provider.contributes.commands[0]
+        .replaces
+        .push(target.clone());
+    for (manifest, rule) in [(&base, "csv"), (&provider, "json")] {
+        let doc = serde_json::to_vec(
+            &json!({"schemaVersion":1,"commands":[{"id":"run","extensions":[rule,"txt"]}]}),
+        )
+        .unwrap();
+        let plan = f
+            .service
+            .review_install_enabled(
+                &pack_with_selection(manifest, Some(&doc)),
+                PluginSource::Local,
+            )
+            .unwrap();
+        f.service.install_reviewed(&plan).unwrap();
+    }
+    f.service
+        .change(|registry| registry.bind_override(&target, &replacement))
+        .unwrap();
+    for name in ["original.csv", "replacement.json"] {
+        let path = f.path(name);
+        std::fs::write(&path, b"content").unwrap();
+        let grant = FileGrant::from_entry(
+            &FileEntry::from_path(&path).unwrap(),
+            &Location::Local(f.directory.path().into()),
+        )
+        .unwrap();
+        let result = f
+            .service
+            .invocation_contribution(&target, vec![grant], "pane".into(), 1);
+        assert_eq!(result.err().unwrap().kind, AppErrorKind::Unsupported);
+    }
+    assert_eq!(f.invocation().plugin_id, replacement.plugin_id);
 }
 
 fn wait_for(path: &Path, timeout: Duration) -> bool {

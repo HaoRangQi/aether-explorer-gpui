@@ -16,6 +16,57 @@ fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 #[test]
+fn optional_selection_rules_are_typed_bounded_and_never_change_the_manifest() {
+    use aether_plugin_protocol::selection::FileSelection;
+    use std::path::Path;
+    let parse = |rules: &[u8]| {
+        PluginBundle::parse(&archive(&[
+            ("assets/aether-selection.json", rules),
+            ("aether-plugin.json", MANIFEST),
+            ("plugin.wasm", b"\0asm\x0d\0\x01\0"),
+        ]))
+    };
+    let document = |rules: &str| format!(r#"{{"schemaVersion":1,"commands":[{rules}]}}"#);
+    let rule = r#"{"id":"calculate","minFiles":2,"maxFiles":2,"extensions":["csv","json"]}"#;
+    let bundle = parse(document(rule).as_bytes()).unwrap();
+    assert_eq!(
+        bundle.manifest,
+        aether_plugin_protocol::PluginManifest::parse_json(MANIFEST).unwrap()
+    );
+    let accepts = |paths: &[&str]| {
+        bundle.selection.accepts(
+            "calculate",
+            &FileSelection::from_paths(paths.iter().map(Path::new)),
+        )
+    };
+    assert!(accepts(&["a.CSV", "b.json"]));
+    for files in [
+        vec!["a.csv"],
+        vec!["a.csv", "README"],
+        vec!["a.csv", "b.txt"],
+        vec!["a.csv", "b.csv", "c.csv"],
+    ] {
+        assert!(!accepts(&files));
+    }
+    for bad in [
+        r#"{"id":"gone","maxFiles":1}"#,
+        r#"{"id":"calculate","maxFiles":0}"#,
+        r#"{"id":"calculate","maxFiles":1025}"#,
+        r#"{"id":"calculate","minFiles":2,"maxFiles":1}"#,
+        r#"{"id":"calculate","grant":true}"#,
+        r#"{"id":"calculate","extensions":["CSV"]}"#,
+        r#"{"id":"calculate","extensions":["jpg","jpg"]}"#,
+        r#"{"id":"calculate","extensions":null}"#,
+        r#"{"id":"calculate","extensions":[]}"#,
+        &format!("{rule},{rule}"),
+        "",
+    ] {
+        assert!(parse(document(bad).as_bytes()).is_err(), "{bad}");
+    }
+    assert!(parse(&vec![b' '; 32769]).is_err());
+}
+
+#[test]
 fn parses_bounded_plugin_bundle_and_hashes_exact_package_bytes() {
     let bytes = archive(&[
         ("aether-plugin.json", MANIFEST),

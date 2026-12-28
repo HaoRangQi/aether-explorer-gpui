@@ -179,6 +179,14 @@ fn checksum_runs_after_explicit_grant_and_cleans_up() {
 #[ignore = "requires AETHER_OFFICIAL_PLUGIN_DIR"]
 fn data_preview_parses_csv_and_json_through_the_real_broker() {
     let installed = Installed::new("data-preview");
+    let text = installed.file("sample.txt", b"a,b");
+    assert_eq!(
+        installed
+            .run("preview", &[(&text, false)])
+            .unwrap_err()
+            .kind,
+        AppErrorKind::Unsupported
+    );
     let csv = installed.file(
         "数据.csv",
         "name,value\n甲,\"line\nbreak\"\n乙,2\n".as_bytes(),
@@ -360,7 +368,7 @@ fn file_compare_reports_real_binary_sizes_and_first_difference() {
         ["131073", "131073", "Different", "65536"]
     );
     let error = installed.run("compare", &[(&first, false)]).unwrap_err();
-    assert!(error.detail.contains("select exactly two"));
+    assert_eq!(error.kind, AppErrorKind::Unsupported);
     installed.uninstall("compare");
     assert_eq!(std::fs::read(first).unwrap(), bytes);
     assert_eq!(std::fs::read(second).unwrap(), changed);

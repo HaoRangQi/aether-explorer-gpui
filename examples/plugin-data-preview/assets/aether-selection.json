@@ -1,0 +1,4 @@
+{
+  "schemaVersion": 1,
+  "commands": [{"id": "preview-data", "maxFiles": 1, "extensions": ["csv", "json"]}]
+}

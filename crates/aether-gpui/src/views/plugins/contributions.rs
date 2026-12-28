@@ -1,13 +1,13 @@
 use crate::state::Pane;
 use aether_core::{FileEntry, Location, plugins::CodePluginRegistry};
-use aether_plugin_protocol::{ContributionKind, ContributionRef};
+use aether_plugin_protocol::{ContributionKind, ContributionRef, selection::FileSelection};
 use aether_plugin_runtime::invocation::{FileGrant, MAX_SELECTED_FILES};
 
 /// 不创建调用或文件令牌。空选区保留禁用的命令入口；不合法的批次不能只执行一部分。
 pub(super) enum ContributionContext {
     Empty,
     Unsupported,
-    Files { extension: Option<String> },
+    Files(FileSelection),
 }
 
 impl ContributionContext {
@@ -33,7 +33,12 @@ impl ContributionContext {
         {
             return Self::Unsupported;
         }
-        Self::Files { extension: None }
+        Self::Files(FileSelection::from_paths(
+            selected
+                .indices
+                .iter()
+                .map(|&i| pane.entries[i].path.as_path()),
+        ))
     }
 
     pub fn for_entry(entry: &FileEntry, location: &Location) -> Self {
@@ -42,22 +47,16 @@ impl ContributionContext {
         {
             return Self::Unsupported;
         }
-        Self::Files {
-            extension: entry
-                .path
-                .extension()
-                .and_then(|ext| ext.to_str())
-                .map(str::to_ascii_lowercase),
-        }
+        Self::Files(FileSelection::from_paths([entry.path.as_path()]))
     }
 
     pub fn can_run(&self) -> bool {
-        matches!(self, Self::Files { .. })
+        matches!(self, Self::Files(_))
     }
 
     pub fn preview_extension(&self) -> Option<&str> {
         match self {
-            Self::Files { extension } => extension.as_deref(),
+            Self::Files(files) => files.single_extension(),
             _ => None,
         }
     }
@@ -104,6 +103,23 @@ pub(super) fn contribution_entries(
     registry: &CodePluginRegistry,
     context: &ContributionContext,
 ) -> Vec<ContributionEntry> {
+    collect_entries(registry, context, None)
+}
+
+impl super::runtime::PluginWorkbench {
+    pub(super) fn applicable_entries(
+        &self,
+        context: &ContributionContext,
+    ) -> Vec<ContributionEntry> {
+        collect_entries(&self.registry, context, Some(&self.command_catalog))
+    }
+}
+
+fn collect_entries(
+    registry: &CodePluginRegistry,
+    context: &ContributionContext,
+    catalog: Option<&aether_plugin_runtime::installation::CommandCatalog>,
+) -> Vec<ContributionEntry> {
     if matches!(context, ContributionContext::Unsupported) {
         return Vec::new();
     }
@@ -140,7 +156,24 @@ pub(super) fn contribution_entries(
             };
             let replaced = actual.contribution != reference;
             if replaced {
-                replacements.insert(actual.contribution);
+                replacements.insert(actual.contribution.clone());
+            }
+            // 先记录已绑定的提供方，不能因为原入口不适用又把替代者当独立命令展示。
+            if kind == ContributionKind::Command
+                && let ContributionContext::Files(files) = context
+                && let Some(catalog) = catalog
+            {
+                let accepts = |hash: &str, id: &str| {
+                    catalog
+                        .get(hash)
+                        .is_some_and(|rules| rules.accepts(id, files))
+                };
+                if !accepts(&package.package_hash, id)
+                    || (replaced
+                        && !accepts(actual.package_hash, &actual.contribution.contribution_id))
+                {
+                    continue;
+                }
             }
             entries.push(ContributionEntry {
                 reference,

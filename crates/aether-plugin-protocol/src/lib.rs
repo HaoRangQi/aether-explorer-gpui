@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod ipc;
 pub mod package;
 mod relations;
+pub mod selection;
 pub use relations::{ContributionKind, ContributionRef, ZIP_ARCHIVE_SLOT};
 
 pub const MANIFEST_VERSION: u32 = 2;
@@ -451,6 +452,13 @@ fn validate_text(label: &str, value: &str, max_len: usize) -> Result<(), Manifes
     Ok(())
 }
 
+pub fn valid_extension(value: &str) -> bool {
+    (1..=16).contains(&value.len())
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+}
+
 pub fn valid_plugin_id(value: &str) -> bool {
     let mut parts = value.split('.');
     let Some(first) = parts.next() else {
@@ -530,13 +538,7 @@ fn validate_contributions(contributions: &RawContributions) -> Result<(), Manife
         }
         let mut extensions = std::collections::HashSet::new();
         for extension in &preview.extensions {
-            if extension.is_empty()
-                || extension.len() > 16
-                || !extension
-                    .bytes()
-                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
-                || !extensions.insert(extension)
-            {
+            if !valid_extension(extension) || !extensions.insert(extension) {
                 return Err(ManifestError::InvalidContribution(format!(
                     "invalid or duplicate extension for preview {}",
                     preview.id

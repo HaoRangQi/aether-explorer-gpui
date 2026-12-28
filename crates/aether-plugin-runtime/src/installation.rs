@@ -7,6 +7,7 @@ use aether_core::{
     AppError, AppErrorKind, Result, Store,
     plugins::{CodePluginRegistry, PluginSource},
 };
+use aether_plugin_protocol::selection::CommandRules;
 use aether_plugin_protocol::{
     Capability, ContributionKind, ContributionRef, package::PluginBundle,
 };
@@ -18,7 +19,10 @@ use std::{
     time::Duration,
 };
 
+pub type CommandCatalog = HashMap<String, Arc<CommandRules>>;
+
 pub struct PluginService {
+    selection: Mutex<CommandCatalog>,
     pub store: Arc<Store>,
     root: PathBuf,
     pub(crate) helper: PathBuf,
@@ -30,6 +34,7 @@ pub struct PluginService {
 impl PluginService {
     pub fn new(store: Arc<Store>, root: PathBuf, helper: PathBuf) -> Self {
         Self {
+            selection: Mutex::default(),
             store,
             root,
             helper,
@@ -189,6 +194,95 @@ impl PluginService {
                 "Installed plugin content changed. Reinstall the reviewed package before running it",
             ));
         }
+        if !manifest.contributes.commands.is_empty() {
+            self.selection
+                .lock()
+                .map_err(|_| AppError::internal("Selection cache lock poisoned"))?
+                .insert(hash.to_owned(), Arc::new(bundle.selection));
+        }
+        Ok(())
+    }
+
+    fn selection_rules(
+        &self,
+        package: &aether_core::plugins::InstalledCodePlugin,
+    ) -> Result<Arc<CommandRules>> {
+        let cached = || {
+            self.selection
+                .lock()
+                .ok()?
+                .get(&package.package_hash)
+                .cloned()
+        };
+        if let Some(rules) = cached() {
+            return Ok(rules);
+        }
+        self.verify(&package.package_hash, &package.manifest)?;
+        cached().ok_or_else(|| AppError::internal("Verified command rules unavailable"))
+    }
+
+    /// 仅后台加载校验过的包。坏包不影响其余命令；快照不提供授权。
+    pub fn command_catalog(
+        &self,
+        registry: &CodePluginRegistry,
+    ) -> (CommandCatalog, Vec<AppError>) {
+        let mut catalog = CommandCatalog::new();
+        let mut errors = Vec::new();
+        for package in registry
+            .installed
+            .iter()
+            .filter(|p| p.enabled && !p.manifest.contributes.commands.is_empty())
+        {
+            match self.selection_rules(package) {
+                Ok(rules) => {
+                    catalog.insert(package.package_hash.clone(), rules);
+                }
+                Err(error) => errors.push(error),
+            }
+        }
+        (catalog, errors)
+    }
+
+    fn check_selection(
+        &self,
+        registry: &CodePluginRegistry,
+        authorization: &ExecutionAuthorization,
+        grants: &[crate::invocation::FileGrant],
+    ) -> Result<()> {
+        if authorization.requested.kind != ContributionKind::Command {
+            return Ok(());
+        }
+        let files = aether_plugin_protocol::selection::FileSelection::from_paths(
+            grants.iter().map(|file| file.path()),
+        );
+        // 替代仅能收窄入口适用范围；请求和运行前都按真实文件复核。
+        for (hash, id) in [
+            (&authorization.requested_hash, &authorization.requested),
+            (
+                &authorization.effective.package_hash,
+                &authorization.effective.contribution,
+            ),
+        ] {
+            let package = registry
+                .installed
+                .iter()
+                .find(|p| &p.package_hash == hash && p.manifest.id == id.plugin_id)
+                .ok_or_else(|| {
+                    AppError::new(AppErrorKind::SourceChanged, "Command package changed")
+                })?;
+            if !self
+                .selection_rules(package)?
+                .accepts(&id.contribution_id, &files)
+            {
+                return Err(AppError::new(
+                    AppErrorKind::Unsupported,
+                    "Command does not accept this file selection",
+                ));
+            }
+            if authorization.requested == authorization.effective.contribution {
+                break;
+            }
+        }
         Ok(())
     }
 
@@ -204,6 +298,9 @@ impl PluginService {
                     .chain(p.previous.iter().map(|p| p.package_hash.as_str()))
             })
             .collect::<HashSet<_>>();
+        if let Ok(mut selection) = self.selection.lock() {
+            selection.retain(|hash, _| referenced.contains(hash.as_str()));
+        }
         if let Ok(entries) = std::fs::read_dir(&self.root) {
             for entry in entries.flatten() {
                 let name = entry.file_name();
@@ -281,6 +378,7 @@ impl PluginService {
         }
         let registry = self.store.load_code_plugins()?;
         let authorization = ExecutionAuthorization::capture(&registry, requested.clone())?;
+        self.check_selection(&registry, &authorization, &files)?;
         let actual = registry.effective_contribution(requested)?;
         let package = actual.plugin;
         if !self.helper_available() {
@@ -343,6 +441,7 @@ impl PluginService {
                     )
                 })?;
             self.verify(&package.package_hash, &package.manifest)?;
+            self.check_selection(&registry, &authorization, &invocation.files)?;
             let mut running = self
                 .running
                 .lock()

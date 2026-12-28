@@ -1,5 +1,5 @@
 use super::{
-    contributions::{ContributionContext, ContributionEntry, contribution_entries},
+    contributions::{ContributionContext, ContributionEntry},
     runtime::PluginWorkbench,
     *,
 };
@@ -37,7 +37,7 @@ impl FileCommand {
 
 impl PluginWorkbench {
     pub(super) fn commands(&self, pane: &Pane, context: &ContributionContext) -> Vec<FileCommand> {
-        let mut entries = contribution_entries(&self.registry, context);
+        let mut entries = self.applicable_entries(context);
         if entries.is_empty() {
             return Vec::new();
         }
@@ -181,6 +181,9 @@ mod tests {
 
     fn fixture() -> (PluginWorkbench, Pane, tempfile::TempDir) {
         let mut state = PluginWorkbench::default();
+        state
+            .command_catalog
+            .insert("a".repeat(64), Default::default());
         let mut manifest = PluginManifest::parse_json(include_bytes!(
             "../../../../../examples/plugin-data-preview/aether-plugin.json"
         ))
@@ -217,6 +220,52 @@ mod tests {
         pane.selection.point(file.key.clone());
         Arc::make_mut(&mut pane.entries).extend([file]);
         (state, pane, temp)
+    }
+
+    #[::core::prelude::v1::test]
+    fn file_menu_and_workbench_filter_all_selected_files_and_skip_unverified_commands() {
+        use aether_plugin_protocol::selection::CommandRules;
+        let (mut state, mut pane, temp) = fixture();
+        let manifest = &state.registry.installed[0].manifest;
+        let rules = CommandRules::parse(
+            include_bytes!(
+                "../../../../../examples/plugin-data-preview/assets/aether-selection.json"
+            ),
+            manifest,
+        )
+        .unwrap();
+        state
+            .command_catalog
+            .insert("a".repeat(64), Arc::new(rules));
+        let count = |s: &PluginWorkbench, pane: &Pane| {
+            let entries = s.commands(pane, &ContributionContext::for_pane(pane));
+            (
+                entries.len(),
+                s.menu_commands(pane, FileActionTarget::Selection).len(),
+            )
+        };
+        assert_eq!(count(&state, &pane), (8, 3));
+        state.command_catalog.clear();
+        assert_eq!(count(&state, &pane), (4, 0));
+        let rules = CommandRules::parse(
+            include_bytes!(
+                "../../../../../examples/plugin-data-preview/assets/aether-selection.json"
+            ),
+            manifest,
+        )
+        .unwrap();
+        state
+            .command_catalog
+            .insert("a".repeat(64), Arc::new(rules));
+        let path = temp.path().join("sample.txt");
+        std::fs::write(&path, "a,b").unwrap();
+        let other = FileEntry::from_path(&path).unwrap();
+        pane.selection.point(other.key.clone());
+        Arc::make_mut(&mut pane.entries).extend([other]);
+        assert_eq!(count(&state, &pane), (0, 0));
+        pane.selection
+            .all(&[pane.entries[0].key.clone(), pane.entries[1].key.clone()]);
+        assert_eq!(count(&state, &pane), (0, 0));
     }
 
     #[::core::prelude::v1::test]
@@ -418,6 +467,7 @@ mod tests {
             registry: service.install_reviewed(&plan).unwrap(),
             ..Default::default()
         };
+        state.command_catalog = service.command_catalog(&state.registry).0;
         let path = root.path().join("alpha.txt");
         std::fs::write(&path, "hello").unwrap();
         let mut pane = Pane::new(1, Location::Local(root.path().into()));

@@ -75,6 +75,10 @@ def main():
             stage = Path(temporary) / "source"
             stage.mkdir()
             shutil.copy2(project / "aether-plugin.json", stage)
+            rules = project / "assets/aether-selection.json"
+            if rules.is_file():
+                (stage / "assets").mkdir()
+                shutil.copy2(rules, stage / "assets")
             for name in ["README.md", "LICENSE"]:
                 if (project / name).is_file():
                     shutil.copy2(project / name, stage)

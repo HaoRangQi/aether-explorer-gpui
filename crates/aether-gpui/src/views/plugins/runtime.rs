@@ -1,7 +1,4 @@
-use super::{
-    contributions::{ContributionContext, contribution_entries},
-    *,
-};
+use super::{contributions::ContributionContext, *};
 use aether_core::{
     plugins::{CodePluginRegistry, PluginChange, PluginSource},
     workbench::WorkbenchProfiles,
@@ -16,6 +13,7 @@ use std::{io::Read, path::PathBuf};
 
 #[derive(Default)]
 pub(crate) struct PluginWorkbench {
+    pub(super) command_catalog: aether_plugin_runtime::installation::CommandCatalog,
     pub registry: CodePluginRegistry,
     pub profiles: WorkbenchProfiles,
     pub busy: bool,
@@ -127,14 +125,40 @@ pub(super) fn available_packages() -> Result<Vec<BundledPackage>, String> {
 }
 
 impl Explorer {
+    pub(super) fn receive_code_plugins(
+        &mut self,
+        registry: CodePluginRegistry,
+        (catalog, errors): (
+            aether_plugin_runtime::installation::CommandCatalog,
+            Vec<aether_core::AppError>,
+        ),
+    ) {
+        let state = &mut self.plugin_workbench;
+        if registry.revision < state.registry.revision {
+            return;
+        }
+        state.registry = registry;
+        state.command_catalog = catalog;
+        for error in errors {
+            let message = crate::i18n::display_error(error);
+            if !state.diagnostics.contains(&message) {
+                state.diagnostics.push(message);
+            }
+        }
+        self.refresh_glass_material();
+    }
+
     pub(crate) fn reload_code_plugins(&mut self, cx: &mut Context<Self>) {
         self.plugin_workbench.reload_generation += 1;
         let generation = self.plugin_workbench.reload_generation;
         let store = self.services.store.clone();
+        let service = self.services.plugins.clone();
         self.job(
             move || {
+                let registry = store.load_code_plugins()?;
                 Ok((
-                    store.load_code_plugins()?,
+                    service.command_catalog(&registry),
+                    registry,
                     store.load_workbench_profiles()?,
                     store.load_settings()?,
                     available_packages(),
@@ -147,11 +171,8 @@ impl Explorer {
                     return;
                 }
                 match result {
-                    Ok((registry, profiles, settings, available, theme, materials)) => {
-                        if registry.revision >= this.plugin_workbench.registry.revision {
-                            this.plugin_workbench.registry = registry;
-                            this.refresh_glass_material();
-                        }
+                    Ok((catalog, registry, profiles, settings, available, theme, materials)) => {
+                        this.receive_code_plugins(registry, catalog);
                         if profiles.revision >= this.plugin_workbench.profiles.revision {
                             this.plugin_workbench.profiles = profiles;
                         }
@@ -225,13 +246,17 @@ impl Explorer {
         self.plugin_workbench.busy = true;
         let service = self.services.plugins.clone();
         self.job(
-            move || service.change(change).map_err(Into::into),
+            move || {
+                service
+                    .change(change)
+                    .map(|registry| (service.command_catalog(&registry), registry))
+                    .map_err(Into::into)
+            },
             |this, result, _| {
                 this.plugin_workbench.busy = false;
                 match result {
-                    Ok(registry) => {
-                        this.plugin_workbench.registry = registry;
-                        this.refresh_glass_material();
+                    Ok((catalog, registry)) => {
+                        this.receive_code_plugins(registry, catalog);
                         let _ = this.services.plugin_events.send(());
                     }
                     Err(error) => this.error = Some(error),
@@ -270,10 +295,11 @@ impl Explorer {
         }
         let context = ContributionContext::for_pane(self.tab().pane());
         if !context.can_run()
-            || (contribution.kind == aether_plugin_protocol::ContributionKind::Preview
-                && !contribution_entries(&self.plugin_workbench.registry, &context)
-                    .iter()
-                    .any(|entry| entry.reference == contribution))
+            || !self
+                .plugin_workbench
+                .applicable_entries(&context)
+                .iter()
+                .any(|entry| entry.reference == contribution)
         {
             self.show_notice(
                 self.t(

@@ -19,7 +19,7 @@ use crate::{PluginProcess, PluginProcessError};
 
 pub const MAX_RESULT_ROWS: usize = 10_000;
 pub const MAX_RESULT_BYTES: usize = 16 * 1024 * 1024;
-pub const MAX_SELECTED_FILES: usize = 1024;
+pub use aether_plugin_protocol::selection::MAX_SELECTED_FILES;
 
 pub struct FileGrant {
     path: PathBuf,
@@ -29,6 +29,10 @@ pub struct FileGrant {
 }
 
 impl FileGrant {
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+
     /// 仅检查当前选区快照，不生成令牌、打开文件或授予读取权限。
     pub fn check_entry<'a>(
         entry: &'a FileEntry,

@@ -390,18 +390,23 @@ impl Explorer {
         self.dialog_busy = true;
         let installed = matches!(review, ReviewedPluginChange::Install(_));
         let service = self.services.plugins.clone();
-        self.job(move || match review {
-            ReviewedPluginChange::Install(prepared) => service.install_reviewed(&prepared).map(|registry| (registry, None)).map_err(Into::into),
-            ReviewedPluginChange::Change(plan) => service.apply_reviewed_change(&plan).map(|registry| (registry, None)).map_err(Into::into),
-            ReviewedPluginChange::Official(plan) => service.apply_official_plugins(&plan).map(|(registry, settings)| (registry, Some(settings))).map_err(Into::into),
+        self.job(move || {
+            let (registry,settings) = match review {
+                ReviewedPluginChange::Install(prepared) => (service.install_reviewed(&prepared)?, None),
+                ReviewedPluginChange::Change(plan) => (service.apply_reviewed_change(&plan)?, None),
+                ReviewedPluginChange::Official(plan) => {
+                    let (registry,settings) = service.apply_official_plugins(&plan)?;
+                    (registry,Some(settings))
+                }
+            };
+            Ok((service.command_catalog(&registry),registry,settings))
         }, move |this, result, cx| {
             this.plugin_workbench.busy = false;
             this.dialog_busy = false;
             this.plugin_workbench.review = None;
             match result {
-                Ok((registry, settings)) => {
-                    this.plugin_workbench.registry = registry;
-                    this.refresh_glass_material();
+                Ok((catalog,registry, settings)) => {
+                    this.receive_code_plugins(registry,catalog);
                     if let Some(settings) = settings {
                         this.broadcast_settings(settings.clone(), cx);
                         this.receive_workbench_settings(settings, cx);

@@ -7,6 +7,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 use zip::ZipArchive;
 
+use crate::selection::{CommandRules, MAX_SELECTION_BYTES, SELECTION_PATH};
 use crate::{MAX_MANIFEST_BYTES, ManifestError, PluginManifest};
 
 pub const MAX_PACKAGE_BYTES: usize = 128 * 1024 * 1024;
@@ -15,6 +16,7 @@ pub const MAX_COMPONENT_BYTES: u64 = 128 * 1024 * 1024;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PluginBundle {
+    pub selection: CommandRules,
     pub manifest: PluginManifest,
     pub component: Vec<u8>,
     pub sha256: String,
@@ -58,6 +60,7 @@ impl PluginBundle {
         let mut names = HashSet::new();
         let mut total_size = 0u64;
         let mut manifest = None;
+        let mut selection = None;
         let mut component = None;
         for index in 0..archive.len() {
             let mut entry = archive
@@ -88,6 +91,15 @@ impl PluginBundle {
             }
 
             match name.as_str() {
+                SELECTION_PATH => {
+                    let mut bytes = Vec::new();
+                    entry
+                        .by_ref()
+                        .take((MAX_SELECTION_BYTES + 1) as u64)
+                        .read_to_end(&mut bytes)
+                        .map_err(|error| PackageError::Archive(error.to_string()))?;
+                    selection = Some(bytes);
+                }
                 "aether-plugin.json" => {
                     let mut manifest_bytes = Vec::with_capacity(4096);
                     entry
@@ -121,8 +133,14 @@ impl PluginBundle {
 
         let manifest = manifest.ok_or(PackageError::MissingRequiredFiles)?;
         let component = component.ok_or(PackageError::MissingRequiredFiles)?;
+        let selection = selection
+            .as_deref()
+            .map(|bytes| CommandRules::parse(bytes, &manifest))
+            .transpose()?
+            .unwrap_or_default();
         let sha256 = format!("{:x}", Sha256::digest(bytes));
         Ok(Self {
+            selection,
             manifest,
             component,
             sha256,

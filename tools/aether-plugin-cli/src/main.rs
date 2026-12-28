@@ -68,7 +68,21 @@ fn load_manifest(path: &Path) -> Result<PluginManifest> {
             .read_to_end(&mut bytes)?;
         return Ok(PluginBundle::parse(&bytes)?.manifest);
     };
-    PluginManifest::parse_json(&bytes).map_err(|error| anyhow::anyhow!(error))
+    let manifest = PluginManifest::parse_json(&bytes)?;
+    if path.is_dir() {
+        use aether_plugin_protocol::selection::{
+            CommandRules, MAX_SELECTION_BYTES, SELECTION_PATH,
+        };
+        let rules = path.join(SELECTION_PATH);
+        if rules.try_exists()? {
+            let mut bytes = Vec::new();
+            File::open(rules)?
+                .take((MAX_SELECTION_BYTES + 1) as u64)
+                .read_to_end(&mut bytes)?;
+            CommandRules::parse(&bytes, &manifest)?;
+        }
+    }
+    Ok(manifest)
 }
 
 fn inspect(path: &Path) -> Result<()> {

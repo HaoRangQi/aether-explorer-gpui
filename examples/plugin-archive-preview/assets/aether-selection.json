@@ -1,0 +1,4 @@
+{
+  "schemaVersion": 1,
+  "commands": [{"id": "list-archive", "maxFiles": 1, "extensions": ["zip"]}]
+}

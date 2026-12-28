@@ -1,0 +1,4 @@
+{
+  "schemaVersion": 1,
+  "commands": [{"id": "compare-files", "minFiles": 2, "maxFiles": 2}]
+}
