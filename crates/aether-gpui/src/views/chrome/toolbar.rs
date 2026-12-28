@@ -136,13 +136,17 @@ impl Explorer {
 
     fn render_address(&self, cx: &mut Context<Self>) -> AnyElement {
         let location = self.tab().pane().location.clone();
-        let mut crumbs = if let Location::Local(path) = &location {
-            path.ancestors()
+        let mut crumbs = match &location {
+            Location::Local(path) => path
+                .ancestors()
                 .take(5)
-                .map(|path| path.to_owned())
-                .collect::<Vec<_>>()
-        } else {
-            Vec::new()
+                .map(|path| Location::Local(path.to_owned()))
+                .collect::<Vec<_>>(),
+            Location::Snapshot(item) => std::iter::successors(Some(item.clone()), |n| n.parent())
+                .take(5)
+                .map(Location::Snapshot)
+                .collect(),
+            _ => Vec::new(),
         };
         crumbs.reverse();
         let crumb_count = crumbs.len();
@@ -210,7 +214,14 @@ impl Explorer {
                                         .child(location_title(&location)),
                                 )
                             })
-                            .when(!crumbs.is_empty(), |row| {
+                            .when(matches!(location, Location::Snapshot(_)), |row| {
+                                row.child(
+                                    icon("folder_zip")
+                                        .size(px(18.))
+                                        .color(color(ColorRole::PRIMARY)),
+                                )
+                            })
+                            .when(matches!(location, Location::Local(_)), |row| {
                                 row.child(
                                     IconButton::new(
                                         "favorite-current-path",
@@ -288,8 +299,8 @@ impl Explorer {
                                         .color(theme::tokens().secondary),
                                 )
                             })
-                            .children(crumbs.into_iter().enumerate().map(|(index, path)| {
-                                let label = location_title(&Location::Local(path.clone()));
+                            .children(crumbs.into_iter().enumerate().map(|(index, crumb)| {
+                                let label = location_title(&crumb);
                                 let current = index + 1 == crumb_count;
                                 div()
                                     .flex()
@@ -317,11 +328,7 @@ impl Explorer {
                                             .accessibility_label(label.clone())
                                             .child(div().truncate().child(label))
                                             .on_click(cx.listener(move |this, _, window, cx| {
-                                                this.navigate(
-                                                    Location::Local(path.clone()),
-                                                    window,
-                                                    cx,
-                                                )
+                                                this.navigate(crumb.clone(), window, cx)
                                             }))
                                             .map(|button| {
                                                 crate::ui_test::probe(

@@ -368,7 +368,6 @@ impl Counts {
 
 pub fn classify(entry: &FileEntry) -> Kind {
     let extension = entry
-        .path
         .extension()
         .and_then(|ext| ext.to_str())
         .unwrap_or("")

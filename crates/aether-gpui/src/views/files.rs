@@ -302,31 +302,42 @@ impl Explorer {
                     .to_string(),
                 )
             }
-            _ if pane.projected.indices.is_empty() => (
-                "folder_open",
-                self.t("这里还没有文件", "Nothing here yet").to_string(),
-                if matches!(
-                    pane.location,
-                    aether_core::Location::Collection(aether_core::CollectionId::Favorites)
-                ) {
-                    self.t(
-                        "在文件菜单中添加收藏，常用文件就能随手找到",
-                        "Add files to Favorites from the file menu",
-                    )
-                    .to_string()
-                } else if !matches!(pane.location, aether_core::Location::Local(_)) {
-                    self.t(
-                        "此位置暂时没有可显示的项目。",
-                        "This location has no items to show.",
-                    )
-                } else {
-                    self.t(
-                        "拖入文件，或新建一个文件夹",
-                        "Drop files here, or create a folder",
-                    )
-                    .to_string()
-                },
-            ),
+            _ if pane.projected.indices.is_empty() => {
+                (
+                    "folder_open",
+                    self.t("这里还没有文件", "Nothing here yet").to_string(),
+                    if matches!(
+                        pane.location,
+                        aether_core::Location::Collection(aether_core::CollectionId::Favorites)
+                    ) {
+                        self.t(
+                            "在文件菜单中添加收藏，常用文件就能随手找到",
+                            "Add files to Favorites from the file menu",
+                        )
+                        .to_string()
+                    } else if let aether_core::Location::Snapshot(folder) = &pane.location {
+                        if folder.children().len() > 0 {
+                            self.t("此目录只有隐藏项，可在显示选项中查看。", "Only hidden items are present. Turn on Show hidden files to see them.")
+                        } else {
+                            self.t(
+                                "快照中此目录为空。",
+                                "This folder is empty in the snapshot.",
+                            )
+                        }
+                    } else if !matches!(pane.location, aether_core::Location::Local(_)) {
+                        self.t(
+                            "此位置暂时没有可显示的项目。",
+                            "This location has no items to show.",
+                        )
+                    } else {
+                        self.t(
+                            "拖入文件，或新建一个文件夹",
+                            "Drop files here, or create a folder",
+                        )
+                        .to_string()
+                    },
+                )
+            }
             _ => return None,
         };
         Some(

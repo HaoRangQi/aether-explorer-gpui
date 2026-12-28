@@ -125,7 +125,9 @@ fn recent_name(item: &HomeRecent) -> String {
                 .find(|part| !part.is_empty())
                 .unwrap_or(path)
                 .to_owned(),
-            Location::Collection(_) => location_display(&item.record.location),
+            Location::Collection(_) | Location::Snapshot(_) => {
+                location_display(&item.record.location)
+            }
         })
 }
 

@@ -76,6 +76,37 @@ fn index_handles_implicit_directories_duplicates_links_and_reordered_columns() {
 }
 
 #[test]
+fn snapshot_items_have_no_local_identity_or_persistent_authority() {
+    use aether_core::{Location, Store};
+    let root = SnapshotItem::build(
+        "view.zip",
+        &source(),
+        &table(&[("dir/file.txt", "文件", "8", "3")]),
+    )
+    .unwrap();
+    let folder = root.children().next().unwrap().file_entry();
+    let leaf = root.for_row(0).unwrap().file_entry();
+    let store = Store::open_memory().unwrap();
+    assert_eq!(leaf.display_parent().as_deref(), Some("view.zip › dir"));
+    assert_eq!(leaf.extension().unwrap(), "txt");
+    assert!(folder.capabilities.read_children && !leaf.capabilities.read_children);
+    for entry in [folder, leaf] {
+        let location = &entry.key.0;
+        let c = entry.capabilities;
+        assert!(entry.path.as_os_str().is_empty() && entry.identity.is_none());
+        assert!(!c.copy && !c.move_item && !c.open && !c.preview && !c.trash && !c.rename);
+        assert!(location.local_path().is_err() && entry.local_drop_target().is_none());
+        assert!(serde_json::to_string(location).is_err());
+        assert!(store.set_favorite(location, true).is_err());
+        assert!(store.assign_tags(location, &[]).is_err());
+        assert_ne!(
+            location.stable_key(),
+            Location::Local(entry.name.into()).stable_key()
+        );
+    }
+}
+
+#[test]
 fn malformed_or_ambiguous_paths_never_produce_a_partial_snapshot() {
     let build = |t: &TableUpdate| SnapshotItem::build("a.zip", &source(), t);
     for name in [

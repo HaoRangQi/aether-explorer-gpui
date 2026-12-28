@@ -21,6 +21,22 @@ pub(crate) fn read_snapshot(
     let mut remote_root = None;
     let entries = match location {
         Location::Local(path) => aether_core::fs::list_directory(path, hidden, cancel)?,
+        Location::Snapshot(folder) => {
+            if folder.kind() != aether_plugin_protocol::directory::EntryType::Directory {
+                return Err(AppError::new(
+                    AppErrorKind::InvalidPath,
+                    "Snapshot item is not a folder",
+                ));
+            }
+            let mut items = Vec::with_capacity(folder.children().len());
+            for child in folder.children() {
+                cancel.check()?;
+                if hidden || !child.name().starts_with('.') {
+                    items.push(child.file_entry());
+                }
+            }
+            items
+        }
         Location::Collection(collection) => {
             let mut entries = Vec::new();
             for item in store.list_collection(collection)? {

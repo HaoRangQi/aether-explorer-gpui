@@ -255,7 +255,10 @@ impl Pane {
         // 重新打开的标签只保存选区键，没有旧目录快照。首次交付由 retain_visible 核对键。
         if self.entries.is_empty()
             || self.selection.targets().is_empty()
-            || matches!(self.location, Location::Remote { .. })
+            || matches!(
+                self.location,
+                Location::Remote { .. } | Location::Snapshot(_)
+            )
         {
             return false;
         }

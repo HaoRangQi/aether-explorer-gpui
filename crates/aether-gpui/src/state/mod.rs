@@ -488,6 +488,7 @@ impl Tab {
 }
 pub fn location_title(location: &Location) -> String {
     match location {
+        Location::Snapshot(item) => item.name().into(),
         Location::Local(path) => {
             #[cfg(windows)]
             if let Some(label) = aether_platform::volumes::drive_root_label(path) {

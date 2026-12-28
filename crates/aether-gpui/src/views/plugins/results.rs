@@ -219,6 +219,9 @@ impl Explorer {
                             .truncate()
                             .child(format!("{detail} · {}", task.title)),
                     )
+                    .when_some(task.directory.as_ref(), |d, directory| {
+                        d.child(self.directory_actions(&task.id, directory, cx))
+                    })
                     .when_some(task.rename_review.as_ref(), |d, review| {
                         let task_id = task.id.clone();
                         let submitted = self

@@ -137,7 +137,7 @@ fn saved_locations(favorites: Vec<Location>, recents: Vec<Location>) -> Vec<Save
                     Err(_) => return None,
                 },
                 Location::Remote { .. } => false,
-                Location::Collection(_) => return None,
+                Location::Collection(_) | Location::Snapshot(_) => return None,
             };
             Some(SavedLocation {
                 location,

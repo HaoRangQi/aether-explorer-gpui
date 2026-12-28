@@ -152,14 +152,12 @@ fn project_references(
                 .iter()
                 .map(|entry| match sort {
                     Sort::Extension => entry
-                        .path
                         .extension()
                         .map(|value| value.to_string_lossy().to_lowercase())
                         .unwrap_or_default(),
                     Sort::Directory => entry
-                        .path
-                        .parent()
-                        .map(|value| value.to_string_lossy().to_lowercase())
+                        .display_parent()
+                        .map(|value| value.to_lowercase())
                         .unwrap_or_default(),
                     Sort::Tags => {
                         let mut tags = metadata.tags.get(&entry.key.0).cloned().unwrap_or_default();
@@ -307,12 +305,7 @@ pub fn format_entry_size(entry: &FileEntry) -> String {
 }
 fn group_label(entry: &FileEntry, group: Group, metadata: &ProjectionMetadata) -> String {
     match group {
-        Group::Directory => entry
-            .path
-            .parent()
-            .unwrap_or(std::path::Path::new("/"))
-            .to_string_lossy()
-            .into_owned(),
+        Group::Directory => entry.display_parent().unwrap_or_else(|| "/".into()),
         Group::None => String::new(),
         Group::Name => entry
             .display_name

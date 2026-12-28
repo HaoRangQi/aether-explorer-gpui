@@ -7,11 +7,24 @@ impl Explorer {
         browser: usize,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if self.tab().browsers[browser].mode == ViewMode::Columns {
+        let body = if self.tab().browsers[browser].mode == ViewMode::Columns {
             self.render_columns(browser, cx)
         } else {
             self.render_directory(self.tab().pane_for_browser(browser), cx)
-        }
+        };
+        let Some(bar) = self.snapshot_bar(browser, cx) else {
+            return body;
+        };
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .min_w_0()
+            .overflow_hidden()
+            .child(bar)
+            .child(div().flex().flex_1().min_h_0().min_w_0().child(body))
+            .into_any_element()
     }
 
     fn render_directory(&mut self, pane_index: usize, cx: &mut Context<Self>) -> AnyElement {

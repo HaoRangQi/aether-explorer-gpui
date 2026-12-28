@@ -991,7 +991,7 @@ impl Explorer {
         self.dismiss_plugin_results();
         self.display_location(&location, origin, window, cx);
     }
-    fn display_location(
+    pub(crate) fn display_location(
         &mut self,
         location: &Location,
         origin: Option<PathBuf>,
@@ -1046,6 +1046,10 @@ impl Explorer {
             } else {
                 self.navigate(entry.key.0, window, cx);
             }
+        } else if matches!(entry.key.0, Location::Snapshot(_)) {
+            self.show_preview = true;
+            self.load_preview(window, cx);
+            cx.notify();
         } else if entry.capabilities.open {
             let location = entry.key.0.clone();
             let path = entry.path;
@@ -1385,6 +1389,7 @@ impl Explorer {
 }
 pub fn location_display(location: &Location) -> String {
     match location {
+        Location::Snapshot(_) => location.display(),
         Location::Local(path) => path.to_string_lossy().into_owned(),
         Location::Remote { path, .. } => path.clone(),
         Location::Collection(collection) => match collection {

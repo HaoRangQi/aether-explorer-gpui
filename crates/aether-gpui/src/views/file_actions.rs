@@ -97,6 +97,7 @@ impl Explorer {
         let selected = pane.selection_info();
         let first = selected.indices.first().map(|&index| &pane.entries[index]);
         let has = first.is_some();
+        let persistent = has && !matches!(pane.location, Location::Snapshot(_));
         let local = selected.local;
         let copyable = selected.can_copy();
         let movable = copyable && selected.movable;
@@ -248,7 +249,7 @@ impl Explorer {
                 Favorite,
                 self.t("收藏 / 取消收藏", "Toggle favorite"),
                 "star",
-                has,
+                persistent,
             ),
             (
                 RemoveFavorite,
@@ -259,7 +260,7 @@ impl Explorer {
                     Location::Collection(CollectionId::Favorites)
                 ),
             ),
-            (Tag, self.t("文件标签…", "File tags…"), "label", has),
+            (Tag, self.t("文件标签…", "File tags…"), "label", persistent),
             (
                 QuickLook,
                 self.t("快速查看", "Quick Look"),
@@ -374,6 +375,7 @@ impl Explorer {
                 })
             }
             Location::Collection(_) => None,
+            Location::Snapshot(item) => item.parent().map(Location::Snapshot),
         }
     }
 
@@ -566,6 +568,8 @@ impl Explorer {
                     .map(|e| {
                         if matches!(action, CopyNames) {
                             e.display_name.clone()
+                        } else if let Location::Snapshot(item) = &e.key.0 {
+                            item.relative_path()
                         } else {
                             crate::app::location_display(&e.key.0)
                         }

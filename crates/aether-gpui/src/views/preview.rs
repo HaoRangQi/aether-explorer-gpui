@@ -12,6 +12,7 @@ mod actions;
 mod details;
 pub(crate) use details::PreviewDetails;
 mod sizes;
+mod snapshot;
 
 const PANEL_WIDTH: f32 = 336.;
 const CONTENT_WIDTH: f32 = PANEL_WIDTH - 1. - 24.;
@@ -59,6 +60,9 @@ impl Explorer {
                 .child(icon("touch_app").size(px(40.)))
                 .child(self.t("选择文件以查看详情", "Select a file to see its details"))
                 .into_any_element(),
+            [entry] if matches!(entry.key.0, Location::Snapshot(_)) => {
+                self.snapshot_details(entry, cx)
+            }
             [entry] => div()
                 .flex()
                 .flex_col()

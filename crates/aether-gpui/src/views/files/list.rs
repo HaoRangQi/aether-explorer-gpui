@@ -476,7 +476,7 @@ impl Explorer {
         let activation = entry.clone();
         let miller = self.tab().mode_for(pane_index) == ViewMode::Columns;
         let drag = self.drag_files(pane_index, &entry, cx);
-        let target = entry.is_dir.then(|| entry.path.clone());
+        let target = entry.local_drop_target();
         let rows = self.pointer.rows.clone();
         let pane_id = pane.id;
         let row_key = (pane_id, entry.key.clone());
@@ -699,7 +699,6 @@ impl Explorer {
                     "—".into()
                 } else {
                     entry
-                        .path
                         .extension()
                         .map(|value| value.to_string_lossy().into_owned())
                         .unwrap_or_else(|| "—".into())
@@ -707,13 +706,9 @@ impl Explorer {
             }
             Column::Directory => {
                 cell = cell.child(
-                    div().truncate().child(
-                        entry
-                            .path
-                            .parent()
-                            .map(|path| path.display().to_string())
-                            .unwrap_or_else(|| "—".into()),
-                    ),
+                    div()
+                        .truncate()
+                        .child(entry.display_parent().unwrap_or_else(|| "—".into())),
                 )
             }
             Column::Tags => {

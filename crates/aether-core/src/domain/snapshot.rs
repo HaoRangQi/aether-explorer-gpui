@@ -77,6 +77,42 @@ fn valid_leaf(name: &str) -> bool {
 }
 
 impl SnapshotItem {
+    pub(super) fn stable_key(&self) -> String {
+        format!("snapshot:{}:{}", self.index.id, self.id)
+    }
+
+    pub fn file_entry(&self) -> super::FileEntry {
+        use super::{EntryCapabilities, EntryKey, FileEntry, FileKind, Location};
+        let kind = match self.kind() {
+            EntryType::Directory => FileKind::Directory,
+            EntryType::File => FileKind::File,
+            EntryType::Link => FileKind::Symlink,
+        };
+        let is_dir = kind == FileKind::Directory;
+        FileEntry {
+            key: EntryKey(Location::Snapshot(self.clone())),
+            // 绝不把归档中的字符串当成本地可操作路径。
+            path: Default::default(),
+            name: self.name().into(),
+            display_name: self.name().into(),
+            kind,
+            is_dir,
+            is_symlink: kind == FileKind::Symlink,
+            size_bytes: Some(self.size()),
+            size_is_approximate: false,
+            allocated_bytes: None,
+            modified: None,
+            created: None,
+            added: None,
+            last_opened: None,
+            capabilities: EntryCapabilities {
+                read_children: is_dir,
+                ..Default::default()
+            },
+            identity: None,
+        }
+    }
+
     pub fn build(
         title: &str,
         source: &DirectorySource,

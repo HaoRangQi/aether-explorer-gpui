@@ -244,13 +244,13 @@ impl TransferManager {
         if task.snapshot.state.is_terminal() {
             return Ok(());
         }
-        if let Some(r) = &review {
-            if r.plan.plugin().map(|p| p.plugin_id.as_str()) != task.snapshot.plugin_id.as_deref() {
-                return Err(AppError::new(
-                    AppErrorKind::Conflict,
-                    "Rename proposal belongs to a different plugin",
-                ));
-            }
+        if let Some(r) = &review
+            && r.plan.plugin().map(|p| p.plugin_id.as_str()) != task.snapshot.plugin_id.as_deref()
+        {
+            return Err(AppError::new(
+                AppErrorKind::Conflict,
+                "Rename proposal belongs to a different plugin",
+            ));
         }
         // 最后一次授权检查与交付之间仍可能收到停止请求。只读结果不能抢在取消后发布。
         if task.snapshot.state == TaskState::Cancelling && result.state == TaskState::Succeeded {

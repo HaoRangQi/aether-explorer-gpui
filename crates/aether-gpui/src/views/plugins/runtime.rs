@@ -26,6 +26,7 @@ pub(crate) struct PluginWorkbench {
     pub task: Option<String>,
     pub rename_review: Option<(String, std::sync::Arc<aether_core::plans::RenameReview>)>,
     pub owned_tasks: Vec<String>,
+    pub(super) directory_tasks: std::collections::HashMap<String, String>,
     pub history_open: bool,
     pub reload_generation: u64,
     pub table: Option<std::sync::Arc<TableUpdate>>,
@@ -391,6 +392,11 @@ impl Explorer {
         {
             self.plugin_workbench.task_error = result.error.map(crate::i18n::display_error);
             if let Some(table) = result.table {
+                if let Some(Ok(root)) = task.directory {
+                    self.plugin_workbench
+                        .directory_tasks
+                        .insert(aether_core::Location::Snapshot(root).stable_key(), task.id);
+                }
                 self.plugin_workbench.widths.clear();
                 self.plugin_workbench.table = Some(table);
                 self.filter_plugin_results();

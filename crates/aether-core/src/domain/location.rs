@@ -24,6 +24,9 @@ pub enum Location {
         path: String,
     },
     Collection(CollectionId),
+    /// 只存在于本进程的插件结果中，不得写入收藏、持久历史或导出文件。
+    #[serde(skip)]
+    Snapshot(super::SnapshotItem),
 }
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct EntryKey(pub Location);
@@ -76,12 +79,21 @@ impl Location {
                 serde_json::to_string(&(connection, path)).expect("strings serialize")
             ),
             Self::Collection(id) => format!("collection:{id:?}"),
+            Self::Snapshot(item) => item.stable_key(),
         }
     }
     pub fn display(&self) -> String {
         match self {
             Self::Local(path) => path.display().to_string(),
             Self::Remote { connection, path } => format!("{}:{path}", connection.0),
+            Self::Snapshot(item) => {
+                let root = item.root();
+                if item == &root {
+                    root.name().into()
+                } else {
+                    format!("{} › {}", root.name(), item.relative_path())
+                }
+            }
             Self::Collection(CollectionId::Favorites) => "Favorites".into(),
             Self::Collection(CollectionId::Recent) => "Recent".into(),
             Self::Collection(CollectionId::Tag(tag)) => tag.0.clone(),

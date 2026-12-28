@@ -131,6 +131,29 @@ pub struct FileEntry {
     pub identity: Option<ObjectIdentity>,
 }
 impl FileEntry {
+    /// 虚拟条目没有本地路径，扩展名仍按叶名展示和排序。
+    pub fn extension(&self) -> Option<&std::ffi::OsStr> {
+        if matches!(self.key.0, Location::Snapshot(_)) {
+            Path::new(&self.name).extension()
+        } else {
+            self.path.extension()
+        }
+    }
+
+    pub fn display_parent(&self) -> Option<String> {
+        match &self.key.0 {
+            Location::Snapshot(item) => item.parent().map(|p| Location::Snapshot(p).display()),
+            _ => self.path.parent().map(|path| path.display().to_string()),
+        }
+    }
+
+    pub fn local_drop_target(&self) -> Option<PathBuf> {
+        match &self.key.0 {
+            Location::Local(path) if self.is_dir => Some(path.clone()),
+            _ => None,
+        }
+    }
+
     pub fn from_path(path: &Path) -> Result<Self> {
         #[cfg(unix)]
         let meta = std::fs::symlink_metadata(path).map_err(|e| AppError::from_io(&e, path))?;

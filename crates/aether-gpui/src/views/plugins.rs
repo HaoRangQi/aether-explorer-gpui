@@ -2,6 +2,7 @@
 mod actions;
 pub(super) mod commands;
 mod contributions;
+mod directory;
 mod icons;
 mod languages;
 mod materials;

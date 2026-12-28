@@ -76,7 +76,6 @@ pub(super) fn file_icon(
     folder_color: Option<u32>,
 ) -> AnyElement {
     let extension = entry
-        .path
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")

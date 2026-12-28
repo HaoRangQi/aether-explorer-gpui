@@ -559,6 +559,7 @@ fn native_connection(value: &Value) -> Result<(String, RemoteConnection)> {
 fn native_location(value: &Value, ids: &HashMap<String, String>) -> Result<Location> {
     let mut location: Location = serde_json::from_value(value.clone())?;
     match &mut location {
+        Location::Snapshot(_) => return Err(invalid("Cannot import temporary snapshots")),
         Location::Collection(_) => {
             return Err(invalid("A collection cannot contain another collection"));
         }

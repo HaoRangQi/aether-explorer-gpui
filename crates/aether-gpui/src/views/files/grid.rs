@@ -231,7 +231,7 @@ impl Explorer {
         let right_key = key.clone();
         let activate = entry.clone();
         let drag = self.drag_files(pane_index, &entry, cx);
-        let target = entry.is_dir.then(|| entry.path.clone());
+        let target = entry.local_drop_target();
         let rows = self.pointer.rows.clone();
         let row_key = (self.tab().panes[pane_index].id, entry.key.clone());
         let focused = pane_index == self.tab().active_pane()
@@ -250,7 +250,10 @@ impl Explorer {
         if directory && show_detail {
             self.estimate_visible_folder(pane_index, entry_index, cx);
         }
-        let show_modified = !compact && !media && height >= 200.;
+        let show_modified = !compact
+            && !media
+            && height >= 200.
+            && !matches!(entry.key.0, aether_core::Location::Snapshot(_));
         let padding = ((if compact { 8. } else { 10. }) * zoom).max(6.);
         let caption_content_height = f32::from(name_height) * name_lines as f32
             + if show_detail {

@@ -468,6 +468,12 @@ fn collection_columns(collection: &CollectionId) -> (&str, &str) {
     }
 }
 fn ensure_real_location(location: &Location) -> Result<()> {
+    if matches!(location, Location::Snapshot(_)) {
+        return Err(AppError::new(
+            AppErrorKind::Unsupported,
+            "A read-only snapshot cannot be saved as a location",
+        ));
+    }
     if matches!(location, Location::Collection(_)) {
         Err(AppError::new(
             AppErrorKind::InvalidPath,
