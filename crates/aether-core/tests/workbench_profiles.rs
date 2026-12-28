@@ -21,7 +21,133 @@ fn profile() -> WorkbenchProfile {
         sidebar: Some("example.layout".into()),
         sidebar_layout: None,
         command_order: vec!["example.checksum:check".into()],
+        preferences: Default::default(),
     }
+}
+
+#[test]
+fn legacy_profile_reader_rejects_inline_extensions() {
+    let mut raw = serde_json::to_value(profile()).unwrap();
+    raw["preferences"] = json!({"hiddenCommands":["example.checksum:check"]});
+    let payload = json!({"profiles":[raw],"active":"writing"});
+    assert!(serde_json::from_value::<WorkbenchProfiles>(payload).is_err());
+}
+
+#[test]
+fn profile_preferences_survive_switch_restart_and_export_but_not_a_legacy_replacement() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("composition.sqlite3");
+    let first = Store::open(&path).unwrap();
+    let second = Store::open(&path).unwrap();
+    let mut profiles = first.load_workbench_profiles().unwrap();
+    let mut a = profile();
+    a.preferences
+        .hidden_commands
+        .insert("example.checksum:check".into());
+    a.preferences
+        .previews
+        .insert("csv".into(), Some("absent.data:table".into()));
+    a.preferences.previews.insert("json".into(), None);
+    let mut b = profile();
+    b.id = "other".into();
+    profiles.upsert(a.clone()).unwrap();
+    profiles.upsert(b.clone()).unwrap();
+    let stale = first.save_workbench_profiles(&profiles, 0).unwrap();
+    assert_eq!(second.workbench_revision().unwrap(), stale.revision);
+    let code = first.load_code_plugins().unwrap();
+    let (active, applied) = second
+        .apply_workbench_profile(Some("writing"), stale.revision, 0)
+        .unwrap();
+    assert_eq!(active.active_profile(), Some(&a));
+    assert_eq!(
+        first
+            .save_workbench_profiles(&stale, stale.revision)
+            .unwrap_err()
+            .kind,
+        AppErrorKind::Conflict
+    );
+    let (active, _) = first
+        .apply_workbench_profile(Some("other"), active.revision, applied.settings.revision)
+        .unwrap();
+    assert_eq!(active.active_profile(), Some(&b));
+    let reopened = Store::open(&path).unwrap();
+    assert_eq!(reopened.load_workbench_profiles().unwrap(), active);
+    assert_eq!(reopened.load_code_plugins().unwrap(), code);
+    let db = rusqlite::Connection::open(&path).unwrap();
+    let raw: String = db
+        .query_row("SELECT payload_json FROM workbench_profiles", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert!(!raw.contains("preferences") && !raw.contains("hiddenCommands"));
+    let legacy: WorkbenchProfiles = serde_json::from_str(&raw).unwrap();
+    legacy.validate().unwrap();
+    let mut copy = WorkbenchProfiles::default();
+    for (id, version) in [("writing", 2), ("other", 1)] {
+        let bytes = active.export(id).unwrap();
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(doc["schemaVersion"], version);
+        copy.import(&bytes).unwrap();
+    }
+    assert_eq!(copy.profiles, active.profiles);
+    // 旧端切换不抹掉偏好，删除再写回相同 ID 也不复活先前的偏好。
+    db.execute("UPDATE workbench_profiles SET revision=revision+1,payload_json=json_set(payload_json,'$.active','writing')",[]).unwrap();
+    assert_eq!(
+        first.load_workbench_profiles().unwrap().active_profile(),
+        Some(&a)
+    );
+    db.execute("UPDATE workbench_profiles SET revision=revision+1,payload_json=json_remove(payload_json,'$.profiles[0]','$.active')",[]).unwrap();
+    db.execute(
+        "UPDATE workbench_profiles SET revision=revision+1,payload_json=?1",
+        [raw],
+    )
+    .unwrap();
+    assert_eq!(
+        first.load_workbench_profiles().unwrap().profiles,
+        legacy.profiles
+    );
+}
+
+#[test]
+fn preferences_are_bounded_typed_intent_and_cannot_smuggle_grants() {
+    let mut profiles = WorkbenchProfiles::default();
+    profiles.upsert(profile()).unwrap();
+    let before = profiles.clone();
+    for (version, prefs) in [
+        (1, json!(null)),
+        (1, json!({"previews":{"csv":null}})),
+        (2, json!({"granted":["selected-files.read"]})),
+        (2, json!({"hiddenCommands":["bare-id"]})),
+        (2, json!({"previews":{"CSV":null}})),
+        (2, json!({"previews":{"csv":"../arbitrary"}})),
+        (
+            2,
+            json!({"previews":(0..129).map(|i|(i.to_string(),json!(null))).collect::<serde_json::Map<_,_>>()}),
+        ),
+    ] {
+        let doc = json!({"schemaVersion":version,"profile":profile(),"preferences":prefs});
+        assert!(
+            profiles.import(&serde_json::to_vec(&doc).unwrap()).is_err(),
+            "{doc}"
+        );
+        assert_eq!(profiles, before);
+    }
+}
+
+#[test]
+fn failed_preference_write_rolls_back_the_order_and_revision_together() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("atomic.sqlite3");
+    let store = Store::open(&path).unwrap();
+    let before = store.load_workbench_profiles().unwrap();
+    let mut changed = before.clone();
+    let mut p = profile();
+    p.preferences.previews.insert("csv".into(), None);
+    changed.upsert(p).unwrap();
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch("CREATE TRIGGER fail_prefs BEFORE INSERT ON workbench_preferences BEGIN SELECT RAISE(ABORT,'injected failure'); END;").unwrap();
+    assert!(store.save_workbench_profiles(&changed, 0).is_err());
+    assert_eq!(store.load_workbench_profiles().unwrap(), before);
 }
 
 #[test]

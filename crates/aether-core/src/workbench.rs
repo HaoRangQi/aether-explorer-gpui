@@ -10,7 +10,7 @@ use crate::{
 use aether_plugin_protocol::{ContributionKind, ContributionRef};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 const MAX_PROFILES: usize = 16;
 const MAX_PROFILE_BYTES: usize = 256 * 1024;
@@ -95,6 +95,49 @@ pub struct WorkbenchProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar_layout: Option<SidebarLayout>,
     pub command_order: Vec<String>,
+    /// 旧版严格校验方案 JSON；扩展由 Store 同事务读写，分享时置于 v2 文档外层。
+    #[serde(skip)]
+    pub preferences: WorkbenchPreferences,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkbenchPreferences {
+    pub hidden_commands: BTreeSet<String>,
+    /// 缺键继承全局，null 固定内置，字符串只记录用户希望使用的预览入口。
+    pub previews: BTreeMap<String, Option<String>>,
+}
+
+impl WorkbenchPreferences {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.hidden_commands.is_empty() && self.previews.is_empty()
+    }
+
+    fn validate(&self) -> Result<()> {
+        use aether_plugin_protocol::{valid_plugin_id, validate_local_id};
+        let valid = |id: &String| {
+            id.split_once(':').is_some_and(|(plugin, local)| {
+                valid_plugin_id(plugin) && validate_local_id(local).is_ok()
+            })
+        };
+        if self.hidden_commands.len() > 256
+            || !self.hidden_commands.iter().all(valid)
+            || self.previews.len() > 128
+            || self.previews.iter().any(|(ext, id)| {
+                !crate::plugins::valid_extension(ext) || id.as_ref().is_some_and(|id| !valid(id))
+            })
+        {
+            return Err(invalid("Invalid workbench menu or preview preferences"));
+        }
+        Ok(())
+    }
+
+    fn stored_bytes(&self) -> Result<usize> {
+        if self.is_empty() {
+            return Ok(0);
+        }
+        Ok(serde_json::to_vec(self)?.len())
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -196,6 +239,18 @@ impl WorkbenchApply {
 struct ProfileDocument {
     schema_version: u32,
     profile: WorkbenchProfile,
+    #[serde(
+        default,
+        deserialize_with = "present_preferences",
+        skip_serializing_if = "Option::is_none"
+    )]
+    preferences: Option<WorkbenchPreferences>,
+}
+
+fn present_preferences<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<WorkbenchPreferences>, D::Error> {
+    WorkbenchPreferences::deserialize(d).map(Some)
 }
 
 impl WorkbenchProfile {
@@ -231,6 +286,7 @@ impl WorkbenchProfile {
             sidebar_layout: sidebar.active_layout().cloned(),
             sidebar: sidebar.active,
             command_order,
+            preferences: WorkbenchPreferences::default(),
         };
         profile.validate()?;
         Ok(profile)
@@ -281,7 +337,8 @@ impl WorkbenchProfile {
             settings.values.insert(key.clone(), value.clone());
         }
         settings.validate()?;
-        if serde_json::to_vec(self)?.len() > MAX_PROFILE_BYTES {
+        self.preferences.validate()?;
+        if serde_json::to_vec(self)?.len() + self.preferences.stored_bytes()? > MAX_PROFILE_BYTES {
             return Err(invalid("Workbench profile exceeds 256 KiB"));
         }
         Ok(())
@@ -299,8 +356,10 @@ impl WorkbenchProfiles {
             return Err(invalid("At most 16 workbench profiles can be saved"));
         }
         let mut ids = HashSet::new();
+        let mut extra_bytes = 0;
         for profile in &self.profiles {
             profile.validate()?;
+            extra_bytes += profile.preferences.stored_bytes()?;
             if !ids.insert(&profile.id) {
                 return Err(invalid("Duplicate workbench profile ID"));
             }
@@ -308,7 +367,7 @@ impl WorkbenchProfiles {
         if self.active.as_ref().is_some_and(|id| !ids.contains(id)) {
             return Err(invalid("Active workbench profile does not exist"));
         }
-        if serde_json::to_vec(self)?.len() > MAX_REGISTRY_BYTES {
+        if serde_json::to_vec(self)?.len() + extra_bytes > MAX_REGISTRY_BYTES {
             return Err(invalid("Workbench profiles exceed 1 MiB"));
         }
         Ok(())
@@ -345,11 +404,14 @@ impl WorkbenchProfiles {
     }
 
     pub fn export(&self, id: &str) -> Result<Vec<u8>> {
-        let profile = self.require(id)?.clone();
+        let mut profile = self.require(id)?.clone();
         profile.validate()?;
+        let preferences =
+            (!profile.preferences.is_empty()).then(|| std::mem::take(&mut profile.preferences));
         let bytes = serde_json::to_vec_pretty(&ProfileDocument {
-            schema_version: 1,
+            schema_version: if preferences.is_some() { 2 } else { 1 },
             profile,
+            preferences,
         })?;
         if bytes.len() > MAX_PROFILE_BYTES {
             return Err(invalid("Workbench export exceeds 256 KiB"));
@@ -361,9 +423,15 @@ impl WorkbenchProfiles {
         if bytes.len() > MAX_PROFILE_BYTES {
             return Err(invalid("Workbench import exceeds 256 KiB"));
         }
-        let document: ProfileDocument = serde_json::from_slice(bytes)?;
-        if document.schema_version != 1 {
-            return Err(invalid("Unsupported workbench schemaVersion; expected 1"));
+        let mut document: ProfileDocument = serde_json::from_slice(bytes)?;
+        match (document.schema_version, document.preferences) {
+            (1, None) => {}
+            (2, Some(preferences)) => document.profile.preferences = preferences,
+            _ => {
+                return Err(invalid(
+                    "Invalid workbench document; expected v1 or v2 with preferences",
+                ));
+            }
         }
         let id = document.profile.id.clone();
         self.upsert(document.profile)?;

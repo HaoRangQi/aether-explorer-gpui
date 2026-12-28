@@ -73,16 +73,17 @@ impl Store {
     }
 
     pub fn load_workbench_profiles(&self) -> Result<WorkbenchProfiles> {
-        self.with_connection(|connection| {
-            let (revision, payload): (u64, String) = connection.query_row(
-                "SELECT revision,payload_json FROM workbench_profiles WHERE id=1",
+        self.with_connection(load_workbench_profiles)
+    }
+
+    pub fn workbench_revision(&self) -> Result<u64> {
+        self.with_connection(|db| {
+            let revision: i64 = db.query_row(
+                "SELECT revision FROM workbench_profiles WHERE id=1",
                 [],
-                |row| Ok((row.get::<_, i64>(0)? as u64, row.get(1)?)),
+                |row| row.get(0),
             )?;
-            let mut profiles: WorkbenchProfiles = serde_json::from_str(&payload)?;
-            profiles.revision = revision;
-            profiles.validate()?;
-            Ok(profiles)
+            u64::try_from(revision).map_err(|_| conflict())
         })
     }
 
@@ -91,18 +92,8 @@ impl Store {
         profiles: &WorkbenchProfiles,
         expected_revision: u64,
     ) -> Result<WorkbenchProfiles> {
-        profiles.validate()?;
-        let payload = serde_json::to_string(profiles)?;
         let revision = checked_revision(expected_revision)?;
-        self.with_transaction(|transaction| {
-            if transaction.execute(
-                "UPDATE workbench_profiles SET revision=revision+1,payload_json=?1,updated_at_ms=?2 WHERE id=1 AND revision=?3",
-                params![payload, now_ms(), revision],
-            )? != 1 {
-                return Err(conflict());
-            }
-            Ok(())
-        })?;
+        self.with_transaction(|tx| write_workbench_profiles(tx, profiles, revision))?;
         let mut saved = profiles.clone();
         saved.revision = expected_revision + 1;
         Ok(saved)
@@ -116,14 +107,10 @@ impl Store {
     ) -> Result<(WorkbenchProfiles, WorkbenchApply)> {
         let revision = checked_revision(expected_profiles_revision)?;
         self.with_transaction(|transaction| {
-            let (current_revision, payload): (i64, String) = transaction.query_row(
-                "SELECT revision,payload_json FROM workbench_profiles WHERE id=1", [],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )?;
-            if current_revision != revision {
+            let mut profiles = load_workbench_profiles(transaction)?;
+            if profiles.revision != expected_profiles_revision {
                 return Err(conflict());
             }
-            let mut profiles: WorkbenchProfiles = serde_json::from_str(&payload)?;
             profiles.activate(active)?;
             let settings = settings_io::load(transaction)?;
             if settings.revision != expected_settings_revision {
@@ -134,17 +121,58 @@ impl Store {
                 applied.resolve_commands(&load_code_plugins(transaction)?);
             }
             settings_io::write(transaction, &applied.settings, expected_settings_revision)?;
-            if transaction.execute(
-                "UPDATE workbench_profiles SET revision=revision+1,payload_json=?1,updated_at_ms=?2 WHERE id=1 AND revision=?3",
-                params![serde_json::to_string(&profiles)?, now_ms(), revision],
-            )? != 1 {
-                return Err(conflict());
-            }
+            write_workbench_profiles(transaction, &profiles, revision)?;
             applied.settings.revision = expected_settings_revision + 1;
             profiles.revision = expected_profiles_revision + 1;
             Ok((profiles, applied))
         })
     }
+}
+
+fn load_workbench_profiles(db: &Connection) -> Result<WorkbenchProfiles> {
+    // 同一条查询取得旧版正文和扩展，避免合并两个窗口的不同版本。
+    let (revision, payload, prefs): (i64, String, String) = db.query_row(
+        "SELECT revision,payload_json,
+            (SELECT json_group_object(profile_id,json(payload_json)) FROM workbench_preferences)
+         FROM workbench_profiles WHERE id=1",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    )?;
+    let mut profiles: WorkbenchProfiles = serde_json::from_str(&payload)?;
+    let mut preferences: std::collections::BTreeMap<
+        String,
+        crate::workbench::WorkbenchPreferences,
+    > = serde_json::from_str(&prefs)?;
+    for profile in &mut profiles.profiles {
+        profile.preferences = preferences.remove(&profile.id).unwrap_or_default();
+    }
+    profiles.revision = u64::try_from(revision).map_err(|_| conflict())?;
+    profiles.validate()?;
+    Ok(profiles)
+}
+
+fn write_workbench_profiles(
+    tx: &Transaction<'_>,
+    profiles: &WorkbenchProfiles,
+    revision: i64,
+) -> Result<()> {
+    profiles.validate()?;
+    if tx.execute(
+        "UPDATE workbench_profiles SET revision=revision+1,payload_json=?1,updated_at_ms=?2 WHERE id=1 AND revision=?3",
+        params![serde_json::to_string(profiles)?, now_ms(), revision],
+    )? != 1 {
+        return Err(conflict());
+    }
+    tx.execute("DELETE FROM workbench_preferences", [])?;
+    for profile in &profiles.profiles {
+        if !profile.preferences.is_empty() {
+            tx.execute(
+                "INSERT INTO workbench_preferences(profile_id,payload_json) VALUES(?1,?2)",
+                params![profile.id, serde_json::to_string(&profile.preferences)?],
+            )?;
+        }
+    }
+    Ok(())
 }
 
 fn write_code_plugins(

@@ -5,6 +5,7 @@ mod resolution;
 mod reviewed;
 mod selection;
 pub mod sidebar;
+pub(crate) use code::valid_extension;
 pub use code::{CodePluginRegistry, CodePluginVersion, InstalledCodePlugin, PluginSource};
 pub use official::{OfficialPluginCatalog, OfficialPluginChange};
 pub use resolution::{

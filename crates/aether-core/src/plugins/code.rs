@@ -334,7 +334,7 @@ impl CodePluginRegistry {
     }
 }
 
-fn valid_extension(extension: &str) -> bool {
+pub(crate) fn valid_extension(extension: &str) -> bool {
     !extension.is_empty()
         && extension.len() <= 16
         && extension

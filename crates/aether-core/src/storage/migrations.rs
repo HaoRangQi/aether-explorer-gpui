@@ -10,6 +10,7 @@ use std::path::Path;
 
 const PLUGIN_SETTINGS_GUARD: &str = include_str!("settings-plugin-owner.sql");
 const CODE_PLUGIN_GUARD: &str = include_str!("code-plugin-owner.sql");
+const WORKBENCH_PREFERENCES: &str = include_str!("workbench-preferences.sql");
 
 pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Result<()> {
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
@@ -96,11 +97,13 @@ pub(super) fn initialize(connection: &mut Connection, path: Option<&Path>) -> Re
         // 在提交前拦住仍持有 v4 连接的旧 writer，分表后不能再写回第二份插件事实。
         transaction.execute_batch(PLUGIN_SETTINGS_GUARD)?;
         transaction.execute_batch(CODE_PLUGIN_GUARD)?;
+        transaction.execute_batch(WORKBENCH_PREFERENCES)?;
         transaction.commit()?;
     } else {
         // 为当前版本较早创建的 profile 补齐同一约束，不改变数据或版本号。
         connection.execute_batch(PLUGIN_SETTINGS_GUARD)?;
         connection.execute_batch(CODE_PLUGIN_GUARD)?;
+        connection.execute_batch(WORKBENCH_PREFERENCES)?;
     }
     Ok(())
 }
