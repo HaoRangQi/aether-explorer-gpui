@@ -127,6 +127,40 @@ class PluginUI(unittest.TestCase):
                 (captures / f"rename-{name}.png").write_bytes(b"capture")
             gate.smoke(self.root, self.profile, "plugin-rename")
 
+    def test_file_view_requires_all_layouts_independence_and_disable_fallback(self):
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            scenario = "plugin-file-view"
+            report = self.root / f"{scenario}.json"
+            checks = ["view-order-selection-list-grid-columns", "view-same-directory-independent-browsers-no-task"]
+            data = {"passed": True, "completed": checks, "nativeWindowActivationExercised": False}
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "file view checks"):
+                gate.smoke(self.root, self.profile, scenario)
+            checks.append("view-disabled-restores-order-keeps-selection")
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "file view checks"):
+                gate.smoke(self.root, self.profile, scenario)
+            checks.append("view-confirmed-rename-regroups-selected-source-only")
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "file view checks"):
+                gate.smoke(self.root, self.profile, scenario)
+            checks.append("view-cross-group-range-and-size-sort")
+            report.write_text(json.dumps(data))
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(Path(env["AETHER_VIEW_PACKAGE"]), self.root / "view.aether-plugin")
+            captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
+            captures.mkdir(parents=True)
+            for name in ("menu", "list", "grid", "columns", "dual"):
+                (captures / f"view-{name}.png").write_bytes(b"capture")
+            with self.assertRaisesRegex(RuntimeError, "view-disabled"):
+                gate.smoke(self.root, self.profile, scenario)
+            (captures / "view-disabled.png").write_bytes(b"capture")
+            with self.assertRaisesRegex(RuntimeError, "view-regrouped"):
+                gate.smoke(self.root, self.profile, scenario)
+            (captures / "view-regrouped.png").write_bytes(b"capture")
+            gate.smoke(self.root, self.profile, scenario)
+
     def test_legacy_profile_is_new_and_seeded_before_migration(self):
         fixture = self.root / "legacy"
         payload = {"toolbarLayout": {"order": [], "hidden": []}}

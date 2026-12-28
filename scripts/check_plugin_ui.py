@@ -16,6 +16,12 @@ COMPOSITION = {
     "plugin-composition": "save-as-reorder-and-preview-three-states",
     "plugin-composition-reload": "restart-restores-both-workbenches",
 }
+FILE_VIEW_CHECKS = (
+    "view-order-selection-list-grid-columns", "view-cross-group-range-and-size-sort",
+    "view-same-directory-independent-browsers-no-task", "view-disabled-restores-order-keeps-selection",
+    "view-confirmed-rename-regroups-selected-source-only",
+)
+FILE_VIEW_IMAGES = ("view-menu", "view-list", "view-grid", "view-columns", "view-dual", "view-disabled", "view-regrouped")
 
 
 def build(root, *, official=True):
@@ -69,7 +75,9 @@ def smoke(root, profile, scenario, label=None):
                AETHER_AI_CODEC_PACKAGE=str(root / "Resources/Plugins/ai-codec.aether-plugin"))
     if scenario == "plugin-rename":
         env["AETHER_RENAME_PACKAGE"] = str(root / "rename.aether-plugin")
-    if scenario in COMPOSITION or scenario == "plugin-rename":
+    if scenario == "plugin-file-view":
+        env["AETHER_VIEW_PACKAGE"] = str(root / "view.aether-plugin")
+    if scenario in COMPOSITION or scenario in ("plugin-rename", "plugin-file-view"):
         captures = root / "captures" / scenario
         env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
@@ -88,6 +96,10 @@ def smoke(root, profile, scenario, label=None):
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
         images = ()
+        if scenario == "plugin-file-view":
+            if not all(check in completed for check in FILE_VIEW_CHECKS):
+                raise RuntimeError(f"{scenario}: missing file view checks")
+            images = FILE_VIEW_IMAGES
         if scenario == "plugin-rename":
             required = ("rename-guest-native-review-cancel-no-write", "rename-edited-subset-confirmed-host-task",
                         "rename-provenance-and-undo-after-revoke", "rename-revoked-during-review-no-host-task")
@@ -132,16 +144,19 @@ def recovery(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
+    samples = parser.add_mutually_exclusive_group()
+    samples.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
+    samples.add_argument("--view-package", type=Path, help="验证携带整理进度分组的改名示例")
     args = parser.parse_args()
     if sys.platform != "darwin":
         raise SystemExit("Requires macOS with an active, independent built-in display")
     with tempfile.TemporaryDirectory(prefix="aether-plugin-ui-") as directory:
         root = Path(directory).resolve()
-        if args.rename_package:
-            shutil.copy2(args.rename_package, root / "rename.aether-plugin")
+        if args.rename_package or args.view_package:
+            name = "view" if args.view_package else "rename"
+            shutil.copy2(args.view_package or args.rename_package, root / f"{name}.aether-plugin")
             build(root, official=False)
-            smoke(root, root / "rename", "plugin-rename")
+            smoke(root, root / name, "plugin-file-view" if args.view_package else "plugin-rename")
             return
         build(root)
         recovery(root)

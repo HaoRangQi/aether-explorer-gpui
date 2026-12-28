@@ -1,7 +1,7 @@
 use super::*;
 use std::collections::BTreeSet;
 
-fn check(
+pub(super) fn check(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     pane: usize,
@@ -15,7 +15,7 @@ fn check(
     pointer(handle, bounds.center(), modifiers, 1, cx)
 }
 
-fn expect(
+pub(super) fn expect(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     pane: usize,

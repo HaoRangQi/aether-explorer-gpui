@@ -9,7 +9,7 @@ use std::fs;
 
 const ID: &str = "example.batch-rename";
 
-async fn suggest(
+pub(super) async fn suggest(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,

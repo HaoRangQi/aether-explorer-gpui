@@ -38,20 +38,23 @@ pub(super) async fn run(
     row(handle, entity, "beta.txt", Modifiers::default(), 1, cx)?;
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
-            this.tab().active_pane() == 1
-                && this.tab().panes[0]
-                    .selection
-                    .selected
-                    .iter()
-                    .any(|key| key.0 == aether_core::Location::Local(root.join("alpha.txt")))
-                && this.tab().panes[1]
-                    .selection
-                    .selected
-                    .iter()
-                    .any(|key| key.0 == aether_core::Location::Local(root.join("beta.txt")))
+            let focused = |index: usize, name: &str| {
+                let selection = &this.tab().panes[index].selection;
+                selection.selected.is_empty()
+                    && selection
+                        .focused
+                        .as_ref()
+                        .is_some_and(|key| key.0 == aether_core::Location::Local(root.join(name)))
+            };
+            this.tab().active_pane() == 1 && focused(0, "alpha.txt") && focused(1, "beta.txt")
         })?,
-        "same-path panes shared row geometry or selection"
+        "same-path row clicks changed checkboxes or focused the wrong pane"
     );
+    // 行点击只移动焦点；跨栏勾选还须验证另一侧的选区没有被替换。
+    shift_selection::check(handle, entity, 0, "alpha.txt", Modifiers::default(), cx)?;
+    shift_selection::check(handle, entity, 1, "beta.txt", Modifiers::default(), cx)?;
+    shift_selection::expect(handle, entity, 0, &["alpha.txt"], cx)?;
+    shift_selection::expect(handle, entity, 1, &["beta.txt"], cx)?;
     completed.push("same-path panes keep separate geometry and selection");
     click(handle, ("dual-copy", 0usize), cx)?;
     ensure!(
@@ -129,7 +132,7 @@ pub(super) async fn run(
     click(handle, ("dual-pane-header", 0usize), cx)?;
     completed.push("search follows focus and inactive completion keeps its target pane");
 
-    row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
+    check_files(handle, entity, &["alpha.txt"], cx)?;
     click(handle, ("dual-copy", 0usize), cx)?;
     review(handle, entity, cx).await?;
     ensure!(
@@ -174,7 +177,7 @@ pub(super) async fn run(
         "conflicting copy changed its source"
     );
     key(handle, "escape", cx)?;
-    row(handle, entity, "beta.txt", Modifiers::default(), 1, cx)?;
+    check_files(handle, entity, &["beta.txt"], cx)?;
     click(handle, ("dual-move", 0usize), cx)?;
     review(handle, entity, cx).await?;
     submit(handle, entity, cx).await?;
@@ -197,7 +200,7 @@ pub(super) async fn run(
     completed.push("cross-pane move and conflicts reuse recorded tasks and update both panes");
 
     click(handle, ("dual-pane-header", 1usize), cx)?;
-    row(handle, entity, "child.txt", Modifiers::default(), 1, cx)?;
+    check_files(handle, entity, &["child.txt"], cx)?;
     key(handle, "cmd-w", cx)?;
     key(handle, "cmd-shift-t", cx)?;
     wait(handle, entity, cx, "restored dual pane", |this| {
@@ -325,7 +328,8 @@ async fn layout_modes(
     click(handle, ("dual-pane-header", 0usize), cx)?;
     go(handle, entity, root, cx).await?;
     click(handle, ("dual-pane-header", 1usize), cx)?;
-    row(handle, entity, "child.txt", Modifiers::default(), 1, cx)?;
+    check_files(handle, entity, &["child.txt"], cx)?;
+    shift_selection::expect(handle, entity, 1, &["child.txt"], cx)?;
     let selected = inspect(handle, entity, cx, |this, _, _| {
         this.tab().pane().selection.selected.clone()
     })?;
