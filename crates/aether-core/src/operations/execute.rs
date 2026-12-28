@@ -29,11 +29,11 @@ pub fn execute_recorded_operation<A: AtomicFs>(
     title: &str,
 ) -> Result<OperationResult> {
     execute_recorded_inner(
-        store, confirmed, atomic, trash, context, source, title, None,
+        store, confirmed, atomic, trash, context, source, title, None, None,
     )
 }
 #[allow(clippy::too_many_arguments)]
-pub(super) fn execute_recorded_inner<A: AtomicFs>(
+pub(crate) fn execute_recorded_inner<A: AtomicFs>(
     store: &Store,
     confirmed: &ConfirmedPlan,
     atomic: &A,
@@ -42,6 +42,7 @@ pub(super) fn execute_recorded_inner<A: AtomicFs>(
     source: &str,
     title: &str,
     archive: Option<ArchiveExecution<'_>>,
+    proposal: Option<history::PluginProvenance>,
 ) -> Result<OperationResult> {
     if !matches!(source, "manual" | "ai") {
         return Err(AppError::new(
@@ -58,7 +59,8 @@ pub(super) fn execute_recorded_inner<A: AtomicFs>(
     let mut result = execute_inner(confirmed, atomic, trash, context, Some(store), archive);
     let provenance = archive
         .filter(|_| matches!(confirmed.plan.operation, FileOperation::Compress { .. }))
-        .and_then(|execution| execution.encoder.provenance());
+        .and_then(|execution| execution.encoder.provenance())
+        .or(proposal);
     if let Err(error) = store.append_history_with_provenance(&result, source, title, provenance) {
         result.warnings.push(error.with_code("HistorySaveFailed"));
     }

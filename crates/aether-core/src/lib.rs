@@ -13,6 +13,7 @@ pub mod material_plugins;
 pub mod menu_plugins;
 pub mod operations;
 mod os;
+pub mod plans;
 pub mod platform;
 pub mod plugins;
 pub mod remote;

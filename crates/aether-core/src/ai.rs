@@ -2,11 +2,15 @@
 //! confirmation authorize the same core operations used by manual actions.
 mod codec;
 pub mod magpie;
+use crate::plans as plan;
 pub use codec::*;
-mod plan;
 mod provider;
 mod settings;
-pub use plan::*;
+pub use plan::{
+    ApprovedInputs, ConfirmedFilePlan as ConfirmedAiPlan, FilePlan as AiPlan, Numbering,
+    PlanOperation as AiOperation, SortPreview, execute_plan, execute_plan_with_archive,
+    execute_recorded_plan, execute_recorded_plan_with_archive, parse_plan,
+};
 pub use provider::*;
 pub use settings::*;
 

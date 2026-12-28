@@ -10,7 +10,7 @@ pub struct Numbering {
 }
 
 impl Numbering {
-    pub fn preview(&self, paths: &[PathBuf], summary: String) -> Result<AiPlan> {
+    pub fn preview(&self, paths: &[PathBuf], summary: String) -> Result<FilePlan> {
         let parents = paths
             .iter()
             .filter_map(|p| p.parent().map(Path::to_owned))
@@ -27,7 +27,7 @@ impl Numbering {
         inputs: &ApprovedInputs,
         summary: String,
         local: bool,
-    ) -> Result<AiPlan> {
+    ) -> Result<FilePlan> {
         if !(1..=4).contains(&self.digits)
             || self.prefix.trim().is_empty()
             || self.prefix.len() > 255
@@ -55,20 +55,20 @@ impl Numbering {
             if input.path.file_name() == Some(new_name.as_ref()) {
                 continue;
             }
-            operations.push(AiOperation::Rename {
+            operations.push(PlanOperation::Rename {
                 id: format!("n{index}"),
                 source: format!("input:{index}"),
                 new_name,
             });
         }
         let mut plan = build_plan(
-            ModelPlan {
+            PlanDraft {
                 schema_version: 1,
                 summary,
                 operations,
             },
             inputs,
-            local,
+            if local { Origin::Local } else { Origin::Model },
         )?;
         plan.numbering = Some(self.clone());
         Ok(plan)
@@ -77,7 +77,7 @@ impl Numbering {
 
 #[derive(Debug)]
 pub struct SortPreview {
-    pub plan: AiPlan,
+    pub plan: FilePlan,
     pub skipped: Vec<PathBuf>,
 }
 
@@ -124,7 +124,7 @@ impl SortPreview {
                         targets.push(folder.clone());
                         format!("dir:{}", targets.len() - 1)
                     } else {
-                        operations.push(AiOperation::CreateDirectory {
+                        operations.push(PlanOperation::CreateDirectory {
                             id: format!("d{group}"),
                             parent: "dir:0".into(),
                             name: name.to_owned(),
@@ -134,7 +134,7 @@ impl SortPreview {
                 });
                 let i = sources.len();
                 sources.push(path.clone());
-                operations.push(AiOperation::Move {
+                operations.push(PlanOperation::Move {
                     id: format!("m{i}"),
                     source: format!("input:{i}"),
                     destination: dest.clone(),
@@ -159,19 +159,19 @@ impl SortPreview {
             return Err(invalid("File or folder changed during organization"));
         }
         let plan = build_plan(
-            ModelPlan {
+            PlanDraft {
                 schema_version: 1,
                 summary,
                 operations,
             },
             &inputs,
-            true,
+            Origin::Local,
         )?;
         Ok(Self { plan, skipped })
     }
 }
 
-impl AiOperation {
+impl PlanOperation {
     pub(super) fn dependencies(&self, results: &HashMap<String, usize>) -> Vec<usize> {
         let mut indices = Vec::new();
         let mut add = |id: &str| {
@@ -205,19 +205,19 @@ impl AiOperation {
     }
 }
 
-impl AiPlan {
+impl FilePlan {
     pub fn numbering(&self) -> Option<&Numbering> {
         self.numbering.as_ref()
     }
     pub fn is_local(&self) -> bool {
-        self.local
+        matches!(self.origin, Origin::Local)
     }
     pub fn rows(&self) -> impl ExactSizeIterator<Item = (&FileOperation, bool)> {
         self.steps
             .iter()
             .map(|step| (&step.resolved, step.included))
     }
-    pub fn included_operations(&self) -> impl Iterator<Item = &AiOperation> {
+    pub fn included_operations(&self) -> impl Iterator<Item = &PlanOperation> {
         self.operations
             .iter()
             .zip(&self.steps)
@@ -254,7 +254,7 @@ impl AiPlan {
                 }
             }
             // 本地分类不会单独创建空文件夹。
-            if self.local {
+            if self.is_local() {
                 let used: HashSet<_> = self
                     .steps
                     .iter()
@@ -274,7 +274,9 @@ impl AiPlan {
     /// 只允许在本次分类计划的已有分组间改派，不接受任意路径。
     pub fn regrouped(&self, index: usize, peer: usize) -> Result<Self> {
         let group = |i| match self.operations.get(i) {
-            Some(AiOperation::Move { destination, .. }) if self.local => Ok(destination.clone()),
+            Some(PlanOperation::Move { destination, .. }) if self.is_local() => {
+                Ok(destination.clone())
+            }
             _ => Err(invalid("Choose a file in another group")),
         };
         let (from, to) = (group(index)?, group(peer)?);
@@ -283,35 +285,35 @@ impl AiPlan {
         }
         let mut operations = self.operations.clone();
         let mut moved = operations.remove(index);
-        if let AiOperation::Move { destination, .. } = &mut moved {
+        if let PlanOperation::Move { destination, .. } = &mut moved {
             *destination = to;
         }
         operations.insert(if index < peer { peer } else { peer + 1 }, moved);
         if let Some(id) = from.strip_prefix("result:")
             && !operations.iter().any(
-                |op| matches!(op, AiOperation::Move { destination, .. } if destination == &from),
+                |op| matches!(op, PlanOperation::Move { destination, .. } if destination == &from),
             )
         {
             operations.retain(|op| op.id() != id);
         }
-        let checked: HashSet<_> = self.included_operations().map(AiOperation::id).collect();
+        let checked: HashSet<_> = self.included_operations().map(PlanOperation::id).collect();
         let mut plan = build_plan(
-            ModelPlan {
+            PlanDraft {
                 schema_version: 1,
                 summary: self.summary.clone(),
                 operations,
             },
             &self.inputs,
-            true,
+            Origin::Local,
         )?;
         let mut used = HashSet::new();
         for (op, step) in plan.operations.iter().zip(plan.steps.iter_mut()).rev() {
             step.included = match op {
-                AiOperation::Move { destination, .. } if checked.contains(op.id()) => {
+                PlanOperation::Move { destination, .. } if checked.contains(op.id()) => {
                     used.insert(destination.as_str());
                     true
                 }
-                AiOperation::CreateDirectory { id, .. } => {
+                PlanOperation::CreateDirectory { id, .. } => {
                     used.contains(format!("result:{id}").as_str())
                 }
                 _ => false,
@@ -325,20 +327,20 @@ impl AiPlan {
         let mut operations = self.operations.clone();
         match operations.get_mut(index) {
             Some(
-                AiOperation::Rename { new_name: name, .. }
-                | AiOperation::CreateDirectory { name, .. }
-                | AiOperation::Compress { name, .. },
+                PlanOperation::Rename { new_name: name, .. }
+                | PlanOperation::CreateDirectory { name, .. }
+                | PlanOperation::Compress { name, .. },
             ) => *name = value,
             _ => return Err(invalid("This step has no editable name")),
         }
         let mut plan = build_plan(
-            ModelPlan {
+            PlanDraft {
                 schema_version: 1,
                 summary: self.summary.clone(),
                 operations,
             },
             &self.inputs,
-            self.local,
+            self.origin.clone(),
         )?;
         for (new, old) in plan.steps.iter_mut().zip(&self.steps) {
             new.included = old.included;

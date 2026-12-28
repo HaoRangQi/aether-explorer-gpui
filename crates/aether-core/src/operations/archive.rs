@@ -72,7 +72,7 @@ impl Default for ArchiveExecutionBudget {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct ArchiveExecution<'a> {
+pub(crate) struct ArchiveExecution<'a> {
     pub encoder: &'a dyn ArchiveEncoder,
     pub budget: ArchiveExecutionBudget,
 }
@@ -212,6 +212,7 @@ pub fn execute_recorded_operation_with_archive_budget<A: AtomicFs>(
         source,
         title,
         Some(ArchiveExecution { encoder, budget }),
+        None,
     )
 }
 
