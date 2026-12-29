@@ -1,5 +1,6 @@
-//! 两种结构合同只组合共享组件，不拥有文件、标签或任务状态。
+//! 结构合同只组合共享组件，不拥有文件、标签或任务状态。
 use crate::{app::Explorer, state::Page};
+use aether_core::skin_plugins::Shell;
 use gpui_kit::{prelude::*, *};
 
 impl Explorer {
@@ -9,6 +10,44 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if matches!(self.shell(), Shell::Panorama | Shell::Transfer) {
+            let transfer = self.shell() == Shell::Transfer;
+            let drawer = self.sidebar.drawer_open && self.page != Page::Settings;
+            if drawer {
+                self.prepare_navigation_tree(cx);
+            }
+            let tokens = self.navigation_tokens();
+            let height = f32::from(window.viewport_size().height);
+            return div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(self.render_tabs(window, cx))
+                .child(
+                    div()
+                        .flex()
+                        .flex_1()
+                        .min_h_0()
+                        .when(transfer, |d| {
+                            d.child(self.scene_navigation(true, height, cx))
+                        })
+                        .when(drawer, |d| {
+                            d.child(crate::ui_test::probe(
+                                "scene-drawer",
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .w(px(self.geometry().sidebar_width.into()))
+                                    .flex_shrink_0()
+                                    .bg(tokens.block)
+                                    .text_color(tokens.text)
+                                    .child(self.render_sidebar_navigation(cx)),
+                            ))
+                        })
+                        .child(self.render_workspace_panel(content, window, cx)),
+                )
+                .into_any_element();
+        }
         if self.sidebar_shell() {
             self.prepare_tabs_layout();
             self.prepare_navigation_tree(cx);
@@ -34,6 +73,75 @@ impl Explorer {
         }
     }
 
+    pub(super) fn render_scene_tabs(
+        &self,
+        region: impl IntoElement,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let panorama = self.shell() == Shell::Panorama;
+        let size = window.viewport_size();
+        let width = f32::from(size.width);
+        let tokens = self.navigation_tokens();
+        let height = if panorama && f32::from(size.height) >= 700. {
+            82.
+        } else {
+            64.
+        };
+        let banner = self.appearance.banner.clone();
+        let art_width = if panorama {
+            height * 980. / 164.
+        } else {
+            height * 840. / 90.
+        };
+        div()
+            .flex()
+            .flex_col()
+            .flex_shrink_0()
+            .child(
+                div()
+                    .relative()
+                    .h(px(height))
+                    .flex()
+                    .items_center()
+                    .bg(tokens.block)
+                    .overflow_hidden()
+                    .when_some(banner, |d, art| {
+                        d.child(
+                            img(art)
+                                .absolute()
+                                .right(px(if panorama {
+                                    0.
+                                } else {
+                                    ((width - art_width) * 0.5).max(0.)
+                                }))
+                                .w(px(art_width))
+                                .h_full()
+                                .object_fit(ObjectFit::Fill),
+                        )
+                    })
+                    .child(
+                        div()
+                            .w(px(216.))
+                            .flex_shrink_0()
+                            .child(self.render_sidebar_brand(false, window, cx)),
+                    )
+                    .when(panorama, |d| {
+                        d.child(self.scene_navigation(false, width, cx))
+                    }),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .h(px(42.))
+                    .px_3()
+                    .bg(crate::theme::tokens().block)
+                    .child(region),
+            )
+            .into_any_element()
+    }
+
     fn render_sidebar_shell(
         &mut self,
         content: AnyElement,
@@ -47,7 +155,9 @@ impl Explorer {
             .banner
             .clone()
             .filter(|_| f32::from(window.viewport_size().height) >= 640.);
-        let header_height = if banner.is_some() {
+        let header_height = if banner.is_some() && self.shell() == Shell::Workset {
+            width * 237. / 280.
+        } else if banner.is_some() {
             64. + width * 0.43
         } else {
             64.
@@ -116,7 +226,7 @@ impl Explorer {
             .min_w_0()
             .min_h_0()
             .overflow_hidden()
-            .when(!sidebar, |d| {
+            .when(!self.fixed_tabs(), |d| {
                 d.rounded(px(self.geometry().panel_radius.into()))
             })
             .when(

@@ -33,6 +33,7 @@ pub(crate) use projection::section_labels;
 pub struct SidebarState {
     section: Option<Section>,
     section_menu_open: bool,
+    pub(crate) drawer_open: bool,
     tree: tree::NavigationTree,
     tree_scroll: UniformListScrollHandle,
     scroll: ScrollHandle,
@@ -75,6 +76,7 @@ impl Default for SidebarState {
         Self {
             section: None,
             section_menu_open: false,
+            drawer_open: false,
             tree: Default::default(),
             tree_scroll: UniformListScrollHandle::new(),
             scroll: ScrollHandle::new(),
@@ -250,6 +252,9 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !matches!(destination, Destination::AllTags) {
+            self.sidebar.drawer_open = false;
+        }
         match destination {
             Destination::Home => self.show_home(window, cx),
             Destination::Location(location) => self.navigate(location.clone(), window, cx),

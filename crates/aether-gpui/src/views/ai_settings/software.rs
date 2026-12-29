@@ -71,12 +71,17 @@ impl Explorer {
         self.close_dialog(window, cx);
         match action {
             Quick::Layout => {
-                if !self.tab().is_dual() {
+                if self.tab().visible_browsers().len() == 1 {
                     self.toggle_dual(cx);
                 }
                 let tab = self.tab_mut();
                 let active = tab.active_browser;
-                for (index, mode) in [ViewMode::List, ViewMode::Grid].into_iter().enumerate() {
+                for (index, mode) in tab
+                    .visible_browsers()
+                    .to_vec()
+                    .into_iter()
+                    .zip([ViewMode::List, ViewMode::Grid])
+                {
                     tab.active_browser = index;
                     tab.set_mode(mode);
                 }

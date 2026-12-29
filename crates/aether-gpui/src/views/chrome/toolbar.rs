@@ -620,7 +620,7 @@ impl Explorer {
                 });
             }
         }
-        if self.sidebar_shell() {
+        if self.fixed_tabs() {
             return self.render_sidebar_toolbar(window, cx);
         }
         let location = self.tab().pane().location.clone();

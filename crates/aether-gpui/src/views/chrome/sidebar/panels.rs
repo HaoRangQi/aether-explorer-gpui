@@ -2,6 +2,137 @@
 use super::*;
 
 impl Explorer {
+    pub(crate) fn scene_navigation(
+        &self,
+        rail: bool,
+        extent: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let width = if rail { 0. } else { extent };
+        let tokens = self.navigation_tokens();
+        let mut bar = div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .flex_shrink_0()
+            .when(rail, |d| {
+                d.flex_col().w(px(70.)).h_full().pt_2().bg(tokens.block)
+            })
+            .when(!rail, |d| {
+                d.px_1().rounded(px(18.)).bg(tokens.block.opacity(0.94))
+            });
+        let groups = self.sidebar_groups();
+        let mut actions = vec![(
+            None,
+            "sidebar-folders",
+            "folder_open",
+            self.t("目录", "Folders"),
+        )];
+        for (section, key, symbol) in [
+            (Section::Devices, "sidebar-devices", "hard_drive"),
+            (Section::Tags, "sidebar-tags", "sell"),
+        ] {
+            if groups.iter().any(|group| group.section == section) {
+                let label = if section == Section::Devices {
+                    self.t("设备", "Devices")
+                } else {
+                    self.t("标签", "Tags")
+                };
+                actions.push((Some(section), key, symbol, label));
+            }
+        }
+        let make = |id: &'static str, symbol, label: String, selected| {
+            MaterialButton::new(id)
+                .variant(ButtonVariant::Text)
+                .button_size(ButtonSize::ExtraSmall)
+                .toggle(true)
+                .selected(selected)
+                .when(rail, |b| b.flex_col().w(px(60.)).h(px(54.)).gap_1().px_0())
+                .when(!rail, |b| b.px_2().h(px(34.)).gap_1())
+                .rounded(px(12.))
+                .bg(if selected { tokens.inset } else { rgba(0) })
+                .text_color(tokens.text)
+                .text_size(theme::text_size(12.))
+                .child(icon(symbol).size(px(17.)).color(tokens.secondary))
+                .child(label)
+        };
+        if (rail && extent >= 500.) || width >= 940. {
+            for row in groups
+                .iter()
+                .filter(|g| g.section == Section::Favorites)
+                .flat_map(|g| &g.rows)
+            {
+                let (id, symbol) = match row.key.as_str() {
+                    "home-directory" if rail || width >= 1120. => ("scene-home", "home"),
+                    "desktop" if (rail && extent >= 630.) || width >= 1220. => {
+                        ("scene-desktop", "desktop_windows")
+                    }
+                    "downloads" => ("scene-downloads", "download"),
+                    "documents" if (rail && extent >= 570.) || width >= 1160. => {
+                        ("scene-documents", "description")
+                    }
+                    _ => continue,
+                };
+                let destination = row.destination.clone();
+                let label = if id == "scene-home" {
+                    self.t("个人", "Home")
+                } else {
+                    row.label.clone()
+                };
+                bar = bar.child(
+                    make(id, symbol, label, row.selected(self)).on_click(cx.listener(
+                        move |this, _, window, cx| this.activate_sidebar(&destination, window, cx),
+                    )),
+                );
+            }
+            bar = bar.child(
+                div()
+                    .bg(tokens.divider)
+                    .when(rail, |d| d.w(px(32.)).h(px(1.)).my_1())
+                    .when(!rail, |d| d.w(px(1.)).h(px(18.)).mx_1()),
+            );
+        }
+        for (section, id, symbol, label) in actions {
+            let active = self.sidebar.drawer_open && self.sidebar.section == section;
+            bar = bar.child(crate::ui_test::probe(
+                id,
+                make(id, symbol, label, active).on_click(cx.listener(move |this, _, _, cx| {
+                    if this.page == Page::Settings {
+                        this.page = Page::Files;
+                    }
+                    this.sidebar.drawer_open = !active;
+                    this.show_sidebar_section(section, cx);
+                })),
+            ));
+        }
+        let settings = IconButton::new(
+            "settings",
+            icon("settings").color(tokens.text),
+            self.t("设置", "Settings"),
+        )
+        .button_size(ButtonSize::ExtraSmall)
+        .on_click(cx.listener(|this, _, window, cx| {
+            this.sidebar.drawer_open = false;
+            this.page = Page::Settings;
+            this.workspace_focus.focus(window, cx);
+            cx.notify();
+        }));
+        bar.when(rail, |d| d.child(div().flex_1()))
+            .child(
+                IconButton::new(
+                    "scene-history",
+                    icon("history").color(tokens.secondary),
+                    self.t("操作历史", "History"),
+                )
+                .button_size(ButtonSize::ExtraSmall)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.activate_sidebar(&Destination::History, window, cx)
+                })),
+            )
+            .child(crate::ui_test::probe("settings", settings))
+            .into_any_element()
+    }
+
     fn show_sidebar_section(&mut self, section: Option<Section>, cx: &mut Context<Self>) {
         self.sidebar.section = section;
         self.sidebar.section_menu_open = false;
@@ -36,28 +167,36 @@ impl Explorer {
             }
             let selected = target == section;
             selector = selector.child(crate::ui_test::probe(
-                id,
-                MaterialButton::new(id)
-                    .variant(ButtonVariant::Text)
-                    .button_size(ButtonSize::ExtraSmall)
-                    .toggle(true)
-                    .selected(selected)
-                    .flex_1()
-                    .min_w_0()
-                    .h(px(32.))
-                    .px_1()
-                    .rounded(px(10.))
-                    .bg(if selected { tokens.inset } else { rgba(0) })
-                    .text_color(if selected {
-                        tokens.text
-                    } else {
-                        tokens.secondary
-                    })
-                    .text_size(theme::text_size(13.))
-                    .child(self.t(zh, en))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.show_sidebar_section(target, cx);
-                    })),
+                if self.sidebar.drawer_open {
+                    format!("drawer-{id}")
+                } else {
+                    id.to_string()
+                },
+                MaterialButton::new(if self.sidebar.drawer_open {
+                    format!("drawer-{id}")
+                } else {
+                    id.to_string()
+                })
+                .variant(ButtonVariant::Text)
+                .button_size(ButtonSize::ExtraSmall)
+                .toggle(true)
+                .selected(selected)
+                .flex_1()
+                .min_w_0()
+                .h(px(32.))
+                .px_1()
+                .rounded(px(10.))
+                .bg(if selected { tokens.inset } else { rgba(0) })
+                .text_color(if selected {
+                    tokens.text
+                } else {
+                    tokens.secondary
+                })
+                .text_size(theme::text_size(13.))
+                .child(self.t(zh, en))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.show_sidebar_section(target, cx);
+                })),
             ));
         }
         let mut menu =

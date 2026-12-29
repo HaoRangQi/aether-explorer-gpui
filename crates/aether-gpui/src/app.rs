@@ -787,7 +787,12 @@ impl Explorer {
         );
     }
     pub fn apply_theme(&mut self, cx: &mut Context<Self>) {
+        let old_shell = self.shell();
         self.appearance = crate::views::skin::Appearance::new(&self.settings);
+        if old_shell != self.shell() {
+            self.sidebar.drawer_open = false;
+            self.pointer.marquee = None;
+        }
         self.file_icons.refresh(&self.settings);
         self.prepare_theme_binding(cx);
         self.seed = theme::seed(&self.settings);
@@ -827,7 +832,7 @@ impl Explorer {
         if key == "verticalTabs"
             && let Some(on) = value.as_bool()
         {
-            if self.sidebar_shell() {
+            if self.fixed_tabs() {
                 return;
             }
             let mut registry =
@@ -871,7 +876,7 @@ impl Explorer {
         if key == "verticalTabs" {
             self.appearance.vertical = self.settings.bool(key);
         }
-        if key == "showHiddenFiles" && self.sidebar_shell() {
+        if key == "showHiddenFiles" && self.fixed_tabs() {
             self.refresh_navigation_tree(cx);
         }
         match key {
@@ -895,7 +900,7 @@ impl Explorer {
                     self.preview_generation += 1;
                 }
             }
-            "showHiddenFiles" if self.tab().is_dual() => {
+            "showHiddenFiles" if self.tab().browsers.len() > 1 => {
                 for index in 0..self.tab().panes.len() {
                     self.load_pane(index, cx);
                 }
@@ -1167,8 +1172,8 @@ impl Explorer {
         cx.notify();
     }
     pub fn toggle_dual(&mut self, cx: &mut Context<Self>) {
-        let dual = !self.tab().is_dual();
-        if let Some(pane) = self.tab_mut().set_dual(dual) {
+        let shell = self.appearance.skin.layout.shell;
+        for pane in self.tab_mut().toggle_layout(shell) {
             self.load_pane(pane, cx);
         }
         self.pointer.marquee = None;

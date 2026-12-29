@@ -188,12 +188,90 @@ impl Explorer {
             .into_any_element()
     }
 
+    fn scene_undo(&self, cx: &mut Context<Self>) -> AnyElement {
+        IconButton::new(
+            "scene-undo",
+            icon("undo"),
+            self.t("撤销上次文件操作", "Undo last file operation"),
+        )
+        .disabled(self.undo_pending || self.dialog.is_some())
+        .button_size(ButtonSize::ExtraSmall)
+        .on_click(cx.listener(|this, _, _, cx| this.undo_latest_file_operation(cx)))
+        .into_any_element()
+    }
+
+    fn selection_details(&self) -> AnyElement {
+        use crate::state::{
+            location_title,
+            projection::{format_date, format_entry_size, kind_label},
+        };
+        let pane = self.tab().pane();
+        let info = pane.selection_info();
+        let single = match info.indices.as_slice() {
+            [index] => pane.entries.get(*index),
+            _ => None,
+        };
+        let tokens = self.inspector_tokens();
+        let mut details = div().flex().flex_1().items_center().min_w_0().gap_3();
+        let mut title = location_title(&pane.location);
+        let mut subtitle = crate::app::location_display(&pane.location);
+        if let Some(entry) = single {
+            details = details.child(self.file_icon_element(entry, 42.));
+            title = entry.display_name.clone();
+            subtitle = [
+                kind_label(entry),
+                format_entry_size(entry),
+                format_date(entry.modified),
+            ]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("   ·   ");
+        } else {
+            details = details.child(
+                icon(if info.indices.is_empty() {
+                    "folder_open"
+                } else {
+                    "file_copy"
+                })
+                .size(px(30.))
+                .color(tokens.secondary),
+            );
+        }
+        details
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .min_w_0()
+                    .gap_1()
+                    .child(
+                        div()
+                            .truncate()
+                            .text_color(tokens.text)
+                            .text_size(theme::text_size(14.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(title),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .text_color(tokens.secondary)
+                            .child(subtitle),
+                    ),
+            )
+            .into_any_element()
+    }
+
     pub fn render_status(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let pane = self.tab().pane();
         let info = pane.selection_info();
         let checked = pane.selection.selected.len();
         let state = &self.plugin_workbench;
         let workbench = state.commands_open || state.result_open;
+        let panorama = !workbench && self.shell() == aether_core::skin_plugins::Shell::Panorama;
+        let workset_actions = self.shell() == aether_core::skin_plugins::Shell::Workset
+            && f32::from(window.viewport_size().height) >= 620.;
         let available = f32::from(window.viewport_size().width)
             - f32::from(self.geometry().sidebar_width)
             - if self.show_preview && !workbench {
@@ -236,7 +314,7 @@ impl Explorer {
             .map_or(text, |label| div().min_w_0().truncate().child(label));
         let running = self.services.tasks.active_count();
         div()
-            .h(px(40.))
+            .h(px(if panorama { 70. } else { 40. }))
             .flex_shrink_0()
             .px_4()
             .flex()
@@ -247,13 +325,20 @@ impl Explorer {
             .border_t_1()
             .border_color(theme::tokens().divider)
             .gap(px(8.))
+            .when(panorama, |bar| {
+                bar.bg(self.inspector_tokens().block)
+                    .text_color(self.inspector_tokens().secondary)
+                    .child(self.selection_details())
+            })
             .child(crate::ui_test::probe(
                 "status-summary",
                 text.when(compact, |d| d.flex_shrink_0()),
             ))
-            .when(!workbench && info.can_collect(), |bar| {
-                bar.child(self.render_selection_actions(false, compact, cx))
-            })
+            .when(
+                !workbench && !workset_actions && (info.can_collect() || panorama),
+                |bar| bar.child(self.render_selection_actions(false, compact, cx)),
+            )
+            .when(panorama, |bar| bar.child(self.scene_undo(cx)))
             .when(self.settings.bool("enableDevTools"), |d| {
                 let label = self
                     .t(

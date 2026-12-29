@@ -324,6 +324,7 @@ impl Explorer {
                             .child(row.label.clone()),
                     )
                     .on_click(cx.listener(move |this, _, window, cx| {
+                        this.sidebar.drawer_open = false;
                         this.navigate(Location::Local(target.clone()), window, cx)
                     }))
                     .map(|d| crate::ui_test::probe(format!("navigation-tree-open:{key}"), d)),

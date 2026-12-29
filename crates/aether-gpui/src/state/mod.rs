@@ -394,6 +394,7 @@ pub struct Tab {
     pub panes: Vec<Pane>,
     pub browsers: Vec<dual_pane::Browser>,
     pub active_browser: usize,
+    pub(crate) layout: dual_pane::BrowserLayout,
     pub next_pane_id: u64,
     pub show_checkboxes: bool,
     pub show_indices: bool,
@@ -408,6 +409,7 @@ impl Tab {
             panes: vec![Pane::new(1, location.clone())],
             browsers: vec![dual_pane::Browser::new(location, 1, ViewMode::List)],
             active_browser: 0,
+            layout: Default::default(),
             next_pane_id: 2,
             show_checkboxes: false,
             show_indices: false,
@@ -425,7 +427,7 @@ impl Tab {
             return "首页".into();
         }
         location_title(
-            &self.panes[if self.is_dual() {
+            &self.panes[if self.browsers.len() > 1 {
                 self.active_pane()
             } else {
                 0

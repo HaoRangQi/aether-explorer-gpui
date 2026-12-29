@@ -3,12 +3,13 @@ use super::{
     Pane, SavedPane, Tab, ViewMode,
     projection::{Group, Sort},
 };
-use aether_core::Location;
+use aether_core::{Location, skin_plugins::Shell};
 use std::collections::HashMap;
 
 /// 每侧浏览器拥有展示方式、条件和当前列；Pane 仅承载目录数据与选择。
 pub struct Browser {
     pub mode: ViewMode,
+    pub(super) panorama_mode: Option<ViewMode>,
     pub(crate) file_view: Option<super::file_view::ViewRef>,
     pub browsing: Browsing,
     pub active_pane: u64,
@@ -20,6 +21,7 @@ impl Browser {
     pub fn new(location: Location, active_pane: u64, mode: ViewMode) -> Self {
         Self {
             mode,
+            panorama_mode: None,
             file_view: None,
             browsing: Browsing::new(location),
             active_pane,
@@ -62,9 +64,109 @@ impl Browsing {
     }
 }
 
+/// 布局仅改变可见顺序。切换皮肤、临时单栏和交换两侧不重排目录数据或异步请求。
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct BrowserLayout {
+    shell: Shell,
+    classic_split: bool,
+    panorama_split: bool,
+    transfer_single: bool,
+    workset_single: bool,
+    pair: [usize; 2],
+}
+
+impl Default for BrowserLayout {
+    fn default() -> Self {
+        Self {
+            shell: Shell::Classic,
+            classic_split: false,
+            panorama_split: false,
+            transfer_single: false,
+            workset_single: false,
+            pair: [0, 1],
+        }
+    }
+}
+
+impl BrowserLayout {
+    fn count(&self) -> usize {
+        match self.shell {
+            Shell::Classic | Shell::Sidebar => 1 + usize::from(self.classic_split),
+            Shell::Panorama => 1 + usize::from(self.panorama_split),
+            Shell::Transfer => {
+                if self.transfer_single {
+                    1
+                } else {
+                    2
+                }
+            }
+            Shell::Workset => {
+                if self.workset_single {
+                    1
+                } else {
+                    3
+                }
+            }
+        }
+    }
+}
+
 impl Tab {
     pub fn is_dual(&self) -> bool {
-        self.browsers.len() == 2
+        self.layout.count() == 2
+    }
+
+    pub(crate) fn visible_browsers(&self) -> &[usize] {
+        match self.layout.count() {
+            3 => &[0, 1, 2],
+            2 => &self.layout.pair,
+            _ => std::slice::from_ref(&self.active_browser),
+        }
+    }
+
+    pub(crate) fn next_browser(&self) -> usize {
+        let visible = self.visible_browsers();
+        let current = visible
+            .iter()
+            .position(|&i| i == self.active_browser)
+            .unwrap_or(0);
+        visible[(current + 1) % visible.len()]
+    }
+
+    pub(crate) fn swap_sides(&mut self) {
+        if self.is_dual() {
+            self.layout.pair.swap(0, 1);
+        }
+    }
+
+    /// 每个标签最多三个浏览器；只为新增的栏发起目录读取。
+    pub(crate) fn project_shell(&mut self, shell: Shell) -> std::ops::Range<usize> {
+        self.layout.shell = shell;
+        let start = self.panes.len();
+        while self.browsers.len() < self.layout.count() {
+            self.append_browser();
+        }
+        if self.is_dual() && !self.layout.pair.contains(&self.active_browser) {
+            self.layout.pair = [0, self.active_browser];
+        }
+        start..self.panes.len()
+    }
+
+    pub(crate) fn toggle_layout(&mut self, shell: Shell) -> std::ops::Range<usize> {
+        match shell {
+            Shell::Classic | Shell::Sidebar => {
+                self.layout.shell = shell;
+                self.layout.classic_split = !self.layout.classic_split;
+                // 保持原版手动关闭双栏时只保留活动列链的语义。
+                if !self.layout.classic_split && self.browsers.len() == 2 {
+                    self.collapse_to_active();
+                }
+            }
+            Shell::Panorama => self.layout.panorama_split = !self.layout.panorama_split,
+            Shell::Transfer => self.layout.transfer_single = !self.layout.transfer_single,
+            Shell::Workset => self.layout.workset_single = !self.layout.workset_single,
+        }
+        self.project_shell(shell)
     }
 
     pub fn active_pane(&self) -> usize {
@@ -91,11 +193,19 @@ impl Tab {
     }
 
     pub fn mode(&self) -> ViewMode {
-        self.browsers[self.active_browser].mode
+        self.mode_for(self.active_pane())
     }
 
     pub fn mode_for(&self, pane: usize) -> ViewMode {
-        self.browsers[self.panes[pane].browser_index].mode
+        let browser = &self.browsers[self.panes[pane].browser_index];
+        if self.layout.shell == Shell::Panorama
+            && browser.mode != ViewMode::Columns
+            && browser.file_view.is_none()
+        {
+            browser.panorama_mode.unwrap_or(ViewMode::Grid)
+        } else {
+            browser.mode
+        }
     }
 
     pub fn browser(&self) -> &Browsing {
@@ -122,7 +232,19 @@ impl Tab {
         if self.mode() != mode && mode != ViewMode::Columns {
             self.retain_current_browser_pane();
         }
-        self.browsers[self.active_browser].mode = mode;
+        let browser = &mut self.browsers[self.active_browser];
+        if self.layout.shell == Shell::Panorama
+            && mode != ViewMode::Columns
+            && browser.mode != ViewMode::Columns
+            && browser.file_view.is_none()
+        {
+            browser.panorama_mode = Some(mode);
+        } else {
+            browser.mode = mode;
+            if self.layout.shell == Shell::Panorama {
+                browser.panorama_mode = Some(mode).filter(|m| *m != ViewMode::Columns);
+            }
+        }
     }
 
     pub(super) fn retain_current_browser_pane(&mut self) {
@@ -131,21 +253,28 @@ impl Tab {
             .retain(|pane| pane.browser_index != self.active_browser || pane.id == active);
     }
 
-    /// 返回新建侧的目录索引；关闭布局时保留活动侧的完整 Miller 列链。
     pub fn set_dual(&mut self, dual: bool) -> Option<usize> {
         if dual == self.is_dual() {
             return None;
         }
-        if dual {
-            let location = self.pane().location.clone();
-            let mut right = Pane::new(self.next_pane_id, location.clone());
-            right.browser_index = 1;
-            self.browsers
-                .push(Browser::new(location, right.id, self.mode()));
-            self.next_pane_id += 1;
-            self.panes.push(right);
-            return Some(self.panes.len() - 1);
-        }
+        self.layout.classic_split = !dual;
+        self.toggle_layout(Shell::Classic).next()
+    }
+
+    fn append_browser(&mut self) {
+        let location = self.pane().location.clone();
+        let mut pane = Pane::new(self.next_pane_id, location.clone());
+        pane.browser_index = self.browsers.len();
+        self.browsers.push(Browser::new(
+            location,
+            pane.id,
+            self.browsers[self.active_browser].mode,
+        ));
+        self.next_pane_id += 1;
+        self.panes.push(pane);
+    }
+
+    fn collapse_to_active(&mut self) {
         self.panes
             .retain(|pane| pane.browser_index == self.active_browser);
         for pane in &mut self.panes {
@@ -154,7 +283,7 @@ impl Tab {
         let browser = self.browsers.remove(self.active_browser);
         self.browsers = vec![browser];
         self.active_browser = 0;
-        None
+        self.layout.pair = [0, 1];
     }
 }
 
@@ -165,6 +294,54 @@ mod tests {
 
     fn local(name: &str) -> Location {
         Location::Local(name.into())
+    }
+
+    #[test]
+    fn workset_survives_compaction_switch_swap_and_reopen() {
+        let mut tab = Tab::new(local("/a"));
+        assert_eq!(tab.project_shell(Shell::Workset), 1..3);
+        tab.activate_pane(2);
+        tab.navigate(local("/c"), true);
+        tab.browser_mut().query = "draft".into();
+        let request = tab.pane_mut().begin(1);
+        assert!(tab.toggle_layout(Shell::Workset).is_empty());
+        assert_eq!(tab.visible_browsers(), &[2]);
+        tab.toggle_layout(Shell::Workset);
+        assert_eq!(tab.next_browser(), 0);
+        tab.project_shell(Shell::Transfer);
+        assert_eq!(tab.visible_browsers(), &[0, 2]);
+        tab.swap_sides();
+        assert_eq!(tab.visible_browsers(), &[2, 0]);
+        assert_eq!(tab.pane().id, request.pane_id);
+        tab.project_shell(Shell::Classic);
+        assert_eq!(tab.visible_browsers(), &[2]);
+        let mut restored = crate::state::closed_tabs::ClosedTab::capture(1, &tab).restore();
+        assert!(restored.project_shell(Shell::Workset).is_empty());
+        assert_eq!(restored.visible_browsers(), &[0, 1, 2]);
+        assert_eq!(restored.browser().history, vec![local("/a"), local("/c")]);
+        assert_eq!(restored.browser().query, "draft");
+        assert!(restored.browser_for(1).query.is_empty());
+    }
+
+    #[test]
+    fn panorama_default_does_not_change_the_original_view_or_miller_chain() {
+        let mut tab = Tab::new(local("/a"));
+        tab.project_shell(Shell::Panorama);
+        assert_eq!(tab.mode(), ViewMode::Grid);
+        tab.set_mode(ViewMode::List);
+        tab.project_shell(Shell::Classic);
+        assert_eq!(tab.mode(), ViewMode::List);
+        tab.set_mode(ViewMode::Grid);
+        tab.project_shell(Shell::Panorama);
+        assert_eq!(tab.mode(), ViewMode::List);
+        tab.project_shell(Shell::Classic);
+        assert_eq!(tab.mode(), ViewMode::Grid);
+        tab.project_shell(Shell::Panorama);
+        tab.set_mode(ViewMode::Columns);
+        tab.expand_column(0, local("/a/b"));
+        assert_eq!(tab.project_shell(Shell::Workset), 2..4);
+        assert_eq!(tab.pane_indices(0), vec![0, 1]);
+        assert_eq!(tab.pane_for_browser(2), 3);
     }
 
     #[test]

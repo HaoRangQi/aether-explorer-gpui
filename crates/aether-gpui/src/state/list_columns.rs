@@ -94,6 +94,28 @@ impl Column {
         }
     }
 
+    /// 窄栏优先文件名与大小，保留横向滚动可达的其余默认列。
+    pub(crate) fn split(available: f32) -> Vec<(Self, f32)> {
+        let date = 156.;
+        let size = 92.;
+        let name = Self::Name.minimum_width();
+        let mut columns = if available >= name + size + date {
+            vec![
+                (Self::Name, available - date - size),
+                (Self::Modified, date),
+                (Self::Size, size),
+            ]
+        } else {
+            vec![
+                (Self::Name, (available - size).max(name)),
+                (Self::Size, size),
+                (Self::Modified, date),
+            ]
+        };
+        columns.push((Self::Kind, Self::Kind.default_width()));
+        columns
+    }
+
     /// 快照列跟随每栏的可用宽度，不读取或写入本地列表的列配置。
     pub fn snapshot(available: f32, scale: f32, packed: bool) -> Vec<(Self, f32)> {
         let name = 132. * scale;
@@ -159,6 +181,27 @@ impl ColumnResize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn split_preserves_columns_and_keeps_size_visible_before_dates() {
+        for width in [0., 300., 408., 620.] {
+            let columns = Column::split(width);
+            assert!(
+                Column::DEFAULT_VISIBLE
+                    .iter()
+                    .all(|c| columns.iter().any(|(col, _)| col == c))
+            );
+            assert!(columns.iter().all(|(c, w)| *w >= c.minimum_width()));
+            assert_eq!(
+                columns[1].0,
+                if width < 408. {
+                    Column::Size
+                } else {
+                    Column::Modified
+                }
+            );
+        }
+    }
 
     #[test]
     fn columns_keep_requested_order_and_known_sort_contracts() {

@@ -11,7 +11,7 @@ use crate::{
         scrollbars::{self, GUTTER},
     },
 };
-use aether_core::FileEntry;
+use aether_core::{FileEntry, skin_plugins::Shell};
 use gpui_kit::base::Scrollbar;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
@@ -81,18 +81,26 @@ impl Explorer {
         if self.plugin_workbench.result_open || self.plugin_workbench.commands_open {
             return self.render_plugin_results(window, cx);
         }
+        let shell = self.appearance.skin.layout.shell;
+        for pane in self.tab_mut().project_shell(shell) {
+            self.load_pane(pane, cx);
+        }
         self.pointer.rows.borrow_mut().clear();
         let pane_count = self.tab().panes.len();
-        self.pointer
-            .panes
-            .borrow_mut()
-            .retain(|index, _| *index < pane_count);
+        self.pointer.panes.borrow_mut().retain(|index, _| {
+            *index < pane_count
+                && self
+                    .tab()
+                    .visible_browsers()
+                    .contains(&self.tab().panes[*index].browser_index)
+        });
         let context_owner = cx.entity().downgrade();
         let submenu_owner = context_owner.clone();
-        let body = if self.tab().is_dual() {
-            self.render_dual_panes(window, cx)
-        } else {
-            self.render_browser(0, cx)
+        let body = match (shell, self.tab().visible_browsers().len()) {
+            (Shell::Transfer, 2) => self.render_transfer_panes(cx),
+            (Shell::Workset, 3) => self.render_workset_panes(cx),
+            (_, 2) => self.render_dual_panes(window, cx),
+            _ => self.render_browser(self.tab().active_browser, cx),
         };
         let files = div()
             .flex()
@@ -153,7 +161,9 @@ impl Explorer {
                     })
                     .capture_any_mouse_down(cx.listener(
                         |this, event: &MouseDownEvent, window, cx| {
-                            if this.tab().is_dual() {
+                            if this.tab().visible_browsers().len() > 1
+                                && !matches!(event.button, MouseButton::Navigate(_))
+                            {
                                 let index = this.pointer.panes.borrow().iter().find_map(
                                     |(index, bounds)| {
                                         bounds.contains(&event.position).then_some(*index)
@@ -213,7 +223,9 @@ impl Explorer {
                     .role(accesskit::Role::ListBox)
                     .aria_label(self.t("文件列表", "Files"))
                     .key_context("FilePane")
-                    .when(self.tab().is_dual(), |d| d.key_context("FilePane DualPane"))
+                    .when(self.tab().visible_browsers().len() > 1, |d| {
+                        d.key_context("FilePane DualPane")
+                    })
                     .track_focus(&self.focus)
                     .flex_1()
                     .min_w_0()
@@ -223,9 +235,10 @@ impl Explorer {
                     .on_key_down(cx.listener(Self::handle_file_key_down))
                     .on_action(
                         cx.listener(|this, _: &crate::app::FocusOtherPane, window, cx| {
-                            if this.tab().is_dual() && this.file_shortcuts_allowed(window) {
-                                let other =
-                                    this.tab().pane_for_browser(1 - this.tab().active_browser);
+                            if this.tab().visible_browsers().len() > 1
+                                && this.file_shortcuts_allowed(window)
+                            {
+                                let other = this.tab().pane_for_browser(this.tab().next_browser());
                                 this.activate_file_pane(other, window, cx);
                             }
                         }),

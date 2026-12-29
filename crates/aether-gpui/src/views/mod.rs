@@ -401,7 +401,7 @@ impl Render for Explorer {
                     this.path_editing = false;
                     this.workspace_focus.focus(window, cx);
                     cx.notify();
-                } else if this.sidebar_shell()
+                } else if this.fixed_tabs()
                     && this.search_input.focus_handle(cx).is_focused(window)
                 {
                     this.close_directory_search(window, cx);

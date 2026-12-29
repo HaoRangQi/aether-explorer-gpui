@@ -477,6 +477,7 @@ mod tests {
                 "主题配色",
                 "高级颜色",
                 "右键菜单",
+                "界面皮肤",
                 "标签布局",
                 "图标",
                 "文件布局",
@@ -485,6 +486,7 @@ mod tests {
                 "壁纸与背景",
             ]
         );
+        assert!(search("皮肤", &settings).iter().any(|hit| hit.target() == "skinPlugins"));
         assert!(items.iter().any(|hit| hit.key == "fontFamily"));
         assert!(!items.iter().any(|hit| hit.key == "fontSize"));
         for key in ["fontSize", "colorTextSecondary", "wheelZoomEnabled"] {

@@ -41,12 +41,14 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 ## 界面皮肤
 
-<spec-entry category="arch" keywords="skins,plugins,appearance,navigation" date="2026-12-29" source="crates/aether-core/src/skin_plugins.rs:12；crates/aether-gpui/src/views/skin.rs:39；plugins/skins/default.json:1">
-皮肤改变完整界面骨架，主题只改变颜色。产品提供原版与暮岚两套皮肤，共用声明式协议；旧的第三方包继续可安装，不再交付简约样包。原版定义内嵌为不可覆盖的回退包。`layout.shell` 为 `classic`（旧包默认）或 `sidebar`，不根据第三方 ID 分派产品渲染。
+<spec-entry category="arch" keywords="skins,plugins,appearance,navigation" date="2026-12-30" source="crates/aether-core/src/skin_plugins.rs:12；crates/aether-gpui/src/views/skin.rs:39；plugins/skins/default.json:1">
+皮肤改变完整界面骨架，主题只改变颜色。产品提供原版、暮岚、晴屿、夜航与竹序，共用声明式协议；旧的第三方包继续可安装，不再交付简约样包。原版定义内嵌为不可覆盖的回退包。`layout.shell` 为 `classic`（旧包默认）、`sidebar`、`panorama`、`transfer` 或 `workset`，不根据第三方 ID 分派产品渲染。
 
 `skinPlugins` 是安装、启停、当前选择、classic 方向偏好及 `followTheme` 的持久 owner；`Appearance` 在原有设置同步点派生。显式选主题／调颜色后 `followTheme: true`，工作区使用既有主题 owner。静态山景上叠加的品牌文字与菜单图标保留皮肤声明的图文配色，山景隐藏时跟随主题。恢复皮肤默认配色只改该优先级，不删除用户主题。切换不重建标签、目录、选区或任务。安装不抢占；禁用／卸载回原版。
 
-`views/shell.rs` 组合两种结构，共享统一 root 事件和已有组件。原版保留全宽顶栏及导航；暮岚左栏贯穿全高，放品牌、山景、左右留白的固定竖标签、可切换导航和底部显示选项／历史。目录、设备、标签有可见入口，个人收藏、类型、位置、远程访问从更多导航进入；`sidebar/sections.rs` 复用原分组和激活路径，SidebarState 只拥有面板选择。右侧独立标题、路径工具行、文件与连续详情分栏。搜索由输入焦点和 query 派生展开，默认只显示图标，退出会清除筛选；窄窗仅展开时增加搜索行。常用操作可从更多菜单进入。导航树仅拥有展示与取消状态，Core 继续拥有文件扫描和身份；不向选区复制文件状态。矮窗省略山景。皮肤可声明语义色并校验对比度，不支持任意渲染脚本或自由布局树。开发与验收见[皮肤指南](docs/plugins/skin-plugins.md)。
+`views/shell.rs` 组合五种结构，共享统一 root 事件和已有组件。原版保留全宽顶栏及导航；暮岚左栏贯穿全高，放品牌、山景、左右留白的固定竖标签、可切换导航和底部显示选项／历史。目录、设备、标签有可见入口，个人收藏、类型、位置、远程访问从更多导航进入；`sidebar/sections.rs` 复用原分组和激活路径，SidebarState 只拥有面板选择。右侧独立标题、路径工具行、文件与连续详情分栏。搜索由输入焦点和 query 派生展开，默认只显示图标，退出会清除筛选；窄窗仅展开时增加搜索行。常用操作可从更多菜单进入。导航树仅拥有展示与取消状态，Core 继续拥有文件扫描和身份；不向选区复制文件状态。矮窗省略山景。皮肤可声明语义色并校验对比度，不支持任意渲染脚本或自由布局树。
+
+晴屿用顶部横向导航和底部文件摘要释放网格宽度；夜航用窄导航轨和中央传送轴连接两个目录；竹序的竖标签分别代表一组主目录、参考和交付栏。每个标签最多持有三个浏览器。布局只投影可见顺序；换肤、对调和临时单栏不把搜索、选区、路径历史或异步目录请求移交给其他浏览器。按名称切换皮肤不允许触发传送；传送轴必须沿用文件操作预检和确认。开发与验收见[皮肤指南](docs/plugins/skin-plugins.md)。
 </spec-entry>
 
 ## 主题绑定与配色

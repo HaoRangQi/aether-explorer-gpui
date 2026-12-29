@@ -48,7 +48,7 @@ impl Explorer {
                 ("close-tab", id),
                 IconButton::new(
                     ("close-tab", id),
-                    icon("close"),
+                    icon("close").color(if selected { tokens.selected_fg } else { tokens.secondary }),
                     self.t("关闭标签", "Close tab"),
                 )
                 .button_size(ButtonSize::ExtraSmall)

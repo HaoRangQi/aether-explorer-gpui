@@ -8,7 +8,7 @@ impl Explorer {
         let width = self.pointer.panes.borrow().get(&pane_index).map_or_else(
             || {
                 f32::from(self.pointer.viewport.borrow().size.width)
-                    / self.tab().browsers.len() as f32
+                    / self.tab().visible_browsers().len() as f32
             },
             |bounds| f32::from(bounds.size.width),
         ) - GUTTER;
@@ -278,6 +278,7 @@ impl Explorer {
             };
         let tags = self.file_tag_marks(&entry.key.0, &format!("grid-{pane_id}"), zoom);
         let opacity = file_content_opacity(&entry.display_name, selected);
+        let panorama = self.shell() == Shell::Panorama;
         let caption = crate::ui_test::probe(
             format!("grid-caption-{item_id}"),
             div()
@@ -287,6 +288,7 @@ impl Explorer {
                 .flex()
                 .flex_col()
                 .gap(px((4. * zoom).max(4.)))
+                .when(panorama, |d| d.items_center().text_center())
                 .when(media, |caption| {
                     caption.h(px(caption_height)).p(px(caption_padding))
                 })
@@ -370,7 +372,7 @@ impl Explorer {
                         .opacity(opacity)
                         .flex()
                         .items_start()
-                        .justify_start()
+                        .when(panorama, |d| d.justify_center())
                         .child(crate::ui_test::probe(
                             format!("grid-file-icon-{item_id}"),
                             self.thumbnail_element(&entry, icon_size, cx),
@@ -395,7 +397,7 @@ impl Explorer {
                 .w(px((36. * zoom).max(36.)))
                 .h(px((32. * zoom).max(32.)))
                 .rounded(px(8.))
-                .bg(color(ColorRole::SURFACE_CONTAINER).opacity(0.92))
+                .when(!panorama || media, |d| d.bg(color(ColorRole::SURFACE_CONTAINER).opacity(0.92)))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -411,7 +413,7 @@ impl Explorer {
                     cx,
                 ))
         });
-        let panel = if self.settings.string("colorPanelBg").is_empty() {
+        let panel = if panorama {rgba(0)} else if self.settings.string("colorPanelBg").is_empty() {
             color(ColorRole::SURFACE_CONTAINER)
         } else {
             theme::tokens().panel
@@ -466,10 +468,10 @@ impl Explorer {
                 theme::tokens().text
             })
             .border_1()
-            .border_color(if focused {
+            .border_color(if focused || (panorama && selected) {
                 color(ColorRole::PRIMARY)
             } else {
-                theme::tokens().border.opacity(0.45)
+                if panorama { rgba(0) } else { theme::tokens().border.opacity(0.45) }
             })
             .hover(|s| {
                 s.bg(theme::tokens().hover_bg)

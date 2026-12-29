@@ -233,9 +233,9 @@ impl Explorer {
             .when(self.vertical_tabs() && !self.sidebar_shell(), |layout| {
                 layout.child(vertical_tab_width)
             })
-            .when(self.sidebar_shell(), |layout| layout.child(
+            .when(self.fixed_tabs(), |layout| layout.child(
                 div().text_color(theme::tokens().secondary).text_size(theme::text_size(13.))
-                    .child(self.t("当前皮肤使用固定竖向标签。切回原版可调整方向与宽度。", "This skin uses vertical tabs. Switch to Original to change their orientation and width."))
+                    .child(self.t("标签方向由当前皮肤决定。切回原版可调整方向与宽度。", "This skin sets tab orientation. Switch to Original to adjust orientation and width."))
             ));
         div()
             .w_full()

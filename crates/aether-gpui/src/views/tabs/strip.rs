@@ -170,6 +170,78 @@ impl Explorer {
             }
             children.push(self.render_tab_item(index, false, false, cx));
         }
+        let region = div()
+            .id("tabs-strip-region")
+            .role(accesskit::Role::TabList)
+            .aria_label(self.t("文件标签页", "File tabs"))
+            .relative()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .when(!self.vertical_tabs(), |d| {
+                d.child(record(self.tab_ui.strip.clone()))
+            })
+            .child(
+                div()
+                    .id("tabs-strip")
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .gap_1()
+                    .when(!self.vertical_tabs(), |d| {
+                        d.overflow_x_scroll().track_scroll(&self.tab_ui.scroll)
+                    })
+                    .children(children)
+                    .child(control(
+                        div()
+                            .relative()
+                            .child(crate::ui_test::probe(
+                                "new-tab",
+                                IconButton::new(
+                                    "new-tab",
+                                    icon("add"),
+                                    self.t(
+                                        "新建标签（双击新建窗口）",
+                                        "New tab (double-click for a new window)",
+                                    ),
+                                )
+                                .on_click(cx.listener(
+                                    |this, event: &ClickEvent, window, cx| {
+                                        this.click_new_tab(event, window, cx);
+                                    },
+                                )),
+                            ))
+                            // Material 按钮阻断父层命中；上方透明层只观察按下。
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top_0()
+                                    .left_0()
+                                    .size_full()
+                                    .capture_any_mouse_down(cx.listener(
+                                        |this, event: &MouseDownEvent, _, _| {
+                                            this.press_new_tab(event);
+                                        },
+                                    )),
+                            ),
+                        cx,
+                    ))
+                    .child(crate::ui_test::probe(
+                        "window-drag-blank",
+                        window_grip(
+                            div()
+                                .id("window-drag-blank")
+                                .flex_1()
+                                .min_w(px(24.))
+                                .h_full()
+                                .cursor(CursorStyle::OpenHand),
+                            cx,
+                        ),
+                    )),
+            );
+        if self.fixed_tabs() {
+            return self.render_scene_tabs(region, window, cx);
+        }
         div()
             .relative()
             .h(px(48.))
@@ -199,77 +271,7 @@ impl Explorer {
                     ),
                 cx,
             ))
-            .child(
-                div()
-                    .id("tabs-strip-region")
-                    .role(accesskit::Role::TabList)
-                    .aria_label(self.t("文件标签页", "File tabs"))
-                    .relative()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .when(!self.vertical_tabs(), |d| {
-                        d.child(record(self.tab_ui.strip.clone()))
-                    })
-                    .child(
-                        div()
-                            .id("tabs-strip")
-                            .size_full()
-                            .flex()
-                            .items_center()
-                            .gap_1()
-                            .when(!self.vertical_tabs(), |d| {
-                                d.overflow_x_scroll().track_scroll(&self.tab_ui.scroll)
-                            })
-                            .children(children)
-                            .child(control(
-                                div()
-                                    .relative()
-                                    .child(crate::ui_test::probe(
-                                        "new-tab",
-                                        IconButton::new(
-                                            "new-tab",
-                                            icon("add"),
-                                            self.t(
-                                                "新建标签（双击新建窗口）",
-                                                "New tab (double-click for a new window)",
-                                            ),
-                                        )
-                                        .on_click(
-                                            cx.listener(|this, event: &ClickEvent, window, cx| {
-                                                this.click_new_tab(event, window, cx);
-                                            }),
-                                        ),
-                                    ))
-                                    // Material 按钮阻断父层命中；上方透明层只观察按下。
-                                    .child(
-                                        div()
-                                            .absolute()
-                                            .top_0()
-                                            .left_0()
-                                            .size_full()
-                                            .capture_any_mouse_down(cx.listener(
-                                                |this, event: &MouseDownEvent, _, _| {
-                                                    this.press_new_tab(event);
-                                                },
-                                            )),
-                                    ),
-                                cx,
-                            ))
-                            .child(crate::ui_test::probe(
-                                "window-drag-blank",
-                                window_grip(
-                                    div()
-                                        .id("window-drag-blank")
-                                        .flex_1()
-                                        .min_w(px(24.))
-                                        .h_full()
-                                        .cursor(CursorStyle::OpenHand),
-                                    cx,
-                                ),
-                            )),
-                    ),
-            )
+            .child(region)
             .child(control(
                 crate::ui_test::probe(
                     "tab-window-menu",

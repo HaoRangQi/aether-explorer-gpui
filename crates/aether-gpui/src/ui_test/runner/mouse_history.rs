@@ -4,7 +4,7 @@ use aether_core::{
     skin_plugins::{SkinRegistry, default_package},
 };
 
-async fn side_button(
+pub(super) async fn side_button(
     handle: AnyWindowHandle,
     direction: NavigationDirection,
     position: Point<Pixels>,

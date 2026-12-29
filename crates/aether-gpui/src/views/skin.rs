@@ -45,13 +45,16 @@ impl Appearance {
             .banner
             .as_ref()
             .map(|svg| Arc::new(Image::from_bytes(ImageFormat::Svg, svg.as_bytes().to_vec())));
-        let vertical = skin.layout.shell == Shell::Sidebar
-            || registry
+        let vertical = match skin.layout.shell {
+            Shell::Sidebar | Shell::Workset => true,
+            Shell::Panorama | Shell::Transfer => false,
+            Shell::Classic => registry
                 .packages
                 .iter()
                 .find(|p| Some(&p.package.id) == registry.active.as_ref())
                 .and_then(|p| p.vertical)
-                .unwrap_or_else(|| skin.layout.stack || settings.bool("verticalTabs"));
+                .unwrap_or_else(|| skin.layout.stack || settings.bool("verticalTabs")),
+        };
         Self {
             skin,
             banner,
@@ -98,8 +101,14 @@ impl Appearance {
     }
 }
 impl Explorer {
+    pub(crate) fn shell(&self) -> Shell {
+        self.appearance.skin.layout.shell
+    }
+    pub(crate) fn fixed_tabs(&self) -> bool {
+        self.shell() != Shell::Classic
+    }
     pub(crate) fn sidebar_shell(&self) -> bool {
-        self.appearance.skin.layout.shell == Shell::Sidebar
+        matches!(self.shell(), Shell::Sidebar | Shell::Workset)
     }
     pub(crate) fn navigation_colors(&self) -> Option<SurfaceColors> {
         self.appearance

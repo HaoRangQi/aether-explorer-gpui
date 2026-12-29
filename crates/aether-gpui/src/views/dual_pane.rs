@@ -11,10 +11,11 @@ use gpui_kit_material::{
     prelude::*,
 };
 use std::path::PathBuf;
+mod scenes;
 
 impl Explorer {
     pub(super) fn activate_drop_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.tab().is_dual() {
+        if self.tab().visible_browsers().len() > 1 {
             let index = self
                 .pointer
                 .panes
@@ -35,7 +36,13 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if index >= self.tab().panes.len() || index == self.tab().active_pane() {
+        if index >= self.tab().panes.len()
+            || index == self.tab().active_pane()
+            || !self
+                .tab()
+                .visible_browsers()
+                .contains(&self.tab().panes[index].browser_index)
+        {
             return;
         }
         self.typeahead.clear();
@@ -62,24 +69,31 @@ impl Explorer {
         cx.notify();
     }
 
-    fn opposite_directory(&self, index: usize, moving: bool) -> Option<PathBuf> {
+    pub(super) fn opposite_directory(&self, index: usize, moving: bool) -> Option<PathBuf> {
         if !self.tab().is_dual() || self.dialog.is_some() {
             return None;
         }
         let pane = self.tab().panes.get(index)?;
-        let other = &self.tab().panes[self.tab().pane_for_browser(1 - pane.browser_index)];
+        if !self.tab().visible_browsers().contains(&pane.browser_index) {
+            return None;
+        }
+        let target = self
+            .tab()
+            .visible_browsers()
+            .iter()
+            .copied()
+            .find(|&i| i != pane.browser_index)?;
+        let other = &self.tab().panes[self.tab().pane_for_browser(target)];
         let Location::Local(target) = &other.location else {
             return None;
         };
-        let entries = pane.selected_entries();
-        if entries.is_empty()
-            || entries.iter().any(|entry| {
-                !matches!(entry.key.0, Location::Local(_))
-                    || entry.identity.is_none()
-                    || !entry.capabilities.copy
-                    || (moving && !entry.capabilities.move_item)
-                    || entry.path.parent() == Some(target.as_path())
-            })
+        let info = pane.selection_info();
+        if !info.can_collect()
+            || (moving && !info.movable)
+            || info
+                .indices
+                .iter()
+                .any(|&i| pane.entries[i].path.parent() == Some(target.as_path()))
         {
             return None;
         }
@@ -115,7 +129,11 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         // 轮廓和焦点立即换边，两栏表头共用同一条可反向的颜色过渡。
-        let target = self.tab().active_browser as f32;
+        let pair = [
+            self.tab().visible_browsers()[0],
+            self.tab().visible_browsers()[1],
+        ];
+        let target = f32::from(self.tab().active_browser == pair[1]);
         let right = if self.assets.reduced_motion {
             target
         } else {
@@ -125,8 +143,9 @@ impl Explorer {
         let sides = (0..2)
             .map(|side_index| {
                 let emphasis = if side_index == 0 { 1. - right } else { right };
-                let index = self.tab().pane_for_browser(side_index);
-                let active = self.tab().active_browser == side_index;
+                let browser = pair[side_index];
+                let index = self.tab().pane_for_browser(browser);
+                let active = self.tab().active_browser == browser;
                 let pane = &self.tab().panes[index];
                 let path = location_display(&pane.location);
                 let title = crate::state::location_title(&pane.location);
@@ -207,7 +226,7 @@ impl Explorer {
                                     .child(path),
                             ),
                     ))
-                    .child(self.render_browser(side_index, cx))
+                    .child(self.render_browser(browser, cx))
                     .child(
                         div()
                             .flex()
@@ -227,7 +246,7 @@ impl Explorer {
                                     .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                                     .child(if copy_enabled {
                                         let other = &self.tab().panes
-                                            [self.tab().pane_for_browser(1 - side_index)];
+                                            [self.tab().pane_for_browser(pair[1 - side_index])];
                                         let target = crate::state::location_title(&other.location);
                                         let direction = if side_index == 0 { "→" } else { "←" };
                                         format!(

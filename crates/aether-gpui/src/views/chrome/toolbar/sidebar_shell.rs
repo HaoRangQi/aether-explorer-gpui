@@ -1,16 +1,44 @@
 use super::*;
 use aether_core::settings::toolbar::ToolbarItem;
+use aether_core::skin_plugins::Shell;
 
 impl Explorer {
+    fn workset_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
+        let tab = self.tab();
+        let title = location_title(&tab.panes[tab.pane_for_browser(0)].location);
+        div()
+            .h(px(52.))
+            .flex()
+            .items_center()
+            .px_4()
+            .gap_2()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .font_weight(FontWeight::BOLD)
+                    .text_size(theme::text_size(19.))
+                    .child(title),
+            )
+            .child(self.selection_actions(false, cx))
+            .child(self.scene_undo(cx))
+            .into_any_element()
+    }
+
     pub(super) fn render_sidebar_toolbar(
         &self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let shell = self.shell();
         let title = location_title(&self.tab().pane().location);
         let tokens = theme::tokens();
         let count = self.tab().pane().projected.indices.len();
-        let compact = f32::from(window.viewport_size().width) < 1100.;
+        let width = f32::from(window.viewport_size().width);
+        let compact = width < 1100. || self.sidebar.drawer_open;
+        let workset = shell == Shell::Workset;
+        let expanded = self.tab().visible_browsers().len() > 1;
         let searching = self.search_input.focus_handle(cx).is_focused(window)
             || !self.tab().browser().query.is_empty();
         let title_row = div()
@@ -99,7 +127,17 @@ impl Explorer {
                     }
                 })),
             )
-            .child(self.render_address(cx))
+            .when(!searching || !compact || shell == Shell::Sidebar, |d| {
+                d.child(self.render_address(cx))
+            })
+            .when(searching && compact && shell != Shell::Sidebar, |d| {
+                d.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(self.render_directory_search(true, cx)),
+                )
+            })
             .when(searching && !compact, |d| {
                 d.child(
                     div()
@@ -138,11 +176,23 @@ impl Explorer {
             .child(
                 self.toolbar_action_button(
                     "dual-layout",
-                    "vertical_split",
-                    "双栏布局",
-                    "Dual pane layout",
+                    if workset {
+                        "view_quilt"
+                    } else {
+                        "vertical_split"
+                    },
+                    if workset {
+                        "三栏工作区"
+                    } else {
+                        "双栏布局"
+                    },
+                    if workset {
+                        "Three panes"
+                    } else {
+                        "Dual pane layout"
+                    },
                     false,
-                    Some(self.tab().is_dual()),
+                    Some(expanded),
                 )
                 .on_click(cx.listener(|this, _, _, cx| this.toggle_dual(cx)))
                 .map(|d| crate::ui_test::probe("dual-layout", d)),
@@ -153,9 +203,13 @@ impl Explorer {
             .flex()
             .flex_col()
             .flex_shrink_0()
-            .child(title_row)
+            .when(shell == Shell::Sidebar, |d| d.child(title_row))
+            .when(
+                workset && f32::from(window.viewport_size().height) >= 620.,
+                |d| d.child(self.workset_toolbar(cx)),
+            )
             .child(navigation)
-            .when(searching && compact, |d| {
+            .when(searching && compact && shell == Shell::Sidebar, |d| {
                 d.child(
                     div()
                         .px_4()

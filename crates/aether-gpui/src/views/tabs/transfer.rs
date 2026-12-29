@@ -376,7 +376,7 @@ impl Explorer {
             MenuEntry {
                 id: 7,
                 title: self.t("切换垂直标签", "Toggle vertical tabs"),
-                enabled: available && !self.sidebar_shell(),
+                enabled: available && !self.fixed_tabs(),
                 icon_path: None,
                 color_swatch: None,
                 children: vec![],

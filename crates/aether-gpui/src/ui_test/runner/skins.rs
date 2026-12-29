@@ -1,6 +1,7 @@
 use super::*;
 use aether_core::skin_plugins::{SkinRegistry, default_package};
 mod controls;
+pub(super) mod scenes;
 mod interactions;
 mod usability;
 async fn settled(

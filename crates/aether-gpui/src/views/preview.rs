@@ -19,7 +19,7 @@ const CONTENT_WIDTH: f32 = PANEL_WIDTH - 1. - 24.;
 
 impl Explorer {
     pub(super) fn preview_panel_width(&self) -> f32 {
-        if self.sidebar_shell() {
+        if self.sidebar_shell() || self.shell() == aether_core::skin_plugins::Shell::Transfer {
             280.
         } else {
             PANEL_WIDTH

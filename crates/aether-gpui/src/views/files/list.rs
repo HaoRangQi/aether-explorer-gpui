@@ -42,10 +42,28 @@ impl Explorer {
                 folder.packed_size().is_some(),
             )
         } else {
-            Column::visible(&self.settings)
-                .into_iter()
-                .map(|column| (column, self.list_column_width(column)))
-                .collect()
+            let visible = Column::visible(&self.settings);
+            let responsive = matches!(self.shell(), Shell::Workset | Shell::Transfer)
+                && self.tab().visible_browsers().len() > 1
+                && self.assets.list_column_resize.is_none()
+                && visible == Column::DEFAULT_VISIBLE
+                && visible
+                    .iter()
+                    .all(|c| c.width(&self.settings) == c.default_width());
+            if responsive {
+                let width = self
+                    .pointer
+                    .panes
+                    .borrow()
+                    .get(&pane_index)
+                    .map_or(0., |b| f32::from(b.size.width));
+                Column::split(width / zoom - inset)
+            } else {
+                visible
+                    .into_iter()
+                    .map(|column| (column, self.list_column_width(column)))
+                    .collect()
+            }
         };
         let table_width = (visible.iter().map(|c| c.1).sum::<f32>() + inset) * zoom;
         let list_scroll_area = format!(
@@ -724,7 +742,11 @@ impl Explorer {
                 } else {
                     entry.created
                 };
-                cell = cell.child(div().min_w_0().truncate().child(format_date(date)));
+                let mut value = format_date(date);
+                if matches!(self.shell(), Shell::Workset | Shell::Transfer) && width < 188. * zoom {
+                    value.truncate(10);
+                }
+                cell = cell.child(div().min_w_0().truncate().child(value));
                 if width >= (250. * zoom).max(f32::from(theme::text_size(190.))) {
                     cell = cell.child(
                         div()

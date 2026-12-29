@@ -429,7 +429,7 @@ async fn layout_modes(
     Ok(())
 }
 
-async fn review(
+pub(super) async fn review(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
@@ -442,7 +442,7 @@ async fn review(
     .await
 }
 
-async fn submit(
+pub(super) async fn submit(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,

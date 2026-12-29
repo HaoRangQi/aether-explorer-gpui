@@ -143,7 +143,7 @@ impl Explorer {
                         .text_size(px(12.))
                         .text_color(crate::theme::tokens().secondary)
                         .child(self.t(
-                            "皮肤改变界面结构，主题只改变颜色。选择下方主题后，两套皮肤都会沿用你的配色。",
+                            "皮肤改变界面结构，主题只改变颜色。选择下方主题后，所有皮肤都会沿用你的配色。",
                             "Skins change the layout; themes change colors. Your selected theme applies across skins.",
                         )),
                 )
@@ -181,6 +181,82 @@ fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) 
     let side_ink = navigation
         .and_then(|p| crate::theme::parse_rgba(&p.muted))
         .unwrap_or(tokens.secondary);
+    use aether_core::skin_plugins::Shell;
+    let frame = div()
+        .w(px(146.))
+        .h(px(72.))
+        .rounded(px(7.))
+        .overflow_hidden()
+        .bg(tokens.workspace)
+        .flex()
+        .gap_1();
+    let list = |rows| {
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .gap_1()
+            .p_1()
+            .rounded(px(4.))
+            .bg(tokens.panel)
+            .children((0..rows).map(|i| {
+                div().h(px(4.)).rounded_full().bg(if i == 1 {
+                    selected
+                } else {
+                    tokens.text.opacity(0.28)
+                })
+            }))
+    };
+    if matches!(s.layout.shell, Shell::Panorama | Shell::Transfer) {
+        let panorama = s.layout.shell == Shell::Panorama;
+        let banner = div()
+            .h(px(16.))
+            .bg(side_background)
+            .flex()
+            .justify_end()
+            .when_some(s.banner.as_ref(), |d, svg| {
+                d.child(
+                    img(Arc::new(Image::from_bytes(
+                        ImageFormat::Svg,
+                        svg.as_bytes().to_vec(),
+                    )))
+                    .h_full()
+                    .w(px(if panorama { 96. } else { 146. })),
+                )
+            });
+        let frame = frame.flex_col().child(banner);
+        if panorama {
+            let row = || {
+                div().flex().justify_around().children((0..7).map(|_| {
+                    div()
+                        .size(px(12.))
+                        .rounded(px(3.))
+                        .bg(side_ink.opacity(0.55))
+                }))
+            };
+            return frame
+                .child(row())
+                .child(row())
+                .child(div().h(px(14.)).bg(side_background));
+        }
+        return frame.child(
+            div()
+                .flex()
+                .flex_1()
+                .gap_1()
+                .child(div().w(px(10.)).bg(side_background))
+                .child(list(5))
+                .child(
+                    div()
+                        .w(px(12.))
+                        .bg(side_background)
+                        .flex()
+                        .items_center()
+                        .child(div().size(px(12.)).rounded(px(4.)).bg(selected)),
+                )
+                .child(list(5)),
+        );
+    }
     let side = div()
         .w(px(42.))
         .h_full()
@@ -206,6 +282,17 @@ fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) 
                 .w(px(29.))
                 .bg(side_ink.opacity(0.65))
         }));
+    if s.layout.shell == Shell::Workset {
+        return frame.child(side).child(list(8)).child(
+            div()
+                .w(px(38.))
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(list(3))
+                .child(list(3)),
+        );
+    }
     let files = div()
         .flex_1()
         .h_full()
@@ -244,14 +331,5 @@ fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) 
                         .bg(tokens.text.opacity(0.52)),
                 )
         }));
-    div()
-        .w(px(146.))
-        .h(px(72.))
-        .p_1()
-        .rounded(px(7.))
-        .bg(tokens.workspace)
-        .flex()
-        .gap_1()
-        .child(side)
-        .child(files)
+    frame.p_1().child(side).child(files)
 }

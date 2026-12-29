@@ -31,6 +31,8 @@ DIRECTORY_CHECKS = ("source-byte-order-resize-no-reload", "source-hidden-enter-f
 DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-grid", "source-columns",
                     "source-dual", "source-fallback", "source-large")
 SKIN_CHECKS = {
+    "skin-scenes": ("panorama-grid-and-search", "scene-device-and-tag-drawers",
+                    "transfer-review-swap-and-copy", "workset-focus-history-and-restore"),
     "skins": ("external-json-install-does-not-switch",
               "external-default-clone-and-sidebar-preserve-browser",
               "stacked-nav-and-dark-roles", "skin-navigation-inspector-and-compact-layout",
@@ -172,6 +174,8 @@ def smoke(root, profile, scenario, label=None):
         if scenario in SKIN_CHECKS:
             if not all(check in completed for check in SKIN_CHECKS[scenario]):
                 raise RuntimeError(f"{scenario}: missing skin checks")
+            if scenario == "skin-scenes":
+                images = ("qingyu", "yehang", "zhuxu", "zhuxu-compact", "scene-picker")
             if scenario == "skins":
                 images = SKIN_IMAGES
         if scenario == "plugin-directory":
@@ -223,6 +227,9 @@ def skins(root, directory):
     skin["banner"] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 92"><rect width="260" height="92" fill="#235649"/><circle cx="196" cy="36" r="22" fill="#E4EBC8"/><path d="M0 70L76 32L149 77L212 51L260 72V92H0Z" fill="#73A18D"/></svg>'
     (fixtures / "variant.json").write_text(json.dumps(variant, ensure_ascii=False))
     profile = root / "skin-profile"
+    for name in ("qingyu", "yehang", "zhuxu"):
+        shutil.copy2(ROOT / "plugins/skins" / f"{name}.json", fixtures / f"{name}.json")
+    smoke(root, root / "scene-profile", "skin-scenes")
     smoke(root, profile, "skins")
     smoke(root, profile, "skins-reload")
 

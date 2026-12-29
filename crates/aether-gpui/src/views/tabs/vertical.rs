@@ -93,7 +93,9 @@ impl Explorer {
                         .pl_2()
                         .text_size(theme::text_size(13.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child(self.t("标签页", "Tabs")),
+                        .child(if self.shell() == aether_core::skin_plugins::Shell::Workset {
+                            self.t("工作集", "Worksets")
+                        } else { self.t("标签页", "Tabs") }),
                 )
             })
             .child(crate::ui_test::probe(

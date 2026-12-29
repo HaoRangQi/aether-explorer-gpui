@@ -1,0 +1,184 @@
+use super::*;
+
+async fn drawer(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+    click(handle, "sidebar-devices", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    ensure!(
+        plugin_rows::present(handle, "scene-drawer", cx)?
+            && plugin_rows::present(handle, "volumes", cx)?,
+        "Missing device drawer"
+    );
+    click(handle, "sidebar-tags", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    ensure!(
+        plugin_rows::present(handle, "drawer-sidebar-tags", cx)?,
+        "Missing tag drawer"
+    );
+    click(handle, "sidebar-tags", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    ensure!(
+        !plugin_rows::present(handle, "scene-drawer", cx)?,
+        "Drawer did not close"
+    );
+    Ok(())
+}
+
+pub(in crate::ui_test::runner) async fn run(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let external =
+        PathBuf::from(std::env::var_os("AETHER_SKIN_FIXTURES").context("Missing scene skins")?);
+    handle.update(cx, |_, window, _| window.resize(size(px(1280.), px(800.))))?;
+    for name in ["会议资料", "插件开发", "参考文档", "发布目录"] {
+        std::fs::create_dir(root.join(name))?;
+    }
+    for name in [
+        "会议纪要.docx",
+        "开发环境配置.json",
+        "年度预算.xlsx",
+        "交付清单.md",
+        "产品设计规范.pdf",
+        "图标资源.zip",
+    ] {
+        std::fs::write(root.join(name), "Sample")?;
+        std::fs::write(root.join("参考文档").join(name), "Reference")?;
+        std::fs::write(root.join("destination").join(name), "Output")?;
+    }
+    entity.update(cx, |this, cx| {
+        this.load_active(cx);
+        this.set_setting("mode", "light".into(), cx);
+        this.set_setting("showPreviewPanel", false.into(), cx);
+    });
+    settled(handle, entity, cx).await?;
+    for name in ["qingyu", "yehang", "zhuxu"] {
+        let bytes = std::fs::read(external.join(format!("{name}.json")))?;
+        entity.update(cx, |this, cx| this.install_plugin_bytes(&bytes, cx));
+        settled(handle, entity, cx).await?;
+        ensure!(current(handle, entity, cx)? == default_package().id);
+    }
+    let id = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
+    click(handle, id, cx)?;
+    apply(handle, entity, "new.qingyu", cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this.tab().mode()
+        == ViewMode::Grid
+        && this.tab().visible_browsers().len() == 1
+        && this.selected().len() == 1)?);
+    capture(handle, "qingyu", cx).await?;
+    let address = settings_controls::bounds(handle, "address-bar")?;
+    click(handle, "skin-search", cx)?;
+    text(handle, "alpha", cx)?;
+    wait(handle, entity, cx, "panorama search", |this| {
+        this.tab().pane().projected.indices.len() == 1
+    })
+    .await?;
+    key(handle, "escape", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    ensure!(
+        !plugin_rows::present(handle, "directory-search", cx)?
+            && settings_controls::bounds(handle, "address-bar")?.size.width == address.size.width
+    );
+    completed.push("panorama-grid-and-search");
+    drawer(handle, cx).await?;
+
+    apply(handle, entity, "new.yehang", cx).await?;
+    wait(handle, entity, cx, "transfer browsers", |this| {
+        this.tab().is_dual()
+            && this
+                .tab()
+                .panes
+                .iter()
+                .all(|p| p.loading == LoadState::Ready)
+    })
+    .await?;
+    drawer(handle, cx).await?;
+    completed.push("scene-device-and-tag-drawers");
+    ensure!(entity.read_with(cx, |this,_| this.selected().len() == 1), "Selection lost on transfer shell switch");
+    click(handle, "axis-copy", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.dialog.is_none()),
+        "Same-folder copy must be disabled"
+    );
+    click(handle, ("scene-header", 1usize), cx)?;
+    go(handle, entity, &root.join("destination"), cx).await?;
+    click(handle, ("scene-header", 0usize), cx)?;
+    ensure!(entity.read_with(cx, |this,_| this.selected().len() == 1), "Selection lost during navigation in the other pane");
+    capture(handle, "yehang", cx).await?;
+    click(handle, "axis-move", cx)?;
+    dual_pane::review(handle, entity, cx).await?;
+    key(handle, "escape", cx)?;
+    ensure!(root.join("alpha.txt").exists() && !root.join("destination/alpha.txt").exists());
+    click(handle, "axis-swap", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().visible_browsers() == [1, 0]
+            && this.tab().active_browser == 0)
+    );
+    click(handle, "axis-copy", cx)?;
+    dual_pane::review(handle, entity, cx).await?;
+    dual_pane::submit(handle, entity, cx).await?;
+    ensure!(
+        std::fs::read(root.join("destination/alpha.txt"))? == b"alpha fixture\n"
+            && root.join("alpha.txt").exists()
+    );
+    completed.push("transfer-review-swap-and-copy");
+
+    apply(handle, entity, "new.zhuxu", cx).await?;
+    wait(handle, entity, cx, "workset browsers", |this| {
+        this.tab().visible_browsers().len() == 3
+            && this
+                .tab()
+                .panes
+                .iter()
+                .all(|p| p.loading == LoadState::Ready)
+    })
+    .await?;
+    click(handle, ("scene-header", 1usize), cx)?;
+    go(handle, entity, &root.join("参考文档"), cx).await?;
+    key(handle, "tab", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().active_browser == 2),
+        "Tab did not activate output"
+    );
+    go(handle, entity, &root.join("destination"), cx).await?;
+    let other = settings_controls::bounds(handle, ("scene-header", 0usize))?.center()
+        + point(px(0.), px(90.));
+    mouse_history::side_button(handle, NavigationDirection::Back, other, cx).await?;
+    wait(handle, entity, cx, "active pane history only", |this| {
+        this.tab().active_browser == 2 && this.local_directory().as_deref() == Some(root)
+    })
+    .await?;
+    mouse_history::side_button(handle, NavigationDirection::Forward, other, cx).await?;
+    wait(handle, entity, cx, "restore output", |this| {
+        this.local_directory() == Some(root.join("destination"))
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    click(handle, ("scene-header", 0usize), cx)?;
+    capture(handle, "zhuxu", cx).await?;
+    click(handle, ("scene-header", 2usize), cx)?;
+    click(handle, "dual-layout", cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.tab().visible_browsers() == [2]));
+    click(handle, "dual-layout", cx)?;
+    handle.update(cx, |_, window, _| window.resize(size(px(900.), px(650.))))?;
+    polish::frames(handle, cx, 8).await?;
+    capture(handle, "zhuxu-compact", cx).await?;
+    click(handle, "settings", cx)?;
+    category_settings::select_section(handle, entity, 0, cx).await?;
+    category_settings::reveal_setting(handle, 0, "skin-apply:new.zhuxu", cx)?;
+    capture(handle, "scene-picker", cx).await?;
+    click(handle, "settings-back-to-files", cx)?;
+    apply(handle, entity, "new.yehang", cx).await?;
+    apply(handle, entity, "new.zhuxu", cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().active_browser == 2
+            && this.tab().visible_browsers() == [0, 1, 2]
+            && this.local_directory() == Some(root.join("destination"))
+            && this.tab().panes[1].location
+                == aether_core::Location::Local(root.join("参考文档")))
+    );
+    completed.push("workset-focus-history-and-restore");
+    Ok(())
+}
