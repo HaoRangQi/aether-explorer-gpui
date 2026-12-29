@@ -5,6 +5,13 @@ use aether_core::{
 };
 use serde_json::{Value, json};
 
+#[test]
+fn mulan_package_uses_its_full_display_name() {
+    let skin = SkinPackage::parse(include_bytes!("../../../plugins/skins/mulan.json")).unwrap();
+    assert_eq!(skin.name, "暮岚");
+    assert_eq!(skin.id, "new.mulan");
+}
+
 fn package() -> Value {
     let mut value: Value =
         serde_json::from_slice(include_bytes!("../../../plugins/skins/mulan.json")).unwrap();

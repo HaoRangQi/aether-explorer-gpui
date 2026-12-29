@@ -47,6 +47,28 @@ class PluginUI(unittest.TestCase):
             self.assertEqual(Path(env["AETHER_GPUI_DATA_DIR"]), self.profile)
             self.assertTrue(run.call_args.kwargs["check"])
 
+    def test_mouse_history_requires_both_shells_boundaries_and_independent_panes(self):
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            report = self.root / "mouse-history.json"
+            data = {"passed": True, "completed": ["classic-side-buttons-single-step-and-boundaries"],
+                    "nativeWindowActivationExercised": False}
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "mouse history checks"):
+                gate.smoke(self.root, self.profile, "mouse-history")
+            data["completed"] = [f"{skin}-side-buttons-{check}"
+                for skin in ("classic", "mulan")
+                for check in ("single-step-and-boundaries", "share-history-truncate-forward-keep-tabs",
+                              "respect-input-modal-and-page-boundaries", "only-navigate-active-pane")]
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "capture"):
+                gate.smoke(self.root, self.profile, "mouse-history")
+            captures = Path(run.call_args.kwargs["env"]["AETHER_UI_POLISH_CAPTURE_DIR"])
+            captures.mkdir(parents=True)
+            for skin in ("aether.default", "new.mulan"):
+                (captures / f"mouse-history-{skin}.png").write_bytes(b"capture")
+            gate.smoke(self.root, self.profile, "mouse-history")
+
     def test_both_toolbar_layouts_require_the_actual_file_menu_run(self):
         with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
             run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
@@ -225,7 +247,11 @@ class PluginUI(unittest.TestCase):
                     "sidebar-shell-full-height-and-right-toolbar", "sidebar-real-tree-expand-collapse-and-navigate",
                     "theme-colors-preserve-skin-structure",
                     "sidebar-compact-status-keeps-counts-actions-and-tasks",
-                    "sidebar-more-search-views-and-new-tab-use-shared-actions"]
+                    "sidebar-more-search-views-and-new-tab-use-shared-actions",
+                    "mulan-tab-inset-collapsed-search-and-navigation-entries",
+                    "mulan-search-click-shortcut-clear-escape-blur-and-path-space",
+                    "mulan-devices-tags-more-and-folders-use-shared-navigation",
+                    "mulan-search-pointer-release-and-dual-indicator"]
         with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
             run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
             report = self.root / "skins.json"
@@ -234,6 +260,12 @@ class PluginUI(unittest.TestCase):
             report.write_text(json.dumps(data))
             with self.assertRaisesRegex(RuntimeError, "skin checks"):
                 gate.smoke(self.root, self.profile, "skins")
+            data["completed"] = required
+            for missing in required[-4:]:
+                data["completed"] = [check for check in required if check != missing]
+                report.write_text(json.dumps(data))
+                with self.assertRaisesRegex(RuntimeError, "skin checks"):
+                    gate.smoke(self.root, self.profile, "skins")
             data["completed"] = required
             report.write_text(json.dumps(data))
             with self.assertRaisesRegex(RuntimeError, "capture"):
@@ -248,6 +280,11 @@ class PluginUI(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "skin-mulan-compact"):
                 gate.smoke(self.root, self.profile, "skins")
             (captures / "skin-mulan-compact.png").write_bytes(b"capture")
+            with self.assertRaisesRegex(RuntimeError, "skin-search-expanded"):
+                gate.smoke(self.root, self.profile, "skins")
+            for name in ("search-expanded", "search-compact", "devices",
+                         "devices-compact", "tags", "navigation-more", "dual-light", "dual-dark"):
+                (captures / f"skin-{name}.png").write_bytes(b"capture")
             gate.smoke(self.root, self.profile, "skins")
             report = self.root / "skins-reload.json"
             data["completed"] = ["unrelated"]

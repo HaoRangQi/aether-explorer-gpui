@@ -106,6 +106,17 @@ impl Render for Explorer {
                 }),
             )
             .track_focus(&self.workspace_focus)
+            .capture_any_mouse_down(|event, window, cx| {
+                let action: Box<dyn Action> = match event.button {
+                    MouseButton::Navigate(NavigationDirection::Back) => Box::new(Back),
+                    MouseButton::Navigate(NavigationDirection::Forward) => Box::new(Forward),
+                    _ => return,
+                };
+                // 先截住侧键，避免文件区按悬停位置换栏或让编辑框失焦。
+                window.prevent_default();
+                cx.stop_propagation();
+                window.dispatch_action(action, cx);
+            })
             .size_full()
             .relative()
             .flex()
@@ -390,6 +401,10 @@ impl Render for Explorer {
                     this.path_editing = false;
                     this.workspace_focus.focus(window, cx);
                     cx.notify();
+                } else if this.sidebar_shell()
+                    && this.search_input.focus_handle(cx).is_focused(window)
+                {
+                    this.close_directory_search(window, cx);
                 } else if this.file_shortcuts_allowed(window) {
                     this.tab_mut().pane_mut().tree.focus = None;
                     this.tab_mut().pane_mut().selection.clear();

@@ -187,6 +187,7 @@ impl Explorer {
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
+                .when(self.sidebar_shell(), |d| d.px(px(12.)))
                 .gap_2()
                 .min_h_0()
                 .child(heading)

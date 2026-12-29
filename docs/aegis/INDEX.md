@@ -4,7 +4,9 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
-| 2026-12-29 | guide | docs/plugins/skin-plugins.md | 原版与岚结构皮肤开发和外部验收 |
+| 2026-12-29 | plan | docs/aegis/plans/2026-12-29-mouse-history.md | 鼠标侧键与当前分栏的标准路径历史 |
+| 2026-12-29 | plan | docs/aegis/plans/2026-12-29-mulan-usability.md | 暮岚名称、路径空间与完整导航修正 |
+| 2026-12-29 | guide | docs/plugins/skin-plugins.md | 原版与暮岚结构皮肤开发和外部验收 |
 | 2026-12-29 | work | docs/aegis/work/2026-12-29-skin-plugins/10-intent.md | 原生 UI 与声明式皮肤的目标及边界 |
 | 2026-12-29 | work | docs/aegis/work/2026-12-29-skin-plugins/20-checkpoint.md | Phase 5 续接检查点 |
 | 2026-12-29 | evidence | docs/aegis/work/2026-12-29-skin-plugins/90-evidence.md | Phase 5 反例与原生验收 |

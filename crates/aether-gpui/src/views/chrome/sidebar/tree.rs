@@ -58,6 +58,7 @@ impl Explorer {
     pub(crate) fn prepare_navigation_tree(&mut self, cx: &mut Context<Self>) {
         let root = self
             .local_directory()
+            .or_else(|| self.sidebar.tree.root.clone())
             .unwrap_or_else(|| self.paths.home.clone());
         if self
             .sidebar

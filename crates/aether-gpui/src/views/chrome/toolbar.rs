@@ -26,6 +26,12 @@ mod view_switcher;
 const MIN_SEARCH_WITH_ICON: f32 = 176.;
 
 impl Explorer {
+    pub(crate) fn close_directory_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_directory_search(window, cx);
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
     pub(crate) fn clear_directory_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search_input
             .update(cx, |state, cx| state.set_value("", window, cx));

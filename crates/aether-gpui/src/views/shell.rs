@@ -90,7 +90,7 @@ impl Explorer {
                     .child(self.render_vertical_tabs(cx)),
             )
             .child(div().mx_3().h(px(1.)).flex_shrink_0().bg(tokens.divider))
-            .child(self.render_navigation_tree(cx))
+            .child(self.render_sidebar_navigation(cx))
             .child(self.render_sidebar_footer(cx))
             .map(|d| crate::ui_test::probe("skin-sidebar", d));
         div()

@@ -38,12 +38,18 @@ SKIN_CHECKS = {
               "skin-switch-preserves-running-task", "sidebar-shell-full-height-and-right-toolbar",
               "sidebar-real-tree-expand-collapse-and-navigate", "theme-colors-preserve-skin-structure",
               "sidebar-compact-status-keeps-counts-actions-and-tasks",
-              "sidebar-more-search-views-and-new-tab-use-shared-actions"),
+              "sidebar-more-search-views-and-new-tab-use-shared-actions",
+              "mulan-tab-inset-collapsed-search-and-navigation-entries",
+              "mulan-search-click-shortcut-clear-escape-blur-and-path-space",
+              "mulan-devices-tags-more-and-folders-use-shared-navigation",
+              "mulan-search-pointer-release-and-dual-indicator"),
     "skins-reload": ("reload-and-manage-skin-fallback",),
 }
 SKIN_IMAGES = tuple(f"skin-{name}" for name in
                     ("default", "default-dark", "clone", "mulan",
-                     "mulan-dark", "mulan-compact", "picker", "author", "theme", "tree"))
+                     "mulan-dark", "mulan-compact", "picker", "author", "theme", "tree",
+                     "search-expanded", "search-compact", "devices", "devices-compact",
+                     "tags", "navigation-more", "dual-light", "dual-dark"))
 ICON_CHECKS = {
     "icon-lan": ("external-icon-install-keeps-selection", "lan-icon-choice-only-changes-icons",
                  "lan-icons-list-grid-columns-light-dark", "lan-icons-keep-thumbnails-and-tags",
@@ -52,6 +58,11 @@ ICON_CHECKS = {
 }
 ICON_IMAGES = tuple(f"lan-{name}" for name in
                     ("settings", "list-light", "grid-light", "grid-dark", "columns-dark", "sidebar-light", "sidebar-dark"))
+MOUSE_HISTORY_CHECKS = tuple(f"{skin}-side-buttons-{check}"
+    for skin in ("classic", "mulan")
+    for check in ("single-step-and-boundaries", "share-history-truncate-forward-keep-tabs",
+                  "respect-input-modal-and-page-boundaries", "only-navigate-active-pane"))
+MOUSE_HISTORY_IMAGES = ("mouse-history-aether.default", "mouse-history-new.mulan")
 
 
 def directory_fixtures(root):
@@ -130,7 +141,7 @@ def smoke(root, profile, scenario, label=None):
     if scenario in ICON_CHECKS:
         env["AETHER_ICON_PACKAGE"] = str(root / "icons.json")
         env["AETHER_ICON_SKIN"] = str(root / "icon-skin.json")
-    if scenario in COMPOSITION or scenario in SKIN_CHECKS or scenario in ICON_CHECKS or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory"):
+    if scenario in COMPOSITION or scenario in SKIN_CHECKS or scenario in ICON_CHECKS or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory", "mouse-history"):
         captures = root / "captures" / scenario
         env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
@@ -149,6 +160,10 @@ def smoke(root, profile, scenario, label=None):
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
         images = ()
+        if scenario == "mouse-history":
+            if not all(check in completed for check in MOUSE_HISTORY_CHECKS):
+                raise RuntimeError(f"{scenario}: missing mouse history checks")
+            images = MOUSE_HISTORY_IMAGES
         if scenario in ICON_CHECKS:
             if not all(check in completed for check in ICON_CHECKS[scenario]):
                 raise RuntimeError(f"{scenario}: missing icon checks")
@@ -236,6 +251,7 @@ def main():
     samples.add_argument("--directory-package", type=Path, help="验证 ZIP 组件的只读目录与表格回退")
     samples.add_argument("--skin-directory", type=Path, help="验证外部 mulan/clone.json 与结构、主题及重启回退")
     samples.add_argument("--icon-package", type=Path, help="验证外部岚彩图标 JSON 与选择、双结构及重启回退")
+    samples.add_argument("--mouse-history", action="store_true", help="验证两套皮肤的鼠标侧键、标准路径历史与分栏隔离")
     parser.add_argument("--output", type=Path, help="保留报告与截图到新的独立目录")
     args = parser.parse_args()
     if sys.platform != "darwin":
@@ -245,6 +261,10 @@ def main():
         if args.output:
             root = args.output.resolve()
             root.mkdir()
+        if args.mouse_history:
+            build(root, official=False)
+            smoke(root, root / "mouse-profile", "mouse-history")
+            return
         if args.skin_directory:
             build(root, official=False)
             skins(root, args.skin_directory.resolve())

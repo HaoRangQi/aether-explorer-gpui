@@ -22,19 +22,8 @@ pub(super) async fn run(
         })
         .await?;
     }
-    click(handle, "directory-search", cx)?;
-    text(handle, "alpha", cx)?;
-    wait(handle, entity, cx, "sidebar search filters files", |this| {
-        let pane = this.tab().pane();
-        this.tab().browser().query == "alpha"
-            && matches!(pane.projected.indices.as_slice(), [index] if pane.entries[*index].display_name == "alpha.txt")
-    })
-    .await?;
-    click(handle, "clear-search", cx)?;
-    wait(handle, entity, cx, "sidebar clear search", |this| {
-        this.tab().browser().query.is_empty() && this.tab().pane().projected.indices.len() > 1
-    })
-    .await?;
+    controls::run(handle, entity, completed, cx).await?;
+    usability::search(handle, entity, completed, cx).await?;
     let original = inspect(handle, entity, cx, |this, _, _| {
         (this.tabs.len(), this.tab().id)
     })?;

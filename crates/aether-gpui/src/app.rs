@@ -325,6 +325,8 @@ impl Explorer {
                 if matches!(event, InputEvent::Change) {
                     this.tab_mut().browser_mut().query = input.read(cx).value().to_string();
                     this.schedule_search(cx);
+                } else if matches!(event, InputEvent::Blur) {
+                    cx.notify();
                 }
             }),
             cx.subscribe_in(

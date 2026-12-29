@@ -11,6 +11,8 @@ impl Explorer {
         let tokens = theme::tokens();
         let count = self.tab().pane().projected.indices.len();
         let compact = f32::from(window.viewport_size().width) < 1100.;
+        let searching = self.search_input.focus_handle(cx).is_focused(window)
+            || !self.tab().browser().query.is_empty();
         let title_row = div()
             .id("skin-directory-title")
             .h(theme::text_size(76.))
@@ -98,37 +100,50 @@ impl Explorer {
                 })),
             )
             .child(self.render_address(cx))
-            .when(!compact, |d| {
+            .when(searching && !compact, |d| {
                 d.child(
                     div()
-                        .w(px(168.))
+                        .w(px(224.))
                         .flex_shrink_0()
                         .child(self.render_directory_search(true, cx)),
                 )
             })
-            .when(compact, |d| {
-                d.child(
-                    IconButton::new(
-                        "skin-search",
-                        icon("search"),
-                        self.t("搜索当前目录", "Search directory"),
-                    )
-                    .button_size(ButtonSize::ExtraSmall)
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.search_input.focus_handle(cx).focus(window, cx)
-                    })),
-                )
-            })
-            .child(self.render_view_switcher(None, window, cx))
-            .child(
+            .child(crate::ui_test::probe(
+                "skin-search",
                 IconButton::new(
-                    "dual-layout",
-                    icon("vertical_split"),
-                    self.t("双栏布局", "Dual pane layout"),
+                    // 空输入在按下时失焦收起；不同身份避免抬起又激活打开按钮。
+                    if searching {
+                        "skin-search-close"
+                    } else {
+                        "skin-search-open"
+                    },
+                    icon(if searching { "close" } else { "search" }),
+                    if searching {
+                        self.t("关闭搜索", "Close search")
+                    } else {
+                        self.t("搜索当前目录", "Search directory")
+                    },
                 )
                 .button_size(ButtonSize::ExtraSmall)
-                .toggle(true)
-                .selected(self.tab().is_dual())
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if searching {
+                        this.close_directory_search(window, cx);
+                    } else {
+                        this.search_input.focus_handle(cx).focus(window, cx);
+                        cx.notify();
+                    }
+                })),
+            ))
+            .child(self.render_view_switcher(None, window, cx))
+            .child(
+                self.toolbar_action_button(
+                    "dual-layout",
+                    "vertical_split",
+                    "双栏布局",
+                    "Dual pane layout",
+                    false,
+                    Some(self.tab().is_dual()),
+                )
                 .on_click(cx.listener(|this, _, _, cx| this.toggle_dual(cx)))
                 .map(|d| crate::ui_test::probe("dual-layout", d)),
             )
@@ -140,7 +155,7 @@ impl Explorer {
             .flex_shrink_0()
             .child(title_row)
             .child(navigation)
-            .when(compact, |d| {
+            .when(searching && compact, |d| {
                 d.child(
                     div()
                         .px_4()

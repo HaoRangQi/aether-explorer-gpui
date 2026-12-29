@@ -1,6 +1,8 @@
 use super::*;
 use aether_core::skin_plugins::{SkinRegistry, default_package};
+mod controls;
 mod interactions;
+mod usability;
 async fn settled(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -214,6 +216,7 @@ pub(super) async fn run(
         "incorrect sidebar shell geometry: {side:?} {title:?} {toolbar:?}"
     );
     completed.push("sidebar-shell-full-height-and-right-toolbar");
+    usability::layout(handle, entity, completed, cx).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| this
         .stacked_nav()
         && this.vertical_tabs()
@@ -347,6 +350,7 @@ pub(super) async fn run(
     })
     .await?;
     completed.push("sidebar-real-tree-expand-collapse-and-navigate");
+    usability::navigation(handle, entity, root, completed, cx).await?;
     interactions::run(handle, entity, completed, cx).await?;
     release.send(())?;
     wait(handle, entity, cx, "skin task completes", |this| {
