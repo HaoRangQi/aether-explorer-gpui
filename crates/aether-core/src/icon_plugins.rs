@@ -1,6 +1,6 @@
 //! 静态文件图标插件；默认图标内置，选择和安装独立。
 mod registry;
-mod svg;
+pub(crate) mod svg;
 use crate::{
     Result,
     plugins::{invalid, validate_id, validate_text},

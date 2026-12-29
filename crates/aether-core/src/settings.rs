@@ -80,6 +80,7 @@ const FIELDS: &[&str] = &[
     "menuPlugins",
     "finderPlugins",
     "iconPlugins",
+    "skinPlugins",
     "terminalApp",
     "terminalOptions",
     "terminalProfiles",
@@ -370,6 +371,9 @@ impl Settings {
         }
         if let Some(value) = self.values.get("materialPlugins") {
             crate::material_plugins::MaterialRegistry::from_value(value)?;
+        }
+        if let Some(value) = self.values.get("skinPlugins") {
+            crate::skin_plugins::SkinRegistry::from_value(value)?;
         }
         if let Some(value) = self.values.get("iconPlugins") {
             crate::icon_plugins::IconRegistry::from_value(value)?;

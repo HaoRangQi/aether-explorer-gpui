@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "new.simple",
+  "name": "简约",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {
+        "navigation": [
+          "tabs",
+          "sidebar"
+        ],
+        "stack": false
+      },
+      "geometry": {
+        "panelRadius": 24,
+        "rowRadius": 6,
+        "toolbarRadius": 22,
+        "previewRadius": 12,
+        "sidebarWidth": 216,
+        "gap": 8,
+        "selectionMark": 0
+      },
+      "light": {
+        "seed": "#92DCCD",
+        "selected": "#D6ECE5",
+        "ink": "#165448"
+      },
+      "dark": {
+        "seed": "#235649",
+        "selected": "#204A41",
+        "ink": "#BDF6E7"
+      }
+    }
+  }
+}

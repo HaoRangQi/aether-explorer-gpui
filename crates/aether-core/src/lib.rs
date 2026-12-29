@@ -19,6 +19,7 @@ pub mod plugins;
 pub mod remote;
 pub mod secrets;
 pub mod settings;
+pub mod skin_plugins;
 pub mod storage;
 pub mod theme_plugins;
 pub mod transfer;

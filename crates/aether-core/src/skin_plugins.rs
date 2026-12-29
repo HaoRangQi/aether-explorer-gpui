@@ -1,0 +1,305 @@
+//! 皮肤只描述导航槽位、样式和静态图形，不接管文件行为。
+use crate::{
+    Result, Settings,
+    icon_plugins::svg,
+    plugins::{invalid, validate_id, validate_text},
+};
+use serde::{Deserialize, Serialize};
+use std::sync::LazyLock;
+const MAX_BYTES: usize = 64 * 1024;
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SkinPackage {
+    pub schema_version: u32,
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub contributes: Contribution,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Contribution {
+    pub skin: Skin,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Skin {
+    pub layout: Layout,
+    pub geometry: Geometry,
+    pub light: Option<Palette>,
+    pub dark: Option<Palette>,
+    pub banner: Option<String>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Palette {
+    pub seed: String,
+    pub selected: String,
+    pub ink: String,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Copy)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Geometry {
+    pub panel_radius: u8,
+    pub row_radius: u8,
+    pub toolbar_radius: u8,
+    pub preview_radius: u8,
+    pub sidebar_width: u16,
+    pub gap: u8,
+    pub selection_mark: u8,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Copy)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Layout {
+    pub navigation: [Slot; 2],
+    pub stack: bool,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Installed {
+    pub package: SkinPackage,
+    pub enabled: bool,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SkinRegistry {
+    pub packages: Vec<Installed>,
+    pub active: Option<String>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Slot {
+    Tabs,
+    Sidebar,
+}
+pub fn default_package() -> &'static SkinPackage {
+    static DEFAULT: LazyLock<SkinPackage> = LazyLock::new(|| {
+        SkinPackage::parse(include_bytes!("../../../plugins/skins/default.json"))
+            .expect("validated default skin")
+    });
+    &DEFAULT
+}
+impl SkinPackage {
+    pub fn parse(bytes: &[u8]) -> Result<Self> {
+        if bytes.len() > MAX_BYTES {
+            return Err(invalid("Skin exceeds 64 KiB"));
+        }
+        let package: Self = serde_json::from_slice(bytes)?;
+        package.validate()?;
+        Ok(package)
+    }
+    fn validate(&self) -> Result<()> {
+        validate_id(&self.id)?;
+        validate_text(&self.name, 100, "skin name")?;
+        if self.schema_version != 1
+            || self.version.len() > 32
+            || self.version.split('.').count() != 3
+            || self
+                .version
+                .split('.')
+                .any(|s| s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()))
+        {
+            return Err(invalid(
+                "Expected skin schemaVersion 1 and major.minor.patch",
+            ));
+        }
+        let s = &self.contributes.skin;
+        let g = s.geometry;
+        if s.layout.navigation[0] == s.layout.navigation[1]
+            || !(196..=300).contains(&g.sidebar_width)
+            || !(4..=20).contains(&g.gap)
+            || g.selection_mark > 4
+            || [
+                g.panel_radius,
+                g.row_radius,
+                g.toolbar_radius,
+                g.preview_radius,
+            ]
+            .into_iter()
+            .any(|r| r > 32)
+        {
+            return Err(invalid("Invalid navigation slots or skin dimensions"));
+        }
+        if let Some(banner) = &s.banner {
+            svg::validate(banner)?;
+        }
+        if s.light.is_some() != s.dark.is_some() {
+            return Err(invalid(
+                "Skin requires both light and dark palettes or neither",
+            ));
+        }
+        for p in s.light.iter().chain(&s.dark) {
+            if ![&p.seed, &p.selected, &p.ink]
+                .into_iter()
+                .all(|s| svg::hex_color(s))
+            {
+                return Err(invalid("Expected #RRGGBB skin colors"));
+            }
+            if contrast(&p.selected, &p.ink) < 4.5 {
+                return Err(invalid("Skin selection contrast must reach 4.5:1"));
+            }
+        }
+        if serde_json::to_vec(self)?.len() > MAX_BYTES {
+            return Err(invalid("Skin exceeds 64 KiB"));
+        }
+        Ok(())
+    }
+}
+fn contrast(a: &str, b: &str) -> f64 {
+    let luminance = |s: &str| {
+        let linear = |i| {
+            let x = f64::from(u8::from_str_radix(&s[i..i + 2], 16).expect("validated hex")) / 255.;
+            if x <= 0.04045 {
+                x / 12.92
+            } else {
+                ((x + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5) + 0.05
+    };
+    let (a, b) = (luminance(a), luminance(b));
+    a.max(b) / a.min(b)
+}
+impl SkinRegistry {
+    pub fn from_settings(settings: &Settings) -> Self {
+        settings
+            .values
+            .get("skinPlugins")
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default()
+    }
+    pub(crate) fn from_value(value: &serde_json::Value) -> Result<Self> {
+        let registry: Self = serde_json::from_value(value.clone())?;
+        if registry.packages.len() > 16 {
+            return Err(invalid("At most 16 skins can be installed"));
+        }
+        for (i, item) in registry.packages.iter().enumerate() {
+            item.package.validate()?;
+            let id = &item.package.id;
+            if id == &default_package().id
+                || registry.packages[..i].iter().any(|v| v.package.id == *id)
+            {
+                return Err(invalid("Reserved or duplicate skin ID"));
+            }
+        }
+        if registry.active.is_some() && registry.current().id == default_package().id {
+            return Err(invalid("Active skin missing or disabled"));
+        }
+        Ok(registry)
+    }
+    pub fn current(&self) -> &SkinPackage {
+        self.packages
+            .iter()
+            .find(|e| e.enabled && Some(&e.package.id) == self.active.as_ref())
+            .map(|e| &e.package)
+            .unwrap_or_else(|| default_package())
+    }
+    pub fn install(&mut self, bytes: &[u8]) -> Result<()> {
+        let package = SkinPackage::parse(bytes)?;
+        if package.id == default_package().id {
+            return Err(invalid("Reserved default skin ID"));
+        }
+        if let Some(existing) = self
+            .packages
+            .iter_mut()
+            .find(|e| e.package.id == package.id)
+        {
+            existing.package = package;
+        } else {
+            if self.packages.len() >= 16 {
+                return Err(invalid("At most 16 skins can be installed"));
+            }
+            self.packages.push(Installed {
+                package,
+                enabled: true,
+            });
+        }
+        Ok(())
+    }
+    pub fn select(&mut self, id: &str) -> Result<()> {
+        if id == default_package().id {
+            self.active = None;
+        } else if self
+            .packages
+            .iter()
+            .any(|p| p.enabled && p.package.id == id)
+        {
+            self.active = Some(id.into())
+        } else {
+            return Err(invalid("Unavailable skin"));
+        }
+        Ok(())
+    }
+    pub fn change(&mut self, id: &str, enabled: Option<bool>) -> Result<()> {
+        let i = self
+            .packages
+            .iter()
+            .position(|p| p.package.id == id)
+            .ok_or_else(|| invalid("Unknown skin"))?;
+        if let Some(on) = enabled {
+            self.packages[i].enabled = on;
+        } else {
+            self.packages.remove(i);
+        }
+        if enabled != Some(true) && self.active.as_deref() == Some(id) {
+            self.active = None;
+        }
+        Ok(())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const SAMPLE: &[u8] = include_bytes!("../../../plugins/skins/mulan.json");
+    #[test]
+    fn lifecycle_and_external_default() -> Result<()> {
+        let mut r = SkinRegistry::default();
+        let mut clone = default_package().clone();
+        clone.id = "new.clone".into();
+        r.install(&serde_json::to_vec(&clone)?)?;
+        r.install(SAMPLE)?;
+        r.install(include_bytes!("../../../plugins/skins/simple.json"))?;
+        assert_eq!(r.current(), default_package());
+        r.select("new.clone")?;
+        assert_eq!(r.current().contributes, default_package().contributes);
+        r.select("new.mulan")?;
+        r.install(SAMPLE)?;
+        assert!(r.current().contributes.skin.layout.stack);
+        let mut s = Settings::default();
+        s.set("skinPlugins", serde_json::to_value(&r)?)?;
+        assert_eq!(SkinRegistry::from_settings(&s), r);
+        r.change("new.mulan", Some(false))?;
+        assert_eq!(r.current(), default_package());
+        assert!(r.select("new.mulan").is_err());
+        r.change("new.mulan", Some(true))?;
+        r.select("new.mulan")?;
+        r.change("new.mulan", None)?;
+        assert_eq!(r.current(), default_package());
+        Ok(())
+    }
+    #[test]
+    fn invalid_update_is_atomic() -> Result<()> {
+        let mut r = SkinRegistry::default();
+        r.install(SAMPLE)?;
+        r.select("new.mulan")?;
+        let saved = r.clone();
+        for (path, value) in [
+            ("/geometry/gap", serde_json::json!(255)),
+            ("/layout/navigation/1", serde_json::json!("tabs")),
+            ("/banner", serde_json::json!("<script/>")),
+            ("/light/ink", serde_json::json!("#E7DFFF")),
+            ("/dark", serde_json::Value::Null),
+        ] {
+            let mut v: serde_json::Value = serde_json::from_slice(SAMPLE)?;
+            *v["contributes"]["skin"].pointer_mut(path).unwrap() = value;
+            assert!(r.install(&serde_json::to_vec(&v)?).is_err());
+            assert_eq!(r, saved);
+        }
+        assert!(r.install(&vec![0; MAX_BYTES + 1]).is_err());
+        assert!(r.install(&serde_json::to_vec(default_package())?).is_err());
+        let mut v = serde_json::to_value(&r)?;
+        v["packages"][0]["enabled"] = false.into();
+        assert!(Settings::default().set("skinPlugins", v).is_err());
+        Ok(())
+    }
+}

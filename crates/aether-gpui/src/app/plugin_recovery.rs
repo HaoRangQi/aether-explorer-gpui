@@ -55,6 +55,7 @@ impl Recovery {
                         "访达插件设置（不更改系统注册）",
                         "Finder preferences (not system registration)",
                     ),
+                    "skinPlugins" => text("界面皮肤", "skins"),
                     "iconPlugins" => text("图标插件", "icon plugins"),
                     name => name.to_owned(),
                 };

@@ -127,6 +127,7 @@ impl Store {
         for field in [
             "menuPlugins",
             "iconPlugins",
+            "skinPlugins",
             "materialPlugins",
             "themePlugins",
             "finderPlugins",

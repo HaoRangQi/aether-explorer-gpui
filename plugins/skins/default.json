@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "aether.default",
+  "name": "Aether",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {
+        "navigation": [
+          "tabs",
+          "sidebar"
+        ],
+        "stack": false
+      },
+      "geometry": {
+        "panelRadius": 20,
+        "rowRadius": 8,
+        "toolbarRadius": 14,
+        "previewRadius": 16,
+        "sidebarWidth": 216,
+        "gap": 12,
+        "selectionMark": 3
+      }
+    }
+  }
+}

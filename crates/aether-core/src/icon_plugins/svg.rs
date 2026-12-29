@@ -1,12 +1,12 @@
 use crate::{Result, plugins::invalid};
 use quick_xml::{Reader, events::Event};
 
-pub(super) fn hex_color(value: &str) -> bool {
+pub(crate) fn hex_color(value: &str) -> bool {
     value.len() == 7 && value.starts_with('#') && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
 }
 
 /// 只接受可独立渲染的静态几何，不支持资源引用、CSS、脚本或实体。
-pub(super) fn validate(source: &str) -> Result<()> {
+pub(crate) fn validate(source: &str) -> Result<()> {
     if source.len() > 32 * 1024 {
         return Err(invalid("Icon SVG exceeds 32 KiB"));
     }
