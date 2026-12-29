@@ -73,6 +73,9 @@ pub enum Shell {
     #[default]
     Classic,
     Sidebar,
+    Panorama,
+    Transfer,
+    Workset,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

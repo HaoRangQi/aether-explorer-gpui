@@ -12,6 +12,45 @@ fn mulan_package_uses_its_full_display_name() {
     assert_eq!(skin.id, "new.mulan");
 }
 
+#[test]
+fn structural_packages_are_independent_installable_and_reversible() {
+    use aether_core::skin_plugins::Shell;
+    let mut registry = SkinRegistry::default();
+    for (bytes, name, shell) in [
+        (
+            include_bytes!("../../../plugins/skins/qingyu.json").as_slice(),
+            "晴屿",
+            Shell::Panorama,
+        ),
+        (
+            include_bytes!("../../../plugins/skins/yehang.json").as_slice(),
+            "夜航",
+            Shell::Transfer,
+        ),
+        (
+            include_bytes!("../../../plugins/skins/zhuxu.json").as_slice(),
+            "竹序",
+            Shell::Workset,
+        ),
+    ] {
+        registry.install(bytes).unwrap();
+        assert_eq!(registry.current(), default_package());
+        let package = SkinPackage::parse(bytes).unwrap();
+        assert_eq!(package.name, name);
+        let skin = &package.contributes.skin;
+        assert_eq!(skin.layout.shell, shell);
+        assert!(skin.banner.is_some() && skin.light.is_some() && skin.dark.is_some());
+        registry.select(&package.id).unwrap();
+        let mut settings = Settings::default();
+        settings.set("skinPlugins", json!(registry)).unwrap();
+        registry = SkinRegistry::from_settings(&settings);
+        assert_eq!(registry.current(), &package);
+        registry.change(&package.id, Some(false)).unwrap();
+        assert_eq!(registry.current(), default_package());
+    }
+    assert_eq!(registry.packages.len(), 3);
+}
+
 fn package() -> Value {
     let mut value: Value =
         serde_json::from_slice(include_bytes!("../../../plugins/skins/mulan.json")).unwrap();
