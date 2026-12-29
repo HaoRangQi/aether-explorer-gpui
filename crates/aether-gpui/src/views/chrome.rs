@@ -189,13 +189,7 @@ impl Explorer {
                 }
                 _ => String::new(),
             });
-        let running = self
-            .services
-            .tasks
-            .snapshot()
-            .iter()
-            .filter(|t| !t.state.is_terminal())
-            .count();
+        let running = self.services.tasks.active_count();
         div()
             .h(px(40.))
             .flex_shrink_0()

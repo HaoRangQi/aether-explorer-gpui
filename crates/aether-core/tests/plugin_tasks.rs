@@ -57,8 +57,32 @@ fn plugin_tasks_share_existing_registry_but_never_manufacture_file_operation_res
 }
 
 #[test]
+fn file_refresh_only_consumes_new_file_terminals_in_snapshot_order() {
+    let manager = TransferManager::new();
+    manager.register_plugin("preview", "Browse", "sample", vec![], CancelToken::new());
+    manager.finish_plugin("preview", result()).unwrap();
+    manager.register("running", "Copy", CancelToken::new());
+    manager.start("running").unwrap();
+    for id in ["b", "a", "seen"] {
+        manager.register(id, "Copy", CancelToken::new());
+        manager.cancel(id).unwrap();
+    }
+    let mut seen = std::collections::HashSet::from(["seen".to_string()]);
+    let tasks = manager.finished_file_tasks(&seen);
+    assert_eq!(
+        tasks.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(),
+        ["a", "b"]
+    );
+    seen.extend(tasks.into_iter().map(|t| t.id));
+    assert!(manager.finished_file_tasks(&seen).is_empty());
+    assert_eq!(manager.finished_file_tasks(&Default::default()).len(), 3);
+    assert_eq!(manager.snapshot().len(), 5);
+}
+
+#[test]
 fn queued_plugin_cancel_is_immediate_and_running_cancel_waits_for_real_cleanup() {
     let manager = TransferManager::new();
+    assert_eq!(manager.active_count(), 0);
     manager.register_plugin(
         "queued",
         "Preview",
@@ -66,7 +90,9 @@ fn queued_plugin_cancel_is_immediate_and_running_cancel_waits_for_real_cleanup()
         vec![],
         CancelToken::new(),
     );
+    assert_eq!(manager.active_count(), 1);
     manager.cancel("queued").unwrap();
+    assert_eq!(manager.active_count(), 0);
     let queued = manager.task("queued").unwrap();
     assert_eq!(queued.state, TaskState::Cancelled);
     assert!(queued.result.is_none());
@@ -80,7 +106,10 @@ fn queued_plugin_cancel_is_immediate_and_running_cancel_waits_for_real_cleanup()
         cancel.clone(),
     );
     manager.start("running").unwrap();
+    manager.register("copy", "Copy", CancelToken::new());
+    assert_eq!(manager.active_count(), 2);
     manager.cancel("running").unwrap();
+    assert_eq!(manager.active_count(), 2);
     assert!(cancel.is_cancelled());
     assert_eq!(
         manager.task("running").unwrap().state,
@@ -98,6 +127,9 @@ fn queued_plugin_cancel_is_immediate_and_running_cancel_waits_for_real_cleanup()
         )
         .unwrap();
     assert_eq!(manager.task("running").unwrap().state, TaskState::Cancelled);
+    assert_eq!(manager.active_count(), 1);
+    manager.clear_finished();
+    assert_eq!(manager.active_count(), 1);
 }
 
 #[test]

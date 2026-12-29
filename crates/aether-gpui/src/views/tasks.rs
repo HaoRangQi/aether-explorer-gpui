@@ -58,15 +58,30 @@ impl Explorer {
     }
 
     pub(crate) fn render_task_trigger(&self, overflow: bool, cx: &mut Context<Self>) -> AnyElement {
-        let tasks = presentation::visible_tasks(self.services.tasks.snapshot());
-        let count = tasks
-            .iter()
-            .filter(|task| !task.state.is_terminal())
-            .count();
-        let preferred = self
-            .task_panel_size
-            .unwrap_or_else(|| size(px(504.), px(if tasks.is_empty() { 234. } else { 488. })));
-        let body = Rc::new(RefCell::new(Some(self.render_task_panel(tasks, cx))));
+        // 常驻的是工具栏角标。弹层关闭时，不生成历史任务卡片和文件列表。
+        let tasks = self
+            .task_panel_open
+            .then(|| presentation::visible_tasks(self.services.tasks.snapshot()));
+        let count = tasks.as_ref().map_or_else(
+            || self.services.tasks.active_count(),
+            |tasks| {
+                tasks
+                    .iter()
+                    .filter(|task| !task.state.is_terminal())
+                    .count()
+            },
+        );
+        let preferred = self.task_panel_size.unwrap_or_else(|| {
+            size(
+                px(504.),
+                px(if tasks.as_ref().is_none_or(Vec::is_empty) {
+                    234.
+                } else {
+                    488.
+                }),
+            )
+        });
+        let body = RefCell::new(tasks.map(|tasks| self.render_task_panel(tasks, cx)));
         let trigger = div()
             .relative()
             .when(overflow, |trigger| trigger.w_full())

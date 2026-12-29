@@ -2,7 +2,7 @@ use crate::{AppError, AppErrorKind, CancelToken, OperationResult, Progress, Resu
 mod plugin;
 pub use plugin::{PluginTaskResult, PluginTaskSnapshot};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::PathBuf,
     sync::{
         Mutex,
@@ -322,11 +322,35 @@ impl TransferManager {
             })
             .collect()
     }
-    pub fn snapshot(&self) -> Vec<TaskSnapshot> {
-        let registry = self.registry.lock().expect("Task registry poisoned");
-        let mut values: Vec<_> = registry
+    /// 状态栏只要计数，不复制历史任务、路径和结果，也不按 ID 排序。
+    pub fn active_count(&self) -> usize {
+        self.registry
+            .lock()
+            .expect("Task registry poisoned")
             .tasks
             .values()
+            .filter(|task| !task.snapshot.state.is_terminal())
+            .count()
+    }
+    pub fn snapshot(&self) -> Vec<TaskSnapshot> {
+        self.matching_tasks(|_| true)
+    }
+
+    /// 每个窗口独立消费终态。插件计算没有文件副作用，不应触发目录重读。
+    pub fn finished_file_tasks(&self, seen: &HashSet<String>) -> Vec<TaskSnapshot> {
+        self.matching_tasks(|t| {
+            t.plugin_id.is_none() && t.state.is_terminal() && !seen.contains(&t.id)
+        })
+    }
+
+    fn matching_tasks(&self, keep: impl Fn(&TaskSnapshot) -> bool) -> Vec<TaskSnapshot> {
+        let mut values: Vec<_> = self
+            .registry
+            .lock()
+            .expect("Task registry poisoned")
+            .tasks
+            .values()
+            .filter(|t| keep(&t.snapshot))
             .map(|t| t.snapshot.clone())
             .collect();
         values.sort_by(|a, b| a.id.cmp(&b.id));

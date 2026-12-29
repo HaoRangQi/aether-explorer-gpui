@@ -75,11 +75,7 @@ fn open_external_paths(
     }
 }
 pub fn active_tasks(services: &AppServices) -> bool {
-    services
-        .tasks
-        .snapshot()
-        .iter()
-        .any(|t| !t.state.is_terminal())
+    services.tasks.active_count() > 0
 }
 
 pub(crate) fn quit_after_cleanup(cx: &mut App) {

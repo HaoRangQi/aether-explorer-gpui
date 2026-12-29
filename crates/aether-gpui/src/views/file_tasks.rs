@@ -175,12 +175,10 @@ impl Explorer {
     }
 
     pub fn consume_task_events(&mut self, cx: &mut Context<Self>) {
-        let mut refresh = false;
-        for task in self.services.tasks.snapshot() {
-            if !task.state.is_terminal() || !self.seen_terminal.insert(task.id.clone()) {
-                continue;
-            }
-            refresh = true;
+        let finished = self.services.tasks.finished_file_tasks(&self.seen_terminal);
+        let refresh = !finished.is_empty();
+        for task in finished {
+            self.seen_terminal.insert(task.id.clone());
             let context = self.submitted_file_tasks.remove(&task.id);
             let Some(result) = task.result else {
                 continue;
