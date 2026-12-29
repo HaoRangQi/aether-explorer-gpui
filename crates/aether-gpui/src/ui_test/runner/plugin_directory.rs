@@ -214,7 +214,7 @@ pub(super) async fn run(
         "read-only task caused a directory refresh"
     );
     completed.push("source-byte-order-resize-no-reload");
-    click(handle, "plugin-filter", cx)?;
+    key(handle, "cmd-f", cx)?;
     text(handle, "签署版", cx)?;
     ensure!(
         entity.read_with(cx, |this, _| this.plugin_workbench.visible == [3]),
@@ -225,7 +225,11 @@ pub(super) async fn run(
     capture(handle, "source-table", cx)?;
     let cell = theme_menus::bounds(handle, "plugin-cell:3:0")?;
     ensure!(
-        cell.bottom() < px(560.)
+        cell.bottom() < px(345.)
+            && (theme_menus::bounds(handle, "plugin-filter")?.center().y
+                - theme_menus::bounds(handle, "plugin-copy-all")?.center().y)
+                .abs()
+                < px(12.)
             && theme_menus::bounds(handle, "source-browse")?.right() < px(900.),
         "result controls clipped at 900x600"
     );
@@ -290,7 +294,7 @@ pub(super) async fn run(
         snapshot(this, "示例") && this.tab().pane().entries.is_empty()
     })
     .await?;
-    click(handle, "source-up-0", cx)?;
+    key(handle, "cmd-up", cx)?;
     wait(handle, entity, cx, "exit empty folder", |this| {
         snapshot(this, "")
     })

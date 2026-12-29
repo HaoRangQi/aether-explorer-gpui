@@ -145,11 +145,24 @@ impl Explorer {
                 horizontal.set_offset(point(px(0.), px(0.)));
             }
         }
-        let task = self
-            .plugin_workbench
+        let state = &self.plugin_workbench;
+        let task = state
             .task
             .as_ref()
             .and_then(|id| self.services.tasks.task(id));
+        let source_name = if state.showing_directory_table() {
+            state
+                .directory_root()
+                .map(|item| item.name().to_owned())
+                .or_else(|| {
+                    let [path] = task.as_ref()?.paths.as_slice() else {
+                        return None;
+                    };
+                    Some(path.file_name()?.to_string_lossy().into_owned())
+                })
+        } else {
+            None
+        };
         let weak = cx.entity().downgrade();
         let mut content = div()
             .id("plugin-workbench")
@@ -219,13 +232,8 @@ impl Explorer {
                             .text_size(px(20.))
                             .font_weight(FontWeight::MEDIUM)
                             .child(
-                                if !commands
-                                    && let Some(root) = self.plugin_workbench.directory_root()
-                                {
-                                    root.name().to_owned()
-                                } else {
-                                    self.t("插件工作台", "Plugin workbench")
-                                },
+                                source_name
+                                    .unwrap_or_else(|| self.t("插件工作台", "Plugin workbench")),
                             ),
                     )
                     .when(directory && self.plugin_workbench.result_open, |d| {
@@ -302,13 +310,21 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .child(format!("{detail} · {}", task.title)),
-                    )
+                    .child(div().flex_1().min_w_0().truncate().child(
+                        if let Some(table) = state.table.as_ref().filter(|_| directory) {
+                            let count = state.visible.len();
+                            let total = table.rows.len();
+                            let label = if count == total {
+                                self.t("{n} 项", "{n} entries")
+                                    .replace("{n}", &total.to_string())
+                            } else {
+                                format!("{count} / {total}")
+                            };
+                            format!("{}  ·  {label}", table.title)
+                        } else {
+                            format!("{detail} · {}", task.title)
+                        },
+                    ))
                     .when_some(task.directory.as_ref(), |d, directory| {
                         d.child(self.directory_actions(&task.id, directory, cx))
                     })
@@ -361,7 +377,6 @@ impl Explorer {
             );
         }
         if let Some(table) = &self.plugin_workbench.table {
-            let title = table.title.clone();
             let columns = &table.columns;
             let total = table.rows.len();
             let count = self.plugin_workbench.visible.len();
@@ -455,20 +470,22 @@ impl Explorer {
                         .flex_wrap()
                         .items_center()
                         .gap_2()
-                        .child(div().font_weight(FontWeight::MEDIUM).child(
-                            if count == total {
-                                self.t("共 {count} 条结果", "Results: {count}")
-                                    .replace("{count}", &total.to_string())
-                            } else {
-                                self.t(
-                                    "筛选后显示 {count} / {total} 条",
-                                    "Showing {count} of {total} results",
-                                )
-                                .replace("{count}", &count.to_string())
-                                .replace("{total}", &total.to_string())
-                            } + " · "
-                                + &title,
-                        ))
+                        .when(!directory, |d| {
+                            d.child(div().font_weight(FontWeight::MEDIUM).child(
+                                if count == total {
+                                    self.t("共 {count} 条结果", "Results: {count}")
+                                        .replace("{count}", &total.to_string())
+                                } else {
+                                    self.t(
+                                        "筛选后显示 {count} / {total} 条",
+                                        "Showing {count} of {total} results",
+                                    )
+                                    .replace("{count}", &count.to_string())
+                                    .replace("{total}", &total.to_string())
+                                } + " · "
+                                    + &table.title,
+                            ))
+                        })
                         .child(
                             div()
                                 .flex()
@@ -500,6 +517,7 @@ impl Explorer {
                                     )
                                 }),
                         )
+                        .when(directory, |d| d.child(div().flex_1()))
                         .child(
                             MaterialButton::new("plugin-copy-row")
                                 .variant(ButtonVariant::Text)
@@ -583,6 +601,8 @@ impl Explorer {
 
     fn render_plugin_result_row(&self, visible_index: usize, cx: &mut Context<Self>) -> AnyElement {
         let index = self.plugin_workbench.visible[visible_index];
+        let root = self.plugin_workbench.directory_root();
+        let selected = self.plugin_workbench.selected_row == Some(index);
         let row = &self
             .plugin_workbench
             .table
@@ -594,26 +614,41 @@ impl Explorer {
             .h(px(36.))
             .flex()
             .items_center()
-            .bg(if self.plugin_workbench.selected_row == Some(index) {
+            .role(accesskit::Role::ListBoxOption)
+            .aria_selected(selected)
+            .cursor_pointer()
+            .bg(if selected {
                 color(ColorRole::SECONDARY_CONTAINER)
+            } else if root.is_some()
+                && visible_index % 2 == 1
+                && self.settings.bool("alternatingFileRows")
+            {
+                crate::theme::tokens().text.opacity(0.035)
             } else {
                 color(ColorRole::SURFACE)
             })
-            .hover(|style| style.bg(crate::theme::tokens().hover_bg))
+            .when(!selected, |d| {
+                d.hover(|style| style.bg(crate::theme::tokens().hover_bg))
+            })
             .children(row.cells.iter().enumerate().map(|(column, text)| {
+                let entry = root
+                    .filter(|r| r.layout().path == column)
+                    .and_then(|r| r.for_row(index));
                 div()
                     .w(px(self.plugin_workbench.widths[column]))
                     .flex_shrink_0()
                     .px_2()
                     .text_size(px(13.))
-                    .when(
-                        self.plugin_workbench
-                            .directory_root()
-                            .is_some_and(|r| r.layout().is_bytes(column)),
-                        |d| d.text_right(),
-                    )
-                    .truncate()
-                    .child(text.clone())
+                    .when(root.is_some_and(|r| r.layout().is_bytes(column)), |d| {
+                        d.text_right()
+                    })
+                    .when_some(entry, |d, item| {
+                        d.flex()
+                            .items_center()
+                            .gap_2()
+                            .child(self.file_icon_element(&item.file_entry(), 20.))
+                    })
+                    .child(div().min_w_0().truncate().child(text.clone()))
                     .map(|cell| {
                         crate::ui_test::probe(format!("plugin-cell:{index}:{column}"), cell)
                     })

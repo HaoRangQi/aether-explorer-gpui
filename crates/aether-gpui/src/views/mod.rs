@@ -69,7 +69,9 @@ impl Render for Explorer {
         if self.page != Page::Files || self.dialog.is_some() {
             self.dismiss_terminal_switcher(cx);
         }
-        if self.page != Page::Files && self.task_panel_open {
+        if (self.page != Page::Files || self.plugin_workbench.showing_directory_table())
+            && self.task_panel_open
+        {
             self.task_panel_open = false;
             self.task_panel_generation = self.task_panel_generation.wrapping_add(1);
         }
@@ -170,16 +172,22 @@ impl Render for Explorer {
                 if !this.navigation_shortcuts_allowed(window, cx) {
                     return;
                 }
-                if let Some(parent) = this
-                    .local_directory()
-                    .and_then(|p| p.parent().map(|p| p.to_owned()))
-                {
-                    this.navigate(Location::Local(parent), window, cx);
+                let parent = match &this.tab().pane().location {
+                    Location::Snapshot(folder) => folder.parent().map(Location::Snapshot),
+                    _ => this
+                        .local_directory()
+                        .and_then(|p| p.parent().map(|p| Location::Local(p.to_owned()))),
+                };
+                if let Some(parent) = parent {
+                    this.navigate(parent, window, cx);
                 }
             }))
             .on_action(cx.listener(|this, _: &FocusPath, window, cx| {
                 if this.dialog.is_some() {
                     return;
+                }
+                if this.plugin_workbench.showing_directory_table() {
+                    this.dismiss_plugin_results();
                 }
                 this.tab_mut().home = false;
                 this.page = Page::Files;
@@ -191,6 +199,12 @@ impl Render for Explorer {
                 }
                 if this.page == Page::Settings {
                     this.form["settings-search"]
+                        .focus_handle(cx)
+                        .focus(window, cx);
+                    return;
+                }
+                if this.page == Page::Files && this.plugin_workbench.showing_table() {
+                    this.form["plugin-filter"]
                         .focus_handle(cx)
                         .focus(window, cx);
                     return;
@@ -442,9 +456,11 @@ impl Render for Explorer {
                                 !self.wallpaper_glass_mode() || self.page != Page::Files,
                                 |d| d.bg(self.panel_background()),
                             )
-                            .when(self.page == Page::Files, |d| {
-                                d.child(self.render_toolbar(window, cx))
-                            })
+                            .when(
+                                self.page == Page::Files
+                                    && !self.plugin_workbench.showing_directory_table(),
+                                |d| d.child(self.render_toolbar(window, cx)),
+                            )
                             .child(
                                 div()
                                     .relative()

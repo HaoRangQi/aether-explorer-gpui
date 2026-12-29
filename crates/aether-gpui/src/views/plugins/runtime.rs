@@ -58,6 +58,10 @@ impl PluginWorkbench {
             && !(self.directory.is_some() && self.commands_open)
     }
 
+    pub(in crate::views) fn showing_directory_table(&self) -> bool {
+        self.directory.is_some() && self.showing_table()
+    }
+
     pub(crate) fn file_view(
         &self,
         key: &crate::state::file_view::ViewRef,
