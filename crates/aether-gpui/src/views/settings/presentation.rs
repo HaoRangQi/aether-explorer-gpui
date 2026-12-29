@@ -158,7 +158,11 @@ impl Explorer {
             .child(
                 div().flex_shrink_0().child(
                     MaterialSwitch::new(key, tr(label))
-                        .checked(self.settings.bool(key))
+                        .checked(if key == "verticalTabs" {
+                            self.vertical_tabs()
+                        } else {
+                            self.settings.bool(key)
+                        })
                         .on_change(cx.listener(move |this, on: &bool, _, cx| {
                             this.set_setting(key, (*on).into(), cx)
                         }))

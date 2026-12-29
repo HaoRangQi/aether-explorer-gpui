@@ -215,6 +215,59 @@ class PluginUI(unittest.TestCase):
             gate.seed(fixture, {})
         self.assertEqual(gate.read_settings(db), (1, 7, payload))
 
+    def test_skins_require_surface_checks_and_all_rendered_previews(self):
+        required = ["external-json-install-does-not-switch",
+                    "external-default-clone-simple-and-mulan-preserve-browser",
+                    "stacked-nav-and-dark-roles",
+                    "skin-navigation-inspector-and-compact-layout",
+                    "skin-layout-preferences-restore-after-switch",
+                    "external-author-changes-without-host-rebuild", "skin-switch-preserves-running-task"]
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            report = self.root / "skins.json"
+            data = {"passed": True, "completed": [required[0]],
+                    "nativeWindowActivationExercised": False}
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "skin checks"):
+                gate.smoke(self.root, self.profile, "skins")
+            data["completed"] = required
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "capture"):
+                gate.smoke(self.root, self.profile, "skins")
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(env["AETHER_SKIN_FIXTURES"], str(self.root / "skins"))
+            captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
+            captures.mkdir(parents=True)
+            for name in ("default", "default-dark", "clone", "simple", "simple-dark",
+                         "mulan", "mulan-dark", "picker", "author"):
+                (captures / f"skin-{name}.png").write_bytes(b"capture")
+            with self.assertRaisesRegex(RuntimeError, "skin-mulan-compact"):
+                gate.smoke(self.root, self.profile, "skins")
+            (captures / "skin-mulan-compact.png").write_bytes(b"capture")
+            gate.smoke(self.root, self.profile, "skins")
+            report = self.root / "skins-reload.json"
+            data["completed"] = ["unrelated"]
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "skin checks"):
+                gate.smoke(self.root, self.profile, "skins-reload")
+
+    def test_skins_copy_external_packages_and_reuse_only_their_own_profile(self):
+        external = self.root / "external"
+        external.mkdir()
+        for name in ("mulan", "simple", "clone"):
+            (external / f"{name}.json").write_text(json.dumps({"name": name, "contributes": {"skin": {"layout": {}, "geometry": {}, "light": {}}}}))
+        with patch.object(gate, "smoke") as run:
+            gate.skins(self.root, external)
+            first, second = run.call_args_list
+            self.assertEqual(first.args, (self.root, self.root / "skin-profile", "skins"))
+            self.assertEqual(second.args, (self.root, first.args[1], "skins-reload"))
+            self.assertEqual(json.loads((self.root / "skins/mulan.json").read_text())["name"], "mulan")
+            variant = json.loads((self.root / "skins/variant.json").read_text())
+            self.assertEqual(variant["id"], "new.independent")
+            self.assertEqual(variant["contributes"]["skin"]["layout"]["navigation"], ["sidebar", "tabs"])
+            with self.assertRaises(FileExistsError):
+                gate.skins(self.root, external)
+
     def test_recovery_rejects_a_success_report_without_a_repaired_database(self):
         with patch.object(gate, "smoke") as run:
             with self.assertRaisesRegex(RuntimeError, "repair"):

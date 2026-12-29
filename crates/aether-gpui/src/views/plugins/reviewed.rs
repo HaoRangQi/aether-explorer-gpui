@@ -94,6 +94,7 @@ fn selection_line(
         PluginKind::Material => tr("材质", "Material"),
         PluginKind::Menu => tr("菜单", "Menu"),
         PluginKind::Language => tr("语言", "Language"),
+        PluginKind::Skin => tr("皮肤", "Skin"),
         PluginKind::Icon => tr("图标", "Icon"),
         PluginKind::Code => tr("功能", "Code"),
     };

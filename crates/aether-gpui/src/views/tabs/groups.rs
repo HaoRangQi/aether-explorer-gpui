@@ -12,11 +12,7 @@ pub(super) struct GroupEditor {
 
 impl Explorer {
     pub(crate) fn toggle_vertical_tabs(&mut self, cx: &mut Context<Self>) {
-        self.set_setting(
-            "verticalTabs",
-            (!self.settings.bool("verticalTabs")).into(),
-            cx,
-        );
+        self.set_setting("verticalTabs", (!self.vertical_tabs()).into(), cx);
         cx.notify();
     }
 

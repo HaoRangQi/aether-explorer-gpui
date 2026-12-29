@@ -16,6 +16,7 @@ pub(crate) mod reviewed;
 mod row;
 pub(crate) mod runtime;
 mod session;
+mod skins;
 mod themes;
 mod workbench;
 
@@ -61,6 +62,7 @@ impl Explorer {
         let mut rows = PluginRows::new(&self.form["plugin-filter-settings"].read(cx).value());
         let packages = self.render_plugin_packages(&registry, &mut rows, window, cx);
         let sections = [
+            rows.section(|rows| self.render_skin_plugins(rows, cx)),
             rows.section(|rows| self.render_icon_plugins(rows, cx)),
             rows.section(|rows| self.render_theme_plugins(rows, cx)),
             rows.section(|rows| self.render_material_plugins(rows, cx)),

@@ -9,7 +9,7 @@ impl Explorer {
             (used as f32 / volume.total_bytes.max(1) as f32).clamp(0., 1.)
         });
         let selected = self.page == Page::Storage;
-        let tokens = theme::tokens();
+        let tokens = self.navigation_tokens();
         let ink = if selected {
             tokens.selected_fg
         } else {

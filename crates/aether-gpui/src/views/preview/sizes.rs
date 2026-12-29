@@ -74,7 +74,7 @@ impl Explorer {
             div()
                 .text_size(theme::text_size(12.))
                 .line_height(theme::text_size(17.))
-                .text_color(theme::tokens().secondary)
+                .text_color(self.inspector_tokens().secondary)
                 .child(status)
                 .into_any_element(),
         )

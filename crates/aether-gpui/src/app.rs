@@ -113,6 +113,7 @@ pub struct Explorer {
     pub(crate) home: crate::views::home::HomeState,
     pub language: Language,
     pub settings: Settings,
+    pub(crate) appearance: crate::views::skin::Appearance,
     pub(crate) file_icons: crate::views::appearance::file_icons::FileIconSet,
     pub settings_section: usize,
     pub(crate) settings_search: crate::views::settings::search::SettingsSearch,
@@ -383,6 +384,9 @@ impl Explorer {
             language: Language::Chinese,
             // 继承快照从首帧参与布局；bootstrap 仍共用主题与资产消费入口。
             settings: initial_settings.clone().unwrap_or_default(),
+            appearance: crate::views::skin::Appearance::new(
+                &initial_settings.clone().unwrap_or_default(),
+            ),
             file_icons: Default::default(),
             settings_section: 0,
             settings_search: Default::default(),
@@ -781,6 +785,7 @@ impl Explorer {
         );
     }
     pub fn apply_theme(&mut self, cx: &mut Context<Self>) {
+        self.appearance = crate::views::skin::Appearance::new(&self.settings);
         self.file_icons.refresh(&self.settings);
         self.prepare_theme_binding(cx);
         self.seed = theme::seed(&self.settings);
@@ -803,11 +808,12 @@ impl Explorer {
         } else {
             family
         };
+        let paint = self.appearance.paint_settings(&self.settings, self.dark);
         theme::apply(
-            self.seed,
+            paint.as_ref().map_or(self.seed, |p| p.0),
             self.dark,
             Some(family.to_string().into()),
-            &self.settings,
+            paint.as_ref().map_or(&self.settings, |p| &p.1),
             cx,
         );
         cx.notify();
@@ -815,6 +821,21 @@ impl Explorer {
     pub fn set_setting(&mut self, key: &str, value: Value, cx: &mut Context<Self>) {
         if self.reconcile_settings_draft(cx) {
             return;
+        }
+        if key == "verticalTabs"
+            && let Some(on) = value.as_bool()
+        {
+            let mut registry =
+                aether_core::skin_plugins::SkinRegistry::from_settings(&self.settings);
+            if let Some(item) = registry
+                .packages
+                .iter_mut()
+                .find(|item| Some(&item.package.id) == registry.active.as_ref())
+            {
+                item.vertical = Some(on);
+                self.set_setting("skinPlugins", serde_json::json!(registry), cx);
+                return;
+            }
         }
         if let Err(error) = self.settings.set(key, value) {
             self.error = Some(crate::i18n::display_error(error));
@@ -837,10 +858,13 @@ impl Explorer {
         if key == "themeBindings" {
             self.theme_binding_slot = None;
         }
+        if key == "verticalTabs" {
+            self.appearance.vertical = self.settings.bool(key);
+        }
         match key {
             "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "surfaceSeed"
-            | "themePlugins" | "iconPlugins" | "exactPaletteColors" | "themeBindings"
-            | "themeLightTime" | "themeDarkTime" => self.apply_theme(cx),
+            | "themePlugins" | "skinPlugins" | "iconPlugins" | "exactPaletteColors"
+            | "themeBindings" | "themeLightTime" | "themeDarkTime" => self.apply_theme(cx),
             "enablePermanentDelete" => {
                 crate::views::native::register_menus(self.settings.bool(key), cx)
             }

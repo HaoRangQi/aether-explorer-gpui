@@ -7,6 +7,10 @@ use gpui_kit_material::prelude::*;
 use tab_groups::TabRow;
 
 impl Explorer {
+    pub(crate) fn vertical_tab_rows(&self) -> usize {
+        tab_groups::rows(&self.tabs, &self.tab_ui.collapsed_groups).len()
+    }
+
     pub(crate) fn render_vertical_tabs(&self, cx: &mut Context<Self>) -> AnyElement {
         let compact = self.settings.bool("verticalTabsCollapsed");
         let visible = tab_groups::rows(&self.tabs, &self.tab_ui.collapsed_groups);
@@ -47,32 +51,38 @@ impl Explorer {
         let end = self.tabs.len();
         rows = rows.child(crate::ui_test::probe(
             "vertical-tabs-ungrouped-drop",
-            div().relative().min_h(px(36.)).w_full().flex_1().child(
-                canvas(
-                    move |bounds, _, _| {
-                        let mut rows = drops.borrow_mut();
-                        let value = DropRow {
-                            id: (true, 0),
-                            bounds,
-                            before: end,
-                            after: end,
-                            group: None,
-                        };
-                        if let Some(old) = rows.iter_mut().find(|row| row.id == (true, 0)) {
-                            *old = value;
-                        } else {
-                            rows.push(value);
-                        }
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .size_full(),
-            ),
+            div()
+                .relative()
+                .min_h(px(if self.stacked_nav() { 12. } else { 36. }))
+                .w_full()
+                .flex_1()
+                .child(
+                    canvas(
+                        move |bounds, _, _| {
+                            let mut rows = drops.borrow_mut();
+                            let value = DropRow {
+                                id: (true, 0),
+                                bounds,
+                                before: end,
+                                after: end,
+                                group: None,
+                            };
+                            if let Some(old) = rows.iter_mut().find(|row| row.id == (true, 0)) {
+                                *old = value;
+                            } else {
+                                rows.push(value);
+                            }
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .size_full(),
+                ),
         ));
         let strip = self.tab_ui.strip.clone();
         let heading = div()
             .flex()
+            .text_color(self.navigation_tokens().text)
             .items_center()
             .justify_between()
             .h(px(36.))
@@ -144,6 +154,7 @@ impl Explorer {
                 .variant(ButtonVariant::Text)
                 .w_full()
                 .h(px(36.))
+                .text_color(self.navigation_tokens().text)
                 .icon(icon("create_new_folder"))
                 .when(!compact, |b| b.child(self.t("新建分组", "New group")))
                 .accessibility_label(self.t("新建分组", "New group"))
@@ -154,7 +165,10 @@ impl Explorer {
         crate::ui_test::probe(
             "vertical-tabs",
             div()
-                .w(px(if compact {
+                .when(self.stacked_nav(), |d| d.h_full())
+                .w(px(if self.stacked_nav() {
+                    f32::from(self.geometry().sidebar_width)
+                } else if compact {
                     88.
                 } else {
                     self.settings.number("verticalTabsWidth") as f32
@@ -201,7 +215,12 @@ impl Explorer {
             .bg(if active && collapsed {
                 theme::tokens().selected_bg
             } else {
-                color(ColorRole::SURFACE_CONTAINER)
+                self.navigation_tokens().inset
+            })
+            .text_color(if active && collapsed {
+                theme::tokens().selected_fg
+            } else {
+                self.navigation_tokens().text
             })
             .on_mouse_down(
                 MouseButton::Left,

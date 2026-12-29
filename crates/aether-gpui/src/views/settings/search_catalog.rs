@@ -77,6 +77,9 @@ const GROUPS: &[Group] = &[
     Group { section: 0, zh: "右键菜单", en: "Context menu", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("useSystemContextMenu", "右键菜单", "Context menu", "MD Material Design 系统菜单 原生菜单 app native system menu style"),
     ]},
+    Group { section: 0, zh: "界面皮肤", en: "Skins", target: Some("skinPlugins"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("skinPlugins", "界面皮肤", "Skins", "皮肤 安装 外观 布局 skin appearance layout"),
+    ]},
     Group { section: 0, zh: "标签布局", en: "Tab layout", target: Some("verticalTabs"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("verticalTabs", "垂直标签", "Vertical tabs", "标签 分组 水平 左侧 竖向 tabs groups horizontal vertical"),
         ("verticalTabsCollapsed", "收起垂直标签栏", "Collapse vertical tab bar", "图标 标签栏 compact icons collapse"),

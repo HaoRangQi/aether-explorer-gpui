@@ -96,7 +96,7 @@ impl Explorer {
                     .child(
                         div()
                             .text_size(theme::text_size(12.))
-                            .text_color(theme::tokens().secondary)
+                            .text_color(self.inspector_tokens().secondary)
                             .child(format!(
                                 "{} {:.1}%",
                                 self.t("节省空间", "Space saved"),

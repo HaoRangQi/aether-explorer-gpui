@@ -56,7 +56,7 @@ impl Explorer {
                 .flex_col()
                 .items_center()
                 .gap_4()
-                .text_color(theme::tokens().secondary)
+                .text_color(self.inspector_tokens().secondary)
                 .child(icon("touch_app").size(px(40.)))
                 .child(self.t("选择文件以查看详情", "Select a file to see its details"))
                 .into_any_element(),
@@ -120,13 +120,25 @@ impl Explorer {
             .opacity(entrance.opacity())
             .min_h_0()
             .flex_shrink_0()
-            .border_l_1()
-            .border_color(theme::tokens().divider)
-            .bg(if self.panel_background().a < 1.0 {
-                rgba(0)
-            } else {
-                self.panel_background()
+            .when(self.geometry().preview_inset == 0, |d| {
+                d.border_l_1().border_color(self.inspector_tokens().divider)
             })
+            .when(self.geometry().preview_inset > 0, |d| {
+                d.m(px(self.geometry().preview_inset.into()))
+                    .rounded(px(self.geometry().preview_radius.into()))
+                    .overflow_hidden()
+            })
+            .text_color(self.inspector_tokens().text)
+            .bg(self.inspector_colors().map_or_else(
+                || {
+                    if self.panel_background().a < 1.0 {
+                        rgba(0)
+                    } else {
+                        self.panel_background()
+                    }
+                },
+                |colors| colors.background,
+            ))
             .flex()
             .flex_col()
             .child(
@@ -360,7 +372,7 @@ impl Explorer {
             .child(
                 div()
                     .text_size(theme::text_size(12.))
-                    .text_color(theme::tokens().secondary)
+                    .text_color(self.inspector_tokens().secondary)
                     .child(kind_label(entry)),
             )
             .child(
@@ -369,7 +381,7 @@ impl Explorer {
                     .flex_col()
                     .gap_1()
                     .border_t_1()
-                    .border_color(theme::tokens().divider)
+                    .border_color(self.inspector_tokens().divider)
                     .pt_2()
                     .children(self.render_preview_size_status())
                     .children(self.preview_metadata_rows(cx))
@@ -423,7 +435,7 @@ impl Explorer {
                                     .child(
                                         div()
                                             .text_size(theme::text_size(12.))
-                                            .text_color(theme::tokens().secondary)
+                                            .text_color(self.inspector_tokens().secondary)
                                             .child(self.t("路径", "Path")),
                                     )
                                     .child(self.preview_copy_button(
@@ -455,7 +467,7 @@ impl Explorer {
                                         .w(theme::text_size(60.))
                                         .flex_shrink_0()
                                         .text_size(theme::text_size(12.))
-                                        .text_color(theme::tokens().secondary)
+                                        .text_color(self.inspector_tokens().secondary)
                                         .child(self.t("打开方式", "Open with")),
                                 )
                                 .child(
@@ -487,9 +499,13 @@ impl Explorer {
             .min_h(px(height))
             .w_full()
             .flex_shrink_0()
-            .rounded(px(12.))
+            .rounded(px(self.geometry().preview_radius.into()))
             .overflow_hidden()
-            .bg(color(ColorRole::SURFACE_CONTAINER))
+            .bg(if self.inspector_colors().is_some() {
+                self.inspector_tokens().inset
+            } else {
+                color(ColorRole::SURFACE_CONTAINER)
+            })
             .flex()
             .items_center()
             .justify_center()
@@ -560,7 +576,7 @@ impl Explorer {
                 div()
                     .w(theme::text_size(60.))
                     .flex_shrink_0()
-                    .text_color(theme::tokens().secondary)
+                    .text_color(self.inspector_tokens().secondary)
                     .child(label.clone()),
             )
             .child(div().flex_1().min_w_0().line_clamp(2).child(value.clone()))

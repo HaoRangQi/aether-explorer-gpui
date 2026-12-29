@@ -4,6 +4,11 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-29 | guide | docs/plugins/skin-plugins.md | 默认、暮岚与简约皮肤包开发和外部验收 |
+| 2026-12-29 | work | docs/aegis/work/2026-12-29-skin-plugins/10-intent.md | 原生 UI 与声明式皮肤的目标及边界 |
+| 2026-12-29 | work | docs/aegis/work/2026-12-29-skin-plugins/20-checkpoint.md | Phase 5 续接检查点 |
+| 2026-12-29 | evidence | docs/aegis/work/2026-12-29-skin-plugins/90-evidence.md | Phase 5 反例与原生验收 |
+| 2026-12-29 | reflection | docs/aegis/work/2026-12-29-skin-plugins/99-reflection.md | Phase 5 的同协议皮肤与所有权收尾 |
 | 2026-12-28 | plan | docs/aegis/plans/2026-12-28-plugin-boundaries.md | 插件边界、故障隔离与验收顺序 |
 | 2026-12-28 | plan | docs/aegis/plans/2026-12-28-community-assets.md | 社区版去除重复下载附件与安装脚本切换 |
 | 2026-12-25 | guide | docs/STATUS.md | 当前交付、未发修复与验收缺口 |

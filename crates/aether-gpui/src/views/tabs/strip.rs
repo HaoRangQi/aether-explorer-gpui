@@ -47,11 +47,8 @@ fn window_grip(element: Stateful<Div>, cx: &Context<Explorer>) -> impl IntoEleme
 }
 impl Explorer {
     pub(crate) fn render_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        if self
-            .tab_ui
-            .prepare_layout(self.settings.bool("verticalTabs"))
-        {
-            let index = if self.settings.bool("verticalTabs") {
+        if self.tab_ui.prepare_layout(self.vertical_tabs()) {
+            let index = if self.vertical_tabs() {
                 let group = tab_groups::group_id(self.tab());
                 let rows = tab_groups::rows(&self.tabs, &self.tab_ui.collapsed_groups);
                 rows.iter().position(|row| *row == tab_groups::TabRow::Tab(self.active_tab))
@@ -71,7 +68,7 @@ impl Explorer {
             .borrow_mut()
             .retain(|(id, _)| self.tabs.iter().any(|tab| tab.id == *id));
         let mut children = Vec::new();
-        for index in 0..=if self.settings.bool("verticalTabs") {
+        for index in 0..=if self.vertical_tabs() {
             0
         } else {
             self.tabs.len()
@@ -105,7 +102,7 @@ impl Explorer {
                     })
                     .into_any_element(),
             );
-            if self.settings.bool("verticalTabs") || index == self.tabs.len() {
+            if self.vertical_tabs() || index == self.tabs.len() {
                 break;
             }
             children.push(self.render_tab_item(index, false, false, cx));
@@ -148,7 +145,7 @@ impl Explorer {
                     .flex_1()
                     .min_w_0()
                     .h_full()
-                    .when(!self.settings.bool("verticalTabs"), |d| {
+                    .when(!self.vertical_tabs(), |d| {
                         d.child(record(self.tab_ui.strip.clone()))
                     })
                     .child(
@@ -158,7 +155,7 @@ impl Explorer {
                             .flex()
                             .items_center()
                             .gap_1()
-                            .when(!self.settings.bool("verticalTabs"), |d| {
+                            .when(!self.vertical_tabs(), |d| {
                                 d.overflow_x_scroll().track_scroll(&self.tab_ui.scroll)
                             })
                             .children(children)
@@ -229,14 +226,14 @@ impl Explorer {
                     "toggle-vertical-tabs",
                     IconButton::new(
                         "toggle-vertical-tabs",
-                        icon(if self.settings.bool("verticalTabs") {
+                        icon(if self.vertical_tabs() {
                             "view_agenda"
                         } else {
                             "view_sidebar"
                         }),
                         self.t("切换垂直标签", "Toggle vertical tabs"),
                     )
-                    .selected(self.settings.bool("verticalTabs"))
+                    .selected(self.vertical_tabs())
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.toggle_vertical_tabs(cx);
                     })),

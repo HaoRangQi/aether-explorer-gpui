@@ -22,6 +22,12 @@ impl Explorer {
 
     pub(crate) fn install_plugin_bytes(&mut self, bytes: &[u8], cx: &mut Context<Self>) {
         if serde_json::from_slice::<serde_json::Value>(bytes)
+            .is_ok_and(|v| v["contributes"].get("skin").is_some())
+        {
+            self.change_skins(|r| r.install(bytes), cx);
+            return;
+        }
+        if serde_json::from_slice::<serde_json::Value>(bytes)
             .is_ok_and(|value| value["contributes"].get("fileIcons").is_some())
         {
             match aether_core::icon_plugins::IconPackage::parse(bytes) {
@@ -106,7 +112,7 @@ impl Explorer {
         }
     }
 
-    pub(super) fn choose_plugin_package(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn choose_plugin_package(&mut self, cx: &mut Context<Self>) {
         self.native_dialog(
             dialogs::choose_files(false, &["json", "aether-plugin"]),
             cx,

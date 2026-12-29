@@ -11,6 +11,7 @@ pub enum PluginKind {
     Menu,
     Language,
     Icon,
+    Skin,
     Code,
 }
 

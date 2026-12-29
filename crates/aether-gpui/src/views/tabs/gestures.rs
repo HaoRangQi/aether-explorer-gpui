@@ -262,7 +262,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
             .source
             .update(cx, |this, _| {
                 let strip = *this.tab_ui.strip.borrow();
-                let horizontal_escape = if this.settings.bool("verticalTabs") {
+                let horizontal_escape = if this.vertical_tabs() {
                     event.position.x < session.origin.content.x + f32::from(strip.left()) - 24.
                         || event.position.x
                             > session.origin.content.x + f32::from(strip.right()) + 24.
@@ -329,7 +329,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
                     px(event.position.y - g.content.y),
                 );
                 let over_strip = state.tab_ui.strip.borrow().contains(&local);
-                let vertical = state.settings.bool("verticalTabs");
+                let vertical = state.vertical_tabs();
                 let landing = if over_strip && state.can_transfer_tabs() {
                     if vertical {
                         state.vertical_tab_landing(local)
@@ -388,7 +388,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
                 .ok()
                 .flatten();
             if let Some(local) = local {
-                let vertical = this.settings.bool("verticalTabs");
+                let vertical = this.vertical_tabs();
                 let position = f32::from(if vertical { local.y } else { local.x });
                 let start = f32::from(if vertical { g.top() } else { g.left() });
                 let end = f32::from(if vertical { g.bottom() } else { g.right() });

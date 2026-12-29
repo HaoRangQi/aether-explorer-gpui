@@ -1,0 +1,132 @@
+use aether_core::{
+    Settings, Store,
+    plugins::{OfficialPluginChange, PluginKey, PluginKind},
+    skin_plugins::{SkinPackage, SkinRegistry, default_package},
+};
+use serde_json::{Value, json};
+
+fn package() -> Value {
+    let mut value: Value =
+        serde_json::from_slice(include_bytes!("../../../plugins/skins/mulan.json")).unwrap();
+    let surface = json!({
+        "background": "#E8DFF5",
+        "ink": "#442866",
+        "muted": "#695378"
+    });
+    value["contributes"]["skin"]["light"]["navigation"] = surface.clone();
+    value["contributes"]["skin"]["light"]["inspector"] = surface;
+    value["contributes"]["skin"]["geometry"]["previewInset"] = json!(12);
+    value
+}
+
+#[test]
+fn surface_roles_survive_install_and_settings_round_trip() {
+    let value = package();
+    let mut registry = SkinRegistry::default();
+    registry
+        .install(&serde_json::to_vec(&value).unwrap())
+        .unwrap();
+    registry.select("new.mulan").unwrap();
+    let mut settings = Settings::default();
+    settings
+        .set("skinPlugins", serde_json::to_value(&registry).unwrap())
+        .unwrap();
+    let current = SkinRegistry::from_settings(&settings);
+    let actual = serde_json::to_value(current.current()).unwrap();
+    for path in [
+        "/contributes/skin/light/navigation",
+        "/contributes/skin/light/inspector",
+        "/contributes/skin/geometry/previewInset",
+    ] {
+        assert_eq!(actual.pointer(path), value.pointer(path));
+    }
+}
+
+#[test]
+fn invalid_surface_updates_leave_active_skin_unchanged() {
+    let original = package();
+    let mut registry = SkinRegistry::default();
+    registry
+        .install(&serde_json::to_vec(&original).unwrap())
+        .unwrap();
+    registry.select("new.mulan").unwrap();
+    let saved = registry.clone();
+    for (path, value) in [
+        ("/light/navigation/ink", json!("#E8DFF5")),
+        ("/light/navigation/muted", json!("#D5C9E0")),
+        (
+            "/light/inspector/background",
+            json!("url(https://example.com)"),
+        ),
+        ("/light/inspector/muted", json!("#E8DFF5")),
+        ("/geometry/previewInset", json!(17)),
+    ] {
+        let mut changed = original.clone();
+        *changed["contributes"]["skin"].pointer_mut(path).unwrap() = value;
+        assert!(
+            registry
+                .install(&serde_json::to_vec(&changed).unwrap())
+                .is_err(),
+            "{path}"
+        );
+        assert_eq!(registry, saved, "{path}");
+    }
+}
+
+#[test]
+fn original_skin_packages_remain_valid_without_surface_roles() {
+    assert_eq!(
+        SkinPackage::parse(include_bytes!("../../../plugins/skins/default.json")).unwrap(),
+        *default_package()
+    );
+    SkinPackage::parse(include_bytes!("../../../plugins/skins/simple.json")).unwrap();
+}
+
+#[test]
+fn documented_standalone_example_is_a_valid_package() {
+    let guide = include_str!("../../../docs/plugins/skin-plugins.md");
+    let example = guide
+        .split("```json\n")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap();
+    let package = SkinPackage::parse(example.as_bytes()).unwrap();
+    assert_eq!(package.id, "new.my-skin");
+}
+
+#[test]
+fn typed_bulk_disable_falls_back_without_changing_original_preferences() {
+    let store = Store::open_memory().unwrap();
+    let mut settings = store.load_settings().unwrap();
+    let mut registry = SkinRegistry::default();
+    registry
+        .install(&serde_json::to_vec(&package()).unwrap())
+        .unwrap();
+    registry.packages[0].vertical = Some(true);
+    registry.select("new.mulan").unwrap();
+    settings
+        .set("skinPlugins", serde_json::to_value(&registry).unwrap())
+        .unwrap();
+    settings.set("verticalTabs", false.into()).unwrap();
+    let settings = store.save_settings(&settings, settings.revision).unwrap();
+    let code = store.load_code_plugins().unwrap();
+    let keys = std::collections::BTreeSet::from([PluginKey::declarative(
+        PluginKind::Skin,
+        false,
+        "new.mulan",
+    )]);
+    let plan = OfficialPluginChange::review_keys(&code, &settings, false, &keys).unwrap();
+    let (code, saved) = store.apply_official_plugin_change(&plan).unwrap();
+    let disabled = SkinRegistry::from_settings(&saved);
+    assert_eq!(disabled.current(), default_package());
+    assert!(!disabled.packages[0].enabled);
+    assert_eq!(disabled.packages[0].vertical, Some(true));
+    assert!(!saved.bool("verticalTabs"));
+    let enable = OfficialPluginChange::review_keys(&code, &saved, true, &keys).unwrap();
+    let (_, saved) = store.apply_official_plugin_change(&enable).unwrap();
+    let enabled = SkinRegistry::from_settings(&saved);
+    assert!(enabled.packages[0].enabled);
+    assert_eq!(enabled.current(), default_package());
+}

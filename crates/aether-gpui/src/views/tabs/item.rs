@@ -27,7 +27,11 @@ impl Explorer {
             session.source.entity_id() == cx.entity_id() && session.ids.contains(&id)
         });
         let glass = self.wallpaper_glass_mode() && selected && !dragged && !compact;
-        let tokens = theme::tokens();
+        let tokens = if vertical {
+            self.navigation_tokens()
+        } else {
+            theme::tokens()
+        };
         let target_location = tab.pane().location.clone();
         let bounds = self.tab_ui.bounds.clone();
         let rows = self.tab_ui.drop_rows.clone();
@@ -62,7 +66,7 @@ impl Explorer {
             .items_center()
             .gap_2()
             .h(px(34.))
-            .rounded(px(12.))
+            .rounded(px(self.geometry().toolbar_radius.into()))
             .when(vertical, |d| d.w_full().min_w_0())
             .when(!vertical, |d| {
                 d.min_w(px(120.)).max_w(px(220.)).flex_shrink_0()
@@ -76,14 +80,12 @@ impl Explorer {
             } else {
                 FontWeight::NORMAL
             })
-            .when(!glass && selected, |d| d.bg(tokens.panel))
+            .when(!glass && selected, |d| d.bg(tokens.selected_bg))
             .when(!selected, |d| {
                 d.hover(move |s| s.bg(tokens.text.opacity(0.05)).text_color(tokens.text))
             })
-            .text_color(if glass {
+            .text_color(if glass || selected {
                 tokens.selected_fg
-            } else if selected {
-                tokens.text
             } else {
                 tokens.secondary
             })

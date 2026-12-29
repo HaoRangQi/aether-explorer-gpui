@@ -581,7 +581,19 @@ impl Explorer {
             .items_center()
             .text_size(theme::text_size((13. * zoom).max(13.)))
             .font_weight(theme::font_weight(FontWeight::NORMAL))
-            .rounded(px(6.))
+            .rounded(px(self.geometry().row_radius.into()))
+            .when(selected && self.geometry().selection_mark > 0, |row| {
+                row.relative().child(
+                    div()
+                        .absolute()
+                        .left(px(3.))
+                        .top(px(pitch * 0.22))
+                        .h(px(pitch * 0.56))
+                        .w(px(self.geometry().selection_mark.into()))
+                        .rounded_full()
+                        .bg(theme::tokens().selected_fg),
+                )
+            })
             .cursor_pointer()
             .border_1()
             .border_color(if focused {
@@ -687,7 +699,19 @@ impl Explorer {
                     .gap(px(if tree { 5. } else { 8. } * zoom))
                     .opacity(file_content_opacity(&entry.display_name, selected))
                     .child(self.thumbnail_element(entry, (icon_size * zoom).max(16.), cx))
-                    .child(div().min_w_0().truncate().child(entry.display_name.clone()));
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .font_weight(theme::font_weight(if selected {
+                                FontWeight::SEMIBOLD
+                            } else if entry.is_dir {
+                                FontWeight::MEDIUM
+                            } else {
+                                FontWeight::NORMAL
+                            }))
+                            .child(entry.display_name.clone()),
+                    );
                 cell = cell.child(name).children(self.file_tag_marks(
                     &entry.key.0,
                     &format!("list-{}", self.tab().panes[pane_index].id),

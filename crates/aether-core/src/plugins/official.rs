@@ -373,6 +373,19 @@ impl OfficialPluginChange {
                 language_plugins::set_enabled(&mut next, &id, enabled)?;
             }
         }
+        let mut skins = crate::skin_plugins::SkinRegistry::from_settings(settings);
+        for item in skins.packages.clone() {
+            let id = &item.package.id;
+            if include(
+                PluginKey::declarative(PluginKind::Skin, false, id),
+                item.enabled,
+            ) {
+                skins.change(id, Some(enabled))?;
+            }
+        }
+        if skins != crate::skin_plugins::SkinRegistry::from_settings(settings) {
+            next.set("skinPlugins", serde_json::to_value(skins)?)?;
+        }
         let mut icons = IconRegistry::from_settings(settings);
         for installed in icons.packages.clone() {
             let id = &installed.package.id;

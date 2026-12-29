@@ -30,6 +30,7 @@ pub mod settings;
 mod share;
 mod shortcut_rules;
 pub mod shortcuts;
+pub(crate) mod skin;
 pub(crate) mod tabs;
 pub(crate) mod tasks;
 pub(crate) mod terminals;
@@ -430,15 +431,10 @@ impl Render for Explorer {
                     .flex()
                     .flex_1()
                     .min_h_0()
-                    .px_3()
-                    .pb_3()
-                    .gap_3()
-                    .when(self.settings.bool("verticalTabs"), |d| {
-                        d.child(self.render_vertical_tabs(cx))
-                    })
-                    .when(self.sidebar_visible && self.page != Page::Settings, |d| {
-                        d.child(self.render_sidebar(cx))
-                    })
+                    .px(px(self.geometry().gap.into()))
+                    .pb(px(self.geometry().gap.into()))
+                    .gap(px(self.geometry().gap.into()))
+                    .children(self.render_navigation(window, cx))
                     .child(
                         div()
                             .relative()
@@ -447,7 +443,7 @@ impl Render for Explorer {
                             .flex_1()
                             .min_w_0()
                             .overflow_hidden()
-                            .rounded(px(28.))
+                            .rounded(px(self.geometry().panel_radius.into()))
                             .when(
                                 self.wallpaper_glass_mode() && self.page == Page::Files,
                                 |d| d.child(self.glass_panel_probe()),

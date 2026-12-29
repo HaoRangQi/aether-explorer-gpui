@@ -46,7 +46,7 @@ impl Explorer {
             .as_ref()
             .map(|scope| scope.stats.counts.count(filter));
         let parent = matches!(filter, Filter::Family(_));
-        let foreground = theme::tokens().text;
+        let foreground = self.navigation_tokens().text;
         let row = MaterialButton::new(label.id)
             .variant(ButtonVariant::Text)
             .button_size(ButtonSize::Medium)
@@ -114,7 +114,7 @@ impl Explorer {
                     .text_color(if selected {
                         foreground
                     } else {
-                        theme::tokens().secondary
+                        self.navigation_tokens().secondary
                     })
                     .child(
                         count

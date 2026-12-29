@@ -145,7 +145,7 @@ impl Explorer {
         if let Some(id) = tab_groups::group_id(self.tab()) {
             self.tab_ui.collapsed_groups.remove(&id);
         }
-        let index = if self.settings.bool("verticalTabs") {
+        let index = if self.vertical_tabs() {
             tab_groups::rows(&self.tabs, &self.tab_ui.collapsed_groups)
                 .iter()
                 .position(|row| *row == tab_groups::TabRow::Tab(self.active_tab))

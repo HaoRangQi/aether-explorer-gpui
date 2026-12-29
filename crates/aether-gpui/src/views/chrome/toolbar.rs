@@ -558,7 +558,9 @@ impl Explorer {
                             row.rounded(px(f32::from(style.wrapped_radius)))
                         })
                 } else {
-                    actions.rounded(px(12.)).bg(theme::tokens().block)
+                    actions
+                        .rounded(px(self.geometry().toolbar_radius.into()))
+                        .bg(theme::tokens().block)
                 }
             });
         #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
@@ -613,17 +615,17 @@ impl Explorer {
         }
         let location = self.tab().pane().location.clone();
         let scale = f32::from(theme::text_size(14.)) / 14.;
-        let rail = if !self.settings.bool("verticalTabs") {
+        let rail = if !self.vertical_tabs() || self.stacked_nav() {
             0.
         } else if self.settings.bool("verticalTabsCollapsed") {
-            88. + 12. * scale
+            88. + f32::from(self.geometry().gap)
         } else {
-            self.settings.number("verticalTabsWidth") as f32 + 12. * scale
+            self.settings.number("verticalTabsWidth") as f32 + f32::from(self.geometry().gap)
         };
         let available = f32::from(window.viewport_size().width)
             - rail
             - if self.sidebar_visible {
-                216. + 12. * scale
+                f32::from(self.geometry().sidebar_width) + f32::from(self.geometry().gap)
             } else {
                 0.
             }

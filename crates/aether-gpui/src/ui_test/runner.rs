@@ -87,6 +87,7 @@ mod settings_position;
 mod settings_search;
 mod shift_selection;
 mod sidebar_plugins;
+mod skins;
 mod smart_actions;
 mod storage;
 mod tab_keyboard;
@@ -171,6 +172,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("settings-navigation-reorder") => settings_navigation_reorder::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("shift-selection") => shift_selection::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("transfer-tracking") => transfer_tracking::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("skins") => skins::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("skins-reload") => skins::reload(handle,&entity,&mut completed,cx).await,
             Ok("icon-plugins") => icon_plugins::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("icon-plugins-reload") => icon_plugins::reload(handle, &entity, &mut completed, cx).await,
             Ok("file-tag-marks") => file_tag_marks::run(handle, &entity, &root, &mut completed, cx).await,
@@ -310,7 +313,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         // 仅对已核对使用窗口内派发的场景报告未激活；不替原生窗口场景推断结果。
-        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "list-tree" | "dual-pane"))
+        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "list-tree" | "dual-pane" | "skins" | "skins-reload"))
             && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
             && crate::ui_test::pinned_display() && crate::ui_test::is_running_smoke();
         let input = match scenario.as_deref() {

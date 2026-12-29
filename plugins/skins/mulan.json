@@ -19,17 +19,38 @@
         "previewRadius": 20,
         "sidebarWidth": 236,
         "gap": 10,
-        "selectionMark": 3
+        "selectionMark": 3,
+        "previewInset": 10
       },
       "light": {
         "seed": "#C1ABFA",
         "selected": "#E7DFFF",
-        "ink": "#442886"
+        "ink": "#442886",
+        "navigation": {
+          "background": "#E8DFF5",
+          "ink": "#442866",
+          "muted": "#695378"
+        },
+        "inspector": {
+          "background": "#FFFCFF",
+          "ink": "#34283F",
+          "muted": "#6D6077"
+        }
       },
       "dark": {
         "seed": "#4C397D",
         "selected": "#513985",
-        "ink": "#F6EFFF"
+        "ink": "#F6EFFF",
+        "navigation": {
+          "background": "#302341",
+          "ink": "#F5ECFF",
+          "muted": "#CCBBE3"
+        },
+        "inspector": {
+          "background": "#251F31",
+          "ink": "#F8F0FF",
+          "muted": "#CBBFD8"
+        }
       },
       "banner": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 92\"><rect width=\"260\" height=\"92\" fill=\"#55448f\"/><path fill=\"#8672bc\" d=\"M0 32Q65 52 126 28T260 17V92H0Z\"/><circle cx=\"183\" cy=\"49\" r=\"29\" fill=\"#ffdfaf\"/><path fill=\"#d9a0c6\" d=\"M0 38Q48 24 104 54T260 42V92H0Z\"/><path fill=\"#9e79c7\" d=\"M0 49Q74 90 164 54T260 47V92H0Z\"/><path fill=\"#503d8b\" d=\"M0 47Q43 39 123 70T260 49V92H0Z\"/><path fill=\"#282247\" d=\"M0 63Q54 90 120 78T260 64V92H0Z\"/><path stroke=\"#ffffff\" fill=\"none\" d=\"M35 12v12m-6-6h12M80 7v6m-3-3h6M223 23v8m-4-4h8\"/></svg>"
     }

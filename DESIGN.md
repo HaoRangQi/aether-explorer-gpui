@@ -36,6 +36,16 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 这是一款每天反复使用的文件工作台：白天和夜间都要清楚可读，又要有 Pixel Material 3 Expressive 的轻快感。主题模式默认跟随系统，也可固定浅色、固定深色或按本地时间切换；浅色与深色分别绑定完整配色，默认白色与黑色。绑定槽只决定配色何时显示，不改变配色本身。用户在2026-11-27给出的 Material Gallery 两张参考图是形态、色彩与动效的当前视觉依据。
 
+## 界面皮肤
+
+<spec-entry category="arch" keywords="skins,plugins,appearance,navigation" date="2026-12-29" source="crates/aether-core/src/skin_plugins.rs:12；crates/aether-gpui/src/views/skin.rs:39；plugins/skins/default.json:1">
+默认 UI、暮岚、简约共用声明式皮肤协议。默认定义内嵌为不可覆盖的回退包，保留用户主题；外部皮肤只提供经过校验的几何、浅深配色、静态 SVG 和标签/侧栏导航槽位，不拥有文件数据或交互状态。默认包使用较克制的面板和工具区圆角，文件名与勾选行具有更明确的层级。
+
+`skinPlugins` 是安装、启停、当前选择及每皮肤标签方向的持久 owner；`Appearance` 在原有设置同步点派生，视图和标签拖拽读取同一个生效方向。切换不重建标签、目录、选区或任务。安装只加入候选；外观预览显式应用；禁用/卸载活动包回默认，保留用户原有主题和标签方向设置。
+
+堆叠导航按可见标签行数增长并封顶，矮窗省略装饰背景。导航和详情可独立声明正文/辅助文字/背景，校验文本对比度；详情可选择分隔式或内缩面板。当前布局只开放左侧两槽，不承诺任意顶栏或文件区重排。开发与第三方同宿主验收见[皮肤指南](docs/plugins/skin-plugins.md)。
+</spec-entry>
+
 ## 主题绑定与配色
 
 <spec-entry category="arch" keywords="theme,hct,surface,contrast" date="2026-12-14" source="25fa9ae；crates/aether-gpui/src/theme/mod.rs::palette；crates/aether-gpui/src/theme/seed_tests.rs:4">

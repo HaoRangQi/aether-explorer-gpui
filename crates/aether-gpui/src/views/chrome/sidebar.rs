@@ -203,6 +203,7 @@ struct SidebarGroup {
 #[derive(gpui_kit::IntoElement)]
 struct SelectionPill {
     top: f32,
+    ink: Rgba,
 }
 impl RenderOnce for SelectionPill {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
@@ -222,7 +223,7 @@ impl RenderOnce for SelectionPill {
             .top(px(top))
             .h(px(ROW_HEIGHT))
             .rounded(px(14.))
-            .bg(theme::tokens().text.opacity(0.08))
+            .bg(self.ink.opacity(0.08))
     }
 }
 
@@ -292,8 +293,16 @@ impl Explorer {
         let selected = row.selected(self);
         let id = row.id.clone();
         let label = row.label.clone();
-        let foreground = theme::tokens().text;
+        let foreground = self.navigation_tokens().text;
         let mark = match row.mark {
+            Mark::Icon(symbol) if self.navigation_colors().is_some() => div()
+                .size(px(28.))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(icon(symbol).size(px(18.)).color(foreground))
+                .into_any_element(),
             Mark::Icon(symbol) => expressive::nav_mark(
                 row.id.clone(),
                 symbol,
@@ -343,7 +352,7 @@ impl Explorer {
                         .size(px(12.))
                         .rounded_full()
                         .border_2()
-                        .border_color(theme::tokens().secondary),
+                        .border_color(self.navigation_tokens().secondary),
                 )
                 .into_any_element(),
         };
@@ -418,7 +427,7 @@ impl Explorer {
                                 "chevron_right"
                             })
                             .size(px(14.))
-                            .color(theme::tokens().secondary),
+                            .color(self.navigation_tokens().secondary),
                         )
                     }),
             )
@@ -441,6 +450,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let expanded = !self.sidebar.collapsed[section];
+        let tokens = self.navigation_tokens();
         let (zh, en) = section_labels(group.section);
         let label = self.t(zh, en);
         MaterialButton::new(("sidebar-section", section))
@@ -455,12 +465,8 @@ impl Explorer {
             .px_3()
             .rounded(px(10.))
             .bg(rgba(0))
-            .text_color(theme::tokens().secondary)
-            .hover(|style| {
-                style
-                    .bg(theme::tokens().text.opacity(0.04))
-                    .text_color(theme::tokens().text)
-            })
+            .text_color(self.navigation_tokens().secondary)
+            .hover(move |style| style.bg(tokens.text.opacity(0.04)).text_color(tokens.text))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.sidebar.collapsed[section] = !this.sidebar.collapsed[section];
                 cx.notify();
@@ -496,7 +502,7 @@ impl Explorer {
                             "chevron_right"
                         })
                         .size(px(14.))
-                        .color(theme::tokens().secondary),
+                        .color(self.navigation_tokens().secondary),
                     ),
             )
             .map(|element| crate::ui_test::probe(("sidebar-section", section), element))
@@ -537,7 +543,12 @@ impl Explorer {
             .flex_col()
             .gap(px(SECTION_GAP))
             .flex_shrink_0()
-            .when_some(selected_top, |view, top| view.child(SelectionPill { top }));
+            .when_some(selected_top, |view, top| {
+                view.child(SelectionPill {
+                    top,
+                    ink: self.navigation_tokens().text,
+                })
+            });
         for group in groups {
             let section = group.section as usize;
             let heading = self.sidebar_heading(section, &group, cx);
@@ -573,7 +584,7 @@ impl Explorer {
                             .flex()
                             .items_center()
                             .text_size(px(11.))
-                            .text_color(theme::tokens().secondary)
+                            .text_color(self.navigation_tokens().secondary)
                             .child(message),
                     );
                 }
@@ -596,12 +607,19 @@ impl Explorer {
                 }
                 cx.stop_propagation();
             })
-            .w(px(216.))
+            .w(px(self.geometry().sidebar_width.into()))
+            .when(
+                self.stacked_nav() || self.appearance.banner.is_some(),
+                |d| d.h_full().min_h_0(),
+            )
             .flex_shrink_0()
             .flex()
             .flex_col()
             .py_2()
             .gap_2()
+            .when_some(self.navigation_colors(), |d, colors| {
+                d.bg(colors.background).text_color(colors.ink)
+            })
             .when(self.wallpaper_glass_mode(), |d| {
                 d.child(self.glass_probe(crate::views::glass::integration::Slot::Sidebar, 0))
             })

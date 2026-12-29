@@ -1,5 +1,7 @@
 # 插件开发指南
 
+制作整套界面外观，使用[皮肤 JSON 包（开发分支）](skin-plugins.md)：默认 UI、暮岚和简约共用一份声明式协议，无需修改或重编译 Aether。
+
 为选中文件开发算法与数据预览，使用 Rust/WIT Component SDK。调整侧栏分组和目录入口，使用 JSON 布局包。提供命名配色库，使用[主题 JSON 包](theme-plugins.md)。自定义工具栏表面或选择窗口材质，使用[材质 JSON 包](material-plugins.md)。提供界面翻译或系统菜单，使用[语言与菜单 JSON 包](language-and-menu-plugins.md)。为文件菜单添加网页、命令或终端入口，使用“扩展动作”。
 
 更新于 2026-12-29。[SDK 版本与 WIT 对照](../../sdk/README.md)区分 crate 和接口版本。公共 SDK 支持 [0.1 命令与预览](code-plugins.md)、[0.2 压缩流](archive-and-overrides.md)、[0.3 几何算法](rendering-algorithms.md)、[0.4 行为重载、代理与环绕](surface-and-behavior.md)、[0.5 AI 编解码](ai-codecs.md)、[0.6 远程目录筛选](remote-visibility.md) 和 [0.7 批量改名建议](rename.md)。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。

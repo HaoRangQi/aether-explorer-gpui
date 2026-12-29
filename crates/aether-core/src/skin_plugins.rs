@@ -36,6 +36,15 @@ pub struct Palette {
     pub seed: String,
     pub selected: String,
     pub ink: String,
+    pub navigation: Option<Surface>,
+    pub inspector: Option<Surface>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Surface {
+    pub background: String,
+    pub ink: String,
+    pub muted: String,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Copy)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -47,6 +56,8 @@ pub struct Geometry {
     pub sidebar_width: u16,
     pub gap: u8,
     pub selection_mark: u8,
+    #[serde(default)]
+    pub preview_inset: u8,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Copy)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -59,6 +70,8 @@ pub struct Layout {
 pub struct Installed {
     pub package: SkinPackage,
     pub enabled: bool,
+    #[serde(default)]
+    pub vertical: Option<bool>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -109,6 +122,7 @@ impl SkinPackage {
             || !(196..=300).contains(&g.sidebar_width)
             || !(4..=20).contains(&g.gap)
             || g.selection_mark > 4
+            || g.preview_inset > 16
             || [
                 g.panel_radius,
                 g.row_radius,
@@ -137,6 +151,19 @@ impl SkinPackage {
             }
             if contrast(&p.selected, &p.ink) < 4.5 {
                 return Err(invalid("Skin selection contrast must reach 4.5:1"));
+            }
+            for surface in p.navigation.iter().chain(&p.inspector) {
+                if ![&surface.background, &surface.ink, &surface.muted]
+                    .into_iter()
+                    .all(|color| svg::hex_color(color))
+                {
+                    return Err(invalid("Expected #RRGGBB skin surface colors"));
+                }
+                if contrast(&surface.background, &surface.ink) < 4.5
+                    || contrast(&surface.background, &surface.muted) < 4.5
+                {
+                    return Err(invalid("Skin surface text contrast must reach 4.5:1"));
+                }
             }
         }
         if serde_json::to_vec(self)?.len() > MAX_BYTES {
@@ -212,6 +239,7 @@ impl SkinRegistry {
             self.packages.push(Installed {
                 package,
                 enabled: true,
+                vertical: None,
             });
         }
         Ok(())

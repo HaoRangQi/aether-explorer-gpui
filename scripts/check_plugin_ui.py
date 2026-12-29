@@ -30,6 +30,17 @@ DIRECTORY_CHECKS = ("source-byte-order-resize-no-reload", "source-hidden-enter-f
                     "source-10000-zip-last-row-round-trip")
 DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-grid", "source-columns",
                     "source-dual", "source-fallback", "source-large")
+SKIN_CHECKS = {
+    "skins": ("external-json-install-does-not-switch",
+              "external-default-clone-simple-and-mulan-preserve-browser",
+              "stacked-nav-and-dark-roles", "skin-navigation-inspector-and-compact-layout",
+              "skin-layout-preferences-restore-after-switch", "external-author-changes-without-host-rebuild",
+              "skin-switch-preserves-running-task"),
+    "skins-reload": ("reload-and-manage-skin-fallback",),
+}
+SKIN_IMAGES = tuple(f"skin-{name}" for name in
+                    ("default", "default-dark", "clone", "simple", "simple-dark", "mulan",
+                     "mulan-dark", "mulan-compact", "picker", "author"))
 
 
 def directory_fixtures(root):
@@ -103,7 +114,9 @@ def smoke(root, profile, scenario, label=None):
     if scenario == "plugin-directory":
         directory_fixtures(root)
         env["AETHER_DIRECTORY_PACKAGE"] = str(root / "directory.aether-plugin")
-    if scenario in COMPOSITION or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory"):
+    if scenario in SKIN_CHECKS:
+        env["AETHER_SKIN_FIXTURES"] = str(root / "skins")
+    if scenario in COMPOSITION or scenario in SKIN_CHECKS or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory"):
         captures = root / "captures" / scenario
         env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
@@ -122,6 +135,11 @@ def smoke(root, profile, scenario, label=None):
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
         images = ()
+        if scenario in SKIN_CHECKS:
+            if not all(check in completed for check in SKIN_CHECKS[scenario]):
+                raise RuntimeError(f"{scenario}: missing skin checks")
+            if scenario == "skins":
+                images = SKIN_IMAGES
         if scenario == "plugin-directory":
             if not all(check in completed for check in DIRECTORY_CHECKS):
                 raise RuntimeError(f"{scenario}: missing directory checks")
@@ -156,6 +174,25 @@ def composition(root):
     smoke(root, profile, "plugin-composition-reload")
 
 
+def skins(root, directory):
+    fixtures = root / "skins"
+    fixtures.mkdir()
+    for name in ("mulan", "simple", "clone"):
+        shutil.copy2(directory / f"{name}.json", fixtures / f"{name}.json")
+    # 宿主已编译：模拟第三方只改包数据，不再修改或重编译 Rust。
+    variant = json.loads((fixtures / "mulan.json").read_text())
+    variant.update(id="new.independent", name="第三方改稿")
+    skin = variant["contributes"]["skin"]
+    skin["layout"]["navigation"] = ["sidebar", "tabs"]
+    skin["geometry"].update(sidebarWidth=224, rowRadius=10, previewInset=6)
+    skin["light"]["navigation"] = {"background": "#D6EBE5", "ink": "#174F43", "muted": "#355F53"}
+    skin["banner"] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 92"><rect width="260" height="92" fill="#235649"/><circle cx="196" cy="36" r="22" fill="#E4EBC8"/><path d="M0 70L76 32L149 77L212 51L260 72V92H0Z" fill="#73A18D"/></svg>'
+    (fixtures / "variant.json").write_text(json.dumps(variant, ensure_ascii=False))
+    profile = root / "skin-profile"
+    smoke(root, profile, "skins")
+    smoke(root, profile, "skins-reload")
+
+
 def recovery(root):
     profile = root / "plugin-startup-fixture"
     path = seed(profile, {"mode": "dark", "menuPlugins": {}})
@@ -178,11 +215,20 @@ def main():
     samples.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
     samples.add_argument("--view-package", type=Path, help="验证携带整理进度分组的改名示例")
     samples.add_argument("--directory-package", type=Path, help="验证 ZIP 组件的只读目录与表格回退")
+    samples.add_argument("--skin-directory", type=Path, help="验证外部 mulan/simple/clone.json 与重启回退")
+    parser.add_argument("--output", type=Path, help="保留报告与截图到新的独立目录")
     args = parser.parse_args()
     if sys.platform != "darwin":
         raise SystemExit("Requires macOS with an active, independent built-in display")
     with tempfile.TemporaryDirectory(prefix="aether-plugin-ui-") as directory:
         root = Path(directory).resolve()
+        if args.output:
+            root = args.output.resolve()
+            root.mkdir()
+        if args.skin_directory:
+            build(root, official=False)
+            skins(root, args.skin_directory.resolve())
+            return
         for package, name, scenario in ((args.rename_package, "rename", "plugin-rename"),
                                         (args.view_package, "view", "plugin-file-view"),
                                         (args.directory_package, "directory", "plugin-directory")):

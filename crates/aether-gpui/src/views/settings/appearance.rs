@@ -230,7 +230,7 @@ impl Explorer {
                 "窄栏仍显示标签或分组首字；悬停可看全名，不关闭标签。",
                 cx,
             ))
-            .when(self.settings.bool("verticalTabs"), |layout| {
+            .when(self.vertical_tabs(), |layout| {
                 layout.child(vertical_tab_width)
             });
         div()
@@ -240,6 +240,7 @@ impl Explorer {
             .flex_col()
             .gap_5()
             .child(self.setting_anchor("mode", crate::ui_test::probe("settings-card-mode", mode)))
+            .child(self.skin_picker(cx))
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(self.render_context_menu_settings(cx))
             .child(self.setting_anchor("verticalTabs", tab_layout))
