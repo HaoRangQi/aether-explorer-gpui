@@ -26,9 +26,10 @@ FILE_VIEW_IMAGES = ("view-menu", "view-list", "view-grid", "view-columns", "view
 DIRECTORY_CHECKS = ("source-byte-order-resize-no-reload", "source-hidden-enter-filter-and-double-click",
                     "source-table-to-selected-file", "source-read-only-actions-and-metadata",
                     "source-grid-columns-breadcrumbs", "source-dual-and-stable-after-replacement",
-                    "source-empty-dual-sort-and-reopen", "source-ambiguous-table-only")
+                    "source-empty-dual-sort-and-reopen", "source-ambiguous-table-only",
+                    "source-10000-zip-last-row-round-trip")
 DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-grid", "source-columns",
-                    "source-dual", "source-fallback")
+                    "source-dual", "source-fallback", "source-large")
 
 
 def directory_fixtures(root):
@@ -40,6 +41,10 @@ def directory_fixtures(root):
     with zipfile.ZipFile(root / "ambiguous.zip", "w") as archive:
         archive.writestr("safe.txt", "read only")
         archive.writestr("../outside.txt", "text only")
+    # 不写显式父目录，确保原表和单个原生列表都恰好达到 10,000 项。
+    with zipfile.ZipFile(root / "large.zip", "w") as archive:
+        for i in range(1, 10_001):
+            archive.writestr(f"报告/记录-{i:05}.txt", str(i))
 
 
 def build(root, *, official=True):

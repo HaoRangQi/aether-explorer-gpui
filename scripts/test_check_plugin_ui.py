@@ -5,6 +5,7 @@ import json
 import shutil
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("check_plugin_ui", Path(__file__).with_name("check_plugin_ui.py"))
@@ -161,9 +162,15 @@ class PluginUI(unittest.TestCase):
             (captures / "view-regrouped.png").write_bytes(b"capture")
             gate.smoke(self.root, self.profile, scenario)
 
+    def test_directory_fixture_has_one_full_size_folder(self):
+        gate.directory_fixtures(self.root)
+        with zipfile.ZipFile(self.root / "large.zip") as archive:
+            self.assertEqual(archive.namelist(), [f"报告/记录-{i:05}.txt" for i in range(1, 10_001)])
+            self.assertEqual(archive.read("报告/记录-10000.txt"), b"10000")
+
     def test_directory_needs_real_navigation_isolation_and_fallback(self):
         scenario = "plugin-directory"
-        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+        with patch.object(gate.subprocess, "run") as run, patch.object(gate, "directory_fixtures"), patch("builtins.print"):
             run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
             report = self.root / f"{scenario}.json"
             data = {"passed": True, "completed": ["source-table-to-selected-file"],
@@ -181,6 +188,10 @@ class PluginUI(unittest.TestCase):
             data["completed"].extend(["source-byte-order-resize-no-reload", "source-hidden-enter-filter-and-double-click",
                                       "source-empty-dual-sort-and-reopen"])
             report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "directory checks"):
+                gate.smoke(self.root, self.profile, scenario)
+            data["completed"].append("source-10000-zip-last-row-round-trip")
+            report.write_text(json.dumps(data))
             with self.assertRaisesRegex(RuntimeError, "capture"):
                 gate.smoke(self.root, self.profile, scenario)
             captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
@@ -190,6 +201,9 @@ class PluginUI(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "capture"):
                 gate.smoke(self.root, self.profile, scenario)
             (captures / "source-sorted.png").write_bytes(b"capture")
+            with self.assertRaisesRegex(RuntimeError, "source-large"):
+                gate.smoke(self.root, self.profile, scenario)
+            (captures / "source-large.png").write_bytes(b"capture")
             gate.smoke(self.root, self.profile, scenario)
 
     def test_legacy_profile_is_new_and_seeded_before_migration(self):

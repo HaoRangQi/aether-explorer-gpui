@@ -181,6 +181,63 @@ async fn check_hidden(
     Ok(())
 }
 
+async fn check_large(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    dir: &Path,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    const LAST: &str = "记录-10000.txt";
+    // 从上一份结果用 ⌘L 切换到本地目录，不能沿用旧表或旧选区。
+    go(handle, entity, dir, cx).await?;
+    select_files(handle, entity, &["万条记录.zip"], cx)?;
+    open_commands(handle, entity, cx).await?;
+    click(handle, COMMAND, cx)?;
+    result(handle, entity, cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.plugin_workbench.visible.len() == 10_000)
+            && plugin_rows::present(handle, "source-browse", cx)?,
+        "10k ZIP truncated or returned without a directory"
+    );
+    click(handle, "plugin-row:0", cx)?;
+    key(handle, "end", cx)?;
+    frames(handle, cx, 3).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.plugin_workbench.selected_row
+            == Some(9999))
+            && plugin_rows::present(handle, "plugin-row:9999", cx)?,
+        "End did not render the final ZIP row"
+    );
+    key(handle, "cmd-f", cx)?;
+    text(handle, LAST, cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.plugin_workbench.visible == [9999]));
+    key(handle, "enter", cx)?;
+    wait(handle, entity, cx, "10k folder", |this| {
+        snapshot(this, "报告") && this.tab().pane().projected.indices.len() == 10_000
+    })
+    .await?;
+    frames(handle, cx, 5).await?;
+    ensure!(entity.read_with(cx, |this, _| this.selected().len() == 1 && read_only(this)));
+    // 必须滚到真实可见、已勾选的尾行，仅检查内存里的选择集不够。
+    let check = list_columns::check_id(handle, entity, 0, Some(LAST), cx)?;
+    list_columns::checkbox_state(handle, &check, "True", cx)?;
+    capture(handle, "source-large", cx)?;
+    click(handle, "source-table-0", cx)?;
+    ensure!(entity.read_with(cx, |this, _| {
+        let state = &this.plugin_workbench;
+        state.visible == [9999] && state.selected_row == Some(9999) && state.filter == LAST
+    }));
+    click(handle, "plugin-clear-filter", cx)?;
+    frames(handle, cx, 3).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.plugin_workbench.visible.len() == 10_000
+            && this.plugin_workbench.selected_row == Some(9999))
+            && plugin_rows::present(handle, "plugin-row:9999", cx)?,
+        "clearing the filter lost the original ZIP row"
+    );
+    Ok(())
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -419,5 +476,10 @@ pub(super) async fn run(
     ensure!(!root.join("outside.txt").exists());
     capture(handle, "source-fallback", cx)?;
     completed.push("source-ambiguous-table-only");
+    let large = root.join("归档");
+    fs::create_dir(&large)?;
+    fs::copy(fixtures.join("large.zip"), large.join("万条记录.zip"))?;
+    check_large(handle, entity, &large, cx).await?;
+    completed.push("source-10000-zip-last-row-round-trip");
     Ok(())
 }
