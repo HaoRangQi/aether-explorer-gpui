@@ -136,7 +136,7 @@ impl Explorer {
                     .items_center()
                     .h(px(42.))
                     .px_3()
-                    .bg(crate::theme::tokens().block)
+                    .bg(self.scene_tokens().block)
                     .child(region),
             )
             .into_any_element()

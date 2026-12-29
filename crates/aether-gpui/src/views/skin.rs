@@ -122,7 +122,30 @@ impl Explorer {
         self.navigation_colors()
             .map_or(tokens, |colors| colors.apply(tokens))
     }
+    pub(crate) fn scene_tokens(&self) -> theme::WorkbenchTokens {
+        let mut tokens = theme::tokens();
+        if self.shell() == Shell::Transfer
+            && let Some(nav) = self.navigation_colors()
+            // 内容行仍用宿主文字色，避免第三方皮肤的深浅导航与内容相反。
+            && (Hsla::from(nav.ink).l > 0.5) == (Hsla::from(tokens.text).l > 0.5)
+        {
+            tokens.workspace = nav.background;
+            tokens.panel = nav.background.blend(nav.ink.opacity(0.035));
+            tokens.block = nav.background.blend(nav.ink.opacity(0.065));
+            tokens.secondary = nav.muted;
+        }
+        tokens
+    }
     pub(crate) fn inspector_colors(&self) -> Option<SurfaceColors> {
+        if self.shell() == Shell::Transfer {
+            return self.navigation_colors();
+        }
+        self.declared_inspector()
+    }
+    pub(crate) fn transfer_accent(&self) -> Option<SurfaceColors> {
+        self.declared_inspector()
+    }
+    fn declared_inspector(&self) -> Option<SurfaceColors> {
         self.appearance
             .palette(self.dark)?
             .inspector

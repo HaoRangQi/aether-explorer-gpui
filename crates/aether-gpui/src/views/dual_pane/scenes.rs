@@ -9,13 +9,8 @@ impl Explorer {
         let pane = &self.tab().panes[index];
         let active = browser == self.tab().active_browser;
         let transfer = self.shell() == Shell::Transfer;
-        let mut t = theme::tokens();
-        if transfer && let Some(nav) = self.navigation_colors() {
-            t.panel = nav.background.blend(nav.ink.opacity(0.035));
-            t.block = nav.background.blend(nav.ink.opacity(0.06));
-            t.secondary = nav.muted;
-        }
-        let (accent, ink) = if transfer && let Some(colors) = self.inspector_colors() {
+        let t = self.scene_tokens();
+        let (accent, ink) = if transfer && let Some(colors) = self.transfer_accent() {
             (colors.background, colors.ink)
         } else {
             (color(ColorRole::PRIMARY), color(ColorRole::ON_PRIMARY))
@@ -38,9 +33,13 @@ impl Explorer {
             })
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(move |this, _, window, cx| {
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                     this.activate_file_pane(index, window, cx);
-                    this.focus.focus(window, cx);
+                    if event.click_count == 2 {
+                        this.begin_path_edit(true, window, cx);
+                    } else {
+                        this.focus.focus(window, cx);
+                    }
                     cx.stop_propagation();
                 }),
             )
@@ -56,6 +55,7 @@ impl Explorer {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(label),
             )
+            .when(transfer, |d| d.child(self.side_history(index, cx)))
             .child(
                 div()
                     .flex_1()
@@ -96,10 +96,11 @@ impl Explorer {
             .min_w_0()
             .overflow_hidden()
             .bg(t.panel)
-            .text_color(if transfer {self.navigation_tokens().text} else {t.text})
+            .text_color(t.text)
             .border_1()
             .rounded(px(self.geometry().panel_radius.into()))
             .border_color(if active { accent } else { t.divider })
+            .when(transfer, |d| d.child(self.side_tabs(slot, cx)))
             .child(crate::ui_test::probe(("scene-header", slot), header))
             .child(self.render_browser(browser, cx))
             .into_any_element()
@@ -136,7 +137,7 @@ impl Explorer {
             .min_h_0()
             .gap(gap)
             .p(gap)
-            .bg(theme::tokens().workspace)
+            .bg(self.scene_tokens().workspace)
             .child(self.scene_pane(0, "A".into(), cx))
             .child(self.transfer_axis(cx))
             .child(self.scene_pane(1, "B".into(), cx))
@@ -170,7 +171,7 @@ impl Explorer {
                     .gap_1()
                     .rounded(px(12.))
                     .when_some(
-                        self.inspector_colors().filter(|_| !moving && enabled),
+                        self.transfer_accent().filter(|_| !moving && enabled),
                         |b, c| b.bg(c.background).text_color(c.ink),
                     )
                     .child(icon(symbol))

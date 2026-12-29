@@ -12,6 +12,7 @@ use gpui_kit_material::{
 };
 use std::path::PathBuf;
 mod scenes;
+mod side_tabs;
 
 impl Explorer {
     pub(super) fn activate_drop_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -52,6 +53,10 @@ impl Explorer {
             self.search_generation += 1;
         }
         self.tab_mut().activate_pane(index);
+        self.sync_file_pane(window, cx);
+    }
+
+    fn sync_file_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pointer.marquee = None;
         self.path_editing = false;
         let query = self.tab().browser().query.clone();
@@ -62,6 +67,7 @@ impl Explorer {
             .update(cx, |input, cx| input.set_value(location, window, cx));
         self.preview_generation += 1;
         self.preview_attachment = None;
+        self.preview_details = None;
         self.native_preview = None;
         self.preview_text = None;
         self.load_preview(window, cx);

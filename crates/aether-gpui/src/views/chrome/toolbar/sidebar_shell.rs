@@ -5,7 +5,7 @@ use aether_core::skin_plugins::Shell;
 impl Explorer {
     fn workset_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
         let tab = self.tab();
-        let title = location_title(&tab.panes[tab.pane_for_browser(0)].location);
+        let title = location_title(&tab.panes[tab.pane_for_browser(tab.workset_main())].location);
         div()
             .h(px(52.))
             .flex()
@@ -33,7 +33,7 @@ impl Explorer {
     ) -> AnyElement {
         let shell = self.shell();
         let title = location_title(&self.tab().pane().location);
-        let tokens = theme::tokens();
+        let tokens = self.scene_tokens();
         let count = self.tab().pane().projected.indices.len();
         let width = f32::from(window.viewport_size().width);
         let compact = width < 1100. || self.sidebar.drawer_open;
@@ -208,6 +208,7 @@ impl Explorer {
                 workset && f32::from(window.viewport_size().height) >= 620.,
                 |d| d.child(self.workset_toolbar(cx)),
             )
+            .when(shell == Shell::Transfer, |d| d.bg(tokens.panel))
             .child(navigation)
             .when(searching && compact && shell == Shell::Sidebar, |d| {
                 d.child(

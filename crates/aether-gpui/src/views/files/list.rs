@@ -288,6 +288,14 @@ impl Explorer {
             .into_any_element()
     }
 
+    fn list_header_background(&self) -> Rgba {
+        if self.shell() == Shell::Transfer {
+            self.scene_tokens().block
+        } else {
+            self.panel_overlay(color(ColorRole::SURFACE_CONTAINER_LOW))
+        }
+    }
+
     fn render_list_header(
         &mut self,
         pane_index: usize,
@@ -306,7 +314,7 @@ impl Explorer {
             .text_size(theme::text_size(14. * zoom.max(1.)))
             .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
             .text_color(theme::tokens().text)
-            .bg(self.panel_overlay(color(ColorRole::SURFACE_CONTAINER_LOW)))
+            .bg(self.list_header_background())
             .border_b_1()
             .border_color(color(ColorRole::OUTLINE_VARIANT).opacity(0.3));
         if self.settings.bool("listCheckboxes") {
@@ -503,7 +511,7 @@ impl Explorer {
                     .px_5()
                     .flex()
                     .items_center()
-                    .bg(self.panel_overlay(color(ColorRole::SURFACE_CONTAINER_LOW)))
+                    .bg(self.list_header_background())
                     .text_size(theme::text_size(12. * metadata_zoom))
                     .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                     .child(div().truncate().child(title.clone()))

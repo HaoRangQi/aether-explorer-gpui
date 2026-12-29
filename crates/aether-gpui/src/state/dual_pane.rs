@@ -8,6 +8,9 @@ use std::collections::HashMap;
 
 /// 每侧浏览器拥有展示方式、条件和当前列；Pane 仅承载目录数据与选择。
 pub struct Browser {
+    // 同一栏内的标签共享栏位，不共享目录、筛选和历史。
+    pub(super) lane: usize,
+    pub(crate) tabs_scroll: gpui_kit::ScrollHandle,
     pub mode: ViewMode,
     pub(super) panorama_mode: Option<ViewMode>,
     pub(crate) file_view: Option<super::file_view::ViewRef>,
@@ -20,6 +23,8 @@ pub struct Browser {
 impl Browser {
     pub fn new(location: Location, active_pane: u64, mode: ViewMode) -> Self {
         Self {
+            lane: 0,
+            tabs_scroll: Default::default(),
             mode,
             panorama_mode: None,
             file_view: None,
@@ -65,13 +70,15 @@ impl Browsing {
 }
 
 /// 布局仅改变可见顺序。切换皮肤、临时单栏和交换两侧不重排目录数据或异步请求。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct BrowserLayout {
     shell: Shell,
     classic_split: bool,
     panorama_split: bool,
     transfer_single: bool,
     workset_single: bool,
+    // 工作集按主目录、参考、交付保存各栏的当前标签；双栏顺序可交换。
+    workset: Vec<usize>,
     pair: [usize; 2],
 }
 
@@ -83,6 +90,7 @@ impl Default for BrowserLayout {
             panorama_split: false,
             transfer_single: false,
             workset_single: false,
+            workset: vec![0],
             pair: [0, 1],
         }
     }
@@ -118,7 +126,7 @@ impl Tab {
 
     pub(crate) fn visible_browsers(&self) -> &[usize] {
         match self.layout.count() {
-            3 => &[0, 1, 2],
+            3 => &self.layout.workset,
             2 => &self.layout.pair,
             _ => std::slice::from_ref(&self.active_browser),
         }
@@ -139,15 +147,91 @@ impl Tab {
         }
     }
 
-    /// 每个标签最多三个浏览器；只为新增的栏发起目录读取。
+    pub(crate) fn workset_main(&self) -> usize {
+        self.layout.workset[0]
+    }
+
+    pub(crate) fn workset_slot(&self) -> usize {
+        self.browsers[self.active_browser].lane
+    }
+
+    pub(crate) fn side_tabs(&self, browser: usize) -> Vec<usize> {
+        let lane = self.browsers[browser].lane;
+        self.browsers
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| (b.lane == lane).then_some(i))
+            .collect()
+    }
+
+    pub(crate) fn add_side_tab(&mut self, slot: usize) -> usize {
+        let source = self.layout.pair[slot];
+        self.append_browser(source, self.browsers[source].lane)
+    }
+
+    /// 先更新可见栏，再由宿主激活目标列、同步搜索框和预览。
+    pub(crate) fn show_side_tab(&mut self, browser: usize) -> usize {
+        let lane = self.browsers[browser].lane;
+        let old = std::mem::replace(&mut self.layout.workset[lane], browser);
+        for index in &mut self.layout.pair {
+            if *index == old {
+                *index = browser;
+            }
+        }
+        let tabs = self.side_tabs(browser);
+        if let Some(position) = tabs.iter().position(|&i| i == browser) {
+            self.browsers[browser].tabs_scroll.scroll_to_item(position);
+        }
+        self.pane_for_browser(browser)
+    }
+
+    pub(crate) fn close_side_tab(&mut self, browser: usize) -> bool {
+        let tabs = self.side_tabs(browser);
+        if tabs.len() == 1 {
+            return false;
+        }
+        let lane = self.browsers[browser].lane;
+        if self.layout.workset[lane] == browser {
+            let position = tabs.iter().position(|&i| i == browser).unwrap();
+            let next = tabs
+                .get(position + 1)
+                .copied()
+                .unwrap_or(tabs[position.saturating_sub(1)]);
+            let pane = self.show_side_tab(next);
+            if self.active_browser == browser {
+                self.activate_pane(pane);
+            }
+        }
+        // 丢弃整个列链并取消其任务。只压缩浏览器下标，异步请求使用的 pane.id 绝不复用。
+        self.panes.retain(|p| p.browser_index != browser);
+        self.browsers.remove(browser);
+        for index in self
+            .panes
+            .iter_mut()
+            .map(|p| &mut p.browser_index)
+            .chain(&mut self.layout.workset)
+            .chain(&mut self.layout.pair)
+            .chain(std::iter::once(&mut self.active_browser))
+        {
+            if *index > browser {
+                *index -= 1;
+            }
+        }
+        true
+    }
+
+    /// 只为新出现的栏位发起目录读取，已有的独立标签不会被当作新栏。
     pub(crate) fn project_shell(&mut self, shell: Shell) -> std::ops::Range<usize> {
         self.layout.shell = shell;
         let start = self.panes.len();
-        while self.browsers.len() < self.layout.count() {
-            self.append_browser();
+        while self.layout.workset.len() < self.layout.count() {
+            let browser = self.append_browser(self.active_browser, self.layout.workset.len());
+            self.layout.workset.push(browser);
         }
         if self.is_dual() && !self.layout.pair.contains(&self.active_browser) {
-            self.layout.pair = [0, self.active_browser];
+            // 从第三栏回到双栏时保留主目录在原侧。
+            let slot = usize::from(self.layout.pair[0] == self.workset_main());
+            self.layout.pair[slot] = self.active_browser;
         }
         start..self.panes.len()
     }
@@ -261,17 +345,16 @@ impl Tab {
         self.toggle_layout(Shell::Classic).next()
     }
 
-    fn append_browser(&mut self) {
-        let location = self.pane().location.clone();
+    fn append_browser(&mut self, source: usize, lane: usize) -> usize {
+        let location = self.panes[self.pane_for_browser(source)].location.clone();
         let mut pane = Pane::new(self.next_pane_id, location.clone());
         pane.browser_index = self.browsers.len();
-        self.browsers.push(Browser::new(
-            location,
-            pane.id,
-            self.browsers[self.active_browser].mode,
-        ));
+        let mut browser = Browser::new(location, pane.id, self.browsers[source].mode);
+        browser.lane = lane;
+        self.browsers.push(browser);
         self.next_pane_id += 1;
         self.panes.push(pane);
+        self.browsers.len() - 1
     }
 
     fn collapse_to_active(&mut self) {
@@ -280,7 +363,9 @@ impl Tab {
         for pane in &mut self.panes {
             pane.browser_index = 0;
         }
-        let browser = self.browsers.remove(self.active_browser);
+        let mut browser = self.browsers.remove(self.active_browser);
+        browser.lane = 0;
+        self.layout.workset = vec![0];
         self.browsers = vec![browser];
         self.active_browser = 0;
         self.layout.pair = [0, 1];
@@ -321,6 +406,62 @@ mod tests {
         assert_eq!(restored.browser().history, vec![local("/a"), local("/c")]);
         assert_eq!(restored.browser().query, "draft");
         assert!(restored.browser_for(1).query.is_empty());
+    }
+
+    #[test]
+    fn side_tabs_keep_their_lane_selection_and_history_across_layouts() {
+        let mut tab = Tab::new(local("/left"));
+        tab.project_shell(Shell::Transfer);
+        tab.activate_pane(1);
+        tab.navigate(local("/right"), true);
+        tab.browser_mut().query = "one".into();
+        assert!(!tab.close_side_tab(1));
+        let left = tab.add_side_tab(0);
+        let pane = tab.show_side_tab(left);
+        tab.activate_pane(pane);
+        assert_eq!(tab.pane().location, local("/left"));
+        tab.navigate(local("/extra"), true);
+        tab.swap_sides();
+        assert_eq!(tab.visible_browsers(), &[1, left]);
+        assert_eq!(tab.project_shell(Shell::Workset), 3..4);
+        assert_eq!(tab.visible_browsers(), &[left, 1, 3]);
+        let mut tab = crate::state::closed_tabs::ClosedTab::capture(1, &tab).restore();
+        tab.project_shell(Shell::Transfer);
+        assert_eq!(tab.visible_browsers(), &[1, left]);
+        assert_eq!(tab.side_tabs(left), vec![0, left]);
+        assert_eq!(tab.browser().history, vec![local("/left"), local("/extra")]);
+        let pane = tab.show_side_tab(0);
+        tab.activate_pane(pane);
+        assert_eq!(tab.browser().history, vec![local("/left")]);
+        assert_eq!(tab.browser_for(1).query, "one");
+        assert!(tab.close_side_tab(left));
+        assert_eq!(tab.visible_browsers(), &[1, 0]);
+        tab.project_shell(Shell::Workset);
+        assert_eq!(tab.visible_browsers(), &[0, 1, 2]);
+    }
+
+    #[test]
+    fn closing_side_tab_drops_its_columns_without_reusing_request_ids() {
+        let mut tab = Tab::new(local("/a"));
+        tab.project_shell(Shell::Transfer);
+        let extra = tab.add_side_tab(0);
+        tab.set_mode(ViewMode::Columns);
+        tab.expand_column(0, local("/a/b"));
+        let id = tab.id;
+        let removed = tab.pane_mut().begin(id);
+        let keep = tab.panes[1].begin(id);
+        assert!(tab.close_side_tab(0));
+        assert!(!tab.accepts(removed));
+        assert!(tab.accepts(keep));
+        assert_eq!(tab.active_browser, extra - 1);
+        assert_eq!(tab.visible_browsers(), &[1, 0]);
+        assert_eq!(tab.panes.len(), 2);
+        let new = tab.add_side_tab(1);
+        let pane = tab.show_side_tab(new);
+        assert!(tab.panes[pane].id > removed.pane_id);
+        assert!(tab.close_side_tab(new));
+        assert_eq!(tab.active_browser, 1);
+        assert!(tab.accepts(keep));
     }
 
     #[test]

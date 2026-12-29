@@ -96,7 +96,10 @@ pub(in crate::ui_test::runner) async fn run(
     .await?;
     drawer(handle, cx).await?;
     completed.push("scene-device-and-tag-drawers");
-    ensure!(entity.read_with(cx, |this,_| this.selected().len() == 1), "Selection lost on transfer shell switch");
+    ensure!(
+        entity.read_with(cx, |this, _| this.selected().len() == 1),
+        "Selection lost on transfer shell switch"
+    );
     click(handle, "axis-copy", cx)?;
     ensure!(
         entity.read_with(cx, |this, _| this.dialog.is_none()),
@@ -105,7 +108,10 @@ pub(in crate::ui_test::runner) async fn run(
     click(handle, ("scene-header", 1usize), cx)?;
     go(handle, entity, &root.join("destination"), cx).await?;
     click(handle, ("scene-header", 0usize), cx)?;
-    ensure!(entity.read_with(cx, |this,_| this.selected().len() == 1), "Selection lost during navigation in the other pane");
+    ensure!(
+        entity.read_with(cx, |this, _| this.selected().len() == 1),
+        "Selection lost during navigation in the other pane"
+    );
     capture(handle, "yehang", cx).await?;
     click(handle, "axis-move", cx)?;
     dual_pane::review(handle, entity, cx).await?;
@@ -124,6 +130,59 @@ pub(in crate::ui_test::runner) async fn run(
             && root.join("alpha.txt").exists()
     );
     completed.push("transfer-review-swap-and-copy");
+
+    click(handle, ("side-tab-add", 1usize), cx)?;
+    wait(handle, entity, cx, "new tab in pane B", |this| {
+        this.tab().visible_browsers() == [1, 2]
+            && this.local_directory().as_deref() == Some(root)
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    go(handle, entity, &root.join("参考文档"), cx).await?;
+    click(handle, ("side-back", 2usize), cx)?;
+    wait(handle, entity, cx, "side tab back", |this| {
+        this.local_directory().as_deref() == Some(root)
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    click(handle, ("side-forward", 2usize), cx)?;
+    wait(handle, entity, cx, "side tab forward", |this| {
+        this.local_directory() == Some(root.join("参考文档"))
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    click(handle, "skin-search", cx)?;
+    text(handle, "json", cx)?;
+    wait(handle, entity, cx, "independent side query", |this| {
+        this.tab().browser().query == "json" && this.tab().pane().projected.indices.len() == 1
+    })
+    .await?;
+    click(handle, ("side-tab", 0usize), cx)?;
+    polish::frames(handle, cx, 5).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().visible_browsers() == [1, 0]
+            && this.local_directory().as_deref() == Some(root)
+            && this.tab().browser().query.is_empty()),
+        "Wrong folder or query on original tab"
+    );
+    capture(handle, "yehang-tabs", cx).await?;
+    click(handle, ("side-tab", 2usize), cx)?;
+    polish::frames(handle, cx, 5).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().browser().query == "json"
+            && this.local_directory() == Some(root.join("参考文档"))
+            && this.tab().panes[1].location
+                == aether_core::Location::Local(root.join("destination")))
+    );
+    click(handle, ("side-tab-close", 2usize), cx)?;
+    polish::frames(handle, cx, 5).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().visible_browsers() == [1, 0]
+            && this.tab().active_browser == 0
+            && this.tab().panes.len() == 2
+            && this.tab().browser().query.is_empty())
+    );
+    completed.push("independent-side-tabs-and-history");
 
     apply(handle, entity, "new.zhuxu", cx).await?;
     wait(handle, entity, cx, "workset browsers", |this| {

@@ -325,6 +325,10 @@ impl Explorer {
             .border_t_1()
             .border_color(theme::tokens().divider)
             .gap(px(8.))
+            .when(
+                self.shell() == aether_core::skin_plugins::Shell::Transfer,
+                |bar| bar.bg(self.scene_tokens().panel),
+            )
             .when(panorama, |bar| {
                 bar.bg(self.inspector_tokens().block)
                     .text_color(self.inspector_tokens().secondary)

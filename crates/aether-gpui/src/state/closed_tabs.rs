@@ -41,6 +41,7 @@ pub struct ClosedPane {
 #[derive(Clone, Debug)]
 pub struct ClosedBrowser {
     pub mode: ViewMode,
+    lane: usize,
     panorama_mode: Option<ViewMode>,
     pub browsing: Browsing,
     pub active_pane: usize,
@@ -88,6 +89,7 @@ impl ClosedTab {
                 .enumerate()
                 .map(|(index, browser)| ClosedBrowser {
                     mode: browser.mode,
+                    lane: browser.lane,
                     panorama_mode: browser.panorama_mode,
                     browsing: browser.browsing.clone(),
                     active_pane: tab.pane_for_browser(index),
@@ -96,7 +98,7 @@ impl ClosedTab {
                 })
                 .collect(),
             active_browser: tab.active_browser,
-            layout: tab.layout,
+            layout: tab.layout.clone(),
         }
     }
 
@@ -151,6 +153,7 @@ impl ClosedTab {
                             .unwrap_or(&tab.panes[0])
                     };
                     let mut browser = Browser::new(pane.location.clone(), pane.id, saved.mode);
+                    browser.lane = saved.lane;
                     browser.browsing = saved.browsing.clone();
                     browser.panorama_mode = saved.panorama_mode;
                     if browser.browsing.history.is_empty() {
@@ -173,7 +176,7 @@ impl ClosedTab {
                 .collect();
         }
         tab.active_browser = self.active_browser.min(tab.browsers.len() - 1);
-        tab.layout = self.layout;
+        tab.layout = self.layout.clone();
         tab.next_pane_id = pane_count as u64 + 1;
         tab
     }

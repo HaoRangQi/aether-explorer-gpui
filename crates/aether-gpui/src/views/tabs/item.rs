@@ -7,6 +7,34 @@ use crate::{
 use aether_core::Location;
 use gpui_kit_material::prelude::*;
 
+fn workset_icon(active: usize, tint: Rgba) -> AnyElement {
+    let pane = |index, width, height| {
+        div()
+            .w(px(width))
+            .h(px(height))
+            .rounded(px(2.))
+            .bg(if index == active {
+                tint
+            } else {
+                tint.opacity(0.35)
+            })
+    };
+    div()
+        .flex()
+        .gap(px(2.))
+        .flex_shrink_0()
+        .child(pane(0, 11., 18.))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .child(pane(1, 8., 8.))
+                .child(pane(2, 8., 8.)),
+        )
+        .into_any_element()
+}
+
 impl Explorer {
     pub(super) fn render_tab_item(
         &self,
@@ -17,8 +45,13 @@ impl Explorer {
     ) -> AnyElement {
         let tab = &self.tabs[index];
         let id = tab.id;
+        let workset = !tab.home && self.shell() == aether_core::skin_plugins::Shell::Workset;
         let title = if tab.home {
             self.t("首页", "Home")
+        } else if workset {
+            crate::state::location_title(
+                &tab.panes[tab.pane_for_browser(tab.workset_main())].location,
+            )
         } else {
             tab.title()
         };
@@ -48,7 +81,11 @@ impl Explorer {
                 ("close-tab", id),
                 IconButton::new(
                     ("close-tab", id),
-                    icon("close").color(if selected { tokens.selected_fg } else { tokens.secondary }),
+                    icon("close").color(if selected {
+                        tokens.selected_fg
+                    } else {
+                        tokens.secondary
+                    }),
                     self.t("关闭标签", "Close tab"),
                 )
                 .button_size(ButtonSize::ExtraSmall)
@@ -105,7 +142,20 @@ impl Explorer {
                 glass,
                 id,
                 TabForeground::Icon,
-                icon(if tab.home { "home" } else { "folder" }).size(px(17.)),
+                if workset {
+                    workset_icon(
+                        tab.workset_slot(),
+                        if selected {
+                            tokens.selected_fg
+                        } else {
+                            tokens.secondary
+                        },
+                    )
+                } else {
+                    icon(if tab.home { "home" } else { "folder" })
+                        .size(px(17.))
+                        .into_any_element()
+                },
             ))
             .when(!compact || vertical, |d| {
                 d.child(self.glass_tab_foreground(
