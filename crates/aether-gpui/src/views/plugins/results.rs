@@ -1,50 +1,71 @@
 use super::*;
+mod header;
+mod rows;
 use gpui_kit::{
     base::Scrollbar,
     component::{Sizable, Size, input::Input},
 };
 
 impl Explorer {
+    pub(in crate::views) fn plugin_table_status(&self) -> Option<String> {
+        let state = &self.plugin_workbench;
+        if !state.showing_table() {
+            return None;
+        }
+        let layout = state.directory_root().map(|root| root.layout());
+        if let Some(i) = state.selected_row {
+            let mut label = self
+                .t("原表第 {n} 行", "Source row {n}")
+                .replace("{n}", &(i + 1).to_string());
+            if let Some(layout) = layout
+                && let Some(path) = state.table.as_ref()?.rows.get(i)?.cells.get(layout.path)
+            {
+                label.push_str("  ·  ");
+                label.push_str(path);
+            }
+            return Some(label);
+        }
+        Some(if layout.is_some() && !state.visible.is_empty() {
+            self.t(
+                "双击一行或按 Enter 在目录中显示",
+                "Double-click a row or press Enter to show it in its folder",
+            )
+        } else {
+            self.t("{n} 条结果", "{n} results")
+                .replace("{n}", &state.visible.len().to_string())
+        })
+    }
+
+    pub(super) fn clear_plugin_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.form["plugin-filter"].update(cx, |input, cx| input.set_value("", window, cx));
+        self.plugin_workbench.filter.clear();
+        self.filter_plugin_results();
+        cx.notify();
+    }
+
     pub(crate) fn filter_plugin_results(&mut self) {
         let state = &mut self.plugin_workbench;
         let Some(table) = &state.table else {
             state.visible.clear();
             return;
         };
-        let query = state.filter.to_lowercase();
-        state.visible = table
-            .rows
-            .iter()
-            .enumerate()
-            .filter(|(_, row)| {
-                query.is_empty()
-                    || row
-                        .cells
-                        .iter()
-                        .any(|cell| cell.to_lowercase().contains(&query))
-            })
-            .map(|(index, _)| index)
-            .collect();
-        if let Some((column, descending)) = state.sort {
-            state.visible.sort_by(|a, b| {
-                let ordering = table.rows[*a]
-                    .cells
-                    .get(column)
-                    .cmp(&table.rows[*b].cells.get(column));
-                if descending {
-                    ordering.reverse()
-                } else {
-                    ordering
-                }
-            });
-        }
-        if state
+        let layout = state.directory_root().map(|root| root.layout());
+        rows::project(
+            &table.rows,
+            &state.filter,
+            state.sort,
+            layout,
+            &mut state.visible,
+        );
+        let position = state
             .selected_row
-            .is_some_and(|selected| !state.visible.contains(&selected))
-        {
+            .and_then(|selected| state.visible.iter().position(|&i| i == selected));
+        if position.is_none() {
             state.selected_row = None;
         }
-        state.scroll.scroll_to_item(0, ScrollStrategy::Top);
+        state
+            .scroll
+            .scroll_to_item(position.unwrap_or(0), ScrollStrategy::Top);
     }
 
     pub(crate) fn copy_plugin_rows(&mut self, all: bool, cx: &mut Context<Self>) {
@@ -53,16 +74,26 @@ impl Explorer {
             return;
         };
         let indices = if all {
-            state.visible.clone()
+            &state.visible[..]
         } else {
-            state.selected_row.into_iter().collect()
+            state.selected_row.as_slice()
         };
-        let text = indices
-            .into_iter()
-            .filter_map(|index| table.rows.get(index))
-            .map(|row| row.cells.join("\t"))
-            .collect::<Vec<_>>()
-            .join("\n");
+        let mut text = String::new();
+        for (i, row) in indices
+            .iter()
+            .filter_map(|&i| table.rows.get(i))
+            .enumerate()
+        {
+            if i > 0 {
+                text.push('\n');
+            }
+            for (col, value) in row.cells.iter().enumerate() {
+                if col > 0 {
+                    text.push('\t');
+                }
+                text.push_str(value);
+            }
+        }
         if text.is_empty() {
             return;
         }
@@ -85,7 +116,14 @@ impl Explorer {
             })
             .read(cx)
             .clone();
-        if self.plugin_workbench.widths.is_empty()
+        let directory = self.plugin_workbench.directory.is_some();
+        let commands = self.plugin_workbench.commands_open;
+        let layout = self
+            .plugin_workbench
+            .directory_root()
+            .map(|root| root.layout());
+        let initial = self.plugin_workbench.widths.is_empty();
+        if (initial || directory && !self.plugin_workbench.manual_widths)
             && let Some(table) = &self.plugin_workbench.table
         {
             let scale = f32::from(crate::theme::text_size(14.)) / 14.;
@@ -96,9 +134,16 @@ impl Explorer {
                     0.
                 }
                 - 64. * scale;
-            let width = (available / table.columns.len().max(1) as f32).clamp(140., 280.);
-            self.plugin_workbench.widths = vec![width; table.columns.len()];
-            horizontal.set_offset(point(px(0.), px(0.)));
+            header::fit(
+                &mut self.plugin_workbench.widths,
+                table.columns.len(),
+                available,
+                layout,
+                scale,
+            );
+            if initial {
+                horizontal.set_offset(point(px(0.), px(0.)));
+            }
         }
         let task = self
             .plugin_workbench
@@ -118,10 +163,15 @@ impl Explorer {
             .p_4()
             .gap_3()
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                if !this.focus.is_focused(window) {
+                if !this.focus.is_focused(window) || !this.plugin_workbench.showing_table() {
                     return;
                 }
                 let key = event.keystroke.key.as_str();
+                if key == "enter" && this.plugin_workbench.directory_root().is_some() {
+                    this.reveal_plugin_result(window, cx);
+                    cx.stop_propagation();
+                    return;
+                }
                 if matches!(key, "up" | "down" | "home" | "end")
                     && !this.plugin_workbench.visible.is_empty()
                 {
@@ -155,8 +205,7 @@ impl Explorer {
                             .icon(icon("arrow_back"))
                             .child(self.t("返回文件", "Back to files"))
                             .on_click(cx.listener(|this, _, window, cx| {
-                                this.plugin_workbench.result_open = false;
-                                this.plugin_workbench.commands_open = false;
+                                this.dismiss_plugin_results();
                                 this.focus.focus(window, cx);
                                 cx.notify();
                             }))
@@ -165,14 +214,50 @@ impl Explorer {
                     .child(
                         div()
                             .flex_1()
+                            .min_w_0()
+                            .truncate()
                             .text_size(px(20.))
                             .font_weight(FontWeight::MEDIUM)
-                            .child(self.t("插件工作台", "Plugin workbench")),
+                            .child(
+                                if !commands
+                                    && let Some(root) = self.plugin_workbench.directory_root()
+                                {
+                                    root.name().to_owned()
+                                } else {
+                                    self.t("插件工作台", "Plugin workbench")
+                                },
+                            ),
                     )
+                    .when(directory && self.plugin_workbench.result_open, |d| {
+                        d.child(
+                            MaterialButton::new("source-commands")
+                                .variant(ButtonVariant::Text)
+                                .icon(icon(if commands { "table_chart" } else { "history" }))
+                                .child(if commands {
+                                    self.t("返回结果", "Results")
+                                } else {
+                                    self.t("命令与历史", "Commands & history")
+                                })
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    if this.plugin_workbench.commands_open {
+                                        this.plugin_workbench.commands_open = false;
+                                    } else {
+                                        this.show_plugin_commands(cx);
+                                    }
+                                    this.focus.focus(window, cx);
+                                    cx.notify();
+                                }))
+                                .map(|v| crate::ui_test::probe("source-commands", v)),
+                        )
+                    })
                     .child(
                         MaterialButton::new("plugin-manage")
                             .variant(ButtonVariant::Text)
-                            .child(self.t("管理插件与方案", "Manage plugins & profiles"))
+                            .child(if directory {
+                                self.t("管理插件", "Plugins")
+                            } else {
+                                self.t("管理插件与方案", "Manage plugins & profiles")
+                            })
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.page = crate::state::Page::Settings;
                                 this.settings_section = 8;
@@ -182,7 +267,12 @@ impl Explorer {
                             .map(|v| crate::ui_test::probe("plugin-manage", v)),
                     ),
             )
-            .child(self.render_plugin_commands(cx));
+            .when(!directory || commands, |d| {
+                d.child(self.render_plugin_commands(cx))
+            });
+        if directory && commands {
+            return crate::ui_test::probe("plugin-workbench", content).into_any_element();
+        }
         if let Some(task) = task {
             let id = task.id.clone();
             let detail = match task.state {
@@ -272,15 +362,23 @@ impl Explorer {
         }
         if let Some(table) = &self.plugin_workbench.table {
             let title = table.title.clone();
-            let columns = table.columns.clone();
+            let columns = &table.columns;
             let total = table.rows.len();
             let count = self.plugin_workbench.visible.len();
             let width = self.plugin_workbench.widths.iter().sum::<f32>();
             let header = div()
                 .flex()
                 .w(px(width))
-                .children(columns.into_iter().enumerate().map(|(index, column)| {
+                .children(columns.iter().enumerate().map(|(index, column)| {
                     let column_width = self.plugin_workbench.widths[index];
+                    if directory {
+                        return self.directory_heading(
+                            index,
+                            &column.title,
+                            layout.is_some_and(|l| l.is_bytes(index)),
+                            cx,
+                        );
+                    }
                     div()
                         .flex()
                         .flex_col()
@@ -298,7 +396,7 @@ impl Explorer {
                                         .w_full()
                                         .truncate()
                                         .text_center()
-                                        .child(column.title)
+                                        .child(column.title.clone())
                                         .map(|label| {
                                             crate::ui_test::probe(
                                                 format!("plugin-heading:{index}"),
@@ -306,12 +404,8 @@ impl Explorer {
                                             )
                                         }),
                                 )
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    let descending =
-                                        this.plugin_workbench.sort == Some((index, false));
-                                    this.plugin_workbench.sort = Some((index, descending));
-                                    this.filter_plugin_results();
-                                    cx.notify();
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.sort_plugin_column(index, window, cx);
                                 })),
                         )
                         .child(
@@ -387,7 +481,24 @@ impl Explorer {
                                         .with_size(Size::Small)
                                         .w(px(200.))
                                         .map(|v| crate::ui_test::probe("plugin-filter", v)),
-                                ),
+                                )
+                                .when(!self.plugin_workbench.filter.is_empty(), |d| {
+                                    d.child(
+                                        IconButton::new(
+                                            "plugin-clear-filter",
+                                            icon("close"),
+                                            self.t("清空筛选", "Clear filter"),
+                                        )
+                                        .button_size(ButtonSize::ExtraSmall)
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            this.clear_plugin_filter(window, cx);
+                                            this.form["plugin-filter"]
+                                                .focus_handle(cx)
+                                                .focus(window, cx);
+                                        }))
+                                        .map(|v| crate::ui_test::probe("plugin-clear-filter", v)),
+                                    )
+                                }),
                         )
                         .child(
                             MaterialButton::new("plugin-copy-row")
@@ -401,6 +512,7 @@ impl Explorer {
                         .child(
                             MaterialButton::new("plugin-copy-all")
                                 .variant(ButtonVariant::Text)
+                                .disabled(count == 0)
                                 .child(self.t("复制筛选结果", "Copy filtered results"))
                                 .on_click(
                                     cx.listener(|this, _, _, cx| this.copy_plugin_rows(true, cx)),
@@ -424,6 +536,22 @@ impl Explorer {
                                 .flex()
                                 .flex_col()
                                 .child(header)
+                                .when(count == 0, |d| {
+                                    d.child(
+                                        div()
+                                            .px_3()
+                                            .py_4()
+                                            .text_color(crate::theme::tokens().secondary)
+                                            .child(if total == 0 {
+                                                self.t("没有条目", "No entries")
+                                            } else {
+                                                self.t(
+                                                    "没有匹配项，请更换或清空筛选条件。",
+                                                    "No matches. Change or clear the filter.",
+                                                )
+                                            }),
+                                    )
+                                })
                                 .child(
                                     uniform_list(
                                         "plugin-result-rows",
@@ -471,12 +599,19 @@ impl Explorer {
             } else {
                 color(ColorRole::SURFACE)
             })
+            .hover(|style| style.bg(crate::theme::tokens().hover_bg))
             .children(row.cells.iter().enumerate().map(|(column, text)| {
                 div()
                     .w(px(self.plugin_workbench.widths[column]))
                     .flex_shrink_0()
                     .px_2()
                     .text_size(px(13.))
+                    .when(
+                        self.plugin_workbench
+                            .directory_root()
+                            .is_some_and(|r| r.layout().is_bytes(column)),
+                        |d| d.text_right(),
+                    )
                     .truncate()
                     .child(text.clone())
                     .map(|cell| {
@@ -491,6 +626,11 @@ impl Explorer {
                     cx.notify();
                 }),
             )
+            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                if event.click_count() == 2 && this.plugin_workbench.selected_row == Some(index) {
+                    this.reveal_plugin_result(window, cx);
+                }
+            }))
             .map(|v| crate::ui_test::probe(format!("plugin-row:{index}"), v))
             .into_any_element()
     }

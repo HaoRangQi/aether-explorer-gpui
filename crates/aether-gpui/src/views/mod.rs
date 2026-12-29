@@ -90,7 +90,11 @@ impl Render for Explorer {
             .on_action(
                 cx.listener(|this, _: &shortcuts::ShowPluginWorkbench, _, cx| {
                     if this.dialog.is_none() {
-                        this.plugin_workbench.commands_open = !this.plugin_workbench.commands_open;
+                        if this.plugin_workbench.commands_open {
+                            this.plugin_workbench.commands_open = false;
+                        } else {
+                            this.show_plugin_commands(cx);
+                        }
                         this.page = Page::Files;
                         cx.notify();
                     }
@@ -219,7 +223,7 @@ impl Render for Explorer {
                 }
             }))
             .on_action(cx.listener(|this, _: &CopyFiles, window, cx| {
-                if this.plugin_workbench.result_open && this.focus.is_focused(window) {
+                if this.plugin_workbench.showing_table() && this.focus.is_focused(window) {
                     this.copy_plugin_rows(false, cx);
                     return;
                 }

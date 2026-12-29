@@ -58,7 +58,7 @@ pub(crate) struct PluginEditor {
 impl Explorer {
     pub(crate) fn render_plugins(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let registry = PluginRegistry::from_settings(&self.settings);
-        let mut rows = PluginRows::new(&self.form["plugin-filter"].read(cx).value());
+        let mut rows = PluginRows::new(&self.form["plugin-filter-settings"].read(cx).value());
         let packages = self.render_plugin_packages(&registry, &mut rows, window, cx);
         let sections = [
             rows.section(|rows| self.render_icon_plugins(rows, cx)),
@@ -138,14 +138,17 @@ impl Explorer {
                     cx,
                 ))
                 .child(
-                    TextField::new("plugin-filter-settings", &self.form["plugin-filter"])
-                        .placeholder(self.t(
-                            "搜索插件名称、ID 或说明",
-                            "Search plugin name, ID or description",
-                        ))
-                        .outlined()
-                        .w_full()
-                        .map(|view| crate::ui_test::probe("plugin-filter-settings", view)),
+                    TextField::new(
+                        "plugin-filter-settings",
+                        &self.form["plugin-filter-settings"],
+                    )
+                    .placeholder(self.t(
+                        "搜索插件名称、ID 或说明",
+                        "Search plugin name, ID or description",
+                    ))
+                    .outlined()
+                    .w_full()
+                    .map(|view| crate::ui_test::probe("plugin-filter-settings", view)),
                 )
                 .child(self.render_official_plugin_actions(rows, cx))
                 .child(packages)

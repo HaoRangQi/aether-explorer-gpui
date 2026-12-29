@@ -162,6 +162,8 @@ impl Explorer {
         let pane = self.tab().pane();
         let info = pane.selection_info();
         let checked = pane.selection.selected.len();
+        let state = &self.plugin_workbench;
+        let workbench = state.commands_open || state.result_open;
         let text = div()
             .flex()
             .items_center()
@@ -189,6 +191,9 @@ impl Explorer {
                 }
                 _ => String::new(),
             });
+        let text = self
+            .plugin_table_status()
+            .map_or(text, |label| div().min_w_0().truncate().child(label));
         let running = self.services.tasks.active_count();
         div()
             .h(px(40.))
@@ -203,7 +208,7 @@ impl Explorer {
             .border_color(theme::tokens().divider)
             .gap(px(8.))
             .child(text)
-            .when(info.can_collect(), |bar| {
+            .when(!workbench && info.can_collect(), |bar| {
                 bar.child(self.selection_actions(false, cx))
             })
             .when(self.settings.bool("enableDevTools"), |d| {

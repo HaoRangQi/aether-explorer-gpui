@@ -162,6 +162,7 @@ impl Explorer {
         self.more_menu = false;
         self.open_with_menu = None;
         self.plugin_workbench.commands_open = true;
+        self.plugin_workbench.history_open = true;
         cx.notify();
     }
 }

@@ -4,6 +4,22 @@ use crate::state::{ScrollAnchor, Tab, projection::format_size};
 use aether_core::{DirectoryIssue, DirectoryResult, EntryKey, Location, SnapshotItem};
 
 impl Explorer {
+    pub(crate) fn reveal_plugin_result(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let state = &self.plugin_workbench;
+        if self.page != crate::state::Page::Files || self.dialog.is_some() || !state.showing_table()
+        {
+            return;
+        }
+        if let Some(root) = state.directory_root()
+            && let Some(row) = state
+                .selected_row
+                .or_else(|| state.visible.first().copied())
+            && let Some(item) = root.for_row(row)
+        {
+            self.browse_snapshot(root.clone(), Some(item), window, cx);
+        }
+    }
+
     pub(super) fn directory_actions(
         &self,
         task: &str,
@@ -60,6 +76,7 @@ impl Explorer {
                 "{id}:{task}:{:?}",
                 item.as_ref().and_then(SnapshotItem::row)
             ))
+            .disabled(reveal && item.is_none())
             .variant(if reveal {
                 ButtonVariant::Tonal
             } else {
@@ -69,7 +86,7 @@ impl Explorer {
             .child(label)
             .on_click(cx.listener(move |this, _, window, cx| {
                 if this.plugin_workbench.task.as_ref() == Some(&task)
-                    && this.plugin_workbench.result_open
+                    && this.plugin_workbench.showing_table()
                     && (!reveal
                         || this.plugin_workbench.selected_row
                             == item.as_ref().and_then(SnapshotItem::row))
@@ -83,7 +100,7 @@ impl Explorer {
             .flex()
             .items_center()
             .gap_2()
-            .when(selected.is_some(), |d| d.child(button(true, cx)))
+            .child(button(true, cx))
             .child(button(false, cx))
             .into_any_element()
     }
@@ -242,9 +259,17 @@ impl Explorer {
                                 this.activate_file_pane(index, window, cx);
                                 this.show_plugin_task(task.clone(), window, cx);
                                 if let Some(row) = row {
-                                    let state = &mut this.plugin_workbench;
-                                    state.selected_row = Some(row);
-                                    state.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
+                                    this.plugin_workbench.selected_row = Some(row);
+                                    if let Some(index) =
+                                        this.plugin_workbench.visible.iter().position(|&i| i == row)
+                                    {
+                                        this.plugin_workbench
+                                            .scroll
+                                            .scroll_to_item(index, ScrollStrategy::Nearest);
+                                    } else {
+                                        // 用户在目录中换了选项；只在筛选遮住目标时清空查询。
+                                        this.clear_plugin_filter(window, cx);
+                                    }
                                 }
                             }))
                             .map(|v| crate::ui_test::probe(format!("source-table-{browser}"), v)),

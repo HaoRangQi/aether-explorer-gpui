@@ -287,6 +287,7 @@ impl Explorer {
             "preference-value",
             "history-search",
             "plugin-filter",
+            "plugin-filter-settings",
             "workbench-name",
             "font-search",
             "settings-search",
@@ -514,13 +515,24 @@ impl Explorer {
         let settings_search_subscription = this.settings_search_subscription(window, cx);
         this.subscriptions.push(settings_search_subscription);
         this.subscriptions.push(cx.subscribe_in(
+            &this.form["plugin-filter-settings"],
+            window,
+            |_, _, event, _, cx| {
+                if matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            },
+        ));
+        this.subscriptions.push(cx.subscribe_in(
             &this.form["plugin-filter"],
             window,
-            |this, input, event, _, cx| {
+            |this, input, event, window, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.plugin_workbench.filter = input.read(cx).value().to_string();
                     this.filter_plugin_results();
                     cx.notify();
+                } else if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.reveal_plugin_result(window, cx);
                 }
             },
         ));

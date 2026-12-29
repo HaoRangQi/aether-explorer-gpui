@@ -29,15 +29,19 @@ impl Explorer {
         if !self.plugin_workbench.owned_tasks.contains(&id) {
             return;
         }
-        self.form["plugin-filter"].update(cx, |input, cx| input.set_value("", window, cx));
         let state = &mut self.plugin_workbench;
-        state.filter.clear();
-        state.task = Some(id);
-        state.table = None;
-        state.task_error = None;
-        state.visible.clear();
-        state.sort = None;
-        state.selected_row = None;
+        // 往返同一目录时保留原表的过滤、排序和列宽；其他任务从空表开始。
+        if state.task.as_ref() != Some(&id) || state.directory.is_none() {
+            self.form["plugin-filter"].update(cx, |input, cx| input.set_value("", window, cx));
+            state.filter.clear();
+            state.task = Some(id);
+            state.table = None;
+            state.directory = None;
+            state.task_error = None;
+            state.visible.clear();
+            state.sort = None;
+            state.selected_row = None;
+        }
         state.result_open = true;
         state.commands_open = false;
         state.history_open = false;
@@ -48,7 +52,7 @@ impl Explorer {
     }
 
     pub(super) fn render_plugin_task_history(&self, cx: &mut Context<Self>) -> AnyElement {
-        let expanded = self.plugin_workbench.history_open || self.plugin_workbench.commands_open;
+        let expanded = self.plugin_workbench.history_open;
         div()
             .flex()
             .flex_col()

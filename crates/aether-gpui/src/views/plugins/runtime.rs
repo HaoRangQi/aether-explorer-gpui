@@ -30,11 +30,13 @@ pub(crate) struct PluginWorkbench {
     pub history_open: bool,
     pub reload_generation: u64,
     pub table: Option<std::sync::Arc<TableUpdate>>,
+    pub(super) directory: Option<aether_core::DirectoryResult>,
     pub task_error: Option<String>,
     pub filter: String,
     pub visible: Vec<usize>,
     pub sort: Option<(usize, bool)>,
     pub widths: Vec<f32>,
+    pub(super) manual_widths: bool,
     pub selected_row: Option<usize>,
     pub scroll: UniformListScrollHandle,
     pub diagnostics: Vec<String>,
@@ -46,6 +48,16 @@ pub(crate) struct PluginWorkbench {
 }
 
 impl PluginWorkbench {
+    pub(in crate::views) fn directory_root(&self) -> Option<&aether_core::SnapshotItem> {
+        self.directory.as_ref()?.as_ref().ok()
+    }
+
+    pub(in crate::views) fn showing_table(&self) -> bool {
+        self.table.is_some()
+            && (self.result_open || self.commands_open)
+            && !(self.directory.is_some() && self.commands_open)
+    }
+
     pub(crate) fn file_view(
         &self,
         key: &crate::state::file_view::ViewRef,
@@ -392,12 +404,15 @@ impl Explorer {
         {
             self.plugin_workbench.task_error = result.error.map(crate::i18n::display_error);
             if let Some(table) = result.table {
-                if let Some(Ok(root)) = task.directory {
-                    self.plugin_workbench
-                        .directory_tasks
-                        .insert(aether_core::Location::Snapshot(root).stable_key(), task.id);
+                if let Some(Ok(root)) = &task.directory {
+                    self.plugin_workbench.directory_tasks.insert(
+                        aether_core::Location::Snapshot(root.clone()).stable_key(),
+                        task.id,
+                    );
                 }
+                self.plugin_workbench.directory = task.directory;
                 self.plugin_workbench.widths.clear();
+                self.plugin_workbench.manual_widths = false;
                 self.plugin_workbench.table = Some(table);
                 self.filter_plugin_results();
             }
