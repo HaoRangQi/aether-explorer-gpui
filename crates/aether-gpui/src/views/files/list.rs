@@ -1,6 +1,8 @@
 use super::*;
 use crate::state::list_columns::{Column, ColumnResize};
 use crate::state::list_tree::Line;
+use crate::state::projection::{format_size, packed_bytes};
+use aether_core::Location;
 use gpui_kit::base::{Checkbox, CheckboxState, HandleEdge, ResizeHandleState, resize_handle};
 use std::rc::Rc;
 mod tree;
@@ -18,17 +20,34 @@ impl Explorer {
         let pitch = self.row_pitch_for(pane_index);
         let zoom = self.file_zoom_factor_for(pane_index);
         let header_height = (40. * zoom).max(f32::from(theme::text_size(14. * zoom.max(1.))) + 18.);
-        let visible = Column::visible(&self.settings);
-        let table_width = visible
-            .iter()
-            .map(|column| self.list_column_width(*column) * zoom)
-            .sum::<f32>()
-            + 24. * zoom
-            + if self.settings.bool("listCheckboxes") {
-                36. * zoom
-            } else {
-                0.
-            };
+        let inset = if self.settings.bool("listCheckboxes") {
+            60.
+        } else {
+            24.
+        };
+        // 整个可见区共用一次列布局；表头、虚拟行和树子行不再分别解析设置。
+        let visible = if columns {
+            vec![(Column::Name, 0.)]
+        } else if let Location::Snapshot(folder) = &self.tab().panes[pane_index].location {
+            let pane_width = self
+                .pointer
+                .panes
+                .borrow()
+                .get(&pane_index)
+                .map_or(0., |b| f32::from(b.size.width));
+            let scale = f32::from(theme::text_size(13. * zoom.max(1.))) / (13. * zoom);
+            Column::snapshot(
+                (pane_width - GUTTER - 2.) / zoom - inset,
+                scale,
+                folder.packed_size().is_some(),
+            )
+        } else {
+            Column::visible(&self.settings)
+                .into_iter()
+                .map(|column| (column, self.list_column_width(column)))
+                .collect()
+        };
+        let table_width = (visible.iter().map(|c| c.1).sum::<f32>() + inset) * zoom;
         let list_scroll_area = format!(
             "column-list-scroll-area-{}",
             self.tab().panes[pane_index].id
@@ -45,7 +64,7 @@ impl Explorer {
                 d.w(px(table_width)).min_w_full().h_full().flex_shrink_0()
             })
             .when(!columns || self.settings.bool("listCheckboxes"), |d| {
-                d.child(self.render_list_header(pane_index, columns, header_height, cx))
+                d.child(self.render_list_header(pane_index, columns, &visible, header_height, cx))
             })
             .child(
                 div()
@@ -60,7 +79,7 @@ impl Explorer {
                             weak.update(cx, |this, cx| {
                                 this.probe_tree(pane_index, range.clone(), cx);
                                 range
-                                    .map(|row| this.render_file_row(pane_index, row, cx))
+                                    .map(|row| this.render_file_row(pane_index, row, &visible, cx))
                                     .collect()
                             })
                             .unwrap_or_default()
@@ -255,6 +274,7 @@ impl Explorer {
         &mut self,
         pane_index: usize,
         miller: bool,
+        visible: &[(Column, f32)],
         height: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -302,9 +322,8 @@ impl Explorer {
         if miller {
             return header.child(self.t("名称", "Name")).into_any_element();
         }
-        let visible = Column::visible(&self.settings);
-        for (index, column) in visible.iter().copied().enumerate() {
-            let width = self.list_column_width(column);
+        let snapshot = matches!(self.tab().panes[pane_index].location, Location::Snapshot(_));
+        for (index, &(column, width)) in visible.iter().enumerate() {
             let last_column = index + 1 == visible.len();
             let (zh, en) = column.label();
             let sorted = column.sort() == Some(self.tab().browser_for(pane_index).sort);
@@ -364,16 +383,22 @@ impl Explorer {
                 .flex()
                 .items_center()
                 .gap_1()
-                .on_drag(column, move |_, _, _, cx| {
-                    cx.new(|_| DragBadge(crate::i18n::text(zh, en)))
+                .when(!snapshot, |cell| {
+                    cell.on_drag(column, move |_, _, _, cx| {
+                        cx.new(|_| DragBadge(crate::i18n::text(zh, en)))
+                    })
+                    .drag_over::<Column>(|style, _, _, _| {
+                        style.bg(color(ColorRole::SECONDARY_CONTAINER))
+                    })
+                    .on_drop(cx.listener(
+                        move |this, source: &Column, _, cx| {
+                            this.reorder_list_column(*source, column, cx)
+                        },
+                    ))
                 })
-                .drag_over::<Column>(|style, _, _, _| {
-                    style.bg(color(ColorRole::SECONDARY_CONTAINER))
+                .when(matches!(column, Column::Size | Column::Packed), |cell| {
+                    cell.justify_end()
                 })
-                .on_drop(cx.listener(move |this, source: &Column, _, cx| {
-                    this.reorder_list_column(*source, column, cx)
-                }))
-                .when(column == Column::Size, |cell| cell.justify_end())
                 .when_some(column.sort(), |cell, sort| {
                     cell.cursor_pointer()
                         .hover(|style| style.bg(theme::tokens().hover_bg))
@@ -402,7 +427,7 @@ impl Explorer {
                         }),
                     )
                 })
-                .child(resize);
+                .when(!snapshot, |cell| cell.child(resize));
             header = header.child(crate::ui_test::probe(
                 format!("list-heading-{pane_index}-{}", column.id()),
                 cell,
@@ -414,6 +439,7 @@ impl Explorer {
         &mut self,
         pane_index: usize,
         row: usize,
+        columns: &[(Column, f32)],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let pane = &self.tab().panes[pane_index];
@@ -428,10 +454,23 @@ impl Explorer {
                 depth,
                 ..
             }) => {
-                return self.render_tree_child(pane_index, entries[index].clone(), depth, cx);
+                return self.render_tree_child(
+                    pane_index,
+                    entries[index].clone(),
+                    depth,
+                    columns,
+                    cx,
+                );
             }
             Some(Line::Status(folder, notice, depth)) => {
-                return self.render_tree_notice(pane_index, folder.clone(), notice, depth, cx);
+                return self.render_tree_notice(
+                    pane_index,
+                    folder.clone(),
+                    notice,
+                    depth,
+                    columns,
+                    cx,
+                );
             }
             None => return div().h(px(pitch)).into_any_element(),
         };
@@ -480,15 +519,13 @@ impl Explorer {
         let rows = self.pointer.rows.clone();
         let pane_id = pane.id;
         let row_key = (pane_id, entry.key.clone());
-        let columns = if miller {
-            vec![Column::Name]
-        } else {
-            Column::visible(&self.settings)
-        };
-        if directory && columns.contains(&Column::Size) {
+        if directory
+            && matches!(entry.key.0, Location::Local(_))
+            && columns.iter().any(|c| c.0 == Column::Size)
+        {
             self.estimate_visible_folder(pane_index, index, cx);
         }
-        let mut cells = Vec::new();
+        let mut cells = Vec::with_capacity(columns.len() + 1);
         if self.settings.bool("listCheckboxes") {
             cells.push(self.file_checkbox(
                 pane_index,
@@ -504,8 +541,8 @@ impl Explorer {
         }
         cells.extend(
             columns
-                .into_iter()
-                .map(|column| self.render_list_cell(pane_index, &entry, column, 0, cx)),
+                .iter()
+                .map(|&column| self.render_list_cell(pane_index, &entry, column, 0, cx)),
         );
         div()
             .id(SharedString::from(format!(
@@ -608,13 +645,13 @@ impl Explorer {
         &mut self,
         pane_index: usize,
         entry: &FileEntry,
-        column: Column,
+        (column, width): (Column, f32),
         depth: usize,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let miller = self.tab().mode_for(pane_index) == ViewMode::Columns;
         let zoom = self.file_zoom_factor_for(pane_index);
-        let width = self.list_column_width(column) * zoom;
+        let width = width * zoom;
         let mut cell = div()
             .h_full()
             .min_w_0()
@@ -692,6 +729,11 @@ impl Explorer {
                 cell = cell
                     .justify_end()
                     .child(div().truncate().child(format_entry_size(entry)))
+            }
+            Column::Packed => {
+                cell = cell
+                    .justify_end()
+                    .child(div().truncate().child(format_size(packed_bytes(entry))))
             }
             Column::Kind => cell = cell.child(div().truncate().child(kind_label(entry))),
             Column::Extension => {

@@ -194,6 +194,78 @@ fn file_view_keeps_every_entry_once_without_allocating_a_label_per_row() {
 }
 
 #[test]
+fn ten_thousand_snapshot_items_sort_without_allocating_per_entry() {
+    use aether_core::SnapshotItem;
+    use aether_plugin_protocol::{
+        PluginManifest,
+        directory::DirectorySource,
+        ipc::{TableColumn, TableRow, TableUpdate},
+    };
+    let manifest = PluginManifest::parse_json(include_bytes!(
+        "../../../examples/plugin-archive-preview/aether-plugin.json"
+    ))
+    .unwrap();
+    let schema = DirectorySource::parse(
+        include_bytes!("../../../examples/plugin-archive-preview/assets/aether-directory.json"),
+        &manifest,
+    )
+    .unwrap();
+    let table = TableUpdate {
+        title: "Archive".into(),
+        offset: 0,
+        complete: true,
+        columns: ["name", "kind", "uncompressed-bytes", "compressed-bytes"]
+            .into_iter()
+            .map(|id| TableColumn {
+                id: id.into(),
+                title: id.into(),
+            })
+            .collect(),
+        rows: (0..10_000)
+            .map(|i| TableRow {
+                id: i.to_string(),
+                cells: vec![
+                    format!("条目-{i}.txt"),
+                    "文件".into(),
+                    (20_000 - i).to_string(),
+                    (i * 7919 % 10_000).to_string(),
+                ],
+            })
+            .collect(),
+    };
+    let archive = SnapshotItem::build("bulk.zip", &schema, &table).unwrap();
+    let entries = archive
+        .children()
+        .map(|item| item.file_entry())
+        .collect::<Vec<_>>();
+    let (sorted, allocations) =
+        counted(|| project_entries(&entries, "", Sort::Size, false, Group::None));
+    assert_eq!(sorted.indices.len(), 10_000);
+    assert_eq!(sorted.indices[0], 9999);
+    println!("SNAPSHOT entries=10000 sort=Size allocations={allocations}");
+    assert!(
+        allocations < 100,
+        "{allocations} allocations sorting 10,000 items"
+    );
+    for descending in [false, true] {
+        let (packed, allocations) =
+            counted(|| project_entries(&entries, "", Sort::Packed, descending, Group::None));
+        for (i, &index) in packed.indices.iter().enumerate() {
+            let expected = if descending { 9999 - i } else { i };
+            assert_eq!(
+                archive.for_row(index).unwrap().packed_size(),
+                Some(expected as u64)
+            );
+            assert_eq!(packed.keys[i], entries[index].key);
+        }
+        println!(
+            "SNAPSHOT entries=10000 sort=Packed descending={descending} allocations={allocations}"
+        );
+        assert!(allocations < 100);
+    }
+}
+
+#[test]
 fn derived_sort_keys_have_a_linear_allocation_budget() {
     let entries = fixture(4096);
     let mut exceeded = Vec::new();

@@ -105,6 +105,7 @@ impl Explorer {
         index: usize,
         entry: FileEntry,
         depth: usize,
+        columns: &[(Column, f32)],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let pane = &self.tab().panes[index];
@@ -125,9 +126,9 @@ impl Explorer {
             cells.push(div().w(px(36. * zoom)).flex_shrink_0().into_any_element());
         }
         cells.extend(
-            Column::visible(&self.settings)
-                .into_iter()
-                .map(|c| self.render_list_cell(index, &entry, c, depth, cx)),
+            columns
+                .iter()
+                .map(|&c| self.render_list_cell(index, &entry, c, depth, cx)),
         );
         // 子行不注册勾选、起拖、外部载荷或根行命中。落点不交给外层的当前目录。
         let row = div()
@@ -206,6 +207,7 @@ impl Explorer {
         folder: FileEntry,
         notice: Notice,
         depth: usize,
+        columns: &[(Column, f32)],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let message = match notice {
@@ -217,10 +219,10 @@ impl Explorer {
         };
         let retry = !matches!(notice, Notice::Loading | Notice::Empty);
         let zoom = self.file_zoom_factor_for(index);
-        let before = Column::visible(&self.settings)
+        let before = columns
             .iter()
-            .take_while(|&&c| c != Column::Name)
-            .map(|&c| self.list_column_width(c))
+            .take_while(|c| c.0 != Column::Name)
+            .map(|c| c.1)
             .sum::<f32>();
         let indent = before
             + 48.

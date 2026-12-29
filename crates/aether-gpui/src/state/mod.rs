@@ -443,6 +443,13 @@ impl Tab {
         };
         let browser = self.browser_mut();
         browser.saved_panes.insert(saved_location, saved);
+        if !browser.sort.supported(&location) {
+            browser.sort = projection::Sort::Name;
+            browser.descending = false;
+        }
+        if !browser.group.supported(&location) {
+            browser.group = projection::Group::None;
+        }
         if add_history {
             browser.record(location.clone());
         }

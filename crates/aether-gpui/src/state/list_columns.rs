@@ -7,6 +7,7 @@ pub enum Column {
     Name,
     Modified,
     Size,
+    Packed,
     Kind,
     Created,
     Extension,
@@ -34,6 +35,7 @@ impl Column {
             Self::Name => "name",
             Self::Modified => "modified",
             Self::Size => "size",
+            Self::Packed => "packed",
             Self::Kind => "kind",
             Self::Created => "created",
             Self::Extension => "extension",
@@ -52,6 +54,7 @@ impl Column {
             Self::Name => ("名称", "Name"),
             Self::Modified => ("修改日期", "Modified"),
             Self::Size => ("大小", "Size"),
+            Self::Packed => ("压缩后", "Packed"),
             Self::Kind => ("类型", "Kind"),
             Self::Created => ("创建日期", "Created"),
             Self::Extension => ("扩展名", "Extension"),
@@ -64,7 +67,7 @@ impl Column {
     pub fn default_width(self) -> f32 {
         match self {
             Self::Name | Self::Modified | Self::Created => 280.,
-            Self::Size | Self::Extension => 100.,
+            Self::Size | Self::Packed | Self::Extension => 100.,
             Self::Kind => 120.,
             Self::Directory => 320.,
             Self::Tags => 180.,
@@ -81,6 +84,7 @@ impl Column {
             Self::Name => Some(Sort::Name),
             Self::Modified => Some(Sort::Modified),
             Self::Size => Some(Sort::Size),
+            Self::Packed => Some(Sort::Packed),
             Self::Kind => Some(Sort::Kind),
             Self::Created => Some(Sort::Created),
             Self::Extension => Some(Sort::Extension),
@@ -88,6 +92,26 @@ impl Column {
             Self::Tags => Some(Sort::Tags),
             Self::LastOpened => Some(Sort::LastOpened),
         }
+    }
+
+    /// 快照列跟随每栏的可用宽度，不读取或写入本地列表的列配置。
+    pub fn snapshot(available: f32, scale: f32, packed: bool) -> Vec<(Self, f32)> {
+        let name = 132. * scale;
+        let size = 92. * scale;
+        let compressed = 102. * scale;
+        let kind = 116. * scale;
+        let mut free = available - size;
+        let mut columns = vec![(Self::Name, name), (Self::Size, size)];
+        if packed && free >= name + compressed {
+            columns.push((Self::Packed, compressed));
+            free -= compressed;
+        }
+        if free >= name + kind {
+            columns.push((Self::Kind, kind));
+            free -= kind;
+        }
+        columns[0].1 = free.max(name);
+        columns
     }
 
     pub fn visible(settings: &aether_core::Settings) -> Vec<Self> {
@@ -159,6 +183,34 @@ mod tests {
             Column::ALL
                 .into_iter()
                 .all(|column| Column::from_id(column.id()) == Some(column))
+        );
+    }
+
+    #[test]
+    fn snapshot_columns_prioritize_bytes_and_never_change_local_settings() {
+        let columns = |w, packed| {
+            Column::snapshot(w, 1., packed)
+                .into_iter()
+                .map(|v| v.0)
+                .collect::<Vec<_>>()
+        };
+        use Column::*;
+        assert_eq!(columns(280., true), [Name, Size]);
+        assert_eq!(columns(390., true), [Name, Size, Packed]);
+        assert_eq!(columns(550., true), [Name, Size, Packed, Kind]);
+        assert_eq!(columns(390., false), [Name, Size, Kind]);
+        assert_eq!(
+            Column::snapshot(550., 1., true)
+                .iter()
+                .map(|c| c.1)
+                .sum::<f32>(),
+            550.
+        );
+        assert_eq!(Packed.sort(), Some(Sort::Packed));
+        assert_eq!(Column::from_id(Packed.id()), None);
+        assert_eq!(
+            Column::visible(&aether_core::Settings::default()),
+            Column::DEFAULT_VISIBLE
         );
     }
 

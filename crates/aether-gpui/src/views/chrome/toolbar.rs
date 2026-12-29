@@ -453,6 +453,7 @@ impl Explorer {
             (Sort::Name, "名称"),
             (Sort::Modified, "修改日期"),
             (Sort::Size, "大小"),
+            (Sort::Packed, "压缩后"),
             (Sort::Kind, "类型"),
             (Sort::Created, "创建日期"),
             (Sort::Added, "添加日期"),
@@ -461,6 +462,14 @@ impl Explorer {
             (Sort::Directory, "所在目录"),
             (Sort::Tags, "标签"),
         ] {
+            if !sort.supported(&self.tab().pane().location) {
+                continue;
+            }
+            let label = if sort == Sort::Packed {
+                self.t(label, "Packed")
+            } else {
+                crate::i18n::tr(label)
+            };
             menu = menu.item(
                 MaterialMenuItem::new(label)
                     .selected(self.tab().browser().sort == sort)
@@ -488,6 +497,9 @@ impl Explorer {
             (Group::Application, "按应用程序分组"),
             (Group::Tags, "按标签分组"),
         ] {
+            if !group.supported(&self.tab().pane().location) {
+                continue;
+            }
             menu = menu.item(
                 MaterialMenuItem::new(label)
                     .selected(current.is_none() && self.tab().browser().group == group)

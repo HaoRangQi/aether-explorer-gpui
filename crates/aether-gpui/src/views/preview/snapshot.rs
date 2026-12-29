@@ -76,7 +76,7 @@ impl Explorer {
                     cx,
                 ))
                 .when(item.size() > 0 && packed < item.size(), |d| {
-                    let fraction = packed as f64 / item.size() as f64;
+                    let saved = (item.size() - packed) as f64 / item.size() as f64;
                     d.child(
                         div()
                             .relative()
@@ -84,12 +84,12 @@ impl Explorer {
                             .rounded_full()
                             .h(px(6.))
                             .overflow_hidden()
-                            .bg(color(ColorRole::PRIMARY_CONTAINER))
+                            .bg(color(ColorRole::ON_SURFACE).opacity(0.14))
                             .child(
                                 div()
                                     .h_full()
                                     .rounded_full()
-                                    .w(relative(fraction as f32))
+                                    .w(relative(saved as f32))
                                     .bg(color(ColorRole::PRIMARY)),
                             ),
                     )
@@ -100,7 +100,7 @@ impl Explorer {
                             .child(format!(
                                 "{} {:.1}%",
                                 self.t("节省空间", "Space saved"),
-                                (1. - fraction) * 100.
+                                saved * 100.
                             )),
                     )
                 })

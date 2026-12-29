@@ -1,4 +1,4 @@
-use aether_core::{EntryKey, FileEntry};
+use aether_core::{EntryKey, FileEntry, Location};
 use std::cmp::Ordering;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -8,6 +8,7 @@ pub enum Sort {
     Name,
     Modified,
     Size,
+    Packed,
     Kind,
     Created,
     Added,
@@ -31,6 +32,33 @@ pub enum Group {
     Tags,
     Directory,
 }
+impl Sort {
+    pub(crate) fn supported(self, location: &Location) -> bool {
+        match location {
+            Location::Snapshot(folder) => match self {
+                Self::Packed => folder.packed_size().is_some(),
+                Self::Unsorted | Self::Name | Self::Size | Self::Kind | Self::Extension => true,
+                _ => false,
+            },
+            _ => self != Self::Packed,
+        }
+    }
+}
+
+impl Group {
+    pub(crate) fn supported(self, location: &Location) -> bool {
+        !matches!(location, Location::Snapshot(_))
+            || matches!(self, Self::None | Self::Name | Self::Size | Self::Kind)
+    }
+}
+
+pub(crate) fn packed_bytes(entry: &FileEntry) -> Option<u64> {
+    match &entry.key.0 {
+        Location::Snapshot(item) => item.packed_size(),
+        _ => None,
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum Row {
     Header(String),
@@ -129,6 +157,16 @@ fn project_references(
             .map(|entry| entry.display_name.to_lowercase())
             .collect::<Vec<_>>()
     });
+    // 全量类别计数、筛选、类型排序和媒体视图共用一次分类。
+    let mut category_counts = super::categories::Counts::default();
+    let kinds = entries
+        .iter()
+        .map(|entry| {
+            let kind = super::categories::classify(entry);
+            category_counts.add_kind(kind);
+            kind
+        })
+        .collect::<Vec<_>>();
     let mut indices: Vec<_> = entries
         .iter()
         .enumerate()
@@ -139,10 +177,10 @@ fn project_references(
                     None => entry.display_name.to_lowercase().contains(&query),
                 }
         })
-        .filter(|(_, e)| {
+        .filter(|(index, _)| {
             metadata
                 .category_filter
-                .is_none_or(|filter| filter.matches(e))
+                .is_none_or(|filter| filter.matches_kind(kinds[*index]))
         })
         .map(|(i, _)| i)
         .collect();
@@ -168,17 +206,16 @@ fn project_references(
                 })
                 .collect::<Vec<_>>()
         });
-        let kinds = (sort == Sort::Kind).then(|| {
-            entries
-                .iter()
-                .map(|entry| super::categories::classify(entry).info().label.zh)
-                .collect::<Vec<_>>()
-        });
         indices.sort_by(|&a, &b| {
             let (left, right) = (entries[a], entries[b]);
             let directories = if matches!(
                 sort,
-                Sort::Modified | Sort::Created | Sort::Added | Sort::LastOpened | Sort::Size
+                Sort::Modified
+                    | Sort::Created
+                    | Sort::Added
+                    | Sort::LastOpened
+                    | Sort::Size
+                    | Sort::Packed
             ) {
                 Ordering::Equal
             } else {
@@ -193,6 +230,9 @@ fn project_references(
                 Sort::Added => left.added.is_none().cmp(&right.added.is_none()),
                 Sort::LastOpened => left.last_opened.is_none().cmp(&right.last_opened.is_none()),
                 Sort::Size => left.size_bytes.is_none().cmp(&right.size_bytes.is_none()),
+                Sort::Packed => packed_bytes(left)
+                    .is_none()
+                    .cmp(&packed_bytes(right).is_none()),
                 _ => Ordering::Equal,
             };
             if missing != Ordering::Equal {
@@ -206,7 +246,8 @@ fn project_references(
                 Sort::Added => left.added.cmp(&right.added),
                 Sort::LastOpened => left.last_opened.cmp(&right.last_opened),
                 Sort::Size => left.size_bytes.cmp(&right.size_bytes),
-                Sort::Kind => kinds.as_ref().unwrap()[a].cmp(kinds.as_ref().unwrap()[b]),
+                Sort::Packed => packed_bytes(left).cmp(&packed_bytes(right)),
+                Sort::Kind => kinds[a].info().label.zh.cmp(kinds[b].info().label.zh),
                 Sort::Extension | Sort::Directory | Sort::Tags => {
                     text_keys.as_ref().unwrap()[a].cmp(&text_keys.as_ref().unwrap()[b])
                 }
@@ -227,7 +268,7 @@ fn project_references(
     }
     let has_media = indices.iter().any(|index| {
         matches!(
-            super::categories::classify(entries[*index]),
+            kinds[*index],
             super::categories::Kind::Images | super::categories::Kind::Video
         )
     });
@@ -250,10 +291,6 @@ fn project_references(
             }
         }
         rows.push(Row::Entry(*index));
-    }
-    let mut category_counts = super::categories::Counts::default();
-    for entry in entries {
-        category_counts.add(entry);
     }
     Projection {
         category_counts,

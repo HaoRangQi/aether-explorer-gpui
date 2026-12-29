@@ -367,19 +367,23 @@ impl Counts {
 }
 
 pub fn classify(entry: &FileEntry) -> Kind {
-    let extension = entry
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
+    // 常见的小写扩展直接借用。只有包含大写 ASCII 的名称才需要副本。
+    fn lowercase(value: &str) -> std::borrow::Cow<'_, str> {
+        if value.bytes().any(|b| b.is_ascii_uppercase()) {
+            value.to_ascii_lowercase().into()
+        } else {
+            value.into()
+        }
+    }
+    let extension = lowercase(entry.extension().and_then(|ext| ext.to_str()).unwrap_or(""));
     // Finder treats these directory suffixes as packages, not ordinary folders.
-    if matches!(extension.as_str(), "app" | "pkg") {
+    if matches!(extension.as_ref(), "app" | "pkg") {
         return Kind::Applications;
     }
     if extension == "sparsebundle" {
         return Kind::DiskImages;
     }
-    match extension.as_str() {
+    match extension.as_ref() {
         "pages" | "rtfd" => return Kind::Documents,
         "numbers" => return Kind::Spreadsheets,
         "key" => return Kind::Presentations,
@@ -388,7 +392,7 @@ pub fn classify(entry: &FileEntry) -> Kind {
     if entry.is_dir {
         return Kind::Folders;
     }
-    match extension.as_str() {
+    match extension.as_ref() {
         "jpg" | "jpeg" | "png" | "gif" | "webp" | "heic" | "heif" | "svg" | "svgz" | "avif"
         | "bmp" | "tif" | "tiff" | "ico" | "icns" | "jxl" | "dng" | "raw" | "cr2" | "cr3"
         | "nef" | "arw" | "orf" | "raf" => Kind::Images,
@@ -420,7 +424,7 @@ pub fn classify(entry: &FileEntry) -> Kind {
             Kind::DiskImages
         }
         "exe" | "msi" | "deb" | "rpm" | "apk" | "ipa" | "appimage" => Kind::Applications,
-        _ => match entry.display_name.to_ascii_lowercase().as_str() {
+        _ => match lowercase(&entry.display_name).as_ref() {
             "dockerfile" | "makefile" | "justfile" | "gemfile" | ".gitignore" | ".env" => {
                 Kind::Code
             }
