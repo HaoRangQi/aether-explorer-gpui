@@ -23,10 +23,12 @@ FILE_VIEW_CHECKS = (
     "view-confirmed-rename-regroups-selected-source-only",
 )
 FILE_VIEW_IMAGES = ("view-menu", "view-list", "view-grid", "view-columns", "view-dual", "view-disabled", "view-regrouped")
-DIRECTORY_CHECKS = ("source-table-to-selected-file", "source-read-only-actions-and-metadata",
+DIRECTORY_CHECKS = ("source-byte-order-resize-no-reload", "source-hidden-enter-filter-and-double-click",
+                    "source-table-to-selected-file", "source-read-only-actions-and-metadata",
                     "source-grid-columns-breadcrumbs", "source-dual-and-stable-after-replacement",
-                    "source-ambiguous-table-only")
-DIRECTORY_IMAGES = ("source-table", "source-details", "source-grid", "source-columns", "source-dual", "source-fallback")
+                    "source-empty-dual-sort-and-reopen", "source-ambiguous-table-only")
+DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-grid", "source-columns",
+                    "source-dual", "source-fallback")
 
 
 def directory_fixtures(root):

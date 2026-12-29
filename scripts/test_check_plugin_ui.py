@@ -176,12 +176,20 @@ class PluginUI(unittest.TestCase):
             data["completed"].extend(["source-read-only-actions-and-metadata", "source-grid-columns-breadcrumbs",
                                       "source-dual-and-stable-after-replacement", "source-ambiguous-table-only"])
             report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "directory checks"):
+                gate.smoke(self.root, self.profile, scenario)
+            data["completed"].extend(["source-byte-order-resize-no-reload", "source-hidden-enter-filter-and-double-click",
+                                      "source-empty-dual-sort-and-reopen"])
+            report.write_text(json.dumps(data))
             with self.assertRaisesRegex(RuntimeError, "capture"):
                 gate.smoke(self.root, self.profile, scenario)
             captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
             captures.mkdir(parents=True)
             for name in ("table", "details", "grid", "columns", "dual", "fallback"):
                 (captures / f"source-{name}.png").write_bytes(b"capture")
+            with self.assertRaisesRegex(RuntimeError, "capture"):
+                gate.smoke(self.root, self.profile, scenario)
+            (captures / "source-sorted.png").write_bytes(b"capture")
             gate.smoke(self.root, self.profile, scenario)
 
     def test_legacy_profile_is_new_and_seeded_before_migration(self):
