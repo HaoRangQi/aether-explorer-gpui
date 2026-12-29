@@ -1,6 +1,6 @@
 //! 目录快照独立于插件、授权和源文件的生命周期。只保留名称、大小和索引，不持有文件句柄。
 use aether_plugin_protocol::{
-    directory::{DirectorySource, EntryType},
+    directory::{DirectoryLayout, DirectorySource, EntryType},
     ipc::TableUpdate,
 };
 use std::{
@@ -36,6 +36,7 @@ struct Node {
 
 struct Index {
     id: Uuid,
+    layout: DirectoryLayout,
     nodes: Vec<Node>,
     by_row: Vec<usize>,
 }
@@ -211,6 +212,7 @@ impl SnapshotItem {
         Ok(Self {
             index: Arc::new(Index {
                 id: Uuid::new_v4(),
+                layout: columns.layout(),
                 nodes,
                 by_row,
             }),
@@ -241,6 +243,9 @@ impl SnapshotItem {
     }
     pub fn row(&self) -> Option<usize> {
         self.node().row
+    }
+    pub fn layout(&self) -> DirectoryLayout {
+        self.index.layout
     }
     pub fn kind(&self) -> EntryType {
         self.node().kind

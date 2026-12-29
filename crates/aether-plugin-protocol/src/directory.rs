@@ -25,10 +25,22 @@ struct Document {
 
 pub struct DirectoryColumns<'a> {
     schema: &'a Document,
-    path: usize,
-    kind: usize,
-    size: usize,
-    packed: Option<usize>,
+    layout: DirectoryLayout,
+}
+
+/// 按列 ID 解析后的原表列号，供宿主排版和排序，不依赖本地化标题。
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DirectoryLayout {
+    pub path: usize,
+    pub kind: usize,
+    pub size: usize,
+    pub packed: Option<usize>,
+}
+
+impl DirectoryLayout {
+    pub fn is_bytes(self, column: usize) -> bool {
+        column == self.size || self.packed == Some(column)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -100,20 +112,26 @@ impl DirectorySource {
         let index = |id: &str| columns.iter().position(|column| column.id == id);
         Some(DirectoryColumns {
             schema,
-            path: index(&schema.path_column)?,
-            kind: index(&schema.kind_column)?,
-            size: index(&schema.size_column)?,
-            packed: match &schema.packed_size_column {
-                Some(id) => Some(index(id)?),
-                None => None,
+            layout: DirectoryLayout {
+                path: index(&schema.path_column)?,
+                kind: index(&schema.kind_column)?,
+                size: index(&schema.size_column)?,
+                packed: match &schema.packed_size_column {
+                    Some(id) => Some(index(id)?),
+                    None => None,
+                },
             },
         })
     }
 }
 
 impl DirectoryColumns<'_> {
+    pub fn layout(&self) -> DirectoryLayout {
+        self.layout
+    }
+
     pub fn has_packed_size(&self) -> bool {
-        self.packed.is_some()
+        self.layout.packed.is_some()
     }
 
     pub fn decode<'a>(&self, cells: &'a [String]) -> Option<DirectoryRow<'a>> {
@@ -125,7 +143,7 @@ impl DirectoryColumns<'_> {
                 .then(|| value.parse::<u64>().ok())
                 .flatten()
         };
-        let value = cells.get(self.kind)?;
+        let value = cells.get(self.layout.kind)?;
         let kind = if value == &self.schema.file_kind {
             EntryType::File
         } else if value == &self.schema.directory_kind {
@@ -136,10 +154,10 @@ impl DirectoryColumns<'_> {
             return None;
         };
         Some(DirectoryRow {
-            path: cells.get(self.path)?,
+            path: cells.get(self.layout.path)?,
             kind,
-            size: number(self.size)?,
-            packed: match self.packed {
+            size: number(self.layout.size)?,
+            packed: match self.layout.packed {
                 Some(i) => Some(number(i)?),
                 None => None,
             },

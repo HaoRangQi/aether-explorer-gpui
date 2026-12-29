@@ -53,6 +53,13 @@ fn index_handles_implicit_directories_duplicates_links_and_reordered_columns() {
     assert_eq!(root.name(), "旅行.zip");
     assert_eq!(root.size(), 24);
     assert_eq!(root.packed_size(), Some(7));
+    let layout = root.layout();
+    assert_eq!(
+        (layout.kind, layout.path, layout.size, layout.packed),
+        (0, 1, 3, Some(2))
+    );
+    assert!(!layout.is_bytes(0) && !layout.is_bytes(1));
+    assert!(layout.is_bytes(2) && layout.is_bytes(3));
     assert!(root.parent().is_none());
     assert_eq!(root.children().len(), 3);
     let photo = root.for_row(1).unwrap();
@@ -73,6 +80,27 @@ fn index_handles_implicit_directories_duplicates_links_and_reordered_columns() {
         SnapshotItem::build("旅行.zip", &source(), &table).unwrap(),
         root
     );
+}
+
+#[test]
+fn absent_packed_column_does_not_reinterpret_an_unrelated_number() {
+    let manifest = PluginManifest::parse_json(include_bytes!(
+        "../../../examples/plugin-archive-preview/aether-plugin.json"
+    ))
+    .unwrap();
+    let mut doc: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../../../examples/plugin-archive-preview/assets/aether-directory.json"
+    ))
+    .unwrap();
+    doc.as_object_mut().unwrap().remove("packedSizeColumn");
+    let source = DirectorySource::parse(&serde_json::to_vec(&doc).unwrap(), &manifest).unwrap();
+    let t = table(&[("foo", "文件", "9", "not a number")]);
+    let root = SnapshotItem::build("snapshot", &source, &t).unwrap();
+    let child = root.for_row(0).unwrap();
+    assert_eq!(child.layout(), root.layout());
+    assert_eq!(child.packed_size(), None);
+    assert!(!child.layout().is_bytes(2));
+    assert!(child.layout().is_bytes(3));
 }
 
 #[test]
