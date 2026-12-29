@@ -161,6 +161,29 @@ class PluginUI(unittest.TestCase):
             (captures / "view-regrouped.png").write_bytes(b"capture")
             gate.smoke(self.root, self.profile, scenario)
 
+    def test_directory_needs_real_navigation_isolation_and_fallback(self):
+        scenario = "plugin-directory"
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            report = self.root / f"{scenario}.json"
+            data = {"passed": True, "completed": ["source-table-to-selected-file"],
+                    "nativeWindowActivationExercised": False}
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "directory checks"):
+                gate.smoke(self.root, self.profile, scenario)
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(Path(env["AETHER_DIRECTORY_PACKAGE"]), self.root / "directory.aether-plugin")
+            data["completed"].extend(["source-read-only-actions-and-metadata", "source-grid-columns-breadcrumbs",
+                                      "source-dual-and-stable-after-replacement", "source-ambiguous-table-only"])
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "capture"):
+                gate.smoke(self.root, self.profile, scenario)
+            captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
+            captures.mkdir(parents=True)
+            for name in ("table", "details", "grid", "columns", "dual", "fallback"):
+                (captures / f"source-{name}.png").write_bytes(b"capture")
+            gate.smoke(self.root, self.profile, scenario)
+
     def test_legacy_profile_is_new_and_seeded_before_migration(self):
         fixture = self.root / "legacy"
         payload = {"toolbarLayout": {"order": [], "hidden": []}}

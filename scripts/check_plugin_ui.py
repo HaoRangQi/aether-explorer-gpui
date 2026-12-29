@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSITION = {
@@ -22,6 +23,21 @@ FILE_VIEW_CHECKS = (
     "view-confirmed-rename-regroups-selected-source-only",
 )
 FILE_VIEW_IMAGES = ("view-menu", "view-list", "view-grid", "view-columns", "view-dual", "view-disabled", "view-regrouped")
+DIRECTORY_CHECKS = ("source-table-to-selected-file", "source-read-only-actions-and-metadata",
+                    "source-grid-columns-breadcrumbs", "source-dual-and-stable-after-replacement",
+                    "source-ambiguous-table-only")
+DIRECTORY_IMAGES = ("source-table", "source-details", "source-grid", "source-columns", "source-dual", "source-fallback")
+
+
+def directory_fixtures(root):
+    with zipfile.ZipFile(root / "project.zip", "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, count in [("使用说明.md", 80), ("设计稿/封面.png", 21), ("文档/合同/附录.txt", 32),
+                            ("文档/合同/签署版.pdf", 2048), ("文档/项目说明.md", 256), ("设计稿/配色.json", 10),
+                            ("文档/合同/.备注.txt", 17), ("预算/成本清单.csv", 100), ("示例/", 0)]:
+            archive.writestr(name, b"Aether Explorer " * count)
+    with zipfile.ZipFile(root / "ambiguous.zip", "w") as archive:
+        archive.writestr("safe.txt", "read only")
+        archive.writestr("../outside.txt", "text only")
 
 
 def build(root, *, official=True):
@@ -77,7 +93,10 @@ def smoke(root, profile, scenario, label=None):
         env["AETHER_RENAME_PACKAGE"] = str(root / "rename.aether-plugin")
     if scenario == "plugin-file-view":
         env["AETHER_VIEW_PACKAGE"] = str(root / "view.aether-plugin")
-    if scenario in COMPOSITION or scenario in ("plugin-rename", "plugin-file-view"):
+    if scenario == "plugin-directory":
+        directory_fixtures(root)
+        env["AETHER_DIRECTORY_PACKAGE"] = str(root / "directory.aether-plugin")
+    if scenario in COMPOSITION or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory"):
         captures = root / "captures" / scenario
         env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
@@ -96,6 +115,10 @@ def smoke(root, profile, scenario, label=None):
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
         images = ()
+        if scenario == "plugin-directory":
+            if not all(check in completed for check in DIRECTORY_CHECKS):
+                raise RuntimeError(f"{scenario}: missing directory checks")
+            images = DIRECTORY_IMAGES
         if scenario == "plugin-file-view":
             if not all(check in completed for check in FILE_VIEW_CHECKS):
                 raise RuntimeError(f"{scenario}: missing file view checks")
@@ -147,18 +170,24 @@ def main():
     samples = parser.add_mutually_exclusive_group()
     samples.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
     samples.add_argument("--view-package", type=Path, help="验证携带整理进度分组的改名示例")
+    samples.add_argument("--directory-package", type=Path, help="验证 ZIP 组件的只读目录与表格回退")
     args = parser.parse_args()
     if sys.platform != "darwin":
         raise SystemExit("Requires macOS with an active, independent built-in display")
     with tempfile.TemporaryDirectory(prefix="aether-plugin-ui-") as directory:
         root = Path(directory).resolve()
-        if args.rename_package or args.view_package:
-            name = "view" if args.view_package else "rename"
-            shutil.copy2(args.view_package or args.rename_package, root / f"{name}.aether-plugin")
+        for package, name, scenario in ((args.rename_package, "rename", "plugin-rename"),
+                                        (args.view_package, "view", "plugin-file-view"),
+                                        (args.directory_package, "directory", "plugin-directory")):
+            if not package:
+                continue
+            shutil.copy2(package, root / f"{name}.aether-plugin")
             build(root, official=False)
-            smoke(root, root / name, "plugin-file-view" if args.view_package else "plugin-rename")
+            smoke(root, root / name, scenario)
             return
         build(root)
+        shutil.copy2(root / "Resources/Plugins/archive-preview.aether-plugin", root / "directory.aether-plugin")
+        smoke(root, root / "directory", "plugin-directory")
         recovery(root)
         smoke(root, root / "fresh", "plugin-official")
         composition(root)
