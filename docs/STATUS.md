@@ -1,6 +1,6 @@
 # 交付与验收状态
 
-更新于 2026-12-28 · [发行说明](releases/1.0.1-beta.md) · [逐项覆盖](evidence/feature-coverage.md) · [专项验收](evidence/2026-12-25-community-and-draft.md) · [历史交付](STATUS-history.md)
+更新于 2026-12-29 · [发行说明](releases/1.0.1-beta.md) · [逐项覆盖](evidence/feature-coverage.md) · [专项验收](evidence/2026-12-25-community-and-draft.md) · [历史交付](STATUS-history.md)
 
 ## 用户现在能下载什么
 
@@ -38,7 +38,10 @@
 
 ## 开发分支，未发布
 
-已接入[批量改名建议 API 0.7](plugins/rename.md)。示例为本地安装包，不计入随附插件。macOS 验收覆盖独立 Wasm 组件与隐藏内屏交互，Windows 暂缓。
+- [批量改名建议 API 0.7](plugins/rename.md) 的本地示例还支持[按整理进度分组](usage.md#按整理进度分组开发分支)，不计入随附插件。
+- [ZIP 目录预览](usage.md#不解压浏览-zip开发分支) 随附包更新到 `0.1.2`。可在原生文件区浏览本次结果的只读快照，从原表定位到文件，再返回核对同一行。已经安装的包需要手动更新。
+
+这两项的 macOS 验收覆盖独立 Wasm 组件与隐藏内屏交互，Windows 暂缓。
 
 ## 原迁移范围还有哪些差异
 

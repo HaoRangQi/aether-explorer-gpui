@@ -151,3 +151,29 @@ python3 -B -m unittest scripts/test_check_plugin_ui.py
 ```
 
 </spec-entry>
+
+## 第四阶段第二项：从插件结果浏览只读目录
+
+<spec-entry category="arch" keywords="plugins,directory-source,snapshot,selection,performance" date="2026-12-29" source="933eb68；b6d3eb5；8ef4010；f217ceb；9a782c5；9eb60e1；4cd8ce7；00b901d；cda2551">
+
+**验收目标：** 不解压 ZIP，在结果表中找到文件，进入原生文件区核对上下文，再返回同一行。[ZIP 目录预览 `0.1.2`](../../usage.md#不解压浏览-zip开发分支) 使用现有 API `0.1.0`。独立组件读取中央目录，宿主按[随包声明](../../plugins/README.md#从结果表提供只读目录开发分支)构建一次性快照。没有新的文件权限、持久路径或远端分页协议。
+
+| 验收问题 | 结果 |
+| --- | --- |
+| 目录由谁提供？ | 只采用本次校验并实际执行的组件及处理函数的声明。后台建索引，交付前复核取消和授权。真实 Host 验证命令、预览、排队后撤权和源文件替换、删除。 |
+| 同名、隐藏或异常条目怎么办？ | 快照与节点共同标识条目，按原表行号往返。同名文件分别保留，显式定位隐藏行不改全局偏好。歧义路径、无效字段或目录预算超限时保留有效表格，不生成部分目录。链接不跟随。 |
+| 浏览是否改变本地文件？ | 快照不提供本地路径和写操作。列表、网格、分栏和双栏共享只读数据，双栏独立排序。替换原 ZIP 后仍能导航旧快照；回到本地标签时恢复原列。只读任务完成不触发本地目录刷新。 |
+| 万条结果能否定位到末尾？ | 真实 ZIP 中一个隐式父目录下有 10,000 个中文文件名。经独立组件读取，按 `End` 显示末行，筛选并按 `Enter` 定位。辅助功能树确认 `记录-10000.txt` 的复选框已勾选，截图确认末行可见。回原表清空筛选后仍选中末行。 |
+| 大目录排序开销怎样？ | 任务中心与工作台共享不可变结果表。对 10,000 个合成 `.txt` 条目，按大小排序的投影分配次数由 20,018 降至 19；按压缩后大小升序、降序各 19 次。回归预算为每次少于 100 次分配，测量不包含 ZIP 读取、建索引或界面渲染。 |
+
+**macOS 验收。** 隐藏内屏 `plugin-directory` 通过 9 项，检查 8 张截图，含 900 × 600 窄窗口。任务面板 6 项、目录树 10 项、双栏 12 项、插件分组 5 项和 11 个官方包的 7 项交互回归通过。普通构建、`visual-test` 构建、6 个相关包的 Clippy、格式检查和 19 项 Python 测试通过。仅验证隐藏窗口内的直接事件派发，未验收系统激活、输入法或 Windows 桌面。
+
+用[同一份 ZIP 插件包](../../plugins/README.md#从结果表提供只读目录开发分支)复验 Host 和界面。目录边界和分配预算可离线单独运行：
+
+```sh
+cargo test --locked --offline -j 4 -p aether-core --test directory_snapshot --test plugin_tasks
+cargo test --locked --offline -j 4 -p aether-gpui --test projection_performance -- ten_thousand_snapshot_items_sort_without_allocating_per_entry --nocapture
+python3 -B -m unittest scripts/test_check_plugin_ui.py scripts/test_build_plugins.py
+```
+
+</spec-entry>

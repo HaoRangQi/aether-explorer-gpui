@@ -33,6 +33,7 @@
 | 替代现有命令／预览／压缩贡献，声明包互斥 | 清单 v2 的 `replaces`／`conflicts` | 声明后由用户审阅确认，不按名称或安装顺序抢占 |
 | 提出批量改名建议 | [API 0.7 改名命令](rename.md) | `rename.propose` 只传所选文件名与临时标识，原生审阅后由宿主执行，不开放任意写入 |
 | 按名称前缀分组 | [命令包中的文件视图](#按名称前缀分组开发分支) | 开发分支；宿主对筛选后的文件和文件夹分组，不调用组件 |
+| 让用户从结果表进入文件夹 | [API 0.1 只读目录声明](#从结果表提供只读目录开发分支) | 开发分支；本次结果可在原生文件区浏览并返回原表，无需新增文件权限 |
 | 替换完整文件视图、接入新存储协议 | 浏览视图与数据源接口 | 后续独立阶段，见[架构研究](../research/2026-12-05-plugin-architecture.md) |
 
 ## 使用官方功能包和国风雅色 2.0
@@ -141,6 +142,51 @@ aether-plugin inspect "$output_root/data-preview.aether-plugin"
 - 文件最多 16 KiB，拒绝未知字段。`title`、`label`、`prefix`、`remainder` 均为 1–64 个 UTF-8 字节，不能有首尾空白、路径分隔符、控制字符或双向嵌入、覆盖、隔离标记。用 `aether-plugin validate .` 校验整个目录；只传清单文件不会检查规则。规则无效时，打包或安装会失败。
 
 启用包后，在文件区[选择分组](../usage.md#按整理进度分组开发分支)。宿主先筛选、排序，再按规则分组。插件分组和内置分组只能选一种；侧栏“类型”的跨目录结果仍按所在目录分组。分组不把目录清单发给组件，也不改变命令的选区条件或权限。选择只在当前一侧生效，不写入工作台方案。
+
+</spec-entry>
+
+### 从结果表提供只读目录（开发分支）
+
+<spec-entry category="coding" keywords="plugins,directory-source,table,snapshot" date="2026-12-29" source="b6d3eb5；8ef4010；f217ceb；a00df8a；00b901d">
+
+如果预览结果中有 `文档/合同/签署版.pdf` 这样的相对路径，用户可以在表格中筛选“签署版”，按 `Enter` 进入“合同”并选中该文件。插件只需照常返回表格，再随包提供一份 [`assets/aether-directory.json`](../../examples/plugin-archive-preview/assets/aether-directory.json)。这是 [ZIP 目录预览](../../examples/plugin-archive-preview/README.md) `0.1.2` 使用的完整声明：
+
+```json
+{
+  "schemaVersion": 1,
+  "handler": "preview",
+  "pathColumn": "name",
+  "kindColumn": "kind",
+  "sizeColumn": "uncompressed-bytes",
+  "packedSizeColumn": "compressed-bytes",
+  "fileKind": "文件",
+  "directoryKind": "目录",
+  "linkKind": "符号链接"
+}
+```
+
+**声明与表格如何对应？**
+
+- 每包最多一份声明，限 16 KiB，拒绝未知字段。`handler` 匹配 API `0.1.0` 清单中命令或预览的处理函数，不是命令 ID。上例的命令和预览共用 `preview`。没有声明或调用其他处理函数时仍显示普通表格。
+- `*Column` 填列 ID，不填显示标题。`*Kind` 填类型列的确切单元格值。列 ID 之间、三种类型值之间分别不能重复；每个值限 1–64 个 UTF-8 字节，无首尾空白或控制字符。没有压缩大小时省略 `packedSizeColumn`。字节列用 ASCII 十进制数字表示 `u64`，不带符号、分隔符或单位。
+- 按 [API 0.1](code-plugins.md) 连续分批提交，宿主合并为 `offset = 0`、`complete = true` 的完整表后才建目录。最多 10,000 行，整个任务结果经 JSON 转义后最多 16 MiB。表格本身无效或超过结果预算时，任务失败。
+
+**什么情况下保留表格，但不显示“浏览目录”？**
+
+路径用 `/` 分段，目录可带一个末尾斜杠。去掉该斜杠后，路径最多 4,096 个 UTF-8 字节、64 段，每段 1–255 个 UTF-8 字节。不能使用绝对路径、空段、`.`、`..`、反斜杠、冒号、首尾空白、控制字符或双向嵌入、覆盖、隔离标记。缺失的父目录自动补齐，根目录以外最多 20,000 个节点。缺列、类型或数字不合法、路径不合规、显式目录重复、文件与目录同名、节点超限或大小求和溢出时，宿主保留整张有效表，不显示部分目录。
+
+同名文件按原表行号区分，链接只显示、不跟随。文件夹汇总下级条目的字节数，不重复计入显式目录行自身的大小；原表排序使用原始单元格数值。浏览快照不再调用组件，也不把条目当成本地路径。它不提供文件内容、写入、网络或实时分页能力。源文件变化后，请[重新执行命令](../usage.md#不解压浏览-zip开发分支)。
+
+**打包与复验。** 独立开发时按[示例打包步骤](../../examples/README.md#打包到新输出目录)复制两份声明。要在应用仓库中复验官方包，先准备本地构建依赖，然后在仓库根目录执行：
+
+```sh
+CARGO_NET_OFFLINE=true python3 -B scripts/build-plugins.py
+package="$PWD/plugins/code/archive-preview.aether-plugin"
+target/debug/aether-plugin inspect "$package"
+AETHER_DIRECTORY_PACKAGE="$package" cargo test --offline --locked -p aether-plugin-host --test directory_external -- --ignored
+```
+
+`inspect` 应列出 `assets/aether-selection.json` 和 `assets/aether-directory.json`。macOS 有独立、未镜像的内屏时，继续运行 `python3 -B scripts/check_plugin_ui.py --directory-package "$package"`。脚本使用临时数据目录和隐藏窗口，核对只读限制、歧义回退，并在含 10,000 个文件的 ZIP 中定位末行、返回原表。
 
 </spec-entry>
 

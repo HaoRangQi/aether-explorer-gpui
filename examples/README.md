@@ -9,7 +9,7 @@
 | [plugin-selection-report](plugin-selection-report/README.md) | 选区报告 | 无文件内容读取权限，逐文件和总计显示数量、已知大小与未知大小数。 |
 | [plugin-text-analysis](plugin-text-analysis/README.md) | 文本统计／文本预览 | UTF-8 Unicode 字符、单词、行、LF／CRLF；每文件 32 MiB。 |
 | [plugin-file-compare](plugin-file-compare/README.md) | 比较两文件 | 流式逐字节比较、首差异的零基偏移、实际大小；每文件 128 MiB。 |
-| [plugin-archive-preview](plugin-archive-preview/README.md) | ZIP 目录／预览 | 只读 central metadata、不解压，保留重复名称；32 MiB／10000 项。 |
+| [plugin-archive-preview](plugin-archive-preview/README.md) | ZIP 目录表与[只读快照](../docs/plugins/README.md#从结果表提供只读目录开发分支) | `0.1.2` 读取中央目录，不解压；同名文件按行区分，保留原表。32 MiB／10,000 项。 |
 | [plugin-image-info](plugin-image-info/README.md) | 批量图像信息／预览 | 按实际内容识别五种格式、编码宽高与像素数，不解码像素；32 MiB／1024 文件。 |
 | [plugin-zip-archive](plugin-zip-archive/README.md) | ZIP 压缩提供方 | API 0.2 受限归档流，guest 编码 Deflate／ZIP64，Core 验证和提交。 |
 | [plugin-refraction](plugin-refraction/src/lib.rs) 和 [plugin-ripple](plugin-ripple/src/lib.rs) | 折射与水波 | API 0.3，在独立组件内计算位移与高光。 |
@@ -61,5 +61,7 @@ aether-plugin inspect "$output_root/data-preview.aether-plugin"
 ```
 
 预期 `validate` 显示 `valid example.data-preview 0.1.2 0.1.0`；`inspect` 显示 1 个 command、1 个 preview，并列出 `aether-plugin.json`、`plugin.wasm` 和 `assets/aether-selection.json`。输出必须在打包源目录之外，且工具拒绝覆盖已有文件。重新打包请使用新目录或新文件名。
+
+改用 ZIP 示例时，复制 `plugin-archive-preview`，组件名换成 `aether_plugin_archive_preview.wasm`，输出名换成 `archive-preview.aether-plugin`。打包前还需把 `assets/aether-directory.json` 连同选区规则放进 `bundle/assets/`。漏掉目录声明时，命令仍会返回表格，但没有“浏览目录”入口。
 
 打包仅选取根目录 `aether-plugin.json`、`plugin.wasm`、可选 `README.md`/`LICENSE` 与 `assets/`；不加入 `Cargo.toml`、源码或 `target`。包至多 128 MiB、512 项，拒绝符号链接、路径穿越和重复条目。验证包结构不等于目标平台执行验收。
