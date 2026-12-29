@@ -83,6 +83,15 @@ impl Explorer {
     }
 
     pub(super) fn selection_actions(&self, smart: bool, cx: &mut Context<Self>) -> AnyElement {
+        self.render_selection_actions(smart, false, cx)
+    }
+
+    fn render_selection_actions(
+        &self,
+        smart: bool,
+        compact: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let info = self.tab().pane().selection_info();
         let button = |action, id: &'static str, label: String| {
             let id = if smart {
@@ -90,6 +99,26 @@ impl Explorer {
             } else {
                 SharedString::from(id)
             };
+            if compact {
+                return crate::ui_test::probe(
+                    id.clone(),
+                    IconButton::new(
+                        id,
+                        icon(match action {
+                            FileAction::CopyTo => "content_copy",
+                            FileAction::MoveTo => "drive_file_move",
+                            _ => "inventory_2",
+                        }),
+                        label,
+                    )
+                    .button_size(ButtonSize::ExtraSmall)
+                    .disabled(self.dialog_busy || self.dialog.is_some() || !info.can_collect())
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.run_selection_action(action, false, window, cx)
+                    })),
+                )
+                .into_any_element();
+            }
             crate::ui_test::probe(
                 id.clone(),
                 MaterialButton::new(id)
@@ -132,6 +161,7 @@ impl Explorer {
                         this.run_selection_action(action, smart, window, cx)
                     })),
             )
+            .into_any_element()
         };
         div()
             .flex()
@@ -158,12 +188,20 @@ impl Explorer {
             .into_any_element()
     }
 
-    pub fn render_status(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub fn render_status(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let pane = self.tab().pane();
         let info = pane.selection_info();
         let checked = pane.selection.selected.len();
         let state = &self.plugin_workbench;
         let workbench = state.commands_open || state.result_open;
+        let available = f32::from(window.viewport_size().width)
+            - f32::from(self.geometry().sidebar_width)
+            - if self.show_preview && !workbench {
+                self.preview_panel_width()
+            } else {
+                0.
+            };
+        let compact = self.sidebar_shell() && available < f32::from(theme::text_size(720.));
         let text = div()
             .flex()
             .items_center()
@@ -175,7 +213,9 @@ impl Explorer {
                 pane.projected.indices.len(),
             ))
             .when(checked > 0, |row| {
-                let label = if info.folders == checked {
+                let label = if compact {
+                    self.t(" · 已选 {count}", " · {count} selected")
+                } else if info.folders == checked {
                     self.t(" · 已选 {count} 个文件夹", " · Selected folders: {count}")
                 } else if info.folders == 0 {
                     self.t(" · 已选 {count} 个文件", " · Selected files: {count}")
@@ -207,9 +247,12 @@ impl Explorer {
             .border_t_1()
             .border_color(theme::tokens().divider)
             .gap(px(8.))
-            .child(text)
+            .child(crate::ui_test::probe(
+                "status-summary",
+                text.when(compact, |d| d.flex_shrink_0()),
+            ))
             .when(!workbench && info.can_collect(), |bar| {
-                bar.child(self.selection_actions(false, cx))
+                bar.child(self.render_selection_actions(false, compact, cx))
             })
             .when(self.settings.bool("enableDevTools"), |d| {
                 let label = self
@@ -227,17 +270,29 @@ impl Explorer {
             })
             .when(running > 0 && !self.settings.bool("enableDevTools"), |d| {
                 d.child(
-                    div()
-                        .flex()
-                        .gap_2()
-                        .items_center()
-                        .child(icon("sync").size(px(14.)))
-                        .child(
-                            self.t("{count} 个任务进行中", "{count} tasks running")
-                                .replace("{count}", &running.to_string()),
-                        ),
+                    MaterialTooltip::plain(
+                        "status-task-tooltip",
+                        self.t("{count} 个任务进行中", "{count} tasks running")
+                            .replace("{count}", &running.to_string()),
+                    )
+                    .trigger(crate::ui_test::probe(
+                        "status-task",
+                        div()
+                            .flex()
+                            .flex_shrink_0()
+                            .gap_2()
+                            .items_center()
+                            .child(icon("sync").size(px(14.)))
+                            .child(if compact {
+                                running.to_string()
+                            } else {
+                                self.t("{count} 个任务进行中", "{count} tasks running")
+                                    .replace("{count}", &running.to_string())
+                            }),
+                    )),
                 )
             })
+            .map(|bar| crate::ui_test::probe("status-bar", bar))
             .into_any_element()
     }
 }

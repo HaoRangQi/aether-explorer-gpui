@@ -20,6 +20,7 @@ use gpui_kit_material::prelude::*;
 
 mod actions;
 mod material;
+mod sidebar_shell;
 mod view_switcher;
 
 const MIN_SEARCH_WITH_ICON: f32 = 176.;
@@ -612,6 +613,9 @@ impl Explorer {
                     input.set_placeholder(placeholder, window, cx)
                 });
             }
+        }
+        if self.sidebar_shell() {
+            return self.render_sidebar_toolbar(window, cx);
         }
         let location = self.tab().pane().location.clone();
         let scale = f32::from(theme::text_size(14.)) / 14.;

@@ -230,9 +230,13 @@ impl Explorer {
                 "窄栏仍显示标签或分组首字；悬停可看全名，不关闭标签。",
                 cx,
             ))
-            .when(self.vertical_tabs(), |layout| {
+            .when(self.vertical_tabs() && !self.sidebar_shell(), |layout| {
                 layout.child(vertical_tab_width)
-            });
+            })
+            .when(self.sidebar_shell(), |layout| layout.child(
+                div().text_color(theme::tokens().secondary).text_size(theme::text_size(13.))
+                    .child(self.t("当前皮肤使用固定竖向标签。切回原版可调整方向与宽度。", "This skin uses vertical tabs. Switch to Original to change their orientation and width."))
+            ));
         div()
             .w_full()
             .min_w_0()

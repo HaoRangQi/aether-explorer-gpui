@@ -1,5 +1,6 @@
 use super::*;
 use aether_core::skin_plugins::{SkinRegistry, default_package};
+mod interactions;
 async fn settled(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -60,6 +61,7 @@ pub(super) async fn run(
     for name in ["会议资料", "插件开发", "技术文档", "交付归档"] {
         std::fs::create_dir(root.join(name))?;
     }
+    std::fs::create_dir(root.join("会议资料/讨论记录"))?;
     for name in [
         "插件接口规范 v2.1.pdf",
         "本周工作清单.md",
@@ -147,7 +149,7 @@ pub(super) async fn run(
             .is_some_and(|task| task.state == aether_core::TaskState::Running)
     })
     .await?;
-    for name in ["mulan", "simple", "clone", "variant"] {
+    for name in ["mulan", "clone", "variant"] {
         let bytes = std::fs::read(external.join(format!("{name}.json")))?;
         entity.update(cx, |this, cx| this.install_plugin_bytes(&bytes, cx));
         settled(handle, entity, cx).await?;
@@ -156,7 +158,6 @@ pub(super) async fn run(
     completed.push("external-json-install-does-not-switch");
     for (id, shot) in [
         ("new.clone", "skin-clone"),
-        ("new.simple", "skin-simple"),
         ("new.independent", "skin-author"),
         ("new.mulan", "skin-mulan"),
     ] {
@@ -194,34 +195,68 @@ pub(super) async fn run(
             completed.push("external-author-changes-without-host-rebuild");
         }
         capture(handle, shot, cx).await?;
-        if id == "new.simple" {
-            entity.update(cx, |this, cx| this.set_setting("mode", "dark".into(), cx));
-            settled(handle, entity, cx).await?;
-            capture(handle, "skin-simple-dark", cx).await?;
-            entity.update(cx, |this, cx| this.set_setting("mode", "light".into(), cx));
-            settled(handle, entity, cx).await?;
-        }
     }
-    completed.push("external-default-clone-simple-and-mulan-preserve-browser");
+    completed.push("external-default-clone-and-sidebar-preserve-browser");
+    ensure!(
+        settings_controls::bounds(handle, "skin-sidebar").is_ok(),
+        "sidebar skin must replace the full window shell, not only the navigation style"
+    );
+    let side = settings_controls::bounds(handle, "skin-sidebar")?;
+    let title = settings_controls::bounds(handle, "skin-directory-title")?;
+    let toolbar = settings_controls::bounds(handle, "file-toolbar")?;
+    let viewport = inspect(handle, entity, cx, |_, window, _| window.viewport_size())?;
+    ensure!(
+        side.top() == px(0.)
+            && side.size.height == viewport.height
+            && title.left() >= side.right()
+            && title.top() == px(0.)
+            && toolbar.size.height > title.size.height,
+        "incorrect sidebar shell geometry: {side:?} {title:?} {toolbar:?}"
+    );
+    completed.push("sidebar-shell-full-height-and-right-toolbar");
     ensure!(inspect(handle, entity, cx, |this, _, _| this
         .stacked_nav()
         && this.vertical_tabs()
         && this.appearance.banner.is_some())?);
     ensure!(inspect(handle, entity, cx, |this, _, _| {
-        this.navigation_tokens().block == rgb(0xE8DFF5)
-            && this.inspector_tokens().panel == rgb(0xFFFCFF)
-            && this.geometry().preview_inset == 10
+        this.navigation_tokens().block == rgb(0x282247)
+            && this.inspector_tokens().panel == rgb(0xF1EDF9)
+            && this.geometry().preview_inset == 0
     })?);
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(600.))))?;
     polish::frames(handle, cx, 8).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| snapshot(this))? == before);
+    let summary = settings_controls::bounds(handle, "status-summary")?;
+    let bar = settings_controls::bounds(handle, "status-bar")?;
+    let copy = settings_controls::bounds(handle, "selection-copy")?;
+    let tray = settings_controls::bounds(handle, "selection-tray")?;
+    let task = settings_controls::bounds(handle, "status-task")?;
+    ensure!(
+        summary.size.width >= px(80.)
+            && summary.left() >= bar.left()
+            && summary.right() <= copy.left()
+            && tray.right() <= task.left()
+            && task.right() <= bar.right(),
+        "compact status must keep counts and actions visible: {bar:?} {summary:?} {copy:?} {tray:?} {task:?}"
+    );
+    click(handle, "selection-copy", cx)?;
+    wait(
+        handle,
+        entity,
+        cx,
+        "compact copy opens destination",
+        |this| this.dialog == Some(Dialog::TransferTarget),
+    )
+    .await?;
+    click(handle, "dialog-cancel", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| snapshot(this))? == before);
+    completed.push("sidebar-compact-status-keeps-counts-actions-and-tasks");
     capture(handle, "skin-mulan-compact", cx).await?;
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
     polish::frames(handle, cx, 8).await?;
     completed.push("skin-navigation-inspector-and-compact-layout");
-    click(handle, "toggle-vertical-tabs", cx)?;
-    settled(handle, entity, cx).await?;
-    ensure!(inspect(handle, entity, cx, |this, _, _| !this
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
         .vertical_tabs()
         && !this.settings.bool("verticalTabs"))?);
     apply(handle, entity, "aether.default", cx).await?;
@@ -230,9 +265,6 @@ pub(super) async fn run(
         && this.navigation_colors().is_none()
         && this.inspector_colors().is_none())?);
     apply(handle, entity, "new.mulan", cx).await?;
-    ensure!(!inspect(handle, entity, cx, |this, _, _| this.vertical_tabs())?);
-    click(handle, "toggle-vertical-tabs", cx)?;
-    settled(handle, entity, cx).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| this
         .vertical_tabs()
         && snapshot(this) == before)?);
@@ -252,6 +284,70 @@ pub(super) async fn run(
         == rgb(0x302341)
         && this.inspector_tokens().panel == rgb(0x251F31))?);
     completed.push("stacked-nav-and-dark-roles");
+    entity.update(cx, |this, cx| {
+        this.set_setting("mode", "light".into(), cx);
+        this.set_setting("colorSelectedBg", "#BDE5D6".into(), cx);
+        this.set_setting("colorSelectedFg", "#12352A".into(), cx);
+    });
+    settled(handle, entity, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .sidebar_shell()
+        && this.vertical_tabs()
+        && this.navigation_colors().is_none()
+        && crate::theme::tokens().selected_bg == rgb(0xBDE5D6))?);
+    capture(handle, "skin-theme", cx).await?;
+    apply(handle, entity, "aether.default", cx).await?;
+    ensure!(inspect(
+        handle,
+        entity,
+        cx,
+        |_, _, _| crate::theme::tokens().selected_bg == rgb(0xBDE5D6)
+    )?);
+    apply(handle, entity, "new.mulan", cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .sidebar_shell()
+        && crate::theme::tokens().selected_bg == rgb(0xBDE5D6))?);
+    click(handle, "settings", cx)?;
+    category_settings::select_section(handle, entity, 0, cx).await?;
+    category_settings::reveal_setting(handle, 0, "skin-default-colors".to_owned(), cx)?;
+    click(handle, "skin-default-colors", cx)?;
+    settled(handle, entity, cx).await?;
+    click(handle, "settings-back-to-files", cx)?;
+    polish::frames(handle, cx, 12).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .navigation_tokens()
+        .block
+        == rgb(0x282247))?);
+    completed.push("theme-colors-preserve-skin-structure");
+    let path = root.join("会议资料");
+    let folder_key = aether_core::Location::Local(path.clone()).stable_key();
+    click(handle, format!("navigation-tree-toggle:{folder_key}"), cx)?;
+    let child_key = aether_core::Location::Local(path.join("讨论记录")).stable_key();
+    for _ in 0..120 {
+        polish::frames(handle, cx, 1).await?;
+        if settings_controls::bounds(handle, format!("navigation-tree-open:{child_key}")).is_ok() {
+            break;
+        }
+    }
+    ensure!(settings_controls::bounds(handle, format!("navigation-tree-open:{child_key}")).is_ok());
+    capture(handle, "skin-tree", cx).await?;
+    click(handle, format!("navigation-tree-toggle:{folder_key}"), cx)?;
+    polish::frames(handle, cx, 4).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| snapshot(this))? == before);
+    click(handle, format!("navigation-tree-open:{folder_key}"), cx)?;
+    wait(handle, entity, cx, "tree navigates real folder", |this| {
+        this.local_directory().as_ref() == Some(&path)
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    key(handle, "cmd-[", cx)?;
+    wait(handle, entity, cx, "return to root", |this| {
+        this.local_directory().as_deref() == Some(root)
+            && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    completed.push("sidebar-real-tree-expand-collapse-and-navigate");
+    interactions::run(handle, entity, completed, cx).await?;
     release.send(())?;
     wait(handle, entity, cx, "skin task completes", |this| {
         this.services

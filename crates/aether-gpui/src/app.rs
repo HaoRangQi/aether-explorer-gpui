@@ -825,6 +825,9 @@ impl Explorer {
         if key == "verticalTabs"
             && let Some(on) = value.as_bool()
         {
+            if self.sidebar_shell() {
+                return;
+            }
             let mut registry =
                 aether_core::skin_plugins::SkinRegistry::from_settings(&self.settings);
             if let Some(item) = registry
@@ -838,6 +841,11 @@ impl Explorer {
             }
         }
         if let Err(error) = self.settings.set(key, value) {
+            self.error = Some(crate::i18n::display_error(error));
+            cx.notify();
+            return;
+        }
+        if let Err(error) = crate::views::skin::follow_theme(&mut self.settings, key) {
             self.error = Some(crate::i18n::display_error(error));
             cx.notify();
             return;
@@ -860,6 +868,9 @@ impl Explorer {
         }
         if key == "verticalTabs" {
             self.appearance.vertical = self.settings.bool(key);
+        }
+        if key == "showHiddenFiles" && self.sidebar_shell() {
+            self.refresh_navigation_tree(cx);
         }
         match key {
             "mode" | "fontFamily" | "fontSize" | "fontWeight" | "accentColor" | "surfaceSeed"

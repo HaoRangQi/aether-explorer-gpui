@@ -32,15 +32,18 @@ DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-g
                     "source-dual", "source-fallback", "source-large")
 SKIN_CHECKS = {
     "skins": ("external-json-install-does-not-switch",
-              "external-default-clone-simple-and-mulan-preserve-browser",
+              "external-default-clone-and-sidebar-preserve-browser",
               "stacked-nav-and-dark-roles", "skin-navigation-inspector-and-compact-layout",
               "skin-layout-preferences-restore-after-switch", "external-author-changes-without-host-rebuild",
-              "skin-switch-preserves-running-task"),
+              "skin-switch-preserves-running-task", "sidebar-shell-full-height-and-right-toolbar",
+              "sidebar-real-tree-expand-collapse-and-navigate", "theme-colors-preserve-skin-structure",
+              "sidebar-compact-status-keeps-counts-actions-and-tasks",
+              "sidebar-more-search-views-and-new-tab-use-shared-actions"),
     "skins-reload": ("reload-and-manage-skin-fallback",),
 }
 SKIN_IMAGES = tuple(f"skin-{name}" for name in
-                    ("default", "default-dark", "clone", "simple", "simple-dark", "mulan",
-                     "mulan-dark", "mulan-compact", "picker", "author"))
+                    ("default", "default-dark", "clone", "mulan",
+                     "mulan-dark", "mulan-compact", "picker", "author", "theme", "tree"))
 
 
 def directory_fixtures(root):
@@ -177,7 +180,7 @@ def composition(root):
 def skins(root, directory):
     fixtures = root / "skins"
     fixtures.mkdir()
-    for name in ("mulan", "simple", "clone"):
+    for name in ("mulan", "clone"):
         shutil.copy2(directory / f"{name}.json", fixtures / f"{name}.json")
     # 宿主已编译：模拟第三方只改包数据，不再修改或重编译 Rust。
     variant = json.loads((fixtures / "mulan.json").read_text())
@@ -215,7 +218,7 @@ def main():
     samples.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
     samples.add_argument("--view-package", type=Path, help="验证携带整理进度分组的改名示例")
     samples.add_argument("--directory-package", type=Path, help="验证 ZIP 组件的只读目录与表格回退")
-    samples.add_argument("--skin-directory", type=Path, help="验证外部 mulan/simple/clone.json 与重启回退")
+    samples.add_argument("--skin-directory", type=Path, help="验证外部 mulan/clone.json 与结构、主题及重启回退")
     parser.add_argument("--output", type=Path, help="保留报告与截图到新的独立目录")
     args = parser.parse_args()
     if sys.platform != "darwin":

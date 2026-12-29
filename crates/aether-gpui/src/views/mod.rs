@@ -28,6 +28,7 @@ pub(crate) mod quick_jump;
 mod scrollbars;
 pub mod settings;
 mod share;
+mod shell;
 mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod skin;
@@ -87,6 +88,7 @@ impl Render for Explorer {
             Page::History => self.render_history(window, cx),
             Page::Storage | Page::ExternalVolumes => self.render_storage(window, cx),
         };
+        let shell = self.render_shell(content, window, cx);
         let root = div()
             .id("aether-workspace")
             .key_context("Explorer")
@@ -425,57 +427,7 @@ impl Render for Explorer {
                     cx.stop_propagation();
                 }
             }))
-            .child(self.render_tabs(window, cx))
-            .child(
-                div()
-                    .flex()
-                    .flex_1()
-                    .min_h_0()
-                    .px(px(self.geometry().gap.into()))
-                    .pb(px(self.geometry().gap.into()))
-                    .gap(px(self.geometry().gap.into()))
-                    .children(self.render_navigation(window, cx))
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .flex_col()
-                            .flex_1()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .rounded(px(self.geometry().panel_radius.into()))
-                            .when(
-                                self.wallpaper_glass_mode() && self.page == Page::Files,
-                                |d| d.child(self.glass_panel_probe()),
-                            )
-                            .when(
-                                !self.wallpaper_glass_mode() || self.page != Page::Files,
-                                |d| d.bg(self.panel_background()),
-                            )
-                            .when(
-                                self.page == Page::Files
-                                    && !self.plugin_workbench.showing_directory_table(),
-                                |d| d.child(self.render_toolbar(window, cx)),
-                            )
-                            .child(
-                                div()
-                                    .relative()
-                                    .flex()
-                                    .flex_col()
-                                    .flex_1()
-                                    .min_h_0()
-                                    .child(content)
-                                    .children(self.render_notice(window, cx)),
-                            )
-                            .children(self.render_crash_notice(cx))
-                            .when_some(self.error.clone(), |d, error| {
-                                d.child(self.render_error(error, cx))
-                            })
-                            .when(self.page == Page::Files, |d| {
-                                d.child(self.render_status(cx))
-                            }),
-                    ),
-            )
+            .child(shell)
             .when(self.dialog.is_some(), |d| {
                 d.child(self.render_dialog(window, cx))
             });

@@ -217,11 +217,15 @@ class PluginUI(unittest.TestCase):
 
     def test_skins_require_surface_checks_and_all_rendered_previews(self):
         required = ["external-json-install-does-not-switch",
-                    "external-default-clone-simple-and-mulan-preserve-browser",
+                    "external-default-clone-and-sidebar-preserve-browser",
                     "stacked-nav-and-dark-roles",
                     "skin-navigation-inspector-and-compact-layout",
                     "skin-layout-preferences-restore-after-switch",
-                    "external-author-changes-without-host-rebuild", "skin-switch-preserves-running-task"]
+                    "external-author-changes-without-host-rebuild", "skin-switch-preserves-running-task",
+                    "sidebar-shell-full-height-and-right-toolbar", "sidebar-real-tree-expand-collapse-and-navigate",
+                    "theme-colors-preserve-skin-structure",
+                    "sidebar-compact-status-keeps-counts-actions-and-tasks",
+                    "sidebar-more-search-views-and-new-tab-use-shared-actions"]
         with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
             run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
             report = self.root / "skins.json"
@@ -238,8 +242,8 @@ class PluginUI(unittest.TestCase):
             self.assertEqual(env["AETHER_SKIN_FIXTURES"], str(self.root / "skins"))
             captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
             captures.mkdir(parents=True)
-            for name in ("default", "default-dark", "clone", "simple", "simple-dark",
-                         "mulan", "mulan-dark", "picker", "author"):
+            for name in ("default", "default-dark", "clone", "mulan", "mulan-dark",
+                         "picker", "author", "theme", "tree"):
                 (captures / f"skin-{name}.png").write_bytes(b"capture")
             with self.assertRaisesRegex(RuntimeError, "skin-mulan-compact"):
                 gate.smoke(self.root, self.profile, "skins")
@@ -254,7 +258,7 @@ class PluginUI(unittest.TestCase):
     def test_skins_copy_external_packages_and_reuse_only_their_own_profile(self):
         external = self.root / "external"
         external.mkdir()
-        for name in ("mulan", "simple", "clone"):
+        for name in ("mulan", "clone"):
             (external / f"{name}.json").write_text(json.dumps({"name": name, "contributes": {"skin": {"layout": {}, "geometry": {}, "light": {}}}}))
         with patch.object(gate, "smoke") as run:
             gate.skins(self.root, external)

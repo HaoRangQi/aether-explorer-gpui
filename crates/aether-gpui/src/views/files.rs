@@ -231,6 +231,9 @@ impl Explorer {
                         }),
                     )
                     .child(body)
+                    .when(self.sidebar_shell(), |d| {
+                        d.child(self.render_status(window, cx))
+                    })
                     .child(self.file_viewport(cx))
                     .when_some(self.pointer.marquee.as_ref(), |d, m| {
                         d.child(

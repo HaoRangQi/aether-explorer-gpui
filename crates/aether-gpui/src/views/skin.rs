@@ -1,7 +1,7 @@
 use crate::{app::Explorer, state::Page, theme};
 use aether_core::{
     Settings,
-    skin_plugins::{Palette, Skin, SkinRegistry, Slot, Surface},
+    skin_plugins::{Palette, Shell, Skin, SkinRegistry, Slot, Surface},
 };
 use gpui_kit::{prelude::*, *};
 use std::sync::Arc;
@@ -9,6 +9,7 @@ pub(crate) struct Appearance {
     pub skin: Skin,
     pub banner: Option<Arc<Image>>,
     pub vertical: bool,
+    follow_theme: bool,
 }
 #[derive(Clone, Copy)]
 pub(crate) struct SurfaceColors {
@@ -44,25 +45,40 @@ impl Appearance {
             .banner
             .as_ref()
             .map(|svg| Arc::new(Image::from_bytes(ImageFormat::Svg, svg.as_bytes().to_vec())));
-        let vertical = registry
-            .packages
-            .iter()
-            .find(|p| Some(&p.package.id) == registry.active.as_ref())
-            .and_then(|p| p.vertical)
-            .unwrap_or_else(|| skin.layout.stack || settings.bool("verticalTabs"));
+        let vertical = skin.layout.shell == Shell::Sidebar
+            || registry
+                .packages
+                .iter()
+                .find(|p| Some(&p.package.id) == registry.active.as_ref())
+                .and_then(|p| p.vertical)
+                .unwrap_or_else(|| skin.layout.stack || settings.bool("verticalTabs"));
         Self {
             skin,
             banner,
             vertical,
+            follow_theme: registry.follow_theme,
         }
     }
     fn palette(&self, dark: bool) -> Option<&Palette> {
+        if self.follow_theme {
+            return None;
+        }
+        self.declared_palette(dark)
+    }
+    fn declared_palette(&self, dark: bool) -> Option<&Palette> {
         if dark {
             &self.skin.dark
         } else {
             &self.skin.light
         }
         .as_ref()
+    }
+    pub(crate) fn banner_colors(&self, dark: bool) -> Option<SurfaceColors> {
+        self.banner.as_ref()?;
+        self.declared_palette(dark)?
+            .navigation
+            .as_ref()
+            .and_then(SurfaceColors::from_surface)
     }
     pub fn paint_settings(&self, base: &Settings, dark: bool) -> Option<(u32, Settings)> {
         let p = self.palette(dark)?;
@@ -82,6 +98,9 @@ impl Appearance {
     }
 }
 impl Explorer {
+    pub(crate) fn sidebar_shell(&self) -> bool {
+        self.appearance.skin.layout.shell == Shell::Sidebar
+    }
     pub(crate) fn navigation_colors(&self) -> Option<SurfaceColors> {
         self.appearance
             .palette(self.dark)?
@@ -113,7 +132,10 @@ impl Explorer {
         self.appearance.skin.geometry
     }
     pub(crate) fn stacked_nav(&self) -> bool {
-        self.appearance.skin.layout.stack && self.sidebar_visible && self.page != Page::Settings
+        self.sidebar_shell()
+            || (self.appearance.skin.layout.stack
+                && self.sidebar_visible
+                && self.page != Page::Settings)
     }
     pub(crate) fn render_navigation(
         &self,
@@ -198,6 +220,21 @@ impl Explorer {
         }
     }
 }
+pub(crate) fn follow_theme(settings: &mut Settings, key: &str) -> aether_core::Result<()> {
+    if key.starts_with("color")
+        || matches!(
+            key,
+            "accentColor" | "surfaceSeed" | "exactPaletteColors" | "themePlugins" | "themeBindings"
+        )
+    {
+        let mut registry = SkinRegistry::from_settings(settings);
+        if !registry.follow_theme {
+            registry.follow_theme = true;
+            settings.set("skinPlugins", serde_json::to_value(registry)?)?;
+        }
+    }
+    Ok(())
+}
 fn stacked_tabs_height(rows: usize, viewport_height: f32) -> f32 {
     (100. + rows as f32 * 44.).clamp(144., (viewport_height * 0.4).clamp(144., 280.))
 }
@@ -212,6 +249,57 @@ fn scenery(image: Arc<Image>, width: f32) -> impl IntoElement {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn lan_settings() -> Settings {
+        let mut registry = SkinRegistry::default();
+        let mut value: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../../plugins/skins/mulan.json")).unwrap();
+        value["contributes"]["skin"]["layout"]["shell"] = "sidebar".into();
+        registry
+            .install(&serde_json::to_vec(&value).unwrap())
+            .unwrap();
+        registry.select("new.mulan").unwrap();
+        let mut settings = Settings::default();
+        settings
+            .set("skinPlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        settings
+    }
+
+    #[::core::prelude::v1::test]
+    fn explicit_theme_owns_colors_without_changing_the_skin_structure() {
+        let mut settings = lan_settings();
+        let mut registry = SkinRegistry::from_settings(&settings);
+        registry.follow_theme = true;
+        settings
+            .set("skinPlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        settings.set("colorSelectedBg", "#123456".into()).unwrap();
+        let appearance = Appearance::new(&settings);
+        assert!(appearance.paint_settings(&settings, false).is_none());
+        assert!(appearance.palette(false).is_none());
+        assert!(appearance.vertical);
+        assert_eq!(settings.string("colorSelectedBg"), "#123456");
+        let colors = appearance.banner_colors(false).unwrap();
+        assert_eq!(colors.ink, rgb(0xEDE7FA));
+        assert!(appearance.banner_colors(true).is_some());
+    }
+
+    #[::core::prelude::v1::test]
+    fn sidebar_shell_keeps_vertical_tabs_without_overwriting_classic_preferences() {
+        let mut settings = lan_settings();
+        let mut registry = SkinRegistry::from_settings(&settings);
+        registry.packages[0].vertical = Some(false);
+        settings
+            .set("skinPlugins", serde_json::to_value(&registry).unwrap())
+            .unwrap();
+        assert!(Appearance::new(&settings).vertical);
+        registry.select("aether.default").unwrap();
+        settings
+            .set("skinPlugins", serde_json::to_value(registry).unwrap())
+            .unwrap();
+        assert!(!Appearance::new(&settings).vertical);
+        assert!(!settings.bool("verticalTabs"));
+    }
 
     #[::core::prelude::v1::test]
     fn stacked_tabs_grow_with_content_but_leave_room_for_locations() {

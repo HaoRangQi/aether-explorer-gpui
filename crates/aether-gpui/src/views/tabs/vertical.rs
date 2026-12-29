@@ -12,7 +12,7 @@ impl Explorer {
     }
 
     pub(crate) fn render_vertical_tabs(&self, cx: &mut Context<Self>) -> AnyElement {
-        let compact = self.settings.bool("verticalTabsCollapsed");
+        let compact = !self.sidebar_shell() && self.settings.bool("verticalTabsCollapsed");
         let visible = tab_groups::rows(&self.tabs, &self.tab_ui.collapsed_groups);
         let keys: HashSet<_> = visible
             .iter()
@@ -100,18 +100,25 @@ impl Explorer {
                 "vertical-tabs-collapse",
                 IconButton::new(
                     "vertical-tabs-collapse",
-                    icon(if compact {
+                    icon(if self.sidebar_shell() {
+                        "add"
+                    } else if compact {
                         "left_panel_open"
                     } else {
                         "left_panel_close"
-                    }),
+                    })
+                    .color(self.navigation_tokens().secondary),
                     self.t(
-                        if compact {
+                        if self.sidebar_shell() {
+                            "新建标签"
+                        } else if compact {
                             "展开标签栏"
                         } else {
                             "收起标签栏"
                         },
-                        if compact {
+                        if self.sidebar_shell() {
+                            "New tab"
+                        } else if compact {
                             "Expand tab bar"
                         } else {
                             "Collapse tab bar"
@@ -119,7 +126,11 @@ impl Explorer {
                     ),
                 )
                 .button_size(ButtonSize::Small)
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if this.sidebar_shell() {
+                        this.new_default_tab(window, cx);
+                        return;
+                    }
                     this.set_setting("verticalTabsCollapsed", (!compact).into(), cx);
                 })),
             ));
@@ -180,7 +191,7 @@ impl Explorer {
                 .min_h_0()
                 .child(heading)
                 .child(content)
-                .child(footer),
+                .when(!self.sidebar_shell(), |d| d.child(footer)),
         )
     }
 

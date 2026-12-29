@@ -5,6 +5,7 @@ mod model;
 mod projection;
 mod storage;
 mod tags;
+mod tree;
 use model::{HEADER_HEIGHT, ITEM_GAP, ROW_HEIGHT, SECTION_GAP, SectionLayout};
 pub(crate) use model::{TAG_COLORS, TagColor};
 
@@ -28,6 +29,8 @@ pub(crate) use projection::CatalogItem;
 pub(crate) use projection::section_labels;
 
 pub struct SidebarState {
+    tree: tree::NavigationTree,
+    tree_scroll: UniformListScrollHandle,
     scroll: ScrollHandle,
     collapsed: [bool; 6],
     category_expanded: [bool; 5],
@@ -66,6 +69,8 @@ impl SidebarState {
 impl Default for SidebarState {
     fn default() -> Self {
         Self {
+            tree: Default::default(),
+            tree_scroll: UniformListScrollHandle::new(),
             scroll: ScrollHandle::new(),
             collapsed: [false, true, true, true, false, false],
             category_expanded: [false; 5],

@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "new.mulan",
-  "name": "暮岚",
-  "version": "1.0.0",
+  "name": "岚",
+  "version": "1.1.0",
   "contributes": {
     "skin": {
       "layout": {
+        "shell": "sidebar",
         "navigation": [
           "tabs",
           "sidebar"
@@ -13,26 +14,26 @@
         "stack": true
       },
       "geometry": {
-        "panelRadius": 24,
+        "panelRadius": 0,
         "rowRadius": 22,
         "toolbarRadius": 22,
-        "previewRadius": 20,
-        "sidebarWidth": 236,
+        "previewRadius": 0,
+        "sidebarWidth": 248,
         "gap": 10,
         "selectionMark": 3,
-        "previewInset": 10
+        "previewInset": 0
       },
       "light": {
         "seed": "#C1ABFA",
         "selected": "#E7DFFF",
         "ink": "#442886",
         "navigation": {
-          "background": "#E8DFF5",
-          "ink": "#442866",
-          "muted": "#695378"
+          "background": "#282247",
+          "ink": "#EDE7FA",
+          "muted": "#BBB3D2"
         },
         "inspector": {
-          "background": "#FFFCFF",
+          "background": "#F1EDF9",
           "ink": "#34283F",
           "muted": "#6D6077"
         }
@@ -52,7 +53,7 @@
           "muted": "#CBBFD8"
         }
       },
-      "banner": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 92\"><rect width=\"260\" height=\"92\" fill=\"#55448f\"/><path fill=\"#8672bc\" d=\"M0 32Q65 52 126 28T260 17V92H0Z\"/><circle cx=\"183\" cy=\"49\" r=\"29\" fill=\"#ffdfaf\"/><path fill=\"#d9a0c6\" d=\"M0 38Q48 24 104 54T260 42V92H0Z\"/><path fill=\"#9e79c7\" d=\"M0 49Q74 90 164 54T260 47V92H0Z\"/><path fill=\"#503d8b\" d=\"M0 47Q43 39 123 70T260 49V92H0Z\"/><path fill=\"#282247\" d=\"M0 63Q54 90 120 78T260 64V92H0Z\"/><path stroke=\"#ffffff\" fill=\"none\" d=\"M35 12v12m-6-6h12M80 7v6m-3-3h6M223 23v8m-4-4h8\"/></svg>"
+      "banner": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 170\"><rect width=\"260\" height=\"170\" fill=\"#55448f\"/><path fill=\"#8672bc\" d=\"M0 110Q65 130 126 106T260 95V170H0Z\"/><circle cx=\"183\" cy=\"119\" r=\"29\" fill=\"#ffdfaf\"/><path fill=\"#d9a0c6\" d=\"M0 116Q48 102 104 132T260 120V170H0Z\"/><path fill=\"#9e79c7\" d=\"M0 127Q74 168 164 132T260 125V170H0Z\"/><path fill=\"#503d8b\" d=\"M0 125Q43 117 123 148T260 127V170H0Z\"/><path fill=\"#282247\" d=\"M0 141Q54 168 120 156T260 142V170H0Z\"/><path stroke=\"#ffffff\" fill=\"none\" d=\"M35 90v12m-6-6h12M80 77v6m-3-3h6M223 101v8m-4-4h8\"/></svg>"
     }
   }
 }

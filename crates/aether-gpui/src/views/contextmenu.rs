@@ -122,6 +122,18 @@ impl Explorer {
         let mut menu = themed_menu("file-actions").width(256.).max_height(640.);
         let overflow = if context {
             Vec::new()
+        } else if self.sidebar_shell() {
+            use aether_core::settings::toolbar::ToolbarItem;
+            ToolbarLayout::from_settings(&self.settings)
+                .ordered()
+                .into_iter()
+                .filter(|item| {
+                    !matches!(
+                        item,
+                        ToolbarItem::More | ToolbarItem::Preview | ToolbarItem::FileTrays
+                    )
+                })
+                .collect()
         } else {
             ToolbarLayout::from_settings(&self.settings).overflow()
         };

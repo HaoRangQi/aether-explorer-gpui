@@ -158,6 +158,10 @@ impl Explorer {
             .child(
                 div().flex_shrink_0().child(
                     MaterialSwitch::new(key, tr(label))
+                        .disabled(
+                            self.sidebar_shell()
+                                && matches!(key, "verticalTabs" | "verticalTabsCollapsed"),
+                        )
                         .checked(if key == "verticalTabs" {
                             self.vertical_tabs()
                         } else {

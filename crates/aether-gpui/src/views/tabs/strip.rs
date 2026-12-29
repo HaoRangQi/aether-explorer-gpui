@@ -46,7 +46,7 @@ fn window_grip(element: Stateful<Div>, cx: &Context<Explorer>) -> impl IntoEleme
     )
 }
 impl Explorer {
-    pub(crate) fn render_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub(crate) fn prepare_tabs_layout(&self) {
         if self.tab_ui.prepare_layout(self.vertical_tabs()) {
             let index = if self.vertical_tabs() {
                 let group = tab_groups::group_id(self.tab());
@@ -59,6 +59,69 @@ impl Explorer {
             };
             self.tab_ui.scroll.scroll_to_item(index);
         }
+        self.tab_ui
+            .bounds
+            .borrow_mut()
+            .retain(|(id, _)| self.tabs.iter().any(|tab| tab.id == *id));
+    }
+    pub(crate) fn render_sidebar_brand(
+        &self,
+        banner: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let tokens = self.navigation_tokens();
+        let colors = banner
+            .then(|| self.appearance.banner_colors(self.dark))
+            .flatten();
+        let ink = colors.map_or(tokens.text, |colors| colors.ink);
+        let muted = colors.map_or(tokens.secondary, |colors| colors.muted);
+        #[cfg(target_os = "windows")]
+        let window_controls = Some(super::window_controls::render(self, window, cx));
+        #[cfg(not(target_os = "windows"))]
+        let window_controls = {
+            let _ = window;
+            None::<AnyElement>
+        };
+        window_grip(
+            div()
+                .id("window-drag-handle")
+                .relative()
+                .h(px(64.))
+                .w_full()
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .pl(px(88.))
+                .gap_1()
+                .cursor(CursorStyle::OpenHand)
+                .text_color(ink)
+                .children(window_controls)
+                .child(
+                    div()
+                        .text_size(px(26.))
+                        .font_family("Georgia")
+                        .font_weight(FontWeight::BOLD)
+                        .child("Aether"),
+                )
+                .child(control(
+                    IconButton::new(
+                        "tab-window-menu",
+                        icon("more_horiz").color(muted),
+                        self.t("标签与窗口", "Tabs and windows"),
+                    )
+                    .button_size(ButtonSize::ExtraSmall)
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.tab_menu(this.tab().id, window, cx)),
+                    ),
+                    cx,
+                )),
+            cx,
+        )
+        .into_any_element()
+    }
+    pub(crate) fn render_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.prepare_tabs_layout();
         #[cfg(target_os = "windows")]
         let window_controls = Some(super::window_controls::render(self, window, cx));
         #[cfg(not(target_os = "windows"))]

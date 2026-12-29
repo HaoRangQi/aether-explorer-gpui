@@ -143,16 +143,28 @@ impl Explorer {
                         .text_size(px(12.))
                         .text_color(crate::theme::tokens().secondary)
                         .child(self.t(
-                            "点击预览图应用。自带配色的皮肤会暂时覆盖下方配色，切回 Aether 即可恢复。",
-                            "Choose a preview to apply. Switch back to Aether to restore your palette.",
+                            "皮肤改变界面结构，主题只改变颜色。选择下方主题后，两套皮肤都会沿用你的配色。",
+                            "Skins change the layout; themes change colors. Your selected theme applies across skins.",
                         )),
-                ),
+                )
+                .when(registry.current().contributes.skin.light.is_some(), |d| d.child(
+                    MaterialButton::new("skin-default-colors")
+                        .variant(ButtonVariant::Text).disabled(!registry.follow_theme)
+                        .child(self.t("恢复皮肤默认配色", "Use skin default colors"))
+                        .on_click(cx.listener(|this, _, _, cx| this.change_skins(|r| { r.follow_theme = false; Ok(()) }, cx)))
+                        .map(|d| crate::ui_test::probe("skin-default-colors", d)),
+                )),
         )
     }
 }
 fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) -> Div {
     let s = &package.contributes.skin;
-    let p = if dark { &s.dark } else { &s.light }.as_ref();
+    let follow_theme = SkinRegistry::from_settings(settings).follow_theme;
+    let p = if follow_theme {
+        None
+    } else {
+        if dark { &s.dark } else { &s.light }.as_ref()
+    };
     let seed = p
         .and_then(|c| crate::theme::parse_hex(&c.seed))
         .unwrap_or_else(|| crate::theme::seed(settings));
@@ -203,6 +215,19 @@ fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) 
         .flex()
         .flex_col()
         .gap_1()
+        .when(
+            s.layout.shell == aether_core::skin_plugins::Shell::Sidebar,
+            |d| {
+                d.child(
+                    div()
+                        .h(px(12.))
+                        .w_full()
+                        .bg(tokens.block)
+                        .border_b_1()
+                        .border_color(tokens.divider),
+                )
+            },
+        )
         .children((0..4).map(|i| {
             div()
                 .h(px(8.))

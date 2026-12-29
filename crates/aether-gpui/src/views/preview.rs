@@ -18,6 +18,14 @@ const PANEL_WIDTH: f32 = 336.;
 const CONTENT_WIDTH: f32 = PANEL_WIDTH - 1. - 24.;
 
 impl Explorer {
+    pub(super) fn preview_panel_width(&self) -> f32 {
+        if self.sidebar_shell() {
+            280.
+        } else {
+            PANEL_WIDTH
+        }
+    }
+
     pub(super) fn set_preview_visible(
         &mut self,
         visible: bool,
@@ -114,7 +122,7 @@ impl Explorer {
         };
         div()
             .id("preview-panel")
-            .w(px(PANEL_WIDTH))
+            .w(px(self.preview_panel_width()))
             .relative()
             .left(entrance.offset(14.))
             .opacity(entrance.opacity())
@@ -268,14 +276,19 @@ impl Explorer {
             f32::from(window.viewport_size().height) * 0.5
         };
         let hero = if image {
+            let content_width = if self.sidebar_shell() {
+                255.
+            } else {
+                CONTENT_WIDTH
+            };
             // 以固定文件名标题之后的真实可用高度为准，为可滚动详情留白。
             let maximum_height = (viewport_height - f32::from(theme::text_size(120.)))
                 .max(f32::from(theme::text_size(64.)))
                 .min((viewport_height - 4.).max(0.))
                 .min(420.);
             let image_height = self
-                .cached_thumbnail_dimensions(entry, CONTENT_WIDTH)
-                .map(|(width, height)| CONTENT_WIDTH * height as f32 / width.max(1) as f32)
+                .cached_thumbnail_dimensions(entry, content_width)
+                .map(|(width, height)| content_width * height as f32 / width.max(1) as f32)
                 .unwrap_or(208.);
             let can_open = entry.capabilities.preview
                 && matches!(entry.key.0, Location::Local(_))
@@ -287,7 +300,7 @@ impl Explorer {
                 .items_start()
                 .child(self.thumbnail_element_sized(
                     entry,
-                    CONTENT_WIDTH,
+                    content_width,
                     image_height,
                     ObjectFit::Cover,
                     cx,

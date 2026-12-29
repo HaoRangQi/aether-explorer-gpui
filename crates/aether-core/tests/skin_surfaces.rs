@@ -79,7 +79,7 @@ fn original_skin_packages_remain_valid_without_surface_roles() {
         SkinPackage::parse(include_bytes!("../../../plugins/skins/default.json")).unwrap(),
         *default_package()
     );
-    SkinPackage::parse(include_bytes!("../../../plugins/skins/simple.json")).unwrap();
+    SkinPackage::parse(include_bytes!("fixtures/legacy-skin-v1.json")).unwrap();
 }
 
 #[test]
@@ -129,4 +129,58 @@ fn typed_bulk_disable_falls_back_without_changing_original_preferences() {
     let enabled = SkinRegistry::from_settings(&saved);
     assert!(enabled.packages[0].enabled);
     assert_eq!(enabled.current(), default_package());
+}
+
+#[test]
+fn old_packages_default_to_classic_shell_and_explicit_shells_round_trip() {
+    let mut value = package();
+    value["contributes"]["skin"]["layout"]
+        .as_object_mut()
+        .unwrap()
+        .remove("shell");
+    let parsed = SkinPackage::parse(&serde_json::to_vec(&value).unwrap()).unwrap();
+    assert_eq!(
+        serde_json::to_value(parsed).unwrap()["contributes"]["skin"]["layout"]["shell"],
+        "classic"
+    );
+    value["contributes"]["skin"]["layout"]["shell"] = json!("sidebar");
+    let mut registry = SkinRegistry::default();
+    registry
+        .install(&serde_json::to_vec(&value).unwrap())
+        .unwrap();
+    registry.select("new.mulan").unwrap();
+    let saved = registry.clone();
+    value["contributes"]["skin"]["layout"]["shell"] = json!("unknown");
+    assert!(
+        registry
+            .install(&serde_json::to_vec(&value).unwrap())
+            .is_err()
+    );
+    assert_eq!(registry, saved);
+}
+
+#[test]
+fn theme_precedence_survives_skin_update_restart_and_disable() {
+    let mut registry = SkinRegistry::default();
+    registry
+        .install(&serde_json::to_vec(&package()).unwrap())
+        .unwrap();
+    registry.select("new.mulan").unwrap();
+    let mut value = serde_json::to_value(&registry).unwrap();
+    value["followTheme"] = json!(true);
+    let mut settings = Settings::default();
+    settings.set("skinPlugins", value).unwrap();
+    let mut restored = SkinRegistry::from_settings(&settings);
+    restored
+        .install(&serde_json::to_vec(&package()).unwrap())
+        .unwrap();
+    restored.change("new.mulan", Some(false)).unwrap();
+    assert_eq!(restored.current(), default_package());
+    assert_eq!(
+        serde_json::to_value(&restored).unwrap()["followTheme"],
+        true
+    );
+    restored.change("new.mulan", Some(true)).unwrap();
+    restored.select("new.mulan").unwrap();
+    assert_eq!(serde_json::to_value(restored).unwrap()["followTheme"], true);
 }

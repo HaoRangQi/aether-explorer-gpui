@@ -1,4 +1,4 @@
-//! 皮肤只描述导航槽位、样式和静态图形，不接管文件行为。
+//! 皮肤声明结构合同、样式和静态图形，不接管文件行为。
 use crate::{
     Result, Settings,
     icon_plugins::svg,
@@ -62,8 +62,17 @@ pub struct Geometry {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Copy)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Layout {
+    #[serde(default)]
+    pub shell: Shell,
     pub navigation: [Slot; 2],
     pub stack: bool,
+}
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Shell {
+    #[default]
+    Classic,
+    Sidebar,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -78,6 +87,8 @@ pub struct Installed {
 pub struct SkinRegistry {
     pub packages: Vec<Installed>,
     pub active: Option<String>,
+    #[serde(default)]
+    pub follow_theme: bool,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -286,7 +297,7 @@ mod tests {
         clone.id = "new.clone".into();
         r.install(&serde_json::to_vec(&clone)?)?;
         r.install(SAMPLE)?;
-        r.install(include_bytes!("../../../plugins/skins/simple.json"))?;
+        r.install(include_bytes!("../tests/fixtures/legacy-skin-v1.json"))?;
         assert_eq!(r.current(), default_package());
         r.select("new.clone")?;
         assert_eq!(r.current().contributes, default_package().contributes);

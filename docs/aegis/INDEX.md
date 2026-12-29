@@ -4,7 +4,7 @@
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
-| 2026-12-29 | guide | docs/plugins/skin-plugins.md | 默认、暮岚与简约皮肤包开发和外部验收 |
+| 2026-12-29 | guide | docs/plugins/skin-plugins.md | 原版与岚结构皮肤开发和外部验收 |
 | 2026-12-29 | work | docs/aegis/work/2026-12-29-skin-plugins/10-intent.md | 原生 UI 与声明式皮肤的目标及边界 |
 | 2026-12-29 | work | docs/aegis/work/2026-12-29-skin-plugins/20-checkpoint.md | Phase 5 续接检查点 |
 | 2026-12-29 | evidence | docs/aegis/work/2026-12-29-skin-plugins/90-evidence.md | Phase 5 反例与原生验收 |
@@ -858,4 +858,6 @@
 | 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/evidence-bundle-draft-gpu-core.json | 2026-12-17-toolbar-backdrop evidence gpu-core |
 | 2026-12-17 | decision | docs/aegis/adr/implemented/architecture/2026-12-17-toolbar-backdrop.md | 工具栏材质同帧 GPU 折射 |
 | 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/resume-state-hint.json | 2026-12-17-toolbar-backdrop resume state hint |
+| 2026-12-29 | plan | docs/aegis/plans/2026-12-29-structural-skins.md | 原版与岚结构皮肤实施 |
+| 2026-12-29 | decision | docs/aegis/adr/implemented/architecture/2026-12-29-structural-skins.md | 结构 Shell 与颜色主题分层 |
 | 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/evidence-bundle-draft-native-layout.json | 2026-12-17-toolbar-backdrop evidence native-layout |
