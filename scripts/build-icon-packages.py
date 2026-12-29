@@ -43,6 +43,46 @@ GLYPHS = {
     'generic': '<path d="M24 28h15M24 35h15M24 42h9"/>',
 }
 
+# 岚彩：设计稿的彩色字签与紫色层叠目录；标签由宿主按实际扩展名绘制。
+LAN_COLORS = {
+    'document': '#3779bf', 'presentation': '#d66838', 'spreadsheet': '#238863',
+    'apk': '#54864b', 'installer': '#63758d', 'disk-image': '#63758d',
+    'ebook': '#a67831', 'design': '#9b62b6', 'pdf': '#cf4b44', 'archive': '#bc8136',
+    'json': '#be832c', 'image': '#36888a', 'video': '#8a66c4', 'audio': '#c14f88',
+    'application': '#6676c8', 'code': '#a25936', 'text': '#425975', 'generic': '#66788c',
+}
+
+
+def lan_icon(role):
+    start = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    if role == 'folder':
+        return (start +
+                '<path d="M12 22a8 8 0 0 1 8-8h11l6 5h11a8 8 0 0 1 8 8v8H12z" fill="#a67aff"/>'
+                '<path d="M16 23v-1a4 4 0 0 1 4-4h9l5 5z" fill="#e3d4ff"/>'
+                '<rect x="12" y="25" width="44" height="21" rx="7" fill="#d6c0ff"/>'
+                '<rect x="12" y="29" width="44" height="21" rx="7" fill="#b994ff"/>'
+                '</svg>')
+    color = LAN_COLORS[role]
+    return (start +
+            '<rect x="3" y="12" width="58" height="44" rx="10" fill="#221351" fill-opacity="0.12"/>'
+            f'<rect x="3" y="10" width="58" height="44" rx="10" fill="{color}"/>'
+            '<rect x="3" y="10" width="58" height="44" rx="10" fill="#ffffff" fill-opacity="0.31"/>'
+            f'<rect x="3" y="14" width="58" height="40" rx="9" fill="{color}"/>'
+            '</svg>')
+
+
+def lan_package():
+    return {
+        'schemaVersion': 1, 'id': 'aether.icons-lan-color', 'name': '岚彩', 'version': '1.0.0',
+        'description': '紫色层叠文件夹、彩色圆角字签与居中扩展名，可独立搭配任意皮肤',
+        'contributes': {'fileIcons': {
+            'icons': {role: dict(svg=lan_icon(role), extensionBadge=role != 'folder',
+                                 **({'badgePosition': 'center'} if role != 'folder' else {}))
+                      for role in ROLES},
+            'folderTints': {'#a67aff': 0, '#e3d4ff': .72, '#d6c0ff': .57, '#b994ff': .24},
+        }},
+    }
+
 
 def soft_icon(role):
     if role == 'folder':
@@ -78,10 +118,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    for style in ('original', 'soft-color'):
+    for style in ('original', 'soft-color', 'lan-color'):
         path = ROOT / ('crates/aether-core/src/icon_plugins/default.json'
                        if style == 'original' else f'plugins/icons/{style}.json')
-        content = json.dumps(package(style), ensure_ascii=False, indent=2) + '\n'
+        content = json.dumps(lan_package() if style == 'lan-color' else package(style),
+                             ensure_ascii=False, indent=2) + '\n'
         if args.check:
             if not path.exists() or path.read_text() != content:
                 raise SystemExit(f'Stale icon package: {path}')

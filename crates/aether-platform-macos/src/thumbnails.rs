@@ -131,14 +131,12 @@ impl ThumbnailService {
             return Err(invalid("Thumbnail size must be 32–512 pixels"));
         }
         let key = identity_key(path, pixel_size, 0)?;
-        let output = self.0.cache.join(format!("thumb-{key:016x}.png"));
-        let kind = if path.is_dir() {
-            ThumbnailKind::Icon
-        } else {
-            ThumbnailKind::Preview
-        };
-        if let Some(cached) = cached(&output, pixel_size, kind) {
-            return Ok(cached);
+        // 缓存路径保留原生结果类型，不能根据源文件是否为目录猜测。
+        for kind in [ThumbnailKind::Preview, ThumbnailKind::Icon] {
+            let output = self.0.cache.join(format!("thumb-{key:016x}-{kind:?}.png"));
+            if let Some(cached) = cached(&output, pixel_size, kind) {
+                return Ok(cached);
+            }
         }
         let permit = self.permit()?;
         let (bytes, width, height, generated_kind) = generate(path, pixel_size, permit)?;
@@ -148,6 +146,10 @@ impl ThumbnailService {
                 "File changed while generating its thumbnail",
             ));
         }
+        let output = self
+            .0
+            .cache
+            .join(format!("thumb-{key:016x}-{generated_kind:?}.png"));
         self.persist(&output, &bytes)?;
         Ok(Thumbnail {
             path: output,
@@ -582,6 +584,23 @@ pub(crate) fn encode_png(image: &CGImage, max_size: u32) -> Result<(Vec<u8>, u32
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unsupported_media_keeps_its_icon_kind_after_cache_reload() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("unreadable.mov");
+        fs::write(&source, b"not a movie").unwrap();
+        let service = ThumbnailService::new(dir.path().join("cache")).unwrap();
+        let generated = service.thumbnail(&source, 64).unwrap();
+        assert_eq!(generated.kind, ThumbnailKind::Icon);
+        let reloaded = service.thumbnail(&source, 64).unwrap();
+        assert_eq!(
+            reloaded.kind, generated.kind,
+            "cached icons must not become real previews"
+        );
+        assert_eq!(reloaded.path, generated.path);
+    }
+
     #[test]
     fn cache_identity_changes_for_replacement_size_and_blur() {
         let dir = tempfile::tempdir().unwrap();

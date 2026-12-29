@@ -44,6 +44,14 @@ SKIN_CHECKS = {
 SKIN_IMAGES = tuple(f"skin-{name}" for name in
                     ("default", "default-dark", "clone", "mulan",
                      "mulan-dark", "mulan-compact", "picker", "author", "theme", "tree"))
+ICON_CHECKS = {
+    "icon-lan": ("external-icon-install-keeps-selection", "lan-icon-choice-only-changes-icons",
+                 "lan-icons-list-grid-columns-light-dark", "lan-icons-keep-thumbnails-and-tags",
+                 "lan-icons-work-with-both-shells", "lan-icons-disable-uninstall-restore-default"),
+    "icon-lan-reload": ("lan-icons-restart-keeps-choice-and-recovers-default",),
+}
+ICON_IMAGES = tuple(f"lan-{name}" for name in
+                    ("settings", "list-light", "grid-light", "grid-dark", "columns-dark", "sidebar-light", "sidebar-dark"))
 
 
 def directory_fixtures(root):
@@ -119,7 +127,10 @@ def smoke(root, profile, scenario, label=None):
         env["AETHER_DIRECTORY_PACKAGE"] = str(root / "directory.aether-plugin")
     if scenario in SKIN_CHECKS:
         env["AETHER_SKIN_FIXTURES"] = str(root / "skins")
-    if scenario in COMPOSITION or scenario in SKIN_CHECKS or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory"):
+    if scenario in ICON_CHECKS:
+        env["AETHER_ICON_PACKAGE"] = str(root / "icons.json")
+        env["AETHER_ICON_SKIN"] = str(root / "icon-skin.json")
+    if scenario in COMPOSITION or scenario in SKIN_CHECKS or scenario in ICON_CHECKS or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory"):
         captures = root / "captures" / scenario
         env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
@@ -138,6 +149,11 @@ def smoke(root, profile, scenario, label=None):
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
         images = ()
+        if scenario in ICON_CHECKS:
+            if not all(check in completed for check in ICON_CHECKS[scenario]):
+                raise RuntimeError(f"{scenario}: missing icon checks")
+            if scenario == "icon-lan":
+                images = ICON_IMAGES
         if scenario in SKIN_CHECKS:
             if not all(check in completed for check in SKIN_CHECKS[scenario]):
                 raise RuntimeError(f"{scenario}: missing skin checks")
@@ -219,6 +235,7 @@ def main():
     samples.add_argument("--view-package", type=Path, help="验证携带整理进度分组的改名示例")
     samples.add_argument("--directory-package", type=Path, help="验证 ZIP 组件的只读目录与表格回退")
     samples.add_argument("--skin-directory", type=Path, help="验证外部 mulan/clone.json 与结构、主题及重启回退")
+    samples.add_argument("--icon-package", type=Path, help="验证外部岚彩图标 JSON 与选择、双结构及重启回退")
     parser.add_argument("--output", type=Path, help="保留报告与截图到新的独立目录")
     args = parser.parse_args()
     if sys.platform != "darwin":
@@ -231,6 +248,14 @@ def main():
         if args.skin_directory:
             build(root, official=False)
             skins(root, args.skin_directory.resolve())
+            return
+        if args.icon_package:
+            build(root, official=False)
+            shutil.copy2(args.icon_package, root / "icons.json")
+            shutil.copy2(ROOT / "plugins/skins/mulan.json", root / "icon-skin.json")
+            profile = root / "icon-profile"
+            smoke(root, profile, "icon-lan")
+            smoke(root, profile, "icon-lan-reload")
             return
         for package, name, scenario in ((args.rename_package, "rename", "plugin-rename"),
                                         (args.view_package, "view", "plugin-file-view"),

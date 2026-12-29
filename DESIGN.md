@@ -16,6 +16,9 @@
 
 <spec-entry category="arch" keywords="icons,plugins,svg,workbench" date="2026-12-08" source="用户图标插件要求；crates/aether-core/src/icon_plugins.rs；docs/aegis/adr/implemented/feature/2026-12-08-icon-plugins.md">
 文件图标由静态 SVG JSON 数据提供，Settings 的 `iconPlugins` 是插件安装、启停与选择的唯一持久 owner。默认图标为 Core 内置资产，不参与插件生命周期；外观 → 图标始终提供默认项，只为已启用插件增加选项。原版字节和扩展名映射保持；安装／启用轻彩不改变选择，用户在外观设置中切换，禁用／卸载活动包回默认。旧 `official.icons-original` 注册项读取时移除，旧选择与 Workbench 引用解释为默认，不在读取时改写设置。第三方包沿同一合同导入，公开导入去除 bundled，官方批量操作沿原双 CAS。每窗 `FileIconSet` 在设置同步点派生，内容变化即清除图像缓存；文件项不解析 JSON。真实缩略图、文件夹标签着色和七色圆点保留。工作台只保存 `icons` ID，不安装依赖。仅轻彩随 macOS `Resources/Plugins/Icons` 分发，静态格式见图标插件指南。
+
+2026-12-29：独立岚彩图标包通过同一导入入口提供紫色目录和彩色圆角字签，不绑定皮肤或颜色主题。可选 `badgePosition: center | bottom` 只选择宿主统一徽标的有限几何；缺省为 bottom 且序列化时省略，原版与轻彩保持原位置。center 仍显示真实扩展名，不在 SVG 写死字形；未知位置拒绝。旧宿主不能导入带新字段的包，旧包在新宿主内无需迁移。
+macOS 缩略图缓存保留原生结果类型，媒体的系统通用图标不冒充真实预览；GPUI 只让真实缩略图或应用原生图标覆盖所选文件图标。
 </spec-entry>
 
 <spec-entry category="arch" keywords="finder,services,plugin,nsservices,settings" date="2026-12-09" source="crates/aether-core/src/finder_plugins.rs；crates/aether-platform-macos/src/finder_services.rs；packaging/macos/finder-service">

@@ -1,4 +1,5 @@
 use super::*;
+pub(super) mod lan;
 use aether_core::{
     Location,
     icon_plugins::{IconRegistry, bundled_packages, original_package},

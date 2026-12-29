@@ -272,6 +272,28 @@ class PluginUI(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 gate.skins(self.root, external)
 
+    def test_lan_icons_require_their_checks_and_captures(self):
+        scenario = "icon-lan"
+        with patch.object(gate.subprocess, "run") as run, patch("builtins.print"):
+            run.return_value.stderr = "AETHER_UI_DISPLAY builtin 1 show=false\n"
+            report = self.root / f"{scenario}.json"
+            data = {"passed": True, "completed": ["unrelated"],
+                    "nativeWindowActivationExercised": False}
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "icon checks"):
+                gate.smoke(self.root, self.profile, scenario)
+            data["completed"] = list(gate.ICON_CHECKS[scenario])
+            report.write_text(json.dumps(data))
+            with self.assertRaisesRegex(RuntimeError, "capture"):
+                gate.smoke(self.root, self.profile, scenario)
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(Path(env["AETHER_ICON_PACKAGE"]), self.root / "icons.json")
+            captures = Path(env["AETHER_UI_POLISH_CAPTURE_DIR"])
+            captures.mkdir(parents=True)
+            for name in gate.ICON_IMAGES:
+                (captures / f"{name}.png").write_bytes(b"capture")
+            gate.smoke(self.root, self.profile, scenario)
+
     def test_recovery_rejects_a_success_report_without_a_repaired_database(self):
         with patch.object(gate, "smoke") as run:
             with self.assertRaisesRegex(RuntimeError, "repair"):

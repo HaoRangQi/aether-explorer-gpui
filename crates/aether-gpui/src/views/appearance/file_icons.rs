@@ -2,7 +2,7 @@
 use crate::state::tags::TAG_COLORS;
 use aether_core::{
     FileEntry, Settings,
-    icon_plugins::{IconPackage, IconRegistry, original_package},
+    icon_plugins::{BadgePosition, FileIcon, IconPackage, IconRegistry, original_package},
 };
 use gpui_kit::{prelude::*, *};
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
@@ -82,41 +82,67 @@ pub(super) fn file_icon(
         .to_ascii_lowercase();
     let (name, _, badge) = icon_spec(&extension, entry.is_dir);
     let vector = set.vector(name, folder_color);
-    let badge = set.package.contributes.file_icons.icons[name]
-        .extension_badge
-        .then_some(badge.unwrap_or("FILE"));
-    let label = badge.map(|fallback| {
-        if extension.is_empty() {
-            fallback.to_owned()
-        } else {
-            extension.to_uppercase().chars().take(5).collect()
-        }
-    });
-    let element = icon_element(vector, size, label);
+    let icon = &set.package.contributes.file_icons.icons[name];
+    let label = badge_label(icon, &extension, badge);
+    let element = icon_element(vector, size, label, icon.badge_position);
     #[cfg(feature = "visual-test")]
     return crate::ui_test::probe(format!("file-icon-{}", entry.key.0.stable_key()), element);
     #[cfg(not(feature = "visual-test"))]
     element
 }
 
-fn icon_element(vector: Arc<Image>, size: f32, label: Option<String>) -> AnyElement {
+fn badge_label(icon: &FileIcon, extension: &str, fallback: Option<&str>) -> Option<String> {
+    icon.extension_badge.then(|| {
+        if extension.is_empty() {
+            fallback.unwrap_or("FILE").to_owned()
+        } else {
+            extension.to_uppercase().chars().take(5).collect()
+        }
+    })
+}
+
+fn badge_metrics(size: f32, label: &str, position: BadgePosition) -> (f32, f32, f32) {
+    match position {
+        BadgePosition::Bottom => (
+            size * 0.61,
+            size * 0.25,
+            size * if label.len() >= 5 { 0.15 } else { 0.18 },
+        ),
+        BadgePosition::Center => {
+            let font = match label.chars().count() {
+                0..=3 => 0.28,
+                4 => 0.24,
+                _ => 0.19,
+            };
+            (size * 0.28, size * 0.44, size * font)
+        }
+    }
+}
+
+fn icon_element(
+    vector: Arc<Image>,
+    size: f32,
+    label: Option<String>,
+    position: BadgePosition,
+) -> AnyElement {
     div()
         .relative()
         .size(px(size))
         .flex_shrink_0()
         .child(img(vector).size_full().object_fit(ObjectFit::Contain))
         .when_some(label, |d, label| {
+            let (top, height, font_size) = badge_metrics(size, &label, position);
             d.child(
                 div()
                     .absolute()
                     .left_0()
                     .right_0()
-                    .top(px(size * 0.61))
-                    .h(px(size * 0.25))
+                    .top(px(top))
+                    .h(px(height))
                     .flex()
                     .items_center()
                     .justify_center()
-                    .text_size(px(size * if label.len() >= 5 { 0.15 } else { 0.18 }))
+                    .text_size(px(font_size))
                     .font_weight(FontWeight::EXTRA_BOLD)
                     .text_color(rgb(0xffffff))
                     .child(label),
@@ -145,12 +171,21 @@ pub(crate) fn preview(package: &IconPackage, role: &'static str, size: f32) -> A
         .then(|| {
             match role {
                 "document" => "DOC",
+                "presentation" => "PPT",
+                "spreadsheet" => "XLSX",
+                "image" => "PNG",
+                "code" => "RS",
                 "archive" => "ZIP",
                 _ => "FILE",
             }
             .to_owned()
         });
-    icon_element(vector, size, badge)
+    icon_element(
+        vector,
+        size,
+        badge,
+        package.contributes.file_icons.icons[role].badge_position,
+    )
 }
 
 fn icon_spec(extension: &str, is_dir: bool) -> (&'static str, &'static [u8], Option<&'static str>) {
@@ -219,9 +254,57 @@ fn icon_spec(extension: &str, is_dir: bool) -> (&'static str, &'static [u8], Opt
 #[cfg(test)]
 mod tests {
     use super::{
-        Arc, FileIconSet, IconRegistry, Settings, folder_vector, icon_spec, original_package,
-        primary_folder_color,
+        Arc, BadgePosition, FileIconSet, IconRegistry, Settings, badge_label, badge_metrics,
+        folder_vector, icon_spec, original_package, primary_folder_color,
     };
+
+    #[test]
+    fn badge_geometry_keeps_legacy_positions_and_centers_full_tile_labels() {
+        for size in [16., 24., 40., 80.] {
+            assert_eq!(
+                badge_metrics(size, "DOCX", BadgePosition::Bottom),
+                (size * 0.61, size * 0.25, size * 0.18)
+            );
+            let (top, height, font) = badge_metrics(size, "PDF", BadgePosition::Center);
+            assert!((top + height / 2. - size / 2.).abs() < 0.001);
+            assert_eq!(font, size * 0.28);
+            assert_eq!(
+                badge_metrics(size, "DOCX", BadgePosition::Center).2,
+                size * 0.24
+            );
+            assert_eq!(
+                badge_metrics(size, "PAGES", BadgePosition::Center).2,
+                size * 0.19
+            );
+        }
+    }
+
+    #[test]
+    fn badges_use_real_extensions_and_keep_folders_and_fallbacks_distinct() {
+        let package = aether_core::icon_plugins::IconPackage::parse(include_bytes!(
+            "../../../../../plugins/icons/lan-color.json"
+        ))
+        .unwrap();
+        for extension in ["dmg", "pdf", "md", "xlsx", "zip", "docx", "json", "mov"] {
+            let (role, _, fallback) = icon_spec(extension, false);
+            let icon = &package.contributes.file_icons.icons[role];
+            assert_eq!(
+                badge_label(icon, extension, fallback),
+                Some(extension.to_uppercase())
+            );
+            assert_eq!(icon.badge_position, BadgePosition::Center);
+        }
+        let generic = &package.contributes.file_icons.icons["generic"];
+        assert_eq!(badge_label(generic, "", None).as_deref(), Some("FILE"));
+        assert_eq!(
+            badge_label(generic, "longextension", None).as_deref(),
+            Some("LONGE")
+        );
+        assert_eq!(
+            badge_label(&package.contributes.file_icons.icons["folder"], "pdf", None),
+            None
+        );
+    }
 
     #[test]
     fn selection_refreshes_cached_images_even_for_same_version_and_restores_original() {

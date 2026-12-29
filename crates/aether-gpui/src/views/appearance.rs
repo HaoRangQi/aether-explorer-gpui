@@ -2,7 +2,7 @@ use super::glass::{GlassBackend, backdrop::WallpaperSource};
 use crate::{app::Explorer, theme, views::icon};
 use aether_core::{EntryKey, FileEntry, Location, Timestamp};
 use aether_platform::appearance::WindowEffects;
-use aether_platform::thumbnails::Thumbnail;
+use aether_platform::thumbnails::{Thumbnail, ThumbnailKind};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 use std::{
@@ -35,6 +35,22 @@ fn media_extension(extension: &str) -> bool {
             | "m4v"
             | "webm"
     )
+}
+
+fn thumbnail_kind_visible(kind: ThumbnailKind, is_application: bool) -> bool {
+    kind != ThumbnailKind::Icon || is_application
+}
+
+#[cfg(test)]
+mod thumbnail_tests {
+    use super::{ThumbnailKind, thumbnail_kind_visible};
+
+    #[test]
+    fn only_real_media_previews_override_file_icons_while_apps_keep_native_icons() {
+        assert!(!thumbnail_kind_visible(ThumbnailKind::Icon, false));
+        assert!(thumbnail_kind_visible(ThumbnailKind::Icon, true));
+        assert!(thumbnail_kind_visible(ThumbnailKind::Preview, false));
+    }
 }
 
 pub(in crate::views) fn media_thumbnail_supported(entry: &FileEntry) -> bool {
@@ -266,6 +282,15 @@ impl Explorer {
             .thumbnails
             .get(&ThumbnailKey::new(entry, size))?
             .as_ref()
+            .filter(|image| {
+                thumbnail_kind_visible(
+                    image.kind,
+                    entry
+                        .path
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("app")),
+                )
+            })
     }
     pub fn file_icon_element(&self, entry: &FileEntry, size: f32) -> AnyElement {
         file_icons::file_icon(&self.file_icons, entry, size, self.folder_tag_color(entry))

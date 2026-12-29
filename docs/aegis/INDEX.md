@@ -860,4 +860,5 @@
 | 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/resume-state-hint.json | 2026-12-17-toolbar-backdrop resume state hint |
 | 2026-12-29 | plan | docs/aegis/plans/2026-12-29-structural-skins.md | 原版与岚结构皮肤实施 |
 | 2026-12-29 | decision | docs/aegis/adr/implemented/architecture/2026-12-29-structural-skins.md | 结构 Shell 与颜色主题分层 |
+| 2026-12-29 | plan | docs/aegis/plans/2026-12-29-lan-icons.md | 岚彩独立文件图标插件 |
 | 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/evidence-bundle-draft-native-layout.json | 2026-12-17-toolbar-backdrop evidence native-layout |

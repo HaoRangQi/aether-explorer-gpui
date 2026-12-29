@@ -40,6 +40,32 @@ fn default_icons_are_built_in_and_cannot_be_installed_as_a_plugin() {
 }
 
 #[test]
+fn centered_badges_round_trip_while_legacy_badges_keep_their_default_shape() {
+    let legacy = serde_json::to_value(original_package()).unwrap();
+    let mut value = legacy.clone();
+    value["contributes"]["fileIcons"]["icons"]["document"]["badgePosition"] = json!("center");
+    let centered = IconPackage::parse(&serde_json::to_vec(&value).unwrap())
+        .expect("icon packages can center an actual extension label");
+    assert_eq!(serde_json::to_value(&centered).unwrap(), value);
+    assert_eq!(
+        serde_json::to_value(IconPackage::parse(&serde_json::to_vec(&legacy).unwrap()).unwrap())
+            .unwrap(),
+        legacy,
+        "legacy packages must not gain fields that older readers reject"
+    );
+    value["contributes"]["fileIcons"]["icons"]["document"]["badgePosition"] = json!("bottom");
+    assert_eq!(
+        serde_json::to_value(IconPackage::parse(&serde_json::to_vec(&value).unwrap()).unwrap())
+            .unwrap(),
+        legacy
+    );
+    for invalid in [json!("unknown"), json!(false), json!({}), json!(null)] {
+        value["contributes"]["fileIcons"]["icons"]["document"]["badgePosition"] = invalid;
+        assert!(IconPackage::parse(&serde_json::to_vec(&value).unwrap()).is_err());
+    }
+}
+
+#[test]
 fn legacy_original_registry_and_workbench_reference_resolve_to_default() {
     let mut settings = Settings::default();
     let soft = bundled_packages()

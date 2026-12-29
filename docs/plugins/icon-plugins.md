@@ -4,6 +4,17 @@
 
 官方[轻彩包](../../plugins/icons/soft-color.json)随 macOS 应用放在 `Contents/Resources/Plugins/Icons/`。默认图标不在插件目录中，不参与安装、卸载和批量启停。官方包只能禁用，第三方包可以卸载。更新同 ID 包保持选择和启停状态，非法更新不会替换原包。官方行出现“安装随附版本”时，点击才应用随应用分发的版本。
 
+## 安装岚彩
+
+[岚彩 1.0.0](../../plugins/icons/lan-color.json)是独立 JSON 图标包：紫色层叠文件夹，彩色圆角字签，白色扩展名居中。DMG、PDF、MD、XLSX、ZIP、DOCX、JSON、MOV 等使用实际文件扩展名；覆盖全部 19 个角色，文件夹有颜色标签时仍会换色。可搭配原版或岚皮肤，不改变结构或主题配色。
+
+1. 在“设置 → 插件 → 我的插件 → 安装插件…”中选择 `lan-color.json`。
+2. 在“设置 → 外观 → 图标”中选择“岚彩”。
+
+岚彩需要支持 `badgePosition` 的新版宿主（2026-12-29 开发分支起）；公开社区 build 5 和此前启动的旧预览不支持。它不加入官方随附目录，按本地插件安装，可禁用、卸载；两种操作都会在活动时恢复默认图标。
+
+照片、视频的真实缩略图继续优先；没有真实预览时使用所选图标，而不是用系统通用文件图标覆盖。应用仍可显示自己的原生图标。
+
 ## 从完整包开始修改
 
 复制 `soft-color.json`，修改 `id` 为自己的名字空间、名称和版本，编辑 `contributes.fileIcons.icons` 的 SVG，再通过“我的插件 → 安装插件…”导入 JSON。无需编译 Component，也不执行包内代码。下面是单个角色的数据结构，完整包必须保留 19 个角色：
@@ -17,7 +28,12 @@
 
 固定角色为 `folder`、`document`、`presentation`、`spreadsheet`、`apk`、`installer`、`disk-image`、`ebook`、`design`、`pdf`、`archive`、`json`、`image`、`video`、`audio`、`application`、`code`、`text`、`generic`。扩展名到角色的映射由宿主统一负责；`.app` 目录使用应用角色，其余目录使用文件夹角色。
 
-`extensionBadge: true` 会在图标宽度居中、顶部 61%、高度 25% 的区域叠加白色扩展名，最多 5 个字符。需要自行在 SVG 的对应位置绘制有足够对比度的色带。推荐 `viewBox="0 0 64 64"`，并检查 16、24、40、80 px 的清晰度。
+`extensionBadge: true` 由宿主叠加白色实际扩展名，最多 5 个字符；无扩展名使用类型回退名称或 `FILE`。图标可声明 `badgePosition`：
+
+- 缺省或 `bottom`：沿用顶部 61%、高度 25% 的底部区域，原版和轻彩不变。
+- `center`：使用顶部 28%、高度 44% 的居中区域；字体随 3／4／5 个字符分档缩小，适合岚彩这样的整块字签。
+
+需要在 SVG 对应位置绘制有足够对比度的底色。推荐 `viewBox="0 0 64 64"`，并检查 16、24、40、80 px 的清晰度。`badgePosition` 不改变没有启用 `extensionBadge` 的图标；未知值和错误类型会拒绝整个包。缺省 `bottom` 在序列化时省略，旧包不会因保存设置而增加新字段。使用 `center` 的新包不能导入尚不支持该字段的旧宿主。
 
 `folderTints` 把文件夹 SVG 的原色映射到“与白色混合的比例”，例如 `{"#c8a25c":0,"#e6c781":0.28,"#f5e7bd":0.68}`。当目录有内置颜色标签时，0 使用标签原色，1 为白色；无标签保持 SVG 本色。宿主同时替换颜色，最多 8 个原色。多个标签按固定七色顺序确定文件夹主色；各标签圆点仍完整显示。
 
@@ -31,4 +47,4 @@
 
 ## 维护官方资源
 
-[构建脚本](../../scripts/build-icon-packages.py)从原 SVG 生成 [Core 内置资源](../../crates/aether-core/src/icon_plugins/default.json)，从原创几何生成轻彩插件。执行 `python3 scripts/build-icon-packages.py` 更新 JSON，再执行 `python3 scripts/build-icon-packages.py --check` 核对。原版源文件保留在 `crates/aether-gpui/src/views/appearance/assets/`；回归测试核对每个角色的原始字节和徽标语义。
+[构建脚本](../../scripts/build-icon-packages.py)从原 SVG 生成 [Core 内置资源](../../crates/aether-core/src/icon_plugins/default.json)，从原创几何生成轻彩和岚彩插件。执行 `python3 scripts/build-icon-packages.py` 更新 JSON，再执行 `python3 scripts/build-icon-packages.py --check` 核对。原版源文件保留在 `crates/aether-gpui/src/views/appearance/assets/`；回归测试核对每个角色的原始字节和徽标语义。岚彩的原生离线验收入口为 `python3 -B scripts/check_plugin_ui.py --icon-package plugins/icons/lan-color.json --output target/lan-icons-final`，输出目录必须尚不存在。

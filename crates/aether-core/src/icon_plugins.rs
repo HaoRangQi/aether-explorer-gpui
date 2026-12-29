@@ -65,6 +65,22 @@ pub struct FileIcon {
     pub svg: String,
     #[serde(default)]
     pub extension_badge: bool,
+    #[serde(default, skip_serializing_if = "BadgePosition::is_bottom")]
+    pub badge_position: BadgePosition,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BadgePosition {
+    #[default]
+    Bottom,
+    Center,
+}
+
+impl BadgePosition {
+    fn is_bottom(&self) -> bool {
+        *self == Self::Bottom
+    }
 }
 
 pub fn bundled_packages() -> &'static [IconPackage] {

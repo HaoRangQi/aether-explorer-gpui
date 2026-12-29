@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "id": "aether.icons-lan-color",
+  "name": "岚彩",
+  "version": "1.0.0",
+  "description": "紫色层叠文件夹、彩色圆角字签与居中扩展名，可独立搭配任意皮肤",
+  "contributes": {
+    "fileIcons": {
+      "icons": {
+        "folder": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 22a8 8 0 0 1 8-8h11l6 5h11a8 8 0 0 1 8 8v8H12z\" fill=\"#a67aff\"/><path d=\"M16 23v-1a4 4 0 0 1 4-4h9l5 5z\" fill=\"#e3d4ff\"/><rect x=\"12\" y=\"25\" width=\"44\" height=\"21\" rx=\"7\" fill=\"#d6c0ff\"/><rect x=\"12\" y=\"29\" width=\"44\" height=\"21\" rx=\"7\" fill=\"#b994ff\"/></svg>",
+          "extensionBadge": false
+        },
+        "document": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#3779bf\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#3779bf\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "presentation": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#d66838\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#d66838\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "spreadsheet": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#238863\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#238863\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "apk": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#54864b\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#54864b\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "installer": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#63758d\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#63758d\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "disk-image": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#63758d\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#63758d\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "ebook": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#a67831\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#a67831\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "design": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#9b62b6\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#9b62b6\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "pdf": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#cf4b44\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#cf4b44\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "archive": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#bc8136\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#bc8136\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "json": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#be832c\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#be832c\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "image": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#36888a\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#36888a\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "video": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#8a66c4\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#8a66c4\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "audio": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#c14f88\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#c14f88\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "application": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#6676c8\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#6676c8\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "code": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#a25936\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#a25936\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "text": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#425975\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#425975\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        },
+        "generic": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"3\" y=\"12\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#221351\" fill-opacity=\"0.12\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#66788c\"/><rect x=\"3\" y=\"10\" width=\"58\" height=\"44\" rx=\"10\" fill=\"#ffffff\" fill-opacity=\"0.31\"/><rect x=\"3\" y=\"14\" width=\"58\" height=\"40\" rx=\"9\" fill=\"#66788c\"/></svg>",
+          "extensionBadge": true,
+          "badgePosition": "center"
+        }
+      },
+      "folderTints": {
+        "#a67aff": 0,
+        "#e3d4ff": 0.72,
+        "#d6c0ff": 0.57,
+        "#b994ff": 0.24
+      }
+    }
+  }
+}
