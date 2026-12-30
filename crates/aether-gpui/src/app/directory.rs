@@ -153,6 +153,9 @@ impl Explorer {
         let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
         let watched_path = path.clone();
         self.services.runtime.spawn_blocking(move || {
+            if cancel.is_cancelled() {
+                return;
+            }
             let subscription = match watcher.subscribe(&path) {
                 Ok(subscription) => subscription,
                 Err(error) => {
@@ -165,11 +168,26 @@ impl Explorer {
                     .receiver
                     .recv_timeout(std::time::Duration::from_millis(250))
                 {
+                    Ok(event) if event.detail.is_none() => {
+                        // 普通刷新可合并；终止消息必须排在刷新后送达，不能因队满丢失。
+                        if let Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) =
+                            sender.try_send(None)
+                        {
+                            return;
+                        }
+                    }
                     Ok(event) => {
-                        let _ = sender.try_send(event.detail.map(aether_core::AppError::internal));
+                        let _ =
+                            sender.blocking_send(event.detail.map(aether_core::AppError::internal));
+                        return;
                     }
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-                    Err(_) => break,
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                        let _ = sender.blocking_send(Some(aether_core::AppError::internal(
+                            "Directory watch ended",
+                        )));
+                        return;
+                    }
                 }
             }
         });
@@ -191,7 +209,17 @@ impl Explorer {
                             return false;
                         };
                         if let Some(error) = error {
-                            this.error = Some(crate::i18n::app_error(&error));
+                            this.tabs[tab_index].panes[pane_index].stop_watching();
+                            // 路径消失或无权访问已有窗格内的重试/授权提示，不再重复弹全窗错误。
+                            if tab_index == this.active_tab
+                                && !matches!(
+                                    error.kind,
+                                    aether_core::AppErrorKind::NotFound
+                                        | aether_core::AppErrorKind::PermissionDenied
+                                )
+                            {
+                                this.error = Some(crate::i18n::app_error(&error));
+                            }
                             cx.notify();
                             return false;
                         }
@@ -380,6 +408,7 @@ impl Explorer {
                 true
             }
             DirectoryEvent::Failed { error, .. } => {
+                pane.stop_watching();
                 pane.visit_pending = None;
                 pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
                 pane.loading = if pane.entries.is_empty() {
@@ -422,6 +451,7 @@ impl Explorer {
                     .find(|tab| tab.accepts(request))
                     .and_then(|tab| tab.panes.iter_mut().find(|pane| pane.id == request.pane_id))
                 {
+                    pane.stop_watching();
                     pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
                 }
                 self.directory_failed(request, crate::i18n::app_error(&error));

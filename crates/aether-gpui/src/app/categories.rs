@@ -14,8 +14,7 @@ impl Explorer {
         scope.stats = Default::default();
         scope.stopped = false;
         let root = scope.root.clone();
-        pane.watcher_cancel.cancel();
-        pane.watching = false;
+        pane.stop_watching();
         pane.entries = Arc::default();
         pane.set_projection(Default::default());
         let cancel = pane.cancel.clone();

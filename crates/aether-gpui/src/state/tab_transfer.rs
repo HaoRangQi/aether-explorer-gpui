@@ -103,11 +103,9 @@ pub(crate) fn suspend(tab: &mut Tab) {
         pane.tree = Default::default();
         pane.clear_estimates();
         pane.cancel.cancel();
-        pane.watcher_cancel.cancel();
+        pane.stop_watching();
         pane.generation += 1;
         pane.projection_queue.reset();
-        pane.watching = false;
-        pane.watcher_cancel = aether_core::CancelToken::new();
         pane.scroll = gpui_kit::UniformListScrollHandle::new();
         pane.grouped_grid_scroll =
             gpui_kit::ListState::new(0, gpui_kit::ListAlignment::Top, gpui_kit::px(320.));

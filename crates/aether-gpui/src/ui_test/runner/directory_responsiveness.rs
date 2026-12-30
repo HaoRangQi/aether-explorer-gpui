@@ -32,28 +32,43 @@ pub(super) async fn run(
         this.tab().pane().loading == LoadState::Ready
     })
     .await?;
-    handle.update(cx, |_, window, _| -> Result<()> {
-        let view = ns_view(window).context("missing native window")?;
-        let frame = unsafe {
-            native::set_frame(
-                view,
-                ScreenRect {
-                    x: 80.,
-                    y: 80.,
-                    width: 900.,
-                    height: 600.,
-                },
-            )?;
-            native::view_geometry(view)?.frame
-        };
+    let direct = std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("directory-render");
+    let settle_resize =
+        direct || std::env::var("AETHER_UI_DIRECTORY_SETTLED_VIEWPORT").as_deref() == Ok("1");
+    if direct {
         ensure!(
-            (frame.width, frame.height) == (900., 600.),
-            "unexpected native frame: {frame:?}"
+            crate::ui_test::is_running_smoke(),
+            "direct drawing requires a hidden window"
         );
-        Ok(())
-    })??;
-    let settle_resize = std::env::var("AETHER_UI_DIRECTORY_SETTLED_VIEWPORT").as_deref() == Ok("1");
-    if settle_resize {
+        ensure!(
+            std::env::var("AETHER_UI_DIRECTORY_FRAME_STATE").as_deref() != Ok("1"),
+            "native frame snapshots require directory-responsiveness"
+        );
+        toolbar_layout::resize_to(handle, 900., 600., cx).await?;
+    } else {
+        handle.update(cx, |_, window, _| -> Result<()> {
+            let view = ns_view(window).context("missing native window")?;
+            let frame = unsafe {
+                let original = native::view_geometry(view)?.frame;
+                native::set_frame(
+                    view,
+                    ScreenRect {
+                        x: original.x,
+                        y: original.y,
+                        width: 900.,
+                        height: 600.,
+                    },
+                )?;
+                native::view_geometry(view)?.frame
+            };
+            ensure!(
+                (frame.width, frame.height) == (900., 600.),
+                "unexpected native frame: {frame:?}"
+            );
+            Ok(())
+        })??;
+    }
+    if !direct && settle_resize {
         // 原生窗口已缩放时，队列中仍可能有一个旧尺寸的绘制回调。
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
@@ -109,12 +124,17 @@ pub(super) async fn run(
     let mut samples = Vec::new();
     for mode in [ViewMode::List, ViewMode::Grid] {
         for (count, path) in COUNTS.into_iter().zip(&paths) {
-            samples.push(measure(handle, entity, mode, count, path, cx).await?);
-            completed.push("directory-responsiveness-sample");
+            samples.push(measure(handle, entity, mode, count, path, direct, cx).await?);
+            completed.push(if direct {
+                "directory-render-sample"
+            } else {
+                "directory-responsiveness-sample"
+            });
         }
     }
     let report = json!({
-        "scenario": "directory-responsiveness", "native_window_points": [900, 600],
+        "scenario": if direct { "directory-render" } else { "directory-responsiveness" }, "native_window_points": [900, 600],
+        "native_frame_loop": !direct,
         "architecture": std::env::consts::ARCH, "os": std::env::consts::OS,
         "debug_assertions": cfg!(debug_assertions), "ui_slice_limit": UI_SLICE_LIMIT,
         "reproject_stress": std::env::var("AETHER_UI_DIRECTORY_REPROJECT").as_deref() == Ok("1"),
@@ -128,7 +148,11 @@ pub(super) async fn run(
         "frame_state_enabled": std::env::var("AETHER_UI_DIRECTORY_FRAME_STATE").as_deref() == Ok("1"),
         "frame_state_timing": "Optional read-only App::debug_state snapshots after navigation, when a callback has been absent for at least 50 ms, on recovery, and at completion. Capture cost is recorded separately; reading state may affect scheduling.",
         "cache_conditions": cache_conditions,
-        "timing": "Milliseconds from navigation. Scan end includes bounded channel backpressure. Final paint is the first paint with the full sorted snapshot, including a snapshot retained during watcher refresh. It is measured at the GPUI file viewport with intersecting row bounds. Native on_next_frame ticks run through the first tick after that paint. The initial wait is separate.",
+        "timing": if direct {
+            "Hidden GPUI draws requested at 16 ms timer intervals, including foreground scheduling and draw time. Actual visible row bounds are required. These are not display callbacks or hardware frame times."
+        } else {
+            "Milliseconds from navigation. Scan end includes bounded channel backpressure. Final paint is the first paint with the full sorted snapshot, including a snapshot retained during watcher refresh. It is measured at the GPUI file viewport with intersecting row bounds. Native on_next_frame ticks run through the first tick after that paint. The initial wait is separate."
+        },
         "input": "At 100k, the first accepted nonempty slice makes Cmd-L eligible. The runner dispatches through the window during the read and checks editor focus. The dispatch and focus timestamps share the navigation clock.",
         "measurements": samples
     });
@@ -148,7 +172,11 @@ pub(super) async fn run(
         output.with_file_name(format!("{stem}-measurements.json")),
         serde_json::to_vec_pretty(&report)?,
     )?;
-    completed.push("900x600-native-list-grid-with-final-paint-and-loading-input");
+    completed.push(if direct {
+        "900x600-direct-list-grid-with-final-paint-and-loading-input"
+    } else {
+        "900x600-native-list-grid-with-final-paint-and-loading-input"
+    });
     Ok(())
 }
 
@@ -158,6 +186,7 @@ async fn measure(
     mode: ViewMode,
     count: usize,
     path: &Path,
+    direct: bool,
     cx: &mut AsyncApp,
 ) -> Result<serde_json::Value> {
     let reproject_stress =
@@ -196,15 +225,40 @@ async fn measure(
                 };
                 let started = Instant::now();
                 responsiveness::begin(started, count, path);
-                sample_next_frame(
-                    window,
-                    started,
-                    Vec::new(),
-                    complete,
-                    frame_state
-                        .as_ref()
-                        .map(|probe| probe.last_callback_ms.clone()),
-                );
+                if direct {
+                    // 隐藏窗口没有可靠的显示器回调。用单独的时钟驱动真实绘制，不冒充原生帧。
+                    window
+                        .spawn(cx, async move |cx| {
+                            let mut samples = Vec::new();
+                            loop {
+                                cx.background_executor()
+                                    .timer(Duration::from_millis(16))
+                                    .await;
+                                if complete.is_closed()
+                                    || cx.update(|window, cx| window.draw(cx).clear(cx)).is_err()
+                                {
+                                    break;
+                                }
+                                samples.push(started.elapsed().as_secs_f64() * 1000.);
+                                if samples.len() >= 2 && responsiveness::final_paint_ms().is_some()
+                                {
+                                    let _ = complete.send(samples);
+                                    break;
+                                }
+                            }
+                        })
+                        .detach();
+                } else {
+                    sample_next_frame(
+                        window,
+                        started,
+                        Vec::new(),
+                        complete,
+                        frame_state
+                            .as_ref()
+                            .map(|probe| probe.last_callback_ms.clone()),
+                    );
+                }
                 this.navigate(aether_core::Location::Local(path.to_owned()), window, cx);
                 Ok((
                     started,
@@ -439,7 +493,7 @@ async fn measure(
     } else {
         None
     };
-    Ok(json!({
+    let mut sample = json!({
         "scroll": scroll,
         "selected_scroll": selected_scroll,
         "entries": count, "mode": if mode == ViewMode::List { "list" } else { "grid" },
@@ -458,8 +512,6 @@ async fn measure(
         "shared_append_count": s.shared_append_prefixes.len(),
         "shared_append_max_prefix": s.shared_append_prefixes.iter().copied().max(),
         "ui_slice_count": s.slice_ms.len(), "ui_slice_ms": distribution(&s.slice_ms),
-        "native_frame_callback_count": frames.len(), "first_callback_ms": frames[0],
-        "native_frame_interval_ms": distribution(&intervals), "native_frame_elapsed_ms": &*frames,
         "heartbeat_elapsed_ms": heartbeat_elapsed_ms,
         "heartbeat_interval_ms": distribution(&heartbeat_intervals),
         "frame_states": frame_state.map(|probe| probe.snapshots),
@@ -469,7 +521,17 @@ async fn measure(
             "name": job.name, "started_ms": job.started_ms, "duration_ms": job.duration_ms,
         })).collect::<Vec<_>>(),
         "ui_slice_elapsed_ms": s.slice_ms,
-    }))
+    });
+    if direct {
+        sample["direct_draw_elapsed_ms"] = json!(frames);
+        sample["direct_draw_interval_ms"] = distribution(&intervals);
+    } else {
+        sample["native_frame_callback_count"] = json!(frames.len());
+        sample["first_callback_ms"] = json!(frames[0]);
+        sample["native_frame_interval_ms"] = distribution(&intervals);
+        sample["native_frame_elapsed_ms"] = json!(frames);
+    }
+    Ok(sample)
 }
 
 // 单独测滚动，不把滚动、等待尾刷或校验时间混入首屏样本。每次派发后执行一次 GPUI 绘制。

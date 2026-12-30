@@ -167,6 +167,13 @@ impl Pane {
         }
         key
     }
+    // 失效后同一路径可能挂上了另一块卷。旧事件与新订阅不能共用取消令牌。
+    pub(crate) fn stop_watching(&mut self) {
+        self.watcher_cancel.cancel();
+        self.watcher_cancel = CancelToken::new();
+        self.watching = false;
+        self.watcher_refresh_pending = false;
+    }
     /// Records a watcher invalidation without cancelling the current directory read.
     /// Returns true when the caller should wait for that read to finish.
     pub fn defer_watcher_refresh(&mut self) -> bool {
@@ -525,6 +532,21 @@ pub fn location_title(location: &Location) -> String {
             .unwrap_or("/")
             .to_owned(),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn watch_reset_cancels_the_old_binding_and_discards_its_trailing_refresh() {
+    let mut pane = Pane::new(1, Location::Local("old-root".into()));
+    pane.begin(1);
+    pane.watching = true;
+    let old = pane.watcher_cancel.clone();
+    assert!(pane.defer_watcher_refresh());
+    pane.stop_watching();
+    assert!(old.is_cancelled());
+    assert!(!pane.watching && !pane.watcher_cancel.is_cancelled());
+    assert!(!pane.finish_directory_read());
+    assert!(!pane.cancel.is_cancelled());
 }
 
 #[cfg(test)]

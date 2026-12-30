@@ -100,7 +100,7 @@ pub(super) async fn exercise(
     polish::frames(handle, cx, 8).await?;
     ensure!(b("template-state-0-detail").is_ok());
     capture(handle, "surfaces-error", cx).await?;
-    click(handle, "retry-directory", cx)?;
+    click(handle, ("retry-directory", 0usize), cx)?;
     wait(
         handle,
         entity,

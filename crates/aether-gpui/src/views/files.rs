@@ -421,15 +421,30 @@ impl Explorer {
             .or_else(|| select(defaults))
             .expect("default state template");
         use aether_core::skin_plugins::templates::Field;
+        // 多行布局中一个窗格可能只有一百点高。先留出操作位置，折叠装饰和过长路径。
+        let bounds = self.pointer.panes.borrow().get(&pane_index).copied();
+        let compact = bounds.filter(|b| b.size.height < px(268.));
+        let brief = compact.is_some_and(|b| b.size.height < px(110.));
+        let visible_detail = if compact.is_some() {
+            detail.lines().next().unwrap_or_default().to_owned()
+        } else {
+            detail.clone()
+        };
         let id = format!("state-{pane_index}");
         let body = super::skin_templates::Canvas {
             state: Default::default(),
             tokens: theme::tokens(),
-            scale: self.file_zoom_factor_for(pane_index),
+            // 只压缩模板留白，标题和说明仍使用可读字号。
+            scale: if compact.is_some() {
+                0.4
+            } else {
+                self.file_zoom_factor_for(pane_index)
+            },
             id: &id,
         }
         .draw(&template, |field, size, _| {
             Some(match field {
+                Field::Icon if compact.is_some() => return None,
                 Field::Icon => div()
                     .size(px(84.))
                     .rounded(px(28.))
@@ -452,15 +467,24 @@ impl Explorer {
                     .into_any_element(),
                 Field::Title => div()
                     .text_size(theme::text_size(f32::from(size.unwrap_or(22))))
+                    .when_some(compact, |d, b| {
+                        d.max_w((b.size.width - px(16.)).max(px(1.)))
+                            .truncate()
+                            .text_size(theme::text_size(14.))
+                    })
                     .font_weight(theme::font_weight(FontWeight::MEDIUM))
                     .child(title.clone())
                     .into_any_element(),
+                Field::Detail if brief => return None,
                 Field::Detail => div()
                     .max_w(px(400.))
+                    .when_some(compact, |d, b| {
+                        d.max_w((b.size.width - px(16.)).max(px(1.))).truncate()
+                    })
                     .text_center()
                     .text_size(theme::text_size(f32::from(size.unwrap_or(13))))
                     .text_color(theme::tokens().secondary)
-                    .child(detail.clone())
+                    .child(visible_detail.clone())
                     .into_any_element(),
                 _ => return None,
             })
@@ -474,6 +498,13 @@ impl Explorer {
                 .justify_center()
                 .gap_4()
                 .p_8()
+                .when(compact.is_some(), |d| d.min_h_0().min_w_0().p_1().gap_1())
+                .id(("directory-state", pane_index))
+                .when(compact.is_some(), |d| {
+                    d.tooltip(move |window, cx| {
+                        gpui_kit::component::tooltip::Tooltip::new(detail.clone()).build(window, cx)
+                    })
+                })
                 .child(body)
                 .when(matches!(pane.loading, LoadState::Ready), |d| {
                     let searching = !self.tab().browser_for(pane_index).query.is_empty();
@@ -486,6 +517,9 @@ impl Explorer {
                     d.child(
                         MaterialButton::new(("empty-action", pane_index))
                             .variant(ButtonVariant::Tonal)
+                            .when(compact.is_some(), |button| {
+                                button.button_size(ButtonSize::Small)
+                            })
                             .icon(icon(if searching {
                                 "close"
                             } else {
@@ -515,14 +549,21 @@ impl Explorer {
                 })
                 .when(matches!(pane.loading, LoadState::Failed(_)), |d| {
                     d.child(
-                        MaterialButton::new("retry-directory")
+                        MaterialButton::new(("retry-directory", pane_index))
                             .variant(ButtonVariant::Tonal)
+                            .when(compact.is_some(), |button| {
+                                button.button_size(ButtonSize::Small)
+                            })
                             .icon(icon("refresh"))
                             .child(self.t("重试", "Try again"))
-                            .on_click(
-                                cx.listener(move |this, _, _, cx| this.load_pane(pane_index, cx)),
-                            )
-                            .map(|button| crate::ui_test::probe("retry-directory", button)),
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.activate_file_pane(pane_index, window, cx);
+                                this.load_pane(pane_index, cx);
+                                this.focus.focus(window, cx);
+                            }))
+                            .map(|button| {
+                                crate::ui_test::probe(("retry-directory", pane_index), button)
+                            }),
                     )
                 })
                 .into_any_element(),

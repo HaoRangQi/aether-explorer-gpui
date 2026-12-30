@@ -22,6 +22,7 @@ mod closed_tabs;
 mod diagnostics;
 mod dialog_history;
 mod directory_gestures;
+mod directory_reconnect;
 mod directory_responsiveness;
 mod dual_pane;
 mod duplicate_tab;
@@ -298,7 +299,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("settings-density") => settings_density::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence") => theme_menus::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("theme-coherence-layout") => theme_layout::run(handle, &entity, &mut completed, cx).await,
-            Ok("directory-responsiveness") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("directory-reconnect") => directory_reconnect::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("directory-responsiveness" | "directory-render") => directory_responsiveness::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("workspace-soak") => workspace_soak::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("workspace-motion") => workspace_motion::run(handle, &entity, &mut completed, cx).await,
             Ok("native-pickers") => native_pickers::run(handle, &entity, &mut completed, cx).await,
@@ -345,13 +347,14 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("chinese-elegance-v2" | "chinese-elegance-v2-reload") => "Production GPUI pointer and key dispatch in native windows; palette application, rendered swatches, saved appearance and independent-process reload",
             Ok("native-menu-actions") => "Production GPUI menu action dispatch into native windows; verifies new window, navigation and reopening Settings after all windows close; no Dock pointer automation",
             Ok("directory-responsiveness") => "Native macOS frame loop during directory navigation",
+            Ok("directory-render") => "GPUI direct draws in a hidden window, no native frame timings",
             Ok("single-tab-native") => "AppKit postEvent mouse down/drag/up + production DragTracker/poll/native window hit-test; setup keys use GPUI dispatch",
             Ok("native-menus") => "AppKit postEvent for every ellipsis click + app-local Escape; GPUI file right-click; real NSMenu item target dispatch via test-support; live GPUI updates while tracking",
             Ok("native-share") => "GPUI selection setup; AppKit postEvent toolbar clicks; real NSMenu item target dispatch; external native Escape cancels all three NSSharingServicePicker popovers; completion comes from the production delegate",
             Ok("file-windows") => "Two native GPUI windows; dispatch_keystroke uses the macOS clipboard; dispatch_event drives application-local file dragging across windows; no OS dragging-session or hardware-pointer simulation",
             _ => "Window::dispatch_event(MouseDown/MouseUp) + dispatch_keystroke (native IME path)",
         };
-        let native_window_activation = if hidden_dispatch {
+        let native_window_activation = if hidden_dispatch || scenario.as_deref() == Ok("directory-render") {
             Some(false)
         } else if scenario.as_deref() == Ok("pinyin-typeahead") {
             Some(!crate::ui_test::inactive_pinyin_direct_dispatch_enabled())
