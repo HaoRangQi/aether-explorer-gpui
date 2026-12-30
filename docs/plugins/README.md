@@ -1,16 +1,18 @@
 # 插件开发指南
 
-制作整套界面外观，使用[皮肤 JSON 包（开发分支）](skin-plugins.md)：默认 UI、暮岚和简约共用一份声明式协议，无需修改或重编译 Aether。
+制作整套界面外观，使用[皮肤 JSON 包（开发分支）](skin-plugins.md)。原版、暮岚、晴屿、夜航和竹序共用一份声明式协议。用 `aether-plugin skin init` 创建模板，编辑后用 `skin check` 预检，无需重编译 Aether。
 
 为选中文件开发算法与数据预览，使用 Rust/WIT Component SDK。调整侧栏分组和目录入口，使用 JSON 布局包。提供命名配色库，使用[主题 JSON 包](theme-plugins.md)。自定义工具栏表面或选择窗口材质，使用[材质 JSON 包](material-plugins.md)。提供界面翻译或系统菜单，使用[语言与菜单 JSON 包](language-and-menu-plugins.md)。为文件菜单添加网页、命令或终端入口，使用“扩展动作”。
 
-更新于 2026-12-29。[SDK 版本与 WIT 对照](../../sdk/README.md)区分 crate 和接口版本。公共 SDK 支持 [0.1 命令与预览](code-plugins.md)、[0.2 压缩流](archive-and-overrides.md)、[0.3 几何算法](rendering-algorithms.md)、[0.4 行为重载、代理与环绕](surface-and-behavior.md)、[0.5 AI 编解码](ai-codecs.md)、[0.6 远程目录筛选](remote-visibility.md) 和 [0.7 批量改名建议](rename.md)。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。
+更新于 2026-12-30。[SDK 版本与 WIT 对照](../../sdk/README.md)区分 crate 和接口版本。公共 SDK 支持 [0.1 命令与预览](code-plugins.md)、[0.2 压缩流](archive-and-overrides.md)、[0.3 几何算法](rendering-algorithms.md)、[0.4 行为重载、代理与环绕](surface-and-behavior.md)、[0.5 AI 编解码](ai-codecs.md)、[0.6 远程目录筛选](remote-visibility.md) 和 [0.7 批量改名建议](rename.md)。清单 v2 支持明确贡献替代和包互斥。`schemaVersion: 1` 侧栏配置包继续可用。SDK 尚未发布到 crates.io。下文使用可复制的同版本公开 SDK 源码，不要求依赖应用内部 crate。
 
 ## 两个平台分别随附什么
 
 **随附不等于已启用。** `1.0.1-beta` 在全新数据目录中不自动安装或启用任何插件，包括“玻璃工具栏”。中英文和默认图标是内置功能。主动安装成功后，插件默认启用；升级应用则沿用原有启停选择。旧版已启用玻璃工具栏时，可在“设置 → 插件 → 官方提供”将它禁用。
 
 [官方清单](../../plugins/official.json)列出 11 个代码插件，由宿主加载用户确认安装的包。它不包含声明式 JSON 包、内置动作或本地第三方示例。构建输入和授权是两件事。
+
+**开发分支的变化：**[macOS](../../scripts/build-app.sh) 和 [Windows](../../scripts/build-windows.ps1) 打包脚本新增 `Skins/`。全新配置直接提供四套随包皮肤，默认显示原版；这不改变代码插件的安装和授权流程。下列内容说明公开版。
 
 - [macOS 打包脚本](../../scripts/build-app.sh)还随附主题、材质、图标、菜单、语言和 Finder 集成资源。下文的系统菜单、语言包、Quick Look 等操作按 macOS 说明。
 - [Windows 便携包](../windows.md)的插件目录除代码包及目录清单外，另含 `Themes/` 和 `Materials/`。部分功能存在兼容性问题或尚未完善，不能据 macOS 的示例推断 Windows 系统集成已可用。
@@ -21,6 +23,7 @@
 | --- | --- | --- |
 | 在文件菜单打开网页、运行命令或打开终端 | 设置 → 扩展动作，导入或编辑 JSON | 已实现；可从下面的示例开始 |
 | 调整侧栏排序、显隐和文件夹入口 | 插件页安装 JSON；外观 → 侧栏布局编辑 | 已实现；从下面的侧栏示例开始 |
+| 切换整窗结构或保存皮肤、图标和明暗配色组合 | 设置 → 外观 → [界面皮肤与外观方案](skin-plugins.md) | 开发分支；外观方案不改工作台、路径或快捷键 |
 | 提供声明式命名配色 | 设置 → 插件，安装受支持的主题 JSON | 当前只有国风雅色可安装与选择；无需代码宿主 |
 | 自定义工具栏、选择窗口材质或追加背景色卡 | 设置 → 插件，安装[材质 JSON](material-plugins.md) | 工具栏、原生、壁纸各自独占。壁纸形变需要对应代码服务 |
 | 编写形变算法，环绕或替换原生样式与壁纸处理 | [API 0.3 几何与 0.4 行为](surface-and-behavior.md) | 独立 Rust/Wasm 组件，只接收本次绘制需要的参数 |
