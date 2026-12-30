@@ -355,8 +355,8 @@ class PluginUI(unittest.TestCase):
     def test_skins_copy_external_packages_and_reuse_only_their_own_profile(self):
         external = self.root / "external"
         external.mkdir()
-        for name in ("mulan", "clone"):
-            (external / f"{name}.json").write_text(json.dumps({"name": name, "contributes": {"skin": {"layout": {}, "geometry": {}, "light": {}}}}))
+        original = json.dumps({"name": "mulan", "contributes": {"skin": {"layout": {}, "geometry": {}, "light": {}}}})
+        (external / "mulan.json").write_text(original)
         with patch.object(gate, "smoke") as run:
             gate.skins(self.root, external)
             self.assertEqual([call.args for call in run.call_args_list], [
@@ -365,7 +365,10 @@ class PluginUI(unittest.TestCase):
                 (self.root, self.root / "skin-profile", "skins"),
                 (self.root, self.root / "skin-profile", "skins-reload"),
             ])
-            self.assertEqual(json.loads((self.root / "skins/mulan.json").read_text())["name"], "mulan")
+            self.assertEqual({file.name: file.read_text() for file in external.iterdir()}, {"mulan.json": original})
+            self.assertEqual((self.root / "skins/mulan.json").read_text(), original)
+            self.assertEqual(json.loads((self.root / "skins/clone.json").read_text())["id"], "new.clone")
+            self.assertTrue(json.loads((self.root / "skins/original.json").read_text())["id"].startswith("external."))
             bundled = self.root / "Resources/Plugins/Skins"
             self.assertEqual({file.stem for file in bundled.glob("*.json")}, {"mulan", "qingyu", "yehang", "zhuxu"})
             third = json.loads((self.root / "skins/composition.json").read_text())
@@ -400,6 +403,16 @@ class PluginUI(unittest.TestCase):
             self.assertEqual(variant["contributes"]["skin"]["layout"]["navigation"], ["sidebar", "tabs"])
             with self.assertRaises(FileExistsError):
                 gate.skins(self.root, external)
+
+    def test_skin_scene_drafts_must_stay_out_of_external_inputs(self):
+        def preview(root, profile, scenario):
+            if scenario == "skin-scenes":
+                (root / "skins/items-draft.json").write_text("{}")
+
+        with patch.object(gate, "smoke", side_effect=preview) as run:
+            with self.assertRaisesRegex(RuntimeError, "items-draft.json"):
+                gate.skins(self.root, gate.ROOT / "plugins/skins")
+            self.assertEqual(run.call_count, 1)
 
     def test_lan_icons_require_their_checks_and_captures(self):
         scenario = "icon-lan"

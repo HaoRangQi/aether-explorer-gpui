@@ -12,7 +12,7 @@ pub(super) async fn exercise(
     let sample = external.join("composition.json");
     let bytes = std::fs::read(&sample)?;
     let package = SkinPackage::parse(&bytes)?;
-    let draft = external.join("live-draft.json");
+    let draft = scene_drafts(entity, cx).join("live-draft.json");
     std::fs::write(&draft, &bytes)?;
     let snapshot = |this: &Explorer| {
         (

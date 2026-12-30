@@ -29,7 +29,7 @@ pub(super) async fn exercise(
     let initial = entity.read_with(cx, |this, _| snapshot(this));
     let bytes = std::fs::read(external.join("collections.json"))?;
     let package = aether_core::skin_plugins::SkinPackage::parse(&bytes)?;
-    let draft = external.join("collections-draft.json");
+    let draft = scene_drafts(entity, cx).join("collections-draft.json");
     std::fs::write(&draft, &bytes)?;
     entity.update(cx, |this, cx| this.start_skin_trial(draft.clone(), cx));
     wait(handle, entity, cx, "navigation collection trial", |this| {

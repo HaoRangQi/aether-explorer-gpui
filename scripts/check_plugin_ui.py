@@ -320,6 +320,9 @@ def skins(root, directory):
     for name in ("mulan", "qingyu", "yehang", "zhuxu"):
         shutil.copy2(ROOT / "plugins/skins" / f"{name}.json", bundled)
     smoke(root, root / "scene-profile", "skin-scenes")
+    draft = next(fixtures.glob("*-draft.json"), None)
+    if draft:
+        raise RuntimeError(f"skin-scenes wrote a draft into the source fixtures: {draft.name}")
     smoke(root, root / "scene-profile", "skin-scenes-reload")
     smoke(root, profile, "skins")
     smoke(root, profile, "skins-reload")
@@ -369,7 +372,7 @@ def main():
     samples.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
     samples.add_argument("--view-package", type=Path, help="验证携带整理进度分组的改名示例")
     samples.add_argument("--directory-package", type=Path, help="验证 ZIP 组件的只读目录与表格回退")
-    samples.add_argument("--skin-directory", type=Path, help="验证外部 mulan/clone.json 与结构、主题及重启回退")
+    samples.add_argument("--skin-directory", type=Path, help="从目录读取 mulan.json，在隔离副本上验证结构、主题、热改及重启回退")
     samples.add_argument("--icon-package", type=Path, help="验证外部岚彩图标 JSON 与选择、双结构及重启回退")
     samples.add_argument("--mouse-history", action="store_true", help="验证两套皮肤的鼠标侧键、标准路径历史与分栏隔离")
     parser.add_argument("--output", type=Path, help="保留报告与截图到新的独立目录")

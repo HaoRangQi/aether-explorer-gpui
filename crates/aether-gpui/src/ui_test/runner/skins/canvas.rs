@@ -11,7 +11,7 @@ pub(super) async fn exercise(
 ) -> Result<()> {
     let bytes = std::fs::read(external.join("canvas.json"))?;
     let package = SkinPackage::parse(&bytes)?;
-    let draft = external.join("canvas-draft.json");
+    let draft = scene_drafts(entity, cx).join("canvas-draft.json");
     std::fs::write(&draft, &bytes)?;
     let snapshot = |this: &Explorer| {
         (

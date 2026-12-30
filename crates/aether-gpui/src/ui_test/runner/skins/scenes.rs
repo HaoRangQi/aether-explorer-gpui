@@ -32,6 +32,11 @@ pub(in crate::ui_test::runner) async fn run(
 ) -> Result<()> {
     let external =
         PathBuf::from(std::env::var_os("AETHER_SKIN_FIXTURES").context("Missing scene skins")?);
+    ensure!(
+        external.join("original.json").is_file(),
+        "Missing generated original.json; run scripts/check_plugin_ui.py --skin-directory plugins/skins"
+    );
+    std::fs::create_dir(scene_drafts(entity, cx)).context("Expected a fresh skin scene profile")?;
     handle.update(cx, |_, window, _| window.resize(size(px(1280.), px(800.))))?;
     for name in ["会议资料", "插件开发", "参考文档", "发布目录"] {
         std::fs::create_dir(root.join(name))?;
@@ -544,8 +549,9 @@ pub(in crate::ui_test::runner) async fn reload(
         "External composition did not survive restart"
     );
     completed.push("external-composition-persists");
+    let drafts = scene_drafts(entity, cx);
     let revised = aether_core::skin_plugins::SkinPackage::parse(&std::fs::read(
-        external.join("tree-draft.json"),
+        drafts.join("tree-draft.json"),
     )?)?;
     ensure!(
         entity.read_with(cx, |this, _| SkinRegistry::from_settings(&this.settings)
@@ -556,7 +562,7 @@ pub(in crate::ui_test::runner) async fn reload(
     );
     completed.push("tree-package-persists");
     let items = aether_core::skin_plugins::SkinPackage::parse(&std::fs::read(
-        external.join("items-draft.json"),
+        drafts.join("items-draft.json"),
     )?)?;
     ensure!(entity.read_with(cx, |this, _| {
         SkinRegistry::from_settings(&this.settings)
@@ -566,7 +572,7 @@ pub(in crate::ui_test::runner) async fn reload(
     }));
     completed.push("item-package-persists");
     let collections = aether_core::skin_plugins::SkinPackage::parse(&std::fs::read(
-        external.join("collections-draft.json"),
+        drafts.join("collections-draft.json"),
     )?)?;
     ensure!(entity.read_with(cx, |this, _| {
         SkinRegistry::from_settings(&this.settings)

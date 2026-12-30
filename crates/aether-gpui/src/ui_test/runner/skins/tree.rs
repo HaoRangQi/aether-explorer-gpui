@@ -11,7 +11,7 @@ pub(super) async fn exercise(
 ) -> Result<()> {
     let bytes = std::fs::read(external.join("tree.json"))?;
     let original = SkinPackage::parse(&bytes)?;
-    let draft = external.join("tree-draft.json");
+    let draft = scene_drafts(entity, cx).join("tree-draft.json");
     std::fs::write(&draft, &bytes)?;
     let before = current(handle, entity, cx)?;
     let snapshot = |this: &Explorer| {

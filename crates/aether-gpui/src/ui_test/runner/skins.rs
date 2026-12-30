@@ -13,6 +13,11 @@ mod templates;
 mod tree;
 mod usability;
 
+// 热修改样稿只属于隔离数据目录。外部路径可能直接指向作者的工作区。
+fn scene_drafts(entity: &Entity<Explorer>, cx: &AsyncApp) -> PathBuf {
+    entity.read_with(cx, |this, _| this.paths.data.join("skin-drafts"))
+}
+
 async fn click_new_tab(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,

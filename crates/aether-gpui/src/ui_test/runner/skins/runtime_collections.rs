@@ -38,7 +38,7 @@ pub(super) async fn exercise(
 ) -> Result<()> {
     let bytes = std::fs::read(external.join("workspace.json"))?;
     let package = SkinPackage::parse(&bytes)?;
-    let draft = external.join("workspace-draft.json");
+    let draft = scene_drafts(entity, cx).join("workspace-draft.json");
     std::fs::write(&draft, &bytes)?;
     let initial = entity.read_with(cx, |this, _| {
         (

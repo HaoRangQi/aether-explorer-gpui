@@ -159,7 +159,7 @@ pub(super) async fn exercise(
     let original = current(handle, entity, cx)?;
     let bytes = std::fs::read(external.join("items.json"))?;
     let sample = SkinPackage::parse(&bytes)?;
-    let draft = external.join("items-draft.json");
+    let draft = scene_drafts(entity, cx).join("items-draft.json");
     std::fs::write(&draft, &bytes)?;
     entity.update(cx, |this, cx| this.start_skin_trial(draft.clone(), cx));
     wait(handle, entity, cx, "item templates", |this| {
