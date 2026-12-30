@@ -474,6 +474,16 @@ impl Settings {
                 ));
             }
         }
+        if let Some(value) = result.values.get_mut("skinPlugins") {
+            let mut registry = crate::skin_plugins::SkinRegistry::from_value(value)?;
+            if registry.clear_imported_sources() {
+                *value = serde_json::to_value(registry)?;
+                warnings.push(import_warning(
+                    "settings.skin_source_ignored",
+                    "Imported skin source is local; bundled authority belongs to the host",
+                ));
+            }
+        }
         if let Some(value) = result.values.get_mut("iconPlugins") {
             let mut registry = crate::icon_plugins::IconRegistry::from_value(value)?;
             let claimed = registry.packages.iter().any(|p| p.bundled);

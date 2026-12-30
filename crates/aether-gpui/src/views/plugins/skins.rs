@@ -14,72 +14,205 @@ impl Explorer {
         match change(&mut registry) {
             Ok(()) => self.set_setting("skinPlugins", serde_json::json!(registry), cx),
             Err(error) => {
-                self.error = Some(crate::i18n::display_error(error));
+                self.error = Some(format!(
+                    "{}: {}",
+                    self.t("皮肤未更改", "Skin unchanged"),
+                    error.detail
+                ));
                 cx.notify();
             }
         }
     }
+    pub(crate) fn install_skin_bytes(
+        &mut self,
+        bytes: &[u8],
+        expected: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.reconcile_settings_draft(cx) {
+            return;
+        }
+        let mut registry = SkinRegistry::from_settings(&self.settings);
+        if let Err(error) = registry.install_for(bytes, expected) {
+            let hint = self.t(
+                "无法安装皮肤，请检查包 ID、格式和版本",
+                "Check the skin ID, format and version",
+            );
+            self.error = Some(format!("{hint}: {}", error.detail));
+            cx.notify();
+            return;
+        }
+        let Ok(package) = SkinPackage::parse(bytes) else {
+            return;
+        };
+        let value = serde_json::json!(registry);
+        self.set_setting("skinPlugins", value.clone(), cx);
+        if self.settings.values.get("skinPlugins") == Some(&value) {
+            self.plugin_editor.category = PluginCategory::Mine;
+            self.plugin_editor.checked.clear();
+            self.show_notice(
+                format!(
+                    "{} · {} {}",
+                    self.t("已安装", "Installed"),
+                    package.name,
+                    package.version
+                ),
+                cx,
+            );
+        }
+    }
+
     pub(super) fn render_skin_plugins(
         &self,
         rows: &mut PluginRows,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let r = SkinRegistry::from_settings(&self.settings);
-        let mut section = div().flex().flex_col().gap_2().child(
+        let official = self.plugin_editor.category == PluginCategory::Official;
+        let mut section = div().min_w_0().flex().flex_col().gap_2().child(
             div()
-                .text_size(px(17.))
-                .font_weight(FontWeight::MEDIUM)
-                .child(self.t("界面皮肤", "Skins")),
+                .flex()
+                .items_center()
+                .gap_3()
+                .child(
+                    div()
+                        .text_size(px(17.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .child(self.t("界面皮肤", "Skins")),
+                )
+                .child(
+                    MaterialButton::new("skin-restore-default")
+                        .variant(ButtonVariant::Text)
+                        .disabled(r.active.is_none())
+                        .child(self.t("恢复原版", "Use original"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.change_skins(|r| r.select(&default_package().id), cx)
+                        }))
+                        .map(|v| crate::ui_test::probe("skin-restore-default", v)),
+                ),
         );
-        if self.plugin_editor.category == PluginCategory::Mine {
-            for item in &r.packages {
-                let p = &item.package;
-                let Some(row) = rows.installed(
-                    PluginKey::declarative(PluginKind::Skin, false, &p.id),
-                    &[&p.name, "皮肤", "skin"],
-                ) else {
+        let title = |p: &SkinPackage| {
+            div()
+                .flex()
+                .flex_col()
+                .gap_2()
+                .min_w_0()
+                .child(div().truncate().child(p.name.clone()))
+                .child(preview(p, self.dark, &self.settings).max_w_full())
+        };
+        for item in &r.packages {
+            let p = &item.package;
+            if r.is_bundled(&p.id) != official {
+                continue;
+            }
+            let Some(row) = rows.installed(
+                PluginKey::declarative(PluginKind::Skin, official, &p.id),
+                &[&p.name, "皮肤", "skin"],
+            ) else {
+                continue;
+            };
+            let active = r.current().id == p.id;
+            let id = p.id.clone();
+            let apply = format!("skin-use:{id}");
+            let update = format!("skin-update:{id}");
+            let target = id.clone();
+            let mut actions = div().flex().flex_col().gap_1().child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_1()
+                    .child(
+                        MaterialButton::new(apply.clone())
+                            .variant(ButtonVariant::Tonal)
+                            .button_size(ButtonSize::Small)
+                            .disabled(active || !item.enabled)
+                            .child(if active {
+                                self.t("使用中", "In use")
+                            } else {
+                                self.t("应用", "Apply")
+                            })
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.change_skins(|r| r.select(&id), cx)
+                            }))
+                            .map(|v| crate::ui_test::probe(apply, v)),
+                    )
+                    .child(
+                        MaterialButton::new(update.clone())
+                            .variant(ButtonVariant::Text)
+                            .button_size(ButtonSize::Small)
+                            .child(self.t("更新…", "Update…"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.choose_package_for(Some(target.clone()), cx)
+                            }))
+                            .map(|v| crate::ui_test::probe(update, v)),
+                    ),
+            );
+            let mut lifecycle = div().flex().items_center().gap_1();
+            for (action, on, label) in [
+                if item.enabled {
+                    ("disable", Some(false), self.t("禁用", "Disable"))
+                } else {
+                    ("enable", Some(true), self.t("启用", "Enable"))
+                },
+                ("uninstall", None, self.t("卸载", "Uninstall")),
+            ] {
+                let id = p.id.clone();
+                let probe = format!("skin-{action}:{id}");
+                lifecycle = lifecycle.child(
+                    MaterialButton::new(probe.clone())
+                        .variant(ButtonVariant::Text)
+                        .button_size(ButtonSize::Small)
+                        .child(label)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.change_skins(|r| r.change(&id, on), cx)
+                        }))
+                        .map(|v| crate::ui_test::probe(probe, v)),
+                );
+            }
+            actions = actions.child(lifecycle);
+            section = section.child(self.plugin_row(
+                row,
+                "palette",
+                title(p),
+                format!("{}  ·  {}", p.id, p.version),
+                (!item.enabled).then(|| self.t("已禁用", "Disabled")),
+                actions,
+                cx,
+            ));
+        }
+        if official {
+            for p in &self.services.bundled_skins {
+                if r.packages.iter().any(|item| item.package.id == p.id) {
+                    continue;
+                }
+                let Some(row) =
+                    rows.single_install(PluginKind::Skin, &p.id, &[&p.name, "皮肤", "skin"])
+                else {
                     continue;
                 };
-                let mut actions = div().flex().flex_wrap().items_center();
-                for (action, on, label) in [
-                    if item.enabled {
-                        ("disable", Some(false), self.t("禁用", "Disable"))
-                    } else {
-                        ("enable", Some(true), self.t("启用", "Enable"))
-                    },
-                    ("uninstall", None, self.t("卸载", "Uninstall")),
-                ] {
-                    let id = p.id.clone();
-                    let probe = format!("skin-{action}:{id}");
-                    actions = actions.child(
-                        MaterialButton::new(probe.clone())
-                            .variant(ButtonVariant::Text)
-                            .child(label)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.change_skins(|r| r.change(&id, on), cx)
-                            }))
-                            .map(|v| crate::ui_test::probe(probe, v)),
-                    );
-                }
+                let install = format!("skin-reinstall:{}", p.id);
+                let package = p.clone();
+                let button = MaterialButton::new(install.clone())
+                    .variant(ButtonVariant::Tonal)
+                    .child(self.t("重新安装", "Reinstall"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.change_skins(|r| r.restore_bundled(&package), cx)
+                    }))
+                    .map(|v| crate::ui_test::probe(install, v));
                 section = section.child(self.plugin_row(
                     row,
                     "palette",
-                    p.name.clone(),
+                    title(p),
                     format!("{}  ·  {}", p.id, p.version),
-                    Some(if r.current().id == p.id {
-                        self.t("使用中", "In use")
-                    } else if item.enabled {
-                        self.t("已启用", "Enabled")
-                    } else {
-                        self.t("已禁用", "Disabled")
-                    }),
-                    actions,
+                    None,
+                    button,
                     cx,
                 ));
             }
         }
         section.into_any_element()
     }
+
     pub(crate) fn skin_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         let registry = SkinRegistry::from_settings(&self.settings);
         let options = std::iter::once(default_package()).chain(

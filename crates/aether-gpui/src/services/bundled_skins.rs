@@ -1,7 +1,7 @@
 //! 只读取应用包内的皮肤。在首个窗口打开前合并一次，不从源码目录预装。
 use aether_core::{
     AppErrorKind, Settings, Store,
-    skin_plugins::{BUNDLED_SKINS, MAX_BYTES, SkinRegistry},
+    skin_plugins::{BUNDLED_SKINS, MAX_BYTES, SkinPackage, SkinRegistry},
 };
 use std::{fs::File, io::Read, path::Path};
 
@@ -14,10 +14,14 @@ fn directory(executable: &Path) -> Option<std::path::PathBuf> {
     })
 }
 
-pub(super) fn startup_settings(store: &Store, executable: &Path) -> aether_core::Result<Settings> {
+pub(super) fn load(
+    store: &Store,
+    executable: &Path,
+) -> aether_core::Result<(Settings, Vec<SkinPackage>)> {
+    let mut catalog = Vec::new();
     let mut settings = store.load_settings()?;
     let Some(root) = directory(executable).filter(|path| path.is_dir()) else {
-        return Ok(settings);
+        return Ok((settings, catalog));
     };
     let mut registry = SkinRegistry::from_settings(&settings);
     let mut changed = false;
@@ -33,20 +37,31 @@ pub(super) fn startup_settings(store: &Store, executable: &Path) -> aether_core:
             eprintln!("Could not read bundled skin: {name}");
             continue;
         }
+        if let Ok(package) = SkinPackage::parse(&bytes)
+            && package.id == id
+        {
+            catalog.push(package);
+        }
         match registry.sync_bundled(id, &bytes) {
             Ok(updated) => changed |= updated,
             Err(error) => eprintln!("Skipping invalid bundled skin {name}: {error}"),
         }
     }
     if !changed {
-        return Ok(settings);
+        return Ok((settings, catalog));
     }
     settings.set("skinPlugins", serde_json::to_value(registry)?)?;
-    match store.save_settings(&settings, settings.revision) {
+    let saved = match store.save_settings(&settings, settings.revision) {
         // 另一进程已先保存。优先使用它的选择，不用旧快照覆盖。
         Err(error) if error.kind == AppErrorKind::Conflict => store.load_settings(),
         result => result,
-    }
+    }?;
+    Ok((saved, catalog))
+}
+
+#[cfg(test)]
+fn startup_settings(store: &Store, executable: &Path) -> aether_core::Result<Settings> {
+    Ok(load(store, executable)?.0)
 }
 
 #[cfg(test)]
@@ -72,7 +87,8 @@ mod tests {
     fn first_start_keeps_default_then_respects_disabled_and_removed_skins() -> anyhow::Result<()> {
         let temp = tempfile::tempdir()?;
         let (store, exe, _) = setup(temp.path())?;
-        let mut settings = startup_settings(&store, &exe)?;
+        let (mut settings, catalog) = load(&store, &exe)?;
+        assert_eq!(catalog.len(), 4);
         let mut registry = SkinRegistry::from_settings(&settings);
         assert_eq!(registry.current(), default_package());
         assert_eq!(registry.packages.len(), 4);
@@ -86,7 +102,8 @@ mod tests {
         registry.follow_theme = true;
         settings.set("skinPlugins", serde_json::to_value(&registry)?)?;
         let saved = store.save_settings(&settings, settings.revision)?;
-        let restarted = startup_settings(&store, &exe)?;
+        let (restarted, available) = load(&store, &exe)?;
+        assert_eq!(catalog, available);
         assert_eq!(restarted.revision, saved.revision);
         assert_eq!(SkinRegistry::from_settings(&restarted), registry);
         Ok(())

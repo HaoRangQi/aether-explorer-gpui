@@ -25,6 +25,7 @@ pub struct AppServices {
     pub remote: Arc<aether_core::remote::RemoteService>,
     pub ai: Arc<aether_core::ai::AiService>,
     pub startup_settings: aether_core::Settings,
+    pub(crate) bundled_skins: Vec<aether_core::skin_plugins::SkinPackage>,
     pub(crate) settings_visits: settings_visits::SettingsVisits,
     pub recovered_operations: usize,
     pub thumbnails: aether_platform::thumbnails::ThumbnailService,
@@ -46,7 +47,7 @@ impl AppServices {
                 #[cfg(not(target_os = "macos"))]
                 paths.ensure()?;
                 let store = Arc::new(aether_core::Store::open(&paths.database)?);
-                let settings = bundled_skins::startup_settings(&store, &std::env::current_exe()?)?;
+                let (settings, skins) = bundled_skins::load(&store, &std::env::current_exe()?)?;
                 let recovered = store.recover_interrupted_operations()?.len();
                 store.purge_history(
                     settings.number("aiOpsHistoryRetentionDays") as u32,
@@ -58,11 +59,12 @@ impl AppServices {
                     aether_platform::thumbnails::ThumbnailService::new(
                         paths.cache.join("thumbnails"),
                     )?,
-                    settings,
+                    (settings, skins),
                     recovered,
                     settings_visits::SettingsVisits::load(paths.cache),
                 ))
             }))??;
+        let (startup_settings, bundled_skins) = startup_settings;
         let secrets = Arc::new(aether_platform::NativeSecretStore);
         let (task_events, _) = broadcast::channel(32);
         let (tray_events, _) = broadcast::channel(16);
@@ -85,6 +87,7 @@ impl AppServices {
             settings_visits,
             runtime,
             startup_settings,
+            bundled_skins,
             recovered_operations,
             thumbnails,
             store,

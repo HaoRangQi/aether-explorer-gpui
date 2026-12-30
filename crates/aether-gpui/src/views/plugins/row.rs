@@ -41,6 +41,15 @@ impl PluginRows {
         Some(row)
     }
 
+    pub fn single_install(
+        &mut self,
+        kind: PluginKind,
+        id: &str,
+        fields: &[&str],
+    ) -> Option<PluginRow> {
+        self.row(PluginKey::official(kind, id), false, fields)
+    }
+
     pub fn available(
         &mut self,
         kind: PluginKind,

@@ -377,7 +377,7 @@ impl OfficialPluginChange {
         for item in skins.packages.clone() {
             let id = &item.package.id;
             if include(
-                PluginKey::declarative(PluginKind::Skin, false, id),
+                PluginKey::declarative(PluginKind::Skin, skins.is_bundled(id), id),
                 item.enabled,
             ) {
                 skins.change(id, Some(enabled))?;

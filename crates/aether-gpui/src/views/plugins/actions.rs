@@ -24,7 +24,7 @@ impl Explorer {
         if serde_json::from_slice::<serde_json::Value>(bytes)
             .is_ok_and(|v| v["contributes"].get("skin").is_some())
         {
-            self.change_skins(|r| r.install(bytes), cx);
+            self.install_skin_bytes(bytes, None, cx);
             return;
         }
         if serde_json::from_slice::<serde_json::Value>(bytes)
@@ -113,13 +113,24 @@ impl Explorer {
     }
 
     pub(crate) fn choose_plugin_package(&mut self, cx: &mut Context<Self>) {
+        self.choose_package_for(None, cx);
+    }
+
+    pub(super) fn choose_package_for(&mut self, skin: Option<String>, cx: &mut Context<Self>) {
+        let extensions: &[&str] = if skin.is_some() {
+            &["json"]
+        } else {
+            &["json", "aether-plugin"]
+        };
         self.native_dialog(
-            dialogs::choose_files(false, &["json", "aether-plugin"]),
+            dialogs::choose_files(false, extensions),
             cx,
-            |this, result, cx| match result {
+            move |this, result, cx| match result {
                 Ok(paths) => {
                     if let Some(path) = paths.into_iter().next() {
-                        if path.extension().is_some_and(|ext| ext == "aether-plugin") {
+                        if skin.is_none()
+                            && path.extension().is_some_and(|ext| ext == "aether-plugin")
+                        {
                             this.install_code_plugin_path(
                                 path,
                                 aether_core::plugins::PluginSource::Local,
@@ -127,21 +138,26 @@ impl Explorer {
                             );
                             return;
                         }
+                        let limit = if skin.is_some() {
+                            aether_core::skin_plugins::MAX_BYTES
+                        } else {
+                            aether_core::language_plugins::MAX_LANGUAGE_PACKAGE_BYTES
+                        };
                         this.job(
                             move || {
                                 let file = std::fs::File::open(path)
                                     .map_err(crate::i18n::UiError::from)?;
                                 let mut bytes = Vec::new();
-                                file.take(
-                                    (aether_core::language_plugins::MAX_LANGUAGE_PACKAGE_BYTES + 1)
-                                        as u64,
-                                )
-                                .read_to_end(&mut bytes)
-                                .map_err(crate::i18n::UiError::from)?;
+                                file.take((limit + 1) as u64)
+                                    .read_to_end(&mut bytes)
+                                    .map_err(crate::i18n::UiError::from)?;
                                 Ok(bytes)
                             },
-                            |this, result, cx| match result {
-                                Ok(bytes) => this.install_plugin_bytes(&bytes, cx),
+                            move |this, result, cx| match result {
+                                Ok(bytes) => match skin.as_deref() {
+                                    Some(id) => this.install_skin_bytes(&bytes, Some(id), cx),
+                                    None => this.install_plugin_bytes(&bytes, cx),
+                                },
                                 Err(error) => this.error = Some(error),
                             },
                             cx,

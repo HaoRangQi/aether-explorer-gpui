@@ -277,7 +277,20 @@ impl SkinRegistry {
             .unwrap_or_else(|| default_package())
     }
     pub fn install(&mut self, bytes: &[u8]) -> Result<()> {
+        self.install_for(bytes, None)
+    }
+
+    /// 从指定行更新时，文件必须匹配当前仍已安装的包。
+    pub fn install_for(&mut self, bytes: &[u8], expected: Option<&str>) -> Result<()> {
         let package = SkinPackage::parse(bytes)?;
+        if let Some(id) = expected
+            && (package.id != id || !self.packages.iter().any(|p| p.package.id == id))
+        {
+            return Err(invalid(format!(
+                "Expected installed skin {id}, got {}",
+                package.id
+            )));
+        }
         if package.id == default_package().id {
             return Err(invalid("Reserved default skin ID"));
         }
@@ -291,6 +304,27 @@ impl SkinRegistry {
         }
         self.bundled.remove(&package.id);
         self.upsert(package);
+        Ok(())
+    }
+
+    pub fn is_bundled(&self, id: &str) -> bool {
+        self.bundled.contains(id) && self.packages.iter().any(|p| p.package.id == id)
+    }
+
+    pub(crate) fn clear_imported_sources(&mut self) -> bool {
+        // 保留已卸载的记录，导入的实际包一律视为手动安装。
+        let before = self.bundled.len();
+        self.bundled
+            .retain(|id| !self.packages.iter().any(|p| &p.package.id == id));
+        self.bundled.len() != before
+    }
+
+    pub fn restore_bundled(&mut self, package: &SkinPackage) -> Result<()> {
+        if !is_bundled_id(&package.id) || self.packages.iter().any(|p| p.package.id == package.id) {
+            return Err(invalid("Expected uninstalled bundled skin"));
+        }
+        self.install(&serde_json::to_vec(package)?)?;
+        self.bundled.insert(package.id.clone());
         Ok(())
     }
 
@@ -399,6 +433,37 @@ mod tests {
         assert_eq!(r.current(), default_package());
         Ok(())
     }
+    #[test]
+    fn targeted_update_and_explicit_restore_preserve_source_boundaries() -> Result<()> {
+        let mut registry = SkinRegistry::default();
+        let p = SkinPackage::parse(SAMPLE)?;
+        registry.restore_bundled(&p)?;
+        assert!(registry.is_bundled(&p.id));
+        let original = registry.clone();
+        let mut other = p.clone();
+        other.id = "other.theme".into();
+        assert!(
+            registry
+                .install_for(&serde_json::to_vec(&other)?, Some(&p.id))
+                .is_err()
+        );
+        assert!(registry.restore_bundled(&p).is_err());
+        assert_eq!(registry, original);
+        let (imported, warnings) =
+            Settings::from_legacy(&serde_json::json!({"skinPlugins": registry}))?;
+        assert!(!warnings.is_empty());
+        assert!(!SkinRegistry::from_settings(&imported).is_bundled(&p.id));
+        registry.install_for(SAMPLE, Some(&p.id))?;
+        assert!(!registry.is_bundled(&p.id));
+        registry.change(&p.id, None)?;
+        assert!(registry.install_for(SAMPLE, Some(&p.id)).is_err());
+        assert!(!registry.sync_bundled(&p.id, SAMPLE)?);
+        registry.restore_bundled(&p)?;
+        assert!(registry.is_bundled(&p.id));
+        assert_eq!(registry.current(), default_package());
+        Ok(())
+    }
+
     #[test]
     fn bundled_upgrade_preserves_preferences_and_manual_replacement() -> Result<()> {
         let mut registry = SkinRegistry::default();
