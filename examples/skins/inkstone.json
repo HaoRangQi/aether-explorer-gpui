@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.inkstone",
+  "name": "砚台",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": { "navigation": ["tabs", "sidebar"], "stack": false },
+      "geometry": {
+        "panelRadius": 16, "rowRadius": 6, "toolbarRadius": 10, "previewRadius": 12,
+        "sidebarWidth": 206, "gap": 8, "selectionMark": 3, "previewInset": 6
+      },
+      "light": {
+        "seed": "#EDB49A", "selected": "#F9DDD1", "ink": "#592E21",
+        "navigation": { "background": "#F0EAE0", "ink": "#373028", "muted": "#685E54" },
+        "inspector": { "background": "#E0EAE5", "ink": "#253932", "muted": "#435F56" }
+      },
+      "dark": {
+        "seed": "#8A4434", "selected": "#783C30", "ink": "#FFF3E8",
+        "navigation": { "background": "#282320", "ink": "#F5EDE4", "muted": "#CEBCAF" },
+        "inspector": { "background": "#192D29", "ink": "#E0F3EA", "muted": "#AFCDC4" }
+      },
+      "ui": {
+        "wide": {
+          "header": {
+            "gap": 8,
+            "children": [
+              { "type": "button", "action": "sidebar" },
+              { "type": "slot", "name": "tabs" },
+              { "type": "button", "action": "quickJump", "style": "tonal" }
+            ]
+          },
+          "body": {
+            "type": "row", "gap": 8, "padding": 8,
+            "children": [
+              {
+                "type": "column", "gap": 8, "padding": 6, "radius": 18, "tone": "panel",
+                "children": [
+                  { "type": "button", "action": "newFolder", "style": "accent", "square": true },
+                  { "type": "divider" },
+                  { "type": "button", "action": "list", "square": true },
+                  { "type": "button", "action": "grid", "square": true },
+                  { "type": "button", "action": "columns", "square": true },
+                  { "type": "divider" },
+                  { "type": "button", "action": "dualPane" },
+                  { "type": "button", "action": "preview" },
+                  { "type": "spacer" },
+                  { "type": "slot", "name": "tasks" },
+                  { "type": "slot", "name": "more" }
+                ]
+              },
+              { "type": "slot", "name": "sidebar" },
+              {
+                "type": "column", "gap": 6, "radius": 14, "tone": "panel",
+                "children": [
+                  {
+                    "type": "row", "padding": 8, "gap": 4,
+                    "children": [
+                      { "type": "button", "action": "back" },
+                      { "type": "button", "action": "forward" },
+                      { "type": "slot", "name": "address" },
+                      { "type": "button", "action": "refresh" },
+                      { "type": "slot", "name": "search" }
+                    ]
+                  },
+                  {
+                    "type": "row", "padding": 8, "gap": 8,
+                    "children": [
+                      { "type": "label", "bind": "folder", "size": 22 },
+                      { "type": "label", "bind": "items" },
+                      { "type": "spacer" },
+                      {
+                        "type": "row", "gap": 4, "when": "selection",
+                        "children": [
+                          { "type": "button", "action": "rename", "style": "tonal" },
+                          { "type": "button", "action": "info", "style": "outlined" },
+                          { "type": "button", "action": "deselectAll" }
+                        ]
+                      },
+                      { "type": "slot", "name": "sort" }
+                    ]
+                  },
+                  { "type": "slot", "name": "files" },
+                  { "type": "slot", "name": "status" }
+                ]
+              },
+              { "type": "slot", "name": "preview" }
+            ]
+          }
+        },
+        "compact": {
+          "below": 1120,
+          "layout": {
+            "header": {
+              "gap": 4,
+              "children": [
+                { "type": "button", "action": "sidebar" },
+                { "type": "slot", "name": "address" },
+                { "type": "slot", "name": "search" }
+              ]
+            },
+            "body": {
+              "type": "column", "gap": 4, "padding": 6,
+              "children": [
+                {
+                  "type": "row", "gap": 6, "padding": 4, "tone": "panel", "radius": 12,
+                  "children": [
+                    { "type": "button", "action": "back" },
+                    { "type": "button", "action": "forward" },
+                    { "type": "button", "action": "newFolder", "style": "accent", "square": true },
+                    { "type": "label", "bind": "folder", "size": 16 },
+                    { "type": "spacer" },
+                    { "type": "slot", "name": "views" },
+                    { "type": "button", "action": "dualPane" },
+                    { "type": "button", "action": "preview" },
+                    { "type": "slot", "name": "sort" },
+                    { "type": "slot", "name": "more" }
+                  ]
+                },
+                {
+                  "type": "row", "gap": 6,
+                  "children": [
+                    { "type": "slot", "name": "sidebar" },
+                    { "type": "slot", "name": "files" },
+                    { "type": "slot", "name": "preview" }
+                  ]
+                },
+                { "type": "slot", "name": "status" },
+                { "type": "slot", "name": "tabs" }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

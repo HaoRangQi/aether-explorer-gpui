@@ -1,6 +1,7 @@
 //! 只定义声明式展示协议。无文件系统、配置库、窗口或业务命令依赖。
 mod composition;
 mod registry;
+pub mod ui;
 pub use aether_plugin_protocol::declaration::DeclarationError;
 pub use registry::*;
 pub mod svg;
@@ -16,6 +17,8 @@ fn invalid(message: impl Into<String>) -> String {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Skin {
     pub layout: Layout,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ui: Option<Box<ui::Ui>>,
     pub geometry: Geometry,
     pub light: Option<Palette>,
     pub dark: Option<Palette>,
@@ -102,6 +105,12 @@ impl Skin {
         let s = self;
         if s.layout.main_side.is_some() && s.layout.shell != Shell::Workset {
             return Err(invalid("mainSide requires the workset shell"));
+        }
+        if let Some(ui) = &s.ui {
+            if s.layout.composition.is_some() {
+                return Err(invalid("Choose ui or layout.composition, not both"));
+            }
+            ui.validate()?;
         }
         if let Some(plan) = &s.layout.composition {
             plan.validate()?;
