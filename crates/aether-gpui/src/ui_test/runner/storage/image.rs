@@ -113,6 +113,15 @@ async fn storage_row(
         this.page == Page::Storage && this.storage_generation > generation && !this.storage_loading
     })
     .await?;
+    image_row(handle, entity, image, cx)
+}
+
+fn image_row(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    image: &TestImage,
+    cx: &mut AsyncApp,
+) -> Result<usize> {
     let (index, row) = entity
         .read_with(cx, |this, _| {
             this.volumes
@@ -127,15 +136,20 @@ async fn storage_row(
         row.can_eject,
         "macOS ejectable image has no ordinary eject action"
     );
-    ensure!(visible_volumes(handle, cx)?.contains(&row.name));
+    let action = if entity.read_with(cx, |this, _| this.page == Page::Home) {
+        "home-drive-eject"
+    } else {
+        ensure!(visible_volumes(handle, cx)?.contains(&row.name));
+        "eject"
+    };
     let label = format!("{} {}", crate::i18n::tr("弹出磁盘"), row.name);
     ensure!(
         handle.update(cx, |_, window, _| window
             .find_all_by_role(Role::Button)
             .iter()
-            .any(|b| b.path().contains(&ElementId::from(("eject", index)))
+            .any(|b| b.path().contains(&ElementId::from((action, index)))
                 && b.label() == Some(label.as_str())))?,
-        "eject action must announce the selected disk: {label}"
+        "{action} must announce the selected disk: {label}"
     );
     Ok(index)
 }
@@ -207,6 +221,25 @@ pub(crate) async fn run(
     let second = TestImage::create(root, &name, "重接")?;
     first.attach()?;
     go(handle, entity, root, cx).await?;
+    click(handle, "sidebar-home", cx)?;
+    wait(handle, entity, cx, "home drives", |this| {
+        this.page == Page::Home && !this.home.loading && !this.storage_loading
+    })
+    .await?;
+    let index = image_row(handle, entity, &first, cx)?;
+    click(handle, ("home-drive-eject", index), cx)?;
+    check_pending(entity, &first, cx)?;
+    click(handle, "dialog-cancel", cx)?;
+    ensure!(
+        first.mounted()
+            && entity.read_with(cx, |this, _| {
+                this.page == Page::Home
+                    && this.dialog.is_none()
+                    && this.pending_volume_eject.is_none()
+            })
+    );
+    completed.push("home-labelled-eject-opens-the-same-disk-and-cancels-in-place");
+
     zoom::scroll(
         handle,
         point(px(120.), px(450.)),
