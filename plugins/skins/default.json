@@ -12,6 +12,37 @@
         ],
         "stack": false
       },
+      "templates": {
+        "tab": {
+          "type": "row", "gap": 8, "grow": true,
+          "children": [
+            {"type": "field", "bind": "group"},
+            {"type": "field", "bind": "icon"},
+            {"type": "field", "bind": "title"},
+            {"type": "field", "bind": "close"}
+          ]
+        },
+        "listName": {
+          "type": "row", "gap": 8,
+          "children": [
+            {"type": "field", "bind": "icon"},
+            {"type": "field", "bind": "name"},
+            {"type": "field", "bind": "tags"}
+          ]
+        },
+        "grid": {
+          "type": "column", "gap": 8, "grow": true,
+          "children": [
+            {"type": "field", "bind": "icon"},
+            {"type": "column", "gap": 4, "children": [
+              {"type": "field", "bind": "name"},
+              {"type": "field", "bind": "detail"},
+              {"type": "field", "bind": "modified"},
+              {"type": "field", "bind": "tags"}
+            ]}
+          ]
+        }
+      },
       "geometry": {
         "panelRadius": 20,
         "rowRadius": 8,

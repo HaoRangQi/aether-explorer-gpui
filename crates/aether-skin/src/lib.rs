@@ -1,6 +1,7 @@
 //! 只定义声明式展示协议。无文件系统、配置库、窗口或业务命令依赖。
 mod composition;
 mod registry;
+pub mod templates;
 pub mod ui;
 pub use aether_plugin_protocol::declaration::DeclarationError;
 pub use registry::*;
@@ -19,6 +20,8 @@ pub struct Skin {
     pub layout: Layout,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ui: Option<Box<ui::Ui>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub templates: Option<templates::Templates>,
     pub geometry: Geometry,
     pub light: Option<Palette>,
     pub dark: Option<Palette>,
@@ -103,6 +106,9 @@ pub enum Slot {
 impl Skin {
     pub fn validate(&self) -> Result<()> {
         let s = self;
+        if let Some(templates) = &s.templates {
+            templates.validate()?;
+        }
         if s.layout.main_side.is_some() && s.layout.shell != Shell::Workset {
             return Err(invalid("mainSide requires the workset shell"));
         }

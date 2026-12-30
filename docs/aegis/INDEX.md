@@ -890,3 +890,14 @@
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/resume-state-hint.json | 2026-12-30-skin-ui-tree resume state hint |
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/gate-input-pack.json | 2026-12-30-skin-ui-tree gate input pack |
 | 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-ui-tree/proof-bundle.md | 2026-12-30-skin-ui-tree proof bundle |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-item-templates/10-intent.md | P5.1 真实数据项模板 intent |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-item-templates/20-checkpoint.md | P5.1 真实数据项模板 checkpoint |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-item-templates/90-evidence.md | P5.1 真实数据项模板 evidence |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-item-templates/99-reflection.md | P5.1 真实数据项模板 reflection |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/task-intent-draft.json | P5.1 真实数据项模板 task intent draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/baseline-read-set-hint.json | P5.1 真实数据项模板 baseline read-set hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/impact-statement-draft.json | P5.1 真实数据项模板 impact statement draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/todo-checkpoint-draft.json | P5.1 真实数据项模板 todo checkpoint draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/drift-check-draft.json | P5.1 真实数据项模板 drift check draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-protocol.json | 2026-12-30-skin-item-templates evidence protocol |
+| 2026-12-30 | plan | docs/aegis/plans/2026-12-30-skin-item-templates.md | P5.1 真实数据项模板 |

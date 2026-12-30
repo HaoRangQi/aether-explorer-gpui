@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-item-templates",
+  "taskIntentRef": "docs/aegis/work/2026-12-30-skin-item-templates/task-intent-draft.json",
+  "baselineRefs": [
+    "0e72f31",
+    "docs/plugins/skin-plugins.md",
+    "DESIGN.md"
+  ],
+  "scopeStatus": "not-yet-verified",
+  "compatStatus": "not-yet-verified",
+  "retirementStatus": "not-yet-verified",
+  "newRiskSignals": [],
+  "decision": "needs-baseline-readback"
+}

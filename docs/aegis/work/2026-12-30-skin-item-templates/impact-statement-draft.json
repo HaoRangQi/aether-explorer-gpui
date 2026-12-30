@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [],
+  "owners": [
+    "aether-skin",
+    "aether-gpui"
+  ],
+  "invariants": [
+    "不按皮肤 ID 分派渲染；无任意脚本。"
+  ],
+  "compatBoundary": "旧包缺省模板沿用原行为；宿主继续拥有虚拟滚动、命中区域、权限和业务状态。",
+  "nonGoals": [
+    "P5.2–P5.5 完整画布及全窗口原版迁移；Windows 实机；发布；操作已有预览。"
+  ]
+}

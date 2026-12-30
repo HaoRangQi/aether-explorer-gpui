@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "protocol",
+  "type": "test",
+  "source": "cargo test --locked --offline -p aether-skin",
+  "summary": "遗留 2 项反例已先确认 RED；模板协议及默认模板实现后，10 项单元/集成测试全部通过。",
+  "verifier": "codex"
+}
