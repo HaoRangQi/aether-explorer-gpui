@@ -32,6 +32,7 @@ mod file_windows;
 mod finder_link;
 mod finder_services;
 mod folder_sizes;
+mod folder_tools;
 mod global_types;
 mod grid_media;
 mod grouped_grid;
@@ -89,8 +90,8 @@ mod settings_position;
 mod settings_search;
 mod shift_selection;
 mod sidebar_plugins;
+mod skin_studio;
 mod skins;
-mod folder_tools;
 mod smart_actions;
 mod storage;
 mod tab_keyboard;
@@ -251,6 +252,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("ai-wave") => ai_wave::run(handle, &entity, &mut completed, cx).await,
             Ok("organize") => organize::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("smart-actions") => smart_actions::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("skin-studio") => skin_studio::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("folder-tools") => folder_tools::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("provider-magpie") => provider_models::magpie(handle, &entity, &mut completed, cx).await,
             Ok("localization") => localization::run(handle, &entity, &root, &mut completed, cx).await,
@@ -328,7 +330,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         // 仅对已核对使用窗口内派发的场景报告未激活；不替原生窗口场景推断结果。
-        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "list-tree" | "dual-pane" | "multi-pane" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload"))
+        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "list-tree" | "dual-pane" | "multi-pane" | "skin-studio" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload"))
             && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
             && crate::ui_test::pinned_display() && crate::ui_test::is_running_smoke();
         let input = match scenario.as_deref() {

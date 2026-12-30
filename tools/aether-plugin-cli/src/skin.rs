@@ -1,4 +1,4 @@
-use aether_skin::{BUNDLED_SKINS, MAX_BYTES, SkinPackage, default_package};
+use aether_skin::{MAX_BYTES, SkinPackage, default_package};
 use anyhow::{Context, Result, ensure};
 use clap::Subcommand;
 use std::{
@@ -59,14 +59,7 @@ fn validate(bytes: &[u8], expected_id: Option<&str>) -> Result<SkinPackage> {
 }
 
 fn create(path: &Path, id: String, name: String) -> Result<()> {
-    ensure!(
-        !BUNDLED_SKINS.iter().any(|(known, _)| *known == id),
-        "Choose an ID distinct from bundled skins"
-    );
-    let mut skin = default_package().clone();
-    skin.id = id;
-    skin.name = name;
-    skin.version = "1.0.0".into();
+    let skin = default_package().fork(id, name)?;
     let mut bytes = serde_json::to_vec_pretty(&skin)?;
     bytes.push(b'\n');
     validate(&bytes, None)?;

@@ -2,6 +2,18 @@ use aether_skin::{SkinPackage, default_package};
 use serde_json::json;
 
 #[test]
+fn independent_copies_cannot_impersonate_the_source_or_a_bundled_skin() {
+    let p = default_package()
+        .fork("me.blue".to_owned(), "Blue".to_owned())
+        .unwrap();
+    assert_eq!(p.contributes, default_package().contributes);
+    for id in ["me.blue", "aether.default", "new.zhuxu", "bad/id"] {
+        assert!(p.fork(id.to_owned(), "Other".to_owned()).is_err());
+    }
+    assert!(p.fork("me.copy".to_owned(), " ".into()).is_err());
+}
+
+#[test]
 fn original_is_a_complete_externalizable_canvas_without_identity_dispatch() {
     let original = default_package();
     let ui = original

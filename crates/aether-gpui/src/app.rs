@@ -296,6 +296,7 @@ impl Explorer {
             "plugin-filter-settings",
             "workbench-name",
             "appearance-name",
+            "skin-draft-name",
             "font-search",
             "settings-search",
         ] {
@@ -521,6 +522,15 @@ impl Explorer {
                     && matches!(event, InputEvent::PressEnter { .. })
                 {
                     this.save_file_tray_name(window, cx);
+                }
+            },
+        ));
+        this.subscriptions.push(cx.subscribe_in(
+            &this.form["skin-draft-name"],
+            window,
+            |this, _, event, _, cx| {
+                if this.skin_trial.is_some() && matches!(event, InputEvent::Change) {
+                    cx.notify();
                 }
             },
         ));

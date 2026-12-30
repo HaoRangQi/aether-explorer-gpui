@@ -272,8 +272,32 @@ impl Explorer {
                 return;
             }
         };
+        self.save_plugin_json(
+            &format!("{id}.aether-plugin.json"),
+            bytes,
+            aether_core::ConflictStrategy::Replace,
+            cx,
+        );
+    }
+
+    pub(in crate::views) fn export_new_package(
+        &mut self,
+        name: &str,
+        bytes: Vec<u8>,
+        cx: &mut Context<Self>,
+    ) {
+        self.save_plugin_json(name, bytes, aether_core::ConflictStrategy::Abort, cx);
+    }
+
+    fn save_plugin_json(
+        &mut self,
+        name: &str,
+        bytes: Vec<u8>,
+        strategy: aether_core::ConflictStrategy,
+        cx: &mut Context<Self>,
+    ) {
         self.native_dialog(
-            dialogs::save_file(None, &format!("{id}.aether-plugin.json")),
+            dialogs::save_file(None, name),
             cx,
             move |this, result, cx| match result {
                 Ok(Some(path)) => this.job(
@@ -284,7 +308,7 @@ impl Explorer {
                                 name: path.file_name().ok_or("请输入文件名。")?.into(),
                                 contents: bytes,
                             },
-                            aether_core::ConflictStrategy::Replace,
+                            strategy,
                         )
                         .map_err(crate::i18n::UiError::from)?
                         .confirm();

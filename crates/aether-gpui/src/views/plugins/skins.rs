@@ -261,14 +261,24 @@ impl Explorer {
                     div()
                         .flex()
                         .items_center()
+                        .flex_wrap()
                         .gap_3()
                         .child(div().font_weight(FontWeight::SEMIBOLD).child(self.t("界面皮肤", "Skins")))
+                        .child(
+                            MaterialButton::new("skin-studio")
+                                .variant(ButtonVariant::Tonal)
+                                .icon(icon("tune"))
+                                .child(self.t("编辑副本", "Edit a copy"))
+                                .disabled(self.settings_edit_in_progress() || self.skin_trial.is_some())
+                                .on_click(cx.listener(|this, _, window, cx| this.start_skin_studio(window, cx)))
+                                .map(|v| crate::ui_test::probe("skin-studio", v)),
+                        )
                         .child(
                             MaterialButton::new("skin-live")
                                 .variant(ButtonVariant::Text)
                                 .icon(icon("visibility"))
                                 .child(self.t("实时预览…", "Live preview…"))
-                                .disabled(self.settings_edit_in_progress())
+                                .disabled(self.settings_edit_in_progress() || self.skin_trial.is_some())
                                 .on_click(cx.listener(|this, _, _, cx| this.choose_skin_trial(cx)))
                                 .map(|v| crate::ui_test::probe("skin-live", v)),
                         )

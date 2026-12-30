@@ -10,11 +10,16 @@ use std::{
     time::Duration,
 };
 
+mod studio;
+enum Session {
+    File { _watch: Task<()> },
+    Studio(Box<studio::Draft>),
+}
 pub(crate) struct SkinTrial {
     base: Option<serde_json::Value>,
     candidate: Option<SkinRegistry>,
     pub(crate) error: Option<String>,
-    _watch: Task<()>,
+    session: Session,
 }
 
 fn read_sample(path: &Path) -> Result<Vec<u8>, String> {
@@ -90,7 +95,7 @@ impl Explorer {
             base: self.settings.values.get("skinPlugins").cloned(),
             candidate: None,
             error: None,
-            _watch: watch,
+            session: Session::File { _watch: watch },
         });
         if self.page == Page::Settings {
             self.page = if self.tab().home {
@@ -152,6 +157,9 @@ impl Explorer {
 
     pub(super) fn skin_trial_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let trial = self.skin_trial.as_ref()?;
+        if let Session::Studio(studio) = &trial.session {
+            return Some(self.studio_bar(trial, studio, cx));
+        }
         let name = trial.candidate.as_ref().map(|r| r.current());
         let label = match (&trial.error, name) {
             (Some(e), _) => format!(

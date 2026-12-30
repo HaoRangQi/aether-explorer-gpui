@@ -63,6 +63,23 @@ pub fn default_package() -> &'static SkinPackage {
     &DEFAULT
 }
 impl SkinPackage {
+    /// 独立创作总是生成新包，避免把预览误当作对原包的更新。
+    pub fn fork(&self, id: String, name: String) -> Result<Self> {
+        if id == self.id || id == default_package().id || is_bundled_id(&id) {
+            return Err(invalid(
+                "Choose an ID distinct from the source and bundled skins",
+            ));
+        }
+        let package = Self {
+            id,
+            name,
+            version: "1.0.0".into(),
+            ..self.clone()
+        };
+        package.validate()?;
+        Ok(package)
+    }
+
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         if bytes.len() > MAX_BYTES {
             return Err(invalid("Skin exceeds 64 KiB"));

@@ -1392,6 +1392,27 @@ ZIP 压缩与解压	ZIP compression and extraction
 永久删除与撤销限制	Permanent deletion and undo limits
 永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。	Permanent deletion is off by default and always requires a separate confirmation; Enter alone does not delete. Replacement, permanent deletion and old Trash records without receipts cannot be undone. Undo never skips the latest operation.
 多窗格布局	Pane layouts
+编辑副本	Edit a copy
+已安装 16 款皮肤，请先移除一款再创建副本。	Remove a skin before creating a copy (16 installed).
+新皮肤名称	New skin name
+撤销调整	Undo edit
+重做调整	Redo edit
+取消预览	Cancel preview
+安装并应用	Install and apply
+结构	Structure
+尺寸	Size
+请填写皮肤名称（最多 100 字节）。	Enter a name up to 100 bytes.
+下个结构	Next layout
+上个结构	Previous layout
+侧栏换边	Swap sidebar
+主栏换边	Swap main pane
+侧栏宽	Sidebar
+行高	Row height
+圆角	Corners
+栏间距	Pane gap
+网格宽	Grid width
+增大	Increase
+减小	Decrease
 目录工具	Folder tools
 请选两个不同的目录，且不能互相包含。	Choose separate folders. Neither can be nested inside the other.
 最多保存 16 个智能文件夹，请先移除一个。	Remove a smart folder first (16 maximum).
