@@ -33,6 +33,7 @@ mod shell;
 mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod skin;
+mod skin_tree;
 pub(crate) mod skin_trial;
 pub(crate) mod tabs;
 pub(crate) mod tasks;

@@ -4,6 +4,7 @@ mod composition;
 mod controls;
 mod interactions;
 pub(super) mod scenes;
+mod tree;
 mod usability;
 async fn settled(
     handle: AnyWindowHandle,
@@ -180,7 +181,8 @@ pub(super) async fn run(
             ensure!(inspect(handle, entity, cx, |this, _, _| this
                 .appearance
                 .skin
-                == default_package().contributes.skin)?);
+                .as_ref()
+                == &default_package().contributes.skin)?);
         }
         if id == "new.independent" {
             ensure!(inspect(handle, entity, cx, |this, _, _| {

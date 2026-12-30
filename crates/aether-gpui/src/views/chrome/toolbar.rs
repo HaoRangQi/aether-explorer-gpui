@@ -141,7 +141,7 @@ impl Explorer {
         );
     }
 
-    fn render_address(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(in crate::views) fn render_address(&self, cx: &mut Context<Self>) -> AnyElement {
         let location = self.tab().pane().location.clone();
         let mut crumbs = match &location {
             Location::Local(path) => path
@@ -376,7 +376,11 @@ impl Explorer {
             .map(|bar| crate::ui_test::probe("address-bar", bar))
     }
 
-    fn render_directory_search(&self, show_icon: bool, cx: &mut Context<Self>) -> AnyElement {
+    pub(in crate::views) fn render_directory_search(
+        &self,
+        show_icon: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         SearchField::new(&self.search_input)
             .id("directory-search")
             .when(show_icon, |field| {
@@ -609,6 +613,15 @@ impl Explorer {
         {
             self.cache_terminal_trigger();
         }
+        self.prepare_toolbar_inputs(window, cx);
+        self.render_prepared_toolbar(window, cx)
+    }
+
+    pub(in crate::views) fn prepare_toolbar_inputs(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         for (input, source) in [
             (&self.search_input, "搜索当前目录"),
             (&self.path_input, "输入路径或目录关键词"),
@@ -620,6 +633,13 @@ impl Explorer {
                 });
             }
         }
+    }
+
+    fn render_prepared_toolbar(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         if self.shell() != aether_core::skin_plugins::Shell::Classic {
             return self.render_sidebar_toolbar(window, cx);
         }

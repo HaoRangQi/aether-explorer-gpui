@@ -55,7 +55,70 @@ pub enum FileAction {
     DataPreview,
     PasteTextFile,
 }
+pub(super) type Shortcut = (FileAction, String, &'static str, bool);
+pub(super) struct FileShortcuts {
+    pub select_all: Shortcut,
+    pub deselect_all: Shortcut,
+    pub rename: Shortcut,
+    pub add_to_tray: Shortcut,
+    pub new_folder: Shortcut,
+    pub info: Shortcut,
+    pub hidden: Shortcut,
+    pub refresh: Shortcut,
+}
+
 impl Explorer {
+    // 工具条只需要这些动作；绘制每一帧时不应为构造整个右键菜单而读取剪贴板。
+    pub(super) fn file_shortcuts(&self) -> FileShortcuts {
+        use FileAction::*;
+        let pane = self.tab().pane();
+        let selected = pane.selection_info();
+        let has = !selected.indices.is_empty();
+        let single = selected.indices.len() == 1;
+        let renamable = selected.local && selected.renamable;
+        let directory = self.local_directory().is_some();
+        FileShortcuts {
+            select_all: (
+                SelectAll,
+                self.t("全选", "Select all"),
+                "select_all",
+                !pane.projected.keys.is_empty(),
+            ),
+            deselect_all: (
+                DeselectAll,
+                self.t("取消选择", "Deselect all"),
+                "deselect",
+                has,
+            ),
+            rename: (
+                Rename,
+                self.t("重命名", "Rename"),
+                "edit",
+                single && renamable,
+            ),
+            add_to_tray: (
+                AddToTray,
+                self.t("加入暂存区…", "Add to file tray…"),
+                "inventory_2",
+                selected.can_collect(),
+            ),
+            new_folder: (
+                NewFolder,
+                self.t("新建文件夹", "New folder"),
+                "create_new_folder",
+                directory,
+            ),
+            info: (Info, self.t("查看简介", "Get info"), "info", has),
+            hidden: (
+                Hidden,
+                self.t("显示隐藏文件", "Show hidden files"),
+                "visibility",
+                true,
+            ),
+            refresh: (Refresh, self.t("刷新", "Refresh"), "refresh", true),
+        }
+    }
+
     pub(super) fn file_actions(&self) -> Vec<(FileAction, String, &'static str, bool)> {
         self.file_actions_for(FileActionTarget::Selection)
     }
@@ -101,7 +164,7 @@ impl Explorer {
         let local = selected.local;
         let copyable = selected.can_copy();
         let movable = copyable && selected.movable;
-        let renamable = local && selected.renamable;
+        let shortcuts = self.file_shortcuts();
         let trashable = local && selected.trashable;
         let directory = self.local_directory().is_some();
         let single = selected.indices.len() == 1;
@@ -113,18 +176,8 @@ impl Explorer {
             });
         let can_open_context = self.context_open_location(target).is_some();
         vec![
-            (
-                SelectAll,
-                self.t("全选", "Select all"),
-                "select_all",
-                !self.tab().pane().projected.keys.is_empty(),
-            ),
-            (
-                DeselectAll,
-                self.t("取消选择", "Deselect all"),
-                "deselect",
-                has,
-            ),
+            shortcuts.select_all,
+            shortcuts.deselect_all,
             (
                 InvertSelection,
                 self.t("反选", "Invert selection"),
@@ -143,12 +196,7 @@ impl Explorer {
                 "apps",
                 local_file,
             ),
-            (
-                Rename,
-                self.t("重命名", "Rename"),
-                "edit",
-                single && renamable,
-            ),
+            shortcuts.rename,
             (
                 OpenInTab,
                 self.t("在新标签页中打开", "Open in new tab"),
@@ -163,12 +211,7 @@ impl Explorer {
             ),
             (Copy, self.t("复制", "Copy"), "content_copy", copyable),
             (Cut, self.t("剪切", "Cut"), "content_cut", movable),
-            (
-                AddToTray,
-                self.t("加入暂存区…", "Add to file tray…"),
-                "inventory_2",
-                selected.can_collect(),
-            ),
+            shortcuts.add_to_tray,
             (
                 CopyTo,
                 self.t("复制到…", "Copy to…"),
@@ -210,12 +253,7 @@ impl Explorer {
                 "note_add",
                 directory,
             ),
-            (
-                NewFolder,
-                self.t("新建文件夹", "New folder"),
-                "create_new_folder",
-                directory,
-            ),
+            shortcuts.new_folder,
             (
                 Extract,
                 self.t("解压缩到…", "Extract to…"),
@@ -238,7 +276,7 @@ impl Explorer {
                 "terminal",
                 directory || (target == FileActionTarget::Selection && local),
             ),
-            (Info, self.t("查看简介", "Get info"), "info", has),
+            shortcuts.info,
             (
                 CopyNames,
                 self.t("复制文件名", "Copy names"),
@@ -297,13 +335,8 @@ impl Explorer {
                 "fingerprint",
                 plugin_file,
             ),
-            (
-                Hidden,
-                self.t("显示隐藏文件", "Show hidden files"),
-                "visibility",
-                true,
-            ),
-            (Refresh, self.t("刷新", "Refresh"), "refresh", true),
+            shortcuts.hidden,
+            shortcuts.refresh,
             (
                 Trash,
                 self.t("移到废纸篓", "Move to Trash"),

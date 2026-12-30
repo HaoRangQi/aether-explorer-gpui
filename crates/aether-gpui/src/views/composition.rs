@@ -72,10 +72,14 @@ pub(super) fn compose(
 
 impl Explorer {
     pub(crate) fn composed(&self) -> bool {
-        self.appearance.skin.layout.composition.is_some()
+        self.appearance.skin.layout.composition.is_some() || self.appearance.skin.ui.is_some()
     }
 
     pub(super) fn resolve_composition(&mut self, width: f32) {
+        if let Some(ui) = &self.appearance.skin.ui {
+            self.appearance.vertical = ui.at_width(width).vertical_tabs();
+            return;
+        }
         let Some(plan) = self.appearance.skin.layout.composition else {
             return;
         };

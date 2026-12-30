@@ -6,7 +6,7 @@ use aether_core::{
 use gpui_kit::{prelude::*, *};
 use std::sync::Arc;
 pub(crate) struct Appearance {
-    pub skin: Skin,
+    pub skin: Arc<Skin>,
     pub banner: Option<Arc<Image>>,
     pub vertical: bool,
     pub(super) dock: Option<super::composition::Dock>,
@@ -59,7 +59,7 @@ impl Appearance {
                 .unwrap_or_else(|| skin.layout.stack || settings.bool("verticalTabs")),
         };
         Self {
-            skin,
+            skin: Arc::new(skin),
             banner,
             vertical,
             dock: None,

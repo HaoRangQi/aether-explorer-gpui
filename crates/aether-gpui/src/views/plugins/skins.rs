@@ -351,6 +351,20 @@ fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) 
                 })
             }))
     };
+    if let Some(ui) = &s.ui {
+        let inspector = p
+            .and_then(|palette| palette.inspector.as_ref())
+            .and_then(|surface| crate::theme::parse_rgba(&surface.background))
+            .unwrap_or(tokens.block);
+        return frame.child(crate::views::skin_tree::thumbnail(
+            &ui.wide,
+            s.geometry.sidebar_width,
+            tokens,
+            side_background,
+            inspector,
+            selected,
+        ));
+    }
     if let Some(plan) = s.layout.composition {
         use aether_core::skin_plugins::Region;
         let body = crate::views::composition::compose(

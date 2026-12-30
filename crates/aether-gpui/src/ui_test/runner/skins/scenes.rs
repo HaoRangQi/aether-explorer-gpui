@@ -69,6 +69,7 @@ pub(in crate::ui_test::runner) async fn run(
     let id = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
     click(handle, id, cx)?;
     composition::exercise(handle, entity, &external, completed, cx).await?;
+    tree::exercise(handle, entity, &external, completed, cx).await?;
     apply(handle, entity, "new.qingyu", cx).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| this.tab().mode()
         == ViewMode::Grid
@@ -531,6 +532,17 @@ pub(in crate::ui_test::runner) async fn reload(
         "External composition did not survive restart"
     );
     completed.push("external-composition-persists");
+    let revised = aether_core::skin_plugins::SkinPackage::parse(&std::fs::read(
+        external.join("tree-draft.json"),
+    )?)?;
+    ensure!(
+        entity.read_with(cx, |this, _| SkinRegistry::from_settings(&this.settings)
+            .packages
+            .iter()
+            .any(|item| item.enabled && item.package == revised)),
+        "The revised tree did not survive restart"
+    );
+    completed.push("tree-package-persists");
     click(handle, "workset-manage", cx)?;
     polish::frames(handle, cx, 10).await?;
     click(handle, ("workset-open", 0usize), cx)?;

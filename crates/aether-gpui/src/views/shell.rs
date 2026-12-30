@@ -10,6 +10,16 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let skin = self.appearance.skin.clone();
+        if let Some(ui) = &skin.ui {
+            let center = self.render_workspace_panel(content, window, cx);
+            return self.render_skin_tree(
+                ui.at_width(window.viewport_size().width.into()),
+                center,
+                window,
+                cx,
+            );
+        }
         if let Some(dock) = self.appearance.dock {
             let center = self.render_workspace_panel(content, window, cx);
             return self.render_composition(dock, center, window, cx);

@@ -13,7 +13,7 @@ const INSET: f32 = 4.;
 pub(super) const WIDTH: f32 = ITEM_WIDTH * VIEWS.len() as f32 + 2. * INSET;
 
 impl Explorer {
-    pub(super) fn render_view_switcher(
+    pub(in crate::views) fn render_view_switcher(
         &self,
         palette: Option<&ToolbarPalette>,
         window: &mut Window,

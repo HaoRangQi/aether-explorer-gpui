@@ -34,7 +34,7 @@
             "type": "row", "gap": 8, "padding": 8,
             "children": [
               {
-                "type": "column", "gap": 8, "padding": 6, "radius": 18, "tone": "panel",
+                "type": "column", "gap": 4, "padding": 6, "radius": 18, "tone": "panel",
                 "children": [
                   { "type": "button", "action": "newFolder", "style": "accent", "square": true },
                   { "type": "divider" },
@@ -67,7 +67,13 @@
                     "type": "row", "padding": 8, "gap": 8,
                     "children": [
                       { "type": "label", "bind": "folder", "size": 22 },
-                      { "type": "label", "bind": "items" },
+                      {
+                        "type": "row", "gap": 4, "padding": 5, "radius": 8, "tone": "block",
+                        "children": [
+                          { "type": "label", "bind": "items" },
+                          { "type": "label", "text": "项" }
+                        ]
+                      },
                       { "type": "spacer" },
                       {
                         "type": "row", "gap": 4, "when": "selection",
