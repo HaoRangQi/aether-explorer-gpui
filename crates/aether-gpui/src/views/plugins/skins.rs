@@ -283,14 +283,17 @@ fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) 
                 .bg(side_ink.opacity(0.65))
         }));
     if s.layout.shell == Shell::Workset {
-        return frame.child(side).child(list(8)).child(
-            div()
-                .w(px(38.))
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(list(3))
-                .child(list(3)),
+        return frame.child(side).children(
+            s.layout.workset_columns(
+                list(8),
+                div()
+                    .w(px(38.))
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .child(list(3))
+                    .child(list(3)),
+            ),
         );
     }
     let files = div()

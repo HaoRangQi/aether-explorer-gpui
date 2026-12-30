@@ -7,7 +7,11 @@ use crate::{
 use aether_core::Location;
 use gpui_kit_material::prelude::*;
 
-fn workset_icon(active: usize, tint: Rgba) -> AnyElement {
+fn workset_icon(
+    layout: aether_core::skin_plugins::Layout,
+    active: usize,
+    tint: Rgba,
+) -> AnyElement {
     let pane = |index, width, height| {
         div()
             .w(px(width))
@@ -23,14 +27,16 @@ fn workset_icon(active: usize, tint: Rgba) -> AnyElement {
         .flex()
         .gap(px(2.))
         .flex_shrink_0()
-        .child(pane(0, 11., 18.))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(2.))
-                .child(pane(1, 8., 8.))
-                .child(pane(2, 8., 8.)),
+        .children(
+            layout.workset_columns(
+                pane(0, 11., 18.),
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .child(pane(1, 8., 8.))
+                    .child(pane(2, 8., 8.)),
+            ),
         )
         .into_any_element()
 }
@@ -142,6 +148,7 @@ impl Explorer {
                 TabForeground::Icon,
                 if workset {
                     workset_icon(
+                        self.appearance.skin.layout,
                         tab.workset_slot(),
                         if selected {
                             tokens.selected_fg

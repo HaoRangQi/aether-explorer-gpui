@@ -114,11 +114,15 @@ mod zoom;
 struct Started;
 impl Global for Started {}
 
-pub fn fixture(paths: &AppPaths) -> Result<PathBuf> {
+pub fn fixture(paths: &AppPaths) -> Result<Option<PathBuf>> {
     ensure!(
         std::env::var_os("AETHER_GPUI_DATA_DIR").is_some(),
         "UI smoke requires an explicit isolated AETHER_GPUI_DATA_DIR"
     );
+    // 重启用例沿用上次的隔离目录和已保存的工作集，不用新夹具覆盖启动路径。
+    if std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("skin-scenes-reload") {
+        return Ok(None);
+    }
     let root = paths.data.join(format!(
         "interaction-{}",
         SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis()
@@ -139,7 +143,7 @@ pub fn fixture(paths: &AppPaths) -> Result<PathBuf> {
     ] {
         std::fs::write(root.join(name), body)?;
     }
-    Ok(root)
+    Ok(Some(root))
 }
 
 pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBuf, cx: &mut App) {

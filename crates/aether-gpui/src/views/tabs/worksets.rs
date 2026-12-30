@@ -44,37 +44,89 @@ impl Explorer {
                     })),
             )
         });
-        div().flex().flex_col().gap_3()
-            .child(crate::ui_test::probe("workset-name",TextField::new("workset-name",&self.form["name"])
-                .label(self.t("工作集名称","Workset name")).outlined().w_full()))
-            .child(div().flex().items_center().gap_2()
-                .child(self.t("主栏宽度","Main width")).children(ratios))
-            .child(div().text_size(px(13.)).text_color(muted)
-                .child(self.t("保存当前三个本地目录和活动栏。启动时恢复最近保存的工作集，改名会另存一份。",
-                    "Save three local folders and the active pane. The last save opens at startup. Change the name to save a copy.")))
-            .when(!saved.is_empty(), |d| d.child(
-                div().id("saved-worksets").max_h(px(148.)).overflow_y_scroll().flex().flex_col()
-                .children(saved.into_iter().enumerate().map(|(i,row)|{
-                    let confirming = self.tab_ui.workset.removing.as_ref() == Some(&row);
-                    let name = row.name.clone();
-                    let open = row.clone();
-                    div().flex().items_center().gap_2().h(px(44.)).flex_shrink_0()
-                        .child(div().flex_1().min_w_0().truncate().child(name))
-                        .child(crate::ui_test::probe(("workset-open",i),
-                            IconButton::new(("workset-open",i),icon("open_in_new"),self.t("在新标签中打开","Open in new tab"))
-                            .button_size(ButtonSize::Small)
-                            .on_click(cx.listener(move |this,_,window,cx|{
-                                this.close_dialog(window,cx);
-                                this.tabs.push(Tab::from_workset(&open));
-                                this.activate_tab(this.tabs.len()-1,window,cx);
-                            }))))
-                        .child(crate::ui_test::probe(("workset-remove",i),
-                            MaterialButton::new(("workset-remove",i)).button_size(ButtonSize::Small)
-                            .variant(ButtonVariant::Text)
-                            .child(if confirming {self.t("确认移除","Confirm")} else {self.t("移除","Remove")})
-                            .on_click(cx.listener(move |this,_,_,cx| this.remove_workset(&row,cx)))))
-                }))
-            )).into_any_element()
+        let hint = self.t(
+            "保存三个本地目录和活动栏。启动时恢复最近保存的工作集，改名会另存一份。",
+            "Save three local folders and the active pane. The last save opens at startup. Change the name to save a copy.",
+        );
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(crate::ui_test::probe(
+                "workset-name",
+                TextField::new("workset-name", &self.form["name"])
+                    .label(self.t("工作集名称", "Workset name"))
+                    .outlined()
+                    .w_full(),
+            ))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(self.t("主栏宽度", "Main width"))
+                    .children(ratios),
+            )
+            .child(div().text_size(px(13.)).text_color(muted).child(hint))
+            .when(!saved.is_empty(), |d| {
+                d.child(
+                    div()
+                        .id("saved-worksets")
+                        .max_h(px(148.))
+                        .overflow_y_scroll()
+                        .flex()
+                        .flex_col()
+                        .children(
+                            saved
+                                .into_iter()
+                                .enumerate()
+                                .map(|(i, row)| self.workset_row(i, row, cx)),
+                        ),
+                )
+            })
+            .into_any_element()
+    }
+
+    fn workset_row(&self, i: usize, row: Workset, cx: &Context<Self>) -> AnyElement {
+        let confirming = self.tab_ui.workset.removing.as_ref() == Some(&row);
+        let open = row.clone();
+        let open_id = ("workset-open", i);
+        let remove_id = ("workset-remove", i);
+        let remove_label = if confirming {
+            self.t("确认移除", "Confirm")
+        } else {
+            self.t("移除", "Remove")
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap_2()
+            .h(px(44.))
+            .flex_shrink_0()
+            .child(div().flex_1().min_w_0().truncate().child(row.name.clone()))
+            .child(crate::ui_test::probe(
+                open_id,
+                IconButton::new(
+                    open_id,
+                    icon("open_in_new"),
+                    self.t("在新标签中打开", "Open in new tab"),
+                )
+                .button_size(ButtonSize::Small)
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.close_dialog(window, cx);
+                    this.tabs.push(Tab::from_workset(&open));
+                    this.activate_tab(this.tabs.len() - 1, window, cx);
+                })),
+            ))
+            .child(crate::ui_test::probe(
+                remove_id,
+                MaterialButton::new(remove_id)
+                    .button_size(ButtonSize::Small)
+                    .variant(ButtonVariant::Text)
+                    .child(remove_label)
+                    .on_click(cx.listener(move |this, _, _, cx| this.remove_workset(&row, cx))),
+            ))
+            .into_any_element()
     }
 
     fn remove_workset(&mut self, row: &Workset, cx: &mut Context<Self>) {

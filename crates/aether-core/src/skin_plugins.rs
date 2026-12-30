@@ -66,6 +66,25 @@ pub struct Layout {
     pub shell: Shell,
     pub navigation: [Slot; 2],
     pub stack: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub main_side: Option<MainSide>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MainSide {
+    Left,
+    Right,
+}
+
+impl Layout {
+    /// 正文与两种缩略图使用同一列序；只改变展示位置，不重排逻辑栏或路径历史。
+    pub fn workset_columns<T>(self, main: T, auxiliary: T) -> [T; 2] {
+        match self.main_side {
+            Some(MainSide::Right) => [auxiliary, main],
+            _ => [main, auxiliary],
+        }
+    }
 }
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -131,6 +150,9 @@ impl SkinPackage {
             ));
         }
         let s = &self.contributes.skin;
+        if s.layout.main_side.is_some() && s.layout.shell != Shell::Workset {
+            return Err(invalid("mainSide requires the workset shell"));
+        }
         let g = s.geometry;
         if s.layout.navigation[0] == s.layout.navigation[1]
             || !(196..=300).contains(&g.sidebar_width)

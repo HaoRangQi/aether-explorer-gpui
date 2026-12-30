@@ -51,6 +51,75 @@ fn structural_packages_are_independent_installable_and_reversible() {
     assert_eq!(registry.packages.len(), 3);
 }
 
+#[test]
+fn workset_side_is_optional_and_preserves_the_installed_version_on_invalid_update() {
+    let bytes = include_bytes!("../../../plugins/skins/zhuxu.json");
+    let mut package: Value = serde_json::from_slice(bytes).unwrap();
+    let mut registry = SkinRegistry::default();
+    registry.install(bytes).unwrap();
+    registry.select("new.zhuxu").unwrap();
+    let layout = registry.current().contributes.skin.layout;
+    assert_eq!(layout.workset_columns(0, 1), [0, 1]);
+    assert!(json!(layout).get("mainSide").is_none());
+    package["version"] = json!("1.1.0");
+    package["contributes"]["skin"]["layout"]["mainSide"] = json!("right");
+    registry
+        .install(&serde_json::to_vec(&package).unwrap())
+        .unwrap();
+    assert_eq!(
+        registry
+            .current()
+            .contributes
+            .skin
+            .layout
+            .workset_columns(0, 1),
+        [1, 0]
+    );
+    let saved = registry.clone();
+    for (field, value) in [
+        ("mainSide", "top"),
+        ("shell", "transfer"),
+        ("shell", "classic"),
+    ] {
+        let mut wrong = package.clone();
+        wrong["contributes"]["skin"]["layout"][field] = json!(value);
+        assert!(
+            registry
+                .install(&serde_json::to_vec(&wrong).unwrap())
+                .is_err()
+        );
+        assert_eq!(registry, saved);
+    }
+    package["schemaVersion"] = json!(2);
+    assert!(
+        registry
+            .install(&serde_json::to_vec(&package).unwrap())
+            .is_err()
+    );
+    assert_eq!(registry, saved);
+    registry.change("new.zhuxu", Some(false)).unwrap();
+    package["schemaVersion"] = json!(1);
+    package["contributes"]["skin"]["layout"]["mainSide"] = json!("left");
+    registry
+        .install(&serde_json::to_vec(&package).unwrap())
+        .unwrap();
+    assert_eq!(registry.current(), default_package());
+    assert!(!registry.packages[0].enabled);
+    registry.change("new.zhuxu", Some(true)).unwrap();
+    registry.select("new.zhuxu").unwrap();
+    assert_eq!(
+        registry
+            .current()
+            .contributes
+            .skin
+            .layout
+            .workset_columns(0, 1),
+        [0, 1]
+    );
+    registry.change("new.zhuxu", None).unwrap();
+    assert_eq!(registry.current(), default_package());
+}
+
 fn package() -> Value {
     let mut value: Value =
         serde_json::from_slice(include_bytes!("../../../plugins/skins/mulan.json")).unwrap();

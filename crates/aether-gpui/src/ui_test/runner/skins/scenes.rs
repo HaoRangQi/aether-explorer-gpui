@@ -293,6 +293,87 @@ pub(in crate::ui_test::runner) async fn run(
     polish::frames(handle, cx, 8).await?;
     capture(handle, "workset-named", cx).await?;
     completed.push("workset-named-save-and-width");
+    external_layout(handle, entity, &external, cx).await?;
+    completed.push("external-layout-update-and-fallback");
+    Ok(())
+}
+
+async fn external_layout(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    external: &Path,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    const ID: &str = "external.mirror";
+    let install = |name: &str, cx: &mut AsyncApp| -> Result<()> {
+        let bytes = std::fs::read(external.join(format!("{name}.json")))?;
+        entity.update(cx, |this, cx| this.install_plugin_bytes(&bytes, cx));
+        Ok(())
+    };
+    let mirrored = || -> Result<bool> {
+        let main = settings_controls::bounds(handle, ("scene-header", 0usize))?;
+        let reference = settings_controls::bounds(handle, ("scene-header", 1usize))?;
+        Ok(main.left() > reference.left())
+    };
+    let before = entity.read_with(cx, |this, _| {
+        this.tab()
+            .snapshot(this.tab().workset_title(), this.tab().layout.main_percent)
+    });
+    install("mirror", cx)?;
+    settled(handle, entity, cx).await?;
+    ensure!(current(handle, entity, cx)? == "new.zhuxu");
+    apply(handle, entity, ID, cx).await?;
+    ensure!(mirrored()?, "Expected main pane on the right");
+    capture(handle, "workset-mirrored", cx).await?;
+    install("update", cx)?;
+    settled(handle, entity, cx).await?;
+    ensure!(
+        current(handle, entity, cx)? == ID && !mirrored()?,
+        "Active skin update did not reflow panes"
+    );
+    let upgraded = entity.read_with(cx, |this, _| SkinRegistry::from_settings(&this.settings));
+    ensure!(upgraded.current().version == "1.1.0");
+    install("unsupported", cx)?;
+    ensure!(
+        entity.update(cx, |this, cx| {
+            let rejected = this.error.take().is_some()
+                && SkinRegistry::from_settings(&this.settings) == upgraded;
+            cx.notify();
+            rejected
+        }),
+        "Invalid update changed installed package"
+    );
+    click(handle, "settings", cx)?;
+    category_settings::select_section(handle, entity, 8, cx).await?;
+    plugin_platform::press(handle, "plugin-category:mine", cx)?;
+    for action in ["disable", "enable"] {
+        plugin_platform::press(handle, format!("skin-{action}:{ID}"), cx)?;
+        settled(handle, entity, cx).await?;
+        ensure!(current(handle, entity, cx)? == default_package().id);
+    }
+    click(handle, "settings-back-to-files", cx)?;
+    polish::frames(handle, cx, 12).await?;
+    apply(handle, entity, ID, cx).await?;
+    click(handle, "settings", cx)?;
+    category_settings::select_section(handle, entity, 8, cx).await?;
+    plugin_platform::press(handle, "plugin-category:mine", cx)?;
+    plugin_platform::press(handle, format!("skin-uninstall:{ID}"), cx)?;
+    settled(handle, entity, cx).await?;
+    ensure!(current(handle, entity, cx)? == default_package().id);
+    ensure!(entity.read_with(cx, |this, _| {
+        !SkinRegistry::from_settings(&this.settings)
+            .packages
+            .iter()
+            .any(|p| p.package.id == ID)
+    }));
+    click(handle, "settings-back-to-files", cx)?;
+    polish::frames(handle, cx, 12).await?;
+    apply(handle, entity, "new.zhuxu", cx).await?;
+    ensure!(entity.read_with(cx, |this, _| {
+        this.tab()
+            .snapshot(this.tab().workset_title(), this.tab().layout.main_percent)
+            == before
+    }));
     Ok(())
 }
 

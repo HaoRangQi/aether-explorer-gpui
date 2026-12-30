@@ -1483,10 +1483,8 @@ pub fn run() -> anyhow::Result<()> {
         }
     }
     #[cfg(all(feature = "visual-test", target_os = "macos"))]
-    if argument_value("--ui-smoke").is_some()
-        && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("skin-scenes-reload")
-    {
-        explicit = Some(crate::ui_test::runner::fixture(&paths)?);
+    if argument_value("--ui-smoke").is_some() {
+        explicit = crate::ui_test::runner::fixture(&paths)?.or(explicit);
     }
     let saved = startup_workset(&services.startup_settings, explicit.is_some());
     let start_home = explicit.is_none()

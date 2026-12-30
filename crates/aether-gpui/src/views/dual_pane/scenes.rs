@@ -115,18 +115,21 @@ impl Explorer {
             .gap(gap)
             .p(gap)
             .bg(theme::tokens().workspace)
-            .child(self.scene_pane(0, self.t("主目录", "Main"), cx))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w(relative(
-                        1. - f32::from(self.tab().layout.main_percent) / 100.,
-                    ))
-                    .min_w_0()
-                    .gap(gap)
-                    .child(self.scene_pane(1, self.t("参考", "Reference"), cx))
-                    .child(self.scene_pane(2, self.t("交付", "Output"), cx)),
+            .children(
+                self.appearance.skin.layout.workset_columns(
+                    self.scene_pane(0, self.t("主目录", "Main"), cx),
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w(relative(
+                            1. - f32::from(self.tab().layout.main_percent) / 100.,
+                        ))
+                        .min_w_0()
+                        .gap(gap)
+                        .child(self.scene_pane(1, self.t("参考", "Reference"), cx))
+                        .child(self.scene_pane(2, self.t("交付", "Output"), cx))
+                        .into_any_element(),
+                ),
             )
             .into_any_element()
     }

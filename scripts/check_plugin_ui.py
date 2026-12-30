@@ -33,7 +33,8 @@ DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-g
 SKIN_CHECKS = {
     "skin-scenes": ("panorama-mixed-selection-and-clear", "panorama-grid-and-search", "scene-device-and-tag-drawers",
                     "transfer-review-swap-and-copy", "independent-side-tabs-and-history",
-                    "workset-focus-history-and-restore", "workset-named-save-and-width"),
+                    "workset-focus-history-and-restore", "workset-named-save-and-width",
+                    "external-layout-update-and-fallback"),
     "skin-scenes-reload": ("workset-cold-start", "workset-open-and-remove"),
     "skins": ("external-json-install-does-not-switch",
               "external-default-clone-and-sidebar-preserve-browser",
@@ -177,7 +178,7 @@ def smoke(root, profile, scenario, label=None):
             if not all(check in completed for check in SKIN_CHECKS[scenario]):
                 raise RuntimeError(f"{scenario}: missing skin checks")
             if scenario == "skin-scenes":
-                images = ("qingyu", "qingyu-multi", "yehang", "yehang-tabs", "zhuxu", "zhuxu-compact", "scene-picker", "workset-save", "workset-named")
+                images = ("qingyu", "qingyu-multi", "yehang", "yehang-tabs", "zhuxu", "zhuxu-compact", "scene-picker", "workset-save", "workset-named", "workset-mirrored")
             if scenario == "skins":
                 images = SKIN_IMAGES
         if scenario == "plugin-directory":
@@ -231,6 +232,18 @@ def skins(root, directory):
     profile = root / "skin-profile"
     for name in ("qingyu", "yehang", "zhuxu"):
         shutil.copy2(ROOT / "plugins/skins" / f"{name}.json", fixtures / f"{name}.json")
+    # 不编译额外宿主，在同一进程安装镜像结构、原位更新、拒绝不兼容的更新。
+    mirror = json.loads((fixtures / "zhuxu.json").read_text())
+    mirror.update(id="external.mirror", name="镜像布局验证")
+    layout = mirror["contributes"]["skin"]["layout"]
+    for name, side, version, schema in (
+        ("mirror", "right", "1.0.0", 1),
+        ("update", "left", "1.1.0", 1),
+        ("unsupported", "right", "2.0.0", 2),
+    ):
+        layout["mainSide"] = side
+        mirror.update(version=version, schemaVersion=schema)
+        (fixtures / f"{name}.json").write_text(json.dumps(mirror, ensure_ascii=False))
     smoke(root, root / "scene-profile", "skin-scenes")
     smoke(root, root / "scene-profile", "skin-scenes-reload")
     smoke(root, profile, "skins")
