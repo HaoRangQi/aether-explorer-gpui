@@ -1,3 +1,5 @@
+mod skin;
+
 use std::{
     fs::File,
     fs::OpenOptions,
@@ -27,6 +29,11 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Create or check a declarative JSON skin for this host.
+    Skin {
+        #[command(subcommand)]
+        command: skin::Command,
+    },
     /// Validate a manifest or a packaged plugin.
     Validate { path: PathBuf },
     /// Print the manifest and package contents.
@@ -41,6 +48,7 @@ enum Command {
 
 fn main() -> Result<()> {
     match Cli::parse().command {
+        Command::Skin { command } => command.run()?,
         Command::Validate { path } => {
             let manifest = load_manifest(&path)?;
             println!(

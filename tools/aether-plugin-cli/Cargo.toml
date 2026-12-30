@@ -10,6 +10,7 @@ name = "aether-plugin"
 path = "src/main.rs"
 
 [dependencies]
+aether-core = { path = "../../crates/aether-core" }
 aether-plugin-protocol = { path = "../../crates/aether-plugin-protocol" }
 anyhow.workspace = true
 clap.workspace = true
