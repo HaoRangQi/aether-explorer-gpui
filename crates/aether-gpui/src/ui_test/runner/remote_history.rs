@@ -10,7 +10,7 @@ use aether_core::{
     remote::{RemoteConnection, RemoteProtocol::*},
     secrets::SecretChange,
 };
-use std::io::{Read, Write};
+use std::io::{BufRead, Read, Write};
 
 pub(super) async fn run(
     handle: AnyWindowHandle,
@@ -173,18 +173,58 @@ pub(super) async fn run(
         "filtering moved the search field"
     );
     // 只对回环地址派发请求，不依赖可用的外部服务。
-    let server = std::thread::spawn(move || -> std::io::Result<bool> {
-        let (mut stream, _) = listener.accept()?;
-        stream.set_read_timeout(Some(Duration::from_secs(3)))?;
-        let mut request = [0; 4096];
-        let n = stream.read(&mut request)?;
-        let body = "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\"/>";
-        write!(
-            stream,
-            "HTTP/1.1 207 Multi-Status\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-            body.len()
-        )?;
-        Ok(request[..n].starts_with(b"PROPFIND /team/ "))
+    listener.set_nonblocking(true)?;
+    let server = std::thread::spawn(move || -> Result<()> {
+        let empty = r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"/>"#;
+        let returned = r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"><d:response><d:href>/team/returned.txt</d:href><d:propstat><d:prop><d:getcontentlength>42</d:getcontentlength><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"#;
+        for (status, body) in [
+            ("207 Multi-Status", empty),
+            ("503 Service Unavailable", ""),
+            ("207 Multi-Status", returned),
+        ] {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            let mut stream = loop {
+                match listener.accept() {
+                    Ok((stream, _)) => break stream,
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        ensure!(
+                            Instant::now() < deadline,
+                            "WebDAV fixture timed out: {status}"
+                        );
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    Err(e) => return Err(e.into()),
+                }
+            };
+            stream.set_nonblocking(false)?;
+            stream.set_read_timeout(Some(Duration::from_secs(3)))?;
+            // 读完请求体再关闭回环流，避免分段到达时复位连接。
+            let mut request = std::io::BufReader::new(&stream);
+            let mut line = String::new();
+            request.read_line(&mut line)?;
+            ensure!(line.starts_with("PROPFIND /team/ "));
+            let mut bytes = 0usize;
+            loop {
+                line.clear();
+                ensure!(request.read_line(&mut line)? > 0);
+                if line.trim().is_empty() {
+                    break;
+                }
+                if let Some((name, value)) = line.split_once(':')
+                    && name.eq_ignore_ascii_case("content-length")
+                {
+                    bytes = value.trim().parse()?;
+                }
+            }
+            ensure!(bytes <= 4096);
+            request.read_exact(&mut vec![0; bytes])?;
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            )?;
+        }
+        Ok(())
     });
     key(handle, "enter", cx)?;
     wait(handle,entity,cx,"WebDAV history Enter",|this| {
@@ -192,7 +232,30 @@ pub(super) async fn run(
             && matches!(&this.tab().pane().location, Location::Remote{connection,path} if connection.0==web.id && path=="/team")
             && this.remote_connections.first().is_some_and(|c|c.id==web.id)
     }).await?;
-    ensure!(server.join().expect("loopback WebDAV")?);
+    ensure!(entity.read_with(cx, |this, _| this.tab().pane().entries.is_empty()));
+    key(handle, "cmd-r", cx)?;
+    wait(handle, entity, cx, "temporary WebDAV failure", |this| {
+        matches!(this.tab().pane().loading, LoadState::Failed(_))
+    })
+    .await?;
+    frames(handle, cx, 5).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| !this.tab().pane().access_denied
+            && this.error.is_none())
+    );
+    capture(handle, "webdav-disconnected", cx)?;
+    click(handle, ("retry-directory", 0usize), cx)?;
+    wait(handle, entity, cx, "WebDAV reconnected", |this| {
+        let pane = this.tab().pane();
+        pane.loading == LoadState::Ready
+            && matches!(&pane.location, Location::Remote { connection, path } if connection.0 == web.id && path == "/team")
+            && pane.entries.len() == 1 && pane.entries[0].display_name == "returned.txt"
+            && pane.entries[0].size_bytes == Some(42)
+    }).await?;
+    server.join().expect("loopback WebDAV")?;
+    frames(handle, cx, 5).await?;
+    capture(handle, "webdav-returned", cx)?;
+    completed.push("webdav-503-retries-same-directory-and-shows-returned-files");
     let rows = service.connections()?;
     ensure!(
         rows.len() == 5

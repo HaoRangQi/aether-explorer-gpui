@@ -180,13 +180,17 @@ async fn draft_test(
     Ok(())
 }
 
-async fn smb(
+pub(super) async fn smb(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     root: &Path,
     completed: &mut Vec<&str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
+    wait(handle, entity, cx, "SMB initial folder", |this| {
+        this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
     handle.update(cx, |_, window, cx| {
         entity.update(cx, |this, cx| {
             this.show_dialog(Dialog::Remote, window, cx);
