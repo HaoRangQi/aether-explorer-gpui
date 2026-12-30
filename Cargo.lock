@@ -119,16 +119,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "aether-cli"
-version = "1.0.1-beta"
-dependencies = [
- "aether-files",
- "anyhow",
- "clap",
- "tempfile",
-]
-
-[[package]]
 name = "aether-core"
 version = "1.0.1-beta"
 dependencies = [

@@ -1,6 +1,6 @@
 [workspace]
-members = ["crates/aether-files", "crates/aether-skin", "tools/aether-cli", "crates/aether-core", "crates/aether-platform", "crates/aether-platform-macos", "crates/aether-platform-windows", "crates/aether-gpui", "crates/aether-plugin-protocol", "crates/aether-plugin-host", "crates/aether-plugin-runtime", "sdk/aether-plugin-sdk", "tools/aether-plugin-cli"]
-default-members = ["crates/aether-files", "crates/aether-skin", "tools/aether-cli", "crates/aether-core", "crates/aether-platform", "crates/aether-gpui", "crates/aether-plugin-protocol", "crates/aether-plugin-runtime", "sdk/aether-plugin-sdk", "tools/aether-plugin-cli"]
+members = ["crates/aether-files", "crates/aether-skin", "crates/aether-core", "crates/aether-platform", "crates/aether-platform-macos", "crates/aether-platform-windows", "crates/aether-gpui", "crates/aether-plugin-protocol", "crates/aether-plugin-host", "crates/aether-plugin-runtime", "sdk/aether-plugin-sdk", "tools/aether-plugin-cli"]
+default-members = ["crates/aether-files", "crates/aether-skin", "crates/aether-core", "crates/aether-platform", "crates/aether-gpui", "crates/aether-plugin-protocol", "crates/aether-plugin-runtime", "sdk/aether-plugin-sdk", "tools/aether-plugin-cli"]
 exclude = ["vendor/gpui-kit-material", "vendor/gpui-fast-apple"]
 resolver = "2"
 
