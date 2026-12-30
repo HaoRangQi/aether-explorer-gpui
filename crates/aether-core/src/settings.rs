@@ -5,6 +5,7 @@ pub mod appearance_presets;
 pub mod colors;
 mod languages;
 pub mod shortcuts;
+pub mod smart_folders;
 pub mod terminals;
 pub mod theme_bindings;
 pub mod toolbar;
@@ -85,6 +86,7 @@ const FIELDS: &[&str] = &[
     "skinPlugins",
     "appearancePresets",
     "savedWorksets",
+    "smartFolders",
     "terminalApp",
     "terminalOptions",
     "terminalProfiles",
@@ -378,6 +380,9 @@ impl Settings {
         }
         if let Some(value) = self.values.get("savedWorksets") {
             worksets::parse(value)?;
+        }
+        if let Some(value) = self.values.get("smartFolders") {
+            smart_folders::parse(value)?;
         }
         if let Some(value) = self.values.get("appearancePresets") {
             appearance_presets::parse(value)?;

@@ -396,6 +396,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Search this list by name, type, modification date or size. Refine the filters and choose Organize matches to preview just those files.",
             ),
             (
+                "目录工具",
+                "Folder tools",
+                "在两个窗格打开不同目录，对比后仅选新增并预检。也可跨目录查找、保存智能文件夹，或选好保留件后将重复副本移到废纸篓。",
+                "Open separate folders in two panes, compare and review new items. Search across folders, save smart folders or choose which duplicates to keep before moving copies to Trash.",
+            ),
+            (
                 "提供商与模型",
                 "Providers and models",
                 "新建 Ollama 时已填好名称和本机地址 http://localhost:11434，API Key 可留空。刷新模型后，只有一个模型时会自动选中；有多个时自行选择。也可配置 OpenAI、Claude 或 Magpie 网关。",

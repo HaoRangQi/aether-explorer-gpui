@@ -87,6 +87,7 @@ impl Explorer {
     }
 
     pub(crate) fn release_organizer(&mut self) {
+        self.ai_settings.folders = Default::default();
         let digits = self.ai_settings.organizer.digits;
         self.ai_settings.search = search::Search::default();
         self.ai_settings.organizer = Organizer {
@@ -104,7 +105,7 @@ impl Explorer {
 
     pub(crate) fn uses_ai_instruction(&self) -> bool {
         match self.ai_settings.scope {
-            Scope::Find => false,
+            Scope::Find | Scope::Folders => false,
             Scope::Software => self.ai_settings.quick.is_none() && !self.previewing_settings_undo(),
             Scope::Organize => self.ai_settings.organizer.mode == Mode::Describe,
         }
@@ -168,6 +169,9 @@ impl Explorer {
     }
 
     pub(crate) fn show_smart_submit(&self) -> bool {
+        if self.ai_settings.scope == Scope::Folders {
+            return true;
+        }
         if self.folder_shortcuts() {
             return false;
         }
@@ -202,6 +206,7 @@ impl Explorer {
                             || self.input("instruction", cx).trim().is_empty()));
             }
             Scope::Find => return !self.ai_settings.search.can_organize(),
+            Scope::Folders => return !self.can_submit_folders(cx),
             Scope::Organize => (),
         }
         if let Some(plan) = &self.ai_plan {
@@ -235,6 +240,9 @@ impl Explorer {
 
     pub(crate) fn organize_submit_label(&self) -> String {
         use crate::i18n::tr;
+        if self.ai_settings.scope == Scope::Folders {
+            return self.folder_submit_label();
+        }
         if self.ai_settings.scope == Scope::Find {
             return tr("整理查找结果");
         }

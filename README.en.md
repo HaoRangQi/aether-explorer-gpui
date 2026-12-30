@@ -186,15 +186,16 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 
 ## Smart Actions and privacy
 
-Press `⌘⇧R` in the file area or choose **Smart Actions** from the toolbar or the macOS **File** menu. All three sections offer actions that work without a model:
+Press `⌘⇧R` in the file area or choose **Smart Actions** from the toolbar or the macOS **File** menu. These actions work without a model:
 
 - **Smart Organize:** Select files before opening the dialog. The **After** preview shows the destination folders and what stays put. Open a folder to check its contents, or use **Destinations** to reassign files, rename new folders, or uncheck a group or individual file. **By type** skips files whose names are taken at the destination. With nothing selected, the scope includes all items eligible for renaming in the filtered list, even those off screen.
 - **Smart Find:** Try “Videos modified last month over 100 MB.” Click a filter chip to add or remove a condition. The search covers the current local list, not subfolders. **Organize matches** replaces the original scope with all matching files and opens a preview. It doesn’t move anything yet.
+- **Folder tools (development branch):** Save searches across panes, choose which duplicate to keep, or compare folders and copy only new items.
 - **App actions:** Preview **List left, grid right** or change hidden file visibility, then choose **Apply changes**. **Install and manage plugins** opens the plugin manager for permission review without enabling anything.
 
 To number photos, choose **Smart Organize → Batch rename**. Enter `Trip_`, select `001` and click **Preview changes** to see `Trip_001.jpg`. Numbering starts at 1 in the current order and preserves extensions. Edit individual names or uncheck a file without renumbering the rest. If a name conflicts, change it or the prefix and preview again.
 
-Check the paths, selected changes and file count before proceeding. A batch can have up to 5,000 candidates, but a plan can have only 500 steps, including folder creation. **History** shows results and offers undo for supported operations. [See worked examples](docs/usage.en.md#smart-actions).
+Check the paths, selected changes and file count before proceeding. A Smart Organize batch can have up to 5,000 candidates, but a plan can have only 500 steps, including folder creation. **History** shows results and offers undo for supported operations. [See worked examples](docs/usage.en.md#smart-actions).
 
 **To use a model**, select a provider and model in **Settings → AI providers** and save. New entries default to Ollama. For third-party models, use **Connect to Magpie gateway**. **Send and preview** sends the request immediately. The later confirmation controls local changes only.
 

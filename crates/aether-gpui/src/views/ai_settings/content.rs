@@ -86,6 +86,11 @@ impl Explorer {
                         self.t("智能查找", "Smart Find"),
                     ),
                     (
+                        Scope::Folders,
+                        "ai-scope-folders",
+                        self.t("目录工具", "Folder tools"),
+                    ),
+                    (
                         Scope::Software,
                         "ai-scope-settings",
                         self.t("软件操作", "App actions"),
@@ -142,6 +147,11 @@ impl Explorer {
         if history {
             return content
                 .child(self.render_settings_change_history(cx))
+                .into_any_element();
+        }
+        if self.ai_settings.scope == Scope::Folders {
+            return content
+                .child(self.render_folder_tools(cx))
                 .into_any_element();
         }
         if self.ai_settings.scope == Scope::Find {

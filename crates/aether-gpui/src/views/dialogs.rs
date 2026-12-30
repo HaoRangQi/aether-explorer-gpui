@@ -654,7 +654,9 @@ impl Explorer {
                                     Dialog::PermanentDelete
                                         | Dialog::DeleteHistory
                                         | Dialog::ResetPreferences(_)
-                                ) || dialog == Dialog::AI && self.organize_trash_count() > 0
+                                ) || dialog == Dialog::AI
+                                    && (self.organize_trash_count() > 0
+                                        || self.folder_destructive())
                                     || dialog == Dialog::EjectVolume && self.force_volume_eject
                                     || dialog == Dialog::Remote
                                         && matches!(self.remote_editor, RemoteEditor::Delete(_)),

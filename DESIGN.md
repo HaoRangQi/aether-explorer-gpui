@@ -319,7 +319,7 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 </spec-entry>
 
 <spec-entry category="arch" keywords="smart-actions,smart-organize,selection,plan,privacy" date="2026-12-26" source="crates/aether-core/src/ai/plan/organize.rs；crates/aether-gpui/src/views/ai_settings/organize.rs；crates/aether-gpui/src/views/ai_settings/overview.rs；crates/aether-gpui/src/views/ai_settings/review.rs；crates/aether-gpui/src/views/ai_settings/search.rs；crates/aether-gpui/src/ui_test/runner/organize.rs">
-“智能操作”在文件菜单与工具栏使用同一入口，保留 `⌘⇧R` 和原有 `ai-assistant` 配置标识。`Scope` 区分智能整理、智能查找和软件操作。切换场景时作废上次请求、预览和发送授权；文件要求和软件要求分别保留。
+“智能操作”在文件菜单与工具栏使用同一入口，保留 `⌘⇧R` 和原有 `ai-assistant` 配置标识。`Scope` 区分智能整理、智能查找、目录工具和软件操作。目录工具以本地根目录为边界，后台扫描只返回审阅快照，不会提交模型。单向复制和废纸篓复用文件任务，按各项实际路径记录历史；确认前校验来源、目标、父目录以及保留件或新增子树，执行时再次核对。智能文件夹只存范围、查询和隐藏偏好。切换场景时作废上次请求、预览和发送授权；文件要求和软件要求分别保留。
 
 “智能整理”打开时按面板顺序固定可重命名的选中项；本地目录无选区时固定全部符合条件的筛选结果。最多 5,000 个候选项，生成计划时另限 500 步，含新建文件夹。按类型整理默认显示“整理后”，以实际勾选项汇总各目标目录的文件数、拟建目录和保留项；可切换“整理前”，或进入分组调整去向。改派仅限计划已有分组，不能输入任意路径。批量重命名按前缀和位数生成编号，先对照原名与新名，再按需逐项修改，取消勾选不重排编号。两种规则只在本机运行，依赖随勾选调整，确认前不改文件。
 

@@ -6,6 +6,7 @@ use gpui_kit::*;
 use std::{collections::HashSet, path::PathBuf};
 mod assets;
 mod content;
+mod folders;
 mod instruction;
 mod organize;
 mod overview;
@@ -34,6 +35,7 @@ pub(crate) enum Scope {
     #[default]
     Organize,
     Find,
+    Folders,
     Software,
 }
 
@@ -42,6 +44,7 @@ pub(crate) struct AiSettingsUi {
     organizer: organize::Organizer,
     pub scope: Scope,
     search: search::Search,
+    folders: folders::Browser,
     quick: Option<software::Quick>,
     pub history: bool,
     pub records: Vec<SettingsChange>,
@@ -69,6 +72,7 @@ impl Explorer {
         self.ai_plan = None;
         self.plugin_workbench.rename_review = None;
         self.ai_settings.organizer.clear_review();
+        self.ai_settings.folders.clear_review();
         self.archive_ui.ai = None;
         self.ai_settings.preview = None;
         self.ai_settings.quick = None;
@@ -83,6 +87,7 @@ impl Explorer {
         if self.ai_settings.scope == Scope::Find {
             self.discard_stale_search_scope(cx);
         }
+        self.ai_settings.folders = Default::default();
         self.invalidate_ai();
         self.ai_settings.scope = scope;
         self.assets.dialog_scroll.set_offset(Point::default());
@@ -91,6 +96,7 @@ impl Explorer {
         match scope {
             Scope::Organize => self.preview_local_rule(cx),
             Scope::Find => self.search_changed(cx),
+            Scope::Folders => self.open_folder_tools(),
             Scope::Software => self.bootstrap_providers(cx),
         }
         cx.notify();

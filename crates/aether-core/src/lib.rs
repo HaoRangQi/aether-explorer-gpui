@@ -4,6 +4,7 @@ pub mod archive;
 pub use aether_files::domain;
 pub mod file_trays;
 pub mod finder_plugins;
+pub mod folder_tools;
 pub mod fs;
 pub mod history;
 pub mod icon_plugins;

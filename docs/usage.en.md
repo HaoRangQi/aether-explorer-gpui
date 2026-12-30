@@ -63,6 +63,16 @@ Choose **Export…** to share a JSON file. **Import profile…** won’t apply t
 
 Press `⌘⇧R` in the file area or choose **Smart Actions** from the toolbar or the macOS **File** menu. In the same dialog, you can organize a selection, find files to organize, or change the app. **Local actions need no model. A preview leaves the original files untouched.**
 
+### Folder tools: compare, deduplicate and save searches (development branch)
+
+Press ⌘⇧R and choose **Folder tools**. Click a result for the full path or use its folder icon to locate it in a new tab. These tools run locally.
+
+- **Deliver new photos only.** Open Originals and Delivery in separate panes. Check the direction, then choose **Compare → Select new only → Review**. Confirm after checking the list. Destination-only files stay put. Files with matching names are compared byte for byte. Replacements require individual selection and **cannot be undone**. Do not nest the roots. New folders with hidden contents are skipped if hidden files are off.
+- **Keep the right original.** Choose a scope under **Duplicates**. Empty files are ignored and hard links count once. Matching samples still require a full byte comparison. The lower file is kept. **Keep upper file** changes the keeper across the group and clears that checkbox. Only selected copies go to Trash after review and confirmation.
+- **Repeat a search.** In **Global search**, choose a folder, all open panes or Home. Try “images > 1 MB”. Save up to 16 smart folders. Each stores the query, scope and hidden-file preference. Load one and search again to get fresh results.
+
+Scans stop at 250,000 entries, 5,000 results or 64 levels. Narrow the scope if needed. Scans skip symbolic links and nested mount points. Cancel at any time. Rescan if files change after review.
+
 ### Smart Organize: check destinations before changing files
 
 Sort the list in a local folder and select files first. Opening the dialog fixes the scope and order. Only selected items eligible for renaming are included. With nothing selected, the scope includes all eligible items in the filtered list, even those off screen. Check the scope and count.

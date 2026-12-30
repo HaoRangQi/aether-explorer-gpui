@@ -296,6 +296,16 @@ fn execute_item<A: AtomicFs>(
             return Err(changed(source));
         }
     }
+    if let Some(source) = &item.source
+        && let Some(guards) = plan.prerequisites.get(source)
+    {
+        for (path, expected) in guards {
+            context.cancel.check()?;
+            if ObjectIdentity::read(path)? != *expected {
+                return Err(changed(path));
+            }
+        }
+    }
     if matches!(operation, FileOperation::Trash { .. }) {
         let source = item.source.as_ref().expect("trash source");
         let receipt = super::staging::trash_verified(

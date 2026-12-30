@@ -65,6 +65,7 @@ impl Explorer {
         match self.ai_settings.scope {
             Scope::Software => return self.run_software_action(window, cx),
             Scope::Find => return self.organize_search(cx),
+            Scope::Folders => return self.submit_folders(window, cx),
             Scope::Organize => (),
         }
         if self.ai_plan.is_some() {

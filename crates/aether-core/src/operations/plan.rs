@@ -65,6 +65,8 @@ pub struct OperationPlan {
     pub(crate) extraction_destinations: HashMap<PathBuf, Option<ObjectIdentity>>,
     pub(crate) deletion_trees: HashMap<PathBuf, super::delete::DeleteTree>,
     parent_identities: HashMap<PathBuf, ObjectIdentity>,
+    // 目录对比中的子项、重复治理中的保留件，执行前仍须是预览过的对象。
+    pub(crate) prerequisites: HashMap<PathBuf, Vec<(PathBuf, ObjectIdentity)>>,
 }
 #[derive(Clone, Debug)]
 pub struct ConfirmedPlan {
@@ -79,6 +81,53 @@ impl OperationPlan {
     }
     pub fn conflict_strategy(&self) -> ConflictStrategy {
         self.conflict
+    }
+
+    /// 合并按目标父目录独立预检的单向复制。执行、历史与撤销始终采用每项的实际路径。
+    pub(crate) fn combine_copies(root: &Path, groups: Vec<Self>) -> Result<Self> {
+        let mut groups = groups.into_iter();
+        let mut plan = groups
+            .next()
+            .ok_or_else(|| invalid("Select files to copy"))?;
+        let FileOperation::Copy {
+            sources,
+            target_dir,
+        } = &mut plan.operation
+        else {
+            return Err(invalid("Expected copy plan"));
+        };
+        if !target_dir.starts_with(root) {
+            return Err(invalid("Unexpected copy destination"));
+        }
+        *target_dir = root.to_owned();
+        for group in groups {
+            let FileOperation::Copy {
+                sources: more,
+                target_dir: folder,
+            } = group.operation
+            else {
+                return Err(invalid("Expected copy plan"));
+            };
+            if !folder.starts_with(root) || plan.conflict != group.conflict {
+                return Err(invalid("Inconsistent copy plan"));
+            }
+            for (path, identity) in group.parent_identities {
+                if plan
+                    .parent_identities
+                    .insert(path, identity.clone())
+                    .is_some_and(|old| !old.same_object(&identity))
+                {
+                    return Err(AppError::new(
+                        AppErrorKind::SourceChanged,
+                        "Parent changed during preflight",
+                    ));
+                }
+            }
+            sources.extend(more);
+            plan.items.extend(group.items);
+        }
+        plan.requires_large_batch_confirmation = plan.items.len() > 5000;
+        Ok(plan)
     }
     /// Bind preparation to the directory represented by the selected UI candidate.
     pub fn verify_target_directory(&self, path: &Path, expected: &ObjectIdentity) -> Result<()> {
@@ -305,6 +354,7 @@ pub fn prepare_operation(
         extraction_destinations,
         deletion_trees: HashMap::new(),
         parent_identities,
+        prerequisites: HashMap::new(),
     })
 }
 fn item(source: Option<PathBuf>, destination: Option<PathBuf>) -> Result<PlanItem> {

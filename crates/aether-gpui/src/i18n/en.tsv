@@ -1392,6 +1392,55 @@ ZIP 压缩与解压	ZIP compression and extraction
 永久删除与撤销限制	Permanent deletion and undo limits
 永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。	Permanent deletion is off by default and always requires a separate confirmation; Enter alone does not delete. Replacement, permanent deletion and old Trash records without receipts cannot be undone. Undo never skips the latest operation.
 多窗格布局	Pane layouts
+目录工具	Folder tools
+请选两个不同的目录，且不能互相包含。	Choose separate folders. Neither can be nested inside the other.
+最多保存 16 个智能文件夹，请先移除一个。	Remove a smart folder first (16 maximum).
+比较目录	Compare
+查找重复文件	Find duplicates
+搜索子目录	Search subfolders
+预检	Review
+确认复制与替换	Copy and replace
+确认复制	Confirm copy
+预检未通过，请重新扫描。	Review failed. Scan again.
+扫描未完成，请检查目录后重试。	Scan interrupted. Check folders and try again.
+全局搜索	Global search
+目录对比	Compare
+重复文件	Duplicates
+名称、类型、时间或大小	Name, type, date or size
+例如：图片 > 1 MB	For example: images > 1 MB
+当前目录	Current folder
+全部窗格	All panes
+请在两个窗格中打开不同的本地目录。	Open different local folders in two panes.
+选择个人目录，或先打开一个本地目录。	Choose Home or open a local folder first.
+目标	To
+反转方向	Reverse direction
+换一栏	Next pane
+仅将下列副本移到废纸篓。每组保留的文件列在副本下方。	Only the listed copies will go to Trash. The file kept is shown beneath each copy.
+以下替换不能撤销。替换数量：	Replacements cannot be undone. Files to replace:
+只复制以下新增项，目标目录的其他文件保持不变。	Only these new items will be copied. Other destination files stay unchanged.
+修改选择	Edit selection
+正在本机检查文件，取消即可停止。	Checking files locally. Cancel to stop.
+新增	New
+目标独有	Only at target
+相同	Identical
+已跳过	Skipped
+扫描	Scanned
+匹配	Match
+副本	Copy
+仅选新增	Select new only
+重新扫描	Rescan
+已达扫描上限，结果不完整。请缩小范围。	Scan limit reached. Results are partial; choose a smaller folder.
+逐字节对比同名文件。仅做单向复制，不删除目标独有项。	Compare matching files byte for byte. One-way copy keeps destination-only items.
+逐字节核对非空文件，不重复计算硬链接。每组可更换保留件。	Compare non-empty files byte for byte. Hard links count once. Choose a file to keep in each group.
+递归查找普通文件。点结果右侧的文件夹，在新标签中定位。	Search subfolders. Use the folder icon to locate a match in a new tab.
+包含隐藏文件	Includes hidden files
+智能文件夹	Smart folders
+保存搜索	Save search
+确认移除	Confirm
+移除	Remove
+在目录中显示	Show in folder
+保留	Keep
+改留上方文件	Keep upper file
 窗格与工作集	Panes and worksets
 拖动分隔线，双击均分，Esc 撤回拖动。点栏内 + 新建标签，多余标签可拖到另一栏。在布局菜单保存与打开工作集。	Drag a divider, double-click to equalize, or press Esc to revert a drag. Use + for a pane tab and drag spare tabs across panes. Save or open worksets from the layout menu.
 拖动调整窗格，双击均分	Drag to resize panes, double-click to equalize

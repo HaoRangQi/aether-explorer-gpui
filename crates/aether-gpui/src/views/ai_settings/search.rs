@@ -42,7 +42,7 @@ impl Period {
 }
 
 #[derive(Default, Debug, PartialEq, Eq)]
-struct Query {
+pub(super) struct Query {
     kind: Option<Kind>,
     when: Period,
     size: Option<(bool, u64)>,
@@ -184,7 +184,7 @@ fn extract_kind(rest: &mut String) -> Option<Kind> {
 }
 
 impl Query {
-    fn parse(text: &str) -> Option<Self> {
+    pub(super) fn parse(text: &str) -> Option<Self> {
         let original = text.trim().to_lowercase();
         let mut rest = ["帮我找", "找出", "查找"]
             .into_iter()
@@ -280,7 +280,7 @@ impl Query {
         terms.join(" ")
     }
 
-    fn matches(&self, file: &aether_core::FileEntry, today: NaiveDate) -> bool {
+    pub(super) fn matches(&self, file: &aether_core::FileEntry, today: NaiveDate) -> bool {
         if !file.capabilities.rename
             || file.kind != FileKind::File
             || file.is_symlink
@@ -326,6 +326,10 @@ impl Search {
 
 impl Explorer {
     pub(crate) fn search_changed(&mut self, cx: &mut Context<Self>) {
+        if self.dialog == Some(Dialog::AI) && self.ai_settings.scope == Scope::Folders {
+            self.folder_query_changed(cx);
+            return;
+        }
         if self.dialog != Some(Dialog::AI) || self.ai_settings.scope != Scope::Find {
             return;
         }
