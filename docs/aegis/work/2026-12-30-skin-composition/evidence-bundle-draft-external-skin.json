@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "external-skin",
+  "type": "test",
+  "source": "target/scene-check-12/skin-scenes.json",
+  "summary": "构建后生成随机皮肤 ID，宽窄停靠、热改标签方向、错误回退和确认安装通过。四个报告共 35 项，含旧皮肤与冷启动。",
+  "verifier": "python3 -B scripts/check_plugin_ui.py --skin-directory target/mulan-usability-fixtures --output target/scene-check-12"
+}

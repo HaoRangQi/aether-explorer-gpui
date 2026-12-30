@@ -8,8 +8,10 @@
 
 | 对象 | 唯一 owner | 消费者 |
 |---|---|---|
-| 路径、元数据、错误、任务、操作效果 | `crates/aether-core/src/domain/` | 三个 crate |
-| 文件扫描、传输、归档、远程、AI、历史、设置 | `aether-core` 的领域模块 | 应用服务 |
+| 路径、元数据、错误、任务、操作效果 | `crates/aether-files/src/domain/` | 三个 crate |
+| 文件扫描、名称筛选与路径历史 | `aether-files` | 应用服务和 GPUI |
+| 皮肤包解析、布局与注册表 | `aether-skin` | 设置适配、GPUI 和插件开发工具 |
+| 传输、归档、远程、AI、历史、设置 | `aether-core` 的领域模块 | 应用服务 |
 | SQLite schema、迁移和事务 | `aether-core/src/storage/`，详见 [04](04-core-and-data.md) | settings/collections/remotes/history/import |
 | `SecretId`、`SecretStore` | `aether-core/src/secrets.rs` | 远程、AI、Keychain 实现 |
 | 跨系统 DTO 与窄 trait | `aether-core/src/platform.rs` | macOS 实现、mock |

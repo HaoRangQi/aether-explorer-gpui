@@ -1,6 +1,6 @@
 # 插件开发指南
 
-制作整套界面外观，使用[皮肤 JSON 包（开发分支）](skin-plugins.md)。原版、暮岚、晴屿、夜航和竹序共用一份声明式协议。用 `aether-plugin skin init` 创建模板，编辑后用 `skin check` 预检，无需重编译 Aether。
+制作整套界面外观，使用[皮肤 JSON 包（开发分支）](skin-plugins.md)。原版、暮岚、晴屿、夜航和竹序共用一份声明式协议。复制[潮汐样包](../../examples/skins/tide.json)，从“设置 → 外观 → 界面皮肤 → 实时预览…”打开。修改文件即可调整组件位置与窄窗布局，无需改核心或重编译 Aether。
 
 为选中文件开发算法与数据预览，使用 Rust/WIT Component SDK。调整侧栏分组和目录入口，使用 JSON 布局包。提供命名配色库，使用[主题 JSON 包](theme-plugins.md)。自定义工具栏表面或选择窗口材质，使用[材质 JSON 包](material-plugins.md)。提供界面翻译或系统菜单，使用[语言与菜单 JSON 包](language-and-menu-plugins.md)。为文件菜单添加网页、命令或终端入口，使用“扩展动作”。
 

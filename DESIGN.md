@@ -29,7 +29,7 @@ macOS 缩略图缓存保留原生结果类型，媒体的系统通用图标不�
 Windows 的设备、标签、地址栏与标题使用实际盘符（如 `C:`），不借用 macOS 的卷名，也不提供“应用程序”和 iCloud 云盘入口。“位置 → 回收站”打开系统回收站，不将其视为普通文件夹。主程序嵌入的图标供资源管理器、任务栏与通知区域使用。预览、弹出和手动更新的差异见 [Windows 说明](docs/windows.md)。
 </spec-entry>
 
-<spec-entry category="arch" keywords="windows,platform,atomicfs,isolation,window-controls" date="2026-12-28" source="fc05f73；用户 Windows 平台隔离要求；crates/aether-platform/src/lib.rs；crates/aether-core/src/platform.rs；crates/aether-core/src/fs/windows.rs；crates/aether-gpui/src/app.rs；crates/aether-gpui/src/views/tabs/window_controls.rs">
+<spec-entry category="arch" keywords="windows,platform,atomicfs,isolation,window-controls" date="2026-12-28" source="fc05f73；用户 Windows 平台隔离要求；crates/aether-platform/src/lib.rs；crates/aether-core/src/platform.rs；crates/aether-files/src/fs/windows.rs；crates/aether-gpui/src/app.rs；crates/aether-gpui/src/views/tabs/window_controls.rs">
 UI 与业务操作保持共享：`aether-gpui` 仅调用 `aether-platform`，门面在编译期选择 macOS 或 Windows crate；操作确认、任务、历史和撤销仍由 `aether-core` 唯一持有。Windows 原生服务位于 `aether-platform-windows`；core 的 Windows 路径与句柄原语使用独立文件，macOS 平台实现及打包入口不变。
 
 Windows 窗口使用 client decorations，左上红黄绿按钮分别复用关闭协调器、最小化与平台最大化／还原入口；关闭仍检查对话框、未保存设置与活动任务。macOS 保留原生三灯。该实现的 Windows 实机行为由平台验收维护，本轮只记录源码合同。
@@ -41,7 +41,7 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 ## 界面皮肤
 
-<spec-entry category="arch" keywords="skins,plugins,appearance,navigation" date="2026-12-30" source="crates/aether-core/src/skin_plugins.rs:332；crates/aether-gpui/src/services/bundled_skins.rs:17；crates/aether-core/src/settings/appearance_presets.rs:34；crates/aether-gpui/src/views/skin.rs:39；plugins/skins/default.json:1">
+<spec-entry category="arch" keywords="skins,plugins,appearance,navigation" date="2026-12-30" source="crates/aether-skin/src/registry.rs:58；crates/aether-gpui/src/views/composition.rs:1；crates/aether-gpui/src/views/skin_trial.rs:1；crates/aether-gpui/src/services/bundled_skins.rs:17；crates/aether-core/src/settings/appearance_presets.rs:34；crates/aether-gpui/src/views/skin.rs:39；plugins/skins/default.json:1">
 皮肤改变完整界面骨架，主题只改变颜色。产品提供原版、暮岚、晴屿、夜航与竹序，共用声明式协议；旧的第三方包继续可安装，不再交付简约样包。原版定义内嵌为不可覆盖的回退包。`layout.shell` 为 `classic`（旧包默认）、`sidebar`、`panorama`、`transfer` 或 `workset`，不根据第三方 ID 分派产品渲染。
 
 `skinPlugins` 是安装、启停、当前选择、classic 方向偏好及 `followTheme` 的持久 owner；`Appearance` 在原有设置同步点派生。显式选主题／调颜色后 `followTheme: true`，工作区使用既有主题 owner。静态山景上叠加的品牌文字与菜单图标保留皮肤声明的图文配色，山景隐藏时跟随主题。恢复皮肤默认配色只改该优先级，不删除用户主题。切换不重建标签、目录、选区或任务。安装不抢占；禁用／卸载回原版。
@@ -50,7 +50,11 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 
 `appearancePresets` 最多保存 16 个具名外观方案，记录皮肤、图标、配色优先级、明暗主题绑定、模式和窗口材质偏好。应用前在设置副本上校验全部依赖，不能自动启用缺失的组件或只应用部分字段。方案不携带插件包、权限、路径、命令或工作台布局，与目录工作集分开保存。
 
-`views/shell.rs` 组合五种结构，共享统一 root 事件和已有组件。原版保留全宽顶栏及导航；暮岚左栏贯穿全高，放品牌、山景、左右留白的固定竖标签、可切换导航和底部显示选项／历史。目录、设备、标签有可见入口，个人收藏、类型、位置、远程访问从更多导航进入；`sidebar/sections.rs` 复用原分组和激活路径，SidebarState 只拥有面板选择。右侧独立标题、路径工具行、文件与连续详情分栏。搜索由输入焦点和 query 派生展开，默认只显示图标，退出会清除筛选；窄窗仅展开时增加搜索行。常用操作可从更多菜单进入。导航树仅拥有展示与取消状态，Core 继续拥有文件扫描和身份；不向选区复制文件状态。矮窗省略山景。皮肤可声明语义色并校验对比度，不支持任意渲染脚本或自由布局树。
+文件模型、目录扫描、路径历史和名称筛选在 `aether-files`，不依赖皮肤或窗口。独立的 `aether-skin` 负责 JSON、静态图形、注册表、区域顺序与断点，开发者工具直接使用它。应用仍通过 `aether-core::skin_plugins` 连接设置、导入校验和兼容调用。随包来源仅决定升级策略，手动安装无需登记 ID。验收在编译结束后生成第三方 ID，用同一宿主加载、改稿、取消和安装。
+
+可选 `layout.composition` 从外到内停靠五个区域，文件区始终占剩余空间。窗口控件与试用条独立于皮肤。窗口和选择器缩略图共用布局算法，宽度变化只切换本次投影；保留经典方向偏好。试用不写入设置。文件更新无效时保留最后一次合法布局，取消或更换皮肤时释放监听任务。只有“安装并应用”才写入已验证的包。
+
+没有 `composition` 时，`views/shell.rs` 组合五种结构，共享统一 root 事件和已有组件。原版保留全宽顶栏及导航；暮岚左栏贯穿全高，放品牌、山景、左右留白的固定竖标签、可切换导航和底部显示选项／历史。目录、设备、标签有可见入口，个人收藏、类型、位置、远程访问从更多导航进入；`sidebar/sections.rs` 复用原分组和激活路径，SidebarState 只拥有面板选择。右侧独立标题、路径工具行、文件与连续详情分栏。搜索由输入焦点和 query 派生展开，默认只显示图标，退出会清除筛选；窄窗仅展开时增加搜索行。常用操作可从更多菜单进入。导航树仅拥有展示与取消状态，`aether-files` 继续拥有文件扫描和身份；不向选区复制文件状态。矮窗省略山景。皮肤可声明语义色并校验对比度，不支持任意渲染脚本或自由布局树。
 
 晴屿用顶部横向导航和底部文件摘要释放网格宽度；夜航用窄导航轨和中央传送轴连接两个目录，两侧各有独立标签与历史；竹序的竖标签分别代表一组主目录、参考和交付栏，以小图标标记当前栏。一个窗口标签最多同时展示三个栏位，每栏显示自己的当前浏览器。布局只投影可见顺序；换肤、对调和临时单栏不把搜索、选区、路径历史或异步目录请求移交给其他浏览器。按名称切换皮肤不允许触发传送；传送轴必须沿用文件操作预检和确认。工作集可以通过 `layout.mainSide` 镜像主辅栏，选择器缩略图与标签图标共用列序，键盘仍按主目录、参考、交付循环。
 
@@ -141,7 +145,7 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 文件信息预览宽 336dp，图片利用 311px 内容宽度按原比例绘制。图框根据实际信息面板的可用高度受控裁切，上限为 420px，为文件名、详情和完整预览入口留出空间；较短图片保留自然高度。超高图片从顶部显示并裁切下部，点击图片或右下“完整预览”按钮沿用 Quick Look 查看完整内容。高度不足时“完整预览”收为图标，保留无障碍名称。缩略图尺寸来自同一后台缓存。文件名固定在顶部，类型在图下方，大小、占用空间与各日期采用紧凑键值行，路径最多显示三行。名称、路径、大小和日期分别提供复制按钮，缺失值禁用；复制完整值后显示勾和短提示。无缩略图的文件夹使用 72dp 高占位和 44dp 图标。详情溢出时滚动条常显，单项可用的“打开”和“暂存…”位于详情之后、“复制到…”之前，随操作区一起滚动。预览跟随活动 Pane 的选区，切换对象时重置预览滚动位置。
 </spec-entry>
 
-<spec-entry category="arch" keywords="folder-size,preview,async,projection" date="2026-12-05" source="用户目录大小修复要求；crates/aether-core/src/fs/mod.rs；crates/aether-gpui/src/app/directory_sizes.rs；docs/aegis/plans/2026-12-05-folder-size.md">
+<spec-entry category="arch" keywords="folder-size,preview,async,projection" date="2026-12-05" source="用户目录大小修复要求；crates/aether-files/src/fs/mod.rs；crates/aether-gpui/src/app/directory_sizes.rs；docs/aegis/plans/2026-12-05-folder-size.md">
 文件夹大小在目录完成交付后后台粗算，沿用 16 ms、600 文件等软预算与取消检查点；未遍历完的数字是下界，显示 `≥`。结果进入 Pane 的条目快照，由 Enrichment 来源通过已有串行投影队列配对提交，参与大小排序；它不承担读取完成责任，新的目录 Replacement 优先。粗算使用独立的单并发槽，不占目录枚举槽。
 
 文件信息面板对本地文件夹选区进行无预算的后台完整统计，包含隐藏文件；重叠选区按目录覆盖去重，不跟随符号链接。等待时显示现有 LoadingIndicator 花瓣和文字，大小复制暂不可用；完成显示精确字节、占用空间及文件/子目录数。Windows 占用空间读取句柄的 FileCompressionInfo，查询失败标记不完整，不以逻辑长度代替。详情请求绑定目录 RequestKey、EntryKey 选区与独立请求代数；刷新、选择变化、关面板或窗口释放取消工作并隔离迟到结果。不持久化统计缓存；不可读项显示部分统计和跳过数量。操作系统阻塞 I/O 无法在单次调用中强行中断，活动目录的统计也不是原子文件系统快照。

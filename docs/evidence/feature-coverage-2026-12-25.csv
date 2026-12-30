@@ -21,9 +21,9 @@ F019,中文英文切换,partial,implemented,crates/aether-gpui/src/i18n/mod.rs;c
 F020,跟随系统语言,partial,partial,crates/aether-gpui/src/app.rs;crates/aether-gpui/src/i18n/mod.rs,,应用偏好时读取系统语言；未确认系统语言变更会即时通知运行中的窗口。
 F021,第三方语言包注册和管理,implemented,implemented,crates/aether-core/src/language_plugins.rs;crates/aether-gpui/src/views/plugins/languages.rs,docs/evidence/plugin-platform.md,语言包由插件页面安装、启停和移除；不把安装视为翻译完整性认证。
 F022,日语韩语德语完整翻译,planned,partial,plugins/languages/ja.json;plugins/languages/ko.json,,日语和韩语有官方语言包；未找到德语官方包或三语全量校对记录。
-F023,真实本地目录读取,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-core/src/fs/mod.rs,docs/evidence/directory-responsiveness.md,本地目录请求分批交付，按请求代次接收，取消与迟到处理见 F155。
-F024,文件元数据与权限信息,partial,partial,crates/aether-core/src/domain/entry.rs;crates/aether-gpui/src/views/preview.rs,docs/evidence/ui-build19-preview.json,展示路径、大小和可用日期；未确认完整文件权限明细。访问检查另见 F101。
-F025,按扩展名分类文件类型,implemented,implemented,crates/aether-gpui/src/state/projection.rs;crates/aether-core/src/domain/entry.rs,,文件类型按扩展名等元数据分类，不等于读取内容鉴定格式。
+F023,真实本地目录读取,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-files/src/fs/mod.rs,docs/evidence/directory-responsiveness.md,本地目录请求分批交付，按请求代次接收，取消与迟到处理见 F155。
+F024,文件元数据与权限信息,partial,partial,crates/aether-files/src/domain/entry.rs;crates/aether-gpui/src/views/preview.rs,docs/evidence/ui-build19-preview.json,展示路径、大小和可用日期；未确认完整文件权限明细。访问检查另见 F101。
+F025,按扩展名分类文件类型,implemented,implemented,crates/aether-gpui/src/state/projection.rs;crates/aether-files/src/domain/entry.rs,,文件类型按扩展名等元数据分类，不等于读取内容鉴定格式。
 F026,双击进入和上级导航,implemented,implemented,crates/aether-gpui/src/views/interaction.rs;crates/aether-gpui/src/app.rs,docs/evidence/ui-build17-standard.json,支持打开目录和返回上级；Miller 各列独立导航。
 F027,后退前进导航历史,partial,partial,crates/aether-gpui/src/state/mod.rs;crates/aether-gpui/src/app/directory.rs,docs/evidence/ui-build17-standard.json,前进、后退可用；刷新或分离标签保留锚点不能证明历史回退恢复滚动位置。
 F028,面包屑点击路径编辑复制,partial,implemented,crates/aether-gpui/src/views/chrome/toolbar.rs,docs/evidence/ui-build17-standard.json,面包屑、路径编辑和复制当前路径已有对应入口。复制选中项路径见 F062。
@@ -48,7 +48,7 @@ F046,打开方式子菜单背景,implemented,implemented,crates/aether-gpui/src/
 F047,同窗口拖到文件夹,implemented,implemented,crates/aether-gpui/src/views/files/list.rs;crates/aether-gpui/src/views/files/grid.rs,,文件夹接收拖放并进入传输流程；不代替 Finder 跨应用实测。
 F048,CmdA全选当前层级,implemented,implemented,crates/aether-gpui/src/views/mod.rs;crates/aether-gpui/src/views/file_actions.rs,docs/evidence/ui-feedback-list-columns.json,全选针对当前窗格已加载的可见投影；不包含尚未交付的条目。
 F049,名称大小类型时间排序,implemented,implemented,crates/aether-gpui/src/state/projection.rs,docs/evidence/ui-build18-followups.json,名称、大小、类型与日期按各字段比较，未知日期与有效值分开。
-F050,源码已有九类分组,implemented,implemented,crates/aether-gpui/src/state/projection.rs;crates/aether-core/src/domain/entry.rs,,保留原分组类型，另有按目录分组；来源缺少添加或打开时间时只能显示未知。
+F050,源码已有九类分组,implemented,implemented,crates/aether-gpui/src/state/projection.rs;crates/aether-files/src/domain/entry.rs,,保留原分组类型，另有按目录分组；来源缺少添加或打开时间时只能显示未知。
 F051,独立按扩展名分组,planned,planned,crates/aether-gpui/src/state/projection.rs,,扩展名是排序字段；没有独立按扩展名分组模式。
 F052,当前目录文件名搜索,implemented,implemented,crates/aether-gpui/src/state/directory_projection.rs;crates/aether-gpui/src/views/chrome/toolbar.rs,docs/evidence/ui-build17-standard.json,搜索输入防抖，清空恢复目录投影；与保存搜索区分。
 F053,键盘上下左右与首字定位,partial,implemented,crates/aether-gpui/src/state/typeahead.rs;crates/aether-gpui/src/views/interaction.rs,docs/evidence/ui-build17-standard.json,重复单字母循环匹配，网格按列数步进并滚动定位；拼音匹配走文件名匹配器。
@@ -75,8 +75,8 @@ F073,系统Quick Look与开关,implemented,implemented,crates/aether-gpui/src/vi
 F074,文件属性与目录大小统计,partial,implemented,crates/aether-gpui/src/views/preview/sizes.rs;crates/aether-gpui/src/app/directory_sizes.rs,docs/evidence/folder-size.md,详情支持可取消的精确统计、多选去重与不可读项提示；列表估算开关另见 F166。
 F075,本地颜色标签增删筛选,partial,implemented,crates/aether-gpui/src/views/chrome/sidebar/tags.rs;crates/aether-gpui/src/views/files/tags.rs,docs/evidence/ui-feedback-native-experience.json,本地颜色标签可增删、清空和筛选，历史用例覆盖三视图图标更新。
 F076,写入macOS原生颜色标签,planned,planned,crates/aether-gpui/src/views/files/tags.rs;crates/aether-gpui/src/state/tags.rs,,本地标签与图标不代表写入 macOS 原生 Finder 标签。
-F077,文本代码预览和敏感文件保护,implemented,implemented,crates/aether-core/src/fs/mod.rs;crates/aether-gpui/src/views/preview.rs,,文本预览有限额并检查敏感路径，过期选区的结果不覆盖新预览。
-F078,文本语法高亮,partial,partial,crates/aether-gpui/src/views/preview.rs;crates/aether-core/src/fs/mod.rs,,普通文本预览不是内置语法高亮；不据第三方扩展推定完成。
+F077,文本代码预览和敏感文件保护,implemented,implemented,crates/aether-files/src/fs/mod.rs;crates/aether-gpui/src/views/preview.rs,,文本预览有限额并检查敏感路径，过期选区的结果不覆盖新预览。
+F078,文本语法高亮,partial,partial,crates/aether-gpui/src/views/preview.rs;crates/aether-files/src/fs/mod.rs,,普通文本预览不是内置语法高亮；不据第三方扩展推定完成。
 F079,收藏文件和目录,implemented,implemented,crates/aether-gpui/src/views/chrome/toolbar.rs;crates/aether-gpui/src/views/file_actions.rs,docs/evidence/ui-feedback-list-columns.json,支持添加和移除收藏，当前目录的工具栏状态与持久化记录同步。
 F080,最近使用列表与清空,partial,implemented,crates/aether-gpui/src/views/home.rs;crates/aether-gpui/src/views/interaction.rs,docs/evidence/ui-build18-home.json,首页可移除选中记录或清空最近使用，不删除文件、收藏或标签。
 F081,快速访问目录统计卡片,partial,partial,crates/aether-gpui/src/views/home.rs,docs/evidence/ui-build18-home.json,首页有最近记录、标签和磁盘入口；未按原方案提供每个快捷目录的统计卡片。
@@ -120,7 +120,7 @@ F118,重叠窗口拖放置顶,partial,partial,crates/aether-gpui/src/views/tabs/
 F119,默认文件管理器接管,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除接管默认文件管理器；与 Finder 协作不等于替代 Finder。
 F120,Touch Bar,excluded,excluded,docs/migration/inventories/features.csv,,原规格排除 Touch Bar 支持。
 F121,界面动画和减少动态效果,partial,implemented,crates/aether-gpui/src/views/appearance/native.rs;crates/aether-gpui/src/views/settings/motion.rs,docs/evidence/ui-build17-ai-wave.json,系统减少动态效果传入 GPUI；AI 动画有静态降级记录，非整套动效逐项验收。
-F122,结构化错误显示,partial,partial,crates/aether-gpui/src/i18n/errors.rs;crates/aether-core/src/domain/error.rs,docs/evidence/2026-12-25-community-and-draft.md,已有结构化错误与双语恢复提示；废纸篓取回路径由 R1（1e38fdd）补充，未覆盖所有错误流程。
+F122,结构化错误显示,partial,partial,crates/aether-gpui/src/i18n/errors.rs;crates/aether-files/src/domain/error.rs,docs/evidence/2026-12-25-community-and-draft.md,已有结构化错误与双语恢复提示；废纸篓取回路径由 R1（1e38fdd）补充，未覆盖所有错误流程。
 F123,目录加载状态,implemented,implemented,crates/aether-gpui/src/app/directory.rs;crates/aether-gpui/src/views/files.rs,docs/evidence/directory-responsiveness.md,区分加载、部分结果和失败；未交付完整目录时不标记完成。
 F124,空目录无结果收藏为空状态,partial,partial,crates/aether-gpui/src/views/files.rs,,有无结果、空目录、空收藏和失败重试；部分空状态仅文字提示，未直接提供新建或清过滤按钮。
 F125,完整键盘与屏幕阅读器无障碍,partial,partial,crates/aether-gpui/src/views/files/list.rs;crates/aether-gpui/src/views/settings.rs,docs/evidence/2026-12-25-community-and-draft.md,检查更新按钮已补无障碍名称且可定位；VoiceOver 语音、焦点与完整键盘流程仍需实机。

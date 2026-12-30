@@ -864,3 +864,16 @@
 | 2026-12-29 | decision | docs/aegis/adr/implemented/architecture/2026-12-29-structural-skins.md | 结构 Shell 与颜色主题分层 |
 | 2026-12-29 | plan | docs/aegis/plans/2026-12-29-lan-icons.md | 岚彩独立文件图标插件 |
 | 2026-12-17 | artifact | docs/aegis/work/2026-12-17-toolbar-backdrop/evidence-bundle-draft-native-layout.json | 2026-12-17-toolbar-backdrop evidence native-layout |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-composition/10-intent.md | 皮肤区域组合与独立交付 intent |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-composition/20-checkpoint.md | 皮肤区域组合与独立交付 checkpoint |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-composition/90-evidence.md | 皮肤区域组合与独立交付 evidence |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-composition/99-reflection.md | 皮肤区域组合与独立交付 reflection |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/task-intent-draft.json | 皮肤区域组合与独立交付 task intent draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/baseline-read-set-hint.json | 皮肤区域组合与独立交付 baseline read-set hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/impact-statement-draft.json | 皮肤区域组合与独立交付 impact statement draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/todo-checkpoint-draft.json | 皮肤区域组合与独立交付 todo checkpoint draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/drift-check-draft.json | 皮肤区域组合与独立交付 drift check draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/resume-state-hint.json | 2026-12-30-skin-composition resume state hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/evidence-bundle-draft-external-skin.json | 2026-12-30-skin-composition evidence external-skin |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/gate-input-pack.json | 2026-12-30-skin-composition gate input pack |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-composition/proof-bundle.md | 2026-12-30-skin-composition proof bundle |

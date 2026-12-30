@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-composition",
+  "taskIntentRef": "docs/aegis/work/2026-12-30-skin-composition/task-intent-draft.json",
+  "baselineRefs": [
+    "7030f63"
+  ],
+  "scopeStatus": "只做皮肤独立开发，用户明确无需终端操作，保留既有插件制作工具。",
+  "compatStatus": "兼容原版及已有四个外部包；登记 ID 只用于随包升级。",
+  "retirementStatus": "独立文件 CLI 入口已移除，文件模型与展示协议分别归属 aether-files 和 aether-skin。",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

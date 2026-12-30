@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-composition",
+  "currentTodo": "独立皮肤验收通过",
+  "completedTodos": [
+    "独立协议与工具、区域组合、实时预览、取消回退和冷启动"
+  ],
+  "activeSlice": "第三方 JSON 交付",
+  "evidenceRefs": [
+    "target/scene-check-12/skin-scenes-reload.json",
+    "e15311b"
+  ],
+  "blockedOn": null,
+  "nextStep": "制作皮肤从 examples/skins/tide.json 开始",
+  "updatedAt": "2026-12-30"
+}

@@ -2,6 +2,15 @@
 
 开发分支支持安装声明式皮肤包。皮肤改变完整界面骨架、区域组织和组件形态；主题只改变颜色。目录、标签、勾选、拖放、快捷键与文件操作仍由 Aether 管理。公开的 `1.0.1-beta` 安装包尚不包含这项能力。
 
+## 边改边看：把标签栏从底部移到左侧
+
+1. 将[潮汐样包](../../examples/skins/tide.json)复制到自己的目录，先换成自己的 `id` 和 `name`。它是外部示例，不在预装列表里。
+2. 在“设置 → 外观 → 界面皮肤”点“实时预览…”，选择这份 JSON。宽窗下，导航在右，详情在左，标签在底部。要看详情，先打开预览面板。
+3. 保持窗口宽度至少为 `1120 dp`，把 `composition.regions` 第一项的 `{"tabs":"bottom"}` 改为 `{"tabs":"left"}`，保存。应用每半秒检查一次选中的文件。缩窄窗口即可切到另一套布局。
+4. 点“取消预览”回到原来的皮肤，或点“安装并应用”保存当前版本。试用期间不改已安装的包；如果文件不完整、配置无效或中途换了 ID，会显示错误并保留上次有效的布局。修正后保存即可继续。想换 ID，请重新开始预览。
+
+制作和分享皮肤只需这一个文件。用户可以直接导入，无需改 Rust、登记 ID 或重编译宿主。
+
 ## 第一次打开就能切换皮肤
 
 首次使用本分支的桌面安装包，默认显示**原版**。在“设置 → 外观 → 界面皮肤”点预览，即可切到[暮岚](../../plugins/skins/mulan.json)、[晴屿](../../plugins/skins/qingyu.json)、[夜航](../../plugins/skins/yehang.json)或[竹序](../../plugins/skins/zhuxu.json)。想回到原版，直接点“原版”，或在插件页点“恢复原版”。
@@ -61,7 +70,7 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 `init` 从原版生成独立模板，拒绝覆盖已有文件或使用原版、随包皮肤的 ID。`check` 使用应用的解析器检查兼容性，不安装文件。准备更新时加上 `--expected-id`，可在导入前发现拿错包的问题。
 
-<spec-entry category="arch" keywords="skins,plugins,json,third-party" date="2026-12-30" source="crates/aether-core/src/skin_plugins.rs:12；crates/aether-gpui/src/views/skin.rs:39">
+<spec-entry category="arch" keywords="skins,plugins,json,third-party" date="2026-12-30" source="crates/aether-skin/src/registry.rs:66；crates/aether-skin/src/composition.rs:1；crates/aether-gpui/src/views/composition.rs:1；examples/skins/tide.json:1">
 
 [默认 UI 的定义](../../plugins/skins/default.json)也使用同一协议，随应用编译为始终可用的回退包。将它复制到仓库外，修改 `id` 和 `name`，即可作为独立皮肤导入。`aether.default` 是保留 ID，不能覆盖或卸载。宿主只按结构合同选择 Shell，不根据第三方包 ID 选择渲染函数。
 
@@ -108,6 +117,46 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 同 ID 再次安装会替换包内容，保留启停、当前选择、原版结构的标签方向偏好及颜色优先级；非法更新被整体拒绝，不替换旧包。包最多 `64 KiB`，最多安装 `16` 个外部皮肤。版本使用三段数字。未知字段及未知 Shell 被拒绝。
 
+### 让组件停靠在不同边缘
+
+`contributes.skin.layout.composition` 决定外围组件的排列。以下片段放到 `layout` 内，保留原有的 `navigation` 和 `stack` 字段。
+
+```json
+{
+  "composition": {
+    "regions": [
+      { "tabs": "bottom" },
+      { "toolbar": "top" },
+      { "sidebar": "right" },
+      { "preview": "left" },
+      { "status": "bottom" }
+    ],
+    "compact": {
+      "below": 1120,
+      "regions": [
+        { "toolbar": "top" },
+        { "tabs": "top" },
+        { "status": "bottom" },
+        { "preview": "right" },
+        { "sidebar": "left" }
+      ]
+    }
+  }
+}
+```
+
+按数组顺序**从外向内**放置，剩余空间自动留给文件区。例如上例宽窗的底部标签横跨全窗，而状态栏只占文件区的宽度。每个区域恰好一次：
+
+| 区域 | 允许的边 |
+| --- | --- |
+| `tabs` 标签 | `top`、`bottom`、`left`、`right`，左右自动使用竖排 |
+| `sidebar` 导航、`preview` 详情 | `left`、`right` |
+| `toolbar` 工具栏、`status` 状态栏 | `top`、`bottom` |
+
+`compact` 可省略；断点 `below` 为 720 至 2400 的整数，宽度严格小于该值时才切换。空间不够时优先收起详情、再收起导航，不改用户偏好。组件是否显示还取决于当前页面和用户开关。标题栏与试用条由宿主保留。
+
+声明组合后，标签位置和侧栏顺序以 `regions` 为准，`shell` 仍决定文件区是普通、全景、双栏传送或三栏工作集等模式。旧包省略 `composition` 就能沿用原布局。旧宿主不认识新增字段，需要省略整个 `composition` 才能导入。
+
 ### 只改 JSON，把主目录放在右侧
 
 复制 [竹序包](../../plugins/skins/zhuxu.json)，改用独立的 `id` 和 `name`，在 `contributes.skin.layout` 中加上 `"mainSide": "right"`。例如：
@@ -135,7 +184,7 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 `banner` 可选，是包内的 SVG 字符串，显示在顶栏或侧栏上方；带竖向标签的侧栏在矮于 `640 dp` 的窗口省略装饰，为操作留出空间。sidebar 的品牌字和菜单叠在图上，使用皮肤对应模式的 `navigation.ink`／`muted`，作者需确保它们在 SVG 上可读；未声明时继承主题。装饰隐藏后品牌跟随主题。只接受带 `viewBox` 的静态几何，不能引用外部资源、CSS、脚本或实体；SVG 自身最多 `32 KiB`。示例见暮岚包。
 
-结构是宿主提供的五个稳定组合合同，不支持任意 GPUI 渲染器、CSS、脚本或自由布局树。
+皮肤可以重排现有组件、设置颜色与尺寸、提供静态图形。新增一种文件操作或全新控件属于宿主能力扩展；皮肤不加载脚本、CSS 或自定义 GPUI 代码。
 
 ### 设置组件形态
 
@@ -187,14 +236,14 @@ python3 -B scripts/check_plugin_ui.py \
   --output /tmp/aether-skin-check
 ```
 
-输出目录必须尚不存在，以免复用旧报告或覆盖已有数据。脚本先构建一次宿主，再从外部复制暮岚和原版副本，并生成第三方独立 ID 的改稿：改变颜色、尺寸和 SVG，并用独立 ID 的工作集包验证主辅栏镜像、原位升级及不兼容版本拒绝。整个过程不再重编译宿主。所有包均通过实际插件安装消费路径。
+输出目录必须尚不存在，以免复用旧报告或覆盖已有数据。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为潮汐分配随机 ID，试用时直接改写外部副本来验证布局变化和错误恢复。脚本还从外部复制暮岚和原版副本，并生成第三方独立 ID 的改稿：改变颜色、尺寸和 SVG，并用独立 ID 的工作集包验证主辅栏镜像、原位升级及不兼容版本拒绝。整个过程不再重编译宿主。所有包均通过实际插件安装消费路径。
 
 脚本用两份隔离配置，各执行一次启动和重启。按报告定位失败场景：
 
 | 报告 | 验收内容 |
 | --- | --- |
-| `skin-scenes.json` | 首次五套可选；晴屿网格与抽屉、夜航复制确认和分栏历史、竹序三栏与命名工作集；定向更新、错误 ID 拒绝、恢复原版和重装；保存并应用外观方案 |
-| `skin-scenes-reload.json` | 冷启动恢复工作集路径、比例和活动栏，在新标签打开并确认移除；恢复深色、图标及皮肤，删除方案后保留当前外观 |
+| `skin-scenes.json` | 首次五套可选；外部包宽窄停靠、热更新、错误保留、取消、应用；晴屿网格与抽屉、夜航复制确认和分栏历史、竹序三栏与命名工作集；定向更新、错误 ID 拒绝、恢复原版和重装；保存并应用外观方案 |
+| `skin-scenes-reload.json` | 确认外部组合包持久化；冷启动恢复工作集路径、比例和活动栏，在新标签打开并确认移除；恢复深色、图标及皮肤，删除方案后保留当前外观 |
 | `skins.json` | 外部包安装与预览、浅深色和窄窗、目录树、标签、勾选、搜索、主题优先级和任务连续性 |
 | `skins-reload.json` | 重启保留选择，禁用或卸载时回退 |
 

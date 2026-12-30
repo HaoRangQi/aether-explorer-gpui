@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "不改宿主即可装入第六套结构不同的皮肤，兼容已有包",
+  "goal": "不改宿主即可装入第六套结构不同的皮肤，兼容已有包",
+  "successEvidence": [
+    "用同一个二进制加载外部包，核验宽窄布局、旧包、更新及重启恢复"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": ["独立终端文件管理、执行皮肤脚本、Windows 实机验证"],
+  "scope": "aether-skin 协议、GPUI 组件、第三方示例和场景门禁",
+  "changeKinds": [
+    "architecture"
+  ],
+  "riskHints": []
+}

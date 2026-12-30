@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-composition",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-30-skin-composition/todo-checkpoint-draft.json",
+  "resumeInstruction": "按 docs/plugins/skin-plugins.md 在同一二进制试用外部包",
+  "knownPartialWork": [
+    "独立协议与工具、区域组合、实时预览、取消回退和冷启动"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-30-skin-composition/10-intent.md",
+    "docs/aegis/work/2026-12-30-skin-composition/20-checkpoint.md",
+    "docs/aegis/work/2026-12-30-skin-composition/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "当前合同可重组既有控件，不执行自定义代码。"
+  ]
+}

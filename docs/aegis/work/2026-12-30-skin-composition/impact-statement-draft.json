@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["文件模型", "皮肤协议", "应用设置", "桌面界面"],
+  "owners": ["aether-files", "aether-skin", "aether-core", "aether-gpui"],
+  "invariants": [
+    "插件只声明结构，浏览状态、授权和文件操作仍由宿主管理"
+  ],
+  "compatBoundary": "未声明 composition 的旧包沿用原布局；同 ID 更新仍遵守原有校验和启停规则。",
+  "nonGoals": ["独立终端文件管理、执行皮肤脚本、Windows 实机验证"]
+}
