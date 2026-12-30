@@ -69,6 +69,7 @@ pub(in crate::ui_test::runner) async fn run(
     let id = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
     click(handle, id, cx)?;
     templates::exercise(handle, entity, &external, completed, cx).await?;
+    collections::exercise(handle, entity, &external, completed, cx).await?;
     composition::exercise(handle, entity, &external, completed, cx).await?;
     tree::exercise(handle, entity, &external, completed, cx).await?;
     apply(handle, entity, "new.qingyu", cx).await?;
@@ -554,6 +555,16 @@ pub(in crate::ui_test::runner) async fn reload(
             .any(|item| item.enabled && item.package == items)
     }));
     completed.push("item-package-persists");
+    let collections = aether_core::skin_plugins::SkinPackage::parse(&std::fs::read(
+        external.join("collections-draft.json"),
+    )?)?;
+    ensure!(entity.read_with(cx, |this, _| {
+        SkinRegistry::from_settings(&this.settings)
+            .packages
+            .iter()
+            .any(|item| item.enabled && item.package == collections)
+    }));
+    completed.push("collection-package-persists");
     click(handle, "workset-manage", cx)?;
     polish::frames(handle, cx, 10).await?;
     click(handle, ("workset-open", 0usize), cx)?;

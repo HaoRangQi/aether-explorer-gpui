@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-navigation-collections",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-30-skin-navigation-collections/todo-checkpoint-draft.json",
+  "resumeInstruction": "此切片无需重跑有效验收；先读取当前工作区与本检查点，再继续 P5 剩余目标。",
+  "knownPartialWork": [
+    "repeat 协议、真实导航绑定、样例与指南、架构基线和 ADR",
+    "47 项原生、434 项 GPUI（4 忽略）及协议/CLI/Core/脚本回归；生产 Clippy、定向格式、文档与 Aegis 检查",
+    "macOS arm64 隔离试用包、ZIP 解压签名与启动器验证；未启动新预览"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/10-intent.md",
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/20-checkpoint.md",
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "P5 尚未全部完成；Windows 实机、系统窗口激活未覆盖，不推送、发布或操作现有用户预览。"
+  ]
+}

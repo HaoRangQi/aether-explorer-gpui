@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.collections",
+  "name": "导航集合示例",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {"navigation": ["tabs", "sidebar"], "stack": false},
+      "geometry": {
+        "panelRadius": 18, "rowRadius": 8, "toolbarRadius": 14,
+        "previewRadius": 16, "sidebarWidth": 208, "gap": 8, "selectionMark": 3
+      },
+      "ui": {
+        "wide": {
+          "header": {"gap": 8, "children": [
+            {"type": "slot", "name": "tabs"},
+            {"type": "button", "action": "newTab"}
+          ]},
+          "body": {
+            "type": "row", "gap": 12, "padding": 12,
+            "children": [
+              {"type": "repeat", "source": "favorites", "width": 208, "gap": 6,
+                "template": {"type": "row", "gap": 8, "grow": true, "children": [
+                  {"type": "field", "bind": "title"},
+                  {"type": "field", "bind": "icon", "size": 18}
+                ]}
+              },
+              {"type": "column", "gap": 8, "tone": "panel", "radius": 18, "children": [
+                {"type": "row", "gap": 4, "padding": 8, "children": [
+                  {"type": "button", "action": "back"},
+                  {"type": "button", "action": "forward"},
+                  {"type": "slot", "name": "address"},
+                  {"type": "slot", "name": "search"},
+                  {"type": "slot", "name": "views"},
+                  {"type": "slot", "name": "more"}
+                ]},
+                {"type": "repeat", "source": "devices", "axis": "row", "width": 180,
+                  "template": {"type": "row", "gap": 8, "grow": true, "children": [
+                    {"type": "field", "bind": "icon", "size": 18},
+                    {"type": "field", "bind": "title"}
+                  ]}
+                },
+                {"type": "slot", "name": "files"},
+                {"type": "repeat", "source": "tags", "axis": "row", "width": 120,
+                  "template": {"type": "row", "gap": 8, "grow": true, "children": [
+                    {"type": "field", "bind": "title"},
+                    {"type": "field", "bind": "icon", "size": 14}
+                  ]}
+                },
+                {"type": "slot", "name": "status"}
+              ]}
+            ]
+          }
+        }
+      }
+    }
+  }
+}

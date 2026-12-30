@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "delivery",
+  "type": "artifact",
+  "source": "target/Aether-Skins-P5.2-macOS-arm64.zip",
+  "summary": "89,427,715 字节 ZIP 解压后严格签名、arm64、启动器语法与权限、样例一致性通过。设置与 Finder inbox 隔离，未打开新试用窗口。",
+  "verifier": "codex"
+}

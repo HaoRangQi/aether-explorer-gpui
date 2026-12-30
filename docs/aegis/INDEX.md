@@ -907,3 +907,21 @@
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-delivery.json | 2026-12-30-skin-item-templates evidence delivery |
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/gate-input-pack.json | 2026-12-30-skin-item-templates gate input pack |
 | 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-item-templates/proof-bundle.md | 2026-12-30-skin-item-templates proof bundle |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-navigation-collections/10-intent.md | P5.2 通用导航集合 intent |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-navigation-collections/20-checkpoint.md | P5.2 通用导航集合 checkpoint |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-navigation-collections/90-evidence.md | P5.2 通用导航集合 evidence |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-navigation-collections/99-reflection.md | P5.2 通用导航集合 reflection |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/task-intent-draft.json | P5.2 通用导航集合 task intent draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/baseline-read-set-hint.json | P5.2 通用导航集合 baseline read-set hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/impact-statement-draft.json | P5.2 通用导航集合 impact statement draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/todo-checkpoint-draft.json | P5.2 通用导航集合 todo checkpoint draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/drift-check-draft.json | P5.2 通用导航集合 drift check draft |
+| 2026-12-30 | plan | docs/aegis/plans/2026-12-30-skin-navigation-collections.md | P5.2 通用导航集合 |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/resume-state-hint.json | 2026-12-30-skin-navigation-collections resume state hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-native-red.json | 2026-12-30-skin-navigation-collections evidence native-red |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-native-final.json | 2026-12-30-skin-navigation-collections evidence native-final |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-regression.json | 2026-12-30-skin-navigation-collections evidence regression |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-delivery.json | 2026-12-30-skin-navigation-collections evidence delivery |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/gate-input-pack.json | 2026-12-30-skin-navigation-collections gate input pack |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-navigation-collections/proof-bundle.md | 2026-12-30-skin-navigation-collections proof bundle |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-docs.json | 2026-12-30-skin-navigation-collections evidence docs |

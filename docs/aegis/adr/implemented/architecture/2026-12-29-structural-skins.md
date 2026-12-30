@@ -39,4 +39,12 @@ P4 已提供通用工作区组件树。在此基础上，P5.1 增加可选 `temp
 
 源码与安装合同见 `crates/aether-skin/src/templates.rs`、`crates/aether-gpui/src/views/skin_templates.rs`、`examples/skins/items.json`。当前基线已同步到 `DESIGN.md`、`docs/STATUS.md` 和皮肤指南；验证与尚未覆盖的边界见 `docs/aegis/work/2026-12-30-skin-item-templates/90-evidence.md`。
 
+## 2026-12-30 增补：只读导航集合
+
+P5.2 的 `repeat/source/template` 首先开放收藏、设备和标签投影。模板共用数据项行列绘制，只允许 `title/icon` 与选择条件；集合来源由显式枚举决定，不接受路径、脚本或重写点击。横竖集合由皮肤选择，逐项业务仍通过原 SidebarRow/MaterialButton 和激活入口执行。
+
+直接调用预绘侧栏无法让作者自定每项；复制导航数据/点击逻辑则形成第二个 owner。本实现从 `sidebar_groups` 读取既有设置投影，保留原标签异步读取与空/错反馈，仅添加集合滚动状态。为复用原有稳定身份，同棵 UI 的 source 唯一，且不与 sidebar 槽位同时出现。比重复生成新身份更易维护，也保留窗口标签/文件容器后续迁移空间。
+
+旧槽位和旧数据项模板仍有消费者，本轮不删除。源码见 `aether-skin/src/collections.rs` 与 `chrome/sidebar/collections.rs`；指南和 DESIGN/STATUS 同步，证据见 `docs/aegis/work/2026-12-30-skin-navigation-collections/90-evidence.md`。
+
 </spec-entry>

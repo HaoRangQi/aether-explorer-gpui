@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "docs",
+  "type": "check",
+  "source": "docs/aegis/work/2026-12-30-skin-navigation-collections",
+  "summary": "文档链接/spec/evidence/索引及 Aegis bundle/check 通过；DESIGN/STATUS/指南/既有 ADR 与当前运行时一致。",
+  "verifier": "codex"
+}

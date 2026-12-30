@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "aether-skin",
+    "aether-gpui"
+  ],
+  "owners": [
+    "sidebar 原有导航与标签投影 owner"
+  ],
+  "invariants": [
+    "不按包 ID 分派，不加载脚本，不新增目录/选区状态 owner。"
+  ],
+  "compatBoundary": "新增可选 repeat 节点；现有 slot 和数据项模板使用方式保持，导航集合与 sidebar 槽位互斥以避免身份重复。",
+  "nonGoals": [
+    "标签集合自绘容器、文件集合虚拟化迁移、完整画布、Windows 实机、推送发布和操作用户现有预览。"
+  ]
+}

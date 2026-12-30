@@ -72,6 +72,9 @@ impl Explorer {
             let toolbar =
                 |item, cx: &mut Context<Self>| self.render_toolbar_action(item, false, None, cx);
             Some(match node {
+                Node::Repeat(repeat) if self.page != Page::Settings => {
+                    self.render_navigation_collection(repeat, cx)
+                }
                 Node::Slot { name } => match name {
                     Widget::Files => probe("tree-files", center.take()?),
                     Widget::Tabs => probe(
@@ -206,6 +209,13 @@ pub(super) fn thumbnail(
     let (header, body) = canvas.draw(tree, |node, row| {
         let strip = div().rounded(px(1.)).bg(muted);
         let block = match node {
+            Node::Repeat(repeat) => strip
+                .w(px(f32::from(repeat.width) * 0.1))
+                .when(
+                    repeat.axis == aether_core::skin_plugins::collections::Axis::Row,
+                    |d| d.h(px(4.)).w_full(),
+                )
+                .bg(navigation),
             Node::Slot { name } => match name {
                 Widget::Files => strip
                     .flex()

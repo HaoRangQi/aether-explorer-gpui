@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-navigation-collections",
+  "currentTodo": "P5.2 首个导航集合切片已验收并交付；P5 总目标仍在进行",
+  "completedTodos": [
+    "repeat 协议、真实导航绑定、样例与指南、架构基线和 ADR",
+    "47 项原生、434 项 GPUI（4 忽略）及协议/CLI/Core/脚本回归；生产 Clippy、定向格式、文档与 Aegis 检查",
+    "macOS arm64 隔离试用包、ZIP 解压签名与启动器验证；未启动新预览"
+  ],
+  "activeSlice": "P5.2 导航集合收尾",
+  "evidenceRefs": [
+    "target/p5-collections-final",
+    "target/Aether-Skins-P5.2-macOS-arm64.zip",
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/90-evidence.md"
+  ],
+  "blockedOn": null,
+  "nextStep": "后续扩展其余业务集合/容器，再推进完整画布和全窗口原版等权迁移；旧文件绘制/Shell 分别在 P5.4/P5.5 有证据后退休。",
+  "updatedAt": "2026-12-30"
+}

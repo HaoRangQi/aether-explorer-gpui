@@ -1,5 +1,6 @@
 use super::*;
 use aether_core::skin_plugins::{SkinRegistry, default_package};
+mod collections;
 mod composition;
 mod controls;
 mod interactions;

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-navigation-collections",
+  "taskIntentRef": "docs/aegis/work/2026-12-30-skin-navigation-collections/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/STATUS.md",
+    "docs/plugins/skin-plugins.md"
+  ],
+  "scopeStatus": "P5.2 favorites/devices/tags 首个切片已验收；P5 总目标仍进行中。",
+  "compatStatus": "47 项当前候选原生、相关协议/GPUI/Core 回归均通过；原导航 owner 与旧包行为保留。",
+  "retirementStatus": "旧槽位/文件绘制/Shell 有消费者，不删除；P5.4/P5.5 由迁移证据触发退休。",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

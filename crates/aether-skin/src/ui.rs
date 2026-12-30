@@ -29,6 +29,7 @@ pub struct TreeLayout {
 pub enum Node {
     Row(Group),
     Column(Group),
+    Repeat(crate::collections::Repeat),
     Slot {
         name: Widget,
     },
@@ -198,6 +199,11 @@ impl TreeLayout {
         if check.slots.contains(&Widget::Tabs) == check.slots.contains(&Widget::VerticalTabs) {
             return Err(invalid("Expected exactly one of tabs or verticalTabs"));
         }
+        if !check.sources.is_empty() && check.slots.contains(&Widget::Sidebar) {
+            return Err(invalid(
+                "Navigation repeats cannot share identities with a sidebar slot",
+            ));
+        }
         for (action, slot) in [
             (Action::Sidebar, Widget::Sidebar),
             (Action::Preview, Widget::Preview),
@@ -215,6 +221,7 @@ struct Check {
     count: usize,
     slots: HashSet<Widget>,
     actions: HashSet<Action>,
+    sources: HashSet<crate::collections::Source>,
 }
 impl Check {
     fn group(
@@ -264,6 +271,21 @@ impl Check {
                 return Err(invalid("Header accepts horizontal groups only"));
             }
             Node::Column(g) => self.group(g, depth, false, header, conditional)?,
+            Node::Repeat(repeat) => {
+                if conditional {
+                    return Err(invalid("Navigation repeats cannot depend on selection"));
+                }
+                if repeat.axis == crate::collections::Axis::Column && (header || !row) {
+                    return Err(invalid("Column repeats require a row parent in the body"));
+                }
+                if !self.sources.insert(repeat.source) {
+                    return Err(invalid("Duplicate repeat source"));
+                }
+                self.count += repeat.validate()?;
+                if self.count > 64 {
+                    return Err(invalid("UI exceeds 64 nodes including item templates"));
+                }
+            }
             Node::Slot { name } => {
                 use Widget::*;
                 if !self.slots.insert(*name) {

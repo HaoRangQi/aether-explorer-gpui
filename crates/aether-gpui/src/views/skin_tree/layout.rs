@@ -56,6 +56,11 @@ impl Canvas {
                 .into_any_element()
             }
             Node::Spacer {} => div().flex_1().min_w_0().min_h_0().into_any_element(),
+            Node::Repeat(repeat) => {
+                stretch.side = repeat.axis == aether_core::skin_plugins::collections::Axis::Column;
+                stretch.horizontal = !stretch.side;
+                leaf(node, parent_row)?
+            }
             Node::Slot { name } => {
                 stretch.files = *name == Widget::Files;
                 stretch.horizontal = matches!(name, Widget::Tabs | Widget::Address);
@@ -218,6 +223,13 @@ impl Panels {
             } => 40.,
             Node::Button { .. } => 100.,
             Node::Label { .. } => 48.,
+            Node::Repeat(repeat) => {
+                if repeat.axis == aether_core::skin_plugins::collections::Axis::Column {
+                    f32::from(repeat.width)
+                } else {
+                    120.
+                }
+            }
             Node::Divider {} | Node::Spacer {} => 1.,
         }
     }

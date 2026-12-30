@@ -1,4 +1,5 @@
 //! 只定义声明式展示协议。无文件系统、配置库、窗口或业务命令依赖。
+pub mod collections;
 mod composition;
 mod registry;
 pub mod templates;

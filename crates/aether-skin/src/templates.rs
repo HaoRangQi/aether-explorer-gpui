@@ -120,37 +120,57 @@ impl Templates {
             ("grid", &self.grid, false),
         ] {
             if let Some(root) = root {
-                let mut check = Check {
-                    tab,
-                    count: 0,
-                    fields: HashSet::new(),
-                };
-                check
-                    .visit(root, 1, false)
+                root.validate(if tab { Scope::Tab } else { Scope::File })
                     .map_err(|e| format!("templates.{name}: {e}"))?;
-                let primary = if tab { Field::Title } else { Field::Name };
-                if !check.fields.contains(&primary) {
-                    return Err(format!("templates.{name} requires {primary:?}"));
-                }
             }
         }
         Ok(())
     }
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Scope {
+    Tab,
+    File,
+    Navigation,
+}
+impl Node {
+    pub(crate) fn validate(&self, scope: Scope) -> Result<usize> {
+        let mut check = Check {
+            scope,
+            count: 0,
+            fields: HashSet::new(),
+        };
+        check.visit(self, 1, false)?;
+        let primary = if scope == Scope::File {
+            Field::Name
+        } else {
+            Field::Title
+        };
+        if !check.fields.contains(&primary) {
+            return Err(format!("Item template requires {primary:?}"));
+        }
+        Ok(check.count)
+    }
+}
 struct Check {
-    tab: bool,
+    scope: Scope,
     count: usize,
     fields: HashSet<Field>,
 }
 impl Check {
     fn condition(&self, when: Condition) -> Result<()> {
-        if self.tab
+        if self.scope != Scope::File
             && matches!(
                 when,
                 Condition::Directory | Condition::File | Condition::Media
             )
         {
-            return Err(invalid("File condition is not available in a tab template"));
+            return Err(invalid(
+                "File condition is only available in a file template",
+            ));
+        }
+        if self.scope == Scope::Navigation && when == Condition::Focused {
+            return Err(invalid("Navigation templates do not expose focused state"));
         }
         Ok(())
     }
@@ -178,8 +198,15 @@ impl Check {
             }
             Node::Field { bind, size, when } => {
                 self.condition(*when)?;
-                let tab_field = matches!(bind, Field::Title | Field::Close | Field::Group);
-                if (self.tab && !tab_field && *bind != Field::Icon) || (!self.tab && tab_field) {
+                let allowed = match self.scope {
+                    Scope::Tab => matches!(
+                        bind,
+                        Field::Title | Field::Icon | Field::Close | Field::Group
+                    ),
+                    Scope::File => !matches!(bind, Field::Title | Field::Close | Field::Group),
+                    Scope::Navigation => matches!(bind, Field::Title | Field::Icon),
+                };
+                if !allowed {
                     return Err(format!("Field {bind:?} is unavailable in this template"));
                 }
                 if !self.fields.insert(*bind) {
@@ -192,6 +219,13 @@ impl Check {
                 }
                 if size.is_some_and(|v| !(10..=48).contains(&v)) {
                     return Err(invalid("Item field size must be 10–48 dp"));
+                }
+                if self.scope == Scope::Navigation
+                    && size.is_some_and(|v| v > if *bind == Field::Icon { 24 } else { 20 })
+                {
+                    return Err(invalid(
+                        "Navigation title/icon size must not exceed 20/24 dp",
+                    ));
                 }
             }
             Node::Label { text, size } => {

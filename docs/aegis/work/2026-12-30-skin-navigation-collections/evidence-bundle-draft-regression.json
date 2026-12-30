@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "regression",
+  "type": "test",
+  "source": "docs/aegis/work/2026-12-30-skin-navigation-collections/90-evidence.md",
+  "summary": "协议 18、CLI 8、Core 5+10、GPUI 434（4 忽略）、Python 18 通过；生产 Clippy、定向格式及 diff 检查通过。",
+  "verifier": "codex"
+}

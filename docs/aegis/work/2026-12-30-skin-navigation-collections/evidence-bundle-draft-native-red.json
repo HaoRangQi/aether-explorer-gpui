@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "native-red",
+  "type": "test",
+  "source": "target/p5-collections-red/skin-scenes.json",
+  "summary": "协议已接受 repeat，但原生反例确认 collection-favorites 无绘制边界；新增运行时后相同场景转绿。",
+  "verifier": "codex"
+}

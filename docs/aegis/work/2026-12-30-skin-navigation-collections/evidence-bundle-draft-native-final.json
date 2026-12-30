@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "native-final",
+  "type": "test",
+  "source": "target/p5-collections-final",
+  "summary": "同一当前候选 23+7+16+1 共 47 项原生检查全部通过；五张最终集合截图已实际查看，含深色与 900×720 窄窗。",
+  "verifier": "codex"
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/STATUS.md",
+    "docs/plugins/skin-plugins.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-30-skin-navigation-collections/impact-statement-draft.json",
+  "compatPlan": "新增可选 repeat 节点；现有 slot 和数据项模板使用方式保持，导航集合与 sidebar 槽位互斥以避免身份重复。",
+  "retirementPlan": "旧槽位/文件绘制/Shell 有消费者，不删除；P5.4/P5.5 由迁移证据触发退休。",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-delivery.json",
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-docs.json",
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-native-final.json",
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-native-red.json",
+    "docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-regression.json"
+  ]
+}

@@ -1,6 +1,7 @@
 //! Sidebar presentation and its async projection of the canonical Store tags.
 mod catalog;
 mod categories;
+mod collections;
 mod model;
 mod panels;
 mod projection;
@@ -37,6 +38,7 @@ pub struct SidebarState {
     tree: tree::NavigationTree,
     tree_scroll: UniformListScrollHandle,
     scroll: ScrollHandle,
+    collection_scroll: [ScrollHandle; 3],
     collapsed: [bool; 6],
     category_expanded: [bool; 5],
     all_tags_open: bool,
@@ -80,6 +82,7 @@ impl Default for SidebarState {
             tree: Default::default(),
             tree_scroll: UniformListScrollHandle::new(),
             scroll: ScrollHandle::new(),
+            collection_scroll: std::array::from_fn(|_| ScrollHandle::new()),
             collapsed: [false, true, true, true, false, false],
             category_expanded: [false; 5],
             all_tags_open: false,
@@ -303,6 +306,16 @@ impl Explorer {
         shared_pill: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.sidebar_item_content(row, shared_pill, None, cx)
+    }
+
+    fn sidebar_item_content(
+        &self,
+        row: SidebarRow,
+        shared_pill: bool,
+        template: Option<&aether_core::skin_plugins::templates::Node>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         if let Destination::Category(filter) = &row.destination {
             return self.category_sidebar_item(*filter, cx);
         }
@@ -310,14 +323,20 @@ impl Explorer {
         let id = row.id.clone();
         let label = row.label.clone();
         let foreground = self.navigation_tokens().text;
+        let symbol_size = f32::from(template.and_then(collections::icon_size).unwrap_or(18));
+        let mark_size = if template.is_some() {
+            symbol_size + 4.
+        } else {
+            28.
+        };
         let mark = match row.mark {
-            Mark::Icon(symbol) if self.navigation_colors().is_some() => div()
-                .size(px(28.))
+            Mark::Icon(symbol) if template.is_some() || self.navigation_colors().is_some() => div()
+                .size(px(mark_size))
                 .flex_shrink_0()
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(icon(symbol).size(px(18.)).color(foreground))
+                .child(icon(symbol).size(px(symbol_size)).color(foreground))
                 .into_any_element(),
             Mark::Icon(symbol) => expressive::nav_mark(
                 row.id.clone(),
@@ -331,14 +350,18 @@ impl Explorer {
             )
             .into_any_element(),
             Mark::Color(tag) => div()
-                .size(px(28.))
+                .size(px(mark_size))
                 .flex_none()
                 .flex()
                 .items_center()
                 .justify_center()
                 .child(
                     div()
-                        .size(px(12.))
+                        .size(px(if template.is_some() {
+                            symbol_size * 2. / 3.
+                        } else {
+                            12.
+                        }))
                         .rounded_full()
                         .bg(rgb(tag.rgb))
                         .border_1()
@@ -346,26 +369,30 @@ impl Explorer {
                 )
                 .into_any_element(),
             Mark::Tag => div()
-                .size(px(28.))
+                .size(px(mark_size))
                 .flex_none()
                 .flex()
                 .items_center()
                 .justify_center()
                 .child(
                     icon("label")
-                        .size(px(18.))
+                        .size(px(symbol_size))
                         .color(color(ColorRole::TERTIARY)),
                 )
                 .into_any_element(),
             Mark::AllTags => div()
-                .size(px(28.))
+                .size(px(mark_size))
                 .flex_none()
                 .flex()
                 .items_center()
                 .justify_center()
                 .child(
                     div()
-                        .size(px(12.))
+                        .size(px(if template.is_some() {
+                            symbol_size * 2. / 3.
+                        } else {
+                            12.
+                        }))
                         .rounded_full()
                         .border_2()
                         .border_color(self.navigation_tokens().secondary),
@@ -373,6 +400,34 @@ impl Explorer {
                 .into_any_element(),
         };
         let all_tags = matches!(&row.destination, Destination::AllTags);
+        let height = template.map_or(ROW_HEIGHT, collections::item_height);
+        let content = if let Some(template) = template {
+            self.navigation_template(&row.key, &label, selected, mark, template)
+        } else {
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(mark)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_size(theme::text_size(13.))
+                        .font_weight(theme::font_weight(if selected {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::MEDIUM
+                        }))
+                        .text_color(foreground)
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .child(label.clone()),
+                )
+                .into_any_element()
+        };
         MaterialButton::new(row.id)
             .variant(ButtonVariant::Text)
             // Medium avoids the compact button's expanded 48dp hit target;
@@ -385,8 +440,8 @@ impl Explorer {
                 button.aria_expanded(self.sidebar.all_tags_open)
             })
             .w_full()
-            .h(px(ROW_HEIGHT))
-            .min_h(px(ROW_HEIGHT))
+            .h(px(height))
+            .min_h(px(height))
             .px_2()
             .rounded(px(14.))
             .bg(if selected && !shared_pill {
@@ -419,22 +474,7 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .child(mark)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_size(theme::text_size(13.))
-                            .font_weight(theme::font_weight(if selected {
-                                FontWeight::SEMIBOLD
-                            } else {
-                                FontWeight::MEDIUM
-                            }))
-                            .text_color(foreground)
-                            .overflow_hidden()
-                            .text_ellipsis()
-                            .child(label),
-                    )
+                    .child(content)
                     .when(all_tags, |view| {
                         view.child(
                             icon(if self.sidebar.all_tags_open {
