@@ -21,7 +21,7 @@ pub fn is_running_smoke() -> bool {
         if pinned_display()
             && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
             && std::env::args_os().any(|arg| arg == "--ui-smoke")
-            && std::env::var("AETHER_UI_SCENARIO").is_ok_and(|name| name.starts_with("plugin-"))
+            && std::env::var("AETHER_UI_SCENARIO").is_ok_and(|name| name.starts_with("plugin-") || name == "settings-search")
         {
             return true;
         }

@@ -53,6 +53,8 @@ async fn jump(
     })?;
     query(handle, entity, value, cx).await?;
     click(handle, format!("settings-search-hit-{key}"), cx)?;
+    // 跳转会在 on_next_frame 更新滚动位置。后台窗口没有原生帧循环，先完成重排再读高亮。
+    polish::frames(handle, cx, 3).await?;
     let painted = wait(handle, entity, cx, "settings jump painted", |this| {
         this.settings_section == section
             && this.settings_search.highlighted == Some(target)
@@ -267,6 +269,20 @@ pub(super) async fn run(
 
     jump(handle, entity, "折射", "plugins", "plugins", 8, cx).await?;
     completed.push("uninstalled-material-search-links-to-plugins");
+
+    jump(
+        handle,
+        entity,
+        "访达经典",
+        "pluginDiscovery",
+        "pluginDiscovery",
+        8,
+        cx,
+    )
+    .await?;
+    ensure!(entity.read_with(cx, |this, _| this.plugin_editor.category
+        == crate::views::plugins::PluginCategory::Discover));
+    completed.push("finder-classic-reveals-discovery-without-installing");
 
     plugin_platform::press(handle, "plugin-category:mine", cx)?;
     jump(handle, entity, "图标", "fileIcons", "fileIcons", 0, cx).await?;

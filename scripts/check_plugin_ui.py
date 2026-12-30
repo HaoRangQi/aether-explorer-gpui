@@ -122,6 +122,8 @@ def build(root, *, official=True):
     packages = root / "Resources/Plugins"
     subprocess.run([sys.executable, "-B", "scripts/build-plugins.py"], check=True, cwd=ROOT,
                    env=dict(env, AETHER_PLUGIN_OUTPUT=str(packages)))
+    (packages / "Discover").mkdir()
+    shutil.copy2(ROOT / "examples/skins/finder-classic.json", packages / "Discover")
     for name in ("Themes", "Materials", "Menus", "Languages", "Icons", "Integrations"):
         source = ROOT / "plugins" / name.lower()
         (packages / name).mkdir()
@@ -165,7 +167,9 @@ def smoke(root, profile, scenario, label=None):
     if scenario in ICON_CHECKS:
         env["AETHER_ICON_PACKAGE"] = str(root / "icons.json")
         env["AETHER_ICON_SKIN"] = str(root / "icon-skin.json")
-    if scenario in COMPOSITION or scenario in SKIN_CHECKS or scenario in ICON_CHECKS or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory", "mouse-history"):
+    if scenario == "plugin-discovery" and (root / "studio.aether-set").is_file():
+        env["AETHER_COLLECTION_FIXTURE"] = str(root / "studio.aether-set")
+    if scenario in COMPOSITION or scenario in SKIN_CHECKS or scenario in ICON_CHECKS or scenario in ("plugin-rename", "plugin-file-view", "plugin-directory", "mouse-history", "plugin-discovery"):
         captures = root / "captures" / scenario
         env["AETHER_UI_POLISH_CAPTURE_DIR"] = str(captures)
     result = subprocess.run([root / "MacOS/aether-gpui", "--ui-smoke", report], cwd=ROOT, env=env,
@@ -184,6 +188,15 @@ def smoke(root, profile, scenario, label=None):
         if scenario == "plugin-official" and "file-menu-runs-selection-report-only-on-click" not in completed:
             raise RuntimeError(f"{scenario}: missing file menu check")
         images = ()
+        if scenario == "plugin-discovery":
+            required = ("discover-no-implicit-install", "photo-group-installs-three-with-permission-review",
+                        "explicit-skin-and-icon-selection-preserves-folder")
+            images = ("discover", "discover-compact", "discover-permissions", "discover-applied")
+            if "AETHER_COLLECTION_FIXTURE" in env:
+                required += ("local-collection-cancel-and-confirm-keeps-original",)
+                images += ("collection-review",)
+            if not all(check in completed for check in required):
+                raise RuntimeError(f"{scenario}: missing discovery checks")
         if scenario == "mouse-history":
             if not all(check in completed for check in MOUSE_HISTORY_CHECKS):
                 raise RuntimeError(f"{scenario}: missing mouse history checks")
@@ -352,6 +365,7 @@ def run_directory(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     samples = parser.add_mutually_exclusive_group()
+    samples.add_argument("--collection", type=Path, help="验证访达经典、岚彩和可选第三方代码组成的 .aether-set")
     samples.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
     samples.add_argument("--view-package", type=Path, help="验证携带整理进度分组的改名示例")
     samples.add_argument("--directory-package", type=Path, help="验证 ZIP 组件的只读目录与表格回退")
@@ -390,6 +404,11 @@ def main():
             smoke(root, root / name, scenario)
             return
         build(root)
+        if args.collection:
+            shutil.copy2(args.collection, root / "studio.aether-set")
+            smoke(root, root / "discover", "plugin-discovery")
+            return
+        smoke(root, root / "discover", "plugin-discovery")
         shutil.copy2(root / "Resources/Plugins/archive-preview.aether-plugin", root / "directory.aether-plugin")
         smoke(root, root / "directory", "plugin-directory")
         recovery(root)

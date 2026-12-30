@@ -48,6 +48,12 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 - **Add a connection.** The first time, the form opens directly. Select a protocol and enter the host, or paste an address such as `https://cloud.example.com:8443/team`. You can override the port and starting folder. Enter the username and password separately. For SFTP, FTP and WebDAV, **Test connection** leaves the draft unsaved. Choose **Connect and save** to keep it. Create a new connection to change protocols. macOS handles SMB mounts.
 - **Troubleshoot and send feedback.** In Privacy and diagnostics, enable performance diagnostics for entry, task and window counts. At the next launch after a recorded crash, review the local report and choose **Got it** to dismiss that reminder. Use **About → Report an issue** to open GitHub. Review any details for private information before posting.
 
+### Discover Finder Classic, Soft color and plugin sets (development branch)
+
+New profiles start with the original layout. Go to **Settings → Appearance → Skins → Discover skins & icons** or search settings for “Finder Classic”. Choose **Install & apply** for 访达 · 经典. Apply Soft color separately if you want its icons. Switch back to the original in Appearance. Use **Edit a copy** to change layout, dimensions and colors, undo changes, or export a separate skin.
+
+**Settings → Plugins → Discover** also offers Photo delivery and Data inspection. Use **Install plugin…** to import a local `.aether-set`. Review each permission before confirming. Installing a collection keeps your current skin and icons.
+
 ### Two workbenches, one set of plugins (development branch)
 
 With the CSV / JSON preview and checksum plugins enabled, you can put tables first in a **Data analysis** profile and checksums first in **File verification**.

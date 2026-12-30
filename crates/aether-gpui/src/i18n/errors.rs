@@ -87,6 +87,8 @@ pub fn app_error(error: &AppError) -> String {
     let source = match error.code.as_str() {
         "operation.destination_exists" => "目标位置已有同名项目，请修改名称或选择其他位置。",
         "folders.overlap" => "请选两个不同的目录，且不能互相包含。",
+        "plugins.collection_invalid" => "组合包不完整或包含不支持的项目，未安装。",
+        "plugins.collection_occupied" => "组合包有重复、保留或已安装的插件。请移除冲突项后重新打包：",
         "organize.no_target" => "目标已存在或不可用，没有可移动的文件。",
         "organize.too_many_steps" => "每次最多 500 步，含新建文件夹。请分批整理。",
         "operation.recovery_retained" => "无法将项目放回原位置。请从以下暂存位置取回：",
@@ -148,6 +150,10 @@ pub fn app_error(error: &AppError) -> String {
         },
     };
     let mut message = super::tr(source);
+    if error.code == "plugins.collection_occupied" {
+        message.push('\n');
+        message.push_str(&error.detail);
+    }
     if let Some(Location::Local(path)) = &error.location {
         message.push('\n');
         message.push_str(&path.display().to_string());

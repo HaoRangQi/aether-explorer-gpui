@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 pub struct PreparedOfficialPlugins {
     plan: OfficialPluginChange,
     packages: Vec<Vec<u8>>,
+    collection: Option<String>,
 }
 
 impl PreparedOfficialPlugins {
@@ -13,15 +14,41 @@ impl PreparedOfficialPlugins {
         Self {
             plan,
             packages: Vec::new(),
+            collection: None,
         }
     }
 
     pub fn plan(&self) -> &OfficialPluginChange {
         &self.plan
     }
+
+    pub fn collection_name(&self) -> Option<&str> {
+        self.collection.as_deref()
+    }
 }
 
 impl PluginService {
+    /// 所有外部组合均按本地来源审阅。只保留已验证的代码包，声明式数据已在计划中。
+    pub fn review_collection(&self, bytes: &[u8]) -> Result<PreparedOfficialPlugins> {
+        use aether_plugin_protocol::collection::{Collection, Kind};
+        let collection = Collection::parse(bytes)
+            .map_err(|e| AppError::from(e).with_code("plugins.collection_invalid"))?;
+        let plan = OfficialPluginChange::review_collection(
+            &self.store.load_code_plugins()?,
+            &self.store.load_settings()?,
+            &collection,
+        )?;
+        let packages = collection
+            .members
+            .into_iter()
+            .filter_map(|(kind, bytes)| (kind == Kind::Code).then_some(bytes))
+            .collect();
+        Ok(PreparedOfficialPlugins {
+            plan,
+            packages,
+            collection: Some(collection.name),
+        })
+    }
     pub fn review_official_installations(
         &self,
         catalog: &OfficialPluginCatalog,
@@ -126,6 +153,7 @@ impl PluginService {
         Ok(PreparedOfficialPlugins {
             plan,
             packages: missing,
+            collection: None,
         })
     }
 

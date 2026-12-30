@@ -61,6 +61,24 @@
 
 通过“我的插件”导入[玻璃色卡](../../examples/glass-swatches.json)，选中已启用的窗口来源后即可在设置中搜索“潮汐蓝”。停用来源时，色卡按钮和搜索词同步消失。改写[冰蓝工具栏](../../examples/toolbar-ice.json)可以试验另一套按钮外观。
 
+## 发现和分享组合包（开发分支）
+
+打开“设置 → 插件 → 发现”。“影像交付”组合包含图像信息、文件内容比较和选区报告；“数据检查”包含 CSV / JSON 数据预览、文本统计和 ZIP 目录预览。选择“审阅并启用…”查看实际来源与每项授权，确认后一次启用。已有包不会被替换。想单独启用一项，回到“官方提供”。
+
+要分享自己的组合，先在项目根目录运行以下命令。输出文件必须不存在：
+
+```sh
+cargo build --locked -p aether-plugin-cli
+target/debug/aether-plugin collection pack --name "影像工作室" -o studio.aether-set \
+  --skin examples/skins/finder-classic.json --icon plugins/icons/lan-color.json
+target/debug/aether-plugin collection inspect studio.aether-set
+```
+
+- 加入功能插件：打包时再传 `--code path/to/summary.aether-plugin`。同类参数可以重复。每包 2–16 项，总计不超过 32 MiB。皮肤上限 64 KiB，图标上限 512 KiB。CLI 检查图标基本信息，宿主还会验证完整图标集及 SVG。`inspect` 列出 ID、版本、大小和声明权限，不运行组件。
+- 在“发现”或“我的插件”点“安装插件…”，选择 `.aether-set`。全部成员按**本地来源**审阅；原始授权、选中的外观和本机路径不随包分享。确认后整组安装并启用，皮肤与图标仍需单独选择。
+- 仅限新装。不支持同类重复 ID、覆盖现有插件或代替随附皮肤和图标。发现冲突时移除对应项重新打包，单包更新走原有入口。取消、权限审阅失效或组件激活失败不会只装一部分。
+- macOS 验收：`python3 scripts/check_plugin_ui.py --collection studio.aether-set` 在独立数据目录验证上述示例，可以包含新的本地功能插件。不要用于陌生代码；脚本会在测试窗口确认安装。
+
 ## 生成第一个插件（开发分支）
 
 准备好下节的 Rust 与 cargo-component。在应用仓库构建工具，把两个二进制放在一起：

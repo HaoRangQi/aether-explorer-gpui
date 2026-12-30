@@ -67,6 +67,7 @@ mod pinyin_typeahead;
 mod plugin_archive;
 mod plugin_composition;
 mod plugin_directory;
+mod plugin_discovery;
 mod plugin_file_view;
 mod plugin_metadata;
 mod plugin_official;
@@ -203,6 +204,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("plugin-rename") => plugin_rename::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-file-view") => plugin_file_view::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-directory") => plugin_directory::run(handle,&entity,&root,&mut completed,cx).await,
+            Ok("plugin-discovery") => plugin_discovery::run(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-archive-reload") => plugin_archive::reload(handle,&entity,&root,&mut completed,cx).await,
             Ok("plugin-composition") => plugin_composition::run(handle,&entity,&root,false,&mut completed,cx).await,
             Ok("plugin-composition-reload") => plugin_composition::run(handle,&entity,&root,true,&mut completed,cx).await,
@@ -330,7 +332,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         // 仅对已核对使用窗口内派发的场景报告未激活；不替原生窗口场景推断结果。
-        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "list-tree" | "dual-pane" | "multi-pane" | "skin-studio" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload"))
+        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "list-tree" | "dual-pane" | "multi-pane" | "skin-studio" | "settings-search" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload"))
             && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
             && crate::ui_test::pinned_display() && crate::ui_test::is_running_smoke();
         let input = match scenario.as_deref() {

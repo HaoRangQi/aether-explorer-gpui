@@ -175,7 +175,7 @@ impl Explorer {
         self.setting_anchor("iconPlugins", section)
     }
 
-    fn icon_package_title_text(&self, package: &IconPackage) -> String {
+    pub(super) fn icon_package_title_text(&self, package: &IconPackage) -> String {
         match package.id.as_str() {
             "official.icons-soft-color" => self.t("轻彩", "Soft color"),
             _ => package.name.clone(),

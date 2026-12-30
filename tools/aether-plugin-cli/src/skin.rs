@@ -46,7 +46,7 @@ impl Command {
     }
 }
 
-fn validate(bytes: &[u8], expected_id: Option<&str>) -> Result<SkinPackage> {
+pub(super) fn validate(bytes: &[u8], expected_id: Option<&str>) -> Result<SkinPackage> {
     let package = SkinPackage::parse(bytes).map_err(|error| anyhow::anyhow!("{}", error.detail))?;
     ensure!(
         package.id != default_package().id,

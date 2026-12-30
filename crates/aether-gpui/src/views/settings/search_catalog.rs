@@ -201,6 +201,9 @@ const GROUPS: &[Group] = &[
     Group { section: 8, zh: "文件图标", en: "File icons", target: Some("iconPlugins"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("iconPlugins", "文件图标插件", "File icon plugins", "图标 文件夹 轻彩 原版 使用 切换 恢复 icon folder soft original"),
     ]},
+    Group { section: 8, zh: "发现", en: "Discover", target: Some("pluginDiscovery"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("pluginDiscovery", "发现皮肤与图标", "Discover skins & icons", "访达 经典 访达经典 轻彩 影像交付 数据检查 组合包 finder classic soft color aether-set"),
+    ]},
     Group { section: 8, zh: "主题插件", en: "Theme plugins", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("showMorePalettes", "显示更多配色", "Show more palettes", "开关 隐藏 主题 配色库 theme colors palette library visibility"),
     ]},
@@ -492,6 +495,9 @@ mod tests {
         );
         assert!(search("外观方案", &settings).iter().any(|hit| hit.target() == "appearancePresets"));
         assert!(search("皮肤", &settings).iter().any(|hit| hit.target() == "skinPlugins"));
+        for query in ["访达经典", "轻彩", "finder classic", "aether-set"] {
+            assert!(search(query, &settings).iter().any(|hit| hit.target() == "pluginDiscovery"));
+        }
         assert!(items.iter().any(|hit| hit.key == "fontFamily"));
         assert!(!items.iter().any(|hit| hit.key == "fontSize"));
         for key in ["fontSize", "colorTextSecondary", "wheelZoomEnabled"] {

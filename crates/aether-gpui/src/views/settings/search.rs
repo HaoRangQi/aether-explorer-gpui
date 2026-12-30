@@ -103,6 +103,19 @@ impl Explorer {
         cx.notify();
     }
 
+    pub(in crate::views) fn open_plugin_discovery(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.clear_settings_search(window, cx);
+        self.visit_settings_section(8);
+        self.settings_search.content_scroll[8].set_offset(Point::default());
+        self.plugin_editor.category = crate::views::plugins::PluginCategory::Discover;
+        self.plugin_editor.checked.clear();
+        self.workspace_focus.focus(window, cx);
+    }
+
     pub(super) fn jump_to_setting(
         &mut self,
         hit: Hit,
@@ -111,7 +124,13 @@ impl Explorer {
     ) {
         self.clear_settings_search(window, cx);
         self.visit_settings_section(hit.group.section);
-        if hit.key == "iconPlugins" {
+        if hit.key == "pluginDiscovery" {
+            self.plugin_editor.category = crate::views::plugins::PluginCategory::Discover;
+            self.plugin_editor.checked.clear();
+        } else if hit.key == "iconPlugins"
+            || (hit.group.section == 8
+                && self.plugin_editor.category == crate::views::plugins::PluginCategory::Discover)
+        {
             self.plugin_editor.category = crate::views::plugins::PluginCategory::Official;
             self.plugin_editor.checked.clear();
         }

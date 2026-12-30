@@ -476,6 +476,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Choose features in Settings → Plugins → Official. Review permissions before installing code plugins. Bundled skins are ready to use. Manage imported skins in My plugins.",
             ),
             (
+                "发现皮肤与图标",
+                "Discover skins & icons",
+                "在设置 → 插件 → 发现中分别选择访达 · 经典和轻彩。选“影像交付”可一次审阅三项功能。导入本地组合包不会切换外观。",
+                "Apply Finder Classic and Soft color separately in Settings → Plugins → Discover. Review three plugins together in Photo delivery. Importing a local collection keeps your current appearance.",
+            ),
+            (
                 "切换皮肤与保存外观",
                 "Switch skins and save a look",
                 "新配置默认使用原版。点设置 → 外观 → 界面皮肤中的预览即可切换。选好图标、配色和窗口材质后，在“外观方案”中命名并保存。应用方案不会改变当前目录或快捷键。",

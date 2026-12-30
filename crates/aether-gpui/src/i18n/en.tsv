@@ -1392,6 +1392,33 @@ ZIP 压缩与解压	ZIP compression and extraction
 永久删除与撤销限制	Permanent deletion and undo limits
 永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。	Permanent deletion is off by default and always requires a separate confirmation; Enter alone does not delete. Replacement, permanent deletion and old Trash records without receipts cannot be undone. Undo never skips the latest operation.
 多窗格布局	Pane layouts
+在设置 → 插件 → 发现中分别选择访达 · 经典和轻彩。选“影像交付”可一次审阅三项功能。导入本地组合包不会切换外观。	Apply Finder Classic and Soft color separately in Settings → Plugins → Discover. Review three plugins together in Photo delivery. Importing a local collection keeps your current appearance.
+组合包不完整或包含不支持的项目，未安装。	The collection is incomplete or contains unsupported items. Nothing was installed.
+组合包有重复、保留或已安装的插件。请移除冲突项后重新打包：	A plugin ID is duplicated, reserved or installed. Remove it and repack:
+发现	Discover
+安装并使用	Install & apply
+启用并使用	Enable & apply
+使用	Apply
+界面皮肤	Skins
+本地插件占用此 ID	ID in use by a local plugin
+皮肤与图标	Skins & icons
+按任务安装	Install by task
+影像交付	Photo delivery
+数据检查	Data inspection
+也可以从“安装插件”导入本地组合包（.aether-set）。确认前可查看每项权限。	Import a local collection (.aether-set) with Install plugin. Review permissions before confirming.
+安装资源不可用	Resources unavailable
+审阅并启用…	Review & enable…
+皮肤未更改	Skin unchanged
+无法安装皮肤，请检查包 ID、格式和版本	Check the skin ID, format and version
+已安装	Installed
+恢复原版	Use original
+更新…	Update…
+重新安装	Reinstall
+发现皮肤与图标	Discover skins & icons
+实时预览…	Live preview…
+皮肤改变界面结构，主题只改变颜色。选择下方主题后，所有皮肤都会沿用你的配色。	Skins change the layout; themes change colors. Your selected theme applies across skins.
+恢复皮肤默认配色	Use skin default colors
+本地组合将整组安装并启用。不会切换皮肤或图标。	Install and enable this local collection together. Your current skin and icons stay selected.
 编辑副本	Edit a copy
 已安装 16 款皮肤，请先移除一款再创建副本。	Remove a skin before creating a copy (16 installed).
 新皮肤名称	New skin name

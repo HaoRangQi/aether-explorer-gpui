@@ -41,6 +41,7 @@ pub(crate) struct PluginWorkbench {
     pub scroll: UniformListScrollHandle,
     pub diagnostics: Vec<String>,
     pub available: Vec<BundledPackage>,
+    pub(super) optional_skin: Option<super::discovery::OptionalSkin>,
     pub available_themes: Vec<aether_core::theme_plugins::ThemePackage>,
     pub available_materials: Vec<aether_core::material_plugins::MaterialPackage>,
     pub review: Option<super::reviewed::ReviewedPluginChange>,
@@ -213,6 +214,7 @@ impl Explorer {
                     available_packages(),
                     super::themes::available_packages(),
                     super::materials::available_packages(),
+                    super::discovery::optional_skin(),
                 ))
             },
             move |this, result, cx| {
@@ -220,12 +222,22 @@ impl Explorer {
                     return;
                 }
                 match result {
-                    Ok((catalog, registry, profiles, settings, available, theme, materials)) => {
+                    Ok((
+                        catalog,
+                        registry,
+                        profiles,
+                        settings,
+                        available,
+                        theme,
+                        materials,
+                        skin,
+                    )) => {
                         this.receive_code_plugins(registry, catalog, cx);
                         if profiles.revision >= this.plugin_workbench.profiles.revision {
                             this.plugin_workbench.profiles = profiles;
                         }
                         this.receive_workbench_settings(settings, cx);
+                        this.plugin_workbench.optional_skin = skin;
                         this.plugin_workbench
                             .update_catalog(available, theme, materials);
                         // 设置与目录并行加载，后到的目录也要触发旧内置主题同步。
@@ -246,6 +258,21 @@ impl Explorer {
         source: PluginSource,
         cx: &mut Context<Self>,
     ) {
+        self.review_package_path(path, Some(source), cx);
+    }
+
+    pub(crate) fn review_plugin_collection_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        self.review_package_path(path, None, cx);
+    }
+
+    fn review_package_path(
+        &mut self,
+        path: PathBuf,
+        single_source: Option<PluginSource>,
+        cx: &mut Context<Self>,
+    ) {
+        use super::reviewed::ReviewedPluginChange;
+        use std::sync::Arc;
         if self.plugin_workbench.busy {
             return;
         }
@@ -254,21 +281,27 @@ impl Explorer {
         self.job(
             move || {
                 let mut bytes = Vec::new();
+                let limit = if single_source.is_some() {
+                    aether_plugin_protocol::package::MAX_PACKAGE_BYTES
+                } else {
+                    aether_plugin_protocol::collection::LIMIT
+                };
                 std::fs::File::open(&path)?
-                    .take((aether_plugin_protocol::package::MAX_PACKAGE_BYTES + 1) as u64)
+                    .take((limit + 1) as u64)
                     .read_to_end(&mut bytes)?;
-                service
-                    .review_install_enabled(&bytes, source)
-                    .map(|prepared| {
-                        super::reviewed::ReviewedPluginChange::Install(std::sync::Arc::new(
-                            prepared,
-                        ))
-                    })
-                    .map_err(Into::into)
+                Ok(match single_source {
+                    Some(source) => ReviewedPluginChange::Install(Arc::new(
+                        service.review_install_enabled(&bytes, source)?,
+                    )),
+                    None => {
+                        ReviewedPluginChange::Official(Arc::new(service.review_collection(&bytes)?))
+                    }
+                })
             },
             |this, result, cx| {
                 this.plugin_workbench.busy = false;
                 match result {
+                    Ok(_) if this.dialog.is_some() => (),
                     Ok(review) => this.show_plugin_review(
                         review,
                         this.t("安装并启用", "Install & enable"),

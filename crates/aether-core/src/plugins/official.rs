@@ -1,4 +1,5 @@
-//! 官方批量启停只投影现有 Registry，提交仍属于 Store 的双 CAS 事务。
+//! 多包变更只投影现有 Registry，提交仍属于 Store 的双 CAS 事务。
+mod collection;
 use super::{
     CodePluginRegistry, PluginChange, PluginChangePlan, PluginKey, PluginKind, PluginPackage,
     PluginRegistry, PluginSelectionImpact, PluginSource, selection::Selection,

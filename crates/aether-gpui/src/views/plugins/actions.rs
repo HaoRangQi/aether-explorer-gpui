@@ -120,7 +120,7 @@ impl Explorer {
         let extensions: &[&str] = if skin.is_some() {
             &["json"]
         } else {
-            &["json", "aether-plugin"]
+            &["json", "aether-plugin", "aether-set"]
         };
         self.native_dialog(
             dialogs::choose_files(false, extensions),
@@ -128,6 +128,14 @@ impl Explorer {
             move |this, result, cx| match result {
                 Ok(paths) => {
                     if let Some(path) = paths.into_iter().next() {
+                        if skin.is_none()
+                            && path
+                                .extension()
+                                .is_some_and(|ext| ext.eq_ignore_ascii_case("aether-set"))
+                        {
+                            this.review_plugin_collection_path(path, cx);
+                            return;
+                        }
                         if skin.is_none()
                             && path.extension().is_some_and(|ext| ext == "aether-plugin")
                         {
@@ -179,7 +187,7 @@ impl Explorer {
         if self.change_plugins(
             |registry| match category {
                 PluginCategory::Official => registry.install_bundled(package),
-                PluginCategory::Mine => registry.install(package),
+                PluginCategory::Mine | PluginCategory::Discover => registry.install(package),
             },
             cx,
         ) {

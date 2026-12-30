@@ -159,20 +159,19 @@ pub(super) fn review_details(
         ] {
             lines.push(match state {
                 Some(state) => format!(
-                    "{label} · {} · {} · {}\n{}\n{}",
+                    "{label} · {} · {} · {}\n{}",
                     state.version,
                     if state.enabled {
                         tr("已启用", "Enabled")
                     } else {
                         tr("已停用", "Disabled")
                     },
-                    capability_names(&state.granted),
-                    state.package_hash,
                     if state.granted.is_empty() {
                         tr("未授予文件权限", "No file permissions granted")
                     } else {
-                        tr("以上为准确授权范围", "Exact granted permissions")
-                    }
+                        capability_names(&state.granted)
+                    },
+                    state.package_hash,
                 ),
                 None => format!("{label} · {}", tr("未安装", "Not installed")),
             });
@@ -212,7 +211,11 @@ pub(super) fn review_details(
                 manifest.version,
                 manifest.description,
                 tr("声明权限", "Declared permissions"),
-                capability_names(&manifest.capabilities)
+                if manifest.capabilities.is_empty() {
+                    tr("无", "None")
+                } else {
+                    capability_names(&manifest.capabilities)
+                }
             ));
             if !manifest.conflicts.is_empty() {
                 lines.push(format!(
@@ -362,7 +365,12 @@ impl Explorer {
                     return view;
                 };
                 let impacts = prepared.plan().impacts();
-                view.when(impacts.iter().any(|impact| impact.before.is_none()), |view| {
+                view.when_some(prepared.collection_name(), |view,name|{
+                    view.child(div().font_weight(FontWeight::SEMIBOLD).child(name.to_owned())).child(self.t(
+                        "本地组合将整组安装并启用。不会切换皮肤或图标。",
+                        "Install and enable this local collection together. Your current skin and icons stay selected.",
+                    ))
+                }).when(prepared.collection_name().is_none() && impacts.iter().any(|impact| impact.before.is_none()), |view| {
                     view.child(self.t(
                         "缺失的官方插件将安装并启用；已有包不自动更新。",
                         "Missing official plugins will be installed and enabled; existing packages will not update automatically.",
@@ -396,7 +404,8 @@ impl Explorer {
         }
         self.plugin_workbench.busy = true;
         self.dialog_busy = true;
-        let installed = matches!(review, ReviewedPluginChange::Install(_));
+        let installed = matches!(review, ReviewedPluginChange::Install(_))
+            || matches!(&review, ReviewedPluginChange::Official(p) if p.collection_name().is_some());
         let service = self.services.plugins.clone();
         self.job(move || {
             let (registry,settings) = match review {

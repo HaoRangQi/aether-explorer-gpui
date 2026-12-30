@@ -265,6 +265,13 @@ impl Explorer {
                         .gap_3()
                         .child(div().font_weight(FontWeight::SEMIBOLD).child(self.t("界面皮肤", "Skins")))
                         .child(
+                            MaterialButton::new("skin-discover")
+                                .variant(ButtonVariant::Text)
+                                .child(self.t("发现皮肤与图标", "Discover skins & icons"))
+                                .on_click(cx.listener(|this, _, window, cx| this.open_plugin_discovery(window, cx)))
+                                .map(|v| crate::ui_test::probe("skin-discover", v)),
+                        )
+                        .child(
                             MaterialButton::new("skin-studio")
                                 .variant(ButtonVariant::Tonal)
                                 .icon(icon("tune"))
@@ -310,7 +317,7 @@ impl Explorer {
         )
     }
 }
-fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) -> Div {
+pub(super) fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) -> Div {
     let s = &package.contributes.skin;
     let follow_theme = SkinRegistry::from_settings(settings).follow_theme;
     let p = if follow_theme {

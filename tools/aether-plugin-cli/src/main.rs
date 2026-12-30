@@ -1,3 +1,4 @@
+mod collection;
 mod scaffold;
 mod skin;
 
@@ -50,6 +51,11 @@ enum Command {
         #[command(subcommand)]
         command: skin::Command,
     },
+    /// Create or inspect a local collection of skins, icons and code plugins.
+    Collection {
+        #[command(subcommand)]
+        command: collection::Command,
+    },
     /// Validate a manifest or a packaged plugin.
     Validate { path: PathBuf },
     /// Print the manifest and package contents.
@@ -71,6 +77,7 @@ fn main() -> Result<()> {
         } => scaffold::create(&directory, &id, &name)?,
         Command::Compat { path, host } => scaffold::compat(&path, host)?,
         Command::Skin { command } => command.run()?,
+        Command::Collection { command } => command.run()?,
         Command::Validate { path } => {
             let manifest = load_manifest(&path)?;
             println!(
