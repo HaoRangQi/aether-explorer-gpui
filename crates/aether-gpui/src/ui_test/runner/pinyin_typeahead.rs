@@ -317,6 +317,20 @@ pub(super) async fn run(
         Ok::<_, anyhow::Error>(())
     })??;
     completed.push("ime-preedit-and-commit-use-the-existing-text-input-owner");
+    appkit_composition(handle, entity, cx)?;
+    wait(handle, entity, cx, "committed AppKit search", |this| {
+        let pane = this.tab().pane();
+        this.tab().browser().query == "项目"
+            && pane.projected.indices.len() == 3
+            && pane
+                .projected
+                .indices
+                .iter()
+                .all(|&i| pane.entries[i].display_name.contains("项目"))
+    })
+    .await?;
+    polish::capture(handle, "appkit-search-commit", cx)?;
+    completed.push("appkit-marked-range-anchors-in-directory-search-and-commits-chinese");
     key(handle, "escape", cx)?;
     click(handle, "clear-search", cx)?;
     wait(handle, entity, cx, "clear IME search", |this| {
@@ -352,6 +366,52 @@ pub(super) async fn run(
     select(handle, entity, "child", "child.txt", cx)?;
     completed.push("dual-panes-and-directory-changes-use-their-own-name-keys");
     large_directory(handle, entity, root, completed, cx).await?;
+    Ok(())
+}
+
+fn appkit_composition(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_platform::window_drag::{self as native, testing};
+    let view = handle
+        .update(cx, |_, window, cx| {
+            let input = entity.read(cx).search_input.clone();
+            input.update(cx, |input, cx| input.set_value("", window, cx));
+            crate::views::native_handle::view(window)
+        })?
+        .context("missing native input view")?;
+    // 两次消息之间只重绘同一窗口。AppKit 会同步回调焦点输入框，不能在 update 内发送。
+    draw(handle, cx)?;
+    unsafe { testing::mark_text(view, "xiangmu") }?;
+    draw(handle, cx)?;
+    ensure!(
+        entity.read_with(cx, |this, cx| {
+            this.search_input.read(cx).value().as_ref() == "xiangmu"
+                && this.typeahead.prefix().is_empty()
+        }),
+        "native preedit did not reach the focused search field"
+    );
+    let field = settings_controls::bounds(handle, "directory-search")?;
+    let origin = unsafe { native::view_geometry(view) }?.content;
+    let rect = unsafe { testing::commit_marked_text(view, "项目") }?;
+    let anchor = point(
+        px(rect.x - origin.x),
+        px(rect.y - origin.y + rect.height * 0.5),
+    );
+    ensure!(
+        rect.height > 0. && field.contains(&anchor),
+        "native candidate anchor {anchor:?} outside {field:?}, rect={rect:?}"
+    );
+    draw(handle, cx)?;
+    ensure!(
+        entity.read_with(cx, |this, cx| {
+            this.search_input.read(cx).value().as_ref() == "项目"
+                && this.typeahead.prefix().is_empty()
+        }),
+        "native commit leaked into filename selection"
+    );
     Ok(())
 }
 
