@@ -306,6 +306,10 @@ class PluginUI(unittest.TestCase):
                 (self.root, self.root / "skin-profile", "skins-reload"),
             ])
             self.assertEqual(json.loads((self.root / "skins/mulan.json").read_text())["name"], "mulan")
+            bundled = self.root / "Resources/Plugins/Skins"
+            self.assertEqual({file.stem for file in bundled.glob("*.json")}, {"mulan", "qingyu", "yehang", "zhuxu"})
+            self.assertIn("save-and-apply-appearance", gate.SKIN_CHECKS["skin-scenes"])
+            self.assertIn("appearance-restart-and-remove", gate.SKIN_CHECKS["skin-scenes-reload"])
             variant = json.loads((self.root / "skins/variant.json").read_text())
             self.assertEqual(variant["id"], "new.independent")
             self.assertEqual(variant["contributes"]["skin"]["layout"]["navigation"], ["sidebar", "tabs"])

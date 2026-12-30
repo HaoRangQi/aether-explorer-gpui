@@ -54,12 +54,18 @@ pub(in crate::ui_test::runner) async fn run(
         this.set_setting("showPreviewPanel", false.into(), cx);
     });
     settled(handle, entity, cx).await?;
-    for name in ["qingyu", "yehang", "zhuxu"] {
-        let bytes = std::fs::read(external.join(format!("{name}.json")))?;
-        entity.update(cx, |this, cx| this.install_plugin_bytes(&bytes, cx));
-        settled(handle, entity, cx).await?;
-        ensure!(current(handle, entity, cx)? == default_package().id);
-    }
+    ensure!(
+        entity.read_with(cx, |this, _| {
+            let skins = SkinRegistry::from_settings(&this.settings);
+            skins.current() == default_package()
+                && skins.packages.len() == 4
+                && aether_core::skin_plugins::BUNDLED_SKINS
+                    .iter()
+                    .all(|(id, _)| skins.is_bundled(id))
+        }),
+        "Bundled skins not ready on first launch"
+    );
+    completed.push("five-skins-on-first-launch");
     let id = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
     click(handle, id, cx)?;
     apply(handle, entity, "new.qingyu", cx).await?;
@@ -295,7 +301,80 @@ pub(in crate::ui_test::runner) async fn run(
     completed.push("workset-named-save-and-width");
     external_layout(handle, entity, &external, cx).await?;
     completed.push("external-layout-update-and-fallback");
+    appearance(handle, entity, cx).await?;
+    completed.push("skin-manager-apply-restore-reinstall");
+    completed.push("save-and-apply-appearance");
     Ok(())
+}
+
+async fn appearance(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_core::{
+        icon_plugins::{IconRegistry, bundled_packages},
+        settings::appearance_presets::saved,
+    };
+    click(handle, "settings", cx)?;
+    category_settings::select_section(handle, entity, 8, cx).await?;
+    plugin_platform::press(handle, "plugin-category:official", cx)?;
+    category_settings::reveal_setting(handle, 8, "skin-restore-default", cx)?;
+    capture(handle, "skin-manager", cx).await?;
+    for (probe, active) in [
+        ("skin-restore-default", default_package().id.as_str()),
+        ("skin-use:new.mulan", "new.mulan"),
+        ("skin-uninstall:new.mulan", default_package().id.as_str()),
+        ("skin-reinstall:new.mulan", default_package().id.as_str()),
+        ("skin-use:new.zhuxu", "new.zhuxu"),
+    ] {
+        plugin_platform::press(handle, probe, cx)?;
+        settled(handle, entity, cx).await?;
+        ensure!(
+            current(handle, entity, cx)? == active,
+            "Unexpected skin after {probe}"
+        );
+    }
+    let icons = &bundled_packages()[0];
+    entity.update(cx, |this, cx| {
+        this.change_icon_plugins(
+            |r| {
+                r.install(icons.clone(), true)?;
+                r.select(Some(&icons.id))
+            },
+            cx,
+        );
+        this.set_setting("mode", "dark".into(), cx);
+    });
+    settled(handle, entity, cx).await?;
+    category_settings::select_section(handle, entity, 0, cx).await?;
+    category_settings::reveal_setting(handle, 0, "appearance-name", cx)?;
+    click(handle, "appearance-name", cx)?;
+    text(handle, "Atlas", cx)?;
+    click(handle, "appearance-save", cx)?;
+    settled(handle, entity, cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| saved(&this.settings)
+            .first()
+            .is_some_and(|p| p.name == "Atlas")),
+        "Preset not saved"
+    );
+    entity.update(cx, |this, cx| {
+        this.change_icon_plugins(|r| r.select(None), cx);
+        this.set_setting("mode", "light".into(), cx);
+        this.change_skins(|r| r.select(&default_package().id), cx);
+    });
+    settled(handle, entity, cx).await?;
+    category_settings::reveal_setting(handle, 0, ("appearance-apply", 0usize), cx)?;
+    click(handle, ("appearance-apply", 0usize), cx)?;
+    settled(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| this.dark
+        && IconRegistry::from_settings(&this.settings).active.as_ref() == Some(&icons.id)));
+    ensure!(current(handle, entity, cx)? == "new.zhuxu");
+    category_settings::reveal_setting(handle, 0, "skin-apply:aether.default", cx)?;
+    capture(handle, "appearance-preset", cx).await?;
+    click(handle, "settings-back-to-files", cx)?;
+    polish::frames(handle, cx, 12).await
 }
 
 async fn external_layout(
@@ -307,7 +386,9 @@ async fn external_layout(
     const ID: &str = "external.mirror";
     let install = |name: &str, cx: &mut AsyncApp| -> Result<()> {
         let bytes = std::fs::read(external.join(format!("{name}.json")))?;
-        entity.update(cx, |this, cx| this.install_plugin_bytes(&bytes, cx));
+        entity.update(cx, |this, cx| {
+            this.install_skin_bytes(&bytes, (name != "mirror").then_some(ID), cx)
+        });
         Ok(())
     };
     let mirrored = || -> Result<bool> {
@@ -333,6 +414,19 @@ async fn external_layout(
     );
     let upgraded = entity.read_with(cx, |this, _| SkinRegistry::from_settings(&this.settings));
     ensure!(upgraded.current().version == "1.1.0");
+    install("qingyu", cx)?;
+    ensure!(
+        entity.update(cx, |this, cx| {
+            let rejected = this
+                .error
+                .take()
+                .is_some_and(|message| message.contains(ID))
+                && SkinRegistry::from_settings(&this.settings) == upgraded;
+            cx.notify();
+            rejected
+        }),
+        "Mismatched ID changed the installed skin"
+    );
     install("unsupported", cx)?;
     ensure!(
         entity.update(cx, |this, cx| {
@@ -454,7 +548,29 @@ pub(in crate::ui_test::runner) async fn reload(
                 .local_directory()
                 .is_some_and(|p| p.join("alpha.txt").is_file())
     }));
-    key(handle, "escape", cx)?;
+    click(handle, "dialog-cancel", cx)?;
+    wait(handle, entity, cx, "dismiss workset manager", |this| {
+        this.dialog.is_none()
+    })
+    .await?;
     completed.push("workset-open-and-remove");
+    polish::frames(handle, cx, 10).await?;
+    use aether_core::settings::appearance_presets::saved;
+    ensure!(entity.read_with(cx, |this, _| this.dark
+        && saved(&this.settings).first().is_some_and(|p| {
+            p.name == "Atlas"
+                && p.skin == "new.zhuxu"
+                && p.icons
+                    == aether_core::icon_plugins::IconRegistry::from_settings(&this.settings).active
+        })
+        && SkinRegistry::from_settings(&this.settings).is_bundled("new.mulan")));
+    click(handle, "settings", cx)?;
+    category_settings::select_section(handle, entity, 0, cx).await?;
+    category_settings::reveal_setting(handle, 0, ("appearance-remove", 0usize), cx)?;
+    click(handle, ("appearance-remove", 0usize), cx)?;
+    settled(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| saved(&this.settings).is_empty() && this.dark));
+    ensure!(current(handle, entity, cx)? == "new.zhuxu");
+    completed.push("appearance-restart-and-remove");
     Ok(())
 }
