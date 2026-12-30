@@ -5,8 +5,21 @@ use crate::{
     plugins::{invalid, validate_id, validate_text},
 };
 use serde::{Deserialize, Serialize};
-use std::sync::LazyLock;
-const MAX_BYTES: usize = 64 * 1024;
+use std::{collections::BTreeSet, sync::LazyLock};
+
+pub const MAX_BYTES: usize = 64 * 1024;
+const MAX_PACKAGES: usize = 16;
+pub const BUNDLED_SKINS: [(&str, &str); 4] = [
+    ("new.mulan", "mulan.json"),
+    ("new.qingyu", "qingyu.json"),
+    ("new.yehang", "yehang.json"),
+    ("new.zhuxu", "zhuxu.json"),
+];
+
+fn is_bundled_id(id: &str) -> bool {
+    BUNDLED_SKINS.iter().any(|&(known, _)| known == id)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SkinPackage {
@@ -111,6 +124,9 @@ pub struct SkinRegistry {
     pub active: Option<String>,
     #[serde(default)]
     pub follow_theme: bool,
+    // 有记录且在列表中：随应用升级；有记录但已移除：尊重卸载，不再预装。
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    bundled: BTreeSet<String>,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -233,7 +249,10 @@ impl SkinRegistry {
     }
     pub(crate) fn from_value(value: &serde_json::Value) -> Result<Self> {
         let registry: Self = serde_json::from_value(value.clone())?;
-        if registry.packages.len() > 16 {
+        if registry.bundled.iter().any(|id| !is_bundled_id(id)) {
+            return Err(invalid("Unknown bundled skin ID"));
+        }
+        if registry.packages.len() > MAX_PACKAGES {
             return Err(invalid("At most 16 skins can be installed"));
         }
         for (i, item) in registry.packages.iter().enumerate() {
@@ -262,6 +281,39 @@ impl SkinRegistry {
         if package.id == default_package().id {
             return Err(invalid("Reserved default skin ID"));
         }
+        if self.packages.len() >= MAX_PACKAGES
+            && !self
+                .packages
+                .iter()
+                .any(|item| item.package.id == package.id)
+        {
+            return Err(invalid("At most 16 skins can be installed"));
+        }
+        self.bundled.remove(&package.id);
+        self.upsert(package);
+        Ok(())
+    }
+
+    /// 只有随包安装的皮肤可自动升级。同 ID 的旧版手动安装始终由用户管理。
+    pub fn sync_bundled(&mut self, id: &str, bytes: &[u8]) -> Result<bool> {
+        let package = SkinPackage::parse(bytes)?;
+        if !is_bundled_id(id) || package.id != id {
+            return Err(invalid("Unexpected bundled skin ID"));
+        }
+        let managed = self.bundled.contains(id);
+        if let Some(item) = self.packages.iter().find(|item| item.package.id == id) {
+            if !managed || version(&package.version) <= version(&item.package.version) {
+                return Ok(false);
+            }
+        } else if managed || self.packages.len() >= MAX_PACKAGES {
+            return Ok(false);
+        }
+        self.bundled.insert(id.into());
+        self.upsert(package);
+        Ok(true)
+    }
+
+    fn upsert(&mut self, package: SkinPackage) {
         if let Some(existing) = self
             .packages
             .iter_mut()
@@ -269,17 +321,14 @@ impl SkinRegistry {
         {
             existing.package = package;
         } else {
-            if self.packages.len() >= 16 {
-                return Err(invalid("At most 16 skins can be installed"));
-            }
             self.packages.push(Installed {
                 package,
                 enabled: true,
                 vertical: None,
             });
         }
-        Ok(())
     }
+
     pub fn select(&mut self, id: &str) -> Result<()> {
         if id == default_package().id {
             self.active = None;
@@ -304,6 +353,9 @@ impl SkinRegistry {
             self.packages[i].enabled = on;
         } else {
             self.packages.remove(i);
+            if is_bundled_id(id) {
+                self.bundled.insert(id.into());
+            }
         }
         if enabled != Some(true) && self.active.as_deref() == Some(id) {
             self.active = None;
@@ -311,6 +363,12 @@ impl SkinRegistry {
         Ok(())
     }
 }
+// 已校验为三段数字且总长度不超过 32；按数值比较，避免 1.10 小于 1.9。
+fn version(value: &str) -> [u128; 3] {
+    let mut segments = value.split('.');
+    std::array::from_fn(|_| segments.next().unwrap().parse().unwrap())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -341,6 +399,59 @@ mod tests {
         assert_eq!(r.current(), default_package());
         Ok(())
     }
+    #[test]
+    fn bundled_upgrade_preserves_preferences_and_manual_replacement() -> Result<()> {
+        let mut registry = SkinRegistry::default();
+        let mut package = SkinPackage::parse(SAMPLE)?;
+        let id = "new.mulan";
+        assert!(registry.sync_bundled(id, SAMPLE)?);
+        registry.select(id)?;
+        registry.packages[0].vertical = Some(true);
+        registry.follow_theme = true;
+        for revision in ["1.9.0", "1.10.0"] {
+            package.version = revision.into();
+            assert!(registry.sync_bundled(id, &serde_json::to_vec(&package)?)?);
+            assert_eq!(*registry.current(), package);
+            assert!(registry.follow_theme);
+            assert_eq!(registry.packages[0].vertical, Some(true));
+        }
+        assert!(!registry.sync_bundled(id, SAMPLE)?);
+        registry.change(id, Some(false))?;
+        package.version = "2.0.0".into();
+        assert!(registry.sync_bundled(id, &serde_json::to_vec(&package)?)?);
+        assert!(!registry.packages[0].enabled);
+        registry.install(SAMPLE)?;
+        assert!(!registry.sync_bundled(id, &serde_json::to_vec(&package)?)?);
+        assert_eq!(registry.packages[0].package, SkinPackage::parse(SAMPLE)?);
+        registry.change(id, None)?;
+        assert!(!registry.sync_bundled(id, SAMPLE)?);
+        registry.install(SAMPLE)?;
+        assert_eq!(registry.packages.len(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_or_over_capacity_bundle_leaves_registry_unchanged() -> Result<()> {
+        let mut registry = SkinRegistry::default();
+        assert!(registry.sync_bundled("new.qingyu", SAMPLE).is_err());
+        let mut package = SkinPackage::parse(SAMPLE)?;
+        for i in 0..MAX_PACKAGES {
+            package.id = format!("user.skin{i}");
+            registry.install(&serde_json::to_vec(&package)?)?;
+        }
+        let saved = registry.clone();
+        assert!(
+            registry
+                .sync_bundled(&package.id, &serde_json::to_vec(&package)?)
+                .is_err()
+        );
+        assert!(!registry.sync_bundled("new.mulan", SAMPLE)?);
+        assert_eq!(registry, saved);
+        registry.change(&package.id, None)?;
+        assert!(registry.sync_bundled("new.mulan", SAMPLE)?);
+        Ok(())
+    }
+
     #[test]
     fn invalid_update_is_atomic() -> Result<()> {
         let mut r = SkinRegistry::default();

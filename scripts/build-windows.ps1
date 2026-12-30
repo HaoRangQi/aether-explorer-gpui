@@ -100,6 +100,12 @@ try {
         $material = Join-Path (Join-Path $repositoryRoot "plugins/materials") $name
         Copy-Item -LiteralPath $material -Destination $materials
     }
+    $skins = Join-Path $plugins "Skins"
+    New-Item -ItemType Directory -Path $skins -Force | Out-Null
+    foreach ($name in @("mulan.json", "qingyu.json", "yehang.json", "zhuxu.json")) {
+        $skin = Join-Path (Join-Path $repositoryRoot "plugins/skins") $name
+        Copy-Item -LiteralPath $skin -Destination $skins
+    }
     $catalogFile = Join-Path (Join-Path $repositoryRoot "plugins/code") "catalog.json"
     if (-not (Test-Path -LiteralPath $catalogFile -PathType Leaf)) { throw "Built plugin package not found: $catalogFile" }
     $catalog = Get-Content -LiteralPath $catalogFile -Raw -Encoding UTF8 | ConvertFrom-Json

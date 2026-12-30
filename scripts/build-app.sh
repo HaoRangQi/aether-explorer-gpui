@@ -101,6 +101,9 @@ shutil.copy2('plugins/themes/chinese-elegance-v2.json', output / 'Themes')
 (output / 'Materials').mkdir()
 for name in ['native-glass.json', 'wallpaper-refraction.json', 'toolbar-glass.json']:
     shutil.copy2(pathlib.Path('plugins/materials') / name, output / 'Materials' / name)
+(output / 'Skins').mkdir()
+for name in ['mulan.json', 'qingyu.json', 'yehang.json', 'zhuxu.json']:
+    shutil.copy2(pathlib.Path('plugins/skins') / name, output / 'Skins' / name)
 (output / 'Menus').mkdir()
 shutil.copy2('plugins/menus/system-context-menu.json', output / 'Menus/system-context-menu.json')
 (output / 'Languages').mkdir()

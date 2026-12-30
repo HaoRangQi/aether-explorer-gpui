@@ -1,4 +1,5 @@
 use aether_core::transfer::TransferManager;
+mod bundled_skins;
 pub(crate) mod directory;
 mod plugin_execution;
 mod settings_visits;
@@ -45,7 +46,7 @@ impl AppServices {
                 #[cfg(not(target_os = "macos"))]
                 paths.ensure()?;
                 let store = Arc::new(aether_core::Store::open(&paths.database)?);
-                let settings = store.load_settings()?;
+                let settings = bundled_skins::startup_settings(&store, &std::env::current_exe()?)?;
                 let recovered = store.recover_interrupted_operations()?.len();
                 store.purge_history(
                     settings.number("aiOpsHistoryRetentionDays") as u32,

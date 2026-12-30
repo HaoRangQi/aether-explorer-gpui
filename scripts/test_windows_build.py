@@ -23,6 +23,10 @@ PLUGIN_PACKAGES = {
 }
 PLUGIN_PACKAGES["catalog.json"] = json.dumps({"schemaVersion": 1, "packages": [{"file": name} for name in PLUGIN_PACKAGES]}).encode()
 THEME_PACKAGES = {"chinese-elegance-v2.json": (ROOT / "plugins/themes/chinese-elegance-v2.json").read_bytes()}
+SKIN_PACKAGES = {
+    name: (ROOT / "plugins/skins" / name).read_bytes()
+    for name in ("mulan.json", "qingyu.json", "yehang.json", "zhuxu.json")
+}
 MATERIAL_PACKAGES = {
     name: (ROOT / "plugins/materials" / name).read_bytes()
     for name in ("native-glass.json", "wallpaper-refraction.json", "toolbar-glass.json")
@@ -94,6 +98,14 @@ class WindowsBuildContract(unittest.TestCase):
             for name in MATERIAL_PACKAGES:
                 self.assertIn(name, script)
 
+    def test_both_desktop_packages_ship_only_the_four_optional_skins(self):
+        for entry in [SCRIPT, ROOT / "scripts/build-app.sh"]:
+            script = entry.read_text(encoding="utf-8")
+            self.assertIn("Skins", script)
+            self.assertNotIn("default.json", script)
+            for name in SKIN_PACKAGES:
+                self.assertIn(name, script)
+
     def test_ci_runs_windows_native_checks(self):
         self.assertTrue(WORKFLOW.is_file(), "Windows native CI is missing")
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -150,6 +162,11 @@ class WindowsBuildExecution(unittest.TestCase):
         materials.mkdir()
         for name, data in MATERIAL_PACKAGES.items():
             (materials / name).write_bytes(data)
+        skins = self.root / "plugins/skins"
+        skins.mkdir()
+        for name, data in SKIN_PACKAGES.items():
+            (skins / name).write_bytes(data)
+        (skins / "default.json").write_bytes(b"embedded only")
         self.bin = self.root / "fake tools"
         self.bin.mkdir()
         (self.bin / "rustc.cmd").write_text(
@@ -234,6 +251,7 @@ class WindowsBuildExecution(unittest.TestCase):
             **{f"plugins/{name}": data for name, data in PLUGIN_PACKAGES.items()},
             **{f"plugins/Themes/{name}": data for name, data in THEME_PACKAGES.items()},
             **{f"plugins/Materials/{name}": data for name, data in MATERIAL_PACKAGES.items()},
+            **{f"plugins/Skins/{name}": data for name, data in SKIN_PACKAGES.items()},
         }
         self.assertEqual({path.relative_to(package).as_posix()
                           for path in package.rglob("*") if path.is_file()}, set(expected))
