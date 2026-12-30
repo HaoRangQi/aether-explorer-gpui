@@ -97,9 +97,7 @@ impl Explorer {
                 .children(SHORTCUTS.iter().enumerate().map(|(index, command)| {
                 let id = command.id;
                 let editing = self.shortcut_edit == Some(id);
-                let keys = command.keys(&self.settings).iter().map(|raw| {
-                    Keystroke::parse_with_os(raw, os).map(|key| key.display(os).to_string()).unwrap_or_else(|_| raw.clone())
-                }).collect::<Vec<_>>().join(" / ");
+                let keys = crate::views::shortcuts::labels(command, &self.settings, os).collect::<Vec<_>>().join(" / ");
                 let customized = self.settings.values["shortcutOverrides"].get(id).is_some();
                 Self::settings_control().px_1().py_1().flex().items_center().gap_2()
                     .child(div().flex_1().min_w_0().text_size(theme::text_size(14.)).child(self.t(command.zh, command.en)))

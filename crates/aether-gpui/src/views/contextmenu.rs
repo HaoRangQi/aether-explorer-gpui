@@ -22,25 +22,30 @@ pub enum FileMenuOrigin {
 }
 
 impl FileAction {
-    fn shortcut(self) -> Option<&'static str> {
-        Some(match self {
-            Self::Open => "↩",
-            Self::Rename => "F2",
-            Self::Copy => "⌘C",
-            Self::Cut => "⌘X",
-            Self::Paste => "⌘V",
-            Self::Duplicate => "⌘D",
-            Self::Info => "⌘I",
-            Self::QuickLook => "Space",
-            Self::CopyPaths => "⌘⇧C",
-            Self::Trash => "⌘⌫",
-            Self::AI => "⌘⇧R",
-            Self::Refresh => "⌘R",
-            Self::SelectAll => "⌘A",
-            Self::DeselectAll => "⌘⇧A",
-            Self::InvertSelection => "⌘⌥A",
+    fn shortcut(self, settings: &aether_core::Settings, os: OperatingSystem) -> Option<String> {
+        let id = match self {
+            Self::Open => "open",
+            Self::Rename => "rename",
+            Self::Copy => "copy",
+            Self::Cut => "cut",
+            Self::Paste => "paste",
+            Self::Duplicate => "duplicate",
+            Self::Info => "info",
+            Self::QuickLook => "quickLook",
+            Self::CopyPaths => "copyPaths",
+            Self::Trash => "trash",
+            Self::AI => "ai",
+            Self::Refresh => "refresh",
+            Self::SelectAll => "selectAll",
+            Self::DeselectAll => "deselectAll",
+            Self::InvertSelection => "invertSelection",
+            Self::Hidden => "hidden",
             _ => return None,
-        })
+        };
+        let command = aether_core::settings::shortcuts::SHORTCUTS
+            .iter()
+            .find(|command| command.id == id)?;
+        super::shortcuts::labels(command, settings, os).next()
     }
 }
 fn menu_groups(context: bool, target: FileActionTarget) -> Vec<&'static [FileAction]> {
@@ -185,7 +190,7 @@ impl Explorer {
                         this.run_file_action_for(action, target, window, cx);
                     }
                 }));
-                if let Some(shortcut) = action.shortcut() {
+                if let Some(shortcut) = action.shortcut(&self.settings, cx.platform_info().os) {
                     item = item.trailing_text(shortcut);
                 }
                 section = section.item(item);
@@ -270,7 +275,7 @@ impl Explorer {
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.run_file_action_for(action, target, window, cx)
                 }));
-            if let Some(shortcut) = action.shortcut() {
+            if let Some(shortcut) = action.shortcut(&self.settings, cx.platform_info().os) {
                 item = item.trailing_text(shortcut);
             }
             assistant = assistant.item(item);
@@ -527,6 +532,62 @@ impl Explorer {
 #[cfg(test)]
 mod grouping_tests {
     use super::*;
+
+    #[::core::prelude::v1::test]
+    fn menu_shows_the_same_primary_binding_as_the_shortcut_guide() {
+        let settings = aether_core::Settings::default();
+        for (action, id) in [
+            (FileAction::Hidden, "hidden"),
+            (FileAction::InvertSelection, "invertSelection"),
+        ] {
+            let command = aether_core::settings::shortcuts::SHORTCUTS
+                .iter()
+                .find(|c| c.id == id)
+                .unwrap();
+            let os = OperatingSystem::Mac;
+            let expected = Keystroke::parse_with_os(&command.keys(&settings)[0], os)
+                .unwrap()
+                .display(os)
+                .to_string();
+            assert_eq!(action.shortcut(&settings, os), Some(expected));
+        }
+    }
+
+    #[::core::prelude::v1::test]
+    fn menu_uses_overrides_and_never_advertises_unassigned_actions() {
+        use FileAction::*;
+        let mut settings = aether_core::Settings::default();
+        let os = OperatingSystem::Mac;
+        for action in [
+            Open,
+            Rename,
+            Copy,
+            Cut,
+            Paste,
+            Duplicate,
+            Info,
+            QuickLook,
+            CopyPaths,
+            Trash,
+            AI,
+            Refresh,
+            SelectAll,
+            DeselectAll,
+            InvertSelection,
+            Hidden,
+        ] {
+            assert!(action.shortcut(&settings, os).is_some(), "{action:?}");
+        }
+        settings
+            .set(
+                "shortcutOverrides",
+                serde_json::json!({"copy": ["cmd-alt-y", "cmd-c"], "trash": []}),
+            )
+            .unwrap();
+        assert_eq!(Copy.shortcut(&settings, os).as_deref(), Some("⌥⌘Y"));
+        assert!(Trash.shortcut(&settings, os).is_none());
+        assert!(PermanentDelete.shortcut(&settings, os).is_none());
+    }
 
     #[::core::prelude::v1::test]
     fn copy_paths_follows_copy_names_once_in_both_menus() {

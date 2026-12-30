@@ -126,6 +126,9 @@ impl Explorer {
         }
         if enter.is_some() || escape.is_some() {
             block = block.on_key_down(cx.listener(move |this, key: &KeyDownEvent, window, cx| {
+                if key.keystroke.modifiers.modified() || key.is_held {
+                    return;
+                }
                 let event = match key.keystroke.key.as_str() {
                     "enter" | "space" => enter.as_ref(),
                     "escape" => escape.as_ref(),

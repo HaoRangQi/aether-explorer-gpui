@@ -76,8 +76,8 @@ impl Render for Explorer {
             self.settings_search.quick_access = None;
             self.settings_search.visited_section = None;
         }
-        if self.page != Page::Files || self.dialog.is_some() {
-            self.dismiss_terminal_switcher(cx);
+        if self.page != Page::Files || self.dialog.is_some() || self.terminals.lost_focus(window) {
+            self.dismiss_terminal_switcher(None, cx);
         }
         if (self.page != Page::Files || self.plugin_workbench.showing_directory_table())
             && self.task_panel_open
@@ -400,7 +400,7 @@ impl Render for Explorer {
                 this.show_quick_jump(window, cx);
             }))
             .on_action(cx.listener(|this, _: &Escape, window, cx| {
-                if this.dismiss_terminal_switcher(cx) {
+                if this.dismiss_terminal_switcher(Some(window), cx) {
                     return;
                 }
                 this.typeahead.clear();

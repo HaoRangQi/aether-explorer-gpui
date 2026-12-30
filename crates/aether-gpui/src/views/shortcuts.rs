@@ -1,6 +1,7 @@
 //! App aliases and the file-command focus boundary. Text inputs retain their
 //! own copy/cut/paste, selection, deletion and navigation bindings.
 use crate::{app::*, state::Page, views::shortcut_rules};
+use aether_core::{Settings, settings::shortcuts::Shortcut};
 use gpui_kit::{prelude::*, *};
 
 actions!(
@@ -14,9 +15,35 @@ pub fn register(cx: &mut App) {
     bindings::register(cx);
 }
 
+/// 设置、使用指南和菜单从同一份有效绑定生成提示，菜单只取首项。
+pub(super) fn labels(
+    command: &Shortcut,
+    settings: &Settings,
+    os: OperatingSystem,
+) -> impl Iterator<Item = String> {
+    command
+        .keys(settings)
+        .into_iter()
+        .map(move |raw| match raw.as_str() {
+            "enter" if os == OperatingSystem::Mac => "↩".into(),
+            "enter" => "Enter".into(),
+            "space" => "Space".into(),
+            key if key
+                .strip_prefix('f')
+                .is_some_and(|n| n.parse::<u8>().is_ok()) =>
+            {
+                key.to_ascii_uppercase()
+            }
+            _ => Keystroke::parse_with_os(&raw, os)
+                .map(|key| key.display(os).to_string())
+                .unwrap_or(raw),
+        })
+}
+
 impl Explorer {
     pub fn navigation_shortcuts_allowed(&self, window: &Window, cx: &App) -> bool {
         self.page == Page::Files
+            && !self.terminals.is_open()
             && !self.plugin_workbench.result_open
             && !self.plugin_workbench.commands_open
             && self.dialog.is_none()
@@ -27,6 +54,7 @@ impl Explorer {
     pub fn file_shortcuts_allowed(&self, window: &Window) -> bool {
         shortcut_rules::file_commands_allowed(
             self.page == Page::Files
+                && !self.terminals.is_open()
                 && !self.plugin_workbench.result_open
                 && !self.plugin_workbench.commands_open,
             self.dialog.is_some(),

@@ -10,6 +10,7 @@ use std::{
 };
 
 type Choice = (String, Option<PathBuf>);
+const COLUMNS: usize = 8;
 
 // 与相邻的 ExtraSmall 工具按钮共用 20 点图标基准。
 fn icon_side() -> f32 {
@@ -20,10 +21,22 @@ fn icon_side() -> f32 {
 pub(crate) struct TerminalSwitcher {
     pub(super) active: Option<Choice>,
     choices: Vec<Choice>,
+    focus: Vec<FocusHandle>,
+    return_to: Option<FocusHandle>,
     hold: Option<Task<()>>,
     held: bool,
     hovered: Option<usize>,
     pub(super) removal: Option<(String, u64)>,
+}
+
+impl TerminalSwitcher {
+    pub(super) fn is_open(&self) -> bool {
+        !self.focus.is_empty()
+    }
+
+    pub(super) fn lost_focus(&self, window: &Window) -> bool {
+        self.is_open() && !self.focus.iter().any(|h| h.is_focused(window))
+    }
 }
 
 fn installed() -> Vec<String> {
@@ -154,32 +167,58 @@ impl Explorer {
         );
     }
 
-    pub(super) fn dismiss_terminal_switcher(&mut self, cx: &mut Context<Self>) -> bool {
+    pub(super) fn dismiss_terminal_switcher(
+        &mut self,
+        restore: Option<&mut Window>,
+        cx: &mut Context<Self>,
+    ) -> bool {
         self.terminals.hold = None;
-        if self.terminals.choices.is_empty() {
+        if !self.terminals.is_open() {
             return false;
         }
+        if let (Some(window), Some(focus)) = (restore, self.terminals.return_to.take()) {
+            focus.focus(window, cx);
+        }
         self.terminals.choices.clear();
+        self.terminals.focus.clear();
         self.terminals.hovered = None;
         cx.notify();
         true
     }
 
-    fn open_terminal_switcher(&mut self, cx: &mut Context<Self>) {
+    fn open_terminal_switcher(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.terminals.is_open() || self.dialog.is_some() {
+            return;
+        }
         self.terminals.choices = self.terminal_choices();
+        self.terminals.return_to = window.focused(cx);
+        // 末尾的“添加终端”也参与键盘导航，但移动焦点不更改偏好。
+        self.terminals.focus = (0..=self.terminals.choices.len())
+            .map(|_| cx.focus_handle())
+            .collect();
+        let selected = self
+            .terminals
+            .choices
+            .iter()
+            .position(|(value, _)| self.terminal_selected(value))
+            .unwrap_or(0);
+        self.terminals.focus[selected].focus(window, cx);
         self.terminals.hovered = None;
         cx.notify();
     }
 
-    fn start_terminal_hold(&mut self, cx: &mut Context<Self>) {
+    fn start_terminal_hold(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let handle = window.window_handle();
         self.terminals.held = false;
         self.terminals.hold = Some(cx.spawn(async move |this, cx| {
             cx.background_executor()
                 .timer(Duration::from_millis(420))
                 .await;
-            let _ = this.update(cx, |this, cx| {
-                this.terminals.held = true;
-                this.open_terminal_switcher(cx);
+            let _ = handle.update(cx, |_, window, cx| {
+                let _ = this.update(cx, |this, cx| {
+                    this.terminals.held = true;
+                    this.open_terminal_switcher(window, cx);
+                });
             });
         }));
     }
@@ -197,7 +236,7 @@ impl Explorer {
             .active
             .as_ref()
             .and_then(|(_, path)| path.as_deref());
-        let open = !self.terminals.choices.is_empty();
+        let open = self.terminals.is_open();
         let button = MaterialButton::new("open-terminal")
             .variant(ButtonVariant::Text)
             .button_size(ButtonSize::ExtraSmall)
@@ -232,9 +271,9 @@ impl Explorer {
             .id("terminal-trigger")
             .relative()
             .flex_shrink_0()
-            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
-                if event.keystroke.key == "down" {
-                    this.open_terminal_switcher(cx);
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if !event.keystroke.modifiers.modified() && event.keystroke.key == "down" {
+                    this.open_terminal_switcher(window, cx);
                     cx.stop_propagation();
                 }
             }))
@@ -247,16 +286,17 @@ impl Explorer {
                     .top_0()
                     .left_0()
                     .size_full()
-                    .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                        match event.button {
+                    .capture_any_mouse_down(cx.listener(
+                        |this, event: &MouseDownEvent, window, cx| match event.button {
                             MouseButton::Right => {
+                                window.prevent_default();
                                 cx.stop_propagation();
-                                this.open_terminal_switcher(cx);
+                                this.open_terminal_switcher(window, cx);
                             }
-                            MouseButton::Left => this.start_terminal_hold(cx),
+                            MouseButton::Left => this.start_terminal_hold(window, cx),
                             _ => {}
-                        }
-                    }))
+                        },
+                    ))
                     .capture_any_mouse_up(cx.listener(|this, event: &MouseUpEvent, _, _| {
                         if event.button == MouseButton::Left {
                             this.terminals.hold = None;
@@ -280,7 +320,7 @@ impl Explorer {
         let count = self.terminals.choices.len();
         let tile = Self::toolbar_icon_width();
         let height = theme::text_size(32.);
-        let width = tile * (count + 1).min(8) as f32 + px(10.);
+        let width = tile * (count + 1).min(COLUMNS) as f32 + px(10.);
         let mut row = div()
             .id("terminal-switcher")
             .role(accesskit::Role::Group)
@@ -296,8 +336,30 @@ impl Explorer {
             .shadow_md()
             .border_1()
             .border_color(theme::tokens().border)
-            .on_mouse_down_out(cx.listener(|this, _, _, cx| {
-                this.dismiss_terminal_switcher(cx);
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.modifiers.modified() {
+                    return;
+                }
+                let focus = &this.terminals.focus;
+                let Some(i) = focus.iter().position(|h| h.is_focused(window)) else {
+                    return;
+                };
+                let count = focus.len();
+                let next = match event.keystroke.key.as_str() {
+                    "left" => (i + count - 1) % count,
+                    "right" => (i + 1) % count,
+                    "up" => i.checked_sub(COLUMNS).unwrap_or(i),
+                    "down" if i / COLUMNS < (count - 1) / COLUMNS => (i + COLUMNS).min(count - 1),
+                    "down" => i,
+                    "home" => 0,
+                    "end" => count - 1,
+                    _ => return,
+                };
+                focus[next].focus(window, cx);
+                cx.stop_propagation();
+            }))
+            .on_mouse_down_out(cx.listener(|this, _, window, cx| {
+                this.dismiss_terminal_switcher(Some(window), cx);
             }));
         for index in 0..=count {
             let choice = self.terminals.choices.get(index);
@@ -340,6 +402,7 @@ impl Explorer {
                 })
                 .child(
                     MaterialButton::new(("terminal-quick", index))
+                        .track_focus(&self.terminals.focus[index])
                         .variant(ButtonVariant::Text)
                         .min_w_0()
                         .button_size(ButtonSize::ExtraSmall)
@@ -352,11 +415,21 @@ impl Explorer {
                         .toggle(choice.is_some())
                         .selected(selected)
                         .child(image)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.dismiss_terminal_switcher(cx);
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.dismiss_terminal_switcher(Some(window), cx);
                             if let Some(value) = &value {
                                 if !this.terminal_selected(value) {
                                     this.select_terminal_option(value, false, cx);
+                                    if this.terminal_selected(value) {
+                                        this.show_notice(
+                                            format!(
+                                                "{} · {}",
+                                                this.t("已切换终端", "Terminal changed"),
+                                                label(value)
+                                            ),
+                                            cx,
+                                        );
+                                    }
                                 }
                             } else {
                                 this.choose_terminal_application(cx);

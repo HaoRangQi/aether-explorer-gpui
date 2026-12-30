@@ -120,6 +120,7 @@ pub(super) async fn run(
             "{stroke} did not focus pane {expected}"
         );
     }
+    dual_pane::right_click_header(handle, entity, "dual-pane-header", 3, cx).await?;
     click(handle, ("dual-pane-header", 3usize), cx)?;
     go(handle, entity, &root.join("destination"), cx).await?;
     key(handle, "cmd-2", cx)?;

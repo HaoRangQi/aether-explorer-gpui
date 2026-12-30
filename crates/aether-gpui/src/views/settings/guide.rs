@@ -144,14 +144,7 @@ impl Explorer {
                     rows = rows.child(div().text_size(theme::text_size(14.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .child(self.t("这里显示你的实际按键配置。文件快捷键在文件区生效，文本输入框使用自己的编辑快捷键。", "These are your current bindings. File shortcuts apply in the file area; text inputs retain their editing shortcuts.")));
                     for command in SHORTCUTS {
-                        let keys = command
-                            .keys(&self.settings)
-                            .iter()
-                            .map(|raw| {
-                                Keystroke::parse_with_os(raw, os)
-                                    .map(|key| key.display(os).to_string())
-                                    .unwrap_or_else(|_| raw.clone())
-                            })
+                        let keys = crate::views::shortcuts::labels(command, &self.settings, os)
                             .collect::<Vec<_>>()
                             .join(" / ");
                         rows = rows.child(

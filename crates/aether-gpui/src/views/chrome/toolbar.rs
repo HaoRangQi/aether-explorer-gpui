@@ -804,6 +804,7 @@ impl Explorer {
             .child(
                 div()
                     .id("directory-actions-row")
+                    .on_mouse_down(MouseButton::Left, cx.listener(Self::skin_begin_window_drag))
                     .flex()
                     .items_center()
                     .gap_3()

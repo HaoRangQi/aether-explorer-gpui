@@ -18,31 +18,19 @@ impl Explorer {
         let count = pane.projected.indices.len();
         let path = location_display(&pane.location);
         let title = crate::state::location_title(&pane.location);
-        let header = div()
+        let header = self
+            .pane_header(index, cx)
             .flex()
             .items_center()
             .gap_2()
             .px_2()
             .h(px(46.))
             .flex_shrink_0()
-            .cursor_pointer()
             .bg(if active {
                 t.block.blend(accent.opacity(0.13))
             } else {
                 t.block
             })
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                    this.activate_file_pane(index, window, cx);
-                    if event.click_count == 2 {
-                        this.begin_path_edit(true, window, cx);
-                    } else {
-                        this.focus.focus(window, cx);
-                    }
-                    cx.stop_propagation();
-                }),
-            )
             .child(
                 div()
                     .rounded(px(6.))

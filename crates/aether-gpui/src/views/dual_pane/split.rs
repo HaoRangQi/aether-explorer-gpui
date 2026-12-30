@@ -54,7 +54,8 @@ impl Explorer {
         let path = location_display(&pane.location);
         let count = pane.projected.indices.len();
         let selected = !pane.selection.targets().is_empty();
-        let mut header = div()
+        let mut header = self
+            .pane_header(index, cx)
             .id(("split-header", slot))
             .flex()
             .items_center()
@@ -62,24 +63,11 @@ impl Explorer {
             .h(px(if short { 30. } else { 36. }))
             .px_2()
             .gap(px(6.))
-            .cursor_pointer()
             .bg(if active {
                 tokens.block.blend(accent.opacity(0.1))
             } else {
                 tokens.block
             })
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                    this.activate_file_pane(index, window, cx);
-                    if event.click_count == 2 {
-                        this.begin_path_edit(true, window, cx);
-                    } else {
-                        this.focus.focus(window, cx);
-                    }
-                    cx.stop_propagation();
-                }),
-            )
             .child(
                 div()
                     .flex()

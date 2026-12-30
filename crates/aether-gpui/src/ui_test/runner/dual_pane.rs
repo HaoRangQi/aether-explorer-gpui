@@ -1,5 +1,26 @@
 use super::*;
 
+pub(super) async fn right_click_header(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    id: &'static str,
+    slot: usize,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let header = theme_menus::bounds(handle, (id, slot))?;
+    theme_menus::right_click(handle, header.center(), cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| {
+            this.tab().active_browser == this.tab().visible_browsers()[slot]
+                && this.pointer.context_target
+                    == crate::views::file_actions::FileActionTarget::Directory
+        }),
+        "right-click on {id} {slot} targeted a different pane"
+    );
+    key(handle, "escape", cx)?;
+    polish::frames(handle, cx, 10).await
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -29,6 +50,10 @@ pub(super) async fn run(
         "the separate layout toggle did not open two independent panes"
     );
     completed.push("separate layout toggle opens dual panes");
+    for slot in [1, 0] {
+        right_click_header(handle, entity, "dual-pane-header", slot, cx).await?;
+    }
+    completed.push("right-click on each pane header targets its own directory");
     let left_history = inspect(handle, entity, cx, |this, _, _| {
         this.tab().browser_for(0).navigation.history.clone()
     })?;

@@ -1,6 +1,65 @@
 //! 同一窗口切换外部皮肤，按真实布局坐标验证拖动、控件和地址候选。
 use super::*;
+use gpui_kit::test::TestWindowExt as _;
 use theme_menus::bounds;
+
+async fn terminal_keys(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    handle.update(cx, |_, window, cx| {
+        entity.read(cx).focus.clone().focus(window, cx)
+    })?;
+    let terminal = bounds(handle, "open-terminal")?;
+    let original = entity.read_with(cx, |this, _| this.settings.string("terminalApp").to_owned());
+    theme_menus::right_click(handle, terminal.center(), cx).await?;
+    ensure!(settings_position::present(handle, "terminal-switcher", cx)?);
+    key(handle, "cmd-2", cx)?;
+    key(handle, "cmd-a", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, cx| {
+            this.tab().mode() == ViewMode::List
+                && this.selected().is_empty()
+                && !this.file_shortcuts_allowed(window)
+                && !this.navigation_shortcuts_allowed(window, cx)
+        })?,
+        "terminal menu leaked a shortcut into the directory"
+    );
+    let initial = handle
+        .update(cx, |_, window, cx| window.focused(cx))?
+        .context("no terminal focus")?;
+    key(handle, "right", cx)?;
+    ensure!(
+        !handle.update(cx, |_, window, _| initial.is_focused(window))?,
+        "arrow did not move focus"
+    );
+    key(handle, "escape", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| {
+            this.focus.is_focused(window) && this.settings.string("terminalApp") == original
+        })?,
+        "escape did not return to the file area without changing terminal"
+    );
+    theme_menus::right_click(handle, terminal.center(), cx).await?;
+    key(handle, "right", cx)?;
+    key(handle, "left", cx)?;
+    // MaterialButton 在松键时提交，不只派发 KeyDown。
+    handle.update(cx, |_, window, cx| window.press("enter", cx))?;
+    polish::frames(handle, cx, 3).await?;
+    ensure!(!settings_position::present(
+        handle,
+        "terminal-switcher",
+        cx
+    )?);
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| {
+            this.focus.is_focused(window) && this.settings.string("terminalApp") == original
+        })?,
+        "confirming current terminal must only dismiss"
+    );
+    Ok(())
+}
 
 fn check_drag(
     handle: AnyWindowHandle,
@@ -55,6 +114,22 @@ pub(crate) async fn run(
         cx,
     )?;
     completed.push("original-title-gap-and-sidebar-control");
+    let title = point(
+        bounds(handle, "file-toolbar")?.left() + px(28.),
+        bounds(handle, "view-switcher")?.center().y,
+    );
+    check_drag(handle, title, true, cx)?;
+    for button in [
+        "open-terminal",
+        "pane-layout-trigger",
+        "dual-layout",
+        "directory-search",
+    ] {
+        check_drag(handle, bounds(handle, button)?.center(), false, cx)?;
+    }
+    completed.push("shared-directory-title-drag-excludes-tools");
+    terminal_keys(handle, entity, cx).await?;
+    completed.push("original-terminal-menu-owns-keys-and-returns-focus");
     for (skin, title) in [
         ("canvas", point(px(132.), px(30.))),
         ("arc", point(px(104.), px(35.))),
@@ -101,6 +176,8 @@ pub(crate) async fn run(
             cx,
         )?;
         for target in [
+            bounds(handle, "tree-Back")?,
+            terminal,
             bounds(handle, "directory-search")?,
             bounds(handle, "toggle-tabs")?,
             bounds(handle, ("view", 1usize))?,
@@ -122,9 +199,16 @@ pub(crate) async fn run(
                 && this.tab().pane().loading == LoadState::Ready
         })
         .await?;
-        theme_menus::right_click(handle, terminal.center(), cx).await?;
-        ensure!(settings_position::present(handle, "terminal-switcher", cx)?);
-        key(handle, "escape", cx)?;
+        terminal_keys(handle, entity, cx).await?;
+        click(handle, "toggle-tabs", cx)?;
+        let after_click = entity.read_with(cx, |this, _| this.skin_ui.values["showTabs"]);
+        key(handle, "shift-enter", cx)?;
+        ensure!(
+            entity.read_with(cx, |this, _| this.skin_ui.values["showTabs"] == after_click),
+            "modified Enter must not activate a skin button"
+        );
+        key(handle, "space", cx)?;
+        ensure!(entity.read_with(cx, |this, _| this.skin_ui.values["showTabs"] != after_click));
         polish::capture(handle, &format!("tools-{shot}"), cx)?;
         key(handle, "cmd-l", cx)?;
         text(handle, &format!("{}/演示", root.display()), cx)?;
@@ -161,5 +245,6 @@ pub(crate) async fn run(
     }
     ensure!(entity.read_with(cx, |this, _| this.tabs.len() == 1 && this.tab().id == tab));
     completed.push("finder-wide-compact-tools-inputs-switcher-and-bottom-suggestions");
+    completed.push("finder-disabled-and-terminal-hit-targets-and-keyboard-isolation");
     Ok(())
 }

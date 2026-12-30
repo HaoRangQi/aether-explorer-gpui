@@ -21,6 +21,31 @@ mod side_tabs;
 mod split;
 
 impl Explorer {
+    // 标题不在目录列表命中区内。右键也要先切到所指目录，再交给共享菜单。
+    fn pane_header(&self, index: usize, cx: &Context<Self>) -> Div {
+        div()
+            .cursor_pointer()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    this.activate_file_pane(index, window, cx);
+                    if event.click_count == 2 {
+                        this.begin_path_edit(true, window, cx);
+                    } else {
+                        this.focus.focus(window, cx);
+                    }
+                    cx.stop_propagation();
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _, window, cx| {
+                    this.activate_file_pane(index, window, cx);
+                    this.focus.focus(window, cx);
+                }),
+            )
+    }
+
     pub(super) fn native_workset_layout(&self) -> bool {
         self.shell() == aether_core::skin_plugins::Shell::Workset
             && self.tab().layout.current() == PaneLayout::LeftMain
@@ -235,7 +260,7 @@ impl Explorer {
                     }))
                     .child(crate::ui_test::probe(
                         ("dual-pane-header", side_index),
-                        div()
+                        self.pane_header(index, cx)
                             .flex()
                             .flex_col()
                             .gap_1()
@@ -248,14 +273,6 @@ impl Explorer {
                                 color(ColorRole::ON_SURFACE_VARIANT).blend(
                                     color(ColorRole::ON_SECONDARY_CONTAINER).opacity(emphasis),
                                 ),
-                            )
-                            .on_mouse_down(
-                                MouseButton::Left,
-                                cx.listener(move |this, _, window, cx| {
-                                    this.activate_file_pane(index, window, cx);
-                                    this.focus.focus(window, cx);
-                                    cx.stop_propagation();
-                                }),
                             )
                             .child(
                                 div()

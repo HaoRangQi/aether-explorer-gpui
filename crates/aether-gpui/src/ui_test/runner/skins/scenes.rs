@@ -152,6 +152,7 @@ pub(in crate::ui_test::runner) async fn run(
         entity.read_with(cx, |this, _| this.dialog.is_none()),
         "Same-folder copy must be disabled"
     );
+    dual_pane::right_click_header(handle, entity, "scene-header", 1, cx).await?;
     click(handle, ("scene-header", 1usize), cx)?;
     go(handle, entity, &root.join("destination"), cx).await?;
     click(handle, ("scene-header", 0usize), cx)?;
@@ -248,6 +249,7 @@ pub(in crate::ui_test::runner) async fn run(
                 .all(|p| p.loading == LoadState::Ready)
     })
     .await?;
+    dual_pane::right_click_header(handle, entity, "scene-header", 1, cx).await?;
     click(handle, ("scene-header", 1usize), cx)?;
     go(handle, entity, &root.join("参考文档"), cx).await?;
     key(handle, "tab", cx)?;
