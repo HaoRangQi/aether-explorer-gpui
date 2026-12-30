@@ -18,8 +18,12 @@ pub(crate) fn pinned_display() -> bool {
 pub fn is_running_smoke() -> bool {
     #[cfg(target_os = "macos")]
     {
-        if pinned_display()
-            && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
+        let direct = pinned_display()
+            && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch");
+        if direct && std::env::args_os().any(|arg| arg == "--capture") {
+            return true;
+        }
+        if direct
             && std::env::args_os().any(|arg| arg == "--ui-smoke")
             && std::env::var("AETHER_UI_SCENARIO").is_ok_and(|name| {
                 name.starts_with("plugin-")
@@ -70,6 +74,32 @@ pub fn is_running_smoke() -> bool {
     {
         false
     }
+}
+
+#[cfg(feature = "visual-test")]
+pub(crate) async fn settle_capture(
+    handle: AnyWindowHandle,
+    cx: &mut AsyncApp,
+) -> anyhow::Result<()> {
+    use std::time::Duration;
+
+    let settle = Duration::from_millis(400);
+    #[cfg(not(target_os = "macos"))]
+    let _ = handle;
+    #[cfg(target_os = "macos")]
+    if is_running_smoke() {
+        // 隐藏窗口没有系统帧回调。切换视图后要先绘制，才会请求缩略图并推进动效。
+        let deadline = std::time::Instant::now() + settle;
+        while std::time::Instant::now() < deadline {
+            runner::draw(handle, cx)?;
+            cx.background_executor()
+                .timer(Duration::from_millis(16))
+                .await;
+        }
+        return Ok(());
+    }
+    cx.background_executor().timer(settle).await;
+    Ok(())
 }
 
 pub(crate) fn allow_permission_notice() -> bool {

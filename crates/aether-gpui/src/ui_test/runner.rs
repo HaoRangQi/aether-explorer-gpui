@@ -389,7 +389,7 @@ fn inspect<T>(
 ) -> Result<T> {
     handle.update(cx, |_, window, cx| read(entity.read(cx), window, cx))
 }
-fn draw(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+pub(super) fn draw(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     handle.update(cx, |_, window, cx| {
         window.draw(cx).clear(cx);
         // The headless runner has no platform frame loop. Deliver callbacks

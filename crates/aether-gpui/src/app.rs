@@ -1769,9 +1769,11 @@ pub(crate) fn create_window_with_settings(
                 }
                 cx.notify();
             });
-            cx.background_executor()
-                .timer(std::time::Duration::from_millis(400))
-                .await;
+            if let Err(error) = crate::ui_test::settle_capture(handle, cx).await {
+                eprintln!("AETHER_CAPTURE_ERROR {error}");
+                cx.update(crate::views::native::quit_after_cleanup);
+                return;
+            }
             let result = handle.update(cx, |_, window, cx| {
                 window.draw(cx).clear(cx);
                 window.render_to_image()
