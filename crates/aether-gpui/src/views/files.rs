@@ -15,6 +15,7 @@ use aether_core::{FileEntry, skin_plugins::Shell};
 use gpui_kit::base::Scrollbar;
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
+mod access_help;
 mod browser;
 mod grid;
 mod list;
@@ -327,7 +328,7 @@ impl Explorer {
         if pane.access_denied
             && let aether_core::Location::Local(path) = &pane.location
         {
-            return Some(self.render_file_access_help(path.clone(), cx));
+            return Some(self.render_file_access_help(pane_index, path.clone(), cx));
         }
         let (symbol, title, detail) = match &pane.loading {
             LoadState::Loading if pane.projected.indices.is_empty() => (

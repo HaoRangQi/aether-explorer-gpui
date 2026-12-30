@@ -88,6 +88,14 @@ pub fn check_file_access(home: &Path, directory: Option<&Path>) -> FileAccessChe
 }
 
 pub fn full_disk_access(home: &Path) -> FullDiskAccess {
+    // 隔离的权限流程只检查夹具目录，不尝试打开真实隐私数据库。
+    #[cfg(feature = "test-support")]
+    if testing::capturing() {
+        return FullDiskAccess {
+            status: FullDiskAccessStatus::Unknown,
+            probes: Vec::new(),
+        };
+    }
     let paths = [
         PathBuf::from("/Library/Application Support/com.apple.TCC/TCC.db"),
         home.join("Library/Application Support/com.apple.TCC/TCC.db"),
@@ -142,6 +150,10 @@ pub mod testing {
 
     pub fn start_capture() {
         *CAPTURED.lock().unwrap() = Some(Vec::new());
+    }
+
+    pub(super) fn capturing() -> bool {
+        CAPTURED.lock().unwrap().is_some()
     }
 
     pub fn finish_capture() -> Vec<PrivacySettingsTarget> {

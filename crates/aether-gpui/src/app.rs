@@ -745,7 +745,7 @@ impl Explorer {
                         this.apply_theme(cx);
                         this.load_wallpaper(cx);
                         if cfg!(target_os = "macos")
-                            && !crate::ui_test::is_running_smoke()
+                            && crate::ui_test::allow_permission_notice()
                             && !this.settings.bool("permissionOnboardingShown")
                         {
                             let _ = this

@@ -10,6 +10,8 @@ use std::{cell::RefCell, future::Future};
 pub fn choose_directory(
     initial: Option<&Path>,
 ) -> impl Future<Output = Result<Option<PathBuf>>> + use<> {
+    #[cfg(feature = "test-support")]
+    let fixture = testing::NEXT_DIRECTORY.with(|next| next.borrow_mut().take());
     let panel = (|| -> Result<_> {
         let marker = super::main_thread()?;
         let panel = NSOpenPanel::openPanel(marker);
@@ -23,6 +25,10 @@ pub fn choose_directory(
         Ok(panel)
     })();
     async move {
+        #[cfg(feature = "test-support")]
+        if let Some(directory) = fixture {
+            return Ok(directory);
+        }
         let panel = panel?;
         let selected = panel.clone();
         present(&panel, move |response| {
@@ -151,10 +157,14 @@ pub mod testing {
     thread_local! {
         pub(super) static ACTIVE: RefCell<Option<Retained<NSSavePanel>>> = const { RefCell::new(None) };
         pub(super) static NEXT_FILES: RefCell<Option<Vec<PathBuf>>> = const { RefCell::new(None) };
+        pub(super) static NEXT_DIRECTORY: RefCell<Option<Option<PathBuf>>> = const { RefCell::new(None) };
         pub(super) static NEXT_SAVE: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
     }
     pub fn select_files_on_next_open(files: Vec<PathBuf>) {
         NEXT_FILES.with(|next| *next.borrow_mut() = Some(files));
+    }
+    pub fn choose_directory_on_next_open(directory: Option<PathBuf>) {
+        NEXT_DIRECTORY.with(|next| *next.borrow_mut() = Some(directory));
     }
     pub fn save_to_on_next_open(path: PathBuf) {
         NEXT_SAVE.with(|next| *next.borrow_mut() = Some(path));

@@ -31,6 +31,7 @@ pub(super) async fn run(
     );
     completed.push("first-launch-permission-notice-is-persisted-once");
 
+    aether_platform::permissions::testing::start_capture();
     click(handle, "notice-action", cx)?;
     wait(
         handle,
@@ -41,6 +42,8 @@ pub(super) async fn run(
             this.page == Page::Settings
                 && this.settings_section == 5
                 && this.notice.current.is_none()
+                && !this.file_access.checking
+                && this.file_access.last_check.is_some()
         },
     )
     .await?;
@@ -53,6 +56,17 @@ pub(super) async fn run(
         })?,
         "permission onboarding flag was not persisted"
     );
+    let check = entity
+        .read_with(cx, |this, _| this.file_access.last_check.clone())
+        .unwrap();
+    ensure!(
+        check.full_disk.probes.is_empty()
+            && check.full_disk.status
+                == aether_platform::permissions::FullDiskAccessStatus::Unknown
+    );
+    ensure!(aether_platform::permissions::testing::finish_capture().is_empty());
+    polish::frames(handle, cx, 8).await?;
+    polish::capture(handle, "permissions-onboarding", cx)?;
     completed.push("permission-notice-action-opens-permissions-and-persists");
     Ok(())
 }

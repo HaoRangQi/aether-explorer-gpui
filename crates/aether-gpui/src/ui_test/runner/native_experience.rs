@@ -146,6 +146,212 @@ async fn navigate_after_access_recovery(
     .await
 }
 
+fn access_actions_fit(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    index: usize,
+    cx: &AsyncApp,
+) -> Result<()> {
+    let pane = entity.read_with(cx, |this, _| this.pointer.panes.borrow()[&index]);
+    for id in [
+        "access-choose-directory",
+        "access-retry",
+        "access-more-help",
+    ] {
+        let action = settings_controls::bounds(handle, (id, index))?;
+        ensure!(
+            action.size.width >= px(24.)
+                && action.size.height >= px(24.)
+                && pane.contains(&action.origin)
+                && action.bottom() <= pane.bottom()
+                && action.right() <= pane.right(),
+            "{id} outside pane {index}: {action:?} vs {pane:?}"
+        );
+    }
+    Ok(())
+}
+
+pub(super) async fn permission_panes(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "files", |this| {
+        this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    permissions::testing::start_capture();
+    entity.update(cx, |this, cx| this.set_setting("mode", "dark".into(), cx));
+    let dir = root.with_extension("access");
+    std::fs::create_dir(&dir)?;
+    let mut restricted = Vec::new();
+    click(handle, "pane-layout-trigger", cx)?;
+    click(handle, ("pane-layout", 3usize), cx)?;
+    wait(handle, entity, cx, "four folders", |this| {
+        this.tab().panes.len() == 4
+            && this
+                .tab()
+                .panes
+                .iter()
+                .all(|pane| pane.loading == LoadState::Ready)
+    })
+    .await?;
+    check_files(handle, entity, &["alpha.txt"], cx)?;
+    let preserved = entity.read_with(cx, |this, _| this.tab().panes[0].selection.selected.clone());
+    ensure!(preserved.len() == 1);
+    for index in [1usize, 2] {
+        let path = dir.join(format!("Folder-{index}"));
+        std::fs::create_dir(&path)?;
+        std::fs::write(path.join(format!("visible-{index}.txt")), "after retry")?;
+        restricted.push(RestrictedDirectory {
+            original: std::fs::metadata(&path)?.permissions(),
+            path: path.clone(),
+        });
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000))?;
+        ensure!(permissions::directory_access(&path).status == DirectoryAccessStatus::Denied);
+        click(handle, ("dual-pane-header", index), cx)?;
+        handle.update(cx, |_, window, cx| {
+            entity.update(cx, |this, cx| {
+                this.navigate(aether_core::Location::Local(path), window, cx)
+            });
+        })?;
+        wait(handle, entity, cx, "denied folder", |this| {
+            this.tab().panes[index].access_denied
+        })
+        .await?;
+    }
+    toolbar_layout::resize_to(handle, 900., 600., cx).await?;
+    polish::frames(handle, cx, 8).await?;
+    polish::capture(handle, "permissions-four", cx)?;
+    for index in [1usize, 2] {
+        access_actions_fit(handle, entity, index, cx)?;
+    }
+    completed.push("two-permission-failures-keep-picker-and-retry-visible-in-four-panes");
+    entity.update(cx, |this, cx| this.set_setting("mode", "light".into(), cx));
+    settings_controls::saved(handle, entity, cx).await?;
+    for (layout, shot) in [(11usize, "permissions-rows"), (10, "permissions-columns")] {
+        click(handle, "pane-layout-trigger", cx)?;
+        click(handle, ("pane-layout", layout), cx)?;
+        polish::frames(handle, cx, 10).await?;
+        polish::capture(handle, shot, cx)?;
+        ensure!(entity.read_with(cx, |this, _| this.tab().layout.current()
+            == crate::state::pane_layout::PaneLayout::ALL[layout]));
+        for index in [1usize, 2] {
+            access_actions_fit(handle, entity, index, cx)?;
+        }
+    }
+    completed.push("permission-actions-also-fit-short-rows-and-narrow-columns");
+    // 只模拟系统对话框的返回值，目录权限由真实文件系统决定。
+    aether_platform::dialogs::testing::choose_directory_on_next_open(None);
+    click(handle, ("access-choose-directory", 1usize), cx)?;
+    polish::frames(handle, cx, 6).await?;
+    ensure!(entity.read_with(cx, |this, _| this.tab().active_pane() == 1
+        && this.local_directory().as_ref() == Some(&restricted[0].path)
+        && this.tab().pane().access_denied));
+    click(handle, ("access-retry", 2usize), cx)?;
+    wait(handle, entity, cx, "still denied", |this| {
+        this.tab().active_pane() == 2
+            && this.tab().pane().access_denied
+            && !this.file_access.checking
+    })
+    .await?;
+    ensure!(entity.read_with(cx, |this, _| this.error.is_none()
+        && this.tab().panes[1].access_denied));
+    completed.push("cancelled-picker-and-failed-retry-stay-in-the-intended-pane");
+    click(handle, "pane-layout-trigger", cx)?;
+    click(handle, ("pane-layout", 3usize), cx)?;
+    polish::frames(handle, cx, 8).await?;
+    let folder = &restricted[0];
+    std::fs::set_permissions(&folder.path, folder.original.clone())?;
+    click(handle, ("access-retry", 1usize), cx)?;
+    wait(handle, entity, cx, "restored first folder", |this| {
+        let pane = this.tab().pane();
+        this.tab().active_pane() == 1
+            && pane.loading == LoadState::Ready
+            && !pane.access_denied
+            && pane
+                .entries
+                .iter()
+                .any(|entry| entry.display_name == "visible-1.txt")
+    })
+    .await?;
+    ensure!(inspect(handle, entity, cx, |this, window, _| this
+        .focus
+        .is_focused(window)
+        && this.tab().panes[2].access_denied)?);
+    let target = root.join("destination");
+    aether_platform::dialogs::testing::choose_directory_on_next_open(Some(target.clone()));
+    click(handle, ("access-choose-directory", 2usize), cx)?;
+    wait(handle, entity, cx, "second pane folder chosen", |this| {
+        this.tab().active_pane() == 2
+            && this.local_directory().as_ref() == Some(&target)
+            && this.tab().pane().loading == LoadState::Ready
+            && !this.file_access.checking
+    })
+    .await?;
+    ensure!(entity.read_with(cx, |this, _| {
+        this.tab().panes[0].selection.selected == preserved
+            && this.tab().panes[1]
+                .entries
+                .iter()
+                .any(|entry| entry.display_name == "visible-1.txt")
+            && this
+                .tab()
+                .pane()
+                .entries
+                .iter()
+                .any(|entry| entry.display_name == "child.txt")
+    }));
+    ensure!(entity.read_with(cx, |this, _| this.file_access.last_check.is_none()));
+    polish::frames(handle, cx, 6).await?;
+    polish::capture(handle, "permissions-restored", cx)?;
+    key(handle, "cmd-l", cx)?;
+    ensure!(inspect(handle, entity, cx, |this, window, cx| this
+        .path_editing
+        && this.path_input.focus_handle(cx).is_focused(window))?);
+    completed
+        .push("retry-and-folder-choice-recover-independently-with-selection-and-keyboard-focus");
+    key(handle, "escape", cx)?;
+    toolbar_layout::resize_to(handle, 1280., 800., cx).await?;
+    // B 与 C 再次打开同一受限目录。在 B 发起复查，切到 C 后仅恢复 B。
+    let path = &restricted[1].path;
+    for index in [2usize, 1] {
+        click(handle, ("dual-pane-header", index), cx)?;
+        handle.update(cx, |_, window, cx| {
+            entity.update(cx, |this, cx| {
+                this.navigate(aether_core::Location::Local(path.clone()), window, cx)
+            });
+        })?;
+        wait(handle, entity, cx, "same denied path", |this| {
+            this.tab().panes[index].access_denied
+        })
+        .await?;
+    }
+    key(handle, "cmd-4", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    polish::capture(handle, "permissions-full", cx)?;
+    access_actions_fit(handle, entity, 1, cx)?;
+    click(handle, ("access-files-settings", 1usize), cx)?;
+    key(handle, "cmd-4", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    click(handle, ("dual-pane-header", 2usize), cx)?;
+    std::fs::set_permissions(path, restricted[1].original.clone())?;
+    entity.update(cx, |this, cx| this.resume_file_access_check(cx));
+    wait(handle, entity, cx, "restore initiating pane only", |this| {
+        this.tab().panes[1].loading == LoadState::Ready && !this.file_access.checking
+    })
+    .await?;
+    ensure!(entity.read_with(cx, |this, _| this.tab().active_pane() == 2
+        && this.tab().panes[2].access_denied
+        && !this.tab().panes[1].access_denied
+        && this.tab().panes[0].selection.selected == preserved));
+    ensure!(permissions::testing::finish_capture() == [PrivacySettingsTarget::FilesAndFolders]);
+    completed.push("return-from-settings-restores-only-the-origin-pane-even-on-identical-paths");
+    Ok(())
+}
+
 async fn permission_denied_recovery(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -178,9 +384,9 @@ async fn permission_denied_recovery(
     })
     .await?;
     frames(handle, cx).await?;
-    theme_menus::bounds(handle, "file-access-help")?;
+    theme_menus::bounds(handle, ("file-access-help", 0usize))?;
     polish::capture(handle, "file-access-denied-help", cx)?;
-    click(handle, "access-choose-directory", cx)?;
+    click(handle, ("access-choose-directory", 0usize), cx)?;
     frames(handle, cx).await?;
     ensure!(
         aether_platform::dialogs::testing::is_open(),
@@ -196,7 +402,7 @@ async fn permission_denied_recovery(
         "cancelled denied-folder picker changed location"
     );
     std::fs::set_permissions(&path, restricted.original.clone())?;
-    click(handle, "access-retry", cx)?;
+    click(handle, ("access-retry", 0usize), cx)?;
     wait(handle, entity, cx, "permission recovery reload", |this| {
         !this.file_access.checking
             && !this.tab().pane().access_denied
@@ -234,9 +440,9 @@ async fn permission_denied_recovery(
     )
     .await?;
     frames(handle, cx).await?;
-    theme_menus::bounds(handle, "file-access-help")?;
+    theme_menus::bounds(handle, ("file-access-help", 0usize))?;
     std::fs::set_permissions(&path, restricted.original.clone())?;
-    click(handle, "access-retry", cx)?;
+    click(handle, ("access-retry", 0usize), cx)?;
     wait(
         handle,
         entity,

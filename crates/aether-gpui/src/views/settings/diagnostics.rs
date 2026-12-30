@@ -12,20 +12,35 @@ pub(crate) struct FileAccessState {
     pub(crate) checking: bool,
     pub(crate) last_check: Option<FileAccessCheck>,
     generation: u64,
-    awaiting_return: bool,
-    target: Option<PathBuf>,
+    awaiting_return: Option<AccessTarget>,
+}
+
+struct AccessTarget {
+    tab: u64,
+    pane: u64,
+    directory: Option<PathBuf>,
 }
 
 impl Explorer {
+    fn access_target(&self, path: Option<PathBuf>) -> AccessTarget {
+        AccessTarget {
+            tab: self.tab().id,
+            pane: self.tab().pane().id,
+            directory: path.or_else(|| self.local_directory()),
+        }
+    }
+
     pub(crate) fn check_file_access(&mut self, path: Option<PathBuf>, cx: &mut Context<Self>) {
-        let path = path.or_else(|| self.local_directory());
-        self.file_access.target = path.clone();
+        self.check_access_target(self.access_target(path), cx);
+    }
+
+    fn check_access_target(&mut self, target: AccessTarget, cx: &mut Context<Self>) {
         self.file_access.generation = self.file_access.generation.wrapping_add(1);
         let generation = self.file_access.generation;
         self.file_access.checking = true;
         let home = self.paths.home.clone();
         self.job(
-            move || Ok(permissions::check_file_access(&home, path.as_deref())),
+            move || Ok(permissions::check_file_access(&home, target.directory.as_deref())),
             move |this, result, cx| {
                 if this.file_access.generation != generation {
                     return;
@@ -33,14 +48,19 @@ impl Explorer {
                 this.file_access.checking = false;
                 match result {
                     Ok(check) => {
-                        let retry = check.directory.as_ref().is_some_and(|directory| {
-                            directory.status == DirectoryAccessStatus::Readable
-                                && this.local_directory().as_ref() == Some(&directory.path)
-                                && this.tab().pane().access_denied
+                        // 从系统设置返回时可能已切栏；同一路径也不能替另一栏执行重试。
+                        let retry = check.directory.as_ref().and_then(|directory| {
+                            if directory.status != DirectoryAccessStatus::Readable || this.tab().id != target.tab {
+                                return None;
+                            }
+                            this.tab().panes.iter().position(|pane| {
+                                pane.id == target.pane && pane.access_denied
+                                    && matches!(&pane.location, aether_core::Location::Local(p) if p == &directory.path)
+                            })
                         });
                         this.file_access.last_check = Some(check);
-                        if retry {
-                            this.load_active(cx);
+                        if let Some(index) = retry {
+                            this.load_pane(index, cx);
                         }
                     }
                     Err(error) => this.error = Some(error),
@@ -52,8 +72,8 @@ impl Explorer {
     }
 
     pub(crate) fn resume_file_access_check(&mut self, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.file_access.awaiting_return) {
-            self.check_file_access(self.file_access.target.clone(), cx);
+        if let Some(target) = self.file_access.awaiting_return.take() {
+            self.check_access_target(target, cx);
         }
     }
 
@@ -63,8 +83,7 @@ impl Explorer {
         full_disk: bool,
         cx: &mut Context<Self>,
     ) {
-        self.file_access.target = path.or_else(|| self.local_directory());
-        self.file_access.awaiting_return = true;
+        self.file_access.awaiting_return = Some(self.access_target(path));
         let target = if full_disk {
             PrivacySettingsTarget::FullDiskAccess
         } else {
@@ -74,7 +93,7 @@ impl Explorer {
             move || permissions::open_privacy_settings(target).map_err(crate::i18n::UiError::from),
             |this, result, _| {
                 if let Err(error) = result {
-                    this.file_access.awaiting_return = false;
+                    this.file_access.awaiting_return = None;
                     this.error = Some(error);
                 }
             },
@@ -88,16 +107,22 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let initial = path.or_else(|| self.local_directory());
+        let target = self.access_target(path);
+        let diagnostics = self.page == crate::state::Page::Settings;
         self.native_dialog_in(
-            aether_platform::dialogs::choose_directory(initial.as_deref()),
+            aether_platform::dialogs::choose_directory(target.directory.as_deref()),
             window,
             cx,
-            |this, result, window, cx| {
+            move |this, result, window, cx| {
+                if this.tab().id != target.tab || this.tab().pane().id != target.pane {
+                    return;
+                }
                 match result {
                     Ok(Some(path)) => {
-                        this.navigate(aether_core::Location::Local(path.clone()), window, cx);
-                        this.check_file_access(Some(path), cx);
+                        this.navigate(aether_core::Location::Local(path), window, cx);
+                        if diagnostics {
+                            this.check_file_access(None, cx);
+                        }
                     }
                     Ok(None) => {}
                     Err(error) => this.error = Some(crate::i18n::display_error(error)),
@@ -107,65 +132,6 @@ impl Explorer {
                 }
             },
         );
-    }
-
-    pub(crate) fn render_file_access_help(
-        &self,
-        path: PathBuf,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let choose = path.clone();
-        let settings = path.clone();
-        let retry = path.clone();
-        crate::ui_test::probe(
-            "file-access-help",
-            div()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .items_center()
-                .justify_center()
-                .gap_3()
-                .p_8()
-                .child(icon("folder_off").size(px(40.)).color(color(ColorRole::ON_SURFACE_VARIANT)))
-                .child(div().text_size(crate::theme::text_size(22.)).font_weight(crate::theme::font_weight(FontWeight::MEDIUM))
-                    .child(self.t("需要访问这个文件夹", "Folder access is needed")))
-                .child(div().max_w(px(460.)).truncate().text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(path.display().to_string()))
-                .child(div().max_w(px(460.)).text_center().text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                    .child(if cfg!(windows) {
-                        self.t("确认当前 Windows 帐户有权访问此文件夹。", "Check that the current Windows account can access this folder.")
-                    } else {
-                        self.t("先通过系统选择框选中此文件夹。若仍无法访问，可检查“文件与文件夹”权限。", "Choose this folder in the system picker first. If access is still blocked, review Files and Folders permissions.")
-                    }))
-                .child(div().flex().flex_wrap().justify_center().gap_2()
-                    .child(MaterialButton::new("access-choose-directory")
-                        .variant(ButtonVariant::Tonal).icon(icon("folder_open"))
-                        .child(self.t("选择文件夹…", "Choose folder…"))
-                        .map(|button| crate::ui_test::probe("access-choose-directory", button.on_click(cx.listener(move |this, _, window, cx| this.choose_file_access_directory(Some(choose.clone()), window, cx))))))
-                    .when(!cfg!(windows), |buttons| buttons.child(MaterialButton::new("access-files-settings")
-                        .variant(ButtonVariant::Outlined).icon(icon("settings"))
-                        .child(self.t("文件与文件夹权限", "Files and Folders"))
-                        .map(|button| crate::ui_test::probe("access-files-settings", button.on_click(cx.listener(move |this, _, window, cx| {
-                            this.focus.focus(window, cx);
-                            this.open_file_access_settings(Some(settings.clone()), false, cx);
-                        }))))))
-                .child(MaterialButton::new("access-retry").variant(ButtonVariant::Text).icon(icon("refresh"))
-                    .child(self.t("重新检查", "Check again"))
-                    .disabled(self.file_access.checking)
-                    .map(|button| crate::ui_test::probe("access-retry", button.on_click(cx.listener(move |this, _, window, cx| {
-                        // 重试会禁用或卸载帮助按钮，先交回持续存在的文件面板，保持键盘导航可用。
-                        this.focus.focus(window, cx);
-                        this.check_file_access(Some(retry.clone()), cx);
-                        }))))))
-                .when(!cfg!(windows), |panel| panel.child(MaterialButton::new("access-more-help").variant(ButtonVariant::Text)
-                    .child(self.t("仍然受阻？查看完整磁盘访问", "Still blocked? Review Full Disk Access"))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.page = crate::state::Page::Settings;
-                        this.settings_section = 5;
-                        this.workspace_focus.focus(window, cx);
-                        this.check_file_access(Some(path.clone()), cx);
-                    })))),
-        ).into_any_element()
     }
 
     pub(super) fn render_diagnostics(&self, cx: &mut Context<Self>) -> AnyElement {

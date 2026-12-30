@@ -23,7 +23,14 @@ pub fn is_running_smoke() -> bool {
             && std::env::args_os().any(|arg| arg == "--ui-smoke")
             && std::env::var("AETHER_UI_SCENARIO").is_ok_and(|name| {
                 name.starts_with("plugin-")
-                    || matches!(name.as_str(), "settings-search" | "workspace-soak")
+                    || matches!(
+                        name.as_str(),
+                        "settings-search"
+                            | "workspace-soak"
+                            | "pinyin-typeahead"
+                            | "permission-onboarding"
+                            | "permission-onboarding-reload"
+                    )
             })
         {
             return true;
@@ -63,6 +70,14 @@ pub fn is_running_smoke() -> bool {
     {
         false
     }
+}
+
+pub(crate) fn allow_permission_notice() -> bool {
+    !is_running_smoke()
+        || matches!(
+            std::env::var("AETHER_UI_SCENARIO").as_deref(),
+            Ok("permission-onboarding" | "permission-onboarding-reload")
+        )
 }
 
 #[cfg(any(test, all(feature = "visual-test", target_os = "macos")))]
