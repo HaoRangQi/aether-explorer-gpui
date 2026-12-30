@@ -13,6 +13,9 @@ use gpui_kit_material::{
 };
 use std::path::PathBuf;
 mod picker;
+pub(super) use picker::label as layout_label;
+mod resize;
+pub(super) use resize::PaneResize;
 mod scenes;
 mod side_tabs;
 mod split;
@@ -211,8 +214,11 @@ impl Explorer {
                 } else {
                     self.t("移动到左栏", "Move to left pane")
                 };
+                let tabs = self.tab().side_tabs(browser).len() > 1;
                 let panel = div()
                     .id(("dual-side", side_index))
+                    .map(|d| self.tab_drop_area(d, browser, cx))
+                    .map(|area| Self::file_drop_area(area, Some(index), cx))
                     .relative()
                     .flex()
                     .flex_col()
@@ -269,6 +275,7 @@ impl Explorer {
                                     .child(path),
                             ),
                     ))
+                    .when(tabs, |d| d.child(self.pane_tab_row(side_index, false, cx)))
                     .child(self.render_browser(browser, cx))
                     .child(
                         div()
@@ -312,6 +319,7 @@ impl Explorer {
                                 div()
                                     .flex()
                                     .items_center()
+                                    .child(self.pane_tab_add(side_index, cx))
                                     .child(crate::ui_test::probe(
                                         ("dual-copy", side_index),
                                         IconButton::new(
@@ -355,9 +363,14 @@ impl Explorer {
             .flex()
             .size_full()
             .min_h_0()
-            .gap_2()
             .p_2()
-            .children(sides)
+            .child(self.pane_strip(
+                PaneLayout::SideBySide.bands().inner(0),
+                true,
+                px(8.),
+                sides,
+                cx,
+            ))
             .into_any_element()
     }
 }

@@ -26,6 +26,13 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 - **Draft an app action.** Type “Switch to dark mode” under **Smart Actions → App actions** before setting up a model. Select a model before sending. New Ollama connections include a name and `http://localhost:11434`. The API key is optional. Refresh to select the only available model automatically or choose from several.
 - **Connect to a server.** Paste a full address to fill in the protocol, port and starting folder. Expand **Port, path and name** to override them.
 
+### Save a workspace (development branch)
+
+1. Choose a layout from the arrow next to the pane icon. Drag a divider, double-click to equalize that row or column, or press `Esc` during a drag to revert. Press `⌘4` to focus one pane and again to restore the split.
+2. Choose **New tab in this pane** or use the pane’s + button. Drag a spare tab to another pane without moving files. Each pane keeps 1–16 tabs.
+3. Choose **Save or open worksets**. Save up to 16 named arrangements, including proportions, local folders, views, active tabs and the active pane. Searches, selections and history stay out. Focus mode saves the whole split; explicitly choose Single pane to save only one pane.
+4. Reopen a workset under any skin in a new window tab. Only workset skins reopen the latest save automatically, and an explicit path takes precedence.
+
 ### Everyday tasks
 
 - **Return to a folder.** Click the pencil to edit the address, or double-click it (or press `⌘L`) to select the whole path. Press Backspace once to browse suggestions, or type a name, pinyin initials (e.g. `sjg` for 设计稿), an absolute path or `~/`. Click a folder or use `↑` / `↓` and Return. A complete path opens as typed unless you explicitly select a suggestion. Press `Esc` to cancel.

@@ -1392,6 +1392,12 @@ ZIP 压缩与解压	ZIP compression and extraction
 永久删除与撤销限制	Permanent deletion and undo limits
 永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。	Permanent deletion is off by default and always requires a separate confirmation; Enter alone does not delete. Replacement, permanent deletion and old Trash records without receipts cannot be undone. Undo never skips the latest operation.
 多窗格布局	Pane layouts
+窗格与工作集	Panes and worksets
+拖动分隔线，双击均分，Esc 撤回拖动。点栏内 + 新建标签，多余标签可拖到另一栏。在布局菜单保存与打开工作集。	Drag a divider, double-click to equalize, or press Esc to revert a drag. Use + for a pane tab and drag spare tabs across panes. Save or open worksets from the layout menu.
+拖动调整窗格，双击均分	Drag to resize panes, double-click to equalize
+在此栏新建标签	New tab in this pane
+关闭栏内标签	Close pane tab
+保存与打开工作集	Save or open worksets
 开启和切换	Enable and switch
 点工具栏窗格图标旁的下拉箭头，选择 12 种布局之一。⌘4 收起或展开窗格。点击窗格切换焦点，或在文件区按 Tab 前进、Shift + Tab 后退。	Use the arrow next to the pane icon to choose from 12 layouts. Press ⌘4 to collapse or expand. Click a pane or use Tab and Shift-Tab in the file area to cycle forward and back.
 独立浏览	Browse independently

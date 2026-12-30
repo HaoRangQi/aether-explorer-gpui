@@ -271,6 +271,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Each pane keeps its folder, view, search, selection, history and scroll position. ⌘1, ⌘2 and ⌘3 switch only the active pane to List, Grid or Columns.",
             ),
             (
+                "窗格与工作集",
+                "Panes and worksets",
+                "拖动分隔线，双击均分，Esc 撤回拖动。点栏内 + 新建标签，多余标签可拖到另一栏。在布局菜单保存与打开工作集。",
+                "Drag a divider, double-click to equalize, or press Esc to revert a drag. Use + for a pane tab and drag spare tabs across panes. Save or open worksets from the layout menu.",
+            ),
+            (
                 "跨窗格传送",
                 "Transfer between panes",
                 "选中文件后点复制或移动。双栏自动填入另一栏的目录；三、四窗格可按 A–D 标记选择目标。核对路径后再确认。",

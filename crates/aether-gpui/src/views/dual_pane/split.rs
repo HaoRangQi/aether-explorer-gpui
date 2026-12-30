@@ -16,34 +16,27 @@ impl Explorer {
         let bands = self.orient_layout(self.tab().layout.current()).bands();
         let rows = matches!(bands, Bands::Rows(_));
         let gap = if self.short_split_panes() {
-            px(3.)
+            px(5.)
         } else {
             px(6.)
         };
-        let mut surface = div()
+        let mut slot = 0;
+        let mut strips = Vec::new();
+        for (band, &count) in bands.sizes().iter().enumerate() {
+            let cells = (slot..slot + count)
+                .map(|i| self.split_pane(i, cx))
+                .collect();
+            strips.push(self.pane_strip(bands.inner(band), rows, gap, cells, cx));
+            slot += count;
+        }
+        div()
             .flex()
             .size_full()
             .min_h_0()
             .min_w_0()
-            .gap(gap)
             .p(gap)
-            .when(rows, |d| d.flex_col());
-        let mut slot = 0;
-        for &count in bands.sizes() {
-            let mut band = div()
-                .flex()
-                .flex_1()
-                .min_h_0()
-                .min_w_0()
-                .gap(gap)
-                .when(!rows, |d| d.flex_col());
-            for _ in 0..count {
-                band = band.child(self.split_pane(slot, cx));
-                slot += 1;
-            }
-            surface = surface.child(band);
-        }
-        surface.into_any_element()
+            .child(self.pane_strip(bands.outer(), !rows, gap, strips, cx))
+            .into_any_element()
     }
 
     fn split_pane(&mut self, slot: usize, cx: &mut Context<Self>) -> AnyElement {
@@ -53,6 +46,8 @@ impl Explorer {
         let pane = &tab.panes[index];
         let active = tab.active_browser == browser;
         let short = self.short_split_panes();
+        let has_tabs = tab.side_tabs(browser).len() > 1;
+        let inline_tabs = short && has_tabs;
         let tokens = self.scene_tokens();
         let accent = color(ColorRole::PRIMARY);
         let title = crate::state::location_title(&pane.location);
@@ -103,20 +98,33 @@ impl Explorer {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(SLOT_NAMES[slot]),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .text_color(tokens.text)
-                    .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
-                    .text_size(theme::text_size(13.))
-                    .child(title)
-                    .id(("split-title", slot))
-                    .tooltip(move |window, cx| {
-                        gpui_kit::component::tooltip::Tooltip::new(path.clone()).build(window, cx)
-                    }),
-            );
+            .when(inline_tabs, |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .child(self.pane_tab_row(slot, false, cx)),
+                )
+            })
+            .when(!inline_tabs, |d| {
+                d.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_color(tokens.text)
+                        .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
+                        .text_size(theme::text_size(13.))
+                        .child(title)
+                        .id(("split-title", slot))
+                        .tooltip(move |window, cx| {
+                            gpui_kit::component::tooltip::Tooltip::new(path.clone())
+                                .build(window, cx)
+                        }),
+                )
+            });
         if selected {
             for moving in [false, true] {
                 let id = (if moving { "dual-move" } else { "dual-copy" }, slot);
@@ -162,6 +170,9 @@ impl Explorer {
                     .child(count.to_string()),
             );
         }
+        if !selected || has_tabs {
+            header = header.child(self.pane_tab_add(slot, cx));
+        }
         probe(
             ("dual-pane", slot),
             div()
@@ -176,6 +187,7 @@ impl Explorer {
                 .rounded(px(9.))
                 .border_color(if active { accent } else { tokens.border })
                 .map(|area| Self::file_drop_area(area, Some(index), cx))
+                .map(|area| self.tab_drop_area(area, browser, cx))
                 .capture_any_mouse_down(cx.listener(
                     move |this, event: &MouseDownEvent, window, cx| {
                         // Miller 最后一列右侧的留白没有目录命中框，也应把焦点交给这一栏。
@@ -187,6 +199,9 @@ impl Explorer {
                     },
                 ))
                 .child(probe(("dual-pane-header", slot), header))
+                .when(has_tabs && !inline_tabs, |d| {
+                    d.child(self.pane_tab_row(slot, false, cx))
+                })
                 .child(self.render_browser(browser, cx)),
         )
     }

@@ -332,7 +332,10 @@ impl Explorer {
         }
     }
     pub(crate) fn cancel_file_resize(&mut self, cx: &mut Context<Self>) -> bool {
-        if self.assets.column_resize.is_none() && self.assets.list_column_resize.is_none() {
+        if self.assets.pane_resize.take().is_none()
+            && self.assets.column_resize.is_none()
+            && self.assets.list_column_resize.is_none()
+        {
             return false;
         }
         self.assets.column_resize = None;

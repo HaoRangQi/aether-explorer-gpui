@@ -303,7 +303,7 @@ pub(in crate::ui_test::runner) async fn run(
     ensure!(
         entity.read_with(cx, |this, _| this.dialog.is_none()
             && this.tab().workset_title() == "Project Atlas"
-            && this.tab().layout.main_percent == 50),
+            && this.tab().layout.dividers().0[0] == 5000),
         "Could not save the named workset"
     );
     ensure!(
@@ -414,8 +414,7 @@ async fn external_layout(
         Ok(main.left() > reference.left())
     };
     let before = entity.read_with(cx, |this, _| {
-        this.tab()
-            .snapshot(this.tab().workset_title(), this.tab().layout.main_percent)
+        this.tab().snapshot(this.tab().workset_title())
     });
     install("mirror", cx)?;
     settled(handle, entity, cx).await?;
@@ -481,9 +480,7 @@ async fn external_layout(
     polish::frames(handle, cx, 12).await?;
     apply(handle, entity, "new.zhuxu", cx).await?;
     ensure!(entity.read_with(cx, |this, _| {
-        this.tab()
-            .snapshot(this.tab().workset_title(), this.tab().layout.main_percent)
-            == before
+        this.tab().snapshot(this.tab().workset_title()) == before
     }));
     Ok(())
 }
@@ -520,7 +517,7 @@ pub(in crate::ui_test::runner) async fn reload(
             };
             tab.workset_title() == "Project Atlas"
                 && tab.workset_slot() == 2
-                && tab.layout.main_percent == 50
+                && tab.layout.dividers().0[0] == 5000
                 && tab.panes[1].location == Location::Local(root.join("参考文档"))
                 && tab.panes[2].location == Location::Local(root.join("destination"))
                 && tab.browsers.iter().all(|b| {

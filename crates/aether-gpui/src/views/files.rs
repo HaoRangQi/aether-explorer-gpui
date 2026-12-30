@@ -167,7 +167,7 @@ impl Explorer {
             (Shell::Transfer, PaneLayout::SideBySide) => self.render_transfer_panes(cx),
             (Shell::Workset, PaneLayout::LeftMain) => self.render_workset_panes(cx),
             (_, PaneLayout::SideBySide) => self.render_dual_panes(window, cx),
-            (_, PaneLayout::Single) => self.render_browser(self.tab().active_browser, cx),
+            (_, PaneLayout::Single) => self.single_browser(cx),
             _ => self.render_split_panes(cx),
         };
         let files = div()

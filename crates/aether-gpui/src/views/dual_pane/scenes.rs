@@ -85,9 +85,12 @@ impl Explorer {
             )
             .when(active, |d| {
                 d.child(icon("check_circle").size(px(16.)).color(accent))
-            });
+            })
+            .when(!transfer, |d| d.child(self.pane_tab_add(slot, cx)));
         div()
             .id(("scene-pane", slot))
+            .map(|d| self.tab_drop_area(d, browser, cx))
+            .map(|area| Self::file_drop_area(area, Some(index), cx))
             .relative()
             .flex()
             .flex_col()
@@ -100,56 +103,58 @@ impl Explorer {
             .border_1()
             .rounded(px(self.geometry().panel_radius.into()))
             .border_color(if active { accent } else { t.divider })
-            .when(transfer, |d| d.child(self.side_tabs(slot, cx)))
+            .when(transfer || self.tab().side_tabs(browser).len() > 1, |d| {
+                d.child(self.pane_tab_row(slot, transfer, cx))
+            })
             .child(crate::ui_test::probe(("scene-header", slot), header))
             .child(self.render_browser(browser, cx))
             .into_any_element()
     }
 
     pub(in crate::views) fn render_workset_panes(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let gap = px(self.geometry().gap.into());
+        let gap = px(f32::from(self.geometry().gap).max(6.));
+        let bands = PaneLayout::LeftMain.bands();
+        let main = self.scene_pane(0, self.t("主目录", "Main"), cx);
+        let secondary = vec![
+            self.scene_pane(1, self.t("参考", "Reference"), cx),
+            self.scene_pane(2, self.t("交付", "Output"), cx),
+        ];
+        let right = self.pane_strip(bands.inner(1), false, gap, secondary, cx);
         div()
             .flex()
             .flex_1()
             .min_h_0()
-            .gap(gap)
+            .min_w_0()
             .p(gap)
             .bg(theme::tokens().workspace)
-            .children(
-                self.appearance.skin.layout.workset_columns(
-                    self.scene_pane(0, self.t("主目录", "Main"), cx),
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w(relative(
-                            1. - f32::from(self.tab().layout.main_percent) / 100.,
-                        ))
-                        .min_w_0()
-                        .gap(gap)
-                        .child(self.scene_pane(1, self.t("参考", "Reference"), cx))
-                        .child(self.scene_pane(2, self.t("交付", "Output"), cx))
-                        .into_any_element(),
-                ),
-            )
+            .child(self.pane_strip(bands.outer(), true, gap, vec![main, right], cx))
             .into_any_element()
     }
 
     pub(in crate::views) fn render_transfer_panes(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let gap = px(self.geometry().gap.into());
+        let gap = px(f32::from(self.geometry().gap).max(6.));
+        let panes = vec![
+            self.scene_pane(0, "A".into(), cx),
+            self.scene_pane(1, "B".into(), cx),
+        ];
         div()
             .flex()
             .flex_1()
             .min_h_0()
-            .gap(gap)
+            .min_w_0()
             .p(gap)
             .bg(self.scene_tokens().workspace)
-            .child(self.scene_pane(0, "A".into(), cx))
-            .child(self.transfer_axis(cx))
-            .child(self.scene_pane(1, "B".into(), cx))
+            .child(self.pane_strip(
+                PaneLayout::SideBySide.bands().inner(0),
+                true,
+                gap,
+                panes,
+                cx,
+            ))
             .into_any_element()
     }
 
-    fn transfer_axis(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn transfer_axis(&self, cx: &Context<Self>) -> AnyElement {
         let nav = self.navigation_tokens();
         let tab = self.tab();
         let index = tab.active_pane();

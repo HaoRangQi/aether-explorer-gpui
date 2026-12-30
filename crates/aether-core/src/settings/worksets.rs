@@ -4,16 +4,85 @@ use crate::Result;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::PathBuf;
+mod layout;
+pub use layout::{Bands, Dividers, PaneLayout, Run};
 
 pub const LIMIT: usize = 16;
+pub const TAB_LIMIT: usize = 16;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Workset {
     pub name: String,
-    pub paths: [PathBuf; 3],
+    pub layout: PaneLayout,
+    pub dividers: Dividers,
+    pub panes: Vec<SavedPane>,
     pub active: usize,
-    pub main_percent: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedPane {
+    pub tabs: Vec<Folder>,
+    pub active: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Folder {
+    pub path: PathBuf,
+    pub view: View,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum View {
+    List,
+    Grid,
+    Columns,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum Stored {
+    Workspace(Workset),
+    Bamboo {
+        name: String,
+        paths: [PathBuf; 3],
+        active: usize,
+        #[serde(rename = "mainPercent")]
+        main_percent: u8,
+    },
+}
+
+impl Stored {
+    fn decode(self) -> Result<Workset> {
+        match self {
+            Self::Workspace(row) => Ok(row),
+            Self::Bamboo {
+                name,
+                paths,
+                active,
+                main_percent: percent @ 40..=70,
+            } => Ok(Workset {
+                name,
+                active,
+                layout: PaneLayout::LeftMain,
+                dividers: Dividers([u16::from(percent) * 100, 5000, 0]),
+                panes: paths
+                    .into_iter()
+                    .map(|path| SavedPane {
+                        tabs: vec![Folder {
+                            path,
+                            view: View::List,
+                        }],
+                        active: 0,
+                    })
+                    .collect(),
+            }),
+            _ => Err(invalid("Invalid legacy workset width")),
+        }
+    }
 }
 
 impl Workset {
@@ -34,21 +103,30 @@ pub fn saved(settings: &Settings) -> Vec<Workset> {
 }
 
 pub(super) fn parse(value: &Value) -> Result<Vec<Workset>> {
-    let rows: Vec<Workset> = serde_json::from_value(value.clone())
-        .map_err(|_| invalid("Invalid savedWorksets format"))?;
+    let rows = serde_json::from_value::<Vec<Stored>>(value.clone())
+        .map_err(|_| invalid("Invalid savedWorksets format"))?
+        .into_iter()
+        .map(Stored::decode)
+        .collect::<Result<Vec<_>>>()?;
     if rows.len() > LIMIT {
         return Err(invalid("Too many saved worksets"));
     }
     for (i, row) in rows.iter().enumerate() {
         if !Workset::valid_name(&row.name)
             || rows[..i].iter().any(|other| other.name == row.name)
-            || row.active >= 3
-            || !(40..=70).contains(&row.main_percent)
-            || row.paths.iter().any(|path| {
-                !path.is_absolute()
-                    || path
-                        .to_str()
-                        .is_none_or(|s| s.contains('\0') || s.len() > 32768)
+            || row.active >= row.panes.len()
+            || row.layout.count() != row.panes.len()
+            || !row.layout.accepts(row.dividers)
+            || row.panes.iter().any(|pane| {
+                pane.active >= pane.tabs.len()
+                    || pane.tabs.len() > TAB_LIMIT
+                    || pane.tabs.iter().any(|folder| {
+                        !folder.path.is_absolute()
+                            || folder
+                                .path
+                                .to_str()
+                                .is_none_or(|s| s.contains('\0') || s.len() > 32768)
+                    })
             })
         {
             return Err(invalid("Invalid workset name, location or layout"));
@@ -61,6 +139,23 @@ pub(super) fn parse(value: &Value) -> Result<Vec<Workset>> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn workspaces_round_trip_all_arrangements_and_reject_missing_tabs() {
+        let path = std::env::temp_dir();
+        let pane =
+            json!({"tabs":[{"path":path,"view":"grid"},{"path":path,"view":"columns"}],"active":1});
+        for layout in PaneLayout::ALL {
+            let mut row = json!({"name":"A", "layout":layout, "dividers":layout.equal(),"active":layout.count()-1,"panes":vec![&pane;layout.count()]});
+            let rows = parse(&json!([row])).unwrap();
+            assert_eq!(json!(rows), json!([row]));
+            row["panes"][0]["active"] = json!(2);
+            assert!(parse(&json!([row])).is_err());
+            row["panes"][0]["active"] = json!(0);
+            row["panes"][0]["tabs"][1]["path"] = json!("relative");
+            assert!(parse(&json!([row])).is_err());
+        }
+    }
+
     #[test]
     fn settings_validate_before_replacing_worksets() {
         let mut settings = Settings::default();
@@ -95,6 +190,8 @@ mod tests {
             .collect();
         assert!(settings.set(key, Value::Array(many)).is_err());
         assert_eq!(saved(&settings)[0].name, "竹序");
+        assert_eq!(saved(&settings)[0].dividers, Dividers([5500, 5000, 0]));
+        assert_eq!(saved(&settings)[0].panes[2].tabs[0].path, path);
         assert_eq!(settings.values[key], json!([record]));
         settings.set(key, json!([])).unwrap();
         assert!(saved(&settings).is_empty());

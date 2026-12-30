@@ -1,85 +1,12 @@
-//! 窗格排列与每个浏览器的列表、网格或 Miller 展示方式相互独立。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PaneLayout {
-    Single,
-    SideBySide,
-    Stacked,
-    Grid,
-    LeftMain,
-    RightMain,
-    TopMain,
-    BottomMain,
-    ThreeRows,
-    ThreeColumns,
-    FourColumns,
-    FourRows,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Bands {
-    Rows(&'static [usize]),
-    Columns(&'static [usize]),
-}
-
-impl Bands {
-    pub fn sizes(self) -> &'static [usize] {
-        match self {
-            Self::Rows(sizes) | Self::Columns(sizes) => sizes,
-        }
-    }
-
-    pub fn rows(self) -> usize {
-        match self {
-            Self::Rows(rows) => rows.len(),
-            Self::Columns(columns) => columns.iter().copied().max().unwrap_or(1),
-        }
-    }
-}
-
-impl PaneLayout {
-    pub const ALL: [Self; 12] = [
-        Self::Single,
-        Self::SideBySide,
-        Self::Stacked,
-        Self::Grid,
-        Self::LeftMain,
-        Self::RightMain,
-        Self::TopMain,
-        Self::BottomMain,
-        Self::ThreeRows,
-        Self::ThreeColumns,
-        Self::FourColumns,
-        Self::FourRows,
-    ];
-
-    /// 外层先等分为行或列，数值为各行或列内沿另一轴等分的窗格数。
-    pub fn bands(self) -> Bands {
-        use Bands::*;
-        match self {
-            Self::Single => Rows(&[1]),
-            Self::SideBySide => Rows(&[2]),
-            Self::Stacked => Rows(&[1, 1]),
-            Self::Grid => Rows(&[2, 2]),
-            Self::LeftMain => Columns(&[1, 2]),
-            Self::RightMain => Columns(&[2, 1]),
-            Self::TopMain => Rows(&[1, 2]),
-            Self::BottomMain => Rows(&[2, 1]),
-            Self::ThreeRows => Rows(&[1, 1, 1]),
-            Self::ThreeColumns => Rows(&[3]),
-            Self::FourColumns => Rows(&[4]),
-            Self::FourRows => Rows(&[1, 1, 1, 1]),
-        }
-    }
-
-    pub fn count(self) -> usize {
-        self.bands().sizes().iter().sum()
-    }
-}
+//! 主按钮只改变可见性。每种排列记住自己的分隔点，不改变目录或视图。
+pub(crate) use aether_core::settings::worksets::{Bands, Dividers, PaneLayout, Run};
 
 /// 主按钮收起再展开时回到上次选择的排列，首次展开沿用各皮肤的默认布局。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct LayoutChoice {
     pub expanded: bool,
+    focused: bool,
+    dividers: [Dividers; PaneLayout::ALL.len()],
     split: PaneLayout,
 }
 
@@ -88,6 +15,8 @@ impl LayoutChoice {
         let expanded = layout != PaneLayout::Single;
         Self {
             expanded,
+            focused: false,
+            dividers: PaneLayout::ALL.map(PaneLayout::equal),
             split: if expanded {
                 layout
             } else {
@@ -96,7 +25,7 @@ impl LayoutChoice {
         }
     }
 
-    pub fn current(self) -> PaneLayout {
+    pub fn current(&self) -> PaneLayout {
         if self.expanded {
             self.split
         } else {
@@ -104,15 +33,29 @@ impl LayoutChoice {
         }
     }
 
-    pub fn split_count(self) -> usize {
-        self.split.count()
+    pub fn saved_layout(&self) -> PaneLayout {
+        if self.focused {
+            self.split
+        } else {
+            self.current()
+        }
+    }
+    pub fn dividers(&self) -> Dividers {
+        self.dividers[self.saved_layout() as usize]
+    }
+    pub fn set_dividers(&mut self, dividers: Dividers) {
+        self.dividers[self.saved_layout() as usize] = dividers;
+    }
+    pub fn toggle(&mut self) {
+        self.expanded = !self.expanded;
+        self.focused = !self.expanded;
     }
 
     pub fn select(&mut self, layout: PaneLayout) {
-        if layout == PaneLayout::Single {
-            self.expanded = false;
-        } else {
-            *self = Self::new(layout);
+        self.focused = false;
+        self.expanded = layout != PaneLayout::Single;
+        if self.expanded {
+            self.split = layout;
         }
     }
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "official.language-fr",
   "name": "法语",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "description": "法语界面翻译；启用后在“外观 → 文字与语言”中选择。",
   "contributes": {
     "language": {
@@ -1406,6 +1406,12 @@
         "永久删除与撤销限制": "Suppression définitive et limites de l’annulation",
         "永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。": "La suppression définitive est désactivée par défaut et exige toujours une confirmation distincte ; Entrée seule ne supprime rien. Un remplacement, une suppression définitive ou une ancienne mise à la corbeille sans reçu ne peuvent pas être annulés. L’annulation ne saute jamais la dernière opération.",
         "多窗格布局": "Dispositions des volets",
+        "窗格与工作集": "Volets et espaces de travail",
+        "拖动分隔线，双击均分，Esc 撤回拖动。点栏内 + 新建标签，多余标签可拖到另一栏。在布局菜单保存与打开工作集。": "Faites glisser la séparation, double-cliquez pour égaliser, Échap pour annuler. Ajoutez un onglet avec + et déplacez les onglets supplémentaires vers un autre volet. Enregistrez les espaces dans le menu de disposition.",
+        "拖动调整窗格，双击均分": "Glisser pour redimensionner, double-cliquer pour égaliser",
+        "在此栏新建标签": "Nouvel onglet dans ce volet",
+        "关闭栏内标签": "Fermer cet onglet",
+        "保存与打开工作集": "Enregistrer ou ouvrir un espace",
         "开启和切换": "Activer et basculer",
         "点工具栏窗格图标旁的下拉箭头，选择 12 种布局之一。⌘4 收起或展开窗格。点击窗格切换焦点，或在文件区按 Tab 前进、Shift + Tab 后退。": "La flèche à côté de l’icône des volets propose 12 dispositions. ⌘4 replie ou déploie les volets. Cliquez sur un volet ou utilisez Tab et Maj + Tab pour passer au suivant ou au précédent.",
         "独立浏览": "Naviguer indépendamment",

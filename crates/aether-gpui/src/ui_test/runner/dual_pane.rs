@@ -300,7 +300,12 @@ pub(super) async fn run(
     completed.push("each pane scrolls independently without stealing keyboard focus");
     click(handle, "dual-layout", cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().panes.len() == 1
+        inspect(handle, entity, cx, |this, _, _| this
+            .tab()
+            .visible_browsers()
+            == [1]
+            && this.tab().panes[0].scroll.0.borrow().base_handle.offset().y
+                < px(-100.)
             && this.local_directory().as_deref()
                 == Some(root.join("destination").as_path()))?,
         "single mode discarded the active right directory"
@@ -419,7 +424,8 @@ async fn layout_modes(
         inspect(handle, entity, cx, |this, _, _| {
             !this.tab().is_dual()
                 && this.tab().mode() == ViewMode::Columns
-                && this.tab().panes.len() == 2
+                && this.tab().panes.len() == 4
+                && this.tab().visible_browsers() == [1]
                 && this.tab().pane().id == right_id
         })?,
         "closing dual layout discarded the active Miller chain"

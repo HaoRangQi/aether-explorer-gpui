@@ -211,6 +211,7 @@ pub(super) async fn run(
                 == Some(root.join("destination").as_path()))
     );
     completed.push("collapse and restore preserve fourth browser and view");
+    workspace(handle, entity, completed, cx).await?;
     let skins = PathBuf::from(std::env::var_os("AETHER_SKIN_FIXTURES").context("Missing skins")?);
     let bytes = std::fs::read(skins.join("finder-classic.json"))?;
     let package = aether_core::skin_plugins::SkinPackage::parse(&bytes)?;
@@ -238,5 +239,101 @@ pub(super) async fn run(
         geometry(handle, entity, 3, cx)?;
     }
     completed.push("Finder skin wide and compact picker, four rows and grid");
+    Ok(())
+}
+
+async fn workspace(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&'static str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let cut = ("pane-divider", 2usize);
+    let from = bounds(handle, cut)?.center();
+    let to = from + point(px(92.), px(0.));
+    settings_controls::drag_start(handle, from, to, cx)?;
+    ensure!(
+        (bounds(handle, cut)?.center().x - to.x).abs() < px(4.),
+        "divider did not follow the pointer"
+    );
+    key(handle, "escape", cx)?;
+    settings_controls::drag_release(handle, to, cx)?;
+    ensure!(
+        bounds(handle, cut)?.center() == from,
+        "escape did not revert the drag"
+    );
+    settings_controls::drag_start(handle, from, to, cx)?;
+    settings_controls::drag_release(handle, to, cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.tab().layout.dividers().0[2] > 5500));
+    pointer(
+        handle,
+        bounds(handle, cut)?.center(),
+        Modifiers::default(),
+        2,
+        cx,
+    )?;
+    ensure!(
+        bounds(handle, cut)?.center() == from,
+        "double click did not equalize"
+    );
+    let top = bounds(handle, ("pane-divider", 0usize))?.center();
+    let lower = top + point(px(0.), px(34.));
+    settings_controls::drag_start(handle, top, lower, cx)?;
+    settings_controls::drag_release(handle, lower, cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.tab().layout.dividers().0[0] > 5300));
+    click(handle, ("side-tab-add", 3usize), cx)?;
+    polish::frames(handle, cx, 4).await?;
+    let start = bounds(handle, ("side-tab", 4usize))?.center();
+    let target = bounds(handle, ("dual-pane-header", 1usize))?.center();
+    settings_controls::drag_start(handle, start, target, cx)?;
+    settings_controls::drag_release(handle, target, cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().visible_browsers() == [0, 4, 2, 3]
+            && this.tab().active_browser == 4),
+        "pane tab transfer lost ownership"
+    );
+    key(handle, "cmd-4", cx)?;
+    click(handle, ("side-tab", 1usize), cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.tab().active_browser == 1));
+    key(handle, "cmd-4", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    polish::capture(handle, "workspace-resized", cx)?;
+    completed.push("resize, Escape, equalize, vertical drag, tab transfer from D to B and switching while focused");
+    let expected = entity
+        .read_with(cx, |this, _| this.tab().snapshot("Workspace".into()))
+        .context("snapshot")?;
+    click(handle, "pane-layout-trigger", cx)?;
+    click(handle, "layout-worksets", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    click(handle, "workset-name", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, "Workspace", cx)?;
+    click(handle, "dialog-confirm", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| aether_core::settings::worksets::saved(
+            &this.settings
+        )
+        .first()
+            == Some(&expected)),
+        "workspace did not persist"
+    );
+    choose(handle, entity, 0, cx).await?;
+    click(handle, "pane-layout-trigger", cx)?;
+    click(handle, "layout-worksets", cx)?;
+    polish::frames(handle, cx, 8).await?;
+    click(handle, ("workset-open", 0usize), cx)?;
+    wait(handle, entity, cx, "restored workspace", |this| {
+        this.tab().layout.current() == PaneLayout::Grid
+            && this
+                .tab()
+                .panes
+                .iter()
+                .all(|p| p.loading == LoadState::Ready)
+    })
+    .await?;
+    ensure!(entity.read_with(cx, |this, _| this.tabs.len() >= 2
+        && this.tab().snapshot("Workspace".into()) == Some(expected)));
+    completed.push("workspace reopened as a new tab with the same ratios, modes, tabs, folders and active pane");
     Ok(())
 }

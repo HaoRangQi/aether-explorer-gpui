@@ -5,7 +5,7 @@ use aether_core::skin_plugins::{MainSide, Shell};
 use gpui_kit::component::{Selectable, popover::Popover};
 use std::time::Duration;
 
-fn label(layout: PaneLayout) -> String {
+pub(in crate::views) fn label(layout: PaneLayout) -> String {
     use PaneLayout::*;
     let (zh, en) = match layout {
         Single => ("单窗格", "Single pane"),
@@ -281,7 +281,43 @@ impl Explorer {
                     }
                     grid = grid.child(strip);
                 }
-                probe("pane-layout-grid", grid)
+                let manage = owner.clone();
+                let library = MaterialButton::new("layout-worksets")
+                    .variant(ButtonVariant::Text)
+                    .button_size(ButtonSize::Small)
+                    .child(icon("folder_open").size(px(16.)))
+                    .child(crate::i18n::text(
+                        "保存与打开工作集",
+                        "Save or open worksets",
+                    ))
+                    .on_click(cx.listener(move |state, _, window, cx| {
+                        state.dismiss(window, cx);
+                        let _ = manage.update(cx, |this, cx| this.edit_workset(window, cx));
+                    }));
+                let new = owner.clone();
+                let add = MaterialButton::new("layout-new-tab")
+                    .variant(ButtonVariant::Text)
+                    .button_size(ButtonSize::Small)
+                    .child(icon("add").size(px(16.)))
+                    .child(crate::i18n::text("在此栏新建标签", "New tab in this pane"))
+                    .on_click(cx.listener(move |state, _, window, cx| {
+                        state.dismiss(window, cx);
+                        let _ = new.update(cx, |this, cx| {
+                            let slot = this
+                                .tab()
+                                .visible_browsers()
+                                .iter()
+                                .position(|&b| b == this.tab().active_browser)
+                                .unwrap_or(0);
+                            this.new_pane_tab(slot, window, cx);
+                        });
+                    }));
+                probe(
+                    "pane-layout-grid",
+                    grid.child(div().h(px(1.)).my_1().bg(tokens.border))
+                        .child(probe("layout-new-tab", add))
+                        .child(probe("layout-worksets", library)),
+                )
             })
             .into_any_element()
     }

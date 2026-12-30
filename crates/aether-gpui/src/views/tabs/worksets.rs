@@ -1,4 +1,4 @@
-//! 保存当前三栏的快照；打开时使用新标签，不替换正在浏览的目录。
+//! 保存当前排列、各栏标签与视图；打开时使用新标签，不替换正在浏览的目录。
 use super::*;
 use crate::{app::Dialog, state::Tab, views::icon};
 use aether_core::settings::worksets::{self, Workset};
@@ -6,14 +6,16 @@ use gpui_kit_material::prelude::*;
 
 #[derive(Default)]
 pub(super) struct Editor {
-    percent: u8,
+    width: Option<u16>,
     removing: Option<Workset>,
 }
 
 impl Explorer {
-    pub(super) fn edit_workset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::views) fn edit_workset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let layout = &self.tab().layout;
         self.tab_ui.workset = Editor {
-            percent: self.tab().layout.main_percent,
+            width: (layout.saved_layout() == worksets::PaneLayout::LeftMain)
+                .then(|| layout.dividers().0[0]),
             removing: None,
         };
         let name = self.tab().workset_title();
@@ -31,22 +33,24 @@ impl Explorer {
             crate::ui_test::probe(
                 id.clone(),
                 MaterialButton::new(id)
-                    .variant(if self.tab_ui.workset.percent == percent {
-                        ButtonVariant::Filled
-                    } else {
-                        ButtonVariant::Outlined
-                    })
+                    .variant(
+                        if self.tab_ui.workset.width == Some(u16::from(percent) * 100) {
+                            ButtonVariant::Filled
+                        } else {
+                            ButtonVariant::Outlined
+                        },
+                    )
                     .button_size(ButtonSize::Small)
                     .child(format!("{percent}%"))
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.tab_ui.workset.percent = percent;
+                        this.tab_ui.workset.width = Some(u16::from(percent) * 100);
                         cx.notify();
                     })),
             )
         });
         let hint = self.t(
-            "保存三个本地目录和活动栏。启动时恢复最近保存的工作集，改名会另存一份。",
-            "Save three local folders and the active pane. The last save opens at startup. Change the name to save a copy.",
+            "保存布局、比例和各栏的本地标签与视图。改名另存一份，不保存搜索或勾选。",
+            "Save layout, proportions, local tabs and views. Rename to save a copy. Searches and selections stay private.",
         );
         div()
             .flex()
@@ -59,14 +63,16 @@ impl Explorer {
                     .outlined()
                     .w_full(),
             ))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(self.t("主栏宽度", "Main width"))
-                    .children(ratios),
-            )
+            .when(self.tab_ui.workset.width.is_some(), |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(self.t("主栏宽度", "Main width"))
+                        .children(ratios),
+                )
+            })
             .child(div().text_size(px(13.)).text_color(muted).child(hint))
             .when(!saved.is_empty(), |d| {
                 d.child(
@@ -104,6 +110,16 @@ impl Explorer {
             .h(px(44.))
             .flex_shrink_0()
             .child(div().flex_1().min_w_0().truncate().child(row.name.clone()))
+            .child(
+                div()
+                    .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                    .text_size(px(12.))
+                    .child(format!(
+                        "{} · {}",
+                        super::super::dual_pane::layout_label(row.layout),
+                        row.panes.iter().map(|p| p.tabs.len()).sum::<usize>()
+                    )),
+            )
             .child(crate::ui_test::probe(
                 open_id,
                 IconButton::new(
@@ -114,7 +130,7 @@ impl Explorer {
                 .button_size(ButtonSize::Small)
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.close_dialog(window, cx);
-                    this.tabs.push(Tab::from_workset(&open));
+                    this.tabs.push(Tab::from_workset(&open, this.shell()));
                     this.activate_tab(this.tabs.len() - 1, window, cx);
                 })),
             ))
@@ -151,7 +167,6 @@ impl Explorer {
 
     pub(crate) fn save_workset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let name = self.input("name", cx).trim().to_owned();
-        let percent = self.tab_ui.workset.percent;
         let mut saved = worksets::saved(&self.settings);
         let exists = saved.iter().any(|s| s.name == name);
         let error = if !Workset::valid_name(&name) {
@@ -169,18 +184,17 @@ impl Explorer {
                 "已保存 16 个工作集，请先移除一个。",
                 "Remove a workset first (16 maximum).",
             )
-        } else if !matches!(self.tab().visible_browsers().len(), 1 | 3) {
-            self.t(
-                "请先切换到三窗格布局再保存工作集。",
-                "Switch to a three-pane layout before saving the workset.",
-            )
-        } else if let Some(row) = self.tab().snapshot(name.clone(), percent) {
+        } else if let Some(mut row) = self.tab().snapshot(name.clone()) {
+            if let Some(width) = self.tab_ui.workset.width {
+                row.dividers.0[0] = width;
+            }
+            let dividers = row.dividers;
             saved.retain(|s| s.name != name);
             saved.insert(0, row);
             self.set_setting("savedWorksets", serde_json::json!(saved), cx);
             if worksets::saved(&self.settings) == saved {
                 self.tab_mut().layout.workset_name = Some(name);
-                self.tab_mut().layout.main_percent = percent;
+                self.tab_mut().layout.set_dividers(dividers);
                 self.close_dialog(window, cx);
                 return;
             }
@@ -190,8 +204,8 @@ impl Explorer {
             )
         } else {
             self.t(
-                "请为三栏都打开本地文件夹。",
-                "Open a local folder in each of the three panes.",
+                "请在所有栏内标签中打开本地文件夹后再保存。",
+                "Open local folders in all pane tabs before saving.",
             )
         };
         self.dialog_error = Some(error);

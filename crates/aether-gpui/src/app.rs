@@ -1531,12 +1531,12 @@ pub fn run() -> anyhow::Result<()> {
             });
             let result = if let Some(saved) = saved {
                 let settings = services.startup_settings.clone();
-                let main = Location::Local(saved.paths[0].clone());
+                let main = Location::Local(saved.panes[0].tabs[saved.panes[0].active].path.clone());
                 create_window_with_settings(services, paths, main, None, true, Some(settings), cx)
                     .and_then(|(handle, entity)| {
                         handle.update(cx, |_, window, cx| {
                             entity.update(cx, |this, cx| {
-                                this.tabs[0] = Tab::from_workset(&saved);
+                                this.tabs[0] = Tab::from_workset(&saved, this.shell());
                                 this.resume_tab(window, cx);
                             });
                         })

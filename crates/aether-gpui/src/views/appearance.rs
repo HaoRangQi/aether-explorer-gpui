@@ -107,6 +107,7 @@ pub struct VisualAssets {
     pub preview_scroll_generation: u64,
     pub column_width_preview: Option<f32>,
     pub(crate) column_resize: Option<super::files::ColumnResize>,
+    pub(super) pane_resize: Option<super::dual_pane::PaneResize>,
     pub(crate) list_column_resize: Option<crate::state::list_columns::ColumnResize>,
     pub preview_application: Option<(EntryKey, u64, String)>,
 }

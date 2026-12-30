@@ -21,6 +21,7 @@ impl Explorer {
     }
 
     fn finish_column_resize(&mut self, cx: &mut Context<Self>) {
+        self.finish_pane_resize(cx);
         if let Some(resize) = self.assets.list_column_resize.take() {
             let width = resize.preview_width.round() as i32;
             if width as f32 != resize.column.width(&self.settings) {
@@ -131,6 +132,11 @@ impl Explorer {
                         return;
                     }
                     let _ = resize.update(cx, |this, cx| {
+                        if this.update_pane_resize(event, cx) {
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            return;
+                        }
                         if let Some(gesture) = this.assets.list_column_resize.as_mut() {
                             if event.pressed_button == Some(MouseButton::Left) {
                                 gesture.update(f32::from(event.position.x));
