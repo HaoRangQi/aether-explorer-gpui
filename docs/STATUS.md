@@ -61,13 +61,16 @@
 
 ## 哪些项目需要额外环境
 
-| 范围 | 下一次验收与所需条件 |
-| --- | --- |
-| 文件操作 | [R1 同卷废纸篓交接、R2 目标目录身份](evidence/core-security-rereview.md)已在源码调用方及 macOS 本地复验；独立外部评审另需评审环境。 |
-| 功能与性能 | [四栏副窗口开关 360 轮](evidence/directory-responsiveness.md)，关窗后首、末 40 轮常驻内存中位数为 147.91、147.79 MiB。关闭预览的 384 步滚动中有 3 步超过 16.7 毫秒。以上是隐藏窗口派发与绘制；原生帧间隔需在解锁的桌面复测。 |
-| macOS 桌面 | AppKit 预编辑、候选锚点和中文提交已验；在可中断会话验证锁屏恢复、VoiceOver 语音与焦点、真实输入法候选窗。在不同缩放的双屏用鼠标复测[拖出、遮挡、全屏和松手落点](aegis/work/2026-11-28-tab-window-drag/20-checkpoint.md)。 |
-| 实际设备与服务 | 已验 APFS 临时映像的挂载与弹出、WebDAV 回环中断与重试。用授权 NAS 验证 SMB 认证、断连与重连，用独立外置盘验证插拔、刷新、打开和弹出。 |
-| 发布渠道 | [开发包跨架构恢复](evidence/2026-12-31-midline.md#双架构试用包复验)、[社区安装脚本及隔离 Sparkle 中断重试](evidence/2026-12-31-midline.md#更新与中断恢复)通过。公开应用内的 Sparkle 端到端更新、Developer ID、公证、Gatekeeper 和系统权限连续性仍需按[发布流程](release.md)另验。x86_64 已在 Rosetta 下运行，Intel 实机未验，Windows 暂缓。 |
+**P6–P10 已收官。** 下表右栏记为待验，暂停推进，仅在明确要求恢复对应项目时继续。Windows 实机测试另行暂缓。
+
+| 范围 | 已验证 | 待验与所需条件 |
+| --- | --- | --- |
+| 文件操作 | [R1 同卷废纸篓交接、R2 目标目录身份](evidence/core-security-rereview.md)已在源码调用方及 macOS 本地复验。 | 独立外部评审，需评审环境。 |
+| 性能 | 隐藏窗口[四栏副窗口开关 360 轮](evidence/directory-responsiveness.md)，关窗后首、末 40 轮常驻内存中位数为 147.91、147.79 MiB。关闭预览的 384 步滚动中有 3 步超过 16.7 毫秒。 | 在解锁的桌面测量原生窗口连续帧间隔。 |
+| macOS 桌面 | AppKit 预编辑、候选锚点和中文提交；隐藏窗口顶栏拖动。 | 在可中断会话验证锁屏恢复、VoiceOver 语音与焦点、真实输入法候选窗。在不同缩放的双屏用鼠标复测[拖出、遮挡、全屏和松手落点](aegis/work/2026-11-28-tab-window-drag/20-checkpoint.md)。 |
+| 设备与服务 | APFS 临时映像挂载、同名换盘和弹出，WebDAV 回环中断与重试。 | 用授权 NAS 验证 SMB 认证、断连与重连；用独立外置盘验证插拔、刷新、打开和弹出。 |
+| Mac 架构 | [开发包在 arm64 与 Rosetta x86_64 间恢复配置](evidence/2026-12-31-midline.md#双架构试用包复验)。 | 在 Intel Mac 上原生启动和操作。 |
+| 发布渠道 | [社区安装脚本及隔离 Sparkle 中断重试](evidence/2026-12-31-midline.md#更新与中断恢复)。 | 按[发布流程](release.md)验证公开应用内的 Sparkle 在线安装与重启、Developer ID 签名、公证、Gatekeeper 和更新后的系统权限连续性。 |
 
 ## 如何读旧记录
 
