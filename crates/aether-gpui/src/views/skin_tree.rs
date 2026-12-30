@@ -57,9 +57,6 @@ impl Explorer {
         if self.skin_ui.file_template.as_ref() != template {
             self.skin_ui.file_template = template.cloned();
         }
-        if state::source(ui, &tree.body, Source::Tasks, facts, &self.skin_ui.values).is_none() {
-            self.skin_ui.task_watch = None;
-        }
     }
     fn skin_facts(&self) -> state::Facts {
         state::Facts {

@@ -492,6 +492,7 @@ impl Explorer {
     }
     pub fn cancel_tasks_then_quit(&mut self, cx: &mut Context<Self>) {
         self.services.tasks.cancel_all();
+        let _ = self.services.task_events.send(());
         self.quit_when_idle = true;
         self.dialog = None;
         self.show_notice(

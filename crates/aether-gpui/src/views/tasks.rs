@@ -454,6 +454,7 @@ impl Explorer {
             .cloned()
             .collect();
         div().id(SharedString::from(format!("active-task:{id}"))).flex_shrink_0().p_3().rounded(px(12.))
+            .role(accesskit::Role::Group).aria_label(task.title.clone())
             .bg(color(ColorRole::SURFACE_CONTAINER)).flex().flex_col().gap_2()
             .child(div().flex().items_center().gap_2()
                 .child(if task.state == TaskState::Succeeded {

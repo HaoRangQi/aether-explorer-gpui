@@ -39,13 +39,7 @@ async fn events(
     let before = entity.read_with(cx, |this, _| {
         (this.tabs.len(), this.tab().id, this.active_tab)
     });
-    click(handle, "new-tab", cx)?;
-    polish::frames(handle, cx, 18).await?;
-    let added = entity.read_with(cx, |this, _| this.tab().id);
-    ensure!(
-        entity.read_with(cx, |this, _| this.tabs.len() == before.0 + 1
-            && this.tab().id != before.1)
-    );
+    let added = click_new_tab(handle, entity, cx).await?;
     click(handle, ("tab", before.2), cx)?;
     polish::frames(handle, cx, 8).await?;
     ensure!(entity.read_with(cx, |this, _| this.tab().id == before.1));

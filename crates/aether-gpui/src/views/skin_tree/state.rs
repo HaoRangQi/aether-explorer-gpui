@@ -16,7 +16,6 @@ pub(crate) struct State {
     pub sizes: HashMap<String, f32>,
     pub focus: HashMap<String, FocusHandle>,
     pub file_template: Option<aether_core::skin_plugins::templates::Node>,
-    pub task_watch: Option<Task<()>>,
     pub toolbar_width: std::rc::Rc<std::cell::Cell<Option<f32>>>,
     pub status_width: std::rc::Rc<std::cell::Cell<Option<f32>>>,
 }
@@ -30,7 +29,6 @@ impl State {
             self.graphics.clear();
             self.sizes.clear();
             self.focus.clear();
-            self.task_watch = None;
             self.toolbar_width.set(None);
             self.status_width.set(None);
         }

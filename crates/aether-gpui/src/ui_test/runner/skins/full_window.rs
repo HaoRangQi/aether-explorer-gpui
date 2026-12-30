@@ -90,11 +90,7 @@ pub(super) async fn exercise(
         this.set_setting("verticalTabs", false.into(), cx);
     });
     polish::frames(handle, cx, 16).await?;
-    let count = entity.read_with(cx, |this, _| this.tabs.len());
-    click(handle, "new-tab", cx)?;
-    polish::frames(handle, cx, 12).await?;
-    let added = entity.read_with(cx, |this, _| this.tab().id);
-    ensure!(entity.read_with(cx, |this, _| this.tabs.len() == count + 1));
+    let added = click_new_tab(handle, entity, cx).await?;
     click(handle, ("close-tab", added), cx)?;
     polish::frames(handle, cx, 12).await?;
     key(handle, "cmd-f", cx)?;

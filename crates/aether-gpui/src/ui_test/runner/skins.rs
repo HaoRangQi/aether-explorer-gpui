@@ -12,6 +12,22 @@ mod surfaces;
 mod templates;
 mod tree;
 mod usability;
+
+async fn click_new_tab(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<u64> {
+    let (count, original) = entity.read_with(cx, |this, _| (this.tabs.len(), this.tab().id));
+    click(handle, "new-tab", cx)?;
+    // 单击要等系统双击间隔结束，不能按机器渲染固定帧数的耗时推算。
+    wait(handle, entity, cx, "single click opens one tab", |this| {
+        this.tabs.len() == count + 1 && this.tab().id != original
+    })
+    .await?;
+    Ok(entity.read_with(cx, |this, _| this.tab().id))
+}
+
 async fn settled(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,

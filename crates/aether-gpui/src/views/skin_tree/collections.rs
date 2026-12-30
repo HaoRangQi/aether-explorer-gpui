@@ -126,21 +126,7 @@ impl Explorer {
                 }
             }
             Source::Tasks => {
-                if self.skin_ui.task_watch.is_none() {
-                    let (_, receiver) = self.services.tasks.subscribe();
-                    self.skin_ui.task_watch = Some(cx.spawn(async move |entity, cx| {
-                        loop {
-                            cx.background_executor()
-                                .timer(std::time::Duration::from_millis(250))
-                                .await;
-                            if receiver.try_iter().count() > 0
-                                && entity.update(cx, |_, cx| cx.notify()).is_err()
-                            {
-                                break;
-                            }
-                        }
-                    }));
-                }
+                // 和任务面板共用窗口的 task_events 广播，绘制不单独订阅或轮询。
                 let tasks = crate::views::tasks::presentation::visible_tasks(
                     self.services.tasks.snapshot(),
                 );
