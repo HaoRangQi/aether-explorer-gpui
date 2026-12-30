@@ -1,5 +1,71 @@
 # 本地目录的窗口响应
 
+## 2026-12-31 · 四栏关窗和大选区预览
+
+**预览打开时，10 万项全选后的滚动从每步约 21 毫秒降到约 6–7 毫秒。** 四栏副窗口反复开关 360 轮后，关窗常驻内存首、末两组中位数相差 0.12 MiB。结果来自 [P6–P10 本地开发分支](2026-12-31-midline.md)，不适用于公开 build 5。
+
+### 预览不再为每次滚动重建整份选区
+
+Apple M1 Pro、32 GiB、macOS 27.0.1，release、900 × 600 点，复用本机 1 千、1 万和 10 万项空文件目录，不清系统缓存，先列表后网格。锁屏时原生场景在 120 秒内未记录到首绘（`entries=1000`、`first_paint=None`），改用 [`directory-render`](../../crates/aether-gpui/src/ui_test/runner/directory_responsiveness.rs) 在隐藏窗口派发事件并直接绘制。以下计时均不含显示器呈现，不能换算成实际刷新率。
+
+打开预览、收起侧栏，核对详情区确实可见。`a5aeb94` 让预览和目录估算复用[选区快照](../../crates/aether-gpui/src/state/selection_info.rs)。同一选区滚动不再逐次复制全部条目；换成同样数量的另一批文件会取消旧估算。每种配置测一轮，单位为毫秒。
+
+| 10 万项 | `⌘A` 派发与绘制，前 → 后 | 全选滚动中位数，前 → 后 | 修复后 p95 / 最大 | 超过 16.7 毫秒，前 → 后 |
+| --- | ---: | ---: | ---: | ---: |
+| 列表 | 129.45 → 90.77 | 21.08 → 6.15 | 12.74 / 15.27 | 48 → 0 |
+| 网格 | 109.26 → 71.71 | 20.64 → 6.98 | 17.19 / 18.37 | 48 → 3 |
+
+**关闭预览、显示侧栏**另测一次。加载中首个非空切片到达后派发 `⌘L`，从输入到期计至路径框获焦。以下滚动列为中位数 / p95 / 最大值，单位为毫秒。
+
+| 10 万项 | 首批可见 | 完整排序可见 | `⌘L` 到焦点 | 空选区滚动 | `⌘A` 派发与绘制 | 全选滚动 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 列表 | 8.84 | 388.56 | 6.74 | 4.33 / 7.46 / 11.66 | 84.32 | 7.71 / 12.56 / 15.51 |
+| 网格 | 27.21 | 408.44 | 10.26 | 6.15 / 14.37 / 14.92 | 92.18 | 3.81 / 5.36 / 13.47 |
+
+每组下行、上行各 24 步，每步 96 点。检查移动方向、选区数量和最终回到顶部。关闭预览的三个规模空选区 288 步，另加 10 万项全选 96 步，合计 384 步。中位数 4.60 毫秒，p95 为 12.80 毫秒，最大 17.01 毫秒，3 步超过 16.7 毫秒。中位数按中间两项均值计算，p95 取升序第 `ceil(0.95 × n)` 项。全选本身仍需一次线性处理。
+
+### 监听回到基线后，为什么内存还在涨
+
+[四栏循环](../../crates/aether-gpui/src/ui_test/runner/workspace_soak.rs)保留主窗口，每轮打开副窗口、新建 3 个四宫格标签，分别在第四栏再加一个标签，切换、临时放大和还原，最后关闭副窗口并在主窗按 `⌘L`。下表按每 40 轮取关窗后进程常驻内存（RSS）中位数，单位为 MiB。双窗峰值取每轮关窗前的样本。
+
+| 360 轮 | 1–40 | 41–80 | 81–120 | 121–160 | 161–200 | 201–240 | 241–280 | 281–320 | 321–360 | 双窗峰值 | 总时长 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 卷查询修复前 | 154.36 | 172.84 | 189.97 | 206.99 | 204.80 | 217.73 | 235.08 | 249.80 | 250.94 | 260.55 | 394.7 秒 |
+| 修复后 | 147.91 | 150.70 | 151.72 | 152.30 | 142.95 | 144.53 | 145.34 | 147.34 | 147.79 | 153.66 | 401.9 秒 |
+
+两轮都已包含 `46470b8` 的关窗清理。每次关闭，32 个取消令牌均已取消，任务、插件和暂存区各剩 1 个接收端，目录订阅剩 1 个，旧窗口布局探针为 0，目录、估算、缩略图与操作槽恢复为 `[4, 1, 4, 2]`。单看这些检查会漏掉首轮的 RSS 增长。
+
+`c2a2591` 为[后台卷与目录查询](../../crates/aether-platform-macos/src/volumes.rs)增加逐次释放池，并改用各自持有的 `getfsstat` 快照，避免并发读取进程共享缓冲区。修复后的三次堆采样中，`NSURL` 均为 240 个，`_FileCache` 均为 2 个，`CFString` 均为 4,581 个。这个时段内没有重现持续增长；RSS 还包含缓存，未做通宵采样。
+
+### 在 macOS 内置屏上复跑
+
+在项目根目录运行。首次创建 111,000 个空文件；如已有含 `files-1000`、`files-10000` 和 `files-100000` 的同一套夹具，先将 `AETHER_UI_DIRECTORY_FIXTURES` 设为它们的父目录。以下将配置与收件箱分开，首次生成后两种预览设置复用同一批文件。
+
+```sh
+cargo build --release --locked -p aether-gpui --features visual-test
+(
+  set -e
+  base=$(mktemp -d)
+  echo "$base"
+  export GPUI_HEADLESS=1 GPUI_A11Y_ACTIVE=1 AETHER_UI_DISPLAY=builtin
+  export AETHER_UI_WINDOW_MODE=direct-dispatch
+  run_ui() {
+    AETHER_GPUI_DATA_DIR="$base/$1" AETHER_FINDER_INBOX="$base/$1-inbox" \
+      AETHER_UI_SCENARIO="$2" target/release/aether-gpui --ui-smoke "$base/$1.json"
+    jq -e '.passed and (.error == null)' "$base/$1.json"
+  }
+  export AETHER_UI_DIRECTORY_SCROLL=1 AETHER_UI_DIRECTORY_SCROLL_ALL=1
+  AETHER_UI_DIRECTORY_PREVIEW=0 run_ui sidebar directory-render
+  if [ -z "${AETHER_UI_DIRECTORY_FIXTURES:-}" ]; then
+    export AETHER_UI_DIRECTORY_FIXTURES="$(jq -r .fixture "$base/sidebar.json").directories"
+  fi
+  AETHER_UI_DIRECTORY_PREVIEW=1 run_ui preview directory-render
+  AETHER_UI_SOAK_CYCLES=360 AETHER_UI_SOAK_PANES=4 run_ui quad workspace-soak
+)
+```
+
+原始时序见输出目录内的 `sidebar-measurements.json` 和 `preview-measurements.json`。`quad.json` 的 `fixture` 目录内有逐轮的 `workspace-resources.json`。测原生帧需解锁后使用下方 `directory-responsiveness` 命令。
+
 ## 2026-12-26 · 封版前性能与稳定性
 
 本轮在 Apple M1 Pro、32 GiB、macOS 27.0.1 上使用独立数据目录。以下是本地源码验证，不是公开 build 4 的测量结果。

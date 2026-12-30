@@ -2,7 +2,9 @@
 
 当前社区测试版为 [1.0.1-beta](../releases/1.0.1-beta.md)，包含 macOS Universal build 5 和 Windows x64 便携包。Windows 版部分功能存在兼容性问题或尚未完善，包级检查不等于桌面实测。当前验收范围见 [STATUS](../STATUS.md)。
 
-先看[12 月 26 日复核：38 项部分实现与 TXT 入口](feature-coverage.md)、[升级与文件操作验收](2026-12-25-community-and-draft.md)和[文档治理记录](documentation-governance.md)。追溯旧包请查[分阶段交付记录](../STATUS-history.md)。
+**[12 月 31 日 · 开发分支 P6–P10](2026-12-31-midline.md)**：从四栏工作集试到目录对比、插件发现和本地规则。另见[10 万项滚动与四栏窗口回收](directory-responsiveness.md)。本地 arm64 试用包与社区发行分开编号。
+
+历史复核：[38 项部分实现与 TXT 入口](feature-coverage.md)、[升级与文件操作验收](2026-12-25-community-and-draft.md)和[文档治理记录](documentation-governance.md)。追溯旧包请查[分阶段交付记录](../STATUS-history.md)。
 
 本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
