@@ -79,24 +79,43 @@ pub fn is_running_smoke() -> bool {
 #[cfg(feature = "visual-test")]
 pub(crate) async fn settle_capture(
     handle: AnyWindowHandle,
+    entity: &Entity<crate::app::Explorer>,
     cx: &mut AsyncApp,
 ) -> anyhow::Result<()> {
     use std::time::Duration;
 
     let settle = Duration::from_millis(400);
     #[cfg(not(target_os = "macos"))]
-    let _ = handle;
+    let _ = (handle, entity);
     #[cfg(target_os = "macos")]
     if is_running_smoke() {
-        // 隐藏窗口没有系统帧回调。切换视图后要先绘制，才会请求缩略图并推进动效。
-        let deadline = std::time::Instant::now() + settle;
-        while std::time::Instant::now() < deadline {
+        use crate::state::{LoadState, Page};
+        // 隐藏窗口没有系统帧回调。绘制会触发可见项的下一批缩略图请求。
+        let started = std::time::Instant::now();
+        let mut idle_frames = 0;
+        loop {
             runner::draw(handle, cx)?;
+            let busy = entity.read_with(cx, |this, _| {
+                let tab = this.tab();
+                this.page == Page::Files
+                    && (this.assets.has_pending_thumbnails()
+                        || tab.visible_browsers().iter().any(|&browser| {
+                            tab.panes[tab.pane_for_browser(browser)].loading == LoadState::Loading
+                        }))
+            });
+            // 缩略图写入缓存后，GPUI 还需异步解码，再绘制到网格。
+            idle_frames = if busy { 0 } else { idle_frames + 1 };
+            if idle_frames >= 3 && started.elapsed() >= settle {
+                return Ok(());
+            }
+            anyhow::ensure!(
+                started.elapsed() < Duration::from_secs(6),
+                "timed out waiting for visible folders and thumbnails"
+            );
             cx.background_executor()
                 .timer(Duration::from_millis(16))
                 .await;
         }
-        return Ok(());
     }
     cx.background_executor().timer(settle).await;
     Ok(())

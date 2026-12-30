@@ -16,6 +16,17 @@ fn direct_grid_capture_paints_the_thumbnails_in_a_hidden_window() {
     for (name, _) in fixtures {
         fs::copy(format!("src/ui_test/fixtures/{name}"), files.join(name)).unwrap();
     }
+    // 大图首次生成缩略图可能晚于动画结束，不能把暂时的文件图标当成最终结果。
+    let large = [
+        ("photo-gold.png", [227u8, 167, 23]),
+        ("photo-indigo.png", [104, 44, 179]),
+        ("photo-plum.png", [193, 42, 128]),
+    ];
+    for (name, color) in large {
+        image::RgbImage::from_pixel(1440, 960, image::Rgb(color))
+            .save(files.join(name))
+            .unwrap();
+    }
     let capture = root.path().join("grid.png");
     let output = Command::new(env!("CARGO_BIN_EXE_aether-gpui"))
         .env("GPUI_HEADLESS", "1")
@@ -32,7 +43,7 @@ fn direct_grid_capture_paints_the_thumbnails_in_a_hidden_window() {
     let log = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success() && capture.is_file(), "{log}");
     let image = image::open(capture).unwrap().to_rgb8();
-    for (name, color) in fixtures {
+    for (name, color) in fixtures.into_iter().chain(large) {
         let count = image
             .pixels()
             .filter(|p| p.0.iter().zip(color).all(|(a, b)| a.abs_diff(b) <= 12))

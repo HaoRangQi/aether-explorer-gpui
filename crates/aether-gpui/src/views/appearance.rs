@@ -112,6 +112,11 @@ pub struct VisualAssets {
     pub preview_application: Option<(EntryKey, u64, String)>,
 }
 impl VisualAssets {
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
+    pub(crate) fn has_pending_thumbnails(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
     pub(crate) fn wallpaper_source(&self) -> Option<&WallpaperSource> {
         self.wallpaper_source.as_ref()
     }

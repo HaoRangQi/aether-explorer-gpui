@@ -1769,7 +1769,7 @@ pub(crate) fn create_window_with_settings(
                 }
                 cx.notify();
             });
-            if let Err(error) = crate::ui_test::settle_capture(handle, cx).await {
+            if let Err(error) = crate::ui_test::settle_capture(handle, &entity, cx).await {
                 eprintln!("AETHER_CAPTURE_ERROR {error}");
                 cx.update(crate::views::native::quit_after_cleanup);
                 return;
