@@ -57,8 +57,8 @@ async fn at_path(
 fn history(this: &Explorer) -> (Location, Vec<Location>, usize) {
     (
         this.tab().pane().location.clone(),
-        this.tab().browser().history.clone(),
-        this.tab().browser().history_index,
+        this.tab().browser().navigation.history.clone(),
+        this.tab().browser().navigation.history_index,
     )
 }
 
@@ -187,6 +187,7 @@ pub(super) async fn run(
         ensure!(inspect(handle, entity, cx, |this, _, _| this
             .tab()
             .browser()
+            .navigation
             .history
             .len()
             == 3)?);
@@ -205,7 +206,7 @@ pub(super) async fn run(
         side_button(handle, NavigationDirection::Forward, position, cx).await?;
         at_path(handle, entity, root, cx).await?;
         ensure!(inspect(handle, entity, cx, |this, _, _| {
-            this.tab().browser().history
+            this.tab().browser().navigation.history
                 == [root, &destination, root].map(|path| Location::Local(path.to_owned()))
                 && this.tabs.iter().map(|tab| tab.id).collect::<Vec<_>>() == tabs
         })?);
@@ -237,7 +238,7 @@ pub(super) async fn run(
         let left = inspect(handle, entity, cx, |this, _, _| {
             (
                 this.tab().panes[0].location.clone(),
-                this.tab().browser_for(0).history.clone(),
+                this.tab().browser_for(0).navigation.history.clone(),
             )
         })?;
         click(handle, ("dual-pane-header", 1usize), cx)?;
@@ -251,7 +252,7 @@ pub(super) async fn run(
         ensure!(inspect(handle, entity, cx, |this, _, _| {
             this.tab().active_pane() == 1
                 && this.tab().panes[0].location == left.0
-                && this.tab().browser_for(0).history == left.1
+                && this.tab().browser_for(0).navigation.history == left.1
                 && this.tabs.iter().map(|tab| tab.id).collect::<Vec<_>>() == tabs
         })?);
         polish::capture(handle, &format!("mouse-history-{skin}"), cx)?;

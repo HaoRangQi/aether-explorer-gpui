@@ -1,12 +1,14 @@
 mod entry;
 mod error;
 mod location;
+mod navigation;
 mod operation;
 mod snapshot;
 mod task;
 pub use entry::*;
 pub use error::*;
 pub use location::*;
+pub use navigation::*;
 pub use operation::*;
 pub use snapshot::*;
 pub use task::*;

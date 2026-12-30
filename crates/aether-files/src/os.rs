@@ -81,7 +81,7 @@ pub(crate) fn allocated_bytes_at(
     }
 }
 
-pub(crate) fn symlink_is_directory(file: Option<&std::fs::File>) -> Result<bool> {
+pub fn symlink_is_directory(file: Option<&std::fs::File>) -> Result<bool> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::FileTypeExt;

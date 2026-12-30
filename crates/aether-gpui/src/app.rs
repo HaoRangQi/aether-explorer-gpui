@@ -1037,12 +1037,9 @@ impl Explorer {
         let origin = self.visit_origin();
         let tab = self.tab_mut();
         let browser = tab.browser_mut();
-        let index = browser.history_index as isize + delta;
-        if index < 0 || index >= browser.history.len() as isize {
+        let Some(location) = browser.navigation.step(delta).cloned() else {
             return;
-        }
-        browser.history_index = index as usize;
-        let location = browser.history[browser.history_index].clone();
+        };
         tab.navigate(location.clone(), false);
         self.dismiss_plugin_results();
         self.display_location(&location, origin, window, cx);

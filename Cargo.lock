@@ -119,10 +119,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "aether-cli"
+version = "1.0.1-beta"
+dependencies = [
+ "aether-files",
+ "anyhow",
+ "clap",
+ "tempfile",
+]
+
+[[package]]
 name = "aether-core"
 version = "1.0.1-beta"
 dependencies = [
+ "aether-files",
  "aether-plugin-protocol",
+ "aether-skin",
  "base64 0.22.1",
  "cap-fs-ext",
  "cap-std",
@@ -146,6 +158,25 @@ dependencies = [
  "uuid",
  "windows-sys 0.61.2",
  "zip",
+]
+
+[[package]]
+name = "aether-files"
+version = "1.0.1-beta"
+dependencies = [
+ "aether-plugin-protocol",
+ "base64 0.22.1",
+ "cap-fs-ext",
+ "cap-std",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -293,6 +324,14 @@ version = "0.1.0"
 dependencies = [
  "wit-bindgen 0.41.0",
  "wit-bindgen-rt 0.44.0",
+]
+
+[[package]]
+name = "aether-skin"
+version = "1.0.1-beta"
+dependencies = [
+ "quick-xml 0.39.4",
+ "serde",
 ]
 
 [[package]]

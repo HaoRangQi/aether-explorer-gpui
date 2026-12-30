@@ -1,7 +1,7 @@
 #![recursion_limit = "256"]
 pub mod ai;
 pub mod archive;
-pub mod domain;
+pub use aether_files::domain;
 pub mod file_trays;
 pub mod finder_plugins;
 pub mod fs;
@@ -12,7 +12,7 @@ pub mod language_plugins;
 pub mod material_plugins;
 pub mod menu_plugins;
 pub mod operations;
-mod os;
+use aether_files::os;
 pub mod plans;
 pub mod platform;
 pub mod plugins;

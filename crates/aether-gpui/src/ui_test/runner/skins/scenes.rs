@@ -506,10 +506,9 @@ pub(in crate::ui_test::runner) async fn reload(
                 && tab.layout.main_percent == 50
                 && tab.panes[1].location == Location::Local(root.join("参考文档"))
                 && tab.panes[2].location == Location::Local(root.join("destination"))
-                && tab
-                    .browsers
-                    .iter()
-                    .all(|b| b.browsing.query.is_empty() && b.browsing.history.len() == 1)
+                && tab.browsers.iter().all(|b| {
+                    b.browsing.query.is_empty() && b.browsing.navigation.history.len() == 1
+                })
                 && tab.panes.iter().all(|p| p.selection.selected.is_empty())
         }),
         "Workset did not round trip"

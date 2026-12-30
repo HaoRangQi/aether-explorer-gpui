@@ -156,13 +156,7 @@ impl ClosedTab {
                     browser.lane = saved.lane;
                     browser.browsing = saved.browsing.clone();
                     browser.panorama_mode = saved.panorama_mode;
-                    if browser.browsing.history.is_empty() {
-                        browser.browsing.history.push(pane.location.clone());
-                    }
-                    browser.browsing.history_index = browser
-                        .browsing
-                        .history_index
-                        .min(browser.browsing.history.len() - 1);
+                    browser.browsing.navigation.restore(&pane.location);
                     browser.columns_scroll.set_offset(gpui_kit::point(
                         gpui_kit::px(saved.columns_offset),
                         gpui_kit::px(0.),
@@ -308,12 +302,12 @@ mod tests {
         tab.browser_mut().sort = Sort::Size;
         tab.browser_mut().group = Group::Kind;
         tab.browser_mut().descending = true;
-        tab.browser_mut().history = vec![
+        tab.browser_mut().navigation.history = vec![
             location("/work"),
             location("/work/project"),
             location("/work/project/src"),
         ];
-        tab.browser_mut().history_index = 0;
+        tab.browser_mut().navigation.history_index = 0;
         tab.expand_column(0, location("/work/project/src"));
         tab.activate_pane(1);
 
@@ -454,8 +448,11 @@ mod tests {
         assert_eq!(restored.browser().sort, Sort::Size);
         assert_eq!(restored.browser().group, Group::Kind);
         assert!(restored.browser().descending);
-        assert_eq!(restored.browser().history, source.browser().history);
-        assert_eq!(restored.browser().history_index, 0);
+        assert_eq!(
+            restored.browser().navigation.history,
+            source.browser().navigation.history
+        );
+        assert_eq!(restored.browser().navigation.history_index, 0);
         assert_eq!(restored.panes.len(), 2);
         assert_eq!(restored.active_pane(), 1);
         assert_eq!(restored.panes[0].location, location("/work/project"));
@@ -505,12 +502,15 @@ mod tests {
         let mut snapshot = ClosedTab::capture(11, &source);
         snapshot.active_browser = 99;
         snapshot.browsers[0].active_pane = 99;
-        snapshot.browsers[0].browsing.history.clear();
-        snapshot.browsers[0].browsing.history_index = 99;
+        snapshot.browsers[0].browsing.navigation.history.clear();
+        snapshot.browsers[0].browsing.navigation.history_index = 99;
         let restored = snapshot.restore();
         assert_eq!(restored.active_pane(), 0);
-        assert_eq!(restored.browser().history, vec![location("/safe")]);
-        assert_eq!(restored.browser().history_index, 0);
+        assert_eq!(
+            restored.browser().navigation.history,
+            vec![location("/safe")]
+        );
+        assert_eq!(restored.browser().navigation.history_index, 0);
     }
 
     #[test]

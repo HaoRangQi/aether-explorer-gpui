@@ -184,7 +184,7 @@ pub(super) async fn run(
     let before = inspect(handle, entity, cx, |this, _, _| {
         (
             this.tab().browser().query.clone(),
-            this.tab().browser().history.clone(),
+            this.tab().browser().navigation.history.clone(),
             this.tab().pane().selection.selected.clone(),
             this.tab().mode(),
             this.tab().pane().generation,
@@ -209,7 +209,7 @@ pub(super) async fn run(
         (
             this.tab().id,
             this.tab().browser().query.clone(),
-            this.tab().browser().history.clone(),
+            this.tab().browser().navigation.history.clone(),
             this.tab().pane().selection.selected.clone(),
             this.tab().mode(),
             this.tab().pane().generation,

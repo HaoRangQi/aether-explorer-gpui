@@ -112,7 +112,7 @@ impl Explorer {
                 row.child(
                     IconButton::new("back", icon("arrow_back"), self.t("后退", "Back"))
                         .button_size(ButtonSize::ExtraSmall)
-                        .disabled(self.tab().browser().history_index == 0)
+                        .disabled(self.tab().browser().navigation.target(-1).is_none())
                         .on_click(
                             cx.listener(|this, _, window, cx| {
                                 this.navigate_history(-1, window, cx)
@@ -122,10 +122,7 @@ impl Explorer {
                 .child(
                     IconButton::new("forward", icon("arrow_forward"), self.t("前进", "Forward"))
                         .button_size(ButtonSize::ExtraSmall)
-                        .disabled(
-                            self.tab().browser().history_index + 1
-                                >= self.tab().browser().history.len(),
-                        )
+                        .disabled(self.tab().browser().navigation.target(1).is_none())
                         .on_click(
                             cx.listener(|this, _, window, cx| this.navigate_history(1, window, cx)),
                         ),

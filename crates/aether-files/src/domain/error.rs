@@ -75,6 +75,7 @@ impl AppError {
         Self::new(AppErrorKind::Internal, detail)
     }
 }
+#[cfg(feature = "rusqlite")]
 impl From<rusqlite::Error> for AppError {
     fn from(error: rusqlite::Error) -> Self {
         Self::internal(format!("Database: {error}"))

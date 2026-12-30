@@ -42,8 +42,7 @@ pub struct Browsing {
     pub sort: Sort,
     pub group: Group,
     pub descending: bool,
-    pub history: Vec<Location>,
-    pub history_index: usize,
+    pub navigation: aether_core::Navigation,
     pub saved_panes: HashMap<Location, SavedPane>,
 }
 
@@ -54,18 +53,13 @@ impl Browsing {
             sort: Sort::Name,
             group: Group::None,
             descending: false,
-            history: vec![location],
-            history_index: 0,
+            navigation: aether_core::Navigation::new(location),
             saved_panes: HashMap::new(),
         }
     }
 
     pub fn record(&mut self, location: Location) {
-        if self.history.get(self.history_index) != Some(&location) {
-            self.history.truncate(self.history_index + 1);
-            self.history.push(location);
-            self.history_index = self.history.len() - 1;
-        }
+        self.navigation.record(location);
     }
 }
 
@@ -450,7 +444,10 @@ mod tests {
         let mut restored = crate::state::closed_tabs::ClosedTab::capture(1, &tab).restore();
         assert!(restored.project_shell(Shell::Workset).is_empty());
         assert_eq!(restored.visible_browsers(), &[0, 1, 2]);
-        assert_eq!(restored.browser().history, vec![local("/a"), local("/c")]);
+        assert_eq!(
+            restored.browser().navigation.history,
+            vec![local("/a"), local("/c")]
+        );
         assert_eq!(restored.browser().query, "draft");
         assert!(restored.browser_for(1).query.is_empty());
     }
@@ -482,7 +479,7 @@ mod tests {
         assert_eq!(restored.layout.main_percent, 55);
         for (i, path) in paths.into_iter().enumerate() {
             assert_eq!(
-                restored.browsers[i].browsing.history,
+                restored.browsers[i].browsing.navigation.history,
                 [Location::Local(path)]
             );
             assert!(restored.browsers[i].browsing.query.is_empty());
@@ -512,10 +509,13 @@ mod tests {
         tab.project_shell(Shell::Transfer);
         assert_eq!(tab.visible_browsers(), &[1, left]);
         assert_eq!(tab.side_tabs(left), vec![0, left]);
-        assert_eq!(tab.browser().history, vec![local("/left"), local("/extra")]);
+        assert_eq!(
+            tab.browser().navigation.history,
+            vec![local("/left"), local("/extra")]
+        );
         let pane = tab.show_side_tab(0);
         tab.activate_pane(pane);
-        assert_eq!(tab.browser().history, vec![local("/left")]);
+        assert_eq!(tab.browser().navigation.history, vec![local("/left")]);
         assert_eq!(tab.browser_for(1).query, "one");
         assert!(tab.close_side_tab(left));
         assert_eq!(tab.visible_browsers(), &[1, 0]);
@@ -590,10 +590,10 @@ mod tests {
         assert_eq!(tab.panes.len(), 2);
         assert_eq!(tab.panes[0].location, local("/a"));
         assert_eq!(tab.browser_for(0).query, "left");
-        assert_eq!(tab.browser_for(0).history, vec![local("/a")]);
+        assert_eq!(tab.browser_for(0).navigation.history, vec![local("/a")]);
         assert_eq!(tab.browser().query, "right");
         assert_eq!(
-            tab.browser().history,
+            tab.browser().navigation.history,
             vec![local("/a"), local("/b"), local("/c")]
         );
         assert_eq!(tab.browser().sort, Sort::Size);
@@ -692,7 +692,10 @@ mod tests {
         assert_eq!(restored.browser_for(0).query, "left");
         assert_eq!(restored.browser_for(1).query, "right");
         assert!(restored.browser_for(1).descending);
-        assert_eq!(restored.browser_for(1).history, tab.browser_for(1).history);
+        assert_eq!(
+            restored.browser_for(1).navigation.history,
+            tab.browser_for(1).navigation.history
+        );
         assert!(!restored.accepts(left_request) && !restored.accepts(right_request));
         assert!(
             restored
@@ -787,12 +790,12 @@ mod tests {
     fn browsing_history_discards_only_its_forward_branch_and_does_not_duplicate_current() {
         let mut browsing = Browsing::new(local("/a"));
         browsing.record(local("/a"));
-        assert_eq!(browsing.history.len(), 1);
+        assert_eq!(browsing.navigation.history.len(), 1);
         browsing.record(local("/b"));
         browsing.record(local("/c"));
-        browsing.history_index = 0;
+        browsing.navigation.history_index = 0;
         browsing.record(local("/d"));
-        assert_eq!(browsing.history, vec![local("/a"), local("/d")]);
-        assert_eq!(browsing.history_index, 1);
+        assert_eq!(browsing.navigation.history, vec![local("/a"), local("/d")]);
+        assert_eq!(browsing.navigation.history_index, 1);
     }
 }

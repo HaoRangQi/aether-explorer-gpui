@@ -50,8 +50,8 @@ pub(super) async fn run(
             .pane()
             .location
             == aether_core::Location::Local(root.to_owned())
-            && this.tabs[0].browser().history.last()
-                != this.tab().browser().history.last())?,
+            && this.tabs[0].browser().navigation.history.last()
+                != this.tab().browser().navigation.history.last())?,
         "duplicate navigation changed its source"
     );
     polish::capture(handle, "duplicated-tab-independent-navigation", cx)?;

@@ -1,0 +1,9 @@
+[package]
+name = "aether-skin"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde.workspace = true
+quick-xml = "0.39"

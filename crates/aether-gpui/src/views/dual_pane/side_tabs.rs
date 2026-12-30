@@ -131,14 +131,14 @@ impl Explorer {
                     "side-back",
                     "arrow_back",
                     self.t("本栏后退", "Back in this pane"),
-                    history.history_index == 0,
+                    history.navigation.target(-1).is_none(),
                 )
             } else {
                 (
                     "side-forward",
                     "arrow_forward",
                     self.t("本栏前进", "Forward in this pane"),
-                    history.history_index + 1 >= history.history.len(),
+                    history.navigation.target(1).is_none(),
                 )
             };
             crate::ui_test::probe(

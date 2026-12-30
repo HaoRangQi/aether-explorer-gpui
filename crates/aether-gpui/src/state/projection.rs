@@ -144,7 +144,7 @@ fn project_references(
     group: Group,
     metadata: &ProjectionMetadata,
 ) -> Projection {
-    let query = query.to_lowercase();
+    let query = aether_core::NameQuery::new(query);
     let group = if metadata.directory_groups {
         Group::Directory
     } else {
@@ -171,11 +171,7 @@ fn project_references(
         .iter()
         .enumerate()
         .filter(|(index, entry)| {
-            query.is_empty()
-                || match &names {
-                    Some(names) => names[*index].contains(&query),
-                    None => entry.display_name.to_lowercase().contains(&query),
-                }
+            query.matches(entry, names.as_ref().map(|keys| keys[*index].as_str()))
         })
         .filter(|(index, _)| {
             metadata

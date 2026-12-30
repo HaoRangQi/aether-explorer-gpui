@@ -30,7 +30,7 @@ pub(super) async fn run(
     );
     completed.push("separate layout toggle opens dual panes");
     let left_history = inspect(handle, entity, cx, |this, _, _| {
-        this.tab().browser_for(0).history.clone()
+        this.tab().browser_for(0).navigation.history.clone()
     })?;
 
     row(handle, entity, "alpha.txt", Modifiers::default(), 1, cx)?;
@@ -83,8 +83,8 @@ pub(super) async fn run(
     ensure!(
         inspect(handle, entity, cx, |this, _, _| {
             this.tab().panes[0].location == aether_core::Location::Local(root.to_path_buf())
-                && this.tab().browser_for(0).history == left_history
-                && this.tab().browser_for(1).history.len() == 2
+                && this.tab().browser_for(0).navigation.history == left_history
+                && this.tab().browser_for(1).navigation.history.len() == 2
         })?,
         "navigation changed the opposite pane or its history"
     );
@@ -221,7 +221,7 @@ pub(super) async fn run(
         inspect(handle, entity, cx, |this, _, _| this.tab().panes[0]
             .location
             == aether_core::Location::Local(root.to_path_buf())
-            && this.tab().browser_for(1).history.len() == 2)?,
+            && this.tab().browser_for(1).navigation.history.len() == 2)?,
         "closed-tab restore lost dual navigation state"
     );
     completed.push("closing and reopening restores both panes and their active side");

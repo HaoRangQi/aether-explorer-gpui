@@ -5,6 +5,8 @@ edition.workspace = true
 license-file.workspace = true
 
 [dependencies]
+aether-files = { path = "../aether-files", features = ["rusqlite"] }
+aether-skin = { path = "../aether-skin" }
 aether-plugin-protocol = { path = "../aether-plugin-protocol" }
 serde.workspace = true
 serde_json.workspace = true
