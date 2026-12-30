@@ -16,6 +16,7 @@ use std::{
     path::PathBuf,
 };
 mod organize;
+pub mod recipes;
 mod rename;
 pub use organize::{Numbering, SortPreview};
 pub use rename::{RenameInputs, RenameReview};

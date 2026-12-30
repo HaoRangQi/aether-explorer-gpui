@@ -4,6 +4,7 @@ use serde_json::{Map, Value, json};
 pub mod appearance_presets;
 pub mod colors;
 mod languages;
+pub mod recipes;
 pub mod shortcuts;
 pub mod smart_folders;
 pub mod terminals;
@@ -87,6 +88,7 @@ const FIELDS: &[&str] = &[
     "appearancePresets",
     "savedWorksets",
     "smartFolders",
+    "fileRecipes",
     "terminalApp",
     "terminalOptions",
     "terminalProfiles",
@@ -383,6 +385,9 @@ impl Settings {
         }
         if let Some(value) = self.values.get("smartFolders") {
             smart_folders::parse(value)?;
+        }
+        if let Some(value) = self.values.get("fileRecipes") {
+            recipes::parse(value)?;
         }
         if let Some(value) = self.values.get("appearancePresets") {
             appearance_presets::parse(value)?;
