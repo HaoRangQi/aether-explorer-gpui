@@ -298,7 +298,10 @@ impl Explorer {
                             self.t("关闭任务列表", "Close tasks"),
                         )
                         .button_size(ButtonSize::ExtraSmall)
-                        .on_click(cx.listener(|this, _, _, cx| this.set_task_panel(false, cx)))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.set_task_panel(false, cx);
+                            this.focus.focus(window, cx);
+                        }))
                         .map(|button| crate::ui_test::probe("close-tasks", button)),
                     ),
             )

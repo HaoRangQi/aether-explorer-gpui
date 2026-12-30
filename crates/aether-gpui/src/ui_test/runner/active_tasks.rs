@@ -180,7 +180,16 @@ pub(super) async fn run(
     services.tasks.cancel_all();
     click(handle, "close-tasks", cx)?;
     polish::frames(handle, cx, 6).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| !this.task_panel_open
+            && this.focus.is_focused(window))?,
+        "closing the tasks popover did not return keyboard focus to the file area"
+    );
     key(handle, "cmd-,", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.page == Page::Settings),
+        "Cmd-, could not open settings after closing tasks"
+    );
     polish::frames(handle, cx, 20).await?;
     polish::capture(handle, "settings-muted-back", cx)?;
     click(handle, "settings-back-to-files", cx)?;

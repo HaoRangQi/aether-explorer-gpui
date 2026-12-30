@@ -376,8 +376,10 @@ impl Render for Explorer {
                     return;
                 }
                 this.page = Page::Settings;
-                window.activate_window();
-                cx.activate(true);
+                if !crate::ui_test::is_running_smoke() {
+                    window.activate_window();
+                    cx.activate(true);
+                }
                 this.workspace_focus.focus(window, cx);
                 cx.notify();
             }))
