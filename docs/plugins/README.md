@@ -31,7 +31,7 @@
 | 定制远程目录中要显示的文件 | [API 0.6 远程目录筛选](remote-visibility.md) | `remote.names.filter` 只传叶名和可见性；显示隐藏项时跳过整条链 |
 | 替换文件与文件夹图标 | 设置 → 外观 → 图标；先在插件页启用[轻彩或第三方包](icon-plugins.md) | 默认图标内置常驻；启用后增加选项，禁用恢复默认，保留缩略图与标签 |
 | 保存并分享外观、布局和入口组合 | 设置 → 插件 → 工作台方案 | 保存、应用、导入/导出与恢复内置方案 |
-| 注册独立命令或 CSV/JSON 等表格预览 | Component 清单、公共 SDK、原生表格 provider | experimental 0.1，按下方快速开始构建 |
+| 注册独立命令或 CSV/JSON 等表格预览 | Component 清单、公共 SDK、原生表格 provider | API 0.1，支持生成独立工程和预链接检查 |
 | 计算 SHA-256、流式解析数据 | `selected-files.read` 与有界 Reader | 已有可构建示例；本地普通文件、显式授权 |
 | 汇总选区、统计文本、比较文件、查看 ZIP 目录与图像信息 | [独立源码示例](../../examples/README.md) | 官方目录可安装；具体算法在独立插件中 |
 | 编码 ZIP、选择另一压缩实现 | [ZIP 编码示例](../../examples/plugin-zip-archive/README.md)，API 0.2 归档流 | 显式授权和选择提供方；Core 验证与提交文件 |
@@ -61,6 +61,25 @@
 
 通过“我的插件”导入[玻璃色卡](../../examples/glass-swatches.json)，选中已启用的窗口来源后即可在设置中搜索“潮汐蓝”。停用来源时，色卡按钮和搜索词同步消失。改写[冰蓝工具栏](../../examples/toolbar-ice.json)可以试验另一套按钮外观。
 
+## 生成第一个插件（开发分支）
+
+准备好下节的 Rust 与 cargo-component。在应用仓库构建工具，把两个二进制放在一起：
+
+```sh
+cargo build --locked -p aether-plugin-cli -p aether-plugin-host
+export PATH="$PWD/target/debug:$PATH"
+cd "$(mktemp -d)"
+aether-plugin init summary --id studio.summary --name "选区概要"
+cd summary
+cargo test --locked
+cargo component build --release --locked
+cp target/wasm32-wasip1/release/aether_plugin_starter.wasm bundle/plugin.wasm
+aether-plugin pack bundle -o summary.aether-plugin
+aether-plugin compat summary.aether-plugin
+```
+
+`init` 要求目录不存在。生成的工程带公开 SDK、WIT、锁文件、单元测试和可改的命令。最后一行预链接成功后，到“设置 → 插件 → 我的插件”安装并确认。在文件区选两个文件运行“选区概要”，会得到数量、已知总字节和未知大小的数量，不请求文件正文。改算法用 `src/lib.rs`，改名称和权限用 `bundle/aether-plugin.json`。再次打包用新文件名。见 [SDK 兼容约定](../../sdk/README.md#兼容约定开发分支)。
+
 ## 快速开始：构建、打包并运行代码插件
 
 工具链固定为 Rust 1.99.1、`wasm32-wasip1` 和 `cargo-component` 0.21.1。安装一次构建工具：
@@ -80,7 +99,7 @@ cargo component build --release --locked
 
 预期测试通过，组件输出为 `target/wasm32-wasip1/release/aether_plugin_data_preview.wasm`。修改清单 `id` 为自己的名字空间，例如 `my-team.data-preview`，修改包名、描述与 `version`，再次构建。`apiVersion` 保持与 SDK 匹配的 `0.1.0`。
 
-开发工具二进制名为 `aether-plugin`；从仓库构建时使用 `cargo build -p aether-plugin-cli --locked`，将 `target/debug` 加入 `PATH`，或直接使用绝对路径。工具只校验/打包，不会安装或运行插件。
+开发工具二进制名为 `aether-plugin`；从仓库构建时使用 `cargo build -p aether-plugin-cli --locked`，将 `target/debug` 加入 `PATH`，或直接使用绝对路径。工具可生成工程、校验和打包；不会安装或运行插件。
 
 ```sh
 aether-plugin validate .

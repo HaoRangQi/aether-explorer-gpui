@@ -20,6 +20,7 @@ const ARCHIVE_FUEL: u64 = 1_000_000_000_000;
 mod ai_codec;
 mod archive;
 mod behavior;
+mod compatibility;
 mod guest;
 mod remote_visibility;
 mod rename;
@@ -421,6 +422,15 @@ fn main() {
         let component = args.next().map(PathBuf::from).ok_or_else(|| {
             anyhow::anyhow!("usage: aether-plugin-host <component.wasm> <plugin-id>")
         })?;
+        if component.as_os_str() == "--check-package" {
+            let path = args
+                .next()
+                .ok_or_else(|| anyhow::anyhow!("Expected a package path"))?;
+            if args.next().is_some() {
+                anyhow::bail!("unexpected package arguments");
+            }
+            return compatibility::check_package(std::path::Path::new(&path));
+        }
         let plugin_id = args
             .next()
             .and_then(|id| id.into_string().ok())

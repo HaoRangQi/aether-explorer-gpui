@@ -1,3 +1,4 @@
+mod scaffold;
 mod skin;
 
 use std::{
@@ -29,6 +30,21 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Create an independent, tested Rust component project with a local SDK.
+    Init {
+        directory: PathBuf,
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        name: String,
+    },
+    /// Check a package against a matching host, without activating the plugin.
+    Compat {
+        path: PathBuf,
+        /// Trusted aether-plugin-host executable (defaults to the CLI's sibling).
+        #[arg(long)]
+        host: Option<PathBuf>,
+    },
     /// Create or check a declarative JSON skin for this host.
     Skin {
         #[command(subcommand)]
@@ -48,6 +64,12 @@ enum Command {
 
 fn main() -> Result<()> {
     match Cli::parse().command {
+        Command::Init {
+            directory,
+            id,
+            name,
+        } => scaffold::create(&directory, &id, &name)?,
+        Command::Compat { path, host } => scaffold::compat(&path, host)?,
         Command::Skin { command } => command.run()?,
         Command::Validate { path } => {
             let manifest = load_manifest(&path)?;

@@ -3,7 +3,7 @@ use aether_plugin_protocol::ai_codec::{
     Buffer, CODEC_CHUNK_BYTES, MAX_CODEC_BYTES, Operation, Provider,
 };
 
-mod bindings {
+pub(super) mod bindings {
     wasmtime::component::bindgen!({path: "../../sdk/aether-plugin-sdk/wit-v05", world: "ai-codec"});
 }
 

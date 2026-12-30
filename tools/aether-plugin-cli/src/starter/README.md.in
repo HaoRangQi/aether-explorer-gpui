@@ -1,0 +1,15 @@
+# Selection summary
+
+Edit the calculation in `src/lib.rs` and the command title in `bundle/aether-plugin.json`. The command summarizes selection metadata, requests no file reads and writes no files. Its public SDK is vendored under `sdk/`.
+
+Use Rust 1.99.1 with wasm32-wasip1, cargo-component 0.21.1 and the matching Aether CLI and host. Run from this folder, with the CLI on PATH:
+
+```sh
+cargo test --locked
+cargo component build --release --locked
+cp target/wasm32-wasip1/release/aether_plugin_starter.wasm bundle/plugin.wasm
+aether-plugin pack bundle -o summary.aether-plugin
+aether-plugin compat summary.aether-plugin
+```
+
+Compatibility checks link imports and check required exports without activation. Use a new output filename when rebuilding. In Aether choose Settings → Plugins → My plugins → Install plugin, review the package, select files and invoke the new command. The table shows file count, known bytes and how many sizes are unavailable. Keep your ID on updates and increment the manifest version.

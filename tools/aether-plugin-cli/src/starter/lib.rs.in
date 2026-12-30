@@ -1,0 +1,71 @@
+use aether_plugin_sdk::{
+    CommandContext, Guest, PluginError, TableColumn, TableRow, TableUpdate, failed, host,
+};
+
+struct Summary;
+
+fn summarize(sizes: impl Iterator<Item = Option<u64>>) -> TableUpdate {
+    let (mut count, mut known, mut missing) = (0_usize, 0_u128, 0_usize);
+    for size in sizes {
+        count += 1;
+        match size {
+            Some(value) => known += u128::from(value),
+            None => missing += 1,
+        }
+    }
+    TableUpdate {
+        title: "Selection summary".into(),
+        columns: [
+            ("files", "Files"),
+            ("bytes", "Known bytes"),
+            ("unknown", "Unknown sizes"),
+        ]
+        .into_iter()
+        .map(|(id, title)| TableColumn {
+            id: id.into(),
+            title: title.into(),
+        })
+        .collect(),
+        offset: 0,
+        rows: vec![TableRow {
+            id: "summary".into(),
+            cells: vec![count.to_string(), known.to_string(), missing.to_string()],
+        }],
+        complete: true,
+    }
+}
+
+impl Guest for Summary {
+    fn activate() -> Result<(), PluginError> {
+        Ok(())
+    }
+
+    fn invoke(
+        handler: String,
+        request_id: u64,
+        context: CommandContext,
+    ) -> Result<(), PluginError> {
+        if handler != "summary" {
+            return Err(failed("Unknown command"));
+        }
+        let table = summarize(context.selected_files.iter().map(|file| file.size));
+        host::publish_table(request_id, &table)
+    }
+
+    fn cancel(_request_id: u64) {}
+    fn deactivate() {}
+}
+
+aether_plugin_sdk::export_plugin!(Summary);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn totals_are_exact_and_unknown_sizes_are_reported_separately() {
+        let result = summarize([Some(u64::MAX), Some(1), None].into_iter());
+        assert_eq!(result.rows[0].cells, ["3", "18446744073709551616", "1"]);
+        assert_eq!(summarize(std::iter::empty()).rows[0].cells, ["0", "0", "0"]);
+    }
+}

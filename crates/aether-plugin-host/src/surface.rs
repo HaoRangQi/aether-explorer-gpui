@@ -2,7 +2,7 @@ use super::{Component, HostRequest, HostState, INVOCATION_FUEL, Linker, PluginEv
 
 // 生成的调用还携带实例和 Store，保留已发布的 WIT 参数顺序。
 #[allow(clippy::too_many_arguments)]
-mod bindings {
+pub(super) mod bindings {
     wasmtime::component::bindgen!({
         path: "../../sdk/aether-plugin-sdk/wit-v03",
         world: "surface-plugin",

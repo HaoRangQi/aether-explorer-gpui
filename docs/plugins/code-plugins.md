@@ -2,7 +2,7 @@
 
 API 0.1 继续兼容。清单 v2 的准确贡献替代、包互斥，以及独立 API 0.2 压缩流见[压缩与替代指南](archive-and-overrides.md)。
 
-更新日期：2026-12-28。本文仅说明 API 0.1；其他接口与所需 feature 见 [SDK 对照表](../../sdk/README.md)。本页对应 experimental `aether-plugin-sdk = 0.1.0`、WIT `aether:plugin@0.1.0`、清单 `manifestVersion: 1`。API 仍随开发预览版本演进；保存插件源码、`Cargo.lock` 与匹配版本 SDK，升级前重新构建并验证。[快速开始](README.md)提供完整操作，[独立插件示例](../../examples/README.md)是可运行代码来源。
+更新日期：2026-12-28。本文仅说明 API 0.1；其他接口与所需 feature 见 [SDK 对照表](../../sdk/README.md)。本页对应 `aether-plugin-sdk = 0.1.0`、WIT `aether:plugin@0.1.0`、清单 `manifestVersion: 1`。[兼容约定](../../sdk/README.md#兼容约定开发分支)区分已有接口与新的能力。保存源码、`Cargo.lock` 与 SDK，升级前对已打包组件运行 `aether-plugin compat`。[快速开始](README.md)提供完整操作，[独立插件示例](../../examples/README.md)是可运行代码来源。
 
 插件是 WebAssembly Component。它通过 SDK 接收选区快照、读取已授权的所选文件、发布进度和原生表格；无需链接 GPUI、Store 或应用内部 crate。当前不开放任意路径、网络、shell、凭据、文件写入、任意原生视图或 WebView。
 
