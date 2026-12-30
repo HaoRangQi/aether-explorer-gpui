@@ -459,18 +459,29 @@ impl Explorer {
         cx.notify();
     }
     pub fn refresh_storage(&mut self, cx: &mut Context<Self>) {
+        self.storage_generation = self.storage_generation.wrapping_add(1);
+        let generation = self.storage_generation;
         self.storage_loading = true;
         self.job(
             || volumes::list().map_err(crate::i18n::UiError::from),
-            |this, result, _| {
-                this.storage_loading = false;
-                match result {
-                    Ok(volumes) => this.volumes = volumes,
-                    Err(error) => this.error = Some(error),
-                }
-            },
+            move |this, result, _| this.receive_storage(generation, result),
             cx,
         );
+    }
+    pub(crate) fn receive_storage(
+        &mut self,
+        generation: u64,
+        result: Result<Vec<volumes::VolumeInfo>, String>,
+    ) {
+        // 弹出和再挂载可能快于旧查询。旧快照和错误都不能覆盖最新结果。
+        if self.storage_generation != generation {
+            return;
+        }
+        self.storage_loading = false;
+        match result {
+            Ok(volumes) => self.volumes = volumes,
+            Err(error) => self.error = Some(error),
+        }
     }
     pub fn render_storage(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let external = self.page == crate::state::Page::ExternalVolumes;
@@ -480,8 +491,15 @@ impl Explorer {
             .enumerate()
             .filter(|(_, volume)| !external || volume.is_external)
             .collect::<Vec<_>>();
+        let title = if external {
+            self.t("外置磁盘", "External volumes")
+        } else {
+            self.t("存储空间", "Storage")
+        };
         div()
             .id("storage-page")
+            .role(accesskit::Role::Region)
+            .aria_label(title.clone())
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
@@ -498,16 +516,13 @@ impl Explorer {
                         div()
                             .text_size(px(28.))
                             .font_weight(FontWeight::MEDIUM)
-                            .child(if external {
-                                self.t("外置磁盘", "External volumes")
-                            } else {
-                                self.t("存储空间", "Storage")
-                            }),
+                            .child(title),
                     )
                     .child(
                         MaterialButton::new("refresh-volumes")
                             .variant(ButtonVariant::Tonal)
                             .icon(icon("refresh"))
+                            .accessibility_label(self.t("刷新", "Refresh"))
                             .child(self.t("刷新", "Refresh"))
                             .disabled(self.storage_loading)
                             .on_click(cx.listener(|this, _, _, cx| this.refresh_storage(cx)))
@@ -609,6 +624,11 @@ impl Explorer {
                                     MaterialButton::new(("open-volume", index))
                                         .variant(ButtonVariant::Tonal)
                                         .button_size(ButtonSize::Small)
+                                        .accessibility_label(format!(
+                                            "{} {}",
+                                            self.t("打开", "Open"),
+                                            volume.name
+                                        ))
                                         .child(self.t("打开", "Open"))
                                         .on_click(cx.listener(move |this, _, window, cx| {
                                             this.navigate(

@@ -3,28 +3,35 @@ use gpui_kit::test::TestQueryExt as _;
 
 fn visible_volumes(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Vec<String>> {
     draw(handle, cx)?;
+    // 发布构建的 AX 树不提供调试 element_id，按有名称的区域和子组读取实际顺序。
     let tree = handle
         .update(cx, |_, window, _| window.debug_a11y_tree_json())?
         .context("storage scenario requires GPUI_A11Y_ACTIVE=1")?;
     let tree: serde_json::Value = serde_json::from_str(&tree)?;
-    let mut rows = tree["nodes"]
-        .as_object()
-        .context("AX tree has no nodes")?
+    let nodes = tree["nodes"].as_object().context("AX tree has no nodes")?;
+    let titles = [crate::i18n::tr("外置磁盘"), crate::i18n::tr("存储空间")];
+    let page = nodes
         .values()
-        .filter(|node| {
-            node["element_id"]
-                .as_str()
-                .is_some_and(|id| id.starts_with("NamedInteger(\"storage-volume\","))
+        .find(|node| {
+            node["aria"]["role"] == "Region" && titles.iter().any(|t| node["aria"]["label"] == *t)
         })
-        .filter_map(|node| {
-            Some((
-                node["element_id"].as_str()?.to_owned(),
-                node["aria"]["label"].as_str()?.to_owned(),
-            ))
-        })
-        .collect::<Vec<_>>();
-    rows.sort();
-    Ok(rows.into_iter().map(|(_, label)| label).collect())
+        .context("missing storage region")?;
+    let mut volumes = Vec::new();
+    for id in page["children"]
+        .as_array()
+        .context("empty storage region")?
+    {
+        let row = &nodes[id.as_str().context("invalid child ID")?];
+        if row["aria"]["role"] == "Group" {
+            volumes.push(
+                row["aria"]["label"]
+                    .as_str()
+                    .context("unnamed volume")?
+                    .to_owned(),
+            );
+        }
+    }
+    Ok(volumes)
 }
 
 pub(super) async fn run(
@@ -77,6 +84,30 @@ pub(super) async fn run(
         "external sidebar entry is not selected"
     );
     completed.push("external-sidebar-opens-device-page-and-renders-only-platform-external-volumes");
+
+    let old = entity.update(cx, |this, cx| -> Result<_> {
+        let old = this.storage_generation;
+        this.refresh_storage(cx);
+        this.receive_storage(old, Ok(Vec::new()));
+        ensure!(
+            this.storage_loading && this.volumes.iter().any(|v| v.is_root),
+            "stale mount inventory cleared the pending refresh or the previous list"
+        );
+        Ok(old)
+    })?;
+    wait(handle, entity, cx, "newest inventory", |this| {
+        !this.storage_loading
+    })
+    .await?;
+    entity.update(cx, |this, _| {
+        this.receive_storage(old, Err("late mount query".into()));
+        this.receive_storage(old, Ok(Vec::new()));
+    });
+    ensure!(
+        entity.read_with(cx, |this, _| this.volumes.iter().any(|v| v.is_root)
+            && this.error.as_deref() != Some("late mount query"))
+    );
+    completed.push("late-mount-snapshot-and-error-cannot-replace-current-inventory");
 
     let mut internal = aether_platform::volumes::storage(Path::new("/"))?;
     internal.name = "Macintosh HD".into();
@@ -134,6 +165,24 @@ pub(super) async fn run(
                 .map(|(name, external)| (name.clone(), external))
                 .collect::<Vec<_>>())?
         );
+        handle.update(cx, |_, window, _| -> Result<()> {
+            let buttons = window.find_all_by_role(Role::Button);
+            for (id, label) in [
+                (ElementId::from("refresh-volumes"), crate::i18n::tr("刷新")),
+                (
+                    ElementId::from(("open-volume", 3usize)),
+                    format!("{} External fixture", crate::i18n::tr("打开")),
+                ),
+            ] {
+                ensure!(
+                    buttons
+                        .iter()
+                        .any(|b| b.path().contains(&id) && b.label() == Some(label.as_str())),
+                    "missing device action label: {label}"
+                );
+            }
+            Ok(())
+        })??;
         let open = theme_menus::bounds(handle, ("open-volume", 3usize))?;
         ensure!(
             open.right() <= px(width) && open.bottom() <= px(height),

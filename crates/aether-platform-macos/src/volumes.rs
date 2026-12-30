@@ -63,15 +63,42 @@ fn from_stat(stat: &libc::statfs) -> VolumeInfo {
 }
 
 pub fn list() -> Result<Vec<VolumeInfo>> {
-    let mut pointer = std::ptr::null_mut();
-    let count = unsafe { libc::getmntinfo(&mut pointer, libc::MNT_NOWAIT) };
+    // 后台线程会复用，Foundation 产生的临时 URL 与属性缓存须在每次任务结束时释放。
+    objc2::rc::autoreleasepool(|_| list_volumes())
+}
+
+fn mount_snapshot() -> Result<Vec<libc::statfs>> {
+    // getmntinfo 的进程共享缓冲区可能在另一个窗口枚举时失效。这里由调用方持有整份快照。
+    let failure = || super::io_error(std::io::Error::last_os_error(), Path::new("/"));
+    let count = unsafe { libc::getfsstat(std::ptr::null_mut(), 0, libc::MNT_NOWAIT) };
     if count <= 0 {
-        return Err(super::io_error(
-            std::io::Error::last_os_error(),
-            Path::new("/"),
-        ));
+        return Err(failure());
     }
-    let mut output: Vec<_> = unsafe { std::slice::from_raw_parts(pointer, count as usize) }
+    let mut capacity = count as usize + 8;
+    for _ in 0..4 {
+        let bytes = i32::try_from(capacity * std::mem::size_of::<libc::statfs>())
+            .map_err(|_| AppError::new(AppErrorKind::ResourceLimit, "Mount table is too large"))?;
+        // Darwin 的 statfs 仅包含整数和定长数组，写入前初始化全部字段。
+        let mut stats = vec![unsafe { std::mem::zeroed::<libc::statfs>() }; capacity];
+        let read = unsafe { libc::getfsstat(stats.as_mut_ptr(), bytes, libc::MNT_NOWAIT) };
+        if read <= 0 {
+            return Err(failure());
+        }
+        if (read as usize) < capacity {
+            stats.truncate(read as usize);
+            return Ok(stats);
+        }
+        // 两次调用间可能新挂载了卷；填满时不能把被截断的列表交给弹出校验。
+        capacity *= 2;
+    }
+    Err(AppError::new(
+        AppErrorKind::Busy,
+        "Mount table is changing; try again",
+    ))
+}
+
+fn list_volumes() -> Result<Vec<VolumeInfo>> {
+    let mut output: Vec<_> = mount_snapshot()?
         .iter()
         .filter_map(|stat| {
             let mut volume = from_stat(stat);
@@ -153,6 +180,11 @@ struct VolumeFlags {
 
 /// 只供后台展开资格检查；文件包、云端占位符和外接卷保留原来的打开方式。
 pub fn plain_local_folder(path: &Path) -> bool {
+    // 后台列表会逐个检查可展开目录，不能等到线程退出才清空自动释放对象。
+    objc2::rc::autoreleasepool(|_| local_folder_flags_match(path))
+}
+
+fn local_folder_flags_match(path: &Path) -> bool {
     use objc2_foundation::{NSURLIsAliasFileKey, NSURLIsPackageKey, NSURLIsUbiquitousItemKey};
     let Ok(url) = super::workspace::file_url_with_directory(path, true) else {
         return false;
@@ -341,6 +373,28 @@ pub mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn simultaneous_mount_snapshots_are_owned_and_include_the_root() {
+        let samples = std::thread::scope(|scope| {
+            let jobs = (0..4)
+                .map(|_| scope.spawn(mount_snapshot))
+                .collect::<Vec<_>>();
+            jobs.into_iter()
+                .map(|job| job.join().unwrap().unwrap())
+                .collect::<Vec<_>>()
+        });
+        for (index, sample) in samples.iter().enumerate() {
+            assert!(sample.iter().any(|stat| unsafe {
+                CStr::from_ptr(stat.f_mntonname.as_ptr()).to_bytes() == b"/"
+            }));
+            assert!(
+                samples[..index]
+                    .iter()
+                    .all(|other| other.as_ptr() != sample.as_ptr())
+            );
+        }
+    }
 
     fn volume(name: &str) -> VolumeInfo {
         VolumeInfo {
