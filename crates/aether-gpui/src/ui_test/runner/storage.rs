@@ -1,6 +1,8 @@
 use super::*;
 use gpui_kit::test::TestQueryExt as _;
 
+pub(super) mod image;
+
 fn visible_volumes(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Vec<String>> {
     draw(handle, cx)?;
     // 发布构建的 AX 树不提供调试 element_id，按有名称的区域和子组读取实际顺序。

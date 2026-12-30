@@ -21,7 +21,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !volume.can_eject || !volume.is_external || volume.is_root || self.dialog_busy {
+        if !volumes::can_force_eject(&volume) || self.dialog_busy {
             return;
         }
         self.pending_volume_eject = Some(volume);

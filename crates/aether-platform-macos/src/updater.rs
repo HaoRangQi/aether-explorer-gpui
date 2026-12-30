@@ -62,6 +62,9 @@ thread_local! {
 fn installation_is_safe() -> bool {
     INSTALL_GUARD.with(|guard| guard.borrow().as_ref().is_some_and(|guard| guard()))
 }
+#[cfg(feature = "test-support")]
+pub mod testing;
+
 /// Install before starting Sparkle. The UI's one guard checks its shared task
 /// manager; absent a guard, updates wait instead of interrupting file writes.
 pub fn set_installation_guard(guard: Rc<dyn Fn() -> bool>) -> Result<()> {

@@ -20,6 +20,57 @@ fn fixture() -> (VolumeInfo, HashMap<String, String>) {
 }
 
 #[test]
+fn diskutil_reports_mount_point_without_a_mounted_key_on_macos() {
+    let (volume, mut mounted) = fixture();
+    mounted.remove("Mounted");
+    mounted.insert("Ejectable".into(), "true".into());
+    validate_info(&volume, &mounted).unwrap();
+    assert!(ejectable_mount_matches(&volume, &mounted));
+    // 同一映像卸载后设备节点和 UUID 仍存在，MountPoint 变为空字符串。
+    mounted.insert("MountPoint".into(), String::new());
+    assert!(validate_info(&volume, &mounted).is_err());
+    assert!(!ejectable_mount_matches(&volume, &mounted));
+}
+
+#[test]
+fn ordinary_image_eject_requires_positive_system_metadata_and_never_allows_recovery() {
+    let (mut image, mut info) = fixture();
+    image.is_external = false;
+    assert!(!ejectable_mount_matches(&image, &info));
+    info.insert("Ejectable".into(), "true".into());
+    assert!(ejectable_mount_matches(&image, &info));
+    assert!(!can_force_eject(&image));
+    for key in [
+        "Ejectable",
+        "VolumeUUID",
+        "DeviceNode",
+        "MountPoint",
+        "Internal",
+    ] {
+        let mut missing = info.clone();
+        missing.remove(key);
+        assert!(!ejectable_mount_matches(&image, &missing), "{key}");
+    }
+    info.insert("Internal".into(), "true".into());
+    assert!(!ejectable_mount_matches(&image, &info));
+    image.eject_uuid = None;
+    assert!(validate_image_mount(&image).is_err());
+}
+
+#[test]
+fn recovery_requires_a_complete_disk_node() {
+    let (mut disk, _) = fixture();
+    for suffix in ["", "s2", "3ss1", "3s1s", "99x", "1s2/3"] {
+        disk.mount_source = format!("/dev/disk{suffix}");
+        assert!(!can_force_eject(&disk), "{suffix}");
+    }
+    for suffix in ["1", "12s3", "3s4s1"] {
+        disk.mount_source = format!("/dev/disk{suffix}");
+        assert!(can_force_eject(&disk), "{suffix}");
+    }
+}
+
+#[test]
 fn forced_eject_requires_same_uuid_device_and_external_mount() {
     let (volume, info) = fixture();
     validate_info(&volume, &info).unwrap();
@@ -28,6 +79,7 @@ fn forced_eject_requires_same_uuid_device_and_external_mount() {
         ("DeviceNode", "/dev/disk2s1"),
         ("MountPoint", "/"),
         ("Mounted", "false"),
+        ("Mounted", "unknown"),
         ("Internal", "true"),
     ] {
         let mut changed = info.clone();

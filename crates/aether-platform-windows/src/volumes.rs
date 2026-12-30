@@ -294,6 +294,9 @@ pub fn eject_confirmed(_expected: &VolumeInfo) -> Result<()> {
         "Use Windows Safely Remove Hardware to eject this volume",
     ))
 }
+pub fn can_force_eject(_volume: &VolumeInfo) -> bool {
+    false
+}
 pub fn force_eject_confirmed(_expected: &VolumeInfo) -> Result<()> {
     Err(AppError::new(
         AppErrorKind::Unsupported,

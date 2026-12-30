@@ -1,4 +1,4 @@
-//! 强制弹出只使用有界的系统查询，避免再次 stat 无响应的挂载目录。
+//! 用有界的系统查询核实挂载身份，强制弹出时避免再次 stat 无响应的挂载目录。
 use super::*;
 use quick_xml::{Reader, events::Event};
 use std::{
@@ -9,7 +9,7 @@ use std::{
 };
 
 pub fn force_eject_confirmed(expected: &VolumeInfo) -> Result<()> {
-    if !eligible(expected) {
+    if !can_force_eject(expected) {
         return Err(AppError::new(
             AppErrorKind::InvalidPath,
             "Only a verified external volume can be force-ejected",
@@ -19,29 +19,65 @@ pub fn force_eject_confirmed(expected: &VolumeInfo) -> Result<()> {
     if let Some(result) = super::testing::capture_force(expected) {
         return result;
     }
-    let mut query = Command::new("/usr/sbin/diskutil");
-    query.args(["info", "-plist"]).arg(&expected.mount_source);
-    let info = run_bounded(query, Duration::from_secs(10))?;
-    validate_info(expected, &parse_info(&info)?)?;
+    validate_info(expected, &disk_info(expected, Duration::from_secs(10))?)?;
     let mut eject = Command::new("/usr/sbin/diskutil");
     eject.args(["eject", "force"]).arg(&expected.mount_source);
     run_bounded(eject, Duration::from_secs(20)).map(|_| ())
 }
 
-pub(super) fn eligible(volume: &VolumeInfo) -> bool {
-    volume.can_eject
-        && volume.is_external
-        && !volume.is_root
+/// 面板、确认框与执行路径共用已缓存的资格，不在绘制时访问磁盘。
+pub fn can_force_eject(volume: &VolumeInfo) -> bool {
+    volume.can_eject && volume.is_external && has_device_identity(volume)
+}
+
+pub(super) fn has_device_identity(volume: &VolumeInfo) -> bool {
+    !volume.is_root
         && volume.path.parent() == Some(Path::new("/Volumes"))
         && volume.eject_uuid.as_ref().is_some_and(|id| !id.is_empty())
         && volume
             .mount_source
             .strip_prefix("/dev/disk")
-            .is_some_and(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit() || b == b's'))
+            .is_some_and(|id| {
+                id.split('s')
+                    .all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+            })
+}
+
+fn disk_info(volume: &VolumeInfo, timeout: Duration) -> Result<HashMap<String, String>> {
+    let mut query = Command::new("/usr/sbin/diskutil");
+    query.args(["info", "-plist"]).arg(&volume.mount_source);
+    parse_info(&run_bounded(query, timeout)?)
+}
+
+pub(super) fn validate_image_mount(volume: &VolumeInfo) -> Result<()> {
+    if has_device_identity(volume)
+        && ejectable_mount_matches(volume, &disk_info(volume, Duration::from_secs(2))?)
+    {
+        Ok(())
+    } else {
+        Err(AppError::new(
+            AppErrorKind::SourceChanged,
+            "The mounted disk image changed",
+        ))
+    }
+}
+
+fn ejectable_mount_matches(volume: &VolumeInfo, info: &HashMap<String, String>) -> bool {
+    info.get("Ejectable").map(String::as_str) == Some("true") && matches_mount(volume, info).is_ok()
 }
 
 fn validate_info(expected: &VolumeInfo, info: &HashMap<String, String>) -> Result<()> {
-    if !eligible(expected) || info.get("Internal").map(String::as_str) != Some("false") {
+    if !can_force_eject(expected) {
+        return Err(AppError::new(
+            AppErrorKind::InvalidPath,
+            "This is not a verified external disk",
+        ));
+    }
+    matches_mount(expected, info)
+}
+
+fn matches_mount(expected: &VolumeInfo, info: &HashMap<String, String>) -> Result<()> {
+    if info.get("Internal").map(String::as_str) != Some("false") {
         return Err(AppError::new(
             AppErrorKind::InvalidPath,
             "This is not a verified external disk",
@@ -53,7 +89,9 @@ fn validate_info(expected: &VolumeInfo, info: &HashMap<String, String>) -> Resul
         .is_none_or(|(actual, expected)| !actual.eq_ignore_ascii_case(expected))
         || info.get("DeviceNode") != Some(&expected.mount_source)
         || info.get("MountPoint").map(Path::new) != Some(expected.path.as_path())
-        || info.get("Mounted").map(String::as_str) != Some("true")
+        // macOS 可只返回 MountPoint，卸载后它为空。始终核对完整挂载点，
+        // 若系统还给出了 Mounted，则它也必须明确为真。
+        || info.get("Mounted").is_some_and(|flag| flag != "true")
     {
         return Err(AppError::new(
             AppErrorKind::SourceChanged,

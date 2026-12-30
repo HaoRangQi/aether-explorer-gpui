@@ -449,7 +449,9 @@ impl Explorer {
             .volumes
             .iter()
             .filter(|v| {
-                v.can_eject && !v.is_root && task.paths.iter().any(|path| path.starts_with(&v.path))
+                stopping
+                    && aether_platform::volumes::can_force_eject(v)
+                    && task.paths.iter().any(|path| path.starts_with(&v.path))
             })
             .cloned()
             .collect();
@@ -483,7 +485,7 @@ impl Explorer {
                 div().text_size(crate::theme::text_size(12.)).child(progress))))
             .when_some(task.paths.first().filter(|_| template.is_none()), |d, path| d.child(div().overflow_hidden().whitespace_nowrap().text_ellipsis_middle().text_size(crate::theme::text_size(12.))
                 .text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(path.display().to_string())))
-            .when(stopping && !volumes.is_empty(), |d| d.children(volumes.into_iter().map(|volume| {
+            .when(!volumes.is_empty(), |d| d.children(volumes.into_iter().map(|volume| {
                 MaterialButton::new(SharedString::from(format!("recover-task-volume:{}:{}", task.id, volume.path.display())))
                     .variant(ButtonVariant::Tonal).button_size(ButtonSize::Small)
                     .icon(icon("eject")).child(format!("{} · {}", self.t("恢复磁盘…", "Recover disk…"), volume.name))

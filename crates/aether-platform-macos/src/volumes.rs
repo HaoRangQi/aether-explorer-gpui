@@ -6,7 +6,7 @@ use objc2_foundation::{
 };
 mod device;
 mod recovery;
-pub use recovery::force_eject_confirmed;
+pub use recovery::{can_force_eject, force_eject_confirmed};
 use std::{
     ffi::{CStr, CString, OsStr},
     os::unix::ffi::OsStrExt,
@@ -106,18 +106,21 @@ fn list_volumes() -> Result<Vec<VolumeInfo>> {
                 return None;
             }
             let flags = resource_flags(&volume.path);
-            let protocol = (flags.internal == Some(false))
-                .then(|| device::protocol(&volume.path))
-                .flatten();
-            volume.is_external = is_external(
-                &volume,
-                flags,
-                protocol.as_deref(),
-                stat.f_flags & libc::MNT_SNAPSHOT as u32 != 0,
-            );
-            volume.can_eject = can_eject(&volume, flags);
-            if volume.can_eject && volume.is_external {
-                volume.eject_uuid = device::volume_uuid(&volume.path);
+            let snapshot = stat.f_flags & libc::MNT_SNAPSHOT as u32 != 0;
+            let candidate = !snapshot && eject_candidate(&volume, flags);
+            let device = (flags.internal == Some(false) || candidate)
+                .then(|| device::describe(&volume.path))
+                .flatten()
+                .unwrap_or_default();
+            volume.is_external = is_external(&volume, flags, device.protocol.as_deref(), snapshot);
+            if candidate {
+                if flags.local == Some(true) {
+                    volume.eject_uuid = device.uuid;
+                }
+                // 映像可能缺少内外总线标记。仅明确可弹出的磁盘映像可用此例外，
+                // 不计入物理外盘，确认时另行核对系统挂载表。
+                volume.can_eject = flags.internal == Some(false)
+                    || (device.ejectable_image && recovery::has_device_identity(&volume));
             }
             Some(volume)
         })
@@ -163,6 +166,12 @@ pub fn eject_confirmed(expected: &VolumeInfo) -> Result<()> {
     }
     let current = list()?;
     validate_eject(expected, &current)?;
+    if !expected.is_external
+        && expected.eject_uuid.is_some()
+        && resource_flags(&expected.path).internal.is_none()
+    {
+        recovery::validate_image_mount(expected)?;
+    }
     let mut command = Command::new("/usr/sbin/diskutil");
     command.arg("eject").arg(&expected.path);
     super::workspace::run(command)
@@ -264,12 +273,13 @@ fn is_external(
         })
 }
 
-fn can_eject(volume: &VolumeInfo, flags: VolumeFlags) -> bool {
+fn eject_candidate(volume: &VolumeInfo, flags: VolumeFlags) -> bool {
     !volume.is_root
         && volume.path.starts_with("/Volumes")
         && volume.path != Path::new("/Volumes")
         && volume.mount_identity.is_some()
-        && flags.internal == Some(false)
+        && (flags.internal == Some(false)
+            || (flags.internal.is_none() && flags.local == Some(true)))
         && flags.root == Some(false)
         && (flags.ejectable == Some(true) || flags.removable == Some(true))
 }
@@ -290,6 +300,7 @@ fn validate_eject(expected: &VolumeInfo, current: &[VolumeInfo]) -> Result<()> {
             && volume.can_eject
             && !volume.is_root
             && volume.mount_source == expected.mount_source
+            && volume.eject_uuid == expected.eject_uuid
             && volume
                 .mount_identity
                 .as_ref()
@@ -353,7 +364,7 @@ pub mod testing {
             if capture.current.iter().any(|volume| {
                 volume.path == expected.path
                     && volume.eject_uuid == expected.eject_uuid
-                    && recovery::eligible(volume)
+                    && can_force_eject(volume)
             }) {
                 Ok(())
             } else {
@@ -423,27 +434,40 @@ mod tests {
             ..Default::default()
         };
         let mut item = volume("Recovery");
-        assert!(can_eject(&item, flags));
-        assert!(!can_eject(
+        assert!(eject_candidate(&item, flags));
+        assert!(!eject_candidate(
             &item,
             VolumeFlags {
                 internal: Some(true),
                 ..flags
             }
         ));
-        assert!(!can_eject(
+        assert!(!eject_candidate(
             &item,
             VolumeFlags {
                 root: Some(true),
                 ..flags
             }
         ));
-        assert!(!can_eject(&item, VolumeFlags::default()));
+        assert!(!eject_candidate(&item, VolumeFlags::default()));
+        let image = VolumeFlags {
+            internal: None,
+            local: Some(true),
+            ..flags
+        };
+        assert!(eject_candidate(&item, image));
+        assert!(!eject_candidate(
+            &item,
+            VolumeFlags {
+                local: Some(false),
+                ..image
+            }
+        ));
         item.is_root = true;
-        assert!(!can_eject(&item, flags));
+        assert!(!eject_candidate(&item, flags));
         item.is_root = false;
         item.path = "/System/Volumes/Recovery".into();
-        assert!(!can_eject(&item, flags));
+        assert!(!eject_candidate(&item, flags));
     }
 
     #[test]
@@ -506,6 +530,23 @@ mod tests {
         item.path = "/".into();
         item.is_root = true;
         assert!(!is_external(&item, flags, Some("USB"), false));
+    }
+
+    #[test]
+    fn normal_eject_rejects_reused_device_with_a_different_or_missing_volume_uuid() {
+        let expected = volume("External");
+        for uuid in [Some("replacement".into()), None] {
+            let mut changed = expected.clone();
+            changed.eject_uuid = uuid;
+            assert_eq!(
+                validate_eject(&expected, &[changed]).unwrap_err().kind,
+                AppErrorKind::SourceChanged
+            );
+        }
+        // 原本就没有 UUID 的卷仍可依靠挂载来源和对象身份进行普通弹出。
+        let mut without_uuid = expected;
+        without_uuid.eject_uuid = None;
+        validate_eject(&without_uuid, std::slice::from_ref(&without_uuid)).unwrap();
     }
 
     #[test]

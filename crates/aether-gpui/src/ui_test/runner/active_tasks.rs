@@ -1,5 +1,6 @@
 use super::*;
 use aether_core::{CancelToken, OperationResult, Progress, TaskState};
+use aether_platform::updater::{self, testing::Relaunch};
 
 pub(super) async fn run(
     handle: AnyWindowHandle,
@@ -75,6 +76,17 @@ pub(super) async fn run(
             .is_some_and(|task| task.state == TaskState::Running)
     })
     .await?;
+    let cancelled = Relaunch::request()?;
+    ensure!(cancelled.postponed && updater::installation_pending());
+    let blocked_task = services.submit_task("update-write".into(), "write", |_| {
+        Err(aether_core::AppError::internal("unexpected file job"))
+    });
+    ensure!(blocked_task.is_err_and(|error| error.kind == aether_core::AppErrorKind::Busy));
+    ensure!(services.tasks.task("update-write").is_none());
+    ensure!(!updater::poll_pending_install()? && cancelled.calls() == 0);
+    drop(cancelled);
+    ensure!(!updater::installation_pending());
+    completed.push("sparkle-postpones-for-active-writes-blocks-new-tasks-and-handles-abort");
     click(handle, "transfer-manager", cx)?;
     polish::frames(handle, cx, 12).await?;
     let panel = settings_controls::bounds(handle, "active-tasks-panel")?;
@@ -115,6 +127,8 @@ pub(super) async fn run(
     recovery(handle, entity, root, completed, cx).await?;
     #[cfg(not(target_os = "macos"))]
     let _ = root;
+    let pending = Relaunch::request()?;
+    ensure!(pending.postponed && !updater::poll_pending_install()? && pending.calls() == 0);
     release.send(())?;
     wait(handle, entity, cx, "worker cleanup", |this| {
         this.services
@@ -123,6 +137,18 @@ pub(super) async fn run(
             .is_some_and(|task| task.state == TaskState::Cancelled)
     })
     .await?;
+    // 使用生产状态轮询完成重启回调；重复轮询不得再次触发。
+    wait(handle, entity, cx, "deferred installation", |_| {
+        pending.calls() == 1
+    })
+    .await?;
+    ensure!(!updater::poll_pending_install()? && pending.calls() == 1);
+    drop(pending);
+    let idle = Relaunch::request()?;
+    ensure!(!idle.postponed && idle.calls() == 0);
+    drop(idle);
+    ensure!(!updater::installation_pending());
+    completed.push("sparkle-resumes-once-after-worker-cleanup-and-does-not-delay-idle-relaunch");
     handle.update(cx, |_, window, cx| {
         window.resize(size(px(900.), px(700.)));
         entity.update(cx, |this, cx| {
@@ -231,6 +257,22 @@ async fn recovery(
         mount_identity: Some(aether_core::ObjectIdentity::read(root)?),
         eject_uuid: Some("fixture-uuid".into()),
     };
+    // 普通弹出不代表能强制恢复整盘。不能先显示无效按钮，更不能等停掉任务后才发现缺少身份。
+    for (external, uuid) in [(false, Some("image")), (true, None)] {
+        let mut unavailable = volume.clone();
+        unavailable.is_external = external;
+        unavailable.eject_uuid = uuid.map(str::to_owned);
+        entity.update(cx, |this, cx| {
+            this.volumes = vec![unavailable];
+            cx.notify();
+        });
+        polish::frames(handle, cx, 4).await?;
+        ensure!(
+            !plugin_rows::present(handle, "recover-task:disk-copy", cx)?,
+            "disk recovery offered for an ineligible volume: external={external}, uuid={uuid:?}"
+        );
+    }
+    completed.push("no-force-recovery-for-images-or-external-disks-without-identity");
     volumes::testing::start_capture(vec![volume.clone()]);
     let _capture = Capture;
     entity.update(cx, |this, cx| {

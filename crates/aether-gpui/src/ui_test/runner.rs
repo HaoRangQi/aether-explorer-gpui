@@ -247,6 +247,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("remote-history") => remote_history::run(handle, &entity, &mut completed, cx).await,
             Ok("context-targets") => ui_followups::context_targets(handle, &entity, &root, &mut completed, cx).await,
             Ok("storage") => storage::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("storage-image") => storage::image::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("paste-undo") => paste_undo::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("permission-panes") => native_experience::permission_panes(handle, &entity, &root, &mut completed, cx).await,
             Ok("permission-onboarding") => {
@@ -340,7 +341,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         // 仅对已核对使用窗口内派发的场景报告未激活；不替原生窗口场景推断结果。
-        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "storage" | "preview-selection" | "remote-history" | "remote-smb" | "permission-panes" | "permission-onboarding" | "permission-onboarding-reload" | "directory-reconnect" | "file-trays" | "file-trays-reload" | "list-tree" | "dual-pane" | "multi-pane" | "workspace-soak" | "skin-studio" | "settings-search" | "local-recipes" | "local-recipes-reload" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload"))
+        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "storage" | "storage-image" | "preview-selection" | "remote-history" | "remote-smb" | "permission-panes" | "permission-onboarding" | "permission-onboarding-reload" | "directory-reconnect" | "file-trays" | "file-trays-reload" | "list-tree" | "dual-pane" | "multi-pane" | "workspace-soak" | "skin-studio" | "settings-search" | "local-recipes" | "local-recipes-reload" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload"))
             && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
             && crate::ui_test::pinned_display() && crate::ui_test::is_running_smoke();
         let input = match scenario.as_deref() {

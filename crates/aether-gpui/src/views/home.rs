@@ -731,7 +731,11 @@ impl Explorer {
                                 IconButton::new(
                                     ("home-drive-eject", index),
                                     icon("eject"),
-                                    self.t("弹出磁盘", "Eject volume"),
+                                    format!(
+                                        "{} {}",
+                                        self.t("弹出磁盘", "Eject volume"),
+                                        volume.name
+                                    ),
                                 )
                                 .button_size(ButtonSize::ExtraSmall)
                                 .on_click(cx.listener(move |this, _, window, cx| {

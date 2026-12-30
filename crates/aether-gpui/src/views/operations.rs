@@ -646,7 +646,11 @@ impl Explorer {
                                         IconButton::new(
                                             ("eject", index),
                                             icon("eject"),
-                                            self.t("弹出磁盘", "Eject volume"),
+                                            format!(
+                                                "{} {}",
+                                                self.t("弹出磁盘", "Eject volume"),
+                                                volume.name
+                                            ),
                                         )
                                         .on_click(cx.listener(move |this, _, window, cx| {
                                             this.request_volume_eject(
