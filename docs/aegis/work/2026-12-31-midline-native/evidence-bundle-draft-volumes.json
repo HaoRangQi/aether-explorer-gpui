@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "volumes",
+  "type": "verification",
+  "source": "target/midline-native.Be9NMP/intel2-storage-image/report.json",
+  "summary": "两种架构都通过 APFS 映像 6 组、WebDAV 5 组、目录重连 3 组、权限 5 组及预览 4 组。同名换盘拒绝旧确认，弹出后清掉失效列表、选区与预览。",
+  "verifier": "2aa1c15、63df78c、0006852；对照 arm64 的 cv2-storage-image 与 Rosetta 的 intel2-storage-image；见 docs/evidence/2026-12-31-midline.md。"
+}

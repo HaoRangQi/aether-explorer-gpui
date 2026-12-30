@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-31-midline-native",
+  "currentTodo": "本机可执行专项已完成；仅保留需实机、桌面交互或发布授权的验收。",
+  "completedTodos": [
+    "断连与重连、同名换盘、普通弹出和任务清理保护。",
+    "双架构试用包、旧配置迁移复核、隔离更新中断和重启。",
+    "桌面派发、组合包与皮肤重启复验，证据和设计文档同步。"
+  ],
+  "activeSlice": "plugin 本地试用 build 3，未发布",
+  "evidenceRefs": [
+    "docs/evidence/2026-12-31-midline.md",
+    "docs/aegis/work/2026-12-31-midline-native/90-evidence.md"
+  ],
+  "blockedOn": "桌面锁定且仅内屏；无授权 NAS、独立物理外盘、Intel Mac 或正式签名环境。",
+  "nextStep": "具备可中断桌面后验原生帧、锁屏往返、实际候选窗、VoiceOver 和双屏鼠标；设备与正式更新按各自授权条件独立进行。",
+  "updatedAt": "2026-12-31"
+}

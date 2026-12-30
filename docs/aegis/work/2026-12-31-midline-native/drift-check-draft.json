@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-31-midline-native",
+  "taskIntentRef": "docs/aegis/work/2026-12-31-midline-native/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/STATUS.md",
+    "docs/evidence/2026-12-31-midline.md",
+    "DESIGN.md",
+    "docs/release.md"
+  ],
+  "scopeStatus": "本机可复验项已完成，外部条件见验收记录。",
+  "compatStatus": "原版默认、访达与轻彩独立。工作集、试用数据、安装来源和公开渠道相互隔离。",
+  "retirementStatus": "删除按示例写死组合成员的断言，外部样包目录不再承担热改稿写入。",
+  "newRiskSignals": [
+    "原生前台、实体设备、发布签名和公开应用内在线升级仍需对应资源。"
+  ],
+  "decision": "continue"
+}

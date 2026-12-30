@@ -392,26 +392,21 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 ## 在仓库外修改后，用同一个宿主验收
 
-在仓库根目录执行：
+在仓库根目录执行。这组回归以暮岚为基准：可在复制后、运行脚本前修改外部 `mulan.json`，保留其 ID `new.mulan`。
 
 ```sh
-mkdir -p /tmp/new-aether-skins
-cp plugins/skins/mulan.json /tmp/new-aether-skins/
-python3 - <<'PY'
-import json
-from pathlib import Path
-package = json.loads(Path('plugins/skins/default.json').read_text())
-package.update(id='new.clone', name='外部原版')
-Path('/tmp/new-aether-skins/clone.json').write_text(json.dumps(package, ensure_ascii=False))
-PY
+trial=$(mktemp -d)
+mkdir "$trial/input"
+cp plugins/skins/mulan.json "$trial/input/"
+echo "$trial"
 python3 -B scripts/check_plugin_ui.py \
-  --skin-directory /tmp/new-aether-skins \
-  --output /tmp/aether-skin-check
+  --skin-directory "$trial/input" \
+  --output "$trial/result"
 ```
 
-输出目录必须尚不存在。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为所有示例分配随机 ID，并从当前 default.json 生成只改 ID/名称的完整原版副本。原版与副本逐项比较明暗、宽窄和标签方向几何，实际执行标签、搜索、导航、设置与选区操作。三种新结构在同一二进制安装并验证冷启动。画布覆盖 resize、双击、键盘、命令与热改恢复；文件视图覆盖行/表头/树/Miller/网格/详情和空载错，加载和错误使用确定状态快照，重试走真实读取。集合覆盖原 owner 和设置投影；旧五套皮肤继续回归导航、主题、双栏传送和工作集。整个过程不再重编译宿主。
+输出目录必须尚不存在。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为外部结构示例分配随机 ID，并从当前 `default.json` 生成只改 ID 和名称的完整原版副本。原版与副本逐项比较明暗、宽窄和标签方向几何，实际执行标签、搜索、导航、设置与选区操作。三种新结构在同一二进制安装并验证冷启动。画布覆盖 resize、双击、键盘、命令与热改恢复；文件视图覆盖行/表头/树/Miller/网格/详情和空载错，加载和错误使用确定状态快照，重试走真实读取。集合覆盖原 owner 和设置投影；旧五套皮肤继续回归导航、主题、双栏传送和工作集。整个过程不再重编译宿主。
 
-脚本用两份隔离配置，各执行一次启动和重启。按报告定位失败场景：
+脚本用两份隔离配置，各执行一次启动和重启。它在输出目录内生成 `skins/original.json` 等测试样包，热改草稿只写入 `scene-profile/skin-drafts/`，重启时仍从这里读取。无需在作者目录里准备 `clone.json`，也不要用 `examples/skins` 直接替代生成的测试样包。按报告定位失败场景：
 
 | 报告 | 验收内容 |
 | --- | --- |

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "补齐 P10 待验项目并修复实测缺陷，区分替代环境与实机结果。",
+  "goal": "补齐 P10 待验项目并修复实测缺陷，区分替代环境与实机结果。",
+  "successEvidence": [
+    "可追溯的系统卷、双架构及更新验收记录；故障有回归和复验。"
+  ],
+  "stopCondition": "本机可执行部分复验完成；缺少真实设备、签名或交互许可时仅暂停对应验收。",
+  "nonGoals": [
+    "不推送、不发布、不运行 Windows 实测。"
+  ],
+  "scope": "plugin 分支；本地隔离试用与 macOS 桌面、存储及更新链。",
+  "changeKinds": [
+    "verification"
+  ],
+  "riskHints": [
+    "区分实际系统调用、模拟输入和物理设备。"
+  ]
+}

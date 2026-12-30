@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "macOS 平台、GPUI 与打包验证"
+  ],
+  "owners": [
+    "平台层负责设备和更新，GPUI 负责展示与确认。"
+  ],
+  "invariants": [
+    "只操作新建测试卷及独立配置；原版默认，访达可选。"
+  ],
+  "compatBoundary": "不改变发布身份与已有工作集，不替换运行中的应用。",
+  "nonGoals": [
+    "不推送、不发布、不运行 Windows 实测。"
+  ]
+}

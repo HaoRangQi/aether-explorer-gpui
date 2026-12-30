@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "universal",
+  "type": "verification",
+  "source": "target/midline-native.Be9NMP/verify-trial-2.log",
+  "summary": "本地 build 3 双架构试用 ZIP，113,120,113 字节。应用和 Finder 服务验签；生产宿主 22 次预链接。arm64 与 Rosetta 交替开关 4 次，新配置保持原版，旧配置和插件、工作集、历史、收藏保留。",
+  "verifier": "23f2761；scripts/build-app.sh、unzip -tq、lipo -archs、codesign --verify --deep --strict；对照 NSRunningApplication、SQLite 和插件文件。"
+}

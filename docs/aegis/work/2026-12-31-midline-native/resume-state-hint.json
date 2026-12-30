@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-31-midline-native",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-31-midline-native/todo-checkpoint-draft.json",
+  "resumeInstruction": "查阅 docs/STATUS.md 的额外环境和同日验收记录，确认当前设备和授权后从对应未验项继续，仍用独立配置。",
+  "knownPartialWork": [
+    "断连与重连、同名换盘、普通弹出和任务清理保护。",
+    "双架构试用包、旧配置迁移复核、隔离更新中断和重启。",
+    "桌面派发、组合包与皮肤重启复验，证据和设计文档同步。"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-31-midline-native/10-intent.md",
+    "docs/aegis/work/2026-12-31-midline-native/20-checkpoint.md",
+    "docs/aegis/work/2026-12-31-midline-native/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "Rosetta、临时映像和隐藏窗口分别不能代替 Intel 硬件、外盘插拔和原生前台输入。",
+    "独立更新容器不能证明公开应用内完整升级；不操作日常实例，Windows 暂缓。"
+  ]
+}

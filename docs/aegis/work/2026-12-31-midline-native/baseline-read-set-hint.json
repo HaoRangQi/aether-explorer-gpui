@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "docs/STATUS.md",
+    "docs/evidence/2026-12-31-midline.md",
+    "DESIGN.md",
+    "docs/release.md"
+  ],
+  "whyRelevant": "设备筛选与弹出身份、签名与更新安全、既有检查边界。",
+  "missingAuthority": []
+}

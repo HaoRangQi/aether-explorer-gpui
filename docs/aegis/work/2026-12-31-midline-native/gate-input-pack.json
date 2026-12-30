@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "docs/STATUS.md",
+    "docs/evidence/2026-12-31-midline.md",
+    "DESIGN.md",
+    "docs/release.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-31-midline-native/impact-statement-draft.json",
+  "compatPlan": "不改变发布身份与已有工作集，不替换运行中的应用。",
+  "retirementPlan": "删除按示例写死组合成员的断言，外部样包目录不再承担热改稿写入。",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-31-midline-native/evidence-bundle-draft-regression.json",
+    "docs/aegis/work/2026-12-31-midline-native/evidence-bundle-draft-universal.json",
+    "docs/aegis/work/2026-12-31-midline-native/evidence-bundle-draft-update.json",
+    "docs/aegis/work/2026-12-31-midline-native/evidence-bundle-draft-volumes.json"
+  ]
+}

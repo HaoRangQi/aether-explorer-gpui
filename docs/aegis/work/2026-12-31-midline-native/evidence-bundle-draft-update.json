@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "update",
+  "type": "verification",
+  "source": "target/midline-native.Be9NMP/spu-final.log",
+  "summary": "独立 Sparkle 容器内嵌本地 2 → 3，首次中断保留旧版，重试安装、跨进程重启、复查无更新。独立公开源驱动测试取消；应用内任务保护 9 组通过。",
+  "verifier": "对照 spu-online.log、spu-final.log、intel-active-tasks/report.json；不将脚本升级或容器测试等同公开应用内端到端更新。"
+}

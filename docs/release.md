@@ -136,7 +136,7 @@ test_dir="$(mktemp -d)" && bash scripts/install-community.sh --dir "$test_dir" -
 python3 -B -m unittest discover -s scripts -p 'test_release_macos.py' -k real_archives -v
 ```
 
-[历史 build 62](evidence/plugin-platform/build62-delivery.json) 记录的是本机开发包。社区版已配置公开 feed 和签名；[隔离升级实测](evidence/2026-12-25-community-and-draft.md)覆盖测试包 1 → 2。公开包 4 → 5 未重新做端到端升级，正式签名、公证和系统权限连续性需另验。
+[历史 build 62](evidence/plugin-platform/build62-delivery.json) 记录的是本机开发包。[此前的隔离升级](evidence/2026-12-25-community-and-draft.md)覆盖测试包 1 → 2。[12 月 31 日复验](evidence/2026-12-31-midline.md#更新与中断恢复)分三条路径：社区安装脚本在独立副本上完成 4 → 5；独立 Sparkle 驱动从公开源查到已签名的 build 5 并测试取消；使用一次性签名和本地更新源的测试容器完成中断、重试、安装和重启。公开应用内的完整在线升级、正式签名、公证和系统权限连续性仍需另验。
 
 <spec-entry category="arch" keywords="release,notarization,sparkle,identity,artifacts" date="2026-12-11" source="scripts/release-macos.py；scripts/build-app.sh；scripts/test_release_macos.py；docs/migration/06-platform-and-release.md:155">
 公证与 feed 编排由 release-macos.py 消费现有签名候选；build-app.sh 继续负责构建／代码签名，Sparkle 继续负责客户端下载和安装。选择官方工具及单一最终 ZIP，避免手填签名或加入第二安装器。输出 receipt 绑定候选身份和最终归档，并保留真实升级／TCC 验收状态；单元夹具不构成正式发行证据。

@@ -77,7 +77,7 @@ target/debug/aether-plugin collection inspect studio.aether-set
 - 加入功能插件：打包时再传 `--code path/to/summary.aether-plugin`。同类参数可以重复。每包 2–16 项，总计不超过 32 MiB。皮肤上限 64 KiB，图标上限 512 KiB。CLI 检查图标基本信息，宿主还会验证完整图标集及 SVG。`inspect` 列出 ID、版本、大小和声明权限，不运行组件。
 - 在“发现”或“我的插件”点“安装插件…”，选择 `.aether-set`。全部成员按**本地来源**审阅；原始授权、选中的外观和本机路径不随包分享。确认后整组安装并启用，皮肤与图标仍需单独选择。
 - 仅限新装。不支持同类重复 ID、覆盖现有插件或代替随附皮肤和图标。发现冲突时移除对应项重新打包，单包更新走原有入口。取消、权限审阅失效或组件激活失败不会只装一部分。
-- macOS 验收：`python3 scripts/check_plugin_ui.py --collection studio.aether-set` 在独立数据目录验证上述示例，可以包含新的本地功能插件。不要用于陌生代码；脚本会在测试窗口确认安装。
+- macOS 验收：`python3 scripts/check_plugin_ui.py --collection studio.aether-set` 在独立配置中核对包名和每个成员的类型、来源、ID。取消后注册表应不变，确认后整组启用但不切换外观。也可传入试用包的“弧线与岚彩.aether-set”。**只测试可信样包**，脚本会在测试窗口确认安装。
 
 ## 生成第一个插件（开发分支）
 

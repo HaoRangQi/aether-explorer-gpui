@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "regression",
+  "type": "test",
+  "source": "docs/evidence/2026-12-31-midline.md",
+  "summary": "GPUI 462、macOS 58、插件 UI 脚本 19 项。Rosetta 17 份报告 124 组含皮肤冷启、顶栏和中文预编辑。专项生产改动命中 166/170 行。",
+  "verifier": "23f2761、67c16e1、0006852、a08dc42；复核各报告的完成项与隐藏窗口标记，核对 cov/changed-coverage.json、组合包和隔离配置中的 6 份热改稿。"
+}

@@ -947,3 +947,19 @@
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-final-native.json | 2026-12-30-skin-runtime-completion evidence final-native |
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/gate-input-pack.json | 2026-12-30-skin-runtime-completion gate input pack |
 | 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-runtime-completion/proof-bundle.md | 2026-12-30-skin-runtime-completion proof bundle |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-midline-native/10-intent.md | 中线专项：设备、双架构与升级 intent |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-midline-native/20-checkpoint.md | 中线专项：设备、双架构与升级 checkpoint |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-midline-native/90-evidence.md | 中线专项：设备、双架构与升级 evidence |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-midline-native/99-reflection.md | 中线专项：设备、双架构与升级 reflection |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/task-intent-draft.json | 中线专项：设备、双架构与升级 task intent draft |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/baseline-read-set-hint.json | 中线专项：设备、双架构与升级 baseline read-set hint |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/impact-statement-draft.json | 中线专项：设备、双架构与升级 impact statement draft |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/todo-checkpoint-draft.json | 中线专项：设备、双架构与升级 todo checkpoint draft |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/drift-check-draft.json | 中线专项：设备、双架构与升级 drift check draft |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/evidence-bundle-draft-volumes.json | 2026-12-31-midline-native evidence volumes |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/evidence-bundle-draft-universal.json | 2026-12-31-midline-native evidence universal |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/evidence-bundle-draft-update.json | 2026-12-31-midline-native evidence update |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/evidence-bundle-draft-regression.json | 2026-12-31-midline-native evidence regression |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/resume-state-hint.json | 2026-12-31-midline-native resume state hint |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/gate-input-pack.json | 2026-12-31-midline-native gate input pack |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-midline-native/proof-bundle.md | 2026-12-31-midline-native proof bundle |
