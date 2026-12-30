@@ -21,6 +21,54 @@ class PluginUI(unittest.TestCase):
         self.profile = self.root / "profile"
         self.profile.mkdir()
 
+    def test_output_releases_only_test_binaries_even_on_failure(self):
+        def smoke(root, profile, scenario):
+            for name in ("aether-gpui", "aether-plugin-host"):
+                self.assertEqual((root / "MacOS" / name).read_bytes(), b"binary")
+            (root / "report.json").write_text("{}")
+            (root / "capture.png").write_bytes(b"capture")
+            if root.name == "failed":
+                (root / "MacOS/diagnostics.txt").write_text("details")
+                raise RuntimeError("scenario failed")
+
+        artifacts = []
+        for name in ("aether-gpui", "aether-plugin-host"):
+            executable = self.root / name
+            executable.write_bytes(b"binary")
+            artifacts.append(json.dumps({"executable": str(executable), "target": {"name": name}}))
+        with patch.object(gate.sys, "platform", "darwin"), patch.object(gate.subprocess, "run") as cargo, \
+                patch.object(gate, "smoke", side_effect=smoke):
+            cargo.return_value.stdout = "\n".join(artifacts)
+            for name in ("passed", "failed"):
+                output = self.root / name
+                with patch.object(gate.sys, "argv", ["gate", "--mouse-history", "--output", str(output)]):
+                    if name == "failed":
+                        with self.assertRaisesRegex(RuntimeError, "scenario failed"):
+                            gate.main()
+                        self.assertEqual((output / "MacOS/diagnostics.txt").read_text(), "details")
+                    else:
+                        gate.main()
+                        self.assertFalse((output / "MacOS").exists())
+                    with self.assertRaises(FileExistsError):
+                        gate.main()
+                self.assertEqual((output / "report.json").read_text(), "{}")
+                self.assertEqual((output / "capture.png").read_bytes(), b"capture")
+                for binary in ("aether-gpui", "aether-plugin-host"):
+                    self.assertFalse((output / "MacOS" / binary).exists())
+                    self.assertEqual((self.root / binary).read_bytes(), b"binary")
+
+    def test_cleanup_never_owns_existing_outputs_or_linked_directories(self):
+        binary = self.profile / "aether-gpui"
+        binary.write_bytes(b"original")
+        with self.assertRaises(FileExistsError), gate.run_directory(self.profile):
+            self.fail("existing output accepted")
+        with gate.run_directory(self.root / "linked") as root:
+            (root / "MacOS").symlink_to(self.profile, target_is_directory=True)
+        self.assertEqual(binary.read_bytes(), b"original")
+        with gate.run_directory(None) as temporary:
+            (temporary / "report.json").write_text("{}")
+        self.assertFalse(temporary.exists())
+
     def test_success_requires_hidden_display_and_actual_completed_checks(self):
         log = "AETHER_UI_DISPLAY builtin 1 show=false\n"
         good = {"passed": True, "completed": ["ok"], "nativeWindowActivationExercised": False}

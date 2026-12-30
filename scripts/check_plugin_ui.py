@@ -1,5 +1,5 @@
 """macOS 离线回归：使用本次构建的隐藏内屏测试窗口、独立目录和真实插件。"""
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 import argparse
 import json
@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+TEST_BINARIES = ("aether-gpui", "aether-plugin-host")
 COMPOSITION = {
     "plugin-composition": "save-as-reorder-and-preview-three-states",
     "plugin-composition-reload": "restart-restores-both-workbenches",
@@ -101,7 +102,7 @@ def build(root, *, official=True):
         "-p", "aether-gpui", "-p", "aether-plugin-host", "--features", "aether-gpui/visual-test",
     ], cwd=ROOT, env=env, check=True, stdout=subprocess.PIPE, text=True)
     for artifact in map(json.loads, build.stdout.splitlines()):
-        if artifact.get("executable") and artifact["target"]["name"] in ("aether-gpui", "aether-plugin-host"):
+        if artifact.get("executable") and artifact["target"]["name"] in TEST_BINARIES:
             shutil.copy2(artifact["executable"], bins / artifact["target"]["name"])
     if not official:
         return
@@ -300,6 +301,27 @@ def recovery(root):
     smoke(root, profile, "plugin-bulk-reload")
 
 
+@contextmanager
+def run_directory(output):
+    if not output:
+        with tempfile.TemporaryDirectory(prefix="aether-plugin-ui-") as directory:
+            yield Path(directory).resolve()
+        return
+
+    root = output.resolve()
+    root.mkdir()
+    bins = root / "MacOS"
+    try:
+        yield root
+    finally:
+        # 所有重启场景结束后只回收本次构建副本，保留失败现场与验收证据。
+        if not root.is_symlink() and not bins.is_symlink() and bins.is_dir():
+            for name in TEST_BINARIES:
+                (bins / name).unlink(missing_ok=True)
+            if not any(bins.iterdir()):
+                bins.rmdir()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     samples = parser.add_mutually_exclusive_group()
@@ -313,11 +335,7 @@ def main():
     args = parser.parse_args()
     if sys.platform != "darwin":
         raise SystemExit("Requires macOS with an active, independent built-in display")
-    with tempfile.TemporaryDirectory(prefix="aether-plugin-ui-") as directory:
-        root = Path(directory).resolve()
-        if args.output:
-            root = args.output.resolve()
-            root.mkdir()
+    with run_directory(args.output) as root:
         if args.mouse_history:
             build(root, official=False)
             smoke(root, root / "mouse-profile", "mouse-history")
