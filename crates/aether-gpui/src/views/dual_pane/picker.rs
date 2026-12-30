@@ -156,6 +156,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        const COLUMNS: usize = 4;
         let current = self.orient_layout(self.tab().layout.current());
         let owner = cx.entity().downgrade();
         let handles = window
@@ -206,6 +207,7 @@ impl Explorer {
                         let Some(i) = focus.iter().position(|h| h.is_focused(window)) else {
                             return;
                         };
+                        let count = focus.len();
                         let next = match event.keystroke.key.as_str() {
                             "enter" | "space" => {
                                 state.dismiss(window, cx);
@@ -215,20 +217,21 @@ impl Explorer {
                                 cx.stop_propagation();
                                 return;
                             }
-                            "left" => (i + 11) % 12,
-                            "right" => (i + 1) % 12,
-                            "up" => (i + 8) % 12,
-                            "down" => (i + 4) % 12,
+                            "left" => (i + count - 1) % count,
+                            "right" => (i + 1) % count,
+                            "up" => (i + count - COLUMNS) % count,
+                            "down" => (i + COLUMNS) % count,
                             "home" => 0,
-                            "end" => 11,
+                            "end" => count - 1,
                             _ => return,
                         };
                         focus[next].focus(window, cx);
                         cx.stop_propagation();
                     }));
-                for row in 0..3 {
+                for (row, cells) in handles.chunks(COLUMNS).enumerate() {
                     let mut strip = div().flex().gap(px(6.));
-                    for i in row * 4..row * 4 + 4 {
+                    for (column, handle) in cells.iter().enumerate() {
+                        let i = row * COLUMNS + column;
                         let layout = PaneLayout::ALL[i];
                         let active = layout == current;
                         let owner = owner.clone();
@@ -239,9 +242,9 @@ impl Explorer {
                         });
                         let item = gpui_kit::base::Radio::new(("pane-layout", i))
                             .accessibility_label(label(layout))
-                            .set_position(i + 1, 12)
+                            .set_position(i + 1, handles.len())
                             .checked(active)
-                            .track_focus(&handles[i])
+                            .track_focus(handle)
                             .tab_stop(active)
                             .flex()
                             .items_center()
