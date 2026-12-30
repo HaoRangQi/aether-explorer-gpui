@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "id": "indie.finder-classic",
+  "name": "访达 · 经典",
+  "version": "1.0.0",
+  "contributes": {"skin": {
+    "layout": {"shell": "classic", "navigation": ["tabs", "sidebar"], "stack": false},
+    "geometry": {
+      "panelRadius": 0, "rowRadius": 5, "toolbarRadius": 7, "previewRadius": 6,
+      "sidebarWidth": 204, "gap": 4, "selectionMark": 0, "previewInset": 0
+    },
+    "light": {
+      "seed": "#E8F0FA", "selected": "#0068D7", "ink": "#FFFFFF",
+      "navigation": {"background": "#EBECEE", "ink": "#27282A", "muted": "#636469"},
+      "inspector": {"background": "#FAFAFB", "ink": "#252527", "muted": "#636469"}
+    },
+    "dark": {
+      "seed": "#232A35", "selected": "#005CBF", "ink": "#FFFFFF",
+      "navigation": {"background": "#303135", "ink": "#F5F5F7", "muted": "#B9BABE"},
+      "inspector": {"background": "#242528", "ink": "#F4F4F5", "muted": "#BDBEC2"}
+    },
+    "ui": {
+      "canvas": true,
+      "state": {"showTabs": false, "showRail": false},
+      "styles": {
+        "rail": {"width": 204, "shrink": false, "background": "$navigation", "foreground": "$navigationText"},
+        "tool": {"width": 32, "height": 32, "shrink": false, "align": "center", "justify": "center", "radius": 6, "foreground": "$muted"},
+        "rule": {"height": 1, "background": "$border", "shrink": false}
+      },
+      "components": {
+        "line": {"type": "element", "class": "rule"},
+        "navigation": {"type": "element", "id": "navigation", "layout": "column",
+          "style": {"grow": 1, "overflow": "scrollY", "paddingLeft": 8, "paddingRight": 8, "paddingBottom": 12, "gap": 7},
+          "children": [
+            {"type": "element", "layout": "column", "style": {"height": 352, "shrink": false}, "children": [
+              {"type": "row", "padding": 5, "children": [{"type": "label", "text": "个人收藏", "size": 11}]},
+              {"type": "repeat", "source": "favorites", "axis": "column", "width": 188, "gap": 0,
+                "template": {"type": "row", "gap": 8, "align": "center", "grow": true, "children": [
+                  {"type": "field", "bind": "icon", "size": 17},
+                  {"type": "field", "bind": "title", "size": 13}
+                ]}}
+            ]},
+            {"type": "element", "layout": "column", "style": {"height": 104, "shrink": false}, "children": [
+              {"type": "row", "padding": 5, "children": [{"type": "label", "text": "位置", "size": 11}]},
+              {"type": "repeat", "source": "devices", "axis": "column", "width": 188, "gap": 0,
+                "template": {"type": "row", "gap": 8, "align": "center", "grow": true, "children": [
+                  {"type": "field", "bind": "icon", "size": 17}, {"type": "field", "bind": "title", "size": 13}
+                ]}}
+            ]},
+            {"type": "element", "layout": "column", "style": {"height": 320, "shrink": false}, "children": [
+              {"type": "row", "padding": 5, "children": [{"type": "label", "text": "标签", "size": 11}]},
+              {"type": "repeat", "source": "tags", "axis": "column", "width": 188, "gap": 0,
+                "template": {"type": "row", "gap": 8, "align": "center", "grow": true, "children": [
+                  {"type": "field", "bind": "icon", "size": 16}, {"type": "field", "bind": "title", "size": 13}
+                ]}}
+            ]}
+          ]},
+        "tab-toggle": {"type": "element", "id": "toggle-tabs", "layout": "row", "label": "显示或隐藏标签页栏", "class": "tool",
+          "style": {"width": 52, "gap": 4}, "hover": {"background": "$block"}, "focused": {"border": 1, "borderColor": "$accent"},
+          "onClick": {"kind": "toggle", "state": "showTabs"}, "children": [
+            {"type": "graphic", "symbol": "filter_none", "size": 17}, {"type": "label", "bind": "tabCount", "size": 12}
+          ]},
+        "title": {"type": "element", "layout": "row", "style": {"grow": 1, "align": "center", "gap": 2}, "children": [
+          {"type": "button", "action": "back"}, {"type": "button", "action": "forward"},
+          {"type": "element", "id": "folder-title", "dragWindow": true, "layout": "row",
+            "style": {"grow": 1, "height": "fill", "paddingLeft": 8, "align": "center", "overflow": "hidden", "fontWeight": 600},
+            "children": [{"type": "switch", "when": "files", "yes": {"type": "label", "bind": "folder", "size": 16}}]}
+        ]},
+        "content": {"type": "element", "layout": "column", "style": {"grow": 1}, "children": [
+          {"type": "element", "layout": "row", "when": "showTabs",
+            "style": {"height": 44, "align": "center", "paddingLeft": 8, "paddingRight": 8, "background": "$block", "shrink": false},
+            "children": [{"type": "slot", "name": "tabs"}, {"type": "slot", "name": "tabMenu"}]},
+          {"type": "use", "name": "line"},
+          {"type": "element", "layout": "row", "style": {"grow": 1, "paddingLeft": 6, "paddingRight": 6}, "children": [
+            {"type": "slot", "name": "files"}, {"type": "slot", "name": "preview"}
+          ]},
+          {"type": "switch", "when": "files", "yes": {"type": "use", "name": "line"}},
+          {"type": "switch", "when": "files", "yes": {"type": "element", "layout": "row", "style": {"height": 46, "align": "center", "gap": 4, "paddingLeft": 8, "paddingRight": 8, "shrink": false}, "children": [
+            {"type": "slot", "name": "address"}, {"type": "slot", "name": "tasks"}
+          ]}},
+          {"type": "switch", "when": "files", "yes": {"type": "element", "layout": "row", "style": {"height": 24, "shrink": false, "align": "center", "justify": "center", "gap": 4, "foreground": "$muted"}, "children": [
+            {"type": "switch", "when": "selection", "yes": {"type": "row", "gap": 4, "children": [
+              {"type": "label", "text": "已选择", "size": 11}, {"type": "label", "bind": "selected", "size": 11}, {"type": "label", "text": "项，共", "size": 11}
+            ]}},
+            {"type": "label", "bind": "items", "size": 11}, {"type": "label", "text": "项", "size": 11}
+          ]}}
+        ]}
+      },
+      "wide": {"body": {"type": "element", "layout": "column", "style": {"width": "fill", "height": "fill", "background": "$panel"}, "children": [
+        {"type": "element", "layout": "row", "style": {"height": 54, "align": "center", "paddingRight": 14, "gap": 6, "shrink": false}, "children": [
+          {"type": "element", "id": "rail-title", "class": "rail", "layout": "row", "dragWindow": true,
+            "style": {"height": "fill", "paddingLeft": 80, "paddingRight": 8, "align": "center", "justify": "end"}, "children": [
+              {"type": "slot", "name": "windowControls"}, {"type": "button", "action": "settings"}, {"type": "use", "name": "tab-toggle"}
+            ]},
+          {"type": "use", "name": "title"}, {"type": "slot", "name": "views"}, {"type": "slot", "name": "sort"},
+          {"type": "button", "action": "preview"}, {"type": "slot", "name": "more"}, {"type": "slot", "name": "search"}
+        ]},
+        {"type": "element", "layout": "row", "style": {"grow": 1}, "children": [
+          {"type": "switch", "when": "sidebarVisible", "yes": {"type": "element", "layout": "column", "class": "rail", "children": [
+            {"type": "use", "name": "navigation"}
+          ]}},
+          {"type": "switch", "when": "sidebarVisible", "yes": {"type": "element", "style": {"width": 1, "background": "$border", "shrink": false}}},
+          {"type": "use", "name": "content"}
+        ]}
+      ]}},
+      "compact": {"below": 960, "layout": {"body": {"type": "element", "layout": "column",
+        "style": {"width": "fill", "height": "fill", "background": "$panel"}, "children": [
+          {"type": "element", "layout": "row",
+            "style": {"height": 52, "align": "center", "paddingLeft": 80, "paddingRight": 8, "gap": 4, "shrink": false}, "children": [
+              {"type": "slot", "name": "windowControls"},
+              {"type": "switch", "when": "sidebarVisible", "yes": {"type": "element", "id": "toggle-navigation", "class": "tool", "label": "显示或隐藏边栏", "hover": {"background": "$block"},
+                "onClick": {"kind": "toggle", "state": "showRail"}, "children": [{"type": "graphic", "symbol": "view_sidebar", "size": 20}]}},
+              {"type": "use", "name": "title"}, {"type": "use", "name": "tab-toggle"}, {"type": "button", "action": "settings"},
+              {"type": "slot", "name": "views"},
+              {"type": "button", "action": "preview"}, {"type": "slot", "name": "more"}, {"type": "slot", "name": "search"}
+            ]},
+          {"type": "element", "layout": "row", "style": {"grow": 1}, "children": [
+            {"type": "switch", "when": "sidebarVisible", "yes": {"type": "element", "layout": "column", "class": "rail", "when": "showRail", "children": [{"type": "use", "name": "navigation"}]}},
+            {"type": "use", "name": "content"}
+          ]}
+        ]}}}
+    },
+    "templates": {
+      "tab": {"type": "row", "gap": 6, "grow": true, "align": "center", "children": [
+        {"type": "field", "bind": "close"}, {"type": "field", "bind": "group"}, {"type": "field", "bind": "title", "size": 12}
+      ]},
+      "listName": {"type": "row", "gap": 5, "grow": true, "align": "center", "children": [
+        {"type": "field", "bind": "icon", "size": 16}, {"type": "field", "bind": "name", "size": 13}, {"type": "field", "bind": "tags"}
+      ]},
+      "grid": {"type": "column", "gap": 6, "grow": true, "align": "center", "justify": "center", "children": [
+        {"type": "field", "bind": "icon", "size": 48},
+        {"type": "row", "justify": "center", "gap": 4, "children": [
+          {"type": "field", "bind": "name", "size": 12}, {"type": "field", "bind": "tags"}
+        ]}
+      ]}
+    },
+    "views": {
+      "metrics": {"rowHeight": 24, "headerHeight": 32, "gridWidth": 122, "gridHeight": 122, "columnHeight": 26},
+      "tree": {"type": "row", "gap": 5, "align": "center", "children": [{"type": "field", "bind": "icon", "size": 16}, {"type": "field", "bind": "name", "size": 13}, {"type": "field", "bind": "tags"}]},
+      "columns": {"type": "row", "gap": 6, "align": "center", "children": [{"type": "field", "bind": "icon", "size": 16}, {"type": "field", "bind": "name", "size": 13}]}
+    }
+  }}
+}
