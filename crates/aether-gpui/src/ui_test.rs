@@ -21,7 +21,10 @@ pub fn is_running_smoke() -> bool {
         if pinned_display()
             && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
             && std::env::args_os().any(|arg| arg == "--ui-smoke")
-            && std::env::var("AETHER_UI_SCENARIO").is_ok_and(|name| name.starts_with("plugin-") || name == "settings-search")
+            && std::env::var("AETHER_UI_SCENARIO").is_ok_and(|name| {
+                name.starts_with("plugin-")
+                    || matches!(name.as_str(), "settings-search" | "workspace-soak")
+            })
         {
             return true;
         }
@@ -115,6 +118,19 @@ thread_local! {
     pub(crate) static SETTINGS_SCROLLS: std::cell::RefCell<std::collections::HashMap<(WindowId, usize), ScrollHandle>> = Default::default();
     pub(crate) static FONT_SCROLLS: std::cell::RefCell<std::collections::HashMap<WindowId, ScrollHandle>> = Default::default();
     pub(crate) static SETTINGS_MOTION: std::cell::RefCell<std::collections::HashMap<WindowId, (usize, f32, f32, bool)>> = Default::default();
+}
+
+// 记录的是窗口局部坐标和滚动状态。关闭后不要让测试探针本身污染长跑的内存样本。
+#[cfg(all(feature = "visual-test", target_os = "macos"))]
+pub(crate) fn release_window(id: WindowId) {
+    BOUNDS.with(|all| all.borrow_mut().retain(|(window, _), _| *window != id));
+    SETTINGS_SCROLLS.with(|all| all.borrow_mut().retain(|(window, _), _| *window != id));
+    FONT_SCROLLS.with(|all| {
+        all.borrow_mut().remove(&id);
+    });
+    SETTINGS_MOTION.with(|all| {
+        all.borrow_mut().remove(&id);
+    });
 }
 
 #[cfg(all(feature = "visual-test", target_os = "macos"))]

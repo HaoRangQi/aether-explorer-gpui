@@ -31,6 +31,19 @@ pub struct WatchSubscription {
 }
 
 impl WatchService {
+    // 冒烟测试等待实际后端退订。不能仅凭取消信号判断阻塞线程已经释放订阅。
+    #[cfg(feature = "test-support")]
+    pub fn subscription_count(&self) -> Option<usize> {
+        let shared = self.0.try_lock().ok()?;
+        Some(
+            shared
+                .roots
+                .values()
+                .map(|root| root.subscribers.len())
+                .sum(),
+        )
+    }
+
     pub fn new() -> Result<Self> {
         let (tx, rx) = mpsc::channel();
         let watcher = notify::recommended_watcher(move |event| {

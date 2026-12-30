@@ -135,6 +135,8 @@ pub struct Explorer {
     pub(crate) quick_jump: crate::views::quick_jump::QuickJumpState,
     pub form: HashMap<&'static str, Entity<InputState>>,
     pub subscriptions: Vec<Subscription>,
+    // 等待广播的任务不能 detach：没有新消息时，已关闭窗口的接收端会一直挂在通道上。
+    window_tasks: Vec<Task<()>>,
     geometry_save: Option<Task<()>>,
     settings_loaded: bool,
     pub dialog: Option<Dialog>,
@@ -416,6 +418,7 @@ impl Explorer {
             quick_jump: Default::default(),
             form,
             subscriptions,
+            window_tasks: Vec::new(),
             geometry_save: None,
             settings_loaded: false,
             dialog: None,
@@ -596,69 +599,46 @@ impl Explorer {
             .push(cx.observe_window_display(window, |this, window, cx| {
                 this.glass_visibility_changed(window, cx);
             }));
-        this.subscriptions.push(cx.on_release(|this, _| {
+        #[cfg(all(feature = "visual-test", target_os = "macos"))]
+        let window_id = window.window_handle().window_id();
+        this.subscriptions.push(cx.on_release(move |this, _| {
+            #[cfg(all(feature = "visual-test", target_os = "macos"))]
+            crate::ui_test::release_window(window_id);
+            this.window_tasks.clear();
             this.assets.glass.close();
             this.cancel_owned_plugin_tasks();
         }));
         this.observe_glass_system_policy(window, cx);
         this.observe_geometry(window, cx);
-        let mut task_events = this.services.task_events.subscribe();
-        cx.spawn(async move |this, cx| {
-            while !matches!(
-                task_events.recv().await,
-                Err(tokio::sync::broadcast::error::RecvError::Closed)
-            ) {
-                if this
-                    .update(cx, |this, cx| {
-                        this.consume_task_events(cx);
-                        this.consume_plugin_events(cx);
-                        cx.notify();
-                    })
-                    .is_err()
-                {
-                    break;
-                }
-            }
-        })
-        .detach();
+        this.listen(
+            this.services.task_events.subscribe(),
+            |this, cx| {
+                this.consume_task_events(cx);
+                this.consume_plugin_events(cx);
+                cx.notify();
+            },
+            cx,
+        );
         let inherited = initial_settings.is_some();
         this.bootstrap(initial_settings, cx);
         this.start_theme_schedule(cx);
         this.reload_code_plugins(cx);
-        let mut plugin_events = this.services.plugin_events.subscribe();
-        cx.spawn(async move |this, cx| {
-            while let Ok(()) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) =
-                plugin_events.recv().await
-            {
-                if this
-                    .update(cx, |this, cx| {
-                        this.reload_code_plugins(cx);
-                    })
-                    .is_err()
-                {
-                    break;
+        this.listen(
+            this.services.plugin_events.subscribe(),
+            |this, cx| {
+                this.reload_code_plugins(cx);
+            },
+            cx,
+        );
+        this.listen(
+            this.services.tray_events.subscribe(),
+            |this, cx| {
+                if this.dialog == Some(Dialog::FileTrays) {
+                    this.refresh_file_trays(cx);
                 }
-            }
-        })
-        .detach();
-        let mut tray_events = this.services.tray_events.subscribe();
-        cx.spawn(async move |this, cx| {
-            while let Ok(()) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) =
-                tray_events.recv().await
-            {
-                if this
-                    .update(cx, |this, cx| {
-                        if this.dialog == Some(Dialog::FileTrays) {
-                            this.refresh_file_trays(cx);
-                        }
-                    })
-                    .is_err()
-                {
-                    break;
-                }
-            }
-        })
-        .detach();
+            },
+            cx,
+        );
         this.bootstrap_providers(cx);
         this.bootstrap_connections(cx);
         this.refresh_sidebar_tags(cx);
@@ -668,6 +648,25 @@ impl Explorer {
         }
         this
     }
+    fn listen(
+        &mut self,
+        mut receiver: tokio::sync::broadcast::Receiver<()>,
+        refresh: fn(&mut Self, &mut Context<Self>),
+        cx: &mut Context<Self>,
+    ) {
+        self.window_tasks.push(cx.spawn(async move |this, cx| {
+            // 广播只是失效通知。落后时同样要从 owner 读取最新快照。
+            while !matches!(
+                receiver.recv().await,
+                Err(tokio::sync::broadcast::error::RecvError::Closed)
+            ) {
+                if this.update(cx, refresh).is_err() {
+                    break;
+                }
+            }
+        }));
+    }
+
     pub fn t(&self, zh: &'static str, en: &'static str) -> String {
         crate::i18n::text(zh, en)
     }

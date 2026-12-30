@@ -178,8 +178,8 @@ impl Explorer {
         }
     }
 
-    pub(super) fn start_theme_schedule(&self, cx: &mut Context<Self>) {
-        cx.spawn(async move |this, cx| {
+    pub(super) fn start_theme_schedule(&mut self, cx: &mut Context<Self>) {
+        self.window_tasks.push(cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
                     .timer(Duration::from_secs(15))
@@ -191,7 +191,6 @@ impl Explorer {
                     break;
                 }
             }
-        })
-        .detach();
+        }));
     }
 }
