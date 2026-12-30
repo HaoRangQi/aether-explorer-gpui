@@ -12,6 +12,7 @@ use aether_core::settings::toolbar::ToolbarLayout;
 use aether_core::{Location, operations::FileOperation};
 use aether_platform::dialogs;
 use gpui_kit::{
+    base::ElementExt,
     component::{Sizable, Size, input::Input},
     prelude::*,
     *,
@@ -205,6 +206,8 @@ impl Explorer {
                             .text_size(theme::text_size(13.)),
                     )
                 } else {
+                    let scroll = self.address_ui.crumbs.clone();
+                    let previous = scroll.max_offset().x;
                     slot.child(
                         div()
                             .id("breadcrumbs")
@@ -213,6 +216,15 @@ impl Explorer {
                             .gap_1()
                             .min_w_0()
                             .overflow_x_scroll()
+                            .track_scroll(&scroll)
+                            // 仅在溢出量变化时露出末级目录，不抢走用户的横向滚动。
+                            .on_prepaint(move |_, window, _| {
+                                let overflow = scroll.max_offset().x;
+                                if overflow > px(0.) && overflow != previous {
+                                    scroll.set_offset(point(-overflow, px(0.)));
+                                    window.refresh();
+                                }
+                            })
                             .when(crumbs.is_empty(), |row| {
                                 row.child(
                                     div()
@@ -367,12 +379,7 @@ impl Explorer {
                     }))
                     .map(|button| crate::ui_test::probe("edit-path", button)),
             )
-            .when(
-                self.path_editing
-                    && !self.path_suggestions.loading
-                    && (!self.path_suggestions.rows.is_empty() || self.path_suggestions.keyword),
-                |bar| bar.child(deferred(self.path_menu(cx))),
-            )
+            .when(self.path_editing, |bar| self.with_path_menu(bar, cx))
             .map(|bar| crate::ui_test::probe("address-bar", bar))
     }
 

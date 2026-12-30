@@ -4,7 +4,17 @@ use crate::state::{
     transfer_target::resolve_path,
 };
 use aether_core::{Location, storage::DirectoryPreference};
+use gpui_kit::base::ElementExt;
 use std::{path::PathBuf, time::Duration};
+
+#[derive(Default)]
+pub(crate) struct AddressUi {
+    anchor: Option<(Bounds<Pixels>, Pixels)>,
+    scroll: ScrollHandle,
+    pub(super) crumbs: ScrollHandle,
+}
+
+const MENU_GAP: Pixels = px(6.);
 
 impl Explorer {
     pub(crate) fn suggest_paths(
@@ -15,6 +25,7 @@ impl Explorer {
     ) {
         let keyword = !text.trim().is_empty() && resolve_path(&text, &self.paths.home).is_none();
         let cancel = self.path_suggestions.begin(keyword);
+        self.address_ui.scroll.scroll_to_item(0);
         self.path_suggestions.text = text.clone();
         let query = Query {
             text,
@@ -224,23 +235,61 @@ impl Explorer {
                 self.workspace_focus.focus(window, cx);
             }
             "enter" => self.submit_path(window, cx),
-            key => self.path_suggestions.step(key == "down"),
+            key => {
+                self.path_suggestions.step(key == "down");
+                if let Some(index) = self.path_suggestions.selected {
+                    self.address_ui.scroll.scroll_to_item(index);
+                }
+            }
         }
         cx.stop_propagation();
         cx.notify();
     }
 
-    pub(super) fn path_menu(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn with_path_menu(
+        &self,
+        bar: Stateful<Div>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let entity = cx.entity().downgrade();
+        // 地址栏可在任意高度。只在编辑期间跟随实际布局，避免按皮肤或窗口宽度猜位置。
+        let bar = bar.on_prepaint(move |bounds, window, cx| {
+            let below = window.viewport_size().height - bounds.bottom();
+            let space = (bounds.top().max(below) - MENU_GAP - px(8.)).max(px(0.));
+            let anchor = Some((bounds, space));
+            let _ = entity.update(cx, |this, cx| {
+                if this.address_ui.anchor != anchor {
+                    this.address_ui.anchor = anchor;
+                    cx.notify();
+                }
+            });
+        });
+        let menu = &self.path_suggestions;
+        if menu.loading || (menu.rows.is_empty() && !menu.keyword) {
+            return bar;
+        }
+        bar.when_some(self.address_ui.anchor, |bar, (bounds, space)| {
+            bar.child(deferred(
+                anchored()
+                    .attach(bounds, Anchor::BottomLeft)
+                    .offset(point(px(0.), MENU_GAP))
+                    .snap_to_window_with_margin(px(8.))
+                    .child(self.path_menu(bounds.size.width, space, cx)),
+            ))
+        })
+    }
+
+    fn path_menu(&self, width: Pixels, space: Pixels, cx: &mut Context<Self>) -> AnyElement {
         let tokens = theme::tokens();
         let menu = &self.path_suggestions;
         div()
             .id("path-suggestions")
             .role(accesskit::Role::ListBox)
             .aria_label(self.t("目录建议", "Folder suggestions"))
-            .absolute()
-            .left_0()
-            .right_0()
-            .top(px(46.))
+            .w(width)
+            .max_h(space)
+            .overflow_y_scroll()
+            .track_scroll(&self.address_ui.scroll)
             .occlude()
             .rounded(px(14.))
             .p_1()
@@ -302,6 +351,7 @@ impl Explorer {
                             .bg(color(ColorRole::SECONDARY_CONTAINER))
                     })
                     .h(theme::text_size(48.))
+                    .flex_shrink_0()
                     .flex()
                     .items_center()
                     .gap_2()
@@ -429,6 +479,6 @@ impl Explorer {
                     }))
                     .map(|row| crate::ui_test::probe(("path-option", index), row))
             }))
-            .into_any_element()
+            .map(|list| crate::ui_test::probe("path-suggestions", list))
     }
 }
