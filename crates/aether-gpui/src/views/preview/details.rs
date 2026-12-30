@@ -101,8 +101,12 @@ fn duration_label(seconds: f64) -> Option<String> {
 }
 
 impl Explorer {
-    pub(super) fn sync_preview_details(&mut self, selected: &[FileEntry], cx: &mut Context<Self>) {
-        let [entry] = selected else {
+    pub(super) fn sync_preview_details(
+        &mut self,
+        entry: Option<&FileEntry>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(entry) = entry else {
             self.preview_details = None;
             return;
         };

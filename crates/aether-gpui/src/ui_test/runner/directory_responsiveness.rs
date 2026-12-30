@@ -121,6 +121,16 @@ pub(super) async fn run(
         "New empty local files. No cache flush. Grid revisits the directories used by list."
     };
 
+    let preview = std::env::var("AETHER_UI_DIRECTORY_PREVIEW").as_deref() == Ok("1");
+    // 900 点宽时详情和侧栏不能共存。按真实用法收起侧栏，保持文件区有可滚动空间。
+    if preview && entity.read_with(cx, |this, _| this.sidebar_visible) {
+        click(handle, "toggle-sidebar", cx)?;
+    }
+    if preview != entity.read_with(cx, |this, _| this.show_preview) {
+        key(handle, "cmd-i", cx)?;
+        polish::frames(handle, cx, 12).await?;
+    }
+    ensure!(entity.read_with(cx, |this, _| this.show_preview == preview));
     let mut samples = Vec::new();
     for mode in [ViewMode::List, ViewMode::Grid] {
         for (count, path) in COUNTS.into_iter().zip(&paths) {
@@ -134,7 +144,8 @@ pub(super) async fn run(
     }
     let report = json!({
         "scenario": if direct { "directory-render" } else { "directory-responsiveness" }, "native_window_points": [900, 600],
-        "native_frame_loop": !direct,
+        "native_frame_loop": !direct, "preview": preview,
+        "sidebar": entity.read_with(cx, |this, _| this.sidebar_visible),
         "architecture": std::env::consts::ARCH, "os": std::env::consts::OS,
         "debug_assertions": cfg!(debug_assertions), "ui_slice_limit": UI_SLICE_LIMIT,
         "reproject_stress": std::env::var("AETHER_UI_DIRECTORY_REPROJECT").as_deref() == Ok("1"),
@@ -575,6 +586,14 @@ async fn measure_scroll(
         })?,
         "unexpected selection before scrolling: expected {selected}"
     );
+    if selected > 1 && entity.read_with(cx, |this, _| this.show_preview) {
+        let bounds = settings_controls::bounds(handle, "close-preview")?;
+        ensure!(
+            bounds.left() > px(0.) && bounds.right() <= px(900.),
+            "preview not visible"
+        );
+        settings_controls::bounds(handle, "inspector-copy-to")?;
+    }
     let position = inspect(handle, entity, cx, |this, _, _| {
         this.pointer.viewport.borrow().center()
     })?;

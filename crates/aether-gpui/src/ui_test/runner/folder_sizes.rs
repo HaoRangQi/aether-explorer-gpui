@@ -119,6 +119,68 @@ fn pending_token(
     })
 }
 
+// 只读预览验证，不动系统剪贴板和原生 Quick Look。
+pub(super) async fn selection(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let dir = root.with_extension("selection");
+    std::fs::create_dir(&dir)?;
+    for (name, size) in [("a", 17), ("b", 56)] {
+        std::fs::create_dir(dir.join(name))?;
+        std::fs::write(dir.join(name).join("contents"), vec![1; size])?;
+    }
+    std::fs::write(dir.join("test.txt"), "abcde")?;
+    go(handle, entity, &dir, cx).await?;
+    row(handle, entity, "test.txt", Modifiers::default(), 1, cx)?;
+    click(handle, "toggle-sidebar", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| this
+            .file_shortcuts_allowed(window))?,
+        "sidebar switch swallowed the next file shortcut"
+    );
+    completed.push("sidebar-switch-keeps-file-shortcuts-available");
+    if !entity.read_with(cx, |this, _| this.show_preview) {
+        key(handle, "cmd-i", cx)?;
+    }
+    wait(handle, entity, cx, "single text preview", |this| {
+        this.preview_text.as_deref() == Some("abcde")
+    })
+    .await?;
+    completed.push("single-target-text-preview-uses-the-live-entry");
+    let hold = ScanHold::new();
+    check_files(handle, entity, &["a", "test.txt"], cx)?;
+    frame(handle, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| this.preview_text.is_none()
+        && this.preview_sizes.is_loading()));
+    let old = pending_token(handle, entity, cx)?;
+    polish::frames(handle, cx, 12).await?;
+    ensure!(!old.is_cancelled(), "redrawing restarted the same scan");
+    check_files(handle, entity, &["b", "test.txt"], cx)?;
+    frame(handle, cx).await?;
+    ensure!(
+        old.is_cancelled(),
+        "changing a folder kept the previous scan"
+    );
+    drop(hold);
+    let result = total(handle, entity, 61, cx).await?;
+    ensure!(result.file_count == 2 && !result.is_approximate);
+    polish::capture(handle, "mixed-preview", cx)?;
+    completed.push("same-count-mixed-selection-cancels-old-scan-and-includes-file-and-folder");
+    key(handle, "cmd-shift-a", cx)?;
+    frame(handle, cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.preview_sizes.result().is_none()
+            && this.tab().pane().selection_info().indices.is_empty())
+    );
+    ensure!(!plugin_rows::present(handle, "inspector-copy-to", cx)?);
+    completed.push("clearing-selection-removes-stale-preview-actions-and-totals");
+    Ok(())
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,

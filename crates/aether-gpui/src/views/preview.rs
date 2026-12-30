@@ -47,9 +47,11 @@ impl Explorer {
             window,
             cx,
         );
-        let selected = self.selected();
-        self.sync_preview_sizes(&selected, cx);
-        self.sync_preview_details(&selected, cx);
+        let pane = self.tab().pane();
+        let selected = pane.selection_info();
+        let single = pane.single_selected().cloned();
+        self.sync_preview_sizes(cx);
+        self.sync_preview_details(single.as_ref(), cx);
         let scroll = self.assets.preview_scroll.clone();
         let previous_viewport_height = scroll.bounds().size.height;
         let owner = cx.entity_id();
@@ -57,8 +59,8 @@ impl Explorer {
             scroll.set_offset(point(px(0.), px(0.)));
             self.assets.preview_scroll_generation = self.preview_generation;
         }
-        let content = match selected.as_slice() {
-            [] => div()
+        let content = match single.as_ref() {
+            None if selected.indices.is_empty() => div()
                 .py_12()
                 .flex()
                 .flex_col()
@@ -68,16 +70,16 @@ impl Explorer {
                 .child(icon("touch_app").size(px(40.)))
                 .child(self.t("选择文件以查看详情", "Select a file to see its details"))
                 .into_any_element(),
-            [entry] if matches!(entry.key.0, Location::Snapshot(_)) => {
+            Some(entry) if matches!(entry.key.0, Location::Snapshot(_)) => {
                 self.snapshot_details(entry, cx)
             }
-            [entry] => div()
+            Some(entry) => div()
                 .flex()
                 .flex_col()
                 .child(self.render_plugin_preview_choices(entry, cx))
                 .child(self.render_single_preview(entry, window, cx))
                 .into_any_element(),
-            entries => div()
+            None => div()
                 .flex()
                 .flex_col()
                 .gap_4()
@@ -87,7 +89,7 @@ impl Explorer {
                         .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
                         .child(format!(
                             "{} {}",
-                            entries.len(),
+                            selected.indices.len(),
                             self.t("项已选择", "items selected")
                         )),
                 )
@@ -95,29 +97,17 @@ impl Explorer {
                 .child(self.preview_detail(
                     "total-size",
                     self.t("总大小", "Total size"),
-                    self.preview_size_value(
-                        entries.iter().try_fold(0u64, |total, entry| {
-                            entry.size_bytes.map(|bytes| total.saturating_add(bytes))
-                        }),
-                        false,
-                    ),
+                    self.preview_size_value(selected.total_bytes, false),
                     cx,
                 ))
                 .child(self.preview_detail(
                     "allocated",
                     self.t("占用空间", "On disk"),
-                    self.preview_size_value(
-                        entries.iter().try_fold(0u64, |total, entry| {
-                            entry
-                                .allocated_bytes
-                                .map(|bytes| total.saturating_add(bytes))
-                        }),
-                        true,
-                    ),
+                    self.preview_size_value(selected.allocated_bytes, true),
                     cx,
                 ))
                 .children(self.render_preview_size_contents(cx))
-                .child(self.render_preview_actions(entries, cx))
+                .child(self.render_preview_actions(cx))
                 .into_any_element(),
         };
         div()
@@ -157,8 +147,8 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(match selected.as_slice() {
-                        [entry] => div()
+                    .child(match single.as_ref() {
+                        Some(entry) => div()
                             .flex_1()
                             .min_w_0()
                             .flex()
@@ -531,10 +521,7 @@ impl Explorer {
                         .child(entry.display_name.clone())
                         .into_any_element(),
                 ),
-                (
-                    Field::Actions,
-                    self.render_preview_actions(std::slice::from_ref(entry), cx),
-                ),
+                (Field::Actions, self.render_preview_actions(cx)),
             ],
         )
     }

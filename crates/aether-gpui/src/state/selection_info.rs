@@ -1,6 +1,6 @@
 //! 只缓存用于呈现的选区索引与操作条件，不缓存文件对象、剪贴板或执行计划。
 use super::{Pane, directory_entries::DirectoryEntries};
-use aether_core::{EntryKey, Location};
+use aether_core::{EntryKey, FileEntry, Location};
 use std::{
     collections::HashSet,
     rc::Rc,
@@ -14,6 +14,9 @@ pub(crate) struct SelectionInfo {
     pub indices: Vec<usize>,
     pub folders: usize,
     pub file_bytes: Option<u64>,
+    pub total_bytes: Option<u64>,
+    pub allocated_bytes: Option<u64>,
+    pub has_local_directory: bool,
     pub local: bool,
     pub copy_count: usize,
     pub movable: bool,
@@ -34,6 +37,17 @@ impl SelectionInfo {
 }
 
 impl Pane {
+    pub(crate) fn single_selected(&self) -> Option<&FileEntry> {
+        if self.selection.targets().len() != 1 {
+            return None;
+        }
+        let info = self.selection_info();
+        let [index] = info.indices.as_slice() else {
+            return None;
+        };
+        self.entries.get(*index)
+    }
+
     pub(crate) fn selection_info(&self) -> Rc<SelectionInfo> {
         let mut cached = self.selection_info.borrow_mut();
         // 两份快照都通过 Arc::make_mut 修改；弱引用随替换或原地写入失效，
@@ -50,6 +64,8 @@ impl Pane {
             entries,
             keys,
             file_bytes: Some(0),
+            total_bytes: Some(0),
+            allocated_bytes: Some(0),
             local: true,
             movable: true,
             renamable: true,
@@ -64,6 +80,14 @@ impl Pane {
                 if selected.contains(&entry.key) {
                     info.indices.push(index);
                     info.folders += usize::from(entry.is_dir);
+                    // 详情的回退值包含目录；本地普通目录仍由独立精算任务给出最终结果。
+                    info.has_local_directory |= super::directory_sizes::is_local_directory(entry);
+                    info.total_bytes = info
+                        .total_bytes
+                        .and_then(|n| n.checked_add(entry.size_bytes?));
+                    info.allocated_bytes = info
+                        .allocated_bytes
+                        .and_then(|n| n.checked_add(entry.allocated_bytes?));
                     // 文件夹大小是异步估算值，不计入已选文件的精确大小。
                     if !entry.is_dir {
                         info.file_bytes = info.file_bytes.and_then(|sum| {
@@ -100,7 +124,45 @@ impl Pane {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aether_core::FileEntry;
+
+    #[test]
+    fn preview_tracks_a_single_target_mixed_totals_and_stale_keys() {
+        let path = std::env::current_exe().unwrap();
+        let dir = path.parent().unwrap();
+        let mut pane = Pane::new(1, Location::Local(dir.into()));
+        let mut file = FileEntry::from_path(&path).unwrap();
+        let mut folder = FileEntry::from_path(dir).unwrap();
+        file.size_bytes = Some(17);
+        file.allocated_bytes = Some(32);
+        folder.size_bytes = Some(42);
+        folder.allocated_bytes = Some(64);
+        let keys = [file.key.clone(), folder.key.clone()];
+        Arc::make_mut(&mut pane.entries).extend([file, folder]);
+        pane.selection.point(keys[0].clone());
+        assert_eq!(pane.single_selected().map(|e| &e.key), Some(&keys[0]));
+        assert!(!pane.selection_info().has_local_directory);
+        pane.selection.all(&keys);
+        assert!(pane.single_selected().is_none());
+        let mixed = pane.selection_info();
+        assert!(mixed.has_local_directory);
+        assert_eq!(mixed.file_bytes, Some(17));
+        assert_eq!(mixed.total_bytes, Some(59));
+        assert_eq!(mixed.allocated_bytes, Some(96));
+        let folder = Arc::make_mut(&mut pane.entries).get_mut(1).unwrap();
+        folder.is_symlink = true;
+        folder.allocated_bytes = None;
+        folder.size_bytes = Some(u64::MAX);
+        let changed = pane.selection_info();
+        assert!(!changed.has_local_directory);
+        assert_eq!(changed.total_bytes, None);
+        assert_eq!(changed.allocated_bytes, None);
+        let missing = EntryKey(Location::Local(dir.join("not-in-snapshot")));
+        pane.selection.all(&[keys[0].clone(), missing.clone()]);
+        assert!(pane.selection_info().indices.is_empty());
+        assert!(pane.single_selected().is_none());
+        pane.selection.all(&[missing]);
+        assert!(pane.single_selected().is_none());
+    }
 
     #[test]
     fn file_total_requires_exact_sizes_and_never_wraps() {

@@ -1,9 +1,6 @@
 //! 粗算在目录交付后串行运行；详情精算拥有独立且可取消的选区请求。
 use super::*;
-use crate::state::{
-    directory_projection::ProjectionSource,
-    directory_sizes::{PreviewSizeKey, is_local_directory},
-};
+use crate::state::{directory_projection::ProjectionSource, directory_sizes::PreviewSizeKey};
 use aether_core::{OperationContext, fs::SizeBudget};
 
 impl Explorer {
@@ -108,31 +105,30 @@ impl Explorer {
         .detach();
     }
 
-    pub(crate) fn sync_preview_sizes(&mut self, entries: &[FileEntry], cx: &mut Context<Self>) {
-        if !entries.iter().any(is_local_directory)
-            || entries
-                .iter()
-                .any(|entry| !matches!(entry.key.0, Location::Local(_)))
-        {
+    pub(crate) fn sync_preview_sizes(&mut self, cx: &mut Context<Self>) {
+        let tab = self.tab();
+        let pane = tab.pane();
+        let selected = pane.selection_info();
+        if !selected.local || !selected.has_local_directory {
             self.preview_sizes.clear();
             return;
         }
-        let tab = self.tab();
-        let pane = tab.pane();
         let key = PreviewSizeKey {
             directory: RequestKey {
                 tab_id: tab.id,
                 pane_id: pane.id,
                 generation: pane.generation,
             },
-            entries: entries.iter().map(|entry| entry.key.clone()).collect(),
+            entries: pane.selection.targets().clone(),
         };
         let Some(request) = self.preview_sizes.start(key.clone()) else {
             return;
         };
-        let paths = entries
+        let entries = &self.tab().pane().entries;
+        let paths = selected
+            .indices
             .iter()
-            .map(|entry| entry.path.clone())
+            .map(|&index| entries[index].path.clone())
             .collect::<Vec<_>>();
         let context = OperationContext::new(request.cancel);
         self.job(
@@ -149,11 +145,7 @@ impl Explorer {
                     && this.page == Page::Files
                     && tab.accepts(key.directory)
                     && pane.id == key.directory.pane_id
-                    && pane.selection.targets().len() == key.entries.len()
-                    && key
-                        .entries
-                        .iter()
-                        .all(|key| pane.selection.targets().contains(key))
+                    && pane.selection.targets() == &key.entries
                 {
                     this.preview_sizes.finish(request.id, result);
                 }

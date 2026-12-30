@@ -2,15 +2,9 @@ use super::*;
 use aether_core::{ConflictStrategy, operations::FileOperation};
 
 impl Explorer {
-    pub(super) fn render_preview_actions(
-        &self,
-        entries: &[FileEntry],
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let can_copy = !entries.is_empty()
-            && entries
-                .iter()
-                .all(|entry| entry.capabilities.copy && matches!(entry.key.0, Location::Local(_)));
+    pub(super) fn render_preview_actions(&self, cx: &mut Context<Self>) -> AnyElement {
+        let pane = self.tab().pane();
+        let selected = pane.selection_info();
         let enabled_actions = self
             .file_actions()
             .into_iter()
@@ -24,11 +18,10 @@ impl Explorer {
             .border_t_1()
             .border_color(theme::tokens().divider)
             .when_some(
-                entries.first().filter(|entry| {
-                    entries.len() == 1
-                        && (entry.capabilities.open
-                            || entry.capabilities.read_children
-                            || self.tab().pane().selection_info().can_collect())
+                pane.single_selected().filter(|entry| {
+                    entry.capabilities.open
+                        || entry.capabilities.read_children
+                        || selected.can_collect()
                 }),
                 |actions, entry| {
                     actions.child(crate::ui_test::probe(
@@ -42,7 +35,7 @@ impl Explorer {
                     .variant(ButtonVariant::Filled)
                     .icon(icon("file_copy"))
                     .accessibility_label(self.t("复制到…", "Copy to…"))
-                    .disabled(!can_copy)
+                    .disabled(!selected.can_copy())
                     .child(self.t("复制到…", "Copy to…"))
                     .on_click(cx.listener(|this, _, window, cx| {
                         let entries = this.selected();
@@ -167,7 +160,7 @@ impl Explorer {
                         .flex_1(),
                     ),
             )
-            .when(entries.len() > 1, |d| {
+            .when(selected.indices.len() > 1, |d| {
                 d.child(self.inspector_action(
                     "inspector-open",
                     FileAction::Open,

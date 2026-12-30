@@ -62,7 +62,8 @@ impl Pane {
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct PreviewSizeKey {
     pub directory: RequestKey,
-    pub entries: Vec<EntryKey>,
+    // 与选区共享写时复制快照；相同数量的另一组键不能复用统计结果。
+    pub entries: Arc<HashSet<EntryKey>>,
 }
 
 pub(crate) struct SizeRequest {
@@ -198,10 +199,24 @@ mod tests {
                 pane_id: 2,
                 generation,
             },
-            entries: vec![aether_core::EntryKey(aether_core::Location::Local(
-                "/folder".into(),
-            ))],
+            entries: Arc::new(HashSet::from([EntryKey(Location::Local("/folder".into()))])),
         }
+    }
+
+    #[test]
+    fn equal_size_different_targets_restart_but_identical_keys_do_not() {
+        let mut state = PreviewSizes::default();
+        let mut current = key(2);
+        let old = state.start(current.clone()).unwrap();
+        assert!(state.start(current.clone()).is_none());
+        assert!(state.start(key(2)).is_none());
+        let entries = Arc::make_mut(&mut current.entries);
+        entries.clear();
+        entries.insert(EntryKey(Location::Local("/replacement".into())));
+        let fresh = state.start(current).unwrap();
+        assert!(old.cancel.is_cancelled());
+        assert!(!state.finish(old.id, Ok(Default::default())));
+        assert!(state.finish(fresh.id, Ok(Default::default())));
     }
 
     #[test]

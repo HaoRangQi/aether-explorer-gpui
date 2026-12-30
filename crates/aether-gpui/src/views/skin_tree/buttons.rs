@@ -164,13 +164,20 @@ impl Explorer {
             return;
         }
         match action {
-            TabLayout => {
-                self.toggle_vertical_tabs(cx);
-                return;
-            }
-            Sidebar => {
-                self.sidebar_visible = !self.sidebar_visible;
-                cx.notify();
+            TabLayout | Sidebar => {
+                if action == TabLayout {
+                    self.toggle_vertical_tabs(cx);
+                } else {
+                    self.sidebar_visible = !self.sidebar_visible;
+                    cx.notify();
+                }
+                // 点击可能令按钮所在的布局消失。键盘激活仍保留按钮焦点。
+                if !keyboard
+                    && self.page == Page::Files
+                    && !self.plugin_workbench.showing_directory_table()
+                {
+                    self.focus.focus(window, cx);
+                }
                 return;
             }
             NewTab => {
@@ -194,10 +201,6 @@ impl Explorer {
             Forward => self.navigate_history(1, window, cx),
             NewTab => self.new_default_tab(window, cx),
             QuickJump => return self.show_quick_jump(window, cx),
-            Sidebar => {
-                self.sidebar_visible = !self.sidebar_visible;
-                cx.notify();
-            }
             Preview => self.set_preview_visible(!self.show_preview, window, cx),
             DualPane => self.toggle_dual(cx),
             List => self.set_view(ViewMode::List, cx),

@@ -1345,11 +1345,9 @@ impl Explorer {
         if !self.show_preview {
             return;
         }
-        let selected = self.selected();
-        if selected.len() != 1 {
+        let Some(entry) = self.tab().pane().single_selected().cloned() else {
             return;
-        }
-        let entry = selected[0].clone();
+        };
         if !entry.capabilities.preview {
             return;
         }
