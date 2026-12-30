@@ -93,6 +93,9 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let info = self.tab().pane().selection_info();
+        let axis = !smart
+            && self.shell() == aether_core::skin_plugins::Shell::Transfer
+            && self.tab().is_dual();
         let button = |action, id: &'static str, label: String| {
             let id = if smart {
                 SharedString::from(format!("smart-{id}"))
@@ -168,12 +171,14 @@ impl Explorer {
             .items_center()
             .flex_shrink_0()
             .gap_1()
-            .child(button(
-                FileAction::CopyTo,
-                "selection-copy",
-                self.t("复制到…", "Copy to…"),
-            ))
-            .when(info.movable, |row| {
+            .when(!axis, |row| {
+                row.child(button(
+                    FileAction::CopyTo,
+                    "selection-copy",
+                    self.t("复制到…", "Copy to…"),
+                ))
+            })
+            .when(!axis && info.movable, |row| {
                 row.child(button(
                     FileAction::MoveTo,
                     "selection-move",
@@ -227,16 +232,34 @@ impl Explorer {
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join("   ·   ");
+        } else if info.indices.len() > 1 {
+            let files = info.indices.len() - info.folders;
+            title = self
+                .t("已选 {n} 项", "{n} selected")
+                .replace("{n}", &info.indices.len().to_string());
+            let mut parts = Vec::new();
+            if info.folders > 0 {
+                parts.push(
+                    self.t("{n} 个文件夹", "Folders: {n}")
+                        .replace("{n}", &info.folders.to_string()),
+                );
+            }
+            if files > 0 {
+                parts.push(
+                    self.t("{n} 个文件", "Files: {n}")
+                        .replace("{n}", &files.to_string()),
+                );
+                if let Some(size) = info.file_bytes {
+                    parts.push(
+                        self.t("文件合计 {size}", "File total: {size}")
+                            .replace("{size}", &crate::state::projection::format_size(Some(size))),
+                    );
+                }
+            }
+            subtitle = parts.join("   ·   ");
+            details = details.child(icon("file_copy").size(px(32.)).color(tokens.secondary));
         } else {
-            details = details.child(
-                icon(if info.indices.is_empty() {
-                    "folder_open"
-                } else {
-                    "file_copy"
-                })
-                .size(px(30.))
-                .color(tokens.secondary),
-            );
+            details = details.child(icon("folder_open").size(px(30.)).color(tokens.secondary));
         }
         details
             .child(
@@ -279,7 +302,8 @@ impl Explorer {
             } else {
                 0.
             };
-        let compact = self.sidebar_shell() && available < f32::from(theme::text_size(720.));
+        let compact =
+            (self.sidebar_shell() || panorama) && available < f32::from(theme::text_size(820.));
         let text = div()
             .flex()
             .items_center()
@@ -290,18 +314,21 @@ impl Explorer {
                 self.t("{count} 项", "{count} items"),
                 pane.projected.indices.len(),
             ))
-            .when(checked > 0, |row| {
-                let label = if compact {
-                    self.t(" · 已选 {count}", " · {count} selected")
-                } else if info.folders == checked {
-                    self.t(" · 已选 {count} 个文件夹", " · Selected folders: {count}")
-                } else if info.folders == 0 {
-                    self.t(" · 已选 {count} 个文件", " · Selected files: {count}")
-                } else {
-                    self.t(" · 已选择 {count} 项", " · {count} selected")
-                };
-                row.child(status_count(label, checked))
-            })
+            .when(
+                checked > 0 && !(panorama && info.indices.len() > 1),
+                |row| {
+                    let label = if compact {
+                        self.t(" · 已选 {count}", " · {count} selected")
+                    } else if info.folders == checked {
+                        self.t(" · 已选 {count} 个文件夹", " · Selected folders: {count}")
+                    } else if info.folders == 0 {
+                        self.t(" · 已选 {count} 个文件", " · Selected files: {count}")
+                    } else {
+                        self.t(" · 已选择 {count} 项", " · {count} selected")
+                    };
+                    row.child(status_count(label, checked))
+                },
+            )
             .child(match &pane.loading {
                 crate::state::LoadState::Loading => self.t(" · 正在读取", " · Loading"),
                 crate::state::LoadState::Partial(_) => {
@@ -342,6 +369,20 @@ impl Explorer {
                 !workbench && !workset_actions && (info.can_collect() || panorama),
                 |bar| bar.child(self.render_selection_actions(false, compact, cx)),
             )
+            .when(panorama && checked > 0, |bar| {
+                bar.child(crate::ui_test::probe(
+                    "panorama-clear",
+                    IconButton::new(
+                        "panorama-clear",
+                        icon("close"),
+                        self.t("取消选择", "Clear selection"),
+                    )
+                    .button_size(ButtonSize::ExtraSmall)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.run_file_action(FileAction::DeselectAll, window, cx)
+                    })),
+                ))
+            })
             .when(panorama, |bar| bar.child(self.scene_undo(cx)))
             .when(self.settings.bool("enableDevTools"), |d| {
                 let label = self

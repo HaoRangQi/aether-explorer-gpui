@@ -120,7 +120,9 @@ impl Explorer {
                 div()
                     .flex()
                     .flex_col()
-                    .w(relative(1. - f32::from(self.tab().layout.main_percent) / 100.))
+                    .w(relative(
+                        1. - f32::from(self.tab().layout.main_percent) / 100.,
+                    ))
                     .min_w_0()
                     .gap(gap)
                     .child(self.scene_pane(1, self.t("参考", "Reference"), cx))
@@ -150,6 +152,8 @@ impl Explorer {
         let index = tab.active_pane();
         let right = tab.active_browser == tab.visible_browsers()[0];
         let selected = tab.pane().selection_info().indices.len();
+        let target = tab.pane_for_browser(tab.visible_browsers()[usize::from(right)]);
+        let destination = crate::state::location_title(&tab.panes[target].location);
         let transfer = |moving: bool| {
             let id = if moving { "axis-move" } else { "axis-copy" };
             let enabled = self.opposite_directory(index, moving).is_some();
@@ -202,6 +206,17 @@ impl Explorer {
             } else {
                 "B → A"
             }))
+            .child(
+                MaterialTooltip::plain("axis-target", destination.clone()).trigger(
+                    div()
+                        .w(px(58.))
+                        .text_center()
+                        .truncate()
+                        .text_color(nav.secondary)
+                        .text_size(theme::text_size(11.))
+                        .child(destination),
+                ),
+            )
             .child(div().w(px(1.)).flex_1().bg(nav.divider))
             .child(transfer(false))
             .child(transfer(true))

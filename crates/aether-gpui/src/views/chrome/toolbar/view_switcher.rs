@@ -73,7 +73,7 @@ impl Explorer {
                 } else if let Some(palette) = palette {
                     material::surface(group, &palette.container)
                 } else {
-                    group.bg(theme::tokens().block)
+                    group.bg(self.scene_tokens().block)
                 }
             });
         #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]

@@ -13,6 +13,7 @@ pub(crate) struct SelectionInfo {
     keys: Weak<HashSet<EntryKey>>,
     pub indices: Vec<usize>,
     pub folders: usize,
+    pub file_bytes: Option<u64>,
     pub local: bool,
     pub copy_count: usize,
     pub movable: bool,
@@ -48,6 +49,7 @@ impl Pane {
         let mut info = SelectionInfo {
             entries,
             keys,
+            file_bytes: Some(0),
             local: true,
             movable: true,
             renamable: true,
@@ -62,6 +64,14 @@ impl Pane {
                 if selected.contains(&entry.key) {
                     info.indices.push(index);
                     info.folders += usize::from(entry.is_dir);
+                    // 文件夹大小是异步估算值，不计入已选文件的精确大小。
+                    if !entry.is_dir {
+                        info.file_bytes = info.file_bytes.and_then(|sum| {
+                            sum.checked_add(
+                                entry.size_bytes.filter(|_| !entry.size_is_approximate)?,
+                            )
+                        });
+                    }
                     info.local &= matches!(entry.key.0, Location::Local(_));
                     info.copy_count += usize::from(entry.capabilities.copy);
                     info.movable &= entry.capabilities.move_item;
@@ -93,6 +103,28 @@ mod tests {
     use aether_core::FileEntry;
 
     #[test]
+    fn file_total_requires_exact_sizes_and_never_wraps() {
+        let path = std::env::current_exe().unwrap();
+        for (size, approximate, expected) in [
+            (Some(10), false, Some(14)),
+            (None, false, None),
+            (Some(10), true, None),
+            (Some(u64::MAX), false, None),
+        ] {
+            let mut pane = Pane::new(1, Location::Local(path.parent().unwrap().to_owned()));
+            let mut first = FileEntry::from_path(&path).unwrap();
+            first.size_bytes = Some(4);
+            let mut second = first.clone();
+            second.key = EntryKey(Location::Local(path.with_extension("example")));
+            second.size_bytes = size;
+            second.size_is_approximate = approximate;
+            pane.selection.all(&[first.key.clone(), second.key.clone()]);
+            Arc::make_mut(&mut pane.entries).extend([first, second]);
+            assert_eq!(pane.selection_info().file_bytes, expected);
+        }
+    }
+
+    #[test]
     fn selection_info_tracks_keys_and_directory_snapshots_in_entry_order() {
         let path = std::env::current_exe().unwrap();
         let mut pane = Pane::new(1, Location::Local(path.parent().unwrap().to_owned()));
@@ -110,6 +142,7 @@ mod tests {
         assert_eq!(both.indices, [0, 1]);
         assert_eq!(both.copy_count, 1);
         assert_eq!(both.folders, 1);
+        assert_eq!(both.file_bytes, pane.entries[0].size_bytes);
         assert!(!both.can_collect());
         assert!(both.local && !both.trashable && !both.identified);
         pane.selection.selected_mut().remove(&pane.entries[1].key);

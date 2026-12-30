@@ -279,6 +279,8 @@ impl Explorer {
         let tags = self.file_tag_marks(&entry.key.0, &format!("grid-{pane_id}"), zoom);
         let opacity = file_content_opacity(&entry.display_name, selected);
         let panorama = self.shell() == Shell::Panorama;
+        // 只调整卡片内部留白，外框仍由统一网格度量决定，保持勾选和框选命中区域。
+        let icon_size = if panorama && !compact { (icon_size * 0.83).max(24.) } else { icon_size };
         let caption = crate::ui_test::probe(
             format!("grid-caption-{item_id}"),
             div()
@@ -361,8 +363,9 @@ impl Explorer {
                 .size_full()
                 .flex()
                 .flex_col()
-                .justify_between()
-                .gap(px(8. * zoom))
+                .when(panorama, |d| d.justify_center())
+                .when(!panorama, |d| d.justify_between())
+                .gap(px(if panorama { 5. * zoom } else { 8. * zoom }))
                 .child(
                     div()
                         .relative()

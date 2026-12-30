@@ -68,6 +68,25 @@ pub(in crate::ui_test::runner) async fn run(
         && this.tab().visible_browsers().len() == 1
         && this.selected().len() == 1)?);
     capture(handle, "qingyu", cx).await?;
+    for name in ["apricot.txt", "参考文档"] {
+        let id = list_columns::check_id(handle, entity, 0, Some(name), cx)?;
+        click(handle, id, cx)?;
+    }
+    ensure!(
+        entity.read_with(cx, |this, _| {
+            let info = this.tab().pane().selection_info();
+            info.indices.len() == 3 && info.folders == 1 && info.file_bytes == Some(30)
+        }),
+        "Mixed selection must count only the two files"
+    );
+    capture(handle, "qingyu-multi", cx).await?;
+    click(handle, "panorama-clear", cx)?;
+    ensure!(entity.read_with(cx, |this, _| {
+        this.tab().pane().selection.selected.is_empty()
+    }));
+    let id = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
+    click(handle, id, cx)?;
+    completed.push("panorama-mixed-selection-and-clear");
     let address = settings_controls::bounds(handle, "address-bar")?;
     click(handle, "skin-search", cx)?;
     text(handle, "alpha", cx)?;
@@ -112,12 +131,19 @@ pub(in crate::ui_test::runner) async fn run(
         entity.read_with(cx, |this, _| this.selected().len() == 1),
         "Selection lost during navigation in the other pane"
     );
+    ensure!(
+        plugin_rows::present(handle, "active-side-A", cx)?
+            && !plugin_rows::present(handle, "selection-copy", cx)?
+            && plugin_rows::present(handle, "selection-tray", cx)?
+    );
     capture(handle, "yehang", cx).await?;
     click(handle, "axis-move", cx)?;
     dual_pane::review(handle, entity, cx).await?;
     key(handle, "escape", cx)?;
     ensure!(root.join("alpha.txt").exists() && !root.join("destination/alpha.txt").exists());
     click(handle, "axis-swap", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    ensure!(plugin_rows::present(handle, "active-side-B", cx)?);
     ensure!(
         entity.read_with(cx, |this, _| this.tab().visible_browsers() == [1, 0]
             && this.tab().active_browser == 0)

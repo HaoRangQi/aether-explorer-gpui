@@ -80,6 +80,7 @@ impl Explorer {
                     .map(|d| crate::ui_test::probe("file-trays", d)),
             )
             .map(|d| crate::ui_test::probe("skin-directory-title", d));
+        let transfer = shell == Shell::Transfer && expanded;
         let navigation = div()
             .id("navigation-row")
             .min_h(theme::text_size(54.))
@@ -89,25 +90,47 @@ impl Explorer {
             .border_color(tokens.divider)
             .flex()
             .items_center()
-            .child(
-                IconButton::new("back", icon("arrow_back"), self.t("后退", "Back"))
-                    .button_size(ButtonSize::ExtraSmall)
-                    .disabled(self.tab().browser().history_index == 0)
-                    .on_click(
-                        cx.listener(|this, _, window, cx| this.navigate_history(-1, window, cx)),
-                    ),
-            )
-            .child(
-                IconButton::new("forward", icon("arrow_forward"), self.t("前进", "Forward"))
-                    .button_size(ButtonSize::ExtraSmall)
-                    .disabled(
-                        self.tab().browser().history_index + 1
-                            >= self.tab().browser().history.len(),
-                    )
-                    .on_click(
-                        cx.listener(|this, _, window, cx| this.navigate_history(1, window, cx)),
-                    ),
-            )
+            .when(transfer, |row| {
+                let active = if self.tab().visible_browsers()[0] == self.tab().active_browser {
+                    "A"
+                } else {
+                    "B"
+                };
+                row.child(crate::ui_test::probe(
+                    format!("active-side-{active}"),
+                    div()
+                        .px_2()
+                        .py_1()
+                        .rounded(px(6.))
+                        .font_weight(FontWeight::BOLD)
+                        .bg(tokens.inset)
+                        .text_color(tokens.text)
+                        .child(active),
+                ))
+            })
+            .when(!transfer, |row| {
+                row.child(
+                    IconButton::new("back", icon("arrow_back"), self.t("后退", "Back"))
+                        .button_size(ButtonSize::ExtraSmall)
+                        .disabled(self.tab().browser().history_index == 0)
+                        .on_click(
+                            cx.listener(|this, _, window, cx| {
+                                this.navigate_history(-1, window, cx)
+                            }),
+                        ),
+                )
+                .child(
+                    IconButton::new("forward", icon("arrow_forward"), self.t("前进", "Forward"))
+                        .button_size(ButtonSize::ExtraSmall)
+                        .disabled(
+                            self.tab().browser().history_index + 1
+                                >= self.tab().browser().history.len(),
+                        )
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.navigate_history(1, window, cx)),
+                        ),
+                )
+            })
             .child(
                 IconButton::new(
                     "parent",
