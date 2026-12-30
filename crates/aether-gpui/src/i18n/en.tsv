@@ -141,7 +141,6 @@ SMB 认证失败，请检查账号、密码及共享访问权限。	SMB authenti
 范围超过 5,000 项，请先缩小选区。	Narrow your selection to 5,000 items or fewer.
 包含移到废纸篓的操作，无法保证自动撤销。	Some items will move to Trash. Automatic undo may not be available.
 生成时发送要求、名称、类型和完整路径，不发送文件正文。	Sends the request, names, types and full paths, not file contents.
-请先在“设置 → AI 提供商”中选择模型。前两种整理方式无需模型。	Select a model in Settings → AI providers. The first two modes work offline.
 配置 AI 提供商	Set up an AI provider
 允许发送全部筛选结果的文件信息，含屏幕外项目	Include all filtered items, including those off screen
 按当前顺序从 1 开始编号，保留扩展名。文件夹和链接不参与。	Number files from 1 in the current order. Extensions are kept; folders and links are skipped.
@@ -1392,6 +1391,26 @@ ZIP 压缩与解压	ZIP compression and extraction
 永久删除与撤销限制	Permanent deletion and undo limits
 永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。	Permanent deletion is off by default and always requires a separate confirmation; Enter alone does not delete. Replacement, permanent deletion and old Trash records without receipts cannot be undone. Undo never skips the latest operation.
 多窗格布局	Pane layouts
+没有匹配规则的普通文件。请检查范围或更改条件。	No regular files match this rule. Check the scope or adjust the filter.
+本地规则	Local rules
+请先在“设置 → AI 提供商”中选择模型。其他整理方式无需模型。	Select a model in Settings → AI providers. Other organizer modes work offline.
+最多收藏 16 条规则，请先移除一条。	Remove a rule first (16 maximum).
+取消收藏	Unsave
+收藏规则	Save rule
+按修改月份整理	Group by month modified
+从 {name} 开始编号	Number from {name}
+匹配 {count} 个文件	Matching files: {count}
+请在要整理的本地目录中重新打开智能操作。	Reopen Smart Actions in the local folder you want to organize.
+用一句话整理文件	Describe a local rule
+已存规则	Saved
+此版本无法读取这条规则	Rule unavailable in this version
+从已存规则移除	Remove saved rule
+选择规则只会填入条件。预览使用本次范围，不会沿用上次的文件。	A saved rule fills the field. Preview uses the current scope, never previous files.
+只收藏条件与动作。文件夹、链接和点开头的文件保持原位。	Only the rule is saved. Folders, links and dotfiles stay in place.
+可加类型、修改时间、大小或文件名条件。只处理本层普通文件，不联网。	Filter by type, modification date, size or name. Local files in this folder only; no network.
+没有完整识别这条规则。可点一个示例修改，或用引号标出名称。	Could not interpret the whole rule. Edit an example or quote the name.
+移到「{folder}」	Move to “{folder}”
+在“智能整理”选择“本地规则”，试试“把图片按修改月份整理”。核对匹配数，预览后逐项调整再确认。收藏只保存条件和动作，不保存文件，也不会自动执行。	Choose Local rules in Smart Organize. Try “Organize images by month”. Check the match count and edit the preview before confirming. Saved rules keep filters and actions only. They never run automatically.
 在设置 → 插件 → 发现中分别选择访达 · 经典和轻彩。选“影像交付”可一次审阅三项功能。导入本地组合包不会切换外观。	Apply Finder Classic and Soft color separately in Settings → Plugins → Discover. Review three plugins together in Photo delivery. Importing a local collection keeps your current appearance.
 组合包不完整或包含不支持的项目，未安装。	The collection is incomplete or contains unsupported items. Nothing was installed.
 组合包有重复、保留或已安装的插件。请移除冲突项后重新打包：	A plugin ID is duplicated, reserved or installed. Remove it and repack:

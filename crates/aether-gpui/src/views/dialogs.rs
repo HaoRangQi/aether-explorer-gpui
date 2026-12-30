@@ -94,6 +94,15 @@ impl Explorer {
             },
         ));
         subscriptions.push(cx.subscribe_in(
+            &self.form["organize-rule"],
+            window,
+            |this, _, event, _, cx| {
+                if this.dialog == Some(Dialog::AI) && matches!(event, InputEvent::Change) {
+                    this.recipe_changed(cx);
+                }
+            },
+        ));
+        subscriptions.push(cx.subscribe_in(
             &self.form["organize-name"],
             window,
             |this, _, event, _, cx| {

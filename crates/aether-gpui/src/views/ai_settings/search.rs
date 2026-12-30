@@ -14,39 +14,16 @@ use crate::{
     ui_test::probe,
     views::icon,
 };
-use aether_core::FileKind;
-use chrono::{Datelike, Local, NaiveDate};
+use aether_core::{FileKind, plans::recipes::Period};
+use chrono::{Local, NaiveDate};
 use gpui_kit_material::prelude::*;
-
-#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
-enum Period {
-    #[default]
-    Any,
-    Today,
-    ThisMonth,
-    LastMonth,
-}
-
-impl Period {
-    fn matches(self, day: NaiveDate, today: NaiveDate) -> bool {
-        match self {
-            Self::Any => true,
-            Self::Today => day == today,
-            Self::ThisMonth => day.year() == today.year() && day.month() == today.month(),
-            Self::LastMonth => today
-                .with_day(1)
-                .and_then(|d| d.pred_opt())
-                .is_some_and(|d| d.month() == day.month() && d.year() == day.year()),
-        }
-    }
-}
 
 #[derive(Default, Debug, PartialEq, Eq)]
 pub(super) struct Query {
-    kind: Option<Kind>,
-    when: Period,
-    size: Option<(bool, u64)>,
-    name: String,
+    pub(super) kind: Option<Kind>,
+    pub(super) when: Period,
+    pub(super) size: Option<(bool, u64)>,
+    pub(super) name: String,
 }
 
 const UNITS: [(&str, u64); 4] = [("GB", 1 << 30), ("MB", 1 << 20), ("KB", 1 << 10), ("B", 1)];
@@ -105,7 +82,7 @@ fn take_date(input: &mut String, term: &str) -> bool {
     true
 }
 
-fn size_label((greater, limit): (bool, u64)) -> String {
+pub(super) fn size_label((greater, limit): (bool, u64)) -> String {
     // 文件行显示近似值；查找条件必须保留精确的字节数，才能反复编辑。
     let (unit, scale) = UNITS
         .into_iter()
@@ -148,12 +125,18 @@ fn extract_period(rest: &mut String) -> Period {
 }
 
 fn extract_kind(rest: &mut String) -> Option<Kind> {
-    for kind in categories::KINDS {
+    // “Disk images” 必须先于 “Images” 识别；只有独立的复合词才代表磁盘映像。
+    let kinds = std::iter::once(Kind::DiskImages).chain(
+        categories::KINDS
+            .into_iter()
+            .filter(|k| *k != Kind::DiskImages),
+    );
+    for kind in kinds {
         if matches!(kind, Kind::Folders | Kind::Other) {
             continue;
         }
         let label = &kind.info().label;
-        if take_term(rest, label.zh)
+        if take_term(rest, &label.zh.to_lowercase())
             || take_term(rest, &label.en.to_lowercase())
             || take_term(rest, &tr(label.zh).to_lowercase())
         {
@@ -674,6 +657,8 @@ mod tests {
             Source {
                 path: "file.jpg".into(),
                 symbol: "image",
+                kind_id: "kind-images",
+                identity: None,
                 regular: true,
                 category: None,
             },

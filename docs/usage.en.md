@@ -89,6 +89,14 @@ Sort the list in a local folder and select files first. Opening the dialog fixes
 
 A batch can include **5,000 candidates**, but a plan can have only **500 steps**. Moving 499 files and creating one folder takes all 500 steps. If you reach the limit, narrow the scope and work in smaller batches. Check **History** for results. Only operations with the required records can be undone.
 
+### Local rules: reuse an organizing task (development branch)
+
+1. Select photos, press `⌘⇧R` and choose **Smart Organize → Local rules**. With no selection, the scope is the current filtered list. Only regular files directly in this folder are eligible. Folders, links and dotfiles stay put.
+2. Edit an example or enter one English or Chinese rule. Try `Move images name contains "Sea" to "Retouch"`, `Organize images from last month by month` or `Rename *.jpg to Trip_001`. Filter by type, extension, size, date modified or name. Choose one action: group by type or month modified, move to a subfolder or number files. No model or network connection is needed.
+3. Check the match count, then **Preview changes**. Conflicts and unchecked items can reduce the final count. Edit individual names, exclude items or cancel. Changing the rule clears the preview. Review before confirming; the 500-step limit still applies.
+
+**Save rule** keeps up to 16 rules. You can also save numbering from **Batch rename** or a reusable numbering suggestion from a model. **Saved** fills in only the conditions and action. Previous files, one-off edits and approvals are never reused. Preview again in the new folder. Rules never run automatically.
+
 ### Smart Find: organize large videos from last month
 
 1. Choose **Smart Find** and enter “Videos modified last month over 100 MB.” This searches regular files eligible for renaming in the current local list, not just your selection. It doesn’t search subfolders or read file contents. You can also enter part of a file name, such as `Cover.jpg`.

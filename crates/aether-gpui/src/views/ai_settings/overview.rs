@@ -1,5 +1,4 @@
 use super::{
-    organize::Mode,
     review::{leaf, muted, row},
     *,
 };
@@ -34,7 +33,7 @@ impl Explorer {
     pub(super) fn render_overview(&self, plan: &AiPlan, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.ai_settings.organizer;
         let display = state.display;
-        let sort = state.mode == Mode::Sort;
+        let sort = state.grouping();
         let mut header = row()
             .child(
                 icon(if sort {
@@ -58,6 +57,11 @@ impl Explorer {
                             .unwrap_or_else(|| tr("已选项目"))
                     }),
             );
+        if state.mode == organize::Mode::Rename
+            && let Some(button) = self.save_numbering(plan, cx)
+        {
+            header = header.child(button);
+        }
         for (mode, id, text) in [
             (Display::Before, "organize-before", "整理前"),
             (Display::After, "organize-after", "整理后"),
@@ -307,7 +311,7 @@ impl Explorer {
             let caption = if kept == 1 {
                 tr("保留原位")
             } else {
-                tr("{count} 个文件").replace("{count}", &kept.to_string())
+                tr("{count} 项").replace("{count}", &kept.to_string())
             };
             tiles = tiles.child(probe(
                 "organize-retained",
@@ -363,8 +367,8 @@ impl Explorer {
                 })
                 .into_any_element()
         } else {
-            icon("help_outline")
-                .size(px(60.))
+            icon("inventory_2")
+                .size(px(46.))
                 .color(color(ColorRole::ON_SURFACE_VARIANT))
                 .into_any_element()
         };

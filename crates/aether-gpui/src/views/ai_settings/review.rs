@@ -110,6 +110,7 @@ impl Explorer {
             .gap_3()
             .child(
                 row()
+                    .flex_wrap()
                     .children(
                         [
                             (Mode::Sort, "organize-type", self.t("按类型整理", "By type")),
@@ -117,6 +118,11 @@ impl Explorer {
                                 Mode::Rename,
                                 "organize-rename",
                                 self.t("批量重命名", "Batch rename"),
+                            ),
+                            (
+                                Mode::Recipe,
+                                "organize-recipe",
+                                self.t("本地规则", "Local rules"),
                             ),
                             (
                                 Mode::Describe,
@@ -182,7 +188,17 @@ impl Explorer {
                 }))
                 .into_any_element();
         }
-        if !ai && !state.from_search && self.dialog_selection.iter().any(|entry| entry.is_dir) {
+        if state.mode == Mode::Recipe {
+            body = body.child(self.recipe_editor(cx));
+            if state.recipes_open || self.ai_plan.is_none() {
+                return body.into_any_element();
+            }
+        }
+        if !ai
+            && state.mode != Mode::Recipe
+            && !state.from_search
+            && self.dialog_selection.iter().any(|entry| entry.is_dir)
+        {
             let eligible = state
                 .sources
                 .iter()
@@ -243,8 +259,8 @@ impl Explorer {
                 )
             } else {
                 self.t(
-                    "请先在“设置 → AI 提供商”中选择模型。前两种整理方式无需模型。",
-                    "Select a model in Settings → AI providers. The first two modes work offline.",
+                    "请先在“设置 → AI 提供商”中选择模型。其他整理方式无需模型。",
+                    "Select a model in Settings → AI providers. Other organizer modes work offline.",
                 )
             };
             body = body
@@ -348,6 +364,9 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> Div {
         if let Some(rule) = plan.numbering().cloned() {
+            if let Some(button) = self.save_numbering(plan, cx) {
+                header = header.child(button);
+            }
             header = header.child(
                 MaterialButton::new("reuse-numbering")
                     .button_size(ButtonSize::Small)
@@ -401,7 +420,7 @@ impl Explorer {
         let state = &self.ai_settings.organizer;
         let rows = plan.rows().collect::<Vec<_>>();
         let yes = plan.included_operations().count();
-        let summary = if plan.is_local() && state.mode == Mode::Sort {
+        let summary = if plan.is_local() && state.grouping() {
             let moved = rows
                 .iter()
                 .filter(|(op, on)| *on && matches!(op, FileOperation::Move { .. }))
@@ -444,9 +463,9 @@ impl Explorer {
             .flex()
             .flex_col()
             .max_h(px(match (state.mode, state.editing.is_some()) {
-                (Mode::Rename, true) => 112.,
+                (Mode::Rename | Mode::Recipe, true) => 112.,
                 (_, true) => 152.,
-                (Mode::Rename, false) => 156.,
+                (Mode::Rename | Mode::Recipe, false) => 156.,
                 (Mode::Sort, false) => 212.,
                 _ => 236.,
             }))
@@ -458,7 +477,7 @@ impl Explorer {
         let mut index = 0;
         while index < rows.len() {
             let (op, included) = rows[index];
-            if plan.is_local() && state.mode == Mode::Sort {
+            if plan.is_local() && state.grouping() {
                 let end = match op {
                     FileOperation::CreateDirectory { parent, name } => Some(parent.join(name)),
                     FileOperation::Move { target_dir, .. } => Some(target_dir.clone()),

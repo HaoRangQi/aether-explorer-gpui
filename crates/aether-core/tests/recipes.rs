@@ -104,6 +104,7 @@ fn strict_filters_rebuild_for_the_new_scope_and_do_not_write_before_review() {
             create(root, "Sky2.jpg", b"123"),
             create(root, "Field.jpg", b"1234"),
         ];
+        assert_eq!(files.iter().filter(|f| rule.matches(f, today)).count(), 1);
         let out = rule.preview(root, &files, today, "Month".into()).unwrap();
         assert_eq!(out.skipped.len(), 4);
         assert_eq!(out.plan.rows().len(), 2);
@@ -132,6 +133,33 @@ fn strict_filters_rebuild_for_the_new_scope_and_do_not_write_before_review() {
         );
     }
 }
+#[test]
+fn live_count_has_no_disk_dependency_and_accounts_for_unavailable_group_keys() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut file = create(dir.path(), "A.jpg", b"image");
+    let today = Local::now().date_naive();
+    fs::remove_file(&file.path).unwrap();
+    assert!(recipe(Action::ByType {}).matches(&file, today));
+    file.category = None;
+    assert!(!recipe(Action::ByType {}).matches(&file, today));
+    assert!(recipe(Action::ByMonth {}).matches(&file, today));
+    file.identity.modified.0 = i128::MAX;
+    assert!(!recipe(Action::ByMonth {}).matches(&file, today));
+    assert!(
+        recipe(Action::MoveTo {
+            folder: "Files".into()
+        })
+        .matches(&file, today)
+    );
+    file.identity.kind = aether_core::FileKind::Symlink;
+    assert!(
+        !recipe(Action::MoveTo {
+            folder: "Files".into()
+        })
+        .matches(&file, today)
+    );
+}
+
 #[test]
 fn preview_and_confirm_both_reject_replaced_files() {
     let tmp = tempfile::tempdir().unwrap();

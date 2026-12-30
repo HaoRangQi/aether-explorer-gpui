@@ -10,6 +10,7 @@ mod folders;
 mod instruction;
 mod organize;
 mod overview;
+mod recipes;
 mod review;
 mod search;
 mod software;

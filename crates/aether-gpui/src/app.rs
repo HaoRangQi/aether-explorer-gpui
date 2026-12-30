@@ -275,6 +275,7 @@ impl Explorer {
             "remote-name",
             "remote-search",
             "organize-prefix",
+            "organize-rule",
             "organize-name",
             "smart-query",
             "remote-path",
@@ -1236,6 +1237,7 @@ impl Explorer {
             self.ai_settings.input_resize = None;
             self.ai_settings.scope = crate::views::ai_settings::Scope::Organize;
             self.form["smart-query"].update(cx, |input, cx| input.set_value("", window, cx));
+            self.form["organize-rule"].update(cx, |input, cx| input.set_value("", window, cx));
             self.ai_settings.history = false;
         }
         if dialog == Dialog::Provider {

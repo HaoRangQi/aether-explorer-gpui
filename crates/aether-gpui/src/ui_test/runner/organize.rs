@@ -221,6 +221,20 @@ pub(super) async fn run(
     let request = server.requests.lock().unwrap()[0].to_string();
     ensure!(request.contains("IMG_0001.jpg") && !request.contains("not sent to a model"));
     capture(handle, "ai-rule", cx)?;
+    click(handle, "save-numbering", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| {
+        let rules = aether_core::settings::recipes::saved(&this.settings);
+        rules.len() == 1
+            && rules[0].filter == Default::default()
+            && matches!(&rules[0].action, aether_core::plans::recipes::Action::Number {prefix, digits: 3} if prefix == "上海旅行_")
+            && this.ai_plan.as_ref().is_some_and(|p| p.is_model())
+    }));
+    ensure!(server.requests.lock().unwrap().len() == 1);
+    let updated = store.load_settings()?;
+    ensure!(aether_core::settings::recipes::saved(&updated).len() == 1);
+    ensure!(ai.providers()?.iter().any(|p| p.model == "updated-fixture"));
+    completed.push("save-model-numbering-as-local-intent-without-sources-or-resend");
     click(handle, "reuse-numbering", cx)?;
     frames(handle, cx, 4).await?;
     ensure!(
@@ -232,6 +246,12 @@ pub(super) async fn run(
     click(handle, "dialog-confirm", cx)?;
     preview(handle, entity, cx).await?;
     capture(handle, "rename-overview", cx)?;
+    click(handle, "save-numbering", cx)?;
+    settings_controls::saved(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| {
+        aether_core::settings::recipes::saved(&this.settings).is_empty()
+            && this.ai_plan.as_ref().is_some_and(|p| p.is_local())
+    }));
     click(handle, "organize-details", cx)?;
     click(handle, ("organize-check", 1usize), cx)?;
     frames(handle, cx, 8).await?;

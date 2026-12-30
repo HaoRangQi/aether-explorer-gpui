@@ -103,14 +103,16 @@ impl Explorer {
         self.dialog_error = None;
         self.job(
             move || {
-                super::ai_settings::checked_provider_settings(&store, &service, &provider)?;
+                let settings =
+                    super::ai_settings::checked_provider_settings(&store, &service, &provider)?;
                 let inputs = ApprovedInputs::capture(&sources, &targets)
                     .map_err(crate::i18n::UiError::from)?;
                 service
                     .generate(&provider, &inputs, &instruction, &cancel)
+                    .map(|plan| (plan, settings))
                     .map_err(crate::i18n::UiError::from)
             },
-            move |this, result, _| {
+            move |this, result, cx| {
                 if this.ai_generation != generation {
                     return;
                 }
@@ -119,7 +121,10 @@ impl Explorer {
                     return;
                 }
                 match result {
-                    Ok(plan) => {
+                    Ok((plan, settings)) => {
+                        // 其他窗口更换提供商后，重新同意过的模型可能属于新一版设置。
+                        // 收藏编号时必须沿用刚刚核对的版本，不能把旧提供商写回去。
+                        this.receive_workbench_settings(settings, cx);
                         this.archive_ui.ai = None;
                         if crate::views::archive::ai_uses_archive(&plan) {
                             match this.services.plugins.archive_encoder() {

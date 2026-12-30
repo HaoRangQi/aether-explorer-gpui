@@ -3,6 +3,7 @@ use crate::state::categories::{self, Kind};
 use aether_core::{
     FileKind, Location,
     ai::{Numbering, SortPreview},
+    plans::recipes::{Action, Candidate, Recipe},
 };
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
@@ -10,6 +11,7 @@ pub(super) enum Mode {
     #[default]
     Sort,
     Rename,
+    Recipe,
     Describe,
 }
 
@@ -18,7 +20,23 @@ pub(super) struct Source {
     pub path: PathBuf,
     pub regular: bool,
     pub symbol: &'static str,
+    pub kind_id: &'static str,
+    pub identity: Option<aether_core::ObjectIdentity>,
     pub category: Option<String>,
+}
+
+impl Source {
+    pub(super) fn candidate(&self, root: &std::path::Path) -> Option<Candidate> {
+        if !self.regular || self.path.parent() != Some(root) {
+            return None;
+        }
+        Some(Candidate {
+            path: self.path.clone(),
+            identity: self.identity.clone()?,
+            kind: self.kind_id,
+            category: self.category.clone(),
+        })
+    }
 }
 
 #[derive(Default)]
@@ -34,11 +52,25 @@ pub(super) struct Organizer {
     pub editing: Option<usize>,
     pub trash_confirmed: bool,
     pub digits: u8,
+    pub reviewed_recipe: Option<Recipe>,
+    pub recipe_hit_count: Option<usize>,
+    pub recipes_open: bool,
     pub consent: Option<aether_core::ai::ProviderConfig>,
 }
 
 impl Organizer {
+    pub(super) fn grouping(&self) -> bool {
+        self.mode == Mode::Sort
+            || (self.mode == Mode::Recipe
+                && self
+                    .reviewed_recipe
+                    .as_ref()
+                    .is_some_and(|r| !matches!(r.action, Action::Number { .. })))
+    }
+
     pub(super) fn clear_review(&mut self) {
+        self.reviewed_recipe = None;
+        self.recipes_open = false;
         self.display = overview::Display::After;
         self.skipped.clear();
         self.collapsed.clear();
@@ -79,6 +111,8 @@ impl Explorer {
         Source {
             path: entry.path.clone(),
             symbol: label.icon,
+            kind_id: label.id,
+            identity: entry.identity.clone(),
             regular: entry.kind == FileKind::File && !entry.is_symlink,
             category: (!matches!(kind, Kind::Folders | Kind::Other)
                 && !entry.display_name.starts_with('.'))
@@ -128,6 +162,12 @@ impl Explorer {
             Mode::Rename => self.form["organize-prefix"]
                 .focus_handle(cx)
                 .focus(window, cx),
+            Mode::Recipe => {
+                self.update_recipe_count(cx);
+                self.form["organize-rule"]
+                    .focus_handle(cx)
+                    .focus(window, cx);
+            }
             Mode::Describe => {
                 self.bootstrap_providers(cx);
                 self.ai_instruction.focus_handle(cx).focus(window, cx);
@@ -176,6 +216,9 @@ impl Explorer {
             return false;
         }
         let organizer = &self.ai_settings.organizer;
+        if self.ai_settings.scope == Scope::Organize && organizer.recipes_open {
+            return false;
+        }
         if self.ai_settings.scope == Scope::Organize
             && organizer.from_search
             && organizer.sources.is_empty()
@@ -209,6 +252,13 @@ impl Explorer {
             Scope::Folders => return !self.can_submit_folders(cx),
             Scope::Organize => (),
         }
+        if state.mode == Mode::Recipe
+            && (state.recipes_open
+                || !self.recipe_scope_current()
+                || (self.ai_plan.is_some() && state.reviewed_recipe != self.input_recipe(cx)))
+        {
+            return true;
+        }
         if let Some(plan) = &self.ai_plan {
             return state.editing.is_some()
                 || plan.included_operations().next().is_none()
@@ -228,6 +278,13 @@ impl Explorer {
             Mode::Rename => {
                 self.input("organize-prefix", cx).trim().is_empty()
                     || !state.sources.iter().any(|s| s.regular)
+            }
+            Mode::Recipe => {
+                self.input_recipe(cx).is_none()
+                    || !state
+                        .sources
+                        .iter()
+                        .any(|s| s.regular && s.identity.is_some())
             }
             Mode::Describe => {
                 let provider = self.organize_provider();
@@ -266,7 +323,7 @@ impl Explorer {
                     )
                 })
                 .count();
-            return tr(if self.ai_settings.organizer.mode == Mode::Sort {
+            return tr(if self.ai_settings.organizer.grouping() {
                 "移动 {count} 个文件"
             } else {
                 "重命名 {count} 个文件"
@@ -296,9 +353,24 @@ impl Explorer {
         }
         let root = self.organize_root();
         let sort = state.mode == Mode::Sort;
+        let recipe = if state.mode == Mode::Recipe {
+            let Some(rule) = self.input_recipe(cx) else {
+                return;
+            };
+            Some(rule)
+        } else {
+            None
+        };
+        let mut candidates = Vec::new();
         let (mut categories, mut paths, mut skipped) = (Vec::new(), Vec::new(), Vec::new());
         for s in &state.sources {
-            if sort
+            if recipe.is_some() {
+                if let Some(file) = root.as_deref().and_then(|path| s.candidate(path)) {
+                    candidates.push(file);
+                } else {
+                    skipped.push(s.path.clone());
+                }
+            } else if sort
                 && s.regular
                 && let Some(label) = &s.category
                 && s.path.parent() == root.as_deref()
@@ -314,7 +386,9 @@ impl Explorer {
             prefix: self.input("organize-prefix", cx).trim().to_owned(),
             digits: state.digits,
         };
-        let title = if sort {
+        let title = if recipe.is_some() {
+            self.t("本地规则", "Local rules")
+        } else if sort {
             self.t("按类型整理", "Organize by type")
         } else {
             self.t("批量重命名", "Batch rename")
@@ -324,7 +398,19 @@ impl Explorer {
         let generation = self.ai_generation;
         self.job(
             move || {
-                let plan = if sort {
+                let plan = if let Some(recipe) = &recipe {
+                    let Some(root) = root else {
+                        return Err("请选择本地目录".into());
+                    };
+                    let preview = recipe.preview(
+                        &root,
+                        &candidates,
+                        chrono::Local::now().date_naive(),
+                        title,
+                    )?;
+                    skipped.extend(preview.skipped);
+                    preview.plan
+                } else if sort {
                     let Some(root) = root else {
                         return Err("请选择本地目录".into());
                     };
@@ -334,7 +420,7 @@ impl Explorer {
                 } else {
                     rule.preview(&paths, title)?
                 };
-                Ok((plan, skipped))
+                Ok((plan, skipped, recipe))
             },
             move |this, result, cx| {
                 if this.ai_generation != generation || this.dialog != Some(Dialog::AI) {
@@ -342,7 +428,15 @@ impl Explorer {
                 }
                 this.dialog_busy = false;
                 match result {
-                    Ok((plan, skipped)) => {
+                    Ok((plan, skipped, recipe)) => {
+                        if recipe.is_some()
+                            && (!this.recipe_scope_current() || recipe != this.input_recipe(cx))
+                        {
+                            this.invalidate_ai();
+                            cx.notify();
+                            return;
+                        }
+                        this.ai_settings.organizer.reviewed_recipe = recipe;
                         this.ai_settings.organizer.skipped = skipped;
                         this.ai_plan = Some(plan);
                     }

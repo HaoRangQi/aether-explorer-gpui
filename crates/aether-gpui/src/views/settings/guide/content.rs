@@ -390,6 +390,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Open Smart Actions to sort by type or number files locally. Select changes and use the pencil to edit names. Only Describe with AI sends file names, types and full paths to the model.",
             ),
             (
+                "本地规则",
+                "Local rules",
+                "在“智能整理”选择“本地规则”，试试“把图片按修改月份整理”。核对匹配数，预览后逐项调整再确认。收藏只保存条件和动作，不保存文件，也不会自动执行。",
+                "Choose Local rules in Smart Organize. Try “Organize images by month”. Check the match count and edit the preview before confirming. Saved rules keep filters and actions only. They never run automatically.",
+            ),
+            (
                 "智能查找",
                 "Smart Find",
                 "在当前列表按名称、类型、修改日期或大小查找。调整条件后，点“整理查找结果”只预览命中的文件。",

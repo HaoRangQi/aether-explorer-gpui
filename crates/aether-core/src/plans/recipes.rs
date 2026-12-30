@@ -72,6 +72,16 @@ pub struct Candidate {
     pub category: Option<String>,
 }
 
+impl Candidate {
+    fn modified_day(&self) -> Option<NaiveDate> {
+        i64::try_from(self.identity.modified.0).ok().map(|n| {
+            chrono::DateTime::from_timestamp_nanos(n)
+                .with_timezone(&Local)
+                .date_naive()
+        })
+    }
+}
+
 fn literal(value: &str) -> Result<()> {
     if value.trim() != value
         || value.is_empty()
@@ -148,6 +158,26 @@ impl Recipe {
         }
     }
 
+    /// 只用当前范围已捕获的元数据，匹配数不包含对目标冲突的猜测。
+    pub fn matches(&self, file: &Candidate, today: NaiveDate) -> bool {
+        let day = if self.filter.period != Period::Any || matches!(self.action, Action::ByMonth {})
+        {
+            file.modified_day()
+        } else {
+            None
+        };
+        self.accepts(file, day, today)
+    }
+
+    fn accepts(&self, file: &Candidate, day: Option<NaiveDate>, today: NaiveDate) -> bool {
+        self.filter.accepts(file, day, today)
+            && match self.action {
+                Action::ByType {} => file.category.is_some(),
+                Action::ByMonth {} => day.is_some(),
+                _ => true,
+            }
+    }
+
     /// 接受窗口捕获的候选，不自行枚举目录。未选中的文件不可能被规则追加。
     pub fn preview(
         &self,
@@ -171,12 +201,8 @@ impl Recipe {
                     "Expected distinct direct children of the current folder",
                 ));
             }
-            let day = i64::try_from(file.identity.modified.0).ok().map(|n| {
-                chrono::DateTime::from_timestamp_nanos(n)
-                    .with_timezone(&Local)
-                    .date_naive()
-            });
-            if !self.filter.accepts(file, day, today) {
+            let day = file.modified_day();
+            if !self.accepts(file, day, today) {
                 skipped.push(path.clone());
                 continue;
             }
