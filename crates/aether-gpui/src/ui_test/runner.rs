@@ -308,6 +308,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("file-windows") => file_windows::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("file-trays-reload") => file_trays::reload(handle, &entity, &mut completed, cx).await,
             Ok("window-landing") => tab_windows::window_landing::run(handle, &entity, &mut completed, cx).await,
+            Ok("skin-chrome") => tab_windows::skin_chrome::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("single-tab-transfer" | "single-tab-native") => tab_windows::single_tab_transfer::run(handle, &entity, &mut completed, cx).await,
             Ok("zoom") => zoom::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("zoom-reload") => zoom::reload(handle, &entity, &mut completed, cx).await,

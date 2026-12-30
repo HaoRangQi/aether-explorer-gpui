@@ -112,6 +112,7 @@ pub enum Widget {
     Views,
     Sort,
     Tasks,
+    Terminal,
     More,
     Plugins,
 }
@@ -544,6 +545,11 @@ impl<'a> Check<'a> {
                 use Widget::*;
                 if !self.slots.insert(*name) {
                     return Err(format!("Duplicate slot {name:?}"));
+                }
+                if (*name == Terminal && self.slots.contains(&Toolbar))
+                    || (*name == Toolbar && self.slots.contains(&Terminal))
+                {
+                    return Err(invalid("Terminal is already part of the toolbar slot"));
                 }
                 if !self.ui.canvas
                     && conditional

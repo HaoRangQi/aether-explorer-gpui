@@ -5,6 +5,7 @@ use aether_platform::window_drag::{self as native, ScreenPoint, ScreenRect};
 
 pub(super) mod new_tab_button;
 pub(super) mod single_tab_transfer;
+pub(super) mod skin_chrome;
 pub(super) mod window_landing;
 
 // 新标签默认是首页；它单独加载最近使用，不会加载背后的目录面板。

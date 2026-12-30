@@ -183,7 +183,11 @@ impl Canvas<'_> {
                     node,
                     Node::Button { .. }
                         | Node::Slot {
-                            name: Widget::Tasks | Widget::More | Widget::Sort | Widget::Plugins
+                            name: Widget::Tasks
+                                | Widget::More
+                                | Widget::Sort
+                                | Widget::Plugins
+                                | Widget::Terminal
                         }
                 );
                 children.push(if !row && control {

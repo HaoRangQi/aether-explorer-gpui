@@ -189,6 +189,8 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 - `ui.styles` 定义可复用样式，元素用 `class` 引用；`hover/pressed/focused` 声明状态样式。`ui.components` 定义节点，`{"type":"use","name":"heading"}` 引用；递归引用被拒绝。`transition: true` 提供尊重系统减少动态效果的入场过渡。
 - `ui.state` 最多 16 个布尔局部状态。元素的 `when` 可依局部状态显示内容；`switch` 按宿主只读条件选择分支。`onClick/onDoubleClick/onEscape` 接受 `toggle`、`set` 或白名单 `command`。例如 `{"kind":"set","state":"drawer","value":false}` 关闭抽屉。点击与键盘共用命令桥，不能传路径或脚本。换包或换定义会重置局部状态。
 - 可调整元素声明 `resize: {"axis":"horizontal","edge":"leading","initial":360,"min":260,"max":480}`，支持拖动和方向键。必须有 `id`，且不能再声明同轴尺寸。限制为 `24 ≤ min ≤ initial ≤ max ≤ 2400`；尺寸仅存于当前皮肤运行时。
+- 在标题行的 `element` 上设置稳定的 `id` 和 `"dragWindow": true`，可从标题或留白拖动窗口。顶部横排只标记品牌或目录名时，宿主也会补齐这一行的空白。额外工具行可独立声明拖动区。按钮、输入框和标签仍处理自己的操作。
+- `address` 放在底部时，目录建议会自动向上展开。上下空间都不足时，列表可以滚动，方向键会让选中项保持可见。
 
 画布最多 16 层、256 个展开节点，最多 32 个样式和 32 个组件；模板节点也计入预算。旧非画布树仍是 8 层、64 节点。宽窄两版分别校验，组件展开后同样检查唯一身份、来源和文件容器。
 
@@ -268,7 +270,9 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 组的 `tone` 可取 `clear`（默认透明）、`panel`、`block`、`navigation`、`inspector` 或 `selected`。组的 `when` 可取 `always`（默认）、`selection`（有勾选）或 `noSelection`（无勾选）。每组 1–16 个子节点，每版最多 64 个节点、8 层。可选 `header` 是横排组，不写 `type`，只允许横向嵌套。宿主始终保留窗口拖动区、设置入口和试用条。
 
-**原生组件**：每版必须各有一个 `files`、`address`、`search`，并且在 `tabs` 和 `verticalTabs` 中二选一。可选 `sidebar`、`preview`、`status`、`views`、`sort`、`tasks`、`more`、`plugins`。每种组件最多一次。`files`、`status`、`verticalTabs`、`sidebar`、`preview` 必须在 `body` 中，其中 `status` 直接放在列里，后三个直接放在行里。必需组件、侧栏和预览不能随勾选状态消失；面板实际可见性取决于用户开关和可用宽度。
+**原生组件**：每版必须各有一个 `files`、`address`、`search`，并且在 `tabs` 和 `verticalTabs` 中二选一。可选 `sidebar`、`preview`、`status`、`views`、`sort`、`tasks`、`terminal`、`more`、`plugins`。每种组件最多一次。`files`、`status`、`verticalTabs`、`sidebar`、`preview` 必须在 `body` 中，其中 `status` 直接放在列里，后三个直接放在行里。必需组件、侧栏和预览不能随勾选状态消失；面板实际可见性取决于用户开关和可用宽度。
+
+**单独放置终端按钮**：[访达 · 经典](../../examples/skins/finder-classic.json) 的 `file-tools` 在新建文件夹和刷新之间使用 `{"type":"slot","name":"terminal"}`。点击在所选位置或当前目录打开终端，右键或长按可切换终端。皮肤不能传入命令或路径。整条 `toolbar` 已包含终端入口，同一布局不能同时挂载两者。旧版宿主不识别该槽位，更新皮肤前请先更新应用。
 
 **按钮动作**：导航用 `back`、`forward`、`quickJump`、`newTab`；视图用 `list`、`grid`、`columns`、`dualPane`、`sidebar`、`preview`、`hiddenFiles`；文件与选区用 `refresh`、`newFolder`、`rename`、`info`、`selectAll`、`deselectAll`、`addToTray`。每个动作每版最多声明一次。`sidebar`、`preview` 按钮需要同名组件。宿主提供图标、翻译、可用状态和确认对话框。不能传脚本、路径或命令行。
 

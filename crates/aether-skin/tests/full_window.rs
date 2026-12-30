@@ -43,6 +43,52 @@ fn host_control_leaves_and_edge_spacing_are_available_to_every_package() {
 }
 
 #[test]
+fn terminal_is_a_single_native_control_without_command_parameters() {
+    let mut value = serde_json::to_value(default_package()).unwrap();
+    value["id"] = json!("external.terminal");
+    let mut parse = |controls: serde_json::Value| {
+        value["contributes"]["skin"]["ui"] = json!({"canvas":true,"wide":{"body":{
+            "type":"column","children":[controls,{"type":"slot","name":"files"}]
+        }}});
+        SkinPackage::parse(&serde_json::to_vec(&value).unwrap())
+    };
+    let terminal = json!({"type":"slot","name":"terminal"});
+    let toolbar = json!({"type":"slot","name":"toolbar"});
+    parse(terminal.clone()).unwrap();
+    parse(json!({"type":"switch","when":"files","yes":terminal,"no":toolbar})).unwrap();
+    for other in [terminal.clone(), toolbar] {
+        assert!(parse(json!({"type":"row","children":[terminal,other]})).is_err());
+    }
+    assert!(parse(json!({"type":"slot","name":"terminal","command":"custom"})).is_err());
+}
+
+#[test]
+fn finder_classic_has_three_file_tools_without_replacing_the_default() {
+    use aether_skin::ui::{Action, Node, Widget};
+    let bytes = include_bytes!("../../../examples/skins/finder-classic.json");
+    let mut registry = aether_skin::SkinRegistry::default();
+    registry.install(bytes).unwrap();
+    assert_eq!(registry.current(), default_package());
+    registry.select("indie.finder-classic").unwrap();
+    let ui = registry.current().contributes.skin.ui.as_ref().unwrap();
+    let Node::Row(row) = &ui.components["file-tools"] else {
+        panic!("Expected a horizontal file tools group");
+    };
+    let [
+        Node::Button { action: first, .. },
+        Node::Slot { name },
+        Node::Button { action: last, .. },
+    ] = row.children.as_slice()
+    else {
+        panic!("Expected two actions around the terminal slot");
+    };
+    assert_eq!(
+        (*first, *name, *last),
+        (Action::NewFolder, Widget::Terminal, Action::Refresh)
+    );
+}
+
+#[test]
 fn three_structural_samples_and_file_surfaces_use_the_same_install_parser() {
     for bytes in [
         include_bytes!("../../../examples/skins/arc.json").as_slice(),

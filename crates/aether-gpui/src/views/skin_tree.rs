@@ -182,6 +182,10 @@ impl Explorer {
                     Widget::Views => self.render_view_switcher(None, window, cx),
                     Widget::Sort => toolbar(ToolbarItem::Sort, cx),
                     Widget::Tasks => toolbar(ToolbarItem::Tasks, cx),
+                    Widget::Terminal => {
+                        self.cache_terminal_trigger();
+                        self.terminal_trigger(cx)
+                    }
                     Widget::More => toolbar(ToolbarItem::More, cx),
                     Widget::Plugins => toolbar(ToolbarItem::Plugins, cx),
                 },
