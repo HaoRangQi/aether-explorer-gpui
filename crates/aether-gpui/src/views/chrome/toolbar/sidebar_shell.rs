@@ -35,7 +35,10 @@ impl Explorer {
         let title = location_title(&self.tab().pane().location);
         let tokens = self.scene_tokens();
         let count = self.tab().pane().projected.indices.len();
-        let width = f32::from(window.viewport_size().width);
+        let width = self.appearance.dock.map_or_else(
+            || f32::from(window.viewport_size().width),
+            |dock| dock.toolbar_width,
+        );
         let compact = width < 1100. || self.sidebar.drawer_open;
         let workset = shell == Shell::Workset;
         let expanded = self.tab().visible_browsers().len() > 1;

@@ -120,16 +120,37 @@ impl Explorer {
         )
         .into_any_element()
     }
-    pub(crate) fn render_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        self.prepare_tabs_layout();
-        #[cfg(target_os = "windows")]
-        let window_controls = Some(super::window_controls::render(self, window, cx));
-        #[cfg(not(target_os = "windows"))]
-        let window_controls = None::<AnyElement>;
-        self.tab_ui
-            .bounds
-            .borrow_mut()
-            .retain(|(id, _)| self.tabs.iter().any(|tab| tab.id == *id));
+    pub(crate) fn sidebar_toggle(&self, cx: &mut Context<Self>) -> AnyElement {
+        control(
+            IconButton::new(
+                "toggle-sidebar",
+                icon(if self.sidebar_visible {
+                    "left_panel_close"
+                } else {
+                    "left_panel_open"
+                }),
+                if self.sidebar_visible {
+                    self.t("收起侧边栏", "Collapse sidebar")
+                } else {
+                    self.t("展开侧边栏", "Expand sidebar")
+                },
+            )
+            .selected(self.sidebar_visible)
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.sidebar_visible = !this.sidebar_visible;
+                cx.notify();
+            }))
+            .map(|button| crate::ui_test::probe("toggle-sidebar", button)),
+            cx,
+        )
+        .into_any_element()
+    }
+
+    pub(crate) fn horizontal_tab_region(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let mut children = Vec::new();
         for index in 0..=if self.vertical_tabs() {
             0
@@ -239,6 +260,15 @@ impl Explorer {
                         ),
                     )),
             );
+        region.into_any_element()
+    }
+    pub(crate) fn render_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.prepare_tabs_layout();
+        #[cfg(target_os = "windows")]
+        let window_controls = Some(super::window_controls::render(self, window, cx));
+        #[cfg(not(target_os = "windows"))]
+        let window_controls = None::<AnyElement>;
+        let region = self.horizontal_tab_region(window, cx);
         if self.fixed_tabs() {
             return self.render_scene_tabs(region, window, cx);
         }
@@ -305,28 +335,7 @@ impl Explorer {
                 ),
                 cx,
             ))
-            .child(control(
-                IconButton::new(
-                    "toggle-sidebar",
-                    icon(if self.sidebar_visible {
-                        "left_panel_close"
-                    } else {
-                        "left_panel_open"
-                    }),
-                    if self.sidebar_visible {
-                        self.t("收起侧边栏", "Collapse sidebar")
-                    } else {
-                        self.t("展开侧边栏", "Expand sidebar")
-                    },
-                )
-                .selected(self.sidebar_visible)
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.sidebar_visible = !this.sidebar_visible;
-                    cx.notify();
-                }))
-                .map(|button| crate::ui_test::probe("toggle-sidebar", button)),
-                cx,
-            ))
+            .child(self.sidebar_toggle(cx))
             .into_any_element()
     }
 }

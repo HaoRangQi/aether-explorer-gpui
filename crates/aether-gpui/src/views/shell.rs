@@ -10,6 +10,10 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if let Some(dock) = self.appearance.dock {
+            let center = self.render_workspace_panel(content, window, cx);
+            return self.render_composition(dock, center, window, cx);
+        }
         if matches!(self.shell(), Shell::Panorama | Shell::Transfer) {
             let transfer = self.shell() == Shell::Transfer;
             let drawer = self.sidebar.drawer_open && self.page != Page::Settings;
@@ -238,7 +242,9 @@ impl Explorer {
                 |d| d.bg(self.panel_background()),
             )
             .when(
-                self.page == Page::Files && !self.plugin_workbench.showing_directory_table(),
+                !self.composed()
+                    && self.page == Page::Files
+                    && !self.plugin_workbench.showing_directory_table(),
                 |d| d.child(self.render_toolbar(window, cx)),
             )
             .child(
@@ -256,7 +262,8 @@ impl Explorer {
                 d.child(self.render_error(error, cx))
             })
             .when(
-                self.page == Page::Files
+                !self.composed()
+                    && self.page == Page::Files
                     && (!sidebar
                         || self.plugin_workbench.commands_open
                         || self.plugin_workbench.result_open),

@@ -237,6 +237,18 @@ class PluginUI(unittest.TestCase):
             gate.seed(fixture, {})
         self.assertEqual(gate.read_settings(db), (1, 7, payload))
 
+    def test_skin_boundary_rejects_transitive_ui_and_core_dependencies(self):
+        with patch.object(gate.subprocess, "run") as command:
+            command.return_value.stdout = "aether-plugin-protocol v1\nserde v1\n"
+            gate.check_skin_boundaries()
+            for dep in ("gpui-kit", "aether-core"):
+                command.return_value.stdout = f"{dep} v1\n"
+                with self.assertRaisesRegex(RuntimeError, dep):
+                    gate.check_skin_boundaries()
+            command.side_effect = [type("Tree", (), {"stdout": "aether-skin v1"})()] * 2
+            with self.assertRaisesRegex(RuntimeError, "aether-files"):
+                gate.check_skin_boundaries()
+
     def test_skins_require_surface_checks_and_all_rendered_previews(self):
         required = ["external-json-install-does-not-switch",
                     "external-default-clone-and-sidebar-preserve-browser",
@@ -308,6 +320,11 @@ class PluginUI(unittest.TestCase):
             self.assertEqual(json.loads((self.root / "skins/mulan.json").read_text())["name"], "mulan")
             bundled = self.root / "Resources/Plugins/Skins"
             self.assertEqual({file.stem for file in bundled.glob("*.json")}, {"mulan", "qingyu", "yehang", "zhuxu"})
+            third = json.loads((self.root / "skins/composition.json").read_text())
+            self.assertTrue(third["id"].startswith("external."))
+            self.assertEqual(len(third["contributes"]["skin"]["layout"]["composition"]["regions"]), 5)
+            self.assertIn("external-composition-wide-and-compact", gate.SKIN_CHECKS["skin-scenes"])
+            self.assertIn("external-composition-persists", gate.SKIN_CHECKS["skin-scenes-reload"])
             self.assertIn("save-and-apply-appearance", gate.SKIN_CHECKS["skin-scenes"])
             self.assertIn("appearance-restart-and-remove", gate.SKIN_CHECKS["skin-scenes-reload"])
             variant = json.loads((self.root / "skins/variant.json").read_text())

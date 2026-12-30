@@ -1,8 +1,9 @@
 use super::*;
 use aether_core::skin_plugins::{SkinRegistry, default_package};
+mod composition;
 mod controls;
-pub(super) mod scenes;
 mod interactions;
+pub(super) mod scenes;
 mod usability;
 async fn settled(
     handle: AnyWindowHandle,

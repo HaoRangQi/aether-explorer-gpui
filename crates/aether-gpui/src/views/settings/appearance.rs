@@ -230,7 +230,7 @@ impl Explorer {
                 "窄栏仍显示标签或分组首字；悬停可看全名，不关闭标签。",
                 cx,
             ))
-            .when(self.vertical_tabs() && !self.sidebar_shell(), |layout| {
+            .when(self.vertical_tabs() && !self.fixed_tabs(), |layout| {
                 layout.child(vertical_tab_width)
             })
             .when(self.fixed_tabs(), |layout| layout.child(

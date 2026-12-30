@@ -115,6 +115,7 @@ pub struct Explorer {
     pub language: Language,
     pub settings: Settings,
     pub(crate) appearance: crate::views::skin::Appearance,
+    pub(crate) skin_trial: Option<crate::views::skin_trial::SkinTrial>,
     pub(crate) file_icons: crate::views::appearance::file_icons::FileIconSet,
     pub settings_section: usize,
     pub(crate) settings_search: crate::views::settings::search::SettingsSearch,
@@ -388,6 +389,7 @@ impl Explorer {
             language: Language::Chinese,
             // 继承快照从首帧参与布局；bootstrap 仍共用主题与资产消费入口。
             settings: initial_settings.clone().unwrap_or_default(),
+            skin_trial: None,
             appearance: crate::views::skin::Appearance::new(
                 &initial_settings.clone().unwrap_or_default(),
             ),
@@ -790,7 +792,7 @@ impl Explorer {
     }
     pub fn apply_theme(&mut self, cx: &mut Context<Self>) {
         let old_shell = self.shell();
-        self.appearance = crate::views::skin::Appearance::new(&self.settings);
+        self.appearance = self.current_appearance();
         if old_shell != self.shell() {
             self.sidebar.drawer_open = false;
             self.pointer.marquee = None;
@@ -853,6 +855,9 @@ impl Explorer {
             self.error = Some(crate::i18n::display_error(error));
             cx.notify();
             return;
+        }
+        if key == "skinPlugins" {
+            self.skin_trial = None;
         }
         if let Err(error) = crate::views::skin::follow_theme(&mut self.settings, key) {
             self.error = Some(crate::i18n::display_error(error));

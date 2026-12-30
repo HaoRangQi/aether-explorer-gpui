@@ -12,7 +12,7 @@ impl Explorer {
     }
 
     pub(crate) fn render_vertical_tabs(&self, cx: &mut Context<Self>) -> AnyElement {
-        let compact = !self.sidebar_shell() && self.settings.bool("verticalTabsCollapsed");
+        let compact = !self.fixed_tabs() && self.settings.bool("verticalTabsCollapsed");
         let visible = tab_groups::rows(&self.tabs, &self.tab_ui.collapsed_groups);
         let keys: HashSet<_> = visible
             .iter()
@@ -123,7 +123,7 @@ impl Explorer {
                 "vertical-tabs-collapse",
                 IconButton::new(
                     "vertical-tabs-collapse",
-                    icon(if self.sidebar_shell() {
+                    icon(if self.fixed_tabs() {
                         "add"
                     } else if compact {
                         "left_panel_open"
@@ -132,14 +132,14 @@ impl Explorer {
                     })
                     .color(self.navigation_tokens().secondary),
                     self.t(
-                        if self.sidebar_shell() {
+                        if self.fixed_tabs() {
                             "新建标签"
                         } else if compact {
                             "展开标签栏"
                         } else {
                             "收起标签栏"
                         },
-                        if self.sidebar_shell() {
+                        if self.fixed_tabs() {
                             "New tab"
                         } else if compact {
                             "Expand tab bar"
@@ -150,7 +150,7 @@ impl Explorer {
                 )
                 .button_size(ButtonSize::Small)
                 .on_click(cx.listener(move |this, _, window, cx| {
-                    if this.sidebar_shell() {
+                    if this.fixed_tabs() {
                         this.new_default_tab(window, cx);
                         return;
                     }
@@ -200,7 +200,7 @@ impl Explorer {
             "vertical-tabs",
             div()
                 .when(self.stacked_nav(), |d| d.h_full())
-                .w(px(if self.stacked_nav() {
+                .w(px(if self.stacked_nav() || self.composed() {
                     f32::from(self.geometry().sidebar_width)
                 } else if compact {
                     88.
@@ -210,12 +210,12 @@ impl Explorer {
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
-                .when(self.sidebar_shell(), |d| d.px(px(12.)))
+                .when(self.fixed_tabs(), |d| d.px(px(12.)))
                 .gap_2()
                 .min_h_0()
                 .child(heading)
                 .child(content)
-                .when(!self.sidebar_shell(), |d| d.child(footer)),
+                .when(!self.fixed_tabs(), |d| d.child(footer)),
         )
     }
 

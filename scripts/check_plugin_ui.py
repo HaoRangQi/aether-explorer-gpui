@@ -31,12 +31,13 @@ DIRECTORY_CHECKS = ("source-byte-order-resize-no-reload", "source-hidden-enter-f
 DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-grid", "source-columns",
                     "source-dual", "source-fallback", "source-large")
 SKIN_CHECKS = {
-    "skin-scenes": ("panorama-mixed-selection-and-clear", "panorama-grid-and-search", "scene-device-and-tag-drawers",
+    "skin-scenes": ("external-composition-wide-and-compact", "live-reload-invalid-retains-layout-and-cancel",
+                    "external-apply-preserves-browser", "panorama-mixed-selection-and-clear", "panorama-grid-and-search", "scene-device-and-tag-drawers",
                     "transfer-review-swap-and-copy", "independent-side-tabs-and-history",
                     "workset-focus-history-and-restore", "workset-named-save-and-width",
                     "external-layout-update-and-fallback", "five-skins-on-first-launch",
                     "skin-manager-apply-restore-reinstall", "save-and-apply-appearance"),
-    "skin-scenes-reload": ("workset-cold-start", "workset-open-and-remove", "appearance-restart-and-remove"),
+    "skin-scenes-reload": ("external-composition-persists", "workset-cold-start", "workset-open-and-remove", "appearance-restart-and-remove"),
     "skins": ("external-json-install-does-not-switch",
               "external-default-clone-and-sidebar-preserve-browser",
               "stacked-nav-and-dark-roles", "skin-navigation-inspector-and-compact-layout",
@@ -179,7 +180,8 @@ def smoke(root, profile, scenario, label=None):
             if not all(check in completed for check in SKIN_CHECKS[scenario]):
                 raise RuntimeError(f"{scenario}: missing skin checks")
             if scenario == "skin-scenes":
-                images = ("qingyu", "qingyu-multi", "yehang", "yehang-tabs", "zhuxu", "zhuxu-compact", "scene-picker", "workset-save", "workset-named", "workset-mirrored",
+                images = ("external-wide", "external-compact", "external-revised", "external-installed",
+                          "qingyu", "qingyu-multi", "yehang", "yehang-tabs", "zhuxu", "zhuxu-compact", "scene-picker", "workset-save", "workset-named", "workset-mirrored",
                           "skin-manager", "appearance-preset")
             if scenario == "skins":
                 images = SKIN_IMAGES
@@ -217,6 +219,23 @@ def composition(root):
     smoke(root, profile, "plugin-composition-reload")
 
 
+def check_skin_boundaries():
+    """皮肤作者工具不得引入文件核心；文件引擎不得反向依赖皮肤或窗口。"""
+    for package, allowed in (
+        ("aether-plugin-cli", {"aether-plugin-cli", "aether-plugin-protocol", "aether-skin"}),
+        ("aether-files", {"aether-files", "aether-plugin-protocol"}),
+    ):
+        tree = subprocess.run([
+            "cargo", "tree", "--locked", "--offline", "--prefix", "none",
+            "-e", "normal", "-p", package, "--format", "{p}",
+        ], cwd=ROOT, check=True, text=True, stdout=subprocess.PIPE)
+        names = {line.split()[0] for line in tree.stdout.splitlines() if line.strip()}
+        forbidden = sorted(name for name in names if
+                           name.startswith(("aether-", "gpui")) and name not in allowed)
+        if forbidden:
+            raise RuntimeError(f"{package} has unexpected dependencies: {forbidden}")
+
+
 def skins(root, directory):
     fixtures = root / "skins"
     fixtures.mkdir()
@@ -234,6 +253,10 @@ def skins(root, directory):
     profile = root / "skin-profile"
     for name in ("qingyu", "yehang", "zhuxu"):
         shutil.copy2(ROOT / "plugins/skins" / f"{name}.json", fixtures / f"{name}.json")
+    # ID 在编译完成后生成，防止渲染和安装依赖已知的样包名称。
+    custom = json.loads((ROOT / "examples/skins/tide.json").read_text())
+    custom["id"] = "external." + os.urandom(8).hex()
+    (fixtures / "composition.json").write_text(json.dumps(custom, ensure_ascii=False))
     # 不编译额外宿主，在同一进程安装镜像结构、原位更新、拒绝不兼容的更新。
     mirror = json.loads((fixtures / "zhuxu.json").read_text())
     mirror.update(id="external.mirror", name="镜像布局验证")
@@ -295,6 +318,7 @@ def main():
             smoke(root, root / "mouse-profile", "mouse-history")
             return
         if args.skin_directory:
+            check_skin_boundaries()
             build(root, official=False)
             skins(root, args.skin_directory.resolve())
             return

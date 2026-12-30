@@ -265,6 +265,15 @@ impl Explorer {
                         .gap_3()
                         .child(div().font_weight(FontWeight::SEMIBOLD).child(self.t("界面皮肤", "Skins")))
                         .child(
+                            MaterialButton::new("skin-live")
+                                .variant(ButtonVariant::Text)
+                                .icon(icon("visibility"))
+                                .child(self.t("实时预览…", "Live preview…"))
+                                .disabled(self.settings_edit_in_progress())
+                                .on_click(cx.listener(|this, _, _, cx| this.choose_skin_trial(cx)))
+                                .map(|v| crate::ui_test::probe("skin-live", v)),
+                        )
+                        .child(
                             MaterialButton::new("skin-install")
                                 .variant(ButtonVariant::Text)
                                 .icon(icon("add"))
@@ -342,6 +351,37 @@ fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) 
                 })
             }))
     };
+    if let Some(plan) = s.layout.composition {
+        use aether_core::skin_plugins::Region;
+        let body = crate::views::composition::compose(
+            plan.regions,
+            list(4).into_any_element(),
+            |region| {
+                let (width, shade) = match region {
+                    Region::Tabs(_) => (10., selected),
+                    Region::Sidebar(_) => (28., side_background),
+                    Region::Preview(_) => (
+                        32.,
+                        p.and_then(|c| c.inspector.as_ref())
+                            .and_then(|p| crate::theme::parse_rgba(&p.background))
+                            .unwrap_or(tokens.block),
+                    ),
+                    Region::Toolbar(_) => (10., side_ink.opacity(0.35)),
+                    Region::Status(_) => (5., side_ink.opacity(0.18)),
+                };
+                let strip = div().bg(shade).flex_shrink_0();
+                Some(
+                    if region.edge().side() {
+                        strip.w(px(width))
+                    } else {
+                        strip.h(px(width))
+                    }
+                    .into_any_element(),
+                )
+            },
+        );
+        return frame.child(body);
+    }
     if matches!(s.layout.shell, Shell::Panorama | Shell::Transfer) {
         let panorama = s.layout.shell == Shell::Panorama;
         let banner = div()

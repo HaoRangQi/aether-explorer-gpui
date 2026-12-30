@@ -68,6 +68,7 @@ pub(in crate::ui_test::runner) async fn run(
     completed.push("five-skins-on-first-launch");
     let id = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
     click(handle, id, cx)?;
+    composition::exercise(handle, entity, &external, completed, cx).await?;
     apply(handle, entity, "new.qingyu", cx).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| this.tab().mode()
         == ViewMode::Grid
@@ -514,6 +515,22 @@ pub(in crate::ui_test::runner) async fn reload(
         "Workset did not round trip"
     );
     completed.push("workset-cold-start");
+    let external =
+        PathBuf::from(std::env::var_os("AETHER_SKIN_FIXTURES").context("Missing skin samples")?);
+    let sample = aether_core::skin_plugins::SkinPackage::parse(&std::fs::read(
+        external.join("composition.json"),
+    )?)?;
+    ensure!(
+        entity.read_with(cx, |this, _| {
+            this.skin_trial.is_none()
+                && SkinRegistry::from_settings(&this.settings)
+                    .packages
+                    .iter()
+                    .any(|item| item.enabled && item.package == sample)
+        }),
+        "External composition did not survive restart"
+    );
+    completed.push("external-composition-persists");
     click(handle, "workset-manage", cx)?;
     polish::frames(handle, cx, 10).await?;
     click(handle, ("workset-open", 0usize), cx)?;

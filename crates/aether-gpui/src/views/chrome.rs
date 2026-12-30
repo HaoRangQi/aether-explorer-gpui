@@ -302,8 +302,10 @@ impl Explorer {
             } else {
                 0.
             };
-        let compact =
-            (self.sidebar_shell() || panorama) && available < f32::from(theme::text_size(820.));
+        let compact = self.appearance.dock.map_or_else(
+            || (self.sidebar_shell() || panorama) && available < f32::from(theme::text_size(820.)),
+            |dock| dock.status_width < f32::from(theme::text_size(820.)),
+        );
         let text = div()
             .flex()
             .items_center()

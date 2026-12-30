@@ -9,6 +9,7 @@ pub(crate) struct Appearance {
     pub skin: Skin,
     pub banner: Option<Arc<Image>>,
     pub vertical: bool,
+    pub(super) dock: Option<super::composition::Dock>,
     follow_theme: bool,
 }
 #[derive(Clone, Copy)]
@@ -39,7 +40,9 @@ impl SurfaceColors {
 }
 impl Appearance {
     pub fn new(settings: &Settings) -> Self {
-        let registry = SkinRegistry::from_settings(settings);
+        Self::from_registry(settings, &SkinRegistry::from_settings(settings))
+    }
+    pub(crate) fn from_registry(settings: &Settings, registry: &SkinRegistry) -> Self {
         let skin = registry.current().contributes.skin.clone();
         let banner = skin
             .banner
@@ -59,6 +62,7 @@ impl Appearance {
             skin,
             banner,
             vertical,
+            dock: None,
             follow_theme: registry.follow_theme,
         }
     }
@@ -105,10 +109,10 @@ impl Explorer {
         self.appearance.skin.layout.shell
     }
     pub(crate) fn fixed_tabs(&self) -> bool {
-        self.shell() != Shell::Classic
+        self.shell() != Shell::Classic || self.composed()
     }
     pub(crate) fn sidebar_shell(&self) -> bool {
-        matches!(self.shell(), Shell::Sidebar | Shell::Workset)
+        !self.composed() && matches!(self.shell(), Shell::Sidebar | Shell::Workset)
     }
     pub(crate) fn navigation_colors(&self) -> Option<SurfaceColors> {
         self.appearance
@@ -165,7 +169,8 @@ impl Explorer {
     }
     pub(crate) fn stacked_nav(&self) -> bool {
         self.sidebar_shell()
-            || (self.appearance.skin.layout.stack
+            || (!self.composed()
+                && self.appearance.skin.layout.stack
                 && self.sidebar_visible
                 && self.page != Page::Settings)
     }

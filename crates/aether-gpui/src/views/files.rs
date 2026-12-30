@@ -262,7 +262,7 @@ impl Explorer {
                         )
                     }),
             )
-            .when(self.show_preview, |d| {
+            .when(self.show_preview && !self.composed(), |d| {
                 d.child(self.render_preview(window, cx))
             })
             .into_any_element();

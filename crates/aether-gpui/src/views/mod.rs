@@ -2,6 +2,7 @@ pub(crate) mod ai_settings;
 pub mod appearance;
 pub(crate) mod archive;
 pub mod chrome;
+pub(super) mod composition;
 pub mod contextmenu;
 pub mod dialogs;
 mod dual_pane;
@@ -32,6 +33,7 @@ mod shell;
 mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod skin;
+pub(crate) mod skin_trial;
 pub(crate) mod tabs;
 pub(crate) mod tasks;
 pub(crate) mod terminals;
@@ -62,6 +64,7 @@ impl Render for Explorer {
             self.first_render = false;
             crate::app::startup_trace("first frame rendered");
         }
+        self.resolve_composition(f32::from(window.viewport_size().width));
         self.update_window_effects(window, cx);
         self.prepare_glass(window, cx);
         if self.page != Page::Settings {
@@ -89,6 +92,17 @@ impl Render for Explorer {
             Page::Storage | Page::ExternalVolumes => self.render_storage(window, cx),
         };
         let shell = self.render_shell(content, window, cx);
+        let shell = if let Some(bar) = self.skin_trial_bar(cx) {
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(div().flex_1().min_h_0().overflow_hidden().child(shell))
+                .child(bar)
+                .into_any_element()
+        } else {
+            shell
+        };
         let root = div()
             .id("aether-workspace")
             .key_context("Explorer")
@@ -401,8 +415,7 @@ impl Render for Explorer {
                     this.path_editing = false;
                     this.workspace_focus.focus(window, cx);
                     cx.notify();
-                } else if this.fixed_tabs()
-                    && this.search_input.focus_handle(cx).is_focused(window)
+                } else if this.fixed_tabs() && this.search_input.focus_handle(cx).is_focused(window)
                 {
                     this.close_directory_search(window, cx);
                 } else if this.file_shortcuts_allowed(window) {
