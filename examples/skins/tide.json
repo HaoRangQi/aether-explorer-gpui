@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.tide",
+  "name": "潮汐",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {
+        "navigation": [
+          "tabs",
+          "sidebar"
+        ],
+        "stack": false,
+        "composition": {
+          "regions": [
+            {
+              "tabs": "bottom"
+            },
+            {
+              "toolbar": "top"
+            },
+            {
+              "sidebar": "right"
+            },
+            {
+              "preview": "left"
+            },
+            {
+              "status": "bottom"
+            }
+          ],
+          "compact": {
+            "below": 1120,
+            "regions": [
+              {
+                "toolbar": "top"
+              },
+              {
+                "tabs": "top"
+              },
+              {
+                "status": "bottom"
+              },
+              {
+                "preview": "right"
+              },
+              {
+                "sidebar": "left"
+              }
+            ]
+          }
+        }
+      },
+      "geometry": {
+        "panelRadius": 14,
+        "rowRadius": 8,
+        "toolbarRadius": 12,
+        "previewRadius": 14,
+        "sidebarWidth": 216,
+        "gap": 8,
+        "selectionMark": 3,
+        "previewInset": 8
+      },
+      "light": {
+        "seed": "#287285",
+        "selected": "#CDE9EB",
+        "ink": "#123E4A",
+        "navigation": {
+          "background": "#E0EBEB",
+          "ink": "#153E4B",
+          "muted": "#395E67"
+        },
+        "inspector": {
+          "background": "#F5ECDD",
+          "ink": "#493723",
+          "muted": "#725238"
+        }
+      },
+      "dark": {
+        "seed": "#165061",
+        "selected": "#195568",
+        "ink": "#E2F9FF",
+        "navigation": {
+          "background": "#122E37",
+          "ink": "#E0F5F8",
+          "muted": "#AECED2"
+        },
+        "inspector": {
+          "background": "#332D27",
+          "ink": "#FFF0DA",
+          "muted": "#DAC1A8"
+        }
+      },
+      "banner": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 620 60\"><circle cx=\"405\" cy=\"30\" r=\"22\" fill=\"#ECA66B\"/><path fill=\"#81AFB2\" d=\"M0 60 Q60 40 130 43 T260 37 L300 30 354 43 410 48 516 22 620 41 V60Z\"/><path fill=\"#42808A\" d=\"M65 60 Q160 42 240 51 T430 49 L501 39 552 43 620 19 V60Z\"/><path fill=\"#1C515E\" d=\"M275 60 L391 55 456 49 493 50 550 30 620 39 V60Z\"/><path fill=\"#FCF0D6\" d=\"M490 44 L493 20 H500 L503 43Z\"/><path fill=\"#B85C3D\" d=\"M491 17 L496 12 502 17Z M493 24 H501 V29 H493Z\"/><path fill=\"#254958\" d=\"M490 19 H503 V21 H490Z M494 17 H500 V19 H494Z M330 19 Q335 15 340 20 Q345 14 351 17 Q345 16 340 23 Q335 18 330 19Z\"/></svg>"
+    }
+  }
+}

@@ -1,9 +1,11 @@
 //! 皮肤声明结构合同、样式和静态图形，不接管文件行为。
+mod composition;
 use crate::{
     Result, Settings,
     icon_plugins::svg,
     plugins::{invalid, validate_id, validate_text},
 };
+pub use composition::{Composition, Edge, Region, Regions};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeSet, sync::LazyLock};
 
@@ -81,6 +83,8 @@ pub struct Layout {
     pub stack: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub main_side: Option<MainSide>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub composition: Option<Composition>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -168,6 +172,9 @@ impl SkinPackage {
         let s = &self.contributes.skin;
         if s.layout.main_side.is_some() && s.layout.shell != Shell::Workset {
             return Err(invalid("mainSide requires the workset shell"));
+        }
+        if let Some(plan) = &s.layout.composition {
+            plan.validate()?;
         }
         let g = s.geometry;
         if s.layout.navigation[0] == s.layout.navigation[1]
