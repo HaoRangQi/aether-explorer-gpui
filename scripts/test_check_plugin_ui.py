@@ -299,9 +299,12 @@ class PluginUI(unittest.TestCase):
             (external / f"{name}.json").write_text(json.dumps({"name": name, "contributes": {"skin": {"layout": {}, "geometry": {}, "light": {}}}}))
         with patch.object(gate, "smoke") as run:
             gate.skins(self.root, external)
-            first, second = run.call_args_list
-            self.assertEqual(first.args, (self.root, self.root / "skin-profile", "skins"))
-            self.assertEqual(second.args, (self.root, first.args[1], "skins-reload"))
+            self.assertEqual([call.args for call in run.call_args_list], [
+                (self.root, self.root / "scene-profile", "skin-scenes"),
+                (self.root, self.root / "scene-profile", "skin-scenes-reload"),
+                (self.root, self.root / "skin-profile", "skins"),
+                (self.root, self.root / "skin-profile", "skins-reload"),
+            ])
             self.assertEqual(json.loads((self.root / "skins/mulan.json").read_text())["name"], "mulan")
             variant = json.loads((self.root / "skins/variant.json").read_text())
             self.assertEqual(variant["id"], "new.independent")
