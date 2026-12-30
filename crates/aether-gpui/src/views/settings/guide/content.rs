@@ -460,8 +460,14 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "按需启用插件",
                 "Enable plugins as needed",
-                "新配置不启用任何插件，升级会保留已有选择。在设置 → 插件 → 官方提供中选择需要的功能。确认安装前请核对权限，之后可在“我的插件”中停用或卸载。",
-                "New profiles start with all plugins off. Upgrades keep your choices. Choose a feature in Settings → Plugins → Official and review permissions before installing. Disable or remove it in My plugins.",
+                "在设置 → 插件 → 官方提供中选择需要的功能。安装代码插件前请核对权限。随包皮肤可直接使用，自己导入的皮肤在“我的插件”中管理。",
+                "Choose features in Settings → Plugins → Official. Review permissions before installing code plugins. Bundled skins are ready to use. Manage imported skins in My plugins.",
+            ),
+            (
+                "切换皮肤与保存外观",
+                "Switch skins and save a look",
+                "新配置默认使用原版。点设置 → 外观 → 界面皮肤中的预览即可切换。选好图标、配色和窗口材质后，在“外观方案”中命名并保存。应用方案不会改变当前目录或快捷键。",
+                "New profiles use the original layout. Choose a preview in Settings → Appearance → Skins. After choosing icons, colors and window material, name and save the combination in Appearance presets. Applying it keeps your folders and shortcuts.",
             ),
             (
                 "查找设置",
