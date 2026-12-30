@@ -291,6 +291,7 @@ impl Explorer {
             "plugin-filter",
             "plugin-filter-settings",
             "workbench-name",
+            "appearance-name",
             "font-search",
             "settings-search",
         ] {

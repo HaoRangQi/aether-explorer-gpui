@@ -1,6 +1,7 @@
 use crate::{AppError, AppErrorKind, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+pub mod appearance_presets;
 pub mod colors;
 mod languages;
 pub mod shortcuts;
@@ -82,6 +83,7 @@ const FIELDS: &[&str] = &[
     "finderPlugins",
     "iconPlugins",
     "skinPlugins",
+    "appearancePresets",
     "savedWorksets",
     "terminalApp",
     "terminalOptions",
@@ -376,6 +378,9 @@ impl Settings {
         }
         if let Some(value) = self.values.get("savedWorksets") {
             worksets::parse(value)?;
+        }
+        if let Some(value) = self.values.get("appearancePresets") {
+            appearance_presets::parse(value)?;
         }
         if let Some(value) = self.values.get("skinPlugins") {
             crate::skin_plugins::SkinRegistry::from_value(value)?;

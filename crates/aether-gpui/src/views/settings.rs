@@ -8,6 +8,7 @@ use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 use serde_json::Value;
 mod appearance;
+mod appearance_presets;
 mod catalogs;
 mod colors;
 mod context_menu;

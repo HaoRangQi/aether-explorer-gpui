@@ -245,6 +245,7 @@ impl Explorer {
             .gap_5()
             .child(self.setting_anchor("mode", crate::ui_test::probe("settings-card-mode", mode)))
             .child(self.skin_picker(cx))
+            .child(self.render_appearance_presets(cx))
             .child(crate::ui_test::probe("settings-card-colors", colors))
             .child(self.render_context_menu_settings(cx))
             .child(self.setting_anchor("verticalTabs", tab_layout))

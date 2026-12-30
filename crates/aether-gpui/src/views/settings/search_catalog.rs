@@ -80,6 +80,9 @@ const GROUPS: &[Group] = &[
     Group { section: 0, zh: "界面皮肤", en: "Skins", target: Some("skinPlugins"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("skinPlugins", "界面皮肤", "Skins", "皮肤 安装 外观 布局 skin appearance layout"),
     ]},
+    Group { section: 0, zh: "外观方案", en: "Appearance presets", target: Some("appearancePresets"), reveal: Reveal::None, gate: Gate::Always, fields: &[
+        ("appearancePresets", "外观方案", "Appearance presets", "保存 组合 皮肤 图标 配色 材质 save skin icons theme material"),
+    ]},
     Group { section: 0, zh: "标签布局", en: "Tab layout", target: Some("verticalTabs"), reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("verticalTabs", "垂直标签", "Vertical tabs", "标签 分组 水平 左侧 竖向 tabs groups horizontal vertical"),
         ("verticalTabsCollapsed", "收起垂直标签栏", "Collapse vertical tab bar", "图标 标签栏 compact icons collapse"),
@@ -478,6 +481,7 @@ mod tests {
                 "高级颜色",
                 "右键菜单",
                 "界面皮肤",
+                "外观方案",
                 "标签布局",
                 "图标",
                 "文件布局",
@@ -486,6 +490,7 @@ mod tests {
                 "壁纸与背景",
             ]
         );
+        assert!(search("外观方案", &settings).iter().any(|hit| hit.target() == "appearancePresets"));
         assert!(search("皮肤", &settings).iter().any(|hit| hit.target() == "skinPlugins"));
         assert!(items.iter().any(|hit| hit.key == "fontFamily"));
         assert!(!items.iter().any(|hit| hit.key == "fontSize"));
