@@ -19,6 +19,7 @@ mod browser;
 mod grid;
 mod list;
 mod tags;
+mod templates;
 mod zoom;
 
 // 与目录扫描一致，按当前这一级的文件名判断，不让隐藏目录影响普通子项。

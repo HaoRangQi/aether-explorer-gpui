@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/plugins/skin-plugins.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-29-structural-skins.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-30-skin-item-templates/impact-statement-draft.json",
+  "compatPlan": "旧包缺省模板沿用原行为；宿主继续拥有虚拟滚动、命中区域、权限和业务状态。",
+  "retirementPlan": "旧包仍有消费者，P5.4 完整文件视图与迁移证据后退休；P5.5 迁移全窗口原版及旧 Shell。",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-delivery.json",
+    "docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-native-final.json",
+    "docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-protocol.json",
+    "docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-regression-final.json"
+  ]
+}

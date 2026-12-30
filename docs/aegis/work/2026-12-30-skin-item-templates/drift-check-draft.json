@@ -3,13 +3,15 @@
   "taskId": "2026-12-30-skin-item-templates",
   "taskIntentRef": "docs/aegis/work/2026-12-30-skin-item-templates/task-intent-draft.json",
   "baselineRefs": [
-    "0e72f31",
+    "DESIGN.md",
     "docs/plugins/skin-plugins.md",
-    "DESIGN.md"
+    "docs/aegis/adr/implemented/architecture/2026-12-29-structural-skins.md"
   ],
-  "scopeStatus": "not-yet-verified",
-  "compatStatus": "not-yet-verified",
-  "retirementStatus": "not-yet-verified",
-  "newRiskSignals": [],
-  "decision": "needs-baseline-readback"
+  "scopeStatus": "P5.1 三种真实数据项模板已交付；未扩展通用集合或完整画布。",
+  "compatStatus": "44 项原生及对应单测通过；旧包继续使用原文件项绘制；生产 Clippy 通过。",
+  "retirementStatus": "旧包仍有消费者，P5.4 完整文件视图与迁移证据后退休；P5.5 迁移全窗口原版及旧 Shell。",
+  "newRiskSignals": [
+    "全目标 Clippy 仍有两项既有测试 lint，具体位置已在证据记录；不影响本切片生产检查与行为验收。"
+  ],
+  "decision": "continue"
 }

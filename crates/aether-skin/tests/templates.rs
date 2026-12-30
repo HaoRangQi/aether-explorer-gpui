@@ -70,3 +70,83 @@ fn invalid_template_update_never_displaces_active_skin() {
         assert_eq!(registry, before);
     }
 }
+
+#[test]
+fn templates_bind_real_item_fields_with_bounded_layout_and_conditions() {
+    let templates = json!({
+        "tab": {"type":"row","gap":16,"padding":16,"radius":32,"tone":"panel","grow":true,"align":"center","justify":"between","children":[
+            {"type":"field","bind":"title","size":10},
+            {"type":"field","bind":"close","when":"selected"},
+            {"type":"field","bind":"icon","when":"unselected","size":48},
+            {"type":"field","bind":"group","when":"focused"}
+        ]},
+        "grid":{"type":"column","children":[
+            {"type":"field","bind":"name"},
+            {"type":"row","when":"directory","children":[
+                {"type":"field","bind":"size"},
+                {"type":"field","bind":"kind"},
+                {"type":"field","bind":"modified"},
+                {"type":"field","bind":"created"}
+            ]},
+            {"type":"field","bind":"detail","when":"file"},
+            {"type":"field","bind":"icon","when":"media"},
+            {"type":"field","bind":"tags"},
+            {"type":"label","text":"Metadata","size":20},
+            {"type":"spacer"}
+        ]}
+    });
+    let bytes = package(templates);
+    let parsed = SkinPackage::parse(&bytes).unwrap();
+    assert_eq!(
+        SkinPackage::parse(&serde_json::to_vec(&parsed).unwrap()).unwrap(),
+        parsed
+    );
+}
+
+#[test]
+fn invalid_layout_and_untrusted_template_attributes_are_rejected() {
+    let name = json!({"type":"field","bind":"name"});
+    for bad in [
+        json!({"type":"row","children":[]}),
+        json!({"type":"row","children":vec![name.clone();9]}),
+        json!({"type":"row","padding":17,"children":[name]}),
+        json!({"type":"column","radius":33,"children":[name]}),
+        json!({"type":"column","when":"file","children":[name]}),
+        json!({"type":"field","bind":"name","size":9}),
+        json!({"type":"row","children":[name,{"type":"label","text":""}]}),
+        json!({"type":"row","children":[name,{"type":"label","text":"x".repeat(81)}]}),
+        json!({"type":"row","children":[name,{"type":"label","text":"x","size":9}]}),
+        json!({"type":"row","children":[name],"grow":"yes"}),
+        json!({"type":"row","children":[name],"align":"position:absolute"}),
+        json!({"type":"row","children":[name],"script":"run()"}),
+        json!({"type":"button","action":"delete"}),
+    ] {
+        assert!(
+            SkinPackage::parse(&package(json!({"grid":bad.clone()}))).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn published_item_sample_and_guide_use_the_install_parser() {
+    let example = include_bytes!("../../../examples/skins/items.json");
+    let mut registry = SkinRegistry::default();
+    registry.install(example).unwrap();
+    registry.select("studio.items").unwrap();
+    assert_eq!(registry.current(), &SkinPackage::parse(example).unwrap());
+    let guide = include_str!("../../../docs/plugins/skin-plugins.md");
+    let section = guide
+        .split("### 改变每个标签和文件项的排版")
+        .nth(1)
+        .unwrap();
+    let sample = section
+        .split("```json")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap();
+    let templates: Value = serde_json::from_str(sample).unwrap();
+    assert!(SkinPackage::parse(&package(templates)).is_ok());
+}

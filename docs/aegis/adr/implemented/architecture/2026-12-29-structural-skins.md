@@ -31,4 +31,12 @@ Status: implemented
 
 协议和 Appearance 反例已确认旧实现失败，再修复通过。完整原生结构反例也确认旧实现缺少全高 Shell。所有自动 GUI 验收仅独立隐藏内屏，Windows 仍暂缓。
 
+## 2026-12-30 增补：由皮肤排版真实数据项
+
+P4 已提供通用工作区组件树。在此基础上，P5.1 增加可选 `templates.tab`、`templates.listName`、`templates.grid`，原版显式声明，外部 JSON 走同一绘制器。字段来自真实标签和 FileEntry，模板只处理布局与条件展示。选择受限字段而非任意渲染脚本，是为了沿用原有文件身份、权限、虚拟化、关闭与拖放流程，不给每套皮肤复制业务 owner。
+
+文件项外框、命中和无障碍继续由宿主提供；启用网格勾选时，内容区避让固定控件。未声明模板的旧文件视图仍在使用，须保留，待 P5.4 覆盖完整文件视图且有旧包迁移证据再删除。P5.5 负责全窗口原版 JSON 迁移和旧 Shell 分支退休；本切片没有完成通用集合节点或完整画布。
+
+源码与安装合同见 `crates/aether-skin/src/templates.rs`、`crates/aether-gpui/src/views/skin_templates.rs`、`examples/skins/items.json`。当前基线已同步到 `DESIGN.md`、`docs/STATUS.md` 和皮肤指南；验证与尚未覆盖的边界见 `docs/aegis/work/2026-12-30-skin-item-templates/90-evidence.md`。
+
 </spec-entry>

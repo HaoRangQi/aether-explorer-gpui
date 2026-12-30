@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-item-templates",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-30-skin-item-templates/todo-checkpoint-draft.json",
+  "resumeInstruction": "从当前工作区及最终证据继续后续 P5；不要重做已通过的同候选原生验收，不操作现有预览。",
+  "knownPartialWork": [
+    "模板协议、共享绘制、真实标签/列表名称/网格卡片接入、外部样包、文档与隔离试用包",
+    "44 项原生检查、433 项 GPUI 单测和相关回归；生产 Clippy、普通打包、ZIP 解压验证"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-30-skin-item-templates/10-intent.md",
+    "docs/aegis/work/2026-12-30-skin-item-templates/20-checkpoint.md",
+    "docs/aegis/work/2026-12-30-skin-item-templates/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": [
+    "P5 全部完成、旧文件视图/Shell 已退休、全目标 Clippy 已全绿、Windows 已实机验收。"
+  ]
+}

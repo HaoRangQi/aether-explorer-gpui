@@ -901,3 +901,9 @@
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/drift-check-draft.json | P5.1 真实数据项模板 drift check draft |
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-protocol.json | 2026-12-30-skin-item-templates evidence protocol |
 | 2026-12-30 | plan | docs/aegis/plans/2026-12-30-skin-item-templates.md | P5.1 真实数据项模板 |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/resume-state-hint.json | 2026-12-30-skin-item-templates resume state hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-native-final.json | 2026-12-30-skin-item-templates evidence native-final |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-regression-final.json | 2026-12-30-skin-item-templates evidence regression-final |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/evidence-bundle-draft-delivery.json | 2026-12-30-skin-item-templates evidence delivery |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-item-templates/gate-input-pack.json | 2026-12-30-skin-item-templates gate input pack |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-item-templates/proof-bundle.md | 2026-12-30-skin-item-templates proof bundle |

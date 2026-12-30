@@ -33,6 +33,8 @@ DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-g
                     "source-dual", "source-fallback", "source-large")
 SKIN_CHECKS = {
     "skin-scenes": ("external-composition-wide-and-compact", "live-reload-invalid-retains-layout-and-cancel",
+                    "default-uses-shared-item-templates", "external-item-layout-and-native-events",
+                    "item-live-edit-invalid-and-cancel",
                     "external-apply-preserves-browser", "tree-native-actions-and-selection",
                     "tree-responsive-reflow", "tree-live-edit-and-recovery", "tree-settings-and-install",
                     "panorama-mixed-selection-and-clear", "panorama-grid-and-search", "scene-device-and-tag-drawers",
@@ -40,7 +42,7 @@ SKIN_CHECKS = {
                     "workset-focus-history-and-restore", "workset-named-save-and-width",
                     "external-layout-update-and-fallback", "five-skins-on-first-launch",
                     "skin-manager-apply-restore-reinstall", "save-and-apply-appearance"),
-    "skin-scenes-reload": ("external-composition-persists", "tree-package-persists",
+    "skin-scenes-reload": ("external-composition-persists", "tree-package-persists", "item-package-persists",
                            "workset-cold-start", "workset-open-and-remove", "appearance-restart-and-remove"),
     "skins": ("external-json-install-does-not-switch",
               "external-default-clone-and-sidebar-preserve-browser",
@@ -185,6 +187,7 @@ def smoke(root, profile, scenario, label=None):
                 raise RuntimeError(f"{scenario}: missing skin checks")
             if scenario == "skin-scenes":
                 images = ("external-wide", "external-compact", "external-revised", "external-installed",
+                          "items-default-list", "items-default-grid", "items-list", "items-grid", "items-dark", "items-revised",
                           "tree-wide", "tree-unselected", "tree-compact", "tree-revised", "tree-installed",
                           "qingyu", "qingyu-multi", "yehang", "yehang-tabs", "zhuxu", "zhuxu-compact", "scene-picker", "workset-save", "workset-named", "workset-mirrored",
                           "skin-manager", "appearance-preset")
@@ -259,7 +262,7 @@ def skins(root, directory):
     for name in ("qingyu", "yehang", "zhuxu"):
         shutil.copy2(ROOT / "plugins/skins" / f"{name}.json", fixtures / f"{name}.json")
     # ID 在编译完成后生成，防止渲染和安装依赖已知的样包名称。
-    for source, target in (("tide", "composition"), ("inkstone", "tree")):
+    for source, target in (("tide", "composition"), ("inkstone", "tree"), ("items", "items")):
         custom = json.loads((ROOT / f"examples/skins/{source}.json").read_text())
         custom["id"] = "external." + os.urandom(8).hex()
         (fixtures / f"{target}.json").write_text(json.dumps(custom, ensure_ascii=False))

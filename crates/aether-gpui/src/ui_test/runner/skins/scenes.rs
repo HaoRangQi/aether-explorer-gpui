@@ -68,6 +68,7 @@ pub(in crate::ui_test::runner) async fn run(
     completed.push("five-skins-on-first-launch");
     let id = list_columns::check_id(handle, entity, 0, Some("alpha.txt"), cx)?;
     click(handle, id, cx)?;
+    templates::exercise(handle, entity, &external, completed, cx).await?;
     composition::exercise(handle, entity, &external, completed, cx).await?;
     tree::exercise(handle, entity, &external, completed, cx).await?;
     apply(handle, entity, "new.qingyu", cx).await?;
@@ -543,6 +544,16 @@ pub(in crate::ui_test::runner) async fn reload(
         "The revised tree did not survive restart"
     );
     completed.push("tree-package-persists");
+    let items = aether_core::skin_plugins::SkinPackage::parse(&std::fs::read(
+        external.join("items-draft.json"),
+    )?)?;
+    ensure!(entity.read_with(cx, |this, _| {
+        SkinRegistry::from_settings(&this.settings)
+            .packages
+            .iter()
+            .any(|item| item.enabled && item.package == items)
+    }));
+    completed.push("item-package-persists");
     click(handle, "workset-manage", cx)?;
     polish::frames(handle, cx, 10).await?;
     click(handle, ("workset-open", 0usize), cx)?;

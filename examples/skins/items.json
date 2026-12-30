@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.items",
+  "name": "数据项模板示例",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {"navigation": ["tabs", "sidebar"], "stack": false},
+      "geometry": {
+        "panelRadius": 20, "rowRadius": 8, "toolbarRadius": 14,
+        "previewRadius": 16, "sidebarWidth": 216, "gap": 12, "selectionMark": 3
+      },
+      "templates": {
+        "tab": {
+          "type": "row", "gap": 6, "grow": true,
+          "children": [
+            {"type": "field", "bind": "close"},
+            {"type": "field", "bind": "title"},
+            {"type": "field", "bind": "icon", "size": 16},
+            {"type": "field", "bind": "group"}
+          ]
+        },
+        "listName": {
+          "type": "row", "gap": 12, "grow": true,
+          "children": [
+            {"type": "column", "gap": 1, "grow": true, "children": [
+              {"type": "field", "bind": "name"},
+              {"type": "field", "bind": "kind", "size": 10}
+            ]},
+            {"type": "field", "bind": "tags"},
+            {"type": "field", "bind": "icon", "size": 20}
+          ]
+        },
+        "grid": {
+          "type": "column", "gap": 8, "grow": true, "justify": "between",
+          "children": [
+            {"type": "row", "gap": 4, "children": [
+              {"type": "field", "bind": "name"},
+              {"type": "field", "bind": "tags"}
+            ]},
+            {"type": "row", "gap": 8, "grow": true, "justify": "center", "children": [
+              {"type": "field", "bind": "icon", "size": 48}
+            ]},
+            {"type": "row", "gap": 8, "children": [
+              {"type": "field", "bind": "kind"},
+              {"type": "spacer"},
+              {"type": "field", "bind": "size"}
+            ]}
+          ]
+        }
+      }
+    }
+  }
+}

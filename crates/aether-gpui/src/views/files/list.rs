@@ -708,6 +708,19 @@ impl Explorer {
                         .gap(px(5. * zoom))
                         .child(self.tree_disclosure(pane_index, entry, depth, cx));
                 }
+                let skin = self.appearance.skin.clone();
+                if let Some(template) = skin.templates.as_ref().and_then(|t| t.list_name.as_ref()) {
+                    let body = self.render_file_template(pane_index, entry, template, None, cx);
+                    return crate::ui_test::probe(
+                        format!(
+                            "list-cell-{}-{}-{}",
+                            self.tab().panes[pane_index].id,
+                            column.id(),
+                            entry.key.0.stable_key()
+                        ),
+                        cell.child(body),
+                    );
+                }
                 let icon_size = if !miller && self.settings.string("listDensity") == "ultra" {
                     18.
                 } else {

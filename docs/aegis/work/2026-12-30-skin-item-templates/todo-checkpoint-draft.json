@@ -1,11 +1,18 @@
 {
   "schemaVersion": "aegis.schema.v0",
   "taskId": "2026-12-30-skin-item-templates",
-  "currentTodo": "P5.1 模板与宿主接入",
-  "completedTodos": [],
-  "activeSlice": "协议 RED 已确认",
-  "evidenceRefs": [],
+  "currentTodo": "P5.1 可用切片验收与交付完成；P5 总目标仍进行中",
+  "completedTodos": [
+    "模板协议、共享绘制、真实标签/列表名称/网格卡片接入、外部样包、文档与隔离试用包",
+    "44 项原生检查、433 项 GPUI 单测和相关回归；生产 Clippy、普通打包、ZIP 解压验证"
+  ],
+  "activeSlice": "P5.1 首个可用切片收尾",
+  "evidenceRefs": [
+    "target/p5-templates-final",
+    "target/Aether-Skins-P5.1-macOS-arm64.zip",
+    "docs/aegis/work/2026-12-30-skin-item-templates/90-evidence.md"
+  ],
   "blockedOn": null,
-  "nextStep": "实现受限模板、默认模板和外部样包。",
+  "nextStep": "后续 P5 推进通用只读集合/模板来源及其余业务集合，再完成画布和原版全窗口迁移；全目标 lint 的两个既有测试问题另行治理。",
   "updatedAt": "2026-12-30"
 }

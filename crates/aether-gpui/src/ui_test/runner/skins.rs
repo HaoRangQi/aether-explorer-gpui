@@ -4,6 +4,7 @@ mod composition;
 mod controls;
 mod interactions;
 pub(super) mod scenes;
+mod templates;
 mod tree;
 mod usability;
 async fn settled(

@@ -36,3 +36,9 @@ TDD Route: auto / strict。ArchitectureReviewRequired: yes。已确认协议测�
 ## Repair / Retirement / ADR Signals
 
 修复皮肤只能放置宿主预绘组件的边界，模板不持有状态。默认标签与列表名称迁入共享模板；未声明模板的旧网格继续沿用旧排版，待 P5.4 覆盖完整文件视图并有迁移证据再删除。P5.5 才移除原版 Shell 专用分支。本轮应记录模板与业务容器的责任边界，不复制既有文件管理 owner。
+
+## 本切片结果
+
+协议、渲染和交付三项均完成。最终原生 44 项、GPUI 433 项（4 忽略）及协议/CLI/Core/脚本回归通过；普通 macOS arm64 应用与隔离试用 ZIP 已打包并解压验证。生产 Clippy 通过，全目标 Clippy 仍有两项既有测试 lint，位置和影响见[证据记录](../work/2026-12-30-skin-item-templates/90-evidence.md)。
+
+试用入口为 `target/p5-final/隔离试用.command`，外部样包为 `examples/skins/items.json`。P5 总任务仍进行中，下一步是通用集合/模板来源及其余业务集合，不把本切片视为全窗口自由画布已经完成。

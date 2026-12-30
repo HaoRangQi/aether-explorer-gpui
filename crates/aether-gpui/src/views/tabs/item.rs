@@ -1,10 +1,12 @@
 //! 水平和垂直标签使用同一点击、关闭、文件drop和浏览身份。
 use super::*;
+use crate::views::skin_templates::{Canvas, ItemState};
 use crate::{
     theme,
     views::{glass::integration::TabForeground, icon, interaction::FileDrag},
 };
 use aether_core::Location;
+use aether_core::skin_plugins::{default_package, templates::Field};
 use gpui_kit_material::prelude::*;
 
 fn workset_icon(
@@ -101,6 +103,85 @@ impl Explorer {
                     }
                 })),
             ));
+        let template = self
+            .appearance
+            .skin
+            .templates
+            .as_ref()
+            .and_then(|t| t.tab.as_ref())
+            .unwrap_or_else(|| {
+                default_package()
+                    .contributes
+                    .skin
+                    .templates
+                    .as_ref()
+                    .unwrap()
+                    .tab
+                    .as_ref()
+                    .unwrap()
+            });
+        let template_id = format!("tab-{id}");
+        let item_canvas = Canvas {
+            state: ItemState {
+                selected,
+                focused: selected,
+                ..ItemState::default()
+            },
+            scale: 1.,
+            tokens,
+            id: &template_id,
+        };
+        let mut close = Some(close.into_any_element());
+        let fields = item_canvas.draw(template, |field, size, row| {
+            Some(match field {
+                Field::Group => div()
+                    .size(px(6.))
+                    .flex_shrink_0()
+                    .rounded_full()
+                    .bg(rgb(tab.group.as_ref()?.borrow().color.value()))
+                    .into_any_element(),
+                Field::Icon => self.glass_tab_foreground(
+                    glass,
+                    id,
+                    TabForeground::Icon,
+                    if workset {
+                        workset_icon(
+                            self.appearance.skin.layout,
+                            tab.workset_slot(),
+                            if selected {
+                                tokens.selected_fg
+                            } else {
+                                tokens.secondary
+                            },
+                        )
+                    } else {
+                        icon(if tab.home { "home" } else { "folder" })
+                            .size(px(f32::from(size.unwrap_or(17))))
+                            .into_any_element()
+                    },
+                ),
+                Field::Title if !compact || vertical => self.glass_tab_foreground(
+                    glass,
+                    id,
+                    TabForeground::Title,
+                    crate::ui_test::probe(
+                        format!("vertical-tab-title-{id}"),
+                        div()
+                            .when(row, |d| d.flex_1())
+                            .min_w_0()
+                            .truncate()
+                            .when_some(size, |d, size| {
+                                d.text_size(theme::text_size(f32::from(size)))
+                            })
+                            .child(title.clone()),
+                    ),
+                ),
+                Field::Close if !compact => {
+                    self.glass_tab_foreground(glass, id, TabForeground::Close, close.take()?)
+                }
+                _ => return None,
+            })
+        });
         let content = div()
             .relative()
             .flex()
@@ -133,49 +214,7 @@ impl Explorer {
             .when(glass, |d| {
                 d.child(self.glass_probe(crate::views::glass::integration::Slot::ActiveTab, id))
             })
-            .when_some(tab.group.clone(), |d, group| {
-                d.child(
-                    div()
-                        .size(px(6.))
-                        .flex_shrink_0()
-                        .rounded_full()
-                        .bg(rgb(group.borrow().color.value())),
-                )
-            })
-            .child(self.glass_tab_foreground(
-                glass,
-                id,
-                TabForeground::Icon,
-                if workset {
-                    workset_icon(
-                        self.appearance.skin.layout,
-                        tab.workset_slot(),
-                        if selected {
-                            tokens.selected_fg
-                        } else {
-                            tokens.secondary
-                        },
-                    )
-                } else {
-                    icon(if tab.home { "home" } else { "folder" })
-                        .size(px(17.))
-                        .into_any_element()
-                },
-            ))
-            .when(!compact || vertical, |d| {
-                d.child(self.glass_tab_foreground(
-                    glass,
-                    id,
-                    TabForeground::Title,
-                    crate::ui_test::probe(
-                        format!("vertical-tab-title-{id}"),
-                        div().flex_1().min_w_0().truncate().child(title.clone()),
-                    ),
-                ))
-            })
-            .when(!compact, |d| {
-                d.child(self.glass_tab_foreground(glass, id, TabForeground::Close, close))
-            });
+            .child(fields);
         let item = div()
             .id(("tab", id))
             .role(accesskit::Role::Tab)

@@ -79,7 +79,7 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 `init` 从原版生成独立模板，拒绝覆盖已有文件或使用原版、随包皮肤的 ID。`check` 使用应用的解析器检查兼容性，不安装文件。准备更新时加上 `--expected-id`，可在导入前发现拿错包的问题。
 
-<spec-entry category="arch" keywords="skins,plugins,json,third-party,ui-tree" date="2026-12-30" source="crates/aether-skin/src/ui.rs:1；crates/aether-gpui/src/views/skin_tree.rs:1；examples/skins/inkstone.json:1；crates/aether-skin/src/registry.rs:66；crates/aether-skin/src/composition.rs:1；crates/aether-gpui/src/views/composition.rs:1；examples/skins/tide.json:1">
+<spec-entry category="arch" keywords="skins,plugins,json,third-party,ui-tree,item-templates" date="2026-12-30" source="crates/aether-skin/src/ui.rs:1；crates/aether-gpui/src/views/skin_tree.rs:1；examples/skins/inkstone.json:1；crates/aether-skin/src/registry.rs:66；crates/aether-skin/src/composition.rs:1；crates/aether-gpui/src/views/composition.rs:1；examples/skins/tide.json:1；crates/aether-skin/src/templates.rs:1；crates/aether-gpui/src/views/skin_templates.rs:1；examples/skins/items.json:1">
 
 [默认 UI 的定义](../../plugins/skins/default.json)也使用同一协议，随应用编译为始终可用的回退包。将它复制到仓库外，修改 `id` 和 `name`，即可作为独立皮肤导入。`aether.default` 是保留 ID，不能覆盖或卸载。宿主只按结构合同选择 Shell，不根据第三方包 ID 选择渲染函数。
 
@@ -125,6 +125,37 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 ```
 
 同 ID 再次安装会替换包内容，保留启停、当前选择、原版结构的标签方向偏好及颜色优先级；非法更新被整体拒绝，不替换旧包。包最多 `64 KiB`，最多安装 `16` 个外部皮肤。版本使用三段数字。未知字段及未知 Shell 被拒绝。
+
+### 改变每个标签和文件项的排版
+
+复制[数据项模板示例](../../examples/skins/items.json)，换掉 `id` 和 `name`，从“实时预览…”打开。它把关闭按钮移到标签左端，把文件类型放到名称下方，并把网格文件名放在图标上方。文字、图标和大小都来自当前真实目录。
+
+模板位于 `contributes.skin.templates`。以下完整值只替换列表名称单元格，不影响其他列：
+
+```json
+{
+  "listName": {
+    "type": "row", "gap": 12, "grow": true,
+    "children": [
+      {"type": "field", "bind": "name"},
+      {"type": "field", "bind": "icon", "size": 20},
+      {"type": "field", "bind": "tags"}
+    ]
+  }
+}
+```
+
+交换 `children` 中名称与图标的位置，保存即可看到变化。集合来源由挂载点确定：`tab` 对应窗口标签，`listName` 对应虚拟列表当前行，`grid` 对应当前网格卡片。宿主只为可见文件项绘制模板。
+
+- `tab` 可绑定 `title`、`icon`、`close`、`group`。横排、竖排使用同一模板；折叠时仍按紧凑模式隐藏关闭按钮和横排标题。
+- `listName`、`grid` 可绑定 `name`、`icon`、`size`、`kind`、`modified`、`created`、`detail`、`tags`。`detail` 是类型与大小摘要。网格的摘要和日期按卡片高度自适应；日期也会在媒体卡片和只读快照卡片中省略。
+- `row`、`column` 可嵌套；每组 1–8 个节点，每个模板最多 32 个节点、6 层。`gap`、`padding` 各为 0–16，`radius` 为 0–32。`grow: true` 占剩余空间；`align` 可取 `auto`、`start`、`center`、`end`、`stretch`；`justify` 可取 `start`、`center`、`end`、`between`。`tone` 使用当前区域的语义表面色。
+- 文字和图标字段的 `size` 为 10–48 dp；图标跟随文件缩放比例。关闭按钮、分组圆点和标签标记保留宿主尺寸。`label.text` 为 1–80 个单行字符，`size` 为 10–20（默认 11）；`spacer` 是弹性留白。
+- 组和字段的 `when` 可取 `always`、`selected`、`unselected`、`focused`；文件模板还可用 `directory`、`file`、`media`。`selected` 指当前数据项，不是窗口总选区。
+
+每个字段最多出现一次；`title`／`name` 必须各出现一次且不能放在条件组中。关闭按钮调用原有关闭流程；整项的点击、双击、拖放、勾选和无障碍仍由宿主容器处理。模板不能重写文件操作或绕过确认。行高和网格外框仍由密度与缩放设置决定；启用勾选框时，网格模板从固定勾选区下方开始排版。
+
+`templates` 可以和 `ui` 或 `layout.composition` 一起使用。省略整个字段或某一种模板可保留旧包的对应外观；声明空对象会报错。原版已显式声明这三种模板，复制原版后只换 ID 与名称，会走相同的模板绘制路径。全窗口自由画布、通用 `repeat`／`source` 节点、其余业务集合及目录树模板仍在后续 P5 范围内。旧版宿主不认识 `templates`，制作旧版兼容包时须省略它。
 
 ### 用组件树设计工作区
 
@@ -304,7 +335,7 @@ python3 -B scripts/check_plugin_ui.py \
   --output /tmp/aether-skin-check
 ```
 
-输出目录必须尚不存在，以免复用旧报告或覆盖已有数据。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为潮汐和砚台分别分配随机 ID，试用时直接改写外部副本来验证布局变化和错误恢复。脚本还从外部复制暮岚和原版副本，并生成第三方独立 ID 的改稿：改变颜色、尺寸和 SVG，并用独立 ID 的工作集包验证主辅栏镜像、原位升级及不兼容版本拒绝。整个过程不再重编译宿主。所有包均通过实际插件安装消费路径。
+输出目录必须尚不存在，以免复用旧报告或覆盖已有数据。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为潮汐、砚台和数据项模板示例分别分配随机 ID，通过外部副本验证重排和错误恢复。数据项场景还验证标签激活与关闭、列表和网格的真实拖放及安装后重启保留。脚本从外部复制暮岚和原版副本，并生成独立 ID 的改稿：改变颜色、尺寸和 SVG，再用工作集包验证主辅栏镜像、原位升级及不兼容版本拒绝。整个过程不再重编译宿主。所有包均通过实际插件安装消费路径。
 
 脚本用两份隔离配置，各执行一次启动和重启。按报告定位失败场景：
 

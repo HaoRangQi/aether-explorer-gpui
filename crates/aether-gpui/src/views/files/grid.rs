@@ -276,121 +276,144 @@ impl Explorer {
             } else {
                 0.
             };
-        let tags = self.file_tag_marks(&entry.key.0, &format!("grid-{pane_id}"), zoom);
         let opacity = file_content_opacity(&entry.display_name, selected);
         let panorama = self.shell() == Shell::Panorama;
-        // 只调整卡片内部留白，外框仍由统一网格度量决定，保持勾选和框选命中区域。
-        let icon_size = if panorama && !compact { (icon_size * 0.83).max(24.) } else { icon_size };
-        let caption = crate::ui_test::probe(
-            format!("grid-caption-{item_id}"),
-            div()
-                .w_full()
-                .min_w_0()
-                .flex_shrink_0()
-                .flex()
-                .flex_col()
-                .gap(px((4. * zoom).max(4.)))
-                .when(panorama, |d| d.items_center().text_center())
-                .when(media, |caption| {
-                    caption.h(px(caption_height)).p(px(caption_padding))
-                })
-                .child(
-                    div()
-                        .w_full()
-                        .text_size(theme::text_size((13. * zoom).max(13.)))
-                        .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
-                        .line_height(name_height)
-                        .line_clamp(name_lines)
-                        .opacity(opacity)
-                        .child(entry.display_name.clone()),
-                )
-                .when(show_detail, |caption| {
-                    caption.child(
-                        div()
-                            .text_size(theme::text_size((10. * zoom).max(10.)))
-                            .line_height(detail_height)
-                            .text_color(theme::tokens().secondary)
-                            .truncate()
-                            .child(if entry.is_dir && entry.size_bytes.is_none() {
-                                kind_label(&entry)
-                            } else {
-                                format!("{} · {}", kind_label(&entry), format_entry_size(&entry))
-                            }),
-                    )
-                })
-                .when(show_modified, |caption| {
-                    caption.child(
-                        div()
-                            .text_size(theme::text_size((10. * zoom).max(10.)))
-                            .line_height(detail_height)
-                            .text_color(theme::tokens().secondary.opacity(0.8))
-                            .truncate()
-                            .child(format_date(entry.modified)),
-                    )
-                }),
-        );
-        let body = if media {
-            let image_height = (height - caption_height - 2.).max(24.);
-            div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .child(crate::ui_test::probe(
-                    format!("grid-media-{item_id}"),
-                    div()
-                        .relative()
-                        .w_full()
-                        .h(px(image_height))
-                        .flex_shrink_0()
-                        .overflow_hidden()
-                        .opacity(opacity)
-                        .bg(color(ColorRole::SURFACE_CONTAINER_HIGH))
-                        .child(self.thumbnail_element_sized(
-                            &entry,
-                            width - 2.,
-                            image_height,
-                            ObjectFit::Cover,
-                            cx,
-                        ))
-                        .children(tags.map(|marks| {
-                            div().absolute().bottom(px(6.)).left(px(6.)).child(marks)
-                        })),
-                ))
-                .child(caption)
-                .into_any_element()
+        let template_skin = self.appearance.skin.clone();
+        let template = template_skin
+            .templates
+            .as_ref()
+            .and_then(|t| t.grid.as_ref());
+        let body = if let Some(template) = template {
+            self.render_file_template(
+                pane_index,
+                &entry,
+                template,
+                Some(size(px(width), px(height))),
+                cx,
+            )
         } else {
-            div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .when(panorama, |d| d.justify_center())
-                .when(!panorama, |d| d.justify_between())
-                .gap(px(if panorama { 5. * zoom } else { 8. * zoom }))
-                .child(
-                    div()
-                        .relative()
-                        .w_full()
-                        .h(px(icon_size))
-                        .flex_shrink_0()
-                        .opacity(opacity)
-                        .flex()
-                        .items_start()
-                        .when(panorama, |d| d.justify_center())
-                        .child(crate::ui_test::probe(
-                            format!("grid-file-icon-{item_id}"),
-                            self.thumbnail_element(&entry, icon_size, cx),
-                        ))
-                        .children(tags.map(|marks| {
+            let tags = self.file_tag_marks(&entry.key.0, &format!("grid-{pane_id}"), zoom);
+            // 只调整卡片内部留白，外框仍由统一网格度量决定，保持勾选和框选命中区域。
+            let icon_size = if panorama && !compact {
+                (icon_size * 0.83).max(24.)
+            } else {
+                icon_size
+            };
+            let caption = crate::ui_test::probe(
+                format!("grid-caption-{item_id}"),
+                div()
+                    .w_full()
+                    .min_w_0()
+                    .flex_shrink_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px((4. * zoom).max(4.)))
+                    .when(panorama, |d| d.items_center().text_center())
+                    .when(media, |caption| {
+                        caption.h(px(caption_height)).p(px(caption_padding))
+                    })
+                    .child(
+                        div()
+                            .w_full()
+                            .text_size(theme::text_size((13. * zoom).max(13.)))
+                            .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
+                            .line_height(name_height)
+                            .line_clamp(name_lines)
+                            .opacity(opacity)
+                            .child(entry.display_name.clone()),
+                    )
+                    .when(show_detail, |caption| {
+                        caption.child(
                             div()
-                                .absolute()
-                                .left(px(0.))
-                                .when(compact, |badge| badge.top(px(34.)))
-                                .when(!compact, |badge| badge.bottom(px(-2.)))
-                                .child(marks)
-                        })),
-                )
-                .child(caption)
-                .into_any_element()
+                                .text_size(theme::text_size((10. * zoom).max(10.)))
+                                .line_height(detail_height)
+                                .text_color(theme::tokens().secondary)
+                                .truncate()
+                                .child(if entry.is_dir && entry.size_bytes.is_none() {
+                                    kind_label(&entry)
+                                } else {
+                                    format!(
+                                        "{} · {}",
+                                        kind_label(&entry),
+                                        format_entry_size(&entry)
+                                    )
+                                }),
+                        )
+                    })
+                    .when(show_modified, |caption| {
+                        caption.child(
+                            div()
+                                .text_size(theme::text_size((10. * zoom).max(10.)))
+                                .line_height(detail_height)
+                                .text_color(theme::tokens().secondary.opacity(0.8))
+                                .truncate()
+                                .child(format_date(entry.modified)),
+                        )
+                    }),
+            );
+            if media {
+                let image_height = (height - caption_height - 2.).max(24.);
+                div()
+                    .size_full()
+                    .flex()
+                    .flex_col()
+                    .child(crate::ui_test::probe(
+                        format!("grid-media-{item_id}"),
+                        div()
+                            .relative()
+                            .w_full()
+                            .h(px(image_height))
+                            .flex_shrink_0()
+                            .overflow_hidden()
+                            .opacity(opacity)
+                            .bg(color(ColorRole::SURFACE_CONTAINER_HIGH))
+                            .child(self.thumbnail_element_sized(
+                                &entry,
+                                width - 2.,
+                                image_height,
+                                ObjectFit::Cover,
+                                cx,
+                            ))
+                            .children(tags.map(|marks| {
+                                div().absolute().bottom(px(6.)).left(px(6.)).child(marks)
+                            })),
+                    ))
+                    .child(caption)
+                    .into_any_element()
+            } else {
+                div()
+                    .size_full()
+                    .flex()
+                    .flex_col()
+                    .when(panorama, |d| d.justify_center())
+                    .when(!panorama, |d| d.justify_between())
+                    .gap(px(if panorama { 5. * zoom } else { 8. * zoom }))
+                    .child(
+                        div()
+                            .relative()
+                            .w_full()
+                            .h(px(icon_size))
+                            .flex_shrink_0()
+                            .opacity(opacity)
+                            .flex()
+                            .items_start()
+                            .when(panorama, |d| d.justify_center())
+                            .child(crate::ui_test::probe(
+                                format!("grid-file-icon-{item_id}"),
+                                self.thumbnail_element(&entry, icon_size, cx),
+                            ))
+                            .children(tags.map(|marks| {
+                                div()
+                                    .absolute()
+                                    .left(px(0.))
+                                    .when(compact, |badge| badge.top(px(34.)))
+                                    .when(!compact, |badge| badge.bottom(px(-2.)))
+                                    .child(marks)
+                            })),
+                    )
+                    .child(caption)
+                    .into_any_element()
+            }
         };
         let checkbox = self.settings.bool("listCheckboxes").then(|| {
             div()
@@ -400,7 +423,9 @@ impl Explorer {
                 .w(px((36. * zoom).max(36.)))
                 .h(px((32. * zoom).max(32.)))
                 .rounded(px(8.))
-                .when(!panorama || media, |d| d.bg(color(ColorRole::SURFACE_CONTAINER).opacity(0.92)))
+                .when(!panorama || media, |d| {
+                    d.bg(color(ColorRole::SURFACE_CONTAINER).opacity(0.92))
+                })
                 .flex()
                 .items_center()
                 .justify_center()
@@ -416,7 +441,9 @@ impl Explorer {
                     cx,
                 ))
         });
-        let panel = if panorama {rgba(0)} else if self.settings.string("colorPanelBg").is_empty() {
+        let panel = if panorama {
+            rgba(0)
+        } else if self.settings.string("colorPanelBg").is_empty() {
             color(ColorRole::SURFACE_CONTAINER)
         } else {
             theme::tokens().panel
@@ -456,7 +483,7 @@ impl Explorer {
             .h(px(height))
             .rounded(px(16.))
             .overflow_hidden()
-            .when(!media, |card| card.p(px(padding)))
+            .when(!media && template.is_none(), |card| card.p(px(padding)))
             .flex()
             .flex_col()
             .cursor_pointer()
@@ -474,7 +501,11 @@ impl Explorer {
             .border_color(if focused || (panorama && selected) {
                 color(ColorRole::PRIMARY)
             } else {
-                if panorama { rgba(0) } else { theme::tokens().border.opacity(0.45) }
+                if panorama {
+                    rgba(0)
+                } else {
+                    theme::tokens().border.opacity(0.45)
+                }
             })
             .hover(|s| {
                 s.bg(theme::tokens().hover_bg)

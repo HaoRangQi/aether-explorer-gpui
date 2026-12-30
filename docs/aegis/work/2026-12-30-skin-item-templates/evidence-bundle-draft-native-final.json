@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "native-final",
+  "type": "test",
+  "source": "target/p5-templates-final",
+  "summary": "21 + 6 + 16 + 1 共 44 项原生检查通过；实际截图覆盖原版、外部模板、真实缩略图、深色及实时重排；普通宿主仅在最后删除等价 let 绑定。",
+  "verifier": "codex"
+}
