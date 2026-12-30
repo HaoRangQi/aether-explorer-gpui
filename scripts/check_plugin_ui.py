@@ -365,7 +365,7 @@ def run_directory(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     samples = parser.add_mutually_exclusive_group()
-    samples.add_argument("--collection", type=Path, help="验证访达经典、岚彩和可选第三方代码组成的 .aether-set")
+    samples.add_argument("--collection", type=Path, help="按 .aether-set 成员验证取消和整组安装；仅使用可信样包，测试会确认安装")
     samples.add_argument("--rename-package", type=Path, help="只验证仓库外构建的批量改名示例")
     samples.add_argument("--view-package", type=Path, help="验证携带整理进度分组的改名示例")
     samples.add_argument("--directory-package", type=Path, help="验证 ZIP 组件的只读目录与表格回退")
