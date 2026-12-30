@@ -96,7 +96,7 @@ impl Explorer {
         let info = self.tab().pane().selection_info();
         let axis = !smart
             && self.shell() == aether_core::skin_plugins::Shell::Transfer
-            && self.tab().is_dual();
+            && self.tab().layout.current() == crate::state::pane_layout::PaneLayout::SideBySide;
         let button = |action, id: &'static str, label: String| {
             let id = if smart {
                 SharedString::from(format!("smart-{id}"))

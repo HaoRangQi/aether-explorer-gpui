@@ -310,7 +310,10 @@ impl Explorer {
                     entry.created
                 };
                 let mut value = format_date(date);
-                if matches!(self.shell(), Shell::Workset | Shell::Transfer) && width < 188. * zoom {
+                if (matches!(self.shell(), Shell::Workset | Shell::Transfer)
+                    || self.tab().visible_browsers().len() > 2)
+                    && width < 188. * zoom
+                {
                     value.truncate(10);
                 }
                 cell = cell.child(div().min_w_0().truncate().child(value));

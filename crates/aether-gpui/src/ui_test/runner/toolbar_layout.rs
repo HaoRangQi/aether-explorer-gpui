@@ -101,6 +101,7 @@ fn check_order(handle: AnyWindowHandle, expected: &[&str], cx: &mut AsyncApp) ->
     let toolbar = settings_controls::bounds(handle, "file-toolbar")?;
     let group = settings_controls::bounds(handle, "view-switcher")?;
     let dual = settings_controls::bounds(handle, "dual-layout")?;
+    let picker = settings_controls::bounds(handle, "pane-layout-trigger")?;
     let address = settings_controls::bounds(handle, "address-bar")?;
     let copy = settings_controls::bounds(handle, "copy-current-path")?;
     let favorite = settings_controls::bounds(handle, "favorite-current-path")?;
@@ -127,12 +128,15 @@ fn check_order(handle: AnyWindowHandle, expected: &[&str], cx: &mut AsyncApp) ->
     ensure!(
         toolbar.left() <= group.left()
             && group.right() < dual.left()
-            && dual.right() <= toolbar.right()
+            && dual.right() <= picker.left()
+            && picker.right() <= toolbar.right()
+            && picker.top() <= dual.center().y
+            && dual.center().y <= picker.bottom()
             && group.top() >= toolbar.top()
             && group.bottom() <= toolbar.bottom()
             && group.top() <= dual.center().y
             && group.bottom() >= dual.center().y,
-        "view group or dual toggle escaped the directory row: {group:?}, {dual:?}, {toolbar:?}"
+        "view group or layout control escaped the directory row: {group:?}, {dual:?}, {picker:?}, {toolbar:?}"
     );
     let mut edge = group.left();
     for index in 0usize..3 {
@@ -342,11 +346,15 @@ async fn check_vertical_rail(
     layout.set("verticalTabs", json!(true))?;
     layout.set("verticalTabsCollapsed", json!(false))?;
     layout.set("verticalTabsWidth", json!(300))?;
-    let original = entity.update(cx, |this, cx| {
+    let (original, vertical) = entity.update(cx, |this, cx| {
+        // 与 set_setting 一样同步已解析皮肤的有效方向，避免只改设置却仍测到横向标签。
+        let vertical =
+            std::mem::replace(&mut this.appearance.vertical, layout.bool("verticalTabs"));
         cx.notify();
-        std::mem::replace(&mut this.settings, layout)
+        (std::mem::replace(&mut this.settings, layout), vertical)
     });
     check_order(handle, expected, cx)?;
+    ensure!(entity.read_with(cx, |this, _| this.vertical_tabs()));
     let actions = settings_controls::bounds(handle, "toolbar-actions")?;
     let group = settings_controls::bounds(handle, "view-switcher")?;
     ensure!(
@@ -410,6 +418,7 @@ async fn check_vertical_rail(
     .await?;
     entity.update(cx, |this, cx| {
         this.settings = original;
+        this.appearance.vertical = vertical;
         cx.notify();
     });
     Ok(())

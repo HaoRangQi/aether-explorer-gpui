@@ -217,10 +217,10 @@ impl Explorer {
             .iter()
             .find_map(|(index, bounds)| bounds.contains(&event.position).then_some(*index))
             .or_else(|| {
-                self.tab()
-                    .panes
-                    .iter()
-                    .position(|pane| pane.scroll_viewport().contains(&event.position))
+                self.tab().panes.iter().position(|pane| {
+                    self.tab().visible_browsers().contains(&pane.browser_index)
+                        && pane.scroll_viewport().contains(&event.position)
+                })
             })
             .unwrap_or(self.tab().active_pane());
         self.activate_file_pane(pane, window, cx);

@@ -97,8 +97,52 @@ impl Explorer {
         let width = metrics.grid_width.map_or(width, f32::from);
         let height = metrics.grid_height.map_or(height, f32::from);
         let text_growth = (f32::from(theme::text_size(14. * zoom)) - 14. * zoom).max(0.);
-        (width * zoom, (height * zoom).max(84.) + text_growth * 3.)
+        let mut height = (height * zoom).max(84.) + text_growth * 3.;
+        if self.short_split_panes()
+            && let Some(bounds) = self.pointer.panes.borrow().get(&pane)
+        {
+            height = height.min(f32::from(bounds.size.height).max(64.));
+        }
+        (width * zoom, height)
     }
+    pub(in crate::views) fn file_drop_area(
+        area: Stateful<Div>,
+        fallback: Option<usize>,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
+        area.on_drop(cx.listener(move |this, paths: &ExternalPaths, window, cx| {
+            if !this.activate_drop_pane(fallback, window, cx) {
+                return;
+            }
+            if let Some(target_dir) = this.local_directory() {
+                this.conflict = aether_core::ConflictStrategy::Abort;
+                this.prepare(
+                    aether_core::operations::FileOperation::Copy {
+                        sources: paths.0.iter().cloned().collect(),
+                        target_dir,
+                    },
+                    window,
+                    cx,
+                );
+            }
+        }))
+        .on_drop(cx.listener(move |this, drag: &FileDrag, window, cx| {
+            if !this.activate_drop_pane(fallback, window, cx) {
+                return;
+            }
+            this.receive_file_drop(drag, None, window, cx)
+        }))
+    }
+
+    fn cycle_pane(&mut self, reverse: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tab().visible_browsers().len() > 1 && self.file_shortcuts_allowed(window) {
+            let other = self
+                .tab()
+                .pane_for_browser(self.tab().next_browser(reverse));
+            self.activate_file_pane(other, window, cx);
+        }
+    }
+
     pub fn render_files(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.plugin_workbench.result_open || self.plugin_workbench.commands_open {
             return self.render_plugin_results(window, cx);
@@ -118,11 +162,13 @@ impl Explorer {
         });
         let context_owner = cx.entity().downgrade();
         let submenu_owner = context_owner.clone();
-        let body = match (shell, self.tab().visible_browsers().len()) {
-            (Shell::Transfer, 2) => self.render_transfer_panes(cx),
-            (Shell::Workset, 3) => self.render_workset_panes(cx),
-            (_, 2) => self.render_dual_panes(window, cx),
-            _ => self.render_browser(self.tab().active_browser, cx),
+        use crate::state::pane_layout::PaneLayout;
+        let body = match (shell, self.tab().layout.current()) {
+            (Shell::Transfer, PaneLayout::SideBySide) => self.render_transfer_panes(cx),
+            (Shell::Workset, PaneLayout::LeftMain) => self.render_workset_panes(cx),
+            (_, PaneLayout::SideBySide) => self.render_dual_panes(window, cx),
+            (_, PaneLayout::Single) => self.render_browser(self.tab().active_browser, cx),
+            _ => self.render_split_panes(cx),
         };
         let files = div()
             .flex()
@@ -214,24 +260,7 @@ impl Explorer {
                             }
                         }),
                     )
-                    .on_drop(cx.listener(|this, paths: &ExternalPaths, window, cx| {
-                        this.activate_drop_pane(window, cx);
-                        if let Some(target_dir) = this.local_directory() {
-                            this.conflict = aether_core::ConflictStrategy::Abort;
-                            this.prepare(
-                                aether_core::operations::FileOperation::Copy {
-                                    sources: paths.0.iter().cloned().collect(),
-                                    target_dir,
-                                },
-                                window,
-                                cx,
-                            );
-                        }
-                    }))
-                    .on_drop(cx.listener(|this, drag: &FileDrag, window, cx| {
-                        this.activate_drop_pane(window, cx);
-                        this.receive_file_drop(drag, None, window, cx)
-                    }))
+                    .map(|area| Self::file_drop_area(area, None, cx))
                     .on_mouse_down(MouseButton::Left, cx.listener(Self::begin_marquee))
                     .on_mouse_move(cx.listener(|this, event, _, cx| this.update_marquee(event, cx)))
                     .on_mouse_up(
@@ -257,14 +286,14 @@ impl Explorer {
                     .on_key_down(cx.listener(Self::handle_file_key_down))
                     .on_action(
                         cx.listener(|this, _: &crate::app::FocusOtherPane, window, cx| {
-                            if this.tab().visible_browsers().len() > 1
-                                && this.file_shortcuts_allowed(window)
-                            {
-                                let other = this.tab().pane_for_browser(this.tab().next_browser());
-                                this.activate_file_pane(other, window, cx);
-                            }
+                            this.cycle_pane(false, window, cx);
                         }),
                     )
+                    .on_action(cx.listener(
+                        |this, _: &crate::app::FocusPreviousPane, window, cx| {
+                            this.cycle_pane(true, window, cx);
+                        },
+                    ))
                     .child(body)
                     .child(self.file_viewport(cx))
                     .when_some(self.pointer.marquee.as_ref(), |d, m| {

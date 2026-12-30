@@ -40,9 +40,13 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) -> Result<(), crate::i18n
         };
         for raw in command.keys(settings) {
             let key = normalize(&raw).map_err(crate::i18n::UiError::from)?;
-            let action = cx
-                .build_action(command.action, None)
-                .map_err(|_| crate::i18n::UiError::from("快捷键配置无效，请恢复默认快捷键。"))?;
+            // 反向遍历取决于触发的键位，而不是动作处理时窗口上次收到的修饰键状态。
+            let action = if command.id == "otherPane" && key == "shift-tab" {
+                Box::new(FocusPreviousPane) as Box<dyn Action>
+            } else {
+                cx.build_action(command.action, None)
+                    .map_err(|_| crate::i18n::UiError::from("快捷键配置无效，请恢复默认快捷键。"))?
+            };
             bindings.push(
                 KeyBinding::load(&key, action, context.clone(), false, None, cx).map_err(|_| {
                     crate::i18n::UiError::from("快捷键配置无效，请恢复默认快捷键。")

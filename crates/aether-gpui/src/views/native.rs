@@ -167,7 +167,7 @@ pub fn register_menus(permanent_delete_enabled: bool, cx: &mut App) {
             MenuItem::action(tr("列表"), ListMode),
             MenuItem::action(tr("网格"), GridMode),
             MenuItem::action(tr("分栏"), ColumnMode),
-            MenuItem::action(tr("双栏"), DualMode),
+            MenuItem::action(tr("切换窗格布局"), DualMode),
             MenuItem::action(tr("刷新"), Refresh),
             MenuItem::action(tr("文件信息"), ShowInfo),
             MenuItem::action(tr("显示隐藏文件"), ToggleHidden),

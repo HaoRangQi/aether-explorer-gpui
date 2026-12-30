@@ -71,9 +71,11 @@ impl Explorer {
         self.close_dialog(window, cx);
         match action {
             Quick::Layout => {
-                if self.tab().visible_browsers().len() == 1 {
-                    self.toggle_dual(cx);
-                }
+                self.apply_pane_layout(
+                    crate::state::pane_layout::PaneLayout::SideBySide,
+                    window,
+                    cx,
+                );
                 let tab = self.tab_mut();
                 let active = tab.active_browser;
                 for (index, mode) in tab

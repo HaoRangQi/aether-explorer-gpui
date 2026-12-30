@@ -149,6 +149,9 @@ impl Explorer {
                     self.t("最近 · 待确认", "Recent · verify")
                 } else {
                     match candidate.group {
+                        slot @ ("A" | "B" | "C" | "D") => {
+                            format!("{} {slot}", self.t("窗格", "Pane"))
+                        }
                         "最近目标" => self.t("最近目标", "Recent"),
                         "收藏目录" => self.t("收藏目录", "Favorites"),
                         _ => self.t("已打开", "Open"),

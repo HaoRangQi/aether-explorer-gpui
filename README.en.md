@@ -103,9 +103,11 @@ Aether Explorer is built with Rust, GPUI Kit, and Material Design 3. Browsing, o
 
 To sort photos from Downloads into a project folder:
 
-1. Press `⌘4` for dual panes. Open Downloads on the left and the destination on the right. Each pane keeps its own view, search, selection, history, and scroll position.
+1. Click the arrow next to the pane icon in the toolbar and choose **Side by side**. Open Downloads on the left and the destination on the right. Each pane keeps its own view, search, selection, history, and scroll position.
 2. In the left pane, press `⌘2` for a grid of image and video thumbnails. Select a file and press Space for Quick Look. The right pane can stay in List view.
 3. Click Copy or Move at the bottom of the left pane. The destination defaults to the opposite folder. Check the direction and path before submitting. The task list shows completed items, bytes transferred, and recently finished tasks.
+
+**Need more folders in view?** Choose from 12 layouts with up to four panes. With three or four panes, click Copy or Move in the pane header, then choose the destination pane. Press `⌘4` to collapse or restore the last split layout in this tab.
 
 **Collecting files from several folders?** Select files and choose **Add to file tray…** at the bottom or in the context menu. Leave the first name blank to create a default tray, or name trays by project. Click **Done** to keep collecting. At the destination, open **File trays**, check the trays and review the path before copying or moving. Clearing a tray leaves the originals in place. [See an example](docs/usage.en.md#first-steps).
 
@@ -170,7 +172,7 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 | `⌘Z` | Undo the latest file operation, explain if unavailable, or undo text inside an input |
 | `⌘L` | Edit the current location |
 | `⌘1` / `⌘2` / `⌘3` | List / Grid / Miller columns |
-| `⌘4` | Toggle dual panes |
+| `⌘4` | Collapse or restore the split layout (side by side on first use with the original skin) |
 | `Tab` / `⇧Tab` | Switch the active pane while the file area is focused |
 | `Space` | Quick Look for the selected file |
 | `⌘⇧.` | Toggle hidden files |

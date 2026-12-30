@@ -169,6 +169,11 @@ impl Explorer {
                 "已保存 16 个工作集，请先移除一个。",
                 "Remove a workset first (16 maximum).",
             )
+        } else if !matches!(self.tab().visible_browsers().len(), 1 | 3) {
+            self.t(
+                "请先切换到三窗格布局再保存工作集。",
+                "Switch to a three-pane layout before saving the workset.",
+            )
         } else if let Some(row) = self.tab().snapshot(name.clone(), percent) {
             saved.retain(|s| s.name != name);
             saved.insert(0, row);

@@ -64,6 +64,7 @@ actions!(
         ColumnMode,
         DualMode,
         FocusOtherPane,
+        FocusPreviousPane,
         ToggleHidden,
         ShowSettings,
         ShowAI,

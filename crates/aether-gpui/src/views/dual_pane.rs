@@ -1,5 +1,6 @@
 use crate::{
     app::{Explorer, location_display},
+    state::pane_layout::{Bands, PaneLayout},
     state::transfer_target::TargetCandidate,
     theme,
     views::icon,
@@ -11,11 +12,23 @@ use gpui_kit_material::{
     prelude::*,
 };
 use std::path::PathBuf;
+mod picker;
 mod scenes;
 mod side_tabs;
+mod split;
 
 impl Explorer {
-    pub(super) fn activate_drop_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn native_workset_layout(&self) -> bool {
+        self.shell() == aether_core::skin_plugins::Shell::Workset
+            && self.tab().layout.current() == PaneLayout::LeftMain
+    }
+
+    pub(super) fn activate_drop_pane(
+        &mut self,
+        fallback: Option<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
         if self.tab().visible_browsers().len() > 1 {
             let index = self
                 .pointer
@@ -25,10 +38,14 @@ impl Explorer {
                 .find_map(|(index, bounds)| {
                     bounds.contains(&window.mouse_position()).then_some(*index)
                 });
-            if let Some(index) = index {
-                self.activate_file_pane(index, window, cx);
-            }
+            // 窗格标题或 Miller 留白取所在栏；栏间空隙不应落到之前的活动目录。
+            let Some(index) = index.or(fallback) else {
+                return false;
+            };
+            self.activate_file_pane(index, window, cx);
+            return self.tab().active_pane() == index;
         }
+        true
     }
 
     pub(crate) fn activate_file_pane(
@@ -75,35 +92,55 @@ impl Explorer {
         cx.notify();
     }
 
-    pub(super) fn opposite_directory(&self, index: usize, moving: bool) -> Option<PathBuf> {
-        if !self.tab().is_dual() || self.dialog.is_some() {
-            return None;
-        }
-        let pane = self.tab().panes.get(index)?;
-        if !self.tab().visible_browsers().contains(&pane.browser_index) {
-            return None;
-        }
-        let target = self
-            .tab()
-            .visible_browsers()
+    pub(super) fn pane_destinations(
+        &self,
+        index: usize,
+        moving: bool,
+    ) -> impl Iterator<Item = TargetCandidate> + '_ {
+        let tab = self.tab();
+        let visible = tab.visible_browsers();
+        let source = tab
+            .panes
+            .get(index)
+            .filter(|pane| self.dialog.is_none() && visible.contains(&pane.browser_index));
+        visible
             .iter()
-            .copied()
-            .find(|&i| i != pane.browser_index)?;
-        let other = &self.tab().panes[self.tab().pane_for_browser(target)];
-        let Location::Local(target) = &other.location else {
-            return None;
-        };
-        let info = pane.selection_info();
-        if !info.can_collect()
-            || (moving && !info.movable)
-            || info
-                .indices
-                .iter()
-                .any(|&i| pane.entries[i].path.parent() == Some(target.as_path()))
-        {
+            .enumerate()
+            .filter_map(move |(slot, &browser)| {
+                let pane = source?;
+                if pane.browser_index == browser {
+                    return None;
+                }
+                let Location::Local(target) = &tab.panes[tab.pane_for_browser(browser)].location
+                else {
+                    return None;
+                };
+                let info = pane.selection_info();
+                if !info.can_collect()
+                    || (moving && !info.movable)
+                    || info.indices.iter().any(|&i| {
+                        let path = &pane.entries[i].path;
+                        path.parent() == Some(target.as_path()) || target.starts_with(path)
+                    })
+                {
+                    return None;
+                }
+                Some(TargetCandidate {
+                    path: target.clone(),
+                    group: split::SLOT_NAMES[slot],
+                    identity: None,
+                    historical_identity_missing: false,
+                })
+            })
+    }
+
+    pub(super) fn opposite_directory(&self, index: usize, moving: bool) -> Option<PathBuf> {
+        if !self.tab().is_dual() {
             return None;
         }
-        Some(target.clone())
+        self.pane_destinations(index, moving)
+            .next()
+            .map(|candidate| candidate.path)
     }
 
     pub(crate) fn transfer_to_opposite(

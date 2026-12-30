@@ -103,22 +103,31 @@ pub(super) fn tab_axis(
                 }
             )
     };
-    let node = tree
-        .header
+    let node = active_control(ui, tree, facts, values, &tabs)?;
+    Some(match node {
+        Node::Repeat(r) => r.axis == Axis::Column,
+        Node::Slot { name } => *name == Widget::VerticalTabs,
+        _ => return None,
+    })
+}
+
+pub(super) fn active_control<'a>(
+    ui: &'a Ui,
+    tree: &'a TreeLayout,
+    facts: Facts,
+    values: &BTreeMap<String, bool>,
+    predicate: &impl Fn(&Node) -> bool,
+) -> Option<&'a Node> {
+    tree.header
         .as_ref()
         .filter(|group| facts.visible(group.when))
         .and_then(|group| {
             group
                 .children
                 .iter()
-                .find_map(|node| find_active(ui, node, facts, values, &tabs))
+                .find_map(|node| find_active(ui, node, facts, values, predicate))
         })
-        .or_else(|| find_active(ui, &tree.body, facts, values, &tabs))?;
-    Some(match node {
-        Node::Repeat(r) => r.axis == Axis::Column,
-        Node::Slot { name } => *name == Widget::VerticalTabs,
-        _ => return None,
-    })
+        .or_else(|| find_active(ui, &tree.body, facts, values, predicate))
 }
 
 fn find_active<'a>(

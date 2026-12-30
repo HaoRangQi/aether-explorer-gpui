@@ -1,6 +1,6 @@
 use super::*;
 
-fn source_point(
+pub(super) fn source_point(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     name: &str,

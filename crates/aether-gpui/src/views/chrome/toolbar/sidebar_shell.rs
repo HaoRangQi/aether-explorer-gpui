@@ -45,7 +45,6 @@ impl Explorer {
         let compact =
             window.viewport_size().width < px(1100.) || width < 760. || self.sidebar.drawer_open;
         let workset = shell == Shell::Workset;
-        let expanded = self.tab().visible_browsers().len() > 1;
         let searching = self.search_input.focus_handle(cx).is_focused(window)
             || !self.tab().browser().query.is_empty();
         let title_row = div()
@@ -88,7 +87,8 @@ impl Explorer {
                     .map(|d| crate::ui_test::probe("file-trays", d)),
             )
             .map(|d| crate::ui_test::probe("skin-directory-title", d));
-        let transfer = shell == Shell::Transfer && expanded;
+        let transfer = shell == Shell::Transfer
+            && self.tab().layout.current() == crate::state::pane_layout::PaneLayout::SideBySide;
         let navigation = div()
             .id("navigation-row")
             .min_h(theme::text_size(54.))
@@ -201,30 +201,7 @@ impl Explorer {
                 })),
             ))
             .child(self.render_view_switcher(None, window, cx))
-            .child(
-                self.toolbar_action_button(
-                    "dual-layout",
-                    if workset {
-                        "view_quilt"
-                    } else {
-                        "vertical_split"
-                    },
-                    if workset {
-                        "三栏工作区"
-                    } else {
-                        "双栏布局"
-                    },
-                    if workset {
-                        "Three panes"
-                    } else {
-                        "Dual pane layout"
-                    },
-                    false,
-                    Some(expanded),
-                )
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_dual(cx)))
-                .map(|d| crate::ui_test::probe("dual-layout", d)),
-            )
+            .child(self.render_layout_control(None, window, cx))
             .child(self.render_toolbar_action(ToolbarItem::Preview, false, None, cx))
             .child(self.operation_menu(cx));
         div()

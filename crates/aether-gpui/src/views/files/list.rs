@@ -52,7 +52,8 @@ impl Explorer {
             )
         } else {
             let visible = Column::visible(&self.settings);
-            let responsive = matches!(self.shell(), Shell::Workset | Shell::Transfer)
+            let responsive = (matches!(self.shell(), Shell::Workset | Shell::Transfer)
+                || self.tab().visible_browsers().len() > 2)
                 && self.tab().visible_browsers().len() > 1
                 && self.assets.list_column_resize.is_none()
                 && visible == Column::DEFAULT_VISIBLE
@@ -66,7 +67,13 @@ impl Explorer {
                     .borrow()
                     .get(&pane_index)
                     .map_or(0., |b| f32::from(b.size.width));
-                Column::split(width / zoom - inset)
+                let available = (width - GUTTER) / zoom - inset;
+                let mut columns = Column::split(available);
+                // 过窄时优先展示完整文件名，大小等列仍可横滚查看。
+                if self.tab().visible_browsers().len() > 2 && available < 272. {
+                    columns[0].1 = available.max(Column::Name.minimum_width());
+                }
+                columns
             } else {
                 visible
                     .into_iter()
@@ -80,6 +87,8 @@ impl Explorer {
             self.tab().panes[pane_index].id
         );
         self.tab_mut().panes[pane_index].prepare_scroll(mode, 1, pitch);
+        let short = self.short_split_panes();
+        let header_height = if short { 0. } else { header_height };
         let table = div()
             .flex_1()
             .min_h_0()
@@ -90,9 +99,18 @@ impl Explorer {
             .when(!columns, |d| {
                 d.w(px(table_width)).min_w_full().h_full().flex_shrink_0()
             })
-            .when(!columns || self.settings.bool("listCheckboxes"), |d| {
-                d.child(self.render_list_header(pane_index, columns, &visible, header_height, cx))
-            })
+            .when(
+                !short && (!columns || self.settings.bool("listCheckboxes")),
+                |d| {
+                    d.child(self.render_list_header(
+                        pane_index,
+                        columns,
+                        &visible,
+                        header_height,
+                        cx,
+                    ))
+                },
+            )
             .child(
                 div()
                     .relative()

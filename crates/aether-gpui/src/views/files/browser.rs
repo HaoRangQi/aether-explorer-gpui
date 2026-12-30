@@ -69,9 +69,11 @@ impl Explorer {
             .assets
             .column_width_preview
             .unwrap_or(self.settings.number("columnWidth") as f32);
-        let columns = self
-            .tab()
-            .pane_indices(browser)
+        let indices = self.tab().pane_indices(browser);
+        let short = self.short_split_panes();
+        // 单列的目录名已在窗格标题显示。多列仍需保留各自的路径标识。
+        let show_title = !short || indices.len() > 1;
+        let columns = indices
             .into_iter()
             .enumerate()
             .map(|(column, index)| {
@@ -106,22 +108,28 @@ impl Explorer {
                     .flex()
                     .flex_col()
                     .on_scroll(|_, _, cx| cx.stop_propagation())
-                    .child(crate::ui_test::probe(
-                        format!("miller-title-{}", self.tab().panes[index].id),
-                        div()
-                            .id(("miller-title", self.tab().panes[index].id))
-                            .h(px((36. * zoom).max(28.)))
-                            .flex_shrink_0()
-                            .px_3()
-                            .flex()
-                            .items_center()
-                            .role(accesskit::Role::Heading)
-                            .text_size(theme::text_size((12. * zoom).max(12.)))
-                            .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
-                            .child(div().truncate().child(crate::state::location_title(
-                                &self.tab().panes[index].location,
-                            ))),
-                    ))
+                    .when(show_title, |d| {
+                        d.child(crate::ui_test::probe(
+                            format!("miller-title-{}", self.tab().panes[index].id),
+                            div()
+                                .id(("miller-title", self.tab().panes[index].id))
+                                .h(if short {
+                                    theme::text_size(22.)
+                                } else {
+                                    px((36. * zoom).max(28.))
+                                })
+                                .flex_shrink_0()
+                                .px_3()
+                                .flex()
+                                .items_center()
+                                .role(accesskit::Role::Heading)
+                                .text_size(theme::text_size((12. * zoom).max(12.)))
+                                .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
+                                .child(div().truncate().child(crate::state::location_title(
+                                    &self.tab().panes[index].location,
+                                ))),
+                        ))
+                    })
                     .child(self.render_directory(index, cx))
                     .child(resize_handle)
             })

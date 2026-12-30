@@ -291,7 +291,7 @@ impl Explorer {
             })
             .collect();
         self.file_trays.close();
-        self.begin_transfer_target(sources, moving, window, cx);
+        self.begin_transfer_target(sources, moving, Vec::new(), window, cx);
         if let Some(draft) = self.transfer_target.draft.as_mut() {
             draft.tray_items = items;
         }

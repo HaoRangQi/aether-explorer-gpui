@@ -37,13 +37,20 @@ impl Explorer {
         if sources.is_empty() || sources.len() != selected.len() {
             return;
         }
-        self.begin_transfer_target(sources, moving, window, cx);
+        let panes = if self.tab().visible_browsers().len() > 2 && !self.native_workset_layout() {
+            self.pane_destinations(self.tab().active_pane(), moving)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        self.begin_transfer_target(sources, moving, panes, window, cx);
     }
 
     pub(crate) fn begin_transfer_target(
         &mut self,
         sources: Vec<(std::path::PathBuf, ObjectIdentity)>,
         moving: bool,
+        mut candidates: Vec<TargetCandidate>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -69,17 +76,18 @@ impl Explorer {
         let store = self.services.store.clone();
         self.job(
             move || {
-                let mut candidates = store
-                    .recent_transfer_destinations(8)
-                    .map_err(crate::i18n::UiError::from)?
-                    .into_iter()
-                    .map(|item| TargetCandidate {
-                        path: item.path,
-                        historical_identity_missing: item.identity.is_none(),
-                        identity: item.identity,
-                        group: "最近目标",
-                    })
-                    .collect::<Vec<_>>();
+                candidates.extend(
+                    store
+                        .recent_transfer_destinations(8)
+                        .map_err(crate::i18n::UiError::from)?
+                        .into_iter()
+                        .map(|item| TargetCandidate {
+                            path: item.path,
+                            historical_identity_missing: item.identity.is_none(),
+                            identity: item.identity,
+                            group: "最近目标",
+                        }),
+                );
                 for location in store.favorites().map_err(crate::i18n::UiError::from)? {
                     if let Location::Local(path) = location
                         && std::fs::metadata(&path).is_ok_and(|metadata| metadata.is_dir())

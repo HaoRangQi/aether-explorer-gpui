@@ -13,6 +13,7 @@ pub mod interaction;
 pub mod layout;
 pub(crate) mod list_columns;
 pub(crate) mod list_tree;
+pub(crate) mod pane_layout;
 pub(crate) mod path_suggestions;
 pub mod projection;
 pub mod quick_jump;

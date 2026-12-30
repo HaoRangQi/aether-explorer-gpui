@@ -37,7 +37,7 @@ impl Explorer {
             TabLayout => Some(self.vertical_tabs()),
             Sidebar => Some(self.sidebar_visible),
             Preview => Some(self.show_preview),
-            DualPane => Some(tab.is_dual()),
+            DualPane => Some(tab.visible_browsers().len() > 1),
             List => Some(tab.mode() == ViewMode::List),
             Grid => Some(tab.mode() == ViewMode::Grid),
             Columns => Some(tab.mode() == ViewMode::Columns),
@@ -77,7 +77,7 @@ impl Explorer {
                 true,
             ),
             Preview => ("right_panel_open", self.t("预览", "Preview"), true),
-            DualPane => ("vertical_split", self.t("双栏", "Dual pane"), true),
+            DualPane => ("vertical_split", self.t("窗格布局", "Pane layout"), true),
             List => ("view_list", self.t("列表", "List"), true),
             Grid => ("grid_view", self.t("网格", "Grid"), true),
             Columns => ("view_column", self.t("分栏", "Columns"), true),
@@ -89,6 +89,17 @@ impl Explorer {
         };
         let id = format!("tree-{action:?}");
         let button: MaterialButton = match style {
+            ButtonStyle::Icon if action == DualPane => MaterialButton::new(id.clone())
+                .accessibility_label(label.clone())
+                .min_w_0()
+                .w(Self::toolbar_icon_width())
+                .p_0()
+                .variant(if selected == Some(true) {
+                    ButtonVariant::Tonal
+                } else {
+                    ButtonVariant::Text
+                })
+                .child(self.layout_glyph()),
             ButtonStyle::Icon | ButtonStyle::Accent => {
                 IconButton::new(id.clone(), icon(symbol), label.clone())
                     .variant(if style == ButtonStyle::Accent {

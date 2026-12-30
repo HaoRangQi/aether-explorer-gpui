@@ -164,9 +164,16 @@ impl Explorer {
                     .flex_col()
                     .p(px(8. * zoom))
                     // 勾选框是固定宿主控件，模板只能在其下方排版，缩小时也保留命中区。
-                    .when(self.settings.bool("listCheckboxes"), |d| {
-                        d.pt(px((36. * zoom).max(36.)))
-                    })
+                    .when(
+                        self.settings.bool("listCheckboxes")
+                            && viewport.is_some_and(|v| v.height >= px(106.)),
+                        |d| d.pt(px((36. * zoom).max(36.))),
+                    )
+                    .when(
+                        self.settings.bool("listCheckboxes")
+                            && viewport.is_some_and(|v| v.height < px(106.)),
+                        |d| d.pr(px((38. * zoom).max(38.))),
+                    )
                     .overflow_hidden()
             })
             .when(!grid, |d| d.flex().items_center().flex_1())

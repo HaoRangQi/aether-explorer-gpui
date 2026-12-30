@@ -6,7 +6,9 @@ use crate::{
 };
 use crate::{ui_test::probe, views::icon};
 use aether_core::settings::toolbar::ToolbarItem;
-use aether_core::skin_plugins::ui::{Binding, ButtonStyle, Node, TreeLayout, Widget};
+use aether_core::skin_plugins::ui::{
+    Action as SkinAction, Binding, ButtonStyle, Node, TreeLayout, Widget,
+};
 use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 
@@ -179,7 +181,34 @@ impl Explorer {
                         .when(row, |d| d.w(px(190.)).flex_shrink_0())
                         .child(self.render_directory_search(true, cx))
                         .into_any_element(),
-                    Widget::Views => self.render_view_switcher(None, window, cx),
+                    Widget::Views => {
+                        let views = self.render_view_switcher(None, window, cx);
+                        // 紧凑版可能收起独立按钮。仅在当前树没有其他布局入口时补到视图组旁。
+                        if state::active_control(ui, tree, facts, &values, &|node| {
+                            matches!(
+                                node,
+                                Node::Button {
+                                    action: SkinAction::DualPane,
+                                    ..
+                                } | Node::Slot {
+                                    name: Widget::Toolbar
+                                }
+                            )
+                        })
+                        .is_some()
+                        {
+                            views
+                        } else {
+                            div()
+                                .flex()
+                                .items_center()
+                                .flex_shrink_0()
+                                .gap_1()
+                                .child(views)
+                                .child(self.layout_picker(true, window, cx))
+                                .into_any_element()
+                        }
+                    }
                     Widget::Sort => toolbar(ToolbarItem::Sort, cx),
                     Widget::Tasks => toolbar(ToolbarItem::Tasks, cx),
                     Widget::Terminal => {
@@ -202,7 +231,18 @@ impl Explorer {
                             | aether_core::skin_plugins::ui::Action::NewTab
                     ) =>
                 {
-                    self.tree_button(*action, *style, *square, &files, cx)
+                    let button = self.tree_button(*action, *style, *square, &files, cx);
+                    if *action == SkinAction::DualPane {
+                        div()
+                            .flex()
+                            .items_center()
+                            .flex_shrink_0()
+                            .child(button)
+                            .child(self.layout_picker(false, window, cx))
+                            .into_any_element()
+                    } else {
+                        button
+                    }
                 }
                 Node::Label { text, bind, size } => {
                     let value = text

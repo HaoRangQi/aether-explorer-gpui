@@ -775,6 +775,26 @@ iCloud 云盘	iCloud Drive
 压缩提供方不可用，请选择后重新生成计划。	Archive provider unavailable. Choose one and generate the plan again.
 压缩提供方：	Archive provider:
 双栏布局	Dual pane layout
+切换窗格布局	Toggle split panes
+窗格布局	Pane layout
+请先切换到三窗格布局再保存工作集。	Switch to a three-pane layout before saving the workset.
+窗格	Pane
+单窗格	Single pane
+左右双栏	Side by side
+上下双栏	Stacked panes
+四宫格	Four-pane grid
+左一右二	One left, two right
+左二右一	Two left, one right
+上一下二	One above, two below
+上二下一	Two above, one below
+三行	Three rows
+三列	Three columns
+四列	Four columns
+四行	Four rows
+移动到下栏	Move to lower pane
+移动到上栏	Move to upper pane
+复制到下栏	Copy to lower pane
+复制到上栏	Copy to upper pane
 取消 ZIP 提供方选择	Clear ZIP provider selection
 取消 ZIP 选择	Clear ZIP selection
 取消收藏当前目录	Remove current folder from Favorites
@@ -1371,13 +1391,13 @@ ZIP 压缩与解压	ZIP compression and extraction
 移到废纸篓直接执行；带有效系统恢复回执的操作可撤销。原位置被占用或对象已变化时会说明失败，不覆盖现有文件。	Move to Trash runs directly. Operations with a valid system restore receipt can be undone; occupied paths or changed objects produce an error without overwriting files.
 永久删除与撤销限制	Permanent deletion and undo limits
 永久删除默认关闭，启用后每次仍需独立确认，普通 Enter 不触发。替换、永久删除和缺恢复回执的旧记录无法撤销；不会跳过最近操作去撤销更早项目。	Permanent deletion is off by default and always requires a separate confirmation; Enter alone does not delete. Replacement, permanent deletion and old Trash records without receipts cannot be undone. Undo never skips the latest operation.
-独立双栏	Independent dual panes
+多窗格布局	Pane layouts
 开启和切换	Enable and switch
-工具栏双栏按钮切换布局。点击目标栏使其活动；文件区聚焦时 Tab / Shift + Tab 切换左右栏。	Toggle dual panes in the toolbar. Click a pane to activate it, or use Tab / Shift-Tab while the file area is focused.
+点工具栏窗格图标旁的下拉箭头，选择 12 种布局之一。⌘4 收起或展开窗格。点击窗格切换焦点，或在文件区按 Tab 前进、Shift + Tab 后退。	Use the arrow next to the pane icon to choose from 12 layouts. Press ⌘4 to collapse or expand. Click a pane or use Tab and Shift-Tab in the file area to cycle forward and back.
 独立浏览	Browse independently
-左右栏各自保留目录、视图、搜索、选区、导航历史和滚动。每栏都可使用列表、网格或 Miller 分栏。	Each pane keeps its folder, view, search, selection, history and scroll position. Either pane can use List, Grid or Columns.
-向对侧传送	Transfer to the other pane
-选中文件后用该栏底部复制／移动按钮，目标自动填入对侧目录，再沿原目标检查和冲突流程执行；移动箭头指向目标栏。	Select items and use the pane footer Copy or Move button. The opposite folder becomes the destination for the existing validation and conflict flow. The move arrow points toward the destination.
+每个窗格独立保留目录、视图、搜索、选区、历史和滚动位置。⌘1、⌘2、⌘3 只切换当前窗格的列表、网格和 Miller 分栏。	Each pane keeps its folder, view, search, selection, history and scroll position. ⌘1, ⌘2 and ⌘3 switch only the active pane to List, Grid or Columns.
+跨窗格传送	Transfer between panes
+选中文件后点复制或移动。双栏自动填入另一栏的目录；三、四窗格可按 A–D 标记选择目标。核对路径后再确认。	Select files and choose Copy or Move. With two panes the other folder is preselected. With three or four, choose a destination by its A–D label. Check the path before confirming.
 文件暂存区	File trays
 分批收集	Collect in batches
 文件菜单的加入暂存区可将不同目录的本地文件收进多个命名暂存区。保存的是引用，原文件不会移动。	Add local files from different folders to named trays through the file menu. Trays store references without moving the originals.

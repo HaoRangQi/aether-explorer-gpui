@@ -243,8 +243,8 @@ pub const SHORTCUTS: &[Shortcut] = &[
     command!(
         dualPane,
         DualMode,
-        "切换双栏",
-        "Toggle dual pane",
+        "切换窗格布局",
+        "Toggle split panes",
         "Explorer",
         ["cmd-4"]
     ),

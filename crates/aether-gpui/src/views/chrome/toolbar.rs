@@ -194,6 +194,67 @@ impl Explorer {
                     .map(|button| crate::ui_test::probe("copy-current-path", button)),
                 )
             })
+            // 收藏和复制属于固定操作，长路径只滚动目录层级。
+            .when(
+                !self.path_editing && matches!(location, Location::Local(_)),
+                |bar| {
+                    bar.child(
+                        IconButton::new(
+                            "favorite-current-path",
+                            gpui_kit_material::icons::Icon::from(
+                                gpui_kit_material::icons::Symbol::named("star")
+                                    .unwrap()
+                                    .icon()
+                                    .style(gpui_kit_material::icons::Style::Rounded)
+                                    .filled(favorite),
+                            )
+                            .color(if favorite {
+                                color(ColorRole::PRIMARY)
+                            } else {
+                                theme::tokens().secondary
+                            }),
+                            if favorite {
+                                self.t("取消收藏当前目录", "Remove current folder from Favorites")
+                            } else {
+                                self.t("收藏当前目录", "Add current folder to Favorites")
+                            },
+                        )
+                        .button_size(ButtonSize::ExtraSmall)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            let location = this.tab().pane().location.clone();
+                            let store = this.services.store.clone();
+                            this.job(
+                                move || {
+                                    let enabled = !store
+                                        .favorites()
+                                        .map_err(crate::i18n::UiError::from)?
+                                        .contains(&location);
+                                    store
+                                        .set_favorite(&location, enabled)
+                                        .map_err(crate::i18n::UiError::from)?;
+                                    Ok(enabled)
+                                },
+                                |this, result, cx| {
+                                    match result {
+                                        Ok(true) => this.show_notice(
+                                            this.t("已添加到收藏", "Added to Favorites"),
+                                            cx,
+                                        ),
+                                        Ok(false) => this.show_notice(
+                                            this.t("已从收藏移除", "Removed from Favorites"),
+                                            cx,
+                                        ),
+                                        Err(error) => this.error = Some(error),
+                                    };
+                                    this.refresh_sidebar_tags(cx);
+                                },
+                                cx,
+                            );
+                        }))
+                        .map(|button| crate::ui_test::probe("favorite-current-path", button)),
+                    )
+                },
+            )
             .child(div().flex_1().min_w_0().overflow_hidden().map(|slot| {
                 if self.path_editing {
                     slot.child(
@@ -242,77 +303,6 @@ impl Explorer {
                             })
                             .when(matches!(location, Location::Local(_)), |row| {
                                 row.child(
-                                    IconButton::new(
-                                        "favorite-current-path",
-                                        gpui_kit_material::icons::Icon::from(
-                                            gpui_kit_material::icons::Symbol::named("star")
-                                                .unwrap()
-                                                .icon()
-                                                .style(gpui_kit_material::icons::Style::Rounded)
-                                                .filled(favorite),
-                                        )
-                                        .color(
-                                            if favorite {
-                                                color(ColorRole::PRIMARY)
-                                            } else {
-                                                theme::tokens().secondary
-                                            },
-                                        ),
-                                        if favorite {
-                                            self.t(
-                                                "取消收藏当前目录",
-                                                "Remove current folder from Favorites",
-                                            )
-                                        } else {
-                                            self.t(
-                                                "收藏当前目录",
-                                                "Add current folder to Favorites",
-                                            )
-                                        },
-                                    )
-                                    .button_size(ButtonSize::ExtraSmall)
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        let location = this.tab().pane().location.clone();
-                                        let store = this.services.store.clone();
-                                        this.job(
-                                            move || {
-                                                let enabled = !store
-                                                    .favorites()
-                                                    .map_err(crate::i18n::UiError::from)?
-                                                    .contains(&location);
-                                                store
-                                                    .set_favorite(&location, enabled)
-                                                    .map_err(crate::i18n::UiError::from)?;
-                                                Ok(enabled)
-                                            },
-                                            |this, result, cx| {
-                                                match result {
-                                                    Ok(true) => this.show_notice(
-                                                        this.t(
-                                                            "已添加到收藏",
-                                                            "Added to Favorites",
-                                                        ),
-                                                        cx,
-                                                    ),
-                                                    Ok(false) => this.show_notice(
-                                                        this.t(
-                                                            "已从收藏移除",
-                                                            "Removed from Favorites",
-                                                        ),
-                                                        cx,
-                                                    ),
-                                                    Err(error) => this.error = Some(error),
-                                                };
-                                                this.refresh_sidebar_tags(cx);
-                                            },
-                                            cx,
-                                        );
-                                    }))
-                                    .map(|button| {
-                                        crate::ui_test::probe("favorite-current-path", button)
-                                    }),
-                                )
-                                .child(
                                     icon("folder")
                                         .size(px(16.))
                                         .color(theme::tokens().secondary),
@@ -642,6 +632,72 @@ impl Explorer {
         }
     }
 
+    fn render_layout_control(
+        &self,
+        palette: Option<&ToolbarPalette>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let dual = self.tab().visible_browsers().len() > 1;
+        div()
+            .flex()
+            .flex_shrink_0()
+            .items_center()
+            .child(
+                MaterialButton::new("dual-layout")
+                    .accessibility_label(self.t("切换窗格布局", "Toggle split panes"))
+                    .min_w_0()
+                    .w(Self::toolbar_icon_width())
+                    .p_0()
+                    .child(self.layout_glyph())
+                    .button_size(ButtonSize::ExtraSmall)
+                    .variant(if dual && palette.is_none() {
+                        ButtonVariant::Tonal
+                    } else {
+                        ButtonVariant::Text
+                    })
+                    .toggle(true)
+                    .selected(dual)
+                    .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
+                        this.toggle_dual(cx);
+                        // 鼠标切换布局后继续操作文件；键盘激活则保留工具栏焦点。
+                        if !event.is_keyboard() {
+                            this.focus.focus(window, cx);
+                        }
+                    }))
+                    .map(|button| crate::ui_test::probe("dual-layout", button))
+                    .when_some(palette, |button, p| {
+                        #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+                        if self.toolbar_backdrop("dual-layout-glass", window, cx) {
+                            return div()
+                                .relative()
+                                .flex()
+                                .flex_shrink_0()
+                                .child(self.toolbar_backdrop_layer(
+                                    "dual-layout-glass",
+                                    &p.container,
+                                    window,
+                                    cx,
+                                ))
+                                .when(dual, |surface| {
+                                    surface.child(
+                                        div()
+                                            .absolute()
+                                            .size_full()
+                                            .rounded_full()
+                                            .bg(color(ColorRole::PRIMARY).opacity(0.16)),
+                                    )
+                                })
+                                .child(button)
+                                .into_any_element();
+                        }
+                        material::button(button, if dual { &p.selected } else { &p.container })
+                    }),
+            )
+            .child(self.layout_picker(false, window, cx))
+            .into_any_element()
+    }
+
     fn render_prepared_toolbar(
         &mut self,
         window: &mut Window,
@@ -672,7 +728,7 @@ impl Explorer {
         let action_count = ToolbarLayout::from_settings(&self.settings).visible().len();
         let has_actions = action_count > 0;
         let actions_width = action_count as f32 * f32::from(Self::toolbar_icon_width());
-        let row_width = (136. + 4. * 12. + 8. + view_switcher::WIDTH + 32.) * scale;
+        let row_width = (136. + 4. * 12. + 8. + view_switcher::WIDTH + 32.) * scale + 24.;
         let wrapped = available < row_width + actions_width + 1.;
         // 两个历史按钮、两处间距和地址栏放不下时，地址栏独占一行。
         let search_width = 224_f32.max(MIN_SEARCH_WITH_ICON * scale);
@@ -680,7 +736,6 @@ impl Explorer {
         let show_search_icon = available >= (64. + 8. + MIN_SEARCH_WITH_ICON) * scale;
         let style = self.toolbar_style();
         let palette = style.map(material::palette);
-        let dual = self.tab().is_dual();
         div()
             .id("file-toolbar")
             .relative()
@@ -773,56 +828,7 @@ impl Explorer {
                             .w(px(1.))
                             .bg(color(ColorRole::OUTLINE_VARIANT)),
                     )
-                    .child(
-                        IconButton::new(
-                            "dual-layout",
-                            icon("vertical_split"),
-                            self.t("双栏布局", "Dual pane layout"),
-                        )
-                        .button_size(ButtonSize::ExtraSmall)
-                        .variant(if dual && palette.is_none() {
-                            IconButtonVariant::Tonal
-                        } else {
-                            IconButtonVariant::Standard
-                        })
-                        .toggle(true)
-                        .selected(dual)
-                        .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
-                            this.toggle_dual(cx);
-                            // 鼠标切换布局后继续操作文件；键盘激活则保留工具栏焦点。
-                            if !event.is_keyboard() {
-                                this.focus.focus(window, cx);
-                            }
-                        }))
-                        .map(|button| crate::ui_test::probe("dual-layout", button))
-                        .when_some(palette, |button, p| {
-                            #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
-                            if self.toolbar_backdrop("dual-layout-glass", window, cx) {
-                                return div()
-                                    .relative()
-                                    .flex()
-                                    .flex_shrink_0()
-                                    .child(self.toolbar_backdrop_layer(
-                                        "dual-layout-glass",
-                                        &p.container,
-                                        window,
-                                        cx,
-                                    ))
-                                    .when(dual, |surface| {
-                                        surface.child(
-                                            div()
-                                                .absolute()
-                                                .size_full()
-                                                .rounded_full()
-                                                .bg(color(ColorRole::PRIMARY).opacity(0.16)),
-                                        )
-                                    })
-                                    .child(button)
-                                    .into_any_element();
-                            }
-                            material::button(button, if dual { &p.selected } else { &p.container })
-                        }),
-                    ),
+                    .child(self.render_layout_control(palette, window, cx)),
             )
             .when(has_actions && wrapped, |toolbar| {
                 toolbar.child(self.render_toolbar_actions(true, style, window, cx))

@@ -1,0 +1,242 @@
+//! 只用工具栏、键盘和真实文件行验证窗格排列及操作归属。
+use super::*;
+use crate::state::pane_layout::PaneLayout;
+use settings_controls::bounds;
+
+async fn choose(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    i: usize,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    click(handle, "pane-layout-trigger", cx)?;
+    polish::frames(handle, cx, 3).await?;
+    if i == 2 {
+        polish::capture(handle, "layout-picker", cx)?;
+    }
+    click(handle, ("pane-layout", i), cx)?;
+    polish::frames(handle, cx, 3).await?;
+    let layout = inspect(handle, entity, cx, |this, _, _| this.tab().layout.current())?;
+    ensure!(layout == PaneLayout::ALL[i], "layout {i}: got {layout:?}");
+    wait(handle, entity, cx, "visible pane data", |this| {
+        this.tab()
+            .visible_browsers()
+            .iter()
+            .all(|&b| this.tab().panes[this.tab().pane_for_browser(b)].loading == LoadState::Ready)
+    })
+    .await?;
+    Ok(())
+}
+
+fn geometry(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    i: usize,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let panes = inspect(handle, entity, cx, |this, _, _| {
+        let bounds = this.pointer.panes.borrow();
+        this.tab()
+            .visible_browsers()
+            .iter()
+            .map(|&b| bounds[&this.tab().pane_for_browser(b)])
+            .collect::<Vec<_>>()
+    })?;
+    ensure!(panes.len() == [1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 4, 4][i]);
+    for (n, pane) in panes.iter().enumerate() {
+        ensure!(
+            pane.size.width >= px(100.) && pane.size.height >= px(40.),
+            "{i} unusable: {panes:?}"
+        );
+        for other in &panes[..n] {
+            ensure!(
+                pane.left() >= other.right()
+                    || pane.top() >= other.bottom()
+                    || pane.right() <= other.left()
+                    || pane.bottom() <= other.top(),
+                "{i} overlap: {panes:?}"
+            );
+        }
+    }
+    let right = |a: usize, b: usize| panes[a].right() <= panes[b].left();
+    let below = |a: usize, b: usize| panes[a].bottom() <= panes[b].top();
+    let ok = match i {
+        0 => true,
+        1 | 9 | 10 => (1..panes.len()).all(|n| right(n - 1, n)),
+        2 | 8 | 11 => (1..panes.len()).all(|n| below(n - 1, n)),
+        3 => right(0, 1) && right(2, 3) && below(0, 2) && below(1, 3),
+        4 => right(0, 1) && below(1, 2) && panes[0].bottom() >= panes[2].bottom() - px(1.),
+        5 => below(0, 1) && right(1, 2) && panes[2].top() <= panes[0].top() + px(1.),
+        6 => below(0, 1) && right(1, 2) && panes[0].right() >= panes[2].right() - px(1.),
+        7 => right(0, 1) && below(1, 2) && panes[2].left() <= panes[0].left() + px(1.),
+        _ => false,
+    };
+    ensure!(ok, "{i} orientation: {panes:?}");
+    Ok(())
+}
+
+pub(super) async fn run(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    root: &Path,
+    completed: &mut Vec<&'static str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    wait(handle, entity, cx, "initial directory", |this| {
+        this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    toolbar_layout::resize_to(handle, 1200., 800., cx).await?;
+    for i in (1..12).chain([0]) {
+        choose(handle, entity, i, cx).await?;
+        geometry(handle, entity, i, cx)?;
+        if [3, 4, 10, 11].contains(&i) {
+            polish::capture(handle, &format!("layout-{i}"), cx)?;
+        }
+    }
+    completed.push(
+        "all twelve layouts match the picker and have independent non-overlapping file areas",
+    );
+    click(handle, "pane-layout-trigger", cx)?;
+    key(handle, "escape", cx)?;
+    ensure!(
+        !plugin_rows::present(handle, "pane-layout-grid", cx)?,
+        "Escape left the layout picker open"
+    );
+    click(handle, "pane-layout-trigger", cx)?;
+    key(handle, "down", cx)?;
+    polish::capture(handle, "layout-keyboard", cx)?;
+    key(handle, "enter", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().layout.current()
+            == PaneLayout::LeftMain),
+        "keyboard picker selection"
+    );
+    choose(handle, entity, 3, cx).await?;
+    for (stroke, expected) in [("shift-tab", 3), ("tab", 0), ("tab", 1), ("shift-tab", 0)] {
+        key(handle, stroke, cx)?;
+        ensure!(
+            entity.read_with(cx, |this, _| this.tab().active_browser) == expected,
+            "{stroke} did not focus pane {expected}"
+        );
+    }
+    click(handle, ("dual-pane-header", 3usize), cx)?;
+    go(handle, entity, &root.join("destination"), cx).await?;
+    key(handle, "cmd-2", cx)?;
+    click(handle, ("dual-pane-header", 2usize), cx)?;
+    key(handle, "cmd-3", cx)?;
+    click(handle, ("dual-pane-header", 0usize), cx)?;
+    check_files(handle, entity, &["alpha.txt"], cx)?;
+    polish::capture(handle, "layout-mixed", cx)?;
+    completed.push(
+        "Escape, keyboard choice, bidirectional traversal, fourth directory, Miller, grid and list",
+    );
+    for moving in [true, false] {
+        click(
+            handle,
+            (if moving { "dual-move" } else { "dual-copy" }, 0usize),
+            cx,
+        )?;
+        wait(handle, entity, cx, "other panes first", |this| {
+            this.transfer_target
+                .draft
+                .as_ref()
+                .is_some_and(|d| !d.loading)
+        })
+        .await?;
+        ensure!(entity.read_with(cx, |this, _| {
+            this.transfer_target.draft.as_ref().is_some_and(|d| {
+                d.moving == moving
+                    && d.target.is_none()
+                    && d.candidates[0].group == "D"
+                    && d.candidates[0].path == root.join("destination")
+            })
+        }));
+        click(handle, ("transfer-candidate", 0usize), cx)?;
+        dual_pane::review(handle, entity, cx).await?;
+        ensure!(!root.join("destination/alpha.txt").exists());
+        if moving {
+            key(handle, "escape", cx)?;
+        } else {
+            dual_pane::submit(handle, entity, cx).await?;
+        }
+    }
+    ensure!(
+        std::fs::read(root.join("alpha.txt"))?
+            == std::fs::read(root.join("destination/alpha.txt"))?
+    );
+    completed.push(
+        "pane D is an explicit destination, cancelled move is inert, confirmed copy reaches D",
+    );
+    // 栏间隙不接收拖放；松在标题上时必须投递给标题所在栏，而非拖动起点。
+    click(handle, ("dual-pane-header", 1usize), cx)?;
+    let source = file_windows::source_point(handle, entity, "beta.txt", cx)?;
+    let c = bounds(handle, ("dual-pane-header", 2usize))?;
+    let d = bounds(handle, ("dual-pane-header", 3usize))?;
+    let gap = point((c.right() + d.left()) / 2., d.center().y);
+    for to in [gap, d.center()] {
+        settings_controls::drag_start(handle, source, to, cx)?;
+        ensure!(
+            cx.update(|cx| cx.has_active_drag()),
+            "pane B did not start a file drag"
+        );
+        settings_controls::drag_release(handle, to, cx)?;
+        direct_complete(handle, entity, cx).await?;
+        if to == gap {
+            ensure!(
+                entity.read_with(cx, |this, _| this.tab().active_browser == 1)
+                    && root.join("beta.txt").is_file()
+                    && !root.join("destination/beta.txt").exists(),
+                "dropping in the gutter changed files or focus"
+            );
+        }
+    }
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().active_browser == 3)
+            && !root.join("beta.txt").exists()
+            && std::fs::read(root.join("destination/beta.txt"))? == b"beta fixture\n",
+        "header drop did not move the source from B to D"
+    );
+    completed.push(
+        "gutter drop is inert; dragging from B to the header of D moves only the source file",
+    );
+    click(handle, ("dual-pane-header", 3usize), cx)?;
+    choose(handle, entity, 0, cx).await?;
+    key(handle, "cmd-4", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().active_browser == 3
+            && this.tab().visible_browsers().len() == 4
+            && this.tab().mode() == ViewMode::Grid
+            && this.local_directory().as_deref()
+                == Some(root.join("destination").as_path()))
+    );
+    completed.push("collapse and restore preserve fourth browser and view");
+    let skins = PathBuf::from(std::env::var_os("AETHER_SKIN_FIXTURES").context("Missing skins")?);
+    let bytes = std::fs::read(skins.join("finder-classic.json"))?;
+    let package = aether_core::skin_plugins::SkinPackage::parse(&bytes)?;
+    entity.update(cx, |this, cx| {
+        this.change_skins(
+            |r| {
+                r.install(&bytes)?;
+                r.select(&package.id)
+            },
+            cx,
+        )
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    for (w, h) in [(1200., 800.), (900., 600.)] {
+        toolbar_layout::resize_to(handle, w, h, cx).await?;
+        ensure!(bounds(handle, "pane-layout-trigger")?.right() <= px(w));
+        click(handle, "pane-layout-trigger", cx)?;
+        polish::frames(handle, cx, 4).await?;
+        polish::capture(handle, &format!("finder-layout-{w}"), cx)?;
+        click(handle, ("pane-layout", 11usize), cx)?;
+        polish::frames(handle, cx, 4).await?;
+        polish::capture(handle, &format!("finder-rows-{w}"), cx)?;
+        geometry(handle, entity, 11, cx)?;
+        choose(handle, entity, 3, cx).await?;
+        geometry(handle, entity, 3, cx)?;
+    }
+    completed.push("Finder skin wide and compact picker, four rows and grid");
+    Ok(())
+}
