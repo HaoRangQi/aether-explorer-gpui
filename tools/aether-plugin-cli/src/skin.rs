@@ -1,4 +1,4 @@
-use aether_core::skin_plugins::{BUNDLED_SKINS, MAX_BYTES, SkinPackage, default_package};
+use aether_skin::{BUNDLED_SKINS, MAX_BYTES, SkinPackage, default_package};
 use anyhow::{Context, Result, ensure};
 use clap::Subcommand;
 use std::{
@@ -104,7 +104,7 @@ mod tests {
         let package = check(&path, Some("studio.tide"))?;
         assert_eq!(package.name, "潮汐");
         assert!(check(&path, Some("studio.other")).is_err());
-        let mut registry = aether_core::skin_plugins::SkinRegistry::default();
+        let mut registry = aether_skin::SkinRegistry::default();
         registry.install(&std::fs::read(path)?)?;
         registry.select(&package.id)?;
         assert_eq!(registry.current(), &package);

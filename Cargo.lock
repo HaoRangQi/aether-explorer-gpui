@@ -254,8 +254,8 @@ dependencies = [
 name = "aether-plugin-cli"
 version = "1.0.1-beta"
 dependencies = [
- "aether-core",
  "aether-plugin-protocol",
+ "aether-skin",
  "anyhow",
  "clap",
  "serde_json",

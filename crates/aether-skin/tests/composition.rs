@@ -1,7 +1,4 @@
-use aether_core::{
-    Settings,
-    skin_plugins::{SkinPackage, SkinRegistry, default_package},
-};
+use aether_skin::{SkinPackage, SkinRegistry, default_package};
 use serde_json::{Value, json};
 
 const TIDE: &[u8] = include_bytes!("../../../examples/skins/tide.json");
@@ -12,9 +9,7 @@ fn third_party_composition_roundtrips_without_taking_over_on_install() {
     skins.install(TIDE).unwrap();
     assert_eq!(skins.current(), default_package());
     skins.select("studio.tide").unwrap();
-    let mut settings = Settings::default();
-    settings.set("skinPlugins", json!(skins)).unwrap();
-    assert_eq!(SkinRegistry::from_settings(&settings), skins);
+    assert_eq!(SkinRegistry::from_value(&json!(skins)).unwrap(), skins);
     let original: Value = serde_json::from_slice(TIDE).unwrap();
     let layout = &original["contributes"]["skin"]["layout"];
     assert_eq!(
