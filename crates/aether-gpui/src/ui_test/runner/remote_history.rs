@@ -175,10 +175,11 @@ pub(super) async fn run(
     // 只对回环地址派发请求，不依赖可用的外部服务。
     listener.set_nonblocking(true)?;
     let server = std::thread::spawn(move || -> Result<()> {
-        let empty = r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"/>"#;
         let returned = r#"<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"><d:response><d:href>/team/returned.txt</d:href><d:propstat><d:prop><d:getcontentlength>42</d:getcontentlength><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"#;
+        let original = returned.replace("returned.txt", "original.txt");
         for (status, body) in [
-            ("207 Multi-Status", empty),
+            ("207 Multi-Status", original.as_str()),
+            ("interrupted", ""),
             ("503 Service Unavailable", ""),
             ("207 Multi-Status", returned),
         ] {
@@ -218,6 +219,11 @@ pub(super) async fn run(
             }
             ensure!(bytes <= 4096);
             request.read_exact(&mut vec![0; bytes])?;
+            // 在有效目录之后中断一次响应，模拟传输过程中服务端掉线。
+            if status == "interrupted" {
+                stream.write_all(b"HTTP/1.1 207 Multi-Status\r\nContent-Length: 100\r\nConnection: close\r\n\r\n<d:")?;
+                continue;
+            }
             write!(
                 stream,
                 "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -232,10 +238,24 @@ pub(super) async fn run(
             && matches!(&this.tab().pane().location, Location::Remote{connection,path} if connection.0==web.id && path=="/team")
             && this.remote_connections.first().is_some_and(|c|c.id==web.id)
     }).await?;
-    ensure!(entity.read_with(cx, |this, _| this.tab().pane().entries.is_empty()));
-    key(handle, "cmd-r", cx)?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.tab().pane().entries.len() == 1
+            && this.tab().pane().entries[0].display_name == "original.txt")
+    );
+    entity.update(cx, |this, cx| this.load_pane_contents(0, true, cx));
+    wait(handle, entity, cx, "interrupted WebDAV snapshot", |this| {
+        let pane = this.tab().pane();
+        matches!(pane.loading, LoadState::Failed(_))
+            && pane.entries.is_empty()
+            && pane.projected.keys.is_empty()
+    })
+    .await?;
+    completed.push("webdav-interrupted-refresh-discards-stale-snapshot-and-offers-retry");
+    let interrupted = entity.read_with(cx, |this, _| this.tab().pane().generation);
+    click(handle, ("retry-directory", 0usize), cx)?;
     wait(handle, entity, cx, "temporary WebDAV failure", |this| {
-        matches!(this.tab().pane().loading, LoadState::Failed(_))
+        let pane = this.tab().pane();
+        pane.generation > interrupted && matches!(pane.loading, LoadState::Failed(_))
     })
     .await?;
     frames(handle, cx, 5).await?;

@@ -1336,12 +1336,15 @@ impl Explorer {
         }
         self.form[name].read(cx).value().to_string()
     }
-    pub fn load_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn clear_file_preview(&mut self) {
         self.preview_sizes.clear();
         self.preview_attachment = None;
         self.native_preview = None;
         self.preview_generation += 1;
         self.preview_text = None;
+    }
+    pub fn load_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_file_preview();
         if !self.show_preview {
             return;
         }
@@ -1591,34 +1594,6 @@ fn startup_workset(
     worksets::saved(settings).into_iter().next()
 }
 
-#[cfg(test)]
-mod startup_tests {
-    use super::{Settings, startup_workset};
-    #[test]
-    fn saved_workset_only_on_implicit_workset_startup() {
-        use aether_core::skin_plugins::SkinRegistry;
-        use serde_json::json;
-        let mut settings = Settings::default();
-        let path = std::env::temp_dir();
-        let row =
-            |name: &str| json!({"name":name,"paths":[path,path,path],"active":1,"mainPercent":60});
-        settings
-            .set("savedWorksets", json!([row("new"), row("old")]))
-            .unwrap();
-        assert!(startup_workset(&settings, false).is_none());
-        let mut skins = SkinRegistry::default();
-        skins
-            .install(include_bytes!("../../../plugins/skins/zhuxu.json"))
-            .unwrap();
-        skins.select("new.zhuxu").unwrap();
-        settings.set("skinPlugins", json!(skins)).unwrap();
-        assert!(startup_workset(&settings, true).is_none());
-        assert_eq!(startup_workset(&settings, false).unwrap().name, "new");
-        settings.set("savedWorksets", json!([])).unwrap();
-        assert!(startup_workset(&settings, false).is_none());
-    }
-}
-
 pub fn register_keymap(cx: &mut App) {
     crate::views::shortcuts::register(cx);
 }
@@ -1823,5 +1798,33 @@ impl Drop for Explorer {
         self.preview_attachment = None;
         self.deletion_cancel.cancel();
         self.native_preview = None;
+    }
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::{Settings, startup_workset};
+    #[test]
+    fn saved_workset_only_on_implicit_workset_startup() {
+        use aether_core::skin_plugins::SkinRegistry;
+        use serde_json::json;
+        let mut settings = Settings::default();
+        let path = std::env::temp_dir();
+        let row =
+            |name: &str| json!({"name":name,"paths":[path,path,path],"active":1,"mainPercent":60});
+        settings
+            .set("savedWorksets", json!([row("new"), row("old")]))
+            .unwrap();
+        assert!(startup_workset(&settings, false).is_none());
+        let mut skins = SkinRegistry::default();
+        skins
+            .install(include_bytes!("../../../plugins/skins/zhuxu.json"))
+            .unwrap();
+        skins.select("new.zhuxu").unwrap();
+        settings.set("skinPlugins", json!(skins)).unwrap();
+        assert!(startup_workset(&settings, true).is_none());
+        assert_eq!(startup_workset(&settings, false).unwrap().name, "new");
+        settings.set("savedWorksets", json!([])).unwrap();
+        assert!(startup_workset(&settings, false).is_none());
     }
 }

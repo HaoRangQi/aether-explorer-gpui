@@ -1,5 +1,6 @@
 //! Directory listings and their projections commit as a coherent snapshot.
 use super::*;
+use crate::state::directory_delivery::ReadKind;
 use crate::state::directory_entries::DirectoryEntries;
 use crate::state::directory_projection::{
     ProjectionCompletion, ProjectionRequest, ProjectionSource,
@@ -408,14 +409,7 @@ impl Explorer {
                 true
             }
             DirectoryEvent::Failed { error, .. } => {
-                pane.stop_watching();
-                pane.visit_pending = None;
-                pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
-                pane.loading = if pane.entries.is_empty() {
-                    LoadState::Failed(crate::i18n::app_error(&error))
-                } else {
-                    LoadState::Partial(crate::i18n::app_error(&error))
-                };
+                self.directory_read_failed(request, &error, ReadKind::Stream);
                 true
             }
         };
@@ -445,36 +439,34 @@ impl Explorer {
                 cx,
             ),
             Err(error) => {
-                if let Some(pane) = self
-                    .tabs
-                    .iter_mut()
-                    .find(|tab| tab.accepts(request))
-                    .and_then(|tab| tab.panes.iter_mut().find(|pane| pane.id == request.pane_id))
-                {
-                    pane.stop_watching();
-                    pane.access_denied = error.kind == aether_core::AppErrorKind::PermissionDenied;
-                }
-                self.directory_failed(request, crate::i18n::app_error(&error));
+                self.directory_read_failed(request, &error, ReadKind::Snapshot);
                 self.complete_directory_read(request, cx);
             }
         }
         cx.notify();
     }
 
-    fn directory_failed(&mut self, request: RequestKey, error: String) {
-        let Some(tab) = self.tabs.iter_mut().find(|tab| tab.accepts(request)) else {
+    fn directory_read_failed(
+        &mut self,
+        request: RequestKey,
+        error: &aether_core::AppError,
+        kind: ReadKind,
+    ) {
+        let Some(pane) = self
+            .tabs
+            .iter_mut()
+            .find(|tab| tab.accepts(request))
+            .and_then(|tab| tab.panes.iter_mut().find(|pane| pane.id == request.pane_id))
+        else {
             return;
         };
-        let pane = tab
-            .panes
-            .iter_mut()
-            .find(|p| p.id == request.pane_id)
-            .unwrap();
-        pane.loading = if pane.entries.is_empty() {
-            LoadState::Failed(error)
-        } else {
-            LoadState::Partial(error)
-        };
+        if pane.fail_directory_read(error, kind)
+            && self.tab().id == request.tab_id
+            && self.tab().pane().id == request.pane_id
+        {
+            self.pointer.marquee = None;
+            self.clear_file_preview();
+        }
     }
     pub(crate) fn reconcile_file_views(&mut self, cx: &mut Context<Self>) {
         // 只重算受影响的浏览侧，不重读磁盘或断开另一侧的监听。挂起标签在恢复时重新取快照。
@@ -753,15 +745,10 @@ impl Explorer {
                                 pane.pending_anchor = pane.scroll_anchor();
                             }
                         }
-                        if replacing && finishes_read && pane.selection_replaced(&input_entries) {
+                        let replaced_selection =
+                            replacing && finishes_read && pane.selection_replaced(&input_entries);
+                        if replaced_selection {
                             pane.selection.clear();
-                            if active {
-                                this.preview_generation += 1;
-                                this.preview_attachment = None;
-                                this.native_preview = None;
-                                this.preview_text = None;
-                                this.preview_sizes.clear();
-                            }
                         }
                         pane.selection.retain_visible(&projected.keys);
                         pane.entries = input_entries;
@@ -780,9 +767,12 @@ impl Explorer {
                         if replacing && finishes_read {
                             pane.loading = LoadState::Ready;
                         }
+                        if replaced_selection && active {
+                            this.clear_file_preview();
+                        }
                         this.apply_result_reveal(key, cx);
                     }
-                    Err(error) if replacing && finishes_read => this.directory_failed(key, error),
+                    Err(error) if replacing && finishes_read => pane.set_listing_error(error),
                     Err(error) => this.error = Some(error),
                 }
                 // 尾刷可保留刚提交的成对快照。提前换代会使持续失效的目录一直丢弃排序结果。

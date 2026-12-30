@@ -71,7 +71,7 @@ mod tests {
     use std::fs;
 
     fn setup(root: &Path) -> anyhow::Result<(Store, std::path::PathBuf, std::path::PathBuf)> {
-        let store = Store::open(&root.join("settings.db"))?;
+        let store = Store::open(root.join("settings.db"))?;
         let executable = root.join("MacOS").join("Aether");
         fs::create_dir_all(executable.parent().unwrap())?;
         let skins = directory(&executable).unwrap();

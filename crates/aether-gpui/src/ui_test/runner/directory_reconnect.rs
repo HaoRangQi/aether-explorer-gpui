@@ -36,11 +36,17 @@ pub(super) async fn run(
     ensure!(preserved.len() == 1);
     click(handle, ("dual-pane-header", 1usize), cx)?;
     go(handle, entity, &mounted, cx).await?;
+    check_files(handle, entity, &["original.txt"], cx)?;
     let previous = entity.read_with(cx, |this, _| this.tab().panes[1].watcher_cancel.clone());
     std::fs::rename(&mounted, &old)?;
-    key(handle, "cmd-r", cx)?;
+    // 监听器刷新先保留旧快照；一旦目录本身消失，不得继续让旧文件参与操作。
+    entity.update(cx, |this, cx| this.request_watcher_refresh_for_test(1, cx));
     wait(handle, entity, cx, "disconnected path", |this| {
-        matches!(this.tab().panes[1].loading, LoadState::Failed(_))
+        let pane = &this.tab().panes[1];
+        matches!(pane.loading, LoadState::Failed(_))
+            && pane.entries.is_empty()
+            && pane.projected.keys.is_empty()
+            && pane.selection.targets().is_empty()
     })
     .await?;
     click(handle, ("dual-pane-header", 2usize), cx)?;
