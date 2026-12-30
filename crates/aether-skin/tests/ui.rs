@@ -3,6 +3,27 @@ use serde_json::{Value, json};
 const EXAMPLE: &[u8] = include_bytes!("../../../examples/skins/inkstone.json");
 
 #[test]
+fn documented_tree_can_replace_the_sample_ui_without_a_sidebar() {
+    let guide = include_str!("../../../docs/plugins/skin-plugins.md");
+    let snippet = guide
+        .split("### 用组件树设计工作区")
+        .nth(1)
+        .unwrap()
+        .split("```json\n")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap();
+    let mut doc: Value = serde_json::from_slice(EXAMPLE).unwrap();
+    doc["contributes"]["skin"]["ui"] = serde_json::from_str(snippet).unwrap();
+    let package = SkinPackage::parse(&serde_json::to_vec(&doc).unwrap()).unwrap();
+    let ui = package.contributes.skin.ui.unwrap();
+    assert!(ui.compact.is_none());
+    assert_eq!(ui.at_width(800.), &ui.wide);
+}
+
+#[test]
 fn ui_roundtrips_and_legacy_skins_are_unchanged() {
     let mut registry = SkinRegistry::default();
     registry.install(EXAMPLE).unwrap();

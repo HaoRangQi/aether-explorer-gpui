@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "e6929c4"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-30-skin-ui-tree/impact-statement-draft.json",
+  "compatPlan": "旧布局与区域停靠保持原行为",
+  "retirementPlan": "保留已安装包和旧协议；无需迁移设置。",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-30-skin-ui-tree/evidence-bundle-draft-external-tree.json"
+  ]
+}

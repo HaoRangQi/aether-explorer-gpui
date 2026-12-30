@@ -2,7 +2,16 @@
 
 开发分支支持安装声明式皮肤包。皮肤改变完整界面骨架、区域组织和组件形态；主题只改变颜色。目录、标签、勾选、拖放、快捷键与文件操作仍由 Aether 管理。公开的 `1.0.1-beta` 安装包尚不包含这项能力。
 
-## 边改边看：把标签栏从底部移到左侧
+## 试一试：只改 JSON，把整列工具搬到右边
+
+1. 复制[砚台样包](../../examples/skins/inkstone.json)。先进入一个文件夹，将窗口拉宽到至少 `1120 dp`，再从“设置 → 外观 → 界面皮肤 → 实时预览…”打开副本。
+2. 勾选一个文件，目录标题旁会出现“重命名”和“查看简介”。取消勾选，整组按钮消失。缩窄窗口，新建文件夹按钮从左边移到顶部，标签移到底部。
+3. 回到宽窗，把 `contributes.skin.ui.wide.body.children` 数组里的第一个对象（整列工具）移到数组末尾，保存。无需重启，工具列就会出现在右边。试着交换列内 `list` 和 `grid` 的位置，点击它们切换真实文件视图。
+4. 应用每半秒检查一次文件。修改出错时会保留上次有效的界面；修正后可继续预览。点“安装并应用”才会保存这套皮肤。分享时只需提供 JSON 文件。
+
+砚台是独立示例，不在预装列表中。要做自己的皮肤，在预览前先换掉样包的 `id` 和 `name`。
+
+## 只需调整五个区域的位置？用停靠布局
 
 1. 将[潮汐样包](../../examples/skins/tide.json)复制到自己的目录，先换成自己的 `id` 和 `name`。它是外部示例，不在预装列表里。
 2. 在“设置 → 外观 → 界面皮肤”点“实时预览…”，选择这份 JSON。宽窗下，导航在右，详情在左，标签在底部。要看详情，先打开预览面板。
@@ -54,7 +63,7 @@ macOS 从应用内的 `Contents/Resources/Plugins/Skins/` 读取随包文件，W
 
 暮岚使用固定竖向标签，标签药丸左右各留 `12 dp`。左栏的“目录／设备／标签”可切换导航面板；“更多导航”提供个人收藏、类型、位置与远程访问，沿用侧栏插件的排序和隐藏设置。设备面板内还可打开存储空间和操作历史。原版仍支持横向／竖向与宽度调整，切换不会重写原版偏好。
 
-四套外部皮肤的搜索默认只显示放大镜。点击或按 `⌘F`／`Ctrl+F` 展开并聚焦；窄窗下暮岚临时增加一行，其他三套临时借用地址栏空间。清空按钮保留输入框以便继续搜索；关闭或按 `Esc` 会清除筛选、收起输入框并返回文件区。输入为空时，移走焦点也会自动收起。
+四套随包皮肤的搜索默认只显示放大镜。点击或按 `⌘F`／`Ctrl+F` 展开并聚焦；窄窗下暮岚临时增加一行，其他三套临时借用地址栏空间。清空按钮保留输入框以便继续搜索；关闭或按 `Esc` 会清除筛选、收起输入框并返回文件区。输入为空时，移走焦点也会自动收起。
 
 已安装旧称“岚”的包，可重新导入同 ID 的暮岚包更新名称和版本。旧版安装的简约等第三方包仍可使用，但不再作为产品的第三套皮肤交付。
 
@@ -70,7 +79,7 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 `init` 从原版生成独立模板，拒绝覆盖已有文件或使用原版、随包皮肤的 ID。`check` 使用应用的解析器检查兼容性，不安装文件。准备更新时加上 `--expected-id`，可在导入前发现拿错包的问题。
 
-<spec-entry category="arch" keywords="skins,plugins,json,third-party" date="2026-12-30" source="crates/aether-skin/src/registry.rs:66；crates/aether-skin/src/composition.rs:1；crates/aether-gpui/src/views/composition.rs:1；examples/skins/tide.json:1">
+<spec-entry category="arch" keywords="skins,plugins,json,third-party,ui-tree" date="2026-12-30" source="crates/aether-skin/src/ui.rs:1；crates/aether-gpui/src/views/skin_tree.rs:1；examples/skins/inkstone.json:1；crates/aether-skin/src/registry.rs:66；crates/aether-skin/src/composition.rs:1；crates/aether-gpui/src/views/composition.rs:1；examples/skins/tide.json:1">
 
 [默认 UI 的定义](../../plugins/skins/default.json)也使用同一协议，随应用编译为始终可用的回退包。将它复制到仓库外，修改 `id` 和 `name`，即可作为独立皮肤导入。`aether.default` 是保留 ID，不能覆盖或卸载。宿主只按结构合同选择 Shell，不根据第三方包 ID 选择渲染函数。
 
@@ -116,6 +125,66 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 ```
 
 同 ID 再次安装会替换包内容，保留启停、当前选择、原版结构的标签方向偏好及颜色优先级；非法更新被整体拒绝，不替换旧包。包最多 `64 KiB`，最多安装 `16` 个外部皮肤。版本使用三段数字。未知字段及未知 Shell 被拒绝。
+
+### 用组件树设计工作区
+
+先复制[砚台](../../examples/skins/inkstone.json)。下面是一个可直接替换 `contributes.skin.ui` 的完整值。标题栏放标签和新建标签按钮；路径下方是文件区，只有勾选文件时才显示底部操作条。
+
+```json
+{
+  "wide": {
+    "header": {
+      "children": [
+        { "type": "slot", "name": "tabs" },
+        { "type": "button", "action": "newTab" }
+      ]
+    },
+    "body": {
+      "type": "column", "gap": 8, "padding": 8,
+      "children": [
+        {
+          "type": "row", "gap": 6,
+          "children": [
+            { "type": "button", "action": "back" },
+            { "type": "slot", "name": "address" },
+            { "type": "slot", "name": "search" }
+          ]
+        },
+        { "type": "slot", "name": "files" },
+        {
+          "type": "row", "when": "selection", "tone": "panel",
+          "padding": 8, "radius": 16, "gap": 6,
+          "children": [
+            { "type": "label", "text": "已选" },
+            { "type": "label", "bind": "selected", "size": 16 },
+            { "type": "spacer" },
+            { "type": "button", "action": "rename", "style": "tonal" },
+            { "type": "button", "action": "deselectAll", "style": "text" }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+把最后一组移到 `files` 前面，操作条就移到文件区上方。把 `when` 改为 `always`，则一直显示，无法执行的按钮由宿主禁用。要针对窄窗另做一版，给 `wide` 增加同级字段 `compact`，其中 `below` 是 720–2400 的整数，`layout` 是另一份完整布局。只有窗口宽度小于 `below` 才切换，等于时仍使用宽版。两版均在安装前校验。
+
+| 节点 `type` | 可用字段和行为 |
+| --- | --- |
+| `row`、`column` | 按 `children` 顺序横排、竖排，可互相嵌套。间距 `gap` 和内边距 `padding` 各 0–24，圆角 `radius` 为 0–32，单位均为 dp。 |
+| `slot` | `name` 指定宿主原生组件。文件区占剩余空间。 |
+| `button` | `action` 选择宿主动作。默认 `icon`；`accent` 为强调色图标；`text`、`tonal`、`outlined`、`filled` 带文字。用 `style` 选样式，`square: true` 使用方形轮廓。 |
+| `label` | 必须二选一：`text` 为 1–64 个字符的单行文字；`bind` 为 `folder`（当前目录名）、`items`（筛选后的项数）、`selected`（勾选数）或 `tabCount`（窗口标签数）。`size` 为 11–28，默认 13。 |
+| `spacer`、`divider` | 分别为弹性留白、与父组排列方向垂直的分隔线。 |
+
+组的 `tone` 可取 `clear`（默认透明）、`panel`、`block`、`navigation`、`inspector` 或 `selected`。组的 `when` 可取 `always`（默认）、`selection`（有勾选）或 `noSelection`（无勾选）。每组 1–16 个子节点，每版最多 64 个节点、8 层。可选 `header` 是横排组，不写 `type`，只允许横向嵌套。宿主始终保留窗口拖动区、设置入口和试用条。
+
+**原生组件**：每版必须各有一个 `files`、`address`、`search`，并且在 `tabs` 和 `verticalTabs` 中二选一。可选 `sidebar`、`preview`、`status`、`views`、`sort`、`tasks`、`more`、`plugins`。每种组件最多一次。`files`、`status`、`verticalTabs`、`sidebar`、`preview` 必须在 `body` 中，其中 `status` 直接放在列里，后三个直接放在行里。必需组件、侧栏和预览不能随勾选状态消失；面板实际可见性取决于用户开关和可用宽度。
+
+**按钮动作**：导航用 `back`、`forward`、`quickJump`、`newTab`；视图用 `list`、`grid`、`columns`、`dualPane`、`sidebar`、`preview`、`hiddenFiles`；文件与选区用 `refresh`、`newFolder`、`rename`、`info`、`selectAll`、`deselectAll`、`addToTray`。每个动作每版最多声明一次。`sidebar`、`preview` 按钮需要同名组件。宿主提供图标、翻译、可用状态和确认对话框。不能传脚本、路径或命令行。
+
+`ui` 与 `layout.composition` 二选一。`layout.navigation` 和 `stack` 仍需保留，组件顺序以树为准，`layout.shell` 仍决定文件区的浏览模式。旧版宿主不认识 `ui`，为其提供兼容包时需省略这个字段。
 
 ### 让组件停靠在不同边缘
 
@@ -171,16 +240,15 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 ### 选择五种完整结构
 
-`layout.shell` 可选，旧包省略时为 `classic`。
+`layout.shell` 可选，省略时为 `classic`。以下是未声明 `ui` 或 `layout.composition` 时的默认排列。
 
 - `classic`：原版的全宽标签顶栏、导航和主面板。`navigation` 必须恰好包含 `tabs` 和 `sidebar` 各一次，数组顺序是左侧导航顺序。`stack: true` 将两者放入同一左栏，默认竖向标签；`false` 使用分开的导航区。
 - `sidebar`：左栏贯穿全高，包含窗口品牌区、山景、竖标签、可切换的真实目录树／导航分组与底部显示选项／历史。设备、标签为可见入口，其余分组从更多导航进入。右侧独立目录标题、路径／按需搜索／视图行，下方文件与详情分栏。标签固定竖向，工具收纳到更多菜单；`navigation`、`stack` 为旧协议兼容字段，不控制这套固定结构的顺序。
-
 - `panorama`：横向标签、宽幅顶图与按需导航面板、网格优先和底部详情。
 - `transfer`：横向窗口标签、窄导航轨、带独立标签的双栏与传送轴。默认配色用 `inspector` 表面色突出活动标识和复制按钮，预览面板沿用 `navigation` 配色。
 - `workset`：左侧竖向工作集和导航，右侧一主两辅三栏，共用活动栏工具行。
 
-后四种结构的标签方向固定，不改写原版偏好。五种结构共用原标签、路径、文件视图、详情、任务、菜单和快捷键 owner。导航树使用 Core 目录扫描，后台读取，支持展开、折叠、导航、刷新与失败重试，不参与文件勾选。目录树不会在渲染线程访问文件系统。
+后四种结构的标签方向固定，不改写原版偏好。五种结构沿用相同的标签、路径、文件视图、详情、任务、菜单和快捷键。导航树使用 Core 目录扫描，后台读取，支持展开、折叠、导航、刷新与失败重试，不参与文件勾选。目录树不会在渲染线程访问文件系统。
 
 `banner` 可选，是包内的 SVG 字符串，显示在顶栏或侧栏上方；带竖向标签的侧栏在矮于 `640 dp` 的窗口省略装饰，为操作留出空间。sidebar 的品牌字和菜单叠在图上，使用皮肤对应模式的 `navigation.ink`／`muted`，作者需确保它们在 SVG 上可读；未声明时继承主题。装饰隐藏后品牌跟随主题。只接受带 `viewBox` 的静态几何，不能引用外部资源、CSS、脚本或实体；SVG 自身最多 `32 KiB`。示例见暮岚包。
 
@@ -236,14 +304,14 @@ python3 -B scripts/check_plugin_ui.py \
   --output /tmp/aether-skin-check
 ```
 
-输出目录必须尚不存在，以免复用旧报告或覆盖已有数据。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为潮汐分配随机 ID，试用时直接改写外部副本来验证布局变化和错误恢复。脚本还从外部复制暮岚和原版副本，并生成第三方独立 ID 的改稿：改变颜色、尺寸和 SVG，并用独立 ID 的工作集包验证主辅栏镜像、原位升级及不兼容版本拒绝。整个过程不再重编译宿主。所有包均通过实际插件安装消费路径。
+输出目录必须尚不存在，以免复用旧报告或覆盖已有数据。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为潮汐和砚台分别分配随机 ID，试用时直接改写外部副本来验证布局变化和错误恢复。脚本还从外部复制暮岚和原版副本，并生成第三方独立 ID 的改稿：改变颜色、尺寸和 SVG，并用独立 ID 的工作集包验证主辅栏镜像、原位升级及不兼容版本拒绝。整个过程不再重编译宿主。所有包均通过实际插件安装消费路径。
 
 脚本用两份隔离配置，各执行一次启动和重启。按报告定位失败场景：
 
 | 报告 | 验收内容 |
 | --- | --- |
-| `skin-scenes.json` | 首次五套可选；外部包宽窄停靠、热更新、错误保留、取消、应用；晴屿网格与抽屉、夜航复制确认和分栏历史、竹序三栏与命名工作集；定向更新、错误 ID 拒绝、恢复原版和重装；保存并应用外观方案 |
-| `skin-scenes-reload.json` | 确认外部组合包持久化；冷启动恢复工作集路径、比例和活动栏，在新标签打开并确认移除；恢复深色、图标及皮肤，删除方案后保留当前外观 |
+| `skin-scenes.json` | 首次五套可选；组件树的视图切换、重命名对话框、条件显示、工具列移位和非法动作拒绝；外部包宽窄停靠、热更新、错误保留、取消、应用；晴屿网格与抽屉、夜航复制确认和分栏历史、竹序三栏与命名工作集；定向更新、错误 ID 拒绝、恢复原版和重装；保存并应用外观方案 |
+| `skin-scenes-reload.json` | 确认外部组合包和修改后的完整组件树持久化；冷启动恢复工作集路径、比例和活动栏，在新标签打开并确认移除；恢复深色、图标及皮肤，删除方案后保留当前外观 |
 | `skins.json` | 外部包安装与预览、浅深色和窄窗、目录树、标签、勾选、搜索、主题优先级和任务连续性 |
 | `skins-reload.json` | 重启保留选择，禁用或卸载时回退 |
 

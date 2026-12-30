@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "皮肤作者通过单个 JSON 自由组合原生组件、按钮和动态信息，无须修改核心。",
+  "goal": "皮肤作者通过单个 JSON 自由组合原生组件、按钮和动态信息，无须修改核心。",
+  "successEvidence": [
+    "同一个构建预览第三方树，点击组件触发真实操作；改树、切换断点、无效回退和重启验证。"
+  ],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": [
+    "终端文件管理、任意脚本或 Windows 实机验收"
+  ],
+  "scope": "aether-skin、GPUI、第三方样包、自动化验收与文档",
+  "changeKinds": [
+    "architecture"
+  ],
+  "riskHints": []
+}

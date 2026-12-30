@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-ui-tree",
+  "taskIntentRef": "docs/aegis/work/2026-12-30-skin-ui-tree/task-intent-draft.json",
+  "baselineRefs": [
+    "e6929c4"
+  ],
+  "scopeStatus": "通过单个 JSON 编排界面，文件操作沿用宿主命令；不引入脚本或终端文件管理。",
+  "compatStatus": "旧版布局、五区停靠和随包皮肤原生场景通过。",
+  "retirementStatus": "保留已安装包和旧协议；无需迁移设置。",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

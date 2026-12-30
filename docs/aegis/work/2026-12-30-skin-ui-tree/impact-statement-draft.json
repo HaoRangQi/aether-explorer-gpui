@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "展示协议、桌面渲染、作者工具与验收"
+  ],
+  "owners": [
+    "aether-skin、aether-gpui"
+  ],
+  "invariants": [
+    "宿主拥有文件状态和命令；皮肤不执行代码"
+  ],
+  "compatBoundary": "旧布局与区域停靠保持原行为",
+  "nonGoals": [
+    "终端文件管理、任意脚本或 Windows 实机验收"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "external-tree",
+  "type": "test",
+  "source": "target/scene-check-15/skin-scenes.json",
+  "summary": "编译后随机分配第三方 ID，在同一宿主上验证原生按钮、宽窄换版、热改工具列、错误恢复、安装与重启，四份报告共 40 项通过。",
+  "verifier": "python3 -B scripts/check_plugin_ui.py --skin-directory target/mulan-usability-fixtures --output target/scene-check-15"
+}

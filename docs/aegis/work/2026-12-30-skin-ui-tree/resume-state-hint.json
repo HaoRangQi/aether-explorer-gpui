@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-ui-tree",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-30-skin-ui-tree/todo-checkpoint-draft.json",
+  "resumeInstruction": "查看 docs/plugins/skin-plugins.md 的组件树示例及本次原生验收记录。",
+  "knownPartialWork": [
+    "树协议、原生动作与布局、砚台样包、实时预览和冷启动、作者指南与本地打包"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-30-skin-ui-tree/10-intent.md",
+    "docs/aegis/work/2026-12-30-skin-ui-tree/20-checkpoint.md",
+    "docs/aegis/work/2026-12-30-skin-ui-tree/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": []
+}

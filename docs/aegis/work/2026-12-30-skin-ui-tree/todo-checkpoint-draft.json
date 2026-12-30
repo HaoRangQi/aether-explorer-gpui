@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-ui-tree",
+  "currentTodo": "P4 组件树验收通过",
+  "completedTodos": [
+    "树协议、原生动作与布局、砚台样包、实时预览和冷启动、作者指南与本地打包"
+  ],
+  "activeSlice": "单个外部 JSON 交付",
+  "evidenceRefs": [
+    "1ae2146",
+    "target/scene-check-15/skin-scenes-reload.json",
+    "target/Aether-Skins-P4-macOS-arm64.zip"
+  ],
+  "blockedOn": null,
+  "nextStep": "从 examples/skins/inkstone.json 复制个人皮肤，在外观设置中实时预览。",
+  "updatedAt": "2026-12-30"
+}

@@ -877,3 +877,16 @@
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/evidence-bundle-draft-external-skin.json | 2026-12-30-skin-composition evidence external-skin |
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-composition/gate-input-pack.json | 2026-12-30-skin-composition gate input pack |
 | 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-composition/proof-bundle.md | 2026-12-30-skin-composition proof bundle |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-ui-tree/10-intent.md | 声明式皮肤组件树 intent |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-ui-tree/20-checkpoint.md | 声明式皮肤组件树 checkpoint |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-ui-tree/90-evidence.md | 声明式皮肤组件树 evidence |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-ui-tree/99-reflection.md | 声明式皮肤组件树 reflection |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/task-intent-draft.json | 声明式皮肤组件树 task intent draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/baseline-read-set-hint.json | 声明式皮肤组件树 baseline read-set hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/impact-statement-draft.json | 声明式皮肤组件树 impact statement draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/todo-checkpoint-draft.json | 声明式皮肤组件树 todo checkpoint draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/drift-check-draft.json | 声明式皮肤组件树 drift check draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/evidence-bundle-draft-external-tree.json | 2026-12-30-skin-ui-tree evidence external-tree |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/resume-state-hint.json | 2026-12-30-skin-ui-tree resume state hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-ui-tree/gate-input-pack.json | 2026-12-30-skin-ui-tree gate input pack |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-ui-tree/proof-bundle.md | 2026-12-30-skin-ui-tree proof bundle |
