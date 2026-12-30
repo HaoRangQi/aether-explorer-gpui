@@ -493,10 +493,22 @@ mod tests {
                 "壁纸与背景",
             ]
         );
-        assert!(search("外观方案", &settings).iter().any(|hit| hit.target() == "appearancePresets"));
-        assert!(search("皮肤", &settings).iter().any(|hit| hit.target() == "skinPlugins"));
+        assert!(
+            search("外观方案", &settings)
+                .iter()
+                .any(|hit| hit.target() == "appearancePresets")
+        );
+        assert!(
+            search("皮肤", &settings)
+                .iter()
+                .any(|hit| hit.target() == "skinPlugins")
+        );
         for query in ["访达经典", "轻彩", "finder classic", "aether-set"] {
-            assert!(search(query, &settings).iter().any(|hit| hit.target() == "pluginDiscovery"));
+            assert!(
+                search(query, &settings)
+                    .iter()
+                    .any(|hit| hit.target() == "pluginDiscovery")
+            );
         }
         assert!(items.iter().any(|hit| hit.key == "fontFamily"));
         assert!(!items.iter().any(|hit| hit.key == "fontSize"));

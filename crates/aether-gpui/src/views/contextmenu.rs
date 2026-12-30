@@ -128,11 +128,9 @@ impl Explorer {
                 .ordered()
                 .into_iter()
                 .filter(|item| {
-                    !matches!(
-                        item,
-                        ToolbarItem::More | ToolbarItem::Preview
-                    ) && !(self.shell() == aether_core::skin_plugins::Shell::Sidebar && matches!(item, ToolbarItem::FileTrays)
-                    )
+                    !matches!(item, ToolbarItem::More | ToolbarItem::Preview)
+                        && !(self.shell() == aether_core::skin_plugins::Shell::Sidebar
+                            && matches!(item, ToolbarItem::FileTrays))
                 })
                 .collect()
         } else {

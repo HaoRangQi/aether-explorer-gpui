@@ -25,9 +25,9 @@ mod item;
 mod strip;
 mod transfer;
 mod vertical;
-mod worksets;
 #[cfg(any(target_os = "windows", test))]
 mod window_controls;
+mod worksets;
 pub(crate) use gestures::cancel as cancel_drag;
 
 type TabBounds = Rc<RefCell<Vec<(u64, Bounds<Pixels>)>>>;
